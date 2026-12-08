@@ -1,0 +1,655 @@
+import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const req = createRequire(import.meta.url);
+const T = req('./launchTiming.cjs') as Record<string, number | string> & {
+  CHARGE_MS: number; RIPPLE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
+  CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number;
+};
+interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean }
+const { createLauncherShell } = req('./launcherShell.cjs') as { createLauncherShell: (deps: Record<string, unknown>) => Shell };
+
+interface View {
+  load: { label: string; percent: number; tryAgain: boolean };
+  update: null | { label: string; percent: number | null };
+  install: 'hidden' | 'dim' | 'lit';
+  enter: 'dim' | 'lit';
+}
+interface State { version: string; view: View; news: unknown[]; timing: Record<string, unknown>; replay: boolean }
+
+// -- fakes ---------------------------------------------------------------------------------------------------
+class FakeWebContents extends EventEmitter {
+  sent: [string, unknown][] = [];
+  zoom: number | null = null;
+  openHandler: ((d: { url: string }) => unknown) | null = null;
+  constructor(private name: string, private log: string[]) { super(); }
+  send(channel: string, payload?: unknown) { this.sent.push([channel, payload]); this.log.push(`${this.name}.send ${channel}`); }
+  setZoomFactor(z: number) { this.zoom = z; }
+  reload() { this.log.push(`${this.name}.reload`); }
+  setWindowOpenHandler(h: (d: { url: string }) => unknown) { this.openHandler = h; }
+  channels() { return this.sent.map(([c]) => c); }
+}
+
+class FakeWindow extends EventEmitter {
+  webContents: FakeWebContents;
+  visible = false;
+  opacity = 1;
+  opacityHistory: number[] = [];
+  ignoreMouse = false;
+  skipTaskbar = false;
+  focusable = true;
+  fullscreen = false;
+  minimized = false;
+  destroyed = false;
+  focusCount = 0;
+  loadedFile: string | null = null;
+  constructor(public opts: Record<string, any>, public name: string, private log: string[]) {
+    super();
+    this.webContents = new FakeWebContents(name, log);
+  }
+  private rec(what: string) { this.log.push(`${this.name}.${what}`); }
+  show() { this.visible = true; this.rec('show'); }
+  showInactive() { this.visible = true; this.rec('showInactive'); }
+  focus() { this.focusCount++; this.rec('focus'); }
+  moveTop() { this.rec('moveTop'); }
+  minimize() { this.minimized = true; this.rec('minimize'); }
+  restore() { this.minimized = false; this.rec('restore'); }
+  isMinimized() { return this.minimized; }
+  isVisible() { return this.visible; }
+  isDestroyed() { return this.destroyed; }
+  isFullScreen() { return this.fullscreen; }
+  setFullScreen(v: boolean) { this.fullscreen = v; this.rec(`setFullScreen ${v}`); }
+  setOpacity(o: number) { this.opacity = o; this.opacityHistory.push(o); this.rec(`setOpacity ${o}`); }
+  setIgnoreMouseEvents(v: boolean) { this.ignoreMouse = v; this.rec(`setIgnoreMouseEvents ${v}`); }
+  setSkipTaskbar(v: boolean) { this.skipTaskbar = v; this.rec(`setSkipTaskbar ${v}`); }
+  setFocusable(v: boolean) { this.focusable = v; this.rec(`setFocusable ${v}`); }
+  loadFile(p: string) { this.loadedFile = p; this.rec('loadFile'); return Promise.resolve(); }
+  close() { this.end('close'); }
+  destroy() { this.end('destroy'); }
+  private end(what: string) {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.visible = false;
+    this.rec(what);
+    this.emit('closed');
+  }
+}
+
+const LAUNCHER_DIR = path.join('/fake', 'launcher');
+
+function harness(opts: { workArea?: { width: number; height: number }; autoInstall?: boolean; installReturns?: boolean; autoEnter?: boolean } = {}) {
+  const log: string[] = [];
+  const launchers: FakeWindow[] = [];
+  const games: FakeWindow[] = [];
+  const gameCalls: unknown[] = [];
+  const listeners = new Map<string, (...a: unknown[]) => void>();
+  const handlers = new Map<string, (...a: unknown[]) => unknown>();
+  const ipcMain = {
+    on: (ch: string, fn: (...a: unknown[]) => void) => { listeners.set(ch, fn); },
+    handle: (ch: string, fn: (...a: unknown[]) => unknown) => { handlers.set(ch, fn); },
+  };
+  const BrowserWindow = function (this: unknown, o: Record<string, any>) {
+    const w = new FakeWindow(o, 'launcher', log);
+    launchers.push(w);
+    return w;
+  } as unknown as { new (o: Record<string, any>): FakeWindow; getAllWindows(): FakeWindow[] };
+  BrowserWindow.getAllWindows = () => [...launchers, ...games].filter((w) => !w.destroyed);
+  const status = { state: 'off', version: null as string | null, percent: 0, justInstalled: null as string | null };
+  let onFailed: (() => void) | null = null;
+  const installCalls: number[] = [];
+  const updater = {
+    getUpdateStatus: () => ({ ...status }),
+    installNow: (cb: () => void) => { installCalls.push(Date.now()); log.push('updater.installNow'); onFailed = cb; return opts.installReturns ?? true; },
+  };
+  const app = { quit: vi.fn(() => log.push('app.quit')) };
+  const onEntered = vi.fn();
+  const shell = createLauncherShell({
+    BrowserWindow, ipcMain, app,
+    screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, ...(opts.workArea ?? { width: 1920, height: 1040 }) } }) },
+    createGameWindow: (o: unknown) => {
+      gameCalls.push(o);
+      const w = new FakeWindow({}, `game${games.length + 1}`, log);
+      games.push(w);
+      return w;
+    },
+    updater, fs: { existsSync: () => false }, distDir: path.join('/fake', 'dist'), launcherDir: LAUNCHER_DIR, version: '0.2.28',
+    autoInstall: opts.autoInstall ?? false, autoEnter: opts.autoEnter ?? false, replay: false,
+    now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered,
+  });
+
+  const h = {
+    shell, log, launchers, games, gameCalls, status, installCalls, app, onEntered, handlers,
+    get launcher() { return launchers[0]; },
+    get game() { return games[games.length - 1]; },
+    /** A message from a page; `from` is the sender's webContents. */
+    send(channel: string, from: unknown, ...args: unknown[]) {
+      log.push(`ipc ${channel}`);
+      listeners.get(channel)?.({ sender: from }, ...args);
+    },
+    fromGame(channel: string, ...args: unknown[]) { h.send(channel, h.game.webContents, ...args); },
+    click(channel: string) { h.send(`launcher:${channel}`, h.launcher.webContents); },
+    getState(from: unknown) { return handlers.get('launcher:get-state')?.({ sender: from }); },
+    /** The last LauncherState pushed to the launcher page. */
+    state(): State {
+      const pushes = h.launcher.webContents.sent.filter(([c]) => c === 'launcher:state');
+      return pushes[pushes.length - 1][1] as State;
+    },
+    pushes() { return h.launcher.webContents.sent.filter(([c]) => c === 'launcher:state').length; },
+    setUpdate(next: Partial<typeof status>) { Object.assign(status, next); shell.onUpdateStatus(); },
+    callOnFailed() { onFailed?.(); },
+    /** Updater current + game loaded: Enter Ascent lit. */
+    ready() { h.setUpdate({ state: 'current' }); h.fromGame('ascent:loaded', { resumable: false }); },
+  };
+  return h;
+}
+
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
+afterEach(() => { vi.useRealTimers(); });
+
+function order(log: string[], entries: string[]) {
+  const at = entries.map((e) => log.indexOf(e));
+  for (const [i, e] of entries.entries()) expect(at[i], `missing in log: ${e}`).toBeGreaterThanOrEqual(0);
+  for (let i = 1; i < at.length; i++) expect(at[i], `${entries[i]} after ${entries[i - 1]}`).toBeGreaterThan(at[i - 1]);
+}
+
+describe('createLauncherShell', () => {
+  it('opens a frameless 1280x720 launcher and a game window that is held invisible', () => {
+    const h = harness();
+    h.shell.open();
+    expect(h.launchers).toHaveLength(1);
+    expect(h.launcher.opts).toMatchObject({
+      width: 1280, height: 720, frame: false, resizable: false, maximizable: false, fullscreenable: false, show: false,
+      backgroundColor: '#03060e', useContentSize: true,
+      webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+    });
+    expect(h.launcher.opts.webPreferences.preload).toBe(path.join(LAUNCHER_DIR, 'launcherPreload.cjs'));
+    expect(h.launcher.loadedFile).toBe(path.join(LAUNCHER_DIR, 'launcher.html'));
+    expect(h.launcher.visible).toBe(false);
+    h.launcher.emit('ready-to-show');
+    expect(h.launcher.visible).toBe(true);
+
+    expect(h.gameCalls).toEqual([{ behindLauncher: true }]);
+    const g = h.game;
+    expect(g).toMatchObject({ opacity: 0, ignoreMouse: true, skipTaskbar: true, focusable: false, visible: true, focusCount: 0 });
+    // Held BEFORE it is shown, and only ever shown without activation.
+    order(h.log, ['game1.setOpacity 0', 'game1.setFocusable false', 'game1.showInactive']);
+    expect(h.log).not.toContain('game1.show');
+    // Loading, ready, a whole minute: never opaque before the swap.
+    h.fromGame('ascent:load-progress', 5, 10);
+    h.fromGame('ascent:loaded', { resumable: false });
+    vi.advanceTimersByTime(60_000);
+    expect(g.opacityHistory).toEqual([0]);
+    expect(g.focusCount).toBe(0);
+  });
+
+  it('zooms to fit a small work area and never exceeds 1', () => {
+    const small = harness({ workArea: { width: 1024, height: 640 } });
+    small.shell.open();
+    expect(small.launcher.opts).toMatchObject({ width: 1024, height: 576, useContentSize: true });
+    // The default zoom is set at construction: a setZoomFactor before the first paint suppresses ready-to-show
+    // (measured on Electron 44). It is set again once shown, over any zoom Chromium remembered for the origin.
+    expect(small.launcher.opts.webPreferences.zoomFactor).toBeCloseTo(0.8, 10);
+    small.launcher.webContents.emit('did-finish-load');
+    expect(small.launcher.webContents.zoom).toBeNull();
+    small.launcher.emit('ready-to-show');
+    expect(small.launcher.webContents.zoom).toBeCloseTo(0.8, 10);
+
+    const big = harness({ workArea: { width: 2560, height: 1400 } });
+    big.shell.open();
+    expect(big.launcher.opts).toMatchObject({ width: 1280, height: 720, webPreferences: { zoomFactor: 1 } });
+    big.launcher.emit('ready-to-show');
+    expect(big.launcher.webContents.zoom).toBe(1);
+  });
+
+  it('shows the launcher even if ready-to-show never comes', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.webContents.emit('did-finish-load');
+    vi.advanceTimersByTime(2999);
+    expect(h.launcher.visible).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(h.launcher.visible).toBe(true);
+    expect(h.launcher.webContents.zoom).toBe(1);
+    h.launcher.emit('ready-to-show'); // late: shown once
+    expect(h.log.filter((l) => l === 'launcher.show')).toHaveLength(1);
+  });
+
+  it('pushes a new state when progress arrives, and ignores garbage', () => {
+    const h = harness();
+    h.shell.open();
+    expect(h.state().view.load).toEqual({ label: 'Loading', percent: 0, tryAgain: false });
+    expect(h.state()).toMatchObject({ version: '0.2.28', replay: false, timing: { chargeMs: 500, rippleMs: 500, reducedFadeMs: 300, light: '#fff3cf' } });
+    h.fromGame('ascent:load-progress', 10, 40);
+    expect(h.state().view.load.percent).toBe(25);
+    const before = h.pushes();
+    for (const [d, t] of [[NaN, 40], [-1, 5], ['x', 3], [5, 1e9], [Infinity, 4], [3, undefined]]) h.fromGame('ascent:load-progress', d, t);
+    expect(h.pushes()).toBe(before);
+    expect(h.state().view.load.percent).toBe(25);
+    // The same progress again changes nothing, so nothing is pushed.
+    h.fromGame('ascent:load-progress', 10, 40);
+    expect(h.pushes()).toBe(before);
+    // Garbage news is dropped, not shown raw.
+    h.fromGame('ascent:news', [{ date: 'nope', tag: 'x', text: '<b>hi</b>', category: 'Balance', picture: '../../secret.png' }]);
+    expect(h.state().news).toEqual([]);
+    h.fromGame('ascent:news', [{ date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', picture: 'https://x/y.png' }]);
+    expect(h.state().news).toEqual([{ date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', pictureUrl: null }]);
+  });
+
+  it('only the game window may report progress, loaded and news; only the launcher may click', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    const stranger = new FakeWebContents('stranger', h.log);
+    h.send('ascent:load-progress', h.launcher.webContents, 20, 40);
+    h.send('ascent:load-progress', stranger, 20, 40);
+    expect(h.state().view.load.percent).toBe(0);
+    h.send('ascent:loaded', h.launcher.webContents, { resumable: false });
+    h.send('ascent:loaded', stranger, { resumable: false });
+    h.send('ascent:news', stranger, [{ date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', picture: null }]);
+    expect(h.state().view.load.label).toBe('Loading');
+    expect(h.state().news).toEqual([]);
+    expect(h.getState(h.game.webContents)).toBeNull();
+    expect(h.getState(stranger)).toBeNull();
+    expect(h.getState(h.launcher.webContents)).toEqual(h.state());
+
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.state().view.enter).toBe('lit');
+    // The game cannot click the launcher's buttons.
+    h.fromGame('launcher:enter');
+    h.send('launcher:enter', stranger);
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.webContents.channels()).not.toContain('ascent:enter');
+    h.fromGame('launcher:close');
+    h.fromGame('launcher:minimise');
+    expect(h.app.quit).not.toHaveBeenCalled();
+    expect(h.launcher.minimized).toBe(false);
+    // The launcher cannot speak for the game.
+    h.click('enter');
+    h.send('ascent:light-on', h.launcher.webContents);
+    h.click('light-full');
+    vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS - 1);
+    expect(h.game.opacity).toBe(0);
+  });
+
+  it('re-evaluates on a 1 s tick so the 8 s check hold and the 45 s stall release without any message', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'checking' });
+    h.fromGame('ascent:loaded', { resumable: false });
+    vi.advanceTimersByTime(T.CHECK_HOLD_MS - 1000);
+    expect(h.state().view.enter).toBe('dim');
+    vi.advanceTimersByTime(1000);
+    expect(h.state().view.enter).toBe('lit');
+
+    const s = harness();
+    s.shell.open();
+    s.setUpdate({ state: 'downloading', version: '1.5', percent: 10 });
+    s.fromGame('ascent:loaded', { resumable: false });
+    vi.advanceTimersByTime(T.STALL_MS - 1000);
+    expect(s.state().view.enter).toBe('dim');
+    vi.advanceTimersByTime(1000);
+    expect(s.state().view.enter).toBe('lit');
+  });
+
+  it('a moving download percent resets the stall clock', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'downloading', version: '1.5', percent: 10 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    vi.advanceTimersByTime(T.STALL_MS - 5000);
+    h.setUpdate({ percent: 20 });
+    vi.advanceTimersByTime(10_000);
+    expect(h.state().view.enter).toBe('dim');
+    h.setUpdate({ percent: 20 }); // unchanged: the clock does not move
+    vi.advanceTimersByTime(T.STALL_MS - 10_000);
+    expect(h.state().view.enter).toBe('lit');
+  });
+
+  it('Enter is ignored while dim', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'checking' });
+    h.fromGame('ascent:load-progress', 3, 10);
+    expect(h.state().view.enter).toBe('dim');
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.webContents.channels()).not.toContain('ascent:enter');
+    expect(h.game.opacity).toBe(0);
+    expect(h.launcher.destroyed).toBe(false);
+  });
+
+  it('Enter latches: once lit it stays lit when a late download finishes', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    expect(h.state().view.enter).toBe('lit');
+    h.setUpdate({ state: 'downloading', version: '1.5', percent: 0 });
+    expect(h.state().view.enter).toBe('lit');
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    expect(h.state().view).toMatchObject({ install: 'lit', enter: 'lit' });
+  });
+
+  it('the launch: enter -> game told to cover -> light-full + light-on -> game shown fullscreen -> launcher closed -> recede', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.ready();
+    h.click('enter');
+    expect(h.game.webContents.sent.find(([c]) => c === 'ascent:enter')?.[1]).toEqual({ light: '#fff3cf', recedeMs: 500, reducedFadeMs: 300 });
+    expect(h.shell.entered()).toBe(false);
+    h.click('light-full');
+    expect(h.game.opacity).toBe(0); // waits for the game to say it is covered
+    h.fromGame('ascent:light-on');
+    order(h.log, [
+      'ipc launcher:enter', 'game1.send ascent:enter', 'ipc launcher:light-full', 'ipc ascent:light-on',
+      'game1.setOpacity 1', 'game1.setFullScreen true', 'game1.show', 'game1.focus', 'launcher.close', 'game1.send ascent:recede',
+    ]);
+    expect(h.game).toMatchObject({ opacity: 1, ignoreMouse: false, skipTaskbar: false, focusable: true, fullscreen: true, visible: true });
+    expect(h.launcher.destroyed).toBe(true);
+    expect(h.app.quit).not.toHaveBeenCalled();
+    expect(h.shell.entered()).toBe(true);
+    expect(h.onEntered).not.toHaveBeenCalled();
+    h.fromGame('ascent:entered');
+    h.fromGame('ascent:entered');
+    expect(h.onEntered).toHaveBeenCalledTimes(1);
+  });
+
+  it('proceeds when the page never reports light-full (CHARGE_MS + RIPPLE_MS + 1000) or the game never reports light-on (300)', () => {
+    const a = harness();
+    a.shell.open();
+    a.ready();
+    a.click('enter');
+    a.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS - 1);
+    expect(a.game.opacity).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(a.game.opacity).toBe(1);
+    expect(a.launcher.destroyed).toBe(true);
+
+    const b = harness();
+    b.shell.open();
+    b.ready();
+    b.click('enter');
+    b.click('light-full');
+    vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS - 1);
+    expect(b.game.opacity).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(b.game.opacity).toBe(1);
+    expect(b.game.webContents.channels()).toContain('ascent:recede');
+
+    const c = harness(); // neither ever answers
+    c.shell.open();
+    c.ready();
+    c.click('enter');
+    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
+    expect(c.shell.entered()).toBe(true);
+  });
+
+  it('a second Enter click during the launch does nothing', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.click('enter');
+    h.click('light-full');
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    h.click('enter');
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.webContents.channels().filter((c) => c === 'ascent:enter')).toHaveLength(1);
+    expect(h.game.opacityHistory.filter((o) => o === 1)).toHaveLength(1);
+    expect(h.game.webContents.channels().filter((c) => c === 'ascent:recede')).toHaveLength(1);
+  });
+
+  it('the game window dying before the swap aborts the launch: launcher:abort-launch is sent and the loading row offers Try again', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.game.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
+    expect(h.state().view.load.tryAgain).toBe(true);
+    expect(h.state().view.enter).toBe('dim');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.opacity).toBe(0);
+    expect(h.launcher.destroyed).toBe(false);
+    expect(h.shell.entered()).toBe(false);
+  });
+
+  it('Try again reloads the game window and restarts the bar at 0', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.setUpdate({ state: 'current' });
+    // Not offered yet: ignored.
+    h.click('try-again');
+    expect(h.games).toHaveLength(1);
+    h.fromGame('ascent:load-progress', 30, 40);
+    const old = h.game;
+    old.webContents.emit('did-fail-load', {}, -105, 'NAME_NOT_RESOLVED', 'app://ascent/index.html', true);
+    expect(h.state().view.load).toMatchObject({ tryAgain: true });
+    h.click('try-again');
+    expect(h.games).toHaveLength(2);
+    expect(old.destroyed).toBe(true);
+    expect(h.game).toMatchObject({ opacity: 0, ignoreMouse: true, skipTaskbar: true, focusable: false, visible: true });
+    // The launcher stays in front of the new held window.
+    order(h.log, ['game2.showInactive', 'launcher.moveTop']);
+    expect(h.state().view.load).toEqual({ label: 'Loading', percent: 0, tryAgain: false });
+    // The dead window's webContents is no longer the game.
+    h.send('ascent:load-progress', old.webContents, 40, 40);
+    h.send('ascent:loaded', old.webContents, { resumable: false });
+    expect(h.state().view.load.percent).toBe(0);
+    h.fromGame('ascent:load-progress', 10, 40);
+    expect(h.state().view.load.percent).toBe(25);
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.state().view.enter).toBe('lit');
+  });
+
+  it('no progress for 60 s before loaded -> Try again', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    h.fromGame('ascent:load-progress', 10, 40);
+    vi.advanceTimersByTime(T.LOAD_STALL_MS - 1000);
+    expect(h.state().view.load.tryAgain).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(h.state().view.load.tryAgain).toBe(true);
+    h.click('try-again');
+    expect(h.games).toHaveLength(2);
+    expect(h.state().view.load.tryAgain).toBe(false);
+  });
+
+  it('Install Update: closes the game window, then installNow; the view shows Installing with the loading row at 0', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'downloading', version: '1.5', percent: 50 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.state().view.install).toBe('dim');
+    h.click('install'); // dim: ignored
+    expect(h.installCalls).toHaveLength(0);
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    expect(h.state().view.install).toBe('lit');
+    const game = h.game;
+    h.fromGame('launcher:install'); // not the launcher: ignored
+    expect(h.installCalls).toHaveLength(0);
+    h.click('install');
+    order(h.log, ['ipc launcher:install', 'game1.destroy', 'updater.installNow']);
+    expect(game.destroyed).toBe(true);
+    expect(h.state().view).toMatchObject({
+      load: { label: 'Loading', percent: 0, tryAgain: false }, update: { label: 'Installing V1.5', percent: null }, install: 'hidden', enter: 'dim',
+    });
+    h.click('install');
+    expect(h.installCalls).toHaveLength(1);
+    expect(h.app.quit).not.toHaveBeenCalled();
+    // The destroyed window's death is ours, not a load failure; nothing it sends counts.
+    h.send('ascent:loaded', game.webContents, { resumable: false });
+    expect(h.state().view.enter).toBe('dim');
+  });
+
+  it('a failed install recreates the hidden game window and lets the player in', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.click('install');
+    expect(h.games).toHaveLength(1);
+    h.callOnFailed();
+    h.callOnFailed(); // once only
+    expect(h.games).toHaveLength(2);
+    expect(h.game).toMatchObject({ opacity: 0, focusable: false, visible: true, destroyed: false });
+    expect(h.state().view).toMatchObject({ update: { label: 'The update could not start. You can play now.' }, install: 'hidden', enter: 'dim' });
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.state().view.enter).toBe('lit');
+
+    // installNow refusing to start is the same failure.
+    const r = harness({ installReturns: false });
+    r.shell.open();
+    r.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    r.fromGame('ascent:loaded', { resumable: false });
+    r.click('install');
+    expect(r.games).toHaveLength(2);
+    expect(r.state().view.update?.label).toBe('The update could not start. You can play now.');
+    r.fromGame('ascent:loaded', { resumable: false });
+    expect(r.state().view.enter).toBe('lit');
+  });
+
+  it('autoInstall starts the install the first time the updater reports ready, once', () => {
+    const h = harness({ autoInstall: true });
+    h.shell.open();
+    h.setUpdate({ state: 'checking' });
+    h.setUpdate({ state: 'downloading', version: '1.5', percent: 40 });
+    expect(h.installCalls).toHaveLength(0);
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    expect(h.installCalls).toHaveLength(1);
+    expect(h.state().view.update?.label).toBe('Installing V1.5');
+    h.callOnFailed();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.shell.onUpdateStatus();
+    vi.advanceTimersByTime(10_000);
+    expect(h.installCalls).toHaveLength(1);
+  });
+
+  it('autoInstall with nothing to install behaves as a normal launch', () => {
+    const h = harness({ autoInstall: true });
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    h.fromGame('ascent:loaded', { resumable: false });
+    vi.advanceTimersByTime(10_000);
+    expect(h.installCalls).toHaveLength(0);
+    expect(h.games).toHaveLength(1);
+    expect(h.game.destroyed).toBe(false);
+    expect(h.state().view.enter).toBe('lit');
+  });
+
+  it('closing the launcher before entering closes the game window and quits the app', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.fromGame('ascent:load-progress', 3, 10);
+    h.click('close');
+    expect(h.launcher.destroyed).toBe(true);
+    expect(h.game.destroyed).toBe(true);
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5_000);
+    expect(h.games).toHaveLength(1); // nothing recreated it
+
+    // The window closed any other way (Alt+F4) is the same.
+    const k = harness();
+    k.shell.open();
+    k.launcher.close();
+    expect(k.game.destroyed).toBe(true);
+    expect(k.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing during the charge quits too, and never shows the game window', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    h.click('close');
+    expect(h.app.quit).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(h.game.opacityHistory).toEqual([0]);
+    expect(h.game.focusCount).toBe(0);
+    expect(h.game.webContents.channels()).not.toContain('ascent:recede');
+    expect(h.shell.entered()).toBe(false);
+  });
+
+  it('focus() targets the launcher before entering and the game window after', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.click('minimise');
+    expect(h.launcher.minimized).toBe(true);
+    const before = h.launcher.focusCount;
+    h.shell.focus();
+    expect(h.launcher.minimized).toBe(false);
+    expect(h.launcher.focusCount).toBe(before + 1);
+    expect(h.game.focusCount).toBe(0);
+
+    h.ready();
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    const g = h.game.focusCount;
+    h.game.minimized = true;
+    h.shell.focus();
+    expect(h.game.minimized).toBe(false);
+    expect(h.game.focusCount).toBe(g + 1);
+  });
+
+  it('after entering, launcher messages are ignored and the tick is stopped', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: true }); // a match to resume: Enter lights with the update waiting
+    expect(h.state().view).toMatchObject({ install: 'lit', enter: 'lit' });
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    expect(h.shell.entered()).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    const pushes = h.pushes();
+    h.click('install');
+    h.click('try-again');
+    h.click('close');
+    h.click('minimise');
+    h.click('enter');
+    h.fromGame('ascent:load-progress', 1, 2);
+    h.shell.onUpdateStatus();
+    vi.advanceTimersByTime(10_000);
+    expect(h.installCalls).toHaveLength(0);
+    expect(h.app.quit).not.toHaveBeenCalled();
+    expect(h.games).toHaveLength(1);
+    expect(h.game.webContents.channels().filter((c) => c === 'ascent:enter')).toHaveLength(1);
+    expect(h.pushes()).toBe(pushes);
+    // The game window dying now is the game's own crash handling, not the launcher's.
+    h.game.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expect(h.launcher.webContents.channels()).not.toContain('launcher:abort-launch');
+  });
+
+  it('the launcher window cannot navigate or open windows', () => {
+    const h = harness();
+    h.shell.open();
+    const ev = { preventDefault: vi.fn() };
+    h.launcher.webContents.emit('will-navigate', ev, 'https://example.com/');
+    expect(ev.preventDefault).toHaveBeenCalled();
+    expect(h.launcher.webContents.openHandler?.({ url: 'https://example.com/' })).toEqual({ action: 'deny' });
+  });
+
+  it('smoke autoEnter clicks Enter as soon as it lights', () => {
+    const h = harness({ autoEnter: true });
+    h.shell.open();
+    h.ready();
+    expect(h.game.webContents.channels()).toContain('ascent:enter');
+    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
+    expect(h.shell.entered()).toBe(true);
+  });
+});

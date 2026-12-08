@@ -3,8 +3,9 @@
  *
  * The renderer runs with `contextIsolation: true` and `nodeIntegration: false` (the game is pure web code and
  * needs no Node), so it cannot reach `ipcRenderer` on its own. This exposes a deliberately tiny, frozen API
- * on `window.ascentDesktop` — nothing here sends page data to the main process or returns anything the page
- * could exploit (`onUpdateReady` takes only a local callback, fed by the main process).
+ * on `window.ascentDesktop`. Nothing here returns anything the page could exploit (`onUpdateReady` takes only a local
+ * callback, fed by the main process). The only page data sent to the main process is the launcher reports below
+ * (progress numbers, loaded, news), which the main process cleans and accepts only from the held game window.
  *
  * Its presence is also the DESKTOP FEATURE FLAG: the web build has no `window.ascentDesktop`, so the UI can
  * feature-detect rather than guess (see `packages/ui/src/desktop.ts`). That's why `isDesktop` is here at all —
@@ -46,4 +47,36 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
    * deletes its file as it answers. Sends no page data to the main process. The page checks every field it gets.
    */
   takeCrashReports: () => ipcRenderer.invoke('ascent:take-crash-reports').then((v) => (Array.isArray(v) ? v : []), () => []),
+
+  // -- The desktop launcher (apps/desktop/launcher/launcherShell.cjs) -------------------------------------------------
+  // The game boots in a window held invisible behind the launcher. These report its progress to the shell and carry
+  // the hand-off. The main process cleans everything sent here (launcherInput.cjs) and ignores it from any other window.
+  /** True when this window is held behind the launcher (the shell passed --ascent-launcher). */
+  launcher: process.argv.includes('--ascent-launcher'),
+  /** Boot loading progress: items done of total. */
+  reportLoadProgress: (done, total) => ipcRenderer.send('ascent:load-progress', done, total),
+  /** The gate is open and the warm-up is done. `resumable`: a match is waiting to be resumed. */
+  reportLoaded: (resumable) => ipcRenderer.send('ascent:loaded', { resumable: resumable === true }),
+  /** Up to three news entries ({ date, tag, text, category, picture }) for the launcher's tiles. */
+  reportNews: (entries) => {
+    try { ipcRenderer.send('ascent:news', entries); } catch { /* not cloneable: no news */ }
+  },
+  /** The shell's "cover yourself with the light now": { light, recedeMs, reducedFadeMs }. Returns an unsubscribe. */
+  onEnter: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const listener = (_event, p) => cb({ light: String(p?.light ?? ''), recedeMs: Number(p?.recedeMs) || 0, reducedFadeMs: Number(p?.reducedFadeMs) || 0 });
+    ipcRenderer.on('ascent:enter', listener);
+    return () => ipcRenderer.removeListener('ascent:enter', listener);
+  },
+  /** The page is covered by the solid light. */
+  lightOn: () => ipcRenderer.send('ascent:light-on'),
+  /** The shell revealed this window and closed the launcher: recede the light. Returns an unsubscribe. */
+  onRecede: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const listener = () => cb();
+    ipcRenderer.on('ascent:recede', listener);
+    return () => ipcRenderer.removeListener('ascent:recede', listener);
+  },
+  /** The light is gone: the player is in. */
+  reportEntered: () => ipcRenderer.send('ascent:entered'),
 }));

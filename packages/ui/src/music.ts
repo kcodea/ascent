@@ -61,7 +61,7 @@ export type MusicTrack = (typeof MUSIC_TRACKS)[number] | typeof MENU_TRACK;
 type MusicMode = 'lobby' | 'menu';
 /** The Music slider's storage key. `.v2` since the default-mix curve (owner 2026-09-24): the stored value is a SLIDER
  *  position that `sliderToGain('music', …)` turns into the gain, so the old `ascent.musicvol` (a raw gain) is no
- *  longer read and every player starts once on the new default, the 50 mark (= the owner's 0.2 gain). */
+ *  longer read and every player starts once on the new default, the 50 mark (= the owner's music gain, 0.16). */
 const MUSIC_VOLUME_KEY = 'ascent.musicvol.v2';
 
 export type MusicPhase =
@@ -182,7 +182,7 @@ let muted = (() => {
     return false;
   }
 })();
-/** The ONE place the Music slider becomes a gain (the default-mix curve: 50 plays the owner's 0.2, 100 plays 1). */
+/** The ONE place the Music slider becomes a gain (the default-mix curve: 50 plays the owner's 0.16, 100 plays 1). */
 /** A temporary DUCK multiplier (1 = none), for a presentation beat that wants the music to hold its breath (the
  *  Ancients awakening). Never persisted. */
 let duck = 1;

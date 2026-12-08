@@ -13,9 +13,9 @@ describe('the default-mix volume curve', () => {
   it('defaults to the 50 mark', () => {
     expect(DEFAULT_SLIDER).toBe(0.5);
   });
-  it('50 plays the owner mix: Game sounds 0.5, Music 0.2, Announcer 0.7', () => {
+  it('50 plays the owner mix: Game sounds 0.5, Music 0.16, Announcer 0.7', () => {
     expect(sliderToGain('sfx', 0.5)).toBeCloseTo(0.5, 10);
-    expect(sliderToGain('music', 0.5)).toBeCloseTo(0.2, 10);
+    expect(sliderToGain('music', 0.5)).toBeCloseTo(0.16, 10);
     expect(sliderToGain('announcer', 0.5)).toBeCloseTo(0.7, 10);
     for (const c of CHANNELS) expect(sliderToGain(c, DEFAULT_SLIDER)).toBeCloseTo(CHANNEL_REF_GAIN[c], 10);
   });

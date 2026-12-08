@@ -229,14 +229,21 @@ describe('installPack', () => {
     expect(leftovers()).toEqual([]);
   });
 
-  it('retries the rename with a growing delay, then gives up as rename', async () => {
+  it('retries the rename for about 30 s (10 tries, backoff capped at 5 s), then gives up as rename', async () => {
     const zip = makeZip(GOOD);
     const sleeps: number[] = [];
     const sleep = async (ms: number) => { sleeps.push(ms); };
-    const failing = { ...fs, promises: { ...fs.promises, rename: async () => { throw new Error('EPERM'); } } };
+    let tries = 0;
+    const failing = { ...fs, promises: { ...fs.promises, rename: async () => { tries++; throw new Error('EPERM'); } } };
     const { result } = run(zip, packFor(zip), { fs: failing, sleep });
     expect(await result).toEqual({ ok: false, why: 'rename' });
-    expect(sleeps).toEqual([100, 200, 400, 800]);
+    expect(tries).toBe(10);
+    expect(sleeps).toHaveLength(9); // a pause before each retry, none after the last try
+    expect(sleeps.every((ms, i) => i === 0 || ms >= sleeps[i - 1]!)).toBe(true); // never shrinking
+    expect(Math.max(...sleeps)).toBeLessThanOrEqual(5000);
+    const total = sleeps.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThanOrEqual(25_000);
+    expect(total).toBeLessThanOrEqual(35_000);
     expect(leftovers()).toEqual([]);
   });
 

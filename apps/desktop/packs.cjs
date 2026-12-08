@@ -4,11 +4,14 @@
  * Layout of the packs folder:
  *   current.json     { version }          the pack to run (written last, when a pack is fully ready)
  *   boot.json        { version, starts }  how many times the shell started that pack without confirming it
- *   <version>/       pack.json, pack-ok.json, dist/, shell/
+ *   <version>/       pack.json, pack-ok.json, pack-ran.json (once it loaded the game), dist/, shell/
  *   <version>.partial/, download.tmp      work in progress, cleaned away
  *
  * Pure on-disk logic: every side effect is injected (`fs` is passed in), and nothing here throws on a bad or
  * missing file (a pack that cannot be read is simply not usable).
+ *
+ * BOOT CODE: boot.cjs bundles this file (through bootChoice.cjs), and an installed boot never changes, so a change here
+ * needs a RUNTIME bump (runtime.cjs hashes it). What only the running shell uses lives in packShell.cjs instead.
  */
 const path = require('node:path');
 const { parse } = require('./semver.cjs');
@@ -18,11 +21,10 @@ const BOOT_FILE = 'boot.json';
 const SKIP_FILE = 'skipped-update.json';
 const PACK_JSON = 'pack.json';
 const PACK_OK = 'pack-ok.json';
+const PACK_RAN = 'pack-ran.json';
 const PACK_ZIP = 'ASCENT-pack.zip';
 /** Starts a pack gets without being confirmed healthy; the next start retires it. */
 const MAX_STARTS = 2;
-const REMOVE_TRIES = 5;
-const REMOVE_RETRY_MS = 100;
 
 /** The packs folder: ASCENT_PACKS_DIR, else %LOCALAPPDATA%\ASCENT\packs. Null when neither is set. */
 function packsDir(env) {
@@ -60,6 +62,10 @@ function readJson(fs, file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
+function removeFile(fs, file) {
+  try { fs.rmSync(file, { force: true }); } catch { /* nothing to remove, or it is held: best effort */ }
+}
+
 /** The version `current.json` names, or null (missing, unreadable or malformed). */
 function readCurrent(fs, dir) {
   const c = readJson(fs, path.join(dir, CURRENT_FILE));
@@ -67,29 +73,50 @@ function readCurrent(fs, dir) {
   return isObj(c) && typeof c.version === 'string' && parse(c.version) && c.version === c.version.trim() && !c.version.startsWith('v') ? c.version : null;
 }
 
-function writeCurrent(fs, dir, version) {
-  fs.writeFileSync(path.join(dir, CURRENT_FILE), JSON.stringify({ version }));
-}
-
 function clearCurrent(fs, dir) {
-  try { fs.rmSync(path.join(dir, CURRENT_FILE), { force: true }); } catch { /* nothing to clear */ }
+  removeFile(fs, path.join(dir, CURRENT_FILE));
 }
 
 /**
- * The pack to run this launch, or null. All of: `current.json` names it; `<v>/pack-ok.json` exists (it finished
- * unpacking); `<v>/pack.json` is valid, for this `runtime` and names `<v>`; and it is strictly newer than the
- * built-in app version.
+ * Whether `root` holds a complete pack for `version` and `runtime`: `pack-ok.json` exists (it finished unpacking and
+ * every file was verified) and its `pack.json` is valid and names exactly that version and runtime. The one test both
+ * boot (usablePack) and the updater (a pack already unpacked) use. Never throws.
+ */
+function completePack({ fs, root, version, runtime }) {
+  try {
+    if (!fs.existsSync(path.join(root, PACK_OK))) return false;
+    const meta = readJson(fs, path.join(root, PACK_JSON));
+    return validPackJson(meta) && meta.runtime === runtime && meta.version === version;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether `version` is the one userData/skipped-update.json names, or older (the same test as updater.cjs isSkipped).
+ * No userData, or a missing or garbage skip file, skips nothing.
+ */
+function skippedByFile({ fs, userData, version, isNewer }) {
+  if (!userData) return false;
+  const skip = readJson(fs, path.join(userData, SKIP_FILE));
+  if (!isObj(skip) || typeof skip.version !== 'string' || !parse(skip.version)) return false;
+  return !isNewer(version, skip.version);
+}
+
+/**
+ * The pack to run this launch, or null. All of: `current.json` names it; it is a complete pack for this `runtime`
+ * (completePack); it is strictly newer than the built-in app version; and the skip file (`userData`, optional) does
+ * not name it or a newer version, so a pack retired with a skip is never chosen again even if its pointer survived.
  * @returns {{ version: string, root: string } | null}
  */
-function usablePack({ fs, dir, builtInVersion, runtime, isNewer }) {
+function usablePack({ fs, dir, builtInVersion, runtime, isNewer, userData = null }) {
   try {
     const version = readCurrent(fs, dir);
     if (!version) return null;
     const root = path.join(dir, version);
-    if (!fs.existsSync(path.join(root, PACK_OK))) return null;
-    const meta = readJson(fs, path.join(root, PACK_JSON));
-    if (!validPackJson(meta) || meta.runtime !== runtime || meta.version !== version) return null;
+    if (!completePack({ fs, root, version, runtime })) return null;
     if (!isNewer(version, builtInVersion)) return null;
+    if (skippedByFile({ fs, userData, version, isNewer })) return null;
     return { version, root };
   } catch {
     return null;
@@ -109,7 +136,12 @@ function countStart(fs, dir, version) {
 }
 
 function clearStarts(fs, dir) {
-  try { fs.rmSync(path.join(dir, BOOT_FILE), { force: true }); } catch { /* nothing to clear */ }
+  removeFile(fs, path.join(dir, BOOT_FILE));
+}
+
+/** Whether the pack in `root` has loaded the game at least once (the shell wrote `pack-ran.json`). */
+function packConfirmed(fs, root) {
+  try { return fs.existsSync(path.join(root, PACK_RAN)); } catch { return false; }
 }
 
 /** Give up on a pack that keeps failing: stop running it and skip it (userData/skipped-update.json) until a newer one ships. */
@@ -119,35 +151,22 @@ function retirePack({ fs, dir, version, userData }) {
   try { fs.writeFileSync(path.join(userData, SKIP_FILE), JSON.stringify({ version })); } catch { /* best effort */ }
 }
 
-const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /**
- * Remove everything in the packs folder except `keep` (one name, or an array of names), current.json and boot.json.
- * What to remove is decided SYNCHRONOUSLY, at the call (one directory listing); the removals themselves run with
- * `fs.promises.rm` (the libuv thread pool), so deleting a whole pack (thousands of files) never blocks the main
- * process. Each removal is tried up to 5 times with a `sleep(ms)` pause before each retry (antivirus and indexers hold
- * files briefly on Windows, so back-to-back retries are useless). Resolves the names it could not remove; never rejects.
- * @param {{ fs: object, dir: string, keep?: string|string[]|null, sleep?: (ms: number) => Promise<void> }} o
- * @returns {Promise<string[]>}
+ * Stop running a pack that HAS loaded the game before but now failed to start twice (power loss, a killed task, a GPU
+ * driver fault): no skip, so the version is offered again. Its folder stops being trusted first (`pack-ok.json`, then
+ * `pack-ran.json`), so the next built-in launch downloads and verifies it afresh; then the pointer and the count go.
  */
-function cleanPacks({ fs, dir, keep, sleep = realSleep }) {
-  let doomed;
-  try {
-    const kept = new Set([CURRENT_FILE, BOOT_FILE, ...(Array.isArray(keep) ? keep : [keep])]);
-    doomed = fs.readdirSync(dir).filter((name) => !kept.has(name));
-  } catch { return Promise.resolve([]); }
-  const removeOne = async (name) => {
-    for (let i = 0; i < REMOVE_TRIES; i++) {
-      if (i > 0) { try { await sleep(REMOVE_RETRY_MS); } catch { /* a failed pause is only a shorter one */ } }
-      try { await fs.promises.rm(path.join(dir, name), { recursive: true, force: true }); return null; } catch { /* retry */ }
-    }
-    return name;
-  };
-  return Promise.all(doomed.map(removeOne)).then((left) => left.filter(Boolean), () => doomed);
+function retireConfirmedPack({ fs, dir, version }) {
+  const root = path.join(dir, version);
+  removeFile(fs, path.join(root, PACK_OK));
+  removeFile(fs, path.join(root, PACK_RAN));
+  clearCurrent(fs, dir);
+  clearStarts(fs, dir);
 }
 
 module.exports = {
-  MAX_STARTS, packsDir, validPackJson,
-  readCurrent, writeCurrent, clearCurrent,
-  usablePack, countStart, clearStarts, retirePack, cleanPacks,
+  MAX_STARTS, CURRENT_FILE, BOOT_FILE, PACK_OK, PACK_RAN,
+  packsDir, validPackJson, completePack,
+  readCurrent, clearCurrent,
+  usablePack, countStart, clearStarts, packConfirmed, retirePack, retireConfirmedPack,
 };

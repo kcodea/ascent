@@ -24,8 +24,11 @@ const { validPackJson } = require('./packs.cjs');
 const PACK_JSON = 'pack.json';
 const PACK_OK = 'pack-ok.json';
 const DOWNLOAD_TMP = 'download.tmp';
-/** Rename tries, with the delay before each retry; antivirus often holds a freshly written folder briefly on Windows. */
-const RENAME_DELAYS_MS = [100, 200, 400, 800];
+/**
+ * The delay before each rename retry (10 tries, about 28 s of pauses, each capped at 5 s): antivirus often holds a
+ * freshly written folder on Windows, sometimes for many seconds, and a give-up here sends the player to the installer.
+ */
+const RENAME_DELAYS_MS = [250, 500, 1000, 2000, 4000, 5000, 5000, 5000, 5000];
 /** The version names a folder, so it must be a plain canonical semver (no whitespace, no leading v, no separators). */
 const FOLDER_VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 

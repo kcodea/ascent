@@ -46,16 +46,20 @@ const SMOKE = process.env.ASCENT_SMOKE === '1';
 // asset recording, the lock skip and the crash-report skip with `ASCENT_SMOKE=1`.
 const LAUNCHER_SMOKE = process.env.ASCENT_SMOKE === 'launcher';
 const ANY_SMOKE = SMOKE || LAUNCHER_SMOKE;
-// The in-game "restart and install" relaunch passes this flag (updater.cjs restartToInstall, the only app.relaunch in
-// the shell, which never doubles it): the launcher then starts the install as soon as the update is ready. Read once.
+// The in-game "restart and install" relaunch passes this flag (updater.cjs restartToInstall, which never doubles it):
+// the launcher then starts the install as soon as the update is ready. Read once. It is not the only relaunch: the pack
+// install's switch (updater.cjs) relaunches without the flag, and boot.cjs relaunches (same arguments) after retiring
+// a pack whose main.cjs threw.
 const AUTO_INSTALL = process.argv.includes(INSTALL_FLAG);
 
 /** The launcher controller (launcher/launcherShell.cjs); null in `ASCENT_SMOKE=1`, which opens the game directly. */
 let launcherShell = null;
 
 // ONE INSTANCE. A second launch (a double-clicked shortcut, the installer's relaunch racing a stale process) would
-// fight the first over the update marker and the install. The loser exits at once; the first instance's window is
-// brought forward. Smoke runs skip the lock so a game the developer has open cannot make the self-check exit early.
+// fight the first over the update marker and the install. boot.cjs takes the lock FIRST, before it counts a pack start,
+// and a second instance exits there; asking again here is harmless (this process already holds it) and keeps a
+// boot-less start (a dev run of main.cjs) single-instance too. The first instance's window is brought forward.
+// Smoke runs skip the lock so a game the developer has open cannot make the self-check exit early.
 const GOT_LOCK = ANY_SMOKE || app.requestSingleInstanceLock();
 if (!GOT_LOCK) app.exit(0);
 app.on('second-instance', () => {
@@ -207,7 +211,7 @@ function runSmoke(win) {
       report.launcher = smokeLauncher;
     }
     // `ASCENT_SMOKE=1` has no launcher: the game booting here is the "started" signal (the launcher smoke goes through onGameLoaded).
-    if (SMOKE && report.ok) { try { markStarted({ fs }); } catch { /* never breaks the smoke */ } }
+    if (SMOKE && report.ok) { try { markStarted({ fs, userData: app.getPath('userData') }); } catch { /* never breaks the smoke */ } }
     writeSmokeReport(report);
     app.exit(report.ok ? 0 : 1);
   };
@@ -361,7 +365,7 @@ app.whenReady().then(() => {
       autoEnter: LAUNCHER_SMOKE,
       // The pack start count (boot.cjs): cleared once the game page has really loaded, or when the player closes the
       // launcher themself before Enter. A failed load calls neither, so a broken pack is retired on its third start.
-      onGameLoaded: () => { try { markStarted({ fs }); } catch { /* never breaks the launcher */ } },
+      onGameLoaded: () => { try { markStarted({ fs, userData: app.getPath('userData') }); } catch { /* never breaks the launcher */ } },
       onPlayerQuit: () => {
         try { if (BOOT && !BOOT.builtIn && BOOT.packsDir) clearStarts(fs, BOOT.packsDir); } catch { /* never breaks the launcher */ }
       },

@@ -61,6 +61,8 @@ describe('chooseBoot', () => {
       expect(c.version).toBe('1.4.0');
       expect(c.shellDir).toBe(path.join(tmp, 'app'));
       expect(c.runtime).toBe(RUNTIME);
+      // Nothing downstream (markStarted, the updater) may touch the packs folder of a launch that cannot use packs.
+      expect(c.packsDir).toBeNull();
     }
     expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
   });
@@ -89,7 +91,7 @@ describe('chooseBoot', () => {
     expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
   });
 
-  it('a pack gets 2 starts that never cleared the count; the third retires it to the built-in files', () => {
+  it('an unconfirmed pack (never loaded the game) gets 2 starts that never cleared the count; the third retires it with a skip', () => {
     layPack('1.5.0');
     expect(choose().builtIn).toBe(false);
     expect(choose().builtIn).toBe(false);
@@ -108,5 +110,35 @@ describe('chooseBoot', () => {
     expect(c.builtIn).toBe(true);
     expect(fs.existsSync(path.join(packs, 'current.json'))).toBe(true);
     expect(fs.existsSync(path.join(userData, 'skipped-update.json'))).toBe(false);
+  });
+
+  it('a CONFIRMED pack (it loaded the game before) that fails twice is retired WITHOUT a skip, and its folder is no longer trusted', () => {
+    const root = layPack('1.5.0');
+    fs.writeFileSync(path.join(root, 'pack-ran.json'), '{}');
+    expect(choose().builtIn).toBe(false);
+    expect(choose().builtIn).toBe(false);
+    const c = choose();
+    expect(c.builtIn).toBe(true);
+    expect(c.version).toBe('1.4.0');
+    expect(c.packsDir).toBe(packs); // a launch that can use packs: the updater re-downloads the version
+    expect(fs.existsSync(path.join(packs, 'current.json'))).toBe(false);
+    expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'pack-ok.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'pack-ran.json'))).toBe(false);
+    expect(fs.existsSync(path.join(userData, 'skipped-update.json'))).toBe(false);
+    // The fourth start runs the built-in files and counts nothing: the folder is not a usable pack any more.
+    fs.writeFileSync(path.join(packs, 'current.json'), JSON.stringify({ version: '1.5.0' }));
+    expect(choose().builtIn).toBe(true);
+    expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
+  });
+
+  it('a pack the skip file names is never chosen, even when its current.json survived the retire', () => {
+    layPack('1.5.0');
+    fs.writeFileSync(path.join(userData, 'skipped-update.json'), JSON.stringify({ version: '1.5.0' }));
+    const c = choose();
+    expect(c.builtIn).toBe(true);
+    expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
+    fs.writeFileSync(path.join(userData, 'skipped-update.json'), JSON.stringify({ version: '1.4.5' }));
+    expect(choose().builtIn).toBe(false); // a newer pack than the skipped version runs
   });
 });

@@ -8,8 +8,15 @@ const path = require('node:path');
 
 const RUNTIME = 1;
 
-/** The installer-only files, in hash order (relative to apps/desktop). */
-const INSTALLER_INPUTS = ['electron-builder.json', 'boot.cjs', 'icon.ico', 'installer.nsh'];
+/**
+ * The installer-only files, in hash order (relative to apps/desktop): the installer config and icon, and boot.cjs with
+ * every local file it bundles (an installed boot never changes, so its logic is installer-only too; runtime.test.ts
+ * fails when boot comes to require a file missing here). Shell-only pack code lives in packShell.cjs, outside the lock.
+ */
+const INSTALLER_INPUTS = [
+  'electron-builder.json', 'boot.cjs', 'icon.ico', 'installer.nsh',
+  'bootChoice.cjs', 'packs.cjs', 'semver.cjs', 'updateGate.cjs', 'runtime.cjs',
+];
 
 /** The installer-only inputs hashed as raw bytes; every other one is text. */
 const BINARY_INPUTS = new Set(['icon.ico']);

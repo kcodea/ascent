@@ -10,16 +10,18 @@ const packs = req('./packs.cjs') as {
   packsDir: (env: Record<string, string | undefined>) => string | null;
   validPackJson: (x: unknown) => boolean;
   readCurrent: (fs: unknown, dir: string) => string | null;
-  writeCurrent: (fs: unknown, dir: string, version: string) => void;
   clearCurrent: (fs: unknown, dir: string) => void;
+  completePack: (o: Record<string, unknown>) => boolean;
   usablePack: (o: Record<string, unknown>) => { version: string; root: string } | null;
   countStart: (fs: unknown, dir: string, version: string) => number | null;
   clearStarts: (fs: unknown, dir: string) => void;
+  packConfirmed: (fs: unknown, root: string) => boolean;
   retirePack: (o: Record<string, unknown>) => void;
-  cleanPacks: (o: Record<string, unknown>) => Promise<string[]>;
+  retireConfirmedPack: (o: Record<string, unknown>) => void;
 };
+const { writeCurrent } = req('./packShell.cjs') as { writeCurrent: (fs: unknown, dir: string, version: string) => void };
 const { isNewer } = req('./semver.cjs') as { isNewer: (a: string, b: string) => boolean };
-const { packsDir, validPackJson, readCurrent, writeCurrent, clearCurrent, usablePack, countStart, clearStarts, retirePack, cleanPacks } = packs;
+const { packsDir, validPackJson, readCurrent, clearCurrent, completePack, usablePack, countStart, clearStarts, packConfirmed, retirePack, retireConfirmedPack } = packs;
 
 const good = {
   version: '1.5.0',
@@ -155,46 +157,70 @@ describe('retirePack', () => {
   });
 });
 
-describe('cleanPacks', () => {
-  it('keeps only the kept version and the two json files', async () => {
-    for (const n of ['1.4.0', '1.5.0', '1.6.0.partial']) fs.mkdirSync(path.join(d, n));
-    fs.writeFileSync(path.join(d, '1.4.0', 'x'), 'x');
-    fs.writeFileSync(path.join(d, 'download.tmp'), 'x');
-    writeCurrent(fs, d, '1.5.0');
+describe('retireConfirmedPack (a pack that loaded the game before: retired without a skip)', () => {
+  it('stops trusting the folder (pack-ok.json, pack-ran.json), clears current and boot, and writes no skip', () => {
+    lay('1.5.0');
+    fs.writeFileSync(path.join(d, '1.5.0', 'pack-ran.json'), '{}');
     countStart(fs, d, '1.5.0');
-    await expect(cleanPacks({ fs, dir: d, keep: '1.5.0' })).resolves.toEqual([]);
-    expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', 'boot.json', 'current.json']);
+    expect(packConfirmed(fs, path.join(d, '1.5.0'))).toBe(true);
+    retireConfirmedPack({ fs, dir: d, version: '1.5.0' });
+    expect(fs.existsSync(path.join(d, 'current.json'))).toBe(false);
+    expect(fs.existsSync(path.join(d, 'boot.json'))).toBe(false);
+    expect(fs.existsSync(path.join(d, '1.5.0', 'pack-ok.json'))).toBe(false);
+    expect(packConfirmed(fs, path.join(d, '1.5.0'))).toBe(false);
+    expect(fs.existsSync(path.join(userData, 'skipped-update.json'))).toBe(false);
+    // Even if the pointer came back, the folder is no longer a usable pack.
+    writeCurrent(fs, d, '1.5.0');
+    expect(usable()).toBeNull();
   });
-  it('keep may name several entries', async () => {
-    for (const n of ['1.4.0', '1.5.0', '1.6.0', '1.6.0.partial']) fs.mkdirSync(path.join(d, n));
-    fs.writeFileSync(path.join(d, 'download.tmp'), 'x');
-    await expect(cleanPacks({ fs, dir: d, keep: ['1.5.0', '1.6.0', 'download.tmp', '1.6.0.partial'] })).resolves.toEqual([]);
-    expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', '1.6.0', '1.6.0.partial', 'download.tmp']);
+  it('a folder without pack-ran.json is not confirmed; a missing folder never throws', () => {
+    lay('1.5.0');
+    expect(packConfirmed(fs, path.join(d, '1.5.0'))).toBe(false);
+    expect(packConfirmed(fs, path.join(d, 'nope'))).toBe(false);
+    expect(() => retireConfirmedPack({ fs, dir: path.join(d, 'nope'), version: '9.9.9' })).not.toThrow();
   });
-  it('retries a failing removal off the main thread, reports what it could not remove, and never rejects', async () => {
-    fs.mkdirSync(path.join(d, 'a'));
-    fs.mkdirSync(path.join(d, 'b'));
-    let aTries = 0;
-    const flaky = {
-      ...fs,
-      readdirSync: fs.readdirSync,
-      rmSync() { throw new Error('the removal must be async (fs.promises.rm), never rmSync on the main thread'); },
-      promises: {
-        ...fs.promises,
-        async rm(p: string, o: unknown) {
-          if (path.basename(p) === 'a') { aTries++; if (aTries < 3) throw new Error('EBUSY'); }
-          if (path.basename(p) === 'b') throw new Error('EPERM');
-          return fs.promises.rm(p, o as fs.RmOptions);
-        },
-      },
-    };
-    const waits: number[] = [];
-    await expect(cleanPacks({ fs: flaky, dir: d, keep: null, sleep: async (ms: number) => { waits.push(ms); } })).resolves.toEqual(['b']);
-    expect(aTries).toBe(3);
-    // A pause before every retry (2 for a, 4 for b), never after the last try: back-to-back retries cannot outlast a file hold.
-    expect(waits).toHaveLength(6);
-    expect(waits.every((ms) => ms > 0)).toBe(true);
-    await expect(cleanPacks({ fs, dir: path.join(d, 'missing'), keep: null })).resolves.toEqual([]);
-    expect(fs.existsSync(path.join(d, 'a'))).toBe(false);
+});
+
+describe('usablePack and the skip file (F6)', () => {
+  const skip = (version: string) => fs.writeFileSync(path.join(userData, 'skipped-update.json'), JSON.stringify({ version }));
+  const usableWith = () => usablePack({ fs, dir: d, builtInVersion: '1.4.0', runtime: 1, isNewer, userData });
+  it('a pack the skip file names, or one older than it, is never usable, even if its pointer survived the retire', () => {
+    lay('1.5.0');
+    expect(usableWith()).not.toBeNull();
+    skip('1.5.0');
+    expect(usableWith()).toBeNull();
+    skip('1.6.0');
+    expect(usableWith()).toBeNull();
+  });
+  it('a newer pack than the skipped one is usable; a missing or garbage skip file skips nothing', () => {
+    lay('1.5.0');
+    skip('1.4.9');
+    expect(usableWith()).not.toBeNull();
+    fs.writeFileSync(path.join(userData, 'skipped-update.json'), 'garbage');
+    expect(usableWith()).not.toBeNull();
+    skip('not-a-version');
+    expect(usableWith()).not.toBeNull();
+    fs.rmSync(path.join(userData, 'skipped-update.json'));
+    expect(usableWith()).not.toBeNull();
+    expect(usablePack({ fs, dir: d, builtInVersion: '1.4.0', runtime: 1, isNewer, userData: path.join(userData, 'missing') })).not.toBeNull();
+  });
+});
+
+describe('completePack (the one "complete pack for version V, runtime R" test: boot and updater share it)', () => {
+  const root = () => path.join(d, '1.5.0');
+  it('needs pack-ok.json and a valid pack.json naming that version and runtime', () => {
+    expect(completePack({ fs, root: root(), version: '1.5.0', runtime: 1 })).toBe(false); // nothing on disk
+    lay('1.5.0');
+    expect(completePack({ fs, root: root(), version: '1.5.0', runtime: 1 })).toBe(true);
+    expect(completePack({ fs, root: root(), version: '1.5.0', runtime: 2 })).toBe(false);
+    expect(completePack({ fs, root: root(), version: '1.5.1', runtime: 1 })).toBe(false);
+    fs.writeFileSync(path.join(root(), 'pack.json'), 'garbage');
+    expect(completePack({ fs, root: root(), version: '1.5.0', runtime: 1 })).toBe(false);
+    lay('1.5.0');
+    fs.rmSync(path.join(root(), 'pack-ok.json'));
+    expect(completePack({ fs, root: root(), version: '1.5.0', runtime: 1 })).toBe(false);
+  });
+  it('never throws', () => {
+    expect(completePack({ fs: { existsSync: () => { throw new Error('x'); } }, root: root(), version: '1.5.0', runtime: 1 })).toBe(false);
   });
 });

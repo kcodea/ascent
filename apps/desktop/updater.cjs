@@ -2,13 +2,20 @@
  * The shell's self-update. Two paths, chosen once per launch; only one of them ever downloads:
  *
  *   - PACK PATH (the usual one). The feed's `pack.json` names a newer version built for this RUNTIME: a utility process
- *     (packWorker.cjs) downloads, verifies and unpacks that game "pack" into the packs folder (packs.cjs, packInstall.cjs)
- *     while the main process only relays its progress. Install Update then writes `current.json` and relaunches; the
- *     boot file (boot.cjs) starts the app from the new pack. electron-updater's check is NEVER started on this path.
+ *     (packWorker.cjs) downloads, verifies and unpacks that game "pack" into the packs folder (packs.cjs, packShell.cjs,
+ *     packInstall.cjs) while the main process only relays its progress. Install Update then writes `current.json` and
+ *     relaunches; the boot file (boot.cjs) starts the app from the new pack. electron-updater's check is NOT started
+ *     while the pack path runs.
  *   - INSTALLER PATH (the fallback). Packs are not usable in this launch (no packs folder), `pack.json` is unreachable or
  *     malformed, or it names a different runtime (a new Electron or other installer-only change): electron-updater
  *     (generic provider on GitHub Releases) downloads `ASCENT-Setup.exe` and Install Update runs it SILENTLY
  *     (`quitAndInstall(true, true)`: no installer window) with a relaunch.
+ *   - A PACK THAT CANNOT BE INSTALLED falls back to the installer path. A failure that is this machine failing to
+ *     install it (disk space, a hash or unpack fault, a rename antivirus holds past ~30 s, the worker dying) ends the
+ *     pack path and starts the installer path IN THE SAME LAUNCH (the pack has stopped downloading, so the two never
+ *     download at once). A network failure ('download') only reports 'error', but is counted across launches in
+ *     `pack-failures.json` ({ version, count }; another version resets it, success removes it); the third in a row
+ *     takes the installer path, and so does every later launch for that version.
  *   A `pack.json` for this runtime that is NOT newer than the running build means this build is the newest: 'current',
  *   and the installer is not started either (with the same runtime it could add nothing).
  *
@@ -16,7 +23,8 @@
  *   - Every launch checks AT ONCE and downloads quietly (never heavy work on the main process, so it can never hitch a
  *     frame). Each status change goes to `deps.onStatus` and is readable with `getUpdateStatus` ('checking', 'current',
  *     'downloading', 'ready', ...). When a download finishes, `pending-update.json` ({ version, attempts? }) is written
- *     in userData and the state becomes 'ready'. A pack already unpacked by an earlier launch is 'ready' at once.
+ *     in userData and the state becomes 'ready'. A pack already unpacked by an earlier launch (complete by the same test
+ *     boot uses: packs.cjs completePack) is 'ready' at once.
  *   - The launcher's Install Update button calls `installNow`: it counts the attempt in the marker BEFORE acting, then
  *     installs (pack: current.json + relaunch; installer: quitAndInstall). If the app is still running 15 s later, the
  *     install step fails, or the updater emits 'error', the caller's `onFailed` runs once (the launcher lets the player
@@ -30,7 +38,9 @@
  *   - `restartToInstall` (the in-game "restart and install" notice): with a pack ready it switches at once (the same
  *     counted install, one relaunch); with an installer update ready it relaunches with `--ascent-install`, which makes
  *     the next launch's launcher start the install as soon as the update is ready.
- *   - `markStarted` (the running game loaded): clears the pack boot count and removes every other pack folder.
+ *   - `markStarted` (the running game loaded): clears the pack boot count, marks a running pack confirmed
+ *     (`pack-ran.json`), and removes every pack folder but the running one, one waiting to be installed, and (on the
+ *     built-in files) a still-usable pack that current.json names; any other current.json is cleared.
  *
  * OFF unless every one of these holds (`updatesAllowed`): UPDATES_ENABLED, a packaged app, not the smoke test,
  * ASCENT_NO_UPDATE !== '1', and `resources/app-update.yml` exists. electron-builder writes that file only for the NSIS
@@ -44,10 +54,17 @@ const path = require('node:path');
 const { parse, isNewer } = require('./semver.cjs');
 const { UPDATES_ENABLED, updatesAllowed } = require('./updateGate.cjs');
 const { RUNTIME } = require('./runtime.cjs');
-const { validPackJson, readCurrent, writeCurrent, clearCurrent, clearStarts, cleanPacks } = require('./packs.cjs');
+const { validPackJson, completePack, usablePack, readCurrent, clearCurrent, clearStarts } = require('./packs.cjs');
+const { writeCurrent, confirmPack, cleanPacks } = require('./packShell.cjs');
 
 const MARKER_FILE = 'pending-update.json';
 const SKIP_FILE = 'skipped-update.json';
+/** Consecutive pack DOWNLOAD failures (network) of one version, across launches: { version, count }. */
+const FAILURES_FILE = 'pack-failures.json';
+/** That many download failures in a row of one version, and the installer path takes over for it. */
+const MAX_PACK_DOWNLOAD_FAILURES = 3;
+/** Pack failures that are not this machine failing to install the pack: never a reason to try the installer. */
+const PACK_RETRY_LATER = new Set(['download', 'aborted']);
 /** After quitAndInstall / the pack relaunch the app should be gone within moments; if it is still here, it did not start. */
 const QUIT_WATCHDOG_MS = 15_000;
 /** Install tries per pending version (the first + one retry). A version that used them up is skipped. */
@@ -58,7 +75,8 @@ const INSTALL_FLAG = '--ascent-install';
 const FEED_URL = 'https://github.com/kcodea/ascent/releases/latest/download';
 const RELEASE_URL = 'https://github.com/kcodea/ascent/releases/download';
 const PACK_ZIP = 'ASCENT-pack.zip';
-const PACK_JSON_TIMEOUT_MS = 10_000;
+/** pack.json lists every file (about 9,600: 1.5-2 MB), so a slow link needs time; a timeout costs a 556 MB installer. */
+const PACK_JSON_TIMEOUT_MS = 30_000;
 
 /**
  * What a launch does with the marker it finds (pure):
@@ -96,7 +114,7 @@ function usablePackJson(x) {
   return validPackJson(x) && x.version === x.version.trim() && !x.version.startsWith('v');
 }
 
-/** Default `fetchJson`: GET with redirects followed, no cache, a 10 s timeout; rejects on a non-2xx answer. */
+/** Default `fetchJson`: GET with redirects followed, no cache, a 30 s timeout; rejects on a non-2xx answer. */
 async function fetchJsonDefault(url) {
   const res = await fetch(url, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(PACK_JSON_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -154,6 +172,8 @@ let packPath = null;
 let cleanupRun = null;
 /** Reads the version pending-update.json names (set by startUpdater; null before it ran). */
 let readPendingVersion = null;
+/** userData (set by startUpdater when the updater runs): markStarted reads the skip file there. */
+let userDataDir = null;
 
 /**
  * The launcher's Install Update click. Does nothing and returns false unless the state is 'ready' (and no install is
@@ -184,27 +204,35 @@ function restartToInstall(app, argv = process.argv) {
 }
 
 /**
- * The running game loaded (its start is confirmed): clear the pack boot count and remove every pack folder except the
- * running pack and one downloaded and waiting to be installed. A pack install under way in this process keeps its
- * work files. On the built-in files, a current.json naming a version that is not newer than them is left from before
- * an installer update and is cleared. No-op when packs are not in use. Never throws.
+ * The running game loaded (its start is confirmed): clear the pack boot count, mark a running pack confirmed
+ * (`pack-ran.json`: boot then never skips it for a few unlucky starts), and remove every pack folder except the running
+ * pack and one downloaded and waiting to be installed (ready now, or named by pending-update.json). A pack install
+ * under way in this process keeps its work files. On the built-in files (a fresh install, an installer update, or a
+ * pack boot skipped this once), a current.json naming a still-usable pack (the same test boot uses) keeps that pack,
+ * pointer and folder; a current.json naming anything else is cleared, so it never points at a folder this deletes.
+ * No-op when packs are not in use in this launch (`boot.packsDir` null). Never throws.
  * Everything but the removal runs synchronously (what to keep is fixed at this call); the folders are removed in the
  * background (cleanPacks, async), so the main process never blocks on a big delete. The returned promise (the names
  * that could not be removed) is for tests; callers may ignore it. It never rejects.
- * @param {{ fs?: object, env?: object, boot?: { packsDir?: string|null, builtIn?: boolean, version?: string } }} [o]
+ * @param {{ fs?: object, env?: object, userData?: string|null, boot?: { packsDir?: string|null, builtIn?: boolean, version?: string } }} [o]
  * @returns {Promise<string[]>}
  */
-function markStarted({ fs = require('node:fs'), boot = globalThis.__ascentBoot } = {}) {
+function markStarted({ fs = require('node:fs'), boot = globalThis.__ascentBoot, userData = userDataDir } = {}) {
   try {
     const dir = boot?.packsDir;
     if (!dir) return Promise.resolve([]);
     clearStarts(fs, dir);
+    const keep = [];
     if (boot.builtIn) {
       const named = readCurrent(fs, dir);
-      if (named && !isNewer(named, boot.version)) clearCurrent(fs, dir);
+      if (named) {
+        const usable = usablePack({ fs, dir, builtInVersion: boot.version, runtime: RUNTIME, isNewer, userData });
+        if (usable) keep.push(usable.version); else clearCurrent(fs, dir);
+      }
+    } else if (boot.version) {
+      keep.push(boot.version);
+      confirmPack(fs, path.join(dir, boot.version));
     }
-    const keep = [];
-    if (!boot.builtIn && boot.version) keep.push(boot.version);
     if (readyVersion) keep.push(readyVersion);
     try { const pending = readPendingVersion?.(); if (pending) keep.push(pending); } catch { /* no pending marker */ }
     if (packPath?.installing) keep.push(packPath.installing, `${packPath.installing}.partial`, 'download.tmp');
@@ -230,6 +258,7 @@ async function startUpdater(deps) {
   installImpl = null;
   packPath = null;
   readPendingVersion = null;
+  userDataDir = null;
   status = { state: 'off', version: null, percent: 0, justInstalled: null };
   const { app } = deps;
   const fs = deps.fs ?? require('node:fs');
@@ -257,6 +286,7 @@ async function startUpdater(deps) {
   }
 
   const userData = app.getPath('userData');
+  userDataDir = userData;
   const markerPath = path.join(userData, MARKER_FILE);
   const logPath = path.join(userData, 'updater.log');
   log = (level, msg) => {
@@ -423,7 +453,8 @@ async function startUpdater(deps) {
     check();
     return;
   }
-  // Same runtime from here on: the installer could add nothing the pack does not, so it is never started.
+  // Same runtime from here on: the installer could add nothing the pack does not, so it starts only when this machine
+  // cannot install the pack (toInstaller, below), after the pack path has stopped.
   if (!isNewer(pack.version, current) || isSkipped(pack.version, skip)) {
     log('info', `pack ${pack.version}: nothing to install (running ${current}${skip ? `, skipped ${skip.version}` : ''})`);
     publish({ state: 'current', version: null, percent: 0 });
@@ -431,12 +462,31 @@ async function startUpdater(deps) {
   }
 
   const version = pack.version;
-  packPath = { dir, installing: null };
-  if (fs.existsSync(path.join(dir, version, 'pack-ok.json'))) {
+  // Consecutive download failures of this version (network), across launches. Unreadable = none; never breaks the flow.
+  const failuresPath = path.join(userData, FAILURES_FILE);
+  const failures = () => {
+    try {
+      const f = JSON.parse(fs.readFileSync(failuresPath, 'utf8'));
+      return f && f.version === version && Number.isFinite(f.count) && f.count > 0 ? f.count : 0;
+    } catch { return 0; }
+  };
+  const clearFailures = () => { try { fs.rmSync(failuresPath, { force: true }); } catch (e) { log('warn', `clear pack failures: ${e}`); } };
+  /** The pack path is over for this launch: the installer path (electron-updater) takes over. Nothing else downloads now. */
+  const toInstaller = (why) => {
+    log('warn', `pack ${version}: ${why}; using the installer`);
+    packPath = null;
+    publish({ state: 'checking', version: null, percent: 0 });
+    check();
+  };
+  if (completePack({ fs, root: path.join(dir, version), version, runtime: RUNTIME })) {
     log('info', `pack ${version} is already unpacked`);
+    packPath = { dir, installing: null };
+    clearFailures();
     recordDownload({ version });
     return;
   }
+  if (failures() >= MAX_PACK_DOWNLOAD_FAILURES) { toInstaller(`its download failed ${MAX_PACK_DOWNLOAD_FAILURES} times in a row`); return; }
+  packPath = { dir, installing: null };
   const zipUrl = env.ASCENT_UPDATE_URL ? `${feed}/${PACK_ZIP}` : `${RELEASE_URL}/v${version}/${PACK_ZIP}`;
   log('info', `downloading pack ${version} from ${zipUrl}`);
   publish({ state: 'downloading', version, percent: 0 });
@@ -456,8 +506,16 @@ async function startUpdater(deps) {
     .catch((e) => ({ ok: false, why: 'worker', detail: String(e?.message ?? e) }))
     .then((r) => {
       thisPack.installing = null;
-      if (r?.ok) { recordDownload({ version }); return; }
-      log('error', `pack ${version} install failed: ${r?.why ?? 'unknown'}${r?.detail ? ` (${r.detail})` : ''}`);
+      if (r?.ok) { clearFailures(); recordDownload({ version }); return; }
+      const why = r?.why ?? 'unknown';
+      log('error', `pack ${version} install failed: ${why}${r?.detail ? ` (${r.detail})` : ''}`);
+      // This machine cannot install the pack (disk, antivirus, a bad unpack, a worker fault): the installer, now.
+      if (!PACK_RETRY_LATER.has(why)) { toInstaller(`it cannot be installed here (${why})`); return; }
+      if (why === 'download') {
+        const count = failures() + 1;
+        try { fs.writeFileSync(failuresPath, JSON.stringify({ version, count })); } catch (e) { log('warn', `write pack failures: ${e}`); }
+        if (count >= MAX_PACK_DOWNLOAD_FAILURES) { toInstaller(`its download failed ${count} times in a row`); return; }
+      }
       setStatus({ state: 'error', version: null, percent: 0 });
     });
 }

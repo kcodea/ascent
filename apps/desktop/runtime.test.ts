@@ -5,8 +5,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const req = createRequire(import.meta.url);
-const { RUNTIME, hashInstallerInputs } = req('./runtime.cjs') as {
+const { RUNTIME, INSTALLER_INPUTS, hashInstallerInputs } = req('./runtime.cjs') as {
   RUNTIME: number;
+  INSTALLER_INPUTS: string[];
   hashInstallerInputs: (fs: unknown, dir: string) => string;
 };
 const lock = JSON.parse(fs.readFileSync(path.join(__dirname, 'runtime.lock.json'), 'utf8')) as {
@@ -41,5 +42,31 @@ describe('hashInstallerInputs', () => {
     // the icon stays raw bytes: normalising its \r\n would change the hash
     fs.writeFileSync(path.join(crlf, 'icon.ico'), Buffer.from([0, 0, 1, 0, 10, 10]));
     expect(hashInstallerInputs(fs, crlf)).not.toBe(hashInstallerInputs(fs, lf));
+  });
+});
+
+/** Every local file (`./x.cjs`) that `entry` requires, transitively, entry included. Package requires are ignored. */
+function localRequireClosure(entry: string): string[] {
+  const seen = new Set<string>();
+  const visit = (name: string) => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    const src = fs.readFileSync(path.join(__dirname, name), 'utf8');
+    for (const m of src.matchAll(/require\(\s*['"]\.\/([^'"]+)['"]\s*\)/g)) visit(m[1]!);
+  };
+  visit(entry);
+  return [...seen].sort();
+}
+
+describe('the runtime lock covers all of the boot logic', () => {
+  it('every local file boot.cjs bundles (transitively) is an installer-only input, so a change to it needs a RUNTIME bump', () => {
+    const bundled = localRequireClosure('boot.cjs');
+    // Sanity: the closure really follows boot into its decision logic.
+    expect(bundled).toEqual(expect.arrayContaining(['boot.cjs', 'bootChoice.cjs', 'packs.cjs', 'semver.cjs', 'updateGate.cjs', 'runtime.cjs']));
+    expect(bundled.filter((f) => !INSTALLER_INPUTS.includes(f))).toEqual([]);
+  });
+  it('boot never bundles the shell-only pack code (packShell.cjs) or the updater, so their edits ship in a pack', () => {
+    const bundled = localRequireClosure('boot.cjs');
+    for (const f of ['packShell.cjs', 'updater.cjs', 'main.cjs', 'packInstall.cjs']) expect(bundled).not.toContain(f);
   });
 });

@@ -11,12 +11,20 @@ const RUNTIME = 1;
 /** The installer-only files, in hash order (relative to apps/desktop). */
 const INSTALLER_INPUTS = ['electron-builder.json', 'boot.cjs', 'icon.ico', 'installer.nsh'];
 
-/** sha256 hex over the bytes of the installer-only inputs, in order. A file that does not exist (yet) adds nothing. */
+/** The installer-only inputs hashed as raw bytes; every other one is text. */
+const BINARY_INPUTS = new Set(['icon.ico']);
+
+/**
+ * sha256 hex over the installer-only inputs, in order. A file that does not exist (yet) adds nothing. Text inputs are
+ * hashed with CRLF read as LF: git stores them LF and a Windows checkout may hold CRLF, and both must give one hash.
+ */
 function hashInstallerInputs(fs, desktopDir) {
   const h = crypto.createHash('sha256');
   for (const name of INSTALLER_INPUTS) {
     const file = path.join(desktopDir, name);
-    if (fs.existsSync(file)) h.update(fs.readFileSync(file));
+    if (!fs.existsSync(file)) continue;
+    const bytes = fs.readFileSync(file);
+    h.update(BINARY_INPUTS.has(name) ? bytes : Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'));
   }
   return h.digest('hex');
 }

@@ -21213,4 +21213,51 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(which has no added-date).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'packages/ui/src/launcherFriends.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launcherInput.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-LAUNCHER-08',
+    title: 'An ordinary desktop update shows nothing but the launcher',
+    statement:
+      'An ordinary desktop update happens entirely inside the launcher: the launcher downloads, checks and unpacks the new '
+      + 'version itself with a real progress bar, and Install Update is a relaunch onto it. Only an update that changes the '
+      + 'app engine (or a release whose pack feed file is unusable) uses the Windows installer, and that installer runs '
+      + 'hidden. The pack path and the installer path never both run in one launch.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-08, asked whether updates or the first install matters most for the install helper', quote: 'Updates first' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-08, choosing "the launcher updates the game itself" from three approaches', quote: 'Option 3' },
+      { kind: 'code', ref: 'PR #3091 (feat/launcher-self-update): apps/desktop/updater.cjs (pack path vs installer path, chosen once per launch), apps/desktop/boot.cjs (starts the shell from the new pack), apps/desktop/packInstall.cjs (download, verify, unpack), docs/superpowers/specs/2026-12-08-launcher-self-update-design.md' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 on the launcher self-update branch (PR #3091). The updater reads pack.json from the release feed; '
+      + 'a newer version built for the same engine runtime is downloaded and unpacked by a utility process while the launcher '
+      + 'shows its bar, and Install Update writes current.json and relaunches onto it. A different runtime, or an unreachable or '
+      + 'malformed pack.json, falls back to the Windows installer, which now runs silently. electron-updater\x27s check is never '
+      + 'started on the pack path. PARTIAL: the real update between two CI-built installers has not been run by hand yet '
+      + '(see docs/desktop-update-testing.md), and friends\x27 existing copies take one last installer-window update before packs apply.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/updater.test.ts', 'apps/desktop/packInstall.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-09',
+    title: 'A downloaded version that fails to start is never a trap',
+    statement:
+      'A downloaded version that fails to start never traps the player: the installed files always remain as the fallback. A '
+      + 'pack that does not reach a loaded game twice is retired on its third start and skipped until a newer version ships. A '
+      + 'pack that throws on load is retired at once. A clean player quit before any load failure is shown does not count as a '
+      + 'failed start, while a failed or stalled load does.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-08, approving the launcher self-update design, which specifies the bad-pack guard', quote: 'Approve' },
+      { kind: 'code', ref: 'apps/desktop/bootChoice.cjs (which files to start from, the start count), apps/desktop/boot.cjs (retires a pack whose main.cjs throws and records boot-error.json), apps/desktop/launcher/launcherShell.cjs (counts a failed or stalled load, not a clean quit), docs/superpowers/specs/2026-12-08-launcher-self-update-design.md' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 on the launcher self-update branch. A pack is used only when current.json names it, it is newer '
+      + 'than the installed version, it matches the RUNTIME and pack-ok.json is present; otherwise the built-in files start. Each '
+      + 'start of a pack is counted and the count clears when the game loads; a pack that has failed to clear it twice is retired on '
+      + 'its third start. A main.cjs that throws retires its pack at once. A stalled or retried load counts as a failed start and a '
+      + 'late load after hand-off counts as started; a clean quit does not count. PARTIAL: CI smoke-tests the built app from a good '
+      + 'pack and from a broken one, but the real hand-run update has not been done yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/bootChoice.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
 ];

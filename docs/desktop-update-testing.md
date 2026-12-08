@@ -38,3 +38,30 @@ to install ASCENT on. Nothing here touches `main`; the prereleases are invisible
    moving for 45 s also lights Enter Ascent.
 9. Clean up: `gh release delete v0.2.0-test.2 --cleanup-tag -y` and `gh release delete v0.2.0-test.3 --cleanup-tag -y`;
    uninstall ASCENT from Windows Settings → Apps on the test PC if wanted.
+
+## Pack updates
+
+Since 2026-12-08 an ordinary update is a game "pack" the launcher downloads and unpacks itself; the Windows installer is
+only the fallback (a different engine `runtime`, or an unusable `pack.json`). Packs live in
+`%LOCALAPPDATA%\ASCENT\packs`. To try one without publishing, build two installers A then B as above (same commit, two
+versions; take B's `ASCENT-pack.zip` and `pack.json` from its publish run's `ascent-pack-<version>` artifact). Install A,
+then serve B from a local folder:
+
+1. Put B's `pack.json` and `ASCENT-pack.zip` in an empty folder and serve it, for example `npx http-server <folder> -p 8099`.
+2. Launch A with the feed overridden: `$env:ASCENT_UPDATE_URL='http://localhost:8099'; & "$env:LOCALAPPDATA\Programs\ASCENT\ASCENT.exe"`.
+   The same variable also redirects the installer feed (the code uses it for both paths), so the folder is the whole
+   feed in these tests.
+
+**Normal pack update.** Expect the download bar to fill (no installer window anywhere), then Install Update lit gold.
+Press it: the app relaunches onto B (check the launcher's version line), shows the "complete" line and lights Enter
+Ascent. Once the game has loaded, any old pack folder is gone from `%LOCALAPPDATA%\ASCENT\packs`; only B's folder
+remains next to `current.json`.
+
+**Broken pack.** After the update above, quit, replace `packs\<B>\shell\main.cjs` with `throw new Error('x');` and launch
+again. The app must fall back to the installed files (the launcher shows A) and the pack is retired; `boot-error.json`
+in the app's userData (`%APPDATA%\ASCENT`) records why. Relaunching does not try that pack again.
+
+**Runtime mismatch (installer path).** Edit the served `pack.json` so its `runtime` differs from the installed build's
+(`apps/desktop/runtime.cjs`), keep the installer files in the feed (`latest.yml`, `ASCENT-Setup.exe`), and launch A. It
+must not download a pack; it downloads the installer instead, and Install Update runs it hidden (no installer window),
+relaunching onto the new version.

@@ -11,7 +11,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  __setMusicDepsForTests, getMusicVolume, isMusicMuted, isMusicWanted, musicDebug, MUSIC_FADE_MS, MUSIC_GAP_MS,
+  __setMusicDepsForTests, getMusicVolume, isMenuMusicWanted, isMusicMuted, isMusicWanted, MENU_TRACK, musicDebug,
+  MUSIC_FADE_MS, MUSIC_GAP_MS,
   MUSIC_START_DELAY_MS, MUSIC_STOP_FADE_MS, setMusicVolume, syncMusic, toggleMusicMute, type MusicElement,
   type MusicStateLike,
 } from './music';
@@ -52,6 +53,8 @@ let els: StubAudio[] = [];
 let gesture: (() => void) | null = null;
 /** When set, the bg element's FIRST play() rejects with an error of this name (autoplay policy). */
 let rejectBg: string | null = null;
+/** The same, for the menu theme's element. */
+let rejectMenu: string | null = null;
 
 const state = (patch: Partial<MusicStateLike> & { mode?: string; sandbox?: boolean; seed?: number } = {}): MusicStateLike => ({
   showTitle: false,
@@ -67,6 +70,8 @@ const state = (patch: Partial<MusicStateLike> & { mode?: string; sandbox?: boole
 
 const bg = (): StubAudio => els.find((e) => e.src.endsWith('music/bg.mp3'))!;
 const bg2 = (): StubAudio => els.find((e) => e.src.endsWith('music/bg2.mp3'))!;
+const menu = (): StubAudio | undefined => els.find((e) => e.src.endsWith('music/menu.mp3'));
+const lobbyEls = (): StubAudio[] => els.filter((e) => !e.src.endsWith('music/menu.mp3'));
 const tick = async (ms: number): Promise<void> => { await vi.advanceTimersByTimeAsync(ms); };
 
 beforeEach(() => {
@@ -74,12 +79,14 @@ beforeEach(() => {
   els = [];
   gesture = null;
   rejectBg = null;
+  rejectMenu = null;
   localStorage.clear();
   __resetMasterForTests();
   __setMusicDepsForTests({
     createElement: (src) => {
       const el = new StubAudio(src);
       if (rejectBg && src.endsWith('/bg.mp3')) el.rejectWith = rejectBg;
+      if (rejectMenu && src.endsWith('/menu.mp3')) el.rejectWith = rejectMenu;
       els.push(el);
       return el;
     },
@@ -113,7 +120,7 @@ describe('the gate: only a lobby-mode run on screen', () => {
     expect(isAnnouncerWanted(state({ mode: 'practice' }))).toBe(true);
     expect(isAnnouncerWanted(state({ mode: 'lobby', showTitle: true }))).toBe(false);
   });
-  it('never on the title, the hero picker, the Practice setup, a replay, a tutorial, a sandbox rig or a non-lobby mode', () => {
+  it('the LOBBY tracks never play on the title, the hero picker, the Practice setup, a replay, a tutorial, a sandbox rig or a non-lobby mode', () => {
     expect(isMusicWanted(state({ showTitle: true }))).toBe(false);
     expect(isMusicWanted(state({ heroChoices: ['a', 'b', 'c'] }))).toBe(false);
     expect(isMusicWanted(state({ practiceSetupOpen: true }))).toBe(false);
@@ -151,14 +158,15 @@ describe('start: 3 seconds after the run is on screen', () => {
     await tick(MUSIC_START_DELAY_MS);
     expect(musicDebug().track).toBe('bg');
   });
-  it('a tutorial run never starts it; nor does the title', async () => {
+  it('a tutorial run never starts it; nor does the title (which plays the menu theme instead)', async () => {
     syncMusic(state({ mode: 'tutorial' }));
     await tick(MUSIC_START_DELAY_MS * 3);
     expect(els.length).toBe(0);
     expect(musicDebug().phase).toBe('idle');
     syncMusic(state({ showTitle: true }));
     await tick(MUSIC_START_DELAY_MS * 3);
-    expect(els.length).toBe(0);
+    expect(lobbyEls().length).toBe(0);
+    expect(musicDebug().track).toBe(MENU_TRACK);
   });
   it('the elements are created once and never replaced across the chain', async () => {
     syncMusic(state());
@@ -249,7 +257,7 @@ describe('stop: immediately on leaving the run', () => {
     syncMusic(state());
     syncMusic(state({ showTitle: true }));
     await tick(MUSIC_START_DELAY_MS * 2);
-    expect(els.length).toBe(0);
+    expect(lobbyEls().length).toBe(0);
   });
   it('a non-lobby run replacing the lobby run stops it', async () => {
     syncMusic(state({ mode: 'lobby' }));
@@ -333,5 +341,115 @@ describe('settings: the music mute + volume persist and apply live', () => {
     expect(getMusicVolume()).toBe(1);
     setMusicVolume(-1);
     expect(getMusicVolume()).toBe(0);
+  });
+});
+
+describe('menu theme: every screen before a run (owner 2026-12-07)', () => {
+  const title = (): MusicStateLike => state({ showTitle: true });
+  const heroPick = (): MusicStateLike => state({ heroChoices: ['a', 'b', 'c'] });
+  const practiceSetup = (): MusicStateLike => state({ practiceSetupOpen: true });
+  const lobbyRun = (): MusicStateLike => state({ mode: 'lobby', seed: 3 });
+  const replay = (): MusicStateLike => state({ showTitle: true, replaying: true });
+  const tutorial = (): MusicStateLike => state({ mode: 'tutorial' });
+  const sandboxRig = (): MusicStateLike => state({ mode: 'practice', sandbox: true });
+
+  it('plays on every pre-run screen', () => {
+    for (const s of [title(), heroPick(), practiceSetup()]) expect(isMenuMusicWanted(s)).toBe(true);
+  });
+  it('never during a run, a replay, a tutorial or a Scene Builder rig', () => {
+    for (const s of [lobbyRun(), replay(), tutorial(), sandboxRig()]) expect(isMenuMusicWanted(s)).toBe(false);
+  });
+  it('starts with no delay and fades in over MUSIC_FADE_MS', async () => {
+    syncMusic(title());
+    expect(els.length).toBe(1);
+    expect(menu()!.src.endsWith('/music/menu.mp3')).toBe(true);
+    expect(menu()!.paused).toBe(false);
+    expect(menu()!.preload).toBe('auto');
+    expect(musicDebug().phase).toBe('playing');
+    expect(musicDebug().track).toBe(MENU_TRACK);
+    expect(menu()!.volume).toBe(0);
+    await tick(MUSIC_FADE_MS / 2);
+    expect(menu()!.volume).toBeGreaterThan(0.3);
+    expect(menu()!.volume).toBeLessThan(0.7);
+    await tick(MUSIC_FADE_MS / 2 + 50);
+    expect(menu()!.volume).toBe(1);
+  });
+  it('stops with MUSIC_STOP_FADE_MS when a run starts, then lobby music follows its own 3 s rule', async () => {
+    syncMusic(title());
+    await tick(MUSIC_FADE_MS + 50);
+    menu()!.currentTime = 30;
+    syncMusic(lobbyRun());
+    expect(musicDebug().phase).toBe('armed');
+    expect(menu()!.paused).toBe(false); // the click-guard fade is still running
+    await tick(MUSIC_STOP_FADE_MS + 60);
+    expect(menu()!.paused).toBe(true);
+    expect(menu()!.currentTime).toBe(0);
+    expect(lobbyEls().length).toBe(0);
+    await tick(MUSIC_START_DELAY_MS - MUSIC_STOP_FADE_MS - 60);
+    expect(musicDebug().track).toBe('bg');
+    expect(bg().paused).toBe(false);
+    expect(menu()!.paused).toBe(true);
+    expect(menu()!.playCalls).toBe(1);
+  });
+  it('starts again when the player returns to the menus, only after the lobby track has faded out', async () => {
+    syncMusic(lobbyRun());
+    await tick(MUSIC_START_DELAY_MS + MUSIC_FADE_MS + 50);
+    syncMusic(title());
+    expect(menu()?.paused ?? true).toBe(true); // never overlaps the lobby track's stop fade
+    await tick(MUSIC_STOP_FADE_MS + 60);
+    expect(bg().paused).toBe(true);
+    expect(menu()!.paused).toBe(false);
+    expect(musicDebug().track).toBe(MENU_TRACK);
+    // Moving between pre-run screens never restarts it.
+    syncMusic(heroPick());
+    syncMusic(practiceSetup());
+    expect(menu()!.playCalls).toBe(1);
+    expect(menu()!.paused).toBe(false);
+  });
+  it('loops: fades out over its tail, then the same track plays again with a fade-in', async () => {
+    syncMusic(title());
+    await tick(MUSIC_FADE_MS + 50);
+    menu()!.duration = 180;
+    menu()!.currentTime = 180 - MUSIC_FADE_MS / 1000 + 0.1;
+    menu()!.emit('timeupdate');
+    await tick(MUSIC_FADE_MS);
+    expect(menu()!.volume).toBe(0);
+    menu()!.emit('ended');
+    expect(musicDebug().phase).toBe('playing');
+    expect(musicDebug().track).toBe(MENU_TRACK);
+    expect(menu()!.playCalls).toBe(2);
+    expect(menu()!.currentTime).toBe(0);
+    await tick(MUSIC_FADE_MS + 50);
+    expect(menu()!.volume).toBe(1);
+    expect(els.length).toBe(1);
+  });
+  it('obeys the Music slider and mute', async () => {
+    setMusicVolume(0.4);
+    syncMusic(title());
+    await tick(MUSIC_FADE_MS + 50);
+    expect(menu()!.volume).toBeCloseTo(0.16, 5);
+    toggleMusicMute();
+    expect(menu()!.volume).toBe(0);
+    toggleMusicMute();
+    expect(menu()!.volume).toBeCloseTo(0.16, 5);
+  });
+  it('retries on the first gesture when autoplay is blocked', async () => {
+    rejectMenu = 'NotAllowedError';
+    syncMusic(title());
+    await tick(10);
+    expect(menu()!.playCalls).toBe(1);
+    expect(menu()!.paused).toBe(true);
+    expect(gesture).not.toBeNull();
+    gesture!();
+    await tick(10);
+    expect(menu()!.playCalls).toBe(2);
+    expect(menu()!.paused).toBe(false);
+  });
+  it('a failed menu track stays silent and never throws', async () => {
+    syncMusic(title());
+    menu()!.emit('error');
+    expect(musicDebug().phase).toBe('silent');
+    await tick(MUSIC_GAP_MS * 2);
+    expect(menu()!.playCalls).toBe(1);
   });
 });

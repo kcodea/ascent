@@ -292,7 +292,7 @@ function createLauncherShell(deps) {
    * Reveal the game window and make it the app; false (nothing handed off) if the reveal threw. `dropLauncher`: close the
    * launcher normally, or destroy it (its renderer is gone).
    */
-  function handOff(game, dropLauncher = 'close') {
+  function handOff(game, dropLauncher = 'close', holdMs = 0) {
     try { revealGameWindow(game, fullscreen); } catch { return false; }
     deps.setTimeout(() => { if (alive(game)) game.setAlwaysOnTop(false); }, T.TOP_HOLD_MS);
     handedOff = true;
@@ -308,7 +308,10 @@ function createLauncherShell(deps) {
         launcher[dropLauncher]();
       }
     }
-    send(game, 'ascent:recede');
+    // The Enter Ascent fade rests on black for a moment (owner 2026-12-08: "hold on the black for just a moment before
+    // fading back out to the menu"); letting the player in directly does not wait.
+    if (holdMs > 0) deps.setTimeout(() => send(game, 'ascent:recede'), holdMs);
+    else send(game, 'ascent:recede');
     return true;
   }
 
@@ -316,7 +319,7 @@ function createLauncherShell(deps) {
     if (!launch) return;
     if (!alive(gameWin)) { gameDied(); return; } // aborts the launch and offers Try again
     cancelLaunch();
-    if (handOff(gameWin)) return;
+    if (handOff(gameWin, 'close', T.BLACK_HOLD_MS)) return;
     // The reveal threw: the game window is unusable. Drop it; the launcher stays (its close still quits) with Try again.
     destroyGame();
     send(launcherWin, 'launcher:abort-launch');

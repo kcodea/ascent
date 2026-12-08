@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const req = createRequire(import.meta.url);
 const T = req('./launchTiming.cjs') as Record<string, number | string> & {
-  FADE_MS: number; FADE_STEP_MS: number; REDUCED_FADE_MS: number; LAUNCHER_LINGER_MS: number; LIGHT_ON_GRACE_MS: number;
+  FADE_MS: number; FADE_STEP_MS: number; BLACK_HOLD_MS: number; REDUCED_FADE_MS: number; LAUNCHER_LINGER_MS: number; LIGHT_ON_GRACE_MS: number;
   CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number; TOP_HOLD_MS: number;
 };
 interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
@@ -161,8 +161,11 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
 
-/** Run the whole-screen fade to its end (the shell steps the game window's opacity on an interval). */
-const fadeOut = () => { vi.advanceTimersByTime(T.FADE_MS + T.FADE_STEP_MS); };
+/** Run the whole-screen fade to its end (the shell steps the game window's opacity on an interval) and through the
+ *  rest on black, so the game has been told to fade in. */
+const fadeOut = () => { vi.advanceTimersByTime(T.FADE_MS + T.FADE_STEP_MS + T.BLACK_HOLD_MS); };
+/** How far fadeOut() can run past the hand-off itself. */
+const SLACK = () => 2 * T.FADE_STEP_MS + T.BLACK_HOLD_MS;
 /** After the hand-off the launcher window is hidden, and closed once its Enter sound has had time to ring out. */
 const lingerOut = () => { vi.advanceTimersByTime(T.LAUNCHER_LINGER_MS); };
 afterEach(() => { vi.useRealTimers(); });
@@ -427,13 +430,29 @@ describe('createLauncherShell', () => {
     expect(h.launcher.visible).toBe(false);
     expect(h.launcher.destroyed).toBe(false);
     // (the fade helper runs a step or two past the hand-off, so leave that much slack)
-    vi.advanceTimersByTime(T.LAUNCHER_LINGER_MS - 3 * T.FADE_STEP_MS);
+    vi.advanceTimersByTime(T.LAUNCHER_LINGER_MS - SLACK());
     expect(h.launcher.destroyed).toBe(false);
-    vi.advanceTimersByTime(3 * T.FADE_STEP_MS);
+    vi.advanceTimersByTime(SLACK());
     expect(h.launcher.destroyed).toBe(true);
     expect(h.app.quit).not.toHaveBeenCalled(); // closing it after the hand-off is not quitting
     // the hidden launcher can no longer speak
     expect(h.shell.entered()).toBe(true);
+  });
+
+  it('the screen rests on black for BLACK_HOLD_MS before the game is told to fade in', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(T.FADE_MS + T.FADE_STEP_MS);
+    expect(h.game.opacity).toBe(1);
+    expect(h.shell.entered()).toBe(true);
+    expect(h.game.webContents.channels()).not.toContain('ascent:recede');
+    vi.advanceTimersByTime(T.BLACK_HOLD_MS - 2 * T.FADE_STEP_MS);
+    expect(h.game.webContents.channels()).not.toContain('ascent:recede');
+    vi.advanceTimersByTime(2 * T.FADE_STEP_MS);
+    expect(h.game.webContents.channels().filter((c) => c === 'ascent:recede')).toHaveLength(1);
   });
 
   it('the fade starts anyway when the game never reports light-on (300)', () => {
@@ -968,9 +987,9 @@ describe('closing and the swap failing', () => {
     fadeOut();
     order(h.log, ['game1.setAlwaysOnTop true screen-saver', 'game1.setOpacity 1', 'game1.focus', 'launcher.hide']);
     expect(h.game.alwaysOnTop).toBe(true);
-    vi.advanceTimersByTime(T.TOP_HOLD_MS - 3 * T.FADE_STEP_MS);
+    vi.advanceTimersByTime(T.TOP_HOLD_MS - SLACK());
     expect(h.game.alwaysOnTop).toBe(true);
-    vi.advanceTimersByTime(3 * T.FADE_STEP_MS);
+    vi.advanceTimersByTime(SLACK());
     expect(h.game.alwaysOnTop).toBe(false);
     // raised once for the fade and again by the reveal, then dropped
     expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop false']);

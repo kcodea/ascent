@@ -8,4 +8,5 @@ export default patchNote({
     'Recaller used to skip Second Draft. It now copies it like any other Shop spell.',
     'Second Draft reads: Return a friendly non-Gilded minion to your hand (except for Recaller).',
   ],
+  launcher: { about: { type: 'card', id: 'd2_recaller' } },
 });

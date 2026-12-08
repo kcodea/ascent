@@ -16092,15 +16092,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '"Checking for updates", then either "Your version of Ascent is up to date" or "New version found" with the download '
       + 'progress and, once downloaded, a line the player clicks to restart and install that version (the loading screen waits '
       + 'for a found update: R-UPDATE-HOLD-LOADING-01). A download that finishes after the game opens offers the same click on the notice under '
-      + 'START. The install only ever runs at a launch, never during a match, and a failed check shows nothing.',
+      + 'START. The install only ever runs at a launch, never during a match, and a failed check shows nothing. On the desktop '
+      + 'the check and the install are shown in the launcher: the install starts from the launcher\x27s Install Update button, '
+      + 'and the notice under START relaunches straight into it.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'id love to put the check for update on the loading screen. can we have language that says " checking for updates" and either says, "new version found, click here to restart and install version x" or "your version of ascent is up to date"' },
       { kind: 'code', ref: 'feat/update-on-loading: apps/desktop/updater.cjs (check at launch, getUpdateStatus, restartToInstall) + main.cjs + preload.cjs; packages/ui/src/updateCheck.ts driven by Boot.tsx onto #bootsplash-update (apps/web/index.html); packages/ui/src/UpdateReadyNotice.tsx (the click under START)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (the update row and Install Update), apps/desktop/launcher/launcherShell.cjs (the install from the launcher, the --ascent-install relaunch), apps/desktop/updater.cjs (installNow, restartToInstall)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 for shells built from feat/update-on-loading onward (the shell half ships inside the installer, so players get it with the update AFTER the one that carries it; an older shell shows no line and keeps "installs next time you start"). The click is a relaunch: the new launch installs through the existing pending-update path. Before: the check ran 10 s after the game opened and nothing was said until the download finished.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/updatedPanel.test.tsx', 'apps/desktop/updater.test.ts'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Desktop, from the desktop launcher PR (feat/desktop-launcher): the launcher shows the check and the download in its update row ("Downloading V1.5", then "V1.5 downloaded" with Install Update lit); the check runs as soon as the app opens. Install Update closes the held game window and runs the install from the launcher; the launcher\x27s own "Installing" bar is on screen for about a second before the stock installer\x27s small window takes over, until the install helper (project 2) exists. The first launch on the new version says "V1.5 complete". The notice under START relaunches with --ascent-install, and that launch\x27s launcher starts the install as soon as the update is ready again. The browser-style splash text (updateCheck.ts onto #bootsplash-update) still runs where there is no launcher. The real update path through the launcher (two built versions and a test feed) had not been run on a real machine on 2026-12-08; the unit tests pin it. Before the launcher: from 2026-11-10 the loading splash showed the line and the click relaunched into the pending-update install; before that the check ran 10 s after the game opened.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/updater.test.ts', 'apps/desktop/launcher/launcherShell.test.ts', 'packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-12-08' },
   },
   {
     id: 'R-UPDATE-HOLD-LOADING-01',
@@ -16109,15 +16113,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When the desktop app finds a newer version at launch, the loading screen does not open the game while that version '
       + 'downloads; it stays up showing the progress, then the line the player clicks to restart and install. The player is '
       + 'never trapped: "Not now" beside the downloaded line opens the game, and a check that does not answer or a download '
-      + 'that stops moving lets the game open by itself. With no update found, loading is not delayed.',
+      + 'that stops moving lets the game open by itself. With no update found, loading is not delayed. On the desktop a '
+      + 'downloaded update is installed before entering: the launcher offers no "Not now" (a Versus match waiting to be resumed '
+      + 'is the one exception, R-LAUNCHER-04), and the same limits still free the player. "Not now" survives only on the plain '
+      + 'loading splash, where there is no launcher.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'yes, i want the load screen to not progress if there is a new version found and downloading' },
       { kind: 'code', ref: 'feat/update-hold-loading: packages/ui/src/updateCheck.ts (onRelease, CHECK_HOLD_MS, STALL_MS, "Not now") + packages/ui/src/Boot.tsx (ready = artReady && updateOk) + apps/web/index.html (#bootsplash-skip)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (Enter Ascent stays dim while a downloaded update waits; CHECK_HOLD_MS and STALL_MS in apps/desktop/launcher/launchTiming.cjs)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 on shells that report the check (R-UPDATE-CHECK-LOADING-01); the browser and older shells are released at once. The waits: up to 8 s on "Checking for updates", and a download whose percent has not moved for 45 s stops holding. The "Not now" escape and both time limits are implementation choices the owner has not ruled on.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Desktop, from the desktop launcher PR (feat/desktop-launcher): while an update downloads and once it is downloaded, Enter Ascent stays dim and Install Update is the way in (call 2 of the design, approved with it: no "Not now"). The limits are unchanged: a check still running after 8 s and a download whose percent has not moved for 45 s stop holding Enter Ascent, and an install that does not start lets the player in. Once Enter Ascent has lit it stays lit, even if a download then finishes. A resumable Versus match lights Enter Ascent with the update waiting (R-LAUNCHER-04). The plain loading splash (no launcher: the browser-style boot and older shells) keeps the 2026-11-10 behaviour with "Not now". Both time limits are still implementation choices the owner has not ruled on separately.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-12-08' },
   },
   {
     id: 'R-PROG-SKINS-23',
@@ -21022,5 +21031,186 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'a phone) the theme starts at the first interaction: installMusic defers its whole wire to the first pointerdown / '
       + 'keydown, so no AudioContext is built and menu.mp3 is not fetched before it; only the desktop shell wires at once.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/musicBoot.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
+    id: 'R-LAUNCHER-01',
+    title: 'The desktop app opens in a windowed launcher; the game is entered only with Enter Ascent',
+    statement:
+      'The desktop app opens in a windowed launcher, and the game is entered only when the player presses Enter Ascent.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherShell.cjs (the two windows, the hold and the hand-off), apps/desktop/launcher/launcherView.cjs (when Enter Ascent is lit), apps/desktop/main.cjs (the launcher opens first)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), on desktop builds only. A frameless 1280x720 launcher opens '
+      + 'first; the game window loads behind it as a normal framed fullscreen window held at opacity 0, click-through, off the '
+      + 'taskbar and unfocusable, and is revealed under the launcher\x27s light when the player presses Enter Ascent (raised above '
+      + 'the taskbar for the first second so the light covers the whole screen). If the launcher window fails twice to show or '
+      + 'load, the game opens directly instead of quitting. The plain smoke (ASCENT_SMOKE=1) still opens the game directly; '
+      + 'ASCENT_SMOKE=launcher runs the launcher flow and is in CI. The browser and phone builds are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/launcherView.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-02',
+    title: 'The launcher can never trap the player',
+    statement:
+      'The launcher can never trap the player: a check that does not answer, a download that stops moving, an install that '
+      + 'fails and a game that does not load each end in a way to play or to try again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (CHECK_HOLD_MS, STALL_MS, LOAD_STALL_MS, installFailed), apps/desktop/launcher/launchTiming.cjs, apps/desktop/updater.cjs (the quitAndInstall watchdog, the skip after two failed installs)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher). The owner approved the design whose anti-goals name this '
+      + '("Yes, approved"); the limits themselves are the design\x27s, not his. A check still running after 8 s stops holding '
+      + 'Enter Ascent; a download whose percent has not moved for 45 s stops holding it; an install that has not started after '
+      + '15 s says "The update could not start. You can play now." and lets the player in, and a version that fails twice is '
+      + 'skipped until a newer one ships; a game that reports a failure or no progress for 60 s shows "The game did not load." '
+      + 'with Try again. Closing the launcher quits the whole app. A launcher window that fails twice opens the game directly '
+      + '(or quits when the held game already failed to load), and a recede sent before the game page listens is not lost: '
+      + 'the preload latches it and the shell sends it again when the game reports loaded (preload.test.ts, launcherShell.test.ts). '
+      + 'Checked for real on 2026-12-08 with an unreachable update feed (Enter Ascent lit while the check was still hanging); '
+      + 'a true unplugged run and the stuck-download case were not run on a real machine.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'apps/desktop/updater.test.ts', 'apps/desktop/preload.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-03',
+    title: 'Until Enter Ascent the game is invisible to others and silent apart from the menu theme',
+    statement:
+      'Until the player presses Enter Ascent the game is invisible to others and silent apart from the menu theme: not shown '
+      + 'online, no invites or chat, no Versus resume, no sounds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): packages/ui/src/entered.ts (isEntered, whenEntered, markEntered), packages/ui/src/Game.tsx, packages/ui/src/Title.tsx, packages/ui/src/sfx.ts, packages/ui/src/announcer.ts' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher) (call 7 of the design, approved with it). One "entered" '
+      + 'signal turns true when the launcher\x27s light starts to recede; without a launcher (browser, phone, smoke, an older shell) '
+      + 'it is true from the start. Held until then: friends presence and invites, direct messages, the live-game publisher, the '
+      + 'game-session hub write, the Versus resume and the rivals Versus room, every SFX, the announcer\x27s voice lines, and the '
+      + '"seen" marks of the update panel, the Ancients prompt and the Pack Shop intro. The menu theme plays from the start and '
+      + 'carries through the hand-off: on 2026-12-08 a probe in the real packaged app saw one play() of menu.mp3 before Enter '
+      + 'and none, no pause and no rewind after it, with its time advancing straight through.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/enteredGate.test.ts', 'packages/ui/src/entered.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-04',
+    title: 'A Versus match waiting to be resumed lets the player enter before installing an update',
+    statement:
+      'A Versus match waiting to be resumed lets the player enter before installing a downloaded update.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (resumable outranks the update gate), packages/ui/src/versus/resumeMarker.ts (the local marker), packages/ui/src/launcherBoot.ts (reports resumable with loaded)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher) (call 8 of the design, approved with it), with one honest '
+      + 'limit: there is no stored match record to ask, so the game keeps a local marker (ascent.versus.resume.v1, set while a '
+      + 'Versus match is in progress, expiring after 3 hours) and reports "resumable" from it. With it, Enter Ascent lights as '
+      + 'soon as loading is done even with an update downloaded, the update row says "Match in progress. Update after your '
+      + 'match." and Install Update stays lit. A match started on another device, or one whose marker was cleared, is not seen.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'packages/ui/src/versus/versusResumeMarker.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-05',
+    title: 'Launcher controls sound like the game: the click thock, and the End Turn cue on Enter Ascent',
+    statement:
+      'Every launcher control plays the game\x27s standard click thock when pressed, except Enter Ascent, which plays the '
+      + 'End Turn / Start Combat cue instead.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'lets use the "end turn / start combat" button click sound when cl icking Enter Ascent and have sparks emit from the button. lets use the standard thock click sound when clicking  all other UI elements (the same one we use in game), including the updated ascent button' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, later the same day (the sparks go; see R-LAUNCHER-06)', quote: 'i really dislike the color that expands from the button, as well as the sparks and glow ring when clicking it, lets just remove that.' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/sound.js (the two clips), apps/desktop/launcher/launch.js (wireLauncher: thock on press, cue as the launch starts)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08. The launcher carries byte-identical copies of '
+      + 'the game\x27s clickthock and combatStart clips. Minimise, Close, Install Update, Try again play the thock on the press (or '
+      + 'on a keyboard click); a dim or hidden button plays nothing. Enter Ascent plays combatStart as its launch starts. "The '
+      + 'updated ascent button" is read as Install Update. The sparks asked for with the sounds were built and removed the same '
+      + 'day on the owner\x27s word. PARTIAL: the sounds play at the game\x27s DEFAULT mix, because the launcher cannot read the '
+      + 'player\x27s saved volume, so a player who turned the game down or off still hears them. The two note tiles and the note\x27s Close '
+      + 'button (R-LAUNCHER-07) are ordinary launcher buttons and play the thock too.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherFeedback.test.ts', 'apps/desktop/launcherPackaging.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-06',
+    title: 'Enter Ascent fades the whole screen to black, then the game fades in from black',
+    statement:
+      'Pressing Enter Ascent fades the WHOLE SCREEN to black, not only the launcher window, and then fades from black onto the '
+      + 'main menu, both as slow fades, resting on full black for a moment in between. Nothing expands from the button, and the button shows no glow ring or sparks when '
+      + 'pressed. The Enter Ascent sound rings out in full; the hand-off never cuts it short. '
+      + 'The fade to black is smooth: it never pulses or steps.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'i really dislike the color that expands from the button, as well as the sparks and glow ring when clicking it, lets just remove that. lets have the screen fade to black and then fade to home.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, after seeing the first fade', quote: 'the ring out of the sound when clicking enter ascent cuts cut short. i want the whole screen to fade to black, not just the launcher, then fade from black to themenu, this should be a longer fade both ways' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, after seeing the whole-screen fade', quote: 'can you have it hold on the black for just a moment before fading back out to the menu?' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, later', quote: 'the fade to black from the launcher looks a bit odd, theres almost like a pulsing ffeeling as it fades, not very smooth' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherShell.cjs (beginFade: the covered game window is raised over everything and its window opacity stepped 0 to 1; handOff: the launcher is hidden, then closed after LAUNCHER_LINGER_MS), apps/desktop/launcher/launchTiming.cjs (FADE_MS, RECEDE_MS, LAUNCHER_LINGER_MS, LIGHT #000000), packages/ui/src/launcherBoot.ts (the game\x27s cover fades on opacity)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08, replacing the first build\x27s button charge and '
+      + 'gold ripple, then a launcher-only fade. On Enter the game page covers itself in black; the app raises that window over '
+      + 'everything (launcher and taskbar included), still click-through, and steps its opacity from 0 to 1 over 1.2 s (0.3 s '
+      + 'with reduced motion). The screen rests on black for 0.4 s (BLACK_HOLD_MS), then the game fades its cover away over 1.2 s once its frames are steady. The launcher page '
+      + 'draws nothing. The launcher window is hidden at the hand-off and closed 4 s later, because closing it at once cut the '
+      + 'sound it was playing. PARTIAL: only the monitor the game opens on fades; a second monitor stays lit. The 1.2 s lengths and the 0.4 s rest '
+      + 'are a first pick, not an owner number. The code and the older launcher rules still call the cover "the light". The '
+      + 'pulse the owner saw: the opacity was stepped on a 16 ms timer, but the app\x27s timers fire on a ~16.3 ms system beat, so '
+      + 'about one step in twenty came 31 ms late (measured in the shell). FADE_STEP_MS is now 1, which lands a step on every '
+      + 'beat. PARTIAL: the steps are still not locked to the screen\x27s refresh, and the owner has not yet confirmed the fade '
+      + 'reads as smooth.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-07',
+    title: 'The launcher\x27s three Latest tiles: the gameplay note, the newest cosmetics, and friends',
+    statement:
+      'The launcher\x27s "Latest" side shows three tiles. The large top tile is the latest GAMEPLAY patch note, pictured '
+      + 'automatically with the art of what that note is about. The bottom-left tile is the newest COSMETICS added to the game. '
+      + 'Cosmetics and shop changes never take the top tile. The bottom-right tile is a short friends list: two friends, each with their chosen '
+      + 'picture in a round frame, their name and what they are doing underneath, then a third row saying how many others are '
+      + 'online and how many are offline. A named friend\x27s dot is yellow when they are online but not in a game and green '
+      + 'when they are online and in a game; an offline friend has no dot and their text is greyed out. A note tile opens the full patch notes, not only its own line. Showing the friends numbers never makes the player appear online before they press Enter Ascent '
+      + '(R-LAUNCHER-03). The tiles do not jump as they load: the friends tile holds its place before its numbers arrive, '
+      + 'and a tile is redrawn only when its own content changes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'the top main one should be the latest patch note, and we can automate an image grab related to whatever the main patch note update was about. then the bottom left can be what newest cosmetics were added to the game (could be as part of the same patch notes, but lets keep the main section related to gameplay mechanics isntead of cosmetics and shop related changes), then the hbottom right should be related to friends. i want to show how many friends are online, how many are playing, etc.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, with a reference picture of a friends list', quote: 'lets make the friends list look like this, pulling their selected avatar into a cicular frame, with their name and what it is they are doing underneath. instead of showing three, though, the third row should show how many others are online, and how many are offline.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the first build (the cosmetics tile filled the row, then shrank when the friends numbers arrived, and all three tiles faded in again)', quote: 'there\x27s a quick change of the widgets when it first loads, any reason why?' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, pointing at the two note tiles', quote: 'can we have it open the full patchnotes isntead of just the related blurb?' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the friends tile', quote: 'grey out the text for friends who are offline' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the friend dots', quote: 'lets change it. yellow means online but not in game. green means online and in a game' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): packages/ui/src/launcherNews.ts (pickLauncherNews, aboutArt), packages/ui/src/launcherFriends.ts (read-only friends counts, stopped at Enter), apps/desktop/launcher/launcherInput.cjs (cleanNews, cleanFriends), apps/desktop/launcher/render.js (drawTiles, the note panel)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08. A patch note file may carry a launcher line '
+      + 'naming its kind (gameplay, cosmetics, none) and its subject (a hero, card or rune id); a Balance note is gameplay by '
+      + 'default and a Systems note is off the launcher. The top tile is the newest gameplay note (on the newest day, the last '
+      + 'note that has a picture) with its subject\x27s art; the bottom-left tile is the newest note marked cosmetics, with the '
+      + 'pack picture the note names. The friends tile reads the friends list without sending presence, every minute until '
+      + 'Enter. NOT owner-ruled, first picks: shop and interface notes are not shown at all; the notes open in a panel inside the launcher and '
+      + 'the friends tile is not clickable; the panel holds every note FILE grouped by day (the newest 14 days), not the older '
+      + 'archive, which stays in the game\x27s own Patch Notes; the launcher\x27s dot colours are the reverse of the game\x27s '
+      + 'own Friends list (green online, gold in a game), which was not changed; the two friends named are the first in the game\x27s own friends order (online, then in a game, then offline), so '
+      + 'an offline friend fills a row when fewer than two are online; a friend with no chosen picture shows their favourite '
+      + 'hero, else their initial; the third row is left out when every friend is already named; a sign-in line when signed '
+      + 'out, and an add-friends line with no friends. PARTIAL: the '
+      + 'picture is automatic only once a note names its subject, which is a hand-written line per note; a note with no '
+      + 'named subject gets a stock picture; the cosmetics tile is the newest NOTE about cosmetics, not a read of the catalog '
+      + '(which has no added-date).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'packages/ui/src/launcherFriends.test.ts', 'apps/desktop/launcher/render.test.ts', 'apps/desktop/launcher/launcherInput.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

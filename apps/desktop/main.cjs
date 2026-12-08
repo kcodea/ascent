@@ -21,13 +21,16 @@
  * nothing and re-requested every evicted image/clip/chunk through a main-process round trip — the exe hitched
  * ("worse as the game went on") while the identical bundle was smooth in Chrome. See the handler.
  */
-const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, shell } = require('electron');
+const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell, systemPreferences } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { performance } = require('node:perf_hooks');
 const { isRemoteNetworkError } = require('./smokeClassify.cjs');
-const { startUpdater, getReadyUpdate, getUpdateStatus, restartToInstall } = require('./updater.cjs');
+const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, INSTALL_FLAG } = require('./updater.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
+const { createLauncherShell } = require('./launcher/launcherShell.cjs');
+const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -37,13 +40,26 @@ const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 // would not fire. The point is that the check runs against the exe's own `resources/dist`, over the exe's own
 // protocol handler — the exact code path a player's machine takes — not against a dev server.
 const SMOKE = process.env.ASCENT_SMOKE === '1';
+// `ASCENT_SMOKE=launcher` is the launcher's own self-check: the real launcher flow (windowed game window, no updater),
+// Enter clicked by the shell as soon as it lights, and the same report plus a `launcher` block. Shares the smoke
+// asset recording, the lock skip and the crash-report skip with `ASCENT_SMOKE=1`.
+const LAUNCHER_SMOKE = process.env.ASCENT_SMOKE === 'launcher';
+const ANY_SMOKE = SMOKE || LAUNCHER_SMOKE;
+// The in-game "restart and install" relaunch passes this flag (updater.cjs restartToInstall, the only app.relaunch in
+// the shell, which never doubles it): the launcher then starts the install as soon as the update is ready. Read once.
+const AUTO_INSTALL = process.argv.includes(INSTALL_FLAG);
+
+/** The launcher controller (launcher/launcherShell.cjs); null in `ASCENT_SMOKE=1`, which opens the game directly. */
+let launcherShell = null;
 
 // ONE INSTANCE. A second launch (a double-clicked shortcut, the installer's relaunch racing a stale process) would
 // fight the first over the update marker and the install. The loser exits at once; the first instance's window is
 // brought forward. Smoke runs skip the lock so a game the developer has open cannot make the self-check exit early.
-const GOT_LOCK = SMOKE || app.requestSingleInstanceLock();
+const GOT_LOCK = ANY_SMOKE || app.requestSingleInstanceLock();
 if (!GOT_LOCK) app.exit(0);
 app.on('second-instance', () => {
+  // The launcher while it is up, the game window after Enter: never the held (invisible) game window.
+  if (launcherShell) { launcherShell.focus(); return; }
   const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
   if (!win) return;
   if (win.isMinimized()) win.restore();
@@ -51,12 +67,20 @@ app.on('second-instance', () => {
   win.focus();
 });
 const smoke = { requests: 0, missing: [], consoleErrors: [], networkErrors: [] };
+/** What the launcher smoke saw of the launcher (null outside it). `console` holds the launcher page's console lines. */
+const smokeLauncher = LAUNCHER_SMOKE
+  ? { shown: false, ready: false, entered: false, bridgeFlag: null, console: [], focusSamples: {}, held: null }
+  : null;
+/** The launcher smoke watches the FIRST held game window only (a Try again replacement is not re-watched). */
+let smokeStarted = false;
+/** Set once a smoke report is written, so the launcher smoke's quit path does not write a second one. */
+let smokeFinished = false;
 
 // CRASH REPORTS (R-CRASH-REPORT-DESKTOP-01, crashReports.cjs): a renderer / GPU process gone, a hung window and this
 // process's own uncaught errors go to a small file the next game session sends. Not in smoke runs (a self-check must not
 // leave reports behind, and it has its own failure report).
-const crashes = SMOKE ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
-if (SMOKE) ipcMain.handle('ascent:take-crash-reports', () => []);
+const crashes = ANY_SMOKE ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
+if (ANY_SMOKE) ipcMain.handle('ascent:take-crash-reports', () => []);
 
 /** The web build. Packaged: copied into resources/ by electron-builder. Dev: read straight from the repo. */
 const DIST = app.isPackaged
@@ -83,34 +107,27 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 // hostile in a game window. F11/F12 below replace the only two entries worth keeping.
 Menu.setApplicationMenu(null);
 
-/** The window options the game AND the "Installing update" screen share (only the preload differs). */
-function windowOptions(preload) {
-  return {
-    // BORDERLESS FULLSCREEN by default. Electron's `fullscreen` on Windows is the borderless kind (it does not
-    // take an exclusive display mode), which is what a game wants: no chrome, instant alt-tab. The width/height
-    // below are the WINDOWED size — what you get after F11 or the Fullscreen toggle, never the initial state.
-    fullscreen: !SMOKE,
-    width: 1600,
-    height: 950,
-    minWidth: 1024,
-    minHeight: 640,
-    backgroundColor: '#211d27', // the board's dark surround, so the first paint isn't a white flash
-    // Taskbar / alt-tab / window icon. NB this does NOT set the .exe's own icon in Explorer — that is
-    // embedded in the PE by rcedit, which is electron-builder's job and cannot run here (see
-    // scripts/package-desktop.mjs on the Defender false positive).
-    icon: path.join(__dirname, 'icon.png'),
-    show: false, // revealed on ready-to-show to avoid a blank window while the bundle boots
-    webPreferences: {
-      preload: path.join(__dirname, preload),
-      contextIsolation: true,
-      nodeIntegration: false, // the game is pure web code — it needs no Node, so don't hand it any
-      backgroundThrottling: false, // pairs with the switches above
-    },
-  };
+/**
+ * The game window's options (gameWindowOptions.cjs). `behindLauncher`: identical apart from `--ascent-launcher`; the
+ * launcher shell holds that window invisible (opacity 0, click-through, off the taskbar, not focusable) and reveals it.
+ * `ASCENT_SMOKE_FULLSCREEN=1` keeps the launcher smoke's game window fullscreen (a check of the real fullscreen hold).
+ */
+function windowOptions({ behindLauncher = false } = {}) {
+  const fullscreen = !ANY_SMOKE || (LAUNCHER_SMOKE && process.env.ASCENT_SMOKE_FULLSCREEN === '1');
+  return gameWindowOptions({ dirname: __dirname, fullscreen, behindLauncher });
 }
 
-function createWindow() {
-  const win = new BrowserWindow(windowOptions('preload.cjs'));
+/** Every game window this process made, for the update-ready push (the launcher window is not one). */
+const gameWindows = new Set();
+
+/**
+ * The game window. `behindLauncher`: created for the launcher shell, which holds it invisible and reveals it at the
+ * hand-off, so it is never shown here.
+ */
+function createWindow({ behindLauncher = false } = {}) {
+  const win = new BrowserWindow(windowOptions({ behindLauncher }));
+  gameWindows.add(win);
+  win.on('closed', () => gameWindows.delete(win));
 
   // F11 escapes fullscreen — without it a borderless-fullscreen default is a trap (no title bar to click, and
   // Esc belongs to the in-game menu). F12 opens DevTools, which the removed menu used to provide and which a
@@ -126,10 +143,16 @@ function createWindow() {
     }
   });
 
-  win.once('ready-to-show', () => win.show());
+  if (!behindLauncher) win.once('ready-to-show', () => win.show());
   // The renderer crashed / ran out of memory / was killed: recorded (above), then the player chooses Reload or Quit
-  // instead of staring at a white window.
-  crashes?.watchWindow(win, { onGone: (details) => { void promptReload(win, details.reason, { dialog, app, createWindow }); } });
+  // instead of staring at a white window. A held window that dies before Enter is the launcher's to handle (its loading
+  // row offers Try again), never a dialog over an invisible window.
+  crashes?.watchWindow(win, {
+    onGone: (details) => {
+      if (behindLauncher && !launcherShell?.entered()) return;
+      void promptReload(win, details.reason, { dialog, app, createWindow });
+    },
+  });
   // External links (itch, GitHub) open in the real browser rather than hijacking the game window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url);
@@ -137,12 +160,31 @@ function createWindow() {
   });
   void win.loadURL('app://ascent/index.html');
   if (SMOKE) runSmoke(win);
+  else if (LAUNCHER_SMOKE && behindLauncher && !smokeStarted) { smokeStarted = true; runSmoke(win); }
   return win;
 }
 
-/** Poll for the readiness, gather the failure evidence, write it, exit. Never hangs: hard cap at 4 minutes. */
+/** The smoke report goes to ASCENT_SMOKE_OUT, or stdout. */
+function writeSmokeReport(report) {
+  smokeFinished = true;
+  const out = process.env.ASCENT_SMOKE_OUT;
+  if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
+  else console.log(JSON.stringify(report, null, 2));
+}
+
+/** The launcher smoke's cap: ASCENT_SMOKE_CAP_MS (a short manual run), else the same 4 minutes. */
+function launcherSmokeCapMs() {
+  const ms = Number(process.env.ASCENT_SMOKE_CAP_MS);
+  return Number.isFinite(ms) && ms > 0 ? ms : 4 * 60_000;
+}
+
+/**
+ * Poll for the readiness, gather the failure evidence, write it, exit. Never hangs: hard cap at 4 minutes.
+ * In the launcher smoke, "ready" also needs the hand-off to have completed, and the report carries `launcher`.
+ */
 function runSmoke(win) {
   const started = Date.now();
+  const capMs = smokeLauncher ? launcherSmokeCapMs() : 4 * 60_000;
   let readyMs = 0;
   const finish = async (timedOut) => {
     let fontErrors = [];
@@ -155,10 +197,14 @@ function runSmoke(win) {
     const offline = process.env.ASCENT_SMOKE_OFFLINE === '1';
     const ok = !timedOut && smoke.missing.length === 0 && fontErrors.length === 0 && smoke.consoleErrors.length === 0 && (offline || smoke.networkErrors.length === 0);
     const report = { ok, timedOut, ms: Date.now() - started, boot: timedOut ? null : { ready: true, ms: readyMs }, fontErrors, requests: smoke.requests, missing: smoke.missing, consoleErrors: smoke.consoleErrors, networkErrors: smoke.networkErrors, offline };
-    const out = process.env.ASCENT_SMOKE_OUT;
-    if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
-    else console.log(JSON.stringify(report, null, 2));
-    app.exit(ok ? 0 : 1);
+    if (smokeLauncher) {
+      // An error in the launcher page's console (a CSP refusal, a script error) fails the launcher smoke.
+      const launcherErrors = smokeLauncher.console.some((line) => line.level === 'error');
+      report.ok = ok && smokeLauncher.shown && smokeLauncher.ready && smokeLauncher.entered && !launcherErrors;
+      report.launcher = smokeLauncher;
+    }
+    writeSmokeReport(report);
+    app.exit(report.ok ? 0 : 1);
   };
   win.webContents.on('console-message', (_e, level, message, _line, sourceId) => {
     if (level < 3) return; // 3 = error
@@ -168,9 +214,23 @@ function runSmoke(win) {
   });
   win.webContents.on('did-fail-load', (_e, code, desc) => { smoke.consoleErrors.push(`did-fail-load ${code} ${desc}`); void finish(false); });
   const poll = setInterval(async () => {
-    if (Date.now() - started > 4 * 60_000) { clearInterval(poll); return finish(true); }
+    if (Date.now() - started > capMs) { clearInterval(poll); return finish(true); }
     let done = false;
     try { done = await win.webContents.executeJavaScript('!!window.__ascentReady', true); } catch { /* not loaded yet */ }
+    if (smokeLauncher) {
+      // The game's preload saw --ascent-launcher (true), or not (false); null until the page answers.
+      if (smokeLauncher.bridgeFlag === null) {
+        try { smokeLauncher.bridgeFlag = await win.webContents.executeJavaScript('window.ascentDesktop ? window.ascentDesktop.launcher === true : null', true); } catch { /* not loaded yet */ }
+      }
+      // Before Enter: which window has focus (the held game window must never take it), and how the held window stands.
+      if (!smokeLauncher.entered && !win.isDestroyed()) {
+        const focused = BrowserWindow.getFocusedWindow();
+        const who = !focused ? 'none' : focused === win ? 'game' : 'launcher';
+        smokeLauncher.focusSamples[who] = (smokeLauncher.focusSamples[who] || 0) + 1;
+        smokeLauncher.held = { opacity: win.getOpacity(), visible: win.isVisible(), focusable: win.isFocusable() };
+      }
+      done = done && smokeLauncher.entered;
+    }
     if (done) {
       clearInterval(poll);
       readyMs = Date.now() - started;
@@ -179,6 +239,42 @@ function runSmoke(win) {
     }
   }, 500);
 }
+
+/**
+ * The launcher smoke's observers on the shell: the launcher window shown, its console (a CSP refusal shows up here),
+ * Enter lit ("ready"), and the game's "entered". If the app quits before the report is written (the launcher closed,
+ * the game window gone), a failure report with what was seen is written on the way out.
+ */
+function launcherSmokeHooks() {
+  const started = Date.now();
+  app.on('will-quit', () => {
+    if (smokeFinished) return;
+    writeSmokeReport({
+      ok: false, timedOut: false, closed: true, ms: Date.now() - started, boot: null, fontErrors: [], requests: smoke.requests,
+      missing: smoke.missing, consoleErrors: smoke.consoleErrors, networkErrors: smoke.networkErrors,
+      offline: process.env.ASCENT_SMOKE_OFFLINE === '1', launcher: smokeLauncher,
+    });
+    app.exit(1);
+  });
+  return {
+    onLauncherWindow: (win) => {
+      win.once('show', () => { smokeLauncher.shown = true; });
+      win.webContents.on('console-message', (e) => {
+        if (smokeLauncher.console.length >= 100) return;
+        smokeLauncher.console.push({ level: String(e.level), message: String(e.message), source: String(e.sourceId ?? '') });
+      });
+    },
+    onState: (state) => { if (state?.view?.enter === 'lit') smokeLauncher.ready = true; },
+    onEntered: () => { smokeLauncher.entered = true; },
+  };
+}
+
+// Is this game window the one held behind the launcher right now? The preload asks synchronously on every load, so
+// `ascentDesktop.launcher` is true only for the held window before Enter: never after the hand-off (a reload of the game
+// boots normally), never in smoke mode. Registered unconditionally so the sendSync is always answered.
+ipcMain.on('ascent:launcher-held', (event) => {
+  event.returnValue = launcherShell ? launcherShell.isHeld(event.sender) === true : false;
+});
 
 // The renderer's only two levers (see preload.cjs). `quit` is what Settings → Quit game calls; the UI owns
 // the confirmation, so by the time this fires the player has already double-tapped.
@@ -214,10 +310,10 @@ app.whenReady().then(() => {
     // A request for a file the bundle does not contain is a real 404 (not a protocol error), and in smoke
     // mode it is recorded — this is the authoritative "every asset the game asked for exists" check.
     if (!fs.existsSync(target)) {
-      if (SMOKE) smoke.missing.push(rel);
+      if (ANY_SMOKE) smoke.missing.push(rel);
       return new Response('Not Found', { status: 404 });
     }
-    if (SMOKE) smoke.requests++;
+    if (ANY_SMOKE) smoke.requests++;
     // SERVE FROM DISK WITH CACHE HEADERS (2026-09-04). This used to proxy through `net.fetch(file://…)` with no
     // headers, so Chromium could not cache a single response: every image, clip or chunk the renderer needed —
     // and needed AGAIN once its cache evicted it under memory pressure — was a fresh round trip through the main
@@ -236,12 +332,49 @@ app.whenReady().then(() => {
     });
   });
 
-  // The updater decides whether this launch installs a pending update (its own window, then a relaunch) or opens
-  // the game; when it is off (dev, smoke, the zip exe, ASCENT_NO_UPDATE=1) it just opens the game. See updater.cjs.
-  void startUpdater({
-    app, BrowserWindow, createGameWindow: createWindow,
-    windowOptions: windowOptions('updatingPreload.cjs'), updatingHtml: path.join(__dirname, 'updating.html'),
-  });
+  // `ASCENT_SMOKE=1`: no launcher, the game window opens directly (exactly as before the launcher). Otherwise the
+  // launcher opens in front and holds the game window invisible behind it until Enter (launcher/launcherShell.cjs).
+  if (SMOKE) {
+    createWindow();
+  } else {
+    launcherShell = createLauncherShell({
+      BrowserWindow, ipcMain, screen, app,
+      createGameWindow: createWindow,
+      updater: { getUpdateStatus, installNow },
+      fs, distDir: DIST, launcherDir: path.join(__dirname, 'launcher'), version: app.getVersion(),
+      icon: path.join(__dirname, 'icon.png'),
+      autoInstall: AUTO_INSTALL,
+      replay: process.env.ASCENT_LAUNCHER_REPLAY === '1',
+      // Monotonic: a system-clock jump must not stretch or cut the 8 s / 45 s / 60 s limits. Every value from this clock
+      // is compared only with another value from it (startedAt, lastProgressAt, percentMovedAt), never a wall time.
+      now: () => performance.now(),
+      setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (t) => clearTimeout(t),
+      setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (t) => clearInterval(t),
+      fullscreen: !LAUNCHER_SMOKE,
+      // The player's "reduce motion" setting shortens the Enter Ascent screen fade.
+      reducedMotion: () => systemPreferences.getAnimationSettings().prefersReducedMotion === true,
+      autoEnter: LAUNCHER_SMOKE,
+      ...(smokeLauncher ? launcherSmokeHooks() : {}),
+    });
+    launcherShell.open();
+  }
+
+  // The updater only checks and downloads; it creates no window and installs only when the launcher asks
+  // (updater.cjs). Off in dev, both smokes, the zip exe and with ASCENT_NO_UPDATE=1 (the launcher smoke never starts it).
+  // Every status change re-evaluates the launcher; a finished download is also pushed to the game window (the in-game
+  // notice under START, for an update that lands after the player is in).
+  if (!LAUNCHER_SMOKE) {
+    void startUpdater({
+      app,
+      onStatus: (status) => {
+        launcherShell?.onUpdateStatus();
+        if (status?.state !== 'ready' || !status.version) return;
+        for (const win of gameWindows) {
+          if (!win.isDestroyed()) win.webContents.send('ascent:update-ready', { version: status.version });
+        }
+      },
+    });
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

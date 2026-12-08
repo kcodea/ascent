@@ -7,4 +7,5 @@ export default patchNote({
   details: [
     'It joins a triple the moment its lock ends, like when you reach the Tier it waits for.',
   ],
+  launcher: { kind: 'gameplay' },
 });

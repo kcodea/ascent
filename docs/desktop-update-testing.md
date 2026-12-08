@@ -17,17 +17,24 @@ to install ASCENT on. Nothing here touches `main`; the prereleases are invisible
 4. On the test PC: run test.2's `ASCENT-Setup.exe` (SmartScreen: More info → Run anyway). Quit the game it launches.
 5. Launch test.2 with the override feed, from PowerShell:
    `$env:ASCENT_UPDATE_URL='https://github.com/kcodea/ascent/releases/download/v0.2.0-test.3'; & "$env:LOCALAPPDATA\Programs\ASCENT\ASCENT.exe"`
-   Play/idle on the title for ~1–2 min (the check starts 10 s after launch; ~100–200 MB download).
+   The launcher window opens (1280x720, the game loads invisibly behind it) and the check starts at once. Expect the
+   download row under the loading row to fill ("Downloading V0.2.0-test.3", ~100–200 MB), then "V0.2.0-test.3
+   downloaded" with **Install Update** lit gold while **Enter Ascent** stays dim. Do not press either yet: close the
+   launcher with its X (the whole app quits).
 6. Confirm: `%APPDATA%\ASCENT\pending-update.json` contains `{"version":"0.2.0-test.3"}`, and
-   `%APPDATA%\ASCENT\updater.log` shows `downloaded 0.2.0-test.3; installs next launch`. (With Task 4 merged, the game also
-   shows the "installs next time" notice.) Quit the game.
-7. Launch again **with the same env var** (step 5's command). Expect the full-window "Installing update v0.2.0-test.3…"
-   screen, then the small installer progress window and a relaunch into test.3 (the relaunched game has the same env, finds nothing newer,
-   and boots normally). Check the version (Settings/release.json or Explorer → ASCENT.exe → Details) and that
-   `pending-update.json` is gone after that launch.
-8. Offline fallback (Review Focus 1): repeat steps 4–6 to get a pending marker, then disconnect the network and launch.
-   The installing screen should give up within 60 s and boot the game; the marker is gone; `updater.log` says
-   `install gave up`. (Note: electron-updater may still validate the cached download offline; if it installs instead,
-   that's fine too: the point is it never hangs.)
+   `%APPDATA%\ASCENT\updater.log` shows `downloaded 0.2.0-test.3; ready to install`.
+7. Launch again **with the same env var** (step 5's command). The launcher re-checks, finds the download already on
+   disk and lights Install Update again. Press it: the row reads "Installing V0.2.0-test.3", the launcher's own install
+   bar shows for about a second (until the install helper of project 2 exists), then the small installer progress window,
+   then a relaunch into test.3 (the relaunched game has the same env, finds nothing newer). The relaunched launcher shows
+   "V0.2.0-test.3 complete" at 100% and lights Enter Ascent; enter and the title screen shows the "Updated to" panel.
+   Check the version (the launcher's version line, or Explorer → ASCENT.exe → Details) and that `pending-update.json` is
+   gone after that launch. Also try the in-game path once: with an update downloaded after you entered, the notice under
+   START relaunches straight into the launcher's install.
+8. Offline (the launcher must never trap the player): unplug the network (or block ASCENT.exe in the firewall) and
+   launch. The check fails or hangs; the launcher waits at most 8 s for it, then Enter Ascent lights as soon as the game
+   has loaded, with no update row. With a pending marker from steps 4–6 the result is the same or the install is offered
+   from the cached download: either is fine, the point is that Enter Ascent is always reachable. A download that stops
+   moving for 45 s also lights Enter Ascent.
 9. Clean up: `gh release delete v0.2.0-test.2 --cleanup-tag -y` and `gh release delete v0.2.0-test.3 --cleanup-tag -y`;
    uninstall ASCENT from Windows Settings → Apps on the test PC if wanted.

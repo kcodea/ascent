@@ -147,6 +147,7 @@ import { AetherGiftNotice } from './progression/AetherGiftNotice';
 import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
+import { whenEntered } from './entered';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
 import { LiveTheater } from './live/LiveTheater';
@@ -275,9 +276,11 @@ export function Game() {
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
   // and the built-in Versus room invite. Nothing runs for a guest or without a backend.
-  useEffect(() => { installFriendInvites(); return startFriendsPresence(); }, []);
+  // Behind the desktop launcher, every presence-type start below waits for Enter Ascent (entered.ts): until then nobody
+  // sees this player online, in a game or watchable.
+  useEffect(() => whenEntered(() => { installFriendInvites(); return startFriendsPresence(); }), []);
   // DIRECT MESSAGES (R-DM-01): the friends hub socket while a signed-in account has the game open.
-  useEffect(() => startDirectMessages(), []);
+  useEffect(() => whenEntered(() => startDirectMessages()), []);
   // LIVE REPLAY (perf tool): `?livereplay=<game id>` plays a recorded game back through the real UI.
   useEffect(() => { maybeStartLiveReplayFromUrl(); }, []);
   // CLATTER LAB (DEV): `?clatterlab=1` opens the hit clatter's preview board (hitClatter/clatterLab.tsx). Dropped from a
@@ -296,10 +299,10 @@ export function Game() {
   }, []);
   // LIVE RANKED LOBBY GAMES (2026-10-15): list the player's ranked lobby game and publish to its watchers (only while
   // someone watches; see live/livePublisher.ts).
-  useEffect(() => installLivePublisher(), []);
+  useEffect(() => whenEntered(() => installLivePublisher()), []);
   // THE GAME SESSION (R-SESSION-CF-01): a lobby / Practice game's per-round save, table and end writes go to its session on
   // the hub when the switch is on.
-  useEffect(() => installGameSession(), []);
+  useEffect(() => whenEntered(() => installGameSession()), []);
   // PHONE CRASH REPORTS (R-TOUCH-CRASH-REPORT-01): a crash the crash log found on this load is sent to Supabase once, on
   // idle a few seconds after mount. A no-op on desktop (unless ?crashlog=1) and without a backend.
   useEffect(() => scheduleCrashReportUpload(() => {

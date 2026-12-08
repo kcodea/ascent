@@ -79,6 +79,11 @@ jobs:
           }) + '\n');
           "
       - run: node scripts/bundle-shell.mjs
+      - name: Check the launcher page was staged
+        shell: bash
+        # The launcher is the only way into the game: an installer without its page would open nothing.
+        run: |
+          test -f apps/desktop/build/launcher/launcher.html || { echo "missing apps/desktop/build/launcher/launcher.html"; exit 1; }
       - name: Build the installer
         shell: bash
         env:
@@ -104,9 +109,6 @@ jobs:
           cat "$f"
           grep -q '^provider: generic' "$f" || { echo "app-update.yml is not the generic provider"; exit 1; }
           grep -qF 'url: https://github.com/kcodea/ascent/releases/latest/download' "$f" || { echo "app-update.yml does not name the latest/download feed"; exit 1; }
-          for x in updating.html updatingPreload.cjs updating-logo.png; do
-            test -f "apps/desktop/build/$x" || { echo "shell bundle is missing $x"; exit 1; }
-          done
       - name: Smoke-test the unpacked app
         shell: bash
         run: |
@@ -116,6 +118,21 @@ jobs:
           test -f smoke.json || { echo "smoke produced no report"; exit 1; }
           cat smoke.json
           node -e "process.exit(JSON.parse(require('fs').readFileSync('smoke.json','utf8')).ok === true ? 0 : 1)"
+      - name: Smoke-test the launcher
+        shell: bash
+        # The real launcher flow: launcher window shown, Enter lit once the held game window loads, Enter pressed by the
+        # shell, the game revealed and its title screen mounted. No updater (ASCENT_NO_UPDATE=1).
+        run: |
+          rm -f smoke-launcher.json
+          if [ "${{ github.event_name }}" = pull_request ]; then export ASCENT_SMOKE_OFFLINE=1; fi
+          ASCENT_SMOKE=launcher ASCENT_NO_UPDATE=1 ASCENT_SMOKE_OUT="$PWD/smoke-launcher.json" apps/desktop/release-ci/win-unpacked/ASCENT.exe || true
+          test -f smoke-launcher.json || { echo "launcher smoke produced no report"; exit 1; }
+          cat smoke-launcher.json
+          node -e "
+          const r = JSON.parse(require('fs').readFileSync('smoke-launcher.json', 'utf8'));
+          const l = r.launcher || {};
+          process.exit(r.ok === true && l.shown === true && l.ready === true && l.entered === true ? 0 : 1);
+          "
       - uses: actions/upload-artifact@v4
         with:
           name: ascent-installer-${{ env.BUILD_VERSION }}
@@ -126,6 +143,7 @@ jobs:
             apps/desktop/release-ci/latest.yml
             apps/web/dist/release.json
             smoke.json
+            smoke-launcher.json
 
   # publish=true (dispatched by `npm run ship`): create the DRAFT release v<version> on the built commit. ship.mjs fills the
   # notes and publishes the draft only after this run is green; a red run leaves the draft invisible to friends.

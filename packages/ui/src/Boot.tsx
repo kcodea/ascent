@@ -9,6 +9,13 @@ import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
+import { behindLauncher, reportEntered, reportLauncherNews, reportLauncherNotes, reportLoadProgress } from './desktop';
+import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
+import { versusEnabled } from './versus/versusFlag';
+import { hasResumableVersusMatch } from './versus/versusStore';
+
+/** For the launcher's `loaded` report: a Versus match waiting to be resumed lets Enter light before an update install. */
+const resumableMatch = (): boolean => versusEnabled() && hasResumableVersusMatch();
 
 /**
  * ON A PHONE the gate is shorter (owner 2026-10-18, approved for phones / touch only: "the iPhone crashes a lot"): the
@@ -80,14 +87,27 @@ function progressPainter(): (done: number, total: number) => void {
   };
 }
 
+let newsSent = false; // the launcher gets its news once, even when StrictMode runs the first effect twice
+
 export function Boot({ children }: { children: ReactNode }): React.ReactElement {
   // The splash leaves when BOTH hold: the art is loaded, and the update check has let go (it holds the loading screen
   // while a found update downloads, R-UPDATE-HOLD-LOADING-01; released at once in the browser).
   const [artReady, setArtReady] = useState<boolean>(false);
-  const [updateOk, setUpdateOk] = useState<boolean>(false);
+  // Behind the desktop launcher the launcher owns the update flow, so the check never holds the gate here.
+  const [updateOk, setUpdateOk] = useState<boolean>(() => behindLauncher());
   const ready = artReady && updateOk;
 
   useEffect(() => {
+    // Behind the desktop launcher, listen for the shell's enter / recede from the very start: they are not buffered and
+    // can come during loading (launcherBoot.ts). Idempotent, so StrictMode's second run is harmless.
+    armLauncherHandOff();
+    if (!newsSent && behindLauncher()) {
+      newsSent = true;
+      // Loaded on demand: the notes never sit on the boot path, and a malformed note file can never break boot.
+      void import('./launcherNews').then((m) => { reportLauncherNews(m.launcherNews()); reportLauncherNotes(m.launcherNotes()); }).catch(() => {});
+      // The friends tile's numbers: a read only, so the player still shows as offline until they enter.
+      void import('./launcherFriends').then((m) => m.startLauncherFriends()).catch(() => {});
+    }
     if (artReady) return;
     // NB: no cross-run guard — under StrictMode the effect runs twice, and the first run's cleanup flips its
     // `alive` to false; a ref guard would block the second run from re-wiring state and deadlock the loader.
@@ -102,9 +122,13 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     if (typeof window !== 'undefined') (window as unknown as { __artMem?: unknown }).__artMem = artMemoryStats;
     const gate = preloadBootArt(savedRunSets());
     setArtConcurrency(GATE_CONCURRENCY);
-    const paint = progressPainter();
+    const painter = progressPainter();
+    // Behind the desktop launcher the same progress also goes to the launcher's loading row (throttled, timer-driven).
+    const reporter = behindLauncher() ? progressReporter(reportLoadProgress, () => performance.now()) : null;
+    const paint = reporter ? (done: number, total: number): void => { painter(done, total); reporter.report(done, total); } : painter;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     void whenArtReady(gate, paint).then(() => {
+      reporter?.flush();
       setArtConcurrency(PLAY_CONCURRENCY);
       crumb('gate open', { items: gate.length });
       startBackgroundArt(); // a phone's stream behind the short gate (no-op on desktop: everything is already queued)
@@ -120,6 +144,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   // The desktop app's update check, reported on the splash (updateCheck.ts). It holds the loading screen while a found
   // update downloads and on the "restart and install" line; everything else (and a host page without the line) lets go.
   useEffect(() => {
+    if (behindLauncher()) { setUpdateOk(true); return undefined; } // the launcher runs the update flow
     const splash = splashEl();
     const line = splash?.querySelector<HTMLElement>('#bootsplash-update');
     if (!line) { setUpdateOk(true); return undefined; }
@@ -135,7 +160,13 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
   useEffect(() => {
     if (!ready) return;
     const el = splashEl();
-    if (!el) return;
+    if (!el) {
+      // Behind the launcher with no splash on the page: still report loaded, so the launcher is never left waiting.
+      if (!behindLauncher()) return;
+      let gone = false;
+      void bootWarm().then(() => { if (!gone) runLauncherHandOff(null, { resumable: resumableMatch() }); });
+      return () => { gone = true; };
+    }
     // The bar is full: the gate only opens once every item has settled.
     // HOLD until the fade-IN has finished. With art HTTP-cached the gate can resolve in a few hundred ms —
     // well inside the 700ms in-fade — and cutting to the out-fade there would snatch a half-visible image
@@ -151,7 +182,10 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     let start = 0;
     let t = 0;
     let alive = true;
-    const drop = (): void => el.remove();
+    // Set when the launcher's recede came during loading: this fade is then the player's way in (launcherBoot.ts).
+    let enteredOnFade = false;
+    const fadeStarted = (): void => { if (enteredOnFade) { enteredOnFade = false; reportEntered(); } };
+    const drop = (): void => { fadeStarted(); el.remove(); };
     // Only the splash's OWN opacity fade ends it: the bar fill's transform transition (and the art's fade-in) bubble
     // `transitionend` up here too, and the warm-up below can outlast them, so an unfiltered listener cut the splash.
     const onEnd = (e: TransitionEvent): void => { if (e.target === el && e.propertyName === 'opacity' && el.classList.contains('is-out')) drop(); };
@@ -159,8 +193,15 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     const t0 = performance.now();
     void bootWarm().then(() => {
       if (!alive) return;
+      // BEHIND THE DESKTOP LAUNCHER the splash does not fade: it holds until the player clicks Enter Ascent, then
+      // becomes the solid light and recedes (launcherBoot.ts, which also reports loaded, with whether a Versus match is
+      // waiting to be resumed). Only if the shell already let the player in during loading does today's fade run below.
+      if (behindLauncher()) {
+        if (runLauncherHandOff(el, { resumable: resumableMatch() })) return;
+        enteredOnFade = true;
+      }
       const wait = Math.max(0, hold - (performance.now() - t0));
-      start = window.setTimeout(() => { raf = requestAnimationFrame(() => el.classList.add('is-out')); }, wait);
+      start = window.setTimeout(() => { raf = requestAnimationFrame(() => { el.classList.add('is-out'); fadeStarted(); }); }, wait);
       t = window.setTimeout(drop, wait + FADE_MS + 250);
     });
     return () => {

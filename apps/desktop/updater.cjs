@@ -1,24 +1,28 @@
 /**
  * The shell's self-update (electron-updater, generic provider on GitHub Releases).
  *
- * Updates install ONLY AT LAUNCH, never mid-session (so an update can never land mid-lobby):
- *   - BOOT (the normal launch): open the game and check for a newer release AT ONCE (owner 2026-11-10: the check
- *     belongs on the loading screen), downloading it quietly (main process only, so it can never hitch a frame). The
- *     game reads the progress with `getUpdateStatus` ("Checking for updates", "up to date", "new version found").
- *     When the download finishes, write `pending-update.json` ({ version }) in userData and tell the game
- *     (`ascent:update-ready`). The player may then click "restart and install": `restartToInstall` relaunches the
- *     app, and the new launch takes the INSTALL path below. So an install still only ever happens at a launch.
- *   - INSTALL (a newer version is pending): before the game loads, show `updating.html` ("Installing update vX…"),
- *     re-check (the cached download is re-validated, not re-fetched) and `quitAndInstall` (non-silent: NSIS shows its own progress window) with a relaunch.
- *     On an error, "nothing to install", or 60 s with no download, give up: clear the marker and boot the game.
- *     The attempt is counted in the marker before quitting, and a 15 s watchdog catches a quit that never happens,
- *     so a failing installer can never trap the player (2 tries per version, then boot). Never shows an error.
+ * Updates install ONLY WHEN THE PLAYER ASKS, from the launcher, never by themselves and never mid-session:
+ *   - Every launch checks for a newer release AT ONCE and downloads it quietly (main process only, so it can never
+ *     hitch a frame). Each status change goes to `deps.onStatus` and is readable with `getUpdateStatus`
+ *     ('checking', 'current', 'downloading', 'ready', ...). When a download finishes, `pending-update.json`
+ *     ({ version, attempts? }) is written in userData and the state becomes 'ready'.
+ *   - The launcher's Install Update button calls `installNow`: it counts the attempt in the marker BEFORE quitting,
+ *     then `quitAndInstall` (non-silent: NSIS shows its own progress window) with a relaunch. If the app is still
+ *     running 15 s later, or the updater emits 'error', the caller's `onFailed` runs once (the launcher lets the
+ *     player in). 2 tries per version; a version that used them up is skipped (`skipped-update.json`) until a
+ *     strictly newer one ships, so a failing installer can never trap the player. Never shows an error itself.
+ *   - A download pending from an earlier session is NOT installed at launch: its marker stays (it carries the
+ *     attempt count), the check re-runs, the cached download re-validates and the state becomes 'ready' again.
+ *   - The first launch on the version a marker names is a finished install: `justInstalled` reports it for this
+ *     launch and the marker is dropped, so the next launch does not report it again.
+ *   - `restartToInstall` (the in-game "restart and install" notice) relaunches with `--ascent-install`, which makes
+ *     the next launch's launcher start the install as soon as the update is ready.
  *
  * OFF unless every one of these holds (`updatesAllowed`): UPDATES_ENABLED, a packaged app, not the smoke test,
  * ASCENT_NO_UPDATE !== '1', and `resources/app-update.yml` exists. electron-builder writes that file only for the NSIS
- * install, so the hand-packaged zip exe (`npm run release:desktop`) can never self-update. Off → just open the game.
+ * install, so the hand-packaged zip exe (`npm run release:desktop`) can never self-update. Off: state 'off', nothing else.
  *
- * The feed comes from app-update.yml (`…/releases/latest/download`); `ASCENT_UPDATE_URL` overrides it (testing only).
+ * The feed comes from app-update.yml (`.../releases/latest/download`); `ASCENT_UPDATE_URL` overrides it (testing only).
  * Every side effect is injectable so `updater.test.ts` drives this with fakes and fake timers.
  */
 const path = require('node:path');
@@ -27,11 +31,12 @@ const path = require('node:path');
 const UPDATES_ENABLED = true;
 const MARKER_FILE = 'pending-update.json';
 const SKIP_FILE = 'skipped-update.json';
-const INSTALL_TIMEOUT_MS = 60_000;
 /** After quitAndInstall the app should be gone within moments; if it is still here, the install did not start. */
 const QUIT_WATCHDOG_MS = 15_000;
-/** Install tries per pending version (the first + one retry). A marker that used them up is dropped at launch. */
+/** Install tries per pending version (the first + one retry). A version that used them up is skipped. */
 const MAX_INSTALL_ATTEMPTS = 2;
+/** The relaunch flag that makes the next launch install the downloaded update at once. */
+const INSTALL_FLAG = '--ascent-install';
 
 /** Parse `1.2.3-pre.4` (leading `v` tolerated). Null when it is not a semver. */
 function parse(v) {
@@ -63,18 +68,24 @@ function isNewer(a, b) {
 }
 
 /**
- * 'install' only when a pending marker names a version newer than the one running AND it has not used up its
- * install attempts. `marker.attempts` is written just before each quitAndInstall; if the installer then fails after
- * the app quit (Defender, a locked file, a full disk), the next launch still runs the OLD version and sees the count.
- * Exhausted → 'boot' (the caller clears the marker and the boot path re-downloads), so a broken install can never
- * lock the player out of the game.
- * `skip` (optional, from skipped-update.json): a version whose install already failed twice is never installed again;
- * only a strictly newer one is.
+ * What a launch does with the marker it finds (pure):
+ *   'none'          no usable marker
+ *   'justInstalled' it names the running version: an install finished (report it once, drop the marker)
+ *   'stale'         it names an older version (drop it)
+ *   'skipped'       a newer version already in the skip file (drop it)
+ *   'exhausted'     a newer version whose install attempts ran out (write the skip, drop the marker)
+ *   'pending'       a newer version still to install (KEEP it: it carries the attempt count)
+ * `marker.attempts` is written just before each quitAndInstall; if the installer then fails after the app quit
+ * (Defender, a locked file, a full disk), the next launch still runs the OLD version and sees the count.
+ * `skip` (optional, from skipped-update.json): a version whose install already failed twice; only a strictly newer
+ * one is installed.
  */
-function decideLaunch(marker, current, skip = null) {
-  if (!marker || typeof marker.version !== 'string' || !isNewer(marker.version, current)) return 'boot';
-  if (isSkipped(marker.version, skip)) return 'boot';
-  return attemptsExhausted(marker) ? 'boot' : 'install';
+function classifyMarker(marker, current, skip = null) {
+  if (!marker || typeof marker.version !== 'string' || !parse(marker.version)) return 'none';
+  if (isNewer(current, marker.version)) return 'stale';
+  if (!isNewer(marker.version, current)) return 'justInstalled';
+  if (isSkipped(marker.version, skip)) return 'skipped';
+  return attemptsExhausted(marker) ? 'exhausted' : 'pending';
 }
 
 function attemptsExhausted(marker) {
@@ -93,83 +104,131 @@ function updatesAllowed({ isPackaged, env, hasUpdateConfig }) {
 }
 
 /**
- * Called at app-ready instead of opening the game window directly.
- * @param {object} deps
- * @param {import('electron').App} deps.app
- * @param {typeof import('electron').BrowserWindow} deps.BrowserWindow
- * @param {() => import('electron').BrowserWindow} deps.createGameWindow
- * @param {object} deps.windowOptions BrowserWindow options for the installing window (the game's, own preload).
- * @param {string} deps.updatingHtml absolute path of updating.html
- * Injectable for tests: autoUpdater, fs, env, resourcesPath.
- */
-/**
- * The version downloaded THIS session and waiting to install at the next launch (null = none). The game asks for it
- * (`ascent:get-update-ready`, main.cjs) when its notice mounts, because the one-shot `ascent:update-ready` push is lost
- * when it fires before the game is listening: a download that finishes during the loading screen reached nobody
- * (owner 2026-11-09, R-UPDATE-NOTICE-SEEN-01).
+ * The version downloaded and ready to install this launch (null = none). The game asks for it
+ * (`ascent:get-update-ready`, main.cjs) when its notice mounts, because a one-shot push is lost when it fires before
+ * the game is listening (owner 2026-11-09, R-UPDATE-NOTICE-SEEN-01).
  */
 let readyVersion = null;
 function getReadyUpdate() { return readyVersion; }
 
 /**
- * Where this launch's update check stands, for the loading screen (R-UPDATE-CHECK-LOADING-01):
- * 'off' (no updater here, or nothing to say), 'checking', 'current' (up to date), 'downloading' (a newer `version`,
- * `percent` 0-100), 'ready' (downloaded: restartToInstall will install it) or 'error' (the check failed; say nothing).
+ * Where this launch's update check stands (R-UPDATE-CHECK-LOADING-01):
+ * 'off' (no updater here), 'checking', 'current' (up to date, or only a skipped version is offered), 'downloading'
+ * (a newer `version`, `percent` 0-100), 'ready' (downloaded: `installNow` will install it) or 'error' (the check
+ * failed; say nothing). `justInstalled` names the version this launch finished installing (null = none); it holds for
+ * the whole launch.
+ * @typedef {{ state: 'off'|'checking'|'current'|'downloading'|'ready'|'error', version: string|null, percent: number, justInstalled: string|null }} UpdateStatus
  */
-let status = { state: 'off', version: null, percent: 0 };
+/** @type {UpdateStatus} */
+let status = { state: 'off', version: null, percent: 0, justInstalled: null };
 function getUpdateStatus() { return { ...status }; }
 
-/** The player clicked "restart and install": relaunch, and the new launch installs the pending update (the INSTALL
- *  path, with its attempt count and watchdogs). Does nothing unless an update is downloaded. Returns whether it ran. */
-function restartToInstall(app) {
+/** This launch's install routine (set by startUpdater when the updater runs; null when it is off). */
+let installImpl = null;
+
+/**
+ * The launcher's Install Update click. Does nothing and returns false unless the state is 'ready' (and no install is
+ * already under way). Otherwise counts the attempt in the marker, calls `quitAndInstall(false, true)`, and returns
+ * true; `onFailed` runs once if the app is still running after QUIT_WATCHDOG_MS or the updater emits 'error'.
+ * @param {() => void} onFailed
+ */
+function installNow(onFailed) {
+  return installImpl ? installImpl(onFailed) : false;
+}
+
+/**
+ * The in-game "restart and install" click: relaunch with INSTALL_FLAG (never doubled) so the next launch's launcher
+ * installs the update as soon as it is ready again, then quit. Does nothing unless an update is downloaded.
+ * Returns whether it ran.
+ * @param {{ relaunch(o: { args: string[] }): void, quit(): void }} app
+ * @param {string[]} [argv] the current process arguments (process.argv: the exe, then its arguments)
+ */
+function restartToInstall(app, argv = process.argv) {
   if (!readyVersion) return false;
-  app.relaunch();
+  const args = argv.slice(1).filter((a) => a !== INSTALL_FLAG);
+  args.push(INSTALL_FLAG);
+  app.relaunch({ args });
   app.quit();
   return true;
 }
 
+/**
+ * Called at app-ready, ONCE per process (its autoUpdater listeners are never removed). Creates no window and never
+ * installs by itself.
+ * @param {object} deps
+ * @param {import('electron').App} deps.app
+ * @param {(status: UpdateStatus) => void} [deps.onStatus] every status change (a snapshot)
+ * Injectable for tests: autoUpdater, fs, env, resourcesPath.
+ */
 async function startUpdater(deps) {
   readyVersion = null;
-  status = { state: 'off', version: null, percent: 0 };
-  const { app, BrowserWindow, createGameWindow } = deps;
+  installImpl = null;
+  status = { state: 'off', version: null, percent: 0, justInstalled: null };
+  const { app } = deps;
   const fs = deps.fs ?? require('node:fs');
   const env = deps.env ?? process.env;
   const resourcesPath = deps.resourcesPath ?? process.resourcesPath;
+  const onStatus = typeof deps.onStatus === 'function' ? deps.onStatus : () => {};
+  let log = () => {};
+  /** Set the status (whatever it was) and report it, if it changed. */
+  const publish = (next) => {
+    const prev = status;
+    status = { ...next, justInstalled: status.justInstalled };
+    if (JSON.stringify(prev) === JSON.stringify(status)) return;
+    try { onStatus({ ...status }); } catch (e) { log('warn', `onStatus threw: ${e}`); }
+  };
 
   const hasUpdateConfig = !!resourcesPath && fs.existsSync(path.join(resourcesPath, 'app-update.yml'));
   if (!updatesAllowed({ isPackaged: app.isPackaged, env, hasUpdateConfig })) {
-    createGameWindow();
+    try { onStatus({ ...status }); } catch { /* the caller's problem; the updater is off either way */ }
     return;
   }
 
   const userData = app.getPath('userData');
   const markerPath = path.join(userData, MARKER_FILE);
   const logPath = path.join(userData, 'updater.log');
-  const log = (level, msg) => {
+  log = (level, msg) => {
     const line = `${new Date().toISOString()} [${level}] ${msg}\n`;
     try { fs.appendFileSync(logPath, line); } catch { /* logging must never break launch */ }
   };
   const clearMarker = () => { try { fs.rmSync(markerPath, { force: true }); } catch (e) { log('warn', `clear marker: ${e}`); } };
+  const readMarker = () => (fs.existsSync(markerPath) ? JSON.parse(fs.readFileSync(markerPath, 'utf8')) : null);
 
   let marker = null;
-  try { if (fs.existsSync(markerPath)) marker = JSON.parse(fs.readFileSync(markerPath, 'utf8')); } catch (e) { log('warn', `bad marker: ${e}`); }
-  // R11: a version whose install failed twice is skipped until a strictly newer one ships (stops the boot/try/try cycle).
+  try { marker = readMarker(); } catch (e) { log('warn', `bad marker: ${e}`); }
+  // R11: a version whose install failed twice is skipped until a strictly newer one ships (stops the try/try cycle).
   const skipPath = path.join(userData, SKIP_FILE);
   let skip = null;
   try { if (fs.existsSync(skipPath)) skip = JSON.parse(fs.readFileSync(skipPath, 'utf8')); } catch (e) { log('warn', `bad skip file: ${e}`); }
   if (!skip || typeof skip !== 'object') skip = null;
+  const writeSkip = (version) => {
+    skip = { version };
+    log('warn', `install of ${version} failed ${MAX_INSTALL_ATTEMPTS} times; skipping it until a newer version ships`);
+    try { fs.writeFileSync(skipPath, JSON.stringify(skip)); } catch (e) { log('error', `write skip: ${e}`); }
+  };
+
+  const current = app.getVersion();
+  const kind = classifyMarker(marker, current, skip);
+  if (kind === 'pending') {
+    log('info', `pending ${marker.version} (attempts ${Number(marker.attempts) || 0}); re-checking, the launcher installs it on request`);
+  } else if (marker) {
+    log('info', `dropping marker ${JSON.stringify(marker)} (${kind}, running ${current})`);
+    if (kind === 'justInstalled') status = { ...status, justInstalled: current };
+    if (kind === 'exhausted') writeSkip(marker.version);
+    clearMarker();
+  }
 
   let autoUpdater;
   try {
     autoUpdater = deps.autoUpdater ?? require('electron-updater').autoUpdater;
     autoUpdater.logger = { info: (m) => log('info', m), warn: (m) => log('warn', m), error: (m) => log('error', m), debug: () => {} };
     autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = false; // install only at launch, never mid-session
+    autoUpdater.autoInstallOnAppQuit = false; // install only when the player asks, never on a plain quit
     if (env.ASCENT_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: env.ASCENT_UPDATE_URL });
   } catch (e) {
     log('error', `updater init failed: ${e}`);
-    clearMarker();
-    createGameWindow();
+    // Any other marker was already handled above; a pending one keeps its attempt count for a later launch.
+    try { onStatus({ ...status }); } catch { /* ignore */ }
     return;
   }
   const check = () => {
@@ -179,45 +238,77 @@ async function startUpdater(deps) {
     } catch (e) { log('warn', `check threw: ${e}`); }
   };
 
-  /** The boot behaviour for a finished download: record it for next launch and tell the game (if it is open). */
-  const recordDownload = (getGameWin) => (info) => {
+  // A status never moves off 'ready' by itself: a late event must not hide a downloaded update. (Only a failed
+  // install that retires the version moves it, through `publish`.)
+  const setStatus = (next) => { if (status.state !== 'ready') publish(next); };
+
+  /** A finished download: record it in the marker and report 'ready'. */
+  const recordDownload = (info) => {
     const version = String(info?.version ?? '');
     if (isSkipped(version, skip)) { log('info', `downloaded ${version}, but it is skipped (install failed twice); ignoring`); return; }
     if (skip) { log('info', `${version} is newer than skipped ${skip.version}; clearing the skip`); skip = null; try { fs.rmSync(skipPath, { force: true }); } catch (e) { log('warn', `clear skip: ${e}`); } }
-    log('info', `downloaded ${version}; installs next launch`);
+    log('info', `downloaded ${version}; ready to install`);
     // The same version as a marker already on disk keeps its install-attempt count; a different version starts fresh.
     let next = { version };
     try {
-      const prev = fs.existsSync(markerPath) ? JSON.parse(fs.readFileSync(markerPath, 'utf8')) : null;
+      const prev = readMarker();
       if (prev && prev.version === version && Number(prev.attempts) > 0) next = { version, attempts: Number(prev.attempts) };
     } catch { /* unreadable marker: start fresh */ }
-    try { fs.writeFileSync(markerPath, JSON.stringify(next)); } catch (e) { log('error', `write marker: ${e}`); return; }
+    // A download that cannot be recorded cannot be installed safely (no attempt count): report 'error' for this
+    // launch so the launcher lets the player in at once instead of waiting out the download stall.
+    try { fs.writeFileSync(markerPath, JSON.stringify(next)); } catch (e) {
+      log('error', `write marker: ${e}`);
+      setStatus({ state: 'error', version: null, percent: 0 });
+      return;
+    }
     readyVersion = version;
-    status = { state: 'ready', version, percent: 100 };
-    const gameWin = getGameWin();
-    if (gameWin && !gameWin.isDestroyed()) gameWin.webContents.send('ascent:update-ready', { version });
+    setStatus({ state: 'ready', version, percent: 100 });
   };
 
-  const current = app.getVersion();
-  if (decideLaunch(marker, current, skip) === 'install') {
-    runInstall({ BrowserWindow, createGameWindow, autoUpdater, deps, marker, fs, markerPath, clearMarker, log, check, recordDownload });
-    return;
-  }
-
-  // BOOT. Any marker left here names a version already installed (or older), or one whose install attempts ran out.
-  if (marker) {
-    log('info', `dropping marker ${JSON.stringify(marker)} (running ${current})`);
-    if (typeof marker.version === 'string' && isNewer(marker.version, current) && attemptsExhausted(marker) && !isSkipped(marker.version, skip)) {
-      skip = { version: marker.version };
-      log('warn', `install of ${marker.version} failed ${MAX_INSTALL_ATTEMPTS} times; skipping it until a newer version ships`);
-      try { fs.writeFileSync(skipPath, JSON.stringify(skip)); } catch (e) { log('error', `write skip: ${e}`); }
+  // NB quitAndInstall NEVER throws on failure in electron-updater 6.x: it emits 'error' and returns (BaseUpdater.install),
+  // or spawns the installer and returns true. So failure is detected by that 'error' or by the watchdog.
+  let installFail = null; // set while an install is under way
+  installImpl = (onFailed) => {
+    if (status.state !== 'ready' || !readyVersion || installFail) return false;
+    const version = readyVersion;
+    let attempts = 1;
+    try {
+      const prev = readMarker();
+      if (prev && prev.version === version) attempts = (Number(prev.attempts) || 0) + 1;
+    } catch { /* unreadable marker: this is the first counted attempt */ }
+    // Count the attempt BEFORE quitting: if the installer fails after we are gone, the next launch sees it. An attempt
+    // that cannot be counted is never made: an uncounted installer that fails after quitting would repeat every
+    // launch (the 2-try cap never triggers) while the launcher holds Enter for the install. So let the player in;
+    // it uses no try, writes no skip, and the state stays 'ready' for a later click.
+    try { fs.writeFileSync(markerPath, JSON.stringify({ version, attempts })); } catch (e) {
+      log('error', `write attempt: ${e}; not installing`);
+      try { onFailed(); } catch (err) { log('warn', `onFailed threw: ${err}`); }
+      return true;
     }
-    clearMarker();
-  }
-  const gameWin = createGameWindow();
-  // A status never moves off 'ready': a late event must not hide a downloaded update.
-  const setStatus = (next) => { if (status.state !== 'ready') status = next; };
-  autoUpdater.on('error', (e) => { log('warn', `boot: ${e?.message ?? e}`); setStatus({ state: 'error', version: null, percent: 0 }); });
+    log('info', `installing ${version} (attempt ${attempts}); quitAndInstall`);
+    let watchdog = null;
+    installFail = (why) => {
+      installFail = null;
+      clearTimeout(watchdog);
+      log('warn', `install of ${version} did not start (${why}); keeping the attempt-counted marker`);
+      if (attempts >= MAX_INSTALL_ATTEMPTS) {
+        writeSkip(version);
+        clearMarker();
+        readyVersion = null;
+        publish({ state: 'current', version: null, percent: 0 });
+      }
+      try { onFailed(); } catch (e) { log('warn', `onFailed threw: ${e}`); }
+    };
+    watchdog = setTimeout(() => installFail?.('still running after quitAndInstall'), QUIT_WATCHDOG_MS);
+    try { autoUpdater.quitAndInstall(false, true); } catch (e) { installFail?.(`quitAndInstall threw: ${e}`); }
+    return true;
+  };
+
+  autoUpdater.on('error', (e) => {
+    if (installFail) { installFail(`error: ${e?.message ?? e}`); return; }
+    log('warn', `updater: ${e?.message ?? e}`);
+    setStatus({ state: 'error', version: null, percent: 0 });
+  });
   autoUpdater.on('update-not-available', () => setStatus({ state: 'current', version: null, percent: 0 }));
   autoUpdater.on('update-available', (info) => {
     const version = String(info?.version ?? '');
@@ -225,70 +316,15 @@ async function startUpdater(deps) {
     setStatus(isSkipped(version, skip) ? { state: 'current', version: null, percent: 0 } : { state: 'downloading', version, percent: 0 });
   });
   autoUpdater.on('download-progress', (p) => {
-    if (status.state === 'downloading') status = { ...status, percent: Math.max(0, Math.min(100, Number(p?.percent) || 0)) };
+    if (status.state === 'downloading') publish({ ...status, percent: Math.max(0, Math.min(100, Number(p?.percent) || 0)) });
   });
-  autoUpdater.on('update-downloaded', recordDownload(() => gameWin));
-  status = { state: 'checking', version: null, percent: 0 };
+  autoUpdater.on('update-downloaded', recordDownload);
+  publish({ state: 'checking', version: null, percent: 0 });
   check();
 }
 
-function runInstall({ BrowserWindow, createGameWindow, autoUpdater, deps, marker, fs, markerPath, clearMarker, log, check, recordDownload }) {
-  const { version } = marker;
-  log('info', `installing pending ${version} (previous attempts: ${Number(marker.attempts) || 0})`);
-  const win = new BrowserWindow(deps.windowOptions);
-  win.once('ready-to-show', () => win.show());
-  void Promise.resolve(win.loadFile(deps.updatingHtml, { query: { v: version } })).catch((e) => log('warn', `load updating.html: ${e}`));
-
-  // 'waiting' (for the download) → 'installing' (quitAndInstall called, the app should quit) → 'gaveUp'.
-  // NB quitAndInstall NEVER throws on failure in electron-updater 6.x: it emits 'error' and returns (BaseUpdater.install),
-  // or spawns the installer and returns true. So failure is detected by that 'error' or by the watchdog below.
-  let phase = 'waiting';
-  let gameWin = null;
-  let watchdog = null;
-  const giveUp = (why) => {
-    if (phase === 'gaveUp') return;
-    const failedPhase = phase;
-    phase = 'gaveUp';
-    clearTimeout(timer);
-    clearTimeout(watchdog);
-    log('warn', `install gave up (${why}); booting the game`);
-    // A failed INSTALL (error during/after quitAndInstall, or the watchdog) keeps the { version, attempts } it just
-    // wrote, so the count builds up and decideLaunch / R11 can retire the version. Giving up while still WAITING for
-    // the download (timeout, error, nothing to install) consumed no attempt: clear it and let the boot path redo it.
-    if (failedPhase === 'installing') log('info', 'keeping the attempt-counted marker');
-    else clearMarker();
-    // A download that outlives the timeout still counts: record it for next launch, exactly as the boot path does.
-    autoUpdater.on('update-downloaded', recordDownload(() => gameWin));
-    // Open the game BEFORE closing this window, or window-all-closed would quit the app in between.
-    gameWin = createGameWindow();
-    if (!win.isDestroyed()) win.close();
-  };
-  const timer = setTimeout(() => giveUp('timeout'), INSTALL_TIMEOUT_MS);
-
-  autoUpdater.on('download-progress', (p) => {
-    if (phase !== 'waiting' || win.isDestroyed()) return;
-    win.webContents.send('ascent:update-progress', { percent: Number(p?.percent) || 0 });
-  });
-  autoUpdater.on('update-downloaded', () => {
-    if (phase !== 'waiting') return;
-    phase = 'installing';
-    clearTimeout(timer);
-    // Count the attempt BEFORE quitting: if the installer fails after we are gone, the next launch sees it.
-    try {
-      fs.writeFileSync(markerPath, JSON.stringify({ version, attempts: (Number(marker.attempts) || 0) + 1 }));
-    } catch (e) { log('error', `write attempt: ${e}`); }
-    log('info', 'downloaded; quitAndInstall');
-    if (!win.isDestroyed()) win.webContents.send('ascent:update-progress', { percent: 100 });
-    // Defer a tick so the event finishes dispatching before the app starts quitting.
-    setTimeout(() => {
-      if (phase !== 'installing') return;
-      watchdog = setTimeout(() => giveUp('still running after quitAndInstall'), QUIT_WATCHDOG_MS);
-      try { autoUpdater.quitAndInstall(false, true); } catch (e) { giveUp(`quitAndInstall threw: ${e}`); }
-    }, 0);
-  });
-  autoUpdater.on('update-not-available', () => { if (phase === 'waiting') giveUp('not available'); });
-  autoUpdater.on('error', (e) => { if (phase !== 'gaveUp') giveUp(`error: ${e?.message ?? e}`); });
-  check();
-}
-
-module.exports = { UPDATES_ENABLED, MAX_INSTALL_ATTEMPTS, isNewer, decideLaunch, isSkipped, updatesAllowed, startUpdater, getReadyUpdate, getUpdateStatus, restartToInstall };
+module.exports = {
+  UPDATES_ENABLED, MAX_INSTALL_ATTEMPTS, QUIT_WATCHDOG_MS, INSTALL_FLAG,
+  isNewer, classifyMarker, isSkipped, updatesAllowed,
+  startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall,
+};

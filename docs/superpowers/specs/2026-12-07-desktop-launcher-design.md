@@ -1,6 +1,6 @@
 # Desktop launcher (project 1 of 3)
 
-Status: DRAFT, waiting for owner approval. Owner: Mike. Date: 2026-12-07.
+Status: APPROVED by the owner 2026-12-07 ("Yes, approved"), including the nine calls listed at the end. Owner: Mike.
 
 The agreed look is the mock in [`assets/2026-12-07-launcher/`](assets/2026-12-07-launcher/):
 `launcher-mock.html` (open it in a browser; the buttons under the window step through every state) and the still

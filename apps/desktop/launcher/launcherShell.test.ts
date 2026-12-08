@@ -1205,6 +1205,49 @@ describe('started, failed and clean-quit signals (the pack boot count)', () => {
     expect(h.onPlayerQuit).not.toHaveBeenCalled();
   });
 
+  it('a stalled load (no error) then a close does not clear the count', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'current' });
+    vi.advanceTimersByTime(T.LOAD_STALL_MS + 2_000);
+    expect(h.state().view.load.tryAgain).toBe(true);
+    h.click('close');
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+  });
+
+  it('fail, Try again, close before the retry loads: not a clean quit; a retry that loads still fires onGameLoaded once', () => {
+    const a = harness();
+    a.shell.open();
+    failLoad(a);
+    a.click('try-again');
+    a.click('close');
+    expect(a.onPlayerQuit).not.toHaveBeenCalled();
+
+    const b = harness();
+    b.shell.open();
+    failLoad(b);
+    b.click('try-again');
+    b.setUpdate({ state: 'current' });
+    b.fromGame('ascent:loaded', { resumable: false });
+    expect(b.onGameLoaded).toHaveBeenCalledTimes(1);
+    b.click('close');
+    expect(b.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
+  it('a launcher-lost hand-off before the load finishes still fires onGameLoaded when the page loads', () => {
+    const h = harness();
+    h.shell.open();
+    const fail = () => h.launcher.webContents.emit('did-fail-load', {}, -6, 'x', 'file:///launcher.html', true);
+    fail(); fail();
+    expect(h.shell.entered()).toBe(true);
+    expect(h.onGameLoaded).not.toHaveBeenCalled();
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.fromGame('ascent:loaded', { resumable: false });
+    expect(h.onGameLoaded).toHaveBeenCalledTimes(1);
+    expect(h.onPlayerQuit).not.toHaveBeenCalled();
+  });
+
   it('a hook that throws never breaks the launcher', () => {
     const h = harness();
     h.onGameLoaded.mockImplementation(() => { throw new Error('boom'); });

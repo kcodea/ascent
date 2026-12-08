@@ -135,6 +135,33 @@ Friends' current copies have no boot file. Their next update comes through the W
   that it runs from the pack; then a deliberately broken pack, and require the built-in fallback.
 - `scripts/ship.mjs` also checks `releases/latest/download/pack.json` reports the new version before it says shipped.
 
+### Details settled after the builder check
+
+- **One running version.** Boot calls `app.setVersion(<pack version>)` before it starts the shell, so
+  `app.getVersion()` (the updater's marker logic, `justInstalled`, crash reports, electron-updater) all see the
+  version that is actually running. electron-updater's `checkForUpdates` is called ONLY when step 1 chose the
+  installer path; on the pack path it is never started, so the two can never both download.
+- **Single instance.** The single-instance lock moves into boot and is taken before anything else. The boot count is
+  written only by the process that holds the lock. Before the install relaunch the exiting process releases the lock.
+- **What counts as a failed start.** Counted: the pack's `main.cjs` throws, the process dies before the game page
+  loaded, or the launcher reaches its load-failed state. Not counted: the player closing the launcher (a clean quit
+  clears the count), and "Try again".
+- **Exact engine match.** `electron` is pinned to an exact version in `apps/desktop/package.json` and `runtime`
+  is pinned to that exact version by a test. A second test hashes the installer-only inputs
+  (`electron-builder.json`, the boot file, the icon) and fails when they change without a `runtime` bump.
+- **Download URL.** `pack.json` is read from `releases/latest/download/`; the zip is fetched from the versioned
+  `releases/download/v<version>/ASCENT-pack.zip`, so a release published mid-download cannot swap the file.
+- **A pack already unpacked** (downloaded in an earlier session) is trusted on its `pack-ok.json` and reported
+  `ready` at once; it is not re-verified.
+- **In-game "restart and install"** with a pack ready: count the attempt, write `current.json`, relaunch once
+  straight into the new pack (no second relaunch through the launcher's install step).
+- **Windows file locks.** The `.partial` rename and old-pack cleanup retry with backoff; a cleanup that still fails
+  is retried on the next launch and never blocks entering. Free space needed before a download: 2.5x the zip size;
+  short of that, the state is `error` (the launcher lets the player in) and nothing is downloaded.
+- **Where boot uses packs.** Only where updates are allowed (packaged, `app-update.yml` present,
+  `ASCENT_NO_UPDATE` unset). The zip exe, dev runs and the plain smoke always run built-in files.
+  `ASCENT_PACKS_DIR` overrides the packs folder for the CI pack smoke, whose report names which files ran.
+
 ## Left to the builder
 
 The zip library, worker vs utility process, exact file names and marker shapes, how the shell reports "game loaded" to

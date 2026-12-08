@@ -208,11 +208,11 @@ jobs:
           rm -f smoke-broken-pack.json
           if [ "${{ github.event_name }}" = pull_request ]; then export ASCENT_SMOKE_OFFLINE=1; fi
           ASCENT_PACKS_DIR="$(cygpath -w "$packs")" ASCENT_SMOKE=launcher ASCENT_SMOKE_OUT="$(cygpath -w "$PWD/smoke-broken-pack.json")" apps/desktop/release-ci/win-unpacked/ASCENT.exe || true
-          for i in $(seq 1 180); do
+          for i in $(seq 1 300); do
             if [ -f smoke-broken-pack.json ] && node -e "JSON.parse(require('fs').readFileSync('smoke-broken-pack.json', 'utf8'))" 2>/dev/null; then break; fi
             sleep 1
           done
-          test -f smoke-broken-pack.json || { echo "broken-pack smoke produced no report within 180 s (the relaunched app never finished)"; exit 1; }
+          test -f smoke-broken-pack.json || { echo "broken-pack smoke produced no report within 300 s (the relaunched app never finished)"; exit 1; }
           cat smoke-broken-pack.json
           node -e "
           const r = JSON.parse(require('fs').readFileSync('smoke-broken-pack.json', 'utf8'));

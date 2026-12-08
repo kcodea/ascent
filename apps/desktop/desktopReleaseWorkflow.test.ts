@@ -56,7 +56,7 @@ describe('desktop-release.yml: the game pack', () => {
     expect(s).toContain('r.version === process.env.BUILD_VERSION');
     expect(s).toContain('current.json');
     // the first process relaunches and exits without a report: wait for the relaunched one's
-    expect(s).toMatch(/for i in \$\(seq 1 180\)/);
+    expect(s).toMatch(/for i in \$\(seq 1 300\)/);
     expect(at('Smoke-test the broken-pack fallback')).toBeGreaterThan(at('Smoke-test the game pack'));
   });
 

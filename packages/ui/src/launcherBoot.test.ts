@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 /**
  * @vitest-environment jsdom
  */
@@ -77,12 +79,18 @@ function makeSplash(): HTMLElement {
 
 const P: EnterPayload = { light: '#fff3cf', recedeMs: 500, reducedFadeMs: 300 };
 
+const playEnterEmblem = vi.fn();
+const prepareEnterEmblem = vi.fn();
+vi.mock('./sfx', () => ({ playEnterEmblem: vi.fn(), prepareEnterEmblem: vi.fn() }));
+
 describe('launcher boot', () => {
   let lb: LauncherBootModule;
   let entered: EnteredModule;
   beforeEach(async () => {
     vi.resetModules();
     vi.useFakeTimers();
+    playEnterEmblem.mockClear();
+    prepareEnterEmblem.mockClear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -92,6 +100,8 @@ describe('launcher boot', () => {
   });
   const loadModules = async (): Promise<void> => {
     lb = await import('./launcherBoot');
+    lb.enterEmblemSound.play = playEnterEmblem;
+    lb.enterEmblemSound.prepare = prepareEnterEmblem;
     entered = await import('./entered');
   };
 
@@ -179,6 +189,107 @@ describe('launcher boot', () => {
     // The fallback timer after a finished fade does not report twice.
     vi.advanceTimersByTime(2000);
     expect(b.sent.filter((s) => s === 'entered').length).toBe(1);
+  });
+
+  it('on recede with the emblem: it fades in, rests and fades out on opacity only, and the light holds until it ends', async () => {
+    const b = fakeBridge();
+    const frames = fakeFrames();
+    await loadModules();
+    const splash = makeSplash();
+    const logo = document.createElement('img');
+    logo.id = 'bootsplash-enter';
+    Object.defineProperty(logo, 'complete', { value: true });
+    Object.defineProperty(logo, 'naturalWidth', { value: 1044 });
+    splash.appendChild(logo);
+    const cover = fakeAnimate(splash);
+    const emblem = fakeAnimate(logo);
+    lb.runLauncherHandOff(splash, { reducedMotion: false });
+    b.enter(P);
+    expect(prepareEnterEmblem).toHaveBeenCalled(); // when loading finished, well ahead of the click
+    vi.advanceTimersByTime(124);
+    expect(playEnterEmblem).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // the sound starts early in the fade to black
+    vi.advanceTimersByTime(1275); // the screen reaches black: recede comes about 1.4 s after Enter
+    b.recede();
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // not started twice
+    expect(emblem.calls.length).toBe(1);
+    // The boom is 350 ms away: the emblem starts to appear at once and the boom lands part-way through its fade-in.
+    const total = Number(emblem.calls[0].options.duration);
+    expect(total).toBe(2900);
+    expect(emblem.calls[0].keyframes.map((k) => k.opacity)).toEqual([0, 0, 1, 1, 0]);
+    expect(emblem.calls[0].keyframes[1].offset).toBe(0);
+    for (const k of emblem.calls[0].keyframes) expect(Object.keys(k).filter((p) => p !== 'offset' && p !== 'easing')).toEqual(['opacity']);
+    let ts = 0;
+    for (let i = 0; i < 6; i++) { frames.frame(ts); ts += 16; vi.advanceTimersByTime(16); }
+    expect(cover.calls.length).toBe(0); // steady frames do not start the menu fade while the emblem plays
+    expect(entered.isEntered()).toBe(false);
+    emblem.finish();
+    for (let i = 0; i < 4; i++) { frames.frame(ts); ts += 16; vi.advanceTimersByTime(16); }
+    expect(cover.calls.length).toBe(1);
+    expect(entered.isEntered()).toBe(true);
+    cover.finish();
+    expect(b.sent.filter((s) => s === 'entered')).toEqual(['entered']);
+  });
+
+  it('the emblem never strands the player: an animation that never finishes ends on its timer; reduced motion is shorter', async () => {
+    const b = fakeBridge();
+    await loadModules();
+    const splash = makeSplash();
+    const logo = document.createElement('img');
+    logo.id = 'bootsplash-enter';
+    Object.defineProperty(logo, 'complete', { value: true });
+    Object.defineProperty(logo, 'naturalWidth', { value: 1044 });
+    splash.appendChild(logo);
+    const cover = fakeAnimate(splash);
+    const emblem = fakeAnimate(logo);
+    lb.runLauncherHandOff(splash, { reducedMotion: true });
+    b.enter(P);
+    vi.advanceTimersByTime(800);
+    b.recede(); // the short fade: black arrives while the whoosh is still rising
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
+    // The boom is 950 ms away: the black holds 770 ms so it lands 60% through the 300 ms fade-in.
+    expect(Number(emblem.calls[0].options.duration)).toBe(770 + 1500);
+    vi.advanceTimersByTime(2270 + 250 + 600);
+    expect(cover.calls.length).toBe(1);
+  });
+
+  it('the emblem is fetched only behind the launcher: arming sets its src from data-src', async () => {
+    document.body.innerHTML = '<div id="bootsplash"><img id="bootsplash-enter" data-src="./enter-logo.webp"></div>';
+    const logo = document.getElementById('bootsplash-enter') as HTMLImageElement;
+    await loadModules();
+    lb.armLauncherHandOff(); // no launcher bridge: a browser
+    expect(logo.getAttribute('src')).toBeNull();
+    fakeBridge();
+    lb.armLauncherHandOff();
+    expect(logo.getAttribute('src')).toBe('./enter-logo.webp');
+    expect(readFileSync(resolve(process.cwd(), 'apps/web/index.html'), 'utf8')).toContain('<img id="bootsplash-enter" data-src="./enter-logo.webp"');
+    expect(existsSync(resolve(process.cwd(), 'apps/web/public/enter-logo.webp'))).toBe(true);
+  });
+
+  it('the boom offset here matches the sound module', async () => {
+    await loadModules();
+    const snd = await vi.importActual<typeof import('./audio/enterEmblem')>('./audio/enterEmblem');
+    expect(lb.ENTER_BOOM_AT_MS).toBe(snd.ENTER_EMBLEM_BOOM_AT_S * 1000);
+  });
+
+  it('an emblem image that did not load is skipped', async () => {
+    const b = fakeBridge();
+    await loadModules();
+    const splash = makeSplash();
+    const logo = document.createElement('img');
+    logo.id = 'bootsplash-enter';
+    splash.appendChild(logo);
+    const cover = fakeAnimate(splash);
+    const emblem = fakeAnimate(logo);
+    lb.runLauncherHandOff(splash, { reducedMotion: false });
+    b.enter(P);
+    vi.advanceTimersByTime(100);
+    b.recede();
+    expect(emblem.calls.length).toBe(0);
+    expect(playEnterEmblem).not.toHaveBeenCalled(); // no emblem, no sound
+    vi.advanceTimersByTime(600);
+    expect(cover.calls.length).toBe(1);
   });
 
   it('holds the light through a slow frame: gaps 16, 80, 16, 16, 16 -> the fade starts after the fifth frame', async () => {

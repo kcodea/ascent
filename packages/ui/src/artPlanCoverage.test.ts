@@ -47,6 +47,7 @@ const EXEMPT_PUBLIC: readonly [RegExp, string][] = [
   [/^(?:ascentboardnostuff|augustboardcombat|augustfullboard|board1|board169|board219|board2b|newboardaugust)\.webp$|^board\.jpg$/, 'old boards nothing mounts'],
   [/^backdrop-[a-z-]+-sm\.webp$/, 'a touch device\'s small backdrop (backdropSmallUrl): desktop never loads it, a phone streams it'],
   [/^loadscreen\.webp$/, 'the splash itself: apps/web/index.html paints it on the first frame, before any plan exists'],
+  [/^enter-logo\.webp$/, 'the launcher emblem: apps/web/index.html carries it and only the desktop launcher loads it, as boot starts (launcherBoot.ts loadEnterLogo)'],
   [/^frames\/plates\/plate_[a-z0-9_]+-backbox\.webp$/,'the darkening of a plate tuned to darken: false: no look draws it'],
   [/^frames\/plates\/interiors\/brown\.webp$/, 'the default interior, worn by no plate today; a plate that wears it reaches the plan through its look'],
   [/^opp-rune-slot-\d\.webp$/, 'an old opponent rune socket nothing mounts'],

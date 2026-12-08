@@ -47,6 +47,7 @@ export function familyOf(clip: string): string {
   if (clip.startsWith('heroes/')) return clip.endsWith('.power') ? 'heroPower' : clip.includes('.') ? 'heroSelect' : 'heroLine';
   if (clip.startsWith('cards/')) return clip.endsWith('.effect') ? 'cardEffect' : clip.endsWith('.death') ? 'cardDeath' : 'cardVoice';
   if (clip.startsWith('ceremony/')) return 'ceremony';
+  if (clip.startsWith('launcher/')) return 'launcher'; // the emblem's whoosh and boom (audio/enterEmblem.ts)
   // FX-primitive clips imported through the workbench (`fx/<slug>`) all share ONE desk fader. Their slugs are
   // dynamic (any imported name), so they cannot each get a 1:1 category — they route to the `fx` group. Playback
   // goes through the layer's chosen BUS (see `playFxSound`), so this fader is the desk home the completeness

@@ -31,12 +31,12 @@ async function coldLoad() {
 beforeEach(() => { localStorage.clear(); });
 
 describe('the default mix', () => {
-  it('a fresh player: all three sliders at 50, playing 0.5 / 0.16 / 0.7', async () => {
+  it('a fresh player: all three sliders at 50, playing 0.5 / 0.128 / 0.7', async () => {
     const { sfx, music, announcer } = await coldLoad();
     expect(sfx.getVolume()).toBe(0.5);
     expect(music.getMusicVolume()).toBe(0.5);
     expect(announcer.getAnnouncerVolume()).toBe(0.5);
-    expect(music.musicDebug().level).toBeCloseTo(0.16, 10);
+    expect(music.musicDebug().level).toBeCloseTo(0.128, 10);
     expect(announcer.announcerDebug().level).toBeCloseTo(0.7, 10);
   });
 

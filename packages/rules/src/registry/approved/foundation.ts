@@ -1623,8 +1623,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The three Settings Audio sliders (Game sounds, Music, Announcer) all DEFAULT to 50. A slider position is not the '
       + 'gain: `sliderToGain` (packages/ui/src/audio/volumeCurve.ts) maps it piecewise linearly per channel, 0..50 onto '
-      + '0..ref and 50..100 onto ref..1, with ref = the owner\x27s 2026-09-23 mix (Game sounds 0.5, Music 0.16, Announcer '
-      + '0.7; Music was 0.2 until the owner asked for it 20% quieter on 2026-12-08). So 50 plays that mix, 100 plays full gain exactly as before, 0 is silent, and nothing exceeds the old '
+      + '0..ref and 50..100 onto ref..1, with ref = the owner\x27s 2026-09-23 mix (Game sounds 0.5, Music 0.128, Announcer '
+      + '0.7; Music was 0.2, then 0.16, as the owner asked for it 20% quieter twice on 2026-12-08). So 50 plays that mix, 100 plays full gain exactly as before, 0 is silent, and nothing exceeds the old '
       + 'maximum; Game sounds is the identity line. The curve runs at the one place each channel turns its slider into a '
       + 'gain (`level()` in music.ts / announcer.ts; the SFX master gain IS the Game-sounds slider). Saved values from '
       + 'before the curve are not read: Music and Announcer moved to `ascent.musicvol.v2` / `ascent.announcervol.v2`, and '
@@ -1649,6 +1649,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         quote: 'add an announcer tuner to the dev panel that has volume for each event, and a timing adjust that allows me to offset timing of the event earlier or later',
       },
       { kind: 'owner-chat', ref: 'Owner ask, 2026-12-08', quote: 'lets reduce the music volume by 20%' },
+      { kind: 'owner-chat', ref: 'Owner ask, 2026-12-08 (second time)', quote: 'lets lower the background music by 20%' },
       { kind: 'code', ref: 'packages/ui/src/audio/volumeCurve.ts; packages/ui/src/music.ts, announcer.ts (`level()`); packages/ui/src/sfx.ts (`resetMasterOnce`); packages/ui/src/announcerConfig.ts' },
     ],
     currentBehaviour:
@@ -21313,5 +21314,33 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'words unchanged (owner 2026-12-08). Both rows are centred, so one row class gives one '
       + 'spot; the labels are close in length, so their centres match. The test pins the shared row class.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-10',
+    title: 'Enter Ascent shows the gold emblem on the black screen before the main menu',
+    statement:
+      'After Enter Ascent fades the whole screen to black, the gold Ascent emblem fades in on the black, rests, and fades '
+      + 'out; only then does the black fade to the main menu. The emblem never delays or blocks the menu when its image is '
+      + 'missing or its animation does not run, and only its opacity is animated. A subtle whoosh and a deep, low boom play as '
+      + 'the emblem appears, quiet rather than aggressive, following the game-sounds volume and mute.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08', quote: 'when the screen fades to black. have this [gold chevron emblem] logo fade in, then fade out, then the screen fades to the menu' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08', quote: 'lets add a subtle "whoosh" and a deep low end boom when the logo appears, nothign too aggressive' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08', quote: 'use this as the boom [yemacakee-cinematic-boom] ... use this as the rise/woosh [musicmbuildings-deep-and-cinematic-woosh]' },
+      { kind: 'code', ref: 'feat/enter-logo: packages/ui/src/audio/enterEmblem.ts, packages/ui/src/sfx.ts (playEnterEmblem), packages/ui/src/launcherBoot.ts (playEnterLogo, ENTER_LOGO), apps/web/index.html (#bootsplash-enter), apps/web/public/enter-logo.webp' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 (feat/enter-logo): 0.9 s in, 1.1 s rest, 0.9 s out (0.3 / 0.9 / 0.3 with reduced motion), '
+      + 'played by the game window on its black cover when the launcher hands off. The browser and phone builds never '
+      + 'download the image. Letting the player in without the Enter fade (the launcher failed) shows no emblem. The sound is two clips the '
+      + 'owner picked (audio/launcher/enter-whoosh.mp3, enter-boom.mp3): the boom plays on the peak of the whoosh, 1.35 s in. The '
+      + 'owner set the sound by ear on a tuning panel ("use these values"): the whoosh starts 125 ms after the Enter click at '
+      + '20% of the clip, the boom 1750 ms after the click at 60%, so the boom lands about a third of a second after the '
+      + 'emblem starts to appear; the rest on black before '
+      + 'the emblem was cut from 0.4 s to 0.1 s for that. With a shorter fade the emblem waits so the boom lands 60% through '
+      + 'its fade-in. Both clips play from their start. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

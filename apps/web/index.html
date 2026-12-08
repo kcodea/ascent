@@ -58,6 +58,7 @@
          viewport on every frame of the transition. -->
     <div id="bootsplash">
       <img id="bootsplash-img" src="./ascenticon.png" alt="" aria-hidden="true" draggable="false" />
+      <img id="bootsplash-enter" data-src="./enter-logo.webp" alt="" aria-hidden="true" draggable="false" />
       <div id="bootsplash-bar"><i></i></div>
       <div id="bootsplash-note" aria-live="polite"></div>
       <div id="bootsplash-update" aria-live="polite"></div>
@@ -208,6 +209,13 @@
          and notes hidden, and then recedes on opacity only. Desktop launcher mode only; nothing else adds the class. */
       #bootsplash.is-light { inset: 0; opacity: 1; transition: none; }
       #bootsplash.is-light > * { visibility: hidden; }
+      /* THE EMBLEM ON THE BLACK (launcherBoot.ts playEnterLogo): out of the flow and see-through always; only the
+         light shows it, and only its opacity is ever animated. */
+      #bootsplash-enter {
+        position: absolute; left: 50%; top: 50%; height: 36%; width: auto;
+        transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+      }
+      #bootsplash.is-light > #bootsplash-enter { visibility: visible; }
       /* The bar is progress feedback, not decoration — freeze motion for anyone who asked for less. */
       @media (prefers-reduced-motion: reduce) {
         #bootsplash, #bootsplash-img, #bootsplash-bar, #bootsplash-note, #bootsplash-update, #bootsplash-bar > i, #bootsplash-dl > i { transition: none; }

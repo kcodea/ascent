@@ -551,6 +551,20 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroBatchAug22.test.ts'], lastVerifiedAt: '2026-09-29' },
   },
   {
+    id: 'R-MIMIC-02',
+    title: "Rascal's All In is not in Mimic's hero power pool",
+    statement:
+      "Mimic's per-turn power Discover never offers Rascal (All In). Power Shifter draws from the same pool, so it never offers All In either. Void still can.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-07', quote: 'bug: mimic shouldnt be able to discover all in' },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts MIMIC_EXCLUDED / powerDiscoverPool' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-07).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroBatchAug22.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
     id: 'R-ANCFRANK-01',
     title: 'Frantic Frank × Ancient of Death: Clearance destroys your left-most minion, and the first minion you buy from it is free',
     statement:

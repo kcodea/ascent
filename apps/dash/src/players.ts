@@ -196,6 +196,8 @@ export function renderPlayer(p: PlayerDetail, c: PlayersCtx): string {
       <div><span class="dk-statval">${t.best ?? 'n/a'}</span><span class="dk-statlbl">best place</span></div>
       <div><span class="dk-statval">${place(t.avgPlace)}</span><span class="dk-statlbl">avg place</span></div>
       <div><span class="dk-statval${mmrCls}">${mmrVal}</span><span class="dk-statlbl">net MMR${mmr && mmr.games ? ` · ${int(mmr.games)} ranked` : ''}</span></div>
+      ${p.packs ? `<div><span class="dk-statval">${int(p.packs.opened)}</span><span class="dk-statlbl">packs ripped</span></div>
+      <div><span class="dk-statval">${p.packs.bought ? int(Math.round(p.packs.spent / p.packs.bought)) : 'n/a'}</span><span class="dk-statlbl">avg Aether per pack${p.packs.bought ? ` · ${int(p.packs.bought)} bought, ${int(p.packs.spent)} total` : ''}</span></div>` : ''}
     </div>
     <p class="dk-hint">${int(t.firsts)} wins and ${int(t.top4)} Top 4 finishes · average place ${place(t.avgPlace)} (lobby and Practice). ${esc(c.rangeLabel)}.</p>
     <h3 class="dk-h3">Placements <span class="dk-sub">every lobby and Practice game, ${esc(c.rangeLabel)}</span></h3>

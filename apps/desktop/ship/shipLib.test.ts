@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -65,7 +65,17 @@ describe('expectedRunName', () => {
 });
 
 describe('verifyDraft', () => {
-  const assets = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json'].map((name) => ({ name }));
+  const assets = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json'].map((name) => ({ name }));
+  it('expects exactly the six release assets: the installer, its blockmap and feed, release.json, the game pack and its manifest', () => {
+    expect([...RELEASE_ASSETS].sort()).toEqual(['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'ASCENT-pack.zip', 'latest.yml', 'pack.json', 'release.json']);
+  });
+  for (const pack of ['ASCENT-pack.zip', 'pack.json']) {
+    it(`refuses a draft without ${pack}`, () => {
+      const v = verifyDraft({ ...good, assets: assets.filter((a) => a.name !== pack) }, { sha: 'abc' });
+      expect(v).toMatchObject({ ok: false, reason: expect.stringContaining(pack) });
+      expect(v.reason).toContain('expected six');
+    });
+  }
   const good = { isDraft: true, targetCommitish: 'abc', assets };
   it('accepts the exact draft', () => expect(verifyDraft(good, { sha: 'abc' }).ok).toBe(true));
   it('refuses a wrong sha', () => expect(verifyDraft({ ...good, targetCommitish: 'zzz' }, { sha: 'abc' }).ok).toBe(false));
@@ -73,6 +83,25 @@ describe('verifyDraft', () => {
   it('refuses a missing asset', () => expect(verifyDraft({ ...good, assets: assets.slice(1) }, { sha: 'abc' })).toMatchObject({ ok: false, reason: expect.stringContaining('ASCENT-Setup.exe') }));
   it('refuses an extra asset', () => expect(verifyDraft({ ...good, assets: [...assets, { name: 'x.zip' }] }, { sha: 'abc' }).ok).toBe(false));
   it('refuses no release', () => expect(verifyDraft(null, { sha: 'abc' }).ok).toBe(false));
+});
+
+describe('packFeedProblem', () => {
+  const good = {
+    version: '0.2.31', runtime: 1, file: 'ASCENT-pack.zip', size: 10, sha512: 'abc=',
+    files: [{ path: 'dist/index.html', size: 3, sha256: 'ff' }, { path: 'shell/main.cjs', size: 2, sha256: 'ee' }],
+  };
+  it('is null for a valid pack.json naming the shipped version', () => expect(packFeedProblem(JSON.stringify(good), '0.2.31')).toBeNull());
+  it('names the version the feed reports when it is another one', () => {
+    expect(packFeedProblem(JSON.stringify({ ...good, version: '0.2.30' }), '0.2.31')).toContain('0.2.30');
+  });
+  it('refuses text that is not JSON', () => expect(packFeedProblem('<html>Not Found</html>', '0.2.31')).toMatch(/JSON/));
+  it('refuses empty text', () => expect(packFeedProblem('', '0.2.31')).not.toBeNull());
+  it('refuses a bad shape', () => {
+    expect(packFeedProblem(JSON.stringify({ ...good, file: 'other.zip' }), '0.2.31')).toMatch(/valid/);
+    expect(packFeedProblem(JSON.stringify({ ...good, files: [{ path: '../evil', size: 1, sha256: 'a' }] }), '0.2.31')).toMatch(/valid/);
+    expect(packFeedProblem(JSON.stringify({ version: '0.2.31' }), '0.2.31')).toMatch(/valid/);
+    expect(packFeedProblem('[]', '0.2.31')).toMatch(/valid/);
+  });
 });
 
 describe('parseArgs', () => {
@@ -140,6 +169,25 @@ describe('R-SHIP-INSTALL-01: a ship never downloads ffmpeg', () => {
  * board's strength score is saved at upload and never recomputed, so a release that changes combat must re-score the
  * pool. These pin when a ship decides to, and that "cannot tell" always means yes.
  */
+describe('ship checks the pack feed after it publishes', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const ship = readFileSync(path.join(root, 'scripts', 'ship.mjs'), 'utf8').replace(/\r\n/g, '\n');
+  it('fetches releases/latest/download/pack.json and dies unless packFeedProblem passes, after the latest.yml check', () => {
+    expect(ship).toContain('`https://github.com/${REPO}/releases/latest/download/pack.json`');
+    expect(ship).toContain('packFeedProblem(await res.text(), plan.version)');
+    const feed = ship.indexOf('✓ latest.yml reports');
+    const pack = ship.indexOf('✓ pack.json reports');
+    expect(feed).toBeGreaterThan(0);
+    expect(pack).toBeGreaterThan(feed);
+    expect(ship.slice(feed, pack)).toContain('The release IS published; check it by hand');
+    expect(ship.indexOf('✓ SHIPPED ASCENT')).toBeGreaterThan(pack);
+  });
+  it('the dry-run plan names the pack feed check', () => {
+    const dry = ship.slice(ship.indexOf('DRY RUN:'), ship.indexOf('process.exit(0)', ship.indexOf('DRY RUN:')));
+    expect(dry).toContain('${PACK_FEED}');
+  });
+});
+
 describe('the pool re-score decision', () => {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
   const read = (f: string) => readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');

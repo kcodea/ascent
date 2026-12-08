@@ -33,7 +33,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       BUILD_SHA: ${{ inputs.sha || github.sha }}
       BUILD_VERSION: ${{ inputs.version || format('0.0.0-pr.{0}', github.run_number) }}
@@ -133,6 +133,94 @@ jobs:
           const l = r.launcher || {};
           process.exit(r.ok === true && l.shown === true && l.ready === true && l.entered === true ? 0 : 1);
           "
+      - name: Build the game pack
+        shell: bash
+        # The pack is what an installed copy downloads to update the game without the installer (launcher self-update): the
+        # same dist and shell bundle the installer holds, minus boot.cjs (installer-only) and package.json. pack.json holds
+        # the zip's own hash, so it sits beside the zip, never inside it. packBuild.cjs fails unless the zip is exactly the
+        # staged files and the shell has main.cjs + packWorker.cjs.
+        run: |
+          set -euo pipefail
+          rm -rf pack-out
+          mkdir -p pack-out/stage/shell
+          cp -R apps/web/dist pack-out/stage/dist
+          cp -R apps/desktop/build/. pack-out/stage/shell/
+          rm -f pack-out/stage/shell/boot.cjs pack-out/stage/shell/package.json
+          (cd pack-out/stage && 7z a -tzip -mx=1 -bso0 -bsp0 ../ASCENT-pack.zip dist shell)
+          node apps/desktop/packBuild.cjs pack-out/stage pack-out/ASCENT-pack.zip "$BUILD_VERSION"
+          node -e "
+          const { validPackJson } = require('./apps/desktop/packs.cjs');
+          const p = JSON.parse(require('fs').readFileSync('pack-out/pack.json', 'utf8'));
+          if (!validPackJson(p)) { console.error('pack-out/pack.json is not a valid pack manifest'); process.exit(1); }
+          if (p.version !== process.env.BUILD_VERSION) { console.error('pack.json names ' + p.version + ', not ' + process.env.BUILD_VERSION); process.exit(1); }
+          "
+      - name: Smoke-test the game pack
+        shell: bash
+        # The built app with this pack placed in a packs folder at a NEWER version (BUILD_VERSION's patch + 1, pre-release
+        # dropped, so boot takes it) must run from the pack: the report names ranFrom + version. Updates stay allowed (the
+        # no-update switch is unset) so boot considers packs; the launcher smoke never starts the updater, so no feed is contacted.
+        # The game loading must clear the pack's start count (boot.json).
+        run: |
+          set -euo pipefail
+          base="${BUILD_VERSION%%[-+]*}"
+          IFS=. read -r major minor patch <<< "$base"
+          v2="$major.$minor.$((patch + 1))"
+          [[ "$v2" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "cannot derive the pack smoke version from $BUILD_VERSION"; exit 1; }
+          echo "PACK_SMOKE_VERSION=$v2" >> "$GITHUB_ENV"
+          packs="$(cygpath -u "$RUNNER_TEMP")/packs"
+          rm -rf "$packs"
+          mkdir -p "$packs/$v2"
+          7z x -y -bso0 -bsp0 -o"$(cygpath -w "$packs/$v2")" pack-out/ASCENT-pack.zip
+          PACK_DIR="$(cygpath -w "$packs/$v2")" V2="$v2" node -e "
+          const fs = require('fs');
+          const path = require('path');
+          const p = JSON.parse(fs.readFileSync('pack-out/pack.json', 'utf8'));
+          p.version = process.env.V2;
+          fs.writeFileSync(path.join(process.env.PACK_DIR, 'pack.json'), JSON.stringify(p));
+          fs.writeFileSync(path.join(process.env.PACK_DIR, 'pack-ok.json'), '{}');
+          "
+          printf '{"version":"%s"}' "$v2" > "$packs/current.json"
+          echo "pack smoke: $v2 in $packs"
+          rm -f smoke-pack.json
+          if [ "${{ github.event_name }}" = pull_request ]; then export ASCENT_SMOKE_OFFLINE=1; fi
+          ASCENT_PACKS_DIR="$(cygpath -w "$packs")" ASCENT_SMOKE=launcher ASCENT_SMOKE_OUT="$(cygpath -w "$PWD/smoke-pack.json")" apps/desktop/release-ci/win-unpacked/ASCENT.exe || true
+          test -f smoke-pack.json || { echo "pack smoke produced no report"; exit 1; }
+          cat smoke-pack.json
+          V2="$v2" node -e "
+          const r = JSON.parse(require('fs').readFileSync('smoke-pack.json', 'utf8'));
+          const l = r.launcher || {};
+          const ok = r.ok === true && l.shown === true && l.ready === true && l.entered === true && r.ranFrom === 'pack' && r.version === process.env.V2;
+          if (!ok) console.error('the pack smoke must pass running from the pack at ' + process.env.V2 + ' (ok=' + r.ok + ', ranFrom=' + r.ranFrom + ', version=' + r.version + ')');
+          process.exit(ok ? 0 : 1);
+          "
+          test ! -e "$packs/boot.json" || { echo "boot.json is still there: the game loading did not clear the pack start count"; cat "$packs/boot.json"; exit 1; }
+      - name: Smoke-test the broken-pack fallback
+        shell: bash
+        # The same pack with a main.cjs that throws: boot retires it (current.json removed), relaunches, and the relaunched
+        # app runs its built-in files. The first process exits at once WITHOUT a report, so wait for the relaunched one's.
+        run: |
+          set -euo pipefail
+          v2="$PACK_SMOKE_VERSION"
+          packs="$(cygpath -u "$RUNNER_TEMP")/packs"
+          test -f "$packs/current.json" || { echo "the pack smoke left no current.json naming $v2"; exit 1; }
+          test -f "$packs/$v2/shell/main.cjs" || { echo "the pack smoke left no $v2/shell/main.cjs to break"; exit 1; }
+          echo "throw new Error('broken pack');" > "$packs/$v2/shell/main.cjs"
+          rm -f smoke-broken-pack.json
+          if [ "${{ github.event_name }}" = pull_request ]; then export ASCENT_SMOKE_OFFLINE=1; fi
+          ASCENT_PACKS_DIR="$(cygpath -w "$packs")" ASCENT_SMOKE=launcher ASCENT_SMOKE_OUT="$(cygpath -w "$PWD/smoke-broken-pack.json")" apps/desktop/release-ci/win-unpacked/ASCENT.exe || true
+          for i in $(seq 1 180); do
+            if [ -f smoke-broken-pack.json ] && node -e "JSON.parse(require('fs').readFileSync('smoke-broken-pack.json', 'utf8'))" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          test -f smoke-broken-pack.json || { echo "broken-pack smoke produced no report within 180 s (the relaunched app never finished)"; exit 1; }
+          cat smoke-broken-pack.json
+          node -e "
+          const r = JSON.parse(require('fs').readFileSync('smoke-broken-pack.json', 'utf8'));
+          const ok = r.ok === true && r.ranFrom === 'built-in' && r.version === process.env.BUILD_VERSION;
+          if (!ok) console.error('a broken pack must fall back to the built-in files at ' + process.env.BUILD_VERSION + ' (ok=' + r.ok + ', ranFrom=' + r.ranFrom + ', version=' + r.version + ')');
+          process.exit(ok ? 0 : 1);
+          "
+          test ! -e "$packs/current.json" || { echo "current.json is still there: boot did not retire the broken pack"; cat "$packs/current.json"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: ascent-installer-${{ env.BUILD_VERSION }}
@@ -144,6 +232,18 @@ jobs:
             apps/web/dist/release.json
             smoke.json
             smoke-launcher.json
+            smoke-pack.json
+            smoke-broken-pack.json
+      # The pack (~450 MB) is uploaded only for a publish run; every run, pull requests included, still builds and smoke-tests it.
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.publish }}
+        with:
+          name: ascent-pack-${{ env.BUILD_VERSION }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            pack-out/ASCENT-pack.zip
+            pack-out/pack.json
 
   # publish=true (dispatched by `npm run ship`): create the DRAFT release v<version> on the built commit. ship.mjs fills the
   # notes and publishes the draft only after this run is green; a red run leaves the draft invisible to friends.
@@ -151,7 +251,7 @@ jobs:
     needs: build
     if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     env:
@@ -163,6 +263,10 @@ jobs:
         with:
           name: ascent-installer-${{ inputs.version }}
           path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: ascent-pack-${{ inputs.version }}
+          path: pack
       - name: Create the draft release
         shell: bash
         run: |
@@ -177,4 +281,6 @@ jobs:
             out/apps/desktop/release-ci/ASCENT-Setup.exe \
             out/apps/desktop/release-ci/ASCENT-Setup.exe.blockmap \
             out/apps/desktop/release-ci/latest.yml \
-            out/apps/web/dist/release.json
+            out/apps/web/dist/release.json \
+            pack/ASCENT-pack.zip \
+            pack/pack.json

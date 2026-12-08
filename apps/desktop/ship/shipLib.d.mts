@@ -9,6 +9,7 @@ export function resumeState(saved: unknown, now: Date): ShipState;
 export function expectedRunName(version: string, sha: string): string;
 export const RELEASE_ASSETS: string[];
 export function verifyDraft(release: { isDraft?: boolean; targetCommitish?: string; assets?: { name: string }[] } | null, o: { sha: string }): { ok: boolean; reason: string };
+export function packFeedProblem(text: string | null | undefined, version: string): string | null;
 export function parseArgs(argv: string[]): { bump: 'patch' | 'minor' | 'major'; dry: boolean; resume: boolean; rescore: boolean; error: string | null };
 export const COMBAT_DIRS: string[];
 export const COMBAT_FILES: string[];

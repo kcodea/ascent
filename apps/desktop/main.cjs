@@ -26,7 +26,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const { performance } = require('node:perf_hooks');
-const { isRemoteNetworkError } = require('./smokeClassify.cjs');
+const { isRemoteNetworkError, smokeIdentity } = require('./smokeClassify.cjs');
 const { startUpdater, getReadyUpdate, getUpdateStatus, installNow, restartToInstall, markStarted, INSTALL_FLAG } = require('./updater.cjs');
 const { clearStarts } = require('./packs.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
@@ -166,9 +166,10 @@ function createWindow({ behindLauncher = false } = {}) {
   return win;
 }
 
-/** The smoke report goes to ASCENT_SMOKE_OUT, or stdout. */
-function writeSmokeReport(report) {
+/** The smoke report goes to ASCENT_SMOKE_OUT, or stdout. Every report names the files that ran (pack or built-in) and the version. */
+function writeSmokeReport(fields) {
   smokeFinished = true;
+  const report = { ...fields, ...smokeIdentity(BOOT, app.getVersion()) };
   const out = process.env.ASCENT_SMOKE_OUT;
   if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
   else console.log(JSON.stringify(report, null, 2));

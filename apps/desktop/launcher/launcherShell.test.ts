@@ -267,7 +267,7 @@ describe('createLauncherShell', () => {
     h.send('ascent:friends', new FakeWebContents('stranger', h.log), { state: 'ok', friends: 4, online: 2, playing: 1 });
     expect(h.state().friends).toBeNull();
     h.fromGame('ascent:friends', { state: 'ok', friends: 4, online: 9, playing: 1 });
-    expect(h.state().friends).toEqual({ state: 'ok', friends: 4, online: 4, playing: 1 });
+    expect(h.state().friends).toEqual({ state: 'ok', friends: 4, online: 4, playing: 1, top: [] });
     h.fromGame('ascent:friends', { state: 'signedOut' });
     expect(h.state().friends).toEqual({ state: 'signedOut' });
     h.fromGame('ascent:friends', 'nope');

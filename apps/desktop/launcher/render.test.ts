@@ -13,7 +13,8 @@ interface NewsTile {
   kind: 'gameplay' | 'cosmetics'; date: string; tag: string; text: string; category: 'Balance' | 'Systems';
   pictureUrl: string | null; details: string[];
 }
-type Friends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number };
+interface FriendRow { name: string; doing: string; status: 'online' | 'in_game' | 'offline'; pictureUrl: string | null }
+type Friends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number; top: FriendRow[] };
 interface LauncherView {
   load: { label: string; percent: number; tryAgain: boolean };
   update: null | { label: string; percent: number | null };
@@ -56,7 +57,11 @@ const tile = (over: Partial<NewsTile> = {}): NewsTile => ({
 });
 const skins = (over: Partial<NewsTile> = {}): NewsTile =>
   tile({ kind: 'cosmetics', tag: 'Cosmetics', date: '2026-01-06', text: 'The Chibi Pack is here.', category: 'Systems', ...over });
-const ok = (friends: number, online: number, playing: number): Friends => ({ state: 'ok', friends, online, playing });
+const ann: FriendRow = { name: 'Ann', doing: 'In a game: Ranked', status: 'in_game', pictureUrl: 'app://ascent/assets/ann.webp' };
+const bo: FriendRow = { name: 'Bo', doing: 'Browsing Career', status: 'online', pictureUrl: null };
+const cy: FriendRow = { name: 'Cy', doing: 'Offline', status: 'offline', pictureUrl: null };
+const ok = (friends: number, online: number, playing: number, top: FriendRow[] = [ann, bo].slice(0, Math.min(2, online))): Friends =>
+  ({ state: 'ok', friends, online, playing, top });
 
 function mount(s: LauncherState): HTMLElement {
   const root = document.createElement('main');
@@ -176,7 +181,7 @@ describe('launcher render', () => {
     }
     expect([play.getAttribute('data-note'), cos.getAttribute('data-note')]).toEqual(['0', '1']);
     expect(friends.tagName).toBe('ARTICLE');
-    expect(friends.querySelector('button, [data-action], img')).toBeNull();
+    expect(friends.querySelector('button, [data-action]')).toBeNull();
   });
 
   it('a missing tile is left out, and a lone bottom tile takes the whole row', () => {
@@ -196,28 +201,39 @@ describe('launcher render', () => {
     expect(q(root, 'news').hidden).toBe(true);
   });
 
-  it('the friends tile shows how many are online and how many are in a game', () => {
+  it('the friends tile shows two friends by picture, name and what they are doing, then counts the rest', () => {
     const root = mount(state({ friends: ok(12, 5, 2) }));
-    const num = (role: string) => q(root, role).querySelector('.friend-num')!.textContent;
-    const label = (role: string) => q(root, role).querySelector('.friend-label')!.textContent;
-    expect([num('friends-online'), label('friends-online')]).toEqual(['5', 'Online']);
-    expect([num('friends-playing'), label('friends-playing')]).toEqual(['2', 'In games']);
-    expect(q(root, 'friends-line').textContent).toBe('12 friends');
-    render(root, state({ friends: ok(1, 1, 1) }));
-    expect([num('friends-playing'), label('friends-playing')]).toEqual(['1', 'In a game']);
-    expect(q(root, 'friends-line').textContent).toBe('1 friend');
-    // Nobody online still shows the two numbers, as zeros.
-    render(root, state({ friends: ok(4, 0, 0) }));
-    expect([num('friends-online'), num('friends-playing')]).toEqual(['0', '0']);
+    const rows = () => [...root.querySelectorAll('[data-role="friend"]')] as HTMLElement[];
+    const text = (row: HTMLElement, role: string) => row.querySelector('[data-role="' + role + '"]')!.textContent;
+    expect(rows().map((r) => [text(r, 'friend-name'), text(r, 'friend-doing')])).toEqual([['Ann', 'In a game: Ranked'], ['Bo', 'Browsing Career']]);
+    expect(rows().map((r) => r.className)).toEqual(['friend is-in_game', 'friend is-online']);
+    // A picture when there is one (decorative), else the first letter of the name.
+    const img = rows()[0].querySelector('.friend-face img')!;
+    expect([img.getAttribute('src'), img.getAttribute('alt')]).toEqual(['app://ascent/assets/ann.webp', '']);
+    expect(rows()[1].querySelector('.friend-face img')).toBeNull();
+    expect(rows()[1].querySelector('.friend-face')!.textContent).toBe('B');
+    // The third row: the others who are online, and everyone offline.
+    expect(q(root, 'friends-line').textContent).toBe('3 others online \u00b7 7 offline');
+    render(root, state({ friends: ok(4, 3, 0) }));
+    expect(q(root, 'friends-line').textContent).toBe('1 other online \u00b7 1 offline');
+  });
+
+  it('with fewer than two online the rows fill with offline friends; nobody left over means no third row', () => {
+    const root = mount(state({ friends: ok(5, 1, 0, [bo, cy]) }));
+    expect([...root.querySelectorAll('[data-role="friend"]')].map((r) => r.className)).toEqual(['friend is-online', 'friend is-offline']);
+    expect(q(root, 'friends-line').textContent).toBe('0 others online \u00b7 4 offline');
+    render(root, state({ friends: ok(2, 1, 0, [bo, cy]) }));
+    expect(root.querySelectorAll('[data-role="friend"]')).toHaveLength(2);
+    expect(root.querySelector('[data-role="friends-line"]')).toBeNull();
   });
 
   it('the friends tile says what to do when signed out or with no friends yet', () => {
     const root = mount(state({ friends: { state: 'signedOut' } }));
     expect(q(root, 'friends-line').textContent).toBe('Sign in after you enter to see your friends.');
-    expect(root.querySelector('.friend-counts')).toBeNull();
+    expect(root.querySelector('.friend-rows')).toBeNull();
     render(root, state({ friends: ok(0, 0, 0) }));
     expect(q(root, 'friends-line').textContent).toBe('Add friends in the game to see them here.');
-    expect(root.querySelector('.friend-counts')).toBeNull();
+    expect(root.querySelector('.friend-rows')).toBeNull();
   });
 
   it('a note opens in a panel with its details, and closes again', () => {
@@ -259,7 +275,7 @@ describe('launcher render', () => {
     const evil = '<img src=x onerror=1>';
     const root = mount(state({
       version: evil,
-      news: [tile({ text: evil, tag: evil, details: [evil] })],
+      news: [tile({ text: evil, tag: evil, details: [evil] })], friends: ok(3, 1, 0, [{ ...bo, name: evil, doing: evil }]),
       view: { load: { label: evil, percent: 5, tryAgain: false }, update: { label: evil, percent: 1 }, install: 'dim' },
     }));
     expect(q(root, 'load-label').textContent).toBe(evil);
@@ -268,6 +284,8 @@ describe('launcher render', () => {
     openNote(root, 0);
     expect(q(root, 'note-text').textContent).toBe(evil);
     expect(q(root, 'note-details').children[0].textContent).toBe(evil);
+    expect(root.querySelector('[data-role="friend-name"]')!.textContent).toBe(evil);
+    expect(root.querySelector('[data-role="friend-doing"]')!.textContent).toBe(evil);
     expect(q(root, 'version').textContent).toBe(`V${evil}`);
     // the only image is the tile picture the page itself makes (the logo is CSS); none came from the text
     const imgs = [...root.querySelectorAll('img')].map((i) => i.getAttribute('src'));

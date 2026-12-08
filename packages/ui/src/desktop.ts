@@ -31,8 +31,18 @@ export interface LauncherNews {
   details: string[];
 }
 
-/** The launcher's friends tile: not signed in, or how many friends there are, are online, and are in a game. */
-export type LauncherFriends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number };
+/** One friend shown by name on the launcher: their name, what they are doing, and their picture (a path in the shipped files). */
+export interface LauncherFriend {
+  name: string;
+  doing: string;
+  status: 'online' | 'in_game' | 'offline';
+  picture: string | null;
+}
+
+/** The launcher's friends tile: not signed in, or the first friends by name plus how many there are, are online, and are in a game. */
+export type LauncherFriends =
+  | { state: 'signedOut' }
+  | { state: 'ok'; friends: number; online: number; playing: number; top: LauncherFriend[] };
 
 /** The shell's enter message: the solid light colour and how long the light takes to recede. */
 export interface LauncherEnter {

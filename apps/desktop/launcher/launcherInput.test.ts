@@ -13,7 +13,7 @@ interface NewsTile {
 const { cleanProgress, cleanNews, cleanFriends } = createRequire(import.meta.url)('./launcherInput.cjs') as {
   cleanProgress: (done: unknown, total: unknown) => { done: number; total: number } | null;
   cleanNews: (raw: unknown, distDir: string, fs: { existsSync(p: string): boolean }) => NewsTile[];
-  cleanFriends: (raw: unknown) => unknown;
+  cleanFriends: (raw: unknown, distDir: string, fs: { existsSync(p: string): boolean }) => unknown;
 };
 
 const DIST = process.platform === 'win32' ? 'C:\\game\\dist' : '/game/dist';
@@ -118,19 +118,41 @@ describe('cleanNews', () => {
 });
 
 describe('cleanFriends', () => {
+  const clean = (raw: unknown) => cleanFriends(raw, DIST, fs);
+  const row = { name: 'Ann', doing: 'In a game: Ranked', status: 'in_game', picture: 'assets/ann-ok.webp' };
+
   it('passes the two shapes it knows', () => {
-    expect(cleanFriends({ state: 'signedOut', extra: 1 })).toEqual({ state: 'signedOut' });
-    expect(cleanFriends({ state: 'ok', friends: 12, online: 5, playing: 2 })).toEqual({ state: 'ok', friends: 12, online: 5, playing: 2 });
+    expect(clean({ state: 'signedOut', extra: 1 })).toEqual({ state: 'signedOut' });
+    expect(clean({ state: 'ok', friends: 12, online: 5, playing: 2 })).toEqual({ state: 'ok', friends: 12, online: 5, playing: 2, top: [] });
   });
 
   it('never shows more online than friends, or more playing than online', () => {
-    expect(cleanFriends({ state: 'ok', friends: 3, online: 9, playing: 9 })).toEqual({ state: 'ok', friends: 3, online: 3, playing: 3 });
-    expect(cleanFriends({ state: 'ok', friends: 3.9, online: 1, playing: 4 })).toEqual({ state: 'ok', friends: 3, online: 1, playing: 1 });
-    expect(cleanFriends({ state: 'ok', friends: 1e9, online: -4, playing: 0 })).toEqual({ state: 'ok', friends: 9999, online: 0, playing: 0 });
+    expect(clean({ state: 'ok', friends: 3, online: 9, playing: 9 })).toMatchObject({ friends: 3, online: 3, playing: 3 });
+    expect(clean({ state: 'ok', friends: 3.9, online: 1, playing: 4 })).toMatchObject({ friends: 3, online: 1, playing: 1 });
+    expect(clean({ state: 'ok', friends: 1e9, online: -4, playing: 0 })).toMatchObject({ friends: 9999, online: 0, playing: 0 });
+  });
+
+  it('keeps two named friends at most (never more than there are friends), with a safe picture or none', () => {
+    const top = [row, { ...row, name: 'Bo', status: 'offline', picture: '../../secret.png' }, { ...row, name: 'Cy' }];
+    expect(clean({ state: 'ok', friends: 9, online: 5, playing: 2, top })).toMatchObject({
+      top: [
+        { name: 'Ann', doing: 'In a game: Ranked', status: 'in_game', pictureUrl: 'app://ascent/assets/ann-ok.webp' },
+        { name: 'Bo', doing: 'In a game: Ranked', status: 'offline', pictureUrl: null },
+      ],
+    });
+    expect(clean({ state: 'ok', friends: 1, online: 1, playing: 1, top })).toMatchObject({ top: [{ name: 'Ann' }] });
+  });
+
+  it('drops a named friend that is not well formed, and cuts long text', () => {
+    const top = [null, 4, { ...row, name: '' }, { ...row, name: 7 }, { ...row, doing: 3 }, { ...row, status: 'hax' }, { ...row, name: 'n'.repeat(500), doing: 'd'.repeat(500) }];
+    const out = clean({ state: 'ok', friends: 9, online: 5, playing: 2, top }) as { top: { name: string; doing: string }[] };
+    expect(out.top).toHaveLength(1);
+    expect([out.top[0].name.length, out.top[0].doing.length]).toEqual([32, 60]);
+    expect(clean({ state: 'ok', friends: 9, online: 5, playing: 2, top: 'nope' })).toMatchObject({ top: [] });
   });
 
   it('rejects garbage', () => {
     for (const raw of [null, undefined, 5, 'ok', [], { state: 'hax' }, { state: 'ok' }, { state: 'ok', friends: '3', online: 1, playing: 0 }, { state: 'ok', friends: NaN, online: 1, playing: 0 }])
-      expect(cleanFriends(raw)).toBeNull();
+      expect(clean(raw)).toBeNull();
   });
 });

@@ -5,22 +5,44 @@
  * read the Friends dock uses, straight from the network layer, so nothing here touches the friends store, the inbox
  * or an invite before Enter. It stops for good the moment the player enters.
  */
-import { reportLauncherFriends, type LauncherFriends } from './desktop';
+import { avatarSrc } from './art';
+import { reportLauncherFriends, type LauncherFriend, type LauncherFriends } from './desktop';
 import { isEntered } from './entered';
 import { friendsAccount } from './friends/friendsStore';
-import { friendsRemote, type FriendsList } from './friends/friendsRemote';
+import { friendsRemote, type Friend, type FriendsList } from './friends/friendsRemote';
+import { cardSkins, handleOf, sortFriends, statusText } from './friends/friendBits';
+import { distPath } from './launcherNews';
+import { heroPortrait } from './skins/skinArt';
 
 /** The account is restored a moment after boot: the first reads come quickly, then one a minute. */
 export const FIRST_READS_MS = [0, 3_000, 10_000];
 export const REFRESH_MS = 60_000;
 
-export function countFriends(list: Pick<FriendsList, 'friends'>): LauncherFriends {
+/** How many friends the tile shows by name; the rest are counted in its last row. */
+export const SHOWN = 2;
+
+/** What a friend is doing, in the game's own words, kept short for the narrow tile: "Playing Ranked", "Browsing Career". */
+export function doingText(f: Friend): string {
+  if (f.status === 'offline') return 'Offline';
+  return statusText(f).replace(/^Online: /, '').replace(/^In a game: /, 'Playing ');
+}
+
+type PictureOf = (f: Friend) => string | null;
+/** Their chosen picture, else their favourite hero in its skin, as a path inside the shipped files. */
+const pictureOf: PictureOf = (f) => distPath(avatarSrc(f.avatar) ?? heroPortrait(f.favoriteHero, cardSkins(f)));
+
+/** The tile's numbers, and its first friends by name: online first, then in a game, then offline. */
+export function countFriends(list: Pick<FriendsList, 'friends'>, picture: PictureOf = pictureOf): LauncherFriends {
   const friends = list.friends;
+  const top: LauncherFriend[] = sortFriends(friends).slice(0, SHOWN).map((f) => ({
+    name: f.author || handleOf(f), doing: doingText(f), status: f.status, picture: picture(f),
+  }));
   return {
     state: 'ok',
     friends: friends.length,
     online: friends.filter((f) => f.status !== 'offline').length,
     playing: friends.filter((f) => f.status === 'in_game').length,
+    top,
   };
 }
 

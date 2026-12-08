@@ -1,14 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LauncherFriends } from './desktop';
-import { countFriends, FIRST_READS_MS, REFRESH_MS, startLauncherFriends } from './launcherFriends';
+import { countFriends, FIRST_READS_MS, REFRESH_MS, SHOWN, startLauncherFriends } from './launcherFriends';
 
 type Status = 'online' | 'in_game' | 'offline';
-const list = (...statuses: Status[]) => ({ friends: statuses.map((status, i) => ({ status, id: String(i) })) }) as never;
+const friend = (status: Status, i: number, over: Record<string, unknown> = {}) =>
+  ({ userId: 'u' + i, author: 'F' + i, discriminator: '1234', avatar: null, favoriteHero: null, frame: null, skin: null, status, lastSeen: null, ...over });
+const list = (...statuses: Status[]) => ({ friends: statuses.map((s, i) => friend(s, i)) }) as never;
+const noPic = () => null;
 
 describe('countFriends', () => {
   it('a friend in a game is also online', () => {
-    expect(countFriends(list('online', 'in_game', 'in_game', 'offline'))).toEqual({ state: 'ok', friends: 4, online: 3, playing: 2 });
-    expect(countFriends(list())).toEqual({ state: 'ok', friends: 0, online: 0, playing: 0 });
+    expect(countFriends(list('online', 'in_game', 'in_game', 'offline'), noPic)).toMatchObject({ state: 'ok', friends: 4, online: 3, playing: 2 });
+    expect(countFriends(list(), noPic)).toEqual({ state: 'ok', friends: 0, online: 0, playing: 0, top: [] });
+  });
+
+  it('names the first two friends: online first, then in a game, then offline, with what each is doing', () => {
+    const friends = [
+      friend('offline', 0), friend('in_game', 1, { mode: 'ranked' }),
+      friend('online', 2, { activity: null }), friend('online', 3),
+    ];
+    const out = countFriends({ friends } as never, (f) => 'assets/' + f.userId + '.webp');
+    expect(out).toMatchObject({ top: [
+      { name: 'F2', doing: 'Online', status: 'online', picture: 'assets/u2.webp' },
+      { name: 'F3', doing: 'Online', status: 'online', picture: 'assets/u3.webp' },
+    ] });
+    const two = countFriends({ friends: friends.slice(0, 2) } as never, noPic);
+    expect(two).toMatchObject({ top: [
+      { name: 'F1', doing: 'Playing Ranked', status: 'in_game', picture: null },
+      { name: 'F0', doing: 'Offline', status: 'offline', picture: null },
+    ] });
+    expect(SHOWN).toBe(2);
   });
 });
 
@@ -27,13 +48,13 @@ describe('startLauncherFriends', () => {
     let now = list('online');
     const h = start({ read: () => Promise.resolve(now) });
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.sent).toEqual([{ state: 'ok', friends: 1, online: 1, playing: 0 }]);
+    expect(h.sent).toMatchObject([{ state: 'ok', friends: 1, online: 1, playing: 0, top: [{ name: 'F0', status: 'online' }] }]);
     await vi.advanceTimersByTimeAsync(FIRST_READS_MS[2]!);
     expect(h.read).toHaveBeenCalledTimes(3);
     expect(h.sent).toHaveLength(1);
     now = list('in_game', 'offline');
     await vi.advanceTimersByTimeAsync(REFRESH_MS);
-    expect(h.sent[1]).toEqual({ state: 'ok', friends: 2, online: 1, playing: 1 });
+    expect(h.sent[1]).toMatchObject({ state: 'ok', friends: 2, online: 1, playing: 1 });
     h.stop();
   });
 

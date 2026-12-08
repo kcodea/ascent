@@ -45,6 +45,9 @@ cosmetics; bottom right = friends online and playing.
   sends the bundled file's path; the shell only accepts a path that exists inside the shipped files.
 - `launcherFriends.ts` reads `friends_list` straight from the network layer (a read-only RPC) at 0 s, 3 s, 10 s and
   then once a minute, and stops at Enter. It never opens the friends hub, so the player stays offline to everyone.
+- The friends tile is a short list (owner, same day, from a reference picture): two friends by round picture, name and
+  what they are doing (the game's own status words), then "N others online · M offline". The shell accepts two rows at
+  most and only a picture that exists in the shipped files.
 - The two note tiles are buttons that open the full note in a panel inside the launcher (Close, Escape or a click
   outside closes it). The friends tile is not clickable.
 - First picks, not owner numbers: shop and interface notes are off the launcher; the friends tile wording; which note

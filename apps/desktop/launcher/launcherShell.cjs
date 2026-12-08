@@ -409,7 +409,7 @@ function createLauncherShell(deps) {
     });
     ipcMain.on('ascent:friends', (e, raw) => {
       if (!fromGame(e) || handedOff) return;
-      friends = cleanFriends(raw);
+      friends = cleanFriends(raw, deps.distDir, deps.fs);
       recompute();
     });
     ipcMain.on('ascent:light-on', (e) => { if (fromGame(e)) onLightOn(); });

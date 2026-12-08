@@ -21172,13 +21172,15 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The launcher\x27s "Latest" side shows three tiles. The large top tile is the latest GAMEPLAY patch note, pictured '
       + 'automatically with the art of what that note is about. The bottom-left tile is the newest COSMETICS added to the game. '
-      + 'Cosmetics and shop changes never take the top tile. The bottom-right tile is about friends: how many are online and '
-      + 'how many are playing. Showing the friends numbers never makes the player appear online before they press Enter Ascent '
+      + 'Cosmetics and shop changes never take the top tile. The bottom-right tile is a short friends list: two friends, each with their chosen '
+      + 'picture in a round frame, their name and what they are doing underneath, then a third row saying how many others are '
+      + 'online and how many are offline. Showing the friends numbers never makes the player appear online before they press Enter Ascent '
       + '(R-LAUNCHER-03).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'the top main one should be the latest patch note, and we can automate an image grab related to whatever the main patch note update was about. then the bottom left can be what newest cosmetics were added to the game (could be as part of the same patch notes, but lets keep the main section related to gameplay mechanics isntead of cosmetics and shop related changes), then the hbottom right should be related to friends. i want to show how many friends are online, how many are playing, etc.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, with a reference picture of a friends list', quote: 'lets make the friends list look like this, pulling their selected avatar into a cicular frame, with their name and what it is they are doing underneath. instead of showing three, though, the third row should show how many others are online, and how many are offline.' },
       { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): packages/ui/src/launcherNews.ts (pickLauncherNews, aboutArt), packages/ui/src/launcherFriends.ts (read-only friends counts, stopped at Enter), apps/desktop/launcher/launcherInput.cjs (cleanNews, cleanFriends), apps/desktop/launcher/render.js (drawTiles, the note panel)' },
     ],
     currentBehaviour:
@@ -21188,8 +21190,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'note that has a picture) with its subject\x27s art; the bottom-left tile is the newest note marked cosmetics, with the '
       + 'pack picture the note names. The friends tile reads the friends list without sending presence, every minute until '
       + 'Enter. NOT owner-ruled, first picks: shop and interface notes are not shown at all; the two note tiles open the full '
-      + 'note in a panel inside the launcher and the friends tile is not clickable; the friends tile shows Online and In a '
-      + 'game counts plus the total, a sign-in line when signed out, and an add-friends line with no friends. PARTIAL: the '
+      + 'note in a panel inside the launcher and the friends tile is not clickable; the two friends named are the first in the game\x27s own friends order (online, then in a game, then offline), so '
+      + 'an offline friend fills a row when fewer than two are online; a friend with no chosen picture shows their favourite '
+      + 'hero, else their initial; the third row is left out when every friend is already named; a sign-in line when signed '
+      + 'out, and an add-friends line with no friends. PARTIAL: the '
       + 'picture is automatic only once a note names its subject, which is a hand-written line per note; a note with no '
       + 'named subject gets a stock picture; the cosmetics tile is the newest NOTE about cosmetics, not a read of the catalog '
       + '(which has no added-date).',

@@ -173,15 +173,6 @@
     setClass(wrap, 'is-lit', lit);
   }
 
-  function friendsLines(f) {
-    if (f.state === 'signedOut') return { counts: null, line: 'Sign in after you enter to see your friends.' };
-    if (f.friends === 0) return { counts: null, line: 'Add friends in the game to see them here.' };
-    return {
-      counts: [[f.online, 'Online'], [f.playing, f.playing === 1 ? 'In a game' : 'In games']],
-      line: f.friends === 1 ? '1 friend' : f.friends + ' friends',
-    };
-  }
-
   function newsTile(doc, t, index, lead) {
     var tile = button(doc, lead ? 'tile is-lead' : 'tile', 'tile-' + t.kind, 'open-note', '');
     tile.setAttribute('data-note', String(index));
@@ -203,28 +194,66 @@
     return tile;
   }
 
+  function plural(n, one, many) {
+    return n + ' ' + (n === 1 ? one : many);
+  }
+
+  /** The friends tile's last row: who is not shown by name. Null when every friend is. */
+  function othersLine(f) {
+    var top = Array.isArray(f.top) ? f.top : [];
+    if (f.friends <= top.length) return null;
+    var shownOnline = top.filter(function (t) { return t.status !== 'offline'; }).length;
+    var others = Math.max(0, f.online - shownOnline);
+    var offline = Math.max(0, f.friends - f.online);
+    return plural(others, 'other', 'others') + ' online' + DOT + offline + ' offline';
+  }
+
+  function friendRow(doc, t) {
+    var row = el(doc, 'div', 'friend is-' + t.status, 'friend');
+    var face = el(doc, 'span', 'friend-face');
+    if (t.pictureUrl) {
+      var img = el(doc, 'img');
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = t.pictureUrl;
+      face.appendChild(img);
+    } else {
+      face.textContent = String(t.name).slice(0, 1).toUpperCase();
+    }
+    var dot = el(doc, 'span', 'friend-dot');
+    var who = el(doc, 'span', 'friend-who');
+    var name = el(doc, 'span', 'friend-name', 'friend-name');
+    name.textContent = String(t.name);
+    var doing = el(doc, 'span', 'friend-doing', 'friend-doing');
+    doing.textContent = String(t.doing);
+    who.appendChild(name);
+    who.appendChild(doing);
+    row.appendChild(face);
+    row.appendChild(dot);
+    row.appendChild(who);
+    return row;
+  }
+
   function friendsTile(doc, f) {
     var tile = el(doc, 'article', 'tile tile-friends', 'tile-friends');
     var tag = el(doc, 'p', 'tile-tag');
     tag.textContent = 'Friends';
     tile.appendChild(tag);
-    var lines = friendsLines(f);
-    if (lines.counts) {
-      var counts = el(doc, 'div', 'friend-counts');
-      lines.counts.forEach(function (c, i) {
-        var one = el(doc, 'div', i === 0 ? 'friend-count is-online' : 'friend-count', i === 0 ? 'friends-online' : 'friends-playing');
-        var num = el(doc, 'span', 'friend-num');
-        num.textContent = String(c[0]);
-        var lbl = el(doc, 'span', 'friend-label');
-        lbl.textContent = c[1];
-        one.appendChild(num);
-        one.appendChild(lbl);
-        counts.appendChild(one);
-      });
-      tile.appendChild(counts);
+    var only = f.state === 'signedOut' ? 'Sign in after you enter to see your friends.'
+      : f.friends === 0 ? 'Add friends in the game to see them here.' : null;
+    if (only === null) {
+      var rows = el(doc, 'div', 'friend-rows');
+      (Array.isArray(f.top) ? f.top : []).forEach(function (t) { rows.appendChild(friendRow(doc, t)); });
+      tile.appendChild(rows);
+      only = othersLine(f);
+      if (only === null) return tile;
+      var rest = el(doc, 'p', 'friend-line', 'friends-line');
+      rest.textContent = only;
+      tile.appendChild(rest);
+      return tile;
     }
-    var line = el(doc, 'p', lines.counts ? 'friend-line' : 'friend-line is-only', 'friends-line');
-    line.textContent = lines.line;
+    var line = el(doc, 'p', 'friend-line is-only', 'friends-line');
+    line.textContent = only;
     tile.appendChild(line);
     return tile;
   }

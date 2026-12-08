@@ -85,12 +85,20 @@ function cleanNews(raw, distDir, fs) {
 
 const count = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(MAX_FRIENDS, Math.floor(v))) : null);
 
+const STATUSES = ['online', 'in_game', 'offline'];
+const MAX_SHOWN = 2;
+const MAX_NAME = 32;
+const MAX_DOING = 60;
+
 /**
- * Clean the friends numbers the game page sends. Null when unusable (the tile is then not shown).
+ * Clean the friends tile the game page sends. Null when unusable (the tile is then not shown).
  * @param {unknown} raw
- * @returns {{ state: 'signedOut' } | { state: 'ok', friends: number, online: number, playing: number } | null}
+ * @param {string} distDir
+ * @param {{ existsSync(p: string): boolean }} fs
+ * @returns {{ state: 'signedOut' } | { state: 'ok', friends: number, online: number, playing: number,
+ *            top: { name: string, doing: string, status: 'online' | 'in_game' | 'offline', pictureUrl: string | null }[] } | null}
  */
-function cleanFriends(raw) {
+function cleanFriends(raw, distDir, fs) {
   if (!raw || typeof raw !== 'object') return null;
   if (raw.state === 'signedOut') return { state: 'signedOut' };
   if (raw.state !== 'ok') return null;
@@ -100,7 +108,14 @@ function cleanFriends(raw) {
   if (friends === null || online === null || playing === null) return null;
   // Never more online than friends, never more playing than online.
   const on = Math.min(online, friends);
-  return { state: 'ok', friends, online: on, playing: Math.min(playing, on) };
+  const top = [];
+  for (const f of Array.isArray(raw.top) ? raw.top.slice(0, 10) : []) {
+    if (top.length >= Math.min(MAX_SHOWN, friends)) break;
+    if (!f || typeof f !== 'object') continue;
+    if (typeof f.name !== 'string' || f.name === '' || typeof f.doing !== 'string' || !STATUSES.includes(f.status)) continue;
+    top.push({ name: f.name.slice(0, MAX_NAME), doing: f.doing.slice(0, MAX_DOING), status: f.status, pictureUrl: pictureUrl(f.picture, distDir, fs) });
+  }
+  return { state: 'ok', friends, online: on, playing: Math.min(playing, on), top };
 }
 
 module.exports = { cleanProgress, cleanNews, cleanFriends };

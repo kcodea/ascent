@@ -923,8 +923,9 @@ export function PackOpener({ queue, open, onOpened, onClose, onClosed, reducedMo
       )}
 
       {/* the end screen's buttons are the screen's one action: large, and raised toward the cards (owner 2026-11-25);
-          they stay under the Aether tally when the pack paid any */}
-      <div className={`pkop-btns${over ? ' pkop-btns-showcase' : phase === 'summary' ? ` pkop-btns-end${aetherTotal > 0 ? '' : ' pkop-btns-high'}` : phase === 'reveal' ? ' pkop-btns-reveal' : ''}`}>
+          they stay under the Aether tally when the pack paid any. Quick open and Reveal all share one spot, so ripping
+          pack after pack never moves the mouse (owner 2026-12-08, R-PROG-PACK-43) */}
+      <div className={`pkop-btns${over ? ' pkop-btns-showcase' : phase === 'summary' ? ` pkop-btns-end${aetherTotal > 0 ? '' : ' pkop-btns-high'}` : phase === 'reveal' || phase === 'sealed' ? ' pkop-btns-reveal' : ''}`}>
         {phase === 'sealed' && (
           <button type="button" className="crate-btn crate-btn-quiet pressable" onClick={quickOpen}>{reduced ? 'Open' : 'Quick open'}</button>
         )}

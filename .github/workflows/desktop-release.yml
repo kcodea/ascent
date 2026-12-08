@@ -104,9 +104,6 @@ jobs:
           cat "$f"
           grep -q '^provider: generic' "$f" || { echo "app-update.yml is not the generic provider"; exit 1; }
           grep -qF 'url: https://github.com/kcodea/ascent/releases/latest/download' "$f" || { echo "app-update.yml does not name the latest/download feed"; exit 1; }
-          for x in updating.html updatingPreload.cjs updating-logo.png; do
-            test -f "apps/desktop/build/$x" || { echo "shell bundle is missing $x"; exit 1; }
-          done
       - name: Smoke-test the unpacked app
         shell: bash
         run: |

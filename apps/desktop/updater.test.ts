@@ -4,15 +4,20 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Marker = { version: string; attempts?: number } | null;
+type Status = { state: string; version: string | null; percent: number; justInstalled: string | null };
 const updater = createRequire(import.meta.url)('./updater.cjs') as {
+  MAX_INSTALL_ATTEMPTS: number;
+  QUIT_WATCHDOG_MS: number;
   isNewer: (a: string, b: string) => boolean;
-  decideLaunch: (marker: Marker, current: string, skip?: { version: string } | null) => 'install' | 'boot';
+  classifyMarker: (marker: Marker, current: string, skip?: { version: string } | null) => string;
   updatesAllowed: (o: { isPackaged: boolean; env: Record<string, string | undefined>; hasUpdateConfig: boolean }) => boolean;
   startUpdater: (deps: Record<string, unknown>) => Promise<void>;
   getReadyUpdate: () => string | null;
-  getUpdateStatus: () => { state: string; version: string | null; percent: number };
-  restartToInstall: (app: { relaunch(): void; quit(): void }) => boolean;
+  getUpdateStatus: () => Status;
+  installNow: (onFailed: () => void) => boolean;
+  restartToInstall: (app: { relaunch(o?: { args: string[] }): void; quit(): void }, argv?: string[]) => boolean;
 };
+const { startUpdater, getUpdateStatus, installNow } = updater;
 
 describe('isNewer (semver a > b)', () => {
   it('orders patch, equal, pre-release and multi-digit parts', () => {
@@ -27,25 +32,24 @@ describe('isNewer (semver a > b)', () => {
   });
 });
 
-describe('decideLaunch', () => {
-  it('decideLaunch_ignoresStaleMarker', () => {
-    expect(updater.decideLaunch({ version: '0.2.0' }, '0.2.0')).toBe('boot');
-    expect(updater.decideLaunch({ version: '0.1.9' }, '0.2.0')).toBe('boot');
+describe('classifyMarker (what a launch does with pending-update.json)', () => {
+  it('no marker, or a garbage one, is none', () => {
+    expect(updater.classifyMarker(null, '0.2.0')).toBe('none');
+    expect(updater.classifyMarker({ version: 7 } as unknown as Marker, '0.2.0')).toBe('none');
   });
-  it('installs only a newer pending version', () => {
-    expect(updater.decideLaunch({ version: '0.2.1' }, '0.2.0')).toBe('install');
-    expect(updater.decideLaunch(null, '0.2.0')).toBe('boot');
+  it('the running version is a finished install; an older one is stale', () => {
+    expect(updater.classifyMarker({ version: '0.2.0', attempts: 1 }, '0.2.0')).toBe('justInstalled');
+    expect(updater.classifyMarker({ version: '0.1.9' }, '0.2.0')).toBe('stale');
   });
-  it('allows one retry, then drops a marker whose install attempts ran out', () => {
-    expect(updater.decideLaunch({ version: '0.2.1', attempts: 1 }, '0.2.0')).toBe('install');
-    expect(updater.decideLaunch({ version: '0.2.1', attempts: 2 }, '0.2.0')).toBe('boot');
-    expect(updater.decideLaunch({ version: '0.2.1', attempts: 2 }, '0.2.1')).toBe('boot');
+  it('a newer version is pending until its install attempts run out', () => {
+    expect(updater.classifyMarker({ version: '0.2.1' }, '0.2.0')).toBe('pending');
+    expect(updater.classifyMarker({ version: '0.2.1', attempts: 1 }, '0.2.0')).toBe('pending');
+    expect(updater.classifyMarker({ version: '0.2.1', attempts: 2 }, '0.2.0')).toBe('exhausted');
   });
-  it('never installs a skipped version; a strictly newer one installs; a garbage skip skips nothing', () => {
-    expect(updater.decideLaunch({ version: '0.2.1' }, '0.2.0', { version: '0.2.1' })).toBe('boot');
-    expect(updater.decideLaunch({ version: '0.2.2' }, '0.2.0', { version: '0.2.1' })).toBe('install');
-    expect(updater.decideLaunch({ version: '0.2.1' }, '0.2.0', { version: 'garbage' })).toBe('install');
-    expect(updater.decideLaunch({ version: '0.2.1' }, '0.2.0', null)).toBe('install');
+  it('a skipped version is skipped; a strictly newer one is pending; a garbage skip skips nothing', () => {
+    expect(updater.classifyMarker({ version: '0.2.1' }, '0.2.0', { version: '0.2.1' })).toBe('skipped');
+    expect(updater.classifyMarker({ version: '0.2.2' }, '0.2.0', { version: '0.2.1' })).toBe('pending');
+    expect(updater.classifyMarker({ version: '0.2.1' }, '0.2.0', { version: 'garbage' })).toBe('pending');
   });
 });
 
@@ -61,7 +65,7 @@ describe('updatesAllowed (the R8 gate)', () => {
   });
 });
 
-// ── startUpdater with every side effect faked ─────────────────────────────────────────────────────────
+// -- startUpdater with every side effect faked -----------------------------------------------------------
 const USER_DATA = path.join('/fake', 'userData');
 const RESOURCES = path.join('/fake', 'resources');
 const MARKER = path.join(USER_DATA, 'pending-update.json');
@@ -78,22 +82,6 @@ function harness(opts: { marker?: Marker; version?: string; env?: Record<string,
     rmSync: (p: string) => void files.delete(p),
     appendFileSync: () => {},
   };
-  const sent: Array<[string, unknown]> = [];
-  const gameSent: Array<[string, unknown]> = [];
-  const windows: FakeWindow[] = [];
-  class FakeWindow {
-    destroyed = false;
-    url = '';
-    webContents = { send: (ch: string, payload: unknown) => sent.push([ch, payload]), on: () => {} };
-    constructor(public options: unknown) { windows.push(this); }
-    loadFile(file: string, o?: { query?: Record<string, string> }) { this.url = `${file}?v=${o?.query?.v}`; return Promise.resolve(); }
-    once() {}
-    show() {}
-    close() { this.destroyed = true; }
-    isDestroyed() { return this.destroyed; }
-  }
-  const gameWin = { webContents: { send: (ch: string, payload: unknown) => gameSent.push([ch, payload]) }, isDestroyed: () => false };
-  const createGameWindow = vi.fn(() => gameWin);
   const au = Object.assign(new EventEmitter(), {
     autoDownload: false,
     autoInstallOnAppQuit: true,
@@ -103,300 +91,332 @@ function harness(opts: { marker?: Marker; version?: string; env?: Record<string,
     setFeedURL: vi.fn(),
   });
   const app = { isPackaged: true, getVersion: () => opts.version ?? '0.2.0', getPath: () => USER_DATA };
-  const deps = {
-    app, BrowserWindow: FakeWindow, createGameWindow, autoUpdater: au, fs,
-    env: opts.env ?? {}, resourcesPath: RESOURCES, windowOptions: { show: false }, updatingHtml: '/build/updating.html',
-  };
-  return { deps, files, sent, gameSent, windows, createGameWindow, au };
+  const onStatus = vi.fn();
+  const deps = { app, autoUpdater: au, fs, env: opts.env ?? {}, resourcesPath: RESOURCES, onStatus };
+  return { deps, files, au, onStatus };
+}
+
+/** Start an updater and walk it to 'ready' for `version`. */
+async function readyHarness(opts: Parameters<typeof harness>[0] = {}, version = '0.2.1') {
+  const h = harness(opts);
+  await startUpdater(h.deps);
+  h.au.emit('update-available', { version });
+  h.au.emit('update-downloaded', { version });
+  expect(getUpdateStatus().state).toBe('ready');
+  return h;
 }
 
 describe('startUpdater', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('launchPlan_timesOutToBoot', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    await updater.startUpdater(h.deps);
-    expect(h.createGameWindow).not.toHaveBeenCalled();
-    expect(h.windows).toHaveLength(1);
-    expect(h.windows[0].url).toBe('/build/updating.html?v=0.2.1');
-    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(59_999);
-    expect(h.createGameWindow).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.files.has(MARKER)).toBe(false);
-    expect(h.windows[0].isDestroyed()).toBe(true);
-    // A late error after giving up changes nothing.
-    h.au.emit('error', new Error('late'));
+  it('a pending marker for a newer version does not install at launch: it checks, then reports ready', async () => {
+    const h = harness({ marker: { version: '0.2.1', attempts: 0 } });
+    await startUpdater(h.deps);
     expect(h.au.quitAndInstall).not.toHaveBeenCalled();
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-  });
-
-  it('install: forwards progress and installs (with the NSIS progress window) on download', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    await updater.startUpdater(h.deps);
+    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
     expect(h.au.autoDownload).toBe(true);
     expect(h.au.autoInstallOnAppQuit).toBe(false);
-    h.au.emit('download-progress', { percent: 42.5 });
-    expect(h.sent).toEqual([['ascent:update-progress', { percent: 42.5 }]]);
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    // The attempt is recorded BEFORE quitting, so a failure after the app is gone is visible next launch.
-    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
-    vi.advanceTimersByTime(1);
-    expect(h.au.quitAndInstall).toHaveBeenCalledWith(false, true);
-    expect(h.createGameWindow).not.toHaveBeenCalled();
-  });
-
-  // electron-updater 6.x's real failure modes: quitAndInstall never throws.
-  it('install: quitAndInstall that emits error and returns (BaseUpdater.install) boots the game', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    h.au.quitAndInstall.mockImplementation(() => { h.au.emit('error', new Error("No update filepath provided, can't quit and install")); return false; });
-    await updater.startUpdater(h.deps);
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    vi.advanceTimersByTime(1);
-    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(1);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.windows[0].isDestroyed()).toBe(true);
-    // The attempt stays counted so decideLaunch / R11 can retire a version that keeps failing.
-    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
-    vi.advanceTimersByTime(120_000); // neither the watchdog nor the old timeout opens a second game
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-  });
-
-  it('install: quitAndInstall that returns without quitting → the 15 s watchdog boots the game', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    h.au.quitAndInstall.mockImplementation(() => true); // "spawned", but the app never quits
-    await updater.startUpdater(h.deps);
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    vi.advanceTimersByTime(1);
-    vi.advanceTimersByTime(14_998);
-    expect(h.createGameWindow).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(2);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.windows[0].isDestroyed()).toBe(true);
-    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
-  });
-
-  it('two in-process install failures for one version → skip written, later launches stay booted', async () => {
-    const files = new Map<string, string>([[MARKER, JSON.stringify({ version: '0.2.1' })]]);
-    const failingInstall = (h: ReturnType<typeof harness>) =>
-      h.au.quitAndInstall.mockImplementation(() => { h.au.emit('error', new Error('install failed')); return false; });
-    for (const expected of [1, 2]) {
-      const h = harness({ files });
-      failingInstall(h);
-      await updater.startUpdater(h.deps);
-      expect(h.windows).toHaveLength(1);
-      h.au.emit('update-downloaded', { version: '0.2.1' });
-      vi.advanceTimersByTime(1);
-      expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: expected });
-    }
-    // Third launch: attempts used up → boot, skip written; the feed's 0.2.1 is ignored from now on.
-    for (let i = 0; i < 3; i++) {
-      const h = harness({ files });
-      await updater.startUpdater(h.deps);
-      expect(h.windows).toHaveLength(0);
-      expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(files.get(SKIP)!)).toEqual({ version: '0.2.1' });
-      vi.advanceTimersByTime(10_000);
-      h.au.emit('update-downloaded', { version: '0.2.1' });
-      expect(files.has(MARKER)).toBe(false);
-      expect(h.gameSent).toEqual([]);
-    }
-  });
-
-  it('a download of the version a marker already names keeps its attempts; a newer one starts fresh', async () => {
-    // Defensive path: the boot path drops markers at launch, so this is reached via an install launch's give-up
-    // (which attaches the boot download handler) with a counted marker on disk when the download lands.
-    const files = new Map<string, string>([[MARKER, JSON.stringify({ version: '0.2.1', attempts: 1 })]]);
-    const h = harness({ files });
-    await updater.startUpdater(h.deps);
-    vi.advanceTimersByTime(60_000); // a waiting-phase give-up consumed no attempt, so it clears the marker
-    expect(files.has(MARKER)).toBe(false);
-    files.set(MARKER, JSON.stringify({ version: '0.2.1', attempts: 1 }));
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
-    h.au.emit('update-downloaded', { version: '0.2.2' });
-    expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.2' });
-  });
-
-  it('a launch that finds an already-attempted marker boots and clears it', async () => {
-    const h = harness({ marker: { version: '0.2.1', attempts: 2 } });
-    await updater.startUpdater(h.deps);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.windows).toHaveLength(0);
-    expect(h.files.has(MARKER)).toBe(false);
+    // The pending marker stays on disk (it carries the attempt count) until the re-validated download lands.
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 0 });
+    vi.advanceTimersByTime(120_000); // nothing installs by itself, however long the launcher stays up
     expect(h.au.quitAndInstall).not.toHaveBeenCalled();
-  });
-
-  it('a second launch after an installer that failed post-quit retries once, then boots', async () => {
-    const a = harness({ marker: { version: '0.2.1', attempts: 1 } });
-    await updater.startUpdater(a.deps);
-    expect(a.windows).toHaveLength(1); // the one retry
-    a.au.emit('update-downloaded', { version: '0.2.1' });
-    expect(JSON.parse(a.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 2 });
-  });
-
-  it('install: update-not-available boots the game at once', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    await updater.startUpdater(h.deps);
-    h.au.emit('update-not-available', { version: '0.2.0' });
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.files.has(MARKER)).toBe(false);
-    expect(h.windows[0].isDestroyed()).toBe(true);
-  });
-
-  it('install: a download that outlives the timeout is still recorded for next launch', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    await updater.startUpdater(h.deps);
-    vi.advanceTimersByTime(60_000);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
     h.au.emit('update-downloaded', { version: '0.2.1' });
-    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
-    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
-    expect(h.gameSent).toEqual([['ascent:update-ready', { version: '0.2.1' }]]);
-    // R-UPDATE-NOTICE-SEEN-01: the game can still ask for it later, so a push it missed is not lost.
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1', percent: 100, justInstalled: null });
     expect(updater.getReadyUpdate()).toBe('0.2.1');
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
   });
 
-  it('R-UPDATE-NOTICE-SEEN-01: no download yet means nothing to announce; a new launch starts clean', async () => {
+  it('a re-validated download of the pending version keeps its attempt count; a newer one starts fresh', async () => {
+    const h = harness({ marker: { version: '0.2.1', attempts: 1 } });
+    await startUpdater(h.deps);
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    h.au.emit('update-downloaded', { version: '0.2.2' });
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.2' });
+  });
+
+  it('first launch on the version the marker names reports justInstalled once and drops the marker', async () => {
+    const files = new Map<string, string>();
+    const h = harness({ marker: { version: '0.2.1', attempts: 1 }, version: '0.2.1', files });
+    await startUpdater(h.deps);
+    expect(getUpdateStatus().justInstalled).toBe('0.2.1');
+    expect(h.files.has(MARKER)).toBe(false);
+    // It holds for the whole launch, through the check's own status changes...
+    h.au.emit('update-not-available', {});
+    expect(getUpdateStatus()).toMatchObject({ state: 'current', justInstalled: '0.2.1' });
+    expect(h.onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ justInstalled: '0.2.1' }));
+    // ...and the next launch does not report it again.
+    const next = harness({ version: '0.2.1', files });
+    await startUpdater(next.deps);
+    expect(getUpdateStatus().justInstalled).toBeNull();
+  });
+
+  it('a marker older than the running version is stale: dropped, no justInstalled', async () => {
+    const h = harness({ marker: { version: '0.1.9', attempts: 1 } });
+    await startUpdater(h.deps);
+    expect(h.files.has(MARKER)).toBe(false);
+    expect(getUpdateStatus().justInstalled).toBeNull();
+    expect(h.files.has(SKIP)).toBe(false);
+  });
+
+  it('installNow refuses unless ready', async () => {
     const h = harness({});
-    await updater.startUpdater(h.deps);
-    expect(updater.getReadyUpdate()).toBeNull();
-  });
-
-  it('install: an error falls back to the game at once', async () => {
-    const h = harness({ marker: { version: '0.2.1' } });
-    await updater.startUpdater(h.deps);
-    h.au.emit('error', new Error('offline'));
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
+    await startUpdater(h.deps);
+    expect(getUpdateStatus().state).toBe('checking');
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(false);
+    h.au.emit('update-available', { version: '0.2.1' });
+    expect(getUpdateStatus().state).toBe('downloading');
+    expect(installNow(onFailed)).toBe(false);
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
     expect(h.files.has(MARKER)).toBe(false);
     vi.advanceTimersByTime(60_000);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
+    expect(onFailed).not.toHaveBeenCalled();
+    // An updater that is off has nothing to install either.
+    const off = harness({ env: { ASCENT_NO_UPDATE: '1' } });
+    await startUpdater(off.deps);
+    expect(installNow(onFailed)).toBe(false);
+    expect(off.au.quitAndInstall).not.toHaveBeenCalled();
   });
 
-  it('boot: clears a stale marker, opens the game, checks at once, then marks + notifies', async () => {
-    const h = harness({ marker: { version: '0.2.0' } });
-    await updater.startUpdater(h.deps);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(h.files.has(MARKER)).toBe(false);
-    // R-UPDATE-CHECK-LOADING-01: the check starts with the game window, so the loading screen can report it.
-    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
-    h.au.emit('update-downloaded', { version: '0.2.1' });
+  it('installNow counts the attempt before quitting', async () => {
+    const h = await readyHarness();
     expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
-    expect(h.gameSent).toEqual([['ascent:update-ready', { version: '0.2.1' }]]);
-    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+    let markerAtQuit: unknown = null;
+    h.au.quitAndInstall.mockImplementation(() => { markerAtQuit = JSON.parse(h.files.get(MARKER)!); });
+    expect(installNow(vi.fn())).toBe(true);
+    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(1);
+    expect(h.au.quitAndInstall).toHaveBeenCalledWith(false, true);
+    expect(markerAtQuit).toEqual({ version: '0.2.1', attempts: 1 });
+    // A second click while that install is under way does nothing.
+    expect(installNow(vi.fn())).toBe(false);
+    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 
-  it('R-UPDATE-CHECK-LOADING-01: the status walks checking, downloading (with percent), ready', async () => {
-    const h = harness({});
-    await updater.startUpdater(h.deps);
-    expect(updater.getUpdateStatus()).toEqual({ state: 'checking', version: null, percent: 0 });
-    h.au.emit('update-available', { version: '0.2.1' });
-    expect(updater.getUpdateStatus()).toEqual({ state: 'downloading', version: '0.2.1', percent: 0 });
-    h.au.emit('download-progress', { percent: 43.2 });
-    expect(updater.getUpdateStatus().percent).toBeCloseTo(43.2);
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    expect(updater.getUpdateStatus()).toEqual({ state: 'ready', version: '0.2.1', percent: 100 });
-    // A late error never hides a downloaded update.
+  it('installNow: still running after 15 s calls onFailed once', async () => {
+    const h = await readyHarness();
+    h.au.quitAndInstall.mockImplementation(() => true); // "spawned", but the app never quits
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    vi.advanceTimersByTime(14_999);
+    expect(onFailed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(120_000);
     h.au.emit('error', new Error('late'));
-    expect(updater.getUpdateStatus().state).toBe('ready');
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    // The attempt stays counted, and one try is left: the update is still offered.
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+    expect(h.files.has(SKIP)).toBe(false);
   });
 
-  it('R-UPDATE-CHECK-LOADING-01: up to date, a failed check, and an updater that is off', async () => {
-    let h = harness({});
-    await updater.startUpdater(h.deps);
-    h.au.emit('update-not-available', {});
-    expect(updater.getUpdateStatus().state).toBe('current');
-    h = harness({});
-    await updater.startUpdater(h.deps);
-    h.au.emit('error', new Error('offline'));
-    expect(updater.getUpdateStatus().state).toBe('error');
-    h = harness({ env: { ASCENT_NO_UPDATE: '1' } });
-    await updater.startUpdater(h.deps);
-    expect(updater.getUpdateStatus().state).toBe('off');
+  // electron-updater 6.x's real failure mode: quitAndInstall never throws; it emits 'error' and returns.
+  it('installNow: an updater error calls onFailed once, not twice with the watchdog', async () => {
+    const h = await readyHarness();
+    h.au.quitAndInstall.mockImplementation(() => { h.au.emit('error', new Error("No update filepath provided, can't quit and install")); return false; });
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(120_000);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    // An install error never hides the downloaded update (one try is left).
+    expect(getUpdateStatus().state).toBe('ready');
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
   });
 
-  it('R-UPDATE-CHECK-LOADING-01: restart-and-install relaunches only once an update is downloaded', async () => {
-    const h = harness({});
-    await updater.startUpdater(h.deps);
-    const app = { relaunch: vi.fn(), quit: vi.fn() };
-    expect(updater.restartToInstall(app)).toBe(false);
-    expect(app.relaunch).not.toHaveBeenCalled();
-    h.au.emit('update-downloaded', { version: '0.2.1' });
-    expect(updater.restartToInstall(app)).toBe(true);
-    expect(app.relaunch).toHaveBeenCalledTimes(1);
-    expect(app.quit).toHaveBeenCalledTimes(1);
-    // The relaunch installs through the normal launch path: the marker is what the next launch reads.
-    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
-    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+  it('installNow: quitAndInstall that throws calls onFailed once', async () => {
+    const h = await readyHarness();
+    h.au.quitAndInstall.mockImplementation(() => { throw new Error('boom'); });
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    vi.advanceTimersByTime(120_000);
+    expect(onFailed).toHaveBeenCalledTimes(1);
   });
 
-  it('R11: the launch after two failed tries boots, skips that version, and stays booted', async () => {
+  it('two failed installs of one version write the skip file; that version is never reported ready again', async () => {
     const files = new Map<string, string>();
-    // Launch 3: the marker has used both attempts.
-    const l3 = harness({ marker: { version: '0.2.1', attempts: 2 }, files });
-    await updater.startUpdater(l3.deps);
-    expect(l3.windows).toHaveLength(0);
-    expect(l3.createGameWindow).toHaveBeenCalledTimes(1);
-    expect(files.has(MARKER)).toBe(false);
+    const h = await readyHarness({ files });
+    h.au.quitAndInstall.mockImplementation(() => { h.au.emit('error', new Error('install failed')); return false; });
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(getUpdateStatus().state).toBe('ready');
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(2);
     expect(JSON.parse(files.get(SKIP)!)).toEqual({ version: '0.2.1' });
-    vi.advanceTimersByTime(10_000);
-    l3.au.emit('update-downloaded', { version: '0.2.1' }); // the feed still serves 0.2.1
     expect(files.has(MARKER)).toBe(false);
-    expect(l3.gameSent).toEqual([]);
-    // Launches 4 and 5 against the same feed: plain boots, no installing screen, no marker.
+    expect(getUpdateStatus()).toMatchObject({ state: 'current', version: null });
+    expect(updater.getReadyUpdate()).toBeNull();
+    expect(installNow(onFailed)).toBe(false);
+    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(2);
+    // The feed still serves 0.2.1: this launch and later ones never offer it.
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(getUpdateStatus().state).toBe('current');
     for (let i = 0; i < 2; i++) {
       const l = harness({ files });
-      await updater.startUpdater(l.deps);
-      expect(l.windows).toHaveLength(0);
-      expect(l.createGameWindow).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(10_000);
+      await startUpdater(l.deps);
+      l.au.emit('update-available', { version: '0.2.1' });
+      expect(getUpdateStatus().state).toBe('current');
       l.au.emit('update-downloaded', { version: '0.2.1' });
+      expect(getUpdateStatus().state).toBe('current');
       expect(files.has(MARKER)).toBe(false);
-      expect(l.gameSent).toEqual([]);
-      expect(l.au.quitAndInstall).not.toHaveBeenCalled();
+      expect(installNow(vi.fn())).toBe(false);
     }
   });
 
-  it('R11: a strictly newer version clears the skip and is marked', async () => {
+  it('R11: a launch after an installer that failed twice post-quit writes the skip and never offers that version', async () => {
+    const files = new Map<string, string>();
+    const h = harness({ marker: { version: '0.2.1', attempts: 2 }, files });
+    await startUpdater(h.deps);
+    expect(files.has(MARKER)).toBe(false);
+    expect(JSON.parse(files.get(SKIP)!)).toEqual({ version: '0.2.1' });
+    expect(getUpdateStatus().justInstalled).toBeNull();
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(getUpdateStatus().state).not.toBe('ready');
+    expect(files.has(MARKER)).toBe(false);
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it('a newer version than the skipped one is offered normally', async () => {
     const files = new Map<string, string>([[SKIP, JSON.stringify({ version: '0.2.1' })]]);
     const h = harness({ files });
-    await updater.startUpdater(h.deps);
-    vi.advanceTimersByTime(10_000);
+    await startUpdater(h.deps);
+    h.au.emit('update-available', { version: '0.2.2' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'downloading', version: '0.2.2' });
     h.au.emit('update-downloaded', { version: '0.2.2' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.2' });
     expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.2' });
     expect(files.has(SKIP)).toBe(false);
-    expect(h.gameSent).toEqual([['ascent:update-ready', { version: '0.2.2' }]]);
-    // ...and the next launch installs it.
-    const next = harness({ files });
-    await updater.startUpdater(next.deps);
-    expect(next.windows).toHaveLength(1);
+    expect(installNow(vi.fn())).toBe(true);
+    expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.2', attempts: 1 });
   });
 
   it('R11: a garbage skip file skips nothing', async () => {
     const files = new Map<string, string>([[SKIP, '{not json']]);
     const h = harness({ files });
-    await updater.startUpdater(h.deps);
-    vi.advanceTimersByTime(10_000);
+    await startUpdater(h.deps);
     h.au.emit('update-downloaded', { version: '0.2.1' });
     expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.1' });
+    expect(getUpdateStatus().state).toBe('ready');
+  });
+
+  it('restartToInstall relaunches with --ascent-install exactly once', async () => {
+    const h = harness({});
+    await startUpdater(h.deps);
+    const app = { relaunch: vi.fn(), quit: vi.fn() };
+    // Nothing downloaded: nothing to restart for.
+    expect(updater.restartToInstall(app, ['ascent.exe'])).toBe(false);
+    expect(app.relaunch).not.toHaveBeenCalled();
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(updater.restartToInstall(app, ['ascent.exe', '--foo'])).toBe(true);
+    expect(app.relaunch).toHaveBeenLastCalledWith({ args: ['--foo', '--ascent-install'] });
+    expect(app.quit).toHaveBeenCalledTimes(1);
+    // An argv that already carries the flag (a launch that was itself an auto-install) never doubles it.
+    expect(updater.restartToInstall(app, ['ascent.exe', '--ascent-install', '--foo'])).toBe(true);
+    const args = (app.relaunch.mock.calls.at(-1)![0] as { args: string[] }).args;
+    expect(args.filter((a) => a === '--ascent-install')).toHaveLength(1);
+    expect(args).toContain('--foo');
+    // The relaunch itself installs nothing; the next launch's launcher does, from the marker.
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
+  });
+
+  it('onStatus fires on every state change', async () => {
+    const h = harness({});
+    await startUpdater(h.deps);
+    const states = () => h.onStatus.mock.calls.map((c) => (c[0] as Status).state);
+    expect(states()).toEqual(['checking']);
+    h.au.emit('update-available', { version: '0.2.1' });
+    h.au.emit('download-progress', { percent: 43.2 });
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(states()).toEqual(['checking', 'downloading', 'downloading', 'ready']);
+    expect(h.onStatus).toHaveBeenLastCalledWith({ state: 'ready', version: '0.2.1', percent: 100, justInstalled: null });
+    // Each call is a snapshot, not the live object.
+    expect((h.onStatus.mock.calls[2][0] as Status).percent).toBeCloseTo(43.2);
+    // A late error changes nothing, so it reports nothing.
+    h.au.emit('error', new Error('late'));
+    expect(states()).toHaveLength(4);
+    // A throwing listener never breaks the updater.
+    const t = harness({});
+    t.onStatus.mockImplementation(() => { throw new Error('listener'); });
+    await startUpdater(t.deps);
+    t.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(getUpdateStatus().state).toBe('ready');
+  });
+
+  it('never creates a window and never installs by itself', async () => {
+    const h = harness({ marker: { version: '0.2.1' } });
+    await startUpdater(h.deps);
+    expect(Object.keys(h.deps)).not.toContain('createGameWindow');
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    vi.advanceTimersByTime(600_000);
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it('boot: clears a stale marker, checks at once, then marks the download', async () => {
+    const h = harness({ marker: { version: '0.2.0' } });
+    await startUpdater(h.deps);
+    expect(h.files.has(MARKER)).toBe(false);
+    // R-UPDATE-CHECK-LOADING-01: the check starts at once, so the loading screen can report it.
+    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
+    expect(h.onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'ready', version: '0.2.1' }));
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it('R-UPDATE-NOTICE-SEEN-01: no download yet means nothing to announce; a new launch starts clean', async () => {
+    await readyHarness();
+    expect(updater.getReadyUpdate()).toBe('0.2.1');
+    const h = harness({});
+    await startUpdater(h.deps);
+    expect(updater.getReadyUpdate()).toBeNull();
+  });
+
+  it('R-UPDATE-CHECK-LOADING-01: the status walks checking, downloading (with percent), ready', async () => {
+    const h = harness({});
+    await startUpdater(h.deps);
+    expect(getUpdateStatus()).toEqual({ state: 'checking', version: null, percent: 0, justInstalled: null });
+    h.au.emit('update-available', { version: '0.2.1' });
+    expect(getUpdateStatus()).toEqual({ state: 'downloading', version: '0.2.1', percent: 0, justInstalled: null });
+    h.au.emit('download-progress', { percent: 43.2 });
+    expect(getUpdateStatus().percent).toBeCloseTo(43.2);
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(getUpdateStatus()).toEqual({ state: 'ready', version: '0.2.1', percent: 100, justInstalled: null });
+    // A late error never hides a downloaded update.
+    h.au.emit('error', new Error('late'));
+    expect(getUpdateStatus().state).toBe('ready');
+  });
+
+  it('R-UPDATE-CHECK-LOADING-01: up to date, a failed check, and an updater that is off', async () => {
+    let h = harness({});
+    await startUpdater(h.deps);
+    h.au.emit('update-not-available', {});
+    expect(getUpdateStatus().state).toBe('current');
+    h = harness({});
+    await startUpdater(h.deps);
+    h.au.emit('error', new Error('offline'));
+    expect(getUpdateStatus().state).toBe('error');
+    h = harness({ env: { ASCENT_NO_UPDATE: '1' } });
+    await startUpdater(h.deps);
+    expect(getUpdateStatus()).toEqual({ state: 'off', version: null, percent: 0, justInstalled: null });
+    expect(h.onStatus).toHaveBeenCalledWith({ state: 'off', version: null, percent: 0, justInstalled: null });
   });
 
   it('ASCENT_UPDATE_URL overrides the feed with a generic provider', async () => {
     const h = harness({ env: { ASCENT_UPDATE_URL: 'https://example.com/dl' } });
-    await updater.startUpdater(h.deps);
+    await startUpdater(h.deps);
     expect(h.au.setFeedURL).toHaveBeenCalledWith({ provider: 'generic', url: 'https://example.com/dl' });
   });
 
-  it('off (no app-update.yml): just opens the game and never touches the updater', async () => {
+  it('off (no app-update.yml): never touches the updater or the marker', async () => {
     const h = harness({ marker: { version: '9.9.9' } });
     h.files.delete(path.join(RESOURCES, 'app-update.yml'));
-    await updater.startUpdater(h.deps);
-    expect(h.createGameWindow).toHaveBeenCalledTimes(1);
+    await startUpdater(h.deps);
     vi.advanceTimersByTime(120_000);
     expect(h.au.checkForUpdates).not.toHaveBeenCalled();
-    expect(h.windows).toHaveLength(0);
+    expect(getUpdateStatus().state).toBe('off');
+    expect(h.files.has(MARKER)).toBe(true);
   });
 });

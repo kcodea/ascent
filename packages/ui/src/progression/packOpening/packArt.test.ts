@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { COSMETIC_RARITIES, STYLE_PACK_IDS, STYLE_PACK_NAMES } from '@game/progression';
 import { CATEGORY_PACKS, LAUNCH_PACK_LOOK_ID, LAUNCH_PACK_SRC, RARITY_PACK_ART, SCRIBBLE_PACK_LOOK_ID, SCRIBBLE_PACK_SRC, SECRET_PACK_LOOK_ID, SECRET_PACK_SRC, NO_SHINE_WRAPPERS, STYLE_PACKS, packArtFor, packShineFor } from './packArt';
 import { PACK_LAB_LOOKS } from './packLabSamples';
@@ -62,6 +63,23 @@ describe('packArtFor', () => {
       const file = join(PUBLIC, 'packs', `${p.file}-pack.webp`);
       expect(existsSync(file), p.id).toBe(true);
       expect(webpSize(file), p.id).toEqual({ w: PACK_GEOM.W * 2, h: (PACK_GEOM.H + PACK_GEOM.BODY_H) * 2 });
+    }
+  });
+
+  it('every wrapper fills its template to the edges, no transparent margin (R-PACK-ART-01)', async () => {
+    // A margin leaves the dark pack body showing as a black outline round the pack when it opens (owner 2026-12-07,
+    // the Chibi Pack), and shifts the tear line off the template.
+    const files = [...COSMETIC_RARITIES, 'secret', 'launch', 'scribble', ...STYLE_PACKS.map((p) => p.file), ...CATEGORY_PACKS.map((p) => p.file)];
+    for (const id of files) {
+      const { data, info } = await sharp(join(PUBLIC, 'packs', `${id}-pack.webp`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      let x0 = info.width, y0 = info.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+        if (data[(y * info.width + x) * 4 + 3] <= 128) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      const EDGE = 4;
+      expect({ id, left: x0 <= EDGE, top: y0 <= EDGE, right: x1 >= info.width - 1 - EDGE, bottom: y1 >= info.height - 1 - EDGE })
+        .toEqual({ id, left: true, top: true, right: true, bottom: true });
     }
   });
 

@@ -205,22 +205,18 @@ describe('launcher boot', () => {
     const emblem = fakeAnimate(logo);
     lb.runLauncherHandOff(splash, { reducedMotion: false });
     b.enter(P);
-    expect(prepareEnterEmblem).toHaveBeenCalledTimes(1); // at Enter, ahead of the emblem
-    vi.advanceTimersByTime(899);
-    expect(playEnterEmblem).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // the sound starts during the fade to black
-    vi.advanceTimersByTime(800); // the screen reaches black and rests: recede comes 1.7 s after Enter
+    expect(prepareEnterEmblem).toHaveBeenCalled(); // when loading finished, well ahead of the click
+    vi.advanceTimersByTime(0);
+    expect(playEnterEmblem).toHaveBeenCalledTimes(1); // the sound starts at the click
+    vi.advanceTimersByTime(1400); // the screen reaches black: recede comes about 1.4 s after Enter
     b.recede();
     expect(playEnterEmblem).toHaveBeenCalledTimes(1); // not started twice
     expect(emblem.calls.length).toBe(1);
-    // The boom is 550 ms away (900 + 1350 - 1700): the black holds 10 ms so it lands 60% through the 900 ms fade-in.
+    // The boom (1.35 s in) has just landed: the emblem starts to appear at once, with no extra wait on the black.
     const total = Number(emblem.calls[0].options.duration);
-    expect(total).toBeCloseTo(2910, 0);
+    expect(total).toBe(2900);
     expect(emblem.calls[0].keyframes.map((k) => k.opacity)).toEqual([0, 0, 1, 1, 0]);
-    const offs = emblem.calls[0].keyframes.map((k) => (k.offset ?? 0) * total);
-    expect(offs[1]).toBeCloseTo(10, 0);
-    expect(offs[1] + 0.6 * 900).toBeCloseTo(550, 0);
+    expect(emblem.calls[0].keyframes[1].offset).toBe(0);
     for (const k of emblem.calls[0].keyframes) expect(Object.keys(k).filter((p) => p !== 'offset' && p !== 'easing')).toEqual(['opacity']);
     let ts = 0;
     for (let i = 0; i < 6; i++) { frames.frame(ts); ts += 16; vi.advanceTimersByTime(16); }
@@ -247,14 +243,12 @@ describe('launcher boot', () => {
     const emblem = fakeAnimate(logo);
     lb.runLauncherHandOff(splash, { reducedMotion: true });
     b.enter(P);
-    vi.advanceTimersByTime(100);
-    b.recede(); // the short fade: black arrives before the sound's own start, so the sound starts with it
+    vi.advanceTimersByTime(400);
+    b.recede(); // the short fade: black arrives while the whoosh is still rising
     expect(playEnterEmblem).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(900);
-    expect(playEnterEmblem).toHaveBeenCalledTimes(1);
-    // The boom is a full 1350 ms away: the black holds 1170 ms so it lands 60% through the 300 ms fade-in.
-    expect(Number(emblem.calls[0].options.duration)).toBeCloseTo(2670, 0);
-    vi.advanceTimersByTime(2670 + 250 + 600);
+    // The boom is 950 ms away: the black holds 770 ms so it lands 60% through the 300 ms fade-in.
+    expect(Number(emblem.calls[0].options.duration)).toBe(770 + 1500);
+    vi.advanceTimersByTime(2270 + 250 + 600);
     expect(cover.calls.length).toBe(1);
   });
 

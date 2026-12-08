@@ -6,7 +6,7 @@ module.exports = {
   // everything and its window opacity goes 0 to 1. Then the game fades its cover away onto the main menu (RECEDE_MS).
   // LIGHT is that cover's colour (the name is from the first design).
   FADE_MS: 1200, RECEDE_MS: 1200, REDUCED_FADE_MS: 300,
-  BLACK_HOLD_MS: 400,        // the screen rests on full black this long before the game starts fading in
+  BLACK_HOLD_MS: 100,        // a beat of full black before the game shows its emblem (which is now the rest on black)
   // How often the shell steps the window opacity during the fade. It must be well UNDER one screen frame: the app's
   // timers only fire on a ~16.3 ms system beat (measured in the real shell, 2026-12-08), so asking for 16 ms made about
   // one step in twenty arrive 31 ms late, which showed as a pulse in the fade. Asking for 1 ms gets every beat, evenly.

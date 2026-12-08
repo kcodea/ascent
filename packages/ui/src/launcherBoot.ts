@@ -39,11 +39,11 @@ export const ENTER_LOGO = { inMs: 900, holdMs: 1100, outMs: 900 } as const;
 /** Reduced motion: the emblem still shows, with short fades. */
 export const ENTER_LOGO_REDUCED = { inMs: 300, holdMs: 900, outMs: 300 } as const;
 /**
- * THE SOUND STARTS EARLY (owner 2026-12-08: "start the woosh and boom earlier"): this long after Enter, while the
- * screen is still fading to black, so the whoosh rises into the black and the boom lands soon after it. If the black
- * arrives first (reduced motion's short fade), the sound starts with it.
+ * THE SOUND STARTS AT THE CLICK (owner 2026-12-08: "start the woosh and boom earlier", then "the sound effects are
+ * still starting too late"): the whoosh rises while the screen fades to black and the boom lands as the black
+ * completes, which is when the emblem starts to appear.
  */
-export const ENTER_SOUND_AFTER_ENTER_MS = 900;
+export const ENTER_SOUND_AFTER_ENTER_MS = 0;
 /** The boom plays this long after the sound starts (audio/enterEmblem.ts ENTER_EMBLEM_BOOM_AT_S; a test keeps them equal). */
 export const ENTER_BOOM_AT_MS = 1350;
 /** The boom lands this far through the emblem's fade-in. */
@@ -343,6 +343,8 @@ export function runLauncherHandOff(splash: HTMLElement | null, opts: { resumable
   h.splash = splash;
   h.reducedMotion = opts.reducedMotion;
   reportLoaded(opts.resumable === true);
+  // The sound starts at the Enter click, so its clips are fetched and decoded now, while the launcher is still up.
+  try { enterEmblemSound.prepare(); } catch { /* no sound */ }
   if (h.receded) {
     if (splash) return false;
     report(h); // nothing to fade: the player is in

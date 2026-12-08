@@ -27,9 +27,8 @@
  */
 const path = require('node:path');
 const { parse, isNewer } = require('./semver.cjs');
+const { UPDATES_ENABLED, updatesAllowed } = require('./updateGate.cjs');
 
-/** One switch for the whole updater (a Steam build flips it: Steam updates the game itself). */
-const UPDATES_ENABLED = true;
 const MARKER_FILE = 'pending-update.json';
 const SKIP_FILE = 'skipped-update.json';
 /** After quitAndInstall the app should be gone within moments; if it is still here, the install did not start. */
@@ -68,11 +67,6 @@ function attemptsExhausted(marker) {
 function isSkipped(version, skip) {
   if (!skip || typeof skip.version !== 'string' || !parse(skip.version)) return false;
   return !isNewer(version, skip.version);
-}
-
-/** The R8 gate. */
-function updatesAllowed({ isPackaged, env, hasUpdateConfig }) {
-  return UPDATES_ENABLED && !!isPackaged && env.ASCENT_SMOKE !== '1' && env.ASCENT_NO_UPDATE !== '1' && !!hasUpdateConfig;
 }
 
 /**

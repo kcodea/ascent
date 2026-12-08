@@ -83,9 +83,10 @@ const crashes = ANY_SMOKE ? null : installCrashRecording({ app, ipcMain, fs, pat
 if (ANY_SMOKE) ipcMain.handle('ascent:take-crash-reports', () => []);
 
 /** The web build. Packaged: copied into resources/ by electron-builder. Dev: read straight from the repo. */
-const DIST = app.isPackaged
+const BOOT = globalThis.__ascentBoot ?? null;
+const DIST = BOOT?.distDir ?? (app.isPackaged
   ? path.join(process.resourcesPath, 'dist')
-  : path.join(__dirname, '..', 'web', 'dist');
+  : path.join(__dirname, '..', 'web', 'dist'));
 
 // Must run BEFORE app-ready. `standard` gives it a real origin; `secure` puts it in a secure context (Web
 // Audio, WebGL and Supabase all behave as they do over https); `supportFetchAPI` lets the bundle's own

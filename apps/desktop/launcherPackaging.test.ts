@@ -29,6 +29,16 @@ describe('launcher packaging', () => {
     expect(bundleShell).toContain("'launcher'");
   });
 
+  it('the app entry is boot.cjs, bundled beside main.cjs (the shell entry)', () => {
+    expect(bundleShell).toContain("for (const name of ['boot.cjs', 'main.cjs'])");
+    expect(bundleShell).toContain('entryPoints: [path.join(desktop, name)]');
+    expect(bundleShell).toContain('outfile: path.join(out, name)');
+    expect(bundleShell).toMatch(/main: 'boot\.cjs'/);
+    expect(packageDesktop).toMatch(/for \(const f of \['boot\.cjs', 'main\.cjs', 'preload\.cjs', 'icon\.png'\]\)/);
+    expect(packageDesktop).toMatch(/main: 'boot\.cjs'/);
+    expect(packageDesktop).not.toMatch(/main: 'main\.cjs'/);
+  });
+
   it('package-desktop copies build/launcher', () => {
     expect(packageDesktop).toMatch(/cp\(path\.join\(shellBuild, 'launcher'\), path\.join\(appDir, 'launcher'\), \{ recursive: true \}\)/);
     expect(workflow).toContain('apps/desktop/build/launcher/launcher.html');

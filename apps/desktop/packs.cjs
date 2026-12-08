@@ -62,7 +62,8 @@ function readJson(fs, file) {
 /** The version `current.json` names, or null (missing, unreadable or malformed). */
 function readCurrent(fs, dir) {
   const c = readJson(fs, path.join(dir, CURRENT_FILE));
-  return isObj(c) && typeof c.version === 'string' && parse(c.version) ? c.version : null;
+  // Exactly canonical: parse() tolerates a leading v and whitespace, but the version names a folder, so it must match it.
+  return isObj(c) && typeof c.version === 'string' && parse(c.version) && c.version === c.version.trim() && !c.version.startsWith('v') ? c.version : null;
 }
 
 function writeCurrent(fs, dir, version) {
@@ -94,11 +95,15 @@ function usablePack({ fs, dir, builtInVersion, runtime, isNewer }) {
   }
 }
 
-/** Count one start of `version` in boot.json (1 on the first; another version resets). Returns the new count. */
+/**
+ * Count one start of `version` in boot.json (1 on the first; another version resets). Returns the new count, or null
+ * when the count could not be saved (the caller must then not run the pack: an uncounted start would leave the
+ * crash-loop guard silently off).
+ */
 function countStart(fs, dir, version) {
   const b = readJson(fs, path.join(dir, BOOT_FILE));
   const starts = isObj(b) && b.version === version && isCount(b.starts) ? b.starts + 1 : 1;
-  try { fs.writeFileSync(path.join(dir, BOOT_FILE), JSON.stringify({ version, starts })); } catch { /* count is best effort */ }
+  try { fs.writeFileSync(path.join(dir, BOOT_FILE), JSON.stringify({ version, starts })); } catch { return null; }
   return starts;
 }
 

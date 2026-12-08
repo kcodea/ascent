@@ -54,13 +54,13 @@ await mkdir(appDir, { recursive: true });
 // The shell comes from `scripts/bundle-shell.mjs` (esbuild-bundled main.cjs + preload + icon in apps/desktop/build/).
 const shellBuild = path.join(root, 'apps', 'desktop', 'build');
 if (!existsSync(path.join(shellBuild, 'main.cjs'))) die('Bundled shell missing — run `node scripts/bundle-shell.mjs`.');
-for (const f of ['main.cjs', 'preload.cjs', 'icon.png']) {
+for (const f of ['boot.cjs', 'main.cjs', 'preload.cjs', 'icon.png']) {
   await cp(path.join(shellBuild, f), path.join(appDir, f));
 }
 await cp(path.join(shellBuild, 'launcher'), path.join(appDir, 'launcher'), { recursive: true });
 await writeFile(
   path.join(appDir, 'package.json'),
-  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, main: 'main.cjs' }, null, 2)}\n`,
+  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, main: 'boot.cjs' }, null, 2)}\n`,
 );
 
 console.log('• copying the game build');

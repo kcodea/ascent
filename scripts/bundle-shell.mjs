@@ -26,15 +26,18 @@ const out = path.join(desktop, 'build');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-await build({
-  entryPoints: [path.join(desktop, 'main.cjs')],
-  outfile: path.join(out, 'main.cjs'),
-  bundle: true,
-  platform: 'node',
-  format: 'cjs',
-  external: ['electron'],
-  logLevel: 'info',
-});
+// Two entries, same options: boot.cjs (the app's entry, tiny) and main.cjs (the shell it starts).
+for (const name of ['boot.cjs', 'main.cjs']) {
+  await build({
+    entryPoints: [path.join(desktop, name)],
+    outfile: path.join(out, name),
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    external: ['electron'],
+    logLevel: 'info',
+  });
+}
 
 for (const f of ['preload.cjs', 'icon.png']) copyFileSync(path.join(desktop, f), path.join(out, f));
 
@@ -50,6 +53,6 @@ for (const dir of ['art', 'audio', 'fonts']) cpSync(path.join(launcherSrc, dir),
 const version = JSON.parse(readFileSync(path.join(desktop, 'package.json'), 'utf8')).version;
 writeFileSync(
   path.join(out, 'package.json'),
-  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, description: 'ASCENT', main: 'main.cjs', author: 'kcodea' }, null, 2)}\n`,
+  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, description: 'ASCENT', main: 'boot.cjs', author: 'kcodea' }, null, 2)}\n`,
 );
 console.log(`✓ shell bundled → ${path.relative(root, out)} (v${version})`);

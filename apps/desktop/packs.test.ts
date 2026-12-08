@@ -13,7 +13,7 @@ const packs = req('./packs.cjs') as {
   writeCurrent: (fs: unknown, dir: string, version: string) => void;
   clearCurrent: (fs: unknown, dir: string) => void;
   usablePack: (o: Record<string, unknown>) => { version: string; root: string } | null;
-  countStart: (fs: unknown, dir: string, version: string) => number;
+  countStart: (fs: unknown, dir: string, version: string) => number | null;
   clearStarts: (fs: unknown, dir: string) => void;
   retirePack: (o: Record<string, unknown>) => void;
   cleanPacks: (o: Record<string, unknown>) => string[];
@@ -89,6 +89,12 @@ describe('current.json', () => {
     expect(readCurrent(fs, d)).toBeNull();
     clearCurrent(fs, d); // already gone: no throw
   });
+  it('a version that is not exactly canonical reads as null (whitespace, a leading v)', () => {
+    for (const v of [' 1.5.0', '1.5.0 ', 'v1.5.0', '1.5.0\n']) {
+      fs.writeFileSync(path.join(d, 'current.json'), JSON.stringify({ version: v }));
+      expect(readCurrent(fs, d), JSON.stringify(v)).toBeNull();
+    }
+  });
 });
 
 describe('usablePack', () => {
@@ -128,6 +134,9 @@ describe('boot counter', () => {
     clearStarts(fs, d);
     expect(countStart(fs, d, '1.6.0')).toBe(1);
     expect(packs.MAX_STARTS).toBe(2);
+  });
+  it('countStart returns null when boot.json cannot be written (the crash-loop guard is never silently off)', () => {
+    expect(countStart(fs, path.join(d, 'no', 'such', 'dir'), '1.5.0')).toBeNull();
   });
   it('a garbage boot.json restarts the count', () => {
     fs.writeFileSync(path.join(d, 'boot.json'), '???');

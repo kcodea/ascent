@@ -252,6 +252,32 @@ describe('installPack', () => {
     expect(calls).toBe(3);
   });
 
+  it('an entry whose size differs from the manifest is rejected before it is extracted', async () => {
+    const zip = makeZip(GOOD);
+    const pack = packFor(zip);
+    pack.files[0] = { ...pack.files[0]!, size: pack.files[0]!.size + 1 };
+    expect(await run(zip, pack).result).toEqual({ ok: false, why: 'entry' });
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('an unexpected disk error is io with its code, not download or entry', async () => {
+    const zip = makeZip(GOOD);
+    const eacces = () => Object.assign(new Error('denied'), { code: 'EACCES' });
+    // while unzipping
+    const mkdirFails = { ...fs, promises: { ...fs.promises, mkdir: async (p: string, o: unknown) => {
+      if (String(p).includes('.partial')) throw eacces();
+      return fs.promises.mkdir(p, o as fs.MakeDirectoryOptions);
+    } } };
+    expect(await run(zip, packFor(zip), { fs: mkdirFails }).result).toEqual({ ok: false, why: 'io', detail: 'EACCES' });
+    expect(leftovers()).toEqual([]);
+    // while finishing
+    const writeFails = { ...fs, promises: { ...fs.promises, writeFile: async () => { throw Object.assign(new Error('full'), { code: 'ENOSPC' }); } } };
+    expect(await run(zip, packFor(zip), { fs: writeFails }).result).toEqual({ ok: false, why: 'io', detail: 'ENOSPC' });
+    // a thrown error with no code reports its message
+    const statfs = await run(zip, packFor(zip), { freeBytes: async () => { throw new Error('statfs broke'); } }).result;
+    expect(statfs).toEqual({ ok: false, why: 'io', detail: 'statfs broke' });
+  });
+
   it('an aborted install resolves aborted and leaves nothing behind', async () => {
     const zip = makeZip(GOOD);
     const ctl = new AbortController();

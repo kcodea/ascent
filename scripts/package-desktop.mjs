@@ -54,7 +54,7 @@ await mkdir(appDir, { recursive: true });
 // The shell comes from `scripts/bundle-shell.mjs` (esbuild-bundled main.cjs + preload + icon in apps/desktop/build/).
 const shellBuild = path.join(root, 'apps', 'desktop', 'build');
 if (!existsSync(path.join(shellBuild, 'main.cjs'))) die('Bundled shell missing — run `node scripts/bundle-shell.mjs`.');
-for (const f of ['boot.cjs', 'main.cjs', 'preload.cjs', 'icon.png']) {
+for (const f of ['boot.cjs', 'main.cjs', 'packWorker.cjs', 'preload.cjs', 'icon.png']) {
   await cp(path.join(shellBuild, f), path.join(appDir, f));
 }
 await cp(path.join(shellBuild, 'launcher'), path.join(appDir, 'launcher'), { recursive: true });

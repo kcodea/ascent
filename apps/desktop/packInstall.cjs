@@ -11,7 +11,8 @@
  *
  * Every side effect is injected (`fs`, `fetchTo`, `freeBytes`, `sleep`, `onProgress`), and `installPack` never rejects:
  * it resolves `{ ok: true }` or `{ ok: false, why }`, and a failure leaves neither `<v>.partial` nor `download.tmp` behind.
- * `why` is one of: manifest, disk, download, hash, entry, verify, rename, aborted.
+ * `why` is one of: manifest, disk, download, hash, entry, verify, rename, aborted, or io (an unexpected error, such as a
+ * disk write failing; `detail` then carries its code or message).
  */
 const crypto = require('node:crypto');
 const path = require('node:path');
@@ -54,11 +55,21 @@ function inside(root, target) {
   return target.startsWith(root + path.sep);
 }
 
-/** Unzip `zipFile` into `partialDir`: only listed files, only inside the folder. Rejects with Fail('entry') on anything else. */
-function unzip({ fs, zipFile, partialDir, allowed, onEntry, signal }) {
+/** A system error from the disk (ENOSPC, EACCES, EPERM, EBUSY, ...), as opposed to a bad zip. */
+const isSystemError = (err) => typeof err?.code === 'string' && /^E[A-Z]+$/.test(err.code);
+
+/**
+ * Unzip `zipFile` into `partialDir`: only listed files, each exactly its listed size, only inside the folder. Rejects
+ * with Fail('entry') on a bad zip or entry; a disk error (isSystemError) is passed on as it is.
+ * @param {{ sizes: Map<string, number> }} o  the listed files: path -> size
+ */
+function unzip({ fs, zipFile, partialDir, sizes, onEntry, signal }) {
   const root = path.resolve(partialDir);
   return new Promise((resolve, reject) => {
-    const fail = (zip) => (err) => { try { zip?.close(); } catch { /* already closed */ } reject(err instanceof Fail ? err : new Fail('entry')); };
+    const fail = (zip) => (err) => {
+      try { zip?.close(); } catch { /* already closed */ }
+      reject(err instanceof Fail || isSystemError(err) ? err : new Fail('entry'));
+    };
     yauzl.open(zipFile, { lazyEntries: true, autoClose: true }, (openErr, zip) => {
       if (openErr || !zip) return fail(null)(openErr);
       const bad = fail(zip);
@@ -75,7 +86,7 @@ function unzip({ fs, zipFile, partialDir, allowed, onEntry, signal }) {
           if (name.endsWith('/')) {
             await fs.promises.mkdir(target, { recursive: true });
           } else {
-            if (!allowed.has(name) || seen.has(name)) throw new Fail('entry');
+            if (!sizes.has(name) || seen.has(name) || entry.uncompressedSize !== sizes.get(name)) throw new Fail('entry');
             seen.add(name);
             await fs.promises.mkdir(path.dirname(target), { recursive: true });
             const stream = await new Promise((res, rej) => zip.openReadStream(entry, (e, s) => (e ? rej(e) : res(s))));
@@ -102,7 +113,7 @@ function unzip({ fs, zipFile, partialDir, allowed, onEntry, signal }) {
  * @param {(percent: number) => void} [o.onProgress]   whole 0-100
  * @param {AbortSignal} [o.signal]
  * @param {(ms: number) => Promise<void>} [o.sleep]
- * @returns {Promise<{ ok: true } | { ok: false, why: string }>}
+ * @returns {Promise<{ ok: true } | { ok: false, why: string, detail?: string }>}
  */
 async function installPack({ fs, dir, pack, zipUrl, fetchTo, freeBytes, onProgress = () => {}, signal, sleep = realSleep }) {
   let download = null;
@@ -140,8 +151,8 @@ async function installPack({ fs, dir, pack, zipUrl, fetchTo, freeBytes, onProgre
     tell(80);
 
     // Unzip (80-95%).
-    const allowed = new Set(pack.files.map((f) => f.path));
-    await unzip({ fs, zipFile: download, partialDir: partial, allowed, signal, onEntry: (n, total) => tell(pct(80, 95, n, total)) });
+    const sizes = new Map(pack.files.map((f) => [f.path, f.size]));
+    await unzip({ fs, zipFile: download, partialDir: partial, sizes, signal, onEntry: (n, total) => tell(pct(80, 95, n, total)) });
     tell(95);
 
     // Verify every listed file (95-100%).
@@ -171,7 +182,8 @@ async function installPack({ fs, dir, pack, zipUrl, fetchTo, freeBytes, onProgre
   } catch (err) {
     if (partial) await removeAll(fs, partial);
     if (download) await removeAll(fs, download);
-    return { ok: false, why: err instanceof Fail ? err.why : 'download' };
+    if (err instanceof Fail) return { ok: false, why: err.why };
+    return { ok: false, why: 'io', detail: String(err?.code ?? err?.message ?? err) };
   }
 }
 

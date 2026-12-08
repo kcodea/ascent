@@ -34,7 +34,7 @@ describe('launcher packaging', () => {
     expect(bundleShell).toContain('entryPoints: [path.join(desktop, name)]');
     expect(bundleShell).toContain('outfile: path.join(out, name)');
     expect(bundleShell).toMatch(/main: 'boot\.cjs'/);
-    expect(packageDesktop).toMatch(/for \(const f of \['boot\.cjs', 'main\.cjs', 'preload\.cjs', 'icon\.png'\]\)/);
+    expect(packageDesktop).toMatch(/for \(const f of \['boot\.cjs', 'main\.cjs', 'packWorker\.cjs', 'preload\.cjs', 'icon\.png'\]\)/);
     expect(packageDesktop).toMatch(/main: 'boot\.cjs'/);
     expect(packageDesktop).not.toMatch(/main: 'main\.cjs'/);
   });

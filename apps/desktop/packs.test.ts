@@ -165,6 +165,12 @@ describe('cleanPacks', () => {
     expect(cleanPacks({ fs, dir: d, keep: '1.5.0' })).toEqual([]);
     expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', 'boot.json', 'current.json']);
   });
+  it('keep may name several entries', () => {
+    for (const n of ['1.4.0', '1.5.0', '1.6.0', '1.6.0.partial']) fs.mkdirSync(path.join(d, n));
+    fs.writeFileSync(path.join(d, 'download.tmp'), 'x');
+    expect(cleanPacks({ fs, dir: d, keep: ['1.5.0', '1.6.0', 'download.tmp', '1.6.0.partial'] })).toEqual([]);
+    expect(fs.readdirSync(d).sort()).toEqual(['1.5.0', '1.6.0', '1.6.0.partial', 'download.tmp']);
+  });
   it('retries a failing removal, reports what it could not remove, and never throws', () => {
     fs.mkdirSync(path.join(d, 'a'));
     fs.mkdirSync(path.join(d, 'b'));
@@ -178,8 +184,12 @@ describe('cleanPacks', () => {
         return fs.rmSync(p, o as fs.RmOptions);
       },
     };
-    expect(cleanPacks({ fs: flaky, dir: d, keep: null })).toEqual(['b']);
+    const waits: number[] = [];
+    expect(cleanPacks({ fs: flaky, dir: d, keep: null, wait: (ms: number) => waits.push(ms) })).toEqual(['b']);
     expect(aTries).toBe(3);
+    // A pause before every retry (2 for a, 4 for b), never after the last try: back-to-back retries cannot outlast a file hold.
+    expect(waits).toHaveLength(6);
+    expect(waits.every((ms) => ms > 0)).toBe(true);
     expect(cleanPacks({ fs, dir: path.join(d, 'missing'), keep: null })).toEqual([]);
   });
 });

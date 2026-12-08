@@ -16092,15 +16092,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '"Checking for updates", then either "Your version of Ascent is up to date" or "New version found" with the download '
       + 'progress and, once downloaded, a line the player clicks to restart and install that version (the loading screen waits '
       + 'for a found update: R-UPDATE-HOLD-LOADING-01). A download that finishes after the game opens offers the same click on the notice under '
-      + 'START. The install only ever runs at a launch, never during a match, and a failed check shows nothing.',
+      + 'START. The install only ever runs at a launch, never during a match, and a failed check shows nothing. On the desktop '
+      + 'the check and the install are shown in the launcher: the install starts from the launcher\x27s Install Update button, '
+      + 'and the notice under START relaunches straight into it.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'id love to put the check for update on the loading screen. can we have language that says " checking for updates" and either says, "new version found, click here to restart and install version x" or "your version of ascent is up to date"' },
       { kind: 'code', ref: 'feat/update-on-loading: apps/desktop/updater.cjs (check at launch, getUpdateStatus, restartToInstall) + main.cjs + preload.cjs; packages/ui/src/updateCheck.ts driven by Boot.tsx onto #bootsplash-update (apps/web/index.html); packages/ui/src/UpdateReadyNotice.tsx (the click under START)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (the update row and Install Update), apps/desktop/launcher/launcherShell.cjs (the install from the launcher, the --ascent-install relaunch), apps/desktop/updater.cjs (installNow, restartToInstall)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 for shells built from feat/update-on-loading onward (the shell half ships inside the installer, so players get it with the update AFTER the one that carries it; an older shell shows no line and keeps "installs next time you start"). The click is a relaunch: the new launch installs through the existing pending-update path. Before: the check ran 10 s after the game opened and nothing was said until the download finished.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/updatedPanel.test.tsx', 'apps/desktop/updater.test.ts'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Desktop, from the desktop launcher PR (feat/desktop-launcher): the launcher shows the check and the download in its update row ("Downloading V1.5", then "V1.5 downloaded" with Install Update lit); the check runs as soon as the app opens. Install Update closes the held game window and runs the install from the launcher; the launcher\x27s own "Installing" bar is on screen for about a second before the stock installer\x27s small window takes over, until the install helper (project 2) exists. The first launch on the new version says "V1.5 complete". The notice under START relaunches with --ascent-install, and that launch\x27s launcher starts the install as soon as the update is ready again. The browser-style splash text (updateCheck.ts onto #bootsplash-update) still runs where there is no launcher. The real update path through the launcher (two built versions and a test feed) had not been run on a real machine on 2026-12-08; the unit tests pin it. Before the launcher: from 2026-11-10 the loading splash showed the line and the click relaunched into the pending-update install; before that the check ran 10 s after the game opened.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/updater.test.ts', 'apps/desktop/launcher/launcherShell.test.ts', 'packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-12-08' },
   },
   {
     id: 'R-UPDATE-HOLD-LOADING-01',
@@ -16109,15 +16113,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       'When the desktop app finds a newer version at launch, the loading screen does not open the game while that version '
       + 'downloads; it stays up showing the progress, then the line the player clicks to restart and install. The player is '
       + 'never trapped: "Not now" beside the downloaded line opens the game, and a check that does not answer or a download '
-      + 'that stops moving lets the game open by itself. With no update found, loading is not delayed.',
+      + 'that stops moving lets the game open by itself. With no update found, loading is not delayed. On the desktop a '
+      + 'downloaded update is installed before entering: the launcher offers no "Not now" (a Versus match waiting to be resumed '
+      + 'is the one exception, R-LAUNCHER-04), and the same limits still free the player. "Not now" survives only on the plain '
+      + 'loading splash, where there is no launcher.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-10', quote: 'yes, i want the load screen to not progress if there is a new version found and downloading' },
       { kind: 'code', ref: 'feat/update-hold-loading: packages/ui/src/updateCheck.ts (onRelease, CHECK_HOLD_MS, STALL_MS, "Not now") + packages/ui/src/Boot.tsx (ready = artReady && updateOk) + apps/web/index.html (#bootsplash-skip)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (Enter Ascent stays dim while a downloaded update waits; CHECK_HOLD_MS and STALL_MS in apps/desktop/launcher/launchTiming.cjs)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 on shells that report the check (R-UPDATE-CHECK-LOADING-01); the browser and older shells are released at once. The waits: up to 8 s on "Checking for updates", and a download whose percent has not moved for 45 s stops holding. The "Not now" escape and both time limits are implementation choices the owner has not ruled on.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-11-10' },
+    currentBehaviour: 'Desktop, from the desktop launcher PR (feat/desktop-launcher): while an update downloads and once it is downloaded, Enter Ascent stays dim and Install Update is the way in (call 2 of the design, approved with it: no "Not now"). The limits are unchanged: a check still running after 8 s and a download whose percent has not moved for 45 s stop holding Enter Ascent, and an install that does not start lets the player in. Once Enter Ascent has lit it stays lit, even if a download then finishes. A resumable Versus match lights Enter Ascent with the update waiting (R-LAUNCHER-04). The plain loading splash (no launcher: the browser-style boot and older shells) keeps the 2026-11-10 behaviour with "Not now". Both time limits are still implementation choices the owner has not ruled on separately.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'packages/ui/src/updatedPanel.test.tsx'], lastVerifiedAt: '2026-12-08' },
   },
   {
     id: 'R-PROG-SKINS-23',
@@ -21022,5 +21031,89 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'a phone) the theme starts at the first interaction: installMusic defers its whole wire to the first pointerdown / '
       + 'keydown, so no AudioContext is built and menu.mp3 is not fetched before it; only the desktop shell wires at once.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/musicBoot.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
+    id: 'R-LAUNCHER-01',
+    title: 'The desktop app opens in a windowed launcher; the game is entered only with Enter Ascent',
+    statement:
+      'The desktop app opens in a windowed launcher, and the game is entered only when the player presses Enter Ascent.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'is it possible to start the load screen as a windowed launcher instead? that loads and you press Enter Ascent once ready?' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherShell.cjs (the two windows, the hold and the hand-off), apps/desktop/launcher/launcherView.cjs (when Enter Ascent is lit), apps/desktop/main.cjs (the launcher opens first)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), on desktop builds only. A frameless 1280x720 launcher opens '
+      + 'first; the game window loads behind it as a normal framed fullscreen window held at opacity 0, click-through, off the '
+      + 'taskbar and unfocusable, and is revealed under the launcher\x27s light when the player presses Enter Ascent (raised above '
+      + 'the taskbar for the first second so the light covers the whole screen). If the launcher window fails twice to show or '
+      + 'load, the game opens directly instead of quitting. The plain smoke (ASCENT_SMOKE=1) still opens the game directly; '
+      + 'ASCENT_SMOKE=launcher runs the launcher flow and is in CI. The browser and phone builds are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/launcherView.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-02',
+    title: 'The launcher can never trap the player',
+    statement:
+      'The launcher can never trap the player: a check that does not answer, a download that stops moving, an install that '
+      + 'fails and a game that does not load each end in a way to play or to try again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (CHECK_HOLD_MS, STALL_MS, LOAD_STALL_MS, installFailed), apps/desktop/launcher/launchTiming.cjs, apps/desktop/updater.cjs (the quitAndInstall watchdog, the skip after two failed installs)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher). The owner approved the design whose anti-goals name this '
+      + '("Yes, approved"); the limits themselves are the design\x27s, not his. A check still running after 8 s stops holding '
+      + 'Enter Ascent; a download whose percent has not moved for 45 s stops holding it; an install that has not started after '
+      + '15 s says "The update could not start. You can play now." and lets the player in, and a version that fails twice is '
+      + 'skipped until a newer one ships; a game that reports a failure or no progress for 60 s shows "The game did not load." '
+      + 'with Try again. Closing the launcher quits the whole app. A launcher window that fails twice opens the game directly. '
+      + 'Checked for real on 2026-12-08 with an unreachable update feed (Enter Ascent lit while the check was still hanging); '
+      + 'a true unplugged run and the stuck-download case were not run on a real machine.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'apps/desktop/updater.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-03',
+    title: 'Until Enter Ascent the game is invisible to others and silent apart from the menu theme',
+    statement:
+      'Until the player presses Enter Ascent the game is invisible to others and silent apart from the menu theme: not shown '
+      + 'online, no invites or chat, no Versus resume, no sounds.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): packages/ui/src/entered.ts (isEntered, whenEntered, markEntered), packages/ui/src/Game.tsx, packages/ui/src/Title.tsx, packages/ui/src/sfx.ts, packages/ui/src/announcer.ts' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher) (call 7 of the design, approved with it). One "entered" '
+      + 'signal turns true when the launcher\x27s light starts to recede; without a launcher (browser, phone, smoke, an older shell) '
+      + 'it is true from the start. Held until then: friends presence and invites, direct messages, the live-game publisher, the '
+      + 'game-session hub write, the Versus resume and the rivals Versus room, every SFX, the announcer\x27s voice lines, and the '
+      + '"seen" marks of the update panel, the Ancients prompt and the Pack Shop intro. The menu theme plays from the start and '
+      + 'carries through the hand-off: on 2026-12-08 a probe in the real packaged app saw one play() of menu.mp3 before Enter '
+      + 'and none, no pause and no rewind after it, with its time advancing straight through.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/enteredGate.test.ts', 'packages/ui/src/entered.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-04',
+    title: 'A Versus match waiting to be resumed lets the player enter before installing an update',
+    statement:
+      'A Versus match waiting to be resumed lets the player enter before installing a downloaded update.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, approved' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherView.cjs (resumable outranks the update gate), packages/ui/src/versus/resumeMarker.ts (the local marker), packages/ui/src/launcherBoot.ts (reports resumable with loaded)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher) (call 8 of the design, approved with it), with one honest '
+      + 'limit: there is no stored match record to ask, so the game keeps a local marker (ascent.versus.resume.v1, set while a '
+      + 'Versus match is in progress, expiring after 3 hours) and reports "resumable" from it. With it, Enter Ascent lights as '
+      + 'soon as loading is done even with an update downloaded, the update row says "Match in progress. Update after your '
+      + 'match." and Install Update stays lit. A match started on another device, or one whose marker was cleared, is not seen.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'packages/ui/src/versus/versusResumeMarker.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

@@ -148,7 +148,7 @@
     root.appendChild(note);
 
     return {
-      version: version, news: news, tiles: tiles, newsKey: null, newsList: [], openNote: null,
+      version: version, news: news, tiles: tiles, newsKey: null, newsList: [], openNote: null, friendsKey: null, friendsTile: null,
       note: note, noteTag: noteTag, noteText: noteText, noteDetails: noteDetails, noteClose: noteClose,
       load: load, tryAgain: tryAgain, enter: enter, enterWrap: enterWrap,
       updateRow: updateRow, update: update, install: install, installWrap: installWrap,
@@ -234,11 +234,13 @@
     return row;
   }
 
-  function friendsTile(doc, f) {
-    var tile = el(doc, 'article', 'tile tile-friends', 'tile-friends');
+  /** Fill the friends tile. With `f` null (the numbers have not arrived yet) it holds its place with only its label. */
+  function fillFriends(doc, tile, f) {
+    while (tile.firstChild) tile.removeChild(tile.firstChild);
     var tag = el(doc, 'p', 'tile-tag');
     tag.textContent = 'Friends';
     tile.appendChild(tag);
+    if (!f) return;
     var only = f.state === 'signedOut' ? 'Sign in after you enter to see your friends.'
       : f.friends === 0 ? 'Add friends in the game to see them here.' : null;
     if (only === null) {
@@ -246,41 +248,51 @@
       (Array.isArray(f.top) ? f.top : []).forEach(function (t) { rows.appendChild(friendRow(doc, t)); });
       tile.appendChild(rows);
       only = othersLine(f);
-      if (only === null) return tile;
+      if (only === null) return;
       var rest = el(doc, 'p', 'friend-line', 'friends-line');
       rest.textContent = only;
       tile.appendChild(rest);
-      return tile;
+      return;
     }
     var line = el(doc, 'p', 'friend-line is-only', 'friends-line');
     line.textContent = only;
     tile.appendChild(line);
-    return tile;
   }
 
-  /** The "Latest" tiles: the gameplay note on top, then the cosmetics note and the friends tile side by side. A tile
-   *  with nothing to show is left out, and a lone bottom tile takes the whole row. */
+  /**
+   * The "Latest" tiles: the gameplay note on top, then the cosmetics note and the friends tile side by side. The news
+   * and the friends numbers arrive at different moments, so the friends tile holds its place from the first tile on
+   * (nothing resizes when the numbers land) and each part is redrawn only when its own data changes.
+   */
   function drawTiles(page, news, friends) {
     var list = Array.isArray(news) ? news.filter(function (t) { return t && (t.kind === 'gameplay' || t.kind === 'cosmetics'); }) : [];
     var f = friends && typeof friends === 'object' && (friends.state === 'signedOut' || friends.state === 'ok') ? friends : null;
-    var key = JSON.stringify([list, f]);
-    if (key === page.newsKey) return;
-    page.newsKey = key;
-    page.newsList = list;
     var doc = page.tiles.ownerDocument;
-    while (page.tiles.firstChild) page.tiles.removeChild(page.tiles.firstChild);
-    setHidden(page.news, list.length === 0 && !f);
-    var bottom = [];
-    list.forEach(function (t, i) {
-      if (t.kind === 'gameplay') page.tiles.appendChild(newsTile(doc, t, i, true));
-      else bottom.push(newsTile(doc, t, i, false));
-    });
-    if (f) bottom.push(friendsTile(doc, f));
-    bottom.forEach(function (tile) {
-      if (bottom.length === 1) tile.classList.add('is-wide');
-      page.tiles.appendChild(tile);
-    });
-    if (page.openNote !== null && !list[page.openNote]) closeNote(page);
+    var shown = list.length > 0 || !!f;
+    var newsKey = JSON.stringify([list, shown]);
+    if (newsKey !== page.newsKey) {
+      page.newsKey = newsKey;
+      page.newsList = list;
+      while (page.tiles.firstChild) page.tiles.removeChild(page.tiles.firstChild);
+      setHidden(page.news, !shown);
+      page.friendsKey = null;
+      if (shown) {
+        if (!page.friendsTile) page.friendsTile = el(doc, 'article', 'tile tile-friends', 'tile-friends');
+        var lone = true;
+        list.forEach(function (t, i) {
+          if (t.kind === 'cosmetics') lone = false;
+          page.tiles.appendChild(newsTile(doc, t, i, t.kind === 'gameplay'));
+        });
+        page.friendsTile.classList.toggle('is-wide', lone);
+        page.tiles.appendChild(page.friendsTile);
+      }
+      if (page.openNote !== null && !list[page.openNote]) closeNote(page);
+    }
+    var friendsKey = JSON.stringify(f);
+    if (shown && friendsKey !== page.friendsKey) {
+      page.friendsKey = friendsKey;
+      fillFriends(doc, page.friendsTile, f);
+    }
   }
 
   /** Open a news tile's full note in the panel over the page. */

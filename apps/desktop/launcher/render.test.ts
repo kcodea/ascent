@@ -184,15 +184,28 @@ describe('launcher render', () => {
     expect(friends.querySelector('button, [data-action]')).toBeNull();
   });
 
-  it('a missing tile is left out, and a lone bottom tile takes the whole row', () => {
+  it('the friends tile holds its place before its numbers arrive, so nothing moves when they do', async () => {
+    const root = mount(state({ news: [tile(), skins()] }));
+    const roles = () => [...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-role'));
+    expect(roles()).toEqual(['tile-gameplay', 'tile-cosmetics', 'tile-friends']);
+    expect(q(root, 'tile-cosmetics').classList.contains('is-wide')).toBe(false);
+    expect(q(root, 'tile-friends').textContent).toBe('Friends');
+    const [play, cos, friends] = [...root.querySelectorAll('.tile')];
+    // The numbers land: the same three tiles stay in the page (none is rebuilt, so none fades in again).
+    render(root, state({ news: [tile(), skins()], friends: ok(12, 5, 2) }));
+    expect([...root.querySelectorAll('.tile')]).toEqual([play, cos, friends]);
+    expect(root.querySelectorAll('[data-role="friend"]')).toHaveLength(2);
+  });
+
+  it('a missing note tile is left out; with no cosmetics note the friends tile takes the whole row', () => {
     const root = mount(state({ news: [tile()], friends: ok(3, 1, 0) }));
     const roles = () => [...root.querySelectorAll('.tile')].map((t) => t.getAttribute('data-role'));
     expect(roles()).toEqual(['tile-gameplay', 'tile-friends']);
     expect(q(root, 'tile-friends').classList.contains('is-wide')).toBe(true);
     render(root, state({ news: [skins()] }));
-    expect(roles()).toEqual(['tile-cosmetics']);
-    expect(q(root, 'tile-cosmetics').classList.contains('is-wide')).toBe(true);
-    expect(q(root, 'tile-cosmetics').classList.contains('is-lead')).toBe(false);
+    expect(roles()).toEqual(['tile-cosmetics', 'tile-friends']);
+    expect(q(root, 'tile-cosmetics').classList.contains('is-wide')).toBe(false);
+    expect(q(root, 'tile-friends').classList.contains('is-wide')).toBe(false);
     render(root, state({ friends: { state: 'signedOut' } }));
     expect(roles()).toEqual(['tile-friends']);
     expect(q(root, 'news').hidden).toBe(false);

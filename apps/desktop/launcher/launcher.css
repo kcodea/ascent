@@ -351,7 +351,9 @@ button.tile:focus-visible { outline: 2px solid var(--gold-line-hi); outline-offs
 
 /* The friends tile: two friends by picture and name, then a line counting the rest. */
 .tile-friends {
-  justify-content: center;
+  justify-content: flex-start;
+  min-height: 150px;
+  box-sizing: border-box;
   padding: 12px 12px 11px;
   background: rgba(3, 6, 14, 0.88);
 }

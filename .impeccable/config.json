@@ -12,7 +12,8 @@
     ],
     "ignoreFiles": [
       "packages/ui/src/skinFinish/finishStudio.css",
-      "packages/ui/src/skinFinish/FinishStudio.css"
+      "packages/ui/src/skinFinish/FinishStudio.css",
+      "apps/desktop/launcher/launcher.css"
     ],
     "ignoreValues": [
       {

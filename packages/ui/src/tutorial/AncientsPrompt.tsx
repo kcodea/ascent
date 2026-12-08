@@ -12,6 +12,7 @@
  */
 import { useEffect } from 'react';
 import { sfx } from '../sfx';
+import { whenEntered } from '../entered';
 
 export const ANCIENTS_PROMPT_EYEBROW = 'New';
 export const ANCIENTS_PROMPT_TITLE = 'Ancients have awakened';
@@ -69,8 +70,9 @@ export function AncientsPrompt({ userId, onTry, onLater }: {
   onTry: () => void;
   onLater: () => void;
 }): JSX.Element {
-  // Showing it IS seeing it: marked on mount, so a reload mid-prompt never shows it twice.
-  useEffect(() => { markAncientsPromptSeen(userId); }, [userId]);
+  // Showing it IS seeing it: marked on mount, so a reload mid-prompt never shows it twice. Behind the desktop launcher
+  // the mark waits for Enter Ascent (entered.ts): a prompt mounted under the launcher has not been seen yet.
+  useEffect(() => whenEntered(() => { markAncientsPromptSeen(userId); }), [userId]);
   return (
     <div className="modepick tutprompt-ov" role="dialog" aria-label={ANCIENTS_PROMPT_TITLE}>
       <div className="tutprompt-card">

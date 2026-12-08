@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PACK_LAUNCH_GRANT } from '@game/progression';
 import { sfx } from '../sfx';
+import { whenEntered } from '../entered';
 import { RANKED_CONFIRM_EXIT_MS } from '../rank/rankedEntry';
 import { usePhLayer } from '../partyHome/shell/usePhLayer';
 import { useGame } from '../store';
@@ -78,8 +79,9 @@ export function PackShopIntroPopup({ userId, gift, onDone }: {
   const [closing, setClosing] = useState(false);
   const okRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | null>(null);
-  // Showing it IS seeing it: marked on mount, so leaving mid-entrance never shows it twice.
-  useEffect(() => { markPackShopIntroSeen(userId); }, [userId]);
+  // Showing it IS seeing it: marked on mount, so leaving mid-entrance never shows it twice. Behind the desktop launcher
+  // the mark waits for Enter Ascent (entered.ts): a popup mounted under the launcher has not been seen yet.
+  useEffect(() => whenEntered(() => { markPackShopIntroSeen(userId); }), [userId]);
   useEffect(() => () => { if (timer.current != null) window.clearTimeout(timer.current); }, []);
   const close = (): void => {
     if (closing) return;

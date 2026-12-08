@@ -1239,8 +1239,10 @@ export function announcerCooldownFor(event: AnnouncerEvent): number {
 
 function pump(): void {
   clearPump();
-  // Behind the desktop launcher no line plays before the player clicks Enter Ascent (entered.ts); the next enqueue pumps.
-  if (!active || playing || !pending.length || !isEntered()) return;
+  // Behind the desktop launcher no line plays before the player clicks Enter Ascent (entered.ts). A line queued before
+  // then is dropped, never left waiting to speak late about a moment long gone.
+  if (!isEntered()) { pending = []; return; }
+  if (!active || playing || !pending.length) return;
   const now = deps.now();
   const ready = pending.filter((p) => p.notBefore <= now);
   if (!ready.length) {

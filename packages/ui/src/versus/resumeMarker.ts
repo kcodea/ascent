@@ -6,6 +6,8 @@
  * holds a PLAYER seat in an in-game room, refreshes it as the match moves, and clears it when the match is over for me.
  * The note only ever lights the launcher's Enter before an update install; it never drives any Versus behaviour, so a
  * stale one costs at most "the player may enter before installing". Storage can throw: every access is guarded.
+ * The marker is per DEVICE (this browser profile's storage), not per account: a different account signing in on the same
+ * device sees it until it is cleared or goes stale.
  */
 import { concededHere } from './concededMatches';
 import type { VersusMatch, VersusRoom } from './versusRemote';
@@ -17,14 +19,20 @@ export const RESUME_MARKER_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 export const RESUME_MARKER_REFRESH_MS = 60_000;
 
 let lastWrite = 0;
+/** Whether a marker may be in storage (set on a write and on a read that found one; cleared on clear). Unknown at boot,
+ *  so it starts true: the first clear always reaches storage. */
+let maybePresent = true;
 
 export function writeResumeMarker(now: number = Date.now()): void {
   lastWrite = now;
+  maybePresent = true;
   try { localStorage.setItem(RESUME_MARKER_KEY, JSON.stringify({ at: now })); } catch { /* storage blocked: no marker */ }
 }
 
 export function clearResumeMarker(): void {
   lastWrite = 0;
+  if (!maybePresent) return; // nothing known to be there: skip the storage call (this runs on every room change)
+  maybePresent = false;
   try { localStorage.removeItem(RESUME_MARKER_KEY); } catch { /* storage blocked */ }
 }
 
@@ -32,10 +40,12 @@ export function clearResumeMarker(): void {
 export function freshResumeMarker(now: number = Date.now()): boolean {
   try {
     const raw = localStorage.getItem(RESUME_MARKER_KEY);
-    if (raw === null) return false;
+    if (raw === null) { maybePresent = false; return false; }
+    maybePresent = true;
     const at = (JSON.parse(raw) as { at?: unknown } | null)?.at;
     if (typeof at === 'number' && Number.isFinite(at) && at <= now && now - at <= RESUME_MARKER_MAX_AGE_MS) return true;
     localStorage.removeItem(RESUME_MARKER_KEY);
+    maybePresent = false;
     return false;
   } catch {
     try { localStorage.removeItem(RESUME_MARKER_KEY); } catch { /* storage blocked */ }
@@ -70,4 +80,5 @@ export function syncResumeMarker(
 /** Tests: forget the refresh clock. */
 export function resetResumeMarkerForTests(): void {
   lastWrite = 0;
+  maybePresent = true;
 }

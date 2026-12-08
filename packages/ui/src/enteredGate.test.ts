@@ -120,6 +120,8 @@ describe('each site holds its side effect until Enter', () => {
     ['Game.tsx', /whenEntered\([\s\S]{0,40}installGameSession\(\)/],
     ['Title.tsx', /whenEntered\([\s\S]{0,80}resumeVersusMatch\(/],
     ['UpdatedPanel.tsx', /whenEntered\([\s\S]{0,80}writeUpdateSeen\(/],
+    ['tutorial/AncientsPrompt.tsx', /useEffect\(\(\) => whenEntered\(\(\) => \{ markAncientsPromptSeen\(userId\); \}\), \[userId\]\)/],
+    ['progression/PackShopIntroPopup.tsx', /useEffect\(\(\) => whenEntered\(\(\) => \{ markPackShopIntroSeen\(userId\); \}\), \[userId\]\)/],
     ['partyHome/PartyHome.tsx', /entered && mode\.party === 'rivals'[^\n]*openVersus\('versus'\)[^\n]*\[entered, /],
   ])('%s holds its side effect until Enter', (file, re) => {
     expect(src(file)).toMatch(re);
@@ -136,7 +138,8 @@ describe('each site holds its side effect until Enter', () => {
     expect(s).toMatch(/const silentNow = \(\): boolean => [^\n]*!isEntered\(\)/);
     // No play guard is left on the old, launcher-blind check.
     expect(s).not.toMatch(/isHidden\(\)/);
-    expect(src('announcer.ts')).toMatch(/function pump\(\): void \{[\s\S]{0,240}!isEntered\(\)/);
+    // Lines queued before Enter are dropped, never left in `pending` to speak stale later.
+    expect(src('announcer.ts')).toMatch(/function pump\(\): void \{[\s\S]{0,400}if \(!isEntered\(\)\) \{ pending = \[\]; return; \}/);
   });
 
   it('music is NOT held', () => {

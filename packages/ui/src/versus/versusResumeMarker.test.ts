@@ -5,7 +5,7 @@
  * player seat in a running match; `hasResumableVersusMatch` reads it after a reload.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESUME_MARKER_KEY, RESUME_MARKER_MAX_AGE_MS, freshResumeMarker, resetResumeMarkerForTests } from './resumeMarker';
+import { RESUME_MARKER_KEY, RESUME_MARKER_MAX_AGE_MS, clearResumeMarker, freshResumeMarker, resetResumeMarkerForTests, writeResumeMarker } from './resumeMarker';
 import { hasResumableVersusMatch, leaveRoom, resumeVersusMatch, useVersus } from './versusStore';
 import { versusRemote, type VersusMatch, type VersusRoom } from './versusRemote';
 import { setIdentity } from '../identity';
@@ -104,6 +104,19 @@ describe('hasResumableVersusMatch reads the marker', () => {
       localStorage.setItem(RESUME_MARKER_KEY, bad);
       expect(hasResumableVersusMatch()).toBe(false);
     }
+  });
+
+  it('a clear skips storage when no marker is known to be there', () => {
+    const remove = vi.spyOn(Storage.prototype, 'removeItem');
+    clearResumeMarker(); // unknown at start: reaches storage once
+    expect(remove).toHaveBeenCalledTimes(1);
+    clearResumeMarker();
+    useVersus.setState({ room: room({ status: 'open' }) }); // a lobby room clears too, but nothing is there
+    expect(remove).toHaveBeenCalledTimes(1);
+    writeResumeMarker();
+    clearResumeMarker();
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(marker()).toBeNull();
   });
 
   it('storage that throws reads as false and never throws', () => {

@@ -404,7 +404,14 @@ async function startUpdater(deps) {
       clearTimeout(watchdog);
       log('warn', `install of ${version} did not start (${why}); keeping the attempt-counted marker`);
       // A pack switch that did not happen takes current.json back, so a later plain restart does not switch silently.
-      if (pack) clearCurrent(fs, packPath.dir);
+      // Running from a pack: point back at THAT pack (clearing would drop the player to the older built-in copy and
+      // the next cleanup would delete the pack they were happily running).
+      if (pack) {
+        try {
+          if (boot && !boot.builtIn && boot.version) writeCurrent(fs, packPath.dir, boot.version);
+          else clearCurrent(fs, packPath.dir);
+        } catch (e) { log('warn', `restore current.json: ${e}`); }
+      }
       if (attempts >= MAX_INSTALL_ATTEMPTS) {
         writeSkip(version);
         clearMarker();

@@ -810,6 +810,17 @@ describe('startUpdater: the pack path', () => {
     expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
   });
 
+  it('installNow from a running pack: a switch that did not happen points current.json back at the running pack', async () => {
+    const h = packHarness({});
+    Object.assign(h.deps, { boot: { packsDir: PACKS, builtIn: false, version: '0.2.0' } });
+    await startUpdater(h.deps);
+    await h.finish({ ok: true });
+    expect(installNow(vi.fn())).toBe(true);
+    expect(JSON.parse(h.files.get(CURRENT)!)).toEqual({ version: '0.2.1' });
+    vi.advanceTimersByTime(15_000);
+    expect(JSON.parse(h.files.get(CURRENT)!)).toEqual({ version: '0.2.0' });
+  });
+
   it('restartToInstall with a pack ready switches in one relaunch', async () => {
     const h = await packReady();
     const app = { relaunch: vi.fn(), quit: vi.fn() };

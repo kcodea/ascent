@@ -102,6 +102,15 @@ describe('the players table', () => {
     expect(p).not.toMatch(/\sstyle=|\stitle=/);
     expect(p).toContain('Recent games');
   });
+  it('the player panel shows packs ripped and the average Aether per bought pack (owner 2026-12-07)', () => {
+    const base = fixturePlayer(d.players[1]!.id, R, NOW) as PlayerDetail;
+    const p = renderPlayer({ ...base, packs: { opened: 7, made: 9, bought: 4, spent: 1000 } }, ctx);
+    expect(p).toContain('>7</span><span class="dk-statlbl">packs ripped');
+    expect(p).toContain('>250</span><span class="dk-statlbl">avg Aether per pack · 4 bought, 1,000 total');
+    const none = renderPlayer({ ...base, packs: { opened: 2, made: 2, bought: 0, spent: 0 } }, ctx);
+    expect(none).toContain('>n/a</span><span class="dk-statlbl">avg Aether per pack</span>');
+    expect(renderPlayer({ ...base, packs: undefined }, ctx)).not.toContain('packs ripped');
+  });
 });
 
 describe('live', () => {

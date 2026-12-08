@@ -89,9 +89,13 @@ export const STUB_V3 = `
   alter table public.progression_results add column facts_version int, add column facts jsonb;
   alter table public.practice_games add column wave int;
   alter table public.player_presence add column game jsonb;
+  create table public.packs (id bigint generated always as identity primary key, user_id uuid not null, source text not null,
+    state text not null, price_paid int not null default 0, created_at timestamptz not null default now(), opened_at timestamptz);
 `;
 
 export const readMigrationV3 = (): string =>
   readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-01-analytics-players-fun.sql', import.meta.url)), 'utf8')
   // the player panel's games + MMR (2026-12-03): re-creates analytics.player on top of round three
-  + '\n' + readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-03-analytics-player-games.sql', import.meta.url)), 'utf8');
+  + '\n' + readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-03-analytics-player-games.sql', import.meta.url)), 'utf8')
+  // the player panel's packs (2026-12-07): merged onto the player read by public.analytics_player
+  + '\n' + readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/2026-12-29-analytics-player-packs.sql', import.meta.url)), 'utf8');

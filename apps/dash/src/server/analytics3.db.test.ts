@@ -58,6 +58,13 @@ const SEED = `
     ('${BOT}', 'in_game', 'versus', null, now()),
     ('${CLAUDE}', 'online', null, null, now());
   insert into public.player_presence (user_id, status, updated_at) select md5('stale')::uuid, 'online', now() - interval '10 minutes';
+  insert into public.packs (user_id, source, state, price_paid, created_at, opened_at) values
+    ('${A}', 'shop:1', 'opened', 300, now() - interval '1 day', now() - interval '1 day'),
+    ('${A}', 'shop:2', 'opened', 100, now() - interval '2 days', now() - interval '2 days'),
+    ('${A}', 'level:5', 'opened', 0, now() - interval '3 days', now() - interval '3 days'),
+    ('${A}', 'shop:3', 'sealed', 200, now(), null),
+    ('${A}', 'shop:old', 'opened', 999, now() - interval '90 days', now() - interval '90 days'),
+    ('${B}', 'shop:9', 'opened', 500, now(), now());
   insert into public.spectate_presence values ('${B}', 'run', now()), ('${C}', 'run', now() - interval '20 minutes');
 `;
 
@@ -176,6 +183,8 @@ describe('analytics_player', () => {
     expect(p.mmr).toEqual({ games: 1, net: 0 });
     expect(p.series.reduce((a: number, s: Json) => a + s.games, 0)).toBe(5);
     expect(new Date(p.firstAt).getTime()).toBeLessThan(Date.now());
+    // packs (2026-12-07): ripped in the range, and the Aether paid for packs received in the range; older and other players' packs never count
+    expect(p.packs).toEqual({ opened: 3, made: 4, bought: 3, spent: 600 });
   });
   it('a test account or an unknown id is "not found"', async () => {
     expect(await one(`public.analytics_player('${CLAUDE}', null, null, 'UTC')`)).toEqual({ found: false });

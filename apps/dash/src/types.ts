@@ -254,6 +254,8 @@ export interface PlayerDetail extends Who {
   games?: Array<{ at: string; mode: GameMode; placement: number }>;
   /** Settled solo Ranked games in the range and their summed MMR change. Absent from a server older than 2026-12-03. */
   mmr?: { games: number; net: number };
+  /** Packs in the range: opened (ripped), received (made), bought with Aether and the Aether spent. Absent from a server older than 2026-12-07. */
+  packs?: { opened: number; made: number; bought: number; spent: number };
 }
 export type PlayerData = PlayerDetail | { found: false };
 

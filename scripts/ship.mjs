@@ -17,7 +17,9 @@
  *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release), watch the run.
  *   6. Green: fill the release notes from the patch notes since the previous release and publish the draft.
  *      Red: leave the draft unpublished and print the run URL.
- *   7. Check releases/latest/download/latest.yml now reports the new version.
+ *   7. Check releases/latest/download/latest.yml now reports the new version, and releases/latest/download/pack.json
+ *      is a valid game pack manifest for it (installed copies update the game through that pack), and the release's
+ *      ASCENT-pack.zip is exactly the size that manifest names.
  *   8. Print version, SHA, Worker URL + content revision, release URL, the permanent installer link.
  *   9. THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01). A recorded
  *      board's strength score is saved at upload and never recomputed, so a release that changes combat leaves the
@@ -38,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -47,6 +49,7 @@ const REPO = 'kcodea/ascent';
 const WORKFLOW = 'desktop-release.yml';
 const INSTALLER_LINK = `https://github.com/${REPO}/releases/latest/download/ASCENT-Setup.exe`;
 const FEED = `https://github.com/${REPO}/releases/latest/download/latest.yml`;
+const PACK_FEED = `https://github.com/${REPO}/releases/latest/download/pack.json`;
 
 const args = parseArgs(process.argv.slice(2));
 if (args.error) { console.error(`
@@ -127,7 +130,8 @@ DRY RUN: nothing was deployed, dispatched, published or written.
             4. on green: release notes from the patch notes since the previous release, publish the draft
                on red: leave the draft and print the run URL
             5. check ${FEED} reports ${plan.version}
-            6. pool re-score, after the release is out: ${d.run ? `WOULD RUN (${d.why}); changed scores go to ${rescoreFile(plan.version)} for an owner to apply` : `would be skipped (${d.why})`}
+            6. check ${PACK_FEED} is a valid game pack manifest for ${plan.version} and the release zip matches its size
+            7. pool re-score, after the release is out: ${d.run ? `WOULD RUN (${d.why}); changed scores go to ${rescoreFile(plan.version)} for an owner to apply` : `would be skipped (${d.why})`}
   installer ${INSTALLER_LINK}`);
   process.exit(0);
 }
@@ -252,6 +256,33 @@ for (let i = 0; i < 12 && feedVersion !== plan.version; i++) {
 }
 if (feedVersion !== plan.version) die(`published, but the feed check failed: ${FEED} reports ${feedVersion ?? 'nothing'}, not ${plan.version}. The release IS published; check it by hand (the state file is kept).`);
 console.log(`  ✓ latest.yml reports ${feedVersion}`);
+
+// Installed copies find a game pack through pack.json: it must be a valid manifest naming the new version.
+let packProblem = 'nothing fetched yet';
+let packText = null;
+for (let i = 0; i < 12 && packProblem !== null; i++) {
+  try {
+    const res = await fetch(PACK_FEED, { redirect: 'follow' });
+    packText = res.ok ? await res.text() : null;
+    packProblem = res.ok ? packFeedProblem(packText, plan.version) : `HTTP ${res.status}`;
+  } catch (e) {
+    packProblem = `not reachable (${e?.message ?? e})`;
+  }
+  if (packProblem !== null) await sleep(5000);
+}
+if (packProblem !== null) die(`published, but the pack feed check failed: ${PACK_FEED}: ${packProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log(`  ✓ pack.json reports ${plan.version}`);
+
+// ...and the zip the release serves must be exactly the size that manifest names, or every pack download fails its check.
+let zipProblem;
+try {
+  const released = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'assets']));
+  zipProblem = packZipProblem(released?.assets, packText);
+} catch (e) {
+  zipProblem = `could not read the release assets (${e?.message ?? e})`;
+}
+if (zipProblem !== null) die(`published, but the pack zip check failed: ${zipProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log('  ✓ ASCENT-pack.zip matches pack.json');
 
 rmSync(STATE, { force: true });
 console.log(`

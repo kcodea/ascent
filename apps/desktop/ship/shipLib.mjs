@@ -2,6 +2,10 @@
  * Pure helpers for `npm run ship` (scripts/ship.mjs): versioning, release notes, resume state. No I/O here, so
  * shipLib.test.ts covers them without touching GitHub or Cloudflare.
  */
+import { createRequire } from 'node:module';
+
+// The pack.json shape check the app itself uses (apps/desktop/packs.cjs is CommonJS and pure).
+const { validPackJson } = createRequire(import.meta.url)('../packs.cjs');
 
 /** The newest non-draft release (gh `release list --json tagName,isDraft,publishedAt`), or null. */
 export function latestPublished(releases) {
@@ -66,7 +70,8 @@ export function expectedRunName(version, sha) {
   return `desktop-release v${version} ${sha}`;
 }
 
-export const RELEASE_ASSETS = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json'];
+/** The installer, its blockmap and update feed, release.json, and the game pack with its manifest (launcher self-update). */
+export const RELEASE_ASSETS = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json'];
 
 /** Is this `gh release view --json isDraft,targetCommitish,assets` output the draft we expect to publish? Returns { ok, reason }. */
 export function verifyDraft(release, { sha }) {
@@ -78,9 +83,37 @@ export function verifyDraft(release, { sha }) {
   const missing = want.filter((n) => !have.includes(n));
   const extra = have.filter((n) => !want.includes(n));
   if (missing.length || extra.length || have.length !== want.length) {
-    return { ok: false, reason: `draft assets are not exactly the expected four (missing: ${missing.join(', ') || 'none'}; unexpected/duplicate: ${extra.join(', ') || (have.length !== want.length ? 'duplicates' : 'none')})` };
+    return { ok: false, reason: `draft assets are not exactly the expected six (missing: ${missing.join(', ') || 'none'}; unexpected/duplicate: ${extra.join(', ') || (have.length !== want.length ? 'duplicates' : 'none')})` };
   }
   return { ok: true, reason: '' };
+}
+
+/**
+ * null when `text` (the published releases/latest/download/pack.json) is a valid pack manifest for `version`; else what
+ * is wrong with it. Installed copies read this file to find a game pack, so a ship is not done until it is right.
+ */
+export function packFeedProblem(text, version) {
+  let pack;
+  try { pack = JSON.parse(String(text ?? '')); } catch { return 'pack.json is not JSON'; }
+  if (!validPackJson(pack)) return 'pack.json is not a valid pack manifest';
+  if (pack.version !== version) return `pack.json reports ${pack.version}, not ${version}`;
+  return null;
+}
+
+/**
+ * null when the published release's `ASCENT-pack.zip` asset (`assets`, from `gh release view --json assets`) has
+ * exactly the size the published pack.json (`packText`) names; else what is wrong. A size mismatch means every
+ * installed copy's pack download fails its check, so a ship is not done until they agree.
+ */
+export function packZipProblem(assets, packText) {
+  let pack;
+  try { pack = JSON.parse(String(packText ?? '')); } catch { return 'pack.json is not JSON'; }
+  if (!pack || typeof pack !== 'object' || typeof pack.size !== 'number') return 'pack.json has no size';
+  const zips = (Array.isArray(assets) ? assets : []).filter((a) => a?.name === 'ASCENT-pack.zip');
+  if (zips.length !== 1) return `the release has ${zips.length} ASCENT-pack.zip assets, not 1`;
+  const size = Number(zips[0].size);
+  if (size !== pack.size) return `ASCENT-pack.zip is ${Number.isFinite(size) ? size : 'of unknown size'} bytes, but pack.json says ${pack.size}`;
+  return null;
 }
 
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */

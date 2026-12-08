@@ -187,7 +187,7 @@ describe('startUpdater', () => {
     h.au.quitAndInstall.mockImplementation(() => { markerAtQuit = JSON.parse(h.files.get(MARKER)!); });
     expect(installNow(vi.fn())).toBe(true);
     expect(h.au.quitAndInstall).toHaveBeenCalledTimes(1);
-    expect(h.au.quitAndInstall).toHaveBeenCalledWith(false, true);
+    expect(h.au.quitAndInstall).toHaveBeenCalledWith(true, true);
     expect(markerAtQuit).toEqual({ version: '0.2.1', attempts: 1 });
     // A second click while that install is under way does nothing.
     expect(installNow(vi.fn())).toBe(false);
@@ -488,5 +488,520 @@ describe('startUpdater', () => {
     expect(h.au.checkForUpdates).not.toHaveBeenCalled();
     expect(getUpdateStatus().state).toBe('off');
     expect(h.files.has(MARKER)).toBe(true);
+  });
+});
+
+// -- the pack path ---------------------------------------------------------------------------------------
+const { RUNTIME } = createRequire(import.meta.url)('./runtime.cjs') as { RUNTIME: number };
+const markStarted = (updater as unknown as { markStarted: (o: Record<string, unknown>) => Promise<string[]> }).markStarted;
+const PACKS = path.join('/fake', 'packs');
+const CURRENT = path.join(PACKS, 'current.json');
+const FAILURES = path.join(USER_DATA, 'pack-failures.json');
+const FEED = 'https://github.com/kcodea/ascent/releases/latest/download';
+type PackResult = { ok: boolean; why?: string; detail?: string };
+type PackRun = { dir: string; pack: { version: string }; zipUrl: string; onProgress: (p: number) => void };
+
+function packJson(version = '0.2.1', runtime = RUNTIME) {
+  return { version, runtime, file: 'ASCENT-pack.zip', size: 10, sha512: 'abc=', files: [{ path: 'dist/index.html', size: 1, sha256: 'ab' }] };
+}
+
+/** harness() plus a pack feed (`feed`: what pack.json returns; an Error = unreachable) and a controllable pack install. */
+function packHarness(opts: Parameters<typeof harness>[0] = {}, feed: unknown = packJson()) {
+  const h = harness(opts);
+  const fetchJson = vi.fn(async () => { if (feed instanceof Error) throw feed; return feed; });
+  let finish: (r: PackResult) => void = () => {};
+  const runPackInstall = vi.fn((_o: PackRun) => new Promise<PackResult>((resolve) => { finish = resolve; }));
+  const releaseLock = vi.fn();
+  const relaunch = vi.fn();
+  const quit = vi.fn();
+  Object.assign(h.deps.app, { relaunch, quit });
+  Object.assign(h.deps, {
+    fetchJson, runPackInstall, releaseLock,
+    boot: { packsDir: PACKS, builtIn: true, version: '0.2.0' },
+    argv: ['ascent.exe', '--foo', '--ascent-install'],
+  });
+  const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+  return { ...h, fetchJson, runPackInstall, releaseLock, relaunch, quit, flush, finish: async (r: PackResult) => { finish(r); await flush(); } };
+}
+
+/** A pack harness walked to 'ready' through a successful pack install. */
+async function packReady(opts: Parameters<typeof harness>[0] = {}) {
+  const h = packHarness(opts);
+  await startUpdater(h.deps);
+  await h.finish({ ok: true });
+  expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+  return h;
+}
+
+describe('startUpdater: the pack path', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a newer pack with the same runtime downloads through runPackInstall and never calls checkForUpdates', async () => {
+    const h = packHarness({});
+    await startUpdater(h.deps);
+    expect(h.fetchJson).toHaveBeenCalledWith(`${FEED}/pack.json`);
+    expect(h.runPackInstall).toHaveBeenCalledTimes(1);
+    const run = h.runPackInstall.mock.calls[0]![0];
+    expect(run.dir).toBe(PACKS);
+    expect(run.pack).toEqual(packJson());
+    expect(run.zipUrl).toBe('https://github.com/kcodea/ascent/releases/download/v0.2.1/ASCENT-pack.zip');
+    await h.finish({ ok: true });
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1', percent: 100 });
+    expect(updater.getReadyUpdate()).toBe('0.2.1');
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1' });
+    vi.advanceTimersByTime(600_000);
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+  });
+
+  it('ASCENT_UPDATE_URL serves both pack.json and the zip (a trailing slash is dropped)', async () => {
+    const h = packHarness({ env: { ASCENT_UPDATE_URL: 'https://example.com/dl/' } });
+    await startUpdater(h.deps);
+    expect(h.fetchJson).toHaveBeenCalledWith('https://example.com/dl/pack.json');
+    expect(h.runPackInstall.mock.calls[0]![0].zipUrl).toBe('https://example.com/dl/ASCENT-pack.zip');
+  });
+
+  it('pack progress is reported as downloading percent, then ready', async () => {
+    const h = packHarness({});
+    await startUpdater(h.deps);
+    expect(getUpdateStatus()).toMatchObject({ state: 'downloading', version: '0.2.1', percent: 0 });
+    const { onProgress } = h.runPackInstall.mock.calls[0]![0];
+    onProgress(40);
+    expect(getUpdateStatus().percent).toBe(40);
+    onProgress(40); // unchanged: not reported again
+    onProgress(250); // clamped
+    expect(getUpdateStatus().percent).toBe(100);
+    onProgress(-5);
+    expect(getUpdateStatus().percent).toBe(0);
+    await h.finish({ ok: true });
+    const states = h.onStatus.mock.calls.map((c) => [(c[0] as Status).state, (c[0] as Status).percent]);
+    expect(states).toEqual([['checking', 0], ['downloading', 0], ['downloading', 40], ['downloading', 100], ['downloading', 0], ['ready', 100]]);
+    onProgress(50); // a late progress message never moves 'ready'
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', percent: 100 });
+  });
+
+  it('a pack already unpacked on disk is ready at once without runPackInstall', async () => {
+    const files = new Map<string, string>([
+      [path.join(PACKS, '0.2.1', 'pack-ok.json'), '{}'],
+      [path.join(PACKS, '0.2.1', 'pack.json'), JSON.stringify(packJson('0.2.1'))],
+    ]);
+    const h = packHarness({ files, marker: { version: '0.2.1', attempts: 1 } });
+    await startUpdater(h.deps);
+    expect(h.runPackInstall).not.toHaveBeenCalled();
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+    // The pending marker keeps its attempt count.
+    expect(JSON.parse(files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it('an unpacked folder is trusted only as boot would trust it: pack-ok.json alone, or a pack.json for another version or runtime, is downloaded again', async () => {
+    const ok = path.join(PACKS, '0.2.1', 'pack-ok.json');
+    const meta = path.join(PACKS, '0.2.1', 'pack.json');
+    for (const pj of [null, 'garbage', JSON.stringify(packJson('0.2.2')), JSON.stringify(packJson('0.2.1', RUNTIME + 1))]) {
+      const files = new Map<string, string>([[ok, '{}']]);
+      if (pj !== null) files.set(meta, pj);
+      const h = packHarness({ files });
+      await startUpdater(h.deps);
+      expect(h.runPackInstall, String(pj)).toHaveBeenCalledTimes(1);
+      expect(getUpdateStatus().state).toBe('downloading');
+    }
+  });
+
+  it('a different runtime uses the installer path', async () => {
+    const h = packHarness({}, packJson('0.2.1', RUNTIME + 1));
+    await startUpdater(h.deps);
+    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
+    expect(h.runPackInstall).not.toHaveBeenCalled();
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(installNow(vi.fn())).toBe(true);
+    expect(h.au.quitAndInstall).toHaveBeenCalledWith(true, true);
+    expect(h.files.has(CURRENT)).toBe(false);
+  });
+
+  it('pack.json unreachable or malformed uses the installer path', async () => {
+    for (const feed of [new Error('offline'), { version: '0.2.1' }, 'not json', null, { ...packJson(), version: 'v0.2.1' }]) {
+      const h = packHarness({}, feed);
+      await startUpdater(h.deps);
+      expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
+      expect(h.runPackInstall).not.toHaveBeenCalled();
+    }
+  });
+
+  it('packs unusable in this launch (no packs folder) use the installer path without fetching pack.json', async () => {
+    for (const boot of [{ packsDir: null, builtIn: true, version: '0.2.0' }, undefined]) {
+      const h = packHarness({});
+      h.deps.boot = boot as never;
+      await startUpdater(h.deps);
+      expect(h.fetchJson).not.toHaveBeenCalled();
+      expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('a pack that is not newer than the running version is current, and the installer is not started', async () => {
+    for (const v of ['0.2.0', '0.1.9']) {
+      const h = packHarness({}, packJson(v));
+      await startUpdater(h.deps);
+      expect(getUpdateStatus()).toMatchObject({ state: 'current', version: null });
+      expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+      expect(h.runPackInstall).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a pack that fails to download (network) reports error, writes no marker and does not start the installer', async () => {
+    const h = packHarness({});
+    await startUpdater(h.deps);
+    await h.finish({ ok: false, why: 'download' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'error', version: null });
+    expect(h.files.has(MARKER)).toBe(false);
+    expect(updater.getReadyUpdate()).toBeNull();
+    expect(installNow(vi.fn())).toBe(false);
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  it('an aborted pack install reports error and does not start the installer or count a failure', async () => {
+    const h = packHarness({});
+    await startUpdater(h.deps);
+    await h.finish({ ok: false, why: 'aborted' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'error', version: null });
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+    expect(h.files.has(FAILURES)).toBe(false);
+  });
+
+  it('a pack that cannot be installed on this machine (not a network failure) falls back to the installer in the same launch', async () => {
+    for (const why of ['disk', 'hash', 'entry', 'verify', 'rename', 'io', 'manifest', 'worker-exit', 'worker-fork', 'something-new', undefined]) {
+      const h = packHarness({});
+      await startUpdater(h.deps);
+      expect(h.au.checkForUpdates).not.toHaveBeenCalled(); // never two downloads at once
+      await h.finish({ ok: false, why } as PackResult);
+      expect(h.au.checkForUpdates, String(why)).toHaveBeenCalledTimes(1);
+      expect(getUpdateStatus().state, String(why)).toBe('checking');
+      // The installer path from here on: its download installs through quitAndInstall, never a pack switch.
+      h.au.emit('update-available', { version: '0.2.1' });
+      h.au.emit('update-downloaded', { version: '0.2.1' });
+      expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+      expect(installNow(vi.fn())).toBe(true);
+      expect(h.au.quitAndInstall).toHaveBeenCalledWith(true, true);
+      expect(h.relaunch).not.toHaveBeenCalled();
+      expect(h.files.has(CURRENT)).toBe(false);
+      expect(h.files.has(FAILURES)).toBe(false); // only network failures are counted
+    }
+  });
+
+  it('a runPackInstall that rejects falls back to the installer too', async () => {
+    const h = packHarness({});
+    h.runPackInstall.mockImplementation(() => Promise.reject(new Error('boom')));
+    await startUpdater(h.deps);
+    await h.flush();
+    expect(h.au.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
+
+  it('pack download failures are counted across launches; the third in a row takes the installer path', async () => {
+    const files = new Map<string, string>();
+    for (const n of [1, 2]) {
+      const h = packHarness({ files });
+      await startUpdater(h.deps);
+      await h.finish({ ok: false, why: 'download' });
+      expect(getUpdateStatus().state).toBe('error');
+      expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+      expect(JSON.parse(files.get(FAILURES)!)).toEqual({ version: '0.2.1', count: n });
+    }
+    const third = packHarness({ files });
+    await startUpdater(third.deps);
+    await third.finish({ ok: false, why: 'download' });
+    expect(JSON.parse(files.get(FAILURES)!)).toEqual({ version: '0.2.1', count: 3 });
+    expect(third.au.checkForUpdates).toHaveBeenCalledTimes(1);
+    expect(getUpdateStatus().state).toBe('checking');
+    // A later launch goes straight to the installer: the pack is not even tried.
+    const fourth = packHarness({ files });
+    await startUpdater(fourth.deps);
+    expect(fourth.runPackInstall).not.toHaveBeenCalled();
+    expect(fourth.au.checkForUpdates).toHaveBeenCalledTimes(1);
+  });
+
+  it('the failure count resets for a different version and is removed when a pack installs', async () => {
+    const files = new Map<string, string>([[FAILURES, JSON.stringify({ version: '0.2.0', count: 5 })]]);
+    const h = packHarness({ files });
+    await startUpdater(h.deps);
+    expect(h.runPackInstall).toHaveBeenCalledTimes(1); // another version's count does not send this one to the installer
+    await h.finish({ ok: false, why: 'download' });
+    expect(JSON.parse(files.get(FAILURES)!)).toEqual({ version: '0.2.1', count: 1 });
+    const ok = packHarness({ files });
+    await startUpdater(ok.deps);
+    await ok.finish({ ok: true });
+    expect(getUpdateStatus().state).toBe('ready');
+    expect(files.has(FAILURES)).toBe(false);
+  });
+
+  it('a failure file that cannot be read or written never breaks the flow (count 0, ignored)', async () => {
+    const files = new Map<string, string>([[FAILURES, '{garbage']]);
+    const h = packHarness({ files });
+    const write = h.deps.fs.writeFileSync;
+    h.deps.fs.writeFileSync = (p: string, v: string) => { if (p === FAILURES) throw new Error('EACCES'); write(p, v); };
+    const rm = h.deps.fs.rmSync;
+    h.deps.fs.rmSync = (p: string) => { if (p === FAILURES) throw new Error('EPERM'); rm(p); };
+    await startUpdater(h.deps);
+    expect(h.runPackInstall).toHaveBeenCalledTimes(1);
+    await h.finish({ ok: false, why: 'download' });
+    expect(getUpdateStatus().state).toBe('error');
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+    const ok = packHarness({ files });
+    ok.deps.fs.rmSync = h.deps.fs.rmSync;
+    await startUpdater(ok.deps);
+    await ok.finish({ ok: true });
+    expect(getUpdateStatus().state).toBe('ready');
+  });
+
+  it('installNow on a pack counts the attempt, writes current.json, releases the lock and relaunches without the install flag', async () => {
+    const h = await packReady();
+    let atRelaunch: unknown = null;
+    h.relaunch.mockImplementation(() => {
+      atRelaunch = { marker: JSON.parse(h.files.get(MARKER)!), current: JSON.parse(h.files.get(CURRENT)!), lock: h.releaseLock.mock.calls.length };
+    });
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(atRelaunch).toEqual({ marker: { version: '0.2.1', attempts: 1 }, current: { version: '0.2.1' }, lock: 1 });
+    expect(h.relaunch).toHaveBeenCalledWith({ args: ['--foo'] });
+    expect(h.quit).toHaveBeenCalledTimes(1);
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+    expect(installNow(onFailed)).toBe(false); // under way
+    expect(onFailed).not.toHaveBeenCalled();
+  });
+
+  it('installNow on a pack: an attempt that cannot be counted is never made', async () => {
+    const h = await packReady();
+    const write = h.deps.fs.writeFileSync;
+    h.deps.fs.writeFileSync = (p: string, v: string) => { if (p === MARKER) throw new Error('EACCES'); write(p, v); };
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(h.files.has(CURRENT)).toBe(false);
+    expect(h.relaunch).not.toHaveBeenCalled();
+    expect(getUpdateStatus().state).toBe('ready');
+  });
+
+  it('installNow on a pack: current.json that cannot be written is a failed install (onFailed, no relaunch)', async () => {
+    const h = await packReady();
+    const write = h.deps.fs.writeFileSync;
+    h.deps.fs.writeFileSync = (p: string, v: string) => { if (p === CURRENT) throw new Error('EPERM'); write(p, v); };
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(h.relaunch).not.toHaveBeenCalled();
+    expect(h.quit).not.toHaveBeenCalled();
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    vi.advanceTimersByTime(120_000);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    // The second failure uses the last try and retires the version.
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(h.files.get(SKIP)!)).toEqual({ version: '0.2.1' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'current', version: null });
+  });
+
+  it('installNow on a pack: still running after 15 s calls onFailed and clears current.json', async () => {
+    const h = await packReady();
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(h.files.has(CURRENT)).toBe(true);
+    vi.advanceTimersByTime(15_000);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(h.files.has(CURRENT)).toBe(false);
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+  });
+
+  it('installNow from a running pack: a switch that did not happen points current.json back at the running pack', async () => {
+    const h = packHarness({});
+    Object.assign(h.deps, { boot: { packsDir: PACKS, builtIn: false, version: '0.2.0' } });
+    await startUpdater(h.deps);
+    await h.finish({ ok: true });
+    expect(installNow(vi.fn())).toBe(true);
+    expect(JSON.parse(h.files.get(CURRENT)!)).toEqual({ version: '0.2.1' });
+    vi.advanceTimersByTime(15_000);
+    expect(JSON.parse(h.files.get(CURRENT)!)).toEqual({ version: '0.2.0' });
+  });
+
+  it('restartToInstall with a pack ready switches in one relaunch', async () => {
+    const h = await packReady();
+    const app = { relaunch: vi.fn(), quit: vi.fn() };
+    expect(updater.restartToInstall(app, ['ascent.exe', '--ascent-install', '--foo'])).toBe(true);
+    expect(app.relaunch).toHaveBeenCalledTimes(1);
+    expect(app.relaunch).toHaveBeenCalledWith({ args: ['--foo'] });
+    expect(app.quit).toHaveBeenCalledTimes(1);
+    expect(h.releaseLock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    expect(JSON.parse(h.files.get(CURRENT)!)).toEqual({ version: '0.2.1' });
+  });
+
+  it('a skipped version is not offered as a pack', async () => {
+    const files = new Map<string, string>([[SKIP, JSON.stringify({ version: '0.2.1' })]]);
+    const h = packHarness({ files });
+    await startUpdater(h.deps);
+    expect(getUpdateStatus()).toMatchObject({ state: 'current', version: null });
+    expect(h.runPackInstall).not.toHaveBeenCalled();
+    expect(h.au.checkForUpdates).not.toHaveBeenCalled();
+  });
+});
+
+describe('markStarted', () => {
+  let dir: string;
+  const realFs = createRequire(import.meta.url)('node:fs') as typeof import('node:fs');
+  const os = createRequire(import.meta.url)('node:os') as typeof import('node:os');
+  const ls = () => realFs.readdirSync(dir).sort();
+  beforeEach(async () => {
+    dir = realFs.mkdtempSync(path.join(os.tmpdir(), 'markstarted-'));
+    for (const n of ['0.1.9', '0.2.0', '0.2.1', '0.2.2.partial']) realFs.mkdirSync(path.join(dir, n));
+    realFs.writeFileSync(path.join(dir, 'download.tmp'), 'x');
+    realFs.writeFileSync(path.join(dir, 'boot.json'), JSON.stringify({ version: '0.2.1', starts: 1 }));
+    await startUpdater(harness({}).deps); // a clean launch: nothing ready
+  });
+  afterEach(() => realFs.rmSync(dir, { recursive: true, force: true }));
+
+  it('markStarted clears the boot count and removes other packs', async () => {
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.2.1', 'current.json']);
+  });
+
+  it('built-in files keep no pack, and a no-packs launch touches nothing', async () => {
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } });
+    expect(ls()).toEqual([]);
+    realFs.mkdirSync(path.join(dir, '0.2.1'));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: null, builtIn: true, version: '0.2.0' } });
+    await markStarted({ fs: realFs, env: {}, boot: undefined });
+    expect(ls()).toEqual(['0.2.1']);
+    let p: Promise<string[]> | undefined;
+    expect(() => { p = markStarted({ fs: { readdirSync: () => { throw new Error('x'); } }, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } }); }).not.toThrow();
+    await expect(p).resolves.toEqual([]);
+  });
+
+  it('markStarted keeps the pack that is downloaded and waiting to be installed', async () => {
+    const files = new Map<string, string>([
+      [path.join(PACKS, '0.2.2', 'pack-ok.json'), '{}'],
+      [path.join(PACKS, '0.2.2', 'pack.json'), JSON.stringify(packJson('0.2.2'))],
+    ]);
+    const h = packHarness({ files, version: '0.2.1' }, packJson('0.2.2'));
+    await startUpdater(h.deps);
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.2' });
+    realFs.mkdirSync(path.join(dir, '0.2.2'));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.2.1', '0.2.2']);
+  });
+
+  it('markStarted never touches the work files of a pack install under way in this process', async () => {
+    const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
+    await startUpdater(h.deps);
+    expect(getUpdateStatus().state).toBe('downloading');
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.2.1', '0.2.2.partial', 'download.tmp']);
+  });
+
+  it('a current.json left from before an installer update (not newer than the built-in build) is cleared', async () => {
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    expect(ls()).toEqual([]);
+    // A newer one whose folder is not a usable pack is cleared too: never a pointer to a folder this cleanup deletes.
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.3.0' }));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    expect(ls()).toEqual([]);
+  });
+
+  /** Make `<dir>/<version>` a complete, usable pack for this runtime. */
+  const layUsable = (version: string) => {
+    realFs.mkdirSync(path.join(dir, version), { recursive: true });
+    realFs.writeFileSync(path.join(dir, version, 'pack.json'), JSON.stringify(packJson(version)));
+    realFs.writeFileSync(path.join(dir, version, 'pack-ok.json'), '{}');
+  };
+
+  it('F1 scenario A: a built-in launch (one boot.json hiccup) keeps a usable newer pack that current.json names, folder and pointer', async () => {
+    layUsable('0.2.1');
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } });
+    expect(ls()).toEqual(['0.2.1', 'current.json']);
+    expect(realFs.existsSync(path.join(dir, '0.2.1', 'pack-ok.json'))).toBe(true);
+  });
+
+  it('F1: a pointer to a folder that is not a usable pack (incomplete, wrong runtime, skipped) is cleared, and the folder goes', async () => {
+    const ud = realFs.mkdtempSync(path.join(os.tmpdir(), 'markstarted-ud-'));
+    try {
+      const cases: Array<[string, () => void, Record<string, unknown>]> = [
+        ['no pack-ok.json', () => { layUsable('0.2.1'); realFs.rmSync(path.join(dir, '0.2.1', 'pack-ok.json')); }, {}],
+        ['another runtime', () => { layUsable('0.2.1'); realFs.writeFileSync(path.join(dir, '0.2.1', 'pack.json'), JSON.stringify(packJson('0.2.1', RUNTIME + 1))); }, {}],
+        ['skipped', () => { layUsable('0.2.1'); realFs.writeFileSync(path.join(ud, 'skipped-update.json'), JSON.stringify({ version: '0.2.1' })); }, { userData: ud }],
+      ];
+      for (const [name, arrange, extra] of cases) {
+        arrange();
+        realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+        await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' }, ...extra });
+        expect(ls(), name).toEqual([]);
+      }
+    } finally { realFs.rmSync(ud, { recursive: true, force: true }); }
+  });
+
+  it('F1 scenario B: a launch that cannot use packs (packsDir null: zip exe, ASCENT_NO_UPDATE) never touches the packs folder', async () => {
+    layUsable('0.2.1');
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+    const before = ls();
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: null, builtIn: true, version: '0.2.0' } });
+    expect(ls()).toEqual(before);
+    expect(realFs.existsSync(path.join(dir, 'boot.json'))).toBe(true);
+  });
+
+  it('F4: a running pack that loaded the game is marked confirmed (pack-ran.json), once; the built-in files mark nothing', async () => {
+    layUsable('0.2.1');
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(realFs.readFileSync(path.join(dir, '0.2.1', 'pack-ran.json'), 'utf8')).toBe('{}');
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(realFs.existsSync(path.join(dir, '0.2.1', 'pack-ran.json'))).toBe(true);
+    realFs.rmSync(path.join(dir, '0.2.1', 'pack-ran.json'));
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.1' }));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.0' } });
+    expect(realFs.existsSync(path.join(dir, '0.2.1', 'pack-ran.json'))).toBe(false);
+  });
+
+  it('F8: pending-update.json alone (the feed has not answered: nothing ready yet) protects the downloaded pack it names', async () => {
+    const h = harness({ marker: { version: '0.2.2' }, version: '0.2.1' });
+    await startUpdater(h.deps); // no boot: the installer path, whose check never settles
+    expect(updater.getReadyUpdate()).toBeNull();
+    realFs.mkdirSync(path.join(dir, '0.2.2'));
+    await markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.2.1', '0.2.2']);
+  });
+
+  it('returns at once: the boot count and a stale current.json go synchronously, the folders are removed asynchronously', async () => {
+    realFs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: '0.2.0' }));
+    const done = markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: true, version: '0.2.1' } });
+    expect(ls()).toEqual(['0.1.9', '0.2.0', '0.2.1', '0.2.2.partial', 'download.tmp']);
+    await expect(done).resolves.toEqual([]);
+    expect(ls()).toEqual([]);
+  });
+
+  it('what to keep is decided when markStarted is called, even if the install finishes before the removal', async () => {
+    const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
+    await startUpdater(h.deps);
+    const done = markStarted({ fs: realFs, env: {}, boot: { packsDir: dir, builtIn: false, version: '0.2.1' } });
+    await h.finish({ ok: false, why: 'hash' }); // the install ends while the cleanup is still running
+    await done;
+    expect(ls()).toEqual(['0.2.1', '0.2.2.partial', 'download.tmp']);
+  });
+
+  it('a pack install waits for an old-pack cleanup that is still running', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const slowFs = {
+      rmSync: () => {},
+      readdirSync: () => ['download.tmp'],
+      promises: { rm: async () => { await gate; } },
+    };
+    const done = markStarted({ fs: slowFs, env: {}, boot: { packsDir: PACKS, builtIn: true, version: '0.2.1' } });
+    const h = packHarness({ version: '0.2.1' }, packJson('0.2.2'));
+    const started = startUpdater(h.deps);
+    await h.flush();
+    expect(h.runPackInstall).not.toHaveBeenCalled();
+    release();
+    await done;
+    await started;
+    await h.flush();
+    expect(h.runPackInstall).toHaveBeenCalledTimes(1);
   });
 });

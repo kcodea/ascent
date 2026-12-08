@@ -293,10 +293,10 @@ button.tile:focus-visible { border-color: var(--gold-line-hi); }
 button.tile:focus-visible { outline: 2px solid var(--gold-line-hi); outline-offset: 2px; }
 .tile-pic {
   display: block;
-  height: 78px;
+  height: 90px;
   overflow: hidden;
 }
-.tile.is-lead .tile-pic { height: 128px; }
+.tile.is-lead .tile-pic { height: 142px; }
 .tile-pic img {
   display: block;
   width: 100%;
@@ -352,7 +352,7 @@ button.tile:focus-visible { outline: 2px solid var(--gold-line-hi); outline-offs
 /* The friends tile: two friends by picture and name, then a line counting the rest. */
 .tile-friends {
   justify-content: flex-start;
-  min-height: 150px;
+  min-height: 162px;
   box-sizing: border-box;
   padding: 12px 12px 11px;
   background: rgba(3, 6, 14, 0.88);

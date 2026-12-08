@@ -58,6 +58,20 @@ describe('shopDrag', () => {
     expect(release(d, 'pedestal', true)).toBe('play'); expect(d.phase).toBe('toPedestal');
   });
 
+  it('a hand pack clicked (let go where it was picked up) is played, wherever that is (R-PROG-PACK-42)', () => {
+    // owner 2026-12-08: "supporting single clicking packs that have been bought to bring it up to the opening view in
+    // addition to the drag and drop we currently have"
+    for (const z of ['shelf', 'hand', 'pedestal'] as const) {
+      const d = newDrag(); pickUp(d, 'hand', 'p');
+      expect(release(d, z, true, true)).toBe('play'); expect(d.phase).toBe('toPedestal');
+    }
+  });
+
+  it('a shelf pack clicked is never bought: it goes back (a pack is bought only by carrying it over the line)', () => {
+    const d = newDrag(); pickUp(d, 'shelf', 'a');
+    expect(release(d, 'shelf', true, true)).toBe('return'); expect(d.phase).toBe('toShelf');
+  });
+
   it('a hand pack released anywhere else returns to the hand', () => {
     for (const z of ['shelf', 'hand'] as const) {
       const d = newDrag(); pickUp(d, 'hand', 'p');

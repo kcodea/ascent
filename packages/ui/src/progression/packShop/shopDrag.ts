@@ -37,7 +37,12 @@ export function moveHeld(d: ShopDrag, zone: DragZone, affordable: boolean): void
   d.overLine = d.phase === 'heldShelf' && zone === 'hand' && affordable;
 }
 
-export function release(d: ShopDrag, zone: DragZone, affordable: boolean): DropAction {
+/**
+ * `click`: the pack was let go where it was picked up (it never travelled past the click slop). A clicked hand pack is
+ * played as if dropped on the pedestal (owner 2026-12-08: "supporting single clicking packs that have been bought to
+ * bring it up to the opening view in addition to the drag and drop"); a clicked shelf pack still just goes back.
+ */
+export function release(d: ShopDrag, zone: DragZone, affordable: boolean, click = false): DropAction {
   d.overLine = false;
   if (d.phase === 'heldShelf') {
     if (zone === 'hand' && affordable) { d.phase = 'buying'; return 'buy'; }
@@ -45,7 +50,7 @@ export function release(d: ShopDrag, zone: DragZone, affordable: boolean): DropA
     return 'return';
   }
   if (d.phase === 'heldHand') {
-    if (zone === 'pedestal') { d.phase = 'toPedestal'; return 'play'; }
+    if (zone === 'pedestal' || click) { d.phase = 'toPedestal'; return 'play'; }
     d.phase = 'toHandBack';
     return 'return';
   }

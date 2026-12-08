@@ -94,7 +94,8 @@
 .pkop-btns-end.pkop-btns-high { bottom: 16%; }
 .pkop-btns-end .crate-btn { font-size: 24px; padding: 18px 56px; border-radius: 14px; }
 /* Reveal all: larger, and higher off the foot of the screen (owner 2026-12-04: "increase the size and raise the position of
-   the reveal all button in the pack opening ceremony") */
+   the reveal all button in the pack opening ceremony"). Quick open sits in the same spot at the same size, so the mouse
+   never moves between them (owner 2026-12-08, R-PROG-PACK-43) */
 .pkop-btns-reveal { bottom: 76px; }
 .pkop-btns-reveal .crate-btn { font-size: 20px; line-height: 1; padding: 15px 46px; border-radius: 13px; }
 /* EQUIP UNDER EACH NEW CARD (owner 2026-11-29: "under each card a button to say Equip (not for dupes)"). Placed by

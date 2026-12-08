@@ -535,6 +535,8 @@ class ShopSceneImpl implements ShopScene {
     rub: 0, tagA: 0, alpha: 1,
     /** The purchase is a box (`contains > 1`): its packs rise into the fan one by one, the box itself sinks and fades. */
     box: false,
+    /** Where the pointer went down (canvas px), and whether it has since travelled past `INSPECT_SLOP` (then not a click). */
+    downX: 0, downY: 0, slid: false,
   };
   /** The pointer's velocity while a pack is held, from its coalesced samples (`shopMotion.ts`). */
   private readonly vel = newPointerVel();
@@ -2041,6 +2043,7 @@ class ShopSceneImpl implements ShopScene {
     H.srcH = this.L.packH; // carried at shelf pack size, wherever it came from (a pedestal-sized pack hid the stage)
     H.ax = q.x - this.pointer.x; H.ay = q.y - this.pointer.y;
     H.vx = 0; H.vy = 0; H.pvx = 0; H.rub = 0; H.tagA = 0; H.alpha = 1; H.box = false;
+    H.downX = this.pointer.x; H.downY = this.pointer.y; H.slid = false;
     // the pack starts tilted exactly as it was drawn (its hover tilt and the idle wave), so the dive takes over smoothly
     if (from === 'shelf') {
       const t = this.slotTilt[at]!;
@@ -2079,6 +2082,8 @@ class ShopSceneImpl implements ShopScene {
     const p = this.pointer;
     if (stepShake(this.shake, p.x - this.lastMove.x, p.y - this.lastMove.y, e.timeStamp)) this.sounds.shake();
     this.lastMove.x = p.x; this.lastMove.y = p.y;
+    const H = this.held;
+    if (!H.slid && Math.hypot(p.x - H.downX, p.y - H.downY) > INSPECT_SLOP) H.slid = true;
     this.overLineFrom(p.x, p.y);
     this.wake();
   }
@@ -2098,7 +2103,10 @@ class ShopSceneImpl implements ShopScene {
     if (!id || !this.isHeld()) return;
     const fromShelf = d.phase === 'heldShelf', wasOver = d.overLine;
     const zone = zoneAt(this.L, this.pointer.x, this.pointer.y);
-    const action = release(d, zone, this.affordable.has(id));
+    // a counter pack let go where it was picked up is a click: it is played (R-PROG-PACK-42)
+    const H = this.held;
+    const click = !H.slid && Math.hypot(this.pointer.x - H.downX, this.pointer.y - H.downY) <= INSPECT_SLOP;
+    const action = release(d, zone, this.affordable.has(id), click);
     this.endHold(wasOver);
     if (action === 'none') return;
     if (action === 'buy') {

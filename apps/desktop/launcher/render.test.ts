@@ -11,8 +11,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 interface NewsTile {
   kind: 'gameplay' | 'cosmetics'; date: string; tag: string; text: string; category: 'Balance' | 'Systems';
-  pictureUrl: string | null; details: string[];
+  pictureUrl: string | null;
 }
+interface NoteDay { date: string; changes: { category: 'Balance' | 'Systems'; text: string; details: string[] }[] }
 interface FriendRow { name: string; doing: string; status: 'online' | 'in_game' | 'offline'; pictureUrl: string | null }
 type Friends = { state: 'signedOut' } | { state: 'ok'; friends: number; online: number; playing: number; top: FriendRow[] };
 interface LauncherView {
@@ -22,7 +23,7 @@ interface LauncherView {
   enter: 'dim' | 'lit';
 }
 interface LauncherState {
-  version: string; view: LauncherView; news: NewsTile[]; friends?: Friends | null;
+  version: string; view: LauncherView; news: NewsTile[]; notes?: NoteDay[]; friends?: Friends | null;
   timing: { fadeMs: number; reducedFadeMs: number; light: string };
   replay: boolean;
 }
@@ -53,10 +54,14 @@ function state(over: Partial<LauncherState> & { view?: Partial<LauncherView> } =
 }
 
 const tile = (over: Partial<NewsTile> = {}): NewsTile => ({
-  kind: 'gameplay', date: '2026-12-07', tag: 'Patch notes', text: 'Cindara is back.', category: 'Balance', pictureUrl: null, details: [], ...over,
+  kind: 'gameplay', date: '2026-12-07', tag: 'Patch notes', text: 'Cindara is back.', category: 'Balance', pictureUrl: null, ...over,
 });
 const skins = (over: Partial<NewsTile> = {}): NewsTile =>
   tile({ kind: 'cosmetics', tag: 'Cosmetics', date: '2026-01-06', text: 'The Chibi Pack is here.', category: 'Systems', ...over });
+const NOTES: NoteDay[] = [
+  { date: '2026-12-07', changes: [{ category: 'Balance', text: 'Cindara is back.', details: ['Hero Power costs 1.', 'Starts with 5 Armor.'] }, { category: 'Systems', text: 'The Chibi Pack is here.', details: [] }] },
+  { date: '2026-12-05', changes: [{ category: 'Systems', text: 'Lobby tiles say Out on Round N.', details: [] }] },
+];
 const ann: FriendRow = { name: 'Ann', doing: 'In a game: Ranked', status: 'in_game', pictureUrl: 'app://ascent/assets/ann.webp' };
 const bo: FriendRow = { name: 'Bo', doing: 'Browsing Career', status: 'online', pictureUrl: null };
 const cy: FriendRow = { name: 'Cy', doing: 'Offline', status: 'offline', pictureUrl: null };
@@ -240,6 +245,16 @@ describe('launcher render', () => {
     expect(root.querySelector('[data-role="friends-line"]')).toBeNull();
   });
 
+  it('the dot is yellow for online and green for in a game (R-LAUNCHER-07)', () => {
+    const css = readFileSync(fileURLToPath(new NodeURL('./launcher.css', import.meta.url)), 'utf8');
+    const flat = css.split(/\s+/).join(' ');
+    expect(flat).toContain('background: #f0d089; /* online, not in a game');
+    expect(flat).toContain('.friend.is-in_game .friend-dot { background: #6fd18a; }');
+    expect(flat).toContain('.friend.is-offline .friend-dot { display: none; }');
+    // An offline friend has greyed-out text.
+    expect(flat).toContain('.friend.is-offline .friend-name, .friend.is-offline .friend-doing { color: var(--quiet); }');
+  });
+
   it('the friends tile says what to do when signed out or with no friends yet', () => {
     const root = mount(state({ friends: { state: 'signedOut' } }));
     expect(q(root, 'friends-line').textContent).toBe('Sign in after you enter to see your friends.');
@@ -249,27 +264,39 @@ describe('launcher render', () => {
     expect(root.querySelector('.friend-rows')).toBeNull();
   });
 
-  it('a note opens in a panel with its details, and closes again', () => {
-    const root = mount(state({ news: [tile({ details: ['Hero Power costs 1.', 'Starts with 5 Armor.'] }), skins()] }));
+  it('a note tile opens the FULL patch notes: every day, each change with its details', () => {
+    const root = mount(state({ news: [tile(), skins()], notes: NOTES }));
     const note = q(root, 'note');
     expect(note.hidden).toBe(true);
     expect(openNote(root, 0)).toBe(true);
     expect(note.hidden).toBe(false);
-    expect(q(root, 'note-tag').textContent).toBe('Patch notes \u00b7 Dec 7');
-    expect(q(root, 'note-text').textContent).toBe('Cindara is back.');
-    expect([...q(root, 'note-details').children].map((li) => li.textContent)).toEqual(['Hero Power costs 1.', 'Starts with 5 Armor.']);
+    expect(q(root, 'note-tag').textContent).toBe('Patch notes');
     expect(q(root, 'note-card').getAttribute('role')).toBe('dialog');
+    const days = [...root.querySelectorAll('[data-role="note-day"]')];
+    expect(days.map((d) => d.querySelector('.note-date')!.textContent)).toEqual(['Dec 7', 'Dec 5']);
+    expect([...days[0].querySelectorAll('.note-line')].map((l) => l.textContent)).toEqual(['Cindara is back.', 'The Chibi Pack is here.']);
+    expect([...days[0].querySelectorAll('.note-details li')].map((l) => l.textContent)).toEqual(['Hero Power costs 1.', 'Starts with 5 Armor.']);
+    expect(days[1].querySelector('.note-details')).toBeNull(); // no empty list under a change with no details
     expect(document.activeElement).toBe(q(root, 'note-close'));
-    // A note with no details hides the empty list.
+    // The other tile opens the same notes.
     expect(openNote(root, 1)).toBe(true);
-    expect(q(root, 'note-text').textContent).toBe('The Chibi Pack is here.');
-    expect(q(root, 'note-details').hidden).toBe(true);
+    expect(root.querySelectorAll('[data-role="note-day"]')).toHaveLength(2);
     expect(closeNote(root)).toBe(true);
     expect(note.hidden).toBe(true);
     expect(document.activeElement).toBe(q(root, 'tile-cosmetics'));
     expect(closeNote(root)).toBe(false);
     expect(openNote(root, 7)).toBe(false);
     expect(note.hidden).toBe(true);
+  });
+
+  it('before the full notes arrive a tile opens its own line, and the open panel fills in when they land', () => {
+    const news = [tile(), skins()];
+    const root = mount(state({ news }));
+    openNote(root, 1);
+    expect([...root.querySelectorAll('.note-line')].map((l) => l.textContent)).toEqual(['The Chibi Pack is here.']);
+    render(root, state({ news, notes: NOTES }));
+    expect(q(root, 'note').hidden).toBe(false);
+    expect(root.querySelectorAll('.note-line')).toHaveLength(3);
   });
 
   it('an open note closes when its tile goes away, and stays open through an unrelated update', () => {
@@ -288,15 +315,15 @@ describe('launcher render', () => {
     const evil = '<img src=x onerror=1>';
     const root = mount(state({
       version: evil,
-      news: [tile({ text: evil, tag: evil, details: [evil] })], friends: ok(3, 1, 0, [{ ...bo, name: evil, doing: evil }]),
+      news: [tile({ text: evil, tag: evil })], notes: [{ date: '2026-12-07', changes: [{ category: 'Balance', text: evil, details: [evil] }] }], friends: ok(3, 1, 0, [{ ...bo, name: evil, doing: evil }]),
       view: { load: { label: evil, percent: 5, tryAgain: false }, update: { label: evil, percent: 1 }, install: 'dim' },
     }));
     expect(q(root, 'load-label').textContent).toBe(evil);
     expect(q(root, 'update-label').textContent).toBe(evil);
     expect(root.querySelector('[data-role="tile-text"]')!.textContent).toBe(evil);
     openNote(root, 0);
-    expect(q(root, 'note-text').textContent).toBe(evil);
-    expect(q(root, 'note-details').children[0].textContent).toBe(evil);
+    expect(root.querySelector('.note-line')!.textContent).toBe(evil);
+    expect(root.querySelector('.note-details li')!.textContent).toBe(evil);
     expect(root.querySelector('[data-role="friend-name"]')!.textContent).toBe(evil);
     expect(root.querySelector('[data-role="friend-doing"]')!.textContent).toBe(evil);
     expect(q(root, 'version').textContent).toBe(`V${evil}`);

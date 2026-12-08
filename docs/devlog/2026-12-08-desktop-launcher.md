@@ -48,8 +48,13 @@ cosmetics; bottom right = friends online and playing.
 - The friends tile is a short list (owner, same day, from a reference picture): two friends by round picture, name and
   what they are doing (the game's own status words), then "N others online · M offline". The shell accepts two rows at
   most and only a picture that exists in the shipped files.
-- The two note tiles are buttons that open the full note in a panel inside the launcher (Close, Escape or a click
-  outside closes it). The friends tile is not clickable.
+- The two note tiles are buttons that open the FULL patch notes in a panel inside the launcher (Close, Escape or a
+  click outside closes it): every note file grouped by day, sent on its own channel (`ascent:notes`). The older archive
+  is not sent. The friends tile is not clickable.
+- Friend dots, owner ruling: yellow = online, green = in a game. This is the reverse of the game's own Friends list,
+  which was left alone.
+- Nothing jumps on load: the friends tile holds its place before its numbers arrive, and a tile is redrawn only when
+  its own content changes.
 - First picks, not owner numbers: shop and interface notes are off the launcher; the friends tile wording; which note
   wins on a day with several (the last one that has a picture).
 

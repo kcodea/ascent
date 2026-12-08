@@ -8,11 +8,12 @@ interface NewsTile {
   text: string;
   category: 'Balance' | 'Systems';
   pictureUrl: string | null;
-  details: string[];
 }
-const { cleanProgress, cleanNews, cleanFriends } = createRequire(import.meta.url)('./launcherInput.cjs') as {
+interface NoteDay { date: string; changes: { category: string; text: string; details: string[] }[] }
+const { cleanProgress, cleanNews, cleanNotes, cleanFriends } = createRequire(import.meta.url)('./launcherInput.cjs') as {
   cleanProgress: (done: unknown, total: unknown) => { done: number; total: number } | null;
   cleanNews: (raw: unknown, distDir: string, fs: { existsSync(p: string): boolean }) => NewsTile[];
+  cleanNotes: (raw: unknown) => NoteDay[];
   cleanFriends: (raw: unknown, distDir: string, fs: { existsSync(p: string): boolean }) => unknown;
 };
 
@@ -44,7 +45,7 @@ describe('cleanNews', () => {
 
   it('keeps a good entry with no picture', () => {
     expect(cleanNews([good], DIST, fs)).toEqual([
-      { kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', pictureUrl: null, details: [] },
+      { kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Something changed.', category: 'Balance', pictureUrl: null },
     ]);
   });
 
@@ -57,13 +58,6 @@ describe('cleanNews', () => {
   it('drops invalid entries, and an entry of no known kind', () => {
     const raw = [null, 7, 'x', { ...good, text: '' }, { ...good, text: 5 }, { ...good, kind: 'shop', text: 'z' }, { ...good, kind: undefined, text: 'y' }, { ...good, date: '12/7' }, { ...good, text: 'a' }];
     expect(cleanNews(raw, DIST, fs).map((n) => n.text)).toEqual(['a']);
-  });
-
-  it('keeps up to 8 details, each cut to 400 characters, dropping anything that is not text', () => {
-    const details = Array.from({ length: 12 }, (_, i) => 'd' + i);
-    expect(cleanNews([{ ...good, details }], DIST, fs)[0].details).toEqual(details.slice(0, 8));
-    expect(cleanNews([{ ...good, details: [3, '', null, 'ok', 'x'.repeat(900)] }], DIST, fs)[0].details).toEqual(['ok', 'x'.repeat(400)]);
-    expect(cleanNews([{ ...good, details: 'nope' }], DIST, fs)[0].details).toEqual([]);
   });
 
   it('cuts text to 240 and tag to 40 characters', () => {
@@ -114,6 +108,31 @@ describe('cleanNews', () => {
     expect(cleanNews([{ ...good, picture: 'art/ok.PNG' }], DIST, { existsSync: () => true })[0].pictureUrl).toBe('app://ascent/art/ok.PNG');
     // Bundled art carries a hash in its name, which can hold an underscore.
     expect(cleanNews([{ ...good, picture: 'assets/cindara-B_x1-ok.webp' }], DIST, fs)[0].pictureUrl).toBe('app://ascent/assets/cindara-B_x1-ok.webp');
+  });
+});
+
+describe('cleanNotes', () => {
+  const change = { category: 'Balance', text: 'Something changed.', details: ['One.'] };
+  const day = { date: '2026-12-07', changes: [change] };
+
+  it('passes good days in the order sent', () => {
+    expect(cleanNotes([day, { ...day, date: '2026-12-05' }])).toEqual([day, { ...day, date: '2026-12-05' }]);
+    for (const raw of ['nope', null, undefined, 5, {}]) expect(cleanNotes(raw)).toEqual([]);
+  });
+
+  it('drops a bad day, a bad change, and a day left with no changes', () => {
+    const raw = [null, 4, { ...day, date: '12/7' }, { date: '2026-12-06', changes: 'x' },
+      { date: '2026-12-05', changes: [null, { ...change, text: '' }, { ...change, text: 5 }, { ...change, category: 'Hax' }, { ...change, text: 'kept' }] }];
+    expect(cleanNotes(raw)).toEqual([{ date: '2026-12-05', changes: [{ ...change, text: 'kept' }] }]);
+  });
+
+  it('caps days at 14, changes at 40 a day, details at 8, and cuts long text to 400', () => {
+    const many = Array.from({ length: 30 }, () => ({ date: '2026-12-07', changes: Array(90).fill(change) }));
+    const out = cleanNotes(many);
+    expect([out.length, out[0].changes.length]).toEqual([14, 40]);
+    const [one] = cleanNotes([{ ...day, changes: [{ ...change, text: 'x'.repeat(900), details: [3, '', null, ...Array(12).fill('y'.repeat(900))] }] }]);
+    expect([one.changes[0].text.length, one.changes[0].details.length, one.changes[0].details[0].length]).toEqual([400, 8, 400]);
+    expect(cleanNotes([{ ...day, changes: [{ ...change, details: 'nope' }] }])[0].changes[0].details).toEqual([]);
   });
 });
 

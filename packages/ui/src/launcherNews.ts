@@ -7,7 +7,7 @@
  * "Latest" = the newest date; within a date, the LAST file in file-name order that has a picture, else the last file.
  */
 import { artFor, heroArt, runeArt } from './art';
-import type { LauncherNews } from './desktop';
+import type { LauncherNews, LauncherNoteDay } from './desktop';
 import { PATCH_NOTE_FILES } from './patchNoteFiles';
 import type { PatchNoteAbout, PatchNoteFile } from './patchNoteFile';
 
@@ -15,6 +15,7 @@ export type LauncherKind = 'gameplay' | 'cosmetics';
 
 const SAFE_PICTURE = /^[A-Za-z0-9._/-]+$/;
 const MAX_DETAILS = 8;
+const MAX_DAYS = 14;
 
 /** Which tile a note feeds, or null (never on the launcher). */
 export function launcherKindOf(f: PatchNoteFile): LauncherKind | null {
@@ -62,7 +63,6 @@ function pictureOf(f: PatchNoteFile, art: ArtOf, base?: string): string | null {
 function entry(f: PatchNoteFile, kind: LauncherKind, picture: string | null): LauncherNews {
   return {
     kind, date: f.date, tag: kind === 'gameplay' ? 'Patch notes' : 'Cosmetics', text: f.text, category: f.category, picture,
-    details: (f.details ?? []).slice(0, MAX_DETAILS),
   };
 }
 
@@ -78,6 +78,24 @@ export function pickLauncherNews(files: PatchNoteFile[], art: ArtOf = aboutArt, 
     out.push(entry(pick.f, kind, pick.picture));
   }
   return out;
+}
+
+/**
+ * The full patch notes a news tile opens: every note file, grouped by day, newest day first, a day's notes in file
+ * order (the Patch Notes panel's order). Only the note FILES: the older archive stays in the game's own panel.
+ */
+export function pickLauncherNotes(files: PatchNoteFile[]): LauncherNoteDay[] {
+  const days = new Map<string, LauncherNoteDay>();
+  for (const f of files) {
+    const day = days.get(f.date) ?? { date: f.date, changes: [] };
+    day.changes.push({ category: f.category, text: f.text, details: (f.details ?? []).slice(0, MAX_DETAILS) });
+    days.set(f.date, day);
+  }
+  return [...days.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, MAX_DAYS);
+}
+
+export function launcherNotes(): LauncherNoteDay[] {
+  return pickLauncherNotes(PATCH_NOTE_FILES);
 }
 
 export function launcherNews(): LauncherNews[] {

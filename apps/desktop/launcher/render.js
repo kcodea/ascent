@@ -132,14 +132,14 @@
     var card = el(doc, 'section', 'note-card', 'note-card');
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
-    card.setAttribute('aria-label', 'Patch note');
-    var noteTag = el(doc, 'p', 'tile-tag', 'note-tag');
-    var noteText = el(doc, 'h3', 'note-text', 'note-text');
-    var noteDetails = el(doc, 'ul', 'note-details', 'note-details');
+    card.setAttribute('aria-label', 'Patch notes');
+    var noteTag = el(doc, 'h2', 'note-title', 'note-tag');
+    noteTag.textContent = 'Patch notes';
+    var noteBody = el(doc, 'div', 'note-body', 'note-body');
+    noteBody.tabIndex = 0;
     var noteClose = button(doc, 'try-again note-close', 'note-close', 'close-note', 'Close');
     card.appendChild(noteTag);
-    card.appendChild(noteText);
-    card.appendChild(noteDetails);
+    card.appendChild(noteBody);
     card.appendChild(noteClose);
     note.appendChild(card);
 
@@ -149,7 +149,7 @@
 
     return {
       version: version, news: news, tiles: tiles, newsKey: null, newsList: [], openNote: null, friendsKey: null, friendsTile: null,
-      note: note, noteTag: noteTag, noteText: noteText, noteDetails: noteDetails, noteClose: noteClose,
+      note: note, noteBody: noteBody, noteClose: noteClose, notes: [], notesKey: null,
       load: load, tryAgain: tryAgain, enter: enter, enterWrap: enterWrap,
       updateRow: updateRow, update: update, install: install, installWrap: installWrap,
     };
@@ -295,21 +295,49 @@
     }
   }
 
-  /** Open a news tile's full note in the panel over the page. */
+  /** One change of the patch notes: its line, then its detail lines under it. */
+  function changeItem(doc, c) {
+    var li = el(doc, 'li', 'note-change');
+    var line = el(doc, 'p', 'note-line');
+    line.textContent = String(c.text);
+    li.appendChild(line);
+    var details = Array.isArray(c.details) ? c.details : [];
+    if (details.length > 0) {
+      var ul = el(doc, 'ul', 'note-details');
+      details.forEach(function (d) {
+        var item = el(doc, 'li');
+        item.textContent = String(d);
+        ul.appendChild(item);
+      });
+      li.appendChild(ul);
+    }
+    return li;
+  }
+
+  /** Draw the full patch notes into the panel: a heading per day, newest first. */
+  function drawNotes(page, days) {
+    var doc = page.note.ownerDocument;
+    while (page.noteBody.firstChild) page.noteBody.removeChild(page.noteBody.firstChild);
+    days.forEach(function (day) {
+      var section = el(doc, 'section', 'note-day', 'note-day');
+      var head = el(doc, 'h3', 'note-date');
+      head.textContent = shortDate(day.date);
+      var list = el(doc, 'ul', 'note-changes');
+      (Array.isArray(day.changes) ? day.changes : []).forEach(function (c) { list.appendChild(changeItem(doc, c)); });
+      section.appendChild(head);
+      section.appendChild(list);
+      page.noteBody.appendChild(section);
+    });
+  }
+
+  /** A news tile opens the FULL patch notes in the panel over the page (its own line alone until the notes arrive). */
   function openNote(page, index) {
     var t = page.newsList && page.newsList[index];
     if (!t) return false;
-    var doc = page.note.ownerDocument;
     page.openNote = index;
-    setText(page.noteTag, String(t.tag) + DOT + shortDate(t.date));
-    setText(page.noteText, String(t.text));
-    while (page.noteDetails.firstChild) page.noteDetails.removeChild(page.noteDetails.firstChild);
-    (Array.isArray(t.details) ? t.details : []).forEach(function (d) {
-      var li = el(doc, 'li');
-      li.textContent = String(d);
-      page.noteDetails.appendChild(li);
-    });
-    setHidden(page.noteDetails, !page.noteDetails.firstChild);
+    var days = Array.isArray(page.notes) && page.notes.length > 0 ? page.notes : [{ date: t.date, changes: [{ text: t.text, details: [] }] }];
+    drawNotes(page, days);
+    page.noteBody.scrollTop = 0;
     setHidden(page.note, false);
     if (typeof page.noteClose.focus === 'function') page.noteClose.focus();
     return true;
@@ -365,6 +393,13 @@
     setButton(page.install, page.installWrap, view.install === 'lit' || view.install === 'dim' ? view.install : 'hidden');
 
     drawTiles(page, state.news, state.friends);
+    // The full notes arrive a moment after the tiles; a panel that is already open is filled in place.
+    var notesKey = JSON.stringify(state.notes || []);
+    if (notesKey !== page.notesKey) {
+      page.notesKey = notesKey;
+      page.notes = Array.isArray(state.notes) ? state.notes : [];
+      if (page.openNote !== null) openNote(page, page.openNote);
+    }
   }
 
   /** The page parts render() built in `root` (null before the first render). */

@@ -101,6 +101,10 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
   reportNews: (entries) => {
     try { ipcRenderer.send('ascent:news', entries); } catch { /* not cloneable: no news */ }
   },
+  /** The full patch notes a news tile opens: [{ date, changes: [{ category, text, details }] }], newest day first. */
+  reportNotes: (days) => {
+    try { ipcRenderer.send('ascent:notes', days); } catch { /* not cloneable: the tile opens its own line only */ }
+  },
   /** The launcher's friends tile: { state: 'signedOut' } or { state: 'ok', friends, online, playing }. */
   reportFriends: (friends) => {
     try { ipcRenderer.send('ascent:friends', friends); } catch { /* not cloneable: no friends tile */ }

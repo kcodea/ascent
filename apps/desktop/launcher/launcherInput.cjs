@@ -54,14 +54,14 @@ function pictureUrl(picture, distDir, fs) {
  * @param {string} distDir
  * @param {{ existsSync(p: string): boolean }} fs
  * @returns {{ kind: 'gameplay' | 'cosmetics', date: string, tag: string, text: string, category: 'Balance' | 'Systems',
- *             pictureUrl: string | null, details: string[] }[]}
+ *             pictureUrl: string | null }[]}
  */
 function cleanNews(raw, distDir, fs) {
   if (!Array.isArray(raw)) return [];
   const byKind = {};
   for (const entry of raw.slice(0, 20)) {
     if (!entry || typeof entry !== 'object') continue;
-    const { kind, date, tag, text, category, picture, details } = entry;
+    const { kind, date, tag, text, category, picture } = entry;
     if (!KINDS.includes(kind) || byKind[kind]) continue;
     if (typeof text !== 'string' || text === '') continue;
     if (typeof tag !== 'string') continue;
@@ -74,13 +74,42 @@ function cleanNews(raw, distDir, fs) {
       text: text.slice(0, MAX_TEXT),
       category,
       pictureUrl: pictureUrl(picture, distDir, fs),
-      details: (Array.isArray(details) ? details : [])
-        .filter((d) => typeof d === 'string' && d !== '')
-        .slice(0, MAX_DETAILS)
-        .map((d) => d.slice(0, MAX_DETAIL)),
     };
   }
   return KINDS.map((k) => byKind[k]).filter(Boolean);
+}
+
+const MAX_DAYS = 14;
+const MAX_CHANGES = 40;
+const MAX_NOTE = 400;
+
+/**
+ * Clean the full patch notes the game page sends: days in the order sent, each with its valid changes.
+ * @param {unknown} raw
+ * @returns {{ date: string, changes: { category: 'Balance' | 'Systems', text: string, details: string[] }[] }[]}
+ */
+function cleanNotes(raw) {
+  if (!Array.isArray(raw)) return [];
+  const days = [];
+  for (const day of raw.slice(0, 60)) {
+    if (days.length >= MAX_DAYS) break;
+    if (!day || typeof day !== 'object' || typeof day.date !== 'string' || !DATE_RE.test(day.date)) continue;
+    const changes = [];
+    for (const c of Array.isArray(day.changes) ? day.changes.slice(0, 200) : []) {
+      if (changes.length >= MAX_CHANGES) break;
+      if (!c || typeof c !== 'object' || typeof c.text !== 'string' || c.text === '' || !CATEGORIES.includes(c.category)) continue;
+      changes.push({
+        category: c.category,
+        text: c.text.slice(0, MAX_NOTE),
+        details: (Array.isArray(c.details) ? c.details : [])
+          .filter((d) => typeof d === 'string' && d !== '')
+          .slice(0, MAX_DETAILS)
+          .map((d) => d.slice(0, MAX_DETAIL)),
+      });
+    }
+    if (changes.length > 0) days.push({ date: day.date, changes });
+  }
+  return days;
 }
 
 const count = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(MAX_FRIENDS, Math.floor(v))) : null);
@@ -118,4 +147,4 @@ function cleanFriends(raw, distDir, fs) {
   return { state: 'ok', friends, online: on, playing: Math.min(playing, on), top };
 }
 
-module.exports = { cleanProgress, cleanNews, cleanFriends };
+module.exports = { cleanProgress, cleanNews, cleanNotes, cleanFriends };

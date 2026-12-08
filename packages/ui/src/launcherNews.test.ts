@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { aboutArt, distPath, launcherKindOf, launcherNews, pickLauncherNews } from './launcherNews';
+import { aboutArt, distPath, launcherKindOf, launcherNews, launcherNotes, pickLauncherNews, pickLauncherNotes } from './launcherNews';
 import { mergePatchNotes, PATCH_NOTES } from './patchNotes';
 import { PATCH_NOTE_FILES } from './patchNoteFiles';
 import { patchNote, type PatchNoteFile, type PatchNoteLauncher } from './patchNoteFile';
@@ -64,10 +64,27 @@ describe('pickLauncherNews', () => {
     expect(pic('packs/chibi-pack.webp')).toBe('packs/chibi-pack.webp');
     for (const bad of ['../x.png', '/abs.png', 'has space.png']) expect(pic(bad)).toBeNull();
   });
-  it('carries the details of the note, eight at most', () => {
-    const f = patchNote({ date: '2026-12-05', category: 'Balance', text: 'a', details: Array.from({ length: 12 }, (_, i) => 'd' + i) });
-    expect(pickLauncherNews([f], noArt, BASE)[0].details).toEqual(['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
-    expect(pickLauncherNews([n('2026-12-05', 'a')], noArt, BASE)[0].details).toEqual([]);
+});
+
+describe('pickLauncherNotes', () => {
+  it('groups every note by day, newest day first, a day in file order, with each note and its details', () => {
+    const files = [
+      n('2026-12-05', 'a'), n('2026-12-07', 'b', 'Systems'), n('2026-12-05', 'c', 'Systems', { kind: 'none' }),
+      patchNote({ date: '2026-12-07', category: 'Balance', text: 'd', details: Array.from({ length: 12 }, (_, i) => 'd' + i) }),
+    ];
+    expect(pickLauncherNotes(files)).toEqual([
+      { date: '2026-12-07', changes: [{ category: 'Systems', text: 'b', details: [] }, { category: 'Balance', text: 'd', details: ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] }] },
+      { date: '2026-12-05', changes: [{ category: 'Balance', text: 'a', details: [] }, { category: 'Systems', text: 'c', details: [] }] },
+    ]);
+  });
+  it('keeps the 14 newest days', () => {
+    const files = Array.from({ length: 20 }, (_, i) => n('2026-11-' + String(i + 1).padStart(2, '0'), 'x' + i));
+    const out = pickLauncherNotes(files);
+    expect(out).toHaveLength(14);
+    expect([out[0].date, out[13].date]).toEqual(['2026-11-20', '2026-11-07']);
+  });
+  it('the real notes hold every note file', () => {
+    expect(launcherNotes().reduce((sum, d) => sum + d.changes.length, 0)).toBe(PATCH_NOTE_FILES.length);
   });
 });
 

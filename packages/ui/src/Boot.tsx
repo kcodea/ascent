@@ -9,7 +9,7 @@ import { crumb } from './crashLog';
 import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
-import { behindLauncher, reportEntered, reportLauncherNews, reportLoadProgress } from './desktop';
+import { behindLauncher, reportEntered, reportLauncherNews, reportLauncherNotes, reportLoadProgress } from './desktop';
 import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
 import { versusEnabled } from './versus/versusFlag';
 import { hasResumableVersusMatch } from './versus/versusStore';
@@ -104,7 +104,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     if (!newsSent && behindLauncher()) {
       newsSent = true;
       // Loaded on demand: the notes never sit on the boot path, and a malformed note file can never break boot.
-      void import('./launcherNews').then((m) => reportLauncherNews(m.launcherNews())).catch(() => {});
+      void import('./launcherNews').then((m) => { reportLauncherNews(m.launcherNews()); reportLauncherNotes(m.launcherNotes()); }).catch(() => {});
       // The friends tile's numbers: a read only, so the player still shows as offline until they enter.
       void import('./launcherFriends').then((m) => m.startLauncherFriends()).catch(() => {});
     }

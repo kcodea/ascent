@@ -21,7 +21,7 @@ interface View {
   install: 'hidden' | 'dim' | 'lit';
   enter: 'dim' | 'lit';
 }
-interface State { version: string; view: View; news: unknown[]; friends: unknown; timing: Record<string, unknown>; replay: boolean }
+interface State { version: string; view: View; news: unknown[]; notes: unknown[]; friends: unknown; timing: Record<string, unknown>; replay: boolean }
 
 // -- fakes ---------------------------------------------------------------------------------------------------
 class FakeWebContents extends EventEmitter {
@@ -256,7 +256,14 @@ describe('createLauncherShell', () => {
     h.fromGame('ascent:news', [{ kind: 'gameplay', date: 'nope', tag: 'x', text: '<b>hi</b>', category: 'Balance', picture: '../../secret.png' }]);
     expect(h.state().news).toEqual([]);
     h.fromGame('ascent:news', [{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', picture: 'https://x/y.png' }]);
-    expect(h.state().news).toEqual([{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', pictureUrl: null, details: [] }]);
+    expect(h.state().news).toEqual([{ kind: 'gameplay', date: '2026-12-07', tag: 'Patch', text: 'Hello', category: 'Systems', pictureUrl: null }]);
+    // The full notes a tile opens: from the game window only, cleaned.
+    expect(h.state().notes).toEqual([]);
+    const days = [{ date: '2026-12-07', changes: [{ category: 'Balance', text: 'Hello', details: ['One.'] }] }];
+    h.send('ascent:notes', new FakeWebContents('stranger', h.log), days);
+    expect(h.state().notes).toEqual([]);
+    h.fromGame('ascent:notes', [...days, { date: 'nope', changes: [] }]);
+    expect(h.state().notes).toEqual(days);
   });
 
   it('relays the friends numbers from the game window only, cleaned; garbage clears the tile', () => {

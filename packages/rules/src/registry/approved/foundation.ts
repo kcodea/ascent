@@ -21174,7 +21174,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'automatically with the art of what that note is about. The bottom-left tile is the newest COSMETICS added to the game. '
       + 'Cosmetics and shop changes never take the top tile. The bottom-right tile is a short friends list: two friends, each with their chosen '
       + 'picture in a round frame, their name and what they are doing underneath, then a third row saying how many others are '
-      + 'online and how many are offline. Showing the friends numbers never makes the player appear online before they press Enter Ascent '
+      + 'online and how many are offline. A named friend\x27s dot is yellow when they are online but not in a game and green '
+      + 'when they are online and in a game; an offline friend has no dot and their text is greyed out. A note tile opens the full patch notes, not only its own line. Showing the friends numbers never makes the player appear online before they press Enter Ascent '
       + '(R-LAUNCHER-03). The tiles do not jump as they load: the friends tile holds its place before its numbers arrive, '
       + 'and a tile is redrawn only when its own content changes.',
     domain: 'foundation',
@@ -21183,6 +21184,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'the top main one should be the latest patch note, and we can automate an image grab related to whatever the main patch note update was about. then the bottom left can be what newest cosmetics were added to the game (could be as part of the same patch notes, but lets keep the main section related to gameplay mechanics isntead of cosmetics and shop related changes), then the hbottom right should be related to friends. i want to show how many friends are online, how many are playing, etc.' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, with a reference picture of a friends list', quote: 'lets make the friends list look like this, pulling their selected avatar into a cicular frame, with their name and what it is they are doing underneath. instead of showing three, though, the third row should show how many others are online, and how many are offline.' },
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the first build (the cosmetics tile filled the row, then shrank when the friends numbers arrived, and all three tiles faded in again)', quote: 'there\x27s a quick change of the widgets when it first loads, any reason why?' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, pointing at the two note tiles', quote: 'can we have it open the full patchnotes isntead of just the related blurb?' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the friends tile', quote: 'grey out the text for friends who are offline' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, on the friend dots', quote: 'lets change it. yellow means online but not in game. green means online and in a game' },
       { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): packages/ui/src/launcherNews.ts (pickLauncherNews, aboutArt), packages/ui/src/launcherFriends.ts (read-only friends counts, stopped at Enter), apps/desktop/launcher/launcherInput.cjs (cleanNews, cleanFriends), apps/desktop/launcher/render.js (drawTiles, the note panel)' },
     ],
     currentBehaviour:
@@ -21191,8 +21195,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'default and a Systems note is off the launcher. The top tile is the newest gameplay note (on the newest day, the last '
       + 'note that has a picture) with its subject\x27s art; the bottom-left tile is the newest note marked cosmetics, with the '
       + 'pack picture the note names. The friends tile reads the friends list without sending presence, every minute until '
-      + 'Enter. NOT owner-ruled, first picks: shop and interface notes are not shown at all; the two note tiles open the full '
-      + 'note in a panel inside the launcher and the friends tile is not clickable; the two friends named are the first in the game\x27s own friends order (online, then in a game, then offline), so '
+      + 'Enter. NOT owner-ruled, first picks: shop and interface notes are not shown at all; the notes open in a panel inside the launcher and '
+      + 'the friends tile is not clickable; the panel holds every note FILE grouped by day (the newest 14 days), not the older '
+      + 'archive, which stays in the game\x27s own Patch Notes; the launcher\x27s dot colours are the reverse of the game\x27s '
+      + 'own Friends list (green online, gold in a game), which was not changed; the two friends named are the first in the game\x27s own friends order (online, then in a game, then offline), so '
       + 'an offline friend fills a row when fewer than two are online; a friend with no chosen picture shows their favourite '
       + 'hero, else their initial; the third row is left out when every friend is already named; a sign-in line when signed '
       + 'out, and an add-friends line with no friends. PARTIAL: the '

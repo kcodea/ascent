@@ -27,8 +27,12 @@ export interface LauncherNews {
   text: string;
   category: 'Balance' | 'Systems';
   picture: string | null;
-  /** The note's detail lines, shown when the tile is opened. */
-  details: string[];
+}
+
+/** One day of the patch notes, as a news tile opens them: every change of that day, in the Patch Notes panel's order. */
+export interface LauncherNoteDay {
+  date: string; // YYYY-MM-DD
+  changes: { category: 'Balance' | 'Systems'; text: string; details: string[] }[];
 }
 
 /** One friend shown by name on the launcher: their name, what they are doing, and their picture (a path in the shipped files). */
@@ -75,6 +79,8 @@ interface DesktopBridge {
   reportLoaded?: (resumable: boolean) => void;
   /** News entries for the launcher's tiles. */
   reportNews?: (entries: LauncherNews[]) => void;
+  /** The full patch notes a news tile opens, newest day first. */
+  reportNotes?: (days: LauncherNoteDay[]) => void;
   /** The friends tile's numbers. */
   reportFriends?: (friends: LauncherFriends) => void;
   /** The shell's "cover yourself with the light now". Returns the unsubscribe. */
@@ -169,6 +175,11 @@ export function reportLoaded(resumable: boolean): void {
 /** Hand the launcher its news entries. */
 export function reportLauncherNews(entries: LauncherNews[]): void {
   bridge()?.reportNews?.(entries);
+}
+
+/** Hand the launcher the full patch notes its news tiles open. */
+export function reportLauncherNotes(days: LauncherNoteDay[]): void {
+  bridge()?.reportNotes?.(days);
 }
 
 /** Hand the launcher its friends numbers. */

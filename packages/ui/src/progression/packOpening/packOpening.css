@@ -96,8 +96,11 @@
 /* Reveal all: larger, and higher off the foot of the screen (owner 2026-12-04: "increase the size and raise the position of
    the reveal all button in the pack opening ceremony"). Quick open sits in the same spot at the same size, so the mouse
    never moves between them (owner 2026-12-08, R-PROG-PACK-43) */
-.pkop-btns-reveal { bottom: 76px; }
-.pkop-btns-reveal .crate-btn { font-size: 20px; line-height: 1; padding: 15px 46px; border-radius: 13px; }
+/* then higher again and a quarter larger, the words kept at their size (owner 2026-12-08: "move both the quick open and
+   reveal all button up and make it 25% larger? keep the text size the same"): 50px tall becomes 62px, and the side
+   padding grows so the button is about a quarter wider too */
+.pkop-btns-reveal { bottom: 120px; }
+.pkop-btns-reveal .crate-btn { font-size: 20px; line-height: 1; padding: 21px 70px; border-radius: 16px; }
 /* EQUIP UNDER EACH NEW CARD (owner 2026-11-29: "under each card a button to say Equip (not for dupes)"). Placed by
    PackOpener from the summary row's pose (left / top in stage px, centred here); a one-shot fade once the row is dealt. */
 .pkop-equips { position: absolute; inset: 0; pointer-events: none; }

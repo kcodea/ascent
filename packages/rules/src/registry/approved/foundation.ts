@@ -21250,7 +21250,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms as of 2026-12-08 (feat/pack-click-open). Before, Quick open sat lower and smaller (the default row, 36px '
-      + 'up) than Reveal all (76px up, raised and enlarged 2026-12-04). Both rows are centred, so one row class gives one '
+      + 'up) than Reveal all (76px up, raised and enlarged 2026-12-04); both then moved to 120px up at a quarter larger, the '
+      + 'words unchanged (owner 2026-12-08). Both rows are centred, so one row class gives one '
       + 'spot; the labels are close in length, so their centres match. The test pins the shared row class.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/PackOpener.test.tsx'], lastVerifiedAt: '2026-12-08' },
   },

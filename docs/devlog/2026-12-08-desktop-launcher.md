@@ -12,11 +12,13 @@ once ready?" Design approved 2026-12-07 ("Yes, approved", with its nine calls):
 - **Every "what shows, what is lit" decision is one pure function**, `launcherView.cjs`, fed by `launcherShell.cjs` (the
   main-process controller) from the game's progress, the updater's status and the clock. Limits live in
   `launchTiming.cjs`: 8 s check hold, 45 s download stall, 60 s load stall.
-- **Enter Ascent**: the launcher fades to black (500 ms), the game window is revealed already covered in the same black,
-  the launcher closes and the game fades in onto the main menu (600 ms). The game holds the cover until its frames are
-  steady (three gaps of 34 ms or less, or 600 ms) before fading. The first build charged the button and rippled gold
-  light out of it, and briefly threw sparks; the owner removed all three the same day ("lets just remove that. lets
-  have the screen fade to black and then fade to home"). The code still calls the cover "the light".
+- **Enter Ascent**: the whole screen fades to black (1.2 s), then the game fades in from black onto the main menu
+  (1.2 s). The game page covers itself in black, the shell raises that still see-through window over everything and
+  steps its window opacity 0 to 1 (`launcherShell.cjs` beginFade), then it becomes the app and fades its cover away once
+  its frames are steady (three gaps of 34 ms or less, or 600 ms). The launcher page draws nothing. History, all the
+  same day on the owner's word: the first build charged the button and rippled gold light out of it, then threw
+  sparks, then faded only the launcher window. The code still calls the cover "the light".
+- **The launcher outlives the hand-off by 4 s**, hidden: closing it at once cut the Enter sound short.
 - **Sounds**: Enter Ascent plays the game's End Turn cue (`combatStart`); every other launcher control plays the
   click thock on press. Both are byte-identical copies of the game's clips, at the game's default mix.
 - **Updates in the launcher**: the update row fills while a download runs, Install Update lights gold when it is ready

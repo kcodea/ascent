@@ -46,8 +46,13 @@ function holdGameWindow(win) {
  * taskbar first: a plain fullscreen reveal showed the taskbar over the light for about 100 ms (Task 11's real capture)
  * until Windows noticed the new fullscreen window. `handOff` drops it back to a normal window after TOP_HOLD_MS.
  */
-function revealGameWindow(win, fullscreen) {
+function raiseGameWindow(win, fullscreen) {
   win.setAlwaysOnTop(true, 'screen-saver');
+  if (fullscreen && !win.isFullScreen()) win.setFullScreen(true);
+}
+
+function revealGameWindow(win, fullscreen) {
+  raiseGameWindow(win, fullscreen);
   win.setOpacity(1);
   win.setIgnoreMouseEvents(false);
   win.setSkipTaskbar(false);
@@ -91,7 +96,8 @@ function createLauncherShell(deps) {
   let news = [];
   let view = null;
   let lastPushed = '';
-  /** The launch under way: { lightFull, lightOn, timer }, or null. */
+  /** The launch under way: { fading, timer, fade }, or null. `timer` waits for the game to say it is covered; `fade`
+   *  is the interval stepping the game window's opacity. */
   let launch = null;
 
   const alive = (w) => !!w && !w.isDestroyed();
@@ -190,7 +196,9 @@ function createLauncherShell(deps) {
 
   function abortLaunch() {
     if (!launch) return;
+    const fading = launch.fading;
     cancelLaunch();
+    if (fading) unfade();
     send(launcherWin, 'launcher:abort-launch');
   }
 
@@ -213,21 +221,61 @@ function createLauncherShell(deps) {
   // -- the launch -------------------------------------------------------------------------------------------------
   function cancelLaunch() {
     if (launch && launch.timer !== null) deps.clearTimeout(launch.timer);
+    if (launch && launch.fade !== null) deps.clearInterval(launch.fade);
     launch = null;
+  }
+
+  /** Put a half-faded game window back as it is held (the launch was aborted mid-fade). */
+  function unfade() {
+    if (!alive(gameWin)) return;
+    try {
+      gameWin.setOpacity(0);
+      gameWin.setAlwaysOnTop(false);
+    } catch { /* a window going away */ }
   }
 
   /** Start the launch; false when it is refused (no launch was created). */
   function startLaunch() {
     if (launch || handedOff || closing || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return false;
-    launch = { lightFull: false, lightOn: false, timer: null };
+    launch = { fading: false, timer: null, fade: null };
     send(gameWin, 'ascent:enter', { light: T.LIGHT, recedeMs: T.RECEDE_MS, reducedFadeMs: T.REDUCED_FADE_MS });
-    launch.timer = deps.setTimeout(onLightFull, T.FADE_MS + T.LIGHT_FULL_GRACE_MS);
+    launch.timer = deps.setTimeout(beginFade, T.LIGHT_ON_GRACE_MS);
     return true;
   }
 
+  function reducedMotion() {
+    try { return typeof deps.reducedMotion === 'function' && deps.reducedMotion() === true; } catch { return false; }
+  }
+
   /**
-   * The page's Enter click. The page has already started its charge, so a refusal (Enter not lit by our latest view,
-   * installing, the game window gone) must tell it to clear its light, or it would sit under full light for good.
+   * The whole screen fades to black (owner 2026-12-08: "i want the whole screen to fade to black, not just the
+   * launcher"): the game window, by now a solid black page, is raised over everything (the launcher and the taskbar
+   * included) while still see-through and click-through, and its window opacity is stepped from 0 to 1. At the end
+   * the swap makes it the app.
+   */
+  function beginFade() {
+    if (!launch || launch.fading) return;
+    if (launch.timer !== null) deps.clearTimeout(launch.timer);
+    launch.timer = null;
+    if (!alive(gameWin)) { gameDied(); return; }
+    launch.fading = true;
+    try { raiseGameWindow(gameWin, fullscreen); } catch { swap(); return; }
+    const win = gameWin;
+    const duration = reducedMotion() ? T.REDUCED_FADE_MS : T.FADE_MS;
+    const startedAt = clock();
+    launch.fade = deps.setInterval(() => {
+      if (!launch) return;
+      if (!alive(win)) { gameDied(); return; }
+      const t = duration > 0 ? (clock() - startedAt) / duration : 1;
+      if (t >= 1) { swap(); return; }
+      // Ease in and out, so the dark neither snaps on nor lands hard.
+      try { win.setOpacity(t * t * (3 - 2 * t)); } catch { /* a window going away: the next step sees it */ }
+    }, T.FADE_STEP_MS);
+  }
+
+  /**
+   * The page's Enter click. The page has already locked its buttons, so a refusal (Enter not lit by our latest view,
+   * installing, the game window gone) must tell it to unlock, or it would sit there dead for good.
    * A duplicate Enter during a live launch changes nothing. (Closing / handed off: fromLauncher already dropped it.)
    */
   function onEnterClicked() {
@@ -235,19 +283,9 @@ function createLauncherShell(deps) {
     if (!startLaunch()) send(launcherWin, 'launcher:abort-launch');
   }
 
-  function onLightFull() {
-    if (!launch || launch.lightFull) return;
-    launch.lightFull = true;
-    if (launch.timer !== null) deps.clearTimeout(launch.timer);
-    launch.timer = null;
-    if (launch.lightOn) swap();
-    else launch.timer = deps.setTimeout(swap, T.LIGHT_ON_GRACE_MS);
-  }
-
+  /** The game says it is covered in black: the screen fade can start. */
   function onLightOn() {
-    if (!launch || launch.lightOn) return;
-    launch.lightOn = true;
-    if (launch.lightFull) swap();
+    beginFade();
   }
 
   /**
@@ -261,7 +299,15 @@ function createLauncherShell(deps) {
     stopTick();
     const launcher = launcherWin;
     launcherWin = null;
-    if (alive(launcher)) launcher[dropLauncher]();
+    if (alive(launcher)) {
+      if (dropLauncher === 'close' && typeof launcher.hide === 'function') {
+        // Hidden now, closed a little later: closing it at once cut the Enter sound it is still playing.
+        launcher.hide();
+        deps.setTimeout(() => { if (alive(launcher)) launcher.close(); }, T.LAUNCHER_LINGER_MS);
+      } else {
+        launcher[dropLauncher]();
+      }
+    }
     send(game, 'ascent:recede');
     return true;
   }
@@ -332,7 +378,6 @@ function createLauncherShell(deps) {
     ipcMain.on('launcher:close', (e) => { if (fromLauncher(e)) launcherWin.close(); });
     ipcMain.on('launcher:install', (e) => { if (fromLauncher(e) && view && view.install === 'lit') startInstall(); });
     ipcMain.on('launcher:enter', (e) => { if (fromLauncher(e)) onEnterClicked(); });
-    ipcMain.on('launcher:light-full', (e) => { if (fromLauncher(e)) onLightFull(); });
     ipcMain.on('launcher:try-again', (e) => { if (fromLauncher(e)) tryAgain(); });
 
     ipcMain.on('ascent:load-progress', (e, done, total) => {

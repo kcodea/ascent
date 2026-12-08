@@ -21143,21 +21143,26 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-LAUNCHER-06',
-    title: 'Enter Ascent fades the launcher to black, then the game fades in',
+    title: 'Enter Ascent fades the whole screen to black, then the game fades in from black',
     statement:
-      'Pressing Enter Ascent fades the whole launcher to black and then fades the game in from black onto the main menu. Nothing '
-      + 'expands from the button, and the button shows no glow ring or sparks when pressed.',
+      'Pressing Enter Ascent fades the WHOLE SCREEN to black, not only the launcher window, and then fades from black onto the '
+      + 'main menu, both as slow fades. Nothing expands from the button, and the button shows no glow ring or sparks when '
+      + 'pressed. The Enter Ascent sound rings out in full; the hand-off never cuts it short.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'i really dislike the color that expands from the button, as well as the sparks and glow ring when clicking it, lets just remove that. lets have the screen fade to black and then fade to home.' },
-      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launch.js (playLaunch: one opacity fade of the cover), apps/desktop/launcher/launchTiming.cjs (FADE_MS, RECEDE_MS, LIGHT #000000), packages/ui/src/launcherBoot.ts (the game\x27s cover fades on opacity)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, after seeing the first fade', quote: 'the ring out of the sound when clicking enter ascent cuts cut short. i want the whole screen to fade to black, not just the launcher, then fade from black to themenu, this should be a longer fade both ways' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launcherShell.cjs (beginFade: the covered game window is raised over everything and its window opacity stepped 0 to 1; handOff: the launcher is hidden, then closed after LAUNCHER_LINGER_MS), apps/desktop/launcher/launchTiming.cjs (FADE_MS, RECEDE_MS, LAUNCHER_LINGER_MS, LIGHT #000000), packages/ui/src/launcherBoot.ts (the game\x27s cover fades on opacity)' },
     ],
     currentBehaviour:
       'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08, replacing the first build\x27s button charge and '
-      + 'gold ripple. The launcher\x27s cover fades to solid black over 500 ms (300 ms with reduced motion); the game window is '
-      + 'revealed already covered in the same black and fades it away over 600 ms once its frames are steady. Only opacity '
-      + 'animates. The code and the older launcher rules still call this cover "the light".',
-    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launch.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
+      + 'gold ripple, then a launcher-only fade. On Enter the game page covers itself in black; the app raises that window over '
+      + 'everything (launcher and taskbar included), still click-through, and steps its opacity from 0 to 1 over 1.2 s (0.3 s '
+      + 'with reduced motion). The game then fades its cover away over 1.2 s once its frames are steady. The launcher page '
+      + 'draws nothing. The launcher window is hidden at the hand-off and closed 4 s later, because closing it at once cut the '
+      + 'sound it was playing. PARTIAL: only the monitor the game opens on fades; a second monitor stays lit. The 1.2 s lengths '
+      + 'are a first pick, not an owner number. The code and the older launcher rules still call the cover "the light".',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/launcher/launch.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

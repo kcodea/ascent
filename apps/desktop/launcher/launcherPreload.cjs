@@ -24,6 +24,5 @@ contextBridge.exposeInMainWorld('ascentLauncher', Object.freeze({
   close: () => ipcRenderer.send('launcher:close'),
   install: () => ipcRenderer.send('launcher:install'),
   enter: () => ipcRenderer.send('launcher:enter'),
-  lightFull: () => ipcRenderer.send('launcher:light-full'),
   tryAgain: () => ipcRenderer.send('launcher:try-again'),
 }));

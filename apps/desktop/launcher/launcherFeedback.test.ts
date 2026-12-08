@@ -15,7 +15,7 @@ const { createSounds, SOUNDS } = require('./sound.js') as {
   SOUNDS: Record<string, { src: string; volume: number }>;
 };
 
-const TIMING = { fadeMs: 500, reducedFadeMs: 300, light: '#000000' };
+const TIMING = { fadeMs: 1200, reducedFadeMs: 300, light: '#000000' };
 type Install = 'hidden' | 'dim' | 'lit';
 function state(over: { enter?: 'dim' | 'lit'; install?: Install; replay?: boolean; tryAgain?: boolean } = {}) {
   return {
@@ -38,7 +38,7 @@ async function mount(first: ReturnType<typeof state>) {
   const light = document.querySelector('.launch-light') as HTMLElement;
   const api = {
     getState: () => Promise.resolve(first), onState: () => () => {}, onAbortLaunch: () => () => {},
-    minimise: vi.fn(), close: vi.fn(), install: vi.fn(), tryAgain: vi.fn(), enter: vi.fn(), lightFull: vi.fn(),
+    minimise: vi.fn(), close: vi.fn(), install: vi.fn(), tryAgain: vi.fn(), enter: vi.fn(),
   };
   const playSound = vi.fn();
   wired.push(wireLauncher({

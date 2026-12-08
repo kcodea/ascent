@@ -1,8 +1,10 @@
 /**
- * The Enter Ascent launch (owner 2026-12-08: "lets have the screen fade to black and then fade to home"). On a click
- * the whole launcher fades to black, and the page tells the shell once that the cover is full. The shell then shows
- * the game window (already covered in the same black) and closes this one, so the last frame this page shows is the
- * solid cover, held until the window goes. The game then fades its own cover away onto the main menu.
+ * The Enter Ascent launch (owner 2026-12-08: "i want the whole screen to fade to black, not just the launcher, then
+ * fade from black to the menu"). On a click this page locks its buttons, plays the End Turn cue and tells the shell;
+ * the SHELL fades the whole screen to black (launcherShell.cjs beginFade), so this page draws nothing over itself. The
+ * game then fades its own cover away onto the main menu. A refused Enter comes back as abort-launch and unlocks.
+ *
+ * The page's own cover (`.launch-cover`, playLaunch) is now only the dev Replay's stand-in for that screen fade.
  *
  * Only `opacity` moves, through the Web Animations API, so the browser runs it on its own even while the main thread
  * is busy. Every duration and the cover colour come from `state.timing` (launchTiming.cjs). Reduced motion: the same
@@ -227,18 +229,11 @@
       if (real) api.enter();
       button.disabled = true;
       if (replayBtn) replayBtn.disabled = true;
-      var sent = false;
       var opts = { reducedMotion: reducedMotion(), animate: anim.animate };
       playSound('enter');
+      if (real) return; // the shell fades the whole screen; this page stays locked until the window goes or an abort
       playLaunch({ button: button, light: light }, latest.timing, opts).then(function (full) {
         if (!full || id !== launchId || disposed) return;
-        if (real) {
-          if (!sent) {
-            sent = true;
-            api.lightFull();
-          }
-          return;
-        }
         wait(REPLAY_HOLD_MS).then(function () {
           if (id === launchId && !disposed) restore();
         });

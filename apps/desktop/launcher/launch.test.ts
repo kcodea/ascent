@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * The Enter Ascent launch (launch.js): the launcher fades to black and the page tells the shell once when the cover
- * is full (owner 2026-12-08: "lets have the screen fade to black and then fade to home"). Pinned here: one opacity
- * animation on the cover with its duration and colour from the shell's timing, no ripple, glow or sparks, that
- * enter() and lightFull() are each sent once, reduced motion, the launch ignoring repeats, abort, and the dev Replay.
+ * The Enter Ascent launch (launch.js). The SHELL fades the whole screen to black (owner 2026-12-08: "i want the whole
+ * screen to fade to black, not just the launcher"), so on a real Enter this page draws nothing: it sends enter() once,
+ * locks its buttons and waits. Pinned here: that, the launch ignoring repeats, an abort unlocking the page, and the dev
+ * Replay, whose stand-in is one opacity fade of the page's own cover (duration and colour from the shell's timing).
  */
 import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,7 +83,7 @@ function mount(first: LauncherState, opts: { reduced?: boolean; animate?: Animat
     onState: vi.fn((cb: (s: LauncherState) => void) => { push = cb; return () => {}; }),
     onAbortLaunch: vi.fn((cb: () => void) => { abort = cb; return () => {}; }),
     minimise: vi.fn(), close: vi.fn(), install: vi.fn(), tryAgain: vi.fn(),
-    enter: vi.fn(), lightFull: vi.fn(),
+    enter: vi.fn(),
   };
   const anim = fakeAnimate();
   wired.push(wireLauncher({
@@ -122,7 +122,6 @@ describe('Enter Ascent launch', () => {
     m.enter().click();
     expect(m.api.enter).toHaveBeenCalledTimes(1);
     expect(m.enter().disabled).toBe(true);
-    expect(m.api.lightFull).not.toHaveBeenCalled();
   });
 
   it('a dim Enter sends nothing and plays nothing', async () => {
@@ -133,179 +132,84 @@ describe('Enter Ascent launch', () => {
     expect(m.calls).toHaveLength(0);
   });
 
-  it('the launch is one fade of the cover to solid, over fadeMs, on opacity only', async () => {
+  it('a real Enter draws nothing on the page: no cover, no glow, no ripple, no sparks (the shell fades the screen)', async () => {
     const m = await ready(state());
-    m.enter().click();
-    await flush();
-    expect(m.calls).toHaveLength(1);
-    const fade = m.calls[0]!;
-    expect(fade.el).toBe(m.cover);
-    expect(fade.options.duration).toBe(TIMING.fadeMs);
-    expect(fade.options.fill).toBe('forwards');
-    expect(fade.options.pseudoElement).toBeUndefined();
-    for (const kf of fade.keyframes) for (const key of Object.keys(kf)) expect(['opacity', 'offset', 'easing']).toContain(key);
-    expect(fade.keyframes[0]!.opacity).toBe(0);
-    expect(fade.keyframes[fade.keyframes.length - 1]!.opacity).toBe(1);
-    // nothing on the button changes but its disabled state: no glow charge, no ripple, no sparks
-    expect(m.enter().parentElement!.className).not.toContain('is-charging');
-    expect(m.light.children).toHaveLength(1);
-  });
-
-  it('lightFull() is sent when the fade finishes, once', async () => {
-    const m = await ready(state());
-    m.enter().click();
-    await flush();
-    expect(m.api.lightFull).not.toHaveBeenCalled();
-    expect(m.cover.style.opacity).not.toBe('1');
-    m.calls[0]!.resolve();
-    await flush();
-    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
-    expect(m.cover.style.opacity).toBe('1');
-    // later pushes change nothing
-    m.push(state());
-    await flush();
-    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
-    expect(m.cover.style.opacity).toBe('1');
-    expect(m.enter().disabled).toBe(true);
-    expect(m.calls).toHaveLength(1);
-  });
-
-  it('with no Web Animations, it goes straight to the full cover and still sends lightFull()', async () => {
-    const m = await ready(state(), { animate: null });
-    m.enter().click();
-    await flush();
-    expect(m.cover.style.opacity).toBe('1');
-    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
-  });
-
-  it('reduced motion: the same fade, over reducedFadeMs', async () => {
-    const m = await ready(state(), { reduced: true });
     m.enter().click();
     await flush();
     expect(m.api.enter).toHaveBeenCalledTimes(1);
-    expect(m.calls).toHaveLength(1);
-    const fade = m.calls[0]!;
-    expect(fade.el).toBe(m.cover);
-    expect(fade.options.duration).toBe(TIMING.reducedFadeMs);
-    fade.resolve();
+    expect(m.calls).toHaveLength(0);
+    expect(m.cover.style.opacity).toBe('');
+    expect(m.enter().parentElement!.className).not.toContain('is-charging');
+    expect(m.light.children).toHaveLength(1);
+    // pushes while launching change nothing and do not unlock the button
+    m.push(state());
     await flush();
-    expect(m.calls).toHaveLength(1);
-    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
+    expect(m.enter().disabled).toBe(true);
+    expect(m.calls).toHaveLength(0);
   });
 
   it('a second click, or holding Enter, during the launch does nothing', async () => {
     const m = await ready(state());
     m.enter().click();
     m.enter().click(); // disabled: the browser fires nothing
-    // a push while launching must not re-enable the button or touch the cover
-    m.push(state());
     await flush();
-    expect(m.enter().disabled).toBe(true);
     // even a click that gets through (a key repeat racing the disable) is ignored
     m.enter().disabled = false;
     m.enter().click();
     m.enter().click();
     await flush();
     expect(m.api.enter).toHaveBeenCalledTimes(1);
-    expect(m.calls).toHaveLength(1);
-    expect(m.calls[0]!.cancelled).toBe(false);
   });
 
-  it('abort-launch mid-fade freezes the fade, clears the cover and the button works again', async () => {
+  it('abort-launch unlocks the page and the button works again', async () => {
     const m = await ready(state());
     m.enter().click();
     await flush();
     m.abort();
     await flush();
-    expect(m.calls[0]!.paused).toBe(true); // frozen where it is, so the cover does not blink off
-    expect(m.calls[0]!.cancelled).toBe(false);
-    const clear = m.calls[1]!;
+    expect(m.calls).toHaveLength(1);
+    const clear = m.calls[0]!;
     expect(clear.el).toBe(m.light);
     expect(clear.options.duration).toBe(TIMING.reducedFadeMs);
-    expect(clear.keyframes[0]!.opacity).toBe(1);
-    expect(clear.keyframes[clear.keyframes.length - 1]!.opacity).toBe(0);
-    // the launch fade finishing now must not reach the full cover
-    m.calls[0]!.resolve();
-    await flush();
-    expect(m.api.lightFull).not.toHaveBeenCalled();
-    expect(m.cover.style.opacity).not.toBe('1');
-
     clear.resolve();
     await flush();
-    expect(m.calls[0]!.cancelled).toBe(true);
-    expect(clear.cancelled).toBe(true); // the layer is back to its resting self
-    expect(m.cover.style.opacity).toBe('');
     expect(m.enter().disabled).toBe(false);
-    expect(m.api.lightFull).not.toHaveBeenCalled();
-
     m.enter().click();
     await flush();
     expect(m.api.enter).toHaveBeenCalledTimes(2);
-    expect(m.calls).toHaveLength(3);
-    expect(m.calls[2]!.options.duration).toBe(TIMING.fadeMs);
   });
 
-  it('a double abort clears once', async () => {
+  it('a double abort clears once, and an abort with nothing launching does nothing', async () => {
     const m = await ready(state());
+    m.abort();
+    await flush();
+    expect(m.calls).toHaveLength(0);
     m.enter().click();
     await flush();
     m.abort();
     m.abort();
     await flush();
-    expect(m.calls).toHaveLength(2);
-    m.calls[1]!.resolve();
-    await flush();
-    m.abort(); // nothing is launching now
-    await flush();
-    expect(m.calls).toHaveLength(2);
-    expect(m.enter().disabled).toBe(false);
-  });
-
-  it('abort-launch after the full cover clears it too', async () => {
-    const m = await ready(state());
-    m.enter().click();
-    await flush();
+    expect(m.calls).toHaveLength(1);
     m.calls[0]!.resolve();
     await flush();
-    expect(m.cover.style.opacity).toBe('1');
     m.abort();
     await flush();
-    m.calls[1]!.resolve();
-    await flush();
-    expect(m.cover.style.opacity).toBe('');
+    expect(m.calls).toHaveLength(1);
     expect(m.enter().disabled).toBe(false);
-    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
   });
 
-  it('durations come only from timing: a missing or bad one is 0 (straight to the end), never a built-in default', async () => {
-    const m = await ready(state({ timing: { light: '#000000', fadeMs: 'x' } }));
+  it('with no Web Animations, an abort still unlocks the page', async () => {
+    const m = await ready(state(), { animate: null });
     m.enter().click();
     await flush();
-    expect(m.calls[0]!.options.duration).toBe(0);
-    const neg = await ready(state({ timing: { light: '#000000', fadeMs: -5 } }));
-    neg.enter().click();
+    m.abort();
     await flush();
-    expect(neg.calls[0]!.options.duration).toBe(0);
-    const r = await ready(state({ timing: { light: '#000000' } }), { reduced: true });
-    r.enter().click();
-    await flush();
-    expect(r.calls[0]!.options.duration).toBe(0);
+    expect(m.enter().disabled).toBe(false);
   });
+});
 
-  it('the cover takes its colour from timing.light, and only a plain #rrggbb is written', async () => {
-    const m = await ready(state({ timing: { ...TIMING, light: '#abcdef' } }));
-    m.enter().click();
-    await flush();
-    expect(m.cover.style.background).toBe('rgb(171, 205, 239)');
-
-    const bad = await ready(state({ timing: { ...TIMING, light: 'red; x: url(evil)' } }));
-    bad.enter().click();
-    await flush();
-    expect(bad.cover.style.background).toBe('');
-    expect(bad.calls).toHaveLength(1); // the launch still runs
-  });
-
-  it('Replay (state.replay) plays the launch and clears it without sending enter()', async () => {
+describe('the dev Replay (state.replay)', () => {
+  it('fades the page cover to solid over fadeMs, on opacity only, holds, clears, and never sends enter()', async () => {
     vi.useFakeTimers();
     const m = mount(state({ replay: true }));
     await vi.advanceTimersByTimeAsync(0);
@@ -315,21 +219,68 @@ describe('Enter Ascent launch', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(m.api.enter).not.toHaveBeenCalled();
     expect(m.calls).toHaveLength(1);
-    expect(m.calls[0]!.options.duration).toBe(TIMING.fadeMs);
+    const fade = m.calls[0]!;
+    expect(fade.el).toBe(m.cover);
+    expect(fade.options.duration).toBe(TIMING.fadeMs);
+    expect(fade.options.fill).toBe('forwards');
+    for (const kf of fade.keyframes) for (const key of Object.keys(kf)) expect(['opacity', 'offset', 'easing']).toContain(key);
+    expect(fade.keyframes[0]!.opacity).toBe(0);
+    expect(fade.keyframes[fade.keyframes.length - 1]!.opacity).toBe(1);
     expect(replay.disabled).toBe(true);
-    m.calls[0]!.resolve();
+    expect(m.enter().disabled).toBe(true);
+    fade.resolve();
     await vi.advanceTimersByTimeAsync(0);
     expect(m.cover.style.opacity).toBe('1');
-    expect(m.api.lightFull).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(400); // the dev hold, then the clear starts
     expect(m.calls).toHaveLength(2);
     expect(m.calls[1]!.el).toBe(m.light);
+    expect(m.calls[1]!.options.duration).toBe(TIMING.reducedFadeMs);
     m.calls[1]!.resolve();
     await vi.advanceTimersByTimeAsync(0);
     expect(m.cover.style.opacity).toBe('');
     expect(m.enter().disabled).toBe(false);
     expect(replay.disabled).toBe(false);
     expect(m.api.enter).not.toHaveBeenCalled();
+  });
+
+  it('reduced motion: the same fade, over reducedFadeMs', async () => {
+    const m = await ready(state({ replay: true }), { reduced: true });
+    m.replay()!.click();
+    await flush();
+    expect(m.calls).toHaveLength(1);
+    expect(m.calls[0]!.el).toBe(m.cover);
+    expect(m.calls[0]!.options.duration).toBe(TIMING.reducedFadeMs);
+  });
+
+  it('with no Web Animations, it goes straight to the full cover', async () => {
+    const m = await ready(state({ replay: true }), { animate: null });
+    m.replay()!.click();
+    await flush();
+    expect(m.cover.style.opacity).toBe('1');
+  });
+
+  it('durations come only from timing: a missing or bad one is 0 (straight to the end), never a built-in default', async () => {
+    const m = await ready(state({ replay: true, timing: { light: '#000000', fadeMs: 'x' } }));
+    m.replay()!.click();
+    await flush();
+    expect(m.calls[0]!.options.duration).toBe(0);
+    const neg = await ready(state({ replay: true, timing: { light: '#000000', fadeMs: -5 } }));
+    neg.replay()!.click();
+    await flush();
+    expect(neg.calls[0]!.options.duration).toBe(0);
+  });
+
+  it('the cover takes its colour from timing.light, and only a plain #rrggbb is written', async () => {
+    const m = await ready(state({ replay: true, timing: { ...TIMING, light: '#abcdef' } }));
+    m.replay()!.click();
+    await flush();
+    expect(m.cover.style.background).toBe('rgb(171, 205, 239)');
+
+    const bad = await ready(state({ replay: true, timing: { ...TIMING, light: 'red; x: url(evil)' } }));
+    bad.replay()!.click();
+    await flush();
+    expect(bad.cover.style.background).toBe('');
+    expect(bad.calls).toHaveLength(1); // the replay still runs
   });
 
   it('the Replay control is absent when state.replay is false', async () => {

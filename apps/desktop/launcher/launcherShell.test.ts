@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const req = createRequire(import.meta.url);
 const T = req('./launchTiming.cjs') as Record<string, number | string> & {
-  FADE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
+  FADE_MS: number; FADE_STEP_MS: number; REDUCED_FADE_MS: number; LAUNCHER_LINGER_MS: number; LIGHT_ON_GRACE_MS: number;
   CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number; TOP_HOLD_MS: number;
 };
 interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
@@ -62,6 +62,7 @@ class FakeWindow extends EventEmitter {
   restore() { this.minimized = false; this.rec('restore'); }
   isMinimized() { return this.minimized; }
   isVisible() { return this.visible; }
+  hide() { this.visible = false; this.rec('hide'); }
   isDestroyed() { return this.destroyed; }
   isFullScreen() { return this.fullscreen; }
   setFullScreen(v: boolean) { this.fullscreen = v; this.rec(`setFullScreen ${v}`); }
@@ -91,7 +92,7 @@ class FakeWindow extends EventEmitter {
 
 const LAUNCHER_DIR = path.join('/fake', 'launcher');
 
-function harness(opts: { workArea?: { width: number; height: number }; autoInstall?: boolean; installReturns?: boolean; autoEnter?: boolean } = {}) {
+function harness(opts: { workArea?: { width: number; height: number }; autoInstall?: boolean; installReturns?: boolean; autoEnter?: boolean; reducedMotion?: boolean } = {}) {
   const log: string[] = [];
   const launchers: FakeWindow[] = [];
   const games: FakeWindow[] = [];
@@ -129,6 +130,7 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
     updater, fs: { existsSync: () => false }, distDir: path.join('/fake', 'dist'), launcherDir: LAUNCHER_DIR, version: '0.2.28',
     autoInstall: opts.autoInstall ?? false, autoEnter: opts.autoEnter ?? false, replay: false,
     now: () => Date.now(), setTimeout, clearTimeout, setInterval, clearInterval, onEntered,
+    reducedMotion: () => opts.reducedMotion === true,
   });
 
   const h = {
@@ -158,6 +160,11 @@ function harness(opts: { workArea?: { width: number; height: number }; autoInsta
 }
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
+
+/** Run the whole-screen fade to its end (the shell steps the game window's opacity on an interval). */
+const fadeOut = () => { vi.advanceTimersByTime(T.FADE_MS + T.FADE_STEP_MS); };
+/** After the hand-off the launcher window is hidden, and closed once its Enter sound has had time to ring out. */
+const lingerOut = () => { vi.advanceTimersByTime(T.LAUNCHER_LINGER_MS); };
 afterEach(() => { vi.useRealTimers(); });
 
 function order(log: string[], entries: string[]) {
@@ -232,7 +239,7 @@ describe('createLauncherShell', () => {
     const h = harness();
     h.shell.open();
     expect(h.state().view.load).toEqual({ label: 'Loading', percent: 0, tryAgain: false });
-    expect(h.state()).toMatchObject({ version: '0.2.28', replay: false, timing: { fadeMs: 500, reducedFadeMs: 300, light: '#000000' } });
+    expect(h.state()).toMatchObject({ version: '0.2.28', replay: false, timing: { fadeMs: 1200, reducedFadeMs: 300, light: '#000000' } });
     h.fromGame('ascent:load-progress', 10, 40);
     expect(h.state().view.load.percent).toBe(25);
     const before = h.pushes();
@@ -280,9 +287,9 @@ describe('createLauncherShell', () => {
     // The launcher cannot speak for the game.
     h.click('enter');
     h.send('ascent:light-on', h.launcher.webContents);
-    h.click('light-full');
     vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS - 1);
     expect(h.game.opacity).toBe(0);
+    expect(h.game.alwaysOnTop).toBe(false); // the fade has not started on the launcher's say-so
   });
 
   it('re-evaluates on a 1 s tick so the 8 s check hold and the 45 s stall release without any message', () => {
@@ -326,8 +333,8 @@ describe('createLauncherShell', () => {
     h.fromGame('ascent:load-progress', 3, 10);
     expect(h.state().view.enter).toBe('dim');
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     vi.advanceTimersByTime(5_000);
     expect(h.game.webContents.channels()).not.toContain('ascent:enter');
     expect(h.game.opacity).toBe(0);
@@ -345,23 +352,24 @@ describe('createLauncherShell', () => {
     expect(h.state().view).toMatchObject({ install: 'lit', enter: 'lit' });
   });
 
-  it('the launch: enter -> game told to cover -> light-full + light-on -> game shown fullscreen -> launcher closed -> recede', () => {
+  it('the launch: enter -> game told to cover -> covered -> whole-screen fade -> game is the app -> launcher hidden -> recede', () => {
     const h = harness();
     h.shell.open();
     h.launcher.emit('ready-to-show');
     h.ready();
     h.click('enter');
-    expect(h.game.webContents.sent.find(([c]) => c === 'ascent:enter')?.[1]).toEqual({ light: '#000000', recedeMs: 600, reducedFadeMs: 300 });
+    expect(h.game.webContents.sent.find(([c]) => c === 'ascent:enter')?.[1]).toEqual({ light: '#000000', recedeMs: 1200, reducedFadeMs: 300 });
     expect(h.shell.entered()).toBe(false);
-    h.click('light-full');
-    expect(h.game.opacity).toBe(0); // waits for the game to say it is covered
+    expect(h.game.alwaysOnTop).toBe(false); // waits for the game to say it is covered
     h.fromGame('ascent:light-on');
+    // raised over everything while still see-through and click-through
+    expect(h.game).toMatchObject({ alwaysOnTop: true, fullscreen: true, opacity: 0, ignoreMouse: true, focusable: false });
+    fadeOut();
     order(h.log, [
-      'ipc launcher:enter', 'game1.send ascent:enter', 'ipc launcher:light-full', 'ipc ascent:light-on',
-      'game1.setOpacity 1', 'game1.setFullScreen true', 'game1.show', 'game1.focus', 'launcher.close', 'game1.send ascent:recede',
+      'ipc launcher:enter', 'game1.send ascent:enter', 'ipc ascent:light-on', 'game1.setAlwaysOnTop true screen-saver',
+      'game1.setFullScreen true', 'game1.setOpacity 1', 'game1.show', 'game1.focus', 'launcher.hide', 'game1.send ascent:recede',
     ]);
     expect(h.game).toMatchObject({ opacity: 1, ignoreMouse: false, skipTaskbar: false, focusable: true, fullscreen: true, visible: true });
-    expect(h.launcher.destroyed).toBe(true);
     expect(h.app.quit).not.toHaveBeenCalled();
     expect(h.shell.entered()).toBe(true);
     expect(h.onEntered).not.toHaveBeenCalled();
@@ -370,35 +378,77 @@ describe('createLauncherShell', () => {
     expect(h.onEntered).toHaveBeenCalledTimes(1);
   });
 
-  it('proceeds when the page never reports light-full (FADE_MS + 1000) or the game never reports light-on (300)', () => {
-    const a = harness();
-    a.shell.open();
-    a.ready();
-    a.click('enter');
-    a.fromGame('ascent:light-on');
-    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS - 1);
-    expect(a.game.opacity).toBe(0);
-    vi.advanceTimersByTime(1);
-    expect(a.game.opacity).toBe(1);
-    expect(a.launcher.destroyed).toBe(true);
+  it('the whole screen fades: the game window opacity climbs from 0 to 1 over FADE_MS, eased, never falling', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    const before = h.game.opacityHistory.length;
+    vi.advanceTimersByTime(T.FADE_MS / 2);
+    expect(h.game.opacity).toBeGreaterThan(0.4);
+    expect(h.game.opacity).toBeLessThan(0.6);
+    expect(h.shell.entered()).toBe(false);
+    expect(h.launcher.visible || !h.launcher.destroyed).toBe(true);
+    vi.advanceTimersByTime(T.FADE_MS / 2 - T.FADE_STEP_MS);
+    expect(h.game.opacity).toBeLessThan(1);
+    expect(h.shell.entered()).toBe(false);
+    vi.advanceTimersByTime(T.FADE_STEP_MS * 2);
+    expect(h.game.opacity).toBe(1);
+    expect(h.shell.entered()).toBe(true);
+    const steps = h.game.opacityHistory.slice(before);
+    expect(steps.length).toBeGreaterThan(30);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]!);
+    // nothing steps it after the hand-off
+    const done = h.game.opacityHistory.length;
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.opacityHistory.length).toBe(done);
+  });
 
+  it('reduced motion: the screen fade takes REDUCED_FADE_MS', () => {
+    const h = harness({ reducedMotion: true });
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(T.REDUCED_FADE_MS + T.FADE_STEP_MS);
+    expect(h.game.opacity).toBe(1);
+    expect(h.shell.entered()).toBe(true);
+  });
+
+  it('the launcher window is hidden at the hand-off and closed only after its Enter sound has rung out', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    fadeOut();
+    expect(h.launcher.visible).toBe(false);
+    expect(h.launcher.destroyed).toBe(false);
+    // (the fade helper runs a step or two past the hand-off, so leave that much slack)
+    vi.advanceTimersByTime(T.LAUNCHER_LINGER_MS - 3 * T.FADE_STEP_MS);
+    expect(h.launcher.destroyed).toBe(false);
+    vi.advanceTimersByTime(3 * T.FADE_STEP_MS);
+    expect(h.launcher.destroyed).toBe(true);
+    expect(h.app.quit).not.toHaveBeenCalled(); // closing it after the hand-off is not quitting
+    // the hidden launcher can no longer speak
+    expect(h.shell.entered()).toBe(true);
+  });
+
+  it('the fade starts anyway when the game never reports light-on (300)', () => {
     const b = harness();
     b.shell.open();
     b.ready();
     b.click('enter');
-    b.click('light-full');
     vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS - 1);
-    expect(b.game.opacity).toBe(0);
+    expect(b.game.alwaysOnTop).toBe(false);
     vi.advanceTimersByTime(1);
+    expect(b.game.alwaysOnTop).toBe(true);
+    fadeOut();
     expect(b.game.opacity).toBe(1);
     expect(b.game.webContents.channels()).toContain('ascent:recede');
-
-    const c = harness(); // neither ever answers
-    c.shell.open();
-    c.ready();
-    c.click('enter');
-    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
-    expect(c.shell.entered()).toBe(true);
+    expect(b.shell.entered()).toBe(true);
   });
 
   it('a second Enter click during the launch does nothing', () => {
@@ -407,14 +457,30 @@ describe('createLauncherShell', () => {
     h.ready();
     h.click('enter');
     h.click('enter');
-    h.click('light-full');
-    h.click('enter');
     h.fromGame('ascent:light-on');
     h.click('enter');
+    h.fromGame('ascent:light-on');
     vi.advanceTimersByTime(5_000);
     expect(h.game.webContents.channels().filter((c) => c === 'ascent:enter')).toHaveLength(1);
     expect(h.game.opacityHistory.filter((o) => o === 1)).toHaveLength(1);
     expect(h.game.webContents.channels().filter((c) => c === 'ascent:recede')).toHaveLength(1);
+  });
+
+  it('the game window dying mid-fade aborts the launch and puts the window back as held', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.fromGame('ascent:light-on');
+    vi.advanceTimersByTime(T.FADE_MS / 2);
+    expect(h.game.opacity).toBeGreaterThan(0);
+    h.game.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+    expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
+    expect(h.game).toMatchObject({ opacity: 0, alwaysOnTop: false });
+    vi.advanceTimersByTime(5_000);
+    expect(h.game.opacity).toBe(0);
+    expect(h.shell.entered()).toBe(false);
+    expect(h.state().view.load.tryAgain).toBe(true);
   });
 
   it('the game window dying before the swap aborts the launch: launcher:abort-launch is sent and the loading row offers Try again', () => {
@@ -426,8 +492,8 @@ describe('createLauncherShell', () => {
     expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
     expect(h.state().view.load.tryAgain).toBe(true);
     expect(h.state().view.enter).toBe('dim');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     vi.advanceTimersByTime(5_000);
     expect(h.game.opacity).toBe(0);
     expect(h.launcher.destroyed).toBe(false);
@@ -608,8 +674,8 @@ describe('createLauncherShell', () => {
 
     h.ready();
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     const g = h.game.focusCount;
     h.game.minimized = true;
     h.shell.focus();
@@ -624,11 +690,11 @@ describe('createLauncherShell', () => {
     h.fromGame('ascent:loaded', { resumable: true }); // a match to resume: Enter lights with the update waiting
     expect(h.state().view).toMatchObject({ install: 'lit', enter: 'lit' });
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     expect(h.shell.entered()).toBe(true);
-    expect(vi.getTimerCount()).toBe(1); // only the taskbar hold (TOP_HOLD_MS) is left
-    vi.advanceTimersByTime(T.TOP_HOLD_MS);
+    // Left: the taskbar hold (TOP_HOLD_MS) and the hidden launcher window (its linger, its own show timer). No tick, no fade step.
+    lingerOut();
     expect(vi.getTimerCount()).toBe(0);
     const pushes = h.pushes();
     h.click('install');
@@ -663,7 +729,7 @@ describe('createLauncherShell', () => {
     h.shell.open();
     h.ready();
     expect(h.game.webContents.channels()).toContain('ascent:enter');
-    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
+    vi.advanceTimersByTime(T.LIGHT_ON_GRACE_MS + T.FADE_MS + T.FADE_STEP_MS);
     expect(h.shell.entered()).toBe(true);
   });
 });
@@ -797,8 +863,8 @@ describe('the held flag and reloads of the held window', () => {
     expect(h.shell.isHeld(h.game.webContents)).toBe(true);
     h.fromGame('ascent:loaded', { resumable: false });
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     expect(h.shell.entered()).toBe(true);
     expect(h.shell.isHeld(h.game.webContents)).toBe(false);
   });
@@ -836,7 +902,7 @@ describe('the held flag and reloads of the held window', () => {
     h.click('enter');
     h.game.webContents.emit('did-navigate', {}, 'app://ascent/index.html');
     expect(h.launcher.webContents.channels()).toContain('launcher:abort-launch');
-    h.click('light-full');
+    h.fromGame('ascent:light-on');
     vi.advanceTimersByTime(5_000);
     expect(h.game.opacity).toBe(0);
     expect(h.shell.entered()).toBe(false);
@@ -897,16 +963,17 @@ describe('closing and the swap failing', () => {
     h.launcher.emit('ready-to-show');
     h.ready();
     h.click('enter');
-    h.click('light-full');
     expect(h.game.alwaysOnTop).toBe(false);
     h.fromGame('ascent:light-on');
-    order(h.log, ['game1.setAlwaysOnTop true screen-saver', 'game1.setOpacity 1', 'game1.focus', 'launcher.close']);
+    fadeOut();
+    order(h.log, ['game1.setAlwaysOnTop true screen-saver', 'game1.setOpacity 1', 'game1.focus', 'launcher.hide']);
     expect(h.game.alwaysOnTop).toBe(true);
-    vi.advanceTimersByTime(T.TOP_HOLD_MS - 1);
+    vi.advanceTimersByTime(T.TOP_HOLD_MS - 3 * T.FADE_STEP_MS);
     expect(h.game.alwaysOnTop).toBe(true);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(3 * T.FADE_STEP_MS);
     expect(h.game.alwaysOnTop).toBe(false);
-    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop false']);
+    // raised once for the fade and again by the reveal, then dropped
+    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop false']);
   });
 
   it('a game window closed while raised is not touched again', () => {
@@ -915,11 +982,11 @@ describe('closing and the swap failing', () => {
     h.launcher.emit('ready-to-show');
     h.ready();
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     h.game.destroy();
     expect(() => vi.advanceTimersByTime(T.TOP_HOLD_MS)).not.toThrow();
-    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver']);
+    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).not.toContain('game1.setAlwaysOnTop false');
   });
 
   it('a reveal that throws leaves the launcher up, closable, and offering Try again', () => {
@@ -930,8 +997,8 @@ describe('closing and the swap failing', () => {
     const game = h.game;
     game.throwOnReveal = true;
     h.click('enter');
-    h.click('light-full');
     h.fromGame('ascent:light-on');
+    fadeOut();
     expect(h.shell.entered()).toBe(false);
     expect(game.destroyed).toBe(true);
     expect(h.launcher.destroyed).toBe(false);
@@ -1012,10 +1079,10 @@ describe('a refused Enter aborts the page launch', () => {
     h.click('enter');
     h.click('enter');
     expect(aborts(h)).toBe(0);
-    h.click('light-full');
+    h.fromGame('ascent:light-on');
     h.click('enter');
     expect(aborts(h)).toBe(0);
-    h.fromGame('ascent:light-on');
+    fadeOut();
     expect(h.game.opacity).toBe(1);
   });
 });

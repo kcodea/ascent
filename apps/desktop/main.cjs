@@ -21,7 +21,7 @@
  * nothing and re-requested every evicted image/clip/chunk through a main-process round trip — the exe hitched
  * ("worse as the game went on") while the identical bundle was smooth in Chrome. See the handler.
  */
-const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell } = require('electron');
+const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell, systemPreferences } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -351,6 +351,8 @@ app.whenReady().then(() => {
       setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (t) => clearTimeout(t),
       setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (t) => clearInterval(t),
       fullscreen: !LAUNCHER_SMOKE,
+      // The player's "reduce motion" setting shortens the Enter Ascent screen fade.
+      reducedMotion: () => systemPreferences.getAnimationSettings().prefersReducedMotion === true,
       autoEnter: LAUNCHER_SMOKE,
       ...(smokeLauncher ? launcherSmokeHooks() : {}),
     });

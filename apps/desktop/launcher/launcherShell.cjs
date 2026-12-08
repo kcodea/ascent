@@ -62,6 +62,12 @@ function revealGameWindow(win, fullscreen) {
   win.focus();
 }
 
+/** Call an optional hook from main.cjs. These signals must never break the launcher. */
+function callHook(fn) {
+  if (typeof fn !== 'function') return;
+  try { fn(); } catch { /* a failing hook is never the launcher's problem */ }
+}
+
 function freshLoad(at) {
   return { done: 0, total: 0, loaded: false, failed: false, lastProgressAt: at };
 }
@@ -83,6 +89,9 @@ function createLauncherShell(deps) {
   let handedOff = false; // the game window is the app now (the swap ran, or the launcher was lost)
   let closing = false; // the player closed the launcher before entering: the app is quitting
   let enteredReported = false;
+  let gameLoadedReported = false; // onGameLoaded is called once, the first time the game page has really loaded
+  let loadFailureSeen = false; // the launcher ever showed its load-failed state (failed OR stalled): never reset by Try again
+  let launcherLost = false; // the launcher page failed: its window is dropped by us, not closed by the player
   let startedAt = 0;
   let load = freshLoad(0);
   let update = { state: 'off', version: null, percent: 0, percentMovedAt: 0 };
@@ -140,6 +149,7 @@ function createLauncherShell(deps) {
       now: clock(), startedAt, load: { ...load }, update: { ...update },
       installing, installFailed, justInstalled, resumable, enterLatched,
     });
+    if (view.load.tryAgain) loadFailureSeen = true;
     if (view.enter === 'lit') enterLatched = true;
     const state = currentState();
     const text = JSON.stringify(state);
@@ -339,6 +349,7 @@ function createLauncherShell(deps) {
   function enterDirectly() {
     if (handedOff || closing) return;
     cancelLaunch();
+    launcherLost = true;
     // A held window whose load already failed is not a usable game: never reveal it (that would be a dead page).
     if (alive(gameWin) && load.failed) destroyGame();
     if (alive(gameWin) && handOff(gameWin, 'destroy')) return;
@@ -398,10 +409,22 @@ function createLauncherShell(deps) {
     ipcMain.on('ascent:loaded', (e, payload) => {
       // Handed off but not entered yet: the recede may have been sent before the page listened (the launcher was lost
       // while the game was still parsing). The page is listening now, so say it again; its recede handling is idempotent.
-      if (handedOff && fromGame(e) && !enteredReported) { send(gameWin, 'ascent:recede'); return; }
+      if (handedOff && fromGame(e) && !enteredReported) {
+        // A launcher-lost hand-off before the load finished: the player is in a healthy game, so it has started.
+        if (!gameLoadedReported && !load.failed) {
+          gameLoadedReported = true;
+          callHook(deps.onGameLoaded);
+        }
+        send(gameWin, 'ascent:recede');
+        return;
+      }
       if (!fromGame(e) || handedOff || load.failed) return;
       load = { ...load, loaded: true, lastProgressAt: clock() };
       resumable = !!payload && typeof payload === 'object' && payload.resumable === true;
+      if (!gameLoadedReported) {
+        gameLoadedReported = true;
+        callHook(deps.onGameLoaded);
+      }
       recompute();
     });
     ipcMain.on('ascent:news', (e, raw) => {
@@ -440,6 +463,9 @@ function createLauncherShell(deps) {
       if (launcherWin === win) launcherWin = null;
       if (handedOff) return; // the hand-off closed it: the game window is the app
       closing = true;
+      // The player closed the launcher before Enter, on a game that had not failed to load: a clean quit, so the pack
+      // start count is cleared. A failed load leaves it standing (a broken pack must be retired).
+      if (!load.failed && !loadFailureSeen && !launcherLost) callHook(deps.onPlayerQuit);
       cancelLaunch();
       stopTick();
       destroyGame();

@@ -1,9 +1,27 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
-const { isRemoteNetworkError } = createRequire(import.meta.url)('./smokeClassify.cjs') as {
+const { isRemoteNetworkError, smokeIdentity } = createRequire(import.meta.url)('./smokeClassify.cjs') as {
   isRemoteNetworkError: (message: string, sourceId?: string) => boolean;
+  smokeIdentity: (boot: unknown, version: string) => { ranFrom: string; version: string };
 };
+
+describe('smoke report identity (which files ran, which version)', () => {
+  it('a pack boot reports ranFrom pack', () => {
+    expect(smokeIdentity({ builtIn: false, version: '0.2.31' }, '0.2.31')).toEqual({ ranFrom: 'pack', version: '0.2.31' });
+  });
+  it('a built-in boot, or no boot record at all, reports built-in', () => {
+    expect(smokeIdentity({ builtIn: true }, '0.2.30')).toEqual({ ranFrom: 'built-in', version: '0.2.30' });
+    expect(smokeIdentity(null, '0.2.30')).toEqual({ ranFrom: 'built-in', version: '0.2.30' });
+  });
+  it('main.cjs stamps it on every smoke report, in the one function that writes them', () => {
+    const main = readFileSync(new URL('./main.cjs', import.meta.url), 'utf8');
+    const writer = main.slice(main.indexOf('function writeSmokeReport('), main.indexOf('function launcherSmokeCapMs('));
+    expect(writer).toContain('...smokeIdentity(BOOT, app.getVersion())');
+    expect(main.split('fs.writeFileSync(out, ')).toHaveLength(2); // one writer only
+  });
+});
 
 describe('smoke console-error classifier', () => {
   it('treats a CORS block against a remote https URL as a network refusal', () => {

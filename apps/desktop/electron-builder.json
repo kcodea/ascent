@@ -9,7 +9,8 @@
   "nsis": {
     "artifactName": "ASCENT-Setup.${ext}",
     "oneClick": true,
-    "perMachine": false
+    "perMachine": false,
+    "include": "installer.nsh"
   },
   "publish": { "provider": "generic", "url": "https://github.com/kcodea/ascent/releases/latest/download" }
 }

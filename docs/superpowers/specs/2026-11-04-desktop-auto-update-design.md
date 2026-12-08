@@ -2,6 +2,8 @@
 
 Date: 2026-11-04 · Owner: Mike · Status: draft for owner approval
 
+> Update (2026-12-08): ordinary updates now go through downloaded game packs inside the launcher; the Windows installer is the fallback. See `2026-12-08-launcher-self-update-design.md`.
+
 ## Why
 
 Today a new build reaches friends as a zip (`npm run release:desktop` → itch zip) or a Netlify upload

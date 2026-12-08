@@ -9,6 +9,7 @@ const MAX_TAG = 40;
 const CATEGORIES = ['Balance', 'Systems'];
 const PICTURE_EXT = /\.(webp|png|jpg|jpeg)$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PICTURE_CHARS = /^[A-Za-z0-9._/-]+$/;
 
 /**
  * Clean the loading numbers the game page sends. Null when unusable.
@@ -33,13 +34,13 @@ function cleanProgress(done, total) {
  */
 function pictureUrl(picture, distDir, fs) {
   if (typeof picture !== 'string' || picture === '') return null;
-  if (picture.includes('\\') || picture.includes(':') || picture.startsWith('/')) return null;
+  if (!PICTURE_CHARS.test(picture) || picture.startsWith('/')) return null;
   if (!PICTURE_EXT.test(picture)) return null;
   if (picture.split('/').some((part) => part === '..' || part === '.' || part === '')) return null;
   const root = path.resolve(distDir);
   const full = path.resolve(root, picture);
   const rel = path.relative(root, full);
-  if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  if (rel === '' || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return null;
   if (!fs.existsSync(full)) return null;
   return `app://ascent/${picture}`;
 }

@@ -81,6 +81,24 @@ describe('cleanNews', () => {
     }
   });
 
+  it('rejects characters that could change the app:// url, even when the file exists', () => {
+    const always = { existsSync: () => true };
+    const pictures = [
+      'art/a#b.png', 'art/a b.png', 'art/a%2e.png', 'art/a?x.png', 'art/a\0b.png',
+      '//server/share/x.png', 'art/x.png.',
+    ];
+    for (const p of pictures) {
+      const out = cleanNews([{ ...good, picture: p }], DIST, always);
+      expect(out).toHaveLength(1);
+      expect(out[0].pictureUrl).toBeNull();
+    }
+  });
+
+  it('accepts a root-level file whose name starts with two dots', () => {
+    const always = { existsSync: () => true };
+    expect(cleanNews([{ ...good, picture: '..odd.png' }], DIST, always)[0].pictureUrl).toBe('app://ascent/..odd.png');
+  });
+
   it('turns a safe, existing picture into an app:// url', () => {
     expect(cleanNews([{ ...good, picture: 'art/ok.webp' }], DIST, fs)[0].pictureUrl).toBe('app://ascent/art/ok.webp');
     expect(cleanNews([{ ...good, picture: 'art/ok.PNG' }], DIST, { existsSync: () => true })[0].pictureUrl).toBe('app://ascent/art/ok.PNG');

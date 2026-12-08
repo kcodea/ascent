@@ -37,7 +37,7 @@ function withVersion(prefix, version) {
 function launcherView(input) {
   const { now, startedAt, load, update, installing, installFailed, justInstalled, resumable, enterLatched } = input;
 
-  const stalledLoad = !load.loaded && now - load.lastProgressAt >= LOAD_STALL_MS;
+  const stalledLoad = !load.loaded && !(now - load.lastProgressAt < LOAD_STALL_MS);
   const loadFailed = load.failed || stalledLoad;
 
   let loadRow;

@@ -238,6 +238,20 @@ describe('launcherView failures', () => {
     expect(v.enter).toBe('dim');
   });
 
+  it('fails safe when lastProgressAt is not a usable number', () => {
+    for (const lastProgressAt of [NaN, undefined as unknown as number]) {
+      const v = launcherView(input({ load: { ...notLoaded, done: 10, total: 100, lastProgressAt } }));
+      expect(v.load).toEqual({ label: 'The game did not load.', percent: 0, tryAgain: true });
+      expect(v.enter).toBe('dim');
+    }
+  });
+
+  it('reports the failure when loaded and failed are both true', () => {
+    const v = launcherView(input({ load: { loaded: true, failed: true } }));
+    expect(v.load).toEqual({ label: 'The game did not load.', percent: 0, tryAgain: true });
+    expect(v.enter).toBe('dim');
+  });
+
   it('keeps Enter dim after a failed load even if latched', () => {
     const v = launcherView(input({ load: { failed: true, loaded: false }, enterLatched: true }));
     expect(v.load.tryAgain).toBe(true);

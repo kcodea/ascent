@@ -54,6 +54,14 @@
 .pg2 .pg2-xpslot > .acctxp { flex: 1; }
 /* No rank (Practice): the XP takes the middle, alone. */
 .pg2 .rankend-panel:not(:has(> .rankend-rank)) > .pg2-xpslot { grid-column: 1 / -1; justify-self: center; width: var(--slot-w); }
+/* THREE COLUMNS (owner 2026-12-07: "lets shift to three columns"): the rank, the Account XP, the Aether earned, three slots of one
+   size. The Aether slot is in the panel from the first frame of a game that can pay, so the row never re-centres when it lands. */
+.pg2 .rankend-panel:has(> .pg2-aeslot) { grid-template-columns: var(--slot-w) var(--slot-w) var(--slot-w); grid-template-areas: 'place place place' 'word word word' 'rank xp ae' 'act act act'; }
+.pg2 .rankend-panel > .pg2-aeslot { grid-area: ae; align-self: start; display: flex; margin-top: calc(30 * var(--phu)); }
+.pg2 .pg2-aeslot > .acctxp { flex: 1; }
+/* No rank but Aether to show: the XP and the Aether as a centred pair. */
+.pg2 .rankend-panel:has(> .pg2-aeslot):not(:has(> .rankend-rank)) { grid-template-columns: var(--slot-w) var(--slot-w); grid-template-areas: 'place place' 'word word' 'xp ae' 'act act'; }
+.pg2 .rankend-panel:has(> .pg2-aeslot):not(:has(> .rankend-rank)) > .pg2-xpslot { grid-column: auto; justify-self: stretch; width: auto; }
 .pg2 .rankend-panel > .rankend-status { position: absolute; left: 0; right: 0; top: calc(100% - 64 * var(--phu) - 40 * var(--phu)); display: flex; justify-content: center; pointer-events: none; }
 .pg2 .rankend-panel > .rankend-status.unrated { display: none; }
 .pg2 .rankend-panel > .rankend-scoring { position: absolute; left: 0; right: 0; top: 100%; margin-top: calc(14 * var(--phu)); }

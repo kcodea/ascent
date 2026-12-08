@@ -23,7 +23,7 @@ const css = read(path.join(launcher, 'launcher.css'));
 
 describe('launcher packaging', () => {
   it('bundle-shell copies the launcher page, its art and its fonts', () => {
-    for (const name of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launcherPreload.cjs', "'art'", "'fonts'"]) {
+    for (const name of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launch.js', 'launcherPreload.cjs', "'art'", "'fonts'"]) {
       expect(bundleShell, name).toContain(name);
     }
     expect(bundleShell).toContain("'launcher'");

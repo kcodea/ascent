@@ -505,6 +505,58 @@ button { font-family: var(--font); }
 }
 .btn-install.is-lit:hover { filter: brightness(1.06); }
 
+/* ---------- Replay launch (dev only: in the DOM only when the shell's replay flag is on) ---------- */
+
+.replay-launch {
+  display: block;
+  margin: 6px 0 0 2px;
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.replay-launch:disabled { opacity: 0.5; }
+
+/* ---------- The Enter Ascent launch (launch.js) ----------
+   Charge: the Enter glow swaps to a hotter STATIC shadow, and launch.js animates that layer's transform and opacity
+   (tightening, brightening). Ripple: one circle in the launch light, scaled out from the button. Cover: a solid
+   full-window layer in the same light, switched on at the end so no circle edge can show. Colours and positions are
+   written by launch.js from state.timing; only transform and opacity ever animate. */
+
+.glow.is-charging::before {
+  animation: none;
+  box-shadow:
+    0 0 0 2px rgba(255, 243, 207, 0.95),
+    0 0 14px 6px rgba(255, 236, 184, 0.95),
+    0 0 46px 16px rgba(255, 192, 92, 0.8);
+}
+
+.launch-light {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.launch-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  box-shadow: 0 0 24px 8px rgba(255, 214, 128, 0.55); /* static: the glow running just ahead of the edge */
+  transform: scale(0);
+  opacity: 0;
+}
+
+.launch-cover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .glow.is-lit::before { animation: none; opacity: 0.6; }
   .tile:hover .tile-pic img { transform: none; }

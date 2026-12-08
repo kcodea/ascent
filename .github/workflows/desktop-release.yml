@@ -79,6 +79,11 @@ jobs:
           }) + '\n');
           "
       - run: node scripts/bundle-shell.mjs
+      - name: Check the launcher page was staged
+        shell: bash
+        # The launcher is the only way into the game: an installer without its page would open nothing.
+        run: |
+          test -f apps/desktop/build/launcher/launcher.html || { echo "missing apps/desktop/build/launcher/launcher.html"; exit 1; }
       - name: Build the installer
         shell: bash
         env:

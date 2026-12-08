@@ -90,6 +90,12 @@ install runs, and what every failure falls back to.
 count once the game page has finished loading. A pack that fails to reach that point twice is retired: `current.json`
 is cleared, the version goes into the existing skip file, and the built-in files run. A pack whose `main.cjs` throws
 on load is retired at once. This is the same "2 tries, then skip until a newer version ships" rule as today.
+*Added after the final review:* a pack that has loaded the game before (the shell writes `pack-ran.json` in its folder
+then) is "confirmed": two failed starts in a row retire it WITHOUT the skip, and its folder stops being trusted
+(`pack-ok.json` and `pack-ran.json` removed), so the next launch downloads and verifies that version again instead of
+losing it to a power cut or a killed task. A throwing `main.cjs` is still retired with the skip, confirmed or not. Boot
+also refuses any pack the skip file names (or older), so a retired pack whose `current.json` could not be deleted can
+never be chosen again.
 
 ### Update flow
 
@@ -153,7 +159,8 @@ Friends' current copies have no boot file. Their next update comes through the W
 - **Download URL.** `pack.json` is read from `releases/latest/download/`; the zip is fetched from the versioned
   `releases/download/v<version>/ASCENT-pack.zip`, so a release published mid-download cannot swap the file.
 - **A pack already unpacked** (downloaded in an earlier session) is trusted on its `pack-ok.json` and reported
-  `ready` at once; it is not re-verified.
+  `ready` at once; it is not re-verified. *(After the final review:* it must also pass the same check boot uses, a
+  valid `pack.json` naming that version and runtime.)
 - **In-game "restart and install"** with a pack ready: count the attempt, write `current.json`, relaunch once
   straight into the new pack (no second relaunch through the launcher's install step).
 - **Windows file locks.** The `.partial` rename and old-pack cleanup retry with backoff; a cleanup that still fails
@@ -162,6 +169,20 @@ Friends' current copies have no boot file. Their next update comes through the W
 - **Where boot uses packs.** Only where updates are allowed (packaged, `app-update.yml` present,
   `ASCENT_NO_UPDATE` unset). The zip exe, dev runs and the plain smoke always run built-in files.
   `ASCENT_PACKS_DIR` overrides the packs folder for the CI pack smoke, whose report names which files ran.
+  *Added after the final review:* such a launch also passes no packs folder on, so nothing in it (the old-pack
+  cleanup included) touches the installed game's packs.
+- **A built-in launch keeps a good pack** *(added after the final review)*. When the built-in files run while
+  `current.json` names a pack that is still usable (the same test boot uses), the cleanup keeps that pack and its
+  pointer; any other pointer is cleared, so `current.json` never names a folder the cleanup deletes. A pack folder
+  loses its `pack-ok.json` first when it is deleted, so a half-deleted pack is never trusted.
+- **A pack that cannot be installed falls back to the installer** *(added after the final review)*. A failure that is
+  this machine failing to install the pack (disk space, hash or unpack fault, a folder rename antivirus holds past
+  about 30 s, the worker dying) starts the installer path in the same launch, after the pack path has stopped. A
+  network failure only reports `error`, but three in a row for one version (counted across launches in
+  `pack-failures.json`) take the installer path too.
+- **The runtime lock covers all of boot** *(added after the final review)*. Every file the installed boot bundles
+  (`boot.cjs`, `bootChoice.cjs`, `packs.cjs`, `semver.cjs`, `updateGate.cjs`, `runtime.cjs`) is hashed, and a test fails
+  when boot requires a file outside that list; shell-only pack code lives in `packShell.cjs`, outside the lock.
 
 ## Left to the builder
 

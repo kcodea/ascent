@@ -28,6 +28,22 @@ Install Update is a relaunch onto it. The installer is now the fallback, and it 
   and a late load after hand-off counts as started.
 - A game that loads clears the count and removes every other pack folder.
 
+### Added after the final whole-branch review
+
+- A pack that has loaded the game once is "confirmed" (`pack-ran.json` in its folder). Two failed starts in a row
+  retire a confirmed pack WITHOUT the skip: its folder stops being trusted and the next launch downloads that version
+  again. An unconfirmed pack is still retired with the skip; a throwing `main.cjs` always is.
+- Boot refuses a pack the skip file names (or older), so a retired pack can never come back through a pointer that
+  could not be deleted.
+- A built-in launch (one bad `boot.json` write is enough) keeps a still-usable pack that `current.json` names;
+  any other pointer is cleared. A launch that cannot use packs (zip exe, `ASCENT_NO_UPDATE=1`) passes no packs
+  folder on and never touches it. A deleted pack loses `pack-ok.json` first.
+- A pack this machine cannot install (disk, hash, unpack, a rename held past ~30 s, the worker dying) starts the
+  installer path in the same launch; three network failures in a row for one version (`pack-failures.json`) do too.
+- The runtime lock now hashes every file the installed boot bundles; shell-only pack code moved to `packShell.cjs`.
+- `pack.json` gets 30 s to download; ship also checks the released zip's size against `pack.json`.
+- `desktop-release.yml` has a `keepPack` input (artifact only, publishes nothing) so the hand test can get B's pack.
+
 ## What CI now proves
 
 The smoke test runs the built app from a good pack (it must report `ranFrom: 'pack'` and clear the count) and from a

@@ -21220,7 +21220,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       'An ordinary desktop update happens entirely inside the launcher: the launcher downloads, checks and unpacks the new '
       + 'version itself with a real progress bar, and Install Update is a relaunch onto it. Only an update that changes the '
       + 'app engine (or a release whose pack feed file is unusable) uses the Windows installer, and that installer runs '
-      + 'hidden. The pack path and the installer path never both run in one launch.',
+      + 'hidden. A pack that cannot be installed on the player\x27s machine falls back to the installer. The pack path and the '
+      + 'installer path never download at the same time.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -21233,7 +21234,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'a newer version built for the same engine runtime is downloaded and unpacked by a utility process while the launcher '
       + 'shows its bar, and Install Update writes current.json and relaunches onto it. A different runtime, or an unreachable or '
       + 'malformed pack.json, falls back to the Windows installer, which now runs silently. electron-updater\x27s check is never '
-      + 'started on the pack path. PARTIAL: the real update between two CI-built installers has not been run by hand yet '
+      + 'started while the pack path runs. A pack that this machine cannot install (disk space, a hash, unpack or verify fault, a '
+      + 'folder rename held past about 30 s, the worker dying) ends the pack path and starts the installer path in the same '
+      + 'launch; a network failure only reports error, but three in a row for one version (pack-failures.json, across launches) '
+      + 'take the installer path too (added after the final review, 2026-12-08). PARTIAL: the real update between two CI-built installers has not been run by hand yet '
       + '(see docs/desktop-update-testing.md), and friends\x27 existing copies take one last installer-window update before packs apply.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/updater.test.ts', 'apps/desktop/packInstall.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
@@ -21242,8 +21246,10 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'A downloaded version that fails to start is never a trap',
     statement:
       'A downloaded version that fails to start never traps the player: the installed files always remain as the fallback. A '
-      + 'pack that does not reach a loaded game twice is retired on its third start and skipped until a newer version ships. A '
-      + 'pack that throws on load is retired at once. A clean player quit before any load failure is shown does not count as a '
+      + 'pack that never reached a loaded game and fails to reach it twice is retired on its third start and skipped until a newer '
+      + 'version ships. A pack that has loaded the game before and then fails twice is retired without the skip and downloaded '
+      + 'and verified again, so a few unlucky starts never cost the newest version. A pack that throws on load is retired at once '
+      + 'and skipped, and a skipped version is never started again. A clean player quit before any load failure is shown does not count as a '
       + 'failed start, while a failed or stalled load does.',
     domain: 'foundation',
     status: 'approved',
@@ -21255,9 +21261,13 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms as of 2026-12-08 on the launcher self-update branch. A pack is used only when current.json names it, it is newer '
       + 'than the installed version, it matches the RUNTIME and pack-ok.json is present; otherwise the built-in files start. Each '
       + 'start of a pack is counted and the count clears when the game loads; a pack that has failed to clear it twice is retired on '
-      + 'its third start. A main.cjs that throws retires its pack at once. A stalled or retried load counts as a failed start and a '
-      + 'late load after hand-off counts as started; a clean quit does not count. PARTIAL: CI smoke-tests the built app from a good '
-      + 'pack and from a broken one, but the real hand-run update has not been done yet.',
-    enforcement: { kind: 'scenario', refs: ['apps/desktop/bootChoice.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
+      + 'its third start: with the skip when it never loaded the game, without it when it had (pack-ran.json, written when the game '
+      + 'loads; its pack-ok.json is then removed so the version is downloaded again). Boot never starts a pack the skip file names '
+      + 'or an older one. A main.cjs that throws retires its pack at once, with the skip. A stalled or retried load counts as a failed '
+      + 'start and a late load after hand-off counts as started; a clean quit does not count. The confirmed-pack rule and the boot '
+      + 'skip check were added after the final review (2026-12-08). PARTIAL: the throw-on-load retirement is pinned only by the CI '
+      + 'broken-pack smoke (desktop-release.yml, its lines pinned by desktopReleaseWorkflow.test.ts), not by a unit test of boot.cjs; '
+      + 'and the real hand-run update has not been done yet.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/bootChoice.test.ts', 'apps/desktop/launcher/launcherShell.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

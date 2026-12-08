@@ -41,8 +41,13 @@ function holdGameWindow(win) {
   win.showInactive();
 }
 
-/** The swap: the held window becomes the game window exactly as today's ready-to-show leaves it. */
+/**
+ * The swap: the held window becomes the game window exactly as today's ready-to-show leaves it. It is raised above the
+ * taskbar first: a plain fullscreen reveal showed the taskbar over the light for about 100 ms (Task 11's real capture)
+ * until Windows noticed the new fullscreen window. `handOff` drops it back to a normal window after TOP_HOLD_MS.
+ */
 function revealGameWindow(win, fullscreen) {
+  win.setAlwaysOnTop(true, 'screen-saver');
   win.setOpacity(1);
   win.setIgnoreMouseEvents(false);
   win.setSkipTaskbar(false);
@@ -251,6 +256,7 @@ function createLauncherShell(deps) {
    */
   function handOff(game, dropLauncher = 'close') {
     try { revealGameWindow(game, fullscreen); } catch { return false; }
+    deps.setTimeout(() => { if (alive(game)) game.setAlwaysOnTop(false); }, T.TOP_HOLD_MS);
     handedOff = true;
     stopTick();
     const launcher = launcherWin;

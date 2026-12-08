@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const req = createRequire(import.meta.url);
 const T = req('./launchTiming.cjs') as Record<string, number | string> & {
   CHARGE_MS: number; RIPPLE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
-  CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number;
+  CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number; TOP_HOLD_MS: number;
 };
 interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
 const { createLauncherShell } = req('./launcherShell.cjs') as { createLauncherShell: (deps: Record<string, unknown>) => Shell };
@@ -75,6 +75,8 @@ class FakeWindow extends EventEmitter {
   setIgnoreMouseEvents(v: boolean) { this.ignoreMouse = v; this.rec(`setIgnoreMouseEvents ${v}`); }
   setSkipTaskbar(v: boolean) { this.skipTaskbar = v; this.rec(`setSkipTaskbar ${v}`); }
   setFocusable(v: boolean) { this.focusable = v; this.rec(`setFocusable ${v}`); }
+  alwaysOnTop = false;
+  setAlwaysOnTop(v: boolean, level?: string) { this.alwaysOnTop = v; this.rec(`setAlwaysOnTop ${v}${level ? ` ${level}` : ''}`); }
   loadFile(p: string) { this.loadedFile = p; this.loads++; this.rec('loadFile'); return Promise.resolve(); }
   close() { this.end('close'); }
   destroy() { this.end('destroy'); }
@@ -625,6 +627,8 @@ describe('createLauncherShell', () => {
     h.click('light-full');
     h.fromGame('ascent:light-on');
     expect(h.shell.entered()).toBe(true);
+    expect(vi.getTimerCount()).toBe(1); // only the taskbar hold (TOP_HOLD_MS) is left
+    vi.advanceTimersByTime(T.TOP_HOLD_MS);
     expect(vi.getTimerCount()).toBe(0);
     const pushes = h.pushes();
     h.click('install');
@@ -699,6 +703,8 @@ describe('launcher window lifecycle', () => {
     h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
     h.launcher.webContents.emit('did-fail-load', {}, -6, 'FILE_NOT_FOUND', 'file:///launcher.html', true);
     expectEnteredDirectly(h);
+    expect(vi.getTimerCount()).toBe(1); // only the taskbar hold (TOP_HOLD_MS) is left
+    vi.advanceTimersByTime(T.TOP_HOLD_MS);
     expect(vi.getTimerCount()).toBe(0);
     h.fromGame('ascent:entered');
     expect(h.onEntered).toHaveBeenCalledTimes(1);
@@ -848,6 +854,40 @@ describe('closing and the swap failing', () => {
     vi.advanceTimersByTime(5_000);
     expect(h.games).toHaveLength(1);
     expect(h.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  // Real run 2026-12-08 (Task 11 frame capture, 1920x1080, Windows 11): revealed as a plain fullscreen window, the game's
+  // light showed with the Windows taskbar still drawn over it for one captured frame (about 100 ms, 3 of 3 runs), until
+  // Explorer noticed the new fullscreen foreground window. Raised above the taskbar for the swap, it covered it at once.
+  it('the reveal raises the game window above the taskbar for the swap, then makes it a normal window again', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.ready();
+    h.click('enter');
+    h.click('light-full');
+    expect(h.game.alwaysOnTop).toBe(false);
+    h.fromGame('ascent:light-on');
+    order(h.log, ['game1.setAlwaysOnTop true screen-saver', 'game1.setOpacity 1', 'game1.focus', 'launcher.close']);
+    expect(h.game.alwaysOnTop).toBe(true);
+    vi.advanceTimersByTime(T.TOP_HOLD_MS - 1);
+    expect(h.game.alwaysOnTop).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(h.game.alwaysOnTop).toBe(false);
+    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver', 'game1.setAlwaysOnTop false']);
+  });
+
+  it('a game window closed while raised is not touched again', () => {
+    const h = harness();
+    h.shell.open();
+    h.launcher.emit('ready-to-show');
+    h.ready();
+    h.click('enter');
+    h.click('light-full');
+    h.fromGame('ascent:light-on');
+    h.game.destroy();
+    expect(() => vi.advanceTimersByTime(T.TOP_HOLD_MS)).not.toThrow();
+    expect(h.log.filter((l) => l.startsWith('game1.setAlwaysOnTop'))).toEqual(['game1.setAlwaysOnTop true screen-saver']);
   });
 
   it('a reveal that throws leaves the launcher up, closable, and offering Try again', () => {

@@ -5,7 +5,10 @@
  *
  * It stands at Terys Gate, where the journey brought the player (locationReveal/postGame.tsx), in TWO BEATS (owner pick):
  *  1. THE RESULT: a band of the result's light across the screen (gold a win, green the top four, red the rest), the placement slammed
- *     onto it, one word under it, then the rank and the Account XP side by side, and Continue / Lobby. The rank sequence is
+ *     onto it, one word under it, then THREE COLUMNS (owner 2026-12-07: "make the aether gain its own beat in the placement reveal.
+ *     lets shift to three columns"): the rank, the Account XP, and the Aether earned, each its own plate and its own beat in that
+ *     order (the Aether plate plays once the XP has finished), and Continue / Lobby. A game that pays no Aether (Practice, or Aether
+ *     switched off) keeps the two columns. The rank sequence is
  *     `RankScreen`'s (unchanged: retries, the scoring lock, promotion, the once-per-run marker), laid out by this screen's CSS.
  *  2. THE LOBBY: a scoreboard, one full-width row a seat in placement order: place, hero, name, final board, hero power and Ancient,
  *     runes, and how it ended. No sentences: the row says it.
@@ -20,7 +23,8 @@ import { ancientTextColor } from '../ancients/ancientsConfig';
 import { RankScreen } from '../rank/RankScreen';
 import { beginExitFade } from '../rank/exitFade';
 import type { RankPosition, RankResult, RankSubmission } from '../rank/types';
-import { ProgressionPostgame } from '../progression/ProgressionPostgame';
+import { AetherPostgame, ProgressionPostgame, settledAether } from '../progression/ProgressionPostgame';
+import { aetherVisible, useProgression } from '../progression/progressionStore';
 import { dropJourneyFrame, PostGameGround, postGameLocation, useJourneyFrame, usePostGameHeld } from '../locationReveal/postGame';
 import { locationArt, resultBand, type ResultBand } from '../locationReveal/locations';
 import { slideFor, stageHeight } from '../locationReveal/revealGl';
@@ -151,6 +155,14 @@ export function PostGameScreen(p: PostGameScreenProps): JSX.Element {
   }, [at]);
   // The scoreboard mounts behind the result, a seat a frame, once the journey has arrived (nothing competes with the wave).
   const mounted = useStagger(p.match?.seats.length ?? 0, !held);
+  // THE AETHER COLUMN: its slot is there from the first frame of a game that can pay (so nothing moves when it lands), and goes
+  // only if the settlement answers with no Aether at all. Its beat starts when the XP plate says its own is over.
+  const localKey = String(p.run.seed);
+  const aetherOn = useProgression(aetherVisible);
+  const unpaid = useProgression((s) => { const c = s.current && s.current.localKey === localKey ? s.current : null; return !!c?.result && !settledAether(c); });
+  const aetherSlot = aetherOn && !p.practice && !unpaid;
+  const [xpDone, setXpDone] = useState(false);
+  const onXpDone = useCallback(() => setXpDone(true), []);
 
   // THE BUTTONS (owner 2026-11-27: "continue should take the player back to main menu, lobby should take the player to the post-game
   // lobby screen"): the result plays (rank, then Account XP) and waits; nothing moves to the lobby by itself.
@@ -197,7 +209,14 @@ export function PostGameScreen(p: PostGameScreenProps): JSX.Element {
             onContinue={p.onContinue}
             onRetry={p.onRetry}
             // The XP's slot is there from the start, so the rank never shifts when the XP arrives in it.
-            extra={(settled) => <div className="pg2-xpslot"><ProgressionPostgame localKey={String(p.run.seed)} active={settled && (p.practice || p.submission !== 'pending')} /></div>}
+            extra={(settled) => (
+              <>
+                <div className="pg2-xpslot">
+                  <ProgressionPostgame localKey={localKey} active={settled && (p.practice || p.submission !== 'pending')} aether={aetherSlot ? 'separate' : 'inline'} onDone={onXpDone} />
+                </div>
+                {aetherSlot && <div className="pg2-aeslot"><AetherPostgame localKey={localKey} active={settled && xpDone} /></div>}
+              </>
+            )}
             onMatchDetails={p.match ? toLobby : undefined}
             detailsLabel="Match Info"
             detailsClassName="pg2-plate"

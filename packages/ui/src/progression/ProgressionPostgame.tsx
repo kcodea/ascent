@@ -36,6 +36,12 @@ export interface ProgressionPostgameProps {
   active: boolean;
   /** Test / DEV override for `prefers-reduced-motion`. */
   reducedMotion?: boolean;
+  /** Where the Aether earned shows. 'inline' (default): a block under the XP breakdown. 'separate': not here at all, because
+   *  the screen gives it its own plate (`AetherPostgame`, the post-game screen's third column). */
+  aether?: 'inline' | 'separate';
+  /** Told once when the settled panel has finished its XP sequence (at once when nothing animates). The post-game screen
+   *  starts the Aether beat on it, so the two never play over each other. */
+  onDone?: () => void;
 }
 
 type Phase = 'hold' | 'fill1' | 'levelup' | 'fill2' | 'done';
@@ -57,7 +63,7 @@ function isStaleClaim(cur: CurrentRunProgression): boolean {
   return Number.isFinite(t) && Date.now() - t > ALREADY_CLAIMED_AFTER_MS;
 }
 
-export function ProgressionPostgame({ localKey, active, reducedMotion }: ProgressionPostgameProps): JSX.Element | null {
+export function ProgressionPostgame({ localKey, active, reducedMotion, aether = 'inline', onDone }: ProgressionPostgameProps): JSX.Element | null {
   const capability = useProgression((s) => s.capability);
   const current = useProgression((s) => s.current);
   const cur = current && current.localKey === localKey ? current : null;
@@ -71,10 +77,10 @@ export function ProgressionPostgame({ localKey, active, reducedMotion }: Progres
   if (isStaleClaim(cur)) {
     return <div className="acctxp acctxp-status" role="status">Tutorial XP already earned.</div>;
   }
-  return <SettledPanel key={`${cur.mode}:${cur.result.runId}`} result={cur.result} reduced={reducedMotion ?? prefersReducedMotion()} />;
+  return <SettledPanel key={`${cur.mode}:${cur.result.runId}`} result={cur.result} reduced={reducedMotion ?? prefersReducedMotion()} inlineAether={aether === 'inline'} onDone={onDone} />;
 }
 
-function SettledPanel({ result, reduced }: { result: ProgressionResult; reduced: boolean }): JSX.Element {
+function SettledPanel({ result, reduced, inlineAether, onDone }: { result: ProgressionResult; reduced: boolean; inlineAether: boolean; onDone?: () => void }): JSX.Element {
   const anonymous = useGame((s) => s.account.anonymous);
   const openAccountPanel = useGame((s) => s.openAccountPanel);
   const before = useMemo(() => levelProgress(result.before.lifetimeXp), [result.before.lifetimeXp]);
@@ -111,9 +117,12 @@ function SettledPanel({ result, reduced }: { result: ProgressionResult; reduced:
     : after.fraction;
   const sweeping = phase === 'fill1' || phase === 'fill2';
   const done = phase === 'done';
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  useEffect(() => { if (done) onDoneRef.current?.(); }, [done]);
   const lines = breakdownLines(result);
   // Null (Aether off) and a zero total (Practice / Tutorial with Aether on) both render nothing.
-  const aether = result.aether && result.aether.total > 0 ? result.aether : null;
+  const aether = inlineAether && result.aether && result.aether.total > 0 ? result.aether : null;
   const unlockedAlpha = result.unlockedTitles.includes(ALPHA_TESTER_TITLE_ID);
   const reachedTwo = result.before.level < 2 && result.after.level >= 2;
   const cratesOn = useProgression(cratesVisible);
@@ -182,6 +191,66 @@ function SettledPanel({ result, reduced }: { result: ProgressionResult; reduced:
           <div className="acctxp-save-body">You are playing as a guest. Create an account to keep your level and title on any device.</div>
           <button type="button" className="acctxp-save-btn pressable" onClick={openAccountPanel}>Create account</button>
         </div>
+      )}
+    </section>
+  );
+}
+
+// ── THE AETHER PLATE (the post-game screen's third column) ──────────────────────────────────────────────────────────────
+
+type AePhase = 'lines' | 'total' | 'done';
+const T_AE_TOTAL = 420;
+const T_AE_DONE = 900;
+/** The Aether beat's own "already shown" marker, beside the XP panel's (same list, a key of its own). */
+const aeKey = (runId: string): string => `${runId}#aether`;
+
+/** The settled Aether of this run when it paid anything, else null (Aether off, a zero total, nothing settled yet). */
+export function settledAether(cur: CurrentRunProgression | null): { result: ProgressionResult; aether: NonNullable<ProgressionResult['aether']> } | null {
+  const r = cur && cur.state !== 'none' && cur.state !== 'rejected' && cur.state !== 'pending' && cur.state !== 'retryable' ? cur.result : null;
+  return r && r.aether && r.aether.total > 0 ? { result: r, aether: r.aether } : null;
+}
+
+/**
+ * THE AETHER EARNED, AS ITS OWN PLATE AND ITS OWN BEAT (owner 2026-12-07: "make the aether gain its own beat in the placement
+ * reveal. lets shift to three columns"). The post-game screen's third column, beside the rank and the Account XP: what the game
+ * paid line by line ("Played", the place), then the total lands, then the wallet's new balance. It plays AFTER the XP sequence
+ * (`active` is the XP panel's `onDone`), once per settled run; a return to the screen, or reduced motion, shows it settled.
+ *
+ * Renders nothing until the settlement answers with Aether to show (the XP plate carries the pending / sync-later words), and
+ * nothing at all for a game that paid none. MOTION: one-shot opacity / transform only (styles.css, "THE AETHER PLATE").
+ */
+export function AetherPostgame({ localKey, active, reducedMotion }: Pick<ProgressionPostgameProps, 'localKey' | 'active' | 'reducedMotion'>): JSX.Element | null {
+  const capability = useProgression((s) => s.capability);
+  const current = useProgression((s) => s.current);
+  const cur = current && current.localKey === localKey ? current : null;
+  const paid = capability === 'on' && active ? settledAether(cur) : null;
+  if (!paid) return null;
+  return <AetherPlate key={`${paid.result.mode}:${paid.result.runId}`} result={paid.result} aether={paid.aether} reduced={reducedMotion ?? prefersReducedMotion()} />;
+}
+
+function AetherPlate({ result, aether, reduced }: { result: ProgressionResult; aether: NonNullable<ProgressionResult['aether']>; reduced: boolean }): JSX.Element {
+  const [animate] = useState(() => !reduced && !wasProgressionPresented(result.mode, aeKey(result.runId)));
+  const [phase, setPhase] = useState<AePhase>(animate ? 'lines' : 'done');
+  useEffect(() => {
+    markProgressionPresented(result.mode, aeKey(result.runId));
+    if (!animate) return undefined;
+    const timers = [window.setTimeout(() => setPhase('total'), T_AE_TOTAL), window.setTimeout(() => setPhase('done'), T_AE_DONE)];
+    return () => { timers.forEach((t) => window.clearTimeout(t)); };
+  }, [animate, result.mode, result.runId]);
+  const balance = result.aetherBalance;
+  return (
+    <section className={`acctxp acctxp-ae${animate ? ' animated' : ''} ae-${phase}`} aria-label="Aether earned">
+      <div className="acctxp-head">
+        <span className="acctxp-eyebrow">Aether</span>
+        <span className="acctxp-ae-total" aria-label={aetherText(aether.total)}><AetherIcon />+{aether.total.toLocaleString('en-US')}</span>
+      </div>
+      <div className="acctxp-lines" role="list" aria-label="Aether breakdown">
+        {aetherLines(result, aether).map((l) => (
+          <div key={l.key} role="listitem" className="acctxp-line"><span>{l.label}</span><b>+{l.aether.toLocaleString('en-US')}</b></div>
+        ))}
+      </div>
+      {balance !== null && balance !== undefined && (
+        <div className="acctxp-ae-balance"><span>Balance</span><b><AetherIcon />{balance.toLocaleString('en-US')}</b></div>
       )}
     </section>
   );

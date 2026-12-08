@@ -14796,6 +14796,19 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .acctxp-aether-total { font-weight: 900; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; color: #9fd4ff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); }
 .acctxp.animated .acctxp-aether { opacity: 0; transition: opacity 0.35s ease-out; }
 .acctxp.animated.done .acctxp-aether { opacity: 1; }
+/* THE AETHER PLATE (owner 2026-12-07: the Aether gain as its own beat, the post-game screen's third column; `AetherPostgame`).
+   Its lines come in first (the shared .acctxp-line stagger), then the total lands with one pop, then the wallet's balance fades
+   in under it. One-shot opacity / transform only; a plate that is not `animated` (reduced motion, a return) is simply there. */
+.acctxp-ae { justify-content: space-between; }
+.acctxp-ae-total { display: inline-block; font-weight: 900; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; color: #9fd4ff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); transform-origin: 100% 60%; }
+.acctxp-ae-balance { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(196, 160, 92, 0.18);
+  font-weight: 700; font-size: 15px; color: rgba(255, 246, 228, 0.82); }
+.acctxp-ae-balance b { font-weight: 900; font-variant-numeric: tabular-nums; color: #9fd4ff; }
+.acctxp-ae.animated.ae-lines .acctxp-ae-total { opacity: 0; }
+.acctxp-ae.animated:is(.ae-total, .ae-done) .acctxp-ae-total { animation: acctxp-ae-land 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.acctxp-ae.animated .acctxp-ae-balance { opacity: 0; transition: opacity 0.35s ease-out; }
+.acctxp-ae.animated.ae-done .acctxp-ae-balance { opacity: 1; }
+@keyframes acctxp-ae-land { from { opacity: 0; transform: scale(1.45); } 60% { opacity: 1; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
 .acctxp-barrow { display: flex; align-items: center; gap: 12px; }
 .acctxp-level, .cv2-acctlevel-badge { display: inline-flex; align-items: baseline; justify-content: center; min-width: 58px; padding: 4px 10px; border-radius: 999px;
   background: linear-gradient(180deg, #f0d089, #c99d4e); border: 1.5px solid #8a6428; color: #1a1206; font-weight: 900; font-size: 20px; line-height: 1.1;

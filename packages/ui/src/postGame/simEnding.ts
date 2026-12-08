@@ -13,7 +13,7 @@ import { ANCIENT_IDS, buildMatchDetails, poolOf, type RunState } from '@game/sim
 import { RUNE_INDEX, runeOfferedIn } from '@game/content';
 import { announceEndLine } from '../announcer';
 import { onPostGameRelease } from '../locationReveal/postGameHold';
-import type { ProgressionResult } from '@game/progression';
+import { aetherForSettlement, type ProgressionResult } from '@game/progression';
 import { useGame } from '../store';
 import { useProgression } from '../progression/progressionStore';
 import { requestRankedGate } from '../rankedGate/rankedGateController';
@@ -31,7 +31,7 @@ export const SIM_RANKS: readonly { id: SimRank; label: string }[] = [
 ];
 
 /** The simulated ending on screen, if any: the end screen reads its rank from here instead of the store's real one. */
-export const useSimEnding = create<{ active: boolean; rank: RankResult | null; capability?: string }>(() => ({ active: false, rank: null }));
+export const useSimEnding = create<{ active: boolean; rank: RankResult | null; capability?: string; crates?: string; aether?: string }>(() => ({ active: false, rank: null }));
 
 /**
  * A made-up rank result of the chosen kind on the MMR ladder (2026-11-28), from `pos` (the player's real standing, or
@@ -103,14 +103,16 @@ export function playSimulatedEnding(place: number, rank: SimRank): string | null
   const seatsN = ended.lobby!.seats.length;
   const off = onPostGameRelease(() => { off(); announceEndLine(p, seatsN); });
   const result = simRankResult(rank, p, currentRankOf(st) ?? { divisionIndex: 9, points: 120 });
-  const xp = simXp(p, String(ended.seed));
+  const xp = simXp(p, String(ended.seed), rank !== 'none');
   const journey = postGameJourney(ended, () => { playPlacementTone(useGame.getState().run, 260); });
   if (!journey) return 'No journey to play.';
   closeSceneBuilderPanel(); // out of the way of the results (the dev menu brings it back)
   void requestRankedGate(() => {
     holdPostGame(true);
-    useSimEnding.setState({ active: true, rank: result, capability: useProgression.getState().capability });
-    useProgression.setState({ capability: 'on', current: xp });
+    const prog = useProgression.getState();
+    useSimEnding.setState({ active: true, rank: result, capability: prog.capability, crates: prog.cratesCapability, aether: prog.aetherCapability });
+    // Aether shown as a rated game pays it (the post-game screen's third column), whatever this account's switches say.
+    useProgression.setState({ capability: 'on', cratesCapability: 'on', aetherCapability: 'on', current: xp });
     useGame.setState({ run: ended, lastMatch: details ? { seed: ended.seed, details } : null });
   }, 'entry', { reveal: journey, word: false }).finally(() => holdPostGame(false));
   return null;
@@ -142,8 +144,11 @@ function dressTable(d: NonNullable<ReturnType<typeof buildMatchDetails>>, run: R
   return { ...d, endRound: d.placement === 1 ? END_ROUND : END_ROUND - (d.placement - 2), seats };
 }
 
-/** The made-up Account XP of the ending (the post-game panel reads the progression store's current slot). */
-function simXp(place: number, localKey: string) {
+/** The made-up Account XP of the ending (the post-game panel reads the progression store's current slot), and for a rated
+ *  ending the Aether a real ranked game pays for that place (the live table's default), on a made-up balance. */
+const SIM_AETHER_BEFORE = 12000;
+function simXp(place: number, localKey: string, rated: boolean) {
+  const paid = rated ? aetherForSettlement({ mode: 'ranked', placement: place }) : null;
   const base = 100;
   const topFour = place <= 4 ? 50 : 0;
   const firstPlace = place === 1 ? 50 : 0;
@@ -153,7 +158,7 @@ function simXp(place: number, localKey: string) {
     runId: `sim-${Date.now()}`, mode: 'practice', rulesVersion: 1, placement: place, comeback: false,
     xp: { base, topFour, firstPlace, comeback: 0, total },
     before: { lifetimeXp: before, level: 0 }, after: { lifetimeXp: before + total, level: 0 },
-    unlockedTitles: [], cratesAwarded: 0, crateIds: [], achievements: [], achievementXp: 0, aether: null, aetherBalance: null,
+    unlockedTitles: [], cratesAwarded: 0, crateIds: [], achievements: [], achievementXp: 0, aether: paid, aetherBalance: paid ? SIM_AETHER_BEFORE + paid.total : null,
     revisionAfter: 0, settledAt: null, accountXp: before + total, accountLevel: 0, revision: 0, equippedTitleId: null, titles: [],
   } as unknown as ProgressionResult; // no achievements, crates or titles: nothing to toast, open or grant
   return { localKey, mode: 'practice' as const, runId: result.runId, state: 'confirmed' as const, result, deduped: false, error: null };
@@ -164,5 +169,5 @@ export function clearSimEnding(): void {
   const s = useSimEnding.getState();
   if (!s.active) return;
   useSimEnding.setState({ active: false, rank: null });
-  useProgression.setState({ current: null, ...(s.capability ? { capability: s.capability as never } : {}) });
+  useProgression.setState({ current: null, ...(s.capability ? { capability: s.capability as never } : {}), ...(s.crates ? { cratesCapability: s.crates as never } : {}), ...(s.aether ? { aetherCapability: s.aether as never } : {}) });
 }

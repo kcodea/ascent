@@ -20972,4 +20972,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'one whose opaque area stops more than 4 px short of any edge.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
+  {
+    id: 'R-POSTGAME-02',
+    title: 'The post-game result is three columns: rank, Account XP, Aether, and the Aether is its own beat',
+    statement:
+      'On the post-game screen, a game that pays Aether shows three plates of one size under the placement: the rank, the Account XP '
+      + 'and the Aether earned, in that order. The Aether is not part of the Account XP plate. It has its own moment: it comes in after '
+      + 'the Account XP has finished, shows what the game paid line by line (for playing, and for the place), then the total, then the '
+      + 'player\x27s new Aether balance. The three places are laid out from the first frame, so nothing moves when the Aether arrives. '
+      + 'It plays once for a game; coming back to the screen, or reduced motion, shows it already settled. A game that pays no Aether '
+      + '(Practice, or Aether switched off) shows no Aether plate and keeps its layout.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-07', quote: 'we need to add aether gains to the end game placement reveal screen' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-07', quote: 'make the aether gain its own beat in the placement reveal. lets shift to three columns' },
+      { kind: 'code', ref: 'packages/ui/src/postGame/PostGameScreen.tsx; packages/ui/src/progression/ProgressionPostgame.tsx (AetherPostgame); packages/ui/src/postGame/postGame.css' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-07 (feat/postgame-aether-column). The tests pin the plate\x27s content, its order after the XP, its once-only play '
+      + 'and the three-column grid by reading the screen\x27s source and CSS; the screen itself is not rendered in a test, and the look '
+      + 'has not been seen by the owner yet. The Aether beat has no sound and the numbers do not count up. Other end screens (the '
+      + 'tutorial card, a watched game, a Versus or Duos result) still show the Aether inside the Account XP box.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ProgressionPostgame.test.tsx', 'packages/ui/src/postGame/postGameScreen.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
 ];

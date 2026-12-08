@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { ProgressionResult } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
-import { ProgressionPostgame } from './ProgressionPostgame';
+import { AetherPostgame, ProgressionPostgame } from './ProgressionPostgame';
 import { aetherLines, aetherText, placeOrdinal } from './progressionFormat';
 import { resetProgressionForTests, useProgression, wasProgressionPresented, type CurrentRunProgression } from './progressionStore';
 import { useGame } from '../store';
@@ -269,5 +269,69 @@ describe('Aether format helpers', () => {
       { key: 'base', label: 'Watched to the end', aether: 100 }, { key: 'result', label: 'Player finished 1st', aether: 100 },
     ]);
     expect(aetherLines({ mode: 'spectate', placement: null }, { base: 100, placement: 0 }).map((l) => l.label)).toEqual(['Watched to the end']);
+  });
+});
+
+// Owner 2026-12-07: "make the aether gain its own beat in the placement reveal. lets shift to three columns" (R-POSTGAME-02).
+describe('the Aether plate (the post-game screen\'s third column)', () => {
+  const paid = (over: Partial<ProgressionResult> = {}): Partial<CurrentRunProgression> =>
+    ({ result: result({ aether: { base: 250, placement: 700, total: 950 }, aetherBalance: 12950, ...over }) });
+  const plate = (props: Partial<Parameters<typeof AetherPostgame>[0]> = {}): Mounted => (ui = mount(<AetherPostgame localKey="42" active reducedMotion {...props} />));
+
+  it('the XP panel leaves the Aether out when the screen gives it its own plate, and says when its own sequence is over', () => {
+    setCurrent(paid());
+    const onDone = vi.fn();
+    render({ aether: 'separate', onDone });
+    expect(ui!.container.querySelector('.acctxp-aether')).toBeNull();
+    expect(ui!.container.querySelector('[aria-label="Aether earned"]')).toBeNull();
+    expect(all('.acctxp-line')).toEqual(['Game complete+100 XP', 'Top 4+40 XP', 'First place+60 XP', 'Comeback+25 XP']);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+  it('shows the total, each line and the new balance', () => {
+    setCurrent(paid());
+    plate();
+    expect(ui!.container.querySelector('section.acctxp-ae[aria-label="Aether earned"]')).not.toBeNull();
+    expect(text('.acctxp-eyebrow')).toBe('Aether');
+    expect(text('.acctxp-ae-total')).toBe('+950');
+    expect(ui!.container.querySelector('.acctxp-ae-total')!.getAttribute('aria-label')).toBe('+950 Aether');
+    expect(all('.acctxp-ae .acctxp-line')).toEqual(['Played+250', '1st place+700']);
+    expect(text('.acctxp-ae-balance')).toBe('Balance12,950');
+    expect(ui!.container.querySelector('.acctxp-ae [title]')).toBeNull();
+    expect(text('.acctxp-ae')).not.toMatch(/[\u2014\u2013]/);
+  });
+  it('waits its turn, and shows nothing for a game that paid no Aether or has not settled', () => {
+    setCurrent(paid());
+    plate({ active: false });
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+    ui!.unmount();
+    setCurrent({ result: result({ aether: { base: 0, placement: 0, total: 0 }, mode: 'practice', placement: null }) });
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+    ui!.unmount();
+    setCurrent({ state: 'pending', result: null });
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+  });
+  it('an older server with no balance in its answer: the plate has no balance row', () => {
+    setCurrent(paid({ aetherBalance: null }));
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae-balance')).toBeNull();
+    expect(text('.acctxp-ae-total')).toBe('+950');
+  });
+  it('plays once: lines, then the total, then the balance; a return shows it settled', () => {
+    vi.useFakeTimers();
+    setCurrent(paid());
+    plate({ reducedMotion: false });
+    const cls = (): string => ui!.container.querySelector('.acctxp-ae')!.className;
+    expect(cls()).toContain('animated');
+    expect(cls()).toContain('ae-lines');
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(cls()).toContain('ae-total');
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(cls()).toContain('ae-done');
+    ui!.unmount();
+    plate({ reducedMotion: false });
+    expect(cls()).not.toContain('animated');
+    expect(cls()).toContain('ae-done');
   });
 });

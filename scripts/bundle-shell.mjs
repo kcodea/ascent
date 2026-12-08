@@ -26,8 +26,9 @@ const out = path.join(desktop, 'build');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-// Two entries, same options: boot.cjs (the app's entry, tiny) and main.cjs (the shell it starts).
-for (const name of ['boot.cjs', 'main.cjs']) {
+// Three entries, same options: boot.cjs (the app's entry, tiny), main.cjs (the shell it starts) and packWorker.cjs
+// (the utility process that downloads and unpacks a game pack; yauzl is inlined into it).
+for (const name of ['boot.cjs', 'main.cjs', 'packWorker.cjs']) {
   await build({
     entryPoints: [path.join(desktop, name)],
     outfile: path.join(out, name),

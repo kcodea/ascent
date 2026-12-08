@@ -29,8 +29,8 @@ describe('launcher packaging', () => {
     expect(bundleShell).toContain("'launcher'");
   });
 
-  it('the app entry is boot.cjs, bundled beside main.cjs (the shell entry)', () => {
-    expect(bundleShell).toContain("for (const name of ['boot.cjs', 'main.cjs'])");
+  it('the app entry is boot.cjs, bundled beside main.cjs (the shell entry) and packWorker.cjs (the pack download worker)', () => {
+    expect(bundleShell).toContain("for (const name of ['boot.cjs', 'main.cjs', 'packWorker.cjs'])");
     expect(bundleShell).toContain('entryPoints: [path.join(desktop, name)]');
     expect(bundleShell).toContain('outfile: path.join(out, name)');
     expect(bundleShell).toMatch(/main: 'boot\.cjs'/);

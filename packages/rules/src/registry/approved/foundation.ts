@@ -21118,4 +21118,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'match." and Install Update stays lit. A match started on another device, or one whose marker was cleared, is not seen.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherView.test.ts', 'packages/ui/src/versus/versusResumeMarker.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-LAUNCHER-05',
+    title: 'Launcher controls sound like the game: the click thock, and the End Turn cue with sparks on Enter Ascent',
+    statement:
+      'Every launcher control plays the game\x27s standard click thock when pressed, except Enter Ascent, which plays the '
+      + 'End Turn / Start Combat cue instead and throws sparks from the button.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'lets use the "end turn / start combat" button click sound when cl icking Enter Ascent and have sparks emit from the button. lets use the standard thock click sound when clicking  all other UI elements (the same one we use in game), including the updated ascent button' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/sound.js (the two clips), apps/desktop/launcher/sparks.js, apps/desktop/launcher/launch.js (wireLauncher: thock on press, cue and sparks as the launch starts)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08. The launcher carries byte-identical copies of '
+      + 'the game\x27s clickthock and combatStart clips. Minimise, Close, Install Update, Try again play the thock on the press (or '
+      + 'on a keyboard click); a dim or hidden button plays nothing. Enter Ascent plays combatStart and throws 40 sparks as its '
+      + 'launch starts; reduced motion throws none. "The updated ascent button" is read as Install Update. PARTIAL: the sounds '
+      + 'play at the game\x27s DEFAULT mix, because the launcher cannot read the player\x27s saved volume, so a player who turned '
+      + 'the game down or off still hears them. The news tiles are not controls yet and play nothing.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherFeedback.test.ts', 'apps/desktop/launcherPackaging.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
 ];

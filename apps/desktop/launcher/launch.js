@@ -6,7 +6,10 @@
  *
  * Only `transform` and `opacity` move, through the Web Animations API, so the browser runs them on its own even while
  * the main thread is busy. Every duration comes from `state.timing` (launchTiming.cjs); the shapes and easings live
- * here. Reduced motion: no charge, no ripple, a plain fade to the light.
+ * here. Reduced motion: no charge, no ripple, no sparks, a plain fade to the light.
+ *
+ * Sound (sound.js) and sparks (sparks.js): Enter Ascent plays the End Turn cue and throws sparks as its launch
+ * starts; every other control plays the standard click thock on press, as in the game.
  *
  * A plain script like render.js: it adds its functions to `globalThis.ascentLauncherPage`, and to `module.exports`
  * when `module` exists so the jsdom test can load it. Load it after render.js.
@@ -216,7 +219,8 @@
   /**
    * Wire the launcher page: draw every state, report clicks, and run the launch. Everything launcher.js does.
    * @param {{ doc: Document, root: HTMLElement, light: HTMLElement, api: object, render: Function,
-   *           animate?: Function, matchMedia?: Function }} o
+   *           animate?: Function, matchMedia?: Function, playSound?: Function, emitSparks?: Function,
+ *           clearSparks?: Function }} o
    * @returns {{ dispose(): void }}
    */
   function wireLauncher(o) {
@@ -227,6 +231,11 @@
     var win = doc.defaultView || globalThis;
     var matchMedia = o.matchMedia || (typeof win.matchMedia === 'function' ? win.matchMedia.bind(win) : null);
     var anim = { animate: o.animate };
+    var shared = globalThis.ascentLauncherPage || {};
+    var playSound = o.playSound || shared.playSound || function () {};
+    var emitSparks = o.emitSparks || shared.emitSparks || function () {};
+    var clearSparks = o.clearSparks || shared.clearSparks || function () {};
+    var sparkLayer = light.querySelector('.launch-sparks');
 
     var latest = null;
     var launching = false;
@@ -286,6 +295,7 @@
       return clearLaunch({ button: button, light: light }, latest && latest.timing, anim).then(function () {
         clearing = false;
         if (id !== launchId) return;
+        clearSparks(sparkLayer);
         launching = false;
         if (replayBtn) replayBtn.disabled = false;
         if (latest) draw(latest);
@@ -305,6 +315,8 @@
       if (replayBtn) replayBtn.disabled = true;
       var sent = false;
       var opts = { reducedMotion: reducedMotion(), animate: anim.animate };
+      playSound('enter');
+      emitSparks({ layer: sparkLayer, button: button }, latest.timing, { reducedMotion: opts.reducedMotion });
       playLaunch({ button: button, light: light }, latest.timing, opts).then(function (full) {
         if (!full || id !== launchId || disposed) return;
         if (real) {
@@ -329,12 +341,32 @@
       'replay-launch': function () { launch(false); },
     };
 
-    function onClick(event) {
+    function pressed(event) {
       var target = event.target && typeof event.target.closest === 'function' ? event.target.closest('button[data-action]') : null;
-      if (!target || target.disabled || target.hidden) return;
+      return !target || target.disabled || target.hidden ? null : target;
+    }
+
+    /** These play the End Turn cue as their launch starts, in place of the click thock. */
+    var OWN_SOUND = { enter: true, 'replay-launch': true };
+    function thock(target) {
+      if (!OWN_SOUND[target.getAttribute('data-action')]) playSound('click');
+    }
+
+    // The thock plays on the PRESS, as in the game; the action still runs on the click.
+    function onPointerDown(event) {
+      if (event.button) return; // the main button only
+      var target = pressed(event);
+      if (target) thock(target);
+    }
+
+    function onClick(event) {
+      var target = pressed(event);
+      if (!target) return;
+      if (event.detail === 0) thock(target); // Enter or Space on a focused button: there was no press to thock
       var act = actions[target.getAttribute('data-action')];
       if (act) act();
     }
+    doc.addEventListener('pointerdown', onPointerDown);
     doc.addEventListener('click', onClick);
 
     // A push that lands before the first fetch resolves is newer: the fetch result is then dropped.
@@ -348,6 +380,7 @@
     return {
       dispose: function () {
         disposed = true;
+        doc.removeEventListener('pointerdown', onPointerDown);
         doc.removeEventListener('click', onClick);
         if (typeof offState === 'function') offState();
         if (typeof offAbort === 'function') offAbort();

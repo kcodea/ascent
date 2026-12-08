@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' app://ascent; style-src 'self'; script-src 'self'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' app://ascent; style-src 'self'; script-src 'self'; font-src 'self'; media-src 'self'">
 <meta name="viewport" content="width=1280, height=720">
 <link rel="stylesheet" href="launcher.css">
 </head>
@@ -28,10 +28,13 @@
 
   <div id="launch-light" class="launch-light" aria-hidden="true">
     <div class="launch-ripple"></div>
+    <div class="launch-sparks"></div>
     <div class="launch-cover"></div>
   </div>
 </div>
 <script src="render.js"></script>
+<script src="sound.js"></script>
+<script src="sparks.js"></script>
 <script src="launch.js"></script>
 <script src="launcher.js"></script>
 </body>

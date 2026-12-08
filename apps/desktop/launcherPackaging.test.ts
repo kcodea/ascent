@@ -22,8 +22,8 @@ const html = read(path.join(launcher, 'launcher.html'));
 const css = read(path.join(launcher, 'launcher.css'));
 
 describe('launcher packaging', () => {
-  it('bundle-shell copies the launcher page, its art and its fonts', () => {
-    for (const name of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launch.js', 'launcherPreload.cjs', "'art'", "'fonts'"]) {
+  it('bundle-shell copies the launcher page, its art, its sounds and its fonts', () => {
+    for (const name of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launch.js', 'sound.js', 'sparks.js', 'launcherPreload.cjs', "'art'", "'audio'", "'fonts'"]) {
       expect(bundleShell, name).toContain(name);
     }
     expect(bundleShell).toContain("'launcher'");
@@ -59,9 +59,21 @@ describe('launcher packaging', () => {
     expect(existsSync(path.join(launcher, 'fonts', 'OFL.txt'))).toBe(true);
   });
 
+  it("the launcher's sounds are the game's own clips, byte for byte", () => {
+    const { SOUNDS } = createRequire(import.meta.url)('./launcher/sound.js') as { SOUNDS: Record<string, { src: string; volume: number }> };
+    expect(Object.keys(SOUNDS).sort()).toEqual(['click', 'enter']);
+    const gameAudio = path.join(root, 'packages', 'ui', 'src', 'audio');
+    for (const { src } of Object.values(SOUNDS)) {
+      expect(src).toMatch(/^audio\/[A-Za-z]+\.mp3$/);
+      expect(readFileSync(path.join(launcher, src)).equals(readFileSync(path.join(gameAudio, path.basename(src)))), src).toBe(true);
+    }
+    expect(path.basename(SOUNDS.click!.src)).toBe('clickthock.mp3');
+    expect(path.basename(SOUNDS.enter!.src)).toBe('combatStart.mp3');
+  });
+
   it('the page is locked down', () => {
     const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/);
-    expect(csp?.[1]).toBe("default-src 'none'; img-src 'self' app://ascent; style-src 'self'; script-src 'self'; font-src 'self'");
+    expect(csp?.[1]).toBe("default-src 'none'; img-src 'self' app://ascent; style-src 'self'; script-src 'self'; font-src 'self'; media-src 'self'");
     expect(html).not.toMatch(/<script>|<style|\sstyle="|\son[a-z]+="|\stitle="/i);
   });
 });

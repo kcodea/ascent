@@ -551,6 +551,25 @@ button { font-family: var(--font); }
   opacity: 0;
 }
 
+.launch-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+/* One spark: sparks.js moves it with transform and opacity only; the glow is this static shadow. */
+.spark {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff6dc;
+  box-shadow: 0 0 6px 2px rgba(255, 206, 110, 0.9), 0 0 14px 4px rgba(255, 168, 60, 0.45);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
 .launch-cover {
   position: absolute;
   inset: 0;

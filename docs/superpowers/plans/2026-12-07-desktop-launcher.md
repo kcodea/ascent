@@ -29,7 +29,7 @@
 
 ## Review Focus
 
-1. **The player closes the launcher (or the app is killed) mid-load, mid-download or mid-charge.** Expected: the whole app quits, the hidden game window goes with it, no orphan `ASCENT.exe`, no half-counted install attempt. Test in Task 6.
+1. **The player closes the launcher (or the app is killed) mid-load, mid-download or mid-charge.** Expected: the whole app quits, the held (invisible) game window goes with it, no orphan `ASCENT.exe`, no half-counted install attempt. Test in Task 6.
 2. **A second double-click on the icon** while the launcher is up, or while in the game. Expected: the visible window is focused; never two launchers. Test in Task 6.
 3. **The game behind the launcher hangs without dying** (no progress, never "loaded"). Expected: after `60000` ms with no progress the loading row says so and offers Try again. Test in Tasks 2 and 6.
 4. **A display smaller than 1280 x 720 of work area** (small laptop, 150% scaling). Expected: the whole page zooms down to fit, nothing scrolls or clips. Test in Task 6.
@@ -424,7 +424,7 @@ it('the game window dying before the swap aborts the launch: launcher:abort-laun
 it('Try again reloads the game window and restarts the bar at 0', () => {});
 it('no progress for 60 s before loaded -> Try again', () => {});
 it('Install Update: closes the game window, then installNow; the view shows Installing with the loading row at 0', () => {});
-it('a failed install recreates the hidden game window and lets the player in', () => {});
+it('a failed install recreates the held (invisible) game window and lets the player in', () => {});
 it('autoInstall starts the install the first time the updater reports ready, once', () => {});
 it('autoInstall with nothing to install behaves as a normal launch', () => {});
 it('closing the launcher before entering closes the game window and quits the app', () => {});

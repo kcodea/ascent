@@ -21,6 +21,12 @@ The five buckets below are ordered by when we intend to act, not by size:
 
 ## Now
 
+- **GATE before the first Ship Ascent that carries the desktop launcher: run the update path for real.** Run
+  [`docs/desktop-update-testing.md`](desktop-update-testing.md) steps 5 to 8 with two CI-built installers
+  (`desktop-release.yml` dispatched twice with `publish=false`; the installer builder is blocked by Defender on the
+  dev PC). The update path through the launcher (download row, Install Update, relaunch showing "complete") has only
+  unit-test and unreachable-feed evidence so far. Delete this entry once that run is green.
+
 - **Re-check the Aug-20 batch in play after the correction pass** (Night Market's per-turn shop buff, Skybound's real-time transform, the new sell-a-Demon Arcane Behemoth, the ten tribe runes paying on purchase — all shipped, see the devlog). What is left is the owner's eyes on whether the four now FEEL right, and whether the Behemoth's new payoff needs a cost/stat adjustment now that it scales off your own sales.
 
 - **The 16 rune-only minions now have their Runeforge entries — ART is what is left** (rune batch built
@@ -442,6 +448,13 @@ sit slightly differently, so they'd want a re-tune pass (`--board-fill` / `--boa
 offsets in `styles.css`).
 
 ## Next
+
+- **Desktop launcher, project 2: the install helper.** A small program in the launcher's look that keeps the install
+  bar on screen while the update installs (today the launcher's own install bar is on screen for only about a second
+  before the stock installer takes over); it would also be the first-time installer. Needs its own design (see "Not in scope" in
+  `docs/superpowers/specs/2026-12-07-desktop-launcher-design.md`).
+- **Desktop launcher, project 3: the browser and phone loading screen** in the launcher's look (browser and phone keep
+  today's splash until then). Needs its own design.
 
 - **Pack economy (packs replace chests): built, awaiting rollout.** The economy behind the pack opening experience is
   built behind `packs_enabled` (PRs #2902, #2903, #2904 and `feat/pack-economy-client`; see

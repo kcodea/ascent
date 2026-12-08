@@ -164,7 +164,7 @@ Decisions inside that table:
   `updateCheck.ts` (`CHECK_HOLD_MS`, `STALL_MS`). An install that fails twice is skipped until a newer version ships,
   as today. Once Enter Ascent has lit, it stays lit, even if a late download then finishes (both buttons lit).
 - **Install happens in the launcher, without a relaunch first.** Clicking Install Update: the launcher switches to the
-  installing state, the shell closes the hidden game window, counts the attempt in the marker (as today, before
+  installing state, the shell closes the held (invisible) game window, counts the attempt in the marker (as today, before
   quitting), and calls `quitAndInstall`. The stock installer's own small progress window then shows while files are
   replaced (project 2 removes it), and the app relaunches into the launcher.
 - **"Installing" is brief in this project.** `quitAndInstall` closes the app, so the launcher's installing state is on

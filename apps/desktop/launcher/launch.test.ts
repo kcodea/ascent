@@ -19,7 +19,7 @@ interface LauncherState {
   timing: { chargeMs: number; rippleMs: number; reducedFadeMs: number; light: string };
   replay: boolean;
 }
-interface Anim { finished: Promise<void>; cancel(): void }
+interface Anim { finished: Promise<void>; cancel(): void; pause?(): void }
 type AnimateFn = (el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) => Anim;
 interface Wired { dispose(): void }
 
@@ -35,17 +35,17 @@ const { wireLauncher } = require('./launch.js') as {
 // Distinct values, so a duration can only have come from the matching timing field.
 const TIMING = { chargeMs: 510, rippleMs: 470, reducedFadeMs: 290, light: '#fff3cf' };
 
-function state(over: { enter?: 'dim' | 'lit'; replay?: boolean } = {}): LauncherState {
+function state(over: { enter?: 'dim' | 'lit'; replay?: boolean; timing?: Record<string, unknown> } = {}): LauncherState {
   return {
     version: '0.2.28',
     news: [],
     view: { load: { label: 'Ready', percent: 100, tryAgain: false }, update: null, install: 'hidden', enter: over.enter ?? 'lit' },
-    timing: TIMING,
+    timing: (over.timing ?? TIMING) as LauncherState['timing'],
     replay: over.replay ?? false,
   };
 }
 
-interface Call { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions; resolve(): void; cancelled: boolean }
+interface Call { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions; resolve(): void; cancelled: boolean; paused: boolean }
 
 /** A fake Web Animations `animate`: records each call; its `finished` resolves when the test says so. */
 function fakeAnimate() {
@@ -55,16 +55,16 @@ function fakeAnimate() {
     let reject!: (e: Error) => void;
     const finished = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
     finished.catch(() => {});
-    const call: Call = { el, keyframes, options, resolve: () => resolve(), cancelled: false };
+    const call: Call = { el, keyframes, options, resolve: () => resolve(), cancelled: false, paused: false };
     calls.push(call);
-    return { finished, cancel() { call.cancelled = true; reject(new Error('AbortError')); } };
+    return { finished, cancel() { call.cancelled = true; reject(new Error('AbortError')); }, pause() { call.paused = true; } };
   };
   return { calls, fn };
 }
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
-let wired: Wired | null = null;
+const wired: Wired[] = [];
 
 function mount(first: LauncherState, opts: { reduced?: boolean; animate?: AnimateFn | null } = {}) {
   const root = document.createElement('main');
@@ -89,11 +89,11 @@ function mount(first: LauncherState, opts: { reduced?: boolean; animate?: Animat
     enter: vi.fn(), lightFull: vi.fn(),
   };
   const anim = fakeAnimate();
-  wired = wireLauncher({
+  wired.push(wireLauncher({
     doc: document, root, light, api, render,
     animate: opts.animate === null ? undefined : (opts.animate ?? anim.fn),
     matchMedia: (q: string) => ({ matches: !!opts.reduced && q === '(prefers-reduced-motion: reduce)' }),
-  });
+  }));
   const enter = () => root.querySelector('[data-role="enter"]') as HTMLButtonElement;
   return {
     root, light, ripple, cover, api, calls: anim.calls, enter,
@@ -115,8 +115,7 @@ const scaleOf = (kf: Keyframe) => Number(/scale\(([-\d.e]+)\)/.exec(String(kf.tr
 
 beforeEach(() => { vi.useRealTimers(); });
 afterEach(() => {
-  wired?.dispose();
-  wired = null;
+  wired.splice(0).forEach((w) => w.dispose());
   document.body.innerHTML = '';
   vi.useRealTimers();
 });
@@ -292,6 +291,91 @@ describe('Enter Ascent launch', () => {
     expect(m.api.enter).toHaveBeenCalledTimes(2);
     expect(m.calls).toHaveLength(4);
     expect(m.calls[3]!.options.duration).toBe(TIMING.chargeMs);
+  });
+
+  it('abort during the charge: the charge stops at once, no ripple ever starts, and the button works again', async () => {
+    const m = await ready(state());
+    m.enter().click();
+    await flush();
+    expect(m.calls).toHaveLength(1);
+    m.abort();
+    await flush();
+    // the glow is let go as the clear starts, under the light, so it never snaps back after the fade
+    expect(m.calls[0]!.cancelled).toBe(true);
+    expect(m.enter().parentElement!.classList.contains('is-charging')).toBe(false);
+    expect(m.calls).toHaveLength(2);
+    const fade = m.calls[1]!;
+    expect(fade.el).toBe(m.light);
+    fade.resolve();
+    await flush();
+    expect(m.calls).toHaveLength(2); // no ripple, ever
+    expect(m.enter().disabled).toBe(false);
+    expect(m.api.lightFull).not.toHaveBeenCalled();
+  });
+
+  it('abort mid-ripple freezes the ripple where it is while the light fades', async () => {
+    const m = await ready(state());
+    m.enter().click();
+    m.calls[0]!.resolve();
+    await flush();
+    m.abort();
+    await flush();
+    expect(m.calls[1]!.paused).toBe(true);
+    expect(m.calls[1]!.cancelled).toBe(false); // cancelling now would blink the light off before the fade
+  });
+
+  it('a double abort clears once', async () => {
+    const m = await ready(state());
+    m.enter().click();
+    m.calls[0]!.resolve();
+    await flush();
+    m.abort();
+    m.abort();
+    await flush();
+    expect(m.calls).toHaveLength(3); // charge, ripple, ONE fade
+    m.calls[2]!.resolve();
+    await flush();
+    expect(m.enter().disabled).toBe(false);
+    m.abort(); // nothing under way: nothing happens
+    await flush();
+    expect(m.calls).toHaveLength(3);
+    m.enter().click();
+    await flush();
+    expect(m.api.enter).toHaveBeenCalledTimes(2);
+    expect(m.calls).toHaveLength(4);
+  });
+
+  it('durations come only from timing: a missing or bad one is 0 (straight to the end), never a built-in default', async () => {
+    const m = await ready(state({ timing: { light: '#fff3cf', chargeMs: 'x', rippleMs: -5 } }));
+    m.enter().click();
+    await flush();
+    expect(m.calls[0]!.options.duration).toBe(0);
+    m.calls[0]!.resolve();
+    await flush();
+    expect(m.calls[1]!.options.duration).toBe(0);
+    m.calls[1]!.resolve();
+    await flush();
+    expect(m.api.lightFull).toHaveBeenCalledTimes(1);
+
+    const r = await ready(state({ timing: { light: '#fff3cf' } }), { reduced: true });
+    r.enter().click();
+    await flush();
+    expect(r.calls[0]!.options.duration).toBe(0);
+  });
+
+  it('the charge glow and the light take their colour from timing.light, and only a plain #rrggbb is written', async () => {
+    const m = await ready(state({ timing: { ...TIMING, light: '#abcdef' } }));
+    m.enter().click();
+    await flush();
+    expect(m.enter().parentElement!.style.getPropertyValue('--launch-light')).toBe('#abcdef');
+    expect(m.cover.style.background).toMatch(/#abcdef|171, 205, 239/);
+
+    const bad = await ready(state({ timing: { ...TIMING, light: 'red; x: url(evil)' } }));
+    bad.enter().click();
+    await flush();
+    expect(bad.enter().parentElement!.style.getPropertyValue('--launch-light')).toBe('');
+    expect(bad.cover.style.background).toBe('');
+    expect(bad.ripple.style.background).toBe('');
   });
 
   it('abort-launch after full light clears it too', async () => {

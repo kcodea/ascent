@@ -887,3 +887,63 @@ describe('gameWindowOptions', () => {
     }
   });
 });
+
+describe('a refused Enter aborts the page launch', () => {
+  const aborts = (h: ReturnType<typeof harness>) => h.launcher.webContents.channels().filter((c) => c === 'launcher:abort-launch').length;
+
+  it('Enter while dim (a push racing the click) sends launcher:abort-launch', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'checking' });
+    h.fromGame('ascent:load-progress', 3, 10);
+    expect(h.state().view.enter).toBe('dim');
+    h.click('enter');
+    expect(aborts(h)).toBe(1);
+    expect(h.game.webContents.channels()).not.toContain('ascent:enter');
+  });
+
+  it('Enter while installing sends launcher:abort-launch', () => {
+    const h = harness();
+    h.shell.open();
+    h.setUpdate({ state: 'ready', version: '1.5', percent: 100 });
+    h.fromGame('ascent:loaded', { resumable: false });
+    h.click('install');
+    expect(h.installCalls).toHaveLength(1);
+    h.click('enter');
+    expect(aborts(h)).toBe(1);
+  });
+
+  it('Enter with the game window gone sends launcher:abort-launch', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    expect(h.state().view.enter).toBe('lit');
+    h.game.destroyed = true; // gone, before its 'closed' arrives
+    h.click('enter');
+    expect(aborts(h)).toBe(1);
+    expect(h.game.webContents.channels()).not.toContain('ascent:enter');
+  });
+
+  it('Enter after the player closed the launcher sends nothing (the window is gone)', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('close');
+    h.click('enter');
+    expect(aborts(h)).toBe(0);
+  });
+
+  it('a second Enter during a launch does not abort it', () => {
+    const h = harness();
+    h.shell.open();
+    h.ready();
+    h.click('enter');
+    h.click('enter');
+    expect(aborts(h)).toBe(0);
+    h.click('light-full');
+    h.click('enter');
+    expect(aborts(h)).toBe(0);
+    h.fromGame('ascent:light-on');
+    expect(h.game.opacity).toBe(1);
+  });
+});

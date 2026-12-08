@@ -47,7 +47,7 @@
   function runOf(light) {
     var r = runs.get(light);
     if (!r) {
-      r = { gen: 0, anims: [] };
+      r = { gen: 0, anims: [], charge: null };
       runs.set(light, r);
     }
     return r;
@@ -55,6 +55,7 @@
   function cancelAll(r) {
     var list = r.anims;
     r.anims = [];
+    r.charge = null;
     list.forEach(function (a) { if (a && typeof a.cancel === 'function') a.cancel(); });
   }
 
@@ -71,9 +72,27 @@
     return typeof els.light.animate === 'function' ? defaultAnimate : null;
   }
 
-  function num(v, fallback) {
+  /** A duration from state.timing. The shell owns every timing value (launchTiming.cjs): the page keeps no copy, so a
+   *  missing or bad one is 0 (that step ends at once), never a built-in default. */
+  function ms(v) {
     var n = Number(v);
-    return isFinite(n) && n >= 0 ? n : fallback;
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  /** The light colour from state.timing, only when it is a plain #rrggbb (it is written into CSS); otherwise null. */
+  function lightColour(v) {
+    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+  }
+
+  /** Write the light colour (one-time paint, nothing animated): the cover, the ripple and the charge glow's shadow. */
+  function paint(p, colour) {
+    p.cover.style.background = colour;
+    if (p.glow) p.glow.style.setProperty('--launch-light', colour);
+    // Solid light to 92% of the radius, then a thin gold rim at the very edge. At the end the farthest corner sits at
+    // 1 / MARGIN (91%) of the radius, so it is in solid light before the cover goes on: the swap never shows.
+    // The soft glow running ahead of the edge is a static box-shadow in the stylesheet.
+    p.ripple.style.background = 'radial-gradient(circle closest-side, ' + colour + ' 0%, ' + colour + ' 92%, '
+      + 'rgba(255, 222, 150, 1) 96.5%, rgba(246, 196, 98, 0.9) 100%)';
   }
 
   /**
@@ -90,16 +109,10 @@
     var gen = ++r.gen;
     var p = partsOf(els);
     var animate = pickAnimate(els, opts);
-    var colour = String(timing.light);
+    var colour = lightColour(timing.light);
 
     els.button.disabled = true;
-    p.cover.style.background = colour;
-    // Solid light to 92% of the radius, then a thin gold rim at the very edge. At the end the farthest corner sits at
-    // 1 / MARGIN (91%) of the radius, so it is in solid light before the cover goes on: the swap never shows.
-    // The soft glow running ahead of the edge is a static box-shadow in the stylesheet.
-    p.ripple.style.background = 'radial-gradient(circle closest-side, ' + colour + ' 0%, ' + colour + ' 92%, '
-      + 'rgba(255, 222, 150, 1) 96.5%, rgba(246, 196, 98, 0.9) 100%)';
-
+    if (colour) paint(p, colour);
     function live() { return r.gen === gen; }
     function full() {
       if (!live()) return false;
@@ -116,7 +129,7 @@
 
     if (opts && opts.reducedMotion) {
       return run(p.cover, [{ opacity: 0 }, { opacity: 1 }], {
-        duration: num(timing.reducedFadeMs, 300), easing: 'ease-out', fill: 'forwards',
+        duration: ms(timing.reducedFadeMs), easing: 'ease-out', fill: 'forwards',
       }).then(function (ok) { return ok && full(); });
     }
 
@@ -137,16 +150,20 @@
 
     var glow = p.glow;
     if (glow) glow.classList.add('is-charging');
-    var charge = glow
-      ? run(glow, CHARGE_FRAMES, { duration: num(timing.chargeMs, 500), fill: 'forwards', pseudoElement: '::before' })
-      : Promise.resolve(true);
+    var charge = Promise.resolve(true);
+    if (glow) {
+      var chargeAnim = animate(glow, CHARGE_FRAMES, { duration: ms(timing.chargeMs), fill: 'forwards', pseudoElement: '::before' });
+      if (chargeAnim) r.anims.push(chargeAnim);
+      r.charge = chargeAnim;
+      charge = settle(chargeAnim);
+    }
 
     return charge.then(function (ok) {
       if (!ok || !live()) return false;
       return run(p.ripple, [
         { transform: 'scale(0.08)', opacity: 1, easing: RIPPLE_EASE },
         { transform: 'scale(' + end + ')', opacity: 1 },
-      ], { duration: num(timing.rippleMs, 500), fill: 'forwards' }).then(function (done) {
+      ], { duration: ms(timing.rippleMs), fill: 'forwards' }).then(function (done) {
         return done && full();
       });
     });
@@ -171,12 +188,23 @@
       els.button.disabled = false;
     }
 
-    var ms = num(timing && timing.reducedFadeMs, 0);
-    if (!animate || ms === 0) {
+    // As the clear starts: let the charge go now, so the glow is back to its breathe while the light fades instead of
+    // snapping back after it; and freeze the ripple where it is (cancelling it would blink the light off at once).
+    if (r.charge && typeof r.charge.cancel === 'function') {
+      var charging = r.charge;
+      r.charge = null;
+      r.anims = r.anims.filter(function (a) { return a !== charging; });
+      charging.cancel();
+    }
+    if (p.glow) p.glow.classList.remove('is-charging');
+    r.anims.forEach(function (a) { if (a && typeof a.pause === 'function') a.pause(); });
+
+    var fadeMs = ms(timing && timing.reducedFadeMs);
+    if (!animate || fadeMs === 0) {
       finish();
       return Promise.resolve();
     }
-    var fade = animate(els.light, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+    var fade = animate(els.light, [{ opacity: 1 }, { opacity: 0 }], { duration: fadeMs, easing: 'ease-out', fill: 'forwards' });
     if (fade) r.anims.push(fade);
     return settle(fade).then(finish);
   }
@@ -202,6 +230,7 @@
 
     var latest = null;
     var launching = false;
+    var clearing = false; // a clear is under way: a second abort changes nothing
     var launchId = 0;
     var replayBtn = null;
     var disposed = false;
@@ -246,13 +275,16 @@
     }
 
     function restore() {
+      if (clearing) return Promise.resolve();
       var button = enterButton();
       var id = ++launchId;
       if (!button) {
         launching = false;
         return Promise.resolve();
       }
+      clearing = true;
       return clearLaunch({ button: button, light: light }, latest && latest.timing, anim).then(function () {
+        clearing = false;
         if (id !== launchId) return;
         launching = false;
         if (replayBtn) replayBtn.disabled = false;

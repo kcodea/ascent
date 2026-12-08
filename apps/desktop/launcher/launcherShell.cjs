@@ -211,11 +211,23 @@ function createLauncherShell(deps) {
     launch = null;
   }
 
+  /** Start the launch; false when it is refused (no launch was created). */
   function startLaunch() {
-    if (launch || handedOff || closing || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return;
+    if (launch || handedOff || closing || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return false;
     launch = { lightFull: false, lightOn: false, timer: null };
     send(gameWin, 'ascent:enter', { light: T.LIGHT, recedeMs: T.RECEDE_MS, reducedFadeMs: T.REDUCED_FADE_MS });
     launch.timer = deps.setTimeout(onLightFull, T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS);
+    return true;
+  }
+
+  /**
+   * The page's Enter click. The page has already started its charge, so a refusal (Enter not lit by our latest view,
+   * installing, the game window gone) must tell it to clear its light, or it would sit under full light for good.
+   * A duplicate Enter during a live launch changes nothing. (Closing / handed off: fromLauncher already dropped it.)
+   */
+  function onEnterClicked() {
+    if (launch) return;
+    if (!startLaunch()) send(launcherWin, 'launcher:abort-launch');
   }
 
   function onLightFull() {
@@ -311,7 +323,7 @@ function createLauncherShell(deps) {
     ipcMain.on('launcher:minimise', (e) => { if (fromLauncher(e)) launcherWin.minimize(); });
     ipcMain.on('launcher:close', (e) => { if (fromLauncher(e)) launcherWin.close(); });
     ipcMain.on('launcher:install', (e) => { if (fromLauncher(e) && view && view.install === 'lit') startInstall(); });
-    ipcMain.on('launcher:enter', (e) => { if (fromLauncher(e)) startLaunch(); });
+    ipcMain.on('launcher:enter', (e) => { if (fromLauncher(e)) onEnterClicked(); });
     ipcMain.on('launcher:light-full', (e) => { if (fromLauncher(e)) onLightFull(); });
     ipcMain.on('launcher:try-again', (e) => { if (fromLauncher(e)) tryAgain(); });
 

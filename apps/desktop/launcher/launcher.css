@@ -526,7 +526,7 @@ button { font-family: var(--font); }
 .glow.is-charging::before {
   animation: none;
   box-shadow:
-    0 0 0 2px rgba(255, 243, 207, 0.95),
+    0 0 0 2px var(--launch-light), /* timing.light, written by launch.js at the click */
     0 0 14px 6px rgba(255, 236, 184, 0.95),
     0 0 46px 16px rgba(255, 192, 92, 0.8);
 }

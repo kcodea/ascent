@@ -17,8 +17,9 @@ export const DEFAULT_SLIDER = 0.5;
 
 export type AudioChannelId = 'sfx' | 'music' | 'announcer';
 
-/** The owner's 2026-09-23 mix: the gain each channel plays at slider 50. */
-export const CHANNEL_REF_GAIN: Readonly<Record<AudioChannelId, number>> = { sfx: 0.5, music: 0.2, announcer: 0.7 };
+/** The owner's 2026-09-23 mix: the gain each channel plays at slider 50. Music was 0.2 until the owner asked for it
+ *  20% quieter (2026-12-08). */
+export const CHANNEL_REF_GAIN: Readonly<Record<AudioChannelId, number>> = { sfx: 0.5, music: 0.16, announcer: 0.7 };
 /** The gain each channel plays at slider 100 (unchanged from before the curve: full scale). */
 export const CHANNEL_MAX_GAIN: Readonly<Record<AudioChannelId, number>> = { sfx: 1, music: 1, announcer: 1 };
 

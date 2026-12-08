@@ -789,6 +789,107 @@ describe('the seven hundred and eight skins', () => {
       ['skin_tauntbreaker_4', 'minion_skin', { type: 'card', id: 'tauntbreaker' }, 'epic'],
       ['skin_hydraskus_4', 'minion_skin', { type: 'card', id: 'dm_hydraskus' }, 'legendary'],
       ['skin_karwind_5', 'minion_skin', { type: 'card', id: 'karwind' }, 'legendary'],
+      // skins batch 34 (2026-12-07): hero skins for the Crayon, Low Poly, 8 Bit, Sketchbook and Stained Glass packs
+      ['skin_kindness_1', 'hero_skin', { type: 'hero', id: 'kindness' }, 'legendary'],
+      ['skin_midas_6', 'hero_skin', { type: 'hero', id: 'midas' }, 'legendary'],
+      ['skin_rayse_4', 'hero_skin', { type: 'hero', id: 'rayse' }, 'legendary'],
+      ['skin_albus_3', 'hero_skin', { type: 'hero', id: 'albus' }, 'epic'],
+      ['skin_darah_3', 'hero_skin', { type: 'hero', id: 'darah' }, 'epic'],
+      ['skin_gorr_2', 'hero_skin', { type: 'hero', id: 'gorr' }, 'epic'],
+      ['skin_gorun_2', 'hero_skin', { type: 'hero', id: 'gorun' }, 'epic'],
+      ['skin_juggler_1', 'hero_skin', { type: 'hero', id: 'juggler' }, 'epic'],
+      ['skin_merrin_4', 'hero_skin', { type: 'hero', id: 'merrin' }, 'epic'],
+      ['skin_priestess_4', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
+      ['skin_underdweller_1', 'hero_skin', { type: 'hero', id: 'underdweller' }, 'epic'],
+      ['skin_cindy_1', 'hero_skin', { type: 'hero', id: 'cindy' }, 'rare'],
+      ['skin_gambler_2', 'hero_skin', { type: 'hero', id: 'gambler' }, 'rare'],
+      ['skin_indy_2', 'hero_skin', { type: 'hero', id: 'indy' }, 'rare'],
+      ['skin_magician_1', 'hero_skin', { type: 'hero', id: 'magician' }, 'rare'],
+      ['skin_mimic_1', 'hero_skin', { type: 'hero', id: 'mimic' }, 'rare'],
+      ['skin_hermithank_3', 'hero_skin', { type: 'hero', id: 'hermithank' }, 'rare'],
+      ['skin_cassen_2', 'hero_skin', { type: 'hero', id: 'cassen' }, 'common'],
+      ['skin_flash_2', 'hero_skin', { type: 'hero', id: 'flash' }, 'common'],
+      ['skin_xerox_2', 'hero_skin', { type: 'hero', id: 'xerox' }, 'common'],
+      ['skin_discodan_2', 'hero_skin', { type: 'hero', id: 'discodan' }, 'legendary'],
+      ['skin_repete_1', 'hero_skin', { type: 'hero', id: 'repete' }, 'legendary'],
+      ['skin_soren_4', 'hero_skin', { type: 'hero', id: 'soren' }, 'legendary'],
+      ['skin_darah_4', 'hero_skin', { type: 'hero', id: 'darah' }, 'epic'],
+      ['skin_drakko_1', 'hero_skin', { type: 'hero', id: 'drakko' }, 'epic'],
+      ['skin_vale_1', 'hero_skin', { type: 'hero', id: 'vale' }, 'epic'],
+      ['skin_gambler_3', 'hero_skin', { type: 'hero', id: 'gambler' }, 'epic'],
+      ['skin_gildmaster_1', 'hero_skin', { type: 'hero', id: 'gildmaster' }, 'epic'],
+      ['skin_juggler_2', 'hero_skin', { type: 'hero', id: 'juggler' }, 'epic'],
+      ['skin_priestess_5', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
+      ['skin_warden_3', 'hero_skin', { type: 'hero', id: 'warden' }, 'epic'],
+      ['skin_emeraldwarden_2', 'hero_skin', { type: 'hero', id: 'emeraldwarden' }, 'rare'],
+      ['skin_flash_3', 'hero_skin', { type: 'hero', id: 'flash' }, 'rare'],
+      ['skin_midas_7', 'hero_skin', { type: 'hero', id: 'midas' }, 'rare'],
+      ['skin_pete_1', 'hero_skin', { type: 'hero', id: 'pete' }, 'rare'],
+      ['skin_baggerben_2', 'hero_skin', { type: 'hero', id: 'baggerben' }, 'rare'],
+      ['skin_xerox_3', 'hero_skin', { type: 'hero', id: 'xerox' }, 'rare'],
+      ['skin_indy_3', 'hero_skin', { type: 'hero', id: 'indy' }, 'common'],
+      ['skin_robin_4', 'hero_skin', { type: 'hero', id: 'robin' }, 'common'],
+      ['skin_hermithank_4', 'hero_skin', { type: 'hero', id: 'hermithank' }, 'common'],
+      ['skin_risen_4', 'hero_skin', { type: 'hero', id: 'risen' }, 'legendary'],
+      ['skin_membrance_3', 'hero_skin', { type: 'hero', id: 'membrance' }, 'legendary'],
+      ['skin_cia_3', 'hero_skin', { type: 'hero', id: 'cia' }, 'legendary'],
+      ['skin_cindara_1', 'hero_skin', { type: 'hero', id: 'cindara' }, 'epic'],
+      ['skin_bram_2', 'hero_skin', { type: 'hero', id: 'bram' }, 'epic'],
+      ['skin_discodan_3', 'hero_skin', { type: 'hero', id: 'discodan' }, 'epic'],
+      ['skin_emeraldwarden_3', 'hero_skin', { type: 'hero', id: 'emeraldwarden' }, 'epic'],
+      ['skin_gildmaster_2', 'hero_skin', { type: 'hero', id: 'gildmaster' }, 'epic'],
+      ['skin_hunch_2', 'hero_skin', { type: 'hero', id: 'hunch' }, 'epic'],
+      ['skin_keshi_3', 'hero_skin', { type: 'hero', id: 'keshi' }, 'epic'],
+      ['skin_warden_4', 'hero_skin', { type: 'hero', id: 'warden' }, 'epic'],
+      ['skin_vale_2', 'hero_skin', { type: 'hero', id: 'vale' }, 'rare'],
+      ['skin_flint_2', 'hero_skin', { type: 'hero', id: 'flint' }, 'rare'],
+      ['skin_frank_5', 'hero_skin', { type: 'hero', id: 'frank' }, 'rare'],
+      ['skin_nadja_3', 'hero_skin', { type: 'hero', id: 'nadja' }, 'rare'],
+      ['skin_quillen_2', 'hero_skin', { type: 'hero', id: 'quillen' }, 'rare'],
+      ['skin_rossler_2', 'hero_skin', { type: 'hero', id: 'rossler' }, 'rare'],
+      ['skin_pete_2', 'hero_skin', { type: 'hero', id: 'pete' }, 'common'],
+      ['skin_baggerben_3', 'hero_skin', { type: 'hero', id: 'baggerben' }, 'common'],
+      ['skin_robin_5', 'hero_skin', { type: 'hero', id: 'robin' }, 'common'],
+      ['skin_kindness_2', 'hero_skin', { type: 'hero', id: 'kindness' }, 'legendary'],
+      ['skin_gildmaster_3', 'hero_skin', { type: 'hero', id: 'gildmaster' }, 'legendary'],
+      ['skin_priestess_6', 'hero_skin', { type: 'hero', id: 'priestess' }, 'legendary'],
+      ['skin_brackus_4', 'hero_skin', { type: 'hero', id: 'brackus' }, 'epic'],
+      ['skin_drakko_2', 'hero_skin', { type: 'hero', id: 'drakko' }, 'epic'],
+      ['skin_flint_3', 'hero_skin', { type: 'hero', id: 'flint' }, 'epic'],
+      ['skin_gorr_3', 'hero_skin', { type: 'hero', id: 'gorr' }, 'epic'],
+      ['skin_hunch_3', 'hero_skin', { type: 'hero', id: 'hunch' }, 'epic'],
+      ['skin_merrin_5', 'hero_skin', { type: 'hero', id: 'merrin' }, 'epic'],
+      ['skin_mimic_2', 'hero_skin', { type: 'hero', id: 'mimic' }, 'epic'],
+      ['skin_underdweller_2', 'hero_skin', { type: 'hero', id: 'underdweller' }, 'epic'],
+      ['skin_darah_5', 'hero_skin', { type: 'hero', id: 'darah' }, 'rare'],
+      ['skin_vale_3', 'hero_skin', { type: 'hero', id: 'vale' }, 'rare'],
+      ['skin_gambler_4', 'hero_skin', { type: 'hero', id: 'gambler' }, 'rare'],
+      ['skin_gorun_3', 'hero_skin', { type: 'hero', id: 'gorun' }, 'rare'],
+      ['skin_nadja_4', 'hero_skin', { type: 'hero', id: 'nadja' }, 'rare'],
+      ['skin_rayse_5', 'hero_skin', { type: 'hero', id: 'rayse' }, 'rare'],
+      ['skin_indy_4', 'hero_skin', { type: 'hero', id: 'indy' }, 'common'],
+      ['skin_hermithank_5', 'hero_skin', { type: 'hero', id: 'hermithank' }, 'common'],
+      ['skin_xerox_4', 'hero_skin', { type: 'hero', id: 'xerox' }, 'common'],
+      ['skin_gildmaster_4', 'hero_skin', { type: 'hero', id: 'gildmaster' }, 'legendary'],
+      ['skin_midas_8', 'hero_skin', { type: 'hero', id: 'midas' }, 'legendary'],
+      ['skin_risen_5', 'hero_skin', { type: 'hero', id: 'risen' }, 'legendary'],
+      ['skin_albus_4', 'hero_skin', { type: 'hero', id: 'albus' }, 'epic'],
+      ['skin_cindara_2', 'hero_skin', { type: 'hero', id: 'cindara' }, 'epic'],
+      ['skin_darah_6', 'hero_skin', { type: 'hero', id: 'darah' }, 'epic'],
+      ['skin_discodan_4', 'hero_skin', { type: 'hero', id: 'discodan' }, 'epic'],
+      ['skin_kindness_3', 'hero_skin', { type: 'hero', id: 'kindness' }, 'epic'],
+      ['skin_merrin_6', 'hero_skin', { type: 'hero', id: 'merrin' }, 'epic'],
+      ['skin_nadja_5', 'hero_skin', { type: 'hero', id: 'nadja' }, 'epic'],
+      ['skin_priestess_7', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
+      ['skin_drakko_3', 'hero_skin', { type: 'hero', id: 'drakko' }, 'rare'],
+      ['skin_frank_6', 'hero_skin', { type: 'hero', id: 'frank' }, 'rare'],
+      ['skin_gorr_4', 'hero_skin', { type: 'hero', id: 'gorr' }, 'rare'],
+      ['skin_rayse_6', 'hero_skin', { type: 'hero', id: 'rayse' }, 'rare'],
+      ['skin_underdweller_3', 'hero_skin', { type: 'hero', id: 'underdweller' }, 'rare'],
+      ['skin_xerox_5', 'hero_skin', { type: 'hero', id: 'xerox' }, 'rare'],
+      ['skin_cassen_3', 'hero_skin', { type: 'hero', id: 'cassen' }, 'common'],
+      ['skin_rossler_3', 'hero_skin', { type: 'hero', id: 'rossler' }, 'common'],
+      ['skin_hermithank_6', 'hero_skin', { type: 'hero', id: 'hermithank' }, 'common'],
       // skins batch 20 (2026-11-12): "added some priestess skins in our skins folder"
       ['skin_priestess_1', 'hero_skin', { type: 'hero', id: 'priestess' }, 'rare'],
       ['skin_priestess_2', 'hero_skin', { type: 'hero', id: 'priestess' }, 'epic'],
@@ -805,7 +906,7 @@ describe('the seven hundred and eight skins', () => {
       'BlackBeltBrianSkinRare.png', 'BlackBeltBrianSkinEpic.png', 'BlackBeltBrianSkinLegendary.png', 'BlackBeltBrianCommonSkin.png',
     ]);
     expect(skinsForTarget('minion_skin', 'n2_bellringer').map((c) => c.id)).toEqual(['skin_bellringer_1', 'skin_bellringer_2', 'skin_bellringer_3']); // batch 10
-    expect(skinsForTarget('hero_skin', 'midas').map((c) => c.id)).toEqual(['skin_midas_1', 'skin_midas_2', 'skin_midas_3', 'skin_midas_4', 'skin_midas_5']); // batch 10
+    expect(skinsForTarget('hero_skin', 'midas').map((c) => c.id)).toEqual(['skin_midas_1', 'skin_midas_2', 'skin_midas_3', 'skin_midas_4', 'skin_midas_5', 'skin_midas_6', 'skin_midas_7', 'skin_midas_8']); // Crayon, Low Poly, Glass Midas: batch 34 (2026-12-07); batch 10
     expect(skinsForTarget('minion_skin', 'd2_scalefeather').map((c) => c.id)).toEqual(['skin_scalefeather_1', 'skin_scalefeather_2', 'skin_scalefeather_3', 'skin_scalefeather_4']); // batch 10 (Mushy); Chibi Mushy, batch 32 (2026-12-07)
     expect(skinsForTarget('minion_skin', 'jenkins').map((c) => c.id)).toEqual(['skin_jenkins_1', 'skin_jenkins_2', 'skin_jenkins_3', 'skin_jenkins_4']); // batch 10
     expect(skinsForTarget('minion_skin', 'b2_dawnclaw').map((c) => c.id)).toEqual(['skin_dawnclaw_1', 'skin_dawnclaw_2', 'skin_dawnclaw_3', 'skin_dawnclaw_4', 'skin_dawnclaw_5', 'skin_dawnclaw_6']); // batch 11; 8 Bit Dawnclaw batch 18
@@ -821,14 +922,14 @@ describe('the seven hundred and eight skins', () => {
     expect(skinsForTarget('minion_skin', 'k_deepvein').map((c) => c.id)).toEqual(['skin_deepvein_1', 'skin_deepvein_2', 'skin_deepvein_3', 'skin_deepvein_4', 'skin_deepvein_5', 'skin_deepvein_6']);
     expect(skinsForTarget('minion_skin', 'sylus').map((c) => c.id)).toEqual(['skin_sylus_1', 'skin_sylus_2', 'skin_sylus_3', 'skin_sylus_4']); // 8 Bit Sylus, batch 18
     expect(skinsForTarget('minion_skin', 'd2_chorus').map((c) => c.id)).toEqual(['skin_chorus_1', 'skin_chorus_2', 'skin_chorus_3', 'skin_chorus_4', 'skin_chorus_5']); // batch 9
-    expect(skinsForTarget('hero_skin', 'warden').map((c) => c.id)).toEqual(['skin_warden_1', 'skin_warden_2']);
-    expect(skinsForTarget('hero_skin', 'frank').map((c) => c.id)).toEqual(['skin_frank_1', 'skin_frank_2', 'skin_frank_3', 'skin_frank_4']);
-    expect(skinsForTarget('hero_skin', 'keshi').map((c) => c.id)).toEqual(['skin_keshi_1', 'skin_keshi_2']);
-    expect(skinsForTarget('hero_skin', 'robin').map((c) => c.id)).toEqual(['skin_robin_1', 'skin_robin_2', 'skin_robin_3']);
-    expect(skinsForTarget('hero_skin', 'risen').map((c) => c.id)).toEqual(['skin_risen_1', 'skin_risen_2', 'skin_risen_3']);
-    expect(skinsForTarget('hero_skin', 'nadja').map((c) => c.id)).toEqual(['skin_nadja_1', 'skin_nadja_2']);
-    expect(skinsForTarget('hero_skin', 'rayse').map((c) => c.id)).toEqual(['skin_rayse_1', 'skin_rayse_2', 'skin_rayse_3']);
-    expect(skinsForTarget('hero_skin', 'merrin').map((c) => c.id)).toEqual(['skin_merrin_1', 'skin_merrin_2', 'skin_merrin_3']);
+    expect(skinsForTarget('hero_skin', 'warden').map((c) => c.id)).toEqual(['skin_warden_1', 'skin_warden_2', 'skin_warden_3', 'skin_warden_4']);
+    expect(skinsForTarget('hero_skin', 'frank').map((c) => c.id)).toEqual(['skin_frank_1', 'skin_frank_2', 'skin_frank_3', 'skin_frank_4', 'skin_frank_5', 'skin_frank_6']);
+    expect(skinsForTarget('hero_skin', 'keshi').map((c) => c.id)).toEqual(['skin_keshi_1', 'skin_keshi_2', 'skin_keshi_3']);
+    expect(skinsForTarget('hero_skin', 'robin').map((c) => c.id)).toEqual(['skin_robin_1', 'skin_robin_2', 'skin_robin_3', 'skin_robin_4', 'skin_robin_5']);
+    expect(skinsForTarget('hero_skin', 'risen').map((c) => c.id)).toEqual(['skin_risen_1', 'skin_risen_2', 'skin_risen_3', 'skin_risen_4', 'skin_risen_5']);
+    expect(skinsForTarget('hero_skin', 'nadja').map((c) => c.id)).toEqual(['skin_nadja_1', 'skin_nadja_2', 'skin_nadja_3', 'skin_nadja_4', 'skin_nadja_5']);
+    expect(skinsForTarget('hero_skin', 'rayse').map((c) => c.id)).toEqual(['skin_rayse_1', 'skin_rayse_2', 'skin_rayse_3', 'skin_rayse_4', 'skin_rayse_5', 'skin_rayse_6']);
+    expect(skinsForTarget('hero_skin', 'merrin').map((c) => c.id)).toEqual(['skin_merrin_1', 'skin_merrin_2', 'skin_merrin_3', 'skin_merrin_4', 'skin_merrin_5', 'skin_merrin_6']);
   });
 });
 

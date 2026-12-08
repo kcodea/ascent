@@ -226,6 +226,76 @@ describe('startUpdater', () => {
     expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
   });
 
+  it('installNow: an attempt that cannot be counted never installs; onFailed once, still ready, no skip', async () => {
+    const h = await readyHarness();
+    const before = h.files.get(MARKER);
+    const write = h.deps.fs.writeFileSync;
+    h.deps.fs.writeFileSync = (p: string, v: string) => { if (p === MARKER) throw new Error('EACCES'); write(p, v); };
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    expect(onFailed).toHaveBeenCalledTimes(1); // synchronously
+    expect(h.au.quitAndInstall).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(120_000); // no watchdog left running
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(h.files.get(MARKER)).toBe(before);
+    expect(h.files.has(SKIP)).toBe(false);
+    expect(getUpdateStatus()).toMatchObject({ state: 'ready', version: '0.2.1' });
+    // It did not use up a try: once the disk takes the write, a later click installs (attempt 1).
+    h.deps.fs.writeFileSync = write;
+    expect(installNow(vi.fn())).toBe(true);
+    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+  });
+
+  it('installNow: a watchdog failure then a second click counts attempt 2, and its failure retires the version', async () => {
+    const h = await readyHarness();
+    h.au.quitAndInstall.mockImplementation(() => true); // never quits
+    const onFailed = vi.fn();
+    expect(installNow(onFailed)).toBe(true);
+    vi.advanceTimersByTime(15_000);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    expect(getUpdateStatus().state).toBe('ready');
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    expect(installNow(onFailed)).toBe(true);
+    expect(h.au.quitAndInstall).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 2 });
+    vi.advanceTimersByTime(14_999);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(onFailed).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(h.files.get(SKIP)!)).toEqual({ version: '0.2.1' });
+    expect(h.files.has(MARKER)).toBe(false);
+    expect(getUpdateStatus()).toMatchObject({ state: 'current', version: null });
+    expect(installNow(onFailed)).toBe(false);
+  });
+
+  it('a download whose marker cannot be written reports error for this launch (the player is not held)', async () => {
+    const h = harness({});
+    await startUpdater(h.deps);
+    h.deps.fs.writeFileSync = (p: string) => { if (p === MARKER) throw new Error('EACCES'); };
+    h.au.emit('update-available', { version: '0.2.1' });
+    h.au.emit('update-downloaded', { version: '0.2.1' });
+    expect(getUpdateStatus()).toMatchObject({ state: 'error', version: null });
+    expect(h.onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'error' }));
+    expect(updater.getReadyUpdate()).toBeNull();
+    expect(installNow(vi.fn())).toBe(false);
+  });
+
+  it('an updater that fails to init keeps a pending marker and its attempt count', async () => {
+    const h = harness({ marker: { version: '0.2.1', attempts: 1 }, env: { ASCENT_UPDATE_URL: 'https://example.com/dl' } });
+    h.au.setFeedURL.mockImplementation(() => { throw new Error('bad feed'); });
+    await startUpdater(h.deps);
+    expect(JSON.parse(h.files.get(MARKER)!)).toEqual({ version: '0.2.1', attempts: 1 });
+    expect(getUpdateStatus().state).toBe('off');
+    expect(installNow(vi.fn())).toBe(false);
+    // A marker that is not pending is still handled as usual (here: a finished install, dropped and reported).
+    const j = harness({ marker: { version: '0.2.0', attempts: 1 }, env: { ASCENT_UPDATE_URL: 'https://example.com/dl' } });
+    j.au.setFeedURL.mockImplementation(() => { throw new Error('bad feed'); });
+    await startUpdater(j.deps);
+    expect(j.files.has(MARKER)).toBe(false);
+    expect(getUpdateStatus().justInstalled).toBe('0.2.0');
+  });
+
   it('installNow: quitAndInstall that throws calls onFailed once', async () => {
     const h = await readyHarness();
     h.au.quitAndInstall.mockImplementation(() => { throw new Error('boom'); });

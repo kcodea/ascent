@@ -153,7 +153,8 @@ function restartToInstall(app, argv = process.argv) {
 }
 
 /**
- * Called at app-ready. Creates no window and never installs by itself.
+ * Called at app-ready, ONCE per process (its autoUpdater listeners are never removed). Creates no window and never
+ * installs by itself.
  * @param {object} deps
  * @param {import('electron').App} deps.app
  * @param {(status: UpdateStatus) => void} [deps.onStatus] every status change (a snapshot)
@@ -226,7 +227,7 @@ async function startUpdater(deps) {
     if (env.ASCENT_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: env.ASCENT_UPDATE_URL });
   } catch (e) {
     log('error', `updater init failed: ${e}`);
-    clearMarker();
+    // Any other marker was already handled above; a pending one keeps its attempt count for a later launch.
     try { onStatus({ ...status }); } catch { /* ignore */ }
     return;
   }
@@ -253,7 +254,13 @@ async function startUpdater(deps) {
       const prev = readMarker();
       if (prev && prev.version === version && Number(prev.attempts) > 0) next = { version, attempts: Number(prev.attempts) };
     } catch { /* unreadable marker: start fresh */ }
-    try { fs.writeFileSync(markerPath, JSON.stringify(next)); } catch (e) { log('error', `write marker: ${e}`); return; }
+    // A download that cannot be recorded cannot be installed safely (no attempt count): report 'error' for this
+    // launch so the launcher lets the player in at once instead of waiting out the download stall.
+    try { fs.writeFileSync(markerPath, JSON.stringify(next)); } catch (e) {
+      log('error', `write marker: ${e}`);
+      setStatus({ state: 'error', version: null, percent: 0 });
+      return;
+    }
     readyVersion = version;
     setStatus({ state: 'ready', version, percent: 100 });
   };
@@ -269,8 +276,15 @@ async function startUpdater(deps) {
       const prev = readMarker();
       if (prev && prev.version === version) attempts = (Number(prev.attempts) || 0) + 1;
     } catch { /* unreadable marker: this is the first counted attempt */ }
-    // Count the attempt BEFORE quitting: if the installer fails after we are gone, the next launch sees it.
-    try { fs.writeFileSync(markerPath, JSON.stringify({ version, attempts })); } catch (e) { log('error', `write attempt: ${e}`); }
+    // Count the attempt BEFORE quitting: if the installer fails after we are gone, the next launch sees it. An attempt
+    // that cannot be counted is never made: an uncounted installer that fails after quitting would repeat every
+    // launch (the 2-try cap never triggers) while the launcher holds Enter for the install. So let the player in;
+    // it uses no try, writes no skip, and the state stays 'ready' for a later click.
+    try { fs.writeFileSync(markerPath, JSON.stringify({ version, attempts })); } catch (e) {
+      log('error', `write attempt: ${e}; not installing`);
+      try { onFailed(); } catch (err) { log('warn', `onFailed threw: ${err}`); }
+      return true;
+    }
     log('info', `installing ${version} (attempt ${attempts}); quitAndInstall`);
     let watchdog = null;
     installFail = (why) => {

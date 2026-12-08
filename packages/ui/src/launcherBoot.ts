@@ -26,7 +26,7 @@ const PROGRESS_GAP_MS = 16;
 /** Teardown after the fade even if the animation never reports finishing. */
 const FADE_SLACK_MS = 250;
 /** Used only when the shell's enter message is missing a value (the shell sends launchTiming.cjs's). */
-const DEFAULT_LIGHT = '#fff3cf';
+const DEFAULT_LIGHT = '#000000';
 const DEFAULT_RECEDE_MS = 500;
 const DEFAULT_REDUCED_FADE_MS = 300;
 const MAX_FADE_MS = 5000;

@@ -6,7 +6,7 @@
  *     → apps/desktop/build/preload.cjs   (copied verbatim — it runs sandboxed and cannot be bundled with deps)
  *     → apps/desktop/build/icon.png      (the runtime window icon)
  *     → apps/desktop/build/launcher/     (the launcher page: launcher.html / .css / .js, render.js, launch.js,
- *                                         launcherPreload.cjs, sound.js, sparks.js, and its art/, audio/ and fonts/ folders; plain files the
+ *                                         launcherPreload.cjs, sound.js, and its art/, audio/ and fonts/ folders; plain files the
  *                                         launcher window loads as is)
  *     → apps/desktop/build/package.json  (name / productName / version / main, so electron-builder reads the app dir)
  *
@@ -42,7 +42,7 @@ for (const f of ['preload.cjs', 'icon.png']) copyFileSync(path.join(desktop, f),
 const launcherSrc = path.join(desktop, 'launcher');
 const launcherOut = path.join(out, 'launcher');
 mkdirSync(launcherOut, { recursive: true });
-for (const f of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launch.js', 'sound.js', 'sparks.js', 'launcherPreload.cjs']) {
+for (const f of ['launcher.html', 'launcher.css', 'launcher.js', 'render.js', 'launch.js', 'sound.js', 'launcherPreload.cjs']) {
   copyFileSync(path.join(launcherSrc, f), path.join(launcherOut, f));
 }
 for (const dir of ['art', 'audio', 'fonts']) cpSync(path.join(launcherSrc, dir), path.join(launcherOut, dir), { recursive: true });

@@ -118,7 +118,7 @@ function createLauncherShell(deps) {
       version: String(deps.version ?? ''),
       view,
       news,
-      timing: { chargeMs: T.CHARGE_MS, rippleMs: T.RIPPLE_MS, reducedFadeMs: T.REDUCED_FADE_MS, light: T.LIGHT },
+      timing: { fadeMs: T.FADE_MS, reducedFadeMs: T.REDUCED_FADE_MS, light: T.LIGHT },
       replay: deps.replay === true,
     };
   }
@@ -221,7 +221,7 @@ function createLauncherShell(deps) {
     if (launch || handedOff || closing || installing || !view || view.enter !== 'lit' || !alive(gameWin)) return false;
     launch = { lightFull: false, lightOn: false, timer: null };
     send(gameWin, 'ascent:enter', { light: T.LIGHT, recedeMs: T.RECEDE_MS, reducedFadeMs: T.REDUCED_FADE_MS });
-    launch.timer = deps.setTimeout(onLightFull, T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS);
+    launch.timer = deps.setTimeout(onLightFull, T.FADE_MS + T.LIGHT_FULL_GRACE_MS);
     return true;
   }
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const req = createRequire(import.meta.url);
 const T = req('./launchTiming.cjs') as Record<string, number | string> & {
-  CHARGE_MS: number; RIPPLE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
+  FADE_MS: number; LIGHT_FULL_GRACE_MS: number; LIGHT_ON_GRACE_MS: number;
   CHECK_HOLD_MS: number; STALL_MS: number; LOAD_STALL_MS: number; TOP_HOLD_MS: number;
 };
 interface Shell { open(): void; focus(): void; onUpdateStatus(): void; entered(): boolean; isHeld(wc: unknown): boolean }
@@ -232,7 +232,7 @@ describe('createLauncherShell', () => {
     const h = harness();
     h.shell.open();
     expect(h.state().view.load).toEqual({ label: 'Loading', percent: 0, tryAgain: false });
-    expect(h.state()).toMatchObject({ version: '0.2.28', replay: false, timing: { chargeMs: 500, rippleMs: 500, reducedFadeMs: 300, light: '#fff3cf' } });
+    expect(h.state()).toMatchObject({ version: '0.2.28', replay: false, timing: { fadeMs: 500, reducedFadeMs: 300, light: '#000000' } });
     h.fromGame('ascent:load-progress', 10, 40);
     expect(h.state().view.load.percent).toBe(25);
     const before = h.pushes();
@@ -351,7 +351,7 @@ describe('createLauncherShell', () => {
     h.launcher.emit('ready-to-show');
     h.ready();
     h.click('enter');
-    expect(h.game.webContents.sent.find(([c]) => c === 'ascent:enter')?.[1]).toEqual({ light: '#fff3cf', recedeMs: 500, reducedFadeMs: 300 });
+    expect(h.game.webContents.sent.find(([c]) => c === 'ascent:enter')?.[1]).toEqual({ light: '#000000', recedeMs: 600, reducedFadeMs: 300 });
     expect(h.shell.entered()).toBe(false);
     h.click('light-full');
     expect(h.game.opacity).toBe(0); // waits for the game to say it is covered
@@ -370,13 +370,13 @@ describe('createLauncherShell', () => {
     expect(h.onEntered).toHaveBeenCalledTimes(1);
   });
 
-  it('proceeds when the page never reports light-full (CHARGE_MS + RIPPLE_MS + 1000) or the game never reports light-on (300)', () => {
+  it('proceeds when the page never reports light-full (FADE_MS + 1000) or the game never reports light-on (300)', () => {
     const a = harness();
     a.shell.open();
     a.ready();
     a.click('enter');
     a.fromGame('ascent:light-on');
-    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS - 1);
+    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS - 1);
     expect(a.game.opacity).toBe(0);
     vi.advanceTimersByTime(1);
     expect(a.game.opacity).toBe(1);
@@ -397,7 +397,7 @@ describe('createLauncherShell', () => {
     c.shell.open();
     c.ready();
     c.click('enter');
-    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
+    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
     expect(c.shell.entered()).toBe(true);
   });
 
@@ -663,7 +663,7 @@ describe('createLauncherShell', () => {
     h.shell.open();
     h.ready();
     expect(h.game.webContents.channels()).toContain('ascent:enter');
-    vi.advanceTimersByTime(T.CHARGE_MS + T.RIPPLE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
+    vi.advanceTimersByTime(T.FADE_MS + T.LIGHT_FULL_GRACE_MS + T.LIGHT_ON_GRACE_MS);
     expect(h.shell.entered()).toBe(true);
   });
 });

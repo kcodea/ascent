@@ -18,7 +18,7 @@ interface LauncherView {
 }
 interface LauncherState {
   version: string; view: LauncherView; news: NewsTile[];
-  timing: { chargeMs: number; rippleMs: number; reducedFadeMs: number; light: string };
+  timing: { fadeMs: number; reducedFadeMs: number; light: string };
   replay: boolean;
 }
 
@@ -36,7 +36,7 @@ function state(over: Partial<LauncherState> & { view?: Partial<LauncherView> } =
   return {
     version: '0.2.28',
     news: [],
-    timing: { chargeMs: 500, rippleMs: 500, reducedFadeMs: 300, light: '#fff3cf' },
+    timing: { fadeMs: 500, reducedFadeMs: 300, light: '#000000' },
     replay: false,
     ...over,
     view,

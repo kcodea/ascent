@@ -518,18 +518,8 @@ button { font-family: var(--font); }
 .replay-launch:disabled { opacity: 0.5; }
 
 /* ---------- The Enter Ascent launch (launch.js) ----------
-   Charge: the Enter glow swaps to a hotter STATIC shadow, and launch.js animates that layer's transform and opacity
-   (tightening, brightening). Ripple: one circle in the launch light, scaled out from the button. Cover: a solid
-   full-window layer in the same light, switched on at the end so no circle edge can show. Colours and positions are
-   written by launch.js from state.timing; only transform and opacity ever animate. */
-
-.glow.is-charging::before {
-  animation: none;
-  box-shadow:
-    0 0 0 2px var(--launch-light), /* timing.light, written by launch.js at the click */
-    0 0 14px 6px rgba(255, 236, 184, 0.95),
-    0 0 46px 16px rgba(255, 192, 92, 0.8);
-}
+   One solid full-window cover that launch.js fades in (opacity only). Its colour is written by launch.js from
+   state.timing. */
 
 .launch-light {
   position: fixed;
@@ -537,37 +527,6 @@ button { font-family: var(--font); }
   z-index: 20;
   overflow: hidden;
   pointer-events: none;
-}
-
-.launch-ripple {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  box-shadow: 0 0 24px 8px rgba(255, 214, 128, 0.55); /* static: the glow running just ahead of the edge */
-  transform: scale(0);
-  opacity: 0;
-}
-
-.launch-sparks {
-  position: absolute;
-  inset: 0;
-}
-
-/* One spark: sparks.js moves it with transform and opacity only; the glow is this static shadow. */
-.spark {
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #fff6d6;
-  box-shadow: 0 0 6px 2px rgba(255, 236, 184, 0.95), 0 0 14px 4px rgba(255, 192, 92, 0.8);
-  opacity: 0;
-  will-change: transform, opacity;
 }
 
 .launch-cover {

@@ -12,9 +12,13 @@ once ready?" Design approved 2026-12-07 ("Yes, approved", with its nine calls):
 - **Every "what shows, what is lit" decision is one pure function**, `launcherView.cjs`, fed by `launcherShell.cjs` (the
   main-process controller) from the game's progress, the updater's status and the clock. Limits live in
   `launchTiming.cjs`: 8 s check hold, 45 s download stall, 60 s load stall.
-- **Enter Ascent**: the button charges, gold light ripples out to fill the launcher, the game window is revealed already
-  covered in the same light (`#fff3cf`), the launcher closes and the light recedes onto the main menu. The game holds the
-  light until its frames are steady (three gaps of 34 ms or less, or 600 ms) before receding.
+- **Enter Ascent**: the launcher fades to black (500 ms), the game window is revealed already covered in the same black,
+  the launcher closes and the game fades in onto the main menu (600 ms). The game holds the cover until its frames are
+  steady (three gaps of 34 ms or less, or 600 ms) before fading. The first build charged the button and rippled gold
+  light out of it, and briefly threw sparks; the owner removed all three the same day ("lets just remove that. lets
+  have the screen fade to black and then fade to home"). The code still calls the cover "the light".
+- **Sounds**: Enter Ascent plays the game's End Turn cue (`combatStart`); every other launcher control plays the
+  click thock on press. Both are byte-identical copies of the game's clips, at the game's default mix.
 - **Updates in the launcher**: the update row fills while a download runs, Install Update lights gold when it is ready
   and Enter Ascent stays dim (no "Not now" on the desktop, call 2). Install Update closes the held game window and runs
   the stock installer; the launcher's own "Installing" bar is on screen for about a second until project 2. The first

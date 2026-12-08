@@ -21120,23 +21120,44 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-LAUNCHER-05',
-    title: 'Launcher controls sound like the game: the click thock, and the End Turn cue with sparks on Enter Ascent',
+    title: 'Launcher controls sound like the game: the click thock, and the End Turn cue on Enter Ascent',
     statement:
       'Every launcher control plays the game\x27s standard click thock when pressed, except Enter Ascent, which plays the '
-      + 'End Turn / Start Combat cue instead and throws sparks from the button.',
+      + 'End Turn / Start Combat cue instead.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'lets use the "end turn / start combat" button click sound when cl icking Enter Ascent and have sparks emit from the button. lets use the standard thock click sound when clicking  all other UI elements (the same one we use in game), including the updated ascent button' },
-      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/sound.js (the two clips), apps/desktop/launcher/sparks.js, apps/desktop/launcher/launch.js (wireLauncher: thock on press, cue and sparks as the launch starts)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08, later the same day (the sparks go; see R-LAUNCHER-06)', quote: 'i really dislike the color that expands from the button, as well as the sparks and glow ring when clicking it, lets just remove that.' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/sound.js (the two clips), apps/desktop/launcher/launch.js (wireLauncher: thock on press, cue as the launch starts)' },
     ],
     currentBehaviour:
       'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08. The launcher carries byte-identical copies of '
       + 'the game\x27s clickthock and combatStart clips. Minimise, Close, Install Update, Try again play the thock on the press (or '
-      + 'on a keyboard click); a dim or hidden button plays nothing. Enter Ascent plays combatStart and throws 40 sparks as its '
-      + 'launch starts; reduced motion throws none. "The updated ascent button" is read as Install Update. PARTIAL: the sounds '
-      + 'play at the game\x27s DEFAULT mix, because the launcher cannot read the player\x27s saved volume, so a player who turned '
-      + 'the game down or off still hears them. The news tiles are not controls yet and play nothing.',
+      + 'on a keyboard click); a dim or hidden button plays nothing. Enter Ascent plays combatStart as its launch starts. "The '
+      + 'updated ascent button" is read as Install Update. The sparks asked for with the sounds were built and removed the same '
+      + 'day on the owner\x27s word. PARTIAL: the sounds play at the game\x27s DEFAULT mix, because the launcher cannot read the '
+      + 'player\x27s saved volume, so a player who turned the game down or off still hears them. The news tiles are not controls '
+      + 'yet and play nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launcherFeedback.test.ts', 'apps/desktop/launcherPackaging.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-LAUNCHER-06',
+    title: 'Enter Ascent fades the launcher to black, then the game fades in',
+    statement:
+      'Pressing Enter Ascent fades the whole launcher to black and then fades the game in from black onto the main menu. Nothing '
+      + 'expands from the button, and the button shows no glow ring or sparks when pressed.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-08', quote: 'i really dislike the color that expands from the button, as well as the sparks and glow ring when clicking it, lets just remove that. lets have the screen fade to black and then fade to home.' },
+      { kind: 'code', ref: 'the desktop launcher PR (feat/desktop-launcher): apps/desktop/launcher/launch.js (playLaunch: one opacity fade of the cover), apps/desktop/launcher/launchTiming.cjs (FADE_MS, RECEDE_MS, LIGHT #000000), packages/ui/src/launcherBoot.ts (the game\x27s cover fades on opacity)' },
+    ],
+    currentBehaviour:
+      'Conforms from the desktop launcher PR (feat/desktop-launcher), 2026-12-08, replacing the first build\x27s button charge and '
+      + 'gold ripple. The launcher\x27s cover fades to solid black over 500 ms (300 ms with reduced motion); the game window is '
+      + 'revealed already covered in the same black and fades it away over 600 ms once its frames are steady. Only opacity '
+      + 'animates. The code and the older launcher rules still call this cover "the light".',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/launcher/launch.test.ts', 'apps/desktop/launcher/launcherShell.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

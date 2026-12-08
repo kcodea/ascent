@@ -2243,6 +2243,20 @@ export async function resumeVersusMatch(party = false): Promise<void> {
   } catch { /* no backend / offline: nothing to resume */ }
 }
 
+/**
+ * THE DESKTOP LAUNCHER asks this when loading is done (Boot.tsx `reportLoaded`): is a running Versus match of mine waiting
+ * to be resumed? The same test `resumeVersusMatch` applies (an in-game room, a player seat, not conceded here), read from
+ * local state only: no network, no side effects. Versus keeps no record on disk, so this sees only a room this page
+ * already holds; one the server alone knows about (a reload) is not visible here.
+ */
+export function hasResumableVersusMatch(): boolean {
+  const me = currentUserId();
+  const room = get().room;
+  if (!me || !room || room.status !== 'in_game') return false;
+  const role = room.members.find((m) => m.userId === me)?.role;
+  return !!role && role !== 'spectator' && !concededHere(room.current_match_id);
+}
+
 /** Back into the room this account still holds, when it belongs to `area` (R-RANKED-DUOS-SPLIT-01). One of the other
  *  area is left when it is still open (free, nothing started), or shown in its own area when its game is running. */
 async function rejoinMyRoom(area: VersusArea): Promise<void> {

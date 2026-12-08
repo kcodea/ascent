@@ -11,6 +11,11 @@ import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
 import { behindLauncher, reportEntered, reportLoadProgress } from './desktop';
 import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
+import { versusEnabled } from './versus/versusFlag';
+import { hasResumableVersusMatch } from './versus/versusStore';
+
+/** For the launcher's `loaded` report: a Versus match waiting to be resumed lets Enter light before an update install. */
+const resumableMatch = (): boolean => versusEnabled() && hasResumableVersusMatch();
 
 /**
  * ON A PHONE the gate is shorter (owner 2026-10-18, approved for phones / touch only: "the iPhone crashes a lot"): the
@@ -150,7 +155,7 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
       // Behind the launcher with no splash on the page: still report loaded, so the launcher is never left waiting.
       if (!behindLauncher()) return;
       let gone = false;
-      void bootWarm().then(() => { if (!gone) runLauncherHandOff(null); });
+      void bootWarm().then(() => { if (!gone) runLauncherHandOff(null, { resumable: resumableMatch() }); });
       return () => { gone = true; };
     }
     // The bar is full: the gate only opens once every item has settled.
@@ -180,10 +185,10 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     void bootWarm().then(() => {
       if (!alive) return;
       // BEHIND THE DESKTOP LAUNCHER the splash does not fade: it holds until the player clicks Enter Ascent, then
-      // becomes the solid light and recedes (launcherBoot.ts, which also reports loaded; Task 8 supplies the real
-      // `resumable`). Only if the shell already let the player in during loading does today's fade run below.
+      // becomes the solid light and recedes (launcherBoot.ts, which also reports loaded, with whether a Versus match is
+      // waiting to be resumed). Only if the shell already let the player in during loading does today's fade run below.
       if (behindLauncher()) {
-        if (runLauncherHandOff(el)) return;
+        if (runLauncherHandOff(el, { resumable: resumableMatch() })) return;
         enteredOnFade = true;
       }
       const wait = Math.max(0, hold - (performance.now() - t0));

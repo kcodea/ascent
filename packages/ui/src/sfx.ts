@@ -42,6 +42,7 @@ import { buildAudioFilterChain, curveVaries, applyAudioCurve, reverbImpulse, sha
 import { getGoodLuckIntroConfig, goodLuckTail } from './goodLuck/goodLuckIntroConfig';
 import { masterOutput } from './audio/master';
 import { combatHeld } from './combatHold';
+import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
 import {
@@ -133,8 +134,10 @@ export function setVolume(v: number): void {
   persistConfig();
 }
 
-/** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. */
-const isHidden = (): boolean => typeof document !== 'undefined' && document.hidden;
+/** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. Also true behind
+ *  the desktop launcher until the player clicks Enter Ascent (`entered.ts`): the game makes no sound before it. Every
+ *  new-sound guard in this file reads this one check. The music (music.ts) does not, by design. */
+const silentNow = (): boolean => (typeof document !== 'undefined' && document.hidden) || !isEntered();
 
 /** Timestamp (ms) of the last trigger-pulse sound — used to dedupe simultaneous pulses (see triggerPulse). */
 let lastTriggerPulse = 0;
@@ -730,7 +733,7 @@ function firstCardClip(): string | undefined {
  *  used to stagger a token's clip after the summon cue. `onNodes` hands back the live source+gain so the caller
  *  can later fade/stop a long clip (see `stopTurnCharge`) — Web Audio sources are otherwise fire-and-forget. */
 function playSample(name: string, category: string, delay = 0, onNodes?: (nodes: PlayNodes) => void, slice?: ClipSlice): boolean {
-  if (isHidden() || audioSuspended || heldBack(category)) return false; // backgrounded, hard-muted by a Skip-combat fade, or held by the combat hard stop
+  if (silentNow() || audioSuspended || heldBack(category)) return false; // backgrounded, hard-muted by a Skip-combat fade, or held by the combat hard stop
   const a = audio();
   if (!a || muted) return false;
   const buf = buffers.get(name);
@@ -986,7 +989,7 @@ export interface SfxHandle { stop: () => void; }
  * out (natural end) or the skip fade has landed, so nothing piles up. Returns null when nothing was queued.
  */
 function playTailedSample(name: string, category: string, vol: number, delay: number, tail: TailOpts, slice?: ClipSlice, rate = 1, reverse = false): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category)) return null;
+  if (silentNow() || audioSuspended || heldBack(category)) return null;
   const a = audio();
   if (!a || muted) return null;
   const buf = buffers.get(name);
@@ -1093,7 +1096,7 @@ function brownNoise(a: AudioContext): AudioBuffer {
  * `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playRumble(category: string, o: { gain: number; buildMs: number; holdMs: number; tailMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1144,7 +1147,7 @@ export function playRumble(category: string, o: { gain: number; buildMs: number;
  * whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playSwirlTone(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1198,7 +1201,7 @@ export function playSwirlTone(category: string, o: { gain: number; buildMs: numb
  * fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playSteelHum(category: string, o: { gain: number; buildMs: number; hz: number; rise: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1257,7 +1260,7 @@ export function playSteelHum(category: string, o: { gain: number; buildMs: numbe
  * was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playRageTone(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1325,7 +1328,7 @@ function crackleBuffer(a: AudioContext): AudioBuffer {
  * it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playEmberCrackle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1405,7 +1408,7 @@ export function warmPoisonSynths(): void {
  * Web Audio).
  */
 export function playAcidSizzle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1454,7 +1457,7 @@ export function playAcidSizzle(category: string, o: { gain: number; durMs: numbe
  * `category`'s fader. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playToxicFizz(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const bufs = poisonBuffers(a);
@@ -1521,7 +1524,7 @@ function whiteNoise(a: AudioContext): AudioBuffer {
  * `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playFrostWind(category: string, o: { gain: number; buildMs: number; tailMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1576,7 +1579,7 @@ export function playFrostWind(category: string, o: { gain: number; buildMs: numb
  * silence, on `category`'s fader. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playIceCrackle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1622,7 +1625,7 @@ export function playIceCrackle(category: string, o: { gain: number; durMs: numbe
  * `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playHolyChoir(category: string, o: { gain: number; hz: number; buildMs: number; holdMs: number; tailMs: number; rise: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1694,7 +1697,7 @@ export function playHolyChoir(category: string, o: { gain: number; hz: number; b
  * until the owner supplies one. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playBellStrike(category: string, o: { gain: number; hz: number; decayMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1813,7 +1816,7 @@ interface ToneOpts {
 // The synth `vol` is the oscillator's OWN level (unaffected by category gain — those scale the sourced clips);
 // only the ROUTING goes through the category's bus. The master-gain node applies the Settings-slider volume.
 function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, category = 'ui' }: ToneOpts): void {
-  if (isHidden() || audioSuspended || heldBack(category)) return; // backgrounded, hard-muted by a Skip-combat fade, or held
+  if (silentNow() || audioSuspended || heldBack(category)) return; // backgrounded, hard-muted by a Skip-combat fade, or held
   const a = audio();
   if (!a || muted) return;
   const t0 = a.currentTime + delay;
@@ -2121,7 +2124,7 @@ export const sfx = {
   gateHum: (on: boolean, fadeMs = 180): void => {
     if (!on) { stopGateHum(fadeMs); return; }
     if (gateHumNodes) return;
-    if (isHidden() || audioSuspended) return;
+    if (silentNow() || audioSuspended) return;
     const a = audio();
     if (!a || muted) return;
     const buf = buffers.get('gatehum');
@@ -2871,7 +2874,7 @@ function reversedBuffer(a: AudioContext, name: string, buf: AudioBuffer): AudioB
  * `Math.random` for per-fire variance is fine here (this file is UI, not the seeded engine).
  */
 export function playFxSound(clip: string, opts: FxSoundOpts = {}): FxSoundHandle | null {
-  if (isHidden() || audioSuspended || (combatHeld() && (opts.bus ?? 'combat') !== 'ui')) return null;
+  if (silentNow() || audioSuspended || (combatHeld() && (opts.bus ?? 'combat') !== 'ui')) return null;
   const a = audio();
   if (!a || muted || !clip) return null;
   const buf = buffers.get(clip);

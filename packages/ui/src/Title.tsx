@@ -50,6 +50,7 @@ import { UpdatedPanel } from './UpdatedPanel';
 import { usePartyHome } from './partyHome/partyHomeFlag';
 import { PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { isPhone } from './deviceClass';
+import { whenEntered } from './entered';
 
 /** THE PARTY HOME PROTOTYPE (DEV only, owner 2026-11-02; partyHome/PartyHome.tsx). Lazy, and `null` in a production build,
  *  so the shipped bundle never carries it. */
@@ -193,7 +194,8 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   // Ready marker: the desktop smoke (apps/desktop/main.cjs runSmoke) waits on this. No preloading hangs off it.
   useEffect(() => { (window as unknown as { __ascentReady?: boolean }).__ascentReady = true; }, []);
   // VERSUS: a player who left a RUNNING match (reload, crash, new tab) is taken straight back into it.
-  useEffect(() => { if (versusEnabled()) void resumeVersusMatch(partyHomeFlag); }, []);
+  // Behind the desktop launcher this waits for Enter Ascent (entered.ts): the match is resumed only once the player is in.
+  useEffect(() => whenEntered(() => { if (versusEnabled()) void resumeVersusMatch(partyHomeFlag); }), []);
   // VERSUS ROOMS OPEN (owner 2026-10-17, R-VERSUS-OPEN-ROOMS-01): a small badge on Play and a glow + "2 open" chip on the
   // Versus tile while someone is waiting in a room I could join. The count is the shared menu poll (0 hides it all),
   // which asks nothing while the title is hidden (menuPoll.ts menuOnScreen).

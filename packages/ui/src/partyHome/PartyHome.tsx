@@ -80,6 +80,7 @@ import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationR
 import './partyHome.css';
 import { CupPanel } from '../aetherCup/CupPanel';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
+import { useEntered } from '../entered';
 
 /** One lineup card's contents (PhShowcaseCard). */
 interface Member {
@@ -259,7 +260,10 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01): the Versus lobby browser, opened from the Open rooms tab, over the home.
   const [lobbiesOpen, setLobbiesOpen] = useState(false);
   useEffect(() => { if (mode.party !== 'rivals') setLobbiesOpen(false); }, [mode.party]);
-  useEffect(() => { if (mode.party === 'rivals' && !sampleOn && !useVersus.getState().room) openVersus('versus'); }, [mode.party, sampleOn]);
+  // Behind the desktop launcher a remembered Rivals mode opens Versus (its rooms read and room rejoin) only once the player
+  // is in (entered.ts).
+  const entered = useEntered();
+  useEffect(() => { if (entered && mode.party === 'rivals' && !sampleOn && !useVersus.getState().room) openVersus('versus'); }, [entered, mode.party, sampleOn]);
   const hostName = (): string => roomName.trim() || (playerName.trim() ? `${playerName.trim()}'s ${mode.label}` : defaultRoomName('', mode.id === 'versus' ? 'duel' : mode.id === 'group' ? 'group' : 'duos'));
   const [nameOpen, setNameOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false); // your own card's Change name window

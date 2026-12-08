@@ -58,6 +58,7 @@ import {
   type RunState, type ShopCard,
 } from '@game/sim';
 import { runeTally } from './runeTally';
+import { isEntered } from './entered';
 import { ANNOUNCER_DECK_KEY, dealTake, parseDeck, type AnnouncerDeck } from './announcerDeck';
 import { DEFAULT_SLIDER, sliderToGain } from './audio/volumeCurve';
 import { masterLevel, masterOutput, onMasterChange } from './audio/master';
@@ -1238,7 +1239,8 @@ export function announcerCooldownFor(event: AnnouncerEvent): number {
 
 function pump(): void {
   clearPump();
-  if (!active || playing || !pending.length) return;
+  // Behind the desktop launcher no line plays before the player clicks Enter Ascent (entered.ts); the next enqueue pumps.
+  if (!active || playing || !pending.length || !isEntered()) return;
   const now = deps.now();
   const ready = pending.filter((p) => p.notBefore <= now);
   if (!ready.length) {

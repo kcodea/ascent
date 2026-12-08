@@ -1287,8 +1287,9 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  here is out of both. + Brackus (owner 2026-08-24): his Summit is a START-OF-GAME Tier-7 Discover, so
  *  adopting it mid-run does nothing but burn the pick. Still available to Void, which the owner did not ask
  *  to change. + Kindness (owner 2026-09-29: "kindness should not be in mimic's pool"): Great Presence only fires
- *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler']);
+ *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. + Rascal's All In
+ *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. */
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben']);
 
 /** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
  *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */

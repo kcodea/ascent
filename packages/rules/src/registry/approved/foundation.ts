@@ -1085,12 +1085,12 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PRESENT-06',
-    title: 'Background music plays only inside a lobby run, starts 3 s in, chains bg / bg2 with a 3 s gap, and stops the moment the run is left',
+    title: 'Lobby music plays only inside a run (starts 3 s in, chains bg / bg2 with a 3 s gap, stops the moment the run is left) and the menus play the menu theme',
     statement:
-      'Background music sounds ONLY while a lobby-mode run is on screen: `run.mode` is lobby or practice, the run is '
+      'The LOBBY background music (bg / bg2) sounds ONLY while a lobby-mode run is on screen: `run.mode` is lobby or practice, the run is '
       + 'not a sandbox rig, no replay is playing, and the player is past the title / hero picker / Practice setup '
       + '(`isPreRun` false). It never plays on the title or the ladder pages, in a tutorial, in Scene Builder or in a '
-      + 'replay. It starts MUSIC_START_DELAY_MS (3 s) after the run\x27s shop is shown (a fresh run and a Continue alike), '
+      + 'replay; the screens before a run play the menu theme instead (R-MENU-MUSIC-01), and the two never overlap. It starts MUSIC_START_DELAY_MS (3 s) after the run\x27s shop is shown (a fresh run and a Continue alike), '
       + 'then runs UNINTERRUPTED through shop, combat, end of turn, the rail and the post-game screen: nothing in the '
       + 'game pauses or ducks it, a Skip\x27s SFX silence does not touch it, and a hidden tab is not a stop. The chain '
       + 'is bg, MUSIC_GAP_MS (3 s) of silence, bg2, 3 s, bg, ... forever; each play fades in over MUSIC_FADE_MS (600 ms) '
@@ -1109,14 +1109,18 @@ export const FOUNDATION_RULES: GameRule[] = [
         quote: 'can you wire the bg music here: C:\\Game Assets\\Ascent Art\\SFX\\Music \u2014 this should start 3 seconds into turn 1 and play in the background, uninterrupted, on repeat/looping with 3s in between plays. add a button in the settings the mute music, and have a separate mixer for the sound, so that the player can adjust the sound of the game sounds, and music. it should chain through bg-bg2 and repeat, again, with a short delay and small fade in/out. remove the round won and round lost chimes that play currently. this music should ONLY play when a player is in a lobby, and stop immediately if they leave a lobby run or practice etc.',
       },
       { kind: 'code', ref: 'packages/ui/src/music.ts (isMusicWanted, syncMusic, the phase machine); packages/ui/src/Game.tsx (the store subscription); packages/ui/src/EscMenu.tsx (the Music slider + mute); packages/ui/src/sfx.ts audioContext (the routing seam)' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'here is the soundtrack to play on loop' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, carry to menu' },
     ],
     currentBehaviour:
       'Conforms as of 2026-09-23. Before this there was no background music; the combat replay played a synth '
-      + 'win / lose chime at its end (useCombatReplay.ts, sfx.win / sfx.lose), both now deleted.',
+      + 'win / lose chime at its end (useCombatReplay.ts, sfx.win / sfx.lose), both now deleted. Since 2026-12-07 '
+      + '(feat/menu-music) the menus play the menu theme and the store subscription lives in musicBoot.ts (installMusic, '
+      + 'called from apps/web/src/main.tsx: at once in the desktop shell, at the first gesture elsewhere) instead of Game.tsx.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/verdictChimesRemoved.test.ts'],
-      lastVerifiedAt: '2026-09-23',
+      lastVerifiedAt: '2026-12-07',
     },
   },
   {
@@ -20995,5 +20999,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'has not been seen by the owner yet. The Aether beat has no sound and the numbers do not count up. Other end screens (the '
       + 'tutorial card, a watched game, a Versus or Duos result) still show the Aether inside the Account XP box.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/ProgressionPostgame.test.tsx', 'packages/ui/src/postGame/postGameScreen.test.ts'], lastVerifiedAt: '2026-12-07' },
+  },
+  {
+    id: 'R-MENU-MUSIC-01',
+    title: 'The menu theme plays on every screen before a run, loops, and stops when the run\x27s shop appears',
+    statement:
+      'The menu theme plays on every screen before a run and stops when the run\x27s shop appears; it loops, follows the '
+      + 'Music slider and mute, and never plays during a replay, a tutorial or a Scene Builder rig.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'here is the soundtrack to play on loop' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-07', quote: 'Yes, carry to menu' },
+      { kind: 'code', ref: 'feat/menu-music: packages/ui/src/music.ts (MENU_TRACK, isMenuMusicWanted, syncMusic); packages/ui/src/musicBoot.ts (installMusic); apps/web/src/main.tsx; apps/web/public/music/menu.mp3' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-07 (feat/menu-music). The theme starts with no delay and a MUSIC_FADE_MS fade-in as soon as '
+      + 'the store shows a pre-run screen (isPreRun, not replaying); in the desktop shell from installMusic before the first render. Its loop '
+      + 'is a fade-out over the last MUSIC_FADE_MS and a fade-in from the top (no gapless seam: the loop point was not '
+      + 'auditioned). A run starting stops it with the MUSIC_STOP_FADE_MS fade; returning to the menus starts it again '
+      + 'only after the lobby track\x27s stop fade. Autoplay blocks retry on the first gesture. Off the desktop (a browser, '
+      + 'a phone) the theme starts at the first interaction: installMusic defers its whole wire to the first pointerdown / '
+      + 'keydown, so no AudioContext is built and menu.mp3 is not fetched before it; only the desktop shell wires at once.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/music.test.ts', 'packages/ui/src/musicBoot.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
 ];

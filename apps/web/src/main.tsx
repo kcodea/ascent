@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import gsap from 'gsap';
-import { Boot, Game, installEgressMeter, installErrorReporting, installStage } from '@game/ui';
+import { Boot, Game, installEgressMeter, installErrorReporting, installMusic, installStage } from '@game/ui';
 
 // Error + crash reports on every client (packages/ui/src/errorReport.ts): the global error / rejection listeners and the
 // crashed-session sentinel go in first, so a boot error is caught too. Nothing is sent until the game has mounted.
@@ -26,6 +26,10 @@ if (!root) throw new Error('Missing #root');
 // The scaled stage (packages/ui/src/stage.ts): wrap #root in #stage and apply the first fit BEFORE the first
 // render, so a phone never paints a frame of the unscaled layout.
 installStage();
+
+// The music (packages/ui/src/musicBoot.ts): in the desktop shell the menu theme starts here, before the first render and
+// the loading gate; in a browser it waits for the first click or key press. The store drives it from then on.
+installMusic();
 
 
 // Disable the browser context menu — right-click does nothing in-game.

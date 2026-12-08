@@ -28,9 +28,18 @@
  * context the element's own `volume` carries fade × level, stepped by one ~50 ms interval that exists only
  * during a fade.
  *
+ * THE MENU THEME (owner 2026-12-07: "Yes, carry to menu"; "here is the soundtrack to play on loop"): the same machine
+ * plays `MENU_TRACK` on every screen before a run (`isPreRun`: the title and its pages, the hero picker, the Practice
+ * setup), never during a replay. It starts with NO delay (fade-in over MUSIC_FADE_MS), loops (see MENU_TRACK), and
+ * stops with the MUSIC_STOP_FADE_MS fade when the run's shop appears; the lobby chain then follows its own 3 s
+ * start rule. Menu and lobby never overlap: leaving one always runs its stop fade before the other can sound. It
+ * shares the element path, the Music slider + mute, the master routing and the autoplay gesture retry.
+ *
  * SETTINGS: the Music slider + mute persist in localStorage (`ascent.musicvol.v2`, `ascent.musicmuted`) and apply
- * live; see EscMenu.tsx. `isMusicWanted` is the pure gate (tested with structural states), `syncMusic` the
- * transition; `Game.tsx` wires `syncMusic` to `useGame.subscribe`.
+ * live; see EscMenu.tsx. `isMusicWanted` (lobby) and `isMenuMusicWanted` (menu) are the pure gates (tested with
+ * structural states), `syncMusic` the transition; `installMusic` (musicBoot.ts, called from apps/web main.tsx) wires
+ * `syncMusic` to `useGame.subscribe`: at once in the desktop shell (the theme starts before the loading gate), at the
+ * first gesture in a browser.
  */
 import { isPreRun } from './store';
 import { DEFAULT_SLIDER, sliderToGain } from './audio/volumeCurve';
@@ -42,7 +51,14 @@ export const MUSIC_FADE_MS = 600;
 export const MUSIC_STOP_FADE_MS = 150;
 /** The chain, in play order; the index wraps. Files live at `<BASE_URL>music/<name>.mp3`. */
 export const MUSIC_TRACKS = ['bg', 'bg2'] as const;
-export type MusicTrack = (typeof MUSIC_TRACKS)[number];
+/** The menu theme ("Harnessing the Ascent"), at `<BASE_URL>music/menu.mp3`. LOOP POINT (2026-12-07): the seam could
+ *  not be auditioned (no ffmpeg binary in this toolchain to decode the head and tail), so it takes the safe
+ *  treatment instead of a gapless `element.loop`: each play fades out over its last MUSIC_FADE_MS, and on `ended`
+ *  the same track starts again at once with a MUSIC_FADE_MS fade-in. No silence gap, no click at the seam. */
+export const MENU_TRACK = 'menu' as const;
+export type MusicTrack = (typeof MUSIC_TRACKS)[number] | typeof MENU_TRACK;
+/** Which music the screen wants: the lobby chain, the menu theme's loop, or nothing. */
+type MusicMode = 'lobby' | 'menu';
 /** The Music slider's storage key. `.v2` since the default-mix curve (owner 2026-09-24): the stored value is a SLIDER
  *  position that `sliderToGain('music', …)` turns into the gain, so the old `ascent.musicvol` (a raw gain) is no
  *  longer read and every player starts once on the new default, the 50 mark (= the owner's 0.2 gain). */
@@ -78,6 +94,11 @@ export function isMusicWanted(s: MusicStateLike): boolean {
   if (run.sandbox && run.godMode !== true) return false;
   // VERSUS (owner 2026-10-14): the match plays on the lobby screens, with the lobby's music.
   return run.mode === 'lobby' || run.mode === 'practice' || run.mode === 'gauntlet' || run.mode === 'versus';
+}
+
+/** The menu theme's pure gate: every screen before a run, never during a replay (see the header). */
+export function isMenuMusicWanted(s: MusicStateLike): boolean {
+  return isPreRun(s) && !s.replaying;
 }
 
 /** The minimum of HTMLMediaElement the machine touches (so a test can hand in a stub). */
@@ -202,6 +223,9 @@ let slots: Slot[] | null = null;
 let graph: { ctx: AudioContext; fade: GainNode; level: GainNode } | null = null;
 /** The current fade multiplier (0..1) — mirrored into `element.volume` on the no-context path. */
 let fadeLevel = 0;
+/** The one element the fade belongs to (the playing track, or the one in its stop fade); every other sits at 0 on
+ *  the no-context path. */
+let activeEl: MusicElement | null = null;
 let fadeInterval: number | null = null;
 
 function trackUrl(name: MusicTrack): string {
@@ -209,10 +233,11 @@ function trackUrl(name: MusicTrack): string {
   return `${base}music/${name}.mp3`;
 }
 
-function ensureSlots(): Slot[] | null {
-  if (slots) return slots;
-  const built: Slot[] = [];
-  for (const track of MUSIC_TRACKS) {
+/** Create (once each) the elements for `tracks`: the lobby chain builds bg + bg2 together, the menu only its own. */
+function ensureSlots(tracks: readonly MusicTrack[]): Slot[] | null {
+  const built: Slot[] = slots ?? [];
+  for (const track of tracks) {
+    if (built.some((x) => x.track === track)) continue;
     const el = deps.createElement(trackUrl(track));
     if (!el) continue;
     el.addEventListener('ended', () => onEnded(track));
@@ -258,11 +283,11 @@ function applyLevel(): void {
   }
   applyElementVolume();
 }
-/** No-context path: each playing element's volume is fade × level. (With a graph the elements sit at 1.) */
+/** No-context path: the active element's volume is fade × level, every other one 0. (With a graph they sit at 1.) */
 function applyElementVolume(): void {
   if (graph || !slots) return;
   const v = Math.min(1, Math.max(0, fadeLevel * level() * masterLevel()));
-  for (const s of slots) s.el.volume = v;
+  for (const s of slots) s.el.volume = s.el === activeEl ? v : 0;
 }
 // The element path has no graph to hold the master stage, so a master change re-applies the element volumes.
 onMasterChange(applyElementVolume);
@@ -315,13 +340,15 @@ function cancelRamp(): void {
 
 // ── The state machine ────────────────────────────────────────────────────────────────────────────────────────
 let phase: MusicPhase = 'idle';
-let wanted = false;
+let wanted: MusicMode | null = null;
 let runKey: number | null = null;
+/** The element in its stop fade (paused + rewound when the fade ends, or at once if the fade is cut short). */
+let stopping: MusicElement | null = null;
 let timer: number | null = null;
 let cur: MusicTrack | null = null;
 /** Whether the current play's tail fade-out has been scheduled (set once per play by `onTimeUpdate`). */
 let fadingOut = false;
-/** Tracks that failed this run; cleared when one plays. Both failed → 'silent'. */
+/** Tracks that failed this run (or this visit to the menus); cleared when one plays. All failed → 'silent'. */
 const failed = new Set<MusicTrack>();
 let gestureOff: (() => void) | null = null;
 /** The count of plays this run (for the debug surface + tests: the chain order). */
@@ -336,18 +363,26 @@ function clearTimer(): void {
 
 /** Drive the machine from a store snapshot. Cheap enough for the store's subscriber (a handful of reads). */
 export function syncMusic(s: MusicStateLike): void {
-  const want = isMusicWanted(s);
-  const key = want ? s.run.seed : null;
+  const want: MusicMode | null = isMusicWanted(s) ? 'lobby' : isMenuMusicWanted(s) ? 'menu' : null;
+  const key = want === 'lobby' ? s.run.seed : null;
   if (want === wanted && key === runKey) return;
   wanted = want;
   runKey = key;
-  if (!want) {
-    stop();
+  if (want === 'menu') {
+    // No delay, but never over the previous music: it starts once that one's stop fade has ended.
+    stop(startMenu);
     return;
   }
-  // A new lobby run while one was already sounding (no title in between) restarts the chain for the new run.
-  if (phase !== 'idle') stop();
-  arm();
+  // Leaving the menus or a run (and a new lobby run while one was already sounding) stops what plays first.
+  stop();
+  if (want === 'lobby') arm();
+}
+
+function startMenu(): void {
+  if (wanted !== 'menu' || phase !== 'idle') return;
+  failed.clear();
+  played.length = 0;
+  play(MENU_TRACK);
 }
 
 function arm(): void {
@@ -359,7 +394,7 @@ function arm(): void {
 }
 
 function play(track: MusicTrack): void {
-  const list = ensureSlots();
+  const list = ensureSlots(chainOf(track));
   const slot = list?.find((x) => x.track === track);
   if (!slot) {
     // No element at all (no Audio API): stay silent, never throw.
@@ -367,9 +402,11 @@ function play(track: MusicTrack): void {
     return;
   }
   clearTimer();
+  finishStop(); // belt and braces: nothing still in a stop fade sounds under this play
   phase = 'playing';
   cur = track;
   fadingOut = false;
+  activeEl = slot.el;
   wire(slot);
   try { slot.el.preload = 'auto'; } catch { /* ignore */ }
   try { slot.el.currentTime = 0; } catch { /* not loaded yet: it starts at 0 anyway */ }
@@ -416,7 +453,7 @@ function onFailed(track: MusicTrack): void {
   fadeLevel = 0;
   applyElementVolume();
   try { slotOf(track)?.el.pause(); } catch { /* ignore */ }
-  if (failed.size >= MUSIC_TRACKS.length) {
+  if (failed.size >= chainOf(track).length) {
     phase = 'silent';
     cur = null;
     return;
@@ -440,6 +477,11 @@ function onEnded(track: MusicTrack): void {
   cancelRamp();
   fadeLevel = 0;
   applyElementVolume();
+  if (track === MENU_TRACK) {
+    // The menu theme's loop (see MENU_TRACK): straight back to its head, fading in. No gap.
+    play(MENU_TRACK);
+    return;
+  }
   phase = 'gap';
   cur = null;
   clearTimer();
@@ -447,31 +489,54 @@ function onEnded(track: MusicTrack): void {
   timer = deps.setTimeout(() => { timer = null; if (phase === 'gap') play(next); }, MUSIC_GAP_MS);
 }
 
-/** Leave the run: a short fade so it never clicks, then pause + rewind. Idempotent. */
-function stop(): void {
+/** Leave the run (or the menus): a short fade so it never clicks, then pause + rewind, then `then` (the next music,
+ *  so two never overlap). Idempotent. A newer transition cutting the fade short pauses that element at once. */
+function stop(then?: () => void): void {
   clearTimer();
   gestureOff?.();
   gestureOff = null;
+  finishStop();
   const was = phase;
   const track = cur;
   phase = 'idle';
   cur = null;
   fadingOut = false;
-  if (was !== 'playing' || !track) {
+  const el = track ? slotOf(track)?.el : undefined;
+  if (was !== 'playing' || !el) {
     cancelRamp();
     fadeLevel = 0;
+    activeEl = null;
     applyElementVolume();
+    then?.();
     return;
   }
-  const el = slotOf(track)?.el;
+  stopping = el;
   ramp(0, MUSIC_STOP_FADE_MS, () => {
-    try { el?.pause(); } catch { /* ignore */ }
-    try { if (el) el.currentTime = 0; } catch { /* ignore */ }
+    finishStop();
+    then?.();
   });
 }
 
+/** Pause + rewind the element in its stop fade, if any. */
+function finishStop(): void {
+  const el = stopping;
+  if (!el) return;
+  stopping = null;
+  try { el.pause(); } catch { /* ignore */ }
+  try { el.currentTime = 0; } catch { /* ignore */ }
+  if (activeEl === el) {
+    activeEl = null;
+    applyElementVolume();
+  }
+}
+
 const slotOf = (t: MusicTrack): Slot | undefined => slots?.find((x) => x.track === t);
-const nextOf = (t: MusicTrack): MusicTrack => MUSIC_TRACKS[(MUSIC_TRACKS.indexOf(t) + 1) % MUSIC_TRACKS.length];
+/** The tracks a track plays among: the lobby chain, or the menu theme alone. */
+const chainOf = (t: MusicTrack): readonly MusicTrack[] => (t === MENU_TRACK ? [MENU_TRACK] : MUSIC_TRACKS);
+const nextOf = (t: MusicTrack): MusicTrack => {
+  const chain = chainOf(t);
+  return chain[(chain.indexOf(t) + 1) % chain.length];
+};
 
 /** Read-only view for the DEV surface (`window.__music`) and the tests. */
 export function musicDebug(): { phase: MusicPhase; track: MusicTrack | null; played: readonly MusicTrack[]; fade: number; gain: number; level: number; graph: boolean; elements: readonly MusicElement[] } {
@@ -489,8 +554,10 @@ export function resetMusicForTests(): void {
   gestureOff?.();
   gestureOff = null;
   phase = 'idle';
-  wanted = false;
+  wanted = null;
   runKey = null;
+  stopping = null;
+  activeEl = null;
   cur = null;
   fadingOut = false;
   failed.clear();

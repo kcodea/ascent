@@ -131,7 +131,6 @@ import { preloadRunArt } from './preloadPlan';
 import { audioContext, onStopAllAudio, sfx } from './sfx';
 import { cancelAnnouncer, setAnnouncerAudioContextProvider, setAnnouncerPackProvider, syncAnnouncer } from './announcer';
 import { equippedAnnouncerPack } from './progression/announcerPack';
-import { setMusicAudioContextProvider, syncMusic } from './music';
 import { syncPhoneSfxPrewarm } from './audio/phonePrewarm';
 import { anyPageOpen, useGame, isPreRun, inGameScreen } from './store';
 import { RankedGate } from './rankedGate/RankedGate';
@@ -350,12 +349,7 @@ export function Game() {
     perfMonitor.start();
     // WARM-UP at every phase start (owner report 2026-09-15: the opening spike "destroys the graph"). The
     // rule for what counts as a phase start is pure and tested in `perfWarmup.ts`; this is only the wiring.
-    // LOBBY BACKGROUND MUSIC (owner ask 2026-09-23): the machine in `music.ts` is store-driven and React-free;
-    // this is only the wiring. It routes through the SFX module's AudioContext (its own gains → destination, never
-    // the SFX mute bus) and reads a handful of booleans per store update — nothing allocates on the hot path.
-    setMusicAudioContextProvider(audioContext);
-    syncMusic(useGame.getState());
-    const unsubMusic = useGame.subscribe((st) => syncMusic(st));
+    // THE MUSIC (the lobby chain + the menu theme) is wired once at boot by `installMusic` (musicBoot.ts, main.tsx).
     // PHONE SFX PREWARM (R-TOUCH-AUDIO-QUALITY-01): a phone decodes the clips the game is about to need ahead of
     // their first play (the heroes on offer, the hero, the cards in play). Desktop too since R-AUDIO-MEMORY-02: it no
     // longer holds the whole bank.
@@ -451,7 +445,6 @@ export function Game() {
       window.removeEventListener('pointermove', onMove);
       unsub();
       unsubWarm();
-      unsubMusic();
       unsubSfxPrewarm();
       unsubAnnouncer();
       offStopHook();

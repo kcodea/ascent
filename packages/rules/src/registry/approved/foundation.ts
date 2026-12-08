@@ -21281,7 +21281,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'sound starts at the Enter click (owner: "start the woosh and boom earlier", then "the sound effects are still starting '
       + 'too late"), so the boom lands as the screen reaches black and the emblem starts to appear; the rest on black before '
       + 'the emblem was cut from 0.4 s to 0.1 s for that. With a shorter fade the emblem waits so the boom lands 60% through '
-      + 'its fade-in. The whoosh was lowered twice by ear (0.5 to 0.36 to 0.27 of the clip). Levels and timing are pinned by the tests; how it sounds is judged by ear.',
+      + 'its fade-in. The whoosh was lowered twice by ear (0.5 to 0.36 to 0.27 of the clip), '
+      + 'and its near-silent first 0.35 s is skipped so the rise is heard from the click ("woosh needs to start a little earlier"). Levels and timing are pinned by the tests; how it sounds is judged by ear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

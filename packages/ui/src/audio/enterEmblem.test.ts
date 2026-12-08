@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ENTER_EMBLEM_BOOM_AT_S, ENTER_EMBLEM_LEVELS, __resetEnterEmblemForTests, playEnterEmblemSound, prepareEnterEmblemSound } from './enterEmblem';
+import { ENTER_EMBLEM_BOOM_AT_S, ENTER_EMBLEM_LEVELS, ENTER_EMBLEM_WHOOSH_SKIP_S, __resetEnterEmblemForTests, playEnterEmblemSound, prepareEnterEmblemSound } from './enterEmblem';
 
-interface Started { buffer: unknown; level: number; at: number }
+interface Started { buffer: unknown; level: number; at: number; skip: number }
 
 function fakeCtx() {
   const started: Started[] = [];
@@ -15,7 +15,7 @@ function fakeCtx() {
       const src = {
         buffer: null as unknown, onended: null as unknown, level: 0,
         connect: (g: { gain: { value: number } }) => { src.level = g.gain.value; return g; },
-        start: (at: number) => { started.push({ buffer: src.buffer, level: src.level, at }); },
+        start: (at: number, skip = 0) => { started.push({ buffer: src.buffer, level: src.level, at, skip }); },
       };
       return src;
     },
@@ -44,6 +44,8 @@ describe('the emblem sound (R-LAUNCHER-10)', () => {
     expect(started[0].level).toBe(ENTER_EMBLEM_LEVELS.whoosh);
     expect(started[1].level).toBe(ENTER_EMBLEM_LEVELS.boom);
     expect(started[1].at - started[0].at).toBeCloseTo(ENTER_EMBLEM_BOOM_AT_S, 5);
+    expect(started[0].skip).toBe(ENTER_EMBLEM_WHOOSH_SKIP_S); // the whoosh's silent opening is skipped
+    expect(started[1].skip).toBe(0);
   });
 
   it('decodes each clip once however often it is prepared', async () => {

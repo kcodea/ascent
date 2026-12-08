@@ -11,6 +11,11 @@ import whooshUrl from './launcher/enter-whoosh.mp3';
 export const ENTER_EMBLEM_LEVELS = { whoosh: 0.27, boom: 0.7 } as const;
 /** The boom starts this long after the whoosh: the whoosh clip's peak. */
 export const ENTER_EMBLEM_BOOM_AT_S = 1.35;
+/**
+ * The whoosh clip opens with about a third of a second of near silence; that is skipped, so the rise is heard from the
+ * click (owner 2026-12-08: "woosh needs to start a little earlier"). The boom keeps its time: it belongs to the emblem.
+ */
+export const ENTER_EMBLEM_WHOOSH_SKIP_S = 0.35;
 /** Both clips have ended this long after the start, in seconds. */
 export const ENTER_EMBLEM_TAIL_S = 7.6;
 /** Clips that finish decoding later than this after the emblem started are not played: late is worse than silent. */
@@ -35,7 +40,7 @@ export function playEnterEmblemSound(ctx: AudioContext, out: AudioNode): void {
     const late = ctx.currentTime - asked;
     if (late > MAX_LATE_S) return;
     const t0 = ctx.currentTime + 0.02;
-    const play = (buffer: AudioBuffer | null, level: number, at: number): void => {
+    const play = (buffer: AudioBuffer | null, level: number, at: number, skipS = 0): void => {
       if (!buffer) return;
       const src = ctx.createBufferSource();
       src.buffer = buffer;
@@ -43,9 +48,9 @@ export function playEnterEmblemSound(ctx: AudioContext, out: AudioNode): void {
       gain.gain.value = level;
       src.connect(gain).connect(out);
       src.onended = () => { try { gain.disconnect(); } catch { /* gone */ } };
-      src.start(at);
+      src.start(at, skipS);
     };
-    play(whoosh, ENTER_EMBLEM_LEVELS.whoosh, t0);
+    play(whoosh, ENTER_EMBLEM_LEVELS.whoosh, t0, ENTER_EMBLEM_WHOOSH_SKIP_S);
     play(boom, ENTER_EMBLEM_LEVELS.boom, t0 + ENTER_EMBLEM_BOOM_AT_S - late);
   });
 }

@@ -15,7 +15,7 @@ export const ENTER_EMBLEM_BOOM_AT_S = 1.35;
  * The whoosh clip opens with about a third of a second of near silence; half of it is skipped (all of it was "too early"), so the rise is heard from the
  * click (owner 2026-12-08: "woosh needs to start a little earlier"). The boom keeps its time: it belongs to the emblem.
  */
-export const ENTER_EMBLEM_WHOOSH_SKIP_S = 0.17;
+export const ENTER_EMBLEM_WHOOSH_SKIP_S = 0;
 /** Both clips have ended this long after the start, in seconds. */
 export const ENTER_EMBLEM_TAIL_S = 7.6;
 /** Clips that finish decoding later than this after the emblem started are not played: late is worse than silent. */

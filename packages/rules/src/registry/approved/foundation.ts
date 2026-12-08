@@ -1623,8 +1623,8 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The three Settings Audio sliders (Game sounds, Music, Announcer) all DEFAULT to 50. A slider position is not the '
       + 'gain: `sliderToGain` (packages/ui/src/audio/volumeCurve.ts) maps it piecewise linearly per channel, 0..50 onto '
-      + '0..ref and 50..100 onto ref..1, with ref = the owner\x27s 2026-09-23 mix (Game sounds 0.5, Music 0.16, Announcer '
-      + '0.7; Music was 0.2 until the owner asked for it 20% quieter on 2026-12-08). So 50 plays that mix, 100 plays full gain exactly as before, 0 is silent, and nothing exceeds the old '
+      + '0..ref and 50..100 onto ref..1, with ref = the owner\x27s 2026-09-23 mix (Game sounds 0.5, Music 0.128, Announcer '
+      + '0.7; Music was 0.2, then 0.16, as the owner asked for it 20% quieter twice on 2026-12-08). So 50 plays that mix, 100 plays full gain exactly as before, 0 is silent, and nothing exceeds the old '
       + 'maximum; Game sounds is the identity line. The curve runs at the one place each channel turns its slider into a '
       + 'gain (`level()` in music.ts / announcer.ts; the SFX master gain IS the Game-sounds slider). Saved values from '
       + 'before the curve are not read: Music and Announcer moved to `ascent.musicvol.v2` / `ascent.announcervol.v2`, and '
@@ -1649,6 +1649,7 @@ export const FOUNDATION_RULES: GameRule[] = [
         quote: 'add an announcer tuner to the dev panel that has volume for each event, and a timing adjust that allows me to offset timing of the event earlier or later',
       },
       { kind: 'owner-chat', ref: 'Owner ask, 2026-12-08', quote: 'lets reduce the music volume by 20%' },
+      { kind: 'owner-chat', ref: 'Owner ask, 2026-12-08 (second time)', quote: 'lets lower the background music by 20%' },
       { kind: 'code', ref: 'packages/ui/src/audio/volumeCurve.ts; packages/ui/src/music.ts, announcer.ts (`level()`); packages/ui/src/sfx.ts (`resetMasterOnce`); packages/ui/src/announcerConfig.ts' },
     ],
     currentBehaviour:
@@ -21278,11 +21279,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'played by the game window on its black cover when the launcher hands off. The browser and phone builds never '
       + 'download the image. Letting the player in without the Enter fade (the launcher failed) shows no emblem. The sound is two clips the '
       + 'owner picked (audio/launcher/enter-whoosh.mp3, enter-boom.mp3): the boom plays on the peak of the whoosh, 1.35 s in. The '
-      + 'sound starts at the Enter click (owner: "start the woosh and boom earlier", then "the sound effects are still starting '
-      + 'too late"), so the boom lands as the screen reaches black and the emblem starts to appear; the rest on black before '
+      + 'sound starts 0.4 s after the Enter click, tuned by ear (owner: 0.9 s was "still starting too late", at the click was '
+      + '"too early"), so the boom lands a third of a second after the emblem starts to appear; the rest on black before '
       + 'the emblem was cut from 0.4 s to 0.1 s for that. With a shorter fade the emblem waits so the boom lands 60% through '
       + 'its fade-in. The whoosh was lowered twice by ear (0.5 to 0.36 to 0.27 of the clip), '
-      + 'and half of its near-silent opening (0.17 s) is skipped so the rise is heard from the click ("woosh needs to start a little earlier"). Levels and timing are pinned by the tests; how it sounds is judged by ear.',
+      + 'and the clip plays from its start. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
 ];

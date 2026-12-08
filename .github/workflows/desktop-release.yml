@@ -13,6 +13,7 @@ on:
       hubUrl: { description: 'Friends hub URL baked into the build', required: true, type: string }
       contentRevision: { description: 'Versus Worker content revision', required: true, type: string }
       publish: { description: 'Publish to a draft GitHub release', required: false, type: boolean, default: false }
+      keepPack: { description: 'Also upload the game pack as an artifact (for hand-testing updates)', required: false, type: boolean, default: false }
   pull_request:
     paths:
       - 'apps/desktop/**'
@@ -234,9 +235,10 @@ jobs:
             smoke-launcher.json
             smoke-pack.json
             smoke-broken-pack.json
-      # The pack (~450 MB) is uploaded only for a publish run; every run, pull requests included, still builds and smoke-tests it.
+      # The pack (~450 MB) is uploaded only for a publish run, or a keepPack run (hand-testing updates:
+      # docs/desktop-update-testing.md; it publishes nothing); every run, pull requests included, still builds and smoke-tests it.
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.publish }}
+        if: ${{ inputs.publish || inputs.keepPack }}
         with:
           name: ascent-pack-${{ env.BUILD_VERSION }}
           if-no-files-found: error

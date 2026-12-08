@@ -60,16 +60,25 @@ describe('desktop-release.yml: the game pack', () => {
     expect(at('Smoke-test the broken-pack fallback')).toBeGreaterThan(at('Smoke-test the game pack'));
   });
 
-  it('uploads both smoke reports with the installer, and the pack as its own artifact only for a publish run', () => {
+  it('uploads both smoke reports with the installer, and the pack as its own artifact only for a publish or keepPack run', () => {
     const uploads = steps.filter((s) => s.startsWith('uses: actions/upload-artifact@v4'));
     expect(uploads).toHaveLength(2);
     expect(uploads[0]).toContain('smoke-pack.json');
     expect(uploads[0]).toContain('smoke-broken-pack.json');
     expect(uploads[0]).not.toContain('ASCENT-pack.zip');
-    expect(uploads[1]).toContain('if: ${{ inputs.publish }}');
+    expect(uploads[1]).toContain('if: ${{ inputs.publish || inputs.keepPack }}');
     expect(uploads[1]).toContain('name: ascent-pack-${{ env.BUILD_VERSION }}');
     expect(uploads[1]).toContain('pack-out/ASCENT-pack.zip');
     expect(uploads[1]).toContain('pack-out/pack.json');
+  });
+
+  it('keepPack: a dispatch input (default false) that keeps the pack artifact for hand-testing, without publishing anything', () => {
+    const inputs = workflow.slice(workflow.indexOf('workflow_dispatch:'), workflow.indexOf('pull_request:'));
+    expect(inputs).toMatch(/\n {6}keepPack: \{ description: 'Also upload the game pack as an artifact \(for hand-testing updates\)', required: false, type: boolean, default: false \}\n/);
+    // keepPack never reaches the publish job: only inputs.publish creates a release.
+    const publish = workflow.slice(workflow.indexOf('\n  publish:'));
+    expect(publish).not.toContain('keepPack');
+    expect(publish).toContain('if: ${{ inputs.publish }}');
   });
 
   it('the publish job attaches exactly the release assets ship expects (RELEASE_ASSETS)', () => {

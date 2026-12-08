@@ -42,26 +42,62 @@ to install ASCENT on. Nothing here touches `main`; the prereleases are invisible
 ## Pack updates
 
 Since 2026-12-08 an ordinary update is a game "pack" the launcher downloads and unpacks itself; the Windows installer is
-only the fallback (a different engine `runtime`, or an unusable `pack.json`). Packs live in
-`%LOCALAPPDATA%\ASCENT\packs`. To try one without publishing, build two installers A then B as above (same commit, two
-versions; take B's `ASCENT-pack.zip` and `pack.json` from its publish run's `ascent-pack-<version>` artifact). Install A,
-then serve B from a local folder:
+only the fallback (a different engine `runtime`, an unusable `pack.json`, or a pack this machine cannot install). Packs
+live in `%LOCALAPPDATA%\ASCENT\packs`. These steps publish nothing: no release, no draft, nothing at `releases/latest`.
+Never run `npm run ship` or a `publish=true` build for them.
 
-1. Put B's `pack.json` and `ASCENT-pack.zip` in an empty folder and serve it, for example `npx http-server <folder> -p 8099`.
-2. Launch A with the feed overridden: `$env:ASCENT_UPDATE_URL='http://localhost:8099'; & "$env:LOCALAPPDATA\Programs\ASCENT\ASCENT.exe"`.
-   The same variable also redirects the installer feed (the code uses it for both paths), so the folder is the whole
-   feed in these tests.
+**Build A and B (two versions, same commit, A older than B).** Use your branch for `--ref` and its head commit for `sha`:
 
-**Normal pack update.** Expect the download bar to fill (no installer window anywhere), then Install Update lit gold.
-Press it: the app relaunches onto B (check the launcher's version line), shows the "complete" line and lights Enter
-Ascent. Once the game has loaded, any old pack folder is gone from `%LOCALAPPDATA%\ASCENT\packs`; only B's folder
-remains next to `current.json`.
+1. A, the build you install: `gh workflow run desktop-release.yml --ref <branch> -f sha=<commit> -f version=0.2.0-test.4 -f versusUrl=<url> -f hubUrl=<url> -f contentRevision=<rev>`
+2. B, the update, with its pack kept as an artifact (`keepPack` uploads it without publishing anything):
+   `gh workflow run desktop-release.yml --ref <branch> -f sha=<commit> -f version=0.2.0-test.5 -f versusUrl=<url> -f hubUrl=<url> -f contentRevision=<rev> -f keepPack=true`
+3. Find both run ids with `gh run list --workflow desktop-release.yml --limit 4` and wait for each: `gh run watch <id>`.
+4. Download, each into its own new empty folder:
+   - `gh run download <A-run-id> -n ascent-installer-0.2.0-test.4 -D A`
+   - `gh run download <B-run-id> -n ascent-installer-0.2.0-test.5 -D B`
+   - `gh run download <B-run-id> -n ascent-pack-0.2.0-test.5 -D B-pack`
+5. Make the feed folder (`feed`, new and empty) and copy in exactly these four files:
+   `B-pack\pack.json`, `B-pack\ASCENT-pack.zip`, `B\apps\desktop\release-ci\latest.yml`, `B\apps\desktop\release-ci\ASCENT-Setup.exe`.
+   Check `feed\pack.json` says `"version":"0.2.0-test.5"` and `feed\latest.yml` says `version: 0.2.0-test.5`.
+6. Serve it from a terminal you leave open: `npx http-server feed -p 8099`.
+7. On the test PC install A: run `A\apps\desktop\release-ci\ASCENT-Setup.exe` (SmartScreen: More info, Run anyway) and
+   quit the game it launches.
 
-**Broken pack.** After the update above, quit, replace `packs\<B>\shell\main.cjs` with `throw new Error('x');` and launch
-again. The app must fall back to the installed files (the launcher shows A) and the pack is retired; `boot-error.json`
-in the app's userData (`%APPDATA%\ASCENT`) records why. Relaunching does not try that pack again.
+**Launching A against the feed.** Always open the app from ONE PowerShell window that set the variable, never from the
+Start menu or a shortcut (those do not have it):
 
-**Runtime mismatch (installer path).** Edit the served `pack.json` so its `runtime` differs from the installed build's
-(`apps/desktop/runtime.cjs`), keep the installer files in the feed (`latest.yml`, `ASCENT-Setup.exe`), and launch A. It
-must not download a pack; it downloads the installer instead, and Install Update runs it hidden (no installer window),
-relaunching onto the new version.
+```powershell
+$env:ASCENT_UPDATE_URL = 'http://localhost:8099'
+& "$env:LOCALAPPDATA\Programs\ASCENT\ASCENT.exe"
+```
+
+The variable redirects both paths (the pack and the installer), so the `feed` folder is the whole feed. A relaunch the
+app does itself (Install Update) inherits it; to start the app again by hand, use the same window.
+
+**Case 1: normal pack update.** Launch A as above. Expect the download bar to fill (no installer window anywhere), then
+Install Update lit gold. Press it: the app relaunches onto B (check the launcher's version line), shows the "complete"
+line and lights Enter Ascent. Once the game has loaded, `%LOCALAPPDATA%\ASCENT\packs` holds only `0.2.0-test.5\` (with
+`pack-ran.json` in it, written once the game loaded) and `current.json`.
+
+**Case 2: broken pack.** After case 1, quit. Replace `%LOCALAPPDATA%\ASCENT\packs\0.2.0-test.5\shell\main.cjs` with the
+single line `throw new Error('x');` and launch again (same window). The app must fall back to the installed files (the
+launcher shows A, 0.2.0-test.4) and the pack is retired: `current.json` is gone, `%APPDATA%\ASCENT\skipped-update.json`
+names 0.2.0-test.5, and `%APPDATA%\ASCENT\boot-error.json` records why. Launching again does not try that pack, and the
+launcher offers no update (the feed's only version is the skipped one).
+
+**Reset before case 3.** Cases 1 and 2 leave A running B's pack, or B skipped, and either one stops case 3 from
+downloading anything. Quit the app, then either reinstall A, or delete these (PowerShell):
+
+```powershell
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\ASCENT\packs"
+Remove-Item -Force "$env:APPDATA\ASCENT\skipped-update.json", "$env:APPDATA\ASCENT\pending-update.json" -ErrorAction SilentlyContinue
+```
+
+**Case 3: runtime mismatch (installer path).** Make the mismatch: open `feed\pack.json` in a text editor and change
+`"runtime":1` to `"runtime":999` (any number other than `RUNTIME` in `apps/desktop/runtime.cjs`), save, and leave
+`latest.yml` and `ASCENT-Setup.exe` in the folder. Launch A (same window). It must not download a pack (`updater.log` in
+`%APPDATA%\ASCENT` says the pack is for runtime 999 and uses the installer); it downloads `ASCENT-Setup.exe` instead,
+and Install Update runs it hidden (no installer window), relaunching onto 0.2.0-test.5. Put `"runtime":1` back afterwards.
+
+**Clean up.** Stop the server (Ctrl+C), delete the `A`, `B`, `B-pack` and `feed` folders, and uninstall ASCENT from
+Windows Settings, Apps on the test PC if wanted. No release was created, so there is nothing to delete on GitHub.

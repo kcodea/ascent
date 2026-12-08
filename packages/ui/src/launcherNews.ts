@@ -4,11 +4,12 @@
  * order, of each most recent date not already shown. A note file holds one note, so its `text` is the tile text.
  */
 import type { LauncherNews } from './desktop';
-import { PATCH_NOTE_FILES } from './patchNotes';
+import { PATCH_NOTE_FILES } from './patchNoteFiles';
 import type { PatchNoteFile } from './patchNoteFile';
 
 const SAFE_PICTURE = /^[A-Za-z0-9._/-]+$/;
 
+// The app is the authority on which pictures it accepts; this only avoids sending an obviously unsafe path.
 function picture(f: PatchNoteFile): string | null {
   const p = f.launcher?.picture;
   return p && SAFE_PICTURE.test(p) && !p.includes('..') && !p.startsWith('/') ? p : null;

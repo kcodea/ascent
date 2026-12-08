@@ -10,7 +10,6 @@ import { bootWarm } from './bootWarm';
 import { popInEnabled, startPopIn } from './popInFlag';
 import { watchUpdateCheck } from './updateCheck';
 import { behindLauncher, reportEntered, reportLauncherNews, reportLoadProgress } from './desktop';
-import { launcherNews } from './launcherNews';
 import { armLauncherHandOff, progressReporter, runLauncherHandOff } from './launcherBoot';
 import { versusEnabled } from './versus/versusFlag';
 import { hasResumableVersusMatch } from './versus/versusStore';
@@ -102,7 +101,11 @@ export function Boot({ children }: { children: ReactNode }): React.ReactElement 
     // Behind the desktop launcher, listen for the shell's enter / recede from the very start: they are not buffered and
     // can come during loading (launcherBoot.ts). Idempotent, so StrictMode's second run is harmless.
     armLauncherHandOff();
-    if (!newsSent && behindLauncher()) { newsSent = true; reportLauncherNews(launcherNews()); }
+    if (!newsSent && behindLauncher()) {
+      newsSent = true;
+      // Loaded on demand: the notes never sit on the boot path, and a malformed note file can never break boot.
+      void import('./launcherNews').then((m) => reportLauncherNews(m.launcherNews())).catch(() => {});
+    }
     if (artReady) return;
     // NB: no cross-run guard — under StrictMode the effect runs twice, and the first run's cleanup flips its
     // `alive` to false; a ref guard would block the second run from re-wiring state and deadlock the loader.

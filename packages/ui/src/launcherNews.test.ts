@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { launcherNews, pickLauncherNews } from './launcherNews';
 import { mergePatchNotes, PATCH_NOTES } from './patchNotes';
@@ -54,5 +55,17 @@ describe('launcher field', () => {
     expect(out.length).toBeLessThanOrEqual(3);
     for (const e of out) expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(texts(out)).toContain('Ascent now opens in a launcher. It shows loading and updates, and you press Enter Ascent when you are ready.');
+  });
+});
+
+describe('boot path tripwire', () => {
+  const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const staticImports = (s: string) => [...s.matchAll(/^import\s[^;]*?from\s+'([^']+)'/gm)].map((m) => m[1]);
+  it('Boot.tsx has no static import of launcherNews or patchNotes', () => {
+    const imps = staticImports(src('./Boot.tsx'));
+    expect(imps.filter((i) => /launcherNews|patchNotes|patchNoteFiles/.test(i))).toEqual([]);
+  });
+  it('launcherNews.ts does not import the archive', () => {
+    expect(staticImports(src('./launcherNews.ts'))).not.toContain('./patchNotes');
   });
 });

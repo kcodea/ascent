@@ -134,7 +134,7 @@ import './cardPillsConfig';
 import { GIFT_MEDALLION_SRC, POWER_MEDALLION_SRC, RUBY_MEDALLION_SRC, SPELL_MEDALLION_SRC, WHISPER_MEDALLION_SRC } from './spellMedallion';
 import { artFor, artVariantKey } from './art';
 import { requestArt, useArtFade } from './artPreload';
-import { glassEdgeFilter } from './glassEdge';
+import { GLASS_EDGE_ON, glassEdgeFilter } from './glassEdge';
 import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
 import { SkinFinishFor } from './skinFinish/SkinFinish';
@@ -1315,7 +1315,7 @@ export const Card = memo(function Card({
               <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
               {/* GLASS EDGE (spike 2026-12-09): a second copy of the same picture, shown only in the band inside the ring and
                   bent toward the rim by one shared, static SVG filter (glassEdge.ts). See styles.css `.artwarp`. */}
-              {useStdFrame && <span className={`artwarp${artFade.cls}`} style={{ filter: glassEdgeFilter() }} aria-hidden="true"><img src={artUrl} alt="" draggable={false} decoding="sync" /></span>}
+              {useStdFrame && GLASS_EDGE_ON && <span className={`artwarp${artFade.cls}`} style={{ filter: glassEdgeFilter() }} aria-hidden="true"><img src={artUrl} alt="" draggable={false} decoding="sync" /></span>}
             </>
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />

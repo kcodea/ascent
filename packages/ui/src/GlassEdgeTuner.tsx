@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GLASS_EDGE_DEFAULTS, GLASS_LOOK_DEFAULTS, glassEdge, glassLook, setGlassEdge, setGlassLook, type GlassEdge } from './glassEdge';
+import { GLASS_EDGE_DEFAULTS, GLASS_EDGE_ON, GLASS_LOOK_DEFAULTS, glassEdge, glassLook, setGlassEdge, setGlassLook, type GlassEdge } from './glassEdge';
 import type { GlassLook } from './minionFrame/glassPaint.js';
 import { useDraggablePanel } from './useDraggablePanel';
 
@@ -50,8 +50,8 @@ export function GlassEdgeTuner(): JSX.Element {
     <div className="sfxmix tunerpanel" ref={panelRef} style={{ minWidth: 380, ...panelStyle }}>
       <div className="sfxmix-h drag" onPointerDown={headerPointerDown}>Glass Edge</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 10, fontSize: 13 }}>
-        <div style={head}>Edge</div>
-        {EDGE.map((r) => <Slider key={r.key} row={r} value={g[r.key]} onChange={(v) => edge({ [r.key]: v })} />)}
+        {GLASS_EDGE_ON && <div style={head}>Edge</div>}
+        {GLASS_EDGE_ON && EDGE.map((r) => <Slider key={r.key} row={r} value={g[r.key]} onChange={(v) => edge({ [r.key]: v })} />)}
         <div style={head}>Light and shadow</div>
         {LOOK.map((r) => <Slider key={r.key} row={r} value={l[r.key]} onChange={(v) => lookTo({ [r.key]: v })} />)}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

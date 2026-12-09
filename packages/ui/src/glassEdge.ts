@@ -29,7 +29,13 @@ export interface GlassEdge {
   curve: number;
 }
 
-export const GLASS_EDGE_DEFAULTS: GlassEdge = { refraction: 0.16, dispersion: 0.3, reach: 0.2, curve: 1.6 };
+/**
+ * OFF for now (owner 2026-12-09: "for now i want to keep the glass effects off"). While false no minion draws the bent
+ * copy of its art and the tuner hides the Edge sliders; the highlights and shadow are unaffected. Flip to bring it back.
+ */
+export const GLASS_EDGE_ON = false;
+
+export const GLASS_EDGE_DEFAULTS: GlassEdge ={ refraction: 0.16, dispersion: 0.3, reach: 0.2, curve: 1.6 };
 
 const ID = 'glass-edge';
 const STORE = 'ascent.glassEdge';

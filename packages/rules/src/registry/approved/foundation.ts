@@ -21379,4 +21379,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann moves from the Shop to combat. Her hub tells her two friends in 40 ms and may sleep at once, where before it was held awake for the full 3 seconds.',
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/raceTimeout.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-DESKTOP-NAV-01',
+    title: 'The desktop game window opens only https links in the browser and never navigates off the game',
+    statement:
+      'In the desktop app a link that leaves the game opens in the system browser only when it is a well-formed https URL. Any '
+      + 'other scheme (file, a Windows protocol handler, http, javascript) is refused, because Windows starts whatever program owns '
+      + 'the scheme. The game window itself never navigates or redirects away from app://ascent, so no outside page can reach the '
+      + 'bridge the shell gives the game (quit, install update, crash reports).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-09 (Steam setup)', quote: 'anything we need to do security wise?' },
+      { kind: 'code', ref: 'apps/desktop/navigationGuard.cjs, apps/desktop/main.cjs (createWindow)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-09. Before, the shell passed any URL a page asked to open straight to Windows, and nothing stopped the window navigating to another site. The game opens no outside links today, so nothing a player sees changes.',
+    example: 'A chat message carries a link that starts with file. Clicking it does nothing. A link to the Steam store page opens in the browser.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/navigationGuard.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

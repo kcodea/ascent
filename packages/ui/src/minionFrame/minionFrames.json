@@ -1,6 +1,6 @@
 {
   "metalHighlights": { "knee": 0.6, "amount": 0.3 },
-  "minionGems": false,
+  "minionGems": true,
   "canvas": { "w": 1240, "h": 1500, "cx": 620, "cy": 790 },
   "gemColour": {
     "beast": "green",

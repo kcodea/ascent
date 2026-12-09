@@ -82,3 +82,41 @@ export function tracedShadow(img, shadowCfg) {
   }
   return out;
 }
+
+/**
+ * The EMBOSS for one frame (thin-ring trial, 2026-12-08: "the minion looks embossed ... almost like bubbling up
+ * around those edges"), in place of the inner shadow: the art reads as a low dome swelling up to the ring instead of
+ * sitting behind it. Within `width` ring pixels of the metal the surface curves away, so the side facing the light
+ * (above, a little to the left) takes a white highlight and the far side a dark shade, both fading to nothing where
+ * the dome flattens; a thin dark `contact` line sits right against the metal all the way round, where the dome meets
+ * the ring. A black-and-white image the size of `img` (the caller blurs it by `cfg.blur`).
+ */
+export function tracedEmboss(img, cfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = cfg.ringWidth / (fx1 - fx0 + 1);
+  const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, rx = (o.x1 - o.x0) / 2, ry = (o.y1 - o.y0) / 2;
+  const [lx, ly] = cfg.light; // unit-ish vector the light comes FROM, in image axes (y down)
+  const ll = Math.hypot(lx, ly);
+  const out = { data: Buffer.alloc(w * h * 4), w, h };
+  for (let p = 0; p < w * h; p++) {
+    if (!o.open[p]) continue;
+    const d = o.dist[p] * k;
+    if (d > cfg.width) continue;
+    const x = p % w, y = (p - x) / w;
+    // the dome's outward slope direction here: the ellipse's normal
+    let nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const facing = (nx * lx + ny * ly) / ll;             // +1 facing the light, -1 facing away
+    const slope = (1 - d / cfg.width) ** cfg.falloff;    // steepest at the metal, flat at `width`
+    const lit = facing * slope;
+    let white = lit > 0 ? lit * cfg.highlight : 0, black = lit < 0 ? -lit * cfg.shade : 0;
+    if (d < cfg.contactPx) black = Math.max(black, cfg.contact * (1 - d / cfg.contactPx));
+    const a = white > black ? white : black, v = white > black ? 255 : 0;
+    out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+    out.data[p * 4 + 3] = Math.min(255, Math.round(a));
+  }
+  return out;
+}

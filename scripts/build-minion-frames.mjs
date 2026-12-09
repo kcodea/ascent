@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SOLID, cleanFrame, defringe, fail, fromRaw, outlinePolygon, raw, tameHighlights } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
-import { openingOf, tracedShadow } from './frames/shadow.mjs';
+import { openingOf, tracedBubble, tracedEmboss, tracedGlass, tracedShadow } from './frames/shadow.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'assets-src/card-frames');
@@ -76,7 +76,10 @@ const blank = (w = CW, h = CH) => sharp({ create: { width: w, height: h, channel
 const r4 = (n) => Math.round(n * 10000) / 10000;
 
 /** A frame's inner shadow (scripts/frames/shadow.mjs), blurred, as a webp the size of `img`. */
-const writeShadow = (img, file) => fromRaw(tracedShadow(img, cfg.shadow)).blur(cfg.shadow.blur).webp(WEBP).toFile(file);
+const writeShadow = (img, file, recipe = cfg.shadow) => fromRaw(tracedShadow(img, recipe)).blur(recipe.blur).webp(WEBP).toFile(file);
+/** The oval minion ring's own recipe: the shared one with `minionShadow` laid over it (thin-ring trial, 2026-12-08:
+ *  a shadow sized for the old 80px band reads as a vignette under the 31px one). Taunt and spell keep `shadow`. */
+const minionShadow = { ...cfg.shadow, ...(cfg.minionShadow ?? {}) };
 
 /** A raw image as a layer centred on (cxPx, cyPx) of a canvas (the shared oval one unless `canvas` says), scaled
  *  by `scale`. */
@@ -162,7 +165,8 @@ for (const set of SETS) {
   /** One look: `tribe2` null = a single gem each side; else a pair, `tribe` above `tribe2`, centred on the same point. */
   const compose = async (name, tribe, tribe2, label) => {
     const side = tribe2 ? gemStack(await gem(tribe), await gem(tribe2), stone) : await gem(tribe);
-    const layers = [
+    // "minionGems": false in minionFrames.json builds the bare ring for every tribe (thin-ring trial, 2026-12-08)
+    const layers = cfg.minionGems === false ? [ringLayer] : [
       ringLayer,
       await layerAt(side, leftX, sideY, knobs.sideGem.scale, `${set} left side gem`),
       await layerAt(side, rightX, sideY, knobs.sideGem.scale, `${set} right side gem`),
@@ -172,7 +176,20 @@ for (const set of SETS) {
     built.push({ set, name, label, file });
   };
   // the inner shadow: traced from this set's own ring on the shared canvas (the two rings differ by a few pixels)
-  await writeShadow(await raw(await blank().composite([ringLayer]).png().toBuffer()), join(OUT, `shadow-${set}.webp`));
+  const ringOnly = await raw(await blank().composite([ringLayer]).png().toBuffer());
+  // the silver ring's opening as a small mask (255 = open, 128 = ring metal, 0 = outside), so the DEV Glass Edge tuner
+  // can repaint the glass live in the browser with the same painter the build uses (packages/ui/src/glassEdge.ts)
+  if (set === 'silver') {
+    const o = openingOf(ringOnly), m = Buffer.alloc(ringOnly.w * ringOnly.h);
+    for (let p = 0; p < m.length; p++) m[p] = o.open[p] ? 255 : ringOnly.data[p * 4 + 3] > SOLID ? 128 : 0;
+    await sharp(m, { raw: { width: ringOnly.w, height: ringOnly.h, channels: 1 } }).png({ compressionLevel: 9 }).toFile(join(OUT, 'opening.png'));
+  }
+  // "minionEmboss".on swaps the inset shadow for a dome emboss on the oval ring only (thin-ring trial, 2026-12-08)
+  // "minionGlass".on: the layered glass dome (scripts/frames/shadow.mjs tracedGlass); it wins over the earlier trials
+  if (cfg.minionGlass?.on) await fromRaw(tracedGlass(ringOnly, cfg.minionGlass)).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
+  else if (cfg.minionBubble?.on) await fromRaw(tracedBubble(ringOnly, cfg.minionBubble)).blur(cfg.minionBubble.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
+  else if (cfg.minionEmboss?.on) await fromRaw(tracedEmboss(ringOnly, cfg.minionEmboss)).blur(cfg.minionEmboss.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
+  else await writeShadow(ringOnly, join(OUT, `shadow-${set}.webp`), minionShadow);
 
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);
   for (const [a, b] of LOOK_PAIRS) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
@@ -391,7 +408,7 @@ console.log('measured:', JSON.stringify(measured));
   const shadows = {};
   for (const set of SETS) shadows[set] = await sharp(join(OUT, `shadow-${set}.webp`)).png().toBuffer();
   // the portrait, clipped to an ellipse a little larger than the opening so it tucks under the ring
-  const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="446" ry="584" fill="#fff"/></svg>`);
+  const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="498" ry="645" fill="#fff"/></svg>`);
   const portrait = await sharp(PREVIEW_ART).resize(CW, CH, { fit: 'cover' }).composite([{ input: ell, blend: 'dest-in' }]).png().toBuffer();
   const layers = [];
   for (let i = 0; i < built.length; i++) {

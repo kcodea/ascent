@@ -1,5 +1,6 @@
 {
   "metalHighlights": { "knee": 0.6, "amount": 0.3 },
+  "minionGems": true,
   "canvas": { "w": 1240, "h": 1500, "cx": 620, "cy": 790 },
   "gemColour": {
     "beast": "green",
@@ -36,6 +37,152 @@
     "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } },
     "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } }
   },
+  "minionGlass": {
+    "on": true,
+    "ringWidth": 1014,
+    "light": [
+      -0.326,
+      -0.946
+    ],
+    "tint": [
+      255,
+      255,
+      255
+    ],
+    "contact": {
+      "alpha": 0.567,
+      "to": 8,
+      "falloff": 0.7
+    },
+    "vignette": {
+      "alpha": 0.479,
+      "to": 128,
+      "falloff": 1.9,
+      "bias": 0
+    },
+    "bands": [
+      {
+        "dir": [
+          0,
+          1
+        ],
+        "alpha": 0.095,
+        "at": 2,
+        "thick": 34,
+        "edge": 22,
+        "taper": false,
+        "from": -3,
+        "full": -2,
+        "dark": true
+      },
+      {
+        "dir": [
+          0,
+          1
+        ],
+        "alpha": 0.28,
+        "at": 5,
+        "thick": 6,
+        "edge": 3,
+        "taper": false,
+        "from": -3,
+        "full": -2
+      },
+      {
+        "dir": [
+          -0.326,
+          -0.946
+        ],
+        "alpha": 0.4,
+        "at": 24,
+        "thick": 30,
+        "edge": 14,
+        "taper": false,
+        "from": 0.4,
+        "full": 0.9
+      },
+      {
+        "dir": [
+          0.326,
+          0.946
+        ],
+        "alpha": 0.4,
+        "at": 24,
+        "thick": 30,
+        "edge": 14,
+        "taper": false,
+        "from": 0.4,
+        "full": 0.9
+      },
+      {
+        "dir": [
+          -0.326,
+          -0.946
+        ],
+        "alpha": 1,
+        "at": 20.25,
+        "thick": 8.5,
+        "edge": 1.6,
+        "taper": false,
+        "from": 0.55,
+        "full": 0.96
+      },
+      {
+        "dir": [
+          0.326,
+          0.946
+        ],
+        "alpha": 1,
+        "at": 20.25,
+        "thick": 8.5,
+        "edge": 1.6,
+        "taper": false,
+        "from": 0.55,
+        "full": 0.96
+      },
+      {
+        "dir": [
+          -0.326,
+          -0.946
+        ],
+        "alpha": 0.4,
+        "at": 13.5,
+        "thick": 22,
+        "edge": 10,
+        "taper": false,
+        "from": 0.42,
+        "full": 0.92
+      },
+      {
+        "dir": [
+          0.326,
+          0.946
+        ],
+        "alpha": 0.4,
+        "at": 13.5,
+        "thick": 22,
+        "edge": 10,
+        "taper": false,
+        "from": 0.42,
+        "full": 0.92
+      }
+    ],
+    "washes": [],
+    "lunes": [],
+    "spots": []
+  },
+  "minionBubble": {
+    "on": true, "ringWidth": 1014, "blur": 0.8,
+    "shadow": { "alpha": 255, "to": 50, "falloff": 1.25 },
+    "sheens": [
+      { "dir": [-0.75, -1], "alpha": 240, "at": 31, "edge": 13, "depth": 210, "fade": 2.3, "from": 0.42, "full": 0.9 },
+      { "dir": [0.75, 1],   "alpha": 230, "at": 31, "edge": 13, "depth": 195, "fade": 2.3, "from": 0.42, "full": 0.9 },
+      { "dir": [-0.75, -1], "alpha": 235, "at": 62, "edge": 2, "depth": 12, "fade": 1.2, "from": 0.9, "full": 0.995 },
+      { "dir": [0.9, -1],   "alpha": 95,  "at": 31, "edge": 13, "depth": 40, "fade": 1.6, "from": 0.8, "full": 0.98 }
+    ]
+  },
+  "minionEmboss": { "on": false, "ringWidth": 1014, "width": 46, "falloff": 1.6, "light": [-0.3, -1], "highlight": 150, "shade": 190, "contact": 120, "contactPx": 5, "blur": 1.6 },
+  "minionShadow": { "strength": 1.0, "depth": 0.65 },
   "shadow": {
     "strength": 1.45,
     "depth": 1.6,

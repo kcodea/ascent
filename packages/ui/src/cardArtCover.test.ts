@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import cardArt from './cardArt.data.json';
 import measured from './minionFrame/minionFrame.measured.json';
-import { type ArtEntry, covers, coverFix, ovalArtFrame, pictureBox, spellArtFrame, tauntArtFrame } from './cardArtCover';
+import { type ArtEntry, covers, coversMirrored, coverFix, ovalArtFrame, pictureBox, spellArtFrame, tauntArtFrame } from './cardArtCover';
 
 // R-MINION-ART-FILL-01: a minion's square picture must cover the whole opening of its oval frame, so no flat picture
 // edge ever shows inside the ring. jsdom does not lay out, so this models what the stylesheet does (cardArtCover.ts)
@@ -27,15 +27,36 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   it('reads the oval family from the stylesheet', () => {
     expect(oval.name).toBe('oval');
     expect(oval.fit).toBe('contain');
-    expect(oval.boost).toBe(1.05);
+    expect(oval.boost).toBe(1); // owner 2026-12-09: "set the fill boost to 1 too"
     expect(oval.winH).toBeGreaterThan(oval.winW);
   });
 
-  it('the family default covers the oval', () => expect(covers(oval, {})).toBe(true));
+  // Owner 2026-12-09: "can we set all minion cart art zoom to 1?". At zoom 1 the picture is narrower than tall
+  // openings need, so the family default covers the oval with its mirrored edges, like a hand-framed card.
+  it('the family zoom is 1 and covers the oval with its mirrored edges', () => {
+    expect(oval.zoom).toBe(1);
+    expect(coversMirrored(oval, {})).toBe(true);
+  });
 
-  it('every hand-framed minion covers the oval', () => {
+  // Relaxed 2026-12-09 (owner: "can we create extended edges to each cards art? even if its just reflected or
+  // something? so we have a bit more flexibility", then "Yes, relax it"): the picture's edges are continued by its own
+  // reflection, so a hand-framed minion may be drawn smaller than the opening as long as picture + reflections cover it.
+  it('every hand-framed minion covers the oval, with its mirrored edges', () => {
     for (const [id, e] of Object.entries(cardArt as Record<string, ArtEntry>)) {
-      if (isOvalCard(id)) expect(covers(oval, e), id).toBe(true);
+      if (isOvalCard(id)) expect(coversMirrored(oval, e), id).toBe(true);
+    }
+  });
+
+  it('the reflections triple the picture: zoom 1 covers only with them, and a third of the size is too small', () => {
+    expect(coversMirrored(oval, { zoom: 1.0 })).toBe(true);
+    expect(covers(oval, { zoom: 1.0 })).toBe(false);
+    expect(coversMirrored(oval, { zoom: 0.3 })).toBe(false);
+  });
+
+  it('the stylesheet draws the reflections on the oval and on the Taunt shield', () => {
+    for (const fam of ['stdframe', 'taunt']) {
+      expect(css).toContain(`.card.compact.${fam} .art .artmirror {`);
+      expect(css).toContain(`.card.compact.${fam} .art .artmirror img:nth-child(8)`);
     }
   });
 
@@ -45,14 +66,16 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
     expect(b.t - a.t).toBeCloseTo(-oval.winH * 0.1, 6);
   });
 
+  // coverFix is the old strict fixer (no reflections); it is exercised at the zoom the family had when it was written
+  const strict = { ...oval, zoom: 1.21, boost: 1.16 };
   it('fixes an extreme entry with the smallest change', () => {
     const bad: ArtEntry = { y: 33, zoom: 0.9 };
-    const fixed = coverFix([oval], bad);
-    expect(covers(oval, fixed)).toBe(true);
+    const fixed = coverFix([strict], bad);
+    expect(covers(strict, fixed)).toBe(true);
     expect(fixed.zoom!).toBeGreaterThan(0.9);
     expect(fixed.y!).toBeLessThan(33);
     expect(fixed.y!).toBeGreaterThan(0); // it keeps the direction of Mike's shift
-    expect(coverFix([oval], fixed)).toEqual(fixed); // a second pass changes nothing
+    expect(coverFix([strict], fixed)).toEqual(fixed); // a second pass changes nothing
   });
 
   it('leaves a covering entry alone', () => expect(coverFix([oval], { x: 1, y: 1, zoom: 1.6 })).toEqual({ x: 1, y: 1, zoom: 1.6 }));
@@ -71,12 +94,12 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
     }
   });
 
-  it('the Taunt family and every hand-framed minion cover the Taunt shield', () => {
+  it('the Taunt family covers the Taunt shield, and every hand-framed minion does with its mirrored edges', () => {
     const taunt = tauntArtFrame(css, measured.taunt);
     expect(taunt.fit).toBe('cover');
     expect(covers(taunt, {})).toBe(true);
     for (const [id, e] of Object.entries(cardArt as Record<string, ArtEntry>)) {
-      if (isOvalCard(id)) expect(covers(taunt, e), id).toBe(true);
+      if (isOvalCard(id)) expect(coversMirrored(taunt, e), id).toBe(true);
     }
   });
 

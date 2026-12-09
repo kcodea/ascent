@@ -2364,7 +2364,7 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    resolve exactly as they do on a minion; shards set their own --dy inline, so nothing inside is affected.
    minionFrame.test.ts pins this to the oval rule. */
 .card.compact.taunt.dscard .wardglass {
-  --sh: 0.73; --dy: 0; --frameY: 0.03;
+  --sh: 0.73; --dy: 0; --frameY: 0.04;
   --wg-base: calc(var(--ccw) * 1.481 * var(--sh));
   --wg-ar: 1.3475;
   left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
@@ -2903,6 +2903,25 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the sides crop a little; object-position keeps the subject centred. Real fix = portrait-authored art. */
 .card.compact.taunt .art .artimg,
 .card.compact.taunt .art canvas { width: 100%; height: 100%; object-fit: cover; object-position: center var(--artY, center); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1)); }
+/* MIRRORED EDGES on the Taunt shield (spike 2026-12-09; see `.artmirror` under the oval frame). Here the picture
+   fills the window's HEIGHT (cover), so each copy is a square as tall as the window, centred, then flipped and moved
+   one picture-size up, down, left or right. A hair under 100% so the copies tuck under the picture. Static. */
+.card.compact.taunt .art .artmirror {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1));
+}
+.card.compact.taunt .art .artmirror img {
+  position: absolute; top: 0; left: 50%; display: block; height: 100%; width: auto; aspect-ratio: 1; margin: 0;
+  filter: var(--ca-filter, none);
+  transform: translate(-50%, -99.7%) scaleY(-1);
+}
+.card.compact.taunt .art .artmirror img:nth-child(2) { transform: translate(-50%, 99.7%) scaleY(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(3) { transform: translate(-149.7%, 0) scaleX(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(4) { transform: translate(49.7%, 0) scaleX(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(5) { transform: translate(-149.7%, -99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(6) { transform: translate(49.7%, -99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(7) { transform: translate(-149.7%, 99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(8) { transform: translate(49.7%, 99.7%) scale(-1); }
 /* FRAME — the built shield (`.tframe-img`), sized/placed so its window lands dead-on the portrait. If it fails to
    load there is no frame (Card.tsx). z 3 = above the portrait (z1), below the badges (z6). */
 .card.compact.taunt .tframe {
@@ -5631,9 +5650,9 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
 }
 /* per-frame geometry (mirrors the frame-img rules) + the mask silhouette (the card's own frame PNG alpha). */
 .card.compact.stdframe .cglow {
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
 }
 .card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask'); }
 /* Spell cards have their OWN glow dials (🔆 Hover Glow tuner → "Spell …" groups, owner ask 2026-10-27):
@@ -5677,9 +5696,9 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   -webkit-mask-position: center; mask-position: center;
 }
 .card.compact.stdframe .cframe-tint {
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
   -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
 }
 .card.compact.spellframe .cframe-tint {
@@ -5742,7 +5761,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
      --frameY   shift ONLY the gold frame (+ its banner + tier) DOWN by ×ccw, leaving the art window put. Big
                 shifts expose the art oval's top edge above the frame — raise --artZoom / --fill to compensate.
    `--dy` moves EVERYTHING together; `--frameY` moves just the frame relative to the art. */
-.card.compact.stdframe { --sh: 0.73; --fill: 1.28; --dy: 0; --frameY: 0.03; --tier: 0.8672; --artY: 55%; --artZoom: 1.21; --artBoost: 1.05; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
+.card.compact.stdframe { --sh: 0.73; --fill: 1.36; --dy: 0; --frameY: 0.04; --tier: 0.9261; --artY: 55%; --artZoom: 1; --artBoost: 1; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
 /* PER-TRIBE OVAL — the art is authored in its tribe's colours (and has its own gilded variant), so BOTH of the
    shared oval's recolour passes must stand down or the authored colour is destroyed:
      • `--frame-tone: grayscale(0.92) brightness(1.2) contrast(0.9)` (set on `.stdframe` above) desaturates the
@@ -5756,9 +5775,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.compact.stdframe .art {
   clip-path: ellipse(50% 50% at 50% 50%);                          /* the elliptical window */
   width: calc(var(--ccw) * var(--sh) * var(--fill));
-  height: calc(var(--ccw) * 1.285 * var(--sh) * var(--fill));      /* 1.285 = window H/W */
+  height: calc(var(--ccw) * 1.295 * var(--sh) * var(--fill));      /* 1.295 = window H/W */
   left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh) * var(--fill)));  /* window centred on the archbox */
-  top: calc(var(--ccw) * (0.5 - 0.6425 * var(--sh) * var(--fill) + var(--dy)));  /* 0.6425 = 1.285/2 */
+  top: calc(var(--ccw) * (0.5 - 0.6475 * var(--sh) * var(--fill) + var(--dy)));  /* 0.6475 = 1.295/2 */
 }
 /* portrait framing: `contain` fits the WHOLE illustration inside the window (so nothing is cropped off — the
    subject reads smaller and you see more of the art), `--artZoom` scales it from there (>1 fills more / mild crop,
@@ -5768,14 +5787,58 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    square picture's flat bottom edge sits under the frame's bottom rim. A MULTIPLIER on top of --artZoom, not a new
    --artZoom, because a card with its own Card Art tuner entry sets --artZoom inline and would skip a family bump. */
 .card.compact.stdframe .art canvas { object-fit: contain; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost))); }
+/* MIRRORED EDGES (spike 2026-12-09, owner: "can we create extended edges to each cards art? even if its just
+   reflected"). The square picture is 1 / 1.295 = 77.22% of the window's height, so a smaller zoom shows its flat top
+   and bottom edges. Two more copies of the SAME picture (same URL, so no extra download or decode) sit behind it,
+   flipped upside down and moved one picture-height up and down: each edge meets its own reflection, so there is no
+   join. The wrapper carries the picture's own zoom and nudge; each copy is laid out exactly like the picture with the
+   framing inverted (100% - --artY), so the flip lands it back on the picture, then it moves 77% (a hair under 77.22%,
+   so the copies tuck under the picture and no hairline can open between them). Static: never animate this layer.
+   Assumes square art, which every oval minion picture is bar one. */
+.card.compact.stdframe .art .artmirror {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost)));
+}
+.card.compact.stdframe .art .artmirror img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0;
+  object-fit: contain; object-position: center calc(100% - var(--artY));
+  filter: var(--ca-filter, none);
+  transform: translateY(-77%) scaleY(-1);
+}
+.card.compact.stdframe .art .artmirror img:nth-child(2) { transform: translateY(77%) scaleY(-1); }
+/* the sides too (owner 2026-12-09: "can you mirror the sides too?"): the picture is as wide as the window, so these
+   copies keep its own framing and move one window-width left and right. The last four are the corners (flipped both
+   ways), so a picture nudged far off centre at a small zoom still leaves no gap. */
+.card.compact.stdframe .art .artmirror img:nth-child(3) { object-position: center var(--artY); transform: translateX(-99.7%) scaleX(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(4) { object-position: center var(--artY); transform: translateX(99.7%) scaleX(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(5) { transform: translate(-99.7%, -77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(6) { transform: translate(99.7%, -77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(7) { transform: translate(-99.7%, 77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(8) { transform: translate(99.7%, 77%) scale(-1); }
+/* GLASS EDGE (spike 2026-12-09, owner's Figma Glass settings): a second copy of the portrait, shown only in the band
+   inside the ring and bent toward the rim by the shared SVG filter in glassEdge.ts (set inline by Card.tsx). The mask
+   is the ring opening (47.84% x 48.33% of the art window, from minionFrame.measured.json openW / openH against
+   --sh * --fill); the band starts at --glass-reach (set on the stage by glassEdge.ts, the same reach as the bend), and the bend
+   is zero where the band starts, so there is no seam. The filter and the mask sit on this untransformed wrapper: the
+   picture inside is scaled, and anything on it would scale with it. Never animate or transition this layer. */
+.card.compact.stdframe .art .artwarp {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent calc((1 - var(--glass-reach, 0.2)) * 100% - 1%), #000 calc((1 - var(--glass-reach, 0.2)) * 100% + 1%));
+  mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent calc((1 - var(--glass-reach, 0.2)) * 100% - 1%), #000 calc((1 - var(--glass-reach, 0.2)) * 100% + 1%));
+}
+.card.compact.stdframe .art .artwarp img {
+  display: block; width: 100%; height: 100%; margin: 0;
+  object-fit: contain; object-position: center var(--artY);
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost)));
+}
 .card.compact.stdframe .cframe-img {
   position: absolute; inset: auto; height: auto;
   /* MEASURED from the built frames by `npm run frames:build` (minionFrame/minionFrame.measured.json: frameW /
      frameLeft / frameTop). The new ring is fitted to the old oval's width, with its bottom rim on the old rim's line,
      so --sh / --dy / --frameY and the stat cluster's seat are unchanged. minionFrame.test.ts pins these numbers. */
-  width: calc(var(--ccw) * 1.6931 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
 }
 /* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art") — one shared image per
    metal on the frame's own box. z1 and later in the card than `.art` (also z1), so it paints above the portrait but
@@ -5785,12 +5848,13 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    filter, transition or animation (it sits on every minion). */
 .card.compact.stdframe .cinner {
   position: absolute; z-index: 1; pointer-events: none;
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
-  background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
+  /* --glass-paint: the DEV Glass Edge tuner's live repaint of this image (glassEdge.ts); unset in play */
+  background: var(--glass-paint, url('/frames/minion/shadow-silver.webp')) center / 100% 100% no-repeat;
 }
-.card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }
+.card.compact.stdframe.golden .cinner { background-image: var(--glass-paint, url('/frames/minion/shadow-gilded.webp')); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
    cluster is NEVER moved. */

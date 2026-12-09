@@ -134,6 +134,7 @@ import './cardPillsConfig';
 import { GIFT_MEDALLION_SRC, POWER_MEDALLION_SRC, RUBY_MEDALLION_SRC, SPELL_MEDALLION_SRC, WHISPER_MEDALLION_SRC } from './spellMedallion';
 import { artFor, artVariantKey } from './art';
 import { requestArt, useArtFade } from './artPreload';
+import { GLASS_EDGE_ON, glassEdgeFilter } from './glassEdge';
 import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
 import { SkinFinishFor } from './skinFinish/SkinFinish';
@@ -1310,7 +1311,15 @@ export const Card = memo(function Card({
             /* decoding="sync": paint the art WITH the frame in the same frame. `async` let the browser
                commit the card before the (already-preloaded, cached) image finished decoding — the residual
                per-mount pop-in the boot preloader couldn't fix. Decode cost is small (≤512px webp). */
-            <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+            <>
+              {/* MIRRORED EDGES (spike 2026-12-09): the same picture flipped on every side and corner of itself (eight copies), BEHIND it, so a minion's art (oval frame or Taunt
+                  shield) can be drawn smaller than its window with no flat edge showing. See styles.css `.artmirror`. */}
+              {(useStdFrame || isTaunt) && <span className={`artmirror${artFade.cls}`} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <img key={i} src={artUrl} alt="" draggable={false} decoding="sync" />)}</span>}
+              <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+              {/* GLASS EDGE (spike 2026-12-09): a second copy of the same picture, shown only in the band inside the ring and
+                  bent toward the rim by one shared, static SVG filter (glassEdge.ts). See styles.css `.artwarp`. */}
+              {useStdFrame && GLASS_EDGE_ON && <span className={`artwarp${artFade.cls}`} style={{ filter: glassEdgeFilter() }} aria-hidden="true"><img src={artUrl} alt="" draggable={false} decoding="sync" /></span>}
+            </>
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />
           )}

@@ -8,6 +8,7 @@
  * metal, so silver and gold match by construction. Images are raw RGBA, `{ data, w, h }`.
  */
 import { SOLID } from './lib.mjs';
+import { paintGlass } from '../../packages/ui/src/minionFrame/glassPaint.js';
 
 /**
  * The opening (transparent pixels reachable from the middle of the image) and, for each of its pixels, the distance
@@ -81,4 +82,118 @@ export function tracedShadow(img, shadowCfg) {
     out.data[p * 4 + 3] = Math.min(255, Math.round(a * shadowCfg.strength));
   }
   return out;
+}
+
+/**
+ * The EMBOSS for one frame (thin-ring trial, 2026-12-08: "the minion looks embossed ... almost like bubbling up
+ * around those edges"), in place of the inner shadow: the art reads as a low dome swelling up to the ring instead of
+ * sitting behind it. Within `width` ring pixels of the metal the surface curves away, so the side facing the light
+ * (above, a little to the left) takes a white highlight and the far side a dark shade, both fading to nothing where
+ * the dome flattens; a thin dark `contact` line sits right against the metal all the way round, where the dome meets
+ * the ring. A black-and-white image the size of `img` (the caller blurs it by `cfg.blur`).
+ */
+export function tracedEmboss(img, cfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = cfg.ringWidth / (fx1 - fx0 + 1);
+  const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, rx = (o.x1 - o.x0) / 2, ry = (o.y1 - o.y0) / 2;
+  const [lx, ly] = cfg.light; // unit-ish vector the light comes FROM, in image axes (y down)
+  const ll = Math.hypot(lx, ly);
+  const out = { data: Buffer.alloc(w * h * 4), w, h };
+  for (let p = 0; p < w * h; p++) {
+    if (!o.open[p]) continue;
+    const d = o.dist[p] * k;
+    if (d > cfg.width) continue;
+    const x = p % w, y = (p - x) / w;
+    // the dome's outward slope direction here: the ellipse's normal
+    let nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const facing = (nx * lx + ny * ly) / ll;             // +1 facing the light, -1 facing away
+    const slope = (1 - d / cfg.width) ** cfg.falloff;    // steepest at the metal, flat at `width`
+    const lit = facing * slope;
+    let white = lit > 0 ? lit * cfg.highlight : 0, black = lit < 0 ? -lit * cfg.shade : 0;
+    if (d < cfg.contactPx) black = Math.max(black, cfg.contact * (1 - d / cfg.contactPx));
+    const a = white > black ? white : black, v = white > black ? 255 : 0;
+    out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+    out.data[p * 4 + 3] = Math.min(255, Math.round(a));
+  }
+  return out;
+}
+
+/**
+ * The BUBBLE for one frame (thin-ring trial, 2026-12-08: "more like a bubble refraction"; "top left and bottom left
+ * have the sheen, its pretty sharp but theres some fade to it, between the sheen and the frame is also a shadow"), in
+ * place of the inner shadow. Two things, both following the opening's edge:
+ *   - the SHADOW against the metal: black, full at the metal and fading out by `shadow.to` ring pixels, all the way
+ *     round, so the art reads as a dome meeting the ring;
+ *   - each SHEEN (`sheens`): a white crescent on the side `dir` points to. Its outer edge, `at` ring pixels in from
+ *     the metal, is crisp (`edge` px); from there it fades toward the middle over `depth` px. It tapers to a point at
+ *     both ends (`from`..`full` on how squarely the edge faces `dir`). The shadow shows between it and the metal.
+ * It is paint over the art, not real refraction: the picture underneath is not bent.
+ */
+export function tracedBubble(img, cfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = cfg.ringWidth / (fx1 - fx0 + 1);
+  const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, rx = (o.x1 - o.x0) / 2, ry = (o.y1 - o.y0) / 2;
+  const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const sheens = cfg.sheens.map((s) => ({ ...s, len: Math.hypot(s.dir[0], s.dir[1]) }));
+  const Sh = cfg.shadow;
+  const reach = Math.max(Sh.to, ...sheens.map((s) => s.at + s.depth)) + 2;
+  const out = { data: Buffer.alloc(w * h * 4), w, h };
+  for (let p = 0; p < w * h; p++) {
+    if (!o.open[p]) continue;
+    const d = o.dist[p] * k;
+    if (d > reach && !lunes.length && !spots.length) continue;
+    const x = p % w, y = (p - x) / w;
+    let nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    let white = 0;
+    for (const s of sheens) {
+      const wgt = sstep(s.from, s.full, (nx * s.dir[0] + ny * s.dir[1]) / s.len);
+      if (wgt <= 0 || d < s.at - s.edge) continue;
+      const outer = Math.min(1, (d - (s.at - s.edge)) / s.edge);                 // the crisp edge toward the metal
+      const inner = Math.max(0, 1 - (d - s.at) / (s.depth * wgt)) ** s.fade;     // the fade toward the middle
+      white = Math.max(white, s.alpha * wgt * outer * (d > s.at ? inner : 1));
+    }
+    const black = d < Sh.to ? Sh.alpha * (1 - d / Sh.to) ** Sh.falloff : 0;
+    // one pixel is either sheen or shadow: over the sheen the shadow has already faded most of the way out
+    const a = white > black ? white : black, v = white > black ? 255 : 0;
+    out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+    out.data[p * 4 + 3] = Math.min(255, Math.round(a));
+  }
+  return out;
+}
+
+/**
+ * GLASS for one frame (thin-ring trial, 2026-12-08: the art under a low glass dome set in the ring), in place of the
+ * inner shadow. Layered the way a glass cabochon reads, all following the opening's edge (`d` = ring pixels in from
+ * the metal, `facing` = how squarely the edge here faces a direction):
+ *   black  `contact`   the dark line where the glass meets the metal, all the way round
+ *          `vignette`  the soft darkening where the dome curves away, heavier on the side away from the light
+ *   white  `bands`     hard-edged crescents: crisp on BOTH sides, a set thickness, tapering to points (the caustic
+ *                      on the far rim, glints)
+ *          `washes`    crescents with a crisp OUTER edge that fade toward the middle (the caustic's glow, the faint
+ *                      gloss across the face that gives the dome its volume)
+ *          `lunes`     the reflections themselves: the sliver between two offset ovals, so it is fattest in the
+ *                      middle, pinches to a point at each end and does NOT run parallel to the ring. Crisp outer
+ *                      edge, inner edge fading over `fade` of its thickness; `shade` puts a thin dark line along
+ *                      the inner side so it holds on bright art
+ *          `spots`     hot glints: a small soft-cornered window, `in` of the way from the edge to the centre
+ *                      along `dir`, lying along the edge's own direction there
+ * Whites screen together, then sit over the blacks, so nothing cuts hard where two layers meet. It is paint over the
+ * art, not real refraction: the picture underneath is not bent. Not blurred: every edge is its own ramp.
+ */
+export function tracedGlass(img, cfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = cfg.ringWidth / (fx1 - fx0 + 1);
+  const out = paintGlass(o, w, h, k, cfg);
+  return { data: Buffer.from(out.data.buffer), w, h };
 }

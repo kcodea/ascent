@@ -11877,6 +11877,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'can we create extended edges to each cards art? even if its just reflected or something? so we have a bit more flexibility' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (asked whether to relax the cover rule for mirrored art)', quote: 'Yes, relax it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'can we set all minion cart art zoom to 1?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'set the fill boost to 1 too' },
+      { kind: 'code', ref: 'feat/thin-minion-frames (2026-12-09): packages/ui/src/styles.css (.artmirror on the oval and the Taunt shield), Card.tsx (the eight reflected copies), cardArtCover.ts (coversMirrored)' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
@@ -16508,7 +16513,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The art of a minion in the oval frame is drawn large enough that the straight edges of the picture sit under the frame, '
       + 'on every surface a minion card appears (Shop, board, hand, combat, Discover, Collection, end screen). The art is '
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
-      + 'tribe badges, the tier badge and the description box stay where they are.',
+      + 'tribe badges, the tier badge and the description box stay where they are. Where one card\x27s picture is framed smaller '
+      + 'than the opening, its edges are continued by the picture\x27s own reflection (on every side and at the corners), so the '
+      + 'opening is still filled and no straight edge shows; this holds in the oval frame and in the Taunt shield.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -16524,9 +16531,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR. Since 2026-12-02 (feat/card-frames-tier-shields) '
       + 'the tier plaque no longer hides the top of the opening, so the square picture must cover the WHOLE opening, top and bottom: the family '
       + 'framing moved to --artY 55% / --artZoom 1.21, and cardArtCover.test.ts models the picture against the measured opening for the family '
-      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check).',
+      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check). '
+      + 'Since 2026-12-09 (feat/thin-minion-frames, a trial branch) the oval and Taunt art draw eight reflected copies of the same picture behind it, '
+      + 'and the test lets a hand-framed minion sit smaller than its opening if picture plus reflections cover it (eight copies, corners included, so the opening is filled for any framing down to a third of its size). The same day the owner set every oval minion\x27s zoom to 1 (the family --artZoom and all 53 hand-framed minion zooms in cardArt.data.json) and then the fill boost to 1 as well (--artBoost 1, was 1.16), so the picture no longer reaches the top and bottom of the opening on its own and every oval minion relies on the reflections there. A subject that touches its picture\x27s edge shows a reflected twin '
+      + 'when shrunk; nothing checks for that. scripts/fix-card-art-cover.mjs still applies the old, stricter cover and would enlarge such entries if run.',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-02' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
   {
     id: 'R-PROG-ATTACK-46',

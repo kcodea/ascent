@@ -1310,7 +1310,13 @@ export const Card = memo(function Card({
             /* decoding="sync": paint the art WITH the frame in the same frame. `async` let the browser
                commit the card before the (already-preloaded, cached) image finished decoding — the residual
                per-mount pop-in the boot preloader couldn't fix. Decode cost is small (≤512px webp). */
-            <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+            <>
+              <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+              {/* WARPED EDGE (spike 2026-12-09): a second, slightly enlarged copy of the same picture, masked to the
+                  bevel band inside the ring, so the art under the glass edge sits offset from the art on the face.
+                  Static (same src, no filter, no animation). See styles.css `.artwarp`. */}
+              {useStdFrame && <span className={`artwarp${artFade.cls}`} aria-hidden="true"><img src={artUrl} alt="" draggable={false} decoding="sync" /></span>}
+            </>
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />
           )}

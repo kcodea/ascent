@@ -18,10 +18,23 @@ import { HUB_CAP, SITE_URL, type HealthResult, type HubActivity, type PoolDigest
 
 /**
  * What this hub can do, for the daily health check (R-OPS-HEALTH-01): a check whose capability is missing is `n/a`.
- * ADD `HUB_CAP.poolMirror` in the PR whose PoolMirror object answers `digest(params)` (healthProtocol.ts `poolDigestOf`),
- * and `HUB_CAP.session` in the PR that turns the session's `session_cf_flush` on. Never advertise one before it is true.
+ * These two every hub has. `pool_mirror` and `session` depend on the deploy: see `hubCapsOf`. Never advertise one
+ * before it is true.
  */
 export const HUB_CAPS: readonly string[] = [HUB_CAP.liveDir, HUB_CAP.activity];
+
+/**
+ * What THIS deploy can do. `pool_mirror`: the mirror can sync (persistence on with the writer key and a POOL binding),
+ * so its digest is worth comparing. `session`: new games flush through `session_cf_flush` (the session switch is on
+ * and its writes can land). A hub deployed without persistence advertises neither, and both checks stay `n/a`.
+ */
+export function hubCapsOf(env: { PERSIST?: string; SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; HUB_WRITER_SECRET?: string; SESSION_MODE?: string; POOL?: unknown }): string[] {
+  const caps = [...HUB_CAPS];
+  const persists = env.PERSIST === '1' && !!env.SUPABASE_URL && !!env.SUPABASE_ANON_KEY && !!env.HUB_WRITER_SECRET;
+  if (persists && env.POOL) caps.push(HUB_CAP.poolMirror);
+  if (persists && env.SESSION_MODE === 'on') caps.push(HUB_CAP.session);
+  return caps;
+}
 
 /** `?p=` of `/ops/pool-digest`: empty = the whole pool; else seeded `pool_runs_sample_keys` parameters. */
 export function digestParams(raw: string | null): PoolParams | null | 'bad' {

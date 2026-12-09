@@ -108,6 +108,20 @@ export class PoolMirrorCore {
     return `[${ids.map((id) => keyRowJson(byId.get(id)!, this.held.get(id)!.rev)).join(',')}]`;
   }
 
+  /**
+   * The runs a health digest covers (R-OPS-HEALTH-01), in the order `ops.pool_digest` lists them: with no params every
+   * run of the index by id (a run whose boards are not held is left out, so the check names it as missing); with params
+   * the seeded `pool_runs_sample_keys` draw, exactly as `keysJson` draws it. A seeded draw never calls `random`.
+   */
+  digestRuns(params: PickArgs | null): { run_id: number; run_key: string; rev: string; boards: string }[] {
+    const servable = this.runs.filter((r) => this.held.has(r.run_id));
+    const byId = new Map(servable.map((r) => [r.run_id, r]));
+    const ids = params == null
+      ? servable.map((r) => r.run_id).sort((a, b) => a - b)
+      : pickRuns(servable, { ...params, p_limit: Math.min(Math.max(Math.floor(Number(params.p_limit ?? 150)) || 0, 0), 300), p_exclude_user: null }, () => { throw new Error('digest_needs_seed'); });
+    return ids.map((id) => { const h = this.held.get(id)!; return { run_id: id, run_key: byId.get(id)!.run_key, rev: h.rev, boards: h.boards }; });
+  }
+
   /** `pool_runs_boards`, as PostgREST's JSON body (distinct ids, ordered by id, unknown ids left out). */
   boardsJson(ids: unknown): string | null {
     if (!Array.isArray(ids) || ids.length > 300) return null;

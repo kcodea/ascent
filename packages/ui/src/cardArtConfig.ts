@@ -75,7 +75,8 @@ const SHIPPED = shippedJson as Record<string, CardArt>;
 
 // v2 (2026-12-09): every minion zoom was reset to 1 in the file. A browser's saved copy under the old key still held
 // every old zoom and beat the file (and "Save to file" wrote them straight back), so the old key is abandoned.
-const KEY = 'ascent.cardart.v2';
+// v3 (same day): every minion nudge was reset to 0 in the file, for the same reason.
+const KEY = 'ascent.cardart.v3';
 
 let overrides: Record<string, CardArt> = (() => {
   if (!import.meta.env.DEV) return { ...SHIPPED };

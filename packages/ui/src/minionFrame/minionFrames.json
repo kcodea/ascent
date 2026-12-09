@@ -161,12 +161,12 @@
           0,
           -1
         ],
-        "alpha": 0.92,
-        "inset": 4,
-        "thick": 30,
-        "halfAngle": 62,
-        "edge": 3,
-        "fade": 0.3
+        "alpha": 0.42,
+        "inset": 7,
+        "thick": 15,
+        "halfAngle": 38,
+        "edge": 4,
+        "fade": 0.6
       }
     ],
     "spots": []

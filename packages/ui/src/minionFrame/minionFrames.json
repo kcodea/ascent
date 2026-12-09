@@ -152,23 +152,23 @@
         "taper": false,
         "from": 0.2,
         "full": 0.8
-      }
-    ],
-    "washes": [],
-    "lunes": [
+      },
       {
         "dir": [
           0,
           -1
         ],
-        "alpha": 0.62,
-        "inset": 6,
-        "thick": 27,
-        "halfAngle": 29,
-        "edge": 3,
-        "fade": 0.35
+        "alpha": 0.6,
+        "at": 9,
+        "thick": 20,
+        "edge": 3.5,
+        "taper": false,
+        "from": 0.77,
+        "full": 0.86
       }
     ],
+    "washes": [],
+    "lunes": [],
     "spots": []
   },
   "minionBubble": {

@@ -1459,4 +1459,26 @@ export const PERSISTENCE_RULES: GameRule[] = [
     contentIds: ['b2_griff', 'rune_griffs_nest'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
+  {
+    id: 'R-SETTINGS-SYNC-01',
+    title: 'Settings follow the signed-in account from one computer to the next',
+    statement:
+      "A signed-in player's settings are the same on every computer they sign in on. A setting is still saved on the device first, so offline play and guests are unchanged; "
+      + "a guest's settings never leave the device. Each setting carries when it was last changed: when two computers disagree the most recent change wins, setting by setting, "
+      + 'so two computers that changed different settings both keep their change. A computer whose setting is still at its default never overwrites the account. '
+      + 'Settings about one machine or screen stay with that machine: the Video tab, key bindings and the per-person mute lists. '
+      + 'A value the game does not accept, or a setting this build does not know, is left alone and never applied.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-08, relaying player feedback', quote: "I play on different computers and my settings don't save between computers. I turned on spectator messages on one computer but then it didn't carry over to this computer." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-08, on the proposed split (Social + audio synced, video settings per machine)', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/settingsSync/settingsSync.ts (scanSettings, applyRemote, createSettingsSync); packages/ui/src/settingsSync/syncedSettings.ts (the list); packages/ui/src/store.ts (the three store settings, the account-startup sync); supabase/migrations/2026-12-30-account-settings.sql (account_settings, sync_account_settings)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-08 (feat/settings-sync). The server half is the migration 2026-12-30-account-settings.sql, which the owner runs in Supabase: until it is run every call answers absent and the feature is off for the session, so settings stay per device as before. '
+      + 'The Game and Cosmetics tabs and the Spectating switches are synced as well (a builder reading of the ruling, which named Social and audio). '
+      + 'PARTIAL: the in-game Esc menu copies the audio levels when it opens, so settings that land while it is open show on its next open.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/settingsSync/settingsSync.test.ts', 'packages/ui/src/settingsSync/syncedSettings.test.ts', 'packages/ui/src/settingsSync/accountSettings.db.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
 ];

@@ -28,6 +28,7 @@
  * attachment. The rate limit lives in memory (a wake resets it, which only ever errs generous; Postgres keeps a
  * per-minute backstop).
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
 import { checkSend, DmError, DmRateLimiter, MemoryDmBackend, type DmBackend } from './core/hubCore';
 import { PresenceMirror } from './core/presenceMirror';
@@ -219,10 +220,7 @@ export class FriendHub extends DurableObject<HubEnv> {
       const theirs = await this.hub(id).peerUpdate(me, presence, at);
       return { id, theirs };
     });
-    const settled = await Promise.race([
-      Promise.allSettled(calls),
-      new Promise<null>((r) => setTimeout(() => r(null), FANOUT_WAIT_MS)),
-    ]);
+    const settled = await raceTimeout(Promise.allSettled(calls), FANOUT_WAIT_MS, null);
     if (!learn || !settled) return;
     for (const s of settled) {
       if (s.status !== 'fulfilled') continue;

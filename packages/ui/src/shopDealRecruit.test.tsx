@@ -26,6 +26,7 @@ import { mount, type Mounted } from './renderedText.mount';
 import { useGame } from './store';
 import { Recruit } from './Recruit';
 import { dealTotalMs } from './shopDeal';
+import { REFRESH_COOLDOWN_MS } from './refreshCooldown';
 import { getShopDealConfig, resetShopDealConfig, setShopDealValue } from './shopDealConfig';
 
 // jsdom lays nothing out, so `offsetParent` is always null and no outgoing copy would ever be made. Give every element
@@ -146,9 +147,14 @@ describe('the shop refresh deal (Recruit)', () => {
   });
 
   it('a second refresh finishes the first deal', () => {
+    // The second press lands mid-deal but past the Refresh cooldown (R-REFRESH-COOLDOWN-01: 400 ms, shorter than the
+    // 4-card deal's 734 ms). The deal runs on timers, which have not moved, so it is still running.
+    const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
     refresh();
     const first = shopUids();
+    now.mockReturnValue(10_000 + REFRESH_COOLDOWN_MS);
     refresh();
+    now.mockRestore();
     const second = shopUids();
     expect(second).not.toEqual(first);
     const spell2 = useGame.getState().run.spell!.uid;

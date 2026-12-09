@@ -217,4 +217,42 @@ export const ACTIONS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (2026-12-03). Before, a minion reordered only below the react line. On the shipped layout the hand overlaps the warband, so the owner-tuned playLine of -4 put that line about 50 px below the hand card centres, and every sideways minion drag in the hand sprang back home (broken since R-PLAYLINE-01 on 2026-10-31).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-REFRESH-COOLDOWN-01',
+    title: 'The shop Refresh button rolls at most once every 400 ms',
+    statement:
+      'A player can refresh the shop at most once every 400 ms. A press of the Refresh button that comes sooner than '
+      + '400 ms after the last press that rolled does nothing at all: no roll, no Gold or free Refresh spent, no press '
+      + 'effect, and it is not queued for later. The cooldown runs from the last press that rolled, so mashing never '
+      + 'pushes it out. It holds for every way of pressing the button (pointer, touch, a held Enter or Space) and for '
+      + 'paid and free Refreshes alike. It is a rule of its own, separate from the Refresh deal animation: retiming the '
+      + 'animation does not change it. It limits the player\'s button only; it is not an engine rule, so bots, replays '
+      + 'and effects that reroll the shop are unaffected.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown)', quote: 'i want to make shop refreshing only possible every 600ms. right now it can be abused to use gold VERY fast. this is a separate ask from the animation.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown, after playing it)', quote: 'lets reduce to 400ms' },
+      { kind: 'code', ref: 'packages/ui/src/refreshCooldown.ts REFRESH_COOLDOWN_MS / refreshReady; packages/ui/src/RefreshButton.tsx click + lastRollRef' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09). Before, every click rolled, so a fast clicker or a held Enter spent a turn\'s Gold in a fraction of a second. Enforced in the Refresh button, the only place a player\'s roll is dispatched from; the reducer\'s roll action has no clock and is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-REFRESH-COOLDOWN-02',
+    title: 'The Refresh button shows no glow while it is on cooldown',
+    statement:
+      'For as long as the Refresh cooldown (R-REFRESH-COOLDOWN-01) is running, the Refresh button shows no glow of any '
+      + 'kind, including the glow it normally gains under the pointer or a parked touch. The missing glow is the signal '
+      + 'that the button cannot be pressed for the moment. The glow returns the instant the cooldown ends, and a press '
+      + 'that was dropped never extends the glow-less time.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown)', quote: 'currently there is a glow around it, i want this to be removed whenever the shop refresh cooldown is active, signalling that it cant be clicked for the moment. this includes the hover glow' },
+      { kind: 'code', ref: 'packages/ui/src/RefreshButton.tsx cooling state + .cooling class; packages/ui/src/styles.css .rfbwrap.cooling .rfb-glow' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09) for the glow layer the game draws (.rfb-glow, the hover halo). PARTIAL in one respect: any glow painted into the crystal art file itself is part of the picture and stays; the art is not swapped or dimmed during the cooldown.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

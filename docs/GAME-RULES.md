@@ -639,6 +639,12 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   replaced rated game like any abandonment (the rank server settles a run once). Guests stay local-only. Replay
   frames stay on the device that recorded them, so a game moved between devices has a partial recording.
 
+- **Settings follow the account** (owner 2026-12-08, R-SETTINGS-SYNC-01, on a player's report: *"my settings don't
+  save between computers"*). A signed-in (non-guest) player's settings are stored on their account (`account_settings`,
+  one row per account) as well as on the device: sound levels and mutes, the Game, Cosmetics and Social tabs and the
+  Spectating switches. Each setting remembers when it was last changed; when two computers disagree the most recent
+  change wins, setting by setting, and a computer still on a default never overwrites the account. The Video tab, key
+  bindings and the per-person mute lists stay with each computer. Guests' settings stay on the device.
 - **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
   instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.
   **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — of 1000 MMR each** (Bronze 0–1000, Silver

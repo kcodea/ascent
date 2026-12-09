@@ -5,6 +5,7 @@ import { Icon } from './Icon';
 import { pixiFx } from './pixiFx';
 import { playDef } from './fx/playDef';
 import { getRefreshConfig } from './refreshConfig';
+import { REFRESH_COOLDOWN_MS, refreshReady } from './refreshCooldown';
 import { publicArt } from './phoneArt';
 import { useDuosViewingClass } from './duosViewing';
 
@@ -25,6 +26,7 @@ import { useDuosViewingClass } from './duosViewing';
  *   - `.rfb-glow` (z0, behind) — the hover halo. A stacked BOX-SHADOW on a rounded span so it paints
  *     outside the element and never clips square the way a filter drop-shadow would. Per
  *     `docs/performance.md` the breathing animates OPACITY only — the shadow itself is static.
+ *     It is OFF for the whole Refresh cooldown (`.cooling`, R-REFRESH-COOLDOWN-02): no glow = not clickable yet.
  *   - `.rfb-sheen` (z2) — the ambient glare sweep, clipped to the crystal, transform-only.
  *   - `.rfb-shine` (z3) — the one-shot CLICK flare; mounts → animates → unmounts.
  *   - `.rfb-cost` (z4) — the live Gold cost coin.
@@ -59,6 +61,12 @@ export const RefreshButton = memo(function RefreshButton({
   const mateView = useDuosViewingClass(); // dimmed while I watch my Duos teammate (duosViewing.ts)
   const wrapRef = useRef<HTMLButtonElement>(null);
   const [shining, setShining] = useState(false); // the one-shot click shine is playing
+  const lastRollRef = useRef(-Infinity); // when the last accepted press rolled (refreshCooldown.ts)
+  // The cooldown as the player SEES it: `.cooling` takes the glow off (hover glow included) until the button rolls again.
+  // Two renders per accepted press; the gate itself reads `lastRollRef`, never this state.
+  const [cooling, setCooling] = useState(false);
+  const coolTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (coolTimerRef.current !== null) window.clearTimeout(coolTimerRef.current); }, []);
 
   /** The press visual (dust, blast, shine): on a click, and on a spectator's replay of one (`pressCue.ts`). */
   const playPress = (): void => {
@@ -88,6 +96,13 @@ export const RefreshButton = memo(function RefreshButton({
   useEffect(() => onPressCue('refresh', playPress));
   const click = (): void => {
     if (viewerPress(wrapRef.current)) return; // a viewer's press does nothing (R-SPECTATE-INERT-01)
+    // At most one roll per cooldown (R-REFRESH-COOLDOWN-01): an early press is dropped whole, effect included.
+    const now = performance.now();
+    if (!refreshReady(lastRollRef.current, now)) return;
+    lastRollRef.current = now;
+    setCooling(true);
+    if (coolTimerRef.current !== null) window.clearTimeout(coolTimerRef.current);
+    coolTimerRef.current = window.setTimeout(() => { coolTimerRef.current = null; setCooling(false); }, REFRESH_COOLDOWN_MS);
     playPress();
     onRefresh();
   };
@@ -96,7 +111,7 @@ export const RefreshButton = memo(function RefreshButton({
     <button
       ref={wrapRef}
       data-spec="refresh"
-      className={`rfbwrap${disabled && !combat ? ' off' : ''}${combat ? ' combat' : ''}${mateView}`}
+      className={`rfbwrap${disabled && !combat ? ' off' : ''}${combat ? ' combat' : ''}${cooling ? ' cooling' : ''}${mateView}`}
       disabled={disabled || combat}
       onClick={click}
       aria-label={combat

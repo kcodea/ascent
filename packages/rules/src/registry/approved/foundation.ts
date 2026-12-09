@@ -21372,4 +21372,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'with its draft unpublished. The test now makes the same bundle the ship makes from the real files.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-CF-HIBERNATE-01',
+    title: 'A Durable Object never leaves a timer pending after the work it guards has finished',
+    statement:
+      'A Durable Object cannot hibernate while a `setTimeout` callback is scheduled, and it is billed for wall-clock time for as '
+      + 'long as it cannot. Every wait with a deadline in the Workers goes through `raceTimeout`, which clears its timer the moment '
+      + 'the work settles. No Durable Object source calls `setTimeout` or `setInterval` directly; long waits use the object alarm.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-09 (backend review before Steam)', quote: 'okay go ahead and do it all' },
+      { kind: 'code', ref: 'workers/versus/src/core/raceTimeout.ts; hub.ts (fanOut), liveDirectory.ts (rank lookup), liveHost.ts (finish)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-09. Before, the friends hub stayed awake 3 s after every presence change, the live directory 2.5 s after every rank lookup and a live game 4 s at its end, even when the call answered in milliseconds. Measured before the fix: 106 object-hours in 30 days for about 8 weekly players.',
+    example: 'Ann moves from the Shop to combat. Her hub tells her two friends in 40 ms and may sleep at once, where before it was held awake for the full 3 seconds.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/raceTimeout.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

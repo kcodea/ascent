@@ -146,6 +146,10 @@ import { createAccountStartupGate } from './identityGate';
 import { createCloudSave, deviceId, loadLease, noteLocalClear, noteLocalSave, runKeyOf, saveProgress, type CloudRow, type CloudRowMeta } from './cloudSave';
 import { reportEvent } from './errorReport';
 import { supabaseCloudSaveApi } from './cloudSaveRemote';
+import { createSettingsSync, installSettingsSyncTriggers } from './settingsSync/settingsSync';
+import { supabaseSettingsSyncApi } from './settingsSync/settingsSyncRemote';
+import { boolSetting, numberSetting, syncedSettings } from './settingsSync/syncedSettings';
+import { noteSettingsApplied } from './settingsSync/settingsSyncEpoch';
 import { sessionCloudSaveApi } from './session/sessionCloudSave';
 import { sessionGameForRunKey } from './session/sessionRemote';
 import { setSessionSeatProvider } from './session/seatProvider';
@@ -1381,6 +1385,20 @@ const cloudSave = createCloudSave({
 setSessionSeatProvider((run) => { const r = seatRecordingsFor(run); return r ? { runs: r.runs, hybrids: r.hybrids } : undefined; });
 /** Tests: the live sync service. */
 export const cloudSaveForTests = (): typeof cloudSave => cloudSave;
+// ── SETTINGS THAT FOLLOW THE ACCOUNT (R-SETTINGS-SYNC-01; see settingsSync/settingsSync.ts) ─────────────────
+// The list is syncedSettings.ts plus the three settings this store holds. Read lazily (the store is not built yet here).
+const settingsSync = createSettingsSync({
+  api: supabaseSettingsSyncApi(supabaseClient),
+  userId: cloudUserId,
+  settings: () => [
+    ...syncedSettings(),
+    numberSetting('game.combatSpeed', 1, 0.5, 5, () => useGame.getState().combatSpeed, (v) => useGame.getState().setCombatSpeed(v)),
+    boolSetting('game.combatRampUp', true, () => useGame.getState().combatRampUp, (v) => useGame.getState().setCombatRampUp(v)),
+    boolSetting('cosmetics.showOpponents', true, () => useGame.getState().showOpponentSkins, (v) => useGame.getState().setShowOpponentSkins(v)),
+  ],
+  onApplied: noteSettingsApplied,
+});
+if (typeof window !== 'undefined') installSettingsSyncTriggers(settingsSync);
 /**
  * THE PHASE-BOUNDARY AUTOSAVE, OFF THE FRAME (perf 2026-09-17). `writeSave` serializes the whole run + the
  * action log + the captured boards + the telemetry to JSON and pushes it through localStorage — and it ran
@@ -3979,6 +3997,7 @@ function runAccountStartup(id: Identity | null): void {
   void flushBugReportQueue(); // …and any bug reports stranded offline / pre-handshake (§6.2 auth trigger)
   if (!id.anonymous) {
     void syncCloudAtTitle(); // CROSS-DEVICE SAVES: a real account just landed — offer its cloud Continue
+    void settingsSync.sync(); // SETTINGS THAT FOLLOW THE ACCOUNT: take its settings, send this device's changes
     syncProfileFromServer(loadPlayerName()); // a real account just landed — pull its authoritative row
   }
   // Ensure this account carries a `#tag` (and its author/email are current), and mirror the tag back.

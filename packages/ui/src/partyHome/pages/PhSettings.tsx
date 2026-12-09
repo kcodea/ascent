@@ -57,6 +57,7 @@ import { KeybindsTab } from './PhSettingsKeybinds';
 import { shownSpectatingRows, useSpectatingGroups } from '../../live/spectatingSettings';
 import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
+import { useSettingsSyncEpoch } from '../../settingsSync/settingsSyncEpoch';
 import './phSettings.css';
 
 export type SettingsTab = 'game' | 'audio' | 'video' | 'cosmetics' | 'social' | 'keys' | 'account';
@@ -77,6 +78,8 @@ function readTab(): SettingsTab {
 
 export function PhSettings({ initialTab }: { initialTab?: SettingsTab } = {}) {
   const [tab, setTab] = useState<SettingsTab>(() => initialTab ?? readTab());
+  // Settings just taken from the account: the Audio tab re-reads its sliders (R-SETTINGS-SYNC-01).
+  const syncEpoch = useSettingsSyncEpoch((s) => s.epoch);
   const pick = (t: SettingsTab): void => {
     sfx.tick(); setTab(t);
   };
@@ -84,7 +87,7 @@ export function PhSettings({ initialTab }: { initialTab?: SettingsTab } = {}) {
     <PhPage className="phs" wide title="Settings" tabs={<PhTabs label="Settings" value={tab} onChange={pick} tabs={SETTINGS_TABS} />}>
       <div className="phs-col" role="tabpanel" aria-label={SETTINGS_TABS.find((t) => t.id === tab)!.label}>
         {tab === 'game' && <GameTab />}
-        {tab === 'audio' && <AudioTab />}
+        {tab === 'audio' && <AudioTab key={syncEpoch} />}
         {tab === 'video' && <VideoTab />}
         {tab === 'cosmetics' && <CosmeticsTab />}
         {tab === 'social' && <SocialTab />}

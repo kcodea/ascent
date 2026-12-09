@@ -33,6 +33,7 @@ import { publicArt } from './phoneArt';
 import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
 import { useBoardTierBadgesOn } from './boardTierBadges';
 import { useTierBadgeStyle } from './tierBadgeStyle';
+import { useMinionFrameStyle } from './minionFrameStyle';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -700,6 +701,7 @@ export const Card = memo(function Card({
 }) {
   const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
   const tierStyle = useTierBadgeStyle(); // Settings: which medallion art draws the tier (R-TIER-BADGE-STYLE-01)
+  const frameStyle = useMinionFrameStyle(); // Settings: the thin ring or the Classic oval (R-MINION-FRAME-STYLE-01)
   // How many whole Cards rendered this second (perf HUD). `unit renders` counts the combat wrapper only, and a render
   // that starts inside the card (a hold, a keyword wait) never showed there. One branch when the monitor is off.
   perfMonitor.count('card renders');
@@ -1064,7 +1066,7 @@ export const Card = memo(function Card({
   // invisible (the dark art-window stand-in shows) and fade in once, instead of the card flashing a bare white
   // window. Already-decoded frames — every one after the first seconds of a session — render exactly as before.
   // The oval follows the minion's own tribe(s) only (never "all tribes"): see minionFrame.ts.
-  const stdFrameSrc = publicArt(minionFrameFile(card.tribe, card.tribe2, !!card.golden));
+  const stdFrameSrc = publicArt(minionFrameFile(card.tribe, card.tribe2, !!card.golden, frameStyle));
   const tauntFrameSrc = publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden));
   const frameSrc = tauntShown
     ? (frameOk ? tauntFrameSrc : undefined)
@@ -1090,7 +1092,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;

@@ -5855,6 +5855,37 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   background: var(--glass-paint, url('/frames/minion/shadow-silver.webp')) center / 100% 100% no-repeat;
 }
 .card.compact.stdframe.golden .cinner { background-image: var(--glass-paint, url('/frames/minion/shadow-gilded.webp')); }
+/* CLASSIC MINION FRAME (owner 2026-12-09, R-MINION-FRAME-STYLE-01; minionFrameStyle.ts): the heavy oval of 0.2.30, a
+   player setting. Card.tsx adds `classicframe` and points the frame image at frames/minion-classic/ (the 0.2.30 files,
+   byte for byte). ONLY the frame changes: these rules put back the 0.2.30 frame box (1.6931 / 0.8465 / 1.1191), its
+   --frameY and tier seat, its outline mask and its inner shadow. The ART keeps today's window, size and mirrored edges;
+   the old oval's opening is narrower than today's ring, so it simply shows less of the same picture. The DEV glass
+   repaint (--glass-paint) is for the ring and is not read here. minionFrameStyle.test.tsx pins the numbers. */
+.card.compact.stdframe.classicframe { --frameY: 0.03; --tier: 0.8672; }
+.card.compact.stdframe.classicframe .cglow {
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+}
+.card.compact.stdframe.classicframe .cglow-rim { -webkit-mask-image: url('/frames/minion-classic/outline.webp?mask'); mask-image: url('/frames/minion-classic/outline.webp?mask'); }
+.card.compact.stdframe.classicframe .cframe-tint {
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  -webkit-mask-image: url('/frames/minion-classic/outline.webp?mask'); mask-image: url('/frames/minion-classic/outline.webp?mask');
+}
+.card.compact.stdframe.classicframe .cframe-img {
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+}
+.card.compact.stdframe.classicframe .cinner {
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  background-image: url('/frames/minion-classic/shadow-silver.webp');
+}
+.card.compact.stdframe.classicframe.golden .cinner { background-image: url('/frames/minion-classic/shadow-gilded.webp'); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
    cluster is NEVER moved. */

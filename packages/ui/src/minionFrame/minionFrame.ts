@@ -33,9 +33,11 @@ export function builtPairs(c: { pairs: string[][]; gemColour: Record<string, str
 }
 
 /** The built frame for a minion, as a public path (`frames/minion/silver-beast.webp`). Two tribes always show as a
- *  pair: the printed order when a card prints it, else the one order the build made. */
-export function minionFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean): string {
-  return `frames/minion/${lookOf(tribe, tribe2, golden)}.webp`;
+ *  pair: the printed order when a card prints it, else the one order the build made. `style` is the player's frame
+ *  setting (minionFrameStyle.ts): Classic wears the 0.2.30 oval of the same name from `frames/minion-classic/`. */
+export function minionFrameFile(tribe: Tribe | undefined, tribe2: Tribe | undefined, golden: boolean, style: 'ring' | 'classic' = 'ring'): string {
+  // each folder is written out whole so the public-art list (apps/web/publicArt.ts) sees both referenced
+  return style === 'classic' ? `frames/minion-classic/${lookOf(tribe, tribe2, golden)}.webp` : `frames/minion/${lookOf(tribe, tribe2, golden)}.webp`;
 }
 
 /** The built TAUNT shield for a minion (`frames/taunt/silver-beast.webp`): the same looks and the same fallback as the

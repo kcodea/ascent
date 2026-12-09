@@ -76,7 +76,10 @@ const blank = (w = CW, h = CH) => sharp({ create: { width: w, height: h, channel
 const r4 = (n) => Math.round(n * 10000) / 10000;
 
 /** A frame's inner shadow (scripts/frames/shadow.mjs), blurred, as a webp the size of `img`. */
-const writeShadow = (img, file) => fromRaw(tracedShadow(img, cfg.shadow)).blur(cfg.shadow.blur).webp(WEBP).toFile(file);
+const writeShadow = (img, file, recipe = cfg.shadow) => fromRaw(tracedShadow(img, recipe)).blur(recipe.blur).webp(WEBP).toFile(file);
+/** The oval minion ring's own recipe: the shared one with `minionShadow` laid over it (thin-ring trial, 2026-12-08:
+ *  a shadow sized for the old 80px band reads as a vignette under the 31px one). Taunt and spell keep `shadow`. */
+const minionShadow = { ...cfg.shadow, ...(cfg.minionShadow ?? {}) };
 
 /** A raw image as a layer centred on (cxPx, cyPx) of a canvas (the shared oval one unless `canvas` says), scaled
  *  by `scale`. */
@@ -173,7 +176,7 @@ for (const set of SETS) {
     built.push({ set, name, label, file });
   };
   // the inner shadow: traced from this set's own ring on the shared canvas (the two rings differ by a few pixels)
-  await writeShadow(await raw(await blank().composite([ringLayer]).png().toBuffer()), join(OUT, `shadow-${set}.webp`));
+  await writeShadow(await raw(await blank().composite([ringLayer]).png().toBuffer()), join(OUT, `shadow-${set}.webp`), minionShadow);
 
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);
   for (const [a, b] of LOOK_PAIRS) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);

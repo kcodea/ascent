@@ -37,6 +37,7 @@
     "silver": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } },
     "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } }
   },
+  "minionShadow": { "strength": 1.0, "depth": 0.65 },
   "shadow": {
     "strength": 1.45,
     "depth": 1.6,

@@ -10805,6 +10805,9 @@ body.rfb-glow-preview .rfb-glow, .rfbwrap.tt-on:not(:disabled) .rfb-glow {  /* t
   animation: rfbbreath var(--rfb-glow-pulse, 2s) ease-in-out infinite;
   opacity: var(--rfb-glow-alpha, 1);
 }
+/* The Refresh COOLDOWN (R-REFRESH-COOLDOWN-02): no glow at all while the button cannot roll, the hover glow included.
+   `!important` because it must beat the hover, touch (.tt-on) and tuner-preview rules above, whatever their weight. */
+.rfbwrap.cooling .rfb-glow { animation: none !important; opacity: 0 !important; }
 @keyframes rfbbreath {
   0%, 100% { opacity: var(--rfb-glow-alpha, 1); }
   50% { opacity: var(--rfb-glow-dim, 0.69); }

@@ -1,3 +1,4 @@
+import { absoluteCssUrl } from './floatConfig';
 import { stageHost } from './stage';
 import frames from './minionFrame/minionFrames.json';
 import { applyGlassLook, distOf, paintGlass, type GlassLook, type GlassOpening, type GlassRecipe } from './minionFrame/glassPaint.js';
@@ -191,7 +192,7 @@ function loadRing(): Promise<Ring> {
       resolve({ o: { open, dist: distOf(open, w, h), x0, x1, y0, y1 }, w, h, k: RECIPE.ringWidth / (fx1 - fx0 + 1) });
     };
     img.onerror = () => reject(new Error('opening.png failed to load'));
-    img.src = '/frames/minion/opening.png';
+    img.src = import.meta.env.BASE_URL + 'frames/minion/opening.png'; // BASE_URL-relative: a root path 404s on a CDN sub-path
   });
   return ring;
 }
@@ -217,7 +218,7 @@ async function repaintLook(): Promise<void> {
       const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, 'image/png'));
       if (!blob) continue;
       const url = URL.createObjectURL(blob);
-      stageHost().style.setProperty('--glass-paint', `url("${url}")`);
+      stageHost().style.setProperty('--glass-paint', absoluteCssUrl(url)); // R-ASSET-CSSVAR-01
       if (lastUrl) { const old = lastUrl; setTimeout(() => URL.revokeObjectURL(old), 1000); }
       lastUrl = url;
     } while (stale);

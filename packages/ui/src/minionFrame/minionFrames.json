@@ -41,10 +41,10 @@
     "on": true, "ringWidth": 1014, "blur": 0.8,
     "shadow": { "alpha": 255, "to": 50, "falloff": 1.25 },
     "sheens": [
-      { "dir": [-0.75, -1], "alpha": 240, "at": 29, "edge": 4.5, "depth": 210, "fade": 2.3, "from": 0.42, "full": 0.9 },
-      { "dir": [0.75, 1],   "alpha": 230, "at": 29, "edge": 4.5, "depth": 195, "fade": 2.3, "from": 0.42, "full": 0.9 },
+      { "dir": [-0.75, -1], "alpha": 240, "at": 31, "edge": 13, "depth": 210, "fade": 2.3, "from": 0.42, "full": 0.9 },
+      { "dir": [0.75, 1],   "alpha": 230, "at": 31, "edge": 13, "depth": 195, "fade": 2.3, "from": 0.42, "full": 0.9 },
       { "dir": [-0.75, -1], "alpha": 235, "at": 62, "edge": 2, "depth": 12, "fade": 1.2, "from": 0.9, "full": 0.995 },
-      { "dir": [0.9, -1],   "alpha": 95,  "at": 29, "edge": 4.5, "depth": 40, "fade": 1.6, "from": 0.8, "full": 0.98 }
+      { "dir": [0.9, -1],   "alpha": 95,  "at": 31, "edge": 13, "depth": 40, "fade": 1.6, "from": 0.8, "full": 0.98 }
     ]
   },
   "minionEmboss": { "on": false, "ringWidth": 1014, "width": 46, "falloff": 1.6, "light": [-0.3, -1], "highlight": 150, "shade": 190, "contact": 120, "contactPx": 5, "blur": 1.6 },

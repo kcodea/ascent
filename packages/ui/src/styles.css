@@ -5804,9 +5804,10 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
   left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
-  background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
+  /* --glass-paint: the DEV Glass Edge tuner's live repaint of this image (glassEdge.ts); unset in play */
+  background: var(--glass-paint, url('/frames/minion/shadow-silver.webp')) center / 100% 100% no-repeat;
 }
-.card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }
+.card.compact.stdframe.golden .cinner { background-image: var(--glass-paint, url('/frames/minion/shadow-gilded.webp')); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
    cluster is NEVER moved. */

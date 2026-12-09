@@ -1,4 +1,6 @@
 import { stageHost } from './stage';
+import frames from './minionFrame/minionFrames.json';
+import { applyGlassLook, distOf, paintGlass, type GlassLook, type GlassOpening, type GlassRecipe } from './minionFrame/glassPaint.js';
 
 /**
  * GLASS EDGE (spike 2026-12-09, owner's Figma Glass settings: Refraction 78, Depth 66, Dispersion 100, Frost 0,
@@ -95,6 +97,9 @@ let drawn: { reach: number; curve: number; url: string } | null = null;
 function paint(): void {
   if (typeof document === 'undefined') return;
   if (svg === null || !svg.isConnected) {
+    // a hot reload of this module leaves the previous copy's filter in the page; with two filters sharing the id the
+    // cards keep reading the OLD one and the tuner appears dead, so clear any earlier copy first
+    document.querySelectorAll('#' + ID).forEach((el) => el.closest('svg')?.remove());
     svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '0');
     svg.setAttribute('height', '0');
@@ -127,3 +132,98 @@ export function setGlassEdge(next: Partial<GlassEdge>): void {
   if (typeof localStorage !== 'undefined') { try { localStorage.setItem(STORE, JSON.stringify(current)); } catch { /* private mode */ } }
   paint();
 }
+
+/* ---- LIGHT AND SHADOW (DEV tuner only) ---------------------------------------------------------------------------
+ * The highlights and the shadow are a baked image (`.cinner`, /frames/minion/shadow-<metal>.webp, built by
+ * `npm run frames:build` from minionFrames.json `minionGlass`). For the tuner they are repainted in the browser with
+ * the SAME painter the build uses (minionFrame/glassPaint.js), on the silver ring's opening
+ * (/frames/minion/opening.png), and handed to `.cinner` as `--glass-paint`. At the default look nothing is repainted
+ * and the baked image shows. Both metals wear the one repaint while tuning (their openings differ by a few pixels).
+ */
+const RECIPE = (frames as unknown as { minionGlass: GlassRecipe }).minionGlass;
+export const GLASS_LOOK_DEFAULTS: GlassLook = {
+  angle: Math.round(Math.atan2(RECIPE.light[0], -RECIPE.light[1]) * 180 / Math.PI),
+  intensity: 1,
+  darkness: 1,
+  reach: RECIPE.vignette.to,
+};
+const LOOK_STORE = 'ascent.glassLook';
+
+function storedLook(): Partial<GlassLook> {
+  if (!import.meta.env.DEV || typeof localStorage === 'undefined') return {};
+  try { return JSON.parse(localStorage.getItem(LOOK_STORE) ?? '{}') as Partial<GlassLook>; } catch { return {}; }
+}
+
+let look: GlassLook = { ...GLASS_LOOK_DEFAULTS, ...storedLook() };
+export const glassLook = (): GlassLook => look;
+const isDefaultLook = (): boolean => (Object.keys(GLASS_LOOK_DEFAULTS) as (keyof GlassLook)[]).every((k) => look[k] === GLASS_LOOK_DEFAULTS[k]);
+
+interface Ring { o: GlassOpening; w: number; h: number; k: number }
+let ring: Promise<Ring> | null = null;
+
+/** The silver ring's opening, read once from the mask the frame build writes (255 = open, 128 = metal). */
+function loadRing(): Promise<Ring> {
+  ring ??= new Promise<Ring>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (!ctx) { reject(new Error('no canvas')); return; }
+      ctx.drawImage(img, 0, 0);
+      const px = ctx.getImageData(0, 0, w, h).data;
+      const open = new Uint8Array(w * h);
+      let x0 = w, x1 = 0, y0 = h, y1 = 0, fx0 = w, fx1 = -1;
+      for (let p = 0; p < w * h; p++) {
+        const v = px[p * 4]!;
+        if (v < 64) continue;
+        const x = p % w, y = (p - x) / w;
+        if (v > 191) { open[p] = 1; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        else { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+      }
+      resolve({ o: { open, dist: distOf(open, w, h), x0, x1, y0, y1 }, w, h, k: RECIPE.ringWidth / (fx1 - fx0 + 1) });
+    };
+    img.onerror = () => reject(new Error('opening.png failed to load'));
+    img.src = '/frames/minion/opening.png';
+  });
+  return ring;
+}
+
+let painting = false, stale = false, lastUrl = '';
+
+/** Repaint `.cinner` for the current look (or hand it back to the baked image at the defaults). One at a time. */
+async function repaintLook(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  if (painting) { stale = true; return; }
+  painting = true;
+  try {
+    do {
+      stale = false;
+      if (isDefaultLook()) { stageHost().style.removeProperty('--glass-paint'); continue; }
+      const r = await loadRing();
+      const out = paintGlass(r.o, r.w, r.h, r.k, applyGlassLook(RECIPE, look));
+      const cv = document.createElement('canvas');
+      cv.width = r.w; cv.height = r.h;
+      const img = new ImageData(r.w, r.h);
+      img.data.set(out.data);
+      cv.getContext('2d')?.putImageData(img, 0, 0);
+      const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, 'image/png'));
+      if (!blob) continue;
+      const url = URL.createObjectURL(blob);
+      stageHost().style.setProperty('--glass-paint', `url("${url}")`);
+      if (lastUrl) { const old = lastUrl; setTimeout(() => URL.revokeObjectURL(old), 1000); }
+      lastUrl = url;
+    } while (stale);
+  } catch { /* the tuner is a dev tool: a failed repaint leaves the last image up */ } finally { painting = false; }
+}
+
+/** DEV tuner: change the light and shadow live and remember them in this browser. */
+export function setGlassLook(next: Partial<GlassLook>): void {
+  look = { ...look, ...next };
+  if (typeof localStorage !== 'undefined') { try { localStorage.setItem(LOOK_STORE, JSON.stringify(look)); } catch { /* private mode */ } }
+  void repaintLook();
+}
+
+// a look left in the tuner comes back on reload (DEV only: `storedLook` is empty in a shipped build)
+if (import.meta.env.DEV && typeof document !== 'undefined' && !isDefaultLook()) void repaintLook();

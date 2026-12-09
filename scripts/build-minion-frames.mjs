@@ -177,6 +177,13 @@ for (const set of SETS) {
   };
   // the inner shadow: traced from this set's own ring on the shared canvas (the two rings differ by a few pixels)
   const ringOnly = await raw(await blank().composite([ringLayer]).png().toBuffer());
+  // the silver ring's opening as a small mask (255 = open, 128 = ring metal, 0 = outside), so the DEV Glass Edge tuner
+  // can repaint the glass live in the browser with the same painter the build uses (packages/ui/src/glassEdge.ts)
+  if (set === 'silver') {
+    const o = openingOf(ringOnly), m = Buffer.alloc(ringOnly.w * ringOnly.h);
+    for (let p = 0; p < m.length; p++) m[p] = o.open[p] ? 255 : ringOnly.data[p * 4 + 3] > SOLID ? 128 : 0;
+    await sharp(m, { raw: { width: ringOnly.w, height: ringOnly.h, channels: 1 } }).png({ compressionLevel: 9 }).toFile(join(OUT, 'opening.png'));
+  }
   // "minionEmboss".on swaps the inset shadow for a dome emboss on the oval ring only (thin-ring trial, 2026-12-08)
   // "minionGlass".on: the layered glass dome (scripts/frames/shadow.mjs tracedGlass); it wins over the earlier trials
   if (cfg.minionGlass?.on) await fromRaw(tracedGlass(ringOnly, cfg.minionGlass)).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));

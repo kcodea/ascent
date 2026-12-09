@@ -14,6 +14,7 @@
  * HIBERNATION: between messages the object may be evicted while sockets stay open. The meta is in storage, every socket
  * carries its account and role in its attachment (`restore`), and keep-alive pings are answered by the runtime.
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
 import { LIVE_END_LINGER_MS, liveAlarmAt } from './core/liveAlarm';
 import { LiveCore, LiveError, lobbyListingKey, type LiveMeta, type LobbyListing } from './core/liveCore';
@@ -320,10 +321,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     let recorded = false;
     const beats = this.reporter.take(now, core.beats());
     if (beats.length) {
-      recorded = await Promise.race([
-        this.writeBeats(beats).then(() => true, () => false),
-        new Promise<boolean>((r) => setTimeout(() => r(false), END_BEAT_WAIT_MS)),
-      ]);
+      recorded = await raceTimeout(this.writeBeats(beats).then(() => true, () => false), END_BEAT_WAIT_MS, false);
     }
     const end = core.meta.end!;
     this.toRole('watch', { t: 'end', placement: end.placement, abandoned: end.abandoned, row: core.row() });

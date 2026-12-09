@@ -28,5 +28,8 @@ describe('R-PH-CENTRE-01: the menus are centred on the screen', () => {
   it('the home\'s mode tabs and stage span the window with the panel and the rail held on both sides', () => {
     expect(home).toContain('.ph > :is(.ph-modes, .ph-stage) { grid-column: 1 / -1; margin-inline: calc(var(--fw) + var(--ph-rail-w, 0px)); }');
     expect(`${home}\n${rail}`).not.toMatch(/\.phk-dialog \{ padding-right/);
+    // Spanning every column needs explicit rows, or auto-placement drops both below the side panel (hit 2026-12-08).
+    expect(home).toContain('.ph > .ph-modes { grid-row: 2; }');
+    expect(home).toContain('.ph > .ph-stage { grid-row: 3; }');
   });
 });

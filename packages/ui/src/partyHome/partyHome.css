@@ -546,6 +546,10 @@ html:not([data-ph-compact]) .ph .phk-dialog { box-sizing: border-box; }
    the middle of the screen, so the mode tabs and the stage span the window and hold the docked panel's width (plus the rail's)
    on BOTH sides. START, the cards and the dialogs above all sit on the screen's centre line. Desktop. */
 html:not([data-ph-compact]) .ph > :is(.ph-modes, .ph-stage) { grid-column: 1 / -1; margin-inline: calc(var(--fw) + var(--ph-rail-w, 0px)); }
+/* Their rows are named: spanning every column would otherwise auto-place them BELOW the side panel (it holds rows 2 to 3 of
+   its column), which squeezed the whole stage to the foot of the screen. */
+html:not([data-ph-compact]) .ph > .ph-modes { grid-row: 2; }
+html:not([data-ph-compact]) .ph > .ph-stage { grid-row: 3; }
 /* One row again (owner 2026-11-06: "lets moved SAVED MATCH to the same row as the other elements"): SAVED MATCH, the mode and
    round, Continue, the trash button, left to right; the caps and the bigger size stay. */
 html:not([data-ph-compact]) .ph-heldrow { grid-template-columns: auto auto auto auto; padding: calc(8 * var(--phu)) calc(10 * var(--phu)) calc(8 * var(--phu)) calc(26 * var(--phu)); border-radius: 999px; }

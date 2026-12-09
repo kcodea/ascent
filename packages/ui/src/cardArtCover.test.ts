@@ -27,7 +27,7 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   it('reads the oval family from the stylesheet', () => {
     expect(oval.name).toBe('oval');
     expect(oval.fit).toBe('contain');
-    expect(oval.boost).toBe(1.05);
+    expect(oval.boost).toBe(1.16);
     expect(oval.winH).toBeGreaterThan(oval.winW);
   });
 

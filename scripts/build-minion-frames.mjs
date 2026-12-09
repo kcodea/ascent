@@ -162,7 +162,8 @@ for (const set of SETS) {
   /** One look: `tribe2` null = a single gem each side; else a pair, `tribe` above `tribe2`, centred on the same point. */
   const compose = async (name, tribe, tribe2, label) => {
     const side = tribe2 ? gemStack(await gem(tribe), await gem(tribe2), stone) : await gem(tribe);
-    const layers = [
+    // "minionGems": false in minionFrames.json builds the bare ring for every tribe (thin-ring trial, 2026-12-08)
+    const layers = cfg.minionGems === false ? [ringLayer] : [
       ringLayer,
       await layerAt(side, leftX, sideY, knobs.sideGem.scale, `${set} left side gem`),
       await layerAt(side, rightX, sideY, knobs.sideGem.scale, `${set} right side gem`),
@@ -391,7 +392,7 @@ console.log('measured:', JSON.stringify(measured));
   const shadows = {};
   for (const set of SETS) shadows[set] = await sharp(join(OUT, `shadow-${set}.webp`)).png().toBuffer();
   // the portrait, clipped to an ellipse a little larger than the opening so it tucks under the ring
-  const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="446" ry="584" fill="#fff"/></svg>`);
+  const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="498" ry="645" fill="#fff"/></svg>`);
   const portrait = await sharp(PREVIEW_ART).resize(CW, CH, { fit: 'cover' }).composite([{ input: ell, blend: 'dest-in' }]).png().toBuffer();
   const layers = [];
   for (let i = 0; i < built.length; i++) {

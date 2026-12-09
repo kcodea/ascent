@@ -2364,7 +2364,7 @@ body.aimpick .zone[data-zone='tavern'] .card { pointer-events: none; }
    resolve exactly as they do on a minion; shards set their own --dy inline, so nothing inside is affected.
    minionFrame.test.ts pins this to the oval rule. */
 .card.compact.taunt.dscard .wardglass {
-  --sh: 0.73; --dy: 0; --frameY: 0.03;
+  --sh: 0.73; --dy: 0; --frameY: 0.04;
   --wg-base: calc(var(--ccw) * 1.481 * var(--sh));
   --wg-ar: 1.3475;
   left: calc(var(--ccw) * (0.5 + 0.0035 * var(--sh)));
@@ -5631,9 +5631,9 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
 }
 /* per-frame geometry (mirrors the frame-img rules) + the mask silhouette (the card's own frame PNG alpha). */
 .card.compact.stdframe .cglow {
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
 }
 .card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask'); }
 /* Spell cards have their OWN glow dials (🔆 Hover Glow tuner → "Spell …" groups, owner ask 2026-10-27):
@@ -5677,9 +5677,9 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   -webkit-mask-position: center; mask-position: center;
 }
 .card.compact.stdframe .cframe-tint {
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
   -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
 }
 .card.compact.spellframe .cframe-tint {
@@ -5742,7 +5742,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
      --frameY   shift ONLY the gold frame (+ its banner + tier) DOWN by ×ccw, leaving the art window put. Big
                 shifts expose the art oval's top edge above the frame — raise --artZoom / --fill to compensate.
    `--dy` moves EVERYTHING together; `--frameY` moves just the frame relative to the art. */
-.card.compact.stdframe { --sh: 0.73; --fill: 1.28; --dy: 0; --frameY: 0.03; --tier: 0.8672; --artY: 55%; --artZoom: 1.21; --artBoost: 1.05; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
+.card.compact.stdframe { --sh: 0.73; --fill: 1.36; --dy: 0; --frameY: 0.04; --tier: 0.9261; --artY: 55%; --artZoom: 1.21; --artBoost: 1.16; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
 /* PER-TRIBE OVAL — the art is authored in its tribe's colours (and has its own gilded variant), so BOTH of the
    shared oval's recolour passes must stand down or the authored colour is destroyed:
      • `--frame-tone: grayscale(0.92) brightness(1.2) contrast(0.9)` (set on `.stdframe` above) desaturates the
@@ -5756,9 +5756,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 .card.compact.stdframe .art {
   clip-path: ellipse(50% 50% at 50% 50%);                          /* the elliptical window */
   width: calc(var(--ccw) * var(--sh) * var(--fill));
-  height: calc(var(--ccw) * 1.285 * var(--sh) * var(--fill));      /* 1.285 = window H/W */
+  height: calc(var(--ccw) * 1.295 * var(--sh) * var(--fill));      /* 1.295 = window H/W */
   left: calc(var(--ccw) * (0.5 - 0.5 * var(--sh) * var(--fill)));  /* window centred on the archbox */
-  top: calc(var(--ccw) * (0.5 - 0.6425 * var(--sh) * var(--fill) + var(--dy)));  /* 0.6425 = 1.285/2 */
+  top: calc(var(--ccw) * (0.5 - 0.6475 * var(--sh) * var(--fill) + var(--dy)));  /* 0.6475 = 1.295/2 */
 }
 /* portrait framing: `contain` fits the WHOLE illustration inside the window (so nothing is cropped off — the
    subject reads smaller and you see more of the art), `--artZoom` scales it from there (>1 fills more / mild crop,
@@ -5773,9 +5773,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   /* MEASURED from the built frames by `npm run frames:build` (minionFrame/minionFrame.measured.json: frameW /
      frameLeft / frameTop). The new ring is fitted to the old oval's width, with its bottom rim on the old rim's line,
      so --sh / --dy / --frameY and the stat cluster's seat are unchanged. minionFrame.test.ts pins these numbers. */
-  width: calc(var(--ccw) * 1.6931 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
 }
 /* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art") — one shared image per
    metal on the frame's own box. z1 and later in the card than `.art` (also z1), so it paints above the portrait but
@@ -5785,9 +5785,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    filter, transition or animation (it sits on every minion). */
 .card.compact.stdframe .cinner {
   position: absolute; z-index: 1; pointer-events: none;
-  width: calc(var(--ccw) * 1.6931 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
   background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
 }
 .card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }

@@ -38,9 +38,10 @@ const SPECS: Record<NumKey | 'enabled' | 'leftToRight', [string, TunerUnit | und
   pitchSemis:  ['Pitch randomness', undefined, 'Thud'],
   volJitter:   ['Volume randomness', undefined, 'Thud'],
   landDust:    ['Landing dust', undefined, 'Dust'],
+  landDustSpellSize: ['Spell dust size', undefined, 'Dust'],
 };
 
-const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'rattleYDeg', 'rattleXDeg', 'rattleMs', 'rattleYMs', 'rattleXMs', 'fanOut', 'thudVolume', 'pitchSemis', 'volJitter', 'landDust'];
+const ORDER: (NumKey | 'enabled' | 'leftToRight')[] = ['enabled', 'leftToRight', 'fadeOutMs', 'staggerMs', 'dropMs', 'startScale', 'peakScale', 'dropPx', 'overshootPx', 'rattleDeg', 'rattleYDeg', 'rattleXDeg', 'rattleMs', 'rattleYMs', 'rattleXMs', 'fanOut', 'thudVolume', 'pitchSemis', 'volJitter', 'landDust', 'landDustSpellSize'];
 
 const controls: TunerControl<Extract<keyof ShopDealConfig, string>>[] = ORDER.map((key) => {
   const [label, unit, group] = SPECS[key];

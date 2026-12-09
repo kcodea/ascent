@@ -91,6 +91,20 @@ describe('R-PRESENT-SHOP-LANDING-DUST-01: shop offers land in the warband\'s dus
     expect(dust()).toEqual(dealt.map((uid) => ({ uid, intensity: 1.5 })));
   });
 
+  it('the shop spell gets a smaller dust, so the minion-shaped hole hides under its smaller frame', async () => {
+    const scales = (): Map<string, number> => new Map(vi.mocked(playDef).mock.calls.filter((c) => c[0] === 'landing-dust')
+      .map((c) => [(c[2] as { uids: { source: string } }).uids.source, (c[2] as { scale: number }).scale]));
+    expect(SD_DEFAULTS.landDustSpellSize).toBeLessThan(1);
+    setShopDealValue('landDustSpellSize', 0.5);
+    refresh();
+    await wait(dealTotalMs(4, getShopDealConfig()) + 80);
+    const run = useGame.getState().run;
+    const s = scales();
+    const minion = s.get(run.shop[0]!.uid)!;
+    expect(s.get(run.spell!.uid)).toBeCloseTo(minion * 0.5, 6);
+    for (const o of run.shop) expect(s.get(o.uid)).toBe(minion);
+  });
+
   it('the Shop Deal tuner turns the deal\'s dust off at 0 (a rearrange keeps its own)', async () => {
     setShopDealValue('landDust', 0);
     refresh();

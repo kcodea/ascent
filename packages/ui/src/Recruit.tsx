@@ -9205,8 +9205,11 @@ export function Recruit() {
       const el = document.querySelector<HTMLElement>(`[data-zone="tavern"] .row > .card[data-uid="${uid}"]`);
       const c = el && restingCenterOf(el);
       if (!el || !c) return;
+      // A SPELL's frame is smaller than a minion's, and the def's card-shaped hole (the dust stays under the card) is
+      // cut for a minion: at full size the hole shows around the spell. Its dust is shrunk to fit (Shop Deal tuner).
+      const fit = el.classList.contains('spellcard') ? getShopDealConfig().landDustSpellSize : 1;
       playDef('landing-dust', { source: c, target: c },
-        { scale: cardFxScale(toScreen(el.offsetWidth)), intensity, uids: { source: uid, target: uid } });
+        { scale: cardFxScale(toScreen(el.offsetWidth)) * fit, intensity, uids: { source: uid, target: uid } });
     });
   };
   dealLandRef.current = (uid: string): void => puffInShop(uid, getShopDealConfig().landDust);

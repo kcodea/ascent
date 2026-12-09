@@ -273,7 +273,6 @@ import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
 import { NO_EVOLVE_KW, NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, evolveKeywordHold, heldEvolveKeywords, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
-import { sheenTransform } from './minionFrame/sheenTilt';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
 import { commitFlipDeltas, type CommitSweep } from './commitFlip';
@@ -11054,11 +11053,6 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
     // the tilt changed, and never for a card with no finish. Looked for over the first frames (its maps may land late).
     let foilHost: HTMLElement | null = null;
     let foilTries = 30;
-    // The GLASS SHEEN on a minion's portrait (`.csheen`) answers the tilt too: the highlight lags the card's motion,
-    // as a reflection of a light fixed in the room would. One transform on one small element, only on a frame the
-    // tilt changed. Looked for over the first frames, like the foil (a spell or Taunt card has none).
-    let sheenEl: HTMLElement | null = null;
-    let sheenTries = 30;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number): void => {
@@ -11069,10 +11063,6 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
         foilTries -= 1;
         foilHost = tiltEl.querySelector<HTMLElement>('.sf')?.parentElement ?? null;
         foilHost?.style.setProperty('--ha', '1');
-      }
-      if (!sheenEl && sheenTries > 0 && tiltEl) {
-        sheenTries -= 1;
-        sheenEl = tiltEl.querySelector<HTMLElement>('.csheen');
       }
       const d = dragStore.get().drag;
       if (!d || reactDrivesDragRef.current) { // snap/magslide → React+CSS own the transform; rewrite all once they hand back
@@ -11121,7 +11111,6 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
           foilHost.style.setProperty('--hx', (0.5 + rotY / f.tiltMax / 2).toFixed(3));
           foilHost.style.setProperty('--hy', (0.5 - rotX / f.tiltMax / 2).toFixed(3));
         }
-        if (sheenEl && f.tiltMax > 0) sheenEl.style.transform = sheenTransform(rotX / f.tiltMax, rotY / f.tiltMax);
       }
     };
     raf = requestAnimationFrame(tick);

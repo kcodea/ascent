@@ -186,12 +186,8 @@ export function tracedBubble(img, cfg) {
  *                      along `dir`, lying along the edge's own direction there
  * Whites screen together, then sit over the blacks, so nothing cuts hard where two layers meet. It is paint over the
  * art, not real refraction: the picture underneath is not bent. Not blurred: every edge is its own ramp.
- *
- * `part` splits it for a sheen that MOVES (the dragged card slides the sheen image as it tilts: `.csheen`, Recruit.tsx):
- * 'dark' = the contact line and vignette only (stays put); 'sheen' = the whites, with each lune's own shade line
- * (moves). Omitted = everything in one image.
  */
-export function tracedGlass(img, cfg, part) {
+export function tracedGlass(img, cfg) {
   const { data, w, h } = img;
   const o = openingOf(img);
   let fx0 = w, fx1 = -1;
@@ -231,8 +227,6 @@ export function tracedGlass(img, cfg, part) {
     // blacks
     let kb = d < C.to ? C.alpha * (1 - d / C.to) ** C.falloff : 0;
     if (d < V.to) kb = 1 - (1 - kb) * (1 - Math.min(1, V.alpha * (1 + V.bias * -lit)) * (1 - d / V.to) ** V.falloff);
-    const kbStill = kb; // contact + vignette: the part that never moves
-    if (part === 'sheen') kb = 0;
     // whites, screened together
     let keep = 1, tr = 0, tg = 0, tb = 0, tw = 0;
     const add = (al, t = tint) => { keep *= 1 - al; tr += al * t[0]; tg += al * t[1]; tb += al * t[2]; tw += al; };
@@ -267,7 +261,6 @@ export function tracedGlass(img, cfg, part) {
       const q = Math.abs(along) ** (sp.power ?? 4) + Math.abs(across) ** (sp.power ?? 4); // power 4 = a soft-cornered window, 2 = an oval
       if (q < 1) add(sp.alpha * Math.min(1, (1 - q ** (1 / (sp.power ?? 4))) * Math.min(sp.len, sp.wid) / sp.edge), sp.tint);
     }
-    if (part === 'dark') { keep = 1; kb = kbStill; }
     const kw = 1 - keep;
     const a = kw + kb * (1 - kw);
     if (a <= 0) continue;

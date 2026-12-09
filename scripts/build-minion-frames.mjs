@@ -179,17 +179,10 @@ for (const set of SETS) {
   const ringOnly = await raw(await blank().composite([ringLayer]).png().toBuffer());
   // "minionEmboss".on swaps the inset shadow for a dome emboss on the oval ring only (thin-ring trial, 2026-12-08)
   // "minionGlass".on: the layered glass dome (scripts/frames/shadow.mjs tracedGlass); it wins over the earlier trials
-  // The glass is built in two images so the card can slide the SHEEN as it tilts (`.csheen`): shadow-<set> keeps the
-  // parts that stay put, sheen-<set> the highlights. With glass off the sheen image is blank, so its URL always loads.
-  if (cfg.minionGlass?.on) {
-    await fromRaw(tracedGlass(ringOnly, cfg.minionGlass, 'dark')).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
-    await fromRaw(tracedGlass(ringOnly, cfg.minionGlass, 'sheen')).webp(WEBP).toFile(join(OUT, `sheen-${set}.webp`));
-  }
+  if (cfg.minionGlass?.on) await fromRaw(tracedGlass(ringOnly, cfg.minionGlass)).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
   else if (cfg.minionBubble?.on) await fromRaw(tracedBubble(ringOnly, cfg.minionBubble)).blur(cfg.minionBubble.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
   else if (cfg.minionEmboss?.on) await fromRaw(tracedEmboss(ringOnly, cfg.minionEmboss)).blur(cfg.minionEmboss.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
   else await writeShadow(ringOnly, join(OUT, `shadow-${set}.webp`), minionShadow);
-
-  if (!cfg.minionGlass?.on) await blank().webp(WEBP).toFile(join(OUT, `sheen-${set}.webp`));
 
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);
   for (const [a, b] of LOOK_PAIRS) await compose(`${a}-${b}`, a, b, `${set} ${a} / ${b}`);
@@ -406,7 +399,7 @@ console.log('measured:', JSON.stringify(measured));
   const cellW = BIG + PAD + SMALL + PAD * 2, cellH = bigH + LABEL + PAD;
   const rows = Math.ceil(built.length / COLS);
   const shadows = {};
-  for (const set of SETS) shadows[set] = await sharp(join(OUT, `shadow-${set}.webp`)).composite([{ input: await sharp(join(OUT, `sheen-${set}.webp`)).png().toBuffer() }]).png().toBuffer();
+  for (const set of SETS) shadows[set] = await sharp(join(OUT, `shadow-${set}.webp`)).png().toBuffer();
   // the portrait, clipped to an ellipse a little larger than the opening so it tucks under the ring
   const ell = Buffer.from(`<svg width="${CW}" height="${CH}"><ellipse cx="${CX}" cy="${CY}" rx="498" ry="645" fill="#fff"/></svg>`);
   const portrait = await sharp(PREVIEW_ART).resize(CW, CH, { fit: 'cover' }).composite([{ input: ell, blend: 'dest-in' }]).png().toBuffer();

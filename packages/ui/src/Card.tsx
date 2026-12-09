@@ -1389,9 +1389,6 @@ export const Card = memo(function Card({
                 fade class so it never shows before its ring has decoded. NOT a `.cframe`:
                 glows and tone filters key on that class and are cast from the frame's own outline. */}
             <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
-            {/* GLASS SHEEN: the dome's highlights, a separate image so the dragged card can slide it as it tilts
-                (styles.css `.csheen`, the drag loop in Recruit.tsx). Fades in with its ring like `.cinner`. */}
-            <span className={`csheen${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW") — a black, blurred copy of the oval seated
                 behind the art so the card sits on the board. */}
             <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={stdFrameSrc} alt="" aria-hidden="true" />

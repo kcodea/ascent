@@ -5791,21 +5791,6 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   background: url('/frames/minion/shadow-silver.webp') center / 100% 100% no-repeat;
 }
 .card.compact.stdframe.golden .cinner { background-image: url('/frames/minion/shadow-gilded.webp'); }
-/* GLASS SHEEN (thin-ring trial, 2026-12-09) — the dome's highlights as their own image on the same box, straight after
-   `.cinner` (so above the portrait and the still part of the glass, under the auras and the ring). Still on a resting
-   card. On the DRAGGED card the drag loop (Recruit.tsx) writes a small `transform` on it as the card tilts, so the
-   highlight slides over the art: transform only (compositor), one card at a time. Never give it a filter, transition
-   or looping animation (it sits on every minion). The origin is the middle of the ring's opening. */
-.card.compact.stdframe .csheen {
-  position: absolute; z-index: 1; pointer-events: none;
-  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
-  background: url('/frames/minion/sheen-silver.webp') center / 100% 100% no-repeat;
-  transform-origin: 50% 52.67%;
-}
-.card.compact.stdframe.golden .csheen { background-image: url('/frames/minion/sheen-gilded.webp'); }
-.dragcard .card.compact.stdframe .csheen { will-change: transform; }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
    cluster is NEVER moved. */

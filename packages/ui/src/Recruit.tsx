@@ -284,6 +284,7 @@ import { resourceFxFor } from './choreographer/resourceFx';
 import { amplifiedIdsOf, equipmentFxFor, setEotAmplified } from './choreographer/equipmentFx';
 import { questTallyDeltasOf, withQuestTally } from './choreographer/questTally'; // R-MINIONQUEST-TALLY-02
 import { getShopDeathFxConfig } from './shopDeathFxConfig';
+import { getShopDealConfig } from './shopDealConfig';
 import { getEquipFxConfig } from './equipFxConfig';
 import { anchorsForUnits, combatAnchorsFromRects } from './fx/combatAnchors';
 import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } from './choreo/channels/rubyLanded';
@@ -1580,7 +1581,9 @@ export function Recruit() {
   const swapped = useScreenSwapped(screenId);
   const dispatch = useGame((s) => s.dispatch);
   // SHOP REFRESH DEAL (2026-12-02, useShopDeal.ts): only the Refresh button deals; every other shop change is instant.
-  const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal();
+  /** A dealt offer LANDED (useShopDeal's landing tick): its dust. Set below, beside `puffInShop`. */
+  const dealLandRef = useRef<(uid: string) => void>(() => undefined);
+  const { dealOrder, shopRowRef, finishDeal, dealRefresh } = useShopDeal(dealLandRef);
   // A teammate-view swap (Duos) is not a refresh: both runs count uids from the same start, so drop a running deal
   // before paint rather than let it land on their cards.
   useLayoutEffect(() => { finishDeal(); }, [screenId, finishDeal]);
@@ -9192,6 +9195,22 @@ export function Recruit() {
     });
   };
 
+  // The same puff for a SHOP offer (R-PRESENT-SHOP-LANDING-DUST-01): one rearranged in the tavern row, exactly as a
+  // rearranged warband minion gets it, and each offer a Refresh deals as it lands (`intensity` from the Shop Deal
+  // tuner there; 0 = none). Same next-frame read of the RESTING slot, so a slide or a clatter still running cannot
+  // move or shrink it.
+  const puffInShop = (uid: string, intensity = 1.5): void => {
+    if (intensity <= 0) return;
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-zone="tavern"] .row > .card[data-uid="${uid}"]`);
+      const c = el && restingCenterOf(el);
+      if (!el || !c) return;
+      playDef('landing-dust', { source: c, target: c },
+        { scale: cardFxScale(toScreen(el.offsetWidth)), intensity, uids: { source: uid, target: uid } });
+    });
+  };
+  dealLandRef.current = (uid: string): void => puffInShop(uid, getShopDealConfig().landDust);
+
   // Dispatch a `play` and, if it summoned token(s) (new board minions other than the played card), hold
   // their mount-pop ~0.2s so the trigger pulse reads first and the token appears right after. Runs
   // synchronously, so the delay flag is set in the same React batch as the dispatch — before the token's
@@ -9238,6 +9257,7 @@ export function Recruit() {
         puffOnBoard(a.uid);
         return;
       case 'repositioned': puffOnBoard(a.uid); return;
+      case 'shopRepositioned': puffInShop(a.uid); return;
       case 'dropping': {
         // A VIEWER's live drop (R-SPECTATE-SMOOTH-01): prime the same commit FLIP `onUp` primes for the player's own
         // drop, so the rows settle from where they stand (the held card's gap open) and the card slides home.
@@ -9331,6 +9351,7 @@ export function Recruit() {
       // point — otherwise a fast drop resolves a different slot than the neighbours opened for, so they visibly
       // reverse (the "rebound"). Fall back to the release point only if no gap was rendered.
       dispatch({ type: 'reorderShop', uid: d.uid, toIndex: prevShopGapRef.current >= 0 ? prevShopGapRef.current : shopIndexAt(cx, d.uid) });
+      presentAction({ kind: 'shopRepositioned', uid: d.uid }); // dust around the offer at its landed slot, as on the warband
       return true;
     }
     // Sell a *board* minion by dropping it on the tavern. A minion must be played to the board first

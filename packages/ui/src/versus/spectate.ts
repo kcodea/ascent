@@ -524,6 +524,7 @@ function presentBefore(a: SpectatorAct, prevRun: RunState): { at: ScreenPoint | 
 /** What the player's input presented AFTER its dispatch. */
 function presentAfter(a: SpectatorAct, prevRun: RunState, pre: ReturnType<typeof presentBefore>, plate: DOMRect | null): void {
   if (a.t === 'reposition' && a.uid) { presentAction({ kind: 'repositioned', uid: a.uid }); return; }
+  if (a.t === 'reorderShop' && a.uid) { presentAction({ kind: 'shopRepositioned', uid: a.uid }); return; }
   if (a.t !== 'play' || !pre.card) return;
   const card = pre.card;
   const def = CARD_INDEX[card.cardId];

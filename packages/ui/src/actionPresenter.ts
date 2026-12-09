@@ -28,6 +28,8 @@ export type PresentedAction =
   | { kind: 'cast'; cardId: string; at: ScreenPoint; card?: CastCard; targetUid?: string; asksFirst?: boolean }
   /** AFTER the commit: a board minion moved slot. */
   | { kind: 'repositioned'; uid: string }
+  /** AFTER the commit: a shop offer moved slot in the tavern row (the same landing dust). */
+  | { kind: 'shopRepositioned'; uid: string }
   /** BEFORE the commit: a board minion is sold (its Gold floats at `at`, coins out of the Gold pill). */
   | { kind: 'sold'; at: ScreenPoint; amount: number; /** The sold card: its On Sell effect plays at `at` (R-FX-SELL-01). */ cardId?: string; /** This sale cashes Quick Sale's bonus Gold: Quick Sale's On Sell effect plays on it too. */ quickSale?: boolean }
   /** BEFORE the commit of a drag-drop a VIEWER watched live (R-SPECTATE-SMOOTH-01): the rows are snapshotted with the

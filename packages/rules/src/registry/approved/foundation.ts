@@ -21379,4 +21379,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Ann moves from the Shop to combat. Her hub tells her two friends in 40 ms and may sleep at once, where before it was held awake for the full 3 seconds.',
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/raceTimeout.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-PRESENT-SHOP-LANDING-DUST-01',
+    title: 'A shop offer that lands gets the same landing dust as a warband minion',
+    statement:
+      'A shop offer that comes to rest in the shop row lands in the same landing dust a warband minion does: the same '
+      + 'effect, the same amount, sized to the card, puffing out the moment it lands at the slot it ends up in '
+      + '(R-PRESENT-LANDING-DUST-01). This holds when the player rearranges an offer within the shop, exactly as when '
+      + 'a minion is rearranged on the warband, and for a spectator or replay watching that rearrange. It also holds '
+      + 'for a Refresh: each offer the Refresh deals puffs once as it lands, in the order the cards land, and an offer '
+      + 'that survived the Refresh in place does not puff.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (shop landing dust)', quote: 'can we add the landing dust effect to shop units when they are rearranged? exactly how it works when the warband is rearranged. id also  like to see how landing dust looks when the shop is refreshed and the units flop onto the table' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx puffInShop + dealLandRef + the reorderShop drop; packages/ui/src/actionPresenter.ts shopRepositioned; packages/ui/src/versus/spectate.ts presentAfter; packages/ui/src/useShopDeal.ts onLandRef; packages/ui/src/shopDealConfig.ts landDust' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

@@ -40,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -210,23 +210,8 @@ try {
   const entry = path.join(tmp, 'entry.ts');
   writeFileSync(entry, `export { PATCH_NOTES } from '${ui}/patchNotes';\nexport { notesSince } from '${ui}/updateNotes';\n`);
   const out = path.join(tmp, 'notes.mjs');
-  // patchNotes.ts collects ./patch-notes/*.ts with Vite's import.meta.glob, which esbuild does not know: this plugin
-  // swaps that one call for static imports of the same files, so the release notes match the game exactly.
-  const patchNoteGlob = {
-    name: 'patch-note-glob',
-    setup(b) {
-      b.onLoad({ filter: /[\\/]patchNotes\.ts$/ }, (args) => {
-        const dir = path.join(path.dirname(args.path), 'patch-notes');
-        const files = readdirSync(dir).filter((f) => f.endsWith('.ts')).sort();
-        const src = readFileSync(args.path, 'utf8');
-        const call = /import\.meta\.glob<[^>]*>\('\.\/patch-notes\/\*\.ts', \{ eager: true \}\)/;
-        if (!call.test(src)) throw new Error('patchNotes.ts: the patch-notes glob call changed; update ship.mjs');
-        const imports = files.map((f, i) => `import * as __pn${i} from './patch-notes/${f}';`).join('\n');
-        const obj = `{ ${files.map((f, i) => `'./patch-notes/${f}': __pn${i}`).join(', ')} }`;
-        return { contents: `${imports}\n${src.replace(call, obj)}`, loader: 'ts' };
-      });
-    },
-  };
+  // The note files are collected with Vite's import.meta.glob, which esbuild does not know: see patchNoteGlobPlugin.
+  const patchNoteGlob = patchNoteGlobPlugin({ readdirSync, readFileSync, path });
   await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [patchNoteGlob] });
   const mod = await import(pathToFileURL(out).href);
   const notesFile = path.join(tmp, 'notes.md');

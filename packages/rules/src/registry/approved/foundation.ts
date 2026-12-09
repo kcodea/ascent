@@ -21343,4 +21343,23 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'its fade-in. Both clips play from their start. Levels and timing are pinned by the tests; how it sounds is judged by ear.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherBoot.test.ts', 'packages/ui/src/audio/enterEmblem.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-SHIP-NOTES-01',
+    title: 'A ship can always write its release notes from the game\x27s patch notes',
+    statement:
+      'The release notes of a ship are the game\x27s own patch notes since the previous release. Wherever the code that '
+      + 'collects the patch note files lives, the ship can read it: moving that code never stops a release at its last step, '
+      + 'and a ship never publishes notes with the newest patch notes missing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-08 (the v0.2.30 release he ordered stopped at its release notes)', quote: 'Ship Ascent' },
+      { kind: 'code', ref: 'fix/ship-release-notes-glob: apps/desktop/ship/shipLib.mjs (patchNoteGlobPlugin, staticPatchNoteGlob); scripts/ship.mjs' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-12-08 (fix/ship-release-notes-glob). Before, PR #3088 moved the collecting call from patchNotes.ts '
+      + 'to patchNoteFiles.ts and the ship still looked in the old file: v0.2.30 built and passed its smoke test, then stopped '
+      + 'with its draft unpublished. The test now makes the same bundle the ship makes from the real files.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
 ];

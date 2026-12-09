@@ -228,3 +228,41 @@ export function pickNewRun(runs, title, excludeIds) {
   fresh.sort((a, b) => b.databaseId - a.databaseId);
   return fresh[0]?.databaseId ?? null;
 }
+
+/** The file in packages/ui/src that collects ./patch-notes/*.ts with Vite's import.meta.glob. */
+export const PATCH_NOTE_GLOB_FILE = 'patchNoteFiles.ts';
+const PATCH_NOTE_GLOB_CALL = /import\.meta\.glob<[^>]*>\('\.\/patch-notes\/\*\.ts', \{ eager: true \}\)/;
+
+/** That file's source with the glob call swapped for static imports of `files`; null when the call is not there. */
+export function staticPatchNoteGlob(src, files) {
+  if (!PATCH_NOTE_GLOB_CALL.test(src)) return null;
+  const imports = files.map((f, i) => `import * as __pn${i} from './patch-notes/${f}';`).join('\n');
+  const obj = `{ ${files.map((f, i) => `'./patch-notes/${f}': __pn${i}`).join(', ')} }`;
+  return `${imports}\n${src.replace(PATCH_NOTE_GLOB_CALL, obj)}`;
+}
+
+/**
+ * esbuild does not know import.meta.glob: this plugin swaps the one call for static imports of the same files, so the
+ * release notes match the game exactly. It fails the build when the bundle never met the call (the call moved or
+ * changed), instead of writing release notes with the new notes missing.
+ */
+export function patchNoteGlobPlugin({ readdirSync, readFileSync, path }) {
+  return {
+    name: 'patch-note-glob',
+    setup(b) {
+      let swapped = false;
+      b.onLoad({ filter: /[\\/]patchNoteFiles\.ts$/ }, (args) => {
+        const dir = path.join(path.dirname(args.path), 'patch-notes');
+        const files = readdirSync(dir).filter((f) => f.endsWith('.ts')).sort();
+        const contents = staticPatchNoteGlob(readFileSync(args.path, 'utf8'), files);
+        if (contents === null) throw new Error(`${PATCH_NOTE_GLOB_FILE}: the patch-notes glob call changed; update shipLib.mjs`);
+        swapped = true;
+        return { contents, loader: 'ts' };
+      });
+      b.onEnd(() => {
+        if (!swapped) return { errors: [{ text: `the bundle never loaded ${PATCH_NOTE_GLOB_FILE}: the patch-notes glob call moved; update shipLib.mjs` }] };
+        return undefined;
+      });
+    },
+  };
+}

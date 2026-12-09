@@ -5771,13 +5771,13 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 /* GLASS EDGE (spike 2026-12-09, owner's Figma Glass settings): a second copy of the portrait, shown only in the band
    inside the ring and bent toward the rim by the shared SVG filter in glassEdge.ts (set inline by Card.tsx). The mask
    is the ring opening (47.84% x 48.33% of the art window, from minionFrame.measured.json openW / openH against
-   --sh * --fill); the band is its outer 20%, the same reach as the bend in scripts/build-glass-map.mjs, and the bend
+   --sh * --fill); the band starts at --glass-reach (set on the stage by glassEdge.ts, the same reach as the bend), and the bend
    is zero where the band starts, so there is no seam. The filter and the mask sit on this untransformed wrapper: the
    picture inside is scaled, and anything on it would scale with it. Never animate or transition this layer. */
 .card.compact.stdframe .art .artwarp {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent 79%, #000 81%);
-  mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent 79%, #000 81%);
+  -webkit-mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent calc((1 - var(--glass-reach, 0.2)) * 100% - 1%), #000 calc((1 - var(--glass-reach, 0.2)) * 100% + 1%));
+  mask-image: radial-gradient(ellipse 47.84% 48.33% at 50% 50%, transparent calc((1 - var(--glass-reach, 0.2)) * 100% - 1%), #000 calc((1 - var(--glass-reach, 0.2)) * 100% + 1%));
 }
 .card.compact.stdframe .art .artwarp img {
   display: block; width: 100%; height: 100%; margin: 0;

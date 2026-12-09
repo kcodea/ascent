@@ -2903,6 +2903,25 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
    the sides crop a little; object-position keeps the subject centred. Real fix = portrait-authored art. */
 .card.compact.taunt .art .artimg,
 .card.compact.taunt .art canvas { width: 100%; height: 100%; object-fit: cover; object-position: center var(--artY, center); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1)); }
+/* MIRRORED EDGES on the Taunt shield (spike 2026-12-09; see `.artmirror` under the oval frame). Here the picture
+   fills the window's HEIGHT (cover), so each copy is a square as tall as the window, centred, then flipped and moved
+   one picture-size up, down, left or right. A hair under 100% so the copies tuck under the picture. Static. */
+.card.compact.taunt .art .artmirror {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(var(--artZoom, 1));
+}
+.card.compact.taunt .art .artmirror img {
+  position: absolute; top: 0; left: 50%; display: block; height: 100%; width: auto; aspect-ratio: 1; margin: 0;
+  filter: var(--ca-filter, none);
+  transform: translate(-50%, -99.7%) scaleY(-1);
+}
+.card.compact.taunt .art .artmirror img:nth-child(2) { transform: translate(-50%, 99.7%) scaleY(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(3) { transform: translate(-149.7%, 0) scaleX(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(4) { transform: translate(49.7%, 0) scaleX(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(5) { transform: translate(-149.7%, -99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(6) { transform: translate(49.7%, -99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(7) { transform: translate(-149.7%, 99.7%) scale(-1); }
+.card.compact.taunt .art .artmirror img:nth-child(8) { transform: translate(49.7%, 99.7%) scale(-1); }
 /* FRAME — the built shield (`.tframe-img`), sized/placed so its window lands dead-on the portrait. If it fails to
    load there is no frame (Card.tsx). z 3 = above the portrait (z1), below the badges (z6). */
 .card.compact.taunt .tframe {
@@ -5742,7 +5761,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
      --frameY   shift ONLY the gold frame (+ its banner + tier) DOWN by ×ccw, leaving the art window put. Big
                 shifts expose the art oval's top edge above the frame — raise --artZoom / --fill to compensate.
    `--dy` moves EVERYTHING together; `--frameY` moves just the frame relative to the art. */
-.card.compact.stdframe { --sh: 0.73; --fill: 1.36; --dy: 0; --frameY: 0.04; --tier: 0.9261; --artY: 55%; --artZoom: 1.21; --artBoost: 1.16; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
+.card.compact.stdframe { --sh: 0.73; --fill: 1.36; --dy: 0; --frameY: 0.04; --tier: 0.9261; --artY: 55%; --artZoom: 1; --artBoost: 1.16; --wardsize: 1.2; --wardy: 46%; --fovl-a: 0.76; --fovl: #655449; --fovl-blend: overlay; }
 /* PER-TRIBE OVAL — the art is authored in its tribe's colours (and has its own gilded variant), so BOTH of the
    shared oval's recolour passes must stand down or the authored colour is destroyed:
      • `--frame-tone: grayscale(0.92) brightness(1.2) contrast(0.9)` (set on `.stdframe` above) desaturates the
@@ -5788,10 +5807,14 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
 }
 .card.compact.stdframe .art .artmirror img:nth-child(2) { transform: translateY(77%) scaleY(-1); }
 /* the sides too (owner 2026-12-09: "can you mirror the sides too?"): the picture is as wide as the window, so these
-   copies keep its own framing and move one window-width left and right. No corner copies: the oval cuts the corners
-   off long before a gap could open there. */
+   copies keep its own framing and move one window-width left and right. The last four are the corners (flipped both
+   ways), so a picture nudged far off centre at a small zoom still leaves no gap. */
 .card.compact.stdframe .art .artmirror img:nth-child(3) { object-position: center var(--artY); transform: translateX(-99.7%) scaleX(-1); }
 .card.compact.stdframe .art .artmirror img:nth-child(4) { object-position: center var(--artY); transform: translateX(99.7%) scaleX(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(5) { transform: translate(-99.7%, -77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(6) { transform: translate(99.7%, -77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(7) { transform: translate(-99.7%, 77%) scale(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(8) { transform: translate(99.7%, 77%) scale(-1); }
 /* GLASS EDGE (spike 2026-12-09, owner's Figma Glass settings): a second copy of the portrait, shown only in the band
    inside the ring and bent toward the rim by the shared SVG filter in glassEdge.ts (set inline by Card.tsx). The mask
    is the ring opening (47.84% x 48.33% of the art window, from minionFrame.measured.json openW / openH against

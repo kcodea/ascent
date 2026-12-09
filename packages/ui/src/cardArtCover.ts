@@ -4,7 +4,8 @@
  * A card's art is a SQUARE picture drawn in a frame family's art window (`.art`), sized by `object-fit`, framed
  * vertically by `--artY`, scaled by `--artZoom` (times `--artBoost` on the oval) and shifted by a Card Art entry's
  * `x` / `y` (percent of the window). If the picture's edge comes inside the frame's opening, a flat edge shows in the
- * ring. This file models that layout in card widths, measured from the centre of the art window, so a test (and
+ * ring. Since 2026-12-09 the oval and Taunt pictures also draw their own reflection past each edge, so a hand-framed
+ * card may sit smaller than its opening (`coversMirrored`), and so may the oval family default (zoom 1 since 2026-12-09). This file models that layout in card widths, measured from the centre of the art window, so a test (and
  * `scripts/fix-card-art-cover.mjs`) can check and fix it without a browser. It must match the stylesheet.
  */
 
@@ -44,6 +45,16 @@ export function pictureBox(f: ArtFrame, e: ArtEntry): Box {
 export function covers(f: ArtFrame, e: ArtEntry, margin = 0.01): boolean {
   const p = pictureBox(f, e), o = f.open;
   return p.l <= o.l - margin && p.r >= o.r + margin && p.t <= o.t - margin && p.b >= o.b + margin;
+}
+
+/**
+ * The MIRRORED picture covers the opening (owner 2026-12-09: the picture's edges are continued by its own reflection
+ * on every side and at the corners, `.artmirror` in styles.css). Picture plus reflections make a block three pictures
+ * wide and three tall, so the opening's box must fall inside that block.
+ */
+export function coversMirrored(f: ArtFrame, e: ArtEntry, margin = 0.01): boolean {
+  const p = pictureBox(f, e), o = f.open, w = p.r - p.l, h = p.b - p.t;
+  return p.l - w <= o.l - margin && p.r + w >= o.r + margin && p.t - h <= o.t - margin && p.b + h >= o.b + margin;
 }
 
 /** The smallest zoom whose picture is big enough to cover the opening plus margins. */

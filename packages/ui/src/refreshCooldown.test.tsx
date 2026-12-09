@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * R-REFRESH-COOLDOWN-01 (owner 2026-12-09: "i want to make shop refreshing only possible every 600ms. right now it can
- * be abused to use gold VERY fast").
+ * be abused to use gold VERY fast"; then, after playing it: "lets reduce to 400ms").
  *
- * The Refresh button rolls at most once every 600 ms. A press inside the cooldown is dropped whole: no roll, and no
+ * The Refresh button rolls at most once every 400 ms. A press inside the cooldown is dropped whole: no roll, and no
  * press effect either (the shine never mounts). It is not queued, and it does not restart the cooldown.
  *
  * R-REFRESH-COOLDOWN-02 (owner 2026-12-09: "currently there is a glow around it, i want this to be removed whenever the
@@ -31,24 +31,24 @@ const mountButton = (onRefresh: () => void): void => {
   ui = mount(<div className="app"><RefreshButton cost={1} disabled={false} onRefresh={onRefresh} /></div>);
 };
 
-describe('R-REFRESH-COOLDOWN-01: the shop refreshes at most once every 600 ms', () => {
-  it('the cooldown is 600 ms', () => {
-    expect(REFRESH_COOLDOWN_MS).toBe(600);
+describe('R-REFRESH-COOLDOWN-01: the shop refreshes at most once every 400 ms', () => {
+  it('the cooldown is 400 ms', () => {
+    expect(REFRESH_COOLDOWN_MS).toBe(400);
     expect(refreshReady(-Infinity, 0)).toBe(true); // the first press of a game always rolls
-    expect(refreshReady(1000, 1599)).toBe(false);
-    expect(refreshReady(1000, 1600)).toBe(true);
+    expect(refreshReady(1000, 1399)).toBe(false);
+    expect(refreshReady(1000, 1400)).toBe(true);
   });
 
-  it('a second press inside the cooldown does not roll; one at 600 ms does', () => {
+  it('a second press inside the cooldown does not roll; one at 400 ms does', () => {
     const onRefresh = vi.fn();
     at(5000);
     mountButton(onRefresh);
     press();
     expect(onRefresh).toHaveBeenCalledTimes(1);
     at(5001); press();
-    at(5599); press();
+    at(5399); press();
     expect(onRefresh).toHaveBeenCalledTimes(1);
-    at(5600); press();
+    at(5400); press();
     expect(onRefresh).toHaveBeenCalledTimes(2);
   });
 
@@ -57,9 +57,9 @@ describe('R-REFRESH-COOLDOWN-01: the shop refreshes at most once every 600 ms', 
     at(0);
     mountButton(onRefresh);
     press();
-    for (let t = 50; t < 600; t += 50) { at(t); press(); }
+    for (let t = 50; t < 400; t += 50) { at(t); press(); }
     expect(onRefresh).toHaveBeenCalledTimes(1);
-    at(600); press();
+    at(400); press();
     expect(onRefresh).toHaveBeenCalledTimes(2);
   });
 
@@ -106,9 +106,9 @@ describe('R-REFRESH-COOLDOWN-02: no glow on the Refresh button while it is on co
       at(0);
       mountButton(vi.fn());
       press();
-      act(() => { vi.advanceTimersByTime(400); });
-      at(400); press(); // dropped
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(250); });
+      at(250); press(); // dropped
+      act(() => { vi.advanceTimersByTime(150); });
       expect(cooling()).toBe(false);
     } finally {
       vi.useRealTimers();

@@ -147,7 +147,7 @@ describe('the shop refresh deal (Recruit)', () => {
   });
 
   it('a second refresh finishes the first deal', () => {
-    // The second press lands mid-deal but past the Refresh cooldown (R-REFRESH-COOLDOWN-01: 600 ms, shorter than the
+    // The second press lands mid-deal but past the Refresh cooldown (R-REFRESH-COOLDOWN-01: 400 ms, shorter than the
     // 4-card deal's 734 ms). The deal runs on timers, which have not moved, so it is still running.
     const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
     refresh();

@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -294,5 +296,52 @@ describe('the pool re-score decision', () => {
     const tail = ship.slice(stateGone);
     expect(tail).not.toMatch(/\bdie\(|process\.exit\(/); // nothing after the release may fail the ship or ask for a resume
     expect(tail).toContain('npm run db:apply --');
+  });
+});
+
+describe('R-SHIP-NOTES-01: the release notes are built from the game\x27s own patch notes', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const ui = path.join(here, '..', '..', '..', 'packages', 'ui', 'src');
+
+  it('the file the ship rewrites still holds the glob call', () => {
+    const src = readFileSync(path.join(ui, PATCH_NOTE_GLOB_FILE), 'utf8');
+    const out = staticPatchNoteGlob(src, ['a.ts', 'b.ts']);
+    expect(out).not.toBeNull();
+    expect(out).toContain("import * as __pn1 from './patch-notes/b.ts';");
+    expect(out).not.toContain('import.meta.glob');
+  });
+
+  it('a file without the call is reported, not rewritten', () => expect(staticPatchNoteGlob('export const x = 1;', ['a.ts'])).toBeNull());
+
+  it('the real bundle the ship makes carries every note file', async () => {
+    const esbuild = createRequire(path.join(here, '..', 'package.json'))('esbuild');
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-test-'));
+    try {
+      const u = ui.replaceAll('\\', '/');
+      const entry = path.join(tmp, 'entry.ts');
+      writeFileSync(entry, `export { PATCH_NOTES } from '${u}/patchNotes';\nexport { notesSince } from '${u}/updateNotes';\n`);
+      const out = path.join(tmp, 'notes.mjs');
+      await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', plugins: [patchNoteGlobPlugin({ readdirSync, readFileSync, path })] });
+      const mod = await import(pathToFileURL(out).href);
+      const files = readdirSync(path.join(ui, 'patch-notes')).filter((f) => f.endsWith('.ts'));
+      expect(files.length).toBeGreaterThan(0);
+      const newest = files.map((f) => f.slice(0, 10)).sort().at(-1);
+      expect(mod.PATCH_NOTES[0].date >= newest).toBe(true);
+      expect(Array.isArray(mod.notesSince(mod.PATCH_NOTES, null))).toBe(true);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 60000);
+
+  it('a bundle that never meets the call fails instead of dropping the new notes', async () => {
+    const esbuild = createRequire(path.join(here, '..', 'package.json'))('esbuild');
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-test-'));
+    try {
+      const entry = path.join(tmp, 'entry.ts');
+      writeFileSync(entry, 'export const x = 1;\n');
+      await expect(esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: path.join(tmp, 'o.mjs'), logLevel: 'silent', plugins: [patchNoteGlobPlugin({ readdirSync, readFileSync, path })] })).rejects.toThrow(/glob call moved/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

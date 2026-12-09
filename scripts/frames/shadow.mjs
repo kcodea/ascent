@@ -120,3 +120,50 @@ export function tracedEmboss(img, cfg) {
   }
   return out;
 }
+
+/**
+ * The BUBBLE for one frame (thin-ring trial, 2026-12-08: "more like a bubble refraction"; "top left and bottom left
+ * have the sheen, its pretty sharp but theres some fade to it, between the sheen and the frame is also a shadow"), in
+ * place of the inner shadow. Two things, both following the opening's edge:
+ *   - the SHADOW against the metal: black, full at the metal and fading out by `shadow.to` ring pixels, all the way
+ *     round, so the art reads as a dome meeting the ring;
+ *   - each SHEEN (`sheens`): a white crescent on the side `dir` points to. Its outer edge, `at` ring pixels in from
+ *     the metal, is crisp (`edge` px); from there it fades toward the middle over `depth` px. It tapers to a point at
+ *     both ends (`from`..`full` on how squarely the edge faces `dir`). The shadow shows between it and the metal.
+ * It is paint over the art, not real refraction: the picture underneath is not bent.
+ */
+export function tracedBubble(img, cfg) {
+  const { data, w, h } = img;
+  const o = openingOf(img);
+  let fx0 = w, fx1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > SOLID) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  const k = cfg.ringWidth / (fx1 - fx0 + 1);
+  const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, rx = (o.x1 - o.x0) / 2, ry = (o.y1 - o.y0) / 2;
+  const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const sheens = cfg.sheens.map((s) => ({ ...s, len: Math.hypot(s.dir[0], s.dir[1]) }));
+  const Sh = cfg.shadow;
+  const reach = Math.max(Sh.to, ...sheens.map((s) => s.at + s.depth)) + 2;
+  const out = { data: Buffer.alloc(w * h * 4), w, h };
+  for (let p = 0; p < w * h; p++) {
+    if (!o.open[p]) continue;
+    const d = o.dist[p] * k;
+    if (d > reach) continue;
+    const x = p % w, y = (p - x) / w;
+    let nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry);
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    let white = 0;
+    for (const s of sheens) {
+      const wgt = sstep(s.from, s.full, (nx * s.dir[0] + ny * s.dir[1]) / s.len);
+      if (wgt <= 0 || d < s.at - s.edge) continue;
+      const outer = Math.min(1, (d - (s.at - s.edge)) / s.edge);                 // the crisp edge toward the metal
+      const inner = Math.max(0, 1 - (d - s.at) / (s.depth * wgt)) ** s.fade;     // the fade toward the middle
+      white = Math.max(white, s.alpha * wgt * outer * (d > s.at ? inner : 1));
+    }
+    const black = d < Sh.to ? Sh.alpha * (1 - d / Sh.to) ** Sh.falloff : 0;
+    // one pixel is either sheen or shadow: over the sheen the shadow has already faded most of the way out
+    const a = white > black ? white : black, v = white > black ? 255 : 0;
+    out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+    out.data[p * 4 + 3] = Math.min(255, Math.round(a));
+  }
+  return out;
+}

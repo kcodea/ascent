@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { SOLID, cleanFrame, defringe, fail, fromRaw, outlinePolygon, raw, tameHighlights } from './frames/lib.mjs';
 import { gemStack, stoneMask } from './frames/gems.mjs';
-import { openingOf, tracedEmboss, tracedShadow } from './frames/shadow.mjs';
+import { openingOf, tracedBubble, tracedEmboss, tracedShadow } from './frames/shadow.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'assets-src/card-frames');
@@ -178,7 +178,8 @@ for (const set of SETS) {
   // the inner shadow: traced from this set's own ring on the shared canvas (the two rings differ by a few pixels)
   const ringOnly = await raw(await blank().composite([ringLayer]).png().toBuffer());
   // "minionEmboss".on swaps the inset shadow for a dome emboss on the oval ring only (thin-ring trial, 2026-12-08)
-  if (cfg.minionEmboss?.on) await fromRaw(tracedEmboss(ringOnly, cfg.minionEmboss)).blur(cfg.minionEmboss.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
+  if (cfg.minionBubble?.on) await fromRaw(tracedBubble(ringOnly, cfg.minionBubble)).blur(cfg.minionBubble.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
+  else if (cfg.minionEmboss?.on) await fromRaw(tracedEmboss(ringOnly, cfg.minionEmboss)).blur(cfg.minionEmboss.blur).webp(WEBP).toFile(join(OUT, `shadow-${set}.webp`));
   else await writeShadow(ringOnly, join(OUT, `shadow-${set}.webp`), minionShadow);
 
   for (const t of TRIBES) await compose(t, t, null, `${set} ${t}`);

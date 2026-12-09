@@ -5768,6 +5768,30 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    square picture's flat bottom edge sits under the frame's bottom rim. A MULTIPLIER on top of --artZoom, not a new
    --artZoom, because a card with its own Card Art tuner entry sets --artZoom inline and would skip a family bump. */
 .card.compact.stdframe .art canvas { object-fit: contain; object-position: center var(--artY); transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost))); }
+/* MIRRORED EDGES (spike 2026-12-09, owner: "can we create extended edges to each cards art? even if its just
+   reflected"). The square picture is 1 / 1.295 = 77.22% of the window's height, so a smaller zoom shows its flat top
+   and bottom edges. Two more copies of the SAME picture (same URL, so no extra download or decode) sit behind it,
+   flipped upside down and moved one picture-height up and down: each edge meets its own reflection, so there is no
+   join. The wrapper carries the picture's own zoom and nudge; each copy is laid out exactly like the picture with the
+   framing inverted (100% - --artY), so the flip lands it back on the picture, then it moves 77% (a hair under 77.22%,
+   so the copies tuck under the picture and no hairline can open between them). Static: never animate this layer.
+   Assumes square art, which every oval minion picture is bar one. */
+.card.compact.stdframe .art .artmirror {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate(var(--ca-tx, 0%), var(--ca-ty, 0%)) scale(calc(var(--artZoom) * var(--artBoost)));
+}
+.card.compact.stdframe .art .artmirror img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0;
+  object-fit: contain; object-position: center calc(100% - var(--artY));
+  filter: var(--ca-filter, none);
+  transform: translateY(-77%) scaleY(-1);
+}
+.card.compact.stdframe .art .artmirror img:nth-child(2) { transform: translateY(77%) scaleY(-1); }
+/* the sides too (owner 2026-12-09: "can you mirror the sides too?"): the picture is as wide as the window, so these
+   copies keep its own framing and move one window-width left and right. No corner copies: the oval cuts the corners
+   off long before a gap could open there. */
+.card.compact.stdframe .art .artmirror img:nth-child(3) { object-position: center var(--artY); transform: translateX(-99.7%) scaleX(-1); }
+.card.compact.stdframe .art .artmirror img:nth-child(4) { object-position: center var(--artY); transform: translateX(99.7%) scaleX(-1); }
 /* GLASS EDGE (spike 2026-12-09, owner's Figma Glass settings): a second copy of the portrait, shown only in the band
    inside the ring and bent toward the rim by the shared SVG filter in glassEdge.ts (set inline by Card.tsx). The mask
    is the ring opening (47.84% x 48.33% of the art window, from minionFrame.measured.json openW / openH against

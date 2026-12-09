@@ -1312,6 +1312,9 @@ export const Card = memo(function Card({
                commit the card before the (already-preloaded, cached) image finished decoding — the residual
                per-mount pop-in the boot preloader couldn't fix. Decode cost is small (≤512px webp). */
             <>
+              {/* MIRRORED EDGES (spike 2026-12-09): the same picture flipped above, below, left and right of itself, BEHIND it, so an oval
+                  minion's art can be drawn smaller than its window with no flat edge showing. See styles.css `.artmirror`. */}
+              {useStdFrame && <span className={`artmirror${artFade.cls}`} aria-hidden="true">{[0, 1, 2, 3].map((i) => <img key={i} src={artUrl} alt="" draggable={false} decoding="sync" />)}</span>}
               <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
               {/* GLASS EDGE (spike 2026-12-09): a second copy of the same picture, shown only in the band inside the ring and
                   bent toward the rim by one shared, static SVG filter (glassEdge.ts). See styles.css `.artwarp`. */}

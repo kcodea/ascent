@@ -236,7 +236,9 @@ export function tracedGlass(img, cfg) {
       // `taper: false` keeps the full thickness to its ends (a glint cut off by `from`..`full`), else it thins to points
       const half = b.thick * (b.taper === false ? 1 : wgt) / 2, mid = b.at + b.thick / 2;
       const a = Math.max(0, Math.min(1, (half - Math.abs(d - mid)) / b.edge + 0.5));
-      add(b.alpha * a * (b.taper === false ? wgt : Math.min(1, wgt * 3)), b.tint);
+      const al = b.alpha * a * (b.taper === false ? wgt : Math.min(1, wgt * 3));
+      // `dark: true` = a shade band (the far side of a bevel) instead of a highlight
+      if (b.dark) kb = 1 - (1 - kb) * (1 - al); else add(al, b.tint);
     }
     for (const s of washes) {
       const wgt = sstep(s.from, s.full, nx * s.dir[0] + ny * s.dir[1]);

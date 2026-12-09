@@ -43,6 +43,12 @@ export interface ShopDealConfig {
   pitchSemis: number;
   /** Thud volume jitter per card (0-1 fraction, +/-). */
   volJitter: number;
+  /** Landing dust under each dealt card as it lands (x the `landing-dust` def's amount). 1.5 = what a minion landing on
+   *  the warband gets; 0 = none. */
+  landDust: number;
+  /** The dust's size under the shop SPELL, as a fraction of a minion's (x). The dust has a minion-shaped hole so it
+   *  stays under the card; the spell frame is smaller, so at 1 the hole shows around it. */
+  landDustSpellSize: number;
   /** Pressing Refresh mid-deal: `finish` snaps the running deal to its end first; `playOut` lets it run. */
   interrupt: 'finish' | 'playOut';
 }
@@ -67,6 +73,8 @@ export const SD_DEFAULTS: ShopDealConfig = {
   thudVolume: 2,
   pitchSemis: 1,
   volJitter: 0.12,
+  landDust: 1.5,
+  landDustSpellSize: 0.8,
   interrupt: 'finish',
 };
 
@@ -89,6 +97,8 @@ export const SD_RANGES: Record<Exclude<keyof ShopDealConfig, 'enabled' | 'interr
   thudVolume: [0, 6, 0.05],
   pitchSemis: [0, 4, 1],
   volJitter: [0, 0.5, 0.01],
+  landDust: [0, 3, 0.1],
+  landDustSpellSize: [0.4, 1.2, 0.01],
 };
 
 /** One-line definitions, shown as a hover tooltip on each control's name in the DEV tuner. */
@@ -112,6 +122,8 @@ export const SD_DESC: Record<keyof ShopDealConfig, string> = {
   thudVolume: 'Landing thud loudness (x). 1 = as shipped, 0 = silent; the mixing desk shopdeal slider still sets the base level.',
   pitchSemis: 'Thud pitch randomness per card (semitones, plus or minus).',
   volJitter: 'Thud volume randomness per card (fraction, plus or minus).',
+  landDust: 'Dust puffing out from under each card as it lands (x). 1.5 = the same as a minion landing on the warband, 0 = none.',
+  landDustSpellSize: 'Dust size under the shop spell (x a minion). Lower it until the card-shaped gap in the dust hides under the spell frame.',
   interrupt: 'Refresh pressed mid-deal: finish = snap the running deal to its end first; playOut = let it run.',
 };
 

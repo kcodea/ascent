@@ -41,7 +41,8 @@ export interface ShopDeal {
   dealRefresh: (roll: () => void) => void;
 }
 
-export function useShopDeal(): ShopDeal {
+/** `onLandRef.current(uid)` is called as each dealt card lands, with its thud (Recruit plays the landing dust there). */
+export function useShopDeal(onLandRef?: RefObject<(uid: string) => void>): ShopDeal {
   const [deal, setDeal] = useState<{ order: Map<string, number>; handle: ShopDealHandle } | null>(null);
   const dealRef = useRef<ShopDealHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,11 +71,18 @@ export function useShopDeal(): ShopDeal {
   const begin = useCallback((uids: readonly string[], outgoing: OutgoingCopies | null, cfg: ShopDealConfig): void => {
     // Never overwrite a live handle: its copies and thuds would leak.
     if (dealRef.current) finishDeal();
-    const h = startDeal({ row: null, outgoing: outgoing?.remove, newUids: uids, cfg, tick: () => sfx.shopDealTick() });
+    // Landing i belongs to the card whose delay index is i (rightmost first), read back out of the handle's order.
+    const landed: string[] = [];
+    const h = startDeal({ row: null, outgoing: outgoing?.remove, newUids: uids, cfg, tick: (i) => {
+      sfx.shopDealTick();
+      const uid = landed[i];
+      if (uid) onLandRef?.current?.(uid);
+    } });
     if (!h) { outgoing?.remove(); return; }
+    for (const [uid, i] of h.order) landed[i] = uid;
     dealRef.current = h;
     setDeal({ order: h.order, handle: h });
-  }, [finishDeal]);
+  }, [finishDeal, onLandRef]);
 
   // POST-COMMIT: the dealt cards' `.deal` (and so their drop animations) is on the DOM now, so the landing thuds and the
   // end-of-deal clear are timed from here, not from the click (which ran a render earlier).

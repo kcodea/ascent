@@ -17,6 +17,7 @@
  *
  * COST: nothing ticks while the directory is empty; with rows up, one purge alarm when the next one runs out.
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
 import { LiveDirCore, cleanPut, type DirEntry, type DirReader } from './core/liveDirCore';
 import { ACTIVITY_PREFIX, ActivityTally } from './core/liveActivity';
@@ -112,10 +113,7 @@ export class LiveDirectory extends DurableObject<LiveDirEnv> {
     if (hit && now - hit.at < LIVE_DIR_META_TTL_MS) return hit.rank;
     this.metrics.metaLookups++;
     try {
-      const got = await Promise.race([
-        this.meta.ranks(duo ? [] : [p.user_id], duo ? [p.team!] : []),
-        new Promise<null>((r) => setTimeout(() => r(null), META_WAIT_MS)),
-      ]);
+      const got = await raceTimeout(this.meta.ranks(duo ? [] : [p.user_id], duo ? [p.team!] : []), META_WAIT_MS, null);
       const rank = got ? (duo ? got.teams[p.team!] : got.users[p.user_id]) : undefined;
       if (rank) {
         const clean: LiveDirRank = {

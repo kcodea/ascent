@@ -158,15 +158,15 @@
     "lunes": [
       {
         "dir": [
-          -0.12,
+          0,
           -1
         ],
-        "alpha": 1,
-        "inset": 8,
-        "thick": 26,
-        "halfAngle": 25,
+        "alpha": 0.92,
+        "inset": 4,
+        "thick": 30,
+        "halfAngle": 62,
         "edge": 3,
-        "fade": 0.35
+        "fade": 0.3
       }
     ],
     "spots": []

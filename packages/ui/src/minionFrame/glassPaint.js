@@ -69,7 +69,9 @@ export function paintGlass(o, w, h, k, cfg) {
       if (wgt <= 0) continue;
       // `taper: false` keeps the full thickness to its ends (a glint cut off by `from`..`full`), else it thins to points
       const half = b.thick * (b.taper === false ? 1 : wgt) / 2, mid = b.at + b.thick / 2;
-      const a = Math.max(0, Math.min(1, (half - Math.abs(d - mid)) / b.edge + 0.5));
+      // eased, not a straight ramp: a straight ramp's two corners read as faint hard lines (owner 2026-12-09)
+      const lin = Math.max(0, Math.min(1, (half - Math.abs(d - mid)) / b.edge + 0.5));
+      const a = lin * lin * (3 - 2 * lin);
       const al = b.alpha * a * (b.taper === false ? wgt : Math.min(1, wgt * 3));
       // `dark: true` = a shade band (the far side of a bevel) instead of a highlight
       if (b.dark) kb = 1 - (1 - kb) * (1 - al); else add(al, b.tint);

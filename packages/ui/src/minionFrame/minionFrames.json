@@ -56,8 +56,8 @@
     },
     "vignette": {
       "alpha": 0.76,
-      "to": 50,
-      "falloff": 1.15,
+      "to": 62,
+      "falloff": 1.9,
       "bias": 0
     },
     "bands": [
@@ -68,8 +68,8 @@
         ],
         "alpha": 0.15,
         "at": 2,
-        "thick": 36,
-        "edge": 10,
+        "thick": 34,
+        "edge": 22,
         "taper": false,
         "from": -3,
         "full": -2,

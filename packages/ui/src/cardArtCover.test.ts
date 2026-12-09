@@ -27,7 +27,7 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   it('reads the oval family from the stylesheet', () => {
     expect(oval.name).toBe('oval');
     expect(oval.fit).toBe('contain');
-    expect(oval.boost).toBe(1.16);
+    expect(oval.boost).toBe(1); // owner 2026-12-09: "set the fill boost to 1 too"
     expect(oval.winH).toBeGreaterThan(oval.winW);
   });
 
@@ -67,7 +67,7 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
   });
 
   // coverFix is the old strict fixer (no reflections); it is exercised at the zoom the family had when it was written
-  const strict = { ...oval, zoom: 1.21 };
+  const strict = { ...oval, zoom: 1.21, boost: 1.16 };
   it('fixes an extreme entry with the smallest change', () => {
     const bad: ArtEntry = { y: 33, zoom: 0.9 };
     const fixed = coverFix([strict], bad);

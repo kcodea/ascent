@@ -38,13 +38,15 @@
     "gilded": { "sideGem": { "dx": 0, "dy": 0, "scale": 0.8, "at": 0.5 }, "tauntGem": { "dx": 0, "dy": 0, "scale": 0.8 } }
   },
   "minionGlass": {
-    "on": true, "ringWidth": 1014, "light": [-1,-0.8], "tint": [255,255,255],
-    "contact": { "alpha": 0.95, "to": 12, "falloff": 0.8 },
-    "vignette": { "alpha": 0.42, "to": 60, "falloff": 1.6, "bias": 0 },
+    "on": true, "ringWidth": 1014, "light": [0,1], "tint": [255,255,255],
+    "contact": { "alpha": 0.6, "to": 5, "falloff": 0.6 },
+    "vignette": { "alpha": 0.4, "to": 36, "falloff": 0.9, "bias": 0 },
     "bands": [
-      { "dir": [-1,-0.8], "alpha": 0.13, "at": 10, "thick": 24, "edge": 1.5, "taper": false, "from": -3, "full": -2 },
-      { "dir": [-1,-0.8], "alpha": 0.6, "at": 9, "thick": 3.5, "edge": 1.4, "taper": false, "from": -3, "full": -2 },
-      { "dir": [-1,-0.8], "alpha": 0.6, "at": 32, "thick": 3.5, "edge": 1.4, "taper": false, "from": -3, "full": -2 }
+      { "dir": [0,1], "alpha": 0.16, "at": 4, "thick": 31, "edge": 1.5, "taper": false, "from": -3, "full": -2, "dark": true },
+      { "dir": [0,1], "alpha": 0.22, "at": 5, "thick": 4, "edge": 1.5, "taper": false, "from": -3, "full": -2 },
+      { "dir": [0,1], "alpha": 0.42, "at": 35, "thick": 9, "edge": 3.5, "taper": false, "from": -3, "full": -2 },
+      { "dir": [0,1], "alpha": 0.4, "at": 5, "thick": 30, "edge": 2, "taper": false, "from": 0.55, "full": 0.97 },
+      { "dir": [0,1], "alpha": 0.3, "at": 35, "thick": 9, "edge": 3.5, "taper": false, "from": 0.3, "full": 0.95 }
     ],
     "washes": [],
     "lunes": [],

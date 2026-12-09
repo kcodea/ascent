@@ -35,10 +35,10 @@ export interface GlassEdge {
  */
 export const GLASS_EDGE_ON = false;
 
-export const GLASS_EDGE_DEFAULTS: GlassEdge ={ refraction: 0.16, dispersion: 0.3, reach: 0.2, curve: 1.6 };
+export const GLASS_EDGE_DEFAULTS: GlassEdge ={ refraction: 0, dispersion: 0, reach: 0.03, curve: 0.4 };
 
 const ID = 'glass-edge';
-const STORE = 'ascent.glassEdge';
+const STORE = 'ascent.glassEdge.v2'; // v2: the owner's values became the defaults (2026-12-09); old saved values would stack on them
 // the ring opening inside the art window (see `.artwarp` in styles.css; from minionFrame.measured.json)
 const OPEN_RX = 0.4784, OPEN_RY = 0.4833;
 const MAP_W = 256, MAP_H = 332; // the art window's own shape (1 : 1.295)
@@ -153,7 +153,7 @@ export const GLASS_LOOK_DEFAULTS: GlassLook = {
   darkness: 1,
   reach: RECIPE.vignette.to,
 };
-const LOOK_STORE = 'ascent.glassLook';
+const LOOK_STORE = 'ascent.glassLook.v2';
 
 function storedLook(): Partial<GlassLook> {
   if (!import.meta.env.DEV || typeof localStorage === 'undefined') return {};

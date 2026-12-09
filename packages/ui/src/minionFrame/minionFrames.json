@@ -152,19 +152,6 @@
         "taper": false,
         "from": 0.2,
         "full": 0.8
-      },
-      {
-        "dir": [
-          0,
-          -1
-        ],
-        "alpha": 0.6,
-        "at": 9,
-        "thick": 20,
-        "edge": 3.5,
-        "taper": false,
-        "from": 0.77,
-        "full": 0.86
       }
     ],
     "washes": [],

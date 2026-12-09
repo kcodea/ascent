@@ -8,16 +8,13 @@
 html { --ph-rail-w: 0px; }
 html[data-ph-rail] { --ph-rail-w: calc(80 * var(--phu)); --phr-dw: calc(368 * var(--phu)); }
 
-/* The pages under the shell keep clear of the rail: their content ends at its edge. */
-html[data-ph-rail] :is(.lbpage, .modepick.sb-host), html[data-ph-rail] .ph-bookpage { padding-right: var(--ph-rail-w) !important; box-sizing: border-box; }
-/* The home: a third grid column holds the rail's place, so the docked drawer sits directly left of it. The stage keeps START on
-   Play's axis (the nav's spacer column below grows by the same width). */
+/* The pages under the shell keep clear of the rail: their content ends at its edge. The same width is held on the left, so a
+   page's content sits at the screen's centre, under Play (owner 2026-12-08). */
+html[data-ph-rail] :is(.lbpage, .modepick.sb-host), html[data-ph-rail] .ph-bookpage { padding-right: var(--ph-rail-w) !important; padding-left: var(--ph-rail-w) !important; box-sizing: border-box; }
+/* The home: a third grid column holds the rail's place, so the docked drawer sits directly left of it. The stage spans the
+   window and holds the panel's and the rail's width on both sides, so START stays under Play (partyHome.css). */
 html[data-ph-rail] .ph { grid-template-columns: minmax(0, 1fr) var(--fw) var(--ph-rail-w); }
 html[data-ph-rail] .ph > .ph-top { grid-column: 1 / -1; }
-html[data-ph-rail] .ph .phk-dialog { padding-right: calc(368 * var(--phu) + var(--ph-rail-w)); }
-html[data-ph-rail] .ph-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) calc(360 * var(--phu) + var(--ph-rail-w)); }
-html[data-ph-rail] .ph-top > .ph-wallet { width: calc(348 * var(--phu) + var(--ph-rail-w)); }
-html[data-ph-rail] .ph-top::before { left: calc((100% - 368 * var(--phu) - var(--ph-rail-w)) / 2 - 240 * var(--phu)); }
 /* The bottom-left box holds only the DEV tools now: no hairline under the last group. */
 html[data-ph-rail] .ph-dock > .ph-devtools:last-child { padding-bottom: 0; margin-bottom: 0; box-shadow: none; }
 

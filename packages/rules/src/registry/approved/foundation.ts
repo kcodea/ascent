@@ -20687,6 +20687,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts', 'packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-PH-CENTRE-01',
+    title: 'The desktop menus are centred on the screen: Play in the middle of the top bar, pages and START under it',
+    statement:
+      'On desktop, Play sits at the exact middle of the screen in the top bar, with the same width of sections on each side. Every menu page (Collection, Career, Leaderboard, '
+      + 'Recent Games, Live Games, Patch Notes, the Compendium) is centred on the screen: it keeps clear of the rail on the right and holds the same width on the left. '
+      + 'On the home, the mode tabs, the party, START and the dialogs there are centred on the screen too, under Play; the docked side panel and the rail stay on the right, '
+      + 'and the stage holds their width on both sides. The wallet takes the room the right-hand sections leave. A phone keeps its own layout.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-08 (Collection screenshot); chose "Screen centre everywhere"', quote: "can you center the play etc and all the ui elements so it's not offset by the right" },
+      { kind: 'fix-pr', ref: 'fix/center-menu-chrome: packages/ui/src/partyHome/shell/shell.css, rail.css, packages/ui/src/partyHome/partyHome.css' },
+    ],
+    example: 'At 1920 wide, Play, START and the Collection page are all centred on 960. Before, Play and START were centred on 736 and a page on 920.',
+    currentBehaviour: 'Conforms from 2026-12-08 (fix/center-menu-chrome). Before, the top bar kept an empty column the width of the docked side panel and the rail, so Play sat left of the screen centre on every page (owner 2026-11-05 had asked for Play over START; both now sit at the screen centre).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phScreenCentre.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
     id: 'R-DM-CHAT-LOBBY-LOOK-01',
     title: 'The direct message window looks like the lobby chat, tabs kept',
     statement:

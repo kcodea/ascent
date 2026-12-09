@@ -384,8 +384,11 @@ html:not([data-ph-compact]) .ph-navtab.ph-play { height: calc(52 * var(--phu)); 
    `.ph { --fw: 368 units }`), so the bar keeps a fourth, empty column under the wallet that makes up that panel's width
    (368 less the one column gap); the three columns left of it centre Play on START's axis on every page. Four sections each
    side, each the same width. */
-html:not([data-ph-compact]) .ph-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) calc(360 * var(--phu)); }
-html:not([data-ph-compact]) .ph-top > .ph-wallet { grid-area: 1 / 3 / 2 / 5; }
+/* SCREEN CENTRE (owner 2026-12-08: "center the play etc and all the ui elements so it's not offset by the right"): the fourth
+   column is gone. Play sits at the exact middle of the screen on every screen, and the home's stage moved under it
+   (partyHome.css `.ph-stage`). */
+html:not([data-ph-compact]) .ph-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+html:not([data-ph-compact]) .ph-top > .ph-wallet { grid-area: 1 / 3; }
 html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { box-sizing: border-box; width: calc(120 * var(--phu)); padding: 0 calc(4 * var(--phu)); align-items: center; }
 
 /* ── ROOM AND LIGHT AROUND PLAY (owner 2026-11-05: "add some spacing to the left and right of the center play button up top. give
@@ -395,7 +398,7 @@ html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { box-sizing: border-box; wi
 html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { width: calc(116 * var(--phu)); }
 html:not([data-ph-compact]) .ph-navtab.ph-play { margin: 0 calc(22 * var(--phu)); }
 html:not([data-ph-compact]) .ph-top::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; pointer-events: none;
-  left: calc((100% - 368 * var(--phu)) / 2 - 300 * var(--phu)); width: calc(600 * var(--phu));
+  left: calc(50% - 300 * var(--phu)); width: calc(600 * var(--phu));
   mix-blend-mode: screen; background: linear-gradient(90deg, transparent 0%, rgba(40, 120, 255, 0.22) 22%, rgba(70, 150, 255, 0.62) 50%, rgba(40, 120, 255, 0.22) 78%, transparent 100%); }
 
 /* ── THE PICKED SECTION'S LIGHT (owner 2026-11-05: "use a similar but more subtle glow effect that you placed behind the play
@@ -421,7 +424,7 @@ html:not([data-ph-compact]) .ph-navtab.ph-play { margin: 0 calc(40 * var(--phu))
 /* (Owner 2026-11-05: "can we try the glow behind the play being blue instead of gold? keep the select glow as gold": the band
    behind Play above is now the sapphire blue of the nav's gems; the picked section's band stays gold.) */
 /* The band behind Play 20% narrower (600 to 480 units), still centred on Play (owner 2026-11-05). */
-html:not([data-ph-compact]) .ph-top::before { left: calc((100% - 368 * var(--phu)) / 2 - 240 * var(--phu)); width: calc(480 * var(--phu)); }
+html:not([data-ph-compact]) .ph-top::before { left: calc(50% - 240 * var(--phu)); width: calc(480 * var(--phu)); }
 
 /* ── PLAY WEARS START'S PLAQUE (owner 2026-11-05: "can we emulate the start button over the rounded pill we are currently using
    for play?") ── The same painted gilded plaque as START (ornaments/start-plaque.webp, 800x197: sapphires each end), drawn at
@@ -522,7 +525,8 @@ html[data-ph-shell]:not([data-ph-compact]) .ph-friends.drawer {
 /* The wallet spans the side panel's width, so its divider sits over the panel's edge (owner 2026-11-06: "move this section over by
    lengthening the level bar, more in line with the sidebar width"). The panel is 368u wide and the bar ends 20u from the right, so
    the wallet is 348u; the level pill and its bar take whatever the gems leave. */
-html:not([data-ph-compact]) .ph-top > .ph-wallet { width: calc(348 * var(--phu)); box-sizing: border-box; justify-content: flex-end; }
+/* With Play at the screen's centre (owner 2026-12-08) the wallet takes what the right-hand sections leave: 272u. */
+html:not([data-ph-compact]) .ph-top > .ph-wallet { width: calc(272 * var(--phu)); box-sizing: border-box; justify-content: flex-end; }
 html:not([data-ph-compact]) .ph-top > .ph-wallet > .ph-lv { flex: 1; min-width: 0; }
 html:not([data-ph-compact]) .ph-top > .ph-wallet .ph-lvbar { flex: 1; width: auto; min-width: calc(80 * var(--phu)); }
 

@@ -177,8 +177,8 @@ describe('WIZENED GEMS in the Shop', () => {
     cast(next);
     expect(next.rubyBonus).toEqual({ attack: 1, health: 1 });
   });
-  it('END OF TURN: Soul Defiler casting 2 Shop spells pays inside End of Turn, and the same turn\'s fight has the Rubies', () => {
-    const s = cast(run({ board: [body('d', 'dm_curator')] }), 1);
+  it('END OF TURN: Soul Defiler casting a Shop spell pays inside End of Turn, and the same turn\'s fight has the Rubies', () => {
+    const s = cast(run({ board: [body('d', 'dm_curator')] }), 2);
     const omen = act(s, { type: 'faceOmen' });
     expect(omen.rubyBonus, 'paid at End of Turn, before the fight').toEqual({ attack: 1, health: 1 });
     expect(omen.runeWizenedGemsTick).toBe(0);
@@ -290,18 +290,18 @@ describe('PETAH: "When you cast a spell, give 3 other random Beasts +2/+2. Impro
     const after = act(s, { type: 'play', uid: 'f', targetUid: 'k' });
     expect(after.board.filter((c) => ['b1', 'b2', 'b3'].includes(c.uid)).reduce((n, c) => n + c.attack - CARD_INDEX[c.cardId]!.attack, 0)).toBe(12);
   });
-  it('END OF TURN: Soul Defiler\'s casts buff the Beasts before the same turn\'s fight, each on its own beat', () => {
+  it('END OF TURN: Soul Defiler\'s cast buffs the Beasts before the same turn\'s fight, on its own beat', () => {
     const s = base({ board: [body('p', 'b2_petah'), beast('b1'), beast('b2'), body('d', 'dm_curator')] });
     const probe = structuredClone(s); applyEndOfTurn(probe);
     const without = structuredClone({ ...s, board: s.board.slice(1) }) as RunState; applyEndOfTurn(without);
-    expect(at(probe, 'b1').attack - at(without, 'b1').attack).toBe(4); // 2 casts x +2
+    expect(at(probe, 'b1').attack - at(without, 'b1').attack).toBe(2); // 1 cast x +2
     const omen = act(s, { type: 'faceOmen' });
     const initial = omen.lastCombat!.initial.player[1]!;
     expect(initial.attack, 'in the fight already').toBe(at(omen, 'b1').attack);
     expect(at(omen, 'b1').attack).toBe(at(probe, 'b1').attack);
     const batch = reduceWithPresentation(structuredClone(s), { type: 'faceOmen' }, true).batch;
     const beats = JSON.stringify(batch).match(/factory:onSpellCastBuffRandomTribe:spellCast/g) ?? [];
-    expect(beats.length).toBeGreaterThanOrEqual(2);
+    expect(beats.length).toBeGreaterThanOrEqual(1);
   });
   it('START OF TURN: a spell a Gravetwin Echo casts at the start of the Shop pays at once', () => {
     const s = base({ board: [body('g', 'gravetwin', { copiedEcho: [{ on: 'onDeath', do: 'echoCastRememberedSpells' }] }), ...board()], lastSurvivorCardIds: ['gravetwin'], rememberedSpellIds: ['emberpouch'] } as Partial<RunState>);

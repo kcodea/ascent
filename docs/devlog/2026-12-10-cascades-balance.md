@@ -56,3 +56,14 @@ Readings the owner has not confirmed:
 - Tauntbreaker keeps Ward and loses Pummel (owner answer). Its Gilded text is the same as the plain one.
 
 Griff is not Engraved any more (owner, same day). The engine's Engraved hand-copy carry-back stays (R-GRIFF-ENGRAVED-01).
+
+## Batch 3 (same day): four more Outskirts changes
+
+Owner: "make soul defiler end of turn cast staff of guel. Make big buggies echo get a staff of guel. Make the blart rune
+'an adjacent' instead of both adjacent. Reduce enigmas buff by 1/1".
+
+- **Soul Defiler**: End of Turn casts Staff of Guel only (Gilded twice). The Picnic cast is gone.
+- **Big Huggies** (read from "big buggies"): Echo gets 1 Staff of Guel (Gilded 2). Was 2 and 4.
+- **Enigma**: +4/+5 for the turn (Gilded +8/+10). Was +6/+7. (First "reduce by 1/1", then "Drop enigma to 4/5", read as the buff.)
+- **Rune of Blart**: the meal goes to ONE adjacent minion. Builder call, not confirmed: with two neighbours the seeded
+  run cursor picks one at random each time; with one neighbour it always takes it.

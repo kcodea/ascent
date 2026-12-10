@@ -15,5 +15,7 @@ export default patchNote({
     'Stonehorn Archivist is now Tier 3 with 3/4. Skybound Ascendant is renamed Skybounder and is now Tier 3 with 2/6.',
     'Tauntbreaker is now an 8/2 with Flurry and Ward. Rally: Remove Taunt and Rise from the target.',
     'Lazarus now counts as every type.',
+    'Soul Defiler now casts Staff of Guel only. Big Huggies now gets 1 Staff of Guel.',
+    'Enigma now gives the Shop +4/+5. Rune of Blart now shares with one adjacent minion.',
   ],
 });

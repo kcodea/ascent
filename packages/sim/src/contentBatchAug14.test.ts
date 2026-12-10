@@ -174,7 +174,7 @@ describe('Rune of Blart — its clause moved with the card (2026-08-14)', () => 
     expect(s.shop.map((o) => o.uid)).toEqual(['s0', 's1']);
   });
 
-  it('with the rune, the meal is SHARED to the eater’s neighbours (owner rework 2026-08-19)', () => {
+  it('with the rune, the meal is SHARED to ONE adjacent minion (owner 2026-12-10; both neighbours since 2026-08-19)', () => {
     // The clause is no longer a second EAT: the row loses only the right-most, and the eaten stats also land
     // on whoever is standing either side of Blart.
     const s: RunState = {
@@ -186,8 +186,18 @@ describe('Rune of Blart — its clause moved with the card (2026-08-14)', () => 
     expect(s.shop.map((o) => o.uid), 'only the right-most is eaten now').toEqual(['s0', 's1']);
     expect(s.shopMinionsEaten, 'exactly one Consume').toBe(1);
     const l = s.board.find((c) => c.uid === 'l')!, r = s.board.find((c) => c.uid === 'r')!;
-    expect([l.attack, l.health], 'left neighbour shares the meal').toEqual([1 + eaten.attack, 1 + eaten.health]);
-    expect([r.attack, r.health], 'right neighbour too').toEqual([1 + eaten.attack, 1 + eaten.health]);
+    const fed = [l, r].filter((c) => c.attack === 1 + eaten.attack && c.health === 1 + eaten.health);
+    const unfed = [l, r].filter((c) => c.attack === 1 && c.health === 1);
+    expect(fed, 'exactly one neighbour shares the meal').toHaveLength(1);
+    expect(unfed, 'the other is untouched').toHaveLength(1);
+    // A lone neighbour always takes it, and the pick is seeded: the same state feeds the same side.
+    const one: RunState = { ...base(), runeBlart: true, board: [minion('g', 'dm_gourmand', 6, 5), minion('r', 'alley', 1, 1)] };
+    applyEndOfTurn(one);
+    const only = one.board.find((c) => c.uid === 'r')!;
+    expect([only.attack, only.health], 'a single neighbour takes it').toEqual([1 + eaten.attack, 1 + eaten.health]);
+    const again: RunState = { ...base(), runeBlart: true, board: [minion('l', 'alley', 1, 1), minion('g', 'dm_gourmand', 6, 5), minion('r', 'alley', 1, 1)] };
+    applyEndOfTurn(again);
+    expect(again.board.map((c) => c.attack), 'seeded: same pick').toEqual(s.board.map((c) => c.attack));
   });
 
   it('a lone Blart with no neighbours still eats — the share is a clean no-op', () => {
@@ -201,7 +211,7 @@ describe('Rune of Blart — its clause moved with the card (2026-08-14)', () => 
     // The card-text rule cuts both ways: a rune that describes a mechanic the card no longer has is as wrong
     // as a stale number. The clause is now "share the stats sideways", not a second Consume.
     const rune = [...EPIC_RUNES, ...RUNES].find((r) => r.id === 'rune_blart')!;
-    expect(rune.text).toContain('adjacent minions');
+    expect(rune.text).toContain('an **adjacent minion**');
     expect(rune.text, 'the copy-shape wording must be gone').not.toContain('gain the stats');
   });
 });

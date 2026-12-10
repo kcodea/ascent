@@ -1787,7 +1787,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + '+2/+2) or get 4 plain Rubies (Gilded 8). Scrapper: T2 3/1 Kobold, Echo: your Rubies gain +1 Attack (Gilded +2), no '
       + 'Health, in the Shop and carried back from combat. Gem Carver: Tier 4, nothing else changes. Beev (T3 4/4): when a '
       + 'friendly Beast attacks (Beev included), give it and Beev +2/+1 (Gilded +4/+2), combat-only in combat (R-BUFF-PHASE-01), '
-      + 'permanent on a Shop Rally replay. Big Huggies (T4 5/2 Taunt): Echo gets 2 Staves of Guel (Gilded 4), in the Shop and '
+      + 'permanent on a Shop Rally replay. Big Huggies (T4 5/2 Taunt): Echo gets a Staff of Guel (Gilded 2; 2 and 4 before 2026-12-10, R-BALANCE-1210-01), in the Shop and '
       + 'from combat. Big Brain Billy (T2 2/2): +2/+2 per Shop spell cast (Gilded +4/+4).',
     domain: 'triggers',
     status: 'approved',

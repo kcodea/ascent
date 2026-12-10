@@ -7958,9 +7958,12 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!meal) return;
     procRuneId(ctx.state, 'rune_blart');
     const idx = ctx.state.board.findIndex((c) => c.uid === self.uid);
-    for (const nb of [ctx.state.board[idx - 1], ctx.state.board[idx + 1]]) {
-      if (nb) addBuff(nb, 'Blart', meal.attack * times, meal.health * times);
-    }
+    // Owner 2026-12-10: ONE adjacent minion (was both). With two neighbours the seeded run cursor picks.
+    const nbs = [ctx.state.board[idx - 1], ctx.state.board[idx + 1]].filter((c): c is NonNullable<typeof c> => !!c);
+    if (nbs.length === 0) return;
+    let nb = nbs[0]!;
+    if (nbs.length > 1) { const rng = makeRng(ctx.state.rngCursor); nb = nbs[rng.int(nbs.length)]!; ctx.state.rngCursor = rng.state(); }
+    addBuff(nb, 'Blart', meal.attack * times, meal.health * times);
   },
 
   /** Set 2 — Appetite Agent (targeted Shout): the TARGET minion consumes `count` Shop minions — not this one.

@@ -18,6 +18,9 @@ import fixture from './fixtures/originMainPools.json';
 
 /** The thirteen existing cards the owner changed for every set (shared defs, one design each). */
 const CHANGED_CARDS: Readonly<Record<string, string>> = {
+  dm_curator: 'Soul Defiler: casts Staff of Guel only (owner 2026-12-10)',
+  dm_velvet: 'Big Huggies: Echo gets 1 Staff of Guel (owner 2026-12-10)',
+  dm_jumbo: 'Enigma: +4/+5 for the turn (owner 2026-12-10)',
   b2_florida: 'Vicious: +3/+4, improving by +3/+4 each Beast',
   b2_tort: 'Tort: Ward, Avenge (5)',
   b2_derenor: 'Derenor: every 5 minions bought',

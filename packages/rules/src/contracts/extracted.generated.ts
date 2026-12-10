@@ -8939,12 +8939,6 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "refs": [
           "staffofguel"
         ]
-      },
-      {
-        "kind": "castSpell",
-        "refs": [
-          "sp_picnic"
-        ]
       }
     ],
     "gildedDelta": {
@@ -9594,8 +9588,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 6,
-            "health": 7
+            "attack": 4,
+            "health": 5
           }
         }
       }
@@ -10376,7 +10370,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "count": 2
+            "count": 1
           }
         },
         "refs": [
@@ -10385,11 +10379,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       }
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
+      "kind": "reshape",
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"

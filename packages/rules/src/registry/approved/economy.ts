@@ -346,9 +346,9 @@ export const ECONOMY_RULES: GameRule[] = [
   },
   {
     id: 'R-ENIGMA-TURN-01',
-    title: 'Enigma buffs the Shop +6/+7 for the turn, not permanently',
+    title: 'Enigma buffs the Shop +4/+5 for the turn, not permanently',
     statement:
-      'Enigma (Set 2 Demon, Tier 5): whenever you consume a minion (any friendly consume), minions in the Shop get +6/+7 for this turn '
+      'Enigma (Set 2 Demon, Tier 5): whenever you consume a minion (any friendly consume), minions in the Shop get +4/+5 for this turn (owner 2026-12-10; +6/+7 before) '
       + '(Gilded +12/+14), each Enigma paying once per consume, stacking within the turn. Refreshes keep it, a minion bought that turn '
       + 'keeps the stats, and the turn rollover clears it. Nothing reaches the permanent Shop buff. The Shop-wide effect still plays, '
       + 'named to Enigma.',
@@ -361,7 +361,7 @@ export const ECONOMY_RULES: GameRule[] = [
     ],
     contentIds: ['dm_jumbo'],
     currentBehaviour: 'Conforms as of 2026-11-23. Before: +3/+3 permanently (2026-11-22), +4/+5 permanently before that.',
-    example: 'Enigma on the board, a Demon eats a Shop minion: every Shop minion this turn is +6/+7, after a Refresh too. Next turn: back to normal.',
+    example: 'Enigma on the board, a Demon eats a Shop minion: every Shop minion this turn is +4/+5, after a Refresh too. Next turn: back to normal.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2NewMinionsAug18.test.ts'], lastVerifiedAt: '2026-11-23' },
   },
   {
@@ -642,12 +642,14 @@ export const ECONOMY_RULES: GameRule[] = [
   {
     id: 'R-BALANCE-1210-01',
     title: 'The 2026-12-10 Outskirts balance pass: card values, hero Armor',
-    statement: 'Aleus gives +4/+4. Demon Horse gives +4/+4. Coinfire gives +3/+1. Kegheart Dwarf gives +6/+3. Ruinous Lord gives +2/+2. Ancient Wanderer gives +2/+2. Knocked is a 2/1. Broodfire is "Shout: give your other Dragons +3/+3." Roarcollector is "Rally: get a Help Wanted." (Shop and combat). Muckslinger Discovers a Shout minion. Muster General summons a 4/4 Trooper and improves Troopers by +4/+4. Stonehorn Archivist is Tier 3, 3/4. Skybound Ascendant is renamed Skybounder, Tier 3, 2/6 (id unchanged). Tauntbreaker is an 8/2 with Flurry and Ward, "Rally: Remove Taunt and Rise from the target.", no Pummel. Lazarus is an All-types minion and reads "Shop spells cost 1 less." Gilded doubles each printed grant. Starting Armor: Robin 12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25.',
+    statement: 'Aleus gives +4/+4. Demon Horse gives +4/+4. Coinfire gives +3/+1. Kegheart Dwarf gives +6/+3. Ruinous Lord gives +2/+2. Ancient Wanderer gives +2/+2. Knocked is a 2/1. Broodfire is "Shout: give your other Dragons +3/+3." Roarcollector is "Rally: get a Help Wanted." (Shop and combat). Muckslinger Discovers a Shout minion. Muster General summons a 4/4 Trooper and improves Troopers by +4/+4. Stonehorn Archivist is Tier 3, 3/4. Skybound Ascendant is renamed Skybounder, Tier 3, 2/6 (id unchanged). Tauntbreaker is an 8/2 with Flurry and Ward, "Rally: Remove Taunt and Rise from the target.", no Pummel. Lazarus is an All-types minion and reads "Shop spells cost 1 less." Gilded doubles each printed grant. Starting Armor: Robin 12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. Later the same day: Soul Defiler is "End of Turn: cast Staff of Guel." (Gilded twice; the Picnic is gone). Big Huggies is "Echo: get a Staff of Guel." (Gilded 2). Enigma gives the Shop +4/+5 for the turn (Gilded +8/+10). Rune of Blart shares the meal with ONE adjacent minion: the only neighbour, or one picked by the seeded run cursor when there are two.',
     domain: 'economy',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (balance batch 2)', quote: 'tauntbreaker -> 8/2 stats. Flurry. Rally: Remove Taunt and Rise from the target.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (question answers)', quote: 'Drop Pummel, keep Ward' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (later the same day)', quote: 'make soul defiler end of turn cast staff of guel. Make big buggies echo get a staff of guel Make the blart rune "an adjacent" instead of both adjacent Reduce enigmas buff by 1/1' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (follow-up)', quote: 'Drop enigma to 4/5' },
       { kind: 'code', ref: 'packages/content/src/cards/set2/*.ts, set1/neutral.ts (Lazarus, Tauntbreaker); packages/sim/src/heroes.ts armor' },
     ],
     contentIds: ['dw_aleus', 'tauntbreaker'],

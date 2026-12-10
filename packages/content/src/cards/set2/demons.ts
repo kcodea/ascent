@@ -95,12 +95,12 @@ export const SET2_DEMONS: CardDef[] = [
     // Owner balance 2026-10-10: "End of Turn: Cast Staff of Guel and Picnic." Two `castSpell` effects on the same
     // primitive, in the printed order (Staff first, then Picnic), each its own End-of-Turn root trigger and beat.
     // Gilded casts BOTH twice (the factory's `gold(self)` loop).
+    // Owner balance 2026-12-10: "make soul defiler end of turn cast staff of guel" (the Picnic is gone).
     effects: [
       { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'staffofguel' } },
-      { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'sp_picnic' } },
     ],
-    text: '**End of Turn:** cast **Staff of Guel** and **Picnic**.',
-    goldenText: '**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.',
+    text: '**End of Turn:** cast **Staff of Guel**.',
+    goldenText: '**End of Turn:** cast **Staff of Guel** **twice**.',
   },
   {
     // A Demon eats every time you play a Demon — the tribe's engine card.
@@ -145,9 +145,10 @@ export const SET2_DEMONS: CardDef[] = [
     // Owner balance 2026-10-10: "Echo: Get 2 Picnics." (was a Staff of Guel). `count` is read by the shared body
     // and doubled by a gilded copy: 2, gilded 4.
     // Owner balance 2026-10-24: "big huggies -> taunt. echo: get 2 staff of guels" (Picnics -> Staff of Guel, Gilded 4).
-    effects: [{ on: 'onDeath', do: 'deathrattleGrantSpell', params: { cardId: 'staffofguel', count: 2 } }],
-    text: '**Taunt.** **Echo:** get **2 Staves of Guel**.',
-    goldenText: '**Taunt.** **Echo:** get **4 Staves of Guel**.',
+    // Owner balance 2026-12-10: "make big huggies echo get a staff of guel" (2 -> 1, Gilded 2).
+    effects: [{ on: 'onDeath', do: 'deathrattleGrantSpell', params: { cardId: 'staffofguel', count: 1 } }],
+    text: '**Taunt.** **Echo:** get a **Staff of Guel**.',
+    goldenText: '**Taunt.** **Echo:** get **2 Staves of Guel**.',
   },
   {
     // Owner rework 2026-08-18: a straight run-wide Imp lord — its Echo buffs every Imp this game and leaves a
@@ -280,9 +281,10 @@ export const SET2_DEMONS: CardDef[] = [
     keywords: [],
     // Owner balance 2026-10-10: +2/+1 -> +4/+5 (gilded +8/+10). Owner 2026-11-22: +4/+5 -> +3/+3 (gilded +6/+6).
     // Owner 2026-11-23: +3/+3 permanently -> +6/+7 for this turn (gilded +12/+14).
-    effects: [{ on: 'onConsume', do: 'onConsumeBuffShop', params: { attack: 6, health: 7 } }],
-    text: 'When you **consume** a minion, give minions in the **Shop +6/+7** for this turn.',
-    goldenText: 'When you **consume** a minion, give minions in the **Shop +12/+14** for this turn.',
+    // Owner balance 2026-12-10: +6/+7 -> +4/+5 (gilded +8/+10).
+    effects: [{ on: 'onConsume', do: 'onConsumeBuffShop', params: { attack: 4, health: 5 } }],
+    text: 'When you **consume** a minion, give minions in the **Shop +4/+5** for this turn.',
+    goldenText: 'When you **consume** a minion, give minions in the **Shop +8/+10** for this turn.',
   },
   {
     // Set 2 — Leech (owner add 2026-08-18): a cheap demon-damage body that just grows Attack off your Demons'

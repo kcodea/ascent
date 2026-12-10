@@ -3932,7 +3932,7 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Blart',
     cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
-    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to **adjacent minions**, too.',
+    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to an **adjacent minion**, too.', // owner 2026-12-10: one neighbour (was both)
     previewCards: ['dm_gourmand'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dm_gourmand'] }, { kind: 'runeBlart' }] },
     sets: ['set2'],

@@ -106,8 +106,8 @@ describe('Soul Defiler — End of Turn: cast Staff of Guel', () => {
     const s = recruit({ board: [card('sd', 'dm_curator')], shop: [{ uid: 's1', cardId: 'sandbag' } as RunState['shop'][number]] });
     applyEndOfTurn(s);
     expect([s.tavernBuyBonus.atk, s.tavernBuyBonus.hp]).toEqual([staff.attack, staff.health]);
-    // Owner balance 2026-10-10: it casts Staff of Guel AND Picnic, so two real casts per End of Turn.
-    expect(s.spellsCast, 'real casts — spell-cast payoffs see them').toBe(2);
+    // Owner balance 2026-12-10: Staff of Guel only (the Picnic is gone), so one real cast per End of Turn.
+    expect(s.spellsCast, 'a real cast — spell-cast payoffs see it').toBe(1);
     applyEndOfTurn(s);
     expect([s.tavernBuyBonus.atk, s.tavernBuyBonus.hp], 'it stacks, no alternation, no escalation').toEqual([2 * staff.attack, 2 * staff.health]);
     const g = recruit({ board: [card('sd', 'dm_curator', { golden: true })] });
@@ -117,12 +117,11 @@ describe('Soul Defiler — End of Turn: cast Staff of Guel', () => {
 
   it('names the spell it casts and lets the Staff carry its own live value (the sanctioned named-spell exception)', () => {
     const d = CARD_INDEX['dm_curator']!;
-    // Owner balance 2026-10-10: "End of Turn: Cast Staff of Guel and Picnic."
-    expect(d.text).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**.');
-    expect(d.goldenText).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.');
+    // Owner balance 2026-12-10: "make soul defiler end of turn cast staff of guel" (it cast Picnic too since 2026-10-10).
+    expect(d.text).toBe('**End of Turn:** cast **Staff of Guel**.');
+    expect(d.goldenText).toBe('**End of Turn:** cast **Staff of Guel** **twice**.');
     expect(d.effects).toEqual([
       { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'staffofguel' } },
-      { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'sp_picnic' } },
     ]);
   });
 });

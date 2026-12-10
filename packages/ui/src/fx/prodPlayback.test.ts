@@ -123,6 +123,7 @@ describe('the primitives ship (gates 2 and 3: ensureDefsReady + its caller)', ()
       'burst',
       'custom',
       'emitter',
+      'lens',
       'lightning',
       'react',
       'ribbon',

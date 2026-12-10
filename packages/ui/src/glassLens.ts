@@ -289,12 +289,19 @@ let live = 0;
 /** How many short-lived lenses are alive right now (for the DEV perf readout and tests). */
 export const liveLenses = (): number => live;
 
+export interface OpenLens extends LensSpec {
+  /** Size, in SCREEN pixels. `height` defaults to `width`. */
+  width: number; height?: number;
+  z?: number;
+  blur?: number;
+}
+
 /**
- * A short-lived lens at a place on screen. It scales and fades (compositor-only) and removes itself. Returns a
- * function that removes it early, or null when nothing was made: the browser cannot do it, the reader asked for
- * reduced motion, or `MAX_LIVE` are already alive.
+ * The bare lens element, for a caller that moves and fades it itself (the FX engine's `lens` layer does, on the
+ * effect's own clock). It sits at the stage's top-left corner: place it with `transform` (and `opacity`), nothing
+ * else. Counts toward `MAX_LIVE` until `close()`. Null when nothing was made, exactly as `spawnLens`.
  */
-export function spawnLens(o: SpawnLens): (() => void) | null {
+export function openLens(o: OpenLens): { el: HTMLElement; close: () => void } | null {
   if (typeof document === 'undefined' || !lensSupported() || live >= MAX_LIVE) return null;
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const h = o.height ?? o.width;
@@ -302,14 +309,26 @@ export function spawnLens(o: SpawnLens): (() => void) | null {
   if (!filter) return null;
   const el = document.createElement('div');
   el.setAttribute('aria-hidden', 'true');
-  const w = toStage(o.width), hh = toStage(h);
   const f = o.blur ? `${filter} blur(${o.blur}px)` : filter;
-  el.style.cssText = `position:fixed;left:${xToStage(o.x) - w / 2}px;top:${yToStage(o.y) - hh / 2}px;width:${w}px;height:${hh}px;`
+  el.style.cssText = `position:fixed;left:0;top:0;width:${toStage(o.width)}px;height:${toStage(h)}px;`
     + `z-index:${o.z ?? 190};pointer-events:none;border-radius:50%;-webkit-backdrop-filter:${f};backdrop-filter:${f};will-change:transform,opacity;`;
   stageHost().appendChild(el);
   live++;
   let gone = false;
-  const remove = (): void => { if (gone) return; gone = true; live--; el.remove(); };
+  return { el, close: (): void => { if (gone) return; gone = true; live--; el.remove(); } };
+}
+
+/**
+ * A short-lived lens at a place on screen. It scales and fades (compositor-only) and removes itself. Returns a
+ * function that removes it early, or null when nothing was made: the browser cannot do it, the reader asked for
+ * reduced motion, or `MAX_LIVE` are already alive.
+ */
+export function spawnLens(o: SpawnLens): (() => void) | null {
+  const lens = openLens(o);
+  if (!lens) return null;
+  const { el, close: remove } = lens;
+  el.style.left = `${xToStage(o.x) - toStage(o.width) / 2}px`;
+  el.style.top = `${yToStage(o.y) - toStage(o.height ?? o.width) / 2}px`;
   const from = o.from ?? 1, to = o.to ?? 1, fi = o.fadeIn ?? 0.1, fo = o.fadeOut ?? 0.4;
   const at = (t: number): string => `scale(${(from + (to - from) * t).toFixed(4)})`;
   const frames: Keyframe[] = [

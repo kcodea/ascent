@@ -52,3 +52,21 @@ was wrong by this measure. `MAX_LIVE = 4` caps short-lived lenses.
 **What this does not show.** The timer is main-thread frame time, so it only sees GPU work once the pipeline backs
 up; a single lens may cost more on the GPU than it appears. A lens animated by `spawnLens` runs on the compositor,
 where this timer cannot see it at all. No weak GPU was measured, and that is where this would hurt first.
+
+## The `lens` layer in the FX engine (same day)
+
+Owner: "Yes, build it" (the workbench binding). `packages/ui/src/fx/primitives/lens.ts` is a new layer type,
+`lens`, modelled on `screen`: it draws nothing in Pixi and puts a glass lens on the page at the layer's anchor.
+It appears in the workbench's layer picker as **Glass lens** with the usual inspector (shape, size, refraction,
+band, fringe, frost, life, grow from / to, fades, sits over or under the effects canvas).
+
+- The instance owns the element (`openLens` in `glassLens.ts`) and moves it each frame with transform and
+  opacity on the effect's clock, so it follows a travelling anchor, races with Skip and scrubs with the timeline.
+- The LOOK is fixed for one play (it is a browser filter, built once). Only grow, fade and position animate.
+- The canvas's place on screen is read once per play, never per frame.
+- Stacking: 190 over / 105 under the main effects canvas in a run; 502 / 500 while the workbench is open.
+- `defs/lens-ripple.json` is a starter effect, bound to nothing.
+
+Checked in real Chrome: fired through `playDef`, the lens sat exactly on the anchor, grew 143 to 355 px, faded
+and was removed at the end of its life. NOT checked: the layer inside the workbench UI itself, a lens over a
+live board in combat, the under-effects depth in the workbench (500 ties the workbench's own layer).

@@ -94,6 +94,7 @@ export function layerNaturalSpanMs(layer: LayerLike): number | null {
       return Math.max(1, d('durationMs', 800)) + stagger;
     }
     case 'screen': return Math.max(d('shakeMs', 300), d('flashMs', 250), 1);
+    case 'lens': return Math.max(1, d('lifeMs', 500));
     case 'beam': return d('travelMs', 200) + d('dwellMs', 520) + d('releaseMs', 200);
     case 'lightning': return d('travelMs', 300) + d('dwellMs', 620) + d('releaseMs', 180);
     default: return null;

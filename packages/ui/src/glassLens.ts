@@ -151,6 +151,59 @@ export function roundMapPixels(profile: LensProfile, w: number, h: number, reach
   return px;
 }
 
+export type BandProfile = 'tube' | 'wake';
+
+/**
+ * A map for a BAND along a path (a tendril, a beam): each pixel within `half` of the path is moved along the line
+ * to its nearest point on it. `tube` pulls the picture toward the path, most at the band's edge (a glass rod);
+ * `wake` pushes it out near the path and in further off (a ripple running beside it). `taper` is the share of
+ * the path's length, at each end, over which the bend eases to nothing. `pts` and `half` are in map pixels. Pure.
+ */
+export function bandMapPixels(pts: readonly { x: number; y: number }[], w: number, h: number, half: number, profile: BandProfile, curve: number, taper: number): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(w * h * 4);
+  const n = pts.length;
+  // each segment's share of the whole length, to know how far along the path a pixel's nearest point is
+  const lens: number[] = []; let total = 0;
+  for (let i = 0; i + 1 < n; i++) { const l = Math.hypot(pts[i + 1]!.x - pts[i]!.x, pts[i + 1]!.y - pts[i]!.y); lens.push(l); total += l; }
+  const hw = Math.max(1e-3, half);
+  // Nearest point on the path, per pixel. Walked SEGMENT BY SEGMENT over only the pixels within the band of each
+  // (not every pixel against every segment): the band is a sliver of the box, and this is drawn at the moment an
+  // effect fires, where 5 ms of script is a dropped frame.
+  const size = w * h;
+  const best = new Float32Array(size).fill(Infinity), nx = new Float32Array(size), ny = new Float32Array(size), al = new Float32Array(size);
+  let run = 0;
+  for (let i = 0; i + 1 < n; i++) {
+    const p = pts[i]!, q = pts[i + 1]!, l = lens[i]!;
+    const ex = q.x - p.x, ey = q.y - p.y;
+    const x0 = Math.max(0, Math.floor(Math.min(p.x, q.x) - hw)), x1 = Math.min(w - 1, Math.ceil(Math.max(p.x, q.x) + hw));
+    const y0 = Math.max(0, Math.floor(Math.min(p.y, q.y) - hw)), y1 = Math.min(h - 1, Math.ceil(Math.max(p.y, q.y) + hw));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const cx = x + 0.5, cy = y + 0.5;
+      const t = l > 1e-6 ? Math.max(0, Math.min(1, ((cx - p.x) * ex + (cy - p.y) * ey) / (l * l))) : 0;
+      const qx = p.x + ex * t, qy = p.y + ey * t;
+      const d = (cx - qx) * (cx - qx) + (cy - qy) * (cy - qy);
+      const j = y * w + x;
+      if (d < best[j]!) { best[j] = d; nx[j] = cx - qx; ny[j] = cy - qy; al[j] = run + l * t; }
+    }
+    run += l;
+  }
+  for (let j = 0; j < size; j++) {
+    const d = Math.sqrt(best[j]!), u = d / hw;
+    let ox = 0, oy = 0;
+    if (u < 1 && d > 1e-4) {
+      const s = total > 1e-6 ? al[j]! / total : 0;
+      const ends = taper > 0 ? Math.min(1, s / taper, (1 - s) / taper) : 1;
+      const k = profile === 'tube'
+        ? -(u ** curve) * Math.min(1, (1 - u) * 8)
+        : Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI) ** (curve - 1 > 0 ? curve - 1 : 0);
+      const e = k * Math.max(0, ends);
+      ox = nx[j]! / d * e; oy = ny[j]! / d * e;
+    }
+    put(px, j * 4, ox, oy);
+  }
+  return px;
+}
+
 /** The filter's SVG markup. One pass without dispersion, three with. Sized in fractions of the element. Pure. */
 export function lensMarkup(id: string, refraction: number, dispersion: number, map: string): string {
   const s = refraction, d = dispersion;
@@ -316,6 +369,66 @@ export function openLens(o: OpenLens): { el: HTMLElement; close: () => void } | 
   live++;
   let gone = false;
   return { el, close: (): void => { if (gone) return; gone = true; live--; el.remove(); } };
+}
+
+export interface OpenPathLens {
+  /** The path, in SCREEN pixels, start to end (a dozen or more points for a curve). */
+  points: readonly { x: number; y: number }[];
+  /** The band's full width across the path, in SCREEN pixels. */
+  thickness: number;
+  /** How hard the picture bends, as a share of the band's width. */
+  refraction: number;
+  profile: BandProfile;
+  curve?: number;
+  /** Share of the path, at each end, over which the bend eases to nothing (default 0.15). */
+  taper?: number;
+  dispersion?: number;
+  blur?: number;
+  z?: number;
+  /** The filter id to build in place. A path lens is made for ONE path, so it is never cached by value. */
+  id: string;
+}
+
+/** A path lens's element and where its box sits, in SCREEN pixels (for a caller that masks or wipes it). */
+export interface PathLens { el: HTMLElement; close: () => void; left: number; top: number; width: number; height: number }
+
+/**
+ * A lens shaped as a BAND along a path: the bend runs beside a tendril or a beam instead of round a point. The
+ * element is the path's bounding box, placed for you; show and hide it with `opacity` and a `mask`. The map is
+ * drawn for this one path (a few ms of script when it opens), so open one per play, not per frame. Counts toward
+ * `MAX_LIVE`. Null when nothing was made, exactly as `spawnLens`.
+ */
+export function openPathLens(o: OpenPathLens): PathLens | null {
+  if (typeof document === 'undefined' || !lensSupported() || live >= MAX_LIVE || o.points.length < 2) return null;
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const pad = o.thickness / 2 + 2;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of o.points) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  const left = x0 - pad, top = y0 - pad, width = x1 - x0 + pad * 2, height = y1 - y0 + pad * 2;
+  if (!(width > 4) || !(height > 4)) return null;
+  // the map: small enough to draw in a few ms, fine enough that the band is at least a few pixels across
+  let k = Math.min(1, 256 / Math.max(width, height));
+  if (o.thickness / 2 * k < 5) k = Math.min(1, 5 / (o.thickness / 2), 512 / Math.max(width, height));
+  const mw = Math.max(8, Math.round(width * k)), mh = Math.max(8, Math.round(height * k));
+  const pts = o.points.map((p) => ({ x: (p.x - left) * mw / width, y: (p.y - top) * mh / height }));
+  const map = toUrl(bandMapPixels(pts, mw, mh, o.thickness / 2 * k, o.profile, o.curve ?? 1.6, o.taper ?? 0.15), mw, mh);
+  if (!map) return null;
+  const defs = host().firstChild as SVGDefsElement;
+  document.querySelectorAll(`[id="${o.id}"]`).forEach((el) => el.remove());
+  // the filter measures its bend against the box's size (the root-mean-square of its sides), so a bend meant in
+  // pixels of the BAND is rescaled to that
+  const scale = o.refraction * o.thickness / Math.sqrt((width * width + height * height) / 2);
+  defs.insertAdjacentHTML('beforeend', lensMarkup(o.id, scale, o.dispersion ?? 0, map));
+  const filter = `url(#${o.id})`;
+  const f = o.blur ? `${filter} blur(${o.blur}px)` : filter;
+  const el = document.createElement('div');
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = `position:fixed;left:${xToStage(left)}px;top:${yToStage(top)}px;width:${toStage(width)}px;height:${toStage(height)}px;`
+    + `z-index:${o.z ?? 190};pointer-events:none;-webkit-backdrop-filter:${f};backdrop-filter:${f};will-change:opacity;`;
+  stageHost().appendChild(el);
+  live++;
+  let gone = false;
+  return { el, left, top, width, height, close: (): void => { if (gone) return; gone = true; live--; el.remove(); } };
 }
 
 /**

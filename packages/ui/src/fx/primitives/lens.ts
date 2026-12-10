@@ -4,43 +4,57 @@
  * cards, UI, and the main FX canvas when it sits over it.
  *
  * Like `screen.ts` it draws nothing in Pixi (its container stays empty) and reaches out to the DOM. Unlike `screen`
- * it is not fire-and-forget: the instance OWNS the lens element and moves it every frame with `transform` and
- * `opacity` only, on the effect's own clock. So a lens follows a travelling anchor, races with a Skip, scrubs with
- * the workbench timeline and is gone the moment the layer is destroyed.
+ * it is not fire-and-forget: the instance OWNS the lens element and drives it every frame on the effect's own
+ * clock. So a lens follows a travelling anchor, races with a Skip, scrubs with the workbench timeline and is gone
+ * the moment the layer is destroyed.
+ *
+ * TWO KINDS
+ *  - ROUND (`ring` / `dome` / `edge`): one disc at the layer's head. It moves, grows and fades with `transform` and
+ *    `opacity` only.
+ *  - BAND (owner 2026-12-10, "i want to add this lens ripple effect to the edges of a tendril effect", then "Yes,
+ *    build it"): the bend runs ALONG the fire's source-to-target arc, the same arc a `travel` layer with this
+ *    layer's bow follows. Put it on a `travel` anchor beside a ribbon and it is revealed as the head crosses. It
+ *    needs both ends staged (`setAim`); without them it does nothing. The reveal is a `mask` rewritten per frame:
+ *    a paint property, sanctioned here only because a band is one short-lived element (CLAUDE.md's one-shot rule).
  *
  * What a lens can and cannot do is in `glassLens.ts`'s header. The three that matter to an author:
  *  - Chromium only. Elsewhere (and under reduced motion) the layer does nothing, so never make a lens the only sign
  *    that something happened.
  *  - At most `MAX_LIVE` lenses exist at once; one fired past that is dropped.
  *  - The LOOK (shape, bend, band, fringe, frost, size) is fixed for a play: it is a browser filter, built once.
- *    Only the motion (grow, fade, follow) animates.
+ *    Only the motion (grow, fade, follow, reveal) animates.
  */
 import { Point } from 'pixi.js';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import type { ParamsOf, FxParamSpecs } from '../params';
 import { registerPrimitive } from '../registry';
-import { openLens, type LensProfile } from '../../glassLens';
+import { pointOnTravel, TRAVEL_BOW } from '../anchors';
+import { openLens, openPathLens, type BandProfile, type LensProfile } from '../../glassLens';
 import { toStage, xToStage, yToStage } from '../../stage';
 
-export const LENS_SHAPES = ['ring', 'dome', 'edge'] as const;
+export const LENS_SHAPES = ['ring', 'dome', 'edge', 'band'] as const;
 export const LENS_DEPTHS = ['overEffects', 'underEffects'] as const;
+export const BAND_PROFILES = ['wake', 'tube'] as const;
+export const BAND_REVEALS = ['withHead', 'whole'] as const;
+const BAND_SAMPLES = 24; // points along the arc: a quadratic this short needs no more
+const BAND_SOFT = 28; // px the reveal's leading and trailing edges feather over
 
 const SPECS = {
   shape: {
     kind: 'enum', label: 'Shape', group: 'Lens', options: LENS_SHAPES, default: 'ring', essential: true,
-    help: 'ring = a ripple: one band that pushes the picture apart. dome = a magnifying bead: the whole disc pulls inward. edge = a slab of glass: only the rim bends.',
+    help: 'ring = a ripple: one band that pushes the picture apart. dome = a magnifying bead: the whole disc pulls inward. edge = a slab of glass: only the rim bends. band = the bend runs along the path from source to target (use a Travel anchor), for tendrils and beams.',
   },
   size: {
     kind: 'slider', label: 'Size', group: 'Lens', min: 40, max: 1600, step: 2, default: 260, axis: 'scale', essential: true,
-    help: 'The lens\'s diameter at full scale, in px. Fixed for a play; Grow from / Grow to animate it.',
+    help: 'Round shapes: the lens\'s diameter at full scale, in px. Fixed for a play; Grow from / Grow to animate it. No effect on band.',
   },
   refraction: {
     kind: 'slider', label: 'Refraction', group: 'Lens', min: 0, max: 0.5, step: 0.005, default: 0.12, essential: true,
-    help: 'How hard the picture behind bends, as a share of the lens\'s size. Around 0.05 is a heat shimmer; 0.2 is thick glass.',
+    help: 'How hard the picture behind bends, as a share of the lens\'s size (band: of its thickness). Around 0.05 is a heat shimmer; 0.2 is thick glass.',
   },
   reach: {
     kind: 'slider', label: 'Band width', group: 'Lens', min: 0.05, max: 1, step: 0.01, default: 0.3,
-    help: 'ring: how wide the ripple band is. edge: how far in from the rim the bend starts. Share of the radius. No effect on dome.',
+    help: 'ring: how wide the ripple band is. edge: how far in from the rim the bend starts. Share of the radius. No effect on dome or band.',
   },
   radius: {
     kind: 'slider', label: 'Band position', group: 'Lens', min: 0.2, max: 0.95, step: 0.01, default: 0.8,
@@ -58,17 +72,37 @@ const SPECS = {
     kind: 'slider', label: 'Frost', group: 'Lens', min: 0, max: 12, step: 0.5, default: 0,
     help: 'A blur over the bent picture, in px. 0 = clear glass.',
   },
+  thickness: {
+    kind: 'slider', label: 'Thickness', group: 'Band', min: 10, max: 400, step: 1, default: 80, axis: 'scale',
+    help: 'band only: how wide the bend is across the path, in px. Set it a little wider than the tendril so the ripple shows at its edges.',
+  },
+  bandProfile: {
+    kind: 'enum', label: 'Band look', group: 'Band', options: BAND_PROFILES, default: 'wake',
+    help: 'band only. wake = a ripple running beside the path: the picture pushes out near it and in further off. tube = a glass rod: the picture pulls toward the path, hardest at the band\'s edge.',
+  },
+  taper: {
+    kind: 'slider', label: 'End taper', group: 'Band', min: 0, max: 0.5, step: 0.01, default: 0.15,
+    help: 'band only: the share of the path, at each end, over which the bend eases to nothing.',
+  },
+  reveal: {
+    kind: 'enum', label: 'Reveal', group: 'Band', options: BAND_REVEALS, default: 'withHead',
+    help: 'band only. withHead = the bend is uncovered as the layer\'s head travels the path (needs a Travel anchor). whole = the full length shows at once.',
+  },
+  segment: {
+    kind: 'slider', label: 'Segment', group: 'Band', min: 0.05, max: 1, step: 0.01, default: 1,
+    help: 'band only, with Reveal = withHead: how much of the path stays bent behind the head. 1 = everything it has crossed; 0.3 = a short stretch that travels with it.',
+  },
   lifeMs: {
     kind: 'slider', label: 'Life', group: 'Motion', min: 60, max: 3000, step: 10, default: 500, essential: true,
     help: 'How long the lens lasts, in ms. It grows and fades across this window, then is removed.',
   },
   scaleFrom: {
     kind: 'slider', label: 'Grow from', group: 'Motion', min: 0, max: 2, step: 0.01, default: 0.2,
-    help: 'Scale at the start of its life (1 = the Size above). A ripple starts small.',
+    help: 'Scale at the start of its life (1 = the Size above). A ripple starts small. No effect on band.',
   },
   scaleTo: {
     kind: 'slider', label: 'Grow to', group: 'Motion', min: 0, max: 3, step: 0.01, default: 1,
-    help: 'Scale at the end of its life.',
+    help: 'Scale at the end of its life. No effect on band.',
   },
   fadeIn: {
     kind: 'slider', label: 'Fade in', group: 'Motion', min: 0, max: 0.9, step: 0.01, default: 0.1,
@@ -107,30 +141,65 @@ export function lensZ(depth: string, workbench: boolean): number {
   return depth === 'underEffects' ? 105 : 190;
 }
 
+/**
+ * The reveal mask for a band: a gradient ACROSS the chord from source to target that uncovers the box up to the
+ * head and (with a `segment` under 1) covers it again behind. A quadratic arc's distance along its chord is exactly
+ * its own progress, so a straight cut across the chord meets the curve where the head is. All lengths in the px of
+ * the element's own box. Pure.
+ */
+export function bandRevealMask(
+  box: { left: number; top: number; width: number; height: number },
+  s: { x: number; y: number }, t: { x: number; y: number },
+  progress: number, segment: number, soft: number,
+): string {
+  const dx = t.x - s.x, dy = t.y - s.y, span = Math.hypot(dx, dy);
+  if (!(span > 1)) return '';
+  const ux = dx / span, uy = dy / span;
+  const angle = Math.atan2(ux, -uy); // CSS: 0 = up, clockwise
+  const line = Math.abs(box.width * Math.sin(angle)) + Math.abs(box.height * Math.cos(angle));
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const at = (p: number): number => line / 2 + (s.x + dx * p - cx) * ux + (s.y + dy * p - cy) * uy;
+  const p = Math.min(1, Math.max(0, progress));
+  const head = at(p) + soft * p; // the feather clears the far end exactly when the head arrives
+  const tail = segment >= 1 ? -soft * 2 : at(p - segment) - soft;
+  const a = Math.min(tail + soft, head - soft);
+  return `linear-gradient(${(angle * 180 / Math.PI).toFixed(2)}deg, transparent ${tail.toFixed(1)}px, #000 ${a.toFixed(1)}px, #000 ${Math.max(a, head - soft).toFixed(1)}px, transparent ${Math.max(a, head).toFixed(1)}px)`;
+}
+
 /** The params that make the FILTER (and the element's size): changing one means a new lens element. */
 const lookKey = (p: LensParams): string =>
-  [p.shape, p.size, p.refraction, p.reach, p.radius, p.curve, p.dispersion, p.frost, p.depth].join('|');
+  [p.shape, p.size, p.refraction, p.reach, p.radius, p.curve, p.dispersion, p.frost, p.depth, p.thickness, p.bandProfile, p.taper].join('|');
 
-// A continuous workbench preview re-tunes a lens constantly; a filter cached per VALUE would pile up one per
-// slider step. So a preview instance takes one of a few fixed filter ids and rebuilds it in place instead.
+// A filter built in place needs an id of its own while it lives. Two cases take one from this small pool: a
+// continuous workbench preview (re-tuned constantly: a filter cached per VALUE would pile up one per slider step),
+// and every band (its map is drawn for one path, so there is nothing to cache).
 const freeSlots: number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+interface Held { el: HTMLElement; close: () => void }
 
 class LensInstance implements FxInstance<LensParams> {
   private params: LensParams;
   private readonly ctx: FxContext;
   private readonly oneShot: boolean;
   private elapsed = 0;
-  private lens: { el: HTMLElement; close: () => void } | null = null;
+  private lens: Held | null = null;
   private tried = false;
   private key = '';
   private slot: number | null = null;
   private headX = 0;
   private headY = 0;
+  private aim: { sx: number; sy: number; tx: number; ty: number } | null = null;
   // the canvas's place on screen, read ONCE (a per-frame layout read is a defect: CLAUDE.md)
   private left = 0;
   private top = 0;
   private ratio = 1;
+  private measured = false;
   private sizePx = 0;
+  // a band's box and chord ends, in the element's own (stage) px, and the last mask written
+  private box: { left: number; top: number; width: number; height: number } | null = null;
+  private from = { x: 0, y: 0 };
+  private to = { x: 0, y: 0 };
+  private mask = '';
   private readonly a = new Point();
   private readonly b = new Point();
 
@@ -140,10 +209,9 @@ class LensInstance implements FxInstance<LensParams> {
     this.oneShot = ctx.oneShot === true;
   }
 
-  private open(): void {
-    this.tried = true;
-    this.key = lookKey(this.params);
-    if (typeof document === 'undefined') return;
+  private measure(): void {
+    if (this.measured) return;
+    this.measured = true;
     const canvas = this.ctx.renderer?.canvas as unknown as HTMLCanvasElement | undefined;
     if (canvas && typeof canvas.getBoundingClientRect === 'function') {
       const r = canvas.getBoundingClientRect();
@@ -151,27 +219,69 @@ class LensInstance implements FxInstance<LensParams> {
       this.left = r.left; this.top = r.top;
       this.ratio = w > 0 && r.width > 0 ? r.width / w : 1;
     }
-    const p = this.params;
-    // the effect's own scale (a scaled stage shrinks the whole effect): one container unit in canvas px
+  }
+
+  /** A point in the effect's own space, on SCREEN. */
+  private screen(x: number, y: number): { x: number; y: number } {
+    this.ctx.container.toGlobal({ x, y }, this.a);
+    return { x: this.left + this.a.x * this.ratio, y: this.top + this.a.y * this.ratio };
+  }
+
+  /** One unit of the effect's own space, in screen px (a scaled stage shrinks the whole effect). */
+  private unit(): number {
     this.ctx.container.toGlobal({ x: 0, y: 0 }, this.a);
     this.ctx.container.toGlobal({ x: 1, y: 0 }, this.b);
-    const unit = Math.abs(this.b.x - this.a.x) || 1;
-    this.sizePx = p.size * unit * this.ratio;
+    return (Math.abs(this.b.x - this.a.x) || 1) * this.ratio;
+  }
+
+  private open(): void {
+    const p = this.params;
+    if (p.shape === 'band' && !this.aim) return; // a band waits for both ends; a fire that stages none shows nothing
+    this.tried = true;
+    this.key = lookKey(p);
+    if (typeof document === 'undefined') return;
+    this.measure();
+    const z = lensZ(p.depth, !!document.querySelector('.fxwb-stage-mount'));
+    if (p.shape === 'band') { this.openBand(z); return; }
+    this.sizePx = p.size * this.unit();
     if (!this.oneShot && this.slot === null) this.slot = freeSlots.pop() ?? null;
     this.lens = openLens({
       profile: p.shape as LensProfile,
       refraction: p.refraction, reach: p.reach, radius: p.radius, curve: p.curve, dispersion: p.dispersion,
-      blur: p.frost,
-      width: this.sizePx,
-      z: lensZ(p.depth, !!document.querySelector('.fxwb-stage-mount')),
+      blur: p.frost, width: this.sizePx, z,
       ...(this.slot !== null ? { id: `fx-lens-preview-${this.slot}` } : {}),
     });
     if (this.lens) this.lens.el.style.opacity = '0';
   }
 
+  private openBand(z: number): void {
+    const p = this.params, aim = this.aim!;
+    if (this.slot === null) this.slot = freeSlots.pop() ?? null;
+    if (this.slot === null) return;
+    const tr = this.ctx.travel ?? { bow: TRAVEL_BOW, up: false, minArc: 0 };
+    const s = { x: aim.sx, y: aim.sy }, t = { x: aim.tx, y: aim.ty };
+    const points: { x: number; y: number }[] = [];
+    for (let i = 0; i <= BAND_SAMPLES; i++) {
+      const q = pointOnTravel(s, t, i / BAND_SAMPLES, tr.bow, tr.up, tr.minArc);
+      points.push(this.screen(q.x, q.y));
+    }
+    const made = openPathLens({
+      points, thickness: p.thickness * this.unit(), refraction: p.refraction, profile: p.bandProfile as BandProfile,
+      curve: p.curve, taper: p.taper, dispersion: p.dispersion, blur: p.frost, z, id: `fx-lens-preview-${this.slot}`,
+    });
+    if (!made) return;
+    made.el.style.opacity = '0';
+    this.lens = made;
+    this.box = { left: xToStage(made.left), top: yToStage(made.top), width: toStage(made.width), height: toStage(made.height) };
+    this.from = { x: xToStage(points[0]!.x), y: yToStage(points[0]!.y) };
+    this.to = { x: xToStage(points[BAND_SAMPLES]!.x), y: yToStage(points[BAND_SAMPLES]!.y) };
+    this.mask = '';
+  }
+
   private close(): void {
     this.lens?.close();
     this.lens = null;
+    this.box = null;
   }
 
   update(dtMs: number): void {
@@ -182,16 +292,32 @@ class LensInstance implements FxInstance<LensParams> {
     if (!this.tried) this.open();
     const lens = this.lens;
     if (!lens) return;
-    this.ctx.container.toGlobal({ x: this.headX, y: this.headY }, this.a);
-    const half = toStage(this.sizePx) / 2;
-    const x = xToStage(this.left + this.a.x * this.ratio) - half;
-    const y = yToStage(this.top + this.a.y * this.ratio) - half;
-    const s = lensScaleAt(t, p.scaleFrom, p.scaleTo);
-    lens.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${s.toFixed(4)})`;
     lens.el.style.opacity = lensOpacityAt(t, p.fadeIn, p.fadeOut).toFixed(3);
+    if (this.box) {
+      if (p.reveal !== 'withHead' || !this.aim) return;
+      // how far the head is along the chord: for a travel layer that IS its progress along the arc
+      const aim = this.aim, dx = aim.tx - aim.sx, dy = aim.ty - aim.sy, span2 = dx * dx + dy * dy;
+      const prog = span2 > 1e-6 ? ((this.headX - aim.sx) * dx + (this.headY - aim.sy) * dy) / span2 : 1;
+      const mask = bandRevealMask(this.box, this.from, this.to, prog, p.segment, toStage(BAND_SOFT));
+      if (mask !== this.mask) {
+        this.mask = mask;
+        lens.el.style.setProperty('-webkit-mask-image', mask);
+        lens.el.style.setProperty('mask-image', mask);
+      }
+      return;
+    }
+    const at = this.screen(this.headX, this.headY);
+    const half = toStage(this.sizePx) / 2;
+    const s = lensScaleAt(t, p.scaleFrom, p.scaleTo);
+    lens.el.style.transform = `translate3d(${(xToStage(at.x) - half).toFixed(2)}px,${(yToStage(at.y) - half).toFixed(2)}px,0) scale(${s.toFixed(4)})`;
   }
 
   setHead(x: number, y: number): void { this.headX = x; this.headY = y; }
+
+  setAim(sx: number, sy: number, tx: number, ty: number): void {
+    if (this.aim) return; // the path is fixed for a play: the first staged pair is the one the map was drawn for
+    this.aim = { sx, sy, tx, ty };
+  }
 
   setParams(next: LensParams): void {
     const changed = lookKey(next) !== this.key;

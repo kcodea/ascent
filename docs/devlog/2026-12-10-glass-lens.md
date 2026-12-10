@@ -70,3 +70,26 @@ band, fringe, frost, life, grow from / to, fades, sits over or under the effects
 Checked in real Chrome: fired through `playDef`, the lens sat exactly on the anchor, grew 143 to 355 px, faded
 and was removed at the end of its life. NOT checked: the layer inside the workbench UI itself, a lens over a
 live board in combat, the under-effects depth in the workbench (500 ties the workbench's own layer).
+
+## The band: a lens that runs along a path (same day)
+
+Owner: "i want to add this lens ripple effect to the edges of a tendril effect", then "Yes, build it". The Glass
+lens layer has a fourth shape, **band**: the bend runs along the fire's source-to-target arc.
+
+- `bandMapPixels` / `openPathLens` in `glassLens.ts`: the map is drawn for ONE path (the element is the path's
+  bounding box), so a band is built at fire time and never cached. Two looks: `wake` (a ripple beside the path)
+  and `tube` (a glass rod).
+- The layer rebuilds the arc with `pointOnTravel` from the two points `setAim` delivers plus the layer's own
+  bow, which the player now hands every instance as `FxContext.travel`. So a band on a `travel` anchor lies on
+  exactly the arc a ribbon with the same bow draws. No staged source and target = no band.
+- Reveal: `withHead` uncovers the band as the head crosses (and a `segment` under 1 covers it again behind), by a
+  gradient mask across the chord. A quadratic arc's distance along its chord equals its progress, so a straight
+  cut is exact. The mask is rewritten per frame: a paint property, accepted for one short-lived element.
+- Cost, real Chrome on an RTX 4090: building a band took about 5 ms of script when every pixel was tested
+  against every segment, which showed as a 16 ms frame at the fire. Walking each segment over only its own
+  pixels brought it to about 2 ms (map 256x143) and the slow frame went away. Four overlapping plays of
+  `lens-wake` averaged 0.5 ms a frame against 0.25 ms idle.
+- `defs/lens-wake.json` is a starter effect, bound to nothing.
+
+NOT checked: a band next to a real tendril effect, inside the workbench UI, or over a live board. A band is not
+scaled by its Size / Grow settings, and its bend strength follows Thickness.

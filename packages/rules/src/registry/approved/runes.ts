@@ -4046,6 +4046,8 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. The record was written only on the turn\x27s very first cast, and a Gift counts as a cast, so a Gift cast first left no Shop spell recorded for the whole turn.',
     example: 'You hold Recollection. You cast a Gift, then Growth, then Apples. At End of Turn you get a copy of Growth.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/firstShopSpell.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-RUNE-OPEN-APPETITE-01',
     title: 'With Open Appetite, an Appetite Agent can target a minion of any type, at every step of the aim',
     statement:

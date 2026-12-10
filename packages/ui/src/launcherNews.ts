@@ -5,13 +5,29 @@
  * (The third tile, friends, is launcherFriends.ts.) A note file holds one note, so its `text` is the tile text.
  *
  * "Latest" = the newest date; within a date, the LAST file in file-name order that has a picture, else the last file.
+ *
+ * EVERY RELEASE BRINGS ITS OWN TWO PICTURES (owner 2026-12-09; R-LAUNCHER-11): `launcherArt.ts`, written by
+ * `npm run launcher:art` before each Ship Ascent, names a picture for each tile and may name the note the tile reads
+ * from. A release picture wins over a note's own art, and a named note wins over "latest" whatever its kind, so the
+ * picture and the line under it are always about the same thing.
  */
 import { artFor, heroArt, runeArt } from './art';
 import type { LauncherNews, LauncherNoteDay } from './desktop';
-import { PATCH_NOTE_FILES } from './patchNoteFiles';
+import { LAUNCHER_ART } from './launcherArt';
+import { PATCH_NOTE_FILES, PATCH_NOTE_MODULES } from './patchNoteFiles';
 import type { PatchNoteAbout, PatchNoteFile } from './patchNoteFile';
 
 export type LauncherKind = 'gameplay' | 'cosmetics';
+
+/** One tile's release picture: a path inside the game's shipped files, and the note file (no extension) it reads from. */
+export interface LauncherArtTile {
+  picture: string;
+  note?: string;
+}
+/** The release's pictures, by tile (launcherArt.ts). A tile left out keeps the art of its latest note. */
+export type LauncherArt = Partial<Record<LauncherKind, LauncherArtTile>>;
+/** A release picture with its note already looked up (undefined: no note named, or the named file is gone). */
+export type ReleaseArt = Partial<Record<LauncherKind, { picture: string; note?: PatchNoteFile }>>;
 
 const SAFE_PICTURE = /^[A-Za-z0-9._/-]+$/;
 const MAX_DETAILS = 8;
@@ -66,16 +82,25 @@ function entry(f: PatchNoteFile, kind: LauncherKind, picture: string | null): La
   };
 }
 
-/** The latest gameplay note, then the latest cosmetics note: at most one of each. */
-export function pickLauncherNews(files: PatchNoteFile[], art: ArtOf = aboutArt, base?: string): LauncherNews[] {
+/**
+ * The latest gameplay note, then the latest cosmetics note: at most one of each. A tile with a release picture shows
+ * that picture, and reads from the note the release names when it names one.
+ */
+export function pickLauncherNews(files: PatchNoteFile[], art: ArtOf = aboutArt, base?: string, release: ReleaseArt = {}): LauncherNews[] {
   const out: LauncherNews[] = [];
   for (const kind of ['gameplay', 'cosmetics'] as const) {
     const mine = files.filter((f) => launcherKindOf(f) === kind);
+    const made = release[kind];
+    const madePicture = made ? safePicture(made.picture) : null;
+    if (made?.note) {
+      out.push(entry(made.note, kind, madePicture ?? pictureOf(made.note, art, base)));
+      continue;
+    }
     if (mine.length === 0) continue;
     const newest = mine.reduce((a, f) => (f.date > a ? f.date : a), '');
     const day = mine.filter((f) => f.date === newest).map((f) => ({ f, picture: pictureOf(f, art, base) }));
     const pick = [...day].reverse().find((x) => x.picture) ?? day[day.length - 1]!;
-    out.push(entry(pick.f, kind, pick.picture));
+    out.push(entry(pick.f, kind, madePicture ?? pick.picture));
   }
   return out;
 }
@@ -98,6 +123,18 @@ export function launcherNotes(): LauncherNoteDay[] {
   return pickLauncherNotes(PATCH_NOTE_FILES);
 }
 
+/** The release's pictures with each named note looked up among the note files (by file name, no extension). */
+export function releaseArt(art: LauncherArt, modules: Record<string, { default: PatchNoteFile }>): ReleaseArt {
+  const out: ReleaseArt = {};
+  for (const kind of ['gameplay', 'cosmetics'] as const) {
+    const tile = art[kind];
+    if (!tile) continue;
+    const note = tile.note ? modules[`./patch-notes/${tile.note}.ts`]?.default : undefined;
+    out[kind] = { picture: tile.picture, ...(note ? { note } : {}) };
+  }
+  return out;
+}
+
 export function launcherNews(): LauncherNews[] {
-  return pickLauncherNews(PATCH_NOTE_FILES);
+  return pickLauncherNews(PATCH_NOTE_FILES, aboutArt, undefined, releaseArt(LAUNCHER_ART, PATCH_NOTE_MODULES));
 }

@@ -11877,6 +11877,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-28', quote: 'do taunt frames get the same effect as the minion frames for freeze? they should. it looks like they may not?' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'why is freeze so much larger on taunt?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'can we create extended edges to each cards art? even if its just reflected or something? so we have a bit more flexibility' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (asked whether to relax the cover rule for mirrored art)', quote: 'Yes, relax it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'can we set all minion cart art zoom to 1?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09', quote: 'set the fill boost to 1 too' },
+      { kind: 'code', ref: 'feat/thin-minion-frames (2026-12-09): packages/ui/src/styles.css (.artmirror on the oval and the Taunt shield), Card.tsx (the eight reflected copies), cardArtCover.ts (coversMirrored)' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): styles.css taunt ice rule = the .stdframe ice box at --sh 0.73; freezeConfig.ts iceTaunt* = the Minion values' },
       { kind: 'fix-pr', ref: 'fix/taunt-freeze-fit: packages/ui/src/styles.css ([data-zone=tavern].frozen .card.taunt:not(.spellcard)::after on the .tframe-img box)' },
     ],
@@ -14996,7 +15001,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms from 2026-11-05 (fix/release-notes-date-skew). Before, notesSince kept entries dated on or after the previous release\x27s UTC date; '
-      + 'v0.2.0 published 2026-11-05 UTC (the evening of 2026-11-04 locally), so v0.2.1\x27s release notes came out empty and were filled in by hand.',
+      + 'v0.2.0 published 2026-11-05 UTC (the evening of 2026-11-04 locally), so v0.2.1\x27s release notes came out empty and were filled in by hand.'
+      + ' From 2026-12-09 the GitHub release notes are picked by the note files added since the previous release (R-SHIP-NOTES-02) and repeat nothing; '
+      + 'this rule still governs the in-game panel, and the release notes only when the previous release is unknown.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/updateNotes.test.ts'], lastVerifiedAt: '2026-11-05' },
   },
   {
@@ -16508,7 +16515,9 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The art of a minion in the oval frame is drawn large enough that the straight edges of the picture sit under the frame, '
       + 'on every surface a minion card appears (Shop, board, hand, combat, Discover, Collection, end screen). The art is '
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
-      + 'tribe badges, the tier badge and the description box stay where they are.',
+      + 'tribe badges, the tier badge and the description box stay where they are. Where one card\x27s picture is framed smaller '
+      + 'than the opening, its edges are continued by the picture\x27s own reflection (on every side and at the corners), so the '
+      + 'opening is still filled and no straight edge shows; this holds in the oval frame and in the Taunt shield.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -16524,9 +16533,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'pixel check, because jsdom does not lay out; the before and after renders are in the PR. Since 2026-12-02 (feat/card-frames-tier-shields) '
       + 'the tier plaque no longer hides the top of the opening, so the square picture must cover the WHOLE opening, top and bottom: the family '
       + 'framing moved to --artY 55% / --artZoom 1.21, and cardArtCover.test.ts models the picture against the measured opening for the family '
-      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check).',
+      + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check). '
+      + 'Since 2026-12-09 (feat/thin-minion-frames, a trial branch) the oval and Taunt art draw eight reflected copies of the same picture behind it, '
+      + 'and the test lets a hand-framed minion sit smaller than its opening if picture plus reflections cover it (eight copies, corners included, so the opening is filled for any framing down to a third of its size). The same day the owner set every oval minion\x27s zoom to 1 (the family --artZoom and all 53 hand-framed minion zooms in cardArt.data.json) and then the fill boost to 1 as well (--artBoost 1, was 1.16), so the picture no longer reaches the top and bottom of the opening on its own and every oval minion relies on the reflections there. A subject that touches its picture\x27s edge shows a reflected twin '
+      + 'when shrunk; nothing checks for that. scripts/fix-card-art-cover.mjs still applies the old, stricter cover and would enlarge such entries if run.',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-02' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
   {
     id: 'R-PROG-ATTACK-46',
@@ -21398,5 +21410,99 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. Since 2026-10-31 the live hub served the opponent pool from its mirror and flushed games through the session, but advertised neither, so the three checks reported not applicable every day and the mirror was never compared with Supabase.',
     example: 'At 06:17 UTC the hub hashes its 500 mirrored runs and asks Supabase for the same hashes. One run\x27s boards differ: pool.whole fails and names that run.',
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/poolMirrorDigest.test.ts', 'workers/versus/test/opsHealth.db.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-PRESENT-SHOP-LANDING-DUST-01',
+    title: 'A shop offer that lands gets the same landing dust as a warband minion',
+    statement:
+      'A shop offer that comes to rest in the shop row lands in the same landing dust a warband minion does: the same '
+      + 'effect, the same amount, sized to the card, puffing out the moment it lands at the slot it ends up in '
+      + '(R-PRESENT-LANDING-DUST-01). This holds when the player rearranges an offer within the shop, exactly as when '
+      + 'a minion is rearranged on the warband, and for a spectator or replay watching that rearrange. It also holds '
+      + 'for a Refresh: each offer the Refresh deals puffs once as it lands, in the order the cards land, and an offer '
+      + 'that survived the Refresh in place does not puff.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (shop landing dust)', quote: 'can we add the landing dust effect to shop units when they are rearranged? exactly how it works when the warband is rearranged. id also  like to see how landing dust looks when the shop is refreshed and the units flop onto the table' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx puffInShop + dealLandRef + the reorderShop drop; packages/ui/src/actionPresenter.ts shopRepositioned; packages/ui/src/versus/spectate.ts presentAfter; packages/ui/src/useShopDeal.ts onLandRef; packages/ui/src/shopDealConfig.ts landDust' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye; the hole is still minion-shaped, not spell-shaped: PARTIAL).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-MINION-FRAME-STYLE-01',
+    title: 'A player setting picks the minion frame: the thin ring (default) or the Classic oval',
+    statement:
+      'Settings has a "Minion frames" picker (the main Settings and the in-game menu), saved on the device. It chooses the '
+      + 'frame drawn around every non-Taunt minion the player sees, their opponents included: the thin ring (the default) '
+      + 'or Classic, the heavier oval the game had in 0.2.30. Every frame the ring has (each tribe, each two-tribe pairing, '
+      + 'silver and gilded) has a Classic frame. The pick applies at once, with no reload. It changes only the frame, its '
+      + 'glow shape, its inner shadow and where the frame and tier medallion sit: the art, its size and its framing are the '
+      + 'same in both styles, and Taunt shields and spell frames do not change. A player who has not picked Classic never '
+      + 'downloads the Classic frames.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09', quote: 'i want to create a setting in the settings menu that allows players to select the old frame options we had before this new version. the ones on 2.30' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09 (asked: the whole 0.2.30 look, or the old frame around today\x27s art)', quote: 'Old frame, today\x27s art' },
+      { kind: 'code', ref: 'feat/classic-minion-frames (2026-12-09): packages/ui/src/minionFrameStyle.ts, minionFrame/minionFrame.ts minionFrameFile(tribe, tribe2, golden, style), Card.tsx classicframe, styles.css "CLASSIC MINION FRAME", preloadPlan.ts splitPublicArt, EscMenu.tsx, partyHome/pages/PhSettings.tsx, apps/web/public/frames/minion-classic/ (the v0.2.30 files)' },
+    ],
+    example: 'A player picks Classic. Every minion in the Shop, the hand, the warband and combat wears the heavy oval with its tribe gems; Kennelmaster\x27s picture is the same picture at the same size, a little more of it hidden by the thicker frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-09 (feat/classic-minion-frames). minionFrameStyle.test.tsx pins the default, the live '
+      + 'switch and the saved value, the gilded frame, that the art markup is identical in both styles and the Classic CSS '
+      + 'touches no art knob, the 0.2.30 frame box on the frame, glow, tint and inner shadow, that Taunt ignores the '
+      + 'setting, that every ring frame has a Classic twin, the preload gate, and that both menus carry the picker. Not '
+      + 'pinned: how Classic looks on a full board or a phone, which was checked by eye on one Compendium card only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrameStyle.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-LAUNCHER-11',
+    title: 'Every release brings its own picture for the launcher\'s patch notes tile and cosmetics tile',
+    statement:
+      'Every release of the desktop app brings a new picture for the launcher\'s Patch notes tile and a new picture for its '
+      + 'Cosmetics tile, each about the note that tile reads from. A release is not shipped with the pictures of the release '
+      + 'before unless an owner says to. When an owner hands over a picture it is used; when none is handed over the '
+      + 'pictures are made from the game\'s own art without asking. A release picture is shown in place of the art of the '
+      + 'tile\'s note, and a tile reads from the note the release names in place of the newest one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09', quote: 'i need an image for the new update for the cosmetics section of the launcher, as well as for the patch notes section of the launcher. whenever we ship ascent, this shoudl be baked in going forward. if none are provided, you should make the judgement calls, and generate them yourself' },
+      { kind: 'code', ref: 'feat/launcher-update-art (2026-12-09): scripts/launcher-art.mjs + scripts/launcher-art.json (npm run launcher:art), packages/ui/src/launcherArt.ts (generated), packages/ui/src/launcherNews.ts (pickLauncherNews, releaseArt), apps/desktop/ship/shipLib.mjs (launcherArtProblem), scripts/ship.mjs (step 3), CLAUDE.md "Releasing: Ship Ascent"' },
+    ],
+    example: 'The release after v0.2.30 has no new skins and one headline change, the thin minion ring frames. Its Patch notes tile shows three minions in the new rings over the line about the frames, and its Cosmetics tile shows stained glass, 8 Bit and crayon hero skins over the newest cosmetics note. A ship of a commit that still has the v0.2.30 pictures is refused.',
+    currentBehaviour:
+      'Conforms in the repo from 2026-12-09 (feat/launcher-update-art); players see it from the first release shipped '
+      + 'after it. The ship check compares the generated picture file with the previous release, so it proves the pictures '
+      + 'were made again, not that they are good or on topic: that part is the judgement of whoever ships, and CLAUDE.md '
+      + 'tells the shipping session to look at them. "Made from the game\'s own art" means composed from existing art '
+      + '(skins, heroes, packs, minions in their frames); nothing here paints a new illustration. Before, the Patch notes '
+      + 'tile showed the art of the hero, card or rune of the newest gameplay note and the Cosmetics tile a pack wrapper '
+      + 'cropped to a strip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/launcherArt.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-SHIP-NOTES-02',
+    title: 'A release lists the patch notes added since the previous release, none of them twice',
+    statement:
+      'The release notes of a ship list exactly the patch notes that are new since the previous release: every note added '
+      + 'since that release, and no note the previous release already listed. Two releases on the same day, or a day '
+      + 'apart, never repeat each other, and a new note is never left out because of its date or the time zone. '
+      + 'Only when the previous release cannot be found are the notes picked by date (R-UPDATE-NOTES-DAY-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09 (asked: fix the repeated items in the v0.2.31 release notes, on the page and in the ship script?)', quote: 'Yes, fix them' },
+      { kind: 'code', ref: 'fix/ship-notes-no-repeats (2026-12-09): apps/desktop/ship/shipLib.mjs (addedPatchNoteFiles, notesFromFiles); scripts/ship.mjs (notesAddedSince, step 6)' },
+    ],
+    example: 'v0.2.30 was published early on 2026-12-09 UTC with notes dated 2026-12-08, and v0.2.31 a day later. v0.2.31 adds five note files, so its release notes list those five, and not the six notes dated 2026-12-08 that v0.2.30 already listed.',
+    currentBehaviour:
+      'Conforms as of 2026-12-09 (fix/ship-notes-no-repeats). Before, the ship took every note dated on or after the day before the previous '
+      + 'release: v0.2.31 listed 11 items, 6 of them already in v0.2.30 (its page was corrected by hand). The ship now reads the note files git '
+      + 'reports as added between the previous release tag and the shipped commit; rebuilt that way, the v0.2.31 notes match the corrected page '
+      + 'exactly. Not covered: a note file edited after it shipped is not listed again, and the in-game Updated panel still goes by date.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
 ];

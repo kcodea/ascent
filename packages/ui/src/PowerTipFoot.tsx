@@ -32,7 +32,8 @@ export function countdownWords(c: TurnCountdown, lock = false): string {
 }
 
 export interface PowerTipFootProps {
-  /** `powerKindLabel(power)`. */
+  /** `powerKindLabel(power)`. Empty = the kind is printed in the tip's head (the two-section tip), so the footer holds
+   *  live state only and is not drawn at all when there is none. */
   kind: string;
   /** A turn countdown: drawn as pips plus a few words, and it wins the right side. */
   countdown?: TurnCountdown | null;
@@ -48,9 +49,10 @@ export interface PowerTipFootProps {
 
 export const PowerTipFoot = memo(function PowerTipFoot({ kind, countdown, lock, state, name, ancient }: PowerTipFootProps) {
   const ready = !!countdown && !lock && turnPipModel(countdown).ready;
+  if (!kind && !countdown && !state && !(ancient && ancient.texts.length > 0)) return null;
   return (
     <span className={`hptip-foot${ready ? ' ready' : ''}`}>
-      <span className="hptip-kind">{kind}</span>
+      {kind && <span className="hptip-kind">{kind}</span>}
       {/* The right side: the power's state, then the Ancient's, as one group (it wraps right-aligned). */}
       <span className="hptip-right">
         {countdown ? (
@@ -59,9 +61,9 @@ export const PowerTipFoot = memo(function PowerTipFoot({ kind, countdown, lock, 
             <span className="hptip-when" aria-hidden="true">{countdownWords(countdown, lock)}</span>
           </span>
         ) : state ? <span className="hptip-state">{state}</span> : null}
-        {ancient && ancient.texts.length > 0 && (
-          <span className="hptip-state hptip-anc" style={{ color: ancient.color }}>{ancient.texts.join(' · ')}</span>
-        )}
+        {ancient && ancient.texts.map((t) => (
+          <span key={t} className="hptip-state hptip-anc" style={{ color: ancient.color }}>{t}</span>
+        ))}
       </span>
     </span>
   );

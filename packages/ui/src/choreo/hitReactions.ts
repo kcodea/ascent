@@ -170,3 +170,28 @@ export function chainTendrilPlan(castsPerTick: readonly number[], strideMs: numb
   const drawnAlive = everyTick ? widest * alive : widest;
   return { everyTick, intensity: Math.max(0.1, Math.min(1, CHAIN_PARTICLE_BUDGET / (TENDRIL_PARTICLES * drawnAlive))) };
 }
+
+/**
+ * A WARD GAINED AND BROKEN BY THE SAME SWING (R-FX-WARD-GAIN-THEN-BREAK-01, player report 2026-12-09: "The ward given by
+ * Rossler's ability when a unit is being attacked isn't visually showing (it is working though)"). Charming gives the
+ * swing's TARGET Ward as the swing winds up, so the log reads `shieldUp` then, at once, the `shield` that spends it on
+ * this very hit. Both are result events, so they collapsed into one beat whose frame had the Ward already gone: the
+ * grant never drew.
+ *
+ * Given a result run opening at `start` with one or more `shieldUp`, returns where that leading block ends WHEN one of
+ * the bodies it warded loses that Ward later in the same run (before the next `attack`), else -1. The caller ends the
+ * beat there: the Ward forms on its own beat, then the hit breaks it on the next. A Ward that survives the run keeps
+ * folding as before. Used by `compileMoments` and `buildBeats` (they must split identically) and by the swing park.
+ */
+export function wardGainSplitEnd(events: readonly CombatEvent[], start: number): number {
+  if (events[start]?.type !== 'shieldUp' || events[start]!.wave !== undefined) return -1;
+  const warded = new Set<string>();
+  let k = start;
+  while (k < events.length && events[k]!.type === 'shieldUp' && events[k]!.wave === undefined) { warded.add((events[k] as { target: string }).target); k++; }
+  for (let j = k; j < events.length; j++) {
+    const e = events[j]!;
+    if (e.type === 'attack' || e.wave !== undefined) return -1;
+    if (e.type === 'shield' && warded.has(e.target)) return k;
+  }
+  return -1;
+}

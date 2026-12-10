@@ -103,6 +103,14 @@
   box-shadow: inset 0 calc(2 * var(--phu)) 0 color-mix(in srgb, var(--b2) 70%, transparent), inset 0 0 0 calc(1 * var(--phu)) rgba(200, 149, 63, 0.28); }
 .pg2 .rankend-rank { padding: calc(16 * var(--phu)) calc(24 * var(--phu)); }
 .pg2 .acctxp { padding: calc(16 * var(--phu)) calc(24 * var(--phu)); overflow: hidden; }
+/* THE PLATE IS A FIXED HEIGHT, so its rows are spaced to fit it (owner 2026-12-09: "this feels wonky", spacing and layout): the
+   breakdown takes whatever room is spare, the bar and the lines under it sit at the foot, and the level-up and New rewards lines are
+   one tight pair, with no rule between them, so neither is cut by the plate's edge. */
+.pg2 .acctxp { gap: calc(8 * var(--phu)); }
+.pg2 .acctxp > * { flex-shrink: 0; }
+.pg2 .acctxp > .acctxp-scroll { flex: 1 1 0; }
+.pg2 .acctxp-levelup { font-size: calc(15 * var(--phu)); line-height: 1.15; letter-spacing: 0.08em; }
+.pg2 .acctxp-waiting { margin-top: calc(-3 * var(--phu)); padding: 0; border-top: 0; gap: calc(8 * var(--phu)); font-size: calc(13 * var(--phu)); line-height: 1.2; }
 .pg2 .acctxp.acctxp-status { display: flex; align-items: center; justify-content: center; }
 .pg2 .acctxp-eyebrow { font-family: 'Cinzel', var(--title-font, 'Cinzel Decorative'), serif; font-weight: 900; font-size: calc(18 * var(--phu)); letter-spacing: 0.1em; color: #fff6e4; }
 .pg2 .rankend-status { font-family: var(--ph-font); }
@@ -113,15 +121,17 @@
 
 /* THE RANK PLATE, compact (owner 2026-11-27: the rank change shown and animated): the crest beside the bar, not above it, so the
    plate, the Account XP and the buttons all fit under the band. */
-.pg2 .rankend-rank { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'bar bar' 'delta outcome'; align-items: center; gap: calc(6 * var(--phu)) calc(18 * var(--phu)); }
+.pg2 .rankend-rank { display: grid; grid-template-columns: 1fr; grid-template-areas: 'bar' 'outcome'; align-items: center; align-content: center; gap: calc(6 * var(--phu)); }
 .pg2 .rankend-rank > .rankbar { grid-area: bar; flex-direction: row; align-items: center; text-align: left; gap: calc(20 * var(--phu)); }
 .pg2 .rankend-rank .rankcrest-xl { --ring: calc(104 * var(--phu)); }
 .pg2 .rankend-rank .rankbar-body { align-items: flex-start; gap: calc(6 * var(--phu)); flex: 1; }
 .pg2 .rankend-rank .rankbar-label { font-family: 'Cinzel', var(--title-font, 'Cinzel Decorative'), serif; font-size: calc(26 * var(--phu)); letter-spacing: 0.08em; }
 .pg2 .rankend-rank .rankbar-track { width: 100%; height: calc(16 * var(--phu)); }
 .pg2 .rankend-rank .rankbar-points { font-size: calc(16 * var(--phu)); }
-.pg2 .rankend-rank > .rankend-delta { grid-area: delta; font-size: calc(30 * var(--phu)); }
-.pg2 .rankend-rank > .rankend-outcome { grid-area: outcome; justify-self: start; text-align: left; font-size: calc(14 * var(--phu)); letter-spacing: 0.08em; }
+/* THE CHANGE SITS RIGHT OF CENTRE (owner 2026-12-09: "the mmr should be moved over to right-center"): on the points row, at the
+   bar's right end, not alone in the corner under the crest. It shares the bar's cell, so the plate's one block centres as a whole. */
+.pg2 .rankend-rank > .rankend-delta { grid-area: bar; justify-self: end; align-self: end; margin-bottom: calc(6 * var(--phu)); font-size: calc(30 * var(--phu)); }
+.pg2 .rankend-rank > .rankend-outcome { grid-area: outcome; justify-self: end; text-align: right; font-size: calc(14 * var(--phu)); letter-spacing: 0.08em; }
 /* THE LOCK: the whole plate lit in its colour, its outline growing in as the bar locks. */
 .pg2 .rankend-rank::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; clip-path: var(--ph-clip-s); }
 /* As it locks, the plate's own outline grows in with the bar's (one-shot transform / opacity; the settled plate is simply lit). */

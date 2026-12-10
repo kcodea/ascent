@@ -45,7 +45,7 @@ import { getLungeConfig } from './lungeConfig';
 import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
 import { hasRuneHit, runeHitsIn, type RuneHitGroup } from './choreo/channels/runeHits';
-import { passSettleMs, wavesAheadOf } from './choreo/channels/windupWaves';
+import { passSettleMs, wardGainAheadOf, wavesAheadOf } from './choreo/channels/windupWaves';
 import { HIT_REACTION_LEAD_MS, chainEligible, chainTendrilPlan, chainTickCount, hitReactionStart, reactionChainMs, reactionTickStrideMs, reactionTicks, type ReactionTick } from './choreo/hitReactions';
 import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
 import { ancientOfLabel, ancientTendrilDef, pickedAncientOf } from './fx/ancientTendrils';
@@ -4278,6 +4278,9 @@ export function useCombatReplay(
         // A WAVE VOLLEY the swing's own wind-up sprayed (Gasket's Rally, one wave per pass) parks it the same way:
         // the volleys play as their own beats while the attacker holds, then it strikes (see `windupWaves.ts`).
         if (!heldWindup && wavesAheadOf(cur, events, atkUid)) heldWindup = true;
+        // A WARD the wind-up gave that this very hit breaks (Rossler's Charming) is its own beat too: park through it
+        // (R-FX-WARD-GAIN-THEN-BREAK-01, `wardGainAheadOf`).
+        if (!heldWindup && wardGainAheadOf(cur, events, atkUid)) heldWindup = true;
         // A forced Echo that resolved ENTIRELY inside this moment (a Mammoth's summons, an Armadiyo's tribe buff
         // — every absorbed type) has no later beat for a park to span: the next event IS the attacker's own
         // strike. Parking it advanced the clock straight into that damage beat with the body still frozen, so

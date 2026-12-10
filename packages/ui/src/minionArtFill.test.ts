@@ -19,8 +19,10 @@ function body(lastSelector: string): string {
 }
 
 describe('oval minion art is drawn 5% larger than its zoom (R-MINION-ART-FILL-01)', () => {
-  it('the oval minion family carries --artBoost: 1.05', () => {
-    expect(body('.card.compact.stdframe')).toMatch(/--artBoost:\s*1\.05;/);
+  // Owner 2026-12-09 ("set the fill boost to 1 too"): the reflected edges now hide the flat edge, so the boost is 1.
+  // It stays a multiplier in the scale so it can be raised again without touching per-card zooms.
+  it('the oval minion family carries --artBoost: 1', () => {
+    expect(body('.card.compact.stdframe')).toMatch(/--artBoost:\s*1;/);
   });
 
   it('the oval art scale is --artZoom times --artBoost, so per-card zooms grow too', () => {

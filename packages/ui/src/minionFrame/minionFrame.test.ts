@@ -7,7 +7,7 @@ import { CARD_INDEX } from '@game/content';
 import cfg from './minionFrames.json';
 import { minionFrameFile, tauntFrameFile } from './minionFrame';
 import measured from './minionFrame.measured.json';
-import { covers, ovalArtFrame } from '../cardArtCover';
+import { coversMirrored, ovalArtFrame } from '../cardArtCover';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../../..');
@@ -185,7 +185,8 @@ describe('the stylesheet follows the measured frame', () => {
 
   // With the tier plaque gone the top of the opening is no longer hidden, so the square picture itself must cover
   // the whole opening, top and bottom (R-MINION-ART-FILL-01).
-  it('the family art covers the whole opening', () => expect(covers(ovalArtFrame(css, measured), {})).toBe(true));
+  // Since 2026-12-09 the family zoom is 1 and the picture's own reflections fill the rest (coversMirrored).
+  it('the family art covers the whole opening, with its mirrored edges', () => expect(coversMirrored(ovalArtFrame(css, measured), {})).toBe(true));
 
   // THE TIER BADGE (owner 2026-12-01): one numbered shield, in place of the plaque, the stars and the Tier 7 halo.
   it('has a built tier shield for every tier and metal', () => {

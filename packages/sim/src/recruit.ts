@@ -7,7 +7,7 @@ import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basi
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
 import { canBeGilded } from '@game/core'; // the one Gild guard (`noGild`)
 import { bladeGrantForAttacks, BLADE_ATTACKS_PER_STEP } from '@game/core'; // Gorun (Blade Mastery): the one grant rule
-import { ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
+import { ancientPowerParts, type AncientPowerParts, ancientGorrShopDeath, ancientGorrEotCopyLive, ancientRunGorrEotCopy, ancientOnRobinSale, ancientOnShopSummon, ancientRobinMaxGoldLive, ancientRunRobinMaxGold, ancientRunXeroxPairs, ancientXeroxPairsLive, ancientRunTradesUpgrade, ancientTradesUpgradeLive, ancientTradesShopDeath, tradesUpgradeCost, ancientRallyGoldGraft, rallyGoldGraftEffect, noteTradesRallyGold, ancientXeroxBondValidate, ancientXeroxShopDeath, ancientOnSale, ancientOnShopDeath, ancientOnShopShout, ancientOnShopRise, ancientPowerText, ancientBondsReact, ancientOnPlay, ancientOnSpellCast, ANCIENTS, ancientClearanceSellValue } from './ancients';
 import { ancientBramShopDeath, ancientOnEffectRefresh } from './ancients'; // Braum; a "Refresh" effect outside refreshTavern (R-ANCSYS-03)
 import { ancientSpoilsPassive } from './ancients'; // Mimic
 import { ancientSpendRepeats } from './ancients'; // Rascal × Genesis
@@ -1623,7 +1623,16 @@ export function heroPowerText(state: RunState, which = 0, live: HeroPowerLive = 
   const base = baseHeroPowerText(state, which, live);
   // ANCIENTS (owner ruling 2026-09-25): an awakened Ancient's pairing prints the COMBINED power on the main slot.
   // `ancientPowerText` is undefined unless the run has Ancients on and a written pairing is picked.
-  return (which === 0 ? ancientPowerText(state, base, { combatSummons: live.summons, friendlyDamage: live.friendlyDamage, clearanceStacks: live.clearanceStacks, friendlyDeaths: live.friendlyDeaths, freeRefreshes: live.freeRefreshes, rallyFires: live.rallyFires, swapCharges: live.swapCharges, shoutFires: live.shoutFires, ewAvengeFired: live.ewAvengeFired, attackGifts: live.attackGifts, capSpent: live.capSpent }) : undefined) ?? base;
+  return (which === 0 ? ancientPowerText(state, base, ancientLiveOf(live)) : undefined) ?? base;
+}
+
+/** The combat readings the Ancient's text folds in, from the power's own live readings. ONE mapping, both readers. */
+const ancientLiveOf = (live: HeroPowerLive): Parameters<typeof ancientPowerText>[2] => ({ combatSummons: live.summons, friendlyDamage: live.friendlyDamage, clearanceStacks: live.clearanceStacks, friendlyDeaths: live.friendlyDeaths, freeRefreshes: live.freeRefreshes, rallyFires: live.rallyFires, swapCharges: live.swapCharges, shoutFires: live.shoutFires, ewAvengeFired: live.ewAvengeFired, attackGifts: live.attackGifts, capSpent: live.capSpent });
+
+/** The main power's text in the hover's TWO SECTIONS (`ancientPowerParts`), or undefined with no written pairing picked
+ *  (the caller then shows `heroPowerText` as one block). Same base text and same live readings as `heroPowerText`. */
+export function heroPowerParts(state: RunState, live: HeroPowerLive = {}): AncientPowerParts | undefined {
+  return ancientPowerParts(state, baseHeroPowerText(state, 0, live), ancientLiveOf(live));
 }
 
 function baseHeroPowerText(state: RunState, which: number, live: HeroPowerLive): string {

@@ -11,7 +11,7 @@ import './versus/hatSend'; // registers the Magic Hat's send (the copy's face ri
 import { activePowerPayout, passivePowerReady } from './powerArmedUi';
 import { Card, mdBold } from './Card';
 import { instView } from './instView';
-import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
+import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, heroPowerParts, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
 import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_HANDSOME } from '@game/sim';
 import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
 import { RosslerPowerPreview } from './rossler/RosslerFaces'; // Rossler's paged face card on his power (owner 2026-12-03)
@@ -575,6 +575,10 @@ export function StatusBar() {
       : questObjectiveText(grantQuestDef.objective))
     : grantRuneDef ? liveRuneText(grantRuneDef.id, grantRuneDef.text, runeLive)
     : heroPowerText(run, 0, heroPowerLive);
+  // THE TWO-SECTION TIP (owner 2026-12-09, R-TEXT-POWER-TIP-SECTIONS-01): with an Ancient picked, the hover shows the
+  // power's own rule, then the Ancient in its own tinted section, and the live readouts only in the footer. The same
+  // words as `powerRule`, cut by the engine (`heroPowerParts`); undefined with no written pairing (one block, as before).
+  const powerParts = !grantQuestDef && !grantRuneDef ? heroPowerParts(run, heroPowerLive) : undefined;
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
@@ -1327,10 +1331,12 @@ export function StatusBar() {
               <div className="herotip-head">
                 <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? power.name}</b>
                 {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
-                {pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
+                {powerParts
+                  ? <span className="hptip-kind">{powerKindLabel(power)}</span>
+                  : pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
-              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(powerRule) }} />
+              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(powerParts ? renameTerms(powerParts.power) : powerRule) }} />
               {powerReward && (
                 <span className="herotip-reward">
                   <b>Reward</b>
@@ -1361,13 +1367,25 @@ export function StatusBar() {
               {/* The status chip only when it tells you something (owner 2026-09-25: "remove the "ready" pill"). */}
               {/* THE FOOTER (R-TEXT-POWER-TIP-FOOT-01): the kind on the left, the live state on the right, baked into the
                   panel's bottom edge. Replaces the floating status pill and the title's "passive" tag. */}
+              {/* THE ANCIENT'S SECTION: its name and limit in its colour, then what it adds (or, for a pairing that rewrites
+                  the power, what it changed). Static paint. */}
+              {powerParts && pickedAncient && (
+                <span className="hptip-anc-sec" style={ancientVars(pickedAncient) as CSSProperties}>
+                  <span className="hptip-anc-lab">
+                    <span>{ANCIENTS[pickedAncient].name}</span>
+                    {powerParts.limit && <span>{powerParts.limit}</span>}
+                  </span>
+                  <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(renameTerms(powerParts.ancient)) }} />
+                </span>
+              )}
               <PowerTipFoot
-                kind={grantQuestDef ? 'Quest' : grantRuneDef ? 'Rune' : powerKindLabel(power)}
+                kind={powerParts ? '' : grantQuestDef ? 'Quest' : grantRuneDef ? 'Rune' : powerKindLabel(power)}
                 countdown={powerCountdown}
                 lock={diceLock > 0}
                 state={powerFootState}
                 name={grantRuneDef?.name ?? power.name}
-                ancient={pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
+                ancient={powerParts && pickedAncient ? { color: ancientTextColor(pickedAncient), texts: powerParts.live.map(renameTerms) } :
+                  pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
               />
             </div>}
           </div>

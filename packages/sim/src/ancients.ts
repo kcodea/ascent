@@ -3897,13 +3897,16 @@ function eotRepeatsOf(state: RunState): number {
 }
 
 /** The resolved hero-power text, or undefined when no pairing is active (the caller keeps its base text). */
-export function ancientPowerText(state: RunState, base: string, combat: AncientPowerLive = {}): string | undefined {
+export function ancientPowerText(state: RunState, base: string, combat: AncientPowerLive = {}, template?: string): string | undefined {
   const p = activeAncientPairing(state);
   if (!p) return undefined;
+  // `template` (internal, `ancientPowerParts`): the pairing's own text with its live readouts marked, resolved by the
+  // SAME chain, so the two-section tip can never print a different number than the combined text.
+  const powerText = template ?? p.powerText;
   const per = effectOf(state, 'powerBuffPerGild');
   const a = live(state);
   const gilds = a?.gilds ?? 0;
-  let text = p.powerText;
+  let text = powerText;
   const g = aegisGrantOf(state);
   const aegis = g.health > 0 ? `+${g.attack}/+${g.health}` : `+${g.attack} Attack`;
   const copy = effectOf(state, 'wardBreaksGetCopy');
@@ -4000,7 +4003,7 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
   text = cindyPowerText(state, text, combat); // CINDY
   text = rosslerAncientPowerText(state, text, combat); // ROSSLER
   text = cindaraPowerText(state, text); // CINDARA
-  text = eotRepeatsText(state, p.powerText, text);
+  text = eotRepeatsText(state, powerText, text);
   return text.replace('{base}', base).replace('{avengeNow}', String(hunch.avengeNow)).replace('{deathA}', String(hunch.deathA)).replace('{deathH}', String(hunch.deathH))
     .replace('{bookGold}', String(a?.bookMaxGold ?? 0)).replace('{genesisLeft}', String(hunch.genesisLeft)).replace('{timeTier}', String(albusTimeTier(state)))
     .replace('{stacks}', String(stacks)).replace('{deathFree}', deathFree).replace('{genesisTribe}', genesisTribe).replace('{timeLeft}', String(ancientTimeBuysLeft(state)))
@@ -4008,6 +4011,57 @@ export function ancientPowerText(state: RunState, base: string, combat: AncientP
     .replace('{riseGold}', String(a?.riseGold ?? 0)).replace('{summons}', String(summons))
     .replace('{timeA}', String((time?.attack ?? 0) * summons)).replace('{timeH}', String((time?.health ?? 0) * summons)).replace('{aegis}', aegis).replace('{wardLeft}', String(wardLeft)).replace('{recharge}', String(INDY_GILD_RECHARGE_GOLD))
     .replace('{gilds}', String(gilds)).replace('{gildA}', String((per?.attack ?? 0) * gilds)).replace('{gildH}', String((per?.health ?? 0) * gilds));
+}
+
+/**
+ * THE TWO-SECTION POWER TIP (owner 2026-12-09, "2 sections is the cleanest for sure"; R-TEXT-POWER-TIP-SECTIONS-01). The
+ * same words as `ancientPowerText`, cut into what the hover shows:
+ *  - `power`: the hero power's rule. For a pairing that ADDS an effect (its text opens with `{base}`) that is the base
+ *    power's own live text; for one that REWRITES the power it is the power as it now works.
+ *  - `ancient`: the Ancient's section. What it adds, or (a rewrite) the Ancient's own offer words saying what changed.
+ *  - `limit`: a standalone "Twice per combat." / "Once per turn." sentence, lifted beside the Ancient's name.
+ *  - `live`: the live readouts the combined text prints in brackets ("2 left this combat", "Pummel 0/400"), for the
+ *    footer. A bracket that also states a RATE ("+20/+20 for every Gilded minion this game: 3 so far") stays in its
+ *    sentence, and so does every live value printed outside brackets (the card-text rule: the current number shows).
+ * Derived from the pairing's one text, never authored twice, so every pairing (and every future one) splits itself.
+ */
+export interface AncientPowerParts { power: string; ancient: string; limit: string | null; live: string[]; rewrites: boolean }
+
+const LIVE_OPEN = '\uE000';
+const LIVE_CLOSE = '\uE001';
+const LIVE_BRACKET = /\(([^()]*\{[A-Za-z0-9]+\}[^()]*)\)/g;
+const KEEPS_ITS_SENTENCE = /for (every|each)\b/;
+const LIMIT_SENTENCE = /(^|[.!] )((?:Once|Twice|\*\*\d+\*\* times|\d+ times) per (?:combat|turn|game))\.(?= |$)/;
+
+export function ancientPowerParts(state: RunState, base: string, combat: AncientPowerLive = {}): AncientPowerParts | undefined {
+  const p = activeAncientPairing(state);
+  if (!p) return undefined;
+  const rewrites = !p.powerText.startsWith('{base}');
+  const own = rewrites ? p.powerText : p.powerText.slice('{base}'.length);
+  const marked = own.replace(LIVE_BRACKET, (m, inner: string) => (KEEPS_ITS_SENTENCE.test(inner) ? m : `${LIVE_OPEN}${inner}${LIVE_CLOSE}`));
+  const resolved = ancientPowerText(state, base, combat, marked) ?? '';
+  const live: string[] = [];
+  const cut = new RegExp(` ?${LIVE_OPEN}([^${LIVE_CLOSE}]*)${LIVE_CLOSE}`, 'g');
+  let sentence = resolved.replace(cut, (_m, inner: string, at: number) => {
+    let item = inner.replace(/\*\*/g, '').replace(/\.$/, '').trim();
+    // A bare "0/400" says what it counts: the nearest Pummel / Avenge named before it.
+    if (/^\d+\/\d+$/.test(item)) {
+      const before = resolved.slice(0, at).match(/\*\*(Pummel|Avenge)\b/g);
+      const word = before?.[before.length - 1]?.slice(2);
+      if (word) item = `${word} ${item}`;
+    }
+    if (item) live.push(item.charAt(0).toUpperCase() + item.slice(1));
+    return '';
+  }).replace(/ {2,}/g, ' ').trim();
+  let limit: string | null = null;
+  const lim = LIMIT_SENTENCE.exec(sentence);
+  if (lim && !rewrites) {
+    limit = lim[2]!.replace(/\*\*/g, '');
+    sentence = (sentence.slice(0, lim.index) + lim[1] + sentence.slice(lim.index + lim[0].length)).replace(/ {2,}/g, ' ').trim();
+  }
+  return rewrites
+    ? { power: sentence, ancient: p.offerText, limit, live, rewrites }
+    : { power: base, ancient: sentence || p.offerText, limit, live, rewrites }; // a bare `{base}` pairing (the base text already folds it in) says its offer words
 }
 
 /**

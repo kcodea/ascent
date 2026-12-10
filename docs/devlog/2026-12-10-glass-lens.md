@@ -93,3 +93,20 @@ lens layer has a fourth shape, **band**: the bend runs along the fire's source-t
 
 NOT checked: a band next to a real tendril effect, inside the workbench UI, or over a live board. A band is not
 scaled by its Size / Grow settings, and its bend strength follows Thickness.
+
+## The band can follow a Beam (same day)
+
+Owner: "whats the 'tendril layer' you mean stream? beam? do all of these have it?", then "Yes, build it". The
+tribe buff tendrils are Trail layers (they ride the travel arc), but the Ancient tendrils are **Beam** layers, and
+a Beam bends by its own Arc setting, rolled at random per cast in two of them. The band could not match that.
+
+- `fx/pathShare.ts`: a Beam publishes the path it is drawing (ends, effective arc, reach) under the effect's root
+  container, one record mutated per frame. The first Beam in an effect owns the slot until it is destroyed.
+- `beamArcPoint` in `beamGeometry.ts` is the Beam's centreline (pinned to `writeBeamMesh` by a test).
+- The band has a **Follow** setting: `travel` (as before) or `beam`. With `beam` it waits for the published path,
+  lies on that arc, and its `withHead` reveal follows the Beam's own reach, so it uncovers with the Beam's ease.
+- The Beam's animated waver is NOT followed (it moves every frame; the band's map is drawn once).
+
+Checked in real Chrome on `ancient-tendril-death` (fixed arc 0.24) and `ancient-tendril-fortune` (random arc): the
+band lay on the drawn beam both times, and the reveal's leading edge advanced 346 to 1148 px over the 1.2 s reach
+and then held. Bolt (lightning) is still not followed.

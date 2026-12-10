@@ -7,6 +7,7 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { FX_BLEND_MODES } from '../blendModes';
 import { registerPrimitive } from '../registry';
+import { publishPath, retirePath } from '../pathShare';
 import { makeRng } from '../rng';
 import { acquireShader, linkShader, prewarmShaders, releaseShader } from '../shaderPool';
 import { makeBeamBuffers, writeBeamMesh, type BeamMeshBuffers, type BeamShape } from '../beamGeometry';
@@ -301,10 +302,13 @@ class BeamInstance implements FxInstance<BeamParams> {
   // `arcSeed` each cast cycle (seeded so a combat replay reproduces the same bends).
   private arcSeed: number;
   private effectiveArc = 0;
+  /** The effect's root: where this beam publishes its path for sibling layers (`pathShare.ts`). */
+  private readonly root: object | undefined;
 
   constructor(ctx: FxContext, params: BeamParams) {
     this.params = params;
     this.oneShot = ctx.oneShot ?? false;
+    this.root = ctx.effectRoot;
     this.arcSeed = (ctx.seed === undefined ? Math.floor(Math.random() * 0xffffffff) : Math.floor(makeRng(ctx.seed)() * 0xffffffff)) >>> 0;
     this.rollArc();
     this.buffers = makeBeamBuffers();
@@ -385,6 +389,8 @@ class BeamInstance implements FxInstance<BeamParams> {
     const flick = p.flicker > 0 ? 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(this.clockMs / 1000 * p.flicker * TAU)) : 1;
     const bright = life * flick;
 
+    if (this.aimSet) publishPath(this.root, this, sx, sy, tx, ty, this.effectiveArc, reach);
+
     const u = this.uniforms;
     u.uReach = reach;
     u.uAlpha = bright;
@@ -421,6 +427,7 @@ class BeamInstance implements FxInstance<BeamParams> {
   }
 
   destroy(): void {
+    retirePath(this.root, this);
     this.filters.destroy();
     this.mesh.destroy();
     this.geometry.destroy(true);

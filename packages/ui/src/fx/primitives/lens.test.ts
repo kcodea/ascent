@@ -112,3 +112,21 @@ describe('lens band (the bend that runs along a path)', () => {
     inst.destroy();
   });
 });
+
+describe('lens band following a Beam', () => {
+  it('waits for a sibling beam to publish its path, and survives one that never does', async () => {
+    const { publishPath, retirePath } = await import('../pathShare');
+    const params = { ...defaultsOf(lensPrimitive.params), shape: 'band', follow: 'beam' };
+    const container = { toGlobal: (_p: unknown, out: { x: number; y: number }) => out };
+    const effectRoot = {}, beam = {};
+    const inst = lensPrimitive.spawn({ container, renderer: {}, oneShot: true, effectRoot } as never, params as never);
+    inst.update(16); // nothing published yet
+    publishPath(effectRoot, beam, 0, 0, 300, 0, 0.24, 0.4);
+    inst.update(16);
+    retirePath(effectRoot, beam); // the beam ends first
+    inst.update(16);
+    inst.update(600);
+    expect(inst.isComplete?.()).toBe(true);
+    inst.destroy();
+  });
+});

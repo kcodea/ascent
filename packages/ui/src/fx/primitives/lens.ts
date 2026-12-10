@@ -11,6 +11,8 @@
  * TWO KINDS
  *  - ROUND (`ring` / `dome` / `edge`): one disc at the layer's head. It moves, grows and fades with `transform` and
  *    `opacity` only.
+ *  - BAND follows one of two paths (Follow): this layer's own travel arc, or the path a sibling Beam publishes
+ *    (`pathShare.ts`), arc and random roll included.
  *  - BAND (owner 2026-12-10, "i want to add this lens ripple effect to the edges of a tendril effect", then "Yes,
  *    build it"): the bend runs ALONG the fire's source-to-target arc, the same arc a `travel` layer with this
  *    layer's bow follows. Put it on a `travel` anchor beside a ribbon and it is revealed as the head crosses. It
@@ -29,6 +31,8 @@ import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import type { ParamsOf, FxParamSpecs } from '../params';
 import { registerPrimitive } from '../registry';
 import { pointOnTravel, TRAVEL_BOW } from '../anchors';
+import { beamArcPoint } from '../beamGeometry';
+import { readPath } from '../pathShare';
 import { openLens, openPathLens, type BandProfile, type LensProfile } from '../../glassLens';
 import { toStage, xToStage, yToStage } from '../../stage';
 
@@ -36,6 +40,7 @@ export const LENS_SHAPES = ['ring', 'dome', 'edge', 'band'] as const;
 export const LENS_DEPTHS = ['overEffects', 'underEffects'] as const;
 export const BAND_PROFILES = ['wake', 'tube'] as const;
 export const BAND_REVEALS = ['withHead', 'whole'] as const;
+export const BAND_FOLLOWS = ['travel', 'beam'] as const;
 const BAND_SAMPLES = 24; // points along the arc: a quadratic this short needs no more
 const BAND_SOFT = 28; // px the reveal's leading and trailing edges feather over
 
@@ -75,6 +80,10 @@ const SPECS = {
   thickness: {
     kind: 'slider', label: 'Thickness', group: 'Band', min: 10, max: 400, step: 1, default: 80, axis: 'scale',
     help: 'band only: how wide the bend is across the path, in px. Set it a little wider than the tendril so the ripple shows at its edges.',
+  },
+  follow: {
+    kind: 'enum', label: 'Follow', group: 'Band', options: BAND_FOLLOWS, default: 'travel',
+    help: 'band only: which path the bend lies on. travel = this layer\'s own travel arc (matches a Trail with the same bow; use a Travel anchor). beam = the path the first Beam layer in this effect is drawing, including its Arc and any random roll; it is revealed as that beam reaches out.',
   },
   bandProfile: {
     kind: 'enum', label: 'Band look', group: 'Band', options: BAND_PROFILES, default: 'wake',
@@ -168,7 +177,7 @@ export function bandRevealMask(
 
 /** The params that make the FILTER (and the element's size): changing one means a new lens element. */
 const lookKey = (p: LensParams): string =>
-  [p.shape, p.size, p.refraction, p.reach, p.radius, p.curve, p.dispersion, p.frost, p.depth, p.thickness, p.bandProfile, p.taper].join('|');
+  [p.shape, p.size, p.refraction, p.reach, p.radius, p.curve, p.dispersion, p.frost, p.depth, p.thickness, p.bandProfile, p.taper, p.follow].join('|');
 
 // A filter built in place needs an id of its own while it lives. Two cases take one from this small pool: a
 // continuous workbench preview (re-tuned constantly: a filter cached per VALUE would pile up one per slider step),
@@ -236,7 +245,8 @@ class LensInstance implements FxInstance<LensParams> {
 
   private open(): void {
     const p = this.params;
-    if (p.shape === 'band' && !this.aim) return; // a band waits for both ends; a fire that stages none shows nothing
+    // a band waits for its path: both staged ends, or (Follow = beam) the path a sibling Beam publishes
+    if (p.shape === 'band' && (p.follow === 'beam' ? !readPath(this.ctx.effectRoot) : !this.aim)) return;
     this.tried = true;
     this.key = lookKey(p);
     if (typeof document === 'undefined') return;
@@ -255,15 +265,24 @@ class LensInstance implements FxInstance<LensParams> {
   }
 
   private openBand(z: number): void {
-    const p = this.params, aim = this.aim!;
+    const p = this.params;
     if (this.slot === null) this.slot = freeSlots.pop() ?? null;
     if (this.slot === null) return;
-    const tr = this.ctx.travel ?? { bow: TRAVEL_BOW, up: false, minArc: 0 };
-    const s = { x: aim.sx, y: aim.sy }, t = { x: aim.tx, y: aim.ty };
     const points: { x: number; y: number }[] = [];
-    for (let i = 0; i <= BAND_SAMPLES; i++) {
-      const q = pointOnTravel(s, t, i / BAND_SAMPLES, tr.bow, tr.up, tr.minArc);
-      points.push(this.screen(q.x, q.y));
+    const beam = p.follow === 'beam' ? readPath(this.ctx.effectRoot) : undefined;
+    if (beam) {
+      for (let i = 0; i <= BAND_SAMPLES; i++) {
+        const q = beamArcPoint(beam.sx, beam.sy, beam.tx, beam.ty, beam.arc, i / BAND_SAMPLES);
+        points.push(this.screen(q.x, q.y));
+      }
+    } else {
+      const aim = this.aim!;
+      const tr = this.ctx.travel ?? { bow: TRAVEL_BOW, up: false, minArc: 0 };
+      const s = { x: aim.sx, y: aim.sy }, t = { x: aim.tx, y: aim.ty };
+      for (let i = 0; i <= BAND_SAMPLES; i++) {
+        const q = pointOnTravel(s, t, i / BAND_SAMPLES, tr.bow, tr.up, tr.minArc);
+        points.push(this.screen(q.x, q.y));
+      }
     }
     const made = openPathLens({
       points, thickness: p.thickness * this.unit(), refraction: p.refraction, profile: p.bandProfile as BandProfile,
@@ -294,10 +313,15 @@ class LensInstance implements FxInstance<LensParams> {
     if (!lens) return;
     lens.el.style.opacity = lensOpacityAt(t, p.fadeIn, p.fadeOut).toFixed(3);
     if (this.box) {
-      if (p.reveal !== 'withHead' || !this.aim) return;
-      // how far the head is along the chord: for a travel layer that IS its progress along the arc
-      const aim = this.aim, dx = aim.tx - aim.sx, dy = aim.ty - aim.sy, span2 = dx * dx + dy * dy;
-      const prog = span2 > 1e-6 ? ((this.headX - aim.sx) * dx + (this.headY - aim.sy) * dy) / span2 : 1;
+      if (p.reveal !== 'withHead') return;
+      let prog = 1;
+      if (p.follow === 'beam') {
+        prog = readPath(this.ctx.effectRoot)?.reach ?? 1; // the beam's own reach: its ease, its timing
+      } else if (this.aim) {
+        // how far the head is along the chord: for a travel layer that IS its progress along the arc
+        const aim = this.aim, dx = aim.tx - aim.sx, dy = aim.ty - aim.sy, span2 = dx * dx + dy * dy;
+        prog = span2 > 1e-6 ? ((this.headX - aim.sx) * dx + (this.headY - aim.sy) * dy) / span2 : 1;
+      } else return;
       const mask = bandRevealMask(this.box, this.from, this.to, prog, p.segment, toStage(BAND_SOFT));
       if (mask !== this.mask) {
         this.mask = mask;

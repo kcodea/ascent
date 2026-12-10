@@ -140,6 +140,28 @@ describe('the in-game card preview on hover', () => {
     clean();
   });
 
+  it('an owned skin you do not wear floats the card as you wear it today beside it, tagged Equipped; the worn skin floats alone', () => {
+    open();
+    act(() => tab('Minions').click());
+    // Worn: one card, no comparison.
+    hover(tile('Sheriff Brian'));
+    expect($('.colls-cardpreview.pair')).toBeNull();
+    expect($('.colls-cardpreview-eqtag')).toBeNull();
+    unhover(tile('Sheriff Brian'));
+    // Owned, not worn (the card is in its default art): the skin on the left, the default art on the right under the tag.
+    act(() => { useProgression.setState({ mirror: { userId: 'u-1', ...base, loadout: { heroSkinByHeroId: { albus: 'skin_albus_1' } } } }); });
+    hover(tile('Sheriff Brian'));
+    const slots = $$('.colls-cardpreview.pair > .colls-cardpreview-slot');
+    expect(slots).toHaveLength(2);
+    expect(slots[0]!.querySelector('img.artimg')?.getAttribute('src')).toContain('skin_blackbelt_1');
+    expect(slots[1]!.className).toMatch(/\beq\b/);
+    expect(slots[1]!.querySelector('img.artimg')?.getAttribute('src')).toBe(artFor('blackbelt'));
+    expect(slots[1]!.querySelector('.colls-cardpreview-eqtag')?.textContent).toBe('Equipped');
+    unhover(tile('Sheriff Brian'));
+    expect($('.colls-cardpreview')).toBeNull();
+    clean();
+  });
+
   it('an unowned skin never previews (owner 2026-10-01: "do not allow preview if you do not own the art")', () => {
     open();
     act(() => tab('Minions').click());

@@ -21392,6 +21392,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['workers/versus/test/raceTimeout.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
   {
+    id: 'R-OPS-HEALTH-06',
+    title: 'The hub advertises the pool mirror and the game session when its deploy really runs them, so their daily checks run',
+    statement:
+      'The daily health check skips a check whose capability the hub does not advertise. The hub\x27s `/health` capabilities come '
+      + 'from its deploy (`hubCapsOf`): `pool_mirror` when persistence is on with the writer key and a pool binding, `session` when '
+      + 'the session switch is also on. The pool mirror answers `digest(params)`: the same hashes `ops.pool_digest` builds, over '
+      + 'every held run by id or over one seeded keys draw, after at most one sync a minute. So `pool.whole`, `pool.draw` and '
+      + '`session.flush` run every day on the live hub and stay not applicable on a hub without persistence.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-10-17 (the serving bar)', quote: 'we need the game serving integrity to be literally perfect' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-09 (backend review before Steam)', quote: 'Do the rest of the open tasks too' },
+      { kind: 'code', ref: 'workers/versus/src/health/hubHealth.ts (hubCapsOf), workers/versus/src/poolMirror.ts (digest), workers/versus/src/core/poolMirrorCore.ts (digestRuns), workers/versus/src/hubWorker.ts' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-09. Since 2026-10-31 the live hub served the opponent pool from its mirror and flushed games through the session, but advertised neither, so the three checks reported not applicable every day and the mirror was never compared with Supabase.',
+    example: 'At 06:17 UTC the hub hashes its 500 mirrored runs and asks Supabase for the same hashes. One run\x27s boards differ: pool.whole fails and names that run.',
+    enforcement: { kind: 'scenario', refs: ['workers/versus/test/poolMirrorDigest.test.ts', 'workers/versus/test/opsHealth.db.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-DESKTOP-NAV-01',
     title: 'The desktop game window opens only https links in the browser and never navigates off the game',
     statement:

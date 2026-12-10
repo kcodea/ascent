@@ -6,7 +6,7 @@
  * the directory; old and new clients coexist through the hub protocol's versioning (`hubProtocol.ts`).
  *
  *   GET /health              `{ hub, min, code, caps }`: the protocol range, the source hash the deploy script compares, and
- *                            the capabilities the daily health check keys on (`HUB_CAPS`; no auth)
+ *                            the capabilities the daily health check keys on (`hubCapsOf(env)`; no auth)
  *   GET /hub/ws              my hub's WebSocket (Supabase token in the subprotocol; accounts only)
  *   GET /live/games?page=N   LIVE GAMES (R-LIVE-DIR-01): one page of the directory, best rank first (any signed-in caller,
  *                            guests too: Live Games was readable by guests on Supabase)
@@ -46,7 +46,7 @@ import { SESSION_GAME_ID, SESSION_PROTOCOL, SESSION_ROUTES } from './sessionProt
 import { LIVE_GAME_HEADER, LIVE_USER_HEADER } from './liveHost';
 import { GUEST_HEADER } from './lobbyChat';
 import { HEALTH_CRON, HUB_CAP, OPS_ROUTES, type PoolDigest } from './health/healthProtocol';
-import { digestParams, HUB_CAPS, hubHealthDeps, runAndRecord, runCrashWatch, runWatchdog, type HealthEnv, type PoolDigestSource } from './health/hubHealth';
+import { digestParams, hubCapsOf, hubHealthDeps, runAndRecord, runCrashWatch, runWatchdog, type HealthEnv, type PoolDigestSource } from './health/hubHealth';
 import type { AlertStore } from './health/healthAlert';
 import type { CrashStore } from './health/crashAlert';
 
@@ -71,9 +71,9 @@ const SESSION_PATH = /^\/session\/([^/]{1,240})\/(ws|save|park|table|write|rate|
 const sessionLive = (env: HubWorkerEnv): boolean => env.SESSION_MODE === 'on' && (env.PERSIST === '1' || env.DEV_AUTH === '1');
 const poolOf = (env: HubWorkerEnv): PoolMirror => env.POOL.get(env.POOL.idFromName('global')) as unknown as PoolMirror;
 /** The pool mirror's digest (R-OPS-HEALTH-01), typed as the health check sees it: reached only once the hub advertises
- *  `pool_mirror` (`HUB_CAPS`), which is when `PoolMirror` carries `digest(params)`. */
+ *  `pool_mirror` (`hubCapsOf`): its mirror can sync, so `PoolMirror.digest(params)` has something to compare. */
 const poolDigestOf = (env: HubWorkerEnv): PoolDigestSource | null =>
-  HUB_CAPS.includes(HUB_CAP.poolMirror) ? (poolOf(env) as unknown as PoolDigestSource) : null;
+  hubCapsOf(env).includes(HUB_CAP.poolMirror) ? (poolOf(env) as unknown as PoolDigestSource) : null;
 
 /** A digest is cheap to ask for and costs the mirror a pass over its boards: one per params per isolate per 5 minutes. */
 const digestCache = new Map<string, { at: number; value: Promise<PoolDigest> }>();
@@ -116,7 +116,7 @@ export default {
     if (req.method === 'OPTIONS') {
       return new Response(null, { headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type' } });
     }
-    if (url.pathname === HUB_HEALTH_PATH) return json(200, { hub: HUB_PROTOCOL, min: HUB_PROTOCOL_MIN, code: env.HUB_CODE ?? 'dev', caps: HUB_CAPS });
+    if (url.pathname === HUB_HEALTH_PATH) return json(200, { hub: HUB_PROTOCOL, min: HUB_PROTOCOL_MIN, code: env.HUB_CODE ?? 'dev', caps: hubCapsOf(env) });
 
     // ── THE HEALTH CHECK's reads (R-OPS-HEALTH-01): counts and hashes only, no auth ──
     if (url.pathname === OPS_ROUTES.activity) {

@@ -11,6 +11,8 @@ import { registerPrimitive } from '../registry';
 import { makeRng } from '../rng';
 import { acquireShader, linkShader, prewarmShaders, releaseShader } from '../shaderPool';
 import { CURVE_PRESETS } from '../curve';
+import { GLASS_PARAM_SPECS, GlassPath } from '../glass';
+import { pointOnTravel, TRAVEL_BOW } from '../anchors';
 import {
   RIBBON_MAX_SEGMENTS,
   RIBBON_MIN_SEGMENTS,
@@ -302,6 +304,7 @@ const SPECS = {
     min: RIBBON_MIN_SEGMENTS, max: RIBBON_MAX_SEGMENTS, step: 4, default: RIBBON_SEGMENTS,
     help: 'Spine resample resolution. Higher = smoother curves and waves; lower = cheaper, and chunky/angular on purpose.',
   },
+  ...GLASS_PARAM_SPECS,
   ...BLUR_PARAM_SPECS,
   ...filterLabSpecs(FILTERS),
   ...TRANSFORM_PARAM_SPECS,
@@ -498,6 +501,12 @@ class RibbonInstance implements FxInstance<RibbonParams> {
   // The filter lab stack (core Blur + every toggle-gated pixi-filter). A ribbon is a persistent trail with no
   // intrinsic duration, so its over-time curves ride a fixed 1s window from spawn (clockSec, starts at 0).
   private readonly filters: FilterStack;
+  /** The glass along this trail's TRAVEL ARC (`glass.ts`). A trail is drawn through wherever its head has been,
+   *  but the glass has to exist ahead of the head, so it lies on the arc the head is travelling: the fire's two
+   *  staged ends (`setAim`) bowed by this layer's own bow. Wave, crackle and wander are not followed. */
+  private readonly glass: GlassPath;
+  private readonly travel: { bow: number; up: boolean; minArc: number };
+  private aim: { sx: number; sy: number; tx: number; ty: number } | null = null;
   private readonly transform: ContainerTransform;
   // Fixed at spawn: a given instance is either a one-shot Fire or a continuous-loop preview, never both.
   private readonly oneShot: boolean;
@@ -593,6 +602,8 @@ class RibbonInstance implements FxInstance<RibbonParams> {
     this.mesh.visible = false;
     ctx.container.addChild(this.mesh);
     this.filters = new FilterStack(ctx.container, FILTERS);
+    this.glass = new GlassPath(ctx);
+    this.travel = ctx.travel ?? { bow: TRAVEL_BOW, up: false, minArc: 0 };
     this.transform = new ContainerTransform(ctx.container);
   }
 
@@ -617,9 +628,31 @@ class RibbonInstance implements FxInstance<RibbonParams> {
     this.headEverSet = true;
   }
 
+  setAim(sx: number, sy: number, tx: number, ty: number): void {
+    const a = this.aim;
+    if (a) { a.sx = sx; a.sy = sy; a.tx = tx; a.ty = ty; } else this.aim = { sx, sy, tx, ty };
+  }
+
+  /** Drive the glass: built for the travel arc, uncovered from the trail's tail to its head, faded once it parks. */
+  private frameGlass(): void {
+    const p = this.params, aim = this.aim, head = this.lastHead;
+    if (!aim || !head) return;
+    if (this.glass.moved(p, p.width, aim.sx, aim.sy, aim.tx, aim.ty)) {
+      const s = { x: aim.sx, y: aim.sy }, t = { x: aim.tx, y: aim.ty }, tr = this.travel;
+      this.glass.build(p, p.width, (u) => pointOnTravel(s, t, u, tr.bow, tr.up, tr.minArc));
+    }
+    if (!(p.glass > 0)) return;
+    const dx = aim.tx - aim.sx, dy = aim.ty - aim.sy, span2 = dx * dx + dy * dy;
+    const at = span2 > 1e-6 ? ((head.x - aim.sx) * dx + (head.y - aim.sy) * dy) / span2 : 1;
+    const tail = span2 > 1e-6 ? at - p.length / Math.sqrt(span2) : 0;
+    const parked = this.msSinceHead - 120;
+    this.glass.show(tail, at, parked <= 0 ? 1 : Math.max(0, 1 - parked / 220));
+  }
+
   update(dtMs: number): void {
     this.clockSec += dtMs / 1000;
     this.msSinceHead += dtMs;
+    this.frameGlass();
     // The head didn't advance since the last tick — retract the tail into it. Gated on `drain > 0`, so a def
     // that doesn't ask for this behaves exactly as it did before the param existed.
     if (!this.headMoved && this.params.drain > 0) drainSpineTail(this.spine, (this.params.drain * dtMs) / 1000);
@@ -713,6 +746,7 @@ class RibbonInstance implements FxInstance<RibbonParams> {
     // a compiled program. Verified safe to call after mesh.destroy(): reading Mesh.destroy()'s source, it
     // only unhooks its own "update" listener and nulls its internal refs — it never touches
     // geometry.destroy()/shader.destroy() itself, so there is no double-free here.
+    this.glass.destroy();
     this.filters.destroy();
     this.mesh.destroy();
     this.geometry.destroy(true); // true = also free the position/UV/index buffers; we own them exclusively

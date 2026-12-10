@@ -54,7 +54,7 @@ export interface LensSpec {
 }
 
 /** Most short-lived lenses alive at once; `spawnLens` drops any beyond this (cost follows how many are alive). */
-export const MAX_LIVE = 4;
+export const MAX_LIVE = 8;
 const MAP_SHORT = 128; // the map's shorter side, in pixels: the browser smooths it up to the lens's size
 
 let supported: boolean | null = null;

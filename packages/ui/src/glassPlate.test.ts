@@ -84,6 +84,6 @@ describe('the glass lens where the browser cannot bend the page', () => {
     // vitest's node environment has no `CSS.supports`, as Safari and Firefox have no SVG `backdrop-filter`
     expect(lensFilter({ profile: 'dome', refraction: 0.1 })).toBe('');
     expect(spawnLens({ profile: 'ring', refraction: 0.1, x: 100, y: 100, width: 200, duration: 300 })).toBeNull();
-    expect(MAX_LIVE).toBeLessThanOrEqual(6); // cost follows how many are alive: keep the cap small
+    expect(MAX_LIVE).toBeLessThanOrEqual(8); // cost follows how many are alive: keep the cap small
   });
 });

@@ -110,3 +110,21 @@ a Beam bends by its own Arc setting, rolled at random per cast in two of them. T
 Checked in real Chrome on `ancient-tendril-death` (fixed arc 0.24) and `ancient-tendril-fortune` (random arc): the
 band lay on the drawn beam both times, and the reveal's leading edge advanced 346 to 1148 px over the 1.2 s reach
 and then held. Bolt (lightning) is still not followed.
+
+## Glass built into the layers (same day)
+
+Owner, after trying the standalone `lens` layer on a Beam with a randomised arc: "i need this effect not built just
+as a standalone, but within the primitives themselves".
+
+- `packages/ui/src/fx/glass.ts`: `GLASS_PARAM_SPECS` (a "Glass" group: Refraction, Glass width, Glass look, Colour
+  fringe, Frost, Glass sits) plus two drivers, `GlassPath` (a band along a path) and `GlassRing` (a ring round a
+  point). Refraction defaults to 0, where nothing is created.
+- Beam, Trail (`ribbon`), Ring (`shockwave`) and Burst spread the specs and drive a driver from the numbers they
+  draw with. Beam: its own ends and rolled arc, rebuilt whenever either changes (so each re-rolled cast gets its own
+  glass, and each Beam in an effect has its own), uncovered with the beam's reach and faded with its brightness.
+  Trail: the travel arc between the fire's staged ends, uncovered from the trail's tail to its head. Ring: ring 0's
+  radius and fade by the shader's own steps. Burst: a ripple from each pop (`glassSize`, `glassMs`).
+- `MAX_LIVE` 4 -> 8 so a fan of glass tendrils can show.
+- Not followed: Beam waver, Trail wave / crackle / wander, rings after the first, Bolt.
+- Measured in real Chrome (RTX 4090): no glass left after any effect ended; the frame that builds a glass ran
+  6.5 to 9 ms for Beam / Trail / Burst and 25 ms once for Ring, against a 2.8 ms average.

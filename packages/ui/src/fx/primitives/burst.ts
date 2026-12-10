@@ -7,6 +7,7 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { PALETTE_PRESETS, paletteTuple } from '../palettes';
 import { sampleCurve, CURVE_PRESETS } from '../curve';
+import { GLASS_PARAM_SPECS, GLASS_PULSE_SPECS, GlassRing } from '../glass';
 import {
   updateParticleMaterial,
   updateParticleMaterialShaping,
@@ -434,6 +435,8 @@ const SPECS = {
     kind: 'slider', label: 'Glow', group: 'Style', min: 0, max: 1, step: 0.01, default: 0.25,
     help: 'A soft halo of light behind each shard, tinted by the palette\'s core colour. 0 leaves them crisp; higher makes the spray bloom and bleed into what it crosses.',
   },
+  ...GLASS_PARAM_SPECS,
+  ...GLASS_PULSE_SPECS,
   ...BLUR_PARAM_SPECS,
 
   noiseScale: {
@@ -510,6 +513,11 @@ class BurstInstance implements FxInstance<BurstParams> {
   // The FILTER LAB stack (core Blur + every toggle-gated pixi-filter), on this primitive's OWN overlay
   // container — off the pooled `pc`, whose `filters` the layer pool resets between users.
   private readonly filters: FilterStack;
+  /** The glass ripple that spreads from each pop (`glass.ts`): a burst has no outline, so its glass is a pulse. */
+  private readonly glass: GlassRing;
+  private glassMs = -1; // ms since the last pop; -1 = none yet
+  private glassX = 0;
+  private glassY = 0;
   // The whole-effect TRANSFORM envelope (scale/spin/drift about the head), on the same container.
   private readonly transform: ContainerTransform;
   private readonly renderer: FxContext['renderer'];
@@ -581,6 +589,7 @@ class BurstInstance implements FxInstance<BurstParams> {
     });
     this.shader = layer.shader;
     this.pc = layer.pc;
+    this.glass = new GlassRing(ctx);
     this.filters = new FilterStack(ctx.container, FILTERS, true); // tight: its area follows the particles (R-PERF-FX-FILTER-AREA-01)
     this.transform = new ContainerTransform(ctx.container);
     // Deliberately no emit here. `headX/headY` default to (0, 0) until the first real `setHead()` call,
@@ -636,6 +645,7 @@ class BurstInstance implements FxInstance<BurstParams> {
    *  particle. So an aimed burst consumes the identical stream an unaimed one did — the angles come out
    *  rotated, not re-rolled — and `aimMode: 'travel'` (the default) reproduces every saved seed exactly. */
   private emit(): void {
+    this.glassMs = 0; this.glassX = this.headX + this.params.offsetX; this.glassY = this.headY + this.params.offsetY;
     const p = this.params;
     const room = MAX_LIVE - this.live.length;
     const n = Math.min(p.count, room);
@@ -814,6 +824,14 @@ class BurstInstance implements FxInstance<BurstParams> {
     live.length = write;
     children.length = write;
 
+    if (this.glassMs >= 0) {
+      // the ripple of the last pop: it spreads fast then slows, fading as it goes
+      const t = this.glassMs / Math.max(1, p.glassMs);
+      const out = 1 - (1 - Math.min(1, t)) * (1 - Math.min(1, t));
+      this.glass.frame(p, this.glassX, this.glassY, p.glassSize / 2, 0.3, 0.15 + 0.85 * out, t < 1 ? Math.pow(1 - t, 1.2) : 0);
+      this.glassMs += dtMs;
+    }
+
     // Fire: the very first wave waits for a real anchor position (see `setHead` / the constructor
     // comment above); every wave after that follows the fixed interval timer — EXCEPT in one-shot mode,
     // where the single wave gated by `firstEmitDone` is the whole Fire and `interval` is never consulted
@@ -871,6 +889,7 @@ class BurstInstance implements FxInstance<BurstParams> {
   destroy(): void {
     // The filter stack (if any live filters) is OURS to free — the pool only resets the pooled `pc`'s filters,
     // and each filter is a GPU resource. Detach + destroy them before the player tears the container down.
+    this.glass.destroy();
     this.filters.destroy();
     // Back to the pool, NOT destroyed. `releaseParticleLayer` unparents the container first — the player
     // destroys our owning container with `{ children: true }` immediately after this returns, which would

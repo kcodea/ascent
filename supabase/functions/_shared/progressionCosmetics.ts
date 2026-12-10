@@ -170,9 +170,9 @@ export interface CosmeticDef {
 /** The themed title looks (`CosmeticDef.look`). Tribe looks name their tribe; the rest name what the feat is about. */
 export type TitleLookKey =
   | 'dwarf' | 'demon' | 'spirit' | 'dragon' | 'beast' | 'undead' | 'kobold' | 'celestial'
-  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon' | 'rook' | 'birthday' | 'exodia';
+  | 'coin' | 'steel' | 'royal' | 'jester' | 'lemon' | 'rook' | 'birthday' | 'exodia' | 'trackpad';
 export const TITLE_LOOK_KEYS: readonly TitleLookKey[] = Object.freeze([
-  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon', 'rook', 'birthday', 'exodia',
+  'dwarf', 'demon', 'spirit', 'dragon', 'beast', 'undead', 'kobold', 'celestial', 'coin', 'steel', 'royal', 'jester', 'lemon', 'rook', 'birthday', 'exodia', 'trackpad',
 ] as const);
 
 /** Owner 2026-09-27: the MVP's Level 2 title. A level milestone, so it is never in the crate pool. */
@@ -378,6 +378,12 @@ export const HAPPY_BIRTHDAY_TITLE_ID = 'title_happy_birthday';
  * core flares and a wave of gold crosses the name (R-PROG-TITLE-GIFT-04). Gift only, Secret. Permanent id.
  */
 export const EXODIA_TITLE_ID = 'title_exodia';
+/**
+ * TRACKPAD MASTER (owner 2026-12-10: "create a title for aimster -> Trackpad Master", "and gift it to her"). A gift title
+ * with its own look: a brushed aluminium pill with a glass trackpad on the right end, a cursor that glides across it and
+ * a tap ripple where it stops (R-PROG-TITLE-GIFT-05). Gift only, Secret. Permanent id.
+ */
+export const TRACKPAD_MASTER_TITLE_ID = 'title_trackpad_master';
 /** The `event` acquisition of an item that is only ever handed to an account. */
 export const GIFT_EVENT_ID = 'gift';
 /** A secret title's catalog id, and the hidden achievement that grants it. Permanent. */
@@ -2566,6 +2572,8 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   { id: HAPPY_BIRTHDAY_TITLE_ID, category: 'title', name: 'Happy Birthday', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'birthday' },
   // EXODIA (owner 2026-12-05): a gift, never earned.
   { id: EXODIA_TITLE_ID, category: 'title', name: 'EXODIA', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'exodia' },
+  // Trackpad Master (owner 2026-12-10): a gift, never earned.
+  { id: TRACKPAD_MASTER_TITLE_ID, category: 'title', name: 'Trackpad Master', rarity: SECRET_RARITY, acquisition: { type: 'event', id: GIFT_EVENT_ID }, assets: {}, active: true, look: 'trackpad' },
 ]));
 
 /** The ACTIVE members of a collection, in catalog order (the achievement's target is their count). */

@@ -130,8 +130,8 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
   it('every secret title has a look, every look is used, and no other title has one', () => {
     expect(SECRET_TITLE_COSMETICS.every((c) => c.look && TITLE_LOOK_KEYS.includes(c.look))).toBe(true);
     // Game Breaker (a gift, owner 2026-11-25) is the one title besides the secret ones with a look, and the only lemon.
-    expect(new Set(SECRET_TITLE_COSMETICS.map((c) => c.look))).toEqual(new Set(TITLE_LOOK_KEYS.filter((k) => k !== 'lemon' && k !== 'rook' && k !== 'birthday' && k !== 'exodia')));
-    expect(COSMETICS.filter((c) => c.look && !c.id.startsWith('title_secret_')).map((c) => [c.id, c.look])).toEqual([['title_game_breaker', 'lemon'], ['title_game_breaker_rook', 'rook'], ['title_happy_birthday', 'birthday'], ['title_exodia', 'exodia']]);
+    expect(new Set(SECRET_TITLE_COSMETICS.map((c) => c.look))).toEqual(new Set(TITLE_LOOK_KEYS.filter((k) => k !== 'lemon' && k !== 'rook' && k !== 'birthday' && k !== 'exodia' && k !== 'trackpad')));
+    expect(COSMETICS.filter((c) => c.look && !c.id.startsWith('title_secret_')).map((c) => [c.id, c.look])).toEqual([['title_game_breaker', 'lemon'], ['title_game_breaker_rook', 'rook'], ['title_happy_birthday', 'birthday'], ['title_exodia', 'exodia'], ['title_trackpad_master', 'trackpad']]);
     expect(hasTitlePlate('title_secret_king_brills_jester')).toBe(true);
     expect(hasTitlePlate('title_hero_warden_master')).toBe(true);
     expect(hasTitlePlate('title_wanderer')).toBe(false);
@@ -206,6 +206,24 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
     expect(css.match(/\.titlebadge\.tb-look-exodia \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/filter/);
   });
 
+  it('Trackpad Master (R-PROG-TITLE-GIFT-05): its name the only text, a trackpad that may leave the box, the cursor its own layer', () => {
+    m.render(<TitleBadge id="title_trackpad_master" />);
+    const b = badge()!;
+    expect(b.classList.contains('tb-look-trackpad')).toBe(true);
+    expect(b.textContent).toBe('Trackpad Master');
+    expect(b.querySelector('.tb-shine')).not.toBeNull();
+    expect(b.querySelectorAll('.tb-seal .tb-tp-cur')).toHaveLength(1);
+    expect(b.querySelector('img')).toBeNull();
+    expect(b.hasAttribute('title')).toBe(false);
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-trackpad \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+    // No filter on the pad: the cursor animates inside it, and a filtered parent would repaint every frame.
+    expect(css.match(/\.titlebadge\.tb-look-trackpad \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/filter/);
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((x) => x[1]).join('\n');
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-trackpad \.tb-tp-cur \{ animation: none/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-trackpad\.tb-live \.tb-tp-cur, \.titlebadge\.tb-look-trackpad\.tb-live \.tb-seal::after, \.titlebadge\.tb-look-trackpad\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+  });
+
   it('every look has a rule, and its loops animate transform and opacity only, off under reduced motion', () => {
     const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
     for (const k of TITLE_LOOK_KEYS) expect(css, k).toContain(`.titlebadge.tb-look-${k} {`);
@@ -213,7 +231,7 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
     for (const [, sel, body] of rules) expect(body, sel).not.toMatch(/transition/);
     // The only animated layers are the two pseudo-elements, and both start PAUSED (running only with `tb-live`).
     const animated = rules.filter(([, , body]) => /(?:^|[\s;])animation:(?!\s*none)/.test(body!));
-    expect(animated.map(([, sel]) => sel!.trim()).sort()).toEqual(['.titlebadge.tb-look-birthday .tb-seal::after', '.titlebadge.tb-look-birthday .tb-shine::after', '.titlebadge.tb-look-exodia .tb-ex-core', '.titlebadge.tb-look-exodia .tb-ex-n', '.titlebadge.tb-look-exodia .tb-seal::after', '.titlebadge.tb-look-exodia .tb-shine::after', '.titlebadge.tb-look-lemon .tb-seal', '.titlebadge.tb-look-lemon .tb-shine::after', '.titlebadge.tb-look-rook .tb-shine::after', '.titlebadge.tb-look::after', '.titlebadge.tb-look::before']); // the lemon's leaf sways, and its light is its own
+    expect(animated.map(([, sel]) => sel!.trim()).sort()).toEqual(['.titlebadge.tb-look-birthday .tb-seal::after', '.titlebadge.tb-look-birthday .tb-shine::after', '.titlebadge.tb-look-exodia .tb-ex-core', '.titlebadge.tb-look-exodia .tb-ex-n', '.titlebadge.tb-look-exodia .tb-seal::after', '.titlebadge.tb-look-exodia .tb-shine::after', '.titlebadge.tb-look-lemon .tb-seal', '.titlebadge.tb-look-lemon .tb-shine::after', '.titlebadge.tb-look-rook .tb-shine::after', '.titlebadge.tb-look-trackpad .tb-seal::after', '.titlebadge.tb-look-trackpad .tb-shine::after', '.titlebadge.tb-look-trackpad .tb-tp-cur', '.titlebadge.tb-look::after', '.titlebadge.tb-look::before']); // the lemon's leaf sways, and its light is its own
     for (const [, sel, body] of animated) expect(body, sel).toMatch(/paused;/);
     expect(css).toMatch(/\.titlebadge\.tb-look\.tb-live::before, \.titlebadge\.tb-look\.tb-live::after \{ animation-play-state: running; \}/);
     // Every theme names an accent, and every accent's keyframes set transform and opacity only.
@@ -224,7 +242,7 @@ describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking
       expect(m, k).toBeTruthy();
       names.add(m![1]!);
     }
-    names.add('tbshimmer').add('tblk-sway').add('tblk-seal').add('tblk-core').add('tblk-ring').add('tblk-flare');
+    names.add('tbshimmer').add('tblk-sway').add('tblk-seal').add('tblk-core').add('tblk-ring').add('tblk-flare').add('tblk-glide').add('tblk-tap');
     for (const name of names) {
       const line = css.split('\n').find((l) => l.startsWith(`@keyframes ${name} `));
       expect(line, name).toBeTruthy();

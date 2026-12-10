@@ -195,26 +195,26 @@ describe('Impossible Todd — when a friendly Demon deals damage: Imps +2/+1 (no
 });
 
 // ── 7. MUSTER GENERAL ───────────────────────────────────────────────────────────────────────────────────────
-describe('Muster General — Avenge (3): a 3/3 Trooper that attacks immediately, and improve your Troopers', () => {
-  it('the Trooper token is a 3/3 and the first one lands at 3/3, the next at 4/4 (the +1/+1 step is unchanged)', () => {
+describe('Muster General — Avenge (3): a 4/4 Trooper (owner 2026-12-10; was 3/3) that attacks immediately, and improve your Troopers', () => {
+  it('the Trooper token is a 4/4 and the first one lands at 4/4, the next improved by +4/+4', () => {
     const t = CARD_INDEX['n2_trooper']!;
-    expect([t.attack, t.health]).toEqual([3, 3]);
+    expect([t.attack, t.health]).toEqual([4, 4]);
     const fodder = [0, 1, 2, 3, 4, 5].map((i) => bm('dm_clerk', `f${i}`, 0, 1));
     const r = simulate([bm('n2_muster', 'MG', 0, 400), ...fodder], [bm('dm_clerk', 'BIG', 60, 4000)],
       makeRng(11), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 1 }));
     const troopers = r.events.filter((e) => e.type === 'summon' && (e as { minion: { cardId: string } }).minion.cardId === 'n2_trooper')
       .map((e) => (e as unknown as { minion: { uid: string; attack: number; health: number } }).minion);
     expect(troopers.length).toBeGreaterThanOrEqual(2);
-    expect([troopers[0]!.attack, troopers[0]!.health], 'the first Trooper is the printed 3/3').toEqual([3, 3]);
+    expect([troopers[0]!.attack, troopers[0]!.health], 'the first Trooper is the printed 4/4').toEqual([4, 4]);
     const second = buffsOn(r.events, troopers[1]!.uid).find((b) => b.source === 'm0');
-    expect(second, 'the second arrives improved by +1/+1').toMatchObject({ attack: 1, health: 1 });
+    expect(second, 'the second arrives improved by +4/+4').toMatchObject({ attack: 4, health: 4 });
   });
 
-  it('live text prints the Trooper\'s current line off the token base (3/3 + accrual), plain and gilded', () => {
+  it('live text prints the Trooper\'s current line off the token base (4/4 + accrual), plain and gilded', () => {
     expect(musterTrooperText('n2_muster', 0)).toBeNull();
-    expect(musterTrooperText('n2_muster', 3)).toContain('{{6/6}} Trooper');
-    expect(musterTrooperText('n2_muster', 2, true)).toContain('Gilded {{5/5}} Trooper');
-    expect(CARD_INDEX['n2_muster']!.text).toBe('**Avenge (3):** summon a **3/3 Trooper** that attacks immediately, and improve your Troopers.');
+    expect(musterTrooperText('n2_muster', 3)).toContain('{{7/7}} Trooper');
+    expect(musterTrooperText('n2_muster', 2, true)).toContain('Gilded {{6/6}} Trooper');
+    expect(CARD_INDEX['n2_muster']!.text).toBe('**Avenge (3):** summon a **4/4 Trooper** that attacks immediately, and improve your Troopers by **+4/+4**.');
   });
 });
 

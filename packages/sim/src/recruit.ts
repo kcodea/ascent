@@ -895,6 +895,7 @@ export function addBuff(card: BoardCard, source: string, attack: number, health:
   // VAULTKEEPER (owner 2026-10-10): EVERY separate Attack gain is a gain — this buff is one instance, so it fires here,
   // at the one chokepoint every Shop stat gain crosses, rather than once per action off the reducer's board diff.
   if (attack > 0) vaultkeeperShopPulse(card);
+  if (attack > 0 && source !== 'Gild') sharpenedMugsShopPulse(card); // Sharpened Mugs (Set 2, 2026-12-10): the same rule at +3
   if (attack > 0 && source !== 'Gild') sharpenedShopPulse(card); // Sharpened (Cascades): a Dwarf's Attack gain, per gain
   // FLASHOVER, its becomes-form (Cascades, 2026-11-29): a board Dragon's Health gain also gives it Attack. Here for
   // the same reason as the pulse above: this is the one place every Shop stat gain lands.
@@ -970,6 +971,18 @@ function sharpenedShopPulse(card: BoardCard): void {
   try {
     procRuneId(state, 'rune_sharpened');
     addBuff(card, 'Sharpened', 0, CASCADES_DK_RUNES.sharpenedHealth * runeStacksOf(state, 'rune_sharpened'));
+  } finally { SHARPENING = false; }
+}
+/** SHARPENED MUGS (Set 2 Epic Dwarf rune, owner 2026-12-10): "When a Dwarf gains Attack, give it +3 Health." Sharpened's
+ *  rule at +3 per copy, under the same latch (a run holding both gets both, one after the other). */
+function sharpenedMugsShopPulse(card: BoardCard): void {
+  const state = VAULT;
+  if (SHARPENING || !state?.questFlags?.runeSharpenedMugs || !state.board.includes(card) || !isTribe(card, 'dwarf')) return;
+  if (state.phase === 'combat' && !state.combatSettled) return;
+  SHARPENING = true;
+  try {
+    procRuneId(state, 'rune_sharpened_mugs');
+    addBuff(card, 'Sharpened Mugs', 0, CASCADES_DK_RUNES.sharpenedMugsHealth * runeStacksOf(state, 'rune_sharpened_mugs'));
   } finally { SHARPENING = false; }
 }
 
@@ -3031,6 +3044,7 @@ export function applyLorekeeping(state: RunState, target: BoardCard): void {
  * Mage ruling 2026-09-09). The printed amount per copy held (recurring family, owner 2026-08-27).
  */
 export function fireRunicHoard(state: RunState, casts: number): void {
+  fireMamaDrake(state, casts); // Mama Drake pays on exactly the casts the Hoard does: every Shop spell cast
   if (!state.runeRunicHoard || casts <= 0) return;
   const rh = runeStacksOf(state, 'rune_runic_hoard');
   // The printed numbers live on the reward (owner 2026-10-07: +3/+4), so the text and the payout share one source.
@@ -3047,6 +3061,19 @@ export function fireRunicHoard(state: RunState, casts: number): void {
     while (picks.length < 3 && pool.length > 0) picks.push(pool.splice(rng.int(pool.length), 1)[0]!);
     state.rngCursor = rng.state();
     captureBuffFx(state, undefined, 'spell', () => { for (const d of picks) addBuff(d, 'Runic Hoard', ha * rh, hh * rh); });
+  }
+}
+
+/** MAMA DRAKE (Set 2 Epic, owner 2026-12-10): "When you cast a Shop Spell, give your minions +4 Health." Per cast, per
+ *  copy held, every minion on your board. Shop spells only (R-SHOPSPELL-01), the Runic Hoard's exact call sites. */
+export const MAMA_DRAKE_HEALTH = 4;
+export function fireMamaDrake(state: RunState, casts: number): void {
+  if (!state.questFlags?.runeMamaDrake || casts <= 0) return;
+  const copies = runeStacksOf(state, 'rune_mama_drake');
+  for (let n = 0; n < casts; n++) {
+    if (state.board.length === 0) return;
+    procRuneId(state, 'rune_mama_drake');
+    captureBuffFx(state, undefined, 'spell', () => { for (const c of state.board) addBuff(c, 'Mama Drake', 0, MAMA_DRAKE_HEALTH * copies); });
   }
 }
 
@@ -5046,6 +5073,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (payload.minion !== self) return;
     ARENA_EFFECTS.rallyGrantSelfCopy(shopArena(ctx.state, self));
   },
+  rallyGrantNamedCard: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    ARENA_EFFECTS.rallyGrantNamedCard(shopArena(ctx.state, self), params);
+  },
   rallyGrantRandomShoutMinion: (ctx, self, _params, payload) => {
     if (payload.minion !== self) return;
     ARENA_EFFECTS.rallyGrantRandomShoutMinion(shopArena(ctx.state, self));
@@ -6353,7 +6384,10 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // unchanged: still RANDOM among the eligible bodies (owner report 2026-08-20: Gangplank "is only
     // targeting left-most dwarf... it should be random"), still one draw off the run cursor, so replays and
     // pinned boards pick the same target as before.
-    ARENA_EFFECTS.onGainCardBuffTribe(shopArena(ctx.state, self), params);
+    // WALK THE PLANK (owner 2026-12-10): "Your Gangplanks buff 3 friendly Dwarves."
+    const plank = self.cardId === 'dw_gangplank' && !!ctx.state.questFlags?.runeWalkThePlank;
+    if (plank) procRuneId(ctx.state, 'rune_walk_the_plank');
+    ARENA_EFFECTS.onGainCardBuffTribe(shopArena(ctx.state, self), plank ? { ...params, count: 3 } : params);
   },
 
   /** Set 2 — Grevlin & Co. (a minion was sold): every `count` minions you sell, a RANDOM friendly Demon consumes
@@ -6972,7 +7006,9 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  ARENA-MIGRATED (2026-11-14): one body in arena.ts (`(base + summonBonus x step) x golden`) serves both phases. */
   buffOnSummon: (ctx, self, params, { minion }) => {
     if (!minion || minion === self) return;
-    ARENA_EFFECTS.buffOnSummon(shopArena(ctx.state, self), { ...params, arriver: minion });
+    // GOOD BOY (owner 2026-12-10): "Your Kennelmasters also give Health."
+    const goodBoy = self.cardId === 'kennel' && !!ctx.state.questFlags?.runeGoodBoy;
+    ARENA_EFFECTS.buffOnSummon(shopArena(ctx.state, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
   /** Mama Bear (recruit half) — when a beast is summoned (played / token), buff it +M/+M where M = (base +
@@ -7270,6 +7306,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     let spec: DiscoverSpec = fixed > 0
       ? { kind: 'minion', tier: fixed, exactTier: fixed, tribe, tribes, exclude: self.cardId }
       : { kind: 'minion', tier: ctx.state.tier, tribe, tribes, exclude: self.cardId };
+    // `filter: 'shout'` (Muckslinger, owner 2026-12-10): only minions with a real Shout, Help Wanted's own filter.
+    if (str(params.filter) === 'shout' && spec.kind === 'minion') spec = { ...spec, filter: 'battlecry' };
     // CONTROL EVERY TRIBE → the only minion left that you don't control is an ALL-TYPE one, so that is all you
     // are offered (owner ruling 2026-07-27: "they would ONLY be able to discover a paragon"). This used to fall
     // back to "any tribe", which quietly turned the payoff for assembling one of every type into a generic
@@ -8224,6 +8262,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // `aleOnly` (Champion Inu, owner 2026-10-21: "After you cast a Dwarven Ale"): only an Ale cast (`ALE_IDS`) wakes it.
     if (params.aleOnly === true && !ALE_IDS.includes((payload as { spellDef?: CardDef } | undefined)?.spellDef?.id ?? '')) return;
     ARENA_EFFECTS.spellCastBuffAll(shopArena(ctx.state, self), params);
+    // EARTHQUAKING (owner 2026-12-10): "Your Earthbreakers trigger twice."
+    if (self.cardId === 'd2_scalechanter' && ctx.state.questFlags?.runeEarthquaking) {
+      procRuneId(ctx.state, 'rune_earthquaking');
+      ARENA_EFFECTS.spellCastBuffAll(shopArena(ctx.state, self), params);
+    }
   },
 
   /** Set 2 — Commander Warpath (Shout): get a random Dragon that HAS a Shout.
@@ -11119,6 +11162,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
    *  Ryme, Dawnclaw) and a combat re-fire (Parting Cry) step the run-wide value exactly like the play does. */
   battlecryConductorAdjacent: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryConductorAdjacent(shopArena(ctx.state, self), params);
+    // SYMPHONY (owner 2026-12-10): "Your Conductors trigger twice."
+    if (ctx.state.questFlags?.runeSymphony) {
+      procRuneId(ctx.state, 'rune_symphony');
+      ARENA_EFFECTS.battlecryConductorAdjacent(shopArena(ctx.state, self), params);
+    }
   },
 
   /** Scrap Herald — Battlecry: your Magnetic minions ("Attachments") get +atk/+hp "wherever they are". Buffs

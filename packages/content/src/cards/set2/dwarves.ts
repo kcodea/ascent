@@ -80,9 +80,10 @@ export const SET2_DWARVES: CardDef[] = [
     health: 5,
     keywords: [],
     // Owner balance 2026-11-06: +2 Attack per 5 Gold -> +2/+1 per 6 Gold.
-    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 2, health: 1 } }],
-    text: 'Every **6 Gold** spent, give your **Dwarves +2/+1**.',
-    goldenText: 'Every **6 Gold** spent, give your **Dwarves +4/+2**.',
+    // Owner balance 2026-12-10: +2/+1 -> +3/+1 (Gilded +6/+2).
+    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 3, health: 1 } }],
+    text: 'Every **6 Gold** spent, give your **Dwarves +3/+1**.',
+    goldenText: 'Every **6 Gold** spent, give your **Dwarves +6/+2**.',
   },
   {
     id: 'dw_brakka',
@@ -447,9 +448,10 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     health: 5,
     keywords: [],
     token: true, // forge-only: Source = Rune
-    effects: [{ on: 'onGainCard', do: 'onGainAleBuffSelf', params: { attack: 3, health: 3 } }],
-    text: 'Whenever you get a **Dwarven Ale**, gain **+3/+3**.',
-    goldenText: 'Whenever you get a **Dwarven Ale**, gain **+6/+6**.',
+    // Owner balance 2026-12-10: +3/+3 -> +6/+3 (Gilded +12/+6).
+    effects: [{ on: 'onGainCard', do: 'onGainAleBuffSelf', params: { attack: 6, health: 3 } }],
+    text: 'Whenever you get a **Dwarven Ale**, gain **+6/+3**.',
+    goldenText: 'Whenever you get a **Dwarven Ale**, gain **+12/+6**.',
   },
   {
     // BIG BRAIN BILLY (owner add 2026-10-07): a T2 Dwarf that grows itself off Shop spells. A DRAWABLE card (no
@@ -508,8 +510,9 @@ export const SET2_DWARVES_1125: CardDef[] = [
     attack: 1,
     health: 7,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'aleCastBuffShop', params: { attack: 2, health: 2 } }],
-    text: 'When you cast an **Ale**, give minions in the Shop **+2/+2**.',
-    goldenText: 'When you cast an **Ale**, give minions in the Shop **+4/+4**.',
+    // Owner balance 2026-12-10: +2/+2 -> +4/+4 (Gilded +8/+8).
+    effects: [{ on: 'spellCast', do: 'aleCastBuffShop', params: { attack: 4, health: 4 } }],
+    text: 'When you cast an **Ale**, give minions in the Shop **+4/+4**.',
+    goldenText: 'When you cast an **Ale**, give minions in the Shop **+8/+8**.',
   },
 ];

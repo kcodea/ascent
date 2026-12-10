@@ -51,9 +51,10 @@ export const SET2_DEMONS: CardDef[] = [
     // Shop minion" — while the effect has always been a Rally shop-buff. The effect was right; the text is now
     // what it actually does, and the gild doubles (the factory already scales on `gold(self)`).
     // Owner balance 2026-11-06: +1/+2 → +2/+3 (gilded +4/+6).
-    effects: [{ on: 'onAttack', do: 'rallyBuffShopPermanent', params: { attack: 2, health: 3 } }],
-    text: '**Rally:** give minions in the Shop **+2/+3**.',
-    goldenText: '**Rally:** give minions in the Shop **+4/+6**.',
+    // Owner balance 2026-12-10: +2/+3 -> +4/+4 (Gilded +8/+8).
+    effects: [{ on: 'onAttack', do: 'rallyBuffShopPermanent', params: { attack: 4, health: 4 } }],
+    text: '**Rally:** give minions in the Shop **+4/+4**.',
+    goldenText: '**Rally:** give minions in the Shop **+8/+8**.',
   },
   {
     // PERMANENT means the buff rides the OFFER into the bought minion (via `offerBuyStats`) rather than
@@ -246,7 +247,7 @@ export const SET2_DEMONS: CardDef[] = [
     tribe: 'demon',
     tier: 1,
     attack: 2,
-    health: 2,
+    health: 1, // Owner balance 2026-12-10: 2/2 -> 2/1
     keywords: ['T'],
     effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'impscrap', count: 1 } }],
     text: '**Taunt.** **Echo:** summon an **Imp**.',
@@ -415,9 +416,10 @@ export const SET2_DEMON_RUNE_MINIONS: CardDef[] = [
     health: 5,
     keywords: [],
     token: true, // forge-only: Source = Rune of the Ruinous
-    effects: [{ on: 'friendlyDemonDealtDamage', do: 'onFriendlyDemonDamageBuffTribe', params: { tribe: 'demon', attack: 1, health: 1 } }],
-    text: 'When a **Demon** deals damage, give your **Demons +1/+1**.',
-    goldenText: 'When a **Demon** deals damage, give your **Demons +2/+2**.',
+    // Owner balance 2026-12-10: +1/+1 -> +2/+2 (Gilded +4/+4).
+    effects: [{ on: 'friendlyDemonDealtDamage', do: 'onFriendlyDemonDamageBuffTribe', params: { tribe: 'demon', attack: 2, health: 2 } }],
+    text: 'When a **Demon** deals damage, give your **Demons +2/+2**.',
+    goldenText: 'When a **Demon** deals damage, give your **Demons +4/+4**.',
   },
 ];
 

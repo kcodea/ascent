@@ -55,6 +55,23 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   // Owner 2026-12-06: "second draft should not be able to target recaller" (R-RECALLER-SECONDDRAFT-01).
   seconddraft: 'Second Draft: can never target Recaller',
   // Owner balance 2026-12-10: "queen morro - change it to shop spells cast an additional time".
+  // The Outskirts balance pass (owner 2026-12-10, R-BALANCE-1210-01):
+  b2_petah: 'Petah: 3 Beasts +2/+2, improving every 3 Shop spells',
+  d2_ascendant: 'Skybounder: renamed, Tier 3, 2/6',
+  d2_broodfire: 'Broodfire: Shout, other Dragons +3/+3',
+  d2_roarcollector: 'Roarcollector: Rally, get a Help Wanted',
+  dm_hungerling: 'Demon Horse: +4/+4',
+  dm_knocked: 'Knocked: 2/1',
+  dm_ruinouslord: 'Ruinous Lord: +2/+2',
+  dw_aleus: 'Aleus: +4/+4',
+  dw_coinfire: 'Coinfire: +3/+1',
+  dw_kegheart: 'Kegheart Dwarf: +6/+3',
+  lazarus: 'Lazarus: All types, text',
+  n2_muckslinger: 'Muckslinger: Discover a Shout minion',
+  n2_muster: 'Muster General: 4/4 Trooper, +4/+4',
+  n2_trooper: 'Trooper: 4/4',
+  n2_wanderer: 'Ancient Wanderer: +2/+2',
+  tauntbreaker: 'Tauntbreaker: 8/2, no Pummel',
   d3_morro: 'Queen Morro: Shop spells cast an additional time (was: spells in combat)',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
@@ -73,6 +90,11 @@ const RETURNED_TO_OUTSKIRTS: readonly string[] = ['preemptive'];
 /** The one rune change that is not tied to a location: its DEF changed, its set membership did not. Named here so the
  *  exception is on the record; the id-list comparison below needs no carve-out for it. */
 const CHANGED_RUNES: readonly string[] = ['rune_high_king'];
+/** Runes ADDED or MOVED after the fixture was taken (owner 2026-12-10, R-RUNES-1210-01). Delayed Duplication and
+ *  Ascension moved Epic to Basic (appended, every set they are offered in); the rest are new Set 2 runes, appended. */
+const MOVED_TO_BASIC: readonly string[] = ['rune_delayed_duplication', 'rune_ascension'];
+const NEW_BASIC_SET2: readonly string[] = ['rune_earthquaking', 'rune_walk_the_plank', 'rune_orchestra', 'rune_good_boy'];
+const NEW_EPIC_SET2: readonly string[] = ['rune_griffs_nest', 'rune_mama_drake', 'rune_sharpened_mugs', 'rune_symphony'];
 
 const MAIN = fixture as PoolFingerprint;
 const MAIN_SETS = ['set1', 'set2', 'set3', 'set4'] as const;
@@ -123,8 +145,15 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
       expect(now.sets[id]!.pool).toEqual(want);
     });
     it(`${id}: the same Basic and Epic rune ids in the same order`, () => {
-      expect(now.sets[id]!.basicRunes).toEqual(MAIN.sets[id]!.basicRunes.filter((r) => !ARCHIVED_RUNES_SINCE.has(r)));
-      expect(now.sets[id]!.epicRunes).toEqual(MAIN.sets[id]!.epicRunes.filter((r) => !ARCHIVED_RUNES_SINCE.has(r)));
+      const main = MAIN.sets[id]!;
+      const moved = MOVED_TO_BASIC.filter((r) => main.epicRunes.includes(r));
+      const drop = (r: string): boolean => !ARCHIVED_RUNES_SINCE.has(r) && !moved.includes(r);
+      const added = new Set(id === 'set2' ? [...NEW_BASIC_SET2, ...NEW_EPIC_SET2] : []);
+      // Order is main's; the moved and new runes are compared as sets on top, so where a new def sits is not pinned.
+      expect(now.sets[id]!.basicRunes.filter((r) => !moved.includes(r) && !added.has(r))).toEqual(main.basicRunes.filter(drop));
+      expect(now.sets[id]!.epicRunes.filter((r) => !added.has(r))).toEqual(main.epicRunes.filter(drop));
+      expect(now.sets[id]!.basicRunes.filter((r) => moved.includes(r) || added.has(r)).sort()).toEqual([...moved, ...(id === 'set2' ? NEW_BASIC_SET2 : [])].sort());
+      expect(now.sets[id]!.epicRunes.filter((r) => added.has(r)).sort()).toEqual(id === 'set2' ? [...NEW_EPIC_SET2].sort() : []);
     });
   }
 

@@ -836,8 +836,12 @@ export const ARENA_EFFECTS = {
   onSpellCastBuffRandomTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
     const tribe = typeof params.tribe === 'string' ? params.tribe : '';
-    const a = (typeof params.attack === 'number' ? params.attack : 3) * g;
-    const h = (typeof params.health === 'number' ? params.health : 3) * g;
+    // `improveEvery` (Petah, owner 2026-12-10): the grant grows by `stepAttack`/`stepHealth` for every `improveEvery`
+    // Shop spells cast while THIS instance was on the board (`spellProgress`, ticked by `spellCastImproveSelf`).
+    const every = typeof params.improveEvery === 'number' ? params.improveEvery : 0;
+    const steps = every > 0 ? Math.floor(Math.max(0, arena.self.spellProgress ?? 0) / every) : 0;
+    const a = ((typeof params.attack === 'number' ? params.attack : 3) + steps * num(params.stepAttack, 0)) * g;
+    const h = ((typeof params.health === 'number' ? params.health : 3) + steps * num(params.stepHealth, 0)) * g;
     if (a <= 0 && h <= 0) return;
     const rng = arena.rng();
     {
@@ -911,7 +915,8 @@ export const ARENA_EFFECTS = {
     const g = gold(arena);
     const bonus = arena.self.summonBonus ?? 0;
     const a = (num(params.attack) + bonus * num(params.stepAttack, 1)) * g;
-    const h = (num(params.health) + bonus * num(params.stepHealth, 1)) * g;
+    // `alsoHealth` (Good Boy, owner 2026-12-10: "Your Kennelmasters also give Health"): Health equal to the Attack.
+    const h = params.alsoHealth === true ? a : (num(params.health) + bonus * num(params.stepHealth, 1)) * g;
     if (a <= 0 && h <= 0) return;
     arena.buff(arriver, a, h);
   },
@@ -1941,7 +1946,13 @@ export const ARENA_EFFECTS = {
     arena.grantNamedCard(arena.self.cardId, gold(arena));
   },
 
-  /** Roarcollector — Rally: get a random SHOUT minion, tier-capped by the run pool (golden 2). */
+  /** Roarcollector (owner 2026-12-10) — Rally: get the named card (`cardId`: Help Wanted), golden 2. */
+  rallyGrantNamedCard(arena: EffectArena, params: Record<string, unknown>): void {
+    const id = str(params.cardId);
+    if (id) arena.grantNamedCard(id, num(params.count, 1) * gold(arena));
+  },
+
+  /** Roarcollector's old Rally — get a random SHOUT minion, tier-capped by the run pool (golden 2). */
   rallyGrantRandomShoutMinion(arena: EffectArena, _params?: Record<string, unknown>): void {
     arena.grantRandomShoutMinion(gold(arena));
   },
@@ -2432,9 +2443,11 @@ export const ARENA_EFFECTS = {
     const pool = others(arena, (c) => !tribe || arena.isTribe(c, tribe)); // never Gangplank itself (R-TARGET-03)
     if (pool.length === 0) return;
     const rng = arena.rng();
-    const target = pool[rng.int(pool.length)]!;
     const g = gold(arena);
-    arena.buff(target, num(params.attack, 1) * g, num(params.health, 2) * g);
+    // `count` (Walk the Plank, owner 2026-12-10: "Your Gangplanks buff 3 friendly Dwarves"): that many DIFFERENT bodies,
+    // fewer when fewer are out. One draw at count 1, exactly as before, so an old replay picks the same body.
+    const want = Math.min(Math.max(1, num(params.count, 1)), pool.length);
+    for (let i = 0; i < want; i++) arena.buff(pool.splice(rng.int(pool.length), 1)[0]!, num(params.attack, 1) * g, num(params.health, 2) * g);
   },
 
   /** Kegheart Dwarf — "Whenever you get a Dwarven Ale, gain +3/+3" (golden +6/+6). Filters on the ARRIVING

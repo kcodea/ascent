@@ -48,18 +48,19 @@ const BASIC: [string, number][] = [
   ['rune_echoed_arrival', 3], ['rune_rare_goods', 3], ['rune_kegheart', 3], // owner 2026-10-23: was 4
   /* rune_shifting_facets ARCHIVED everywhere 2026-10-07 (owner balance batch) */ ['rune_shared_spoils', 3], ['rune_heavy_payroll', 3],
   ['rune_compounding_wages', 3], ['rune_gilded_ledger', 3], // owner 2026-10-23: was 4
+  ['rune_delayed_duplication', 3], ['rune_ascension', 3], // Epic to Basic on 2026-12-10 (owner); Ascension 2 → 3
 ];
 const EPIC: [string, number][] = [
   ['rune_perfect_recall', 3], ['rune_ninefold_commerce', 3], ['rune_borrowed_echoes', 2], // balance 9/23: 6 → 3, 6 → 4, 5 → 2; Ninefold 4 → 3 (owner 2026-10-23)
-  ['rune_muster_general', 3], ['rune_delayed_duplication', 3], ['rune_ascension', 2], // balance 9/23: 5 → 4, 5 → 4, 5 → 2; then 4 → 3, 4 → 3 (owner 2026-10-23)
+  ['rune_muster_general', 3], // balance 9/23: 5 → 4, 5 → 4, 5 → 2; then 4 → 3, 4 → 3 (owner 2026-10-23)
   ['rune_lasting_cadence', 6], ['rune_deepening_vein', 4], ['rune_abomination', 4], // owner 2026-10-23: was 5; Lasting Cadence 4 -> 6 owner balance 2026-11-06
   ['rune_bottomless_portrait', 4], // owner 2026-10-23: was 5
 ];
 
 describe('the Aug-20 batch — pool membership, cost, and the three renames', () => {
   it('the sweep sees all 29 live ones (Shifting Facets archived 2026-10-07)', () => {
-    expect(BASIC).toHaveLength(19);
-    expect(EPIC).toHaveLength(10);
+    expect(BASIC).toHaveLength(21);
+    expect(EPIC).toHaveLength(8);
   });
 
   it.each(BASIC)('%s is BASIC at its printed cost', (id, cost) => {

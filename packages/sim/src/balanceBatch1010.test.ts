@@ -247,7 +247,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     expect(s.shopEaten?.map((e) => e.eaterUid)).toEqual(['h', 'k1', 'k2']);
     expect(s.shop.length).toBe(2);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health], 'Knocked ate a 2/2').toEqual([4, 4]);
+    expect([k1.attack, k1.health], 'Knocked (2/1 since 2026-12-10) ate a 2/1').toEqual([4, 2]);
   });
 
   it('the Shop running dry ends the feast: later Demons eat nothing', () => {
@@ -261,7 +261,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     const s = recruit({ board: [body('dm_hydraskus', 'h', { golden: true }), body('dm_knocked', 'k1')], shop: shop(3) } as Partial<RunState>);
     applyEndOfTurn(s);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health]).toEqual([2 + 4, 2 + 4]);
+    expect([k1.attack, k1.health]).toEqual([2 + 4, 1 + 2]);
   });
 
   it('each bite is its OWN End-of-Turn beat (one projected step per Demon), landing on the committed board', () => {

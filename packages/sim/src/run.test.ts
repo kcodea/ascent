@@ -4297,10 +4297,10 @@ describe('PvE course + record (@game/sim)', () => {
     expect(getHero('warden').armor).toBe(21);
     expect(getHero('soren').armor).toBe(20);
     expect(getHero('cassen').armor).toBe(23);
-    expect(getHero('darah').armor).toBe(28);
-    expect(getHero('hermithank').armor).toBe(19); // Tradesman
-    expect(getHero('nadja').armor).toBe(25); // owner balance 2026-11-01: 17 -> 15
-    expect(getHero('robin').armor).toBe(15); // owner balance 2026-11-06: 4 -> 5
+    expect(getHero('darah').armor).toBe(21); // owner balance 2026-12-10
+    expect(getHero('hermithank').armor).toBe(16); // Tradesman (owner balance 2026-12-10)
+    expect(getHero('nadja').armor).toBe(21); // owner balance 2026-12-10; before: owner balance 2026-11-01: 17 -> 15
+    expect(getHero('robin').armor).toBe(12); // owner balance 2026-12-10; before: owner balance 2026-11-06: 4 -> 5
     expect(getHero('indy').armor).toBe(22);
     // …and the registry value is what the RUN actually starts with, not a separate constant.
     const s = createRun(1, 'indy');

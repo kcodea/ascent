@@ -122,7 +122,7 @@ export const TRIGGERS_RULES: GameRule[] = [
   // ── Late-2026-08 / early-2026-09 fixes and rulings (owner reports + Bug Board rounds 1–2), entered 2026-09-09 ──
   {
     id: 'R-TIER-01',
-    title: 'Skybound Ascendant reaches Tier 7 on every run — an authored Tier-7 source is not bound by the Tier-7 access gate',
+    title: 'Skybounder (was Skybound Ascendant) reaches Tier 7 on every run — an authored Tier-7 source is not bound by the Tier-7 access gate',
     statement:
       'A card that prints "up to Tier 7" transforms up to Tier 7 on EVERY run. The Shop\'s Tier-7 access gate '
       + '(Summit runs, quest grants) governs what the Shop can OFFER, not what an authored effect can produce: '
@@ -1276,7 +1276,7 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUINOUS-01',
-    title: 'Ruinous Lord: every landed friendly-Demon hit gives your living Demons +1/+1 for this combat only',
+    title: 'Ruinous Lord: every landed friendly-Demon hit gives your living Demons +2/+2 for this combat only (+1/+1 before 2026-12-10)',
     statement:
       'Ruinous Lord (granted only by Ruinous) watches the same trigger as Impossible Todd (R-DEALT-01): it '
       + 'fires once for every instance of damage a FRIENDLY Demon lands in combat, its own swings included; a Ward-absorbed '

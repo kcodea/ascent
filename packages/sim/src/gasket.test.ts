@@ -133,7 +133,7 @@ describe('Gasket in the Shop: a forced Rally hits YOUR non-Demons only (no enemy
     fireRallies(s);
     expect(s.board.find((c) => c.uid === 'g')!.health).toBe(3);
     expect(s.board.find((c) => c.uid === 'n')!.health).toBe(3);
-    expect(s.board.find((c) => c.uid === 'k')!.health).toBe(2);
+    expect(s.board.find((c) => c.uid === 'k')!.health).toBe(CARD_INDEX['dm_knocked']!.health); // a Demon: untouched
   });
 
   it('Gilded: two passes of 2, so a 4-Health non-Demon dies', () => {

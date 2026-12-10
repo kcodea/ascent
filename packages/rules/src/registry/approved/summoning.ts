@@ -391,7 +391,7 @@ export const SUMMONING_RULES: GameRule[] = [
     domain: "summoning",
     status: "approved",
     evidence: [
-      { kind: "card-text", ref: "b2_griff", quote: "**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
+      { kind: "card-text", ref: "b2_griff", quote: "When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
       { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "griff is summoning ahead of rise which is wrong, the rise should resolve first" },

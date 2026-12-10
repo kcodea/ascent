@@ -20,10 +20,10 @@ describe('Aleus', () => {
     expect(poolFor('set2').buyable.some((c) => c.id === 'dw_aleus')).toBe(true);
   });
 
-  it('SHOP: every Ale, +2/+2 to the Shop for good (Gilded +4/+4), and no other spell', () => {
+  it('SHOP: every Ale, +4/+4 to the Shop for good (Gilded +8/+8; owner 2026-12-10), and no other spell', () => {
     for (const id of ALE_IDS) {
       const s = play(run([bc('a', 'dw_aleus'), bc('x', 'dw_aleus', true)], [id]), 0);
-      expect(buff(s), id).toEqual([6, 6]); // plain 2 + Gilded 4
+      expect(buff(s), id).toEqual([12, 12]); // plain 4 + Gilded 8
     }
     expect(buff(play(run([bc('a', 'dw_aleus'), bc('x', 'sandbag')], ['growth']), 0))).toEqual([0, 0]);
     expect(buff(play(run([bc('x', 'sandbag')], [ALE_IDS[0]!]), 0))).toEqual([0, 0]);
@@ -32,10 +32,10 @@ describe('Aleus', () => {
   it('SHOP: the minions there and the ones after carry it', () => {
     let s = play(run([bc('a', 'dw_aleus'), bc('x', 'sandbag')], [ALE_IDS.find((i) => i !== 'lastcall')!]), 0);
     s = reduce(s, { type: 'roll' });
-    expect(buff(s)).toEqual([2, 2]);
+    expect(buff(s)).toEqual([4, 4]);
     const off = s.shop.find((c) => c && !CARD_INDEX[c.cardId]!.spell)!;
     s = reduce(s, { type: 'buy', uid: off.uid });
-    expect(s.hand.find((c) => c.cardId === off.cardId)!.attack).toBe(CARD_INDEX[off.cardId]!.attack + 2);
+    expect(s.hand.find((c) => c.cardId === off.cardId)!.attack).toBe(CARD_INDEX[off.cardId]!.attack + 4);
   });
 
   // COMBAT: a probe Rally caster casts the spell for real through `castInCombat` (Champion Inu's probe).
@@ -51,12 +51,12 @@ describe('Aleus', () => {
     return { gain: [r.playerTavernBuyGain?.attack ?? 0, r.playerTavernBuyGain?.health ?? 0], casts: r.events.filter((e) => e.type === 'spellcast' && e.side === 'player').length };
   };
 
-  it('COMBAT: each Ale cast in a fight pays the Shop +2/+2 (Gilded +4/+4); another spell, or no Aleus, pays nothing', () => {
+  it('COMBAT: each Ale cast in a fight pays the Shop +4/+4 (Gilded +8/+8); another spell, or no Aleus, pays nothing', () => {
     const plain = fight('wo_mine');
     expect(plain.casts).toBeGreaterThan(0);
-    expect(plain.gain).toEqual([2 * plain.casts, 2 * plain.casts]);
+    expect(plain.gain).toEqual([4 * plain.casts, 4 * plain.casts]);
     const g = fight('wo_mine', true);
-    expect(g.gain).toEqual([4 * g.casts, 4 * g.casts]);
+    expect(g.gain).toEqual([8 * g.casts, 8 * g.casts]);
     const other = fight('growth');
     expect(other.casts).toBeGreaterThan(0);
     expect(other.gain).toEqual([0, 0]);

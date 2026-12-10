@@ -20,10 +20,10 @@ import { descTextOf, mount, plainOf } from './renderedText.mount';
 
 const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0, undeadBuyAtk: 0, soulsmanGold: 0 };
 const GRIFF = CARD_INDEX['b2_griff']!;
-const ONCE = '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
-const TWICE = '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. ({{Twice per combat}})';
+const ONCE = 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
+const TWICE = 'When a friendly **Beast** dies in combat, summon this from hand. ({{Twice per combat}})';
 
-const griffCard: BoardCard = { uid: 'g', cardId: 'b2_griff', tribe: 'beast', attack: 3, health: 3, keywords: ['EG'], golden: false };
+const griffCard: BoardCard = { uid: 'g', cardId: 'b2_griff', tribe: 'beast', attack: 3, health: 3, keywords: [], golden: false };
 const runWith = (nest: boolean): RunState => {
   const r = createRun(3, 'warden', 'ascent', undefined, 'set5');
   return { ...r, questFlags: { ...(r.questFlags ?? {}), ...(nest ? { runeGriffsNest: true } : {}) } } as RunState;
@@ -62,7 +62,7 @@ describe('the combat chain (Unit)', () => {
   afterEach(() => { m.render(<div />); });
   const unit = {
     uid: 'u-griff', cardId: 'b2_griff', name: GRIFF.name, tribe: GRIFF.tribe, attack: 3, health: 3,
-    keywords: ['EG' as const], divineShield: false, alive: true, golden: false, summonBonus: 0, baseAttack: 3, baseHealth: 3,
+    keywords: [], divineShield: false, alive: true, golden: false, summonBonus: 0, baseAttack: 3, baseHealth: 3,
   };
   it('a Griff in combat reads Once, and Twice when the run owns the Nest', () => {
     act(() => { useGame.setState({ run: runWith(false), compactCards: false }); });

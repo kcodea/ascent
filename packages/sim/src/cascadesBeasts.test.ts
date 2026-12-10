@@ -438,9 +438,9 @@ describe('Griff: summons itself from your hand when a friendly Beast dies', () =
 });
 
 describe("Griff's Nest (Epic Beast rune)", () => {
-  it('Epic pool, Cascades, Beast-gated, and the text', () => {
+  it('Epic pool, The Outskirts and Cascades (owner 2026-12-10), Beast-gated, and the text', () => {
     const r = EPIC_RUNES.find((x) => x.id === 'rune_griffs_nest')!;
-    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set5'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
+    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set2', 'set5'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
     expect(RUNES.some((x) => x.id === 'rune_griffs_nest')).toBe(false);
   });
 

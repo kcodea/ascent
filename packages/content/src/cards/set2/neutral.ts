@@ -206,9 +206,10 @@ export const SET2_NEUTRAL: CardDef[] = [
     token: true, // forge-only: Source = Rune
     // `passive` — declared but never dispatched through the bus (Deepdelve Paragon's contract):
     // `syncGoldSpentScalers` reads the effect off the card at the two moments its value can move.
-    effects: [{ on: 'passive', do: 'goldSpentScaleSelf', params: { per: 3, attack: 1, health: 1 } }],
-    text: 'Has **+1/+1** for every **3 Gold** you have spent this run.',
-    goldenText: 'Has **+2/+2** for every **3 Gold** you have spent this run.',
+    // Owner balance 2026-12-10: +1/+1 -> +2/+2 per 3 Gold (Gilded +4/+4).
+    effects: [{ on: 'passive', do: 'goldSpentScaleSelf', params: { per: 3, attack: 2, health: 2 } }],
+    text: 'Has **+2/+2** for every **3 Gold** you have spent this run.',
+    goldenText: 'Has **+4/+4** for every **3 Gold** you have spent this run.',
   },
   {
     // CLOCKWORK ASSISTANT — a peek one rung above where you are. Reuses `battlecryDiscoverMinion` through the
@@ -238,9 +239,11 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 5,
     keywords: [],
     token: true, // forge-only: Source = Rune
-    effects: [{ on: 'onPlay', do: 'battlecryGainRandomMinion', params: { filter: 'shout', count: 1 } }],
-    text: '**Shout:** get a random **Shout** minion.',
-    goldenText: '**Shout:** get **2** random **Shout** minions.',
+    // Owner balance 2026-12-10: "discover a shout minion" (was: get a random one). `filter: 'shout'` on the shared
+    // Discover Shout; Gilded Discovers twice. Never itself.
+    effects: [{ on: 'onPlay', do: 'battlecryDiscoverMinion', params: { filter: 'shout' } }],
+    text: '**Shout:** **Discover** a **Shout** minion.',
+    goldenText: '**Shout:** **Discover 2** **Shout** minions.',
   },
   {
     // TRAVELING SALESMAN — a sell payoff aimed at the triple you are one copy short of. The Discover pool is
@@ -305,10 +308,11 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 6,
     keywords: [],
     token: true, // forge-only: Source = Rune
-    effects: [{ on: 'avenge', do: 'avengeSummonAttackImproving', params: { count: 3, cardId: 'n2_trooper', step: 1 } }],
-    text: '**Avenge (3):** summon a **3/3 Trooper** that attacks immediately, and improve your Troopers.',
+    // Owner balance 2026-12-10: a 4/4 Trooper (was 3/3) that improves by +4/+4 (was +1/+1).
+    effects: [{ on: 'avenge', do: 'avengeSummonAttackImproving', params: { count: 3, cardId: 'n2_trooper', step: 4 } }],
+    text: '**Avenge (3):** summon a **4/4 Trooper** that attacks immediately, and improve your Troopers by **+4/+4**.',
     // Gilded: the Trooper is summoned GOLDEN (the summon path's `golden` flag) and the improvement steps twice.
-    goldenText: '**Avenge (3):** summon a **Gilded 3/3 Trooper** that attacks immediately, and improve your Troopers twice.',
+    goldenText: '**Avenge (3):** summon a **Gilded 4/4 Trooper** that attacks immediately, and improve your Troopers by **+8/+8**.',
   },
   {
     // EVOLVING ABOMINATION — the batch's ALL-TYPE body. `universalTribe` IS the tribal line: the ALL pill on

@@ -253,13 +253,13 @@ describe('WIZENED GEMS in combat', () => {
   });
 });
 
-describe('PETAH: "When you cast a spell, give 2 other random Beasts +3/+3."', () => {
+describe('PETAH: "When you cast a spell, give 3 other random Beasts +2/+2. Improves every 3 Shop spells." (owner 2026-12-10; was 2 Beasts +3/+3)', () => {
   const board = (golden = false): BoardCard[] => [body('p', 'b2_petah', { golden }), beast('b1'), beast('b2'), beast('b3'), body('k', 'k_beggy')];
   const gains = (s: RunState) => s.board.map((c) => c.attack - (board().find((x) => x.uid === c.uid)!.attack));
 
-  it.each([[false, 3], [true, 6]] as const)('golden=%s: one Shop spell, two DIFFERENT other Beasts +%i/+%i, never itself, never a Kobold', (golden, n) => {
+  it.each([[false, 2], [true, 4]] as const)('golden=%s: one Shop spell, three DIFFERENT other Beasts +%i/+%i, never itself, never a Kobold', (golden, n) => {
     const s = cast(base({ board: board(golden) }));
-    expect(gains(s).filter((g) => g === n)).toHaveLength(2);
+    expect(gains(s).filter((g) => g === n)).toHaveLength(3);
     expect([gains(s)[0], gains(s)[4]]).toEqual([0, 0]);
     for (const c of s.board) expect(c.health - board().find((x) => x.uid === c.uid)!.health).toBe(c.attack - board().find((x) => x.uid === c.uid)!.attack);
   });
@@ -273,7 +273,7 @@ describe('PETAH: "When you cast a spell, give 2 other random Beasts +3/+3."', ()
   });
   it('two Petahs each fire, and each may pick the other', () => {
     const s = cast(base({ board: [body('p', 'b2_petah'), body('q', 'b2_petah')] }));
-    expect(s.board.map(line)).toEqual(['7/6', '7/6']);
+    expect(s.board.map(line)).toEqual(['6/5', '6/5']);
   });
   it('every kind of spell: a Ruby from hand, a Gift and a Whisper-type cast count; a reward token does not; a Spellstone Ruby fires once', () => {
     const total = (s: RunState) => s.board.filter((c) => c.uid !== 'k' && c.uid !== 'p').reduce((n, c) => n + c.attack - CARD_INDEX[c.cardId]!.attack, 0);
@@ -294,7 +294,7 @@ describe('PETAH: "When you cast a spell, give 2 other random Beasts +3/+3."', ()
     const s = base({ board: [body('p', 'b2_petah'), beast('b1'), beast('b2'), body('d', 'dm_curator')] });
     const probe = structuredClone(s); applyEndOfTurn(probe);
     const without = structuredClone({ ...s, board: s.board.slice(1) }) as RunState; applyEndOfTurn(without);
-    expect(at(probe, 'b1').attack - at(without, 'b1').attack).toBe(6); // 2 casts x +3
+    expect(at(probe, 'b1').attack - at(without, 'b1').attack).toBe(4); // 2 casts x +2
     const omen = act(s, { type: 'faceOmen' });
     const initial = omen.lastCombat!.initial.player[1]!;
     expect(initial.attack, 'in the fight already').toBe(at(omen, 'b1').attack);
@@ -310,13 +310,14 @@ describe('PETAH: "When you cast a spell, give 2 other random Beasts +3/+3."', ()
     const gained = s.board.filter((c) => CARD_INDEX[c.cardId]!.tribe === 'beast').reduce((n, c) => n + c.attack, 0) - before.slice(1, 5).reduce((n, a) => n + a, 0);
     expect(gained).toBe(6);
   });
-  it('COMBAT: every spell its side casts mid-fight pays two other Beasts, combat only, on either side', () => {
+  it('COMBAT: every spell its side casts mid-fight pays the other Beasts (two here), improving every 3 casts, combat only, on either side', () => {
     const mine = [bm('b2_petah', 'P', 0, 4000), bm(BEAST, 'B1', 0, 4000), bm(BEAST, 'B2', 0, 4000), bm('d2_flamebeat', 'FB', 1, 900)];
     const r = fight(mine, [bm('sandbag', 'W', 0, 9000)]);
     const casts = r.events.filter((e) => e.type === 'spellcast' && e.side === 'player').length;
     const bs = buffsFrom(r, 'player', 'b2_petah');
     expect(casts).toBeGreaterThan(0);
-    expect(bs.map((b) => `${b.attack}/${b.health}`)).toEqual(Array(casts * 2).fill('3/3'));
+    // Two other Beasts, so two buffs per cast; the grant is +2/+2 and grows by +2/+2 after every 3rd cast.
+    expect(bs.map((b) => `${b.attack}/${b.health}`)).toEqual(Array.from({ length: casts * 2 }, (_, i) => { const n = 2 + 2 * Math.floor(Math.floor(i / 2) / 3); return `${n}/${n}`; }));
     const petahUid = r.initial.player.find((m) => m.cardId === 'b2_petah')!.uid;
     expect(bs.some((b) => b.target === petahUid)).toBe(false);
     expect([perma(r.playerPermaBuffs, 'B1'), perma(r.playerPermaBuffs, 'B2')]).toEqual([NONE, NONE]);

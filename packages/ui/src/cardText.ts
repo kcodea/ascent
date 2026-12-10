@@ -459,11 +459,16 @@ export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livin
   /** Uninvited Guests (Set 2 Epic, 2026-11-23): Party Crasher prints "your Kobolds and Beasts" (`runeRewrittenText`). */ uninvitedGuests?: boolean;
   /** Spellmaiden (Set 2, 2026-11-23): the run's banked Shop spell power, so the card prints what its sale gives NOW.
    *  Rides this channel because every surface (shop, board, hand, combat) already threads it. */ bankedSpellPower?: { attack: number; health: number };
-  /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean }
+  /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean;
+  /** Set 2 runes, owner 2026-12-10. Walk the Plank: Gangplank prints "3 random friendly Dwarves". Good Boy: Kennelmaster
+   *  prints its grant as +N/+N. Earthquaking / Symphony: Earthbreaker / Conductor carry a "Triggers twice" note. */
+  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
   if (flags.matriarch && cardId === 'b2_runebloom') return '{{Triggers twice (Matriarch).}}';
+  if (flags.earthquaking && cardId === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
+  if (flags.symphony && cardId === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
   if (flags.brokerage && cardId === 'k_rubybroker') return '{{No per-turn limit (Brokerage).}}';
   if (flags.livingTreasure && cardId === 'gemheart-shard') return '{{Rebirth (Living Treasure).}}';
   // (Facetwright's "gives both effects" note used to live here. It is now the general (Both) rendering below,
@@ -493,6 +498,10 @@ export function runeRewrittenText(cardId: string, text: string, flags: RuneTextF
     const every = goldSpentEvery(cardId, printed, false, true);
     return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
   }
+  // Walk the Plank: "a random friendly Dwarf" is 3 of them.
+  if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
+  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N.
+  if (cardId === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
   if (cardId === 'k_gemstorm' && flags.uninvitedGuests) return text.replace('your **Kobolds**', 'your {{Kobolds and Beasts}}');
   if (cardId === 'n2_spellmaiden' && flags.bankedSpellPower) {
     const sp = flags.bankedSpellPower;
@@ -808,6 +817,27 @@ export function runescaleText(cardId: string, golden: boolean, spellProgress: nu
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let done = false;
   return src.replace(/\+\d+\/\+\d+/g, (m) => (done ? m : ((done = true), `{{+${rate}/+${rate}}}`)));
+}
+
+/**
+ * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01): its spell-cast grant grows by `stepAttack`/`stepHealth` for every
+ * `improveEvery` Shop spells cast while THIS instance was on the board (`spellProgress`). Print the grant it gives
+ * right now (green) in place of the first "+A/+B"; the improve clause's own "+A/+B" stays. Null until it has improved.
+ * The countdown to the next step is the step counter under the card (`stepProgress`).
+ */
+export function spellImproveGrantText(cardId: string, golden: boolean, spellProgress: number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number; improveEvery?: number; stepAttack?: number; stepHealth?: number };
+  const steps = Math.floor(Math.max(0, spellProgress) / Math.max(1, Number(p.improveEvery ?? 3)));
+  if (steps <= 0) return null; // not improved yet: the printed grant is accurate
+  const mult = golden ? 2 : 1;
+  const a = (Number(p.attack ?? 0) + steps * Number(p.stepAttack ?? 0)) * mult;
+  const h = (Number(p.health ?? 0) + steps * Number(p.stepHealth ?? 0)) * mult;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  let done = false;
+  return src.replace(/\+\d+\/\+\d+/g, (m) => (done ? m : ((done = true), `{{+${a}/+${h}}}`)));
 }
 
 /**
@@ -1569,6 +1599,9 @@ export function stepProgress(
   }
 
   if (def.effects.some((e) => e.do === 'spellCastBuffOthers')) return cyc(p.spellProgress ?? 0, 4); // Guel
+  // Petah (owner 2026-12-10): Shop spells toward the next improve of its grant.
+  const improving = def.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  if (improving) return cyc(p.spellProgress ?? 0, Math.max(1, n((improving.params as { improveEvery?: number }).improveEvery, 3)));
   // PUMMEL (X) — the DAMAGE meter ("Pummel (40): Get a Dwarven Ale. (Once per combat)" — Han Gover; "Pummel (6):
   // Gain 3 Gold next turn. (Once per combat)" — Goldvein): the running per-instance tally toward X. Tracker, not a
   // fraction in the text (owner 2026-09-11). The READING is core's `damageMeterReading` (owner rule 2026-09-19,

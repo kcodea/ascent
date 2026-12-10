@@ -118,6 +118,7 @@ const TOKEN_REF_EFFECTS = new Set(['deathrattleSummon', 'battlecrySummon', 'aven
 const CARD_REF_EFFECTS: Record<string, string> = {
   giftTeammate: 'cardId', // DUOS: a named gift must exist (its other shapes are a random pick: optional below)
   spellCastTransform: 'into',
+  rallyGrantNamedCard: 'cardId', // Roarcollector gets a Help Wanted (2026-12-10)
   deathrattleGrantCardToHand: 'cardId',
   avengeGrantSpell: 'cardId',
   avengeSummon: 'cardId', // Dunkey summons an Armadiyo

@@ -421,7 +421,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyCastNamedSpellOnRight:onAttack': { policy: 'ownBeat', family: 'rally' }, // Choosey Dragon -> Tribes Choice
   'factory:rallyCastShopBuffSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyCastSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
-  'factory:rallyGrantRandomShoutMinion:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerTribeShouts:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerOwnShout:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onTribeAttackCastNamedSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -434,6 +433,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyGiveHealthToDragons:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantMagnetic:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSelfCopy:onAttack': { policy: 'ownBeat', family: 'rally' },
+  'factory:rallyGrantNamedCard:onAttack': { policy: 'ownBeat', family: 'rally' }, // Roarcollector: get a Help Wanted
   'factory:rallyGrantSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSpellPower:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyProcDeathrattle:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -1346,7 +1346,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // event — an earlier comment here claimed one).
   'factory:dealtDamageAleMeter:passive': { policy: 'foldedCue', family: 'react' },                // Han Gover (Pummel (40)) — the meter reads at the damage site; the fire flashes on the hit, the Ale flies on its own `toHand` beat
   'factory:dealtDamageGrantRandomTribe:passive': { policy: 'foldedCue', family: 'react' },        // Maestro Lux (Pummel (12), 2026-09-24) — the same meter; the fire flashes on the hit, the Celestial flies on its own `toHand` beat
-  'factory:dealtDamageGetRandomSpell:passive': { policy: 'foldedCue', family: 'react' },           // Tauntbreaker (Pummel (25), 2026-10-03) — the same meter; the fire flashes on the hit, each spell flies on its own `toHand` beat
   'factory:dealtDamageSummonToken:passive': { policy: 'foldedCue', family: 'react' },              // Impossible Todd (Pummel (20), 2026-10-10) - the same meter; the fire flashes on the hit, the Imp lands on its own `summon` beat
   'factory:dealtDamageGetRandomRuby:passive': { policy: 'foldedCue', family: 'react' },            // Kobe (Pummel (15), 2026-09-24) — the same meter; the fire flashes on the hit, each Ruby flies on its own `toHand` beat
   'factory:dealtDamageGoldNextTurn:passive': { policy: 'foldedCue', family: 'react' },            // Goldvein (Pummel (6), 2026-09-19) — the same meter; the fire flashes on the hit, the Gold lands at settle
@@ -1437,6 +1436,15 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
   'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
   // ── CASCADES BEASTS (owner 2026-11-29) ──
+  // The 2026-12-10 Outskirts runes (R-RUNES-1210-01). Each changes what a named minion's own trigger does, so it rides
+  // that trigger's beat; Mama Drake and Sharpened Mugs ride the cast / the Attack gain.
+  'rune:rune_earthquaking:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Earthbreakers trigger twice
+  'rune:rune_walk_the_plank:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Gangplanks buff 3 Dwarves
+  'rune:rune_good_boy:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Kennelmasters also give Health
+  'rune:rune_symphony:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Conductors trigger twice
+  'rune:rune_sharpened_mugs:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Dwarf's Attack gain also gives +3 Health
+  'rune:rune_mama_drake:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop spells give the board +4 Health (Shop only)
+  'rune:rune_orchestra:recruit': { policy: 'ownBeat', family: 'runeMechanic' },         // a Conductor every turn
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffRightPerTribePlayedGame:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt

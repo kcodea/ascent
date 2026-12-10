@@ -3797,8 +3797,8 @@ export const RUNES_RULES: GameRule[] = [
   },
   {
     id: 'R-WIZENED-1123-02',
-    title: 'Petah: every spell you cast gives 2 other random Beasts +3/+3',
-    statement: 'Petah (Beast, Tier 4, 4/3, rune-only, from the Set 2 Beast rune of the same name): whenever its side casts a spell of any kind (the Matriarch definition, R-SPELL-MATRIARCH-01: Shop spells, Gifts and Clues, Whispers, Rubies; never a reward token), 2 different random other friendly Beasts gain +3/+3 (Gilded +6/+6), once per repetition of the cast. Never itself (R-TARGET-03). Shop and End of Turn gains are permanent, combat gains last the fight (R-BUFF-PERM). Only its own side\'s casts. A Ruby the Spellstone also counts as a Shop spell pays once, not twice.',
+    title: 'Petah: every spell you cast gives 3 other random Beasts +2/+2, improving by +2/+2 every 3 Shop spells cast',
+    statement: 'Petah (Beast, Tier 4, 4/3, rune-only, from the Set 2 Beast rune of the same name): whenever its side casts a spell of any kind (the Matriarch definition, R-SPELL-MATRIARCH-01: Shop spells, Gifts and Clues, Whispers, Rubies; never a reward token), 3 different random other friendly Beasts gain +2/+2 (Gilded +4/+4), once per repetition of the cast (2 Beasts and +3/+3 before 2026-12-10). The grant IMPROVES by +2/+2 (Gilded +4/+4) for every 3 Shop spells this Petah has seen cast (owner 2026-12-10: "+2/+2 per 3 spells"); the improve counts the casts that reach an ordinary spell watcher, so a Ruby pays the buff but does not count; casts in a fight count for that fight; the buff is paid before the cast is counted (the 3rd spell pays the old amount), and the card text prints the current grant and the countdown. Never itself (R-TARGET-03). Shop and End of Turn gains are permanent, combat gains last the fight (R-BUFF-PERM). Only its own side\'s casts. A Ruby the Spellstone also counts as a Shop spell pays once, not twice.',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -4065,5 +4065,19 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. The reducer pick check and the legal-target probe read the printed Demon rule, so the rune lit the targets in the aim but the pick was refused, and a board with no Demon opened no aim.',
     example: 'You hold Open Appetite and have one Beast. You play an Appetite Agent, aim at the Beast, and the Beast Consumes a minion in the Shop.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeCardKeyed.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-RUNES-1210-01',
+    title: 'The 2026-12-10 Outskirts runes: seven new runes, two moved to Basic, Griff\'s Nest joins',
+    statement: 'Basic: Earthquaking (3; get an Earthbreaker, your Earthbreakers trigger twice), Walk the Plank (3; get a Gangplank, your Gangplanks buff 3 different random friendly Dwarves), Orchestra (2; get a Conductor now and at the start of every turn), Good Boy (4; get a Kennelmaster, your Kennelmasters also give Health equal to the Attack they give). Epic: Mama Drake (3; each Shop spell you cast gives your board minions +4 Health, Shop only, per copy held), Sharpened Mugs (3; when a Dwarf gains Attack it gains +3 Health, Shop and combat), Symphony (4; get a Conductor, your Conductors trigger twice). "Trigger twice" is one extra fire and does not grow with extra copies of the rune. All seven are Set 2 runes; Sharpened Mugs is excluded from Cascades, which already has Sharpened. Griff\'s Nest is offered in The Outskirts as well as Cascades. Delayed Duplication and Ascension are Basic runes (Ascension costs 3). The Shop text of the changed minion prints the rune\'s change.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (balance batch 2)', quote: 'Good Boy - 4 cost - Get a Kennelmaster. Your Kennelmasters also give Health.' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts; packages/core/src/effects/factories.ts (runeHeldFor); packages/sim/src/recruit.ts (fireMamaDrake, sharpenedMugsShopPulse)' },
+    ],
+    contentIds: ['rune_earthquaking', 'rune_walk_the_plank', 'rune_orchestra', 'rune_good_boy', 'rune_mama_drake', 'rune_sharpened_mugs', 'rune_symphony', 'rune_griffs_nest', 'rune_delayed_duplication', 'rune_ascension'],
+    currentBehaviour: 'Conforms since 2026-12-10. Builder readings the owner has not confirmed: Good Boy Health equals the Attack given; Mama Drake is Shop only; the trigger-twice runes do not stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
 ];

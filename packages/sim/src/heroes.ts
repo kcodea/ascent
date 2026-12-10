@@ -247,7 +247,7 @@ export const HEROES: HeroDef[] = [
     name: 'Nadja',
     blurb: 'The well runs deeper each turn. More Gold, more room to scheme.',
     resolve: 30,
-    armor: 25, // +10 owner 2026-12-01 (was 15) // owner balance 2026-11-01: 17 -> 15
+    armor: 21, // owner balance 2026-12-10: 25 -> 21; // +10 owner 2026-12-01 (was 15) // owner balance 2026-11-01: 17 -> 15
     power: {
       name: 'Goldspring',
       kind: 'gainMaxMana',
@@ -277,7 +277,7 @@ export const HEROES: HeroDef[] = [
     name: 'Drakko',
     blurb: 'Every entrance is a downbeat. Buy enough, and he joins the band.',
     resolve: 30,
-    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-11-30: 8 -> 10 (2026-11-01: 13 -> 8)
+    armor: 19, // owner balance 2026-12-10: 20 -> 19; // +10 owner 2026-12-01 (was 10) // owner balance 2026-11-30: 8 -> 10 (2026-11-01: 13 -> 8)
     power: {
       name: 'Drumline',
       kind: 'quest',
@@ -305,7 +305,7 @@ export const HEROES: HeroDef[] = [
     name: 'Robin',
     blurb: 'Patience pays. Every minion sold lines next turn\'s purse.',
     resolve: 30,
-    armor: 15, // +10 owner 2026-12-01 (was 5) // owner balance 2026-11-06: 4 -> 5
+    armor: 12, // owner balance 2026-12-10: 15 -> 12; // +10 owner 2026-12-01 (was 5) // owner balance 2026-11-06: 4 -> 5
     power: {
       name: 'Spoils',
       kind: 'sellGold',
@@ -318,7 +318,7 @@ export const HEROES: HeroDef[] = [
     name: 'Darah',
     blurb: 'A sleight of fate. Trade a piece on your board for a stranger from the tavern.',
     resolve: 30,
-    armor: 28, // +10 owner 2026-12-01 (was 18)
+    armor: 21, // owner balance 2026-12-10: 28 -> 21; // +10 owner 2026-12-01 (was 18)
     power: {
       name: 'Swap',
       kind: 'displace',
@@ -403,7 +403,7 @@ export const HEROES: HeroDef[] = [
     name: 'Tradesman',
     blurb: 'Cheap to shop, dear to tier up. The trader hoards his tiers.',
     resolve: 30,
-    armor: 19, // +10 owner 2026-12-01 (was 9)
+    armor: 16, // owner balance 2026-12-10: 19 -> 16; // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'Frugal',
       kind: 'cheapMinions',
@@ -639,7 +639,7 @@ export const HEROES: HeroDef[] = [
     name: 'Foreman Flint',
     blurb: 'Union rates. Dwarves come cheap by the dozen.',
     resolve: 30,
-    armor: 20, // +10 owner 2026-12-01 (was 10)
+    armor: 18, // owner balance 2026-12-10: 20 -> 18; // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Company Rate',
       kind: 'companyRate',
@@ -680,7 +680,7 @@ export const HEROES: HeroDef[] = [
     name: 'Hunch',
     blurb: 'He never forgets a page. He just waits for the price to drop.',
     resolve: 30,
-    armor: 24, // +10 owner 2026-12-01 (was 14) // owner balance 2026-11-01: 10 -> 14
+    armor: 25, // owner balance 2026-12-10: 24 -> 25; // +10 owner 2026-12-01 (was 14) // owner balance 2026-11-01: 10 -> 14
     power: {
       name: 'Rounded Spellbook',
       kind: 'roundedSpellbook',
@@ -806,7 +806,7 @@ export const HEROES: HeroDef[] = [
     name: 'Braum',
     blurb: 'Small deposits, patiently made. The vault pays out in gold leaf.',
     resolve: 30,
-    armor: 26, // +10 owner 2026-12-01 (was 16)
+    armor: 22, // owner balance 2026-12-10: 26 -> 22; // +10 owner 2026-12-01 (was 16)
     power: {
       name: 'Investment',
       kind: 'investment',

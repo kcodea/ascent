@@ -3503,8 +3503,9 @@ keeps the roster and the rune pool it had.
   Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
 - **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
   Outskirts', without the Zoo, with Efficient Tooling and Overcharge (Empty Hands was archived 2026-12-10 with the
-  Amplified state), and with the eight runes built for
-  it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board, Griff's Nest).
+  Amplified state) and without Sharpened Mugs (2026-12-10: Cascades already has Sharpened), and with the seven runes
+  built for it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board). Griff's Nest is
+  offered in The Outskirts too since 2026-12-10.
 - **It has no art yet**, so it has no reveal: the gate opens straight onto hero select (`docs/locations.md`).
 - **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
   the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
@@ -3684,6 +3685,20 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   first, then the destroy is a real Shop death: its Echo fires, death watchers hear it and a Rise or Rebirth body
   returns. (The two-pick aim, `secondTarget`, and the random heir, `randomSecond`, stay as general capabilities; no
   Equipment uses either.)
+- **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
+  in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
+  carries its kept gains home to the hand card.
+- **The Outskirts balance pass, 2026-12-10 (owner; R-BALANCE-1210-01, R-RUNES-1210-01).** Petah: each spell you cast
+  gives 3 other random Beasts +2/+2, and the grant improves by +2/+2 for every 3 spells it has seen (a Ruby pays the
+  buff but does not count; the buff is paid before the cast is counted). Aleus +4/+4. Demon Horse +4/+4. Coinfire
+  +3/+1. Kegheart Dwarf +6/+3. Ruinous Lord +2/+2. Ancient Wanderer +2/+2. Knocked 2/1. Broodfire: Shout, your OTHER
+  Dragons +3/+3. Roarcollector: Rally, get a Help Wanted (Shop and combat). Muckslinger Discovers a Shout minion.
+  Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
+  Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
+  12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
+  (3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
+  Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
+  do not stack. Good Boy gives Health equal to the Attack given.
 - **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3
   Dragons section). Pit Warden's Soul Jar costs 4. Feast Master gives +3/+3 (Gilded +6/+6). Backdraft is a Tier 3
   3/4: "When a friendly Demon dies, deal 3 damage to a random enemy" (Gilded: 2 different enemies; another Demon,

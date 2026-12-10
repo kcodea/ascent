@@ -519,7 +519,7 @@ export const SETS: Record<SetId, SetDef> = {
     rulesLike: 'set2',
     runes: {
       include: ['rune_efficient_tooling', 'rune_overcharge'], // Empty Hands left with the Amplified state (archived 2026-12-10)
-      exclude: ['rune_zoo'],
+      exclude: ['rune_zoo', 'rune_sharpened_mugs'], // Sharpened Mugs (2026-12-10) is The Outskirts' Sharpened; Cascades has its own
     },
     // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
     // (`cards/set5/`). Append only: pool order seeds the Shop.

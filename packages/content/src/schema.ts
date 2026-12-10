@@ -559,6 +559,7 @@ export const EffectFactoryIdSchema = z.enum([
   'scConsumeWeakestBuffDemons',
   'scBuffAlliesPctSelf',
   'rallyGrantSelfCopy',
+  'rallyGrantNamedCard', // Roarcollector (2026-12-10): Rally, get a named card
   'battlecryAllDemonsConsume',
   'spellBuffImpsPerDemon',
   'scEngraveAll',
@@ -900,7 +901,9 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   'runeHighKing', // High King (owner 2026-11-29): Shop-only
   'runeGriffsNest', // Griff's Nest (Cascades Beasts, owner 2026-11-29): combat
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
-  'runeWizenedGems']);
+  'runeWizenedGems',
+  // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
+  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [

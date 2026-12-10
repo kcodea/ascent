@@ -304,9 +304,9 @@ export const SET2_BEASTS: CardDef[] = [
     id: 'b2_stonehorn',
     name: 'Stonehorn Archivist',
     tribe: 'beast',
-    tier: 5,
-    attack: 6,
-    health: 6,
+    tier: 3, // Owner balance 2026-12-10: T5 6/6 -> T3 3/4
+    attack: 3,
+    health: 4,
     keywords: [],
     token: true, // forge-only: Source = Rune
     effects: [{ on: 'endOfTurn', do: 'endOfTurnCopyLeftmostHandCard', params: { every: 2 } }],
@@ -394,9 +394,16 @@ export const SET2_BEASTS: CardDef[] = [
     health: 3,
     keywords: [],
     token: true, // forge-only: Source = Rune
-    effects: [{ on: 'spellCast', do: 'onSpellCastBuffRandomTribe', params: { tribe: 'beast', count: 2, attack: 3, health: 3, includeRubies: true } }],
-    text: 'When you cast a spell, give **2** other random **Beasts +3/+3**.',
-    goldenText: 'When you cast a spell, give **2** other random **Beasts +6/+6**.',
+    // Owner balance 2026-12-10 (R-PETAH-IMPROVE-01): 3 Beasts +2/+2 (was 2 Beasts +3/+3), and the grant improves by
+    // +2/+2 for every 3 SHOP spells cast while this Petah is on the board (per-instance `spellProgress`, the Runescale
+    // meter; a Ruby still triggers the buff but only a Shop spell counts toward the improve). The buff lands first,
+    // then the cast is counted, so the 3rd Shop spell pays the old amount and the 4th the improved one.
+    effects: [
+      { on: 'spellCast', do: 'onSpellCastBuffRandomTribe', params: { tribe: 'beast', count: 3, attack: 2, health: 2, includeRubies: true, improveEvery: 3, stepAttack: 2, stepHealth: 2 } },
+      { on: 'spellCast', do: 'spellCastImproveSelf' },
+    ],
+    text: 'When you cast a spell, give **3** other random **Beasts +2/+2**. Improves by **+2/+2** every **3** Shop spells cast.',
+    goldenText: 'When you cast a spell, give **3** other random **Beasts +4/+4**. Improves by **+4/+4** every **3** Shop spells cast.',
   },
 ];
 

@@ -141,8 +141,8 @@ describe('Rascal × GENESIS: "Your Spend minions trigger twice." (owner 2026-11-
   it('a Spend minion fires twice per threshold (vs once without it)', () => {
     const plain = spendSix('fortune');
     const twice = spendSix('genesis');
-    expect(at(plain, 'd')).toMatchObject({ attack: 3, health: 2 });
-    expect(at(twice, 'd')).toMatchObject({ attack: 5, health: 3 });
+    expect(at(plain, 'd')).toMatchObject({ attack: 4, health: 2 }); // Coinfire +3/+1 (owner 2026-12-10)
+    expect(at(twice, 'd')).toMatchObject({ attack: 7, health: 3 });
   });
 });
 

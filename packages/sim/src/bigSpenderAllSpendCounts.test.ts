@@ -87,12 +87,12 @@ describe('Big Spender: every Gold-spent count counts each Gold twice (x3 with tw
     }
   });
 
-  it('Ancient Wanderer: +1/+1 for every 3 Gold spent this game reads the counted run total', () => {
+  it('Ancient Wanderer: +2/+2 (owner 2026-12-10) for every 3 Gold spent this game reads the counted run total', () => {
     const gain = MULTS.map(([copies]) => {
       const s = spend(run(copies, { board: [body('aw', 'n2_wanderer')] }), 9);
       return s.board.find((c) => c.uid === 'aw')!.attack - CARD_INDEX['n2_wanderer']!.attack;
     });
-    expect(gain).toEqual([3, 6, 9]);
+    expect(gain).toEqual([6, 12, 18]);
   });
 
   it('Summit\'s lock ("locked until you spend 70 Gold") opens on the counted run total', () => {

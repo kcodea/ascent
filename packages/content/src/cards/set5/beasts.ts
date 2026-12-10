@@ -168,11 +168,13 @@ export const SET5_BEASTS: CardDef[] = [
     tier: 4,
     attack: 3,
     health: 3,
-    keywords: ['EG'],
+    // NOT ENGRAVED since 2026-12-10 (owner: "Remove engraved from Griff"). The keyword it had from 2026-12-04 is gone, so
+    // neither a board Griff nor a hand copy keeps its combat gains. The engine's Engraved hand-copy carry-back stays.
+    keywords: [],
     token: true,
     effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
-    goldenText: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    text: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    goldenText: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

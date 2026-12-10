@@ -33,3 +33,26 @@ live, so nothing here reaches a player and there is no patch note.
 
 Focused suites for every changed card, the set roster and rune list tests, the rules registry, then the full gate.
 Follow-up after merge: re-sync the Location Balance planner (backup first).
+
+## Batch 2 (same day): The Outskirts balance pass, new runes, hero Armor
+
+Owner list, shipped as written (rules R-BALANCE-1210-01, R-RUNES-1210-01, R-WIZENED-1123-02 for Petah). The Outskirts is
+live, so this batch has patch notes.
+
+New engine pieces:
+- `rallyGrantNamedCard` (Roarcollector), an arena effect for both phases.
+- `onSpellCastBuffRandomTribe` takes `improveEvery` / `stepAttack` / `stepHealth` (Petah). The step count reads the
+  card's own Shop-spell progress.
+- Rune flags `runeEarthquaking`, `runeWalkThePlank`, `runeGoodBoy`, `runeSymphony`, `runeSharpenedMugs` (combat mods) and
+  `runeMamaDrake` (Shop only). Factories read them through `ctx.runeHeldFor` and pulse the rune with `ctx.runePulse`.
+
+Readings the owner has not confirmed:
+- Petah pays before the cast is counted, so the 3rd spell pays the old amount. A Ruby pays the buff but does not count toward the improve. Casts in a fight count too.
+- "Trigger twice" (Earthquaking, Symphony) is one extra fire and does not stack with more copies.
+- Good Boy gives Health equal to the Attack given. Walk the Plank picks 3 different random Dwarves.
+- Mama Drake is Shop only (the Runic Hoard precedent), per copy held.
+- Sharpened Mugs is excluded from Cascades because Sharpened (Basic, +2 Health) already lives there.
+- Roarcollector grants Help Wanted in the Shop and in combat.
+- Tauntbreaker keeps Ward and loses Pummel (owner answer). Its Gilded text is the same as the plain one.
+
+Griff is not Engraved any more (owner, same day). The engine's Engraved hand-copy carry-back stays (R-GRIFF-ENGRAVED-01).

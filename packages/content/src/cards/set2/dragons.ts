@@ -262,9 +262,10 @@ export const SET2_DRAGONS: CardDef[] = [
     health: 4,
     keywords: [],
     // Owner balance batch 2026-10-10: +2/+2 → +3/+2.
-    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 3, health: 2 } }],
-    text: '**Shout:** give your **Dragons +3/+2**.',
-    goldenText: '**Shout:** give your **Dragons +6/+4**.',
+    // Owner balance 2026-12-10: "give your other dragons +3/+3" (was +3/+2, itself included).
+    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 3, health: 3, includeSelf: false } }],
+    text: '**Shout:** give your other **Dragons +3/+3**.',
+    goldenText: '**Shout:** give your other **Dragons +6/+6**.',
   },
   {
     // Tier-1 Rally that feeds on Shop spells (owner 2026-11-15): each swing grows it by +1/+1 for every Shop spell
@@ -283,8 +284,8 @@ export const SET2_DRAGONS: CardDef[] = [
     goldenText: '**Rally:** gain **+2/+2**. Repeat for each **Shop spell** cast this turn.',
   },
   {
-    // A Shout-fetcher on a Rally: each swing hands you a random SHOUT minion (a minion with a real Shout),
-    // tier-capped by the pool. Golden gets two.
+    // Owner balance 2026-12-10: "rally: get a Help Wanted" (was: a random Shout minion). Each swing hands you the Shop
+    // spell Help Wanted (`helpwanted`), in both phases; Gilded gets two.
     id: 'd2_roarcollector',
     name: 'Roarcollector',
     tribe: 'dragon',
@@ -292,9 +293,9 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 4,
     health: 6,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyGrantRandomShoutMinion', params: {} }],
-    text: '**Rally:** get a random **Shout** minion.',
-    goldenText: '**Rally:** get **2** random **Shout** minions.',
+    effects: [{ on: 'onAttack', do: 'rallyGrantNamedCard', params: { cardId: 'helpwanted' } }],
+    text: '**Rally:** get a **Help Wanted**.',
+    goldenText: '**Rally:** get **2 Help Wanted**.',
   },
   {
     // Casts a REAL Dragonflame on each swing (in-combat, fires spell watchers). Golden casts it twice. Names
@@ -361,11 +362,11 @@ export const SET2_DRAGONS: CardDef[] = [
     // (`hasTier7Access`), so Tier 7 only appears on a Summit run; a neighbour already at the ceiling re-rolls
     // there instead of doing nothing.
     id: 'd2_ascendant',
-    name: 'Skybound Ascendant',
+    name: 'Skybounder', // was 'Skybound Ascendant' (owner 2026-12-10); id unchanged
     tribe: 'dragon',
-    tier: 5,
-    attack: 5,
-    health: 7,
+    tier: 3, // Owner balance 2026-12-10: T5 5/7 -> T3 2/6
+    attack: 2,
+    health: 6,
     keywords: [],
     token: true, // forge-only: Source = Rune
     effects: [{ on: 'endOfTurn', do: 'endOfTurnTransformLeftTierUp' }],

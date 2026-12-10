@@ -93,9 +93,10 @@ describe('Mushy + Riverback hand out Dragonflames', () => {
 });
 
 describe('Broodfire / Karwind / Conductor numbers', () => {
-  it('Broodfire Shout gives your Dragons +3/+2', () => {
+  it('Broodfire Shout gives your other Dragons +3/+3 (owner 2026-12-10; was every Dragon +3/+2)', () => {
     const s = act(set2({ board: [bc('d', 'd2_cinderchef')], hand: [bc('b', 'd2_broodfire')] }), { type: 'play', uid: 'b' });
-    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([3, 2]);
+    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([3, 3]);
+    expect(totalFrom(on(s, 'b'), 'Broodfire'), 'never itself').toEqual([0, 0]);
   });
   it('Karwind gives +4/+4 per Shout; gilded gives +4/+4 TWICE (two separate grants)', () => {
     const s = shout(set2({ board: [bc('k', 'karwind'), bc('d', 'd2_cinderchef')] }), 'p');
@@ -302,10 +303,10 @@ describe('Shrieker: End of Turn, trigger your minions\' Shouts (except Roomworks
       return s;
     };
     const plain = run(false);
-    expect(totalFrom(on(plain, 'bf'), 'Broodfire')).toEqual([3, 2]);
+    expect(totalFrom(on(plain, 'r'), 'Broodfire'), 'Broodfire re-fired: the other Dragons +3/+3').toEqual([3, 3]);
     // Steward's own End of Turn copies the spell once; a Roomworks re-fire would have copied it again.
     expect(plain.hand.filter((c) => c.cardId === 'growth')).toHaveLength(1);
-    expect(totalFrom(on(run(true), 'bf'), 'Broodfire')).toEqual([6, 4]);
+    expect(totalFrom(on(run(true), 'r'), 'Broodfire')).toEqual([6, 6]);
   });
 });
 

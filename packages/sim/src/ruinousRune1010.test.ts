@@ -48,8 +48,8 @@ describe('Rune of the Ruinous: the roster', () => {
     const d = CARD_INDEX['dm_ruinouslord']!;
     expect([d.name, d.tier, d.attack, d.health, d.tribe, d.token]).toEqual(['Ruinous Lord', 4, 4, 5, 'demon', true]);
     expect(poolFor('set2').all.some((c) => c.id === 'dm_ruinouslord' && !c.token), 'never drawn from the tavern').toBe(false);
-    expect(d.text).toBe('When a **Demon** deals damage, give your **Demons +1/+1**.');
-    expect(d.goldenText).toBe('When a **Demon** deals damage, give your **Demons +2/+2**.');
+    expect(d.text).toBe('When a **Demon** deals damage, give your **Demons +2/+2**.'); // owner 2026-12-10: was +1/+1
+    expect(d.goldenText).toBe('When a **Demon** deals damage, give your **Demons +4/+4**.');
     for (const t of [d.text, d.goldenText, RUNE_INDEX['rune_ruinous']!.text]) expect(t, 'no em dash in player text').not.toMatch(/—|--/);
   });
   it('its trigger has its own beat policy (one buff-wave beat per trigger)', () => {
@@ -70,14 +70,14 @@ describe('Rune of the Ruinous: the forge', () => {
 });
 
 describe('Ruinous Lord in combat', () => {
-  it('every landed friendly-Demon hit gives every living friendly Demon +1/+1 (the Lord included); non-Demons untouched', () => {
+  it('every landed friendly-Demon hit gives every living friendly Demon +2/+2 (the Lord included); non-Demons untouched', () => {
     const r = fight([LORD, IMP, BEAST]);
     const uid = (cardId: string) => r.initial.player.find((m) => m.cardId === cardId)!.uid;
     const [lord, imp, beast] = [uid('dm_ruinouslord'), uid('contractimp'), uid('trailforager')];
     const lordBuffs = r.events.filter((e): e is Buff => e.type === 'buff' && e.source === lord);
     expect(lordBuffs.length).toBeGreaterThan(0);
     for (const b of lordBuffs) {
-      expect([b.attack, b.health]).toEqual([1, 1]);
+      expect([b.attack, b.health]).toEqual([2, 2]);
       expect([lord, imp]).toContain(b.target);
       expect((b as { key?: string }).key, 'stamped with its own policy key').toBe(KEY);
     }
@@ -105,12 +105,12 @@ describe('Ruinous Lord in combat', () => {
     const lord = r.initial.player[0]!.uid;
     expect(r.events.some((e) => e.type === 'buff' && e.source === lord)).toBe(false);
   });
-  it('gilded gives +2/+2', () => {
+  it('gilded gives +4/+4', () => {
     const r = fight([{ ...LORD, golden: true }, IMP]);
     const lord = r.initial.player[0]!.uid;
     const buffs = r.events.filter((e): e is Buff => e.type === 'buff' && e.source === lord);
     expect(buffs.length).toBeGreaterThan(0);
-    for (const b of buffs) expect([b.attack, b.health]).toEqual([2, 2]);
+    for (const b of buffs) expect([b.attack, b.health]).toEqual([4, 4]);
   });
   it('deterministic: the same seed reproduces the same log', () => {
     expect(JSON.stringify(fight([LORD, IMP, BEAST], [WALL], 11).events)).toBe(JSON.stringify(fight([LORD, IMP, BEAST], [WALL], 11).events));
@@ -140,28 +140,28 @@ describe('Ruinous Lord: permanence follows the phase (owner ruling 2026-10-10)',
     expect(paid.length, 'the Engraved Demon was paid in the fight').toBeGreaterThan(0);
     const carry = r.playerPermaBuffs ?? [];
     // R-ENGRAVE-05 (2026-11-03): kept AS ITSELF, the Shop's own 'Ruinous Lord' row, never a generic 'Engraved'.
-    expect(carry.filter((c) => c.sourceUid === 'p1')).toEqual([{ sourceUid: 'p1', attack: paid.length, health: paid.length, engraved: true, label: 'Ruinous Lord' }]);
+    expect(carry.filter((c) => c.sourceUid === 'p1')).toEqual([{ sourceUid: 'p1', attack: 2 * paid.length, health: 2 * paid.length, engraved: true, label: 'Ruinous Lord' }]);
     expect(carry.some((c) => c.sourceUid === 'p0' || c.sourceUid === 'p2'), 'nothing carries back for a non-Engraved body').toBe(false);
   });
-  it('RECRUIT PHASE: a Demon dealing damage in the Shop (the Fel Spikes Echo) gives your board Demons +1/+1 PERMANENTLY', () => {
+  it('RECRUIT PHASE: a Demon dealing damage in the Shop (the Fel Spikes Echo) gives your board Demons +2/+2 PERMANENTLY', () => {
     const s = run('set2', ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], {
       board: [bc('fs', 'dm_felspikes'), bc('rl', 'dm_ruinouslord'), bc('im', 'contractimp'), bc('bt', 'trailforager', { health: 20 })],
     });
     const felSpikes = s.board.find((c) => c.uid === 'fs')!;
     fireRecruitDeathrattlesForTest(s, felSpikes);
-    // Fel Spikes spares Demons, so it lands exactly ONE hit here (the Beast): one trigger, +1/+1 to each board Demon.
+    // Fel Spikes spares Demons, so it lands exactly ONE hit here (the Beast): one trigger, +2/+2 to each board Demon.
     const on = (uid: string) => s.board.find((c) => c.uid === uid)!;
-    expect([on('rl').attack, on('rl').health]).toEqual([5, 6]);
-    expect([on('im').attack, on('im').health]).toEqual([4, 5]);
+    expect([on('rl').attack, on('rl').health]).toEqual([6, 7]);
+    expect([on('im').attack, on('im').health]).toEqual([5, 6]);
     expect((on('im').buffs ?? []).some((b) => b.source === 'Ruinous Lord'), 'a permanent Shop buff entry').toBe(true);
     expect(on('bt').attack, 'the Beast is not a Demon').toBe(1);
   });
-  it('RECRUIT PHASE, gilded: +2/+2 per hit', () => {
+  it('RECRUIT PHASE, gilded: +4/+4 per hit', () => {
     const s = run('set2', ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], {
       board: [bc('fs', 'dm_felspikes'), bc('rl', 'dm_ruinouslord', { golden: true, attack: 8, health: 10 }), bc('b1', 'trailforager', { health: 20 }), bc('b2', 'trailforager', { health: 20 })],
     });
     fireRecruitDeathrattlesForTest(s, s.board[0]!);
     const rl = s.board.find((c) => c.uid === 'rl')!;
-    expect([rl.attack, rl.health], 'two landed hits, +2/+2 each').toEqual([12, 14]);
+    expect([rl.attack, rl.health], 'two landed hits, +4/+4 each').toEqual([16, 18]);
   });
 });

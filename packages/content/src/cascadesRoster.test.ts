@@ -36,7 +36,7 @@ const NEW_MINIONS = [
 ] as const;
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
-const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_griffs_nest'] as const;
+const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board'] as const; // Griff's Nest joined The Outskirts too (owner 2026-12-10)
 const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
 
 const set2 = poolFor('set2');
@@ -192,20 +192,22 @@ describe('Cascades rune pool', () => {
   const s2 = offered('set2');
   const s5 = offered('set5');
 
-  it("is Set 2's, less the Zoo, plus the two Equipment runes and the eight built for it", () => {
+  it("is Set 2's, less the Zoo and Sharpened Mugs, plus the two Equipment runes and the seven built for it", () => {
     const want = new Set([...s2.basic, ...s2.epic, ...EQUIPMENT_RUNES, ...NEW_RUNES]);
     want.delete('rune_zoo');
+    want.delete('rune_sharpened_mugs'); // Cascades already has Sharpened (owner batch 2026-12-10)
     expect(new Set([...s5.basic, ...s5.epic])).toEqual(want);
     expect([...s5.basic, ...s5.epic].filter((id) => !s2.basic.includes(id) && !s2.epic.includes(id)).sort()).toEqual([...EQUIPMENT_RUNES, ...NEW_RUNES].sort());
-    expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id))).toEqual(['rune_zoo']);
+    expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id)).sort()).toEqual(['rune_sharpened_mugs', 'rune_zoo']);
   });
 
-  it('176 Basic and 149 Epic (Set 2: 168 and 148)', () => {
-    expect([s5.basic.length, s5.epic.length]).toEqual([176, 149]);
-    expect([s2.basic.length, s2.epic.length]).toEqual([168, 148]);
+  it('182 Basic and 149 Epic (Set 2: 174 and 150)', () => {
+    // 2026-12-10: + 4 new Basic and 2 moved to Basic; Epic - those 2, + 3 new and Griff's Nest (R-RUNES-1210-01).
+    expect([s5.basic.length, s5.epic.length]).toEqual([182, 149]);
+    expect([s2.basic.length, s2.epic.length]).toEqual([174, 150]);
     // The eight Basic: Efficient Tooling and the seven new Basic runes. The two Epic net: + Overcharge, Empty Hands, Griff's Nest, - the Zoo.
     expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board']);
-    expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge', 'rune_griffs_nest']);
+    expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge']);
   });
 
   it('the runes built for Cascades are gated to it alone', () => {

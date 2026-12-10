@@ -64,8 +64,8 @@ const ROSTER: Record<string, [string, number, number, number]> = {
   n2_ninefold: ['neutral', 6, 9, 9],
   n2_echomimic: ['neutral', 5, 4, 7],
   n2_muster: ['dwarf', 5, 6, 6],
-  b2_stonehorn: ['beast', 5, 6, 6],
-  d2_ascendant: ['dragon', 5, 5, 7],
+  b2_stonehorn: ['beast', 3, 3, 4], // owner 2026-12-10: Tier 3, 3/4 (was Tier 5, 6/6)
+  d2_ascendant: ['dragon', 3, 2, 6], // Skybounder, owner 2026-12-10: Tier 3, 2/6 (was Tier 5, 5/7)
   n2_abomination: ['neutral', 6, 6, 6],
   dm_behemoth: ['demon', 6, 6, 10],
 };
@@ -89,9 +89,9 @@ describe('rune-only minions (2026-08-20) — data shape', () => {
     expect(set2.all.some((c) => c.id === id), `${id} must still be a member of set 2`).toBe(true);
   });
 
-  it('the Trooper token is a plain 3/3 (owner balance 2026-09-23; was 1/1) that no pool can offer', () => {
+  it('the Trooper token is a plain 4/4 (owner balance 2026-12-10; was 3/3) that no pool can offer', () => {
     const t = CARD_INDEX['n2_trooper']!;
-    expect([t.tribe, t.tier, t.attack, t.health]).toEqual(['neutral', 1, 3, 3]);
+    expect([t.tribe, t.tier, t.attack, t.health]).toEqual(['neutral', 1, 4, 4]);
     expect(t.token).toBe(true);
     expect(t.effects, 'the attack-now + improve rules live on Muster General, not on the token').toEqual([]);
     // Tokens live globally in ALL_CARDS and in NO set's own list — reachable only through the card that mints
@@ -173,12 +173,15 @@ describe('rune-only minions — recruit effects', () => {
     expect(s.tavernBuyBonusTurn, 'gone at the rollover — "this turn" means this turn').toBeFalsy();
   });
 
-  it('Muckslinger: its Shout conjures a minion that actually has a Shout', () => {
+  it('Muckslinger: its Shout Discovers a minion that actually has a Shout (owner 2026-12-10; was a random grant)', () => {
     let s = recruit({ tier: 6, hand: [recruitBody('n2_muckslinger', 'mk')] });
     s = reduce(s, { type: 'play', uid: 'mk' });
-    expect(s.hand.length, 'one minion granted').toBe(1);
-    const got = CARD_INDEX[s.hand[0]!.cardId]!;
-    expect(got.effects.some((e) => e.on === 'onPlay') || !!got.chooseOne, `${got.id} must be a Shout minion`).toBe(true);
+    expect(s.hand.length, 'nothing granted before the pick').toBe(0);
+    expect(s.discover?.length, 'a Discover opened').toBeGreaterThan(0);
+    for (const id of s.discover!) {
+      const got = CARD_INDEX[id]!;
+      expect(got.effects.some((e) => e.on === 'onPlay') || !!got.chooseOne, `${got.id} must be a Shout minion`).toBe(true);
+    }
   });
 
   it('Traveling Salesman: selling it Discovers only among cards you hold EXACTLY one of', () => {
@@ -199,12 +202,12 @@ describe('rune-only minions — recruit effects', () => {
       .toEqual(new Set(['k_chipwick', 'b2_spots']));
   });
 
-  it('Kegheart Dwarf: gaining a Dwarven Ale is +3/+3 — gaining anything else is not', () => {
+  it('Kegheart Dwarf: gaining a Dwarven Ale is +6/+3 (owner 2026-12-10) — gaining anything else is not', () => {
     const s = recruit({ board: [recruitBody('dw_kegheart', 'kg')] });
     conjureToHand(s, [CARD_INDEX['veinstorm']!], 1); // a Shop spell, not an Ale
     expect(statOf(s, 'kg'), 'a non-Ale grant must not pay').toEqual([4, 5]);
     conjureToHand(s, [CARD_INDEX['wo_mine']!], 1); // Miner's Ale
-    expect(statOf(s, 'kg'), 'the Ale paid +3/+3').toEqual([7, 8]);
+    expect(statOf(s, 'kg'), 'the Ale paid +6/+3').toEqual([10, 8]);
   });
 
   it('Ninefold Broker: a buy hands over a Shop spell OF THAT TIER, and the run is capped at 9', () => {
@@ -309,18 +312,18 @@ describe('rune-only minions — recruit effects', () => {
 
 // ── 3. ANCIENT WANDERER — the batch's live-text card ──────────────────────────────────────────────────────
 
-describe('Ancient Wanderer — "+1/+1 per 3 Gold spent this run"', () => {
+describe('Ancient Wanderer — "+2/+2 per 3 Gold spent this run" (owner 2026-12-10; was +1/+1)', () => {
   it('a body on the board tracks the run total as it is spent', () => {
     const s = recruit({ board: [recruitBody('n2_wanderer', 'aw')] });
     s.goldSpent = 9;
     applyGoldSpent(s, 9);
-    expect(statOf(s, 'aw'), '9 Gold = 3 steps = +3/+3 on a 1/1').toEqual([4, 4]);
+    expect(statOf(s, 'aw'), '9 Gold = 3 steps = +6/+6 on a 1/1').toEqual([7, 7]);
     s.goldSpent = 11; // two more spent — not a full step
     applyGoldSpent(s, 2);
-    expect(statOf(s, 'aw'), '11 Gold is still 3 steps').toEqual([4, 4]);
+    expect(statOf(s, 'aw'), '11 Gold is still 3 steps').toEqual([7, 7]);
     s.goldSpent = 12;
     applyGoldSpent(s, 1);
-    expect(statOf(s, 'aw'), '12 Gold = 4 steps').toEqual([5, 5]);
+    expect(statOf(s, 'aw'), '12 Gold = 4 steps').toEqual([9, 9]);
   });
 
   it('the sync is IDEMPOTENT — re-running it never double-counts', () => {
@@ -329,7 +332,7 @@ describe('Ancient Wanderer — "+1/+1 per 3 Gold spent this run"', () => {
     syncGoldSpentScalers(s);
     syncGoldSpentScalers(s);
     syncGoldSpentScalers(s);
-    expect(statOf(s, 'aw'), '30 Gold = 10 steps, once').toEqual([11, 11]);
+    expect(statOf(s, 'aw'), '30 Gold = 10 steps, once').toEqual([21, 21]);
     const buffs = s.board.find((c) => c.uid === 'aw')!.buffs ?? [];
     expect(buffs.filter((b) => b.source === 'Ancient Wanderer').length, 'ONE standing enchant row, resized').toBe(1);
   });
@@ -338,16 +341,16 @@ describe('Ancient Wanderer — "+1/+1 per 3 Gold spent this run"', () => {
     let s = recruit({ hand: [recruitBody('n2_wanderer', 'aw')] });
     s.goldSpent = 30; // the run so far
     s = reduce(s, { type: 'play', uid: 'aw' });
-    expect(statOf(s, 'aw'), 'it arrives already carrying 10 steps').toEqual([11, 11]);
+    expect(statOf(s, 'aw'), 'it arrives already carrying 10 steps').toEqual([21, 21]);
   });
 
-  it('a GOLDEN Wanderer scales at +2/+2 per step', () => {
+  it('a GOLDEN Wanderer scales at +4/+4 per step', () => {
     const s = recruit({ board: [recruitBody('n2_wanderer', 'aw', true)] });
     const aw = s.board[0]!;
     aw.attack = 2; aw.health = 2; // a gilded body starts at double base
     s.goldSpent = 9;
     syncGoldSpentScalers(s);
-    expect(statOf(s, 'aw'), '3 steps × +2/+2 on a 2/2').toEqual([8, 8]);
+    expect(statOf(s, 'aw'), '3 steps × +4/+4 on a 2/2').toEqual([14, 14]);
   });
 
   // THE HARD RULE (CLAUDE.md): the printed text must fold in the number the card produces RIGHT NOW. The
@@ -355,13 +358,13 @@ describe('Ancient Wanderer — "+1/+1 per 3 Gold spent this run"', () => {
   // totals pins what every surface prints (the UI chain is covered by `packages/ui/src/cardText.test.ts`).
   it('the live value + countdown move with the run total (two different totals)', () => {
     const at9 = goldSpentScalerValue('n2_wanderer', 9)!;
-    expect([at9.bonus, at9.per, at9.toNext], '9 Gold: +3, next step in 3').toEqual([3, 3, 3]);
+    expect([at9.bonus, at9.per, at9.toNext], '9 Gold: +6, next step in 3').toEqual([6, 3, 3]);
     const at31 = goldSpentScalerValue('n2_wanderer', 31)!;
-    expect([at31.bonus, at31.per, at31.toNext], '31 Gold: +10, next step in 2').toEqual([10, 3, 2]);
+    expect([at31.bonus, at31.per, at31.toNext], '31 Gold: +20, next step in 2').toEqual([20, 3, 2]);
     // …and the two totals must not print the same thing — a helper that ignored its input would pass every
     // single-total assertion above.
     expect(at9.bonus).not.toBe(at31.bonus);
-    expect(goldSpentScalerValue('n2_wanderer', 9, true)!.bonus, 'golden doubles the printed value too').toBe(6);
+    expect(goldSpentScalerValue('n2_wanderer', 9, true)!.bonus, 'golden doubles the printed value too').toBe(12);
     expect(goldSpentScalerValue('n2_ninefold', 30), 'a card without the effect has no live value').toBeNull();
   });
 });

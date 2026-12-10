@@ -107,7 +107,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 13 'castReact' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "12 effect factories across 13 cards dispatch through the 'castReact' presentation family, all on the single trigger 'spellCast' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Petah: \"When you cast a spell, give 2 other random Beasts +3/+3.\" · Members: Petah · Astral Spellcore · Zenith · Earthbreaker · Matriarch · Champion Inu · Goldilox · Big Brain Billy · Forsaken Mage · Archmagus Guel · Fatecarver · Runescale Drake · … and 1 more",
+    "cardText": "Exemplar — Petah: \"When you cast a spell, give 3 other random Beasts +2/+2. Improves by +2/+2 every 3 Shop spells cast.\" · Members: Petah · Astral Spellcore · Zenith · Earthbreaker · Matriarch · Champion Inu · Goldilox · Big Brain Billy · Forsaken Mage · Archmagus Guel · Fatecarver · Runescale Drake · … and 1 more",
     "example": "Petah follows the 'castReact' convention — its trigger fires on spellCast. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_petah",
@@ -238,7 +238,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 30 'endOfTurn' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "37 effect factories across 30 cards dispatch through the 'endOfTurn' presentation family, all on the single trigger 'endOfTurn' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybound Ascendant · Herald · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 18 more",
+    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybounder · Herald · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 18 more",
     "example": "Abyssal Feeder follows the 'endOfTurn' convention — its trigger fires on endOfTurn. its printed numbers double when the card is gilded.",
     "contentIds": [
       "abyssalfeeder",
@@ -347,7 +347,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 12 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "13 effect factories across 12 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · Ancient Wanderer",
+    "cardText": "Exemplar — Griff: \"When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · Ancient Wanderer",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_griff",
@@ -886,11 +886,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-global-dual-tribe",
-    "title": "Dual & universal tribes · 27 carriers",
+    "title": "Dual & universal tribes · 28 carriers",
     "statement": "A dual-tribe minion counts as both tribes, everywhere. A universal minion counts as every tribe. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "categories",
     "currentBehaviour": "isTribe/tribe predicates fold tribe2 and universalTribe; the tribePredicates lane sweeps raw comparisons.",
-    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 15 more",
+    "cardText": "Exemplar — Bane: \"After you trigger a Shout, give your Imps +3/+3 this run.\" · Carriers: Bane · Crypt Drake · Crypt Wolf · Gravus · Scrollz · Monstrocity · Goldilox · Han Gover · Aleus · Baal · High King Mykel · Mountainbond · … and 16 more",
     "example": "Bane receives BOTH tribes' buffs and satisfies either tribe's quest counters.",
     "contentIds": [
       "bane",
@@ -909,6 +909,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "k3_kurse",
       "k_gemgorge",
       "labexperiment",
+      "lazarus",
       "n2_abomination",
       "n2_paragon",
       "n2_standardbearer",
@@ -1237,14 +1238,13 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-keyword-eg",
-    "title": "Engraved [EG] · 5 carriers",
+    "title": "Engraved [EG] · 4 carriers",
     "statement": "Engraved means: stat gains during combat carry back to the run board permanently — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "keywords",
-    "currentBehaviour": "One shared engine path implements Engraved for all 5 carriers.",
-    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Carriers: Griff · Tara · Taragosa · Taragosa's Heir · Thundeer",
-    "example": "Griff carries Engraved — in play, stat gains during combat carry back to the run board permanently.",
+    "currentBehaviour": "One shared engine path implements Engraved for all 4 carriers.",
+    "cardText": "Exemplar — Tara: \"Engraved. Grant stats 15 times in combat to ascend.\" · Carriers: Tara · Taragosa · Taragosa's Heir · Thundeer",
+    "example": "Tara carries Engraved — in play, stat gains during combat carry back to the run board permanently.",
     "contentIds": [
-      "b2_griff",
       "tara",
       "taragosa",
       "taragosaheir",

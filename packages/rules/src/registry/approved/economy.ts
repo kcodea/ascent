@@ -366,10 +366,10 @@ export const ECONOMY_RULES: GameRule[] = [
   },
   {
     id: 'R-ALEUS-01',
-    title: 'Aleus: every Ale you cast permanently gives minions in the Shop +2/+2',
+    title: 'Aleus: every Ale you cast permanently gives minions in the Shop +4/+4',
     statement:
       'Aleus (Set 2, Dwarf and Demon, Tier 4, 1/7): each Dwarven Ale cast on your side, from your hand or by a card or rune, and each '
-      + 'repetition of a cast that repeats, gives minions in the Shop +2/+2 (Gilded +4/+4), permanently: the minions there now and every '
+      + 'repetition of a cast that repeats, gives minions in the Shop +4/+4 (Gilded +8/+8; +2/+2 and +4/+4 before 2026-12-10, R-BALANCE-1210-01), permanently: the minions there now and every '
       + 'one after. An Ale cast in a fight pays it too, while Aleus lives. No other spell does. Two of them both pay.',
     domain: 'economy',
     status: 'approved',
@@ -638,5 +638,20 @@ export const ECONOMY_RULES: GameRule[] = [
       + 'Circuits, on purpose since 2026-07-04 ("a restoration, not a fresh purchase, so Broker & co. don\'t re-bake"), '
       + 'and its price was the flat buy-back with no discount at all.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapCountsAsBuy.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-BALANCE-1210-01',
+    title: 'The 2026-12-10 Outskirts balance pass: card values, hero Armor',
+    statement: 'Aleus gives +4/+4. Demon Horse gives +4/+4. Coinfire gives +3/+1. Kegheart Dwarf gives +6/+3. Ruinous Lord gives +2/+2. Ancient Wanderer gives +2/+2. Knocked is a 2/1. Broodfire is "Shout: give your other Dragons +3/+3." Roarcollector is "Rally: get a Help Wanted." (Shop and combat). Muckslinger Discovers a Shout minion. Muster General summons a 4/4 Trooper and improves Troopers by +4/+4. Stonehorn Archivist is Tier 3, 3/4. Skybound Ascendant is renamed Skybounder, Tier 3, 2/6 (id unchanged). Tauntbreaker is an 8/2 with Flurry and Ward, "Rally: Remove Taunt and Rise from the target.", no Pummel. Lazarus is an All-types minion and reads "Shop spells cost 1 less." Gilded doubles each printed grant. Starting Armor: Robin 12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (balance batch 2)', quote: 'tauntbreaker -> 8/2 stats. Flurry. Rally: Remove Taunt and Rise from the target.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (question answers)', quote: 'Drop Pummel, keep Ward' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/*.ts, set1/neutral.ts (Lazarus, Tauntbreaker); packages/sim/src/heroes.ts armor' },
+    ],
+    contentIds: ['dw_aleus', 'tauntbreaker'],
+    currentBehaviour: 'Conforms since 2026-12-10.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
 ];

@@ -15,14 +15,14 @@ Decide them in the DEV MENU → Rulebook board (clicks write to decisions.json),
 
 - **q-watch-gravebody** — Grave Body: never reacts to things played past it — confirm the reading
 
-## Doc Bot verification backlog (167) — NOT owner questions
+## Doc Bot verification backlog (172) — NOT owner questions
 
 Items Doc Bot could not yet verify with a staged scenario. Claude works these; they reach the board only if a
 staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 
 - Reflector ("Spells and Rubies cast on this also cast on a random friendly minion. (Once per turn)") — needs a staged scenario Doc Bot cannot build yet
 - Kindled Sprite ("Rally: gain +1 Attack permanently for every Spirit played this turn.") — needs a staged scenario Doc Bot cannot build yet
-- Griff ("Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)") — needs a staged scenario Doc Bot cannot build yet
+- Griff ("When a friendly Beast dies in combat, summon this from hand. (Once per combat)") — needs a staged scenario Doc Bot cannot build yet
 - combat mod ancientWar — ANCIENT OF WAR (proof of concept, owner 2026-09-25): whenever a friendly minion dies, this side's GILDED minions gain +attack/+health, permanently (carried back as `permaGain`). Either side; rides a snapshot (`questMods`).
 - combat mod duosLinks — CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true }; /** CINDY × ANCIENT OF BONDS (Duos only, owner 2026-11-14, R-ANCCINDY-06): this side's LINKED cards (`BoardCard.duosLink`), as link id + run uid. Every run that holds one carries it, with or without an Ancient (the link lives on both teammates' cards). In a tag-team fight, while this board fights and its teammate's board is the waiting reserve, a stat GAIN on a linked body is mirrored onto its twin in the reserve, combat-only (Pep Talk's per-fight copy); one hop. Each body also shows "Linked" (`MinionSnapshot.linked`). The permanent half travels between the runs.
 - combat mod ancientBonds — ANCIENT OF BONDS × Warden (proof of concept, owner 2026-09-26): whenever one of this side's WARDED minions gains stats, a random OTHER Warded friendly minion gains +attack Attack. The grant never re-triggers it (guarded). Combat-only like every combat gain (Engraved keeps it). Either side; rides a snapshot (`questMods`).
@@ -118,6 +118,7 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - combat mod runeBrewedWhispers (Brewed Whispers: "After you cast a Dwarven Ale, get a random Whisper.") — Rune of Brewed Whispers: every Dwarven Ale this side casts gets a random (tier-gated) Whisper to hand (per copy).
 - combat mod runeHauntedHand (Haunted Hand: "When a minion in your hand gains stats, give your Undead Aura +1 Attack. (5 times per turn)") — Rune of the Haunted Hand: a hand minion gaining stats raises this side's Undead Aura +1 Attack (per copy).
 - combat mod hauntedHandLeft — Rune of the Haunted Hand: how many more hand gains may still pay this turn (5 minus the Shop's).
+- combat mod runeHeavyHand (Heavy Hand: "Damage your minions deal counts double toward Pummel.") — Rune of the Heavy Hand: this side's damage counts double toward Pummel (one extra share per copy).
 - combat mod runeUnity (Unity: "While you control all 5 minion types, your minions count as every type.") — Rune of Unity: while this side controls every active minion type (naturally), its minions count as every type.
 - combat mod runeSpellFedScales (Spell-Fed Scales: "Whenever you cast a Shop Spell, give a Dragon +6/+7.") — Rune of Spell-Fed Scales: every Shop-pool spell this side casts gives a random living friendly Dragon +6/+7 per copy.
 - combat mod runeBorrowedFlame (Borrowed Flame: "Whenever you cast a Whisper on a Dragon, give it +1/+1 and improve this.") — Rune of Borrowed Flame: the per-copy value a Whisper cast on a Dragon gives right now (1 = unimproved). Each trigger grows it by `improveRepsFor`; the growth is carried back (`ShoutCarry.borrowedFlameGain`).
@@ -185,5 +186,9 @@ staged scenario CONFIRMS a mismatch or exposes a genuine design fork.
 - combat mod runePackTactics (Pack Tactics: "Your Beasts' Rallies also trigger when that Beast is attacked.") — Pack Tactics: a Beast chosen as an attack's target fires its own Rally (per copy).
 - combat mod runeHellfire (Hellfire: "When a Demon attacks or dies, deal 1 damage to all enemies. This counts as Demon damage.") — Hellfire: a friendly Demon's attack or death has THAT Demon deal 1 damage to every enemy minion (per copy); it is Demon damage (owner 2026-11-13).
 - combat mod runeGriffsNest (Griff's Nest: "Get a Griff. Griff can be summoned twice per combat.") — Griff's Nest (Cascades Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat (`handSummonOnTribeDeath`). Either side; rides a snapshot (`questMods`).
+- combat mod runeEarthquaking (Earthquaking: "Get an Earthbreaker. Your Earthbreakers trigger twice.") — Set 2 runes, owner 2026-12-10 (each rides a snapshot's `questMods`, so either side has it). Earthquaking: this side's Earthbreakers trigger twice. Walk the Plank: its Gangplanks buff 3 Dwarves. Good Boy: its Kennelmasters also give Health. Sharpened Mugs: an Attack gain on its Dwarf also gives +3 Health per copy. Symphony: its Conductors trigger twice.
+- combat mod runeWalkThePlank (Walk the Plank: "Get a Gangplank. Your Gangplanks buff 3 friendly Dwarves.")
+- combat mod runeSharpenedMugs (Sharpened Mugs: "When a Dwarf gains Attack, give it +3 Health.")
+- combat mod runeSymphony (Symphony: "Get a Conductor. Your Conductors trigger twice.")
 - combat mod runeWizenedGems (Wizened Gems: "When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.") — Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`).
 - combat mod runeWizenedGemsTick — Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`).

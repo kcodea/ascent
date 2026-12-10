@@ -2718,6 +2718,69 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
     sets: ['set5'], // Cascades only
   },
+  // ── OWNER BALANCE 2026-12-10: two runes moved here from the Epic forge, then four new Basic runes. Append only. ──
+  {
+    id: 'rune_delayed_duplication',
+    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
+    name: 'Delayed Duplication',
+    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
+    // BASIC since 2026-12-10 (owner: "delayed duplication rune -> basic"): the def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Stonehorn Archivist**.',
+    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    id: 'rune_ascension',
+    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
+    name: 'Ascension',
+    cost: 3, // owner 2026-12-10: Basic and 3 Gold (was Epic, 2); balance 9/23 (was 5). The def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Skybounder**.',
+    reward: { kind: 'grant', cards: ['d2_ascendant'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases).
+    id: 'rune_earthquaking',
+    tribes: ['dragon'],
+    name: 'Earthquaking',
+    cost: 3,
+    text: 'Get an **Earthbreaker**. Your **Earthbreakers** trigger twice.',
+    previewCards: ['d2_scalechanter'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['d2_scalechanter'] }, { kind: 'combatFlag', flag: 'runeEarthquaking' }] },
+    sets: ['set2'],
+  },
+  {
+    // WALK THE PLANK: a Gangplank now, and every Gangplank buffs 3 different random Dwarves instead of 1 (both phases).
+    id: 'rune_walk_the_plank',
+    tribes: ['dwarf'],
+    name: 'Walk the Plank',
+    cost: 3,
+    text: 'Get a **Gangplank**. Your **Gangplanks** buff **3** friendly **Dwarves**.',
+    previewCards: ['dw_gangplank'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_gangplank'] }, { kind: 'combatFlag', flag: 'runeWalkThePlank' }] },
+    sets: ['set2'],
+  },
+  {
+    // ORCHESTRA: the recurring-grant shape (Guel's Apprentice): a Conductor now, then one every Start of Turn.
+    id: 'rune_orchestra',
+    name: 'Orchestra',
+    cost: 2,
+    text: 'Get a **Conductor**. Repeat every turn.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'recurringGrant', cards: ['n2_conductor'] },
+    sets: ['set2'],
+  },
+  {
+    // GOOD BOY: a Kennelmaster now, and every Kennelmaster's summon buff gives Health equal to its Attack (both phases).
+    id: 'rune_good_boy',
+    tribes: ['beast'],
+    name: 'Good Boy',
+    cost: 4,
+    text: 'Get a **Kennelmaster**. Your **Kennelmasters** also give Health.',
+    previewCards: ['kennel'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['kennel'] }, { kind: 'combatFlag', flag: 'runeGoodBoy' }] },
+    sets: ['set2'],
+  },
 ];
 
 /**
@@ -3972,26 +4035,6 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'Get a **Muster General**.',
     reward: { kind: 'grant', cards: ['n2_muster'] },
-  },
-  {
-    id: 'rune_delayed_duplication',
-    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
-    name: 'Delayed Duplication',
-    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Stonehorn Archivist**.',
-    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
-  },
-  {
-    id: 'rune_ascension',
-    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
-    name: 'Ascension',
-    cost: 2, // balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Skybound Ascendant**.',
-    reward: { kind: 'grant', cards: ['d2_ascendant'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
     // END OF TURN, as the owner's sheet always said. It shipped as Start of Combat only because there was no
@@ -5402,7 +5445,43 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Griff**. **Griff** can be summoned **twice** per combat.',
     previewCards: ['b2_griff'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_griff'] }, { kind: 'combatFlag', flag: 'runeGriffsNest' }] },
-    sets: ['set5'], // Cascades only
+    sets: ['set2', 'set5'], // Cascades, and The Outskirts since 2026-12-10 (owner: "add the griff rune to the outskirts")
+  },
+  // ── OWNER DESIGN 2026-12-10: three new Epic runes. The Outskirts (and Cascades through its rules). Append only. ──
+  {
+    // MAMA DRAKE: every Shop spell cast (R-SHOPSPELL-01, the Runic Hoard's call sites) gives every minion on your board
+    // +4 Health, per copy. Shop only.
+    id: 'rune_mama_drake',
+    name: 'Mama Drake',
+    cost: 3,
+    epic: true,
+    text: 'When you cast a **Shop Spell**, give your minions **+4 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeMamaDrake' },
+    sets: ['set2'],
+  },
+  {
+    // SHARPENED MUGS: Sharpened's rule (Cascades Basic, +2) at +3, for The Outskirts. Both phases, once per Attack gain on
+    // a BOARD Dwarf, per copy; Health-only and latched, so it cannot loop. Withheld from Cascades (`SETS.set5.runes.exclude`),
+    // which has Sharpened.
+    id: 'rune_sharpened_mugs',
+    tribes: ['dwarf'],
+    name: 'Sharpened Mugs',
+    cost: 3,
+    epic: true,
+    text: 'When a **Dwarf** gains Attack, give it **+3 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeSharpenedMugs' },
+    sets: ['set2'],
+  },
+  {
+    // SYMPHONY: a Conductor now, and every Conductor Shout the run fires resolves twice (both phases).
+    id: 'rune_symphony',
+    name: 'Symphony',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Conductor**. Your **Conductors** trigger twice.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['n2_conductor'] }, { kind: 'combatFlag', flag: 'runeSymphony' }] },
+    sets: ['set2'],
   },
 ];
 

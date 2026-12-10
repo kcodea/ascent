@@ -53,7 +53,7 @@ describe('Gold spent + on-sell — captured like every other shop grant', () => 
     applyGoldSpent(s, 10);
     const fx = s.recruitBuffFx.filter((e) => e.sourceUid === 'cf');
     expect(fx.length).toBeGreaterThan(0);
-    expect(fx.every((e) => e.targetUid === 'd2' && e.attack === 2 && e.health === 1)).toBe(true);
+    expect(fx.every((e) => e.targetUid === 'd2' && e.attack === 3 && e.health === 1)).toBe(true);
   });
 
   it("Flame Reveler sold: the Spirits it pays are captured with the SOLD card as source (the UI streams from the slot it left)", () => {

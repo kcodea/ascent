@@ -122,6 +122,8 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   // opted IN with `excludeSelf: true`, and opted OUT of with `includeSelf: false`. That inconsistency is
   // exactly why a card can print "other" and quietly not mean it, and why this lane checks the value rather
   // than merely the presence of a param.
+  spellCastImproveSelf: 'buffs nobody: it only ticks the source\'s own Shop-spell counter (Petah, 2026-12-10); the "other" in the '
+    + 'card text belongs to onSpellCastBuffRandomTribe beside it',
   onSpellCastBuffRandomTribe: 'the arena pool is `others(arena, tribe)` — R-TARGET-03 (owner 2026-09-18) made the old '
     + '`excludeSelf` opt-in the rule, so the Runekeg "2 random other friendly Dwarves" holds with or without the param',
   endOfTurnPlayRuby: {

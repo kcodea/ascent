@@ -2,7 +2,7 @@ import type { CombatEvent } from '@game/core';
 import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBeats';
 import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
-import { chainTickCount, hitReactionStart } from './hitReactions';
+import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
 import { isQuestBeat } from './questBeats';
 
 /**
@@ -199,6 +199,10 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
         moments.push({ start: split, end: i, primary: events[split]!, stepGroups: groupBySteps(events, split, i), kind: 'buffWave', hitReaction: true, ticks: chainTickCount(events, split, i) });
         continue;
       }
+    } else if (rules.collapse.has(t) && wardGainSplitEnd(events, start) > start) {
+      // A Ward the same swing is about to break forms on its OWN beat first (R-FX-WARD-GAIN-THEN-BREAK-01). MUST mirror
+      // `buildBeats`.
+      i = wardGainSplitEnd(events, start);
     } else if (rules.collapse.has(t)) {
       // `i > start` so a run always keeps its OWN opening damage — it is only a LATER swing's first damage
       // that starts a new moment.

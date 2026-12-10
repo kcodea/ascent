@@ -2088,7 +2088,9 @@ function opensBattlecryAim(s: RunState, card: BoardCard): boolean {
 function shoutAimLegal(s: RunState, card: BoardCard, target: BoardCard): boolean {
   if (target.uid === card.uid) return false;
   const def = CARD_INDEX[card.cardId];
-  if (def?.targetTribe && !isTribe(target, def.targetTribe)) return false;
+  // AFTER runes (`effectiveTargetTribe`): Open Appetite lifts Appetite Agent's Demon rule (R-RUNE-OPEN-APPETITE-01).
+  const tribe = effectiveTargetTribe(s, def);
+  if (tribe && !isTribe(target, tribe)) return false;
   return !def || battlecryTargetAllowed(def, target);
 }
 

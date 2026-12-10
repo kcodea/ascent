@@ -413,7 +413,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .handmeter {
   /* Each level is a GEM palette (owner 2026-12-02, after the board's blue diamond gems): --hm-dk deep facet,
      --hm-c body, --hm-lt bright facet + inner stroke, --hm-glow the halo. */
-  --hm-dk: #4b90ea; --hm-c: #3a95fb; --hm-lt: #afe6ff; --hm-glow: rgb(140 205 255 / 0.44);
+  --hm-dk: #4b90ea; --hm-c: #3a95fb; --hm-lt: #afe6ff; --hm-glow: rgb(140 205 255 / 0.55);
   position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--_board-l) + var(--_board-w) * var(--hm-x0, 0.3038));
   width: calc(var(--_board-w) * var(--hm-w, 0.40));
@@ -421,12 +421,11 @@ canvas.spr { image-rendering: pixelated; display: block; }
   top: calc(var(--_board-tt) + var(--_board-hh) * var(--hm-cy, 0.6405) - var(--_hm-h) / 2);
   height: var(--_hm-h);
   display: flex; gap: max(2px, calc(var(--_board-w) * 0.0032));
-  opacity: var(--hm-a, 0.8); /* the whole meter (slots, gems, glows, notches) at 80% (owner 2026-12-02) */
+  opacity: var(--hm-a, 1); /* the whole meter (slots, gems, glows, notches): 80% (owner 2026-12-02), raised to full (owner 2026-12-09) */
 }
 .handmeter[data-level='warn'] { --hm-dk: #e0a826; --hm-c: #ffc01e; --hm-lt: #fff3a6; --hm-glow: rgb(255 228 130 / 0.6); }
 .handmeter[data-level='high'], .handmeter[data-level='crit'] { --hm-dk: #e46a1c; --hm-c: #ff7414; --hm-lt: #ffd2a0; --hm-glow: rgb(255 175 110 / 0.65); }
-/* Blue gems' tight glow at 80% (owner 2026-12-02); their wide glow's alpha is pre-cut in --hm-glow above. */
-.handmeter[data-level='calm'] { --hm-ga: 0.8; }
+/* Blue gems glow at full strength like the other levels (owner 2026-12-09: "lift the blue too"; they were cut to 80% on 12-02). */
 /* Red is reserved for a FULL hand (owner 2026-12-02); one slot left stays orange, just brighter. */
 .handmeter[data-level='full'] { --hm-dk: #d42a2e; --hm-c: #ff2a2a; --hm-lt: #ffb2aa; --hm-glow: rgb(255 125 115 / 0.75); }
 /* An EMPTY slot: a notch cut into the gold. Dark bronze floor, a shadowed top lip and a lit lower lip. */

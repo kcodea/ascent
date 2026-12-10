@@ -1,6 +1,7 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../compile';
 import { defenderOf, ownStrikeAt } from './rallyFired';
+import { wardGainSplitEnd } from '../hitReactions';
 
 /**
  * DOES A WAVE VOLLEY SIT BETWEEN THIS SWING'S WIND-UP AND ITS OWN STRIKE? (Gasket, owner add 2026-10-10)
@@ -26,6 +27,26 @@ export function wavesAheadOf(moment: Moment, events: CombatEvent[], attackerUid:
     if (e.type === 'attack') return false;
     if (ownStrikeAt(events, i, attackerUid, defender)) return false;
     if (e.wave !== undefined) return true;
+  }
+  return false;
+}
+
+/**
+ * DOES A WARD FORM BETWEEN THIS SWING'S WIND-UP AND ITS OWN STRIKE? (R-FX-WARD-GAIN-THEN-BREAK-01)
+ *
+ * Rossler's Charming wards the swing's target as the swing winds up, and that Ward is its own beat when this very hit
+ * breaks it (`wardGainSplitEnd`). Like a wave volley, that beat sits between the wind-up and the strike, so the
+ * attacker parks in its reared-back pose while the Ward forms, then strikes on its own damage beat. Without the park
+ * the lunge's contact advanced the clock into the Ward beat and the hit landed a beat late on nothing.
+ */
+export function wardGainAheadOf(moment: Moment, events: CombatEvent[], attackerUid: string | null): boolean {
+  if (attackerUid === null) return false;
+  const defender = defenderOf(moment);
+  for (let i = moment.end; i < events.length; i++) {
+    const e = events[i]!;
+    if (e.type === 'attack') return false;
+    if (ownStrikeAt(events, i, attackerUid, defender)) return false;
+    if (e.type === 'shieldUp' && wardGainSplitEnd(events, i) > i) return true;
   }
   return false;
 }

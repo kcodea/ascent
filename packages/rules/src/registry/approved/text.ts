@@ -1065,6 +1065,30 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeCadenceArmed.test.tsx', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-TEXT-POWER-TIP-SECTIONS-01',
+    title: 'With an Ancient picked, the hero power tip has two sections: the power, then the Ancient',
+    statement:
+      'Once an Ancient is picked, the hover on your hero power shows the power\x27s own rule on top with its kind beside the name '
+      + '(Passive, Once per turn), then the Ancient in its own section tinted in its colour: its name, its limit beside the name '
+      + '(Twice per combat) and what it adds. Live readouts (2 left this combat, Pummel 0/400) sit only in the footer, in the '
+      + 'Ancient\x27s colour, and a tip with nothing live has no footer. When the Ancient rewrites the power instead of adding to it, '
+      + 'the top shows the power as it now works and the section says what the Ancient changed. A number that is part of a '
+      + 'sentence\x27s own rule stays in the sentence. Every number the combined text printed is still printed. The sections are '
+      + 'cut from the pairing\x27s one text by the engine, never written twice.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09', quote: 'we need to work on our hero power descriptions and how they show when an ancient is selected' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09 (concept A of three, then ten pairings)', quote: '2 sections is the cleanest for sure' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientPowerParts; packages/sim/src/recruit.ts heroPowerParts; packages/ui/src/StatusBar.tsx; packages/ui/src/PowerTipFoot.tsx; packages/ui/src/tooltips.css (.hptip-anc-sec)' },
+    ],
+    currentBehaviour:
+      'Conforms, built 2026-12-09 (feat/power-tip-two-sections) on your own main power in the Shop and in combat. The foe\x27s '
+      + 'power tip and the match details seat still show the static power only. A rewritten power does not yet colour the changed words.',
+    example: 'Darah with the Ancient of War. Top: Swap, Once per turn, its rule. Section: Ancient of War, Twice per combat, the Pummel rule. Footer: 2 left this combat, Pummel 0/200, 0 banked.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientPowerParts.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-TEXT-POWER-TIP-FOOT-01',
     title: 'A hero power tip is framed by a title band and a footer strip',
     statement:

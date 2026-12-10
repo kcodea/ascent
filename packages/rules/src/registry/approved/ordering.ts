@@ -424,6 +424,23 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/wardGiven.test.ts'], lastVerifiedAt: '2026-11-04' },
   },
   {
+    id: 'R-FX-WARD-GAIN-THEN-BREAK-01',
+    title: 'A Ward given as a swing winds up shows before that swing breaks it',
+    statement:
+      'When an effect gives a minion Ward as an attack winds up and that same attack breaks the Ward, the Ward forms on a beat '
+      + 'of its own and the hit breaks it on the next. The attacker holds its wind-up while the Ward forms. A Ward that '
+      + 'survives the attack is unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Suulomade), 2026-12-09, relayed by Kevin: "Branch off and fix this"', quote: 'The ward given by Rossler\x27s ability when a unit is being attack isn\x27t visually showing (it is working though).' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/hitReactions.ts wardGainSplitEnd; packages/ui/src/choreo/compile.ts; packages/ui/src/combatBeats.ts; packages/ui/src/choreo/channels/windupWaves.ts wardGainAheadOf' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-09. Before, the Ward gain and the hit that spent it were one beat, so the frame drew the Ward already gone.',
+    example: 'Rossler wears Charming. A foe swings at his minion. The foe rears back, a Ward forms on the minion, then the hit lands and the Ward breaks.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/wardGainThenBreak.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-FX-EPIC-FIRE-01',
     title: 'An Epic minion plays its effect whenever its extra fires happen',
     statement:

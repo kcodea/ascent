@@ -5827,9 +5827,10 @@ export function Recruit() {
       if (uid === pendingTarget.uid) return false; // R-TARGET-03: never itself (every aimed Shout)
       const c = run.board.find((b) => b.uid === uid);
       if (def && c && !battlecryTargetAllowed(def, c)) return false; // Roomworks: an End of Turn minion only
-      if (!def?.targetTribe) return true;
+      const aimTribe = effectiveTargetTribe(run, def); // after runes: Open Appetite lifts the Agent's Demon rule
+      if (!aimTribe) return true;
       if (uid === pendingTarget.uid) return false;
-      return c ? isTribe(c, def.targetTribe) : false; // dual-types (Bane) are valid picks
+      return c ? isTribe(c, aimTribe) : false; // dual-types (Bane) are valid picks
     };
     // An `any` Choose One (Crest of the Climb) may land on a TAVERN offer as well as a warband minion — the
     // reducer's target pool says so, so the picker has to offer it, or choosing "+4 Attack" would silently
@@ -9961,7 +9962,7 @@ export function Recruit() {
 
       {/* ANCIENTS: the awakening Discover. It waits for every other decision overlay, and for the curtain, so it never
           stacks on one. The exception (R-ANCIENT-ORDER-01): a Runeforge it leads waits for IT (`forgeHeld`). */}
-      <AncientOfferOverlay held={overlaysHeld || awakeningWaits(run)} run={run} dispatch={dispatch}
+      <AncientOfferOverlay held={overlaysHeld || awakeningWaits(run)} run={run} dispatch={dispatch} cardView={conjuredView}
         minimized={ancientMin} setMinimized={setAncientMin} />
 
       <RuneforgeOverlay

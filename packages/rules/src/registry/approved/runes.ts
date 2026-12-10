@@ -4046,5 +4046,22 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: 'Fixed 2026-12-09. The record was written only on the turn\x27s very first cast, and a Gift counts as a cast, so a Gift cast first left no Shop spell recorded for the whole turn.',
     example: 'You hold Recollection. You cast a Gift, then Growth, then Apples. At End of Turn you get a copy of Growth.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/firstShopSpell.test.ts'], lastVerifiedAt: '2026-12-09' },
+    id: 'R-RUNE-OPEN-APPETITE-01',
+    title: 'With Open Appetite, an Appetite Agent can target a minion of any type, at every step of the aim',
+    statement:
+      'While you hold the rune Open Appetite, the Shout of Appetite Agent may target any friendly minion other than itself, '
+      + 'whatever its type. The aim opens when your only other minions are not Demons, a pick on a minion that is not a Demon '
+      + 'is accepted and that minion Consumes, and a re-fired Shout picks among every friend. Without the rune the Shout '
+      + 'targets Demons only. Every check reads the same rule (effectiveTargetTribe), never the printed restriction alone.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Suulomade), 2026-12-09, relayed by Kevin', quote: 'Open Appetite isn\x27t working on my non-demons again.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts effectiveTargetTribe, hasShoutAimTarget, the recruit arena targetTribe; packages/sim/src/reducer.ts shoutAimLegal; packages/ui/src/Recruit.tsx (aim highlight)' },
+    ],
+    contentIds: ['rune_open_appetite', 'dm_agent'],
+    currentBehaviour: 'Fixed 2026-12-09. The reducer pick check and the legal-target probe read the printed Demon rule, so the rune lit the targets in the aim but the pick was refused, and a board with no Demon opened no aim.',
+    example: 'You hold Open Appetite and have one Beast. You play an Appetite Agent, aim at the Beast, and the Beast Consumes a minion in the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeCardKeyed.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
 ];

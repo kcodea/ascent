@@ -362,7 +362,7 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
       state.spellBonus.attack += a;
       state.spellBonus.health += h;
     },
-    targetTribe: () => CARD_INDEX[self.cardId]?.targetTribe,
+    targetTribe: () => effectiveTargetTribe(state, CARD_INDEX[self.cardId]), // after runes (Open Appetite)
     isTribe: (t, tribe) => isTribe(t as BoardCard, tribe as Tribe),
     // The bounce primitive (Resonance Idol): `self` is the body the original Ruby landed on, `t` the hop's
     // destination — recorded for the UI's `ruby-bounce` ribbon (self → t). NO fireOnRubyPlayed - the no-rebounce guard.
@@ -14310,7 +14310,8 @@ export function battlecryTargetAllowed(def: Pick<CardDef, 'targetHasEndOfTurn'>,
 export function hasShoutAimTarget(state: RunState, card: BoardCard): boolean {
   const def = CARD_INDEX[card.cardId];
   if (!def) return false;
-  if (def.targetTribe) return state.board.some((c) => c.uid !== card.uid && isTribe(c, def.targetTribe!) && battlecryTargetAllowed(def, c));
+  const tribe = effectiveTargetTribe(state, def); // after runes: Open Appetite lifts the Agent's Demon rule
+  if (tribe) return state.board.some((c) => c.uid !== card.uid && isTribe(c, tribe) && battlecryTargetAllowed(def, c));
   return state.board.some((c) => c.uid !== card.uid && battlecryTargetAllowed(def, c));
 }
 

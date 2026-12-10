@@ -201,6 +201,32 @@
 .hptip-right { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.25em 0.7em; }
 .hptip-right > .hptip-state { margin-left: 0; }
 
+/* THE ANCIENT'S SECTION of the two-section hero power tip (owner 2026-12-09, R-TEXT-POWER-TIP-SECTIONS-01): under the
+   power's own rule, edge to edge like the footer, a wash of the Ancient's colour under a hairline of it. Its label row
+   is the Ancient's name on the left and its limit ("Twice per combat") on the right, both in the Ancient's text tint
+   (`--anc-t`, `ancientVars`). Static paint only. */
+.hptip-anc-sec {
+  display: block;
+  margin: 0.55em calc(var(--atip-z-pad) * -1.35) 0;
+  padding: 0.5em calc(var(--atip-z-pad) * 1.35) 0.65em;
+  border-top: 1px solid color-mix(in srgb, var(--anc-t) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--anc-c) 19%, transparent), color-mix(in srgb, var(--anc-c) 5%, transparent));
+}
+.hptip-anc-sec:last-child {
+  margin-bottom: calc(var(--atip-z-pad) * -1.1);
+  padding-bottom: calc(0.65em + var(--atip-z-pad) * 0.3);
+  border-radius: 0 0 calc(var(--atip-radius) - 1px) calc(var(--atip-radius) - 1px);
+}
+.hptip-anc-lab {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin-bottom: 0.3em;
+  font-family: var(--font-ui); font-size: calc(var(--atip-z-pill) * 0.78); font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.2; color: var(--anc-t);
+}
+.hptip-anc-lab > span + span { white-space: nowrap; }
+.hptip-anc-sec + .hptip-foot { margin-top: 0; }
+/* A footer with no kind on its left (the kind sits in the head): the live readouts spread across the strip. */
+.hptip-foot > .hptip-right:first-child { margin-left: 0; flex: 1; justify-content: space-between; }
+
 /* ── 3. SIMPLE TIPS: one line, the same panel ── */
 .atip-simple, .sbtip, .tvb-tip, .etb-tip, .rfb-tip,
 .gtip[data-tip]::after, .titlescreen [data-tip]:not(.menubtn)::after, .lbpage [data-tip]:not(.menubtn)::after, .balpage [data-tip]::after {

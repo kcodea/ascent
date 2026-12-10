@@ -5294,4 +5294,25 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-06. Before, the spell slot kept its spell through a Memory restock.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroesBatchAug17.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
+  {
+    id: 'R-ANCIENT-OFFER-PREVIEW-01',
+    title: 'An Ancient option that names a card shows that card on hover',
+    statement:
+      'In the Ancient choice, hovering an Ancient option whose effect hands over or casts a named card floats that '
+      + 'card beside the option, printed with its current values, so the player can read what they would get before they '
+      + 'pick. An option that names no card opens nothing. The cards come from the effects of the pairing itself, so a new '
+      + 'pairing that names a card previews it without a second list.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session, 2026-12-09', quote: "kindness's ancients should showcase the gift when hovering on them as an option." },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientOfferCardIds; packages/ui/src/ancients/AncientOffer.tsx (showRefs, the .anc-ref popup); packages/ui/src/Recruit.tsx (cardView = conjuredView)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-09. The owner named Kindness (Death: Grave Invitation, War: Champion\x27s Regalia, Fortune: Royal '
+      + 'Allowance). Judgement call, flagged to the owner: it is wired for every pairing whose effect carries a card, the '
+      + 'reading the 2026-08-01 rune rule takes (a rune that references a card shows it on hover). Only the Ancient '
+      + 'choice previews; the browse card on the meter and the Compendium do not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientOfferPreview.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

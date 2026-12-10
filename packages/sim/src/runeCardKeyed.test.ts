@@ -150,3 +150,35 @@ describe('Rune of Mountain Trade', () => {
     expect([s.board[1]!.attack, s.board[1]!.health], 'right minion took a Ruby').toEqual([4, 4]); // 3/3 + 1/1
   });
 });
+
+describe('Rune of Open Appetite: the aim really accepts any type (R-RUNE-OPEN-APPETITE-01)', () => {
+  // Player report 2026-12-09: "Open Appetite isn't working on my non-demons again." `effectiveTargetTribe` was right,
+  // but the reducer's own pick check (`shoutAimLegal`) and the "any legal target?" probe (`hasShoutAimTarget`) read the
+  // printed `targetTribe`, so a non-Demon pick was refused and a board with no Demon opened no aim at all.
+  const sandbag = { uid: 'sb', cardId: 'sandbag', tribe: 'neutral', attack: 0, health: 4, keywords: [], golden: false } as BoardCard;
+  const setup = (armed: boolean, board: BoardCard[]): RunState => {
+    const base: Partial<RunState> = { board, hand: [bm('ag', 'dm_agent', 3, 2)], shop: [sandbag] as RunState['shop'], pendingTarget: undefined, discover: undefined };
+    return armed
+      ? { ...withRune('rune_open_appetite'), ...base } as RunState
+      : { ...createRun(3, 'runesmith'), wave: 7, phase: 'recruit', embers: 40, ...base } as RunState;
+  };
+
+  it('a board of non-Demons opens the aim, and a non-Demon pick is taken and fed', () => {
+    const s = setup(true, [bm('beast', 'stray', 1, 1)]);
+    const held = reduce(s, { type: 'play', uid: 'ag' });
+    expect(held.pendingTarget, 'the aim must open with only a non-Demon to feed').toMatchObject({ uid: 'ag' });
+    const done = reduce(held, { type: 'battlecryTarget', targetUid: 'beast' });
+    expect(done, 'the pick must not be refused').not.toBe(held);
+    expect(done.pendingTarget).toBeUndefined();
+    expect(done.board.some((c) => c.uid === 'ag'), 'the Agent is played').toBe(true);
+    expect(done.board.find((c) => c.uid === 'beast')!.health, 'the Beast Consumed the Shop minion').toBeGreaterThan(1);
+    expect(done.shop.some((c) => c.uid === 'sb'), 'the Shop minion is eaten').toBe(false);
+  });
+
+  it('without the rune the Demon rule stands: the same pick is refused', () => {
+    const s = setup(false, [bm('beast', 'stray', 1, 1), bm('dem', 'dm_clerk', 1, 1)]);
+    const held = reduce(s, { type: 'play', uid: 'ag' });
+    expect(held.pendingTarget).toMatchObject({ uid: 'ag' });
+    expect(reduce(held, { type: 'battlecryTarget', targetUid: 'beast' }), 'off-tribe stays refused').toBe(held);
+  });
+});

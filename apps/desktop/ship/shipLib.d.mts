@@ -4,6 +4,12 @@ export interface ShipNote { date: string; label?: string; changes: { category: s
 export function latestPublished(releases: ShipRelease[]): ShipRelease | null;
 export function nextVersion(latestTag: string | null, bump: 'patch' | 'minor' | 'major'): string;
 export function previousReleaseDate(releases: ShipRelease[]): string | null;
+export const PATCH_NOTES_DIR: string;
+export function addedPatchNoteFiles(nameStatus: string | null | undefined): string[] | null;
+export function notesFromFiles(
+  modules: Readonly<Record<string, { default?: { date?: string; category?: string; text?: string; details?: string[] } }>> | null | undefined,
+  files: readonly string[],
+): ShipNote[];
 export function releaseNotesMarkdown(notes: ShipNote[]): string;
 export function resumeState(saved: unknown, now: Date): ShipState;
 export function expectedRunName(version: string, sha: string): string;

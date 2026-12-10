@@ -15001,7 +15001,9 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour:
       'Conforms from 2026-11-05 (fix/release-notes-date-skew). Before, notesSince kept entries dated on or after the previous release\x27s UTC date; '
-      + 'v0.2.0 published 2026-11-05 UTC (the evening of 2026-11-04 locally), so v0.2.1\x27s release notes came out empty and were filled in by hand.',
+      + 'v0.2.0 published 2026-11-05 UTC (the evening of 2026-11-04 locally), so v0.2.1\x27s release notes came out empty and were filled in by hand.'
+      + ' From 2026-12-09 the GitHub release notes are picked by the note files added since the previous release (R-SHIP-NOTES-02) and repeat nothing; '
+      + 'this rule still governs the in-game panel, and the release notes only when the previous release is unknown.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/updateNotes.test.ts'], lastVerifiedAt: '2026-11-05' },
   },
   {
@@ -21460,5 +21462,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'tile showed the art of the hero, card or rune of the newest gameplay note and the Cosmetics tile a pack wrapper '
       + 'cropped to a strip.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/launcherArt.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-SHIP-NOTES-02',
+    title: 'A release lists the patch notes added since the previous release, none of them twice',
+    statement:
+      'The release notes of a ship list exactly the patch notes that are new since the previous release: every note added '
+      + 'since that release, and no note the previous release already listed. Two releases on the same day, or a day '
+      + 'apart, never repeat each other, and a new note is never left out because of its date or the time zone. '
+      + 'Only when the previous release cannot be found are the notes picked by date (R-UPDATE-NOTES-DAY-01).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09 (asked: fix the repeated items in the v0.2.31 release notes, on the page and in the ship script?)', quote: 'Yes, fix them' },
+      { kind: 'code', ref: 'fix/ship-notes-no-repeats (2026-12-09): apps/desktop/ship/shipLib.mjs (addedPatchNoteFiles, notesFromFiles); scripts/ship.mjs (notesAddedSince, step 6)' },
+    ],
+    example: 'v0.2.30 was published early on 2026-12-09 UTC with notes dated 2026-12-08, and v0.2.31 a day later. v0.2.31 adds five note files, so its release notes list those five, and not the six notes dated 2026-12-08 that v0.2.30 already listed.',
+    currentBehaviour:
+      'Conforms as of 2026-12-09 (fix/ship-notes-no-repeats). Before, the ship took every note dated on or after the day before the previous '
+      + 'release: v0.2.31 listed 11 items, 6 of them already in v0.2.30 (its page was corrected by hand). The ship now reads the note files git '
+      + 'reports as added between the previous release tag and the shipped commit; rebuilt that way, the v0.2.31 notes match the corrected page '
+      + 'exactly. Not covered: a note file edited after it shipped is not listed again, and the in-game Updated panel still goes by date.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
 ];

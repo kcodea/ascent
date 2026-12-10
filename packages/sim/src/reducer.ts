@@ -7366,36 +7366,15 @@ export function boardTribeCounts(s: RunState): Map<Tribe, number> {
   return counts;
 }
 
-/** The synergy tags the player's BOARD currently exhibits: the tribes it holds at the forge's board-fit
- *  threshold (`BASIC_FORGE_TRIBE_FIT` / `EPIC_FORGE_TRIBE_FIT`, by `epic`), plus the mechanics its cards
- *  carry (Rally keyword, Echo/Shout/Avenge triggers, Consume/Ruby/Ale/spell/Gold/summon effect families).
- *  Mechanic tags are PRESENCE tags — one card carrying the mechanic is enough — because the owner's
- *  threshold rule (2026-09-22) speaks of "a tribe type"; a mechanic threshold is a separate call. Derived
- *  from the card defs, so new cards profile themselves. `epic` defaults to the forge that is open. */
+/** The tribes the player is "in" for the open forge: the tribes the BOARD holds at the forge's board-fit threshold
+ *  (`BASIC_FORGE_TRIBE_FIT` / `EPIC_FORGE_TRIBE_FIT`, by `epic`). TRIBES ONLY (owner 2026-12-10: "I wanna remove the
+ *  mechanic matching piece. It should just have the tribe based matching"): the mechanic tags a board used to carry
+ *  (Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) no longer count. `epic` defaults to the
+ *  forge that is open. */
 export function boardSynergyTags(s: RunState, epic: boolean = !!s.runeforgeEpic): Set<SynergyTag> {
   const tags = new Set<SynergyTag>();
   const need = epic ? EPIC_FORGE_TRIBE_FIT : BASIC_FORGE_TRIBE_FIT;
   for (const [tribe, n] of boardTribeCounts(s)) if (n >= need) tags.add(tribe);
-  for (const c of s.board) {
-    const def = CARD_INDEX[c.cardId];
-    if (!def) continue;
-    if (c.keywords.includes('RL') || def.keywords.includes('RL')) tags.add('rally');
-    if (def.ruby) tags.add('ruby');
-    for (const e of def.effects) {
-      const doId = e.do.toLowerCase();
-      if (isEchoEffect(e)) tags.add('echo');
-      if (e.on === 'onPlay') tags.add('shout');
-      if (e.on === 'avenge') tags.add('avenge');
-      if (e.on === 'onAttack') tags.add('rally');
-      if (e.on === 'spellCast' || e.on === 'cast' || e.on === 'spellBought') tags.add('spells');
-      if (e.on === 'goldSpent') tags.add('gold');
-      if (e.on === 'onSummon') tags.add('summon');
-      if (e.on === 'onConsume' || doId.includes('consume')) tags.add('consume');
-      if (doId.includes('rub')) tags.add('ruby');
-      if (doId.includes('ale')) tags.add('ale');
-      if (doId.includes('summon')) tags.add('summon');
-    }
-  }
   return tags;
 }
 
@@ -7403,11 +7382,16 @@ export function boardSynergyTags(s: RunState, epic: boolean = !!s.runeforgeEpic)
  *  (basic 1–2, epic 2–4) — a nudge toward changing direction rather than a tax on staying the course. */
 const PIVOT_DISCOUNT_CHANCE = 0.4;
 
+/** SECOND TRIBE (owner 2026-12-10: "if the player is in 2 tribes, another rune has a 30% chance to be of the tribe not
+ *  guaranteed"): every tribe the player is in that the offer holds no rune of rolls this chance to take one slot. */
+export const SECOND_TRIBE_CHANCE = 0.3;
+
 /** The tags a rune follows for the forge: its text-derived `runeSynergies` PLUS its tribe gate (`tribes`). A
  *  gated rune whose text never prints the tribe word (Rune of Baal, Rune of Chimerus, Rune of the Whelps, …) is
  *  still a Dwarf / Dragon rune: the gate is the content's own statement of which tribe it serves. */
 export function runeFitTags(rn: RuneDef): readonly SynergyTag[] {
-  const text = runeSynergies(rn);
+  // TRIBES ONLY (owner 2026-12-10): the mechanic words in a rune's text are not a fit any more.
+  const text = runeSynergies(rn).filter((t) => (TRIBES as readonly string[]).includes(t));
   if (!rn.tribes || rn.tribes.length === 0) return text;
   return [...text, ...rn.tribes.filter((t) => !text.includes(t))];
 }
@@ -7418,7 +7402,8 @@ export function runeFitTags(rn: RuneDef): readonly SynergyTag[] {
  *  Broodpit / Wild Hunt / Food Chain / Gemstorm: "he should have at least 1 rune that is tribe aligned here"):
  *  when the board holds a tribe at the forge's board-fit threshold, the guaranteed slot is a rune of one of
  *  those tribes, and a rune that only shares a MECHANIC tag (a Demon rune that says "summon") no longer
- *  satisfies it. A board with no tribe at the threshold keeps the mechanic guarantee. Returns the ids plus the
+ *  satisfies it. TRIBES ONLY (owner 2026-12-10): mechanic matching is gone altogether, so a board with no tribe at the
+ *  threshold has no guarantee, and every rune that is not of a tribe the player is in rolls the pivot discount. Returns the ids plus the
  *  aligned pivot discounts, both seeded off `rng` so replays hold. `avoid` = runes a re-roll or an earlier
  *  forge this turn already showed (preferred fresh, never a hard exclusion). */
 function drawRuneOffer(s: RunState, rng: ReturnType<typeof makeRng>, avoid: Set<string> = new Set()): { offer: string[]; discounts: (number | undefined)[] } {
@@ -7431,26 +7416,33 @@ function drawRuneOffer(s: RunState, rng: ReturnType<typeof makeRng>, avoid: Set<
     if (offer.length > 0) return { offer, discounts: offer.map(() => undefined) };
   }
   const pool = runeforgePool(s);
+  // The tribes the player is "in" (2+ on the board at a Basic forge, 3+ at an Epic). A rune fits when it is a rune of
+  // at least one of them. Nothing else is a fit (owner 2026-12-10: tribe matching only).
   const tags = boardSynergyTags(s);
   const matches = (id: string): boolean => {
     const rn = RUNE_INDEX[id];
     return !!rn && runeFitTags(rn).some((t) => tags.has(t));
   };
-  // The board's tribes at the forge's threshold (`tags` holds tribes only when they reach it).
-  const fitTribes = TRIBES.filter((t) => t !== 'neutral' && tags.has(t));
-  const tribeMatches = (id: string): boolean => {
-    const rn = RUNE_INDEX[id];
-    return !!rn && runeFitTags(rn).some((t) => (fitTribes as readonly SynergyTag[]).includes(t));
-  };
-  const tribePool = pool.filter((id) => tribeMatches(id) && !avoid.has(id));
-  const synergyPool = tribePool.length > 0 ? tribePool : pool.filter((id) => matches(id) && !avoid.has(id));
-  const satisfied = tribePool.length > 0 ? tribeMatches : matches;
+  const synergyPool = pool.filter((id) => matches(id) && !avoid.has(id));
   const offer = drawRunes(pool, RUNEFORGE_OFFER, rng, avoid);
-  // Guarantee: if nothing drawn follows the board but a follower exists, swap one in at a seeded slot. A
-  // tribe-aligned rune is the follower whenever the board has a tribe at the threshold (see above).
-  if (synergyPool.length > 0 && !offer.some(satisfied)) {
+  // Guarantee: if nothing drawn is a rune of a tribe the player is in but one exists, swap one in at a seeded slot.
+  if (synergyPool.length > 0 && !offer.some(matches)) {
     const pick = synergyPool[rng.int(synergyPool.length)]!;
     offer[rng.int(offer.length)] = pick;
+  }
+  // Second tribe: a player in 2+ tribes rolls 30% per tribe the offer still misses. A hit replaces a slot that matches
+  // none of the player's tribes (never a matching one, so the guaranteed rune is safe) with a rune of that tribe.
+  const inTribes = TRIBES.filter((t) => t !== 'neutral' && tags.has(t));
+  if (inTribes.length >= 2) {
+    const ofTribe = (id: string, t: Tribe): boolean => { const rn = RUNE_INDEX[id]; return !!rn && runeFitTags(rn).includes(t); };
+    for (const t of inTribes) {
+      if (offer.some((id) => ofTribe(id, t))) continue;
+      const candidates = pool.filter((id) => ofTribe(id, t) && !avoid.has(id) && !offer.includes(id));
+      const free = offer.map((id, i) => (matches(id) ? -1 : i)).filter((i) => i >= 0);
+      if (candidates.length === 0 || free.length === 0) continue;
+      if (rng.next() >= SECOND_TRIBE_CHANCE) continue;
+      offer[free[rng.int(free.length)]!] = candidates[rng.int(candidates.length)]!;
+    }
   }
   // Pivot discounts — only on runes that do NOT follow the board.
   const span = s.runeforgeEpic ? [2, 3, 4] : [1, 2];

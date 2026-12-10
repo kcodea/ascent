@@ -222,12 +222,17 @@ export const RUNES_RULES: GameRule[] = [
       + 'per-instance `allTribes` flag) counts as ONE toward EVERY tribe; a dual-tribe minion counts once for each '
       + 'of its tribes. This one threshold drives BOTH halves of the forge: the guarantee (one offered slot follows '
       + 'the board when any following rune exists) and the pivot discount (40%, Basic 1-2 / Epic 2-4 Gold, only on '
-      + 'runes that do NOT fit). Mechanic tags (Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, '
-      + 'summon) remain PRESENCE tags: one card carrying the mechanic is enough.',
+      + 'runes that do NOT fit). TRIBES ARE THE ONLY FIT (owner 2026-12-10): the mechanic words a rune prints (Rally, '
+      + 'Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) no longer make it fit a board that has that '
+      + 'mechanic. A rune fits when it is a rune of at least one tribe the player is "in"; a rune of no tribe never fits. '
+      + 'SECOND TRIBE (owner 2026-12-10: "if the player is in 2 tribes, another rune has a 30% chance to be of the tribe not '
+      + 'guaranteed"): a player in 2 or more tribes rolls 30% for each of those tribes the offer holds no rune of; a hit '
+      + 'replaces one slot that matches none of the player\'s tribes with a random rune of that tribe, never a matching slot.',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (Runeforge batch, the board-fit rule)', quote: 'what is the logic for a rune that \'fits the board\' though? for basic, it should be at least 2 of a tribe type, and for epic it should be at least 3 of a tribe type. make sure all types count as 1 of everything.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Runeforge offer rules)', quote: 'I wanna remove the mechanic matching piece. It should just have the tribe based matching. Match at least 1 tribe that a player is "in" which is 2 or more at basic and 3 or more at epic.' },
       { kind: 'code', ref: 'packages/sim/src/reducer.ts BASIC_FORGE_TRIBE_FIT / EPIC_FORGE_TRIBE_FIT / boardTribeCounts / boardSynergyTags / drawRuneOffer; packages/content/src/runeSynergy.ts (the rune-side tags); packages/sim/src/recruit.ts isTribe' },
     ],
     currentBehaviour:
@@ -238,8 +243,8 @@ export const RUNES_RULES: GameRule[] = [
       + 'against a Set 3 board until they are added (roadmap, Rune build-out).',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/runeforgeClockEpicBoardfit.test.ts', 'packages/sim/src/runes.test.ts'],
-      lastVerifiedAt: '2026-09-23',
+      refs: ['packages/sim/src/runeforgeTribeOnly.test.ts', 'packages/sim/src/runeforgeClockEpicBoardfit.test.ts', 'packages/sim/src/runes.test.ts'],
+      lastVerifiedAt: '2026-12-10',
     },
   },
   {
@@ -2399,12 +2404,12 @@ export const RUNES_RULES: GameRule[] = [
       + 'says "summon") does not satisfy it. The tribe of a rune is its tribe gate (`tribes`) plus any tribe word in its '
       + 'text, so a gated rune that never prints the tribe word (Baal, Chimerus, Whelps) '
       + 'counts, both for the guarantee and for the pivot discount (a fitting rune is never discounted). A board with '
-      + 'no tribe at the threshold keeps the mechanic guarantee unchanged.',
+      + 'no tribe at the threshold has no guarantee at all (owner 2026-12-10: the mechanic guarantee is removed, R-RUNE-03).',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner bug report 2026-10-08 (4 Dragons + 3 Dwarves at the Epic forge, offered Broodpit / Wild Hunt / Food Chain / Gemstorm)', quote: 'he should have at least 1 rune that is tribe aligned here for one of those' },
-      { kind: 'code', ref: 'packages/sim/src/reducer.ts runeFitTags / drawRuneOffer (tribePool before the mechanic synergyPool)' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts runeFitTags / drawRuneOffer (tribe tags only since 2026-12-10)' },
     ],
     contentIds: [],
     currentBehaviour: 'Conforms as of 2026-10-08. Before, the guarantee accepted any tag overlap: mechanic tags are presence tags, so a Dragon/Dwarf board already "matched" a Demon summon rune and the swap never fired (Epic 4 Dragon + 3 Dwarf boards saw no Dragon or Dwarf rune in about 33% of forges), and gate-only tribe runes were not tribe runes to the forge at all.',

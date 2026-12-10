@@ -3299,6 +3299,23 @@ export function ancientOfferText(heroId: string, id: AncientId): string {
   return ancientPairingFor(heroId, id)?.offerText ?? ANCIENT_NOT_WRITTEN;
 }
 
+/**
+ * The cards an Ancient's pairing NAMES for a hero (Kindness × Death: the Grave Invitation), for the offer's hover
+ * preview (R-ANCIENT-OFFER-PREVIEW-01). Read off the pairing's own effects (every `cardId` / `spellId` they carry), so a
+ * pairing that hands over or casts a card previews it with no second list to keep in step. De-duped, in effect order;
+ * an id that is not a real card is dropped.
+ */
+export function ancientOfferCardIds(heroId: string, id: AncientId): string[] {
+  const out: string[] = [];
+  for (const e of ancientPairingFor(heroId, id)?.effects ?? []) {
+    const named = e as { cardId?: unknown; spellId?: unknown };
+    for (const c of [named.cardId, named.spellId]) {
+      if (typeof c === 'string' && CARD_INDEX[c] && !out.includes(c)) out.push(c);
+    }
+  }
+  return out;
+}
+
 // ── The meter ────────────────────────────────────────────────────────────────────────────────────────────────
 export interface AncientMeterTuning {
   /** Points the meter needs to awaken (full). */

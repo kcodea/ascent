@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { aboutArt, distPath, launcherKindOf, launcherNews, launcherNotes, pickLauncherNews, pickLauncherNotes } from './launcherNews';
+import { LAUNCHER_ART } from './launcherArt';
+import { aboutArt, distPath, launcherKindOf, launcherNews, launcherNotes, pickLauncherNews, pickLauncherNotes, releaseArt } from './launcherNews';
 import { mergePatchNotes, PATCH_NOTES } from './patchNotes';
-import { PATCH_NOTE_FILES } from './patchNoteFiles';
+import { PATCH_NOTE_FILES, PATCH_NOTE_MODULES } from './patchNoteFiles';
 import { patchNote, type PatchNoteFile, type PatchNoteLauncher } from './patchNoteFile';
 
 const n = (date: string, text: string, category: 'Balance' | 'Systems' = 'Balance', launcher?: PatchNoteLauncher): PatchNoteFile =>
@@ -63,6 +64,68 @@ describe('pickLauncherNews', () => {
     const pic = (picture: string) => pickLauncherNews([n('2026-12-05', 'a', 'Systems', { kind: 'cosmetics', picture })], noArt, BASE)[0].picture;
     expect(pic('packs/chibi-pack.webp')).toBe('packs/chibi-pack.webp');
     for (const bad of ['../x.png', '/abs.png', 'has space.png']) expect(pic(bad)).toBeNull();
+  });
+});
+
+describe('R-LAUNCHER-11: every release brings its own two pictures', () => {
+  const art = (about?: { id: string }) => (about ? './assets/' + about.id + '.webp' : undefined);
+  const play = n('2026-12-05', 'play', 'Balance', { about: { type: 'hero', id: 'cindara' } });
+  const skins = n('2026-12-04', 'skins', 'Systems', { kind: 'cosmetics', picture: 'packs/chibi-pack.webp' });
+  const frames = n('2026-12-09', 'new frames', 'Systems'); // an interface note: never on the launcher by itself
+
+  it('a release picture wins over the art of the latest note, tile by tile', () => {
+    const out = pickLauncherNews([play, skins], art, BASE, { gameplay: { picture: 'launcher/a-patch-notes.webp' } });
+    expect(out.map((e) => [e.kind, e.text, e.picture])).toEqual([
+      ['gameplay', 'play', 'launcher/a-patch-notes.webp'],
+      ['cosmetics', 'skins', 'packs/chibi-pack.webp'],
+    ]);
+  });
+  it('a tile reads from the note the release names, whatever that note\'s kind, with that note\'s date', () => {
+    const out = pickLauncherNews([play, skins, frames], art, BASE, {
+      gameplay: { picture: 'launcher/a-patch-notes.webp', note: frames },
+      cosmetics: { picture: 'launcher/a-cosmetics.webp', note: skins },
+    });
+    expect(out).toEqual([
+      { kind: 'gameplay', date: '2026-12-09', tag: 'Patch notes', text: 'new frames', category: 'Systems', picture: 'launcher/a-patch-notes.webp' },
+      { kind: 'cosmetics', date: '2026-12-04', tag: 'Cosmetics', text: 'skins', category: 'Systems', picture: 'launcher/a-cosmetics.webp' },
+    ]);
+  });
+  it('a named note fills a tile that has no note of its own kind', () => {
+    expect(pickLauncherNews([frames], noArt, BASE, { gameplay: { picture: 'launcher/a.webp', note: frames } }).map((e) => e.text)).toEqual(['new frames']);
+  });
+  it('an unsafe release picture is dropped and the note keeps its own art', () => {
+    for (const bad of ['../x.webp', '/abs.webp', 'has space.webp']) {
+      expect(pickLauncherNews([play], art, BASE, { gameplay: { picture: bad } })[0].picture).toBe('assets/cindara.webp');
+    }
+  });
+  it('releaseArt looks a named note up by its file name; a name with no file leaves the tile on the latest note', () => {
+    const modules = { './patch-notes/2026-12-09-frames.ts': { default: frames } };
+    expect(releaseArt({ gameplay: { picture: 'launcher/a.webp', note: '2026-12-09-frames' }, cosmetics: { picture: 'launcher/b.webp', note: 'gone' } }, modules)).toEqual({
+      gameplay: { picture: 'launcher/a.webp', note: frames },
+      cosmetics: { picture: 'launcher/b.webp' },
+    });
+    expect(releaseArt({}, modules)).toEqual({});
+  });
+
+  const PUBLIC = new URL('../../../apps/web/public/', import.meta.url);
+  it('the shipped release names a picture for BOTH tiles, each a file the game ships, and a note that exists', () => {
+    expect(Object.keys(LAUNCHER_ART).sort()).toEqual(['cosmetics', 'gameplay']);
+    for (const tile of Object.values(LAUNCHER_ART)) {
+      expect(tile.picture).toMatch(/^launcher\/\d{4}-\d{2}-\d{2}(-\d+)?-(patch-notes|cosmetics)\.webp$/);
+      expect(existsSync(new URL(tile.picture, PUBLIC))).toBe(true);
+      if (tile.note) expect(Object.keys(PATCH_NOTE_MODULES)).toContain('./patch-notes/' + tile.note + '.ts');
+    }
+  });
+  it('the launcher folder holds this release\'s two pictures and nothing older', () => {
+    const want = Object.values(LAUNCHER_ART).map((tile) => tile.picture.slice('launcher/'.length)).sort();
+    expect(readdirSync(new URL('launcher/', PUBLIC)).sort()).toEqual(want);
+  });
+  it('the real tiles show the release pictures', () => {
+    const out = launcherNews();
+    expect(out.map((e) => [e.kind, e.picture])).toEqual([
+      ['gameplay', LAUNCHER_ART.gameplay!.picture],
+      ['cosmetics', LAUNCHER_ART.cosmetics!.picture],
+    ]);
   });
 });
 

@@ -11,7 +11,7 @@ export const RELEASE_ASSETS: string[];
 export function verifyDraft(release: { isDraft?: boolean; targetCommitish?: string; assets?: { name: string }[] } | null, o: { sha: string }): { ok: boolean; reason: string };
 export function packFeedProblem(text: string | null | undefined, version: string): string | null;
 export function packZipProblem(assets: ReadonlyArray<{ name?: string; size?: number }> | null | undefined, packText: string | null | undefined): string | null;
-export function parseArgs(argv: string[]): { bump: 'patch' | 'minor' | 'major'; dry: boolean; resume: boolean; rescore: boolean; error: string | null };
+export function parseArgs(argv: string[]): { bump: 'patch' | 'minor' | 'major'; dry: boolean; resume: boolean; rescore: boolean; keepArt: boolean; error: string | null };
 export const COMBAT_DIRS: string[];
 export const COMBAT_FILES: string[];
 export function combatFilesChanged(files: readonly string[] | null | undefined): string[];
@@ -21,6 +21,8 @@ export function parseEnvText(text: string | null | undefined): Record<string, st
 export function rescoreEnv(webEnvText: string | null | undefined, rootEnvText: string | null | undefined): Record<string, string>;
 export function installEnv(env: Record<string, string | undefined>, existingFile: string): Record<string, string | undefined>;
 export const USAGE: string;
+export const LAUNCHER_ART_FILE: string;
+export function launcherArtProblem(o: { keep: boolean; prevTag: string | null | undefined; changed: readonly string[] | null | undefined }): string | null;
 export const DESKTOP_ORIGIN: string;
 export function allowedOriginsProblem(value: string | undefined | null): string | null;
 export function pickNewRun(runs: { databaseId: number; displayTitle: string }[], title: string, excludeIds: number[]): number | null;

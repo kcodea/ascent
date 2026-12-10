@@ -1,0 +1,21 @@
+{
+  "label": "2026-12-09",
+  "patchNotes": {
+    "note": "2026-12-09-thin-minion-frames",
+    "layout": "minions",
+    "minions": [
+      { "art": "packages/ui/src/art/minions/b2_silverback.webp", "frame": "silver-beast" },
+      { "art": "packages/ui/src/art/minions/d2_sovereign.webp", "frame": "gilded-dragon" },
+      { "art": "packages/ui/src/art/minions/dm_pitlord.webp", "frame": "silver-demon" }
+    ]
+  },
+  "cosmetics": {
+    "note": "2026-12-07-style-pack-hero-skins",
+    "layout": "panels",
+    "panels": [
+      { "art": "packages/ui/src/art/skins/skin_cindara_2.webp" },
+      { "art": "packages/ui/src/art/skins/skin_cindara_1.webp" },
+      { "art": "packages/ui/src/art/skins/skin_darah_3.webp" }
+    ]
+  }
+}

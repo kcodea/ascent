@@ -185,6 +185,24 @@ from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, refuses unless 
 the hub and Versus Worker, builds the installer in CI, and publishes the GitHub release only after the CI smoke test
 passes. Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
 
+**Every ship brings the launcher's two update pictures** (R-LAUNCHER-11, owner 2026-12-09: "whenever we ship ascent, this
+should be baked in going forward. if none are provided, you should make the judgement calls, and generate them
+yourself"). The launcher's Latest column has a wide Patch notes tile and a small Cosmetics tile; each release gets a new
+picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
+
+1. `git log <latest release tag>..origin/main` and the new files in `packages/ui/src/patch-notes/`: pick the one note
+   each tile should read from (the update's headline change; the newest cosmetics note, an older one when the update
+   has no new cosmetics).
+2. Edit `scripts/launcher-art.json`: a new `label` (today's date), each tile's `note`, and its picture. If Mike or
+   Kevin handed over an image, use it (`"layout": "image"`, any size, it is cropped to the tile). If not, do not ask:
+   compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
+   frames), and look at the result before you commit it.
+3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. Show both pictures in the same
+   message as the ship result.
+
+`npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones
+and is only for when Mike or Kevin says to.
+
 **Exit code 3 means PAUSED for the SQL step:** a new Worker's writer secret needs its one SQL line run in Supabase. Relay
 the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
 ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan.

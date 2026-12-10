@@ -28,6 +28,11 @@ launcher: { kind: 'cosmetics', picture: 'packs/chibi-pack.webp' },   // new skin
 launcher: { kind: 'gameplay' },                                       // a Systems note that changes how the game plays
 ```
 
+Each release also brings its own picture for both tiles, and names the note each tile reads from: `../launcherArt.ts`,
+written by `npm run launcher:art` before every Ship Ascent (CLAUDE.md, "Releasing: Ship Ascent"; R-LAUNCHER-11). A
+release picture wins over a note's own art, and the named note wins over "latest", so a note's `launcher` field is what
+the tiles fall back to.
+
 `about` is a hero, card or rune id (`type: 'hero' | 'card' | 'rune'`); the tile shows its art. `picture` is a path
 inside the game's shipped files, for a note with no single subject. A Systems note with no `launcher` field is not on
 the launcher.

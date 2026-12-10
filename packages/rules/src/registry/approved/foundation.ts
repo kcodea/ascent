@@ -21408,4 +21408,31 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye; the hole is still minion-shaped, not spell-shaped: PARTIAL).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-MINION-FRAME-STYLE-01',
+    title: 'A player setting picks the minion frame: the thin ring (default) or the Classic oval',
+    statement:
+      'Settings has a "Minion frames" picker (the main Settings and the in-game menu), saved on the device. It chooses the '
+      + 'frame drawn around every non-Taunt minion the player sees, their opponents included: the thin ring (the default) '
+      + 'or Classic, the heavier oval the game had in 0.2.30. Every frame the ring has (each tribe, each two-tribe pairing, '
+      + 'silver and gilded) has a Classic frame. The pick applies at once, with no reload. It changes only the frame, its '
+      + 'glow shape, its inner shadow and where the frame and tier medallion sit: the art, its size and its framing are the '
+      + 'same in both styles, and Taunt shields and spell frames do not change. A player who has not picked Classic never '
+      + 'downloads the Classic frames.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09', quote: 'i want to create a setting in the settings menu that allows players to select the old frame options we had before this new version. the ones on 2.30' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09 (asked: the whole 0.2.30 look, or the old frame around today\x27s art)', quote: 'Old frame, today\x27s art' },
+      { kind: 'code', ref: 'feat/classic-minion-frames (2026-12-09): packages/ui/src/minionFrameStyle.ts, minionFrame/minionFrame.ts minionFrameFile(tribe, tribe2, golden, style), Card.tsx classicframe, styles.css "CLASSIC MINION FRAME", preloadPlan.ts splitPublicArt, EscMenu.tsx, partyHome/pages/PhSettings.tsx, apps/web/public/frames/minion-classic/ (the v0.2.30 files)' },
+    ],
+    example: 'A player picks Classic. Every minion in the Shop, the hand, the warband and combat wears the heavy oval with its tribe gems; Kennelmaster\x27s picture is the same picture at the same size, a little more of it hidden by the thicker frame.',
+    currentBehaviour:
+      'Conforms in code as of 2026-12-09 (feat/classic-minion-frames). minionFrameStyle.test.tsx pins the default, the live '
+      + 'switch and the saved value, the gilded frame, that the art markup is identical in both styles and the Classic CSS '
+      + 'touches no art knob, the 0.2.30 frame box on the frame, glow, tint and inner shadow, that Taunt ignores the '
+      + 'setting, that every ring frame has a Classic twin, the preload gate, and that both menus carry the picker. Not '
+      + 'pinned: how Classic looks on a full board or a phone, which was checked by eye on one Compendium card only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrameStyle.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

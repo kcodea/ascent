@@ -21543,4 +21543,33 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'scene, so the mesh wiring in packViews.ts is not pinned by a test.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packWallMask.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
+  {
+    id: 'R-POOL-BENCH-01',
+    title: 'A recorded game benched by hand is never seated in a new lobby, and nothing of it is deleted',
+    statement:
+      'A recorded game can be taken out of the opponent pool by hand (benched), with the reason stored on it. A benched '
+      + 'game is never seated in a new lobby, whatever happens to its boards afterwards (uploaded again, scored again, '
+      + 'the pool rebuilt), until an owner lifts the bench. The whole game is benched, never one board of it, and '
+      + 'nothing is deleted: Career, match details, replays and a game already seated keep reading it. Its place in '
+      + 'the window goes to the next newest game. After a balance change, the games benched for a card are those with a '
+      + 'board that fields the card, was recorded before the change shipped, and has a round score (the Mid Game / '
+      + 'Final Board Strength number) strictly over the stated limit.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-10 (old Conductor boards)', quote: 'We are seeing complaints about facing older boards where he was much stronger before the change. Is it possible to remove any boards that contain Conductor where the board strength is over 90?' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-10 (asked which number, which boards, and how to remove)', quote: 'Round score; Before 2026-12-05 change; Bench the whole game' },
+      { kind: 'code', ref: 'chore/bench-old-conductor-boards (2026-12-10): supabase/migrations/2026-12-31-pool-bench-conductor.sql (pool_runs.benched; pool_runs_upsert_from keeps a benched run ineligible; pool_bench_matches, pool_bench_card; the start benches n2_conductor boards over 90 recorded before 2026-12-05 15:58:23 UTC, the v0.2.25 release)' },
+    ],
+    example: 'A game from 2026-12-03 whose round 12 board fields a Conductor and won 94 of its 100 fights is benched: no new lobby seats it, its replay still plays. A Conductor board at exactly 90, or one recorded on 2026-12-06, stays in the pool.',
+    currentBehaviour:
+      'Built 2026-12-10 (chore/bench-old-conductor-boards); conforms once 2026-12-31-pool-bench-conductor.sql is applied to production by an owner '
+      + '(npm run db:apply). It is all in the database: a benched run is not `eligible`, so both samplers, the hub mirror and the strength ranking drop '
+      + 'it with no client, hub or Worker change. How many games the Conductor bench takes was NOT measured (no production access from the session '
+      + 'that built it): `pool_bench_matches` lists them read-only. PARTIAL by design: a board with no round score under the current round sets is '
+      + 'not judged; a board whose Conductor was sold after buffing its neighbours is not found; a board recorded after the release by a copy that had '
+      + 'not updated is not found; a game client already running keeps the runs it loaded until its next pool fetch. A later file that replaces '
+      + 'pool_runs_upsert_from must keep `and r.benched is null`, or a benched run returns on its next upload (the test fails then only if it runs that file).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolBench.db.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
 ];

@@ -87,6 +87,12 @@ behaviour from a legacy symbol.**
   It is all SQL (`2026-11-22-pool-rolling-window.sql`); a new function that seats a table must filter
   `eligible and live`. Nothing is deleted, and a saved game carries its own table. The hub mirror drops runs in
   chunks (`deleteInChunks`: a Durable Object deletes at most 128 keys per call).
+- **A run can be benched by hand** (R-POOL-BENCH-01, 2026-12-10; `2026-12-31-pool-bench-conductor.sql`):
+  `pool_runs.benched` holds the reason, and a benched run is never `eligible`, so every `eligible and live` reader drops
+  it. Whole runs only, nothing deleted. `pool_bench_matches(card, before, over)` lists the runs with a board that fields
+  a card, was recorded before a time and has a round score over a limit; `pool_bench_card(..., reason)` benches them (an
+  owner applies it). A file that replaces `pool_runs_upsert_from` must keep `eligible = excluded.eligible and r.benched
+  is null`, or a benched run returns on its next upload.
 - **The shared pool is WHOLE RUNS** (R-LOBBY-08, 2026-09-29): fetched as a uniform random sample of eligible runs
   (`pool_runs_sample` RPC, one row per run with every board; `opponentPool/poolFetch.ts`), checked complete
   (`isWholeRun`), registered all-or-nothing (`registerOpponentRuns`), cached as whole runs (cache v2). Never add a

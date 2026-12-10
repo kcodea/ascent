@@ -21434,6 +21434,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'setting, that every ring frame has a Classic twin, the preload gate, and that both menus carry the picker. Not '
       + 'pinned: how Classic looks on a full board or a phone, which was checked by eye on one Compendium card only.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionFrameStyle.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-LAUNCHER-11',
     title: 'Every release brings its own picture for the launcher\'s patch notes tile and cosmetics tile',
     statement:

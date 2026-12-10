@@ -32,6 +32,7 @@ const { clearStarts } = require('./packs.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
+const { guardGameWindow } = require('./navigationGuard.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -159,11 +160,9 @@ function createWindow({ behindLauncher = false } = {}) {
       void promptReload(win, details.reason, { dialog, app, createWindow });
     },
   });
-  // External links (itch, GitHub) open in the real browser rather than hijacking the game window.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url);
-    return { action: 'deny' };
-  });
+  // External links open in the real browser, https only, and the window never navigates off the bundle
+  // (R-DESKTOP-NAV-01, navigationGuard.cjs).
+  guardGameWindow(win.webContents, (url) => shell.openExternal(url), (line) => console.warn(`[nav] ${line}`));
   void win.loadURL('app://ascent/index.html');
   if (SMOKE) runSmoke(win);
   else if (LAUNCHER_SMOKE && behindLauncher && !smokeStarted) { smokeStarted = true; runSmoke(win); }

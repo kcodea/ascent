@@ -130,6 +130,8 @@ describe('the card plate catalog', () => {
       ['plate_stained_glass', 'Stained Glass', 'epic', 'crate', 'plate_stained_glass', 'Stained Glass Plate.png', undefined],
       ['plate_clockwork', 'Clockwork', 'epic', 'crate', 'plate_clockwork', 'Clockwork Plate.png', undefined],
       ['plate_starfall', 'Starfall', 'ancient', 'crate', 'plate_starfall', 'Starfall Plate.png', undefined],
+      // The Playing Card plate (owner 2026-12-09): Ancient, four suit frames dealt per card.
+      ['plate_playing_card', 'Playing Card', 'ancient', 'crate', 'plate_playing_card', 'Playing Card Plate.png', undefined],
       // The Secret Plushie Plate (owner 2026-10-27): the Plushie Collector's reward, never in a crate.
       ['plate_plushie', 'Plushie', 'secret', 'achievement', 'plate_plushie', 'Plushie Plate.png', undefined],
     ]);

@@ -2549,6 +2549,8 @@ export const COSMETICS: readonly CosmeticDef[] = Object.freeze(withCollections([
   cardPlate('plate_stained_glass', 'Stained Glass', 'epic', 'Stained Glass Plate.png'),
   cardPlate('plate_clockwork', 'Clockwork', 'epic', 'Clockwork Plate.png'),
   cardPlate('plate_starfall', 'Starfall', 'ancient', 'Starfall Plate.png'),
+  // THE PLAYING CARD PLATE (owner 2026-12-09, Ancient): four suit frames, one dealt per card (cardPlateLook.ts `frames`).
+  cardPlate('plate_playing_card', 'Playing Card', 'ancient', 'Playing Card Plate.png'),
   // THE PLUSHIE PLATE (owner 2026-10-27): the first SECRET item, the reward for owning every Plushie Beast skin. Never in
   // a crate, and hidden in the Collection until owned.
   { ...cardPlate(PLUSHIE_PLATE_ID, 'Plushie', 'secret', 'Plushie Plate.png'), acquisition: { type: 'achievement', id: PLUSHIE_BEASTS_COLLECTION_ID } },

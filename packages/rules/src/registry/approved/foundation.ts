@@ -18855,6 +18855,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cardPlates.db.test.ts', 'packages/progression/src/cosmetics.test.ts'], lastVerifiedAt: '2026-11-29' },
   },
   {
+    id: 'R-PROG-PLATE-SUITS-01',
+    title: 'The Playing Card plate is Ancient and deals each card one of four suits',
+    statement:
+      'The Playing Card card plate is a targetless Ancient crate item. It has four frames, one per suit: Spades, Hearts, '
+      + 'Diamonds and Clubs. Each card wearing it shows one suit, picked from that card\x27s own identity, so a card keeps its '
+      + 'suit for as long as it exists and different cards show different suits. The pick is cosmetic only: it never draws '
+      + 'from the run\x27s seeded RNG and never changes a replay. Gilded cards and Whispers keep their own plates, as with every plate.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09', quote: 'Create a card back that resembles a playing card and have it be a random card suit so there\x27s rng to what "suit" the back plate is.' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09', quote: 'This will be an ancient level cosmetic' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09 (design pick: Court Border)', quote: 'i want like a regular playing card style, with a tiny bit of fantasy flair to it' },
+      { kind: 'code', ref: 'packages/ui/src/cardPlate/cardPlateLook.ts (frames, plateFrameFor, plate_playing_card); packages/ui/src/Card.tsx; packages/progression/src/cosmetics.ts; apps/web/public/frames/plates/plate_playing_card*' },
+    ],
+    currentBehaviour:
+      'Conforms, built 2026-12-09 (feat/playing-card-plate). The seat is the build script fit on the Dark interior, not yet '
+      + 'tuned by the owner in the Card Plate Editor. The Collection picture shows Spades. Reaches the database through the '
+      + 'catalog sync; the art ships with the next release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cardPlate/plateFrameFor.test.ts', 'packages/progression/src/cardPlates.test.ts', 'packages/progression/src/cosmetics.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-PROG-PACK-18',
     title: 'The pack end screen offers Equip under each new wearable card, never on a duplicate or an emote',
     statement:

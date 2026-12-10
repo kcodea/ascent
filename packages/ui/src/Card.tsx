@@ -140,7 +140,7 @@ import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
 import { SkinFinishFor } from './skinFinish/SkinFinish';
 import { absoluteCssUrl } from './floatConfig';
-import { useCardPlateLook } from './cardPlate/cardPlateLook';
+import { plateFrameFor, useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
 import { getRebirthConfig } from './rebirthConfig';
 import { CROWN_FRAMES } from './rebirthCrown';
@@ -1077,6 +1077,8 @@ export const Card = memo(function Card({
   // ("nothing should ever changed for gilded cards") and never on a Whisper, whose plate is its Set 4 identity.
   const plateLookCtx = useCardPlateLook();
   const plateLook = plateLookCtx && !card.golden && !whisperLook ? plateLookCtx : null;
+  // The frame THIS card wears: a plate with several frames (the Playing Card suits) deals one per card.
+  const plateFrame = plateLook ? plateFrameFor(plateLook, uid ?? card.cardId) : undefined;
   const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
     : card.golden ? GILDED_PLATE_SRC
     : plateLook ? plateLook.plate
@@ -1183,10 +1185,10 @@ export const Card = memo(function Card({
               src, so the browser serves it from cache — no second decode. */}
           {/* (BOTH) MARKER, plate edition: see `bothFrameGlow` below. Its own copy of the plate behind the real
               one, so the white hover glow above keeps working untouched on a (Both) card. */}
-          {bothGlow && <img decoding="sync" className={`plateglow bothglow${plateLook?.frame ? ' plate-framed' : ''}${plateFade.cls}`} src={plateLook?.frame ?? plateSrc} alt="" aria-hidden="true" draggable={false} />}
-          <img decoding="sync" className={`plateglow${plateLook?.frame ? ' plate-framed' : ''}${plateFade.cls}`} src={plateLook?.frame ?? plateSrc} alt="" aria-hidden="true" draggable={false} />
+          {bothGlow && <img decoding="sync" className={`plateglow bothglow${plateFrame ? ' plate-framed' : ''}${plateFade.cls}`} src={plateFrame ?? plateSrc} alt="" aria-hidden="true" draggable={false} />}
+          <img decoding="sync" className={`plateglow${plateFrame ? ' plate-framed' : ''}${plateFade.cls}`} src={plateFrame ?? plateSrc} alt="" aria-hidden="true" draggable={false} />
           <img decoding="sync"
-            className={`cardplate${plateLook?.frame ? ' plate-interior' : ''}${plateLook?.frosted ? ' plate-frosted' : ''}${plateFade.cls}`}
+            className={`cardplate${plateFrame ? ' plate-interior' : ''}${plateLook?.frosted ? ' plate-frosted' : ''}${plateFade.cls}`}
             src={plateSrc}
             alt=""
             aria-hidden="true"
@@ -1516,8 +1518,8 @@ export const Card = memo(function Card({
         )}
         {/* A LAYERED plate's FRAME (owner 2026-10-15): above the darkening, below the name and text, so the frame's
             flowers and vines are never darkened. Seated on the plate's own box (styles.css `.plate-frame`). */}
-        {usePlate && plateLook?.frame && (
-          <img decoding="sync" className="plate-frame" src={plateLook.frame} alt="" aria-hidden="true" draggable={false} />
+        {usePlate && plateFrame && (
+          <img decoding="sync" className="plate-frame" src={plateFrame} alt="" aria-hidden="true" draggable={false} />
         )}
         <CardName name={card.name} />
         {/* DIVIDER — separates the name from the rules text. Only when there IS rules text: on a vanilla card it

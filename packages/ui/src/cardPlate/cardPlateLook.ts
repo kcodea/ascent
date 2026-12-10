@@ -47,6 +47,12 @@ export interface CardPlateLook {
    * another.
    */
   frame?: string;
+  /**
+   * A plate whose frame is DEALT per card (owner 2026-12-09, the Playing Card plate: "have it be a random card suit so
+   * there's rng to what suit the back plate is"). Every frame it can show, `frame` first; the same template and opening,
+   * so one seat fits all. Which one a card wears: `plateFrameFor`. Absent = one frame.
+   */
+  frames?: readonly string[];
   /** `--plate-frame-x`: a layered plate's frame nudge, x the card width (+ = right). Moves the frame and its glow. */
   frameX?: number;
   /** `--plate-frame-y`: a plate's frame nudge DOWN (x the card width, + = down). Moves the frame (or a single image),
@@ -115,6 +121,8 @@ type LookSettings = Pick<CardPlateLook, 'boxA' | 'boxBlend' | 'boxY' | 'frameX' 
   layered?: boolean;
   /** Its interior; absent = `DEFAULT_PLATE_INTERIOR` (Brown). */
   interior?: PlateInterior;
+  /** Extra frames dealt per card, each `<id>-frame-<name>.webp` (see `CardPlateLook.frames`). */
+  variants?: readonly string[];
 };
 // Owner 2026-10-14: the light peach field needed darkening ("the back of the card needs to be darkened"), with their
 // own shape ("backplate darkening.png"), then "Go darker ... multiply", "reduce the opacity a bit" (0.55), nudged down
@@ -311,6 +319,10 @@ const SETTINGS: Readonly<Record<string, LookSettings>> = {
   plate_stained_glass: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.015, interiorSy: 0.996, interiorY: -0.0028, darken: false },
   plate_clockwork: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.005, interiorSx: 0.987, interiorSy: 0.997, interiorY: 0.0056, darken: false },
   plate_starfall: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.994, interiorSy: 1.012, interiorY: -0.0131, darken: false },
+  // THE PLAYING CARD PLATE (owner 2026-12-09, Ancient): "a regular playing card style, with a tiny bit of fantasy flair",
+  // the owner's pick "Court Border". Four frames, one per suit (Spades is the base file and the Collection picture);
+  // each card is dealt one (`plateFrameFor`). On the Dark interior, fit measured with `plates:build --fit`.
+  plate_playing_card: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.087, interiorSy: 1.03, interiorY: -0.0516, darken: false, variants: ['hearts', 'diamonds', 'clubs'] },
   plate_plushie: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.008, interiorSx: 0.983, interiorSy: 0.958, interiorY: -0.0075, darken: false },
 };
 
@@ -327,7 +339,7 @@ export type PlateTuning = Partial<Record<PlateTuningKey, number>>;
 /** What the editor SAVED (`plate-tuning.json`, written by the dev server's /__plates/tuning). It wins over SETTINGS. */
 const SAVED_TUNING = (plateTuning as { plates: Record<string, PlateTuning> }).plates;
 
-function buildLook(id: string, { layered, interior, darken, ...s }: LookSettings): CardPlateLook {
+function buildLook(id: string, { layered, interior, darken, variants, ...s }: LookSettings): CardPlateLook {
   return Object.freeze({
     id, backbox: darken === false ? null : `${PLATE_DIR}${id}-backbox.webp`, ...s,
     ...(layered && s.artScale && s.artScale !== 1
@@ -335,7 +347,10 @@ function buildLook(id: string, { layered, interior, darken, ...s }: LookSettings
       : {}),
     thumb: `${PLATE_DIR}${id}.webp`,
     ...(layered
-      ? { plate: `${PLATE_DIR}interiors/${interior ?? DEFAULT_PLATE_INTERIOR}.webp`, frame: `${PLATE_DIR}${id}-frame.webp` }
+      ? {
+        plate: `${PLATE_DIR}interiors/${interior ?? DEFAULT_PLATE_INTERIOR}.webp`, frame: `${PLATE_DIR}${id}-frame.webp`,
+        ...(variants?.length ? { frames: Object.freeze([`${PLATE_DIR}${id}-frame.webp`, ...variants.map((v) => `${PLATE_DIR}${id}-frame-${v}.webp`)]) } : {}),
+      }
       : { plate: `${PLATE_DIR}${id}.webp` }),
   });
 }
@@ -349,7 +364,20 @@ export const CARD_PLATE_LOOKS: Readonly<Record<string, CardPlateLook>> = Object.
 
 /** Every file one plate look draws: what the art pipe must hold for that plate's cards to mount ready. */
 export const plateLookUrls = (look: CardPlateLook): string[] =>
-  [look.plate, look.frame, look.backbox, look.thumb].filter((u): u is string => !!u);
+  [look.plate, ...(look.frames ?? [look.frame]), look.backbox, look.thumb].filter((u): u is string => !!u);
+
+/**
+ * The frame ONE card wears on this plate. A plate with several frames (`frames`) deals one per card from the card's own
+ * key (its uid, else its card id), so a card keeps its suit for as long as it lives and the deal needs no stored state
+ * and no RNG draw. Purely cosmetic: it never touches the run's seeded RNG. FNV-1a, so near-identical uids spread.
+ */
+export function plateFrameFor(look: CardPlateLook, key: string): string | undefined {
+  const frames = look.frames;
+  if (!frames?.length) return look.frame;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
+  return frames[(h >>> 0) % frames.length];
+}
 
 /** The plate this snapshot's owner wears, or null for the standard plates (none equipped, retired, unknown, no art). */
 export function cardPlateLookOf(snapshot: RunCosmeticSnapshot | null | undefined): CardPlateLook | null {

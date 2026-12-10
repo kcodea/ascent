@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE, launcherArtProblem, LAUNCHER_ART_FILE } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -121,6 +121,35 @@ describe('packZipProblem (the published zip is the size pack.json names)', () =>
     expect(packZipProblem(null, packText)).not.toBeNull();
     expect(packZipProblem(assets(1), 'garbage')).toMatch(/JSON/);
     expect(packZipProblem(assets(1), '{}')).toMatch(/size/);
+  });
+});
+
+describe('R-LAUNCHER-11: a ship brings its own launcher pictures', () => {
+  it('refuses a commit whose launcher pictures are the previous release\'s', () => {
+    const why = launcherArtProblem({ keep: false, prevTag: 'v0.2.30', changed: ['packages/ui/src/styles.css'] });
+    expect(why).toMatch(/have not changed since v0\.2\.30/);
+    expect(why).toMatch(/npm run launcher:art/);
+    expect(why).toMatch(/--keep-launcher-art/);
+    expect(launcherArtProblem({ keep: false, prevTag: 'v0.2.30', changed: [] })).toBeTruthy();
+  });
+  it('passes once the generated picture file differs from the previous release', () => {
+    expect(launcherArtProblem({ keep: false, prevTag: 'v0.2.30', changed: ['apps/web/public/launcher/a.webp', LAUNCHER_ART_FILE] })).toBeNull();
+  });
+  it('new picture files alone do not pass: the wired file is the proof', () => {
+    expect(launcherArtProblem({ keep: false, prevTag: 'v0.2.30', changed: ['apps/web/public/launcher/a.webp'] })).toBeTruthy();
+  });
+  it('never blocks a first release, an unreadable diff, or --keep-launcher-art', () => {
+    expect(launcherArtProblem({ keep: false, prevTag: null, changed: [] })).toBeNull();
+    expect(launcherArtProblem({ keep: false, prevTag: 'v0.2.30', changed: null })).toBeNull();
+    expect(launcherArtProblem({ keep: true, prevTag: 'v0.2.30', changed: [] })).toBeNull();
+  });
+  it('the file ship looks for is the one the picture script writes, and it exists', () => {
+    expect(existsSync(new URL('../../../' + LAUNCHER_ART_FILE, import.meta.url))).toBe(true);
+    expect(readFileSync(new URL('../../../scripts/launcher-art.mjs', import.meta.url), 'utf8')).toContain("'packages', 'ui', 'src', 'launcherArt.ts'");
+  });
+  it('--keep-launcher-art is a known flag, off by default', () => {
+    expect(parseArgs([]).keepArt).toBe(false);
+    expect(parseArgs(['--keep-launcher-art'])).toMatchObject({ keepArt: true, error: null });
   });
 });
 

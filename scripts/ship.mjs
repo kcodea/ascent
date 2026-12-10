@@ -6,12 +6,14 @@
  *   npm run ship -- --resume     # continue after exit code 3 (the SQL pause), using the saved plan
  *   npm run ship -- --dry-run    # print the plan (sha, version, steps) and exit; no side effects, no credentials needed
  *   npm run ship -- --no-rescore # skip step 9 (the pool re-score) for this ship
+ *   npm run ship -- --keep-launcher-art # ship with the previous release's launcher pictures, on purpose
  *
  * Only Mike or Kevin saying "Ship Ascent" runs this (CLAUDE.md, "Releasing: Ship Ascent"). The flow:
  *
  *   1. Preflight: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, `gh auth status`.
  *   2. Resolve `origin/main` and REFUSE unless its `verify` check-run concluded success.
- *   3. Version = nextVersion(newest non-draft release tag, bump).
+ *   3. Version = nextVersion(newest non-draft release tag, bump). REFUSE unless the launcher's two update pictures are
+ *      new since that release (owner 2026-12-09; R-LAUNCHER-11): `npm run launcher:art` makes them.
  *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does).
  *      A newly set writer secret prints its SQL line; ship saves .claude/ship-state.json and exits 3 (PAUSED).
  *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release), watch the run.
@@ -40,7 +42,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -60,6 +62,7 @@ const DRY = args.dry;
 const RESUME = args.resume;
 const BUMP = args.bump;
 const RESCORE = args.rescore;
+const KEEP_ART = args.keepArt;
 
 const die = (msg) => { console.error(`\n✗ ${msg}\n`); process.exit(1); };
 const step = (msg) => console.log(`\n• ${msg}`);
@@ -114,6 +117,11 @@ if (RESUME) {
   const version = nextVersion(latest?.tagName ?? null, BUMP);
   console.log(`  latest release ${latest?.tagName ?? '(none)'} -> shipping v${version} (${BUMP})`);
   if (releases.some((r) => r.tagName === `v${version}` && !r.isDraft)) die(`v${version} is already published`);
+  // The launcher's two update pictures must be this release's own (R-LAUNCHER-11).
+  const artProblem = launcherArtProblem({ keep: KEEP_ART, prevTag: latest?.tagName ?? null, changed: latest?.tagName ? changedSince(latest.tagName, sha) : null });
+  if (artProblem && DRY) console.log(`  ! ${artProblem} (a real ship would refuse)`);
+  else if (artProblem) die(`refusing to ship ${sha.slice(0, 9)}: ${artProblem}`);
+  else console.log(`  ✓ launcher pictures: ${KEEP_ART ? 'kept from the previous release (--keep-launcher-art)' : latest?.tagName ? `new since ${latest.tagName}` : 'first release'}`);
   plan = { sha, version, workerUrl: '', hubUrl: '', contentRevision: '', ...(latest?.tagName ? { prevTag: latest.tagName } : {}) };
 }
 

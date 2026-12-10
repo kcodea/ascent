@@ -118,11 +118,12 @@ export function packZipProblem(assets, packText) {
 
 /** Parse ship's argv. Patch unless --minor / --major; anything unknown is an error, never silently ignored. */
 export function parseArgs(argv) {
-  const out = { bump: 'patch', dry: false, resume: false, rescore: true, error: null };
+  const out = { bump: 'patch', dry: false, resume: false, rescore: true, keepArt: false, error: null };
   for (const a of argv) {
     if (a === '--dry-run') out.dry = true;
     else if (a === '--resume') out.resume = true;
     else if (a === '--no-rescore') out.rescore = false;
+    else if (a === '--keep-launcher-art') out.keepArt = true;
     else if (a === '--minor') { if (out.bump === 'major') out.error = 'use only one of --minor / --major'; else out.bump = 'minor'; }
     else if (a === '--major') { if (out.bump === 'minor') out.error = 'use only one of --minor / --major'; else out.bump = 'major'; }
     else { out.error = `unknown argument "${a}"`; break; }
@@ -150,7 +151,29 @@ export function installEnv(env, existingFile) {
   return { ...env, FFMPEG_BIN: existingFile };
 }
 
-export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume] [--no-rescore]';
+export const USAGE = 'usage: npm run ship -- [--minor | --major] [--dry-run] [--resume] [--no-rescore] [--keep-launcher-art]';
+
+// ── THE LAUNCHER'S UPDATE PICTURES (owner 2026-12-09: "whenever we ship ascent, this should be baked in going
+//    forward"; R-LAUNCHER-11) ─────────────────────────────────────────────────────────────────────────────────
+//
+// Every release brings a new picture for the launcher's patch notes tile and one for its cosmetics tile.
+// `npm run launcher:art` draws them and rewrites LAUNCHER_ART_FILE, so that file differing from the previous release
+// is the proof this release has its own. Ship refuses a commit where it does not.
+
+/** The generated file that names the release's two launcher pictures (scripts/launcher-art.mjs writes it). */
+export const LAUNCHER_ART_FILE = 'packages/ui/src/launcherArt.ts';
+
+/**
+ * Why this commit must not ship as it is (a sentence), or null. `changed` is the files that differ from the previous
+ * release, or null when git could not say: unknown never blocks a ship, and neither does a first release.
+ */
+export function launcherArtProblem({ keep, prevTag, changed }) {
+  if (keep || !prevTag || !Array.isArray(changed)) return null;
+  if (changed.includes(LAUNCHER_ART_FILE)) return null;
+  return `the launcher's two update pictures have not changed since ${prevTag}. Make this release's pictures `
+    + '(npm run launcher:art, see CLAUDE.md "Releasing: Ship Ascent"), merge them, wait for verify, and ship again. '
+    + 'To ship with the previous pictures on purpose, pass --keep-launcher-art.';
+}
 
 // ── THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01) ──────────
 //

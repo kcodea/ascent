@@ -21408,4 +21408,30 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (2026-12-09). Before, only warband landings puffed. The Refresh part is a first look the owner asked to see: its amount is the Shop Deal tuner landDust value (1.5 = the warband amount, 0 = off) and the owner has not yet ruled on whether it stays or at what amount. The dust has a minion-shaped hole so it stays under the card; under the smaller shop spell frame that hole showed (owner, same day: "for the spell frame, you can see the cutout shape under"), so the spell dust is shrunk by the tuner landDustSpellSize value (0.8, a first guess the owner tunes by eye; the hole is still minion-shaped, not spell-shaped: PARTIAL).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopLandingDust.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-LAUNCHER-11',
+    title: 'Every release brings its own picture for the launcher\'s patch notes tile and cosmetics tile',
+    statement:
+      'Every release of the desktop app brings a new picture for the launcher\'s Patch notes tile and a new picture for its '
+      + 'Cosmetics tile, each about the note that tile reads from. A release is not shipped with the pictures of the release '
+      + 'before unless an owner says to. When an owner hands over a picture it is used; when none is handed over the '
+      + 'pictures are made from the game\'s own art without asking. A release picture is shown in place of the art of the '
+      + 'tile\'s note, and a tile reads from the note the release names in place of the newest one.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-09', quote: 'i need an image for the new update for the cosmetics section of the launcher, as well as for the patch notes section of the launcher. whenever we ship ascent, this shoudl be baked in going forward. if none are provided, you should make the judgement calls, and generate them yourself' },
+      { kind: 'code', ref: 'feat/launcher-update-art (2026-12-09): scripts/launcher-art.mjs + scripts/launcher-art.json (npm run launcher:art), packages/ui/src/launcherArt.ts (generated), packages/ui/src/launcherNews.ts (pickLauncherNews, releaseArt), apps/desktop/ship/shipLib.mjs (launcherArtProblem), scripts/ship.mjs (step 3), CLAUDE.md "Releasing: Ship Ascent"' },
+    ],
+    example: 'The release after v0.2.30 has no new skins and one headline change, the thin minion ring frames. Its Patch notes tile shows three minions in the new rings over the line about the frames, and its Cosmetics tile shows stained glass, 8 Bit and crayon hero skins over the newest cosmetics note. A ship of a commit that still has the v0.2.30 pictures is refused.',
+    currentBehaviour:
+      'Conforms in the repo from 2026-12-09 (feat/launcher-update-art); players see it from the first release shipped '
+      + 'after it. The ship check compares the generated picture file with the previous release, so it proves the pictures '
+      + 'were made again, not that they are good or on topic: that part is the judgement of whoever ships, and CLAUDE.md '
+      + 'tells the shipping session to look at them. "Made from the game\'s own art" means composed from existing art '
+      + '(skins, heroes, packs, minions in their frames); nothing here paints a new illustration. Before, the Patch notes '
+      + 'tile showed the art of the hero, card or rune of the newest gameplay note and the Cosmetics tile a pack wrapper '
+      + 'cropped to a strip.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/launcherNews.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/launcherArt.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
 ];

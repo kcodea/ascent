@@ -47,6 +47,20 @@ export function previewPlateK(): number {
 }
 const GAP = 14;
 const EDGE = 8;
+/** The "Equipped" tag over the comparison card: its height and its lift above the card's painted top (layout px; collection.css). */
+const EQ_TAG_H = 26;
+const EQ_TAG_LIFT = 6;
+
+/** The union of a card's painted parts in stage px, or null when nothing has a box (jsdom has no layout). */
+function paintedBox(host: Element): { l: number; t: number; r: number; b: number } | null {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const el of host.querySelectorAll(PAINTED)) {
+    const x = rectToStage(el.getBoundingClientRect());
+    if (!x.width || !x.height) continue;
+    l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom);
+  }
+  return Number.isFinite(l) && r > l && b > t ? { l, t, r, b } : null;
+}
 
 /** The painted parts of a plated card, whose union is what the player sees (the plate and frame overhang `.card`). */
 const PAINTED = '.card, .cardplate, img.cframe:not(.cshadow), .plate-tribe, .drawer';
@@ -63,7 +77,7 @@ export function previewPlacement(anchor: Pick<StageRect, 'left' | 'right' | 'top
 
 const EMPTY_MAP: MinionSkinMap = new Map();
 
-export const SkinCardPreview = memo(function SkinCardPreview({ cardId, art, anchor, plate }: {
+export const SkinCardPreview = memo(function SkinCardPreview({ cardId, art, anchor, plate, equipped }: {
   cardId: string;
   /** The skin's art, or undefined for the card's default art. */
   art: string | undefined;
@@ -71,13 +85,24 @@ export const SkinCardPreview = memo(function SkinCardPreview({ cardId, art, anch
   /** A CARD PLATE preview (2026-10-14): the card wears this plate (null = the standard plate). Undefined = the
    *  surrounding scope's plate, so a skin preview shows the plate you wear. */
   plate?: CardPlateLook | null;
+  /** THE EQUIPPED COMPARISON (owner 2026-12-09: "we should have the players currently equipped version of that hover as
+   *  well, to the right of the cosmetic with an Equipped tag on top center of it"): the same card as the player wears it
+   *  today, drawn to the right under an "Equipped" tag. `art` undefined = the card's default art; `plate` as above.
+   *  Omitted when the hovered item IS what is worn. */
+  equipped?: { art: string | undefined; plate?: CardPlateLook | null };
 }): JSX.Element | null {
   const def = CARD_INDEX[cardId];
   const view = useMemo(() => (def ? toView(def) : null), [def]);
   const plateK = useMemo(previewPlateK, []);
   const skins = useMemo<MinionSkinMap>(() => (art ? new Map([[cardId, art]]) : EMPTY_MAP), [cardId, art]);
+  const eqArt = equipped?.art;
+  const eqSkins = useMemo<MinionSkinMap>(() => (eqArt ? new Map([[cardId, eqArt]]) : EMPTY_MAP), [cardId, eqArt]);
   const ref = useRef<HTMLDivElement>(null);
+  const eqRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  // The comparison card's place, from the same one measurement: how far right it sits so the two PAINTED cards (frames
+  // overhang) are GAP apart, and where its painted top is, for the tag.
+  const [eqAt, setEqAt] = useState<{ shift: number; top: number }>({ shift: 0, top: 0 });
 
   // ONE measurement per hover (the parent keys this component by hover), before paint: the painted box relative to
   // the wrapper, then the placement. jsdom has no layout, so a zero box falls back to the card's nominal size.
@@ -85,16 +110,22 @@ export const SkinCardPreview = memo(function SkinCardPreview({ cardId, art, anch
     const host = ref.current;
     if (!host) return;
     const hr = rectToStage(host.getBoundingClientRect());
-    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const el of host.querySelectorAll(PAINTED)) {
-      const x = rectToStage(el.getBoundingClientRect());
-      if (!x.width || !x.height) continue;
-      l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom);
+    const eqHost = eqRef.current;
+    const main = paintedBox(eqHost ? host.querySelector('.colls-cardpreview-slot')! : host);
+    const eq = eqHost ? paintedBox(eqHost) : null;
+    if (!main) { setPos(previewPlacement(anchor, { w: eqHost ? PREVIEW_CW * 2 + GAP : PREVIEW_CW, h: PREVIEW_CH }, stageViewport())); return; }
+    let { l, t, r, b } = main;
+    if (eqHost && eq) {
+      // Measured with the two slots side by side and unshifted: push the comparison right until the painted boxes clear.
+      const shift = Math.round(main.r + GAP - eq.l);
+      setEqAt({ shift, top: Math.round(eq.t - rectToStage(eqHost.getBoundingClientRect()).top) });
+      r = eq.r + shift;
+      t = Math.min(t, eq.t - EQ_TAG_H - EQ_TAG_LIFT);
+      b = Math.max(b, eq.b);
+      l = Math.min(l, eq.l + shift);
     }
-    const measured = Number.isFinite(l) && r > l && b > t;
-    const box = measured ? { w: r - l, h: b - t } : { w: PREVIEW_CW, h: PREVIEW_CH };
-    const at = previewPlacement(anchor, box, stageViewport());
-    setPos(measured ? { left: Math.round(at.left - (l - hr.left)), top: Math.round(at.top - (t - hr.top)) } : at);
+    const at = previewPlacement(anchor, { w: r - l, h: b - t }, stageViewport());
+    setPos({ left: Math.round(at.left - (l - hr.left)), top: Math.round(at.top - (t - hr.top)) });
   }, [anchor]);
 
   if (!view) return null;
@@ -102,14 +133,27 @@ export const SkinCardPreview = memo(function SkinCardPreview({ cardId, art, anch
     left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? undefined : 'hidden',
     '--ch': `${PREVIEW_CH}px`, '--cw': `${PREVIEW_CW}px`, '--ccw': `${PREVIEW_CCW}px`, '--plate-k': plateK,
   } as CSSProperties;
+  const card = (map: MinionSkinMap, look: CardPlateLook | null | undefined): JSX.Element => (
+    <MinionSkinContext.Provider value={map}>
+      {look !== undefined
+        ? <CardPlateContext.Provider value={look}><Card card={view} forceFull suppressPop plated /></CardPlateContext.Provider>
+        : <Card card={view} forceFull suppressPop plated />}
+    </MinionSkinContext.Provider>
+  );
   return createPortal(
-    <div ref={ref} className="colls-cardpreview" style={style} aria-hidden data-card-preview={cardId}>
-      <MinionSkinContext.Provider value={skins}>
-        {plate !== undefined
-          ? <CardPlateContext.Provider value={plate}><Card card={view} forceFull suppressPop plated /></CardPlateContext.Provider>
-          : <Card card={view} forceFull suppressPop plated />}
-      </MinionSkinContext.Provider>
-    </div>,
+    equipped ? (
+      <div ref={ref} className="colls-cardpreview pair" style={style} aria-hidden data-card-preview={cardId}>
+        <div className="colls-cardpreview-slot">{card(skins, plate)}</div>
+        <div ref={eqRef} className="colls-cardpreview-slot eq" style={{ marginLeft: eqAt.shift, '--eq-top': `${eqAt.top}px` } as CSSProperties}>
+          <span className="colls-cardpreview-eqtag">Equipped</span>
+          {card(eqSkins, equipped.plate)}
+        </div>
+      </div>
+    ) : (
+      <div ref={ref} className="colls-cardpreview" style={style} aria-hidden data-card-preview={cardId}>
+        {card(skins, plate)}
+      </div>
+    ),
     stageHost(),
   );
 });

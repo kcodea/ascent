@@ -197,7 +197,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
   const [defaultShown, setDefaultShown] = useState<string | null>(null);
   /** The card-skin preview under the pointer: the card, the art to wear (undefined = default), and the anchor
    *  rect, read ONCE on pointer enter (stage px). */
-  const [hover, setHover] = useState<{ cardId: string; art: string | undefined; rect: StageRect; plate?: CardPlateLook | null } | null>(null);
+  const [hover, setHover] = useState<{ cardId: string; art: string | undefined; rect: StageRect; plate?: CardPlateLook | null; equipped?: { art: string | undefined } } | null>(null);
   const closeGate = useCallback(() => setGate(false), []);
   const openGate = useCallback(() => setGate(true), []);
   const openShop = useCallback(() => { sfx.pulse(); setShopViaNav(false); setShopOpen(true); }, []);
@@ -268,13 +268,18 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
     // locked, blurred tile and never floats its art on a card.
     // A CARD PLATE (2026-10-14) floats a sample card wearing it (owned only, the same rule), or wearing the standard
     // plate after "Use standard plate".
+    // THE EQUIPPED COMPARISON (owner 2026-12-09): beside an owned item you do NOT wear, the same card as you wear it today
+    // (another skin, or its default art; for a plate, the plate you wear). Not for the worn item itself, nor the
+    // "default art" preview, which already is what you wear.
+    const compare = !!item && !asDefault && !isEquipped(item, me);
     if (item && owned.has(item.id) && item.category === 'card_plate') {
-      setHover(el ? { cardId: PLATE_SAMPLE_CARD, art: undefined, rect: rectToStage(el.getBoundingClientRect()), plate: asDefault ? null : plateLookOf(item) } : null);
+      setHover(el ? { cardId: PLATE_SAMPLE_CARD, art: undefined, rect: rectToStage(el.getBoundingClientRect()), plate: asDefault ? null : plateLookOf(item), equipped: compare ? { art: undefined } : undefined } : null);
       return;
     }
     const cardId = item && owned.has(item.id) && item.target?.type === 'card' ? item.target.id : null;
-    setHover(cardId && el ? { cardId, art: asDefault ? undefined : skinArtOf(item), rect: rectToStage(el.getBoundingClientRect()) } : null);
-  }, [owned]);
+    const wornSkin = cardId && compare ? everything.find((c) => c.target?.type === 'card' && c.target.id === cardId && isEquipped(c, me)) : undefined;
+    setHover(cardId && el ? { cardId, art: asDefault ? undefined : skinArtOf(item), rect: rectToStage(el.getBoundingClientRect()), equipped: compare ? { art: wornSkin ? skinArtOf(wornSkin) : undefined } : undefined } : null);
+  }, [owned, everything, me]);
   const clearHover = useCallback(() => setHover(null), []);
 
   const markSeen = useCallback((id: string) => {
@@ -376,7 +381,7 @@ export function CollectionPage({ reducedMotion }: { reducedMotion?: boolean }): 
       {introFor && <AetherIntroPopup userId={introFor} onDone={() => setIntroFor(null)} />}
       {!introUp && <NewRewardsPopup sealedIds={sealedIds} onOpenCrates={(all) => { if (all) openAllBay(); else openBay(); }} />}
       <CrateSignInGate open={gate} onClose={closeGate} />
-      {hover && <SkinCardPreview key={`${hover.cardId}:${hover.art ?? ''}:${hover.plate === undefined ? '' : hover.plate?.id ?? 'standard'}:${hover.rect.left}:${hover.rect.top}`} cardId={hover.cardId} art={hover.art} anchor={hover.rect} plate={hover.plate} />}
+      {hover && <SkinCardPreview key={`${hover.cardId}:${hover.art ?? ''}:${hover.plate === undefined ? '' : hover.plate?.id ?? 'standard'}:${hover.rect.left}:${hover.rect.top}`} cardId={hover.cardId} art={hover.art} anchor={hover.rect} plate={hover.plate} equipped={hover.equipped} />}
       {theatre && (
         <CrateOpener
           queue={theatre.queue}

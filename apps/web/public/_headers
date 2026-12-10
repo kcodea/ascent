@@ -45,6 +45,10 @@
   Cache-Control: public, max-age=86400
 /currency/*
   Cache-Control: public, max-age=86400
+# The desktop launcher's two update pictures (scripts/launcher-art.mjs). Their names carry the release's label, so a new
+# release is a new file.
+/launcher/*
+  Cache-Control: public, max-age=86400
 # The build's phone copies (phoneArtPlugin.ts): without a rule a phone asked the server about each one on every visit.
 /m1/*
   Cache-Control: public, max-age=86400

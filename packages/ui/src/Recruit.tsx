@@ -9961,7 +9961,7 @@ export function Recruit() {
 
       {/* ANCIENTS: the awakening Discover. It waits for every other decision overlay, and for the curtain, so it never
           stacks on one. The exception (R-ANCIENT-ORDER-01): a Runeforge it leads waits for IT (`forgeHeld`). */}
-      <AncientOfferOverlay held={overlaysHeld || awakeningWaits(run)} run={run} dispatch={dispatch}
+      <AncientOfferOverlay held={overlaysHeld || awakeningWaits(run)} run={run} dispatch={dispatch} cardView={conjuredView}
         minimized={ancientMin} setMinimized={setAncientMin} />
 
       <RuneforgeOverlay

@@ -105,6 +105,6 @@ describe('rail scout card: rune tips', () => {
     expect(runeTipLines('rune_recollection', { live: null })!.liveLine).toBeNull();
     // Your own run always knows (none cast yet is an answer).
     expect(runeTipLines('rune_recollection', { run: { ...run, firstSpellThisTurnId: undefined } })!.liveLine)
-      .toBe('Now: nothing cast yet this turn');
+      .toBe('Now: no Shop spell cast yet this turn');
   });
 });

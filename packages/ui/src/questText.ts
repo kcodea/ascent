@@ -148,9 +148,9 @@ const EOT_EFFECT_TEXT: Record<Extract<QuestReward, { kind: 'recurringEndOfTurn' 
   weldMoneyBotsEdgeMechs: 'End of Turn: weld a Money Bot onto your leftmost and rightmost Mech',
   undeadPlayedAtk: 'End of Turn: your Undead gain +3 Attack for each card you played this turn',
   attachClingDrones: 'End of Turn: weld a Cling Drone onto up to 3 of your Mechs',
-  recastFirstSpell: 'End of Turn: cast the first spell you cast this turn again',
+  recastFirstSpell: 'End of Turn: cast the first Shop spell you cast this turn again',
   grantAles: 'End of Turn: get 2 Dwarven Ales',
-  copyFirstSpell: 'End of Turn: get a copy of the first spell you cast this turn',
+  copyFirstSpell: 'End of Turn: get a copy of the first Shop spell you cast this turn',
   grantRuby: 'End of Turn: get a Ruby',
   grantRuby2: 'End of Turn: get 2 Rubies',
   grantFacetwright: 'Start of every turn: get a Facetwright',
@@ -535,7 +535,7 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
       // card, so until you cast something the badge cannot tell you WHAT you are getting. Resolve it live.
       if (r.effect !== 'copyFirstSpell') return null;
       const spell = live.firstSpellId ? CARD_INDEX[live.firstSpellId] : undefined;
-      return spell ? `Now: a copy of ${spell.name}` : 'Now: nothing cast yet this turn';
+      return spell ? `Now: a copy of ${spell.name}` : 'Now: no Shop spell cast yet this turn';
     }
     case 'runeEldersVoice': {
       // Elder's Voice names no card, so the badge resolves WHICH Shout its End of Turn will repeat (live-text rule).

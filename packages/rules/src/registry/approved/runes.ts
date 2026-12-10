@@ -4029,6 +4029,25 @@ export const RUNES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeSpellTribeBoardOnly.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-RUNE-FIRST-SHOP-SPELL-01',
+    title: 'The first spell of the turn means the first Shop spell, wherever it falls in the turn',
+    statement:
+      'Every effect that reads the first spell you cast this turn (Recollection, Runic Refrain, Recurrence, Spellwheel Savant, '
+      + 'Spellvault Drake, Comet Conductor, Intelligent) reads the first Shop spell you cast that turn. A Gift counts as a spell '
+      + 'cast but is never that spell, and casting a Gift first does not use up the slot: the next Shop spell you cast is the '
+      + 'first, even if it is your third cast. Once set it does not change for the rest of the turn.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09 (Recollection)', quote: 'i used a gift first and it broke it? i think it should say first shop spell, and should always grant the first shop spell that you cast that turn even if its the 3rd spell' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the firstSpellThisTurnId record in the cast pipeline); packages/content/src/runes.ts rune_recollection; packages/ui/src/questText.ts' },
+    ],
+    contentIds: ['rune_recollection'],
+    currentBehaviour: 'Fixed 2026-12-09. The record was written only on the turn\x27s very first cast, and a Gift counts as a cast, so a Gift cast first left no Shop spell recorded for the whole turn.',
+    example: 'You hold Recollection. You cast a Gift, then Growth, then Apples. At End of Turn you get a copy of Growth.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/firstShopSpell.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-RUNE-OPEN-APPETITE-01',
     title: 'With Open Appetite, an Appetite Agent can target a minion of any type, at every step of the aim',
     statement:

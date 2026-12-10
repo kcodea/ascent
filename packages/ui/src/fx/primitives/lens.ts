@@ -50,7 +50,7 @@ const SPECS = {
     help: 'ring = a ripple: one band that pushes the picture apart. dome = a magnifying bead: the whole disc pulls inward. edge = a slab of glass: only the rim bends. band = the bend runs along the path from source to target (use a Travel anchor), for tendrils and beams.',
   },
   size: {
-    kind: 'slider', label: 'Size', group: 'Lens', min: 40, max: 1600, step: 2, default: 260, axis: 'scale', essential: true,
+    kind: 'slider', label: 'Size', group: 'Lens', enabledWhen: { param: 'shape', not: 'band' }, min: 40, max: 1600, step: 2, default: 260, axis: 'scale', essential: true,
     help: 'Round shapes: the lens\'s diameter at full scale, in px. Fixed for a play; Grow from / Grow to animate it. No effect on band.',
   },
   refraction: {
@@ -58,11 +58,11 @@ const SPECS = {
     help: 'How hard the picture behind bends, as a share of the lens\'s size (band: of its thickness). Around 0.05 is a heat shimmer; 0.2 is thick glass.',
   },
   reach: {
-    kind: 'slider', label: 'Band width', group: 'Lens', min: 0.05, max: 1, step: 0.01, default: 0.3,
-    help: 'ring: how wide the ripple band is. edge: how far in from the rim the bend starts. Share of the radius. No effect on dome or band.',
+    kind: 'slider', label: 'Ring width', group: 'Lens', enabledWhen: { param: 'shape', not: 'band' }, min: 0.05, max: 1, step: 0.01, default: 0.3,
+    help: 'ring: how wide the ripple is. edge: how far in from the rim the bend starts. Share of the radius. No effect on dome. For the band shape, use Thickness instead.',
   },
   radius: {
-    kind: 'slider', label: 'Band position', group: 'Lens', min: 0.2, max: 0.95, step: 0.01, default: 0.8,
+    kind: 'slider', label: 'Ring position', group: 'Lens', enabledWhen: { param: 'shape', is: 'ring' }, min: 0.2, max: 0.95, step: 0.01, default: 0.8,
     help: 'ring only: where the band sits between the centre (0) and the rim (1).',
   },
   curve: {
@@ -78,27 +78,27 @@ const SPECS = {
     help: 'A blur over the bent picture, in px. 0 = clear glass.',
   },
   thickness: {
-    kind: 'slider', label: 'Thickness', group: 'Band', min: 10, max: 400, step: 1, default: 80, axis: 'scale',
+    kind: 'slider', label: 'Thickness', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, min: 10, max: 400, step: 1, default: 80, axis: 'scale',
     help: 'band only: how wide the bend is across the path, in px. Set it a little wider than the tendril so the ripple shows at its edges.',
   },
   follow: {
-    kind: 'enum', label: 'Follow', group: 'Band', options: BAND_FOLLOWS, default: 'travel',
+    kind: 'enum', label: 'Follow', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, options: BAND_FOLLOWS, default: 'travel',
     help: 'band only: which path the bend lies on. travel = this layer\'s own travel arc (matches a Trail with the same bow; use a Travel anchor). beam = the path the first Beam layer in this effect is drawing, including its Arc and any random roll; it is revealed as that beam reaches out.',
   },
   bandProfile: {
-    kind: 'enum', label: 'Band look', group: 'Band', options: BAND_PROFILES, default: 'wake',
+    kind: 'enum', label: 'Band look', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, options: BAND_PROFILES, default: 'wake',
     help: 'band only. wake = a ripple running beside the path: the picture pushes out near it and in further off. tube = a glass rod: the picture pulls toward the path, hardest at the band\'s edge.',
   },
   taper: {
-    kind: 'slider', label: 'End taper', group: 'Band', min: 0, max: 0.5, step: 0.01, default: 0.15,
+    kind: 'slider', label: 'End taper', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, min: 0, max: 0.5, step: 0.01, default: 0.15,
     help: 'band only: the share of the path, at each end, over which the bend eases to nothing.',
   },
   reveal: {
-    kind: 'enum', label: 'Reveal', group: 'Band', options: BAND_REVEALS, default: 'withHead',
+    kind: 'enum', label: 'Reveal', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, options: BAND_REVEALS, default: 'withHead',
     help: 'band only. withHead = the bend is uncovered as the layer\'s head travels the path (needs a Travel anchor). whole = the full length shows at once.',
   },
   segment: {
-    kind: 'slider', label: 'Segment', group: 'Band', min: 0.05, max: 1, step: 0.01, default: 1,
+    kind: 'slider', label: 'Segment', group: 'Band', enabledWhen: { param: 'shape', is: 'band' }, min: 0.05, max: 1, step: 0.01, default: 1,
     help: 'band only, with Reveal = withHead: how much of the path stays bent behind the head. 1 = everything it has crossed; 0.3 = a short stretch that travels with it.',
   },
   lifeMs: {
@@ -106,11 +106,11 @@ const SPECS = {
     help: 'How long the lens lasts, in ms. It grows and fades across this window, then is removed.',
   },
   scaleFrom: {
-    kind: 'slider', label: 'Grow from', group: 'Motion', min: 0, max: 2, step: 0.01, default: 0.2,
+    kind: 'slider', label: 'Grow from', group: 'Motion', enabledWhen: { param: 'shape', not: 'band' }, min: 0, max: 2, step: 0.01, default: 0.2,
     help: 'Scale at the start of its life (1 = the Size above). A ripple starts small. No effect on band.',
   },
   scaleTo: {
-    kind: 'slider', label: 'Grow to', group: 'Motion', min: 0, max: 3, step: 0.01, default: 1,
+    kind: 'slider', label: 'Grow to', group: 'Motion', enabledWhen: { param: 'shape', not: 'band' }, min: 0, max: 3, step: 0.01, default: 1,
     help: 'Scale at the end of its life. No effect on band.',
   },
   fadeIn: {

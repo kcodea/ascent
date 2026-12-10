@@ -137,7 +137,7 @@ export const RUNES: RuneDef[] = [
     id: 'rune_recollection',
     name: 'Recollection',
     cost: 2, // balance 9/23 (was 3)
-    text: '**End of Turn:** get a **copy** of the first spell you cast this turn.',
+    text: '**End of Turn:** get a **copy** of the first **Shop spell** you cast this turn.', // owner 2026-12-09: "it should say first shop spell" (a Gift never counts)
     reward: { kind: 'recurringEndOfTurn', effect: 'copyFirstSpell' },
     sets: ['set2', 'set3'], // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
   },

@@ -15557,7 +15557,12 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
   // re-record (spellsThisTurn is nonzero by then).
   // A GIFT is never recorded as the turn's first spell: Rune of Recurrence recasts that id at End of Turn,
   // which would duplicate a Gift (owner rule 2026-08-26 — a Gift is not a Shop spell and can't be copied).
-  if (state.spellsThisTurn === 0 && !spellDef.gift) state.firstSpellThisTurnId = spellDef.id;
+  // THE FIRST *SHOP* SPELL, WHEREVER IT FALLS (owner report 2026-12-09: a Gift cast first "broke" Recollection; "should
+  // always grant the first shop spell that you cast that turn even if its the 3rd spell", R-RUNE-FIRST-SHOP-SPELL-01).
+  // This used to ask `spellsThisTurn === 0`, and a Gift counts as a cast, so a Gift cast first used up the one chance
+  // and no Shop spell was ever recorded that turn. Now the record is simply empty until a non-Gift lands. Once set it
+  // never changes until the wave resets it, so an End of Turn recast still cannot re-record.
+  if (state.firstSpellThisTurnId === undefined && !spellDef.gift) state.firstSpellThisTurnId = spellDef.id;
   // Set 2 — Chef Gary Toast reads "Ales triggered this turn", so the tally lives with the other per-turn counters.
   if (ALE_IDS.includes(spellDef.id)) {
     if (state.aleExtraCasts) procRuneId(state, 'rune_bottomless_cask');

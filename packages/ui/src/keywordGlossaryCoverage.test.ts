@@ -13,7 +13,7 @@
  * `resilientward` left the kept list on 2026-10-15: a Gilded Whispwarder (Set 3) prints it.
  */
 import { describe, it, expect } from 'vitest';
-import { ALL_CARDS, EPIC_RUNES, EQUIPMENT, GIFTS, QUEST_DEFS, RUNES } from '@game/content';
+import { ALL_CARDS, EPIC_RUNES, EQUIPMENT, GIFTS, QUEST_DEFS, RUNES, RUNE_INDEX } from '@game/content';
 import { HEROES } from '@game/sim';
 import type { Keyword } from '@game/core';
 import { KEYWORD_GLOSSARY, PILL_GLOSSARY } from './keywordGlossary';
@@ -84,12 +84,14 @@ describe('keyword glossary ↔ shipped text', () => {
   });
 
   // The three surfaces named in the owner's ask, pinned by text (not by card id, which may rename).
-  it('Amplified: the rune, the Grand Workshop, the Calibration Wrench and Calibration Master all raise the pill', () => {
+  // The Amplified state was shelved 2026-12-10 (owner): the two runes and Calibration Master are archived, so they are no
+  // longer in the shipped texts. The keyword and its pill stay (a saved run can still hold Amplified Equipment).
+  it('Amplified: the Calibration Wrench still raises the pill; the archived rune texts do too', () => {
     const owners = texts.filter((t) => detectCardKeywords({ keywords: t.keywords, text: t.text }).some((e) => e.id === 'amplified')).map((t) => t.owner);
-    expect(owners).toContain('rune rune_amplification');
-    expect(owners).toContain('rune rune_grand_workshop');
     expect(owners.some((o) => o.startsWith('equipment calibration_wrench'))).toBe(true);
-    expect(owners.some((o) => /n3_calibration/.test(o))).toBe(true);
+    for (const id of ['rune_amplification', 'rune_grand_workshop', 'rune_empty_hands']) {
+      expect(detectCardKeywords({ keywords: [], text: RUNE_INDEX[id]!.text }).some((e) => e.id === 'amplified'), id).toBe(true);
+    }
     expect(KEYWORD_GLOSSARY.find((d) => d.id === 'amplified')!.def).toBe('An Amplified Equipment will trigger its effect twice for no additional gold.');
     // …and not on unrelated text.
     expect(detectCardKeywords({ keywords: [], text: '**Shout:** give a friendly minion **+2/+2**.' }).map((e) => e.id)).toEqual(['shout']);

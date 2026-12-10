@@ -1924,6 +1924,24 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     });
   },
 
+  /** BACKDRAFT (owner rework 2026-12-10): "When a friendly Demon dies, deal 3 damage to a random enemy." A death
+   *  watcher: ANOTHER friendly `tribe` minion dies while this still stands, and this deals `amount` to `targets`
+   *  different random living enemy minions (Gilded: twice as many). Backdraft is the dealer, so it is its damage
+   *  (Pummel, Leech and kill credit read it). No enemy standing = nothing. Combat only: the Shop has no enemies. */
+  onTribeDeathDamageRandomEnemy: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0) return;
+    if (!minion || minion === self || minion.side !== self.side) return;
+    const tribe = str(params.tribe);
+    if (tribe && !combatArena(ctx, self).isTribe(minion, tribe)) return;
+    const amount = num(params.amount, 3);
+    const pool = ctx.living(self.side === 'player' ? 'enemy' : 'player');
+    if (pool.length === 0 || amount <= 0) return;
+    const targets: Minion[] = [];
+    for (let i = 0; i < num(params.targets, 1) * mul(self) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    for (const t of targets) if (!t.dead && t.health > 0) ctx.damage(t, amount, false, false, self);
+  },
+
   /** Set 2 — Warflame (combat): whenever a friendly minion of `tribe` attacks, cast a NAMED spell (Dragonflame).
    *  Any qualifying ally's swing fires it (Windfury → per swing); the caster's own swing counts too. */
   // ARENA-MIGRATED (Rally family): one body in arena.ts; the payload guard stays with dispatch.

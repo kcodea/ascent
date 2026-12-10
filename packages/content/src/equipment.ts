@@ -50,6 +50,10 @@ export interface EquipmentDefinition {
    *  one meaning, read by the one aim rule (`packages/sim/src/equipmentAim.ts`): Treat Bag, Leash and Culling Knife
    *  gate on Beasts, Soul Jar on Demons. */
   targetTribe?: Tribe;
+  /** THE AIM EXCLUDES A TYPE (Culling Knife, owner 2026-12-10: "a friendly non-Beast"): a board minion of this type is
+   *  never a legal first aim (the shared tribe predicate, so All-types, dual-type and added types count as that type
+   *  and are refused). Read by the one aim rule beside `targetTribe`. */
+  targetNotTribe?: Tribe;
   /** A SECOND AIM (Culling Knife: the Beast to destroy, then the minion that takes its stats). The player picks the
    *  first target (`targetUid`, gated by `targetTribe`), then a second, DIFFERENT friendly board minion of any type
    *  (`targetUid2`). Both ride one `activateEquipment`, so nothing is paid until both are picked and a cancel between
@@ -722,40 +726,41 @@ export const LEASH: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
 };
 
-/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly Beast. Give its stats to a random friendly minion."
- *  ONE aim, the Beast (owner 2026-11-30: "culling knife should only select the beast to destroy, the buff should go
- *  to a random friendly minion"). The heir is a seeded random pick (`randomSecond`) among your other board minions,
- *  never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion the Beast is not a legal aim and
- *  nothing is paid. The heir takes the Beast's CURRENT Attack and Health, then the Beast dies a real Shop death (the
+/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly non-Beast. Give its stats to Pack Elder."
+ *  OWNER REWORK 2026-12-10 ("choose a friendly non-beast. give its stats to a pack elder"; it was: destroy a Beast, a
+ *  random other minion takes the stats). ONE aim: a friendly minion that is NOT a Beast (`targetNotTribe`; an All-types
+ *  minion is a Beast, so it is never a legal aim). The heir is the granting Pack Elder (`heir: 'source'`); when that
+ *  body is gone (a fire outside the slot) it is the left-most other Pack Elder on your board, and with none nothing
+ *  fires. The heir takes the aim's CURRENT Attack and Health, then the aim dies a real Shop death (the
  *  Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body returns). Gilded gives
  *  double the stats (`mult`). */
 export const CULLING_KNIFE: EquipmentDefinition = {
   id: 'culling_knife',
   name: 'Culling Knife',
-  text: 'Destroy a friendly **Beast**. Give its stats to a random friendly minion.',
-  goldenText: 'Destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
+  text: 'Destroy a friendly non-**Beast**. Give its stats to **Pack Elder**.',
+  goldenText: 'Destroy a friendly non-**Beast**. Give **double** its stats to **Pack Elder**.',
   baseCost: 3,
   targetMode: 'friendly',
-  targetTribe: 'beast',
-  randomSecond: 'friendly',
-  aimPrompt: ['Select a Beast to destroy'],
+  targetNotTribe: 'beast',
+  aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
-  params: { tribe: 'beast', mult: 1 },
-  gildedParams: { tribe: 'beast', mult: 2 },
+  params: { notTribe: 'beast', heir: 'source', mult: 1 },
+  gildedParams: { notTribe: 'beast', heir: 'source', mult: 2 },
 };
 
-/** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Tier 6 Beast." The Coffin Flop shape (the shared
- *  `battlecryDiscoverMinion`), pinned to exactly Tier 6 whatever the Shop tier. Gilded Discovers twice. */
+/** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Beast." The Coffin Flop shape (the shared
+ *  `battlecryDiscoverMinion`), at or below your Shop tier like any Discover (owner balance 2026-12-10; it was pinned
+ *  to exactly Tier 6). Gilded Discovers twice. */
 export const CALL_OF_THE_WILD: EquipmentDefinition = {
   id: 'call_of_the_wild',
   name: 'Call of the Wild',
-  text: '**Discover** a **Tier 6 Beast**.',
-  goldenText: '**Discover 2 Tier 6 Beasts**.',
-  baseCost: 3, // planner balance 2026-12-01 (was 1)
+  text: '**Discover** a **Beast**.',
+  goldenText: '**Discover 2 Beasts**.',
+  baseCost: 2, // owner balance 2026-12-10 (was 3; planner balance 2026-12-01 before that, was 1)
   targetMode: 'none',
   effectId: 'battlecryDiscoverMinion',
-  params: { tribe: 'beast', tier: 6 },
-  gildedParams: { tribe: 'beast', tier: 6, count: 2 },
+  params: { tribe: 'beast' },
+  gildedParams: { tribe: 'beast', count: 2 },
 };
 
 /**
@@ -805,7 +810,7 @@ export const SOUL_JAR: EquipmentDefinition = {
   name: 'Soul Jar',
   text: 'A friendly **Demon Consumes** every minion in the Shop.',
   goldenText: 'A friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
-  baseCost: 3,
+  baseCost: 4, // owner balance 2026-12-10 (was 3)
   targetMode: 'friendly',
   targetTribe: 'demon',
   mayTargetSelf: true,

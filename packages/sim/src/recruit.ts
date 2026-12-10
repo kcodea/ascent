@@ -2469,7 +2469,18 @@ function spellCastsWithout(state: RunState, def: CardDef, card: Pick<BoardCard, 
   // whatever the spell would otherwise do.
   // …and a per-INSTANCE extra (Rune of the Astral Draft stamps its Discover pick `extraCasts: 1`) — added, like
   // Nimbus, because it reads "casts an additional time". Only the cast sites that hold the hand card pass it.
-  return mult + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
+  return mult + shopSpellBoardExtra(state, def) + nextSpellExtra(state) + (off.has('rune_astral_draft') ? 0 : (card?.extraCasts ?? 0));
+}
+
+/**
+ * QUEEN MORRO (owner rework 2026-12-10): "Your Shop spells cast an additional time." +`shopSpellExtraCast` per copy on
+ * your board (x2 Gilded), ADDED like every "additional time" source. A Shop spell only: never a Ruby, a Gift or a
+ * Whisper (those count their casts elsewhere and never reach `spellCasts`; the guard keeps it so). Read-only: nothing
+ * is spent, so the UI's x N badge previews it. `singleCast` returns before this is read.
+ */
+export function shopSpellBoardExtra(state: Pick<RunState, 'board'>, def: Pick<CardDef, 'spell' | 'gift' | 'ruby' | 'giftMulticast'>): number {
+  if (!def.spell || def.gift || def.ruby || def.giftMulticast) return 0;
+  return state.board.reduce((n, c) => n + (CARD_INDEX[c.cardId]?.shopSpellExtraCast ?? 0) * (c.golden ? 2 : 1), 0);
 }
 
 /** Implosion's cast count: once by default, plus one more per Demon you control (so 1 + your Demons). Shared by
@@ -11432,17 +11443,25 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     } else if (!ctx.state.hand.some((c) => c.uid === target.uid)) return;
     addBuff(target, nameOf(self), num(params.attack, 0), num(params.health, 0));
   },
-  /** CULLING KNIFE (one Equipment TRIGGER, aimed at the Beast; the heir `target2` is the reducer's seeded random pick,
-   *  `randomSecond`, owner 2026-11-30): the heir gains the aimed `tribe` minion's CURRENT
+  /** CULLING KNIFE (one Equipment TRIGGER, aimed at a non-Beast, `notTribe`; the heir is the granting Pack Elder,
+   *  `heir: 'source'`, owner 2026-12-10. A `target2` heir, aimed or the reducer's seeded `randomSecond` pick, is still
+   *  honoured for a definition that uses one): the heir gains the aimed minion's CURRENT
    *  Attack and Health x `mult`, then that minion is destroyed: a real Shop death through the deferred `pendingDeath`
    *  (the Deathfibrillator path), so its Echo fires, death watchers hear it and a Rise / Rebirth body returns. A
    *  repeat trigger (Amplified) pays the stats again; the body still dies once. */
   equipmentDestroyGiveStats: (ctx, self, params, payload) => {
-    const target = payload.target, heir = payload.target2;
+    const target = payload.target;
+    // The heir: an aimed / random second body, else (`heir: 'source'`, Culling Knife since 2026-12-10) the granting
+    // body itself, else the left-most other copy of it on the board (the granter was sold: a fire outside the slot).
+    const heir = payload.target2 ?? (str(params.heir) === 'source'
+      ? ctx.state.board.find((c) => c.uid === self.uid) ?? ctx.state.board.find((c) => c.cardId === self.cardId && c.uid !== target?.uid)
+      : undefined);
     if (!target || !heir || target.uid === heir.uid) return;
     if (!ctx.state.board.some((c) => c.uid === target.uid) || !ctx.state.board.some((c) => c.uid === heir.uid)) return;
     const tribe = str(params.tribe) as Tribe | '';
     if (tribe && !isTribe(target, tribe)) return;
+    const notTribe = str(params.notTribe) as Tribe | '';
+    if (notTribe && isTribe(target, notTribe)) return;
     if (ctx.state.pendingDeath && ctx.state.pendingDeath.uid !== target.uid) return; // one deferred death at a time
     const mult = Math.max(1, num(params.mult, 1));
     addBuff(heir, nameOf(self), Math.max(0, target.attack) * mult, Math.max(0, target.health) * mult);
@@ -11740,7 +11759,7 @@ export function hasEquip(c: CardDef | undefined): boolean {
 export function offerDiscover(
   state: RunState,
   discoverTier: number,
-  opts?: { tier?: number; filter?: (c: CardDef) => boolean; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; maxTier?: number },
+  opts?: { tier?: number; filter?: (c: CardDef) => boolean; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; maxTier?: number; minTier?: number },
 ): void {
   const baseFilter = opts?.filter ?? (() => true);
   const tribe = opts?.tribe;
@@ -11786,6 +11805,7 @@ export function offerDiscover(
     pool = poolOf(state).buyable.filter(
       (c) =>
         c.tier <= target &&
+        c.tier >= (opts?.minTier ?? 1) && // a tier RANGE (Pack Mother: "a Beast from Tier 5 or 6"), with an explicit maxTier
         inRunTribes(c, state.tribes) &&
         (state.pool[c.id] ?? 0) > 0 && // only offer cards with copies left — Discover draws from the finite pool
         filter(c),
@@ -11851,6 +11871,7 @@ export function openDiscover(state: RunState, spec: DiscoverSpec): void {
       filter: spec.golden ? ((f) => (c: CardDef): boolean => canBeGilded(c) && (!f || f(c)))(spec.filter ? discoverFilter(spec.filter) : undefined) : spec.filter ? discoverFilter(spec.filter) : undefined,
       topTierFirst: spec.topTierFirst,
       maxTier: spec.maxTier,
+      minTier: spec.minTier,
     });
     // Disco Dan's Setlist: carry the lock tier onto the open offer so the resolved pick becomes a
     // locked hand card (only set if the offer actually opened). Hourglass Reserve (`lockWave`) + Funeral on Loan

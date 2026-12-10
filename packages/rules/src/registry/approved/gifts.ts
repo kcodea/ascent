@@ -194,23 +194,25 @@ export const GIFTS_RULES: GameRule[] = [
   },
   {
     id: 'R-SPELL-MORRO-01',
-    title: 'Queen Morro: every spell cast in combat (Shop spells, Rubies, Whispers, minion / rune casts) casts +1 more time (+2 Gilded), live',
+    title: 'Queen Morro: your Shop spells cast +1 more time from hand (+2 Gilded); never a Ruby, Whisper or Gift, nothing in combat',
     statement:
-      'While Queen Morro (Set 3 Dragon, T5 7/8) is alive on a side, every spell that side casts IN COMBAT resolves one '
-      + 'additional time (two for a Gilded Morro; several Morros add up), added to the other extra-cast sources (Runebloom '
-      + 'Matriarch, the Ancient of War). Each extra cast is a real cast: it counts for every spell tally, quests and runes, '
-      + 'Runebind improves per cast, and it has its own announcement and FX. A Ruby played in combat outside a spell cast '
-      + 'repeats too (a spell\'s own Rubies already repeat with the spell, never squared). A dead Morro stops paying. '
-      + 'Shop-phase casts are untouched.',
+      'While Queen Morro (Set 3 Dragon, T5 7/8, also in Cascades) is on your board, every Shop spell you cast from hand '
+      + 'resolves one additional time (two for a Gilded Morro; several Morros add up). The extra casts are ADDED, like '
+      + 'every other "additional time" source (a next-spell charge, Last Call), after the multipliers. Each extra cast is '
+      + 'a real cast: it counts for every spell tally, quest and rune. Shop spells only: a Ruby, a Whisper and a Gift are '
+      + 'not Shop spells and are untouched, and a spell that cannot multi-cast (Mirror Image, Channeling the Devourer) '
+      + 'still casts once. A Morro in hand does nothing. She has no combat effect: spells cast in combat resolve as if '
+      + 'she were not there. The x N badge on a Shop spell in hand shows the count before you cast.',
     domain: 'gifts',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner addition 2026-10-14 (Queen Morro)', quote: 'counts all spells, rubies, shop spells, whispers etc' },
-      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts spellCastRepsFor / combatSpellsExtra; packages/core/src/effects/factories.ts castInCombat, playRubyOn' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Cascades balance notes)', quote: 'queen morro - change it to shop spells cast an additional time' },
+      { kind: 'card-text', ref: 'd3_morro', quote: 'Your Shop spells cast an additional time.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts shopSpellBoardExtra (read by spellCastsWithout); packages/core/src/types.ts CardDef.shopSpellExtraCast; packages/content/src/cards/set3/dragons.ts d3_morro' },
     ],
     contentIds: ['d3_morro'],
-    currentBehaviour: 'Conforms as of 2026-10-14.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Dragons1014.test.ts'], lastVerifiedAt: '2026-10-14' },
+    currentBehaviour: 'Conforms from 2026-12-10. Before (owner 2026-10-14) she read "Your spells cast an additional time in combat" and repeated every combat cast (Shop spells, Rubies, Whispers, minion and rune casts); that combat rule is gone and its primitive (combatSpellsCastExtra) stays in the engine unused. Builder reading the owner has not confirmed: the extra cast is added after the multipliers, not multiplied by them. Set 3 and Cascades are not live.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Dragons1014.test.ts', 'packages/sim/src/cascadesNeutrals.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
   {
     id: 'R-DRAGON-GATHERER-01',

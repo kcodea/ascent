@@ -121,7 +121,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   armChooseBoth: { phase: 'combat', kind: 'no-surface', why: "SHOP_ONLY_SHOUTS: Double Dealer arms her own 'first Choose One "
     + "this turn' latch; Choose One is played from HAND in the SHOP. A combat re-fire logs its line live; settle arms "
     + 'her run card once (Start of Turn re-arms her anyway)' },
-  combatSpellsCastExtra: { phase: 'recruit', kind: 'no-surface', why: 'Queen Morro (Set 3, 2026-10-14): "Your spells cast an additional time IN COMBAT"; a passive read by the combat cast path, and by its own text never in the Shop' },
+  onTribeDeathDamageRandomEnemy: { phase: 'recruit', kind: 'no-surface', why: 'Backdraft (rework 2026-12-10): "When a friendly Demon dies, deal 3 damage to a random enemy"; the Shop has no enemy minions, so a Shop death has nothing to hit' },
   onDragonAttackCastWhisper: { phase: 'recruit', kind: 'no-surface', why: 'Whaloo (Set 3, 2026-10-14) answers a Dragon ATTACKING; no attack happens in the Shop (a shop-side Rally pass is not an attack), and "3 times per combat" is a fight cap' },
   friendlyAttacksPlayRubiesSelf: { phase: 'recruit', kind: 'no-surface', why: 'Frack Attack (Set 3, 2026-10-22) counts friendly ATTACKS in a per-combat meter; no attack happens in the Shop (a shop-side Rally pass is not an attack), the Whaloo reading' },
   rallyGrantFirstSpellCopy: { phase: 'recruit', kind: 'no-surface', why: 'Comet Conductor is "once per COMBAT" by its text; a shop Rally pass (Chef) is not a fight, and the copy is the payout of the fight' },

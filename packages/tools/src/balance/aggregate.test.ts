@@ -52,16 +52,17 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-11-01: owner hero balance (eleven hero Armor changes, Tradesman upgrade surcharge 2 -> 1).
     // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
     // Regenerated 2026-12-01: +10 Armor on every hero and the per-mode loss cap lift (R-HERO-ARMOR-10-01, R-LOSS-CAP-LIFT-01).
+    // Regenerated 2026-12-10: Queen Morro is a Shop card now (Shop spells cast an additional time) and the Amplified content left Set 3 (two minions, three runes).
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:4.97",
-        "fibbsy:30:3.77",
-        "gorr:30:4.63",
-        "harlan:30:4.63",
-        "midas:30:4.97",
-        "nadja:30:4.03",
-        "pete:30:4.43",
-        "warden:30:4.57",
+        "drakko:30:5.17",
+        "fibbsy:30:3.83",
+        "gorr:30:4.70",
+        "harlan:30:4.83",
+        "midas:30:4.73",
+        "nadja:30:3.97",
+        "pete:30:4.37",
+        "warden:30:4.40",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

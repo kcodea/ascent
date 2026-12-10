@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } from '@game/core';
 import { CARD_INDEX, EQUIPMENT_INDEX, SETS, WHISPER_IDS, poolFor } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
-import { spellDisplayText } from './recruit';
+import { shopSpellBoardExtra, spellCasts, spellDisplayText } from './recruit';
 
 /**
  * SET 3 DRAGONS, the 2026-10-14 owner batch (the Whisper Dragons moved into Set 3 the same day):
  *
  *  - WHALOO (T6 9/10): "When a Dragon attacks, cast Runebind on it. (3 times per combat)" — R-WHISPER-03.
  *  - FALX (T5 6/5) + its Whisper RIPPLE: "Trigger a minion's Shout." — R-WHISPER-04.
- *  - QUEEN MORRO (T5 7/8): "Your spells cast an additional time in combat." — R-SPELL-MORRO-01.
+ *  - QUEEN MORRO (T5 7/8): "Your Shop spells cast an additional time." (owner rework 2026-12-10) — R-SPELL-MORRO-01.
  *  - SHUSH (T4 5/4): "Equip: Jar of Secrets (2): Get 3 random Whispers." — R-WHISPER-05.
  *  - A Gilded granter's Whisper is gilded: the effect (and Runebind's improve) doubles, on every surface — R-WHISPER-06.
  *  - Runebind's FX trigger (the buff tagged with the spell) on every cast source, both phases — R-WHISPER-07.
@@ -108,42 +108,60 @@ describe('R-WHISPER-03: Whaloo casts Runebind on an attacking Dragon (3 times pe
   });
 });
 
-describe('R-SPELL-MORRO-01: Queen Morro, "Your spells cast an additional time in combat"', () => {
-  it('every combat cast repeats: Whaloo\'s Runebind lands twice per trigger (Runebind improves per cast; the cap counts triggers)', () => {
-    const r = fight([m('d4_galas', { health: 60 }), m('d3_whaloo', { attack: 0, health: 100 }), m('d3_morro', { attack: 0, health: 100 })]);
-    const whaloo = r.initial.player[1]!.uid;
-    const own = runebindCasts(r.events).filter((e) => e.source === whaloo);
-    expect(own.length).toBe(6); // 3 triggers x 2 casts
-    expect(new Set(own.map((e) => (e as { step?: number }).step)).size).toBe(3);
-    expect(r.playerSpellsCast).toBe(6);
-    expect(runebindBuffs(r.events).filter((b) => b.source === whaloo).map((b) => b.attack)).toEqual([2, 4, 6, 8, 10, 12]);
+describe('R-SPELL-MORRO-01: Queen Morro, "Your Shop spells cast an additional time" (owner rework 2026-12-10)', () => {
+  const shopSpell = (): string => 'growth'; // "Give your minions +2/+2": an untargeted Shop spell with no cast rule of its own
+  const withMorros = (...morros: boolean[]): RunState => run({ board: [bc('x', 'venom'), ...morros.map((golden, k) => bc(`q${k}`, 'd3_morro', { golden }))] });
+
+  it('the card: no combat effect, a Shop cast count of 1', () => {
+    const d = CARD_INDEX['d3_morro']!;
+    expect(d.effects).toEqual([]);
+    expect(d.shopSpellExtraCast).toBe(1);
+    expect(d.text).toBe('Your Shop spells cast an additional time.');
   });
 
-  it('Gilded Morro: 2 additional times (3 casts per trigger)', () => {
-    const r = fight([m('d4_galas', { health: 60 }), m('d3_whaloo', { attack: 0, health: 100 }), m('d3_morro', { attack: 0, health: 100, golden: true })]);
-    expect(runebindCasts(r.events).filter((e) => e.source === r.initial.player[1]!.uid)).toHaveLength(9);
+  it('a Shop spell casts once more per Morro on your board, two more for a Gilded one', () => {
+    const def = CARD_INDEX[shopSpell()]!;
+    expect(spellCasts(withMorros(), def)).toBe(1);
+    expect(spellCasts(withMorros(false), def)).toBe(2);
+    expect(spellCasts(withMorros(true), def)).toBe(3);
+    expect(spellCasts(withMorros(false, false), def), 'two Morros add up').toBe(3);
+    expect(spellCasts({ ...withMorros(), hand: [bc('q', 'd3_morro')] }, def), 'a Morro in hand does nothing').toBe(1);
   });
 
-  it('a Ruby played in combat casts an additional time (Korn\'s Rally Ruby lands twice)', () => {
-    const korn = (p: BoardMinion[]) => {
-      const r = fight(p);
-      const k = r.initial.player[0]!.uid;
-      const first = r.events.findIndex((e) => e.type === 'attack' && e.attacker === k);
-      const next = r.events.findIndex((e, i) => i > first && e.type === 'attack');
-      return r.events.slice(first, next < 0 ? undefined : next).filter((e) => e.type === 'buff' && e.target === k && (e as { ruby?: true }).ruby).reduce((n, e) => n + (e as { attack: number }).attack, 0);
+  it('a real cast from hand resolves that many times', () => {
+    const id = shopSpell();
+    const casts = (s0: RunState): number => {
+      const s = { ...s0, hand: [bc('sp', id)] } as RunState;
+      return (act(s, { type: 'play', uid: 'sp' } as Action).spellsThisTurn ?? 0) - (s.spellsThisTurn ?? 0);
     };
-    const plain = korn([m('k3_korn', { health: 60 })]);
-    const withMorro = korn([m('k3_korn', { health: 60 }), m('d3_morro', { attack: 0, health: 100 })]);
-    expect(plain).toBeGreaterThan(0);
-    expect(withMorro).toBe(plain * 2);
+    expect(casts(withMorros())).toBe(1);
+    expect(casts(withMorros(false))).toBe(2);
+    expect(casts(withMorros(true))).toBe(3);
   });
 
-  it('Shop-phase casts are untouched (the text says "in combat")', () => {
+  it('Shop spells only: a Ruby, a Whisper and a single-cast spell are untouched', () => {
+    const s = withMorros(true);
+    expect(shopSpellBoardExtra(s, CARD_INDEX[shopSpell()]!)).toBe(2);
+    expect(shopSpellBoardExtra(s, CARD_INDEX['ruby']!), 'a Ruby').toBe(0);
+    expect(shopSpellBoardExtra(s, CARD_INDEX['w4_runebind']!), 'a Whisper').toBe(0);
+    expect(spellCasts(s, CARD_INDEX['sp_mirrorimage']!), 'Mirror Image cannot multi-cast').toBe(1);
+  });
+
+  it('a Whisper cast from hand in the Shop still casts once', () => {
     let s = run({ board: [bc('t', 'd4_tolan'), bc('q', 'd3_morro'), bc('x', 'venom')] });
     s = nextTurn(s);
     const before = s.spellsCast;
     s = cast(s, whispersIn(s, 'w4_runebind')[0]!.uid, 'x');
     expect(s.spellsCast).toBe(before + 1);
+  });
+
+  it('combat is untouched now: Whaloo\'s Runebind lands once per trigger beside a Morro, Gilded or not', () => {
+    for (const golden of [false, true]) {
+      const r = fight([m('d4_galas', { health: 60 }), m('d3_whaloo', { attack: 0, health: 100 }), m('d3_morro', { attack: 0, health: 100, golden })]);
+      const whaloo = r.initial.player[1]!.uid;
+      expect(runebindCasts(r.events).filter((e) => e.source === whaloo).length, `golden ${golden}`).toBe(3);
+      expect(r.playerSpellsCast).toBe(3);
+    }
   });
 });
 

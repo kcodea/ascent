@@ -76,8 +76,8 @@ export const SET5_DEMONS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'soul_jar' } }],
-    text: '**Equip Soul Jar (3):** a friendly **Demon Consumes** every minion in the Shop.',
-    goldenText: '**Equip Soul Jar (3):** a friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
+    text: '**Equip Soul Jar (4):** a friendly **Demon Consumes** every minion in the Shop.',
+    goldenText: '**Equip Soul Jar (4):** a friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
   },
   {
     // QUEST (damage dealt by THIS body, in combat). The evolve happens mid-fight and carries home.
@@ -118,24 +118,25 @@ export const SET5_DEMONS: CardDef[] = [
     attack: 6,
     health: 7,
     keywords: [],
-    effects: [{ on: 'onConsume', do: 'onConsumeBuffOthers', params: { tribe: 'demon', attack: 4, health: 6 } }],
-    text: 'After a friendly Demon **Consumes**, give your other minions **+4/+6**.',
-    goldenText: 'After a friendly Demon **Consumes**, give your other minions **+8/+12**.',
+    effects: [{ on: 'onConsume', do: 'onConsumeBuffOthers', params: { tribe: 'demon', attack: 3, health: 3 } }], // owner balance 2026-12-10 (was +4/+6)
+    text: 'After a friendly Demon **Consumes**, give your other minions **+3/+3**.',
+    goldenText: 'After a friendly Demon **Consumes**, give your other minions **+6/+6**.',
   },
   {
-    // Any landed hit on one of YOUR minions (an enemy attack or effect, your own self-damage, Backdraft itself), in both
-    // phases, gives that minion +4/+4 for good (owner rework 2026-11-30). A Ward-absorbed hit is not damage taken. The
-    // buff lands before the hit's death check, as the old Backdraft's did (an open owner question, see the rule).
+    // OWNER REWORK 2026-12-10 (was a Tier 6 5/8: "When a friendly minion takes damage, give it +4/+4 permanently"; the
+    // `onFriendlyDamagedBuffVictim` primitive stays in the engine, unused). Now a Tier 3 3/4 death watcher: each time
+    // ANOTHER friendly Demon dies in combat, it deals 3 damage to a random enemy minion. Gilded: 2 different enemies.
+    // Combat only: the Shop has no enemies.
     id: 'dm_backdraft',
     name: 'Backdraft',
     tribe: 'demon',
-    tier: 6,
-    attack: 5,
-    health: 8,
+    tier: 3,
+    attack: 3,
+    health: 4,
     keywords: [],
-    effects: [{ on: 'onDamaged', do: 'onFriendlyDamagedBuffVictim', params: { attack: 4, health: 4 } }],
-    text: 'When a friendly minion takes damage, give it **+4/+4** permanently.',
-    goldenText: 'When a friendly minion takes damage, give it **+8/+8** permanently.',
+    effects: [{ on: 'onDeath', do: 'onTribeDeathDamageRandomEnemy', params: { tribe: 'demon', amount: 3, targets: 1 } }],
+    text: 'When a friendly **Demon** dies, deal **3** damage to a random enemy.',
+    goldenText: 'When a friendly **Demon** dies, deal **3** damage to **2** random enemies.',
   },
   {
     // A friendly Demon that takes a landed hit throws 3 damage at 3 random enemy minions. The damaged Demon is the

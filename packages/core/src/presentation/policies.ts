@@ -116,7 +116,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:whisperBuffTarget:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tome / Runebind
   'factory:whisperCastOnThisCopy:spellCastOnThis': { policy: 'ownBeat', family: 'economy' }, // Tamby
   'factory:onDragonAttackCastWhisper:onAttack': { policy: 'ownBeat', family: 'rally' }, // Whaloo (Set 3, 2026-10-14): a Dragon's swing casts Runebind on it (Taragosa's shape)
-  'factory:combatSpellsCastExtra:passive': { policy: 'passive', family: 'passive' }, // Queen Morro: read live by the combat cast path; each extra cast announces itself
   'factory:whisperReplayShout:cast': { policy: 'ownBeat', family: 'spellCast' }, // Ripple (Falx's Whisper): the target's Shout re-fires
   // ── Set 3 Dragon batch 2 (owner 2026-10-15) ──
   'factory:rallyGrantRandomTribeMinion:onAttack': { policy: 'ownBeat', family: 'rally' }, // Gatherer: a random Dragon to hand
@@ -132,7 +131,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleWoundMendTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Eatah
   'factory:onTribeDamagedBuffSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Apua: its own reaction tick after the hits (the #2074 hit-reaction split)
   'factory:onTribeDamagedBuffRandomTribe:onDamaged': { policy: 'ownBeat', family: 'react' }, // Alan: its own reaction tick after the hits (the #2074 hit-reaction split)
-  'factory:onFriendlyDamagedBuffVictim:onDamaged': { policy: 'ownBeat', family: 'react', reason: 'a damage-taken reaction: its own tick per fire, after the hit (R-BACKDRAFT-01)' }, // Backdraft (rework 2026-11-30)
   // set 3 Spirits (tranche 1)
   'factory:rallyGainAttackPerSpiritsPlayed:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:battlecryBuffRandomTribeBoardAndHand:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -335,6 +333,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onFriendlyDemonDamageBuffTribe:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react' }, // Ruinous Lord / Rad Rachel: one tendril beat per hit (per Gasket pass), from the source to each minion it buffs
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
+  'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
@@ -639,7 +638,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_aftermarket:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_aftershocks:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_altar:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_amplification:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_amplification:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // R-EOT-AMPLIFY-01: burst on the Equipment slot
   'rune:rune_ancestral_roar:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // balance 9/23: the End-of-Turn Dragon lump (the Echo-Shout combat flag left the content)
   'rune:rune_ancient_den:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
@@ -691,7 +689,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_gem_sage:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_gilded_ledger:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_grand_workshop:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_grave_refreshment:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_heavy_payroll:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_held_strength:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
@@ -997,7 +994,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_overcharge:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_dismantling:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_counterrotation:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_empty_hands:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_last_tool:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_endless_march:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // rune_grave_orbit archived 2026-09-24 (ARCHIVED_RUNES, owner rulings) — entry removed so the registry carries no ghost.

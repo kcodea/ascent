@@ -1320,18 +1320,6 @@ export const RUNES: RuneDef[] = [
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
   {
-    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
-    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
-    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
-    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
-    id: 'rune_amplification',
-    name: 'Amplification',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: '**Equipment** you do not use becomes **Amplified**.',
-    reward: { kind: 'runeAmplification' },
-    sets: ['set3'],
-  },
-  {
     // The token counts as Undead (`starformStandIn` carries `addedTribes: ['undead']`): Undead consume watchers and
     // tribe predicates see an Undead, Undead-aimed friendly spells may aim it, and the Undead Aura + "your Undead"
     // Shop buffs land on it (designer note: "they now inherit all Undead buffs, and aura buffs").
@@ -4065,16 +4053,6 @@ export const EPIC_RUNES: RuneDef[] = [
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
   {
-    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
-    id: 'rune_grand_workshop',
-    name: 'Grand Workshop',
-    cost: 5, // owner 2026-10-23 -1 (was 6)
-    epic: true,
-    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
-    reward: { kind: 'runeGrandWorkshop' },
-    sets: ['set3'],
-  },
-  {
     // Rolled per Starform consume opportunity (seeded `rngCursor`); the spell slot first, else the right-most spell
     // offer in the row — see `redGiantSpellBite` in `sim/starform.ts`.
     id: 'rune_red_giant',
@@ -4357,19 +4335,6 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'After activating **3** different Equipment, trigger them again.',
     reward: { kind: 'runeCounterrotation', count: 3 },
     sets: ['set3'],
-  },
-  {
-    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
-    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
-    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
-    // (`equipmentAmplifiedCards`, read beside the per-id stack).
-    id: 'rune_empty_hands',
-    name: 'Empty Hands',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    epic: true,
-    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
-    reward: { kind: 'runeEmptyHands' },
-    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // A GRAFT (`grantedEffects`, like Contract Rewrite / Rune of Rebirth): every Equip minion on the board carries
@@ -5448,6 +5413,49 @@ export const EPIC_RUNES: RuneDef[] = [
  * Brokerage went in alongside its subject: Ruby Broker was archived the same day.
  */
 export const ARCHIVED_RUNES: RuneDef[] = [
+  // ── 2026-12-10 owner balance: the AMPLIFIED Equipment state is shelved for now, so every rune that grants it is
+  //    archived (Amplification, Grand Workshop, Empty Hands). The Amplified machinery stays in the engine. ──
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
+    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
+    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
+    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
+    id: 'rune_amplification',
+    name: 'Amplification',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    text: '**Equipment** you do not use becomes **Amplified**.',
+    reward: { kind: 'runeAmplification' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
+    id: 'rune_grand_workshop',
+    name: 'Grand Workshop',
+    cost: 5, // owner 2026-10-23 -1 (was 6)
+    epic: true,
+    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
+    reward: { kind: 'runeGrandWorkshop' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
+    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
+    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
+    // (`equipmentAmplifiedCards`, read beside the per-id stack).
+    id: 'rune_empty_hands',
+    name: 'Empty Hands',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    epic: true,
+    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
+    reward: { kind: 'runeEmptyHands' },
+    sets: [], // archived; was: sets: ['set3']
+  },
   // ── 2026-10-13 owner Set 3 batch: Rune of the Red Storm and Rune of Storming Veins archived (both Set-3-only; their
   //    Veinstorm left set 3). Rune of the Living Geode is shared with live Set 2, so it only left Set 3 (`sets`). ──
   {

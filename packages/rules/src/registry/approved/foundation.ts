@@ -18802,15 +18802,15 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: "R-SETGATE-01",
     title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
-    statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling, Overcharge and Empty Hands. A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",
+    statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling and Overcharge (Empty Hands too until it was archived on 2026-12-10, R-AMPLIFIED-SHELVED-01). A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",
     domain: "foundation",
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "This set change is going to be for a different location instead of the outskirts. Can you fix it so the outskirts remains as is and this is for a location called cascades" },
       { kind: "code", ref: "packages/content/src/sets.ts rulesSetOf, gatedIn, runeOfferedIn, SetDef.rulesLike, SETS.set5.runes (include, exclude); docs/card-sets.md" },
     ],
-    currentBehaviour: "Conforms from 2026-11-29. Before, fifteen call sites read a gate inline (sets.includes(setId)). Cascades has 176 Basic and 150 Epic runes (Set 2: 168 and 148).",
-    contentIds: ["rune_zoo", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
+    currentBehaviour: "Conforms from 2026-11-29. Before, fifteen call sites read a gate inline (sets.includes(setId)). Cascades has 176 Basic and 149 Epic runes (Set 2: 168 and 148).",
+    contentIds: ["rune_zoo", "rune_efficient_tooling", "rune_overcharge"],
     enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {

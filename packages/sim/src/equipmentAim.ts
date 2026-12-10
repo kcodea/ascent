@@ -14,7 +14,8 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  * An aim is one or two STEPS:
  *  - step one (`firstUid` absent): `targetMode: 'shop'` takes a MINION offer standing in the Shop row (Napkin; never
  *    a spell or a Ruby). `targetMode: 'friendly'` takes a board minion, of the Equipment's `targetTribe` when it names
- *    one (Treat Bag, Leash, Culling Knife: a Beast; Soul Jar: a Demon; All-types and added types count).
+ *    one (Treat Bag, Leash: a Beast; Soul Jar: a Demon; All-types and added types count), and never of its
+ *    `targetNotTribe` (Culling Knife: a non-Beast, so an All-types minion is refused).
  *  - step two (`firstUid` given, `secondTarget` Equipment only): a DIFFERENT friendly board minion, of any type. No
  *    Equipment uses it today; the general capability stays.
  *  - a RANDOM second body (`randomSecond`, Culling Knife's heir, owner 2026-11-30) is not an aim: the player aims the
@@ -25,7 +26,7 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  * is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer'>;
-type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'mayTargetSelf'>;
+type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'mayTargetSelf'>;
 
 /** A hand-bound Equipment (`needsHandRoom`) cannot be used at all while the hand is full. */
 function handBlocks(run: AimRun, def: AimDef): boolean {
@@ -43,6 +44,7 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
   if (!def.mayTargetSelf && sourceUids.includes(uid)) return false; // R-TARGET-03: never its own granting body
   if (second) return !!def.secondTarget && uid !== firstUid; // the heir: any OTHER friendly minion
   if (def.targetTribe && !isTribe(card, def.targetTribe)) return false;
+  if (def.targetNotTribe && isTribe(card, def.targetNotTribe)) return false; // Culling Knife: "a friendly non-Beast"
   return !def.randomSecond || equipmentRandomSecondPool(run, def, sourceUids, uid).length > 0;
 }
 

@@ -64,10 +64,10 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     goldenText: 'When a Dragon attacks, cast a **Gilded Runebind** on it. **(3 times per combat)**',
   },
   {
-    // T5 7/8 (owner 2026-10-14): "Your Spells cast an additional time in combat." Owner: "counts all spells, rubies, shop
-    // spells, whispers etc". A PASSIVE read live by the one combat cast path (`spellCastRepsFor`, +1 per living Morro,
-    // +2 Gilded, additive with Runebloom / Ancient of War) and by the combat Ruby primitive (`playRubyOn`). Shop-phase
-    // casts are untouched ("in combat").
+    // OWNER REWORK 2026-12-10: "Shop spells cast an additional time" (was, 2026-10-14: "Your spells cast an additional
+    // time in combat"; the `combatSpellsCastExtra` primitive stays in the engine, unused). A board read by the one
+    // from-hand Shop-spell cast count (`spellCasts`): +1 per Morro on your board, +2 Gilded, ADDED like every
+    // "additional time" source. Shop spells only: never a Ruby, a Whisper or a Gift, and nothing in combat.
     id: 'd3_morro',
     name: 'Queen Morro',
     tribe: 'dragon',
@@ -75,9 +75,10 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     attack: 7,
     health: 8,
     keywords: [],
-    effects: [{ on: 'passive', do: 'combatSpellsCastExtra', params: { extra: 1 } }],
-    text: 'Your spells cast an additional time in combat.',
-    goldenText: 'Your spells cast **2** additional times in combat.',
+    effects: [],
+    shopSpellExtraCast: 1,
+    text: 'Your Shop spells cast an additional time.',
+    goldenText: 'Your Shop spells cast **2** additional times.',
   },
   {
     // T4 5/4 (owner 2026-10-14): "Equip: Jar of Secrets (2): Get 3 random Whispers." The Equip convention (Alchemist

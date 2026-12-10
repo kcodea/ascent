@@ -12,7 +12,7 @@ export const SET5_SPELLS: CardDef[] = [
     id: 'sp_pocketchange',
     name: 'Pocket Change',
     tribe: 'neutral',
-    tier: 1,
+    tier: 4, // owner balance 2026-12-10 (was Tier 1)
     attack: 0,
     health: 1,
     keywords: [],
@@ -70,7 +70,8 @@ export const SET5_SPELLS: CardDef[] = [
     text: '**Discover** an **Equip** minion.',
   },
   {
-    // MIRROR IMAGE: a fresh copy of the target's card (none of its buffs, never Gilded), to hand.
+    // MIRROR IMAGE: a fresh copy of the target's card (none of its buffs, never Gilded), to hand. `singleCast` (owner
+    // balance 2026-12-10): no cast multiplier ever repeats it (Yazzus, a Grimoire, Queen Morro, a next-spell charge).
     id: 'sp_mirrorimage',
     name: 'Mirror Image',
     tribe: 'neutral',
@@ -81,7 +82,8 @@ export const SET5_SPELLS: CardDef[] = [
     spell: true,
     cost: 5,
     target: 'friendly',
+    singleCast: true,
     effects: [{ on: 'cast', do: 'spellCopyTargetPlain' }],
-    text: 'Get a plain copy of a friendly minion.',
+    text: 'Get a plain copy of a friendly minion. **(Cannot multi-cast)**',
   },
 ];

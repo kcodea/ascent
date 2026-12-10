@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CardDef } from '@game/core';
-import { CARD_INDEX, EPIC_RUNES, RUNES, RUNE_INDEX } from '@game/content';
+import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, RUNES, RUNE_INDEX } from '@game/content';
 import {
   createRun, reduce, createStarform, starformOf, starformStats, starformStandIn, starformSpellAimsToken, starformConsumeShopMinion,
   starformSoulScriptBake, RED_GIANT_GAIN, buyStarform,
@@ -53,11 +53,15 @@ describe('the six defs ship as specced', () => {
   it('ids, pools, costs, set gate, tribe gates', () => {
     const basic = ['rune_amplification', 'rune_soul_script'];
     const epic = ['rune_grand_workshop', 'rune_red_giant', 'rune_final_gate', 'rune_dreamed_graves'];
-    for (const id of basic) { expect(RUNES.some((r) => r.id === id), `${id} is Basic`).toBe(true); expect(RUNE_INDEX[id]!.epic).toBeFalsy(); }
-    for (const id of epic) { expect(EPIC_RUNES.some((r) => r.id === id), `${id} is Epic`).toBe(true); expect(RUNE_INDEX[id]!.epic).toBe(true); }
+    // Amplification and the Grand Workshop were ARCHIVED 2026-12-10 (owner: the Amplified state is shelved for now): out of
+    // both forges, offered in no set, still resolvable (the cases below buy them by id).
+    const SHELVED = new Set(['rune_amplification', 'rune_grand_workshop']);
+    for (const id of basic) { expect(RUNES.some((r) => r.id === id), `${id} is Basic`).toBe(!SHELVED.has(id)); expect(RUNE_INDEX[id]!.epic).toBeFalsy(); }
+    for (const id of epic) { expect(EPIC_RUNES.some((r) => r.id === id), `${id} is Epic`).toBe(!SHELVED.has(id)); expect(RUNE_INDEX[id]!.epic).toBe(true); }
+    for (const id of SHELVED) expect(ARCHIVED_RUNES.some((r) => r.id === id), `${id} is archived`).toBe(true);
     // Costs are the 2026-10-23 owner reprice (Basic 3-5 -1, Basic 6+ -2; Epic 4-7 -1, Epic 8+ -2); each was 1 higher before.
     const costs: Record<string, number> = { rune_amplification: 3, rune_soul_script: 4, rune_grand_workshop: 5, rune_red_giant: 4, rune_final_gate: 5, rune_dreamed_graves: 3 };
-    for (const [id, c] of Object.entries(costs)) { expect(RUNE_INDEX[id]!.cost, id).toBe(c); expect(RUNE_INDEX[id]!.sets, `${id} is set 3 only (Celestial ones: set 4 since 2026-10-14)`).toEqual(afterSwap(id, ['set3'])); }
+    for (const [id, c] of Object.entries(costs)) { expect(RUNE_INDEX[id]!.cost, id).toBe(c); expect(RUNE_INDEX[id]!.sets, `${id} is set 3 only (Celestial ones: set 4 since 2026-10-14)`).toEqual(afterSwap(id, SHELVED.has(id) ? [] : ['set3'])); }
     expect(RUNE_INDEX['rune_amplification']!.tribes, 'Universal').toBeUndefined();
     expect(RUNE_INDEX['rune_grand_workshop']!.tribes, 'Universal').toBeUndefined();
     expect(RUNE_INDEX['rune_soul_script']!.tribes).toEqual(['undead', 'celestial']);

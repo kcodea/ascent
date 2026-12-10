@@ -1,0 +1,35 @@
+# 2026-12-10 — Cascades balance pass, and the Amplified state shelved
+
+The owner's rulings on the Cascades balance read of 2026-12-09. Cascades (Set 5) and The Underbelly (Set 3) are not
+live, so nothing here reaches a player and there is no patch note.
+
+## What changed
+
+- **Pack Elder / Culling Knife**: destroys a friendly non-Beast and the granting Pack Elder takes its stats (Gilded
+  double). New `EquipmentDefinition.targetNotTribe`. It used to destroy a Beast and pay a random other minion.
+- **Queen Morro**: "Your Shop spells cast an additional time." (Gilded 2). New `CardDef.shopSpellExtraCast`, read by
+  `shopSpellBoardExtra` inside `spellCastsWithout`. Her combat repeat is gone.
+- **Pit Warden**: Soul Jar costs 4. **Feast Master**: +3/+3 (Gilded +6/+6).
+- **Backdraft**: Tier 3, 3/4. "When a friendly Demon dies, deal 3 damage to a random enemy." Gilded hits 2 different
+  enemies. New combat factory `onTribeDeathDamageRandomEnemy`.
+- **Piggy**: Quest is "Sell 6 minions". **Pocket Change**: Tier 4. **Mirror Image**: `singleCast`, text says so.
+- **Pack Mother**: reward Discovers a Beast from Tier 5 or 6 (new `minTier` on the Discover spec).
+- **Beastmaster**: Call of the Wild costs 2 and Discovers a Beast.
+- **Amplified shelved, every set**: runes Amplification, Grand Workshop and Empty Hands, and minions Calibration Master
+  and Amplification Agnus are archived. They still resolve by id and the machinery stays, so saves and replays hold.
+
+## Builder calls the owner has not confirmed
+
+- Backdraft answers only OTHER Demons' deaths, must be alive, and never hits the enemy hero.
+- If the granting Pack Elder is gone when the Knife fires, the left-most other Pack Elder takes the stats.
+  All-types minions count as Beasts, so they are not legal aims.
+- Morro's extra cast is added after the multipliers; Shop spells only (no Ruby, Whisper or Gift).
+- Call of the Wild's Discover is bound by the Shop tier like any other.
+- Unused but kept: `combatSpellsCastExtra`, `onFriendlyDamagedBuffVictim`, `randomSecond`, the Calibration Wrench def.
+- **Sleight of Hand was ruled "returns 1 Ruby ever, it's fine" but the code mints one more Ruby per extra copy of the
+  rune.** Left unchanged; needs an owner call.
+
+## Verification
+
+Focused suites for every changed card, the set roster and rune list tests, the rules registry, then the full gate.
+Follow-up after merge: re-sync the Location Balance planner (backup first).

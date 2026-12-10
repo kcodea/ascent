@@ -111,22 +111,6 @@ export const SET3_NEUTRAL: readonly CardDef[] = [
     goldenText: '**Choose One:** give a friendly minion **+12/+12**, or give adjacent minions **+6/+6**.',
   },
   {
-    // Owner handoff 2026-09-18. Equip minion: the Calibration Wrench (1 Gold) arms the run so the NEXT Equipment
-    // activation — any Equipment but the Wrench itself — resolves Amplified (triggers twice), riding the same
-    // `amplified` machinery Rune of Amplification / the Grand Workshop feed (`packages/sim/src/equipment.ts`,
-    // `calibrationPending`). Gilded: the next TWO activations.
-    id: 'n3_calibration',
-    name: 'Calibration Master',
-    tribe: 'neutral',
-    tier: 4, // T5 9/6 until 2026-10-13 (owner Set 3 batch)
-    attack: 6,
-    health: 4,
-    keywords: [],
-    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'calibration_wrench' } }],
-    text: '**Equip Calibration Wrench (1):** your next **Equipment** activation is **Amplified**.',
-    goldenText: '**Equip Calibration Wrench (1):** your next **2 Equipment** activations are **Amplified**.',
-  },
-  {
     // Owner handoff 2026-09-18. Whenever the player ACTIVATES an Equipment from the slot (the reducer's
     // `activateEquipment` success path — the Calibration Wrench counts, it is an activation like any other),
     // every Rig ON THE BOARD gains +4/+4 permanently (golden +8/+8). Hand copies never fire: the
@@ -175,21 +159,5 @@ export const SET3_NEUTRAL: readonly CardDef[] = [
     effects: [{ on: 'onSell', do: 'onSellDiscover', params: { tierOffset: 1, maxTier: 6, count: 1 } }],
     text: '**Taunt. Sell:** Discover a minion from the Tier above yours (up to Tier 6).',
     goldenText: '**Taunt. Sell:** Discover a **gilded** minion from the Tier above yours (up to Tier 6).',
-  },
-  {
-    // Owner Set 3 batch 2026-10-13. A PASSIVE marker (never dispatched): while this is on your board, EVERY Equipment
-    // activation resolves Amplified (triggers twice), read at activation by `equipmentAmplifiedByAura`. Nothing is
-    // spent: a banked Amplified stack or a pending Calibration stays for later. Only while on the board (owner).
-    // Amplified is ×2 at most, so a gilded copy cannot do more: the gilded card is the same rule on a doubled body.
-    id: 'n3_agnus',
-    name: 'Amplification Agnus',
-    tribe: 'neutral',
-    tier: 7,
-    attack: 10,
-    health: 10,
-    keywords: [],
-    effects: [{ on: 'passive', do: 'equipmentAmplifyAll' }],
-    text: 'All **Equipment** is **Amplified**.',
-    goldenText: 'All **Equipment** is **Amplified**.',
   },
 ];

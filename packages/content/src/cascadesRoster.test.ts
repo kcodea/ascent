@@ -37,7 +37,7 @@ const NEW_MINIONS = [
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
 const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_griffs_nest'] as const;
-const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge', 'rune_empty_hands'] as const;
+const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
 
 const set2 = poolFor('set2');
 const cascades = poolFor('set5');
@@ -134,11 +134,11 @@ describe('Cascades census', () => {
       kobold: [3, 3, 6, 7, 6, 5, 2],
       dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [3, 3, 5, 6, 7, 7, 2],
+      demon: [3, 3, 6, 6, 7, 6, 2], // Backdraft T6 → T3 (owner 2026-12-10)
       dwarf: [3, 2, 6, 6, 7, 6, 2],
       neutral: [3, 4, 5, 8, 7, 3, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([16, 19, 33, 38, 41, 32, 15]);
+    expect(curve(cascades.buyable)).toEqual([16, 19, 34, 38, 41, 31, 15]);
   });
 
   it('sixteen Quest minions', () => {
@@ -192,7 +192,7 @@ describe('Cascades rune pool', () => {
   const s2 = offered('set2');
   const s5 = offered('set5');
 
-  it("is Set 2's, less the Zoo, plus the three Equipment runes and the eight built for it", () => {
+  it("is Set 2's, less the Zoo, plus the two Equipment runes and the eight built for it", () => {
     const want = new Set([...s2.basic, ...s2.epic, ...EQUIPMENT_RUNES, ...NEW_RUNES]);
     want.delete('rune_zoo');
     expect(new Set([...s5.basic, ...s5.epic])).toEqual(want);
@@ -200,12 +200,12 @@ describe('Cascades rune pool', () => {
     expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id))).toEqual(['rune_zoo']);
   });
 
-  it('176 Basic and 150 Epic (Set 2: 168 and 148)', () => {
-    expect([s5.basic.length, s5.epic.length]).toEqual([176, 150]);
+  it('176 Basic and 149 Epic (Set 2: 168 and 148)', () => {
+    expect([s5.basic.length, s5.epic.length]).toEqual([176, 149]);
     expect([s2.basic.length, s2.epic.length]).toEqual([168, 148]);
     // The eight Basic: Efficient Tooling and the seven new Basic runes. The two Epic net: + Overcharge, Empty Hands, Griff's Nest, - the Zoo.
     expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board']);
-    expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge', 'rune_empty_hands', 'rune_griffs_nest']);
+    expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge', 'rune_griffs_nest']);
   });
 
   it('the runes built for Cascades are gated to it alone', () => {
@@ -218,7 +218,7 @@ describe('Cascades rune pool', () => {
     }
   });
 
-  it('the three Equipment runes are Set 3 runes that Cascades also offers; Set 2 does not', () => {
+  it('the two Equipment runes are Set 3 runes that Cascades also offers; Set 2 does not', () => {
     const all = [...RUNES, ...EPIC_RUNES];
     for (const id of EQUIPMENT_RUNES) {
       const r = all.find((x) => x.id === id)!;

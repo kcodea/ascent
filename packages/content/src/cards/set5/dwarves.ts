@@ -7,7 +7,8 @@ import type { CardDef } from '@game/core';
  */
 export const SET5_DWARVES: CardDef[] = [
   {
-    // PIGGY: spend 20 Gold while it stands on your board, then +2 max Gold (above the cap). Gilded: +4.
+    // PIGGY: sell 6 minions while it stands on your board (owner balance 2026-12-10; was: spend 20 Gold), then +2 max
+    // Gold (above the cap). Gilded: +4.
     id: 'dw_piggy',
     name: 'Piggy',
     tribe: 'dwarf',
@@ -16,9 +17,9 @@ export const SET5_DWARVES: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'goldSpent', count: 20 }, reward: { kind: 'maxGold', amount: 2 } },
-    text: '**Quest:** spend **20 Gold**. **Reward:** **+2 max Gold**.',
-    goldenText: '**Quest:** spend **20 Gold**. **Reward:** **+4 max Gold**.',
+    quest: { goal: { kind: 'sell', count: 6 }, reward: { kind: 'maxGold', amount: 2 } },
+    text: '**Quest:** **Sell 6** minions. **Reward:** **+2 max Gold**.',
+    goldenText: '**Quest:** **Sell 6** minions. **Reward:** **+4 max Gold**.',
   },
   {
     // GOLD MINER: spend 25 Gold, then Discover a Tier 5 Dwarf (exactly Tier 5). Gilded: two Discovers.

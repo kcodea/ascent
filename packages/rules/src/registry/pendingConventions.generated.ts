@@ -289,11 +289,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-grant",
-    "title": "'grant' family · 30 cards",
-    "statement": "All 30 'grant' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'grant' family · 29 cards",
+    "statement": "All 29 'grant' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "1 effect factories across 30 cards dispatch through the 'grant' presentation family, all on the single trigger 'equip' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Beastmaster: \"Equip Call of the Wild (3): Discover a Tier 6 Beast.\" · Members: Beastmaster · Fetch · Houndmaster · Pack Elder · Cometius · Lens Grinder · Hoardkeeper · Shush · Vellum · Fine Dining · Pit Warden · Soul Broker · … and 18 more",
+    "currentBehaviour": "1 effect factories across 29 cards dispatch through the 'grant' presentation family, all on the single trigger 'equip' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Beastmaster: \"Equip Call of the Wild (2): Discover a Beast.\" · Members: Beastmaster · Fetch · Houndmaster · Pack Elder · Cometius · Lens Grinder · Hoardkeeper · Shush · Vellum · Fine Dining · Pit Warden · Soul Broker · … and 17 more",
     "example": "Beastmaster follows the 'grant' convention — its trigger fires on equip. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_beastmaster",
@@ -319,7 +319,6 @@ export const CONVENTION_PENDING: GameRule[] = [
       "k_jewelsmith",
       "k_lapidary",
       "n2_mercenary",
-      "n3_calibration",
       "n3_hustler",
       "n3_pell",
       "sp3_bondweaver",
@@ -344,18 +343,17 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-passive",
-    "title": "'passive' family · 14 cards",
-    "statement": "All 14 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'passive' family · 12 cards",
+    "statement": "All 12 'passive' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "14 effect factories across 14 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Queen Morro · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · … and 2 more",
+    "currentBehaviour": "13 effect factories across 12 cards dispatch through the 'passive' presentation family, all on the single trigger 'passive' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Griff: \"Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)\" · Members: Griff · Fuse Aldrin · Flashover · Hum · Brian's Pal · Megamimic · Salandaman · Delvey · Hot Hands · Spear Warden · Grand Architect · Ancient Wanderer",
     "example": "Griff follows the 'passive' convention — its trigger fires on passive. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_griff",
       "ce3_novaherald",
       "d2_flashover_lit",
       "d3_hum",
-      "d3_morro",
       "duo_brianspal",
       "duo_megamimic",
       "duo_salandaman",
@@ -363,8 +361,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "k_hothands",
       "knit",
       "n2_grandarchitect",
-      "n2_wanderer",
-      "n3_agnus"
+      "n2_wanderer"
     ]
   },
   {
@@ -967,7 +964,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "title": "Gilding default: ×2",
     "statement": "A gilded card doubles its printed numbers. Outliers instead gild the summoned token, reshape the effect, or add a proc; spells never gild. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "gilding",
-    "currentBehaviour": "480 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
+    "currentBehaviour": "478 cards carry authored goldenText; every other card inherits the ×2 number-doubler. The outlier shapes are the owner's 2026-08-28 rulings, now carried per card as the contract's gildedDelta kind (R-GILD-01); spells and Rubies are not-applicable (R-GILD-02).",
     "cardText": "Exemplar — Wolves Den: \"Deathrattle: Summon 3 Crypt Wolves.\" → gilded: \"Deathrattle: Summon 6 Crypt Wolves.\"",
     "example": "Wolves Den's gilded text just writes the ×2 out in full — while gilded Dunkey instead summons ONE gilded Armadiyo."
   },
@@ -2353,7 +2350,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 2 of these fire on one trigger: this minion Consumes something. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "3 effect factories across 2 cards dispatch on 'onConsume' (recruit) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Feast Master: \"After a friendly Demon Consumes, give your other minions +4/+6.\" · Members: Feast Master · Enigma",
+    "cardText": "Exemplar — Feast Master: \"After a friendly Demon Consumes, give your other minions +3/+3.\" · Members: Feast Master · Enigma",
     "example": "Feast Master fires when this minion Consumes something, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "dm_feastmaster",
@@ -2376,16 +2373,15 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-damaged",
-    "title": "Trigger: a friendly minion takes or deals damage · 12 cards",
-    "statement": "All 12 of these fire on one trigger: a friendly minion takes or deals damage. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: a friendly minion takes or deals damage · 11 cards",
+    "statement": "All 11 of these fire on one trigger: a friendly minion takes or deals damage. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "11 effect factories across 12 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Backdraft · Axeman · Hellfire Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Target Dummy · Hearth Whisperer",
+    "currentBehaviour": "10 effect factories across 11 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Axeman · Hellfire Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Target Dummy · Hearth Whisperer",
     "example": "Alan fires when a friendly minion takes or deals damage, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b4_alan",
       "b4_apua",
-      "dm_backdraft",
       "dm_chosenfiend",
       "dm_hellfiretyrant",
       "dm_leech",

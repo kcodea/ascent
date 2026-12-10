@@ -22,7 +22,7 @@ import type { PackLook } from '@game/progression';
 import {
   ANCIENT_GLOW_STOPS, PACK_GEOM, TEX_RES, type BackArt, paintArtSlice, paintBlob, paintBody, paintCardFlash, paintCardGlow,
   paintFleck, paintGlossBand, paintPackGlow, paintPinchRing, paintPlainBack, paintRibbon, paintShade,
-  paintSheen, paintSpec, paintStrip, paintStripBack, paintStripInside, rarityTint, paintBurstBloom, paintBurstRays,
+  paintSheen, paintSpec, paintStrip, paintStripBack, paintStripInside, paintWallMask, rarityTint, paintBurstBloom, paintBurstRays,
 } from './packTextures';
 import { BURST } from './bigPull';
 import { packArtFor, packShineFor } from './packArt';
@@ -260,8 +260,11 @@ export function buildPackViews(look: PackLook, n: number, own: (t: Texture) => v
   gloss.blendMode = 'add';
   gloss.alpha = 0;
   // the dark wall: the body's own grid, pulled in a little (wallInto), so the sleeve's squeeze and trailing rim never
-  // leave a rigid rectangle showing past the wrapper
-  const wall = bodyGridMesh(body, wallInto(new Float32Array(bodyBase.length), bodyBase), new Float32Array(bodyBase.length), Texture.WHITE);
+  // leave a rigid rectangle showing past the wrapper; and cut to the body's own outline (paintWallMask), so a wrapper
+  // narrower than the template never shows it at the sides (R-PACK-ART-02)
+  const wallCanvas = paintWallMask(bodyCanvas);
+  const wallTex = keep(wallCanvas);
+  const wall = bodyGridMesh(body, wallInto(new Float32Array(bodyBase.length), bodyBase), Float32Array.from(body.geometry.uvs), wallTex);
   wall.tint = 0x0c0a12;
   sleeveBack.addChild(wall);
   const lip = new TornLip();
@@ -295,6 +298,7 @@ export function buildPackViews(look: PackLook, n: number, own: (t: Texture) => v
         stripTex.source.update();
         bodyTex.source.update();
         if (!liningTex.destroyed) { paintStripInside(stripCanvas, liningCanvas); liningTex.source.update(); } // the art's outline
+        if (!wallTex.destroyed) { paintWallMask(bodyCanvas, wallCanvas); wallTex.source.update(); } // the wall takes it too
       } catch { /* keep the placeholder */ }
     });
   }

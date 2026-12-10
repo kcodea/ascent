@@ -217,6 +217,27 @@ export function paintStripInside(strip: HTMLCanvasElement, into?: HTMLCanvasElem
   return c;
 }
 
+/**
+ * THE BACK WALL'S SHAPE (R-PACK-ART-02): flat white cut to the BODY'S OWN SILHOUETTE (`body`, the painted sleeve: its
+ * alpha), at half the body's size (only the outline matters). The wall mesh wears it tinted dark, so the wall is never
+ * wider than the wrapper in front of it: a wrapper whose art tapers or sits narrower than the template (the Chibi Pack)
+ * shows no dark edge beside it. `into` repaints in place (the wrapper art arrives after init and changes the silhouette).
+ */
+export function paintWallMask(body: HTMLCanvasElement, into?: HTMLCanvasElement): HTMLCanvasElement {
+  const c = into ?? canvas(body.width / 2, body.height / 2).c;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const w = c.width, h = c.height;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(body, 0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
 /** Split a pack name into at most two printed lines. */
 function nameLines(name: string): string[] {
   const words = name.toUpperCase().split(/\s+/).filter(Boolean);

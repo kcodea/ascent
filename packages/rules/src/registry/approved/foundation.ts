@@ -21524,6 +21524,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts'], lastVerifiedAt: '2026-12-09' },
   },
   {
+    id: 'R-PACK-ART-02',
+    title: 'The dark wall inside a pack is cut to its wrapper\'s outline: it never shows beside the art',
+    statement:
+      'The dark back wall drawn behind a pack\'s sleeve takes the shape of that pack\'s own wrapper body (the art\'s alpha), pulled in a '
+      + 'little. It is never a fixed rectangle. So a wrapper whose art tapers, curves or sits a few pixels narrower than the template '
+      + 'shows no dark edge beside it, whatever its art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-10', quote: 'There is still a tiny black boarder background around the chibi pack when I go to open top left that is not on other packs.' },
+      { kind: 'fix-pr', ref: 'fix/chibi-pack-border: packages/ui/src/progression/packOpening/packTextures.ts (paintWallMask), packViews.ts (the wall mesh wears it)' },
+    ],
+    example: 'The Chibi Pack\'s sides curve in up to 10 px near the top of its body (most wrappers stop 3 to 5 px in). The wall was a rectangle 6 px in from the template, so it showed as a dark sliver beside the pink art, widest at the top corners. Cut to the art\'s outline it stays behind the art.',
+    currentBehaviour:
+      'Conforms from 2026-12-10 (fix/chibi-pack-border): the wall mesh is textured with the body canvas\'s silhouette (half size, tinted dark) and '
+      + 'repainted when the wrapper art loads. The test pins the painter (fill, then destination-in with the body); it does not render the Pixi '
+      + 'scene, so the mesh wiring in packViews.ts is not pinned by a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packOpening/packWallMask.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
+  {
     id: 'R-POOL-BENCH-01',
     title: 'A recorded game benched by hand is never seated in a new lobby, and nothing of it is deleted',
     statement:

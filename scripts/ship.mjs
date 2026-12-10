@@ -17,7 +17,8 @@
  *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does).
  *      A newly set writer secret prints its SQL line; ship saves .claude/ship-state.json and exits 3 (PAUSED).
  *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release), watch the run.
- *   6. Green: fill the release notes from the patch notes since the previous release and publish the draft.
+ *   6. Green: fill the release notes from the patch note files ADDED since the previous release's tag (R-SHIP-NOTES-02:
+ *      none repeated, none left out; by date only when that tag is unknown) and publish the draft.
  *      Red: leave the draft unpublished and print the run URL.
  *   7. Check releases/latest/download/latest.yml now reports the new version, and releases/latest/download/pack.json
  *      is a valid game pack manifest for it (installed copies update the game through that pack), and the release's
@@ -42,7 +43,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -74,6 +75,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  *  (the tag is not in this clone): `rescorePlan` then re-scores, because unknown must never mean "skip". */
 const changedSince = (tag, sha) => {
   try { return execFileSync('git', ['diff', '--name-only', tag, sha], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch { return null; }
+};
+/** The patch note files added between a release tag and a commit (R-SHIP-NOTES-02); null when git cannot tell. */
+const notesAddedSince = (tag, sha) => {
+  try { return addedPatchNoteFiles(execFileSync('git', ['diff', '--name-status', '--diff-filter=A', tag, sha, '--', PATCH_NOTES_DIR], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; }
 };
 const rescoreDecision = (p) => rescorePlan({ enabled: RESCORE, prevTag: p.prevTag ?? null, changed: p.prevTag ? changedSince(p.prevTag, p.sha) : null });
 
@@ -122,6 +127,8 @@ if (RESUME) {
   if (artProblem && DRY) console.log(`  ! ${artProblem} (a real ship would refuse)`);
   else if (artProblem) die(`refusing to ship ${sha.slice(0, 9)}: ${artProblem}`);
   else console.log(`  ✓ launcher pictures: ${KEEP_ART ? 'kept from the previous release (--keep-launcher-art)' : latest?.tagName ? `new since ${latest.tagName}` : 'first release'}`);
+  const newNotes = latest?.tagName ? notesAddedSince(latest.tagName, sha) : null;
+  console.log(newNotes ? `  ✓ release notes: ${newNotes.length} patch note${newNotes.length === 1 ? '' : 's'} added since ${latest.tagName}` : '  ! release notes: the previous release is unknown, so they will be picked by date');
   plan = { sha, version, workerUrl: '', hubUrl: '', contentRevision: '', ...(latest?.tagName ? { prevTag: latest.tagName } : {}) };
 }
 
@@ -206,24 +213,28 @@ try {
 // ── 6. release notes, verify the draft, then publish it ────────────────────────────────────────────────────
 const unpublished = (why) => die(`draft v${plan.version} left UNPUBLISHED: ${why}; fix and run \`npm run ship -- --resume\``);
 step('writing release notes and publishing the draft');
-let sinceDate = null;
+let notesFrom = null; // what the published line says the notes were picked by
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-'));
 let refusal = null; // set instead of exiting inside the try, so the temp dir is always cleaned up
 try {
   const releases = JSON.parse(gh(['release', 'list', '--repo', REPO, '--limit', '100', '--json', 'tagName,isDraft,publishedAt']));
-  sinceDate = previousReleaseDate(releases);
+  const sinceDate = previousReleaseDate(releases);
+  // The note files this release adds (R-SHIP-NOTES-02). Unknown (an old saved plan, or git cannot read the tag): by date.
+  const added = plan.prevTag ? notesAddedSince(plan.prevTag, plan.sha) : null;
   // PATCH_NOTES + notesSince are TypeScript in packages/ui: bundle a tiny entry with esbuild (a pinned devDep of @game/desktop).
   const esbuild = createRequire(path.join(ROOT, 'apps', 'desktop', 'package.json'))('esbuild');
   const ui = path.join(WT, 'packages', 'ui', 'src').replaceAll('\\', '/');
   const entry = path.join(tmp, 'entry.ts');
-  writeFileSync(entry, `export { PATCH_NOTES } from '${ui}/patchNotes';\nexport { notesSince } from '${ui}/updateNotes';\n`);
+  writeFileSync(entry, `export { PATCH_NOTES } from '${ui}/patchNotes';\nexport { notesSince } from '${ui}/updateNotes';\nexport { PATCH_NOTE_MODULES } from '${ui}/patchNoteFiles';\n`);
   const out = path.join(tmp, 'notes.mjs');
   // The note files are collected with Vite's import.meta.glob, which esbuild does not know: see patchNoteGlobPlugin.
   const patchNoteGlob = patchNoteGlobPlugin({ readdirSync, readFileSync, path });
   await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [patchNoteGlob] });
   const mod = await import(pathToFileURL(out).href);
   const notesFile = path.join(tmp, 'notes.md');
-  writeFileSync(notesFile, releaseNotesMarkdown(mod.notesSince(mod.PATCH_NOTES, sinceDate)));
+  const notes = added ? notesFromFiles(mod.PATCH_NOTE_MODULES, added) : mod.notesSince(mod.PATCH_NOTES, sinceDate);
+  notesFrom = added ? `${added.length} added since ${plan.prevTag}` : `by date, since ${sinceDate ?? 'the latest entry'}`;
+  writeFileSync(notesFile, releaseNotesMarkdown(notes));
   // Never publish a draft that is not exactly the one this ship built.
   const draft = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'isDraft,targetCommitish,assets']));
   const v = verifyDraft(draft, { sha: plan.sha });
@@ -235,7 +246,7 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 if (refusal) unpublished(refusal);
-console.log(`  ✓ v${plan.version} published (notes since ${sinceDate ?? 'the latest entry'})`);
+console.log(`  ✓ v${plan.version} published (notes: ${notesFrom})`);
 
 // ── 7. the feed must now name the new version ──────────────────────────────────────────────────────────────
 step('checking the update feed');

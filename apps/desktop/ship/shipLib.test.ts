@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { nextVersion, releaseNotesMarkdown, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE, launcherArtProblem, LAUNCHER_ART_FILE } from './shipLib.mjs';
+import { nextVersion, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, previousReleaseDate, expectedRunName, verifyDraft, parseArgs, pickNewRun, allowedOriginsProblem, installEnv, combatFilesChanged, rescorePlan, rescoreFile, parseEnvText, rescoreEnv, COMBAT_FILES, RELEASE_ASSETS, packFeedProblem, packZipProblem, patchNoteGlobPlugin, staticPatchNoteGlob, PATCH_NOTE_GLOB_FILE, launcherArtProblem, LAUNCHER_ART_FILE } from './shipLib.mjs';
 
 describe('nextVersion', () => {
   it('starts at 0.2.0 when nothing is released', () => expect(nextVersion(null, 'patch')).toBe('0.2.0'));
@@ -372,5 +372,90 @@ describe('R-SHIP-NOTES-01: the release notes are built from the game\x27s own pa
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('R-SHIP-NOTES-02: a release lists the notes added since the previous release, none twice', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const root = path.join(here, '..', '..', '..');
+  const ui = path.join(root, 'packages', 'ui', 'src');
+  // What `git diff --name-status --diff-filter=A v0.2.30 v0.2.31 -- packages/ui/src/patch-notes` printed, plus lines
+  // the filter would never print but the parser must still refuse.
+  const DIFF = [
+    'A\tpackages/ui/src/patch-notes/2026-12-09-thin-minion-frames.ts',
+    'A\tpackages/ui/src/patch-notes/2026-12-08-settings-follow-account.ts',
+    'A\tpackages/ui/src/patch-notes/2026-12-09-classic-minion-frames.ts',
+    'M\tpackages/ui/src/patch-notes/2026-12-08-music-quieter.ts',
+    'M\tpackages/ui/src/patch-notes/README.md',
+    'A\tpackages/ui/src/patch-notes/notes.md',
+    'A\tpackages/ui/src/patchNotes.ts',
+    'A\tpackages/ui/src/patch-notes/deeper/2026-12-09-nested.ts',
+    '',
+  ].join('\n');
+
+  it('takes only the note files the diff reports as added', () => {
+    expect(addedPatchNoteFiles(DIFF)).toEqual(['2026-12-08-settings-follow-account.ts', '2026-12-09-classic-minion-frames.ts', '2026-12-09-thin-minion-frames.ts']);
+    expect(addedPatchNoteFiles(DIFF.replaceAll('\n', '\r\n'))).toHaveLength(3);
+    expect(addedPatchNoteFiles('')).toEqual([]); // a release with no new notes lists none
+    expect(addedPatchNoteFiles(null)).toBeNull(); // unknown: the caller picks by date
+    expect(addedPatchNoteFiles(undefined)).toBeNull();
+  });
+
+  it('a release does not repeat the one before it (v0.2.31 listed 6 notes v0.2.30 already had)', () => {
+    const note = (date: string, text: string, details?: string[]) => ({ default: { date, category: 'Systems', text, ...(details ? { details } : {}) } });
+    const modules = {
+      './patch-notes/2026-12-08-music-quieter.ts': note('2026-12-08', 'Music is 20% quieter.'), // shipped in the earlier release
+      './patch-notes/2026-12-08-settings-follow-account.ts': note('2026-12-08', 'Your settings now follow your account.', ['You need to be signed in.']),
+      './patch-notes/2026-12-09-classic-minion-frames.ts': note('2026-12-09', 'New setting: Minion frames.'),
+      './patch-notes/2026-12-09-thin-minion-frames.ts': note('2026-12-09', 'Minion frames are now a thin metal ring.'),
+    };
+    const notes = notesFromFiles(modules, addedPatchNoteFiles(DIFF) ?? []);
+    // Newest date first, file name order inside a date: the Patch Notes screen's order.
+    expect(notes.map((n) => n.changes[0].text)).toEqual(['New setting: Minion frames.', 'Minion frames are now a thin metal ring.', 'Your settings now follow your account.']);
+    const body = releaseNotesMarkdown(notes);
+    expect(body).not.toContain('Music is 20% quieter.');
+    expect(body).toContain('- Your settings now follow your account.\n  - You need to be signed in.');
+  });
+
+  it('a file that is not a note, or is not there, is left out; no added file means the plain line', () => {
+    const modules = { './patch-notes/a.ts': { default: { date: '2026-12-09', category: 'Balance', text: 'x' } }, './patch-notes/b.ts': {} };
+    expect(notesFromFiles(modules, ['a.ts', 'b.ts', 'gone.ts'])).toEqual([{ date: '2026-12-09', changes: [{ category: 'Balance', text: 'x' }] }]);
+    expect(notesFromFiles(null, ['a.ts'])).toEqual([]);
+    expect(releaseNotesMarkdown(notesFromFiles(modules, []))).toContain('ASCENT');
+  });
+
+  it('the folder the ship diffs is where the note files are', () => {
+    expect(existsSync(path.join(root, PATCH_NOTES_DIR, 'README.md'))).toBe(true);
+    expect(readdirSync(path.join(root, PATCH_NOTES_DIR)).some((n) => /^\d{4}-\d{2}-\d{2}-.+\.ts$/.test(n))).toBe(true);
+  });
+
+  it('the bundle the ship makes hands back the real note files by name', async () => {
+    const esbuild = createRequire(path.join(here, '..', 'package.json'))('esbuild');
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-test-'));
+    try {
+      const u = ui.replaceAll('\\', '/');
+      const entry = path.join(tmp, 'entry.ts');
+      writeFileSync(entry, `export { PATCH_NOTE_MODULES } from '${u}/patchNoteFiles';\n`);
+      const out = path.join(tmp, 'notes.mjs');
+      await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'silent', plugins: [patchNoteGlobPlugin({ readdirSync, readFileSync, path })] });
+      const mod = await import(pathToFileURL(out).href);
+      const files = readdirSync(path.join(ui, 'patch-notes')).filter((n) => n.endsWith('.ts')).sort();
+      const notes = notesFromFiles(mod.PATCH_NOTE_MODULES, files);
+      expect(notes).toHaveLength(files.length); // every real file is a note the ship can list
+      expect(notes[0].date >= notes[notes.length - 1].date).toBe(true);
+      const one = notesFromFiles(mod.PATCH_NOTE_MODULES, [files[0]]);
+      expect(one).toHaveLength(1);
+      expect(readFileSync(path.join(ui, 'patch-notes', files[0]), 'utf8')).toContain(one[0].date);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 60000);
+
+  it('ship.mjs picks by added files and by date only when the previous release is unknown', () => {
+    const ship = readFileSync(path.join(root, 'scripts', 'ship.mjs'), 'utf8');
+    expect(ship).toContain("['diff', '--name-status', '--diff-filter=A', tag, sha, '--', PATCH_NOTES_DIR]");
+    expect(ship).toContain('const added = plan.prevTag ? notesAddedSince(plan.prevTag, plan.sha) : null;');
+    expect(ship).toContain('added ? notesFromFiles(mod.PATCH_NOTE_MODULES, added) : mod.notesSince(mod.PATCH_NOTES, sinceDate)');
+    expect(ship).toContain("export { PATCH_NOTE_MODULES } from '${ui}/patchNoteFiles';");
   });
 });

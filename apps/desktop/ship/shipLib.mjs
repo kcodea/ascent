@@ -33,6 +33,43 @@ export function previousReleaseDate(releases) {
   return r ? String(r.publishedAt).slice(0, 10) : null;
 }
 
+/** Where the one-note-per-file patch notes live (packages/ui/src/patchNoteFiles.ts collects them). */
+export const PATCH_NOTES_DIR = 'packages/ui/src/patch-notes';
+
+/**
+ * The note files a release brings (R-SHIP-NOTES-02): the `.ts` files `git diff --name-status <previous tag> <sha>`
+ * reports as ADDED under PATCH_NOTES_DIR, by file name, sorted. A note that was already in the previous release is
+ * never in this list, whatever its date, so two releases on one day do not repeat each other. null when the diff is
+ * unknown (no previous release, or git could not read the tag): the caller then falls back to the dated pick.
+ */
+export function addedPatchNoteFiles(nameStatus) {
+  if (typeof nameStatus !== 'string') return null;
+  const out = [];
+  for (const line of nameStatus.split(/\r?\n/)) {
+    const [status, file] = line.split('\t');
+    if (status !== 'A' || !file) continue;
+    const m = new RegExp(`^${PATCH_NOTES_DIR}/([^/]+\\.ts)$`).exec(file.replaceAll('\\', '/'));
+    if (m) out.push(m[1]);
+  }
+  return out.sort();
+}
+
+/**
+ * Those files as the notes `releaseNotesMarkdown` takes, in the Patch Notes screen's order: newest date first, file name
+ * order inside a date. `modules` is the game's own PATCH_NOTE_MODULES (`./patch-notes/<file>` -> `{ default }`). A file
+ * that is not a note (no default export with a text) is left out.
+ */
+export function notesFromFiles(modules, files) {
+  const picked = [];
+  for (const file of files) {
+    const n = modules?.[`./patch-notes/${file}`]?.default;
+    if (!n || typeof n.text !== 'string' || typeof n.date !== 'string') continue;
+    picked.push({ file, date: n.date, changes: [{ category: n.category, text: n.text, ...(n.details?.length ? { details: n.details } : {}) }] });
+  }
+  picked.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return picked.map(({ date, changes }) => ({ date, changes }));
+}
+
 /** GitHub release body from already-filtered patch notes: Game (the Balance bucket) then Systems; details become sub-bullets. */
 export function releaseNotesMarkdown(notes) {
   const groups = [['Balance', 'Game'], ['Systems', 'Systems']];

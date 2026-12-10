@@ -7,6 +7,7 @@ import { requestArtList, requestHeldArtList, requestMaskArt } from './artPreload
 import { MECH_MEDALLION_MASK_ARTS } from './mechMedallion';
 import { CARD_PLATE_LOOKS, cardPlateLookOf, plateLookUrls } from './cardPlate/cardPlateLook';
 import { LITE_ART, phonePublicUrl } from './phoneArt';
+import { minionFrameStyle } from './minionFrameStyle';
 import type { Lane } from './assetQueue';
 import { crumb } from './crashLog';
 
@@ -61,7 +62,11 @@ export function splitPublicArt(
 ): { chrome: string[]; title: string[]; play: string[]; rest: string[] } {
   const groups: string[][] = PUBLIC_CHROME_ORDER.map(() => []);
   const rest: string[] = [];
+  // The Classic minion frames (R-MINION-FRAME-STYLE-01) are a second full set of frame images: only a player who
+  // picked Classic gets them queued, so nobody else downloads or holds them.
+  const classic = minionFrameStyle() === 'classic';
   for (const p of list) {
+    if (!classic && p.startsWith('frames/minion-classic/')) continue;
     const tribe = TRIBE_FILE.exec(p)?.[1];
     const offTribe = !!(tribes && tribe && tribe !== 'wire' && !tribes.has(tribe));
     const g = offTribe ? -1 : PUBLIC_CHROME_ORDER.findIndex((re) => re.test(p));
@@ -114,7 +119,7 @@ const EXTRA_ART: string[] = Object.values({
 
 /** Every public image a stylesheet draws as a `mask` (`artPlanCoverage.test.ts` checks the list against styles.css). */
 export const PUBLIC_MASK_ART: readonly string[] = [
-  'frames/minion/outline.webp', 'frames/spell/silver.webp', 'frames/spell/window.webp', 'frames/spell-frame-arch.webp', 'frames/taunt/outline.webp', 'frames/spell-art-window-arch.webp',
+  'frames/minion/outline.webp', 'frames/minion-classic/outline.webp', 'frames/spell/silver.webp', 'frames/spell/window.webp', 'frames/spell-frame-arch.webp', 'frames/taunt/outline.webp', 'frames/spell-art-window-arch.webp',
   'frames/ranked-gate-crystal.webp', 'frames/cardplate-wire.webp', 'fx/ward-hexsphere.svg',
 ];
 

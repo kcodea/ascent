@@ -1,5 +1,5 @@
 import type { CombatEvent } from '@game/core';
-import { hitReactionStart } from './choreo/hitReactions';
+import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
 import { isQuestBeat } from './choreo/questBeats';
 
 /**
@@ -144,6 +144,8 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
         beats.push({ start: split, end: i, primary: events[split]! });
         continue;
       }
+    } else if (RESULT_TYPES.has(t) && wardGainSplitEnd(events, start) > start) {
+      i = wardGainSplitEnd(events, start); // a Ward this swing breaks forms on its own beat (mirrors `compileMoments`)
     } else if (RESULT_TYPES.has(t)) {
       while (i < events.length && events[i]!.wave === undefined && (RESULT_TYPES.has(events[i]!.type) || isRider(events[i]!))
         && !(i > start && opensSwing[i])) i++; // group the impact (a rider rides along)

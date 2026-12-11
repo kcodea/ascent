@@ -50,6 +50,15 @@ describe('the pending game is at the trial location', () => {
 describe('the queue rides every record (R-UNRANKED-04)', () => {
   const store = here('../store.ts');
   const remote = here('../remoteBoards.ts');
+  it('an Unranked game saves and uploads no boards (R-UNRANKED-08): the store gates both on recordsBoards', () => {
+    expect(store).toContain('const recording = recordsBoards(next);');
+    expect(store).toContain('const fresh = !recording ? [] : lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);');
+    // No upload path runs while not recording: the gate sits ahead of both sendBoards calls.
+    const gate = store.indexOf('if (!recording) {');
+    expect(gate).toBeGreaterThan(-1);
+    expect(store.indexOf('sendBoards(done, carried);')).toBeGreaterThan(gate);
+    expect(store.indexOf('} else sendBoards(strengthScores, carriedAtCap);')).toBeGreaterThan(gate);
+  });
   it('boards, Career and telemetry name the queue', () => {
     expect(store).toContain('const queue = lobbyQueueOf(next);');
     expect(store).toMatch(/uploadBoards\([\s\S]*\.\.\.\(queue \? \{ queue \} : \{\}\)/);

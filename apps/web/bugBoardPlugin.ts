@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { readEnvVar } from './devEnvFallback';
 
 /**
  * BUG BOARD — DEV-ONLY middleware backing the in-game Bug Board (DEV MENU → 🐛 Bug Board). The board is the
@@ -131,23 +132,18 @@ export function dupeCountsOf(rows: { fingerprint?: string | null }[]): Record<st
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../..');
-const ROOT_ENV_PATH = path.join(REPO_ROOT, '.env');
-const WEB_ENV_PATH = path.join(HERE, '.env');
 const WORK_ORDER_DIR = path.join(REPO_ROOT, '.local', 'bug-reports');
 const WORK_ORDER_PATH = path.join(WORK_ORDER_DIR, 'work-order.json');
 
 interface BoardConfig { url: string; serviceKey: string }
 
-/** Load Supabase config from the two .env files. Structured error (the UI's setup hint), never a throw. */
+/** Load Supabase config from the two .env files (primary-checkout fallback: `devEnvFallback.ts`). Structured error (the UI's setup hint), never a throw. */
 async function loadConfig(): Promise<{ error: string; hint: string } | BoardConfig> {
-  let serviceKey: string | undefined;
-  try {
-    serviceKey = parseEnvFile(await readFile(ROOT_ENV_PATH, 'utf8')).SUPABASE_SERVICE_ROLE_KEY;
-  } catch { /* missing root .env — reported below */ }
-  let url: string | undefined = process.env.VITE_SUPABASE_URL;
-  try {
-    url = parseEnvFile(await readFile(WEB_ENV_PATH, 'utf8')).VITE_SUPABASE_URL ?? url;
-  } catch { /* missing apps/web/.env — reported below */ }
+  // Each file is read from the served checkout first; a worktree with none falls back to the primary checkout's.
+  const serviceKey = await readEnvVar(REPO_ROOT, '.env', 'SUPABASE_SERVICE_ROLE_KEY', parseEnvFile);
+  const url = await readEnvVar(REPO_ROOT, path.join('apps', 'web', '.env'), 'VITE_SUPABASE_URL', parseEnvFile, false)
+    ?? process.env.VITE_SUPABASE_URL
+    ?? await readEnvVar(REPO_ROOT, path.join('apps', 'web', '.env'), 'VITE_SUPABASE_URL', parseEnvFile);
   if (!serviceKey) {
     return { error: 'not_configured', hint: 'add SUPABASE_SERVICE_ROLE_KEY to .env at the repo root (untracked — never commit it)' };
   }

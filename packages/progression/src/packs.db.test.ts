@@ -163,8 +163,12 @@ async function setWindow(draws: readonly number[] = zeros(12)): Promise<PackOffe
   await db.query('insert into public.pack_shop_windows (window_id, offers) values ($1, public.progression_pack_window_offers($1, $2::float8[]))', [w, arr(draws)]);
   return (await one<{ o: PackOffer[] }>('select offers as o from public.pack_shop_windows where window_id = $1', [w])).o;
 }
+/** Writes an economy, with the holographic chance kept at 0 (HOLO_OFF). A restore to DEFAULT_PACK_ECONOMY used to put
+ *  its 10 per mille back for every later test: an owned minion skin then sometimes opened holographic instead of as a
+ *  duplicate, which failed the tests that count duplicates under random draws about 1 run in 50. */
 async function setEconomy(eco: PackEconomy | Readonly<PackEconomy>): Promise<void> {
   await db.query('update public.pack_config set economy = $1::jsonb where id = 1', [JSON.stringify(eco)]);
+  await db.exec(HOLO_OFF);
 }
 /** What a refusal must not change. */
 async function snapshot(u: string): Promise<unknown> {

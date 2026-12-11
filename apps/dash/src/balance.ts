@@ -277,7 +277,7 @@ export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set:
   const method = f.view === 'runes'
     ? 'Runs that picked the rune against runs offered it at the forge that skipped it (equal forge access).'
     : isCard ? 'Runs that took the card (shop or Discover) against runs whose shop or Discovers showed it and passed (equal access). One observation per run.'
-      : f.view === 'tribes' ? 'Every ranked game by the final board\'s top tribe, against the field.' : 'Every game with it, against the field.';
+      : f.view === 'tribes' ? 'Every ranked game by the tribe that holds a majority of the final board, against the field. No majority is a Menagerie. Games recorded before the 2026-12-10 rule use the old biggest-tribe label.' : 'Every game with it, against the field.';
   const minLabel = (n: number): [string, string] => [String(n), n === 0 ? (isCard && opts.set ? 'Any (every card in the set)' : 'Any') : `${n}+ runs`];
   return `
     ${rollupNote(b, f)}

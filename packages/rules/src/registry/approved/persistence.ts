@@ -241,6 +241,27 @@ export const PERSISTENCE_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-STATS-TRIBE-01',
+    title: 'A final board is a tribe\'s board only with a majority; otherwise it is a menagerie',
+    statement:
+      'The label a run is filed under in the balance stats (the saved dominantTribe) is the tribe that holds a majority of the '
+      + 'final board: more than half of its minions (4 of 7, 3 of 5). A two-tribe minion counts for both tribes. An all-types '
+      + 'minion counts for every tribe that has a real member on the board. Neutral minions count toward the board size and no '
+      + 'tribe. A board with minions and no majority tribe is filed under "menagerie". An empty board is filed under nothing. '
+      + 'The Career never shows menagerie as a tribe. The label is stamped once when the run ends; runs recorded before this '
+      + 'rule keep the old label (the biggest tribe, no minimum).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (the question)', quote: 'How does our balance stats recognize a demon board or a dragon board etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (the ruling)', quote: 'I feel like it should be majority of board by tribe. If it is split, maybe it should count as menagerie?' },
+      { kind: 'code', ref: 'packages/ui/src/runHistory.ts (tribalBoardTribe, MENAGERIE)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-12-10 (feat/stats-tribal-board-bar). Old rows are not relabelled.',
+    example: '2 Demons, a Dragon and 2 neutral minions: a menagerie (it was a Demon board before). 4 Demons of 7: a Demon board. 3 Demons and 3 Dragons: a menagerie.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribalBoardBar.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
+  {
     id: 'R-CAREER-02',
     title: 'The Career MMR chart always ends on the live rating the Seasonal Ranked crest prints',
     statement:

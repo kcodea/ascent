@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getHero, runeLiveStateOfSnapshot, type BoardSnapshot } from '@game/sim';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, RUNE_INDEX } from '@game/content';
 import type { BoardMinion } from '@game/core';
 import { Card } from '../Card';
 import { storedCardView } from '../storedBoardView';
@@ -44,20 +44,108 @@ const heroName = (id: string): string => {
 };
 const cardName = (id: string): string => CARD_INDEX[id]?.name ?? id;
 
-/** Card name → every card id that prints it (a name can exist in more than one set), for the card search. */
-let nameIndex: Map<string, string[]> | null = null;
-function cardIdsByName(): Map<string, string[]> {
-  if (nameIndex) return nameIndex;
-  nameIndex = new Map();
-  for (const [id, def] of Object.entries(CARD_INDEX)) {
+/** What the two "has" searches look for: a card on the board, or a rune the seat owned. */
+type HasKind = 'card' | 'rune';
+const HAS: Record<HasKind, { noun: string; placeholder: string; aria: string; listAria: string; verb: string; url: string }> = {
+  card: { noun: 'card', placeholder: 'Has card… (type a card name)', aria: 'Find runs that played a card', listAria: 'Card names', verb: 'played', url: '/__snapedits/card-search' },
+  rune: { noun: 'rune', placeholder: 'Has rune… (type a rune name)', aria: 'Find runs that owned a rune', listAria: 'Rune names', verb: 'owned', url: '/__snapedits/rune-search' },
+};
+/** Name (lower case) → every id that prints it (a name can exist in more than one set), and the display names. */
+const hasIndex: Partial<Record<HasKind, { byName: Map<string, string[]>; names: string[]; nameOf: (id: string) => string }>> = {};
+function hasIndexOf(kind: HasKind) {
+  const hit = hasIndex[kind];
+  if (hit) return hit;
+  const defs: Record<string, { name?: string } | undefined> = kind === 'card' ? CARD_INDEX : RUNE_INDEX;
+  const byName = new Map<string, string[]>();
+  const names = new Set<string>();
+  for (const [id, def] of Object.entries(defs)) {
     if (!def?.name) continue;
+    names.add(def.name);
     const k = def.name.toLowerCase();
-    nameIndex.set(k, [...(nameIndex.get(k) ?? []), id]);
+    byName.set(k, [...(byName.get(k) ?? []), id]);
   }
-  return nameIndex;
+  return (hasIndex[kind] = { byName, names: [...names].sort(), nameOf: (id) => defs[id]?.name ?? id });
 }
 
-interface CardSearch { name: string; ids: string[]; hits: Record<string, number> | null; error: string | null }
+interface HasResult { name: string; ids: string[]; hits: Record<string, number> | null; error: string | null }
+
+/**
+ * One "has" search box (a card, or a rune): type a name, pick a suggestion or press Enter, and the server answers
+ * which runs hold it in any round. The result goes up through `onResult`; the parent filters the run list by it.
+ */
+function HasSearch({ kind, onResult }: { kind: HasKind; onResult: (r: HasResult | null) => void }): JSX.Element {
+  const cfg = HAS[kind];
+  const [query, setQuery] = useState('');
+  const [result, setResult] = useState<HasResult | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { onResult(result); }, [result, onResult]);
+  // Our own suggestion list (game buttons), not a native <datalist>: the browser's popup paints the OS cursor.
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const names = hasIndexOf(kind).names;
+    const starts = names.filter((n) => n.toLowerCase().startsWith(q));
+    const contains = names.filter((n) => !n.toLowerCase().startsWith(q) && n.toLowerCase().includes(q));
+    return [...starts, ...contains].slice(0, 8);
+  }, [query, kind]);
+
+  // One server search per picked name: which runs hold it in any round.
+  const run = useCallback(async (raw: string) => {
+    const name = raw.trim();
+    if (!name) { setResult(null); return; }
+    const q = name.toLowerCase();
+    const index = hasIndexOf(kind).byName;
+    // An exact name first; else every name that contains the text (capped at 20 ids, the server's limit).
+    const exact = index.get(q);
+    const ids = exact ?? [...index.entries()].filter(([n]) => n.includes(q)).flatMap(([, v]) => v).slice(0, 20);
+    if (ids.length === 0) { setResult({ name, ids: [], hits: {}, error: `No ${cfg.noun} name contains "${name}".` }); return; }
+    setResult({ name, ids, hits: null, error: null });
+    try {
+      const res = await fetch(`${cfg.url}?ids=${encodeURIComponent(ids.slice(0, 20).join(','))}`);
+      const body = await res.json() as { hits?: Record<string, number>; hint?: string; error?: string; detail?: string };
+      if (!res.ok || !body.hits) throw new Error(body.hint ?? body.detail ?? body.error ?? `HTTP ${res.status}`);
+      setResult((c) => (c && c.name === name ? { ...c, hits: body.hits! } : c));
+    } catch (e) {
+      setResult((c) => (c && c.name === name ? { ...c, error: (e as Error).message } : c));
+    }
+  }, [kind, cfg]);
+
+  return (
+    <div className="sv-cardsearch">
+      <PhSearch className="sv-search" placeholder={cfg.placeholder} value={query} aria-label={cfg.aria}
+        onChange={(e) => {
+          const v = e.target.value;
+          setQuery(v);
+          setOpen(true);
+          if (!v.trim()) setResult(null);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { setOpen(false); void run(query); }
+          if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); }
+        }} />
+      {open && suggestions.length > 0 && (
+        <div className="sv-suggest" role="listbox" aria-label={cfg.listAria}>
+          {suggestions.map((n) => (
+            <button key={n} type="button" role="option" aria-selected={false} className="sv-suggest-opt"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => { setQuery(n); setOpen(false); void run(n); }}>{n}</button>
+          ))}
+        </div>
+      )}
+      {result && (
+        <div className={`sv-cardsearch-state${result.error ? ' bad' : ''}`}>
+          <span>{result.error
+            ?? (result.hits
+              ? `${Object.keys(result.hits).length} runs ${cfg.verb} ${result.ids.length === 1 ? hasIndexOf(kind).nameOf(result.ids[0]!) : `a ${cfg.noun} matching "${result.name}"`}`
+              : `Searching every board for "${result.name}"…`)}</span>
+          <PhButton variant="ghost" size="s" onClick={() => { setQuery(''); setResult(null); }}>Clear</PhButton>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function loadDraft(): EditMap {
   try { return parseDraft(localStorage.getItem(DRAFT_KEY)); } catch { return {}; }
@@ -74,40 +162,10 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
   const [edits, setEdits] = useState<EditMap>(loadDraft);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
-  const [cardQuery, setCardQuery] = useState('');
-  const [cardSearch, setCardSearch] = useState<CardSearch | null>(null);
-  const [suggestOpen, setSuggestOpen] = useState(false);
-  const cardNames = useMemo(() => [...new Set(Object.values(CARD_INDEX).map((d) => d?.name).filter((n): n is string => !!n))].sort(), []);
-  // Our own suggestion list (game buttons), not a native <datalist>: the browser's popup paints the OS cursor.
-  const suggestions = useMemo(() => {
-    const q = cardQuery.trim().toLowerCase();
-    if (!q) return [];
-    const starts = cardNames.filter((n) => n.toLowerCase().startsWith(q));
-    const contains = cardNames.filter((n) => !n.toLowerCase().startsWith(q) && n.toLowerCase().includes(q));
-    return [...starts, ...contains].slice(0, 8);
-  }, [cardQuery, cardNames]);
-
-  // Runs one server search per picked card name: which runs hold that card in any round.
-  const runCardSearch = useCallback(async (raw: string) => {
-    const name = raw.trim();
-    if (!name) { setCardSearch(null); return; }
-    const q = name.toLowerCase();
-    const index = cardIdsByName();
-    // An exact name first; else every card whose name contains the text (capped at 20 ids, the server's limit).
-    const exact = index.get(q);
-    const ids = exact ?? [...index.entries()].filter(([n]) => n.includes(q)).flatMap(([, v]) => v).slice(0, 20);
-    if (ids.length === 0) { setCardSearch({ name, ids: [], hits: {}, error: `No card name contains "${name}".` }); return; }
-    setCardSearch({ name, ids, hits: null, error: null });
-    try {
-      const res = await fetch(`/__snapedits/card-search?ids=${encodeURIComponent(ids.slice(0, 20).join(','))}`);
-      const body = await res.json() as { hits?: Record<string, number>; hint?: string; error?: string; detail?: string };
-      if (!res.ok || !body.hits) throw new Error(body.hint ?? body.detail ?? body.error ?? `HTTP ${res.status}`);
-      setCardSearch((c) => (c && c.name === name ? { ...c, hits: body.hits! } : c));
-    } catch (e) {
-      setCardSearch((c) => (c && c.name === name ? { ...c, error: (e as Error).message } : c));
-    }
-    setShown(LIST_PAGE);
-  }, []);
+  const [cardSearch, setCardSearch] = useState<HasResult | null>(null);
+  const [runeSearch, setRuneSearch] = useState<HasResult | null>(null);
+  // A new answer from either search starts the list from the top again.
+  useEffect(() => { setShown(LIST_PAGE); }, [cardSearch?.hits, runeSearch?.hits]);
 
   // The draft survives a reload or a closed viewer: a half-reviewed pool is hours of clicks.
   useEffect(() => {
@@ -130,11 +188,13 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
 
   const counts = useMemo(() => editCountByRun(edits), [edits]);
   const visible = useMemo(() => {
-    const hits = cardSearch?.hits;
-    const pool = hits ? runs.filter((r) => hits[runKeyOf(r)]) : runs;
+    // Both searches narrow the list together: a run must hold the card AND have owned the rune.
+    const cards = cardSearch?.hits, runes = runeSearch?.hits;
+    const pool = cards || runes ? runs.filter((r) => (!cards || cards[runKeyOf(r)]) && (!runes || runes[runKeyOf(r)])) : runs;
     return visibleRuns(pool, filter, sort, counts, heroName);
-  }, [runs, filter, sort, counts, cardSearch]);
-  const highlight = useMemo(() => new Set(cardSearch?.hits ? cardSearch.ids : []), [cardSearch]);
+  }, [runs, filter, sort, counts, cardSearch, runeSearch]);
+  // Card ids and rune ids share one set: the ids never collide (every rune id starts with `rune_`).
+  const highlight = useMemo(() => new Set([...(cardSearch?.hits ? cardSearch.ids : []), ...(runeSearch?.hits ? runeSearch.ids : [])]), [cardSearch, runeSearch]);
   const heroes = useMemo(() => [...new Set(runs.map((r) => r.hero_id))].sort((a, b) => heroName(a).localeCompare(heroName(b))), [runs]);
   const sets = useMemo(() => [...new Set(runs.map((r) => r.set_id))].sort(), [runs]);
   const patches = useMemo(() => [...new Set(runs.map((r) => r.patch_prefix))].sort().reverse(), [runs]);
@@ -205,39 +265,8 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
         <aside className="sv-list">
           <div className="sv-filters">
             <PhSearch className="sv-search" placeholder="Search player, hero or seed" value={filter.text} onChange={(e) => setF({ text: e.target.value })} aria-label="Search runs" />
-            <div className="sv-cardsearch">
-              <PhSearch className="sv-search" placeholder="Has card… (type a card name)" value={cardQuery} aria-label="Find runs that played a card"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setCardQuery(v);
-                  setSuggestOpen(true);
-                  if (!v.trim()) setCardSearch(null);
-                }}
-                onFocus={() => setSuggestOpen(true)}
-                onBlur={() => setSuggestOpen(false)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { setSuggestOpen(false); void runCardSearch(cardQuery); }
-                  if (e.key === 'Escape' && suggestOpen) { e.stopPropagation(); setSuggestOpen(false); }
-                }} />
-              {suggestOpen && suggestions.length > 0 && (
-                <div className="sv-suggest" role="listbox" aria-label="Card names">
-                  {suggestions.map((n) => (
-                    <button key={n} type="button" role="option" aria-selected={false} className="sv-suggest-opt"
-                      onPointerDown={(e) => e.preventDefault()}
-                      onClick={() => { setCardQuery(n); setSuggestOpen(false); void runCardSearch(n); }}>{n}</button>
-                  ))}
-                </div>
-              )}
-              {cardSearch && (
-                <div className={`sv-cardsearch-state${cardSearch.error ? ' bad' : ''}`}>
-                  <span>{cardSearch.error
-                    ?? (cardSearch.hits
-                      ? `${Object.keys(cardSearch.hits).length} runs played ${cardSearch.ids.length === 1 ? cardName(cardSearch.ids[0]!) : `a card matching "${cardSearch.name}"`}`
-                      : `Searching every board for "${cardSearch.name}"…`)}</span>
-                  <PhButton variant="ghost" size="s" onClick={() => { setCardQuery(''); setCardSearch(null); }}>Clear</PhButton>
-                </div>
-              )}
-            </div>
+            <HasSearch kind="card" onResult={setCardSearch} />
+            <HasSearch kind="rune" onResult={setRuneSearch} />
             <div className="sv-row">
               <PhSelect<string> label="Hero" value={filter.hero} onChange={(v) => setF({ hero: v })}
                 options={[{ value: 'all', label: 'All heroes' }, ...heroes.map((h) => ({ value: h, label: heroName(h), thumb: heroArt(h) }))]} />
@@ -295,7 +324,7 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
           <div className="sv-runs" role="listbox" aria-label="Runs">
             {visible.slice(0, shown).map((r) => (
               <RunListRow key={r.id} run={r} active={runKeyOf(r) === selectedKey} edits={counts.get(runKeyOf(r)) ?? 0}
-                removed={!!edits[`run:${runKeyOf(r)}`]} onPick={setSelectedKey} cardHits={cardSearch?.hits?.[runKeyOf(r)]} />
+                removed={!!edits[`run:${runKeyOf(r)}`]} onPick={setSelectedKey} cardHits={cardSearch?.hits?.[runKeyOf(r)]} runeHits={runeSearch?.hits?.[runKeyOf(r)]} />
             ))}
             {visible.length > shown && (
               <PhButton className="sv-more" size="s" onClick={() => setShown((n) => n + LIST_PAGE)}>Show {Math.min(LIST_PAGE, visible.length - shown)} more</PhButton>
@@ -332,8 +361,8 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
   );
 }
 
-function RunListRow({ run, active, edits, removed, onPick, cardHits }: {
-  run: PoolRunRow; active: boolean; edits: number; removed: boolean; onPick: (key: string) => void; cardHits?: number;
+function RunListRow({ run, active, edits, removed, onPick, cardHits, runeHits }: {
+  run: PoolRunRow; active: boolean; edits: number; removed: boolean; onPick: (key: string) => void; cardHits?: number; runeHits?: number;
 }): JSX.Element {
   const art = heroArt(run.hero_id);
   return (
@@ -344,9 +373,10 @@ function RunListRow({ run, active, edits, removed, onPick, cardHits }: {
         <span className="sv-run-hero">{heroName(run.hero_id)}</span>
         <span className="sv-run-meta">{run.author} · seed {run.seed}</span>
         <span className="sv-run-meta">R{run.first_wave} to R{run.last_wave} · {run.wave_count} rounds{run.max_gap > 0 ? ` · gap ${run.max_gap}` : ''}</span>
-        {(cardHits || !run.eligible || edits > 0) ? (
+        {(cardHits || runeHits || !run.eligible || edits > 0) ? (
           <span className="sv-run-tags">
-            {cardHits ? <PhChip tone="teal" className="sv-chip">{cardHits} round{cardHits === 1 ? '' : 's'}</PhChip> : null}
+            {cardHits ? <PhChip tone="teal" className="sv-chip">{runeHits ? 'Card ' : ''}{cardHits} round{cardHits === 1 ? '' : 's'}</PhChip> : null}
+            {runeHits ? <PhChip tone="teal" className="sv-chip">Rune {runeHits} round{runeHits === 1 ? '' : 's'}</PhChip> : null}
             {!run.eligible && <PhChip tone="foe" className="sv-chip">Inactive</PhChip>}
             {edits > 0 && <PhChip tone="gold" className="sv-chip">{removed ? 'Remove' : `${edits} edit${edits === 1 ? '' : 's'}`}</PhChip>}
           </span>
@@ -449,7 +479,7 @@ function RoundStrip({ boards, current, edits, highlight, onPick }: {
       {boards.map((b) => {
         const r = b.snapshot?.result;
         const edited = Object.keys(edits).some((k) => k.startsWith(`minion:${b.id}:`) || k === `note:${b.id}`);
-        const hit = highlight.size > 0 && (b.snapshot?.minions ?? []).some((m) => highlight.has(m.cardId));
+        const hit = highlight.size > 0 && ((b.snapshot?.minions ?? []).some((m) => highlight.has(m.cardId)) || (b.snapshot?.runes ?? []).some((id) => highlight.has(id)));
         const label = `Round ${b.wave}${r ? `, ${r === 'win' ? 'won' : r === 'lose' ? 'lost' : 'draw'}` : ''}${edited ? ', edited' : ''}`;
         return (
           <button key={b.id} role="tab" aria-selected={b.id === current} aria-label={label} onClick={() => onPick(b.id)}

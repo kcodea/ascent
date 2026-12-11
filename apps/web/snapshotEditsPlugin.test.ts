@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_EDITS, parseCardIds, planEditsWrite, runHitsOf } from './snapshotEditsPlugin';
+import { MAX_EDITS, boardFilterOf, parseCardIds, planEditsWrite, runHitsOf } from './snapshotEditsPlugin';
 
 const run = { poolRunId: 1, author: 'Sam', heroId: 'drakko', seed: 42 };
 const now = new Date('2026-12-06T10:00:00.000Z');
@@ -28,6 +28,11 @@ describe('snapshotEditsPlugin card search', () => {
   it('accepts only safe card ids, deduped', () => {
     expect(parseCardIds('imp, imp ,k_chipwick')).toEqual({ ids: ['imp', 'k_chipwick'] });
     expect(parseCardIds('')).toEqual({ error: 'no card ids' });
+    // rune search: the same rules, worded for runes; the filters read the minions or the seat's rune list
+    expect(parseCardIds('rune_refrain,rune_blart', 'rune')).toEqual({ ids: ['rune_refrain', 'rune_blart'] });
+    expect(parseCardIds('rune"]', 'rune')).toEqual({ error: 'bad rune id' });
+    expect(decodeURIComponent(boardFilterOf('rune', 'rune_refrain'))).toBe('snapshot->runes=cs.["rune_refrain"]');
+    expect(decodeURIComponent(boardFilterOf('card', 'imp'))).toBe('snapshot->minions=cs.[{"cardId":"imp"}]');
     expect(parseCardIds('imp"}]')).toEqual({ error: 'bad card id' });
     expect(parseCardIds(Array.from({ length: 21 }, (_, i) => `c${i}`).join(','))).toEqual({ error: 'at most 20 card ids' });
   });

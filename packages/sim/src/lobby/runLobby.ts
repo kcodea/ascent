@@ -1299,7 +1299,7 @@ export function createLobbyRun(
   const devSet = mode === 'practice' && setId === undefined && pinnedSet !== activeSet().id;
   const picked = mode === 'practice' && practiceConfig ? normalizePracticeTribes(practiceConfig.tribes, pinnedSet) : [];
   // ANCIENTS (R-ANCIENTS-RELEASE-01): the release switch is read HERE, at creation, and pinned on the run.
-  const createOpts = runOpts?.duos || trial ? { ...(runOpts?.duos ? { duos: true } : {}), ...(trial ? { rift: trial.rift ?? null } : {}) } : undefined;
+  const createOpts = runOpts?.duos || trial ? { ...(runOpts?.duos ? { duos: true } : {}), ...(trial && !trial.rankedTable ? { rift: trial.rift ?? null } : {}) } : undefined; // the standard Unranked game names no rift: it gets whatever a Ranked run gets
   const run = releaseAncients(createRun(seed, heroId, mode, undefined, pinnedSet, picked.length > 0 ? picked : undefined, createOpts), runOpts?.ancients);
   if (trial) { run.queue = 'unranked'; run.trialId = trial.id; }
   // The run pins its set at creation; the lobby seats from the SAME set, so a set-2 run never faces a seat

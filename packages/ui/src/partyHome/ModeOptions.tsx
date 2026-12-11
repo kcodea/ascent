@@ -11,7 +11,7 @@
  * Built from the shell kit only. Static paint.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { gauntletStage, type SetId } from '@game/content';
+import { activeSet, gauntletStage, type SetId } from '@game/content';
 import {
   normalizePracticeRank, normalizePracticeTribes, PRACTICE_RANKS, practiceSetOf, practiceSetOptions, practiceTribeOptions,
   togglePracticeTribe, RIFTS, type PracticeConfig, type PracticeRank, type PracticeTribe, type UnrankedTrial,
@@ -196,7 +196,7 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
       <div className="pho-note"><span>No trial is open right now. Check back soon.</span></div>
     );
   }
-  const place = locationOfSet(trial.setId);
+  const place = locationOfSet(trial.setId ?? activeSet().id); // the standard game shows the live location
   const rift = trial.rift ? RIFTS[trial.rift] : null;
   const focus = place ? ({ '--pho-fx': `${Math.round(place.focus[0] * 100)}%`, '--pho-fy': `${Math.round(place.focus[1] * 100)}%` } as CSSProperties) : undefined;
   return (
@@ -205,7 +205,7 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
         {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="sync" />}
         {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="sync" onLoad={() => setLoaded(true)} />}
         <i className="pho-trialsheen" aria-hidden="true" />
-        <span className="pho-trialkind">Location Trial</span>
+        <span className="pho-trialkind">{trial.rankedTable ? 'No rank at stake' : 'Location Trial'}</span>
         {rift && <PhChip tone="gold" className="pho-trialrift"><span>Rift</span><i aria-hidden="true" /><b>{rift.name}</b></PhChip>}
         <span className="pho-trialplace">{place ? locationName(place) : trial.name}</span>
       </div>
@@ -213,7 +213,7 @@ export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
         <span className="pho-trialname">{trial.name}</span>
         <span className="pho-hint">{trial.blurb}</span>
       </div>
-      <div className="pho-trialrules" role="list" aria-label="What is different">
+      <div className="pho-trialrules" role="list" aria-label={trial.rankedTable ? 'How it works' : 'What is different'}>
         {trial.rules.map((r, i) => (
           <div key={r.title} className="pho-trialrule" role="listitem" style={{ '--pho-i': i } as CSSProperties}>
             <span className="pho-triallead" aria-hidden="true">{phNum(r.lead)}</span>

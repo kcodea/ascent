@@ -29,7 +29,7 @@ export const TRIAL_POOL_STALE_MS = 10 * 60 * 1000;
 
 /** What an Unranked game of `trial` asks the server for (R-UNRANKED-06): EVERY lane (`ALL_POOLS`), in the trial's set.
  *  Never the trial's own lane alone, whatever the trial's rules, rift or Location. */
-export function unrankedPoolRequest(trial: Pick<UnrankedTrial, 'setId'>): { pool: string; setId: SetId } {
+export function unrankedPoolRequest(trial: { setId: SetId }): { pool: string; setId: SetId } {
   return { pool: ALL_POOLS, setId: trial.setId };
 }
 

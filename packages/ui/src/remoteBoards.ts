@@ -667,9 +667,11 @@ export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | 
  *  picker opens and awaited under the launch curtain (HeroLaunchCurtain). */
 export async function ensureTrialPool(trialId: string | undefined | null): Promise<TrialPoolState | null> {
   const trial = trialById(trialId);
-  const pool = trial ? opponentTrialPool() : null;
-  if (!trial || !pool) return null;
-  const ask = unrankedPoolRequest(trial);
+  // The standard Unranked game (R-UNRANKED-07) plays Ranked's own table: the Ranked pool already on hand, nothing to fetch.
+  if (!trial || trial.rankedTable || !trial.setId) return null;
+  const pool = opponentTrialPool();
+  if (!pool) return null;
+  const ask = unrankedPoolRequest({ setId: trial.setId });
   return pool.ensure(ask.pool, ask.setId);
 }
 

@@ -31,7 +31,7 @@ export function practiceLocation(cfg: PracticeConfig): LocationDef | null {
 export function pendingSetId(s: PendingLocationState): SetId {
   if (s.pendingMode === 'practice') return practiceSetOf(effectivePractice(s.practiceDraft));
   const trial = s.pendingMode === 'lobby' ? trialById(s.pendingTrial) : null;
-  return trial ? trial.setId : activeSet().id;
+  return trial?.setId ?? activeSet().id; // the standard Unranked game names no set: it plays the live one
 }
 
 export function pendingLocation(s: PendingLocationState): LocationDef | null {

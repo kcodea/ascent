@@ -614,7 +614,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         </PhPlate>
       ))}
       {mode.id === 'practice' && <>{group('Practice options')}<PracticePanel /></>}
-      {mode.id === 'unranked' && <>{group('Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}
+      {mode.id === 'unranked' && <>{group(currentTrial()?.rankedTable ? 'Unranked' : 'Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}
       {mode.id === 'gauntlet' && <>{group('Stages')}<GauntletPanel selected={stage} onSelect={setStagePick} /></>}
       {mode.party === 'rivals' && group('Room rules')}
       {mode.party === 'rivals' && <RoomRulesPanel hasMate={members.length > 1} room={versusRoom} me={homeMe()} modifier={modifier} onModifier={setModifier} name={roomName} onName={setRoomName}

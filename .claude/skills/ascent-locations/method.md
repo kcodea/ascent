@@ -65,13 +65,18 @@ Run `layers.py`, then look at all of it, every pass:
 
 - `at rest: mean` small and few pixels off by more than .08; `lost-*` shows where (red).
 - `ground-*`: the background with nothing on it. No ghosts, no light seam (`tone` down), no specks (`clean`).
-- `move-*-a` and `-b`: pushed further than the game ever does. No rims, smears, creases, feet that slide.
+- `move-*-a` and `-b`: the landing and the end of the rest, the two ends of the reveal's real camera move. No rims, smears, creases, feet that slide.
+  Look hardest where one piece slides across ANOTHER (a near rock on a hillside): the nearer one moves up to 150 px over it, and stays there
+  for the whole rest.
 - `proof.py <place> <dir>`, then **`proof.py ... <layer> x0 y0 x1 y1` along every edge of every piece** on magenta. Look for a rim of the old background, stair steps,
   bites out of the piece, islands of sky inside it, half a chain link, a post cut at its foot.
 
 Which knob for what: a rim travels with the piece, so narrow the band and check `reach`; a piece's inside is torn, so widen the solid core (smaller
 band); sky left in a lattice, `key` / `open` / a hole; specks on the ground, `clean`; a seam of light where painting meets background, `tone`; mist behind
-a piece that shows stone, `misty` or `haze`; a piece another one covers, `back`. A foot that slides: `fade` it, or give the ground under it the piece's own
+a piece that shows stone, `misty` or `haze`; a piece another one covers, `back` when what is behind it is the background, and when it is
+more of the SAME piece (a hillside behind a rock lying on it): trace the piece's outline straight on behind the nearer one (never round the
+nearer one's edge), give it a long `reach` with a low `pull`, and `clone` open ground from further along it where a mirror would fold the
+rocks beside it into creases. A foot that slides: `fade` it, or give the ground under it the piece's own
 depth.
 
 ## 5. Bring it to life

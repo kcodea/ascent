@@ -2,7 +2,7 @@ import './styles.css';
 import { lines, miniBar, sparkline, stackedBars } from './charts';
 import { MODE_ART, MODE_LABEL, SERIES, bucketLabel, divisionLabel, medalOfDivision, dateIn, esc, int, place, pct, seriesValues, shortDay, titleCase, topHalfLabel } from './format';
 import { LIVE_POLL_MS, customRange, isLive, parseHash, presetRange, rangePhrase, toHash, type Preset, type Range } from './range';
-import type { AncientsData, BalanceData, Breakdown, CosmeticsData, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
+import type { TierCurveData, AncientsData, BalanceData, Breakdown, CosmeticsData, FunData, GameData, GameMode, GameNames, HealthData, HeroRow, LiveData, Overview, PlayerData, PlayersData, ProgressionData, RosterData, SocialData, TribeRow } from './types';
 import { DEFAULT_FILTER, balanceItems, defaultSort, evidenceOf, itemBody, nextSort, renderBalance, type BalFilter, type BalView } from './balance';
 import { DEFAULT_ANC_SORT, nextAncSort, type AncMetric, type AncSort } from './ancientsByHero';
 import { PLAYER_TABS, PLAYER_TAB_LABEL, SECTIONS, SECTION_LABEL, playerTabOfHash, renderHealth, renderPlayers, renderProgression, sectionOfHash, withSection, type PlayerTab, type Section } from './sections';
@@ -51,6 +51,7 @@ const state = {
     live?: LiveData; roster?: RosterData; fun?: FunData; cosmetics?: CosmeticsData;
     /** The Balance tab's Ancient picks per hero (its own read; null = it failed or is not deployed, the tab still shows). */
     ancients?: AncientsData | null;
+    tiers?: TierCurveData | null;
   },
   bal: { ...DEFAULT_FILTER } as BalFilter,
   /** Each Balance view's last sort, kept for the session (the dashboard stores nothing in the browser). */
@@ -206,10 +207,12 @@ async function refresh(poll = false): Promise<void> {
       const ep = endpointOf(sec);
       // The Balance tab also reads the Ancient picks per hero, beside it (a failure there never holds the tab up).
       const anc = sec === 'balance' ? getJson<AncientsData>(`/api/ancients?${q}`).catch(() => null) : null;
-      const [d, , a] = await Promise.all([getJson<unknown>(`/api/${ep}?${q}`), loadNames(), anc]);
+      // ... and the shop tier by round, the same way.
+      const tiers = sec === 'balance' ? getJson<TierCurveData>(`/api/tiers?${q}`).catch(() => null) : null;
+      const [d, , a, tc] = await Promise.all([getJson<unknown>(`/api/${ep}?${q}`), loadNames(), anc, tiers]);
       if (seq !== state.seq) return;
       (state.part as Record<string, unknown>)[ep] = d;
-      if (sec === 'balance') state.part.ancients = a;
+      if (sec === 'balance') { state.part.ancients = a; state.part.tiers = tc; }
     }
     state.updatedAt = Date.now();
   } catch (e) {
@@ -500,7 +503,7 @@ function renderPart(): void {
   else if (state.sec === 'players') el.innerHTML = playersTabs() + playersBody(c);
   else if (state.sec === 'health' && p.health) el.innerHTML = renderHealth(p.health, c);
   else if (state.sec === 'cosmetics' && p.cosmetics) el.innerHTML = renderCosmetics(p.cosmetics, c, { category: state.cosCat });
-  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '', ancients: p.ancients ?? null, ancSort: state.ancSort, openHero: state.openHero });
+  else if (state.sec === 'balance' && p.balance) el.innerHTML = renderBalance(p.balance, c, state.bal, { set: state.balSet ?? '', liveSet: state.game?.setId ?? '', tiers: p.tiers ?? null, ancients: p.ancients ?? null, ancSort: state.ancSort, openHero: state.openHero });
 }
 function playersTabs(): string {
   return `<div class="dk-tabs dk-parttabs" role="group" aria-label="Players views">${PLAYER_TABS.map((t) =>

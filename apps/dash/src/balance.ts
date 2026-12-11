@@ -8,7 +8,8 @@ import { renderAncientsByHero, renderHeroAncients, type AncSort } from './ancien
 import { miniBar, trendSpark } from './charts';
 import { esc, int, minusDays, pct, place, titleCase } from './format';
 import { LOW_SAMPLE, section, stat, type Ctx } from './sections';
-import type { AncientsData, BalanceData, BalanceRow, GameData, GameNames, TrendItem } from './types';
+import type { AncientsData, TierCurveData, BalanceData, BalanceRow, GameData, GameNames, TrendItem } from './types';
+import { renderTierCurve } from './tierCurve';
 
 // ── The report's gates (packages/sim/src/playerReport.ts) ──────────────────────────────────────────────────────
 export const WELCH_MIN_N = 5;
@@ -260,7 +261,7 @@ export function balanceItems(b: BalanceData, c: Pick<Ctx, 'names'>, f: BalFilter
   return rowsFor(b, f, c.names?.cards, setCards, c.names?.runes);
 }
 
-export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set: string; liveSet: string; ancients?: AncientsData | null; ancSort?: AncSort; openHero?: string | null }): string {
+export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set: string; liveSet: string; tiers?: TierCurveData | null; ancients?: AncientsData | null; ancSort?: AncSort; openHero?: string | null }): string {
   const cards = c.names?.cards;
   const sets = c.names?.sets ?? {};
   const isCard = f.view === 'minions' || f.view === 'spells';
@@ -300,6 +301,7 @@ export function renderBalance(b: BalanceData, c: Ctx, f: BalFilter, opts: { set:
         ? stat(`${BAL_VIEW_LABEL[f.view]} shown`, `<span id="bal-shown">${int(items.length)}</span>`, `<span id="bal-enough">${int(items.filter((i) => evidenceOf(i) !== 'insufficient').length)}</span> with enough evidence`)
         : stat(`${BAL_VIEW_LABEL[f.view]} listed`, int(trends.length), `${int(trends.filter((r) => r.games > 0).length)} with a game in range`)}
     </div>
+    ${opts.tiers !== undefined ? section('Shop tier by round', `${esc(BAL_MODES.find(([v]) => v === b.mode)?.[1] ?? b.mode)} · ${esc(opts.set ? sets[opts.set]?.name ?? opts.set : 'all sets')}`, renderTierCurve(opts.tiers, c.chartWidth)) : ''}
     ${section('Balance', `${esc(BAL_MODES.find(([v]) => v === b.mode)?.[1] ?? b.mode)} · ${esc(opts.set ? sets[opts.set]?.name ?? opts.set : 'all sets')} · dim rows: insufficient evidence`,
       `<div class="dk-tabs" id="bal-view" role="group" aria-label="Balance view">${BAL_VIEWS.map((v) => `<button type="button" class="dk-tab" data-v="${v}" aria-pressed="${v === f.view}">${BAL_VIEW_LABEL[v]}</button>`).join('')}</div>${body}`)}`;
 }

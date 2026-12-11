@@ -3,7 +3,7 @@
 // contract (src/types.ts, supabase/migrations/2026-11-29-analytics-v2.sql). Ids come from the synced game data.
 import { fixtureOverview } from './fixture';
 import { medalOfDivision } from './format';
-import type { AncientPairRow, AncientsData, BalanceData, BalanceRow, HealthData, PlayersData, ProgressionData, SocialData, TrendItem } from './types';
+import type { TierCurveData, TierRoundRow, AncientPairRow, AncientsData, BalanceData, BalanceRow, HealthData, PlayersData, ProgressionData, SocialData, TrendItem } from './types';
 
 function rng(seed: number): () => number {
   let a = seed >>> 0;
@@ -156,6 +156,23 @@ export function fixtureBalance(p: Range & { mode?: string | null; set?: string |
       tribe: trend(ids.tribes, 12), ancient: trend(ids.ancients, 4) },
     items: { card: cards, rune: runes },
   };
+}
+
+/** The Balance tab's shop tier by round (made up): winners tier up a little earlier, and runs drop out from round 8. */
+export function fixtureTiers(p: Range & { mode?: string | null; set?: string | null } = {}, now = new Date()): TierCurveData {
+  const o = fixtureOverview(p, now);
+  const wins = 40, top4 = 160, bottom4 = 160;
+  const tierAt = (w: number, lead: number) => round(Math.max(1, Math.min(6, 1 + (w - 1) * (0.34 + lead))), 3);
+  const alive = (w: number, total: number, from: number, per: number) => Math.max(0, Math.round(total - Math.max(0, w - from) * per));
+  const rounds: TierRoundRow[] = [];
+  for (let w = 1; w <= 18; w++) {
+    const nWin = alive(w, wins, 13, 8), nTop = alive(w, top4, 11, 22), nBot = alive(w, bottom4, 7, 28);
+    if (nTop + nBot === 0) break;
+    const aTop = tierAt(w, 0.03), aBot = tierAt(w, -0.02);
+    rounds.push([w, nTop + nBot, round((aTop * nTop + aBot * nBot) / (nTop + nBot), 3), nWin, nWin ? tierAt(w, 0.05) : null, nTop, nTop ? aTop : null, nBot, nBot ? aBot : null]);
+  }
+  const mode = p.mode === 'unrated' || p.mode === 'all' ? p.mode : 'ranked';
+  return { tz: 'UTC', from: o.from, to: o.to, mode, set: p.set ?? null, runs: top4 + bottom4, wins, top4, bottom4, rounds };
 }
 
 /** The Balance tab's Ancient picks by hero (made up): each hero offered three Ancients a run, with a taste per hero. */

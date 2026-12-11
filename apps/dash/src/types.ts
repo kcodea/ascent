@@ -174,6 +174,16 @@ export interface AncientsData {
   pairs: AncientPairRow[];
 }
 
+/** analytics_tiers: the Balance tab's SHOP TIER BY ROUND (owner 2026-12-10). Lobby runs from run telemetry, on the
+ *  Balance field's filters. A round row: [round, runs, avgTier, winRuns, winAvg, top4Runs, top4Avg, bottom4Runs,
+ *  bottom4Avg]. A run counts only in the rounds it played. */
+export type TierRoundRow = [number, number, number | null, number, number | null, number, number | null, number, number | null];
+export interface TierCurveData {
+  tz: string; from: string; to: string; mode: 'ranked' | 'unrated' | 'all'; set: string | null;
+  runs: number; wins: number; top4: number; bottom4: number;
+  rounds: TierRoundRow[];
+}
+
 export interface Breakdown {
   from: string;
   to: string;

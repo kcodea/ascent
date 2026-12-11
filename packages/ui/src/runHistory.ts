@@ -33,7 +33,7 @@ export interface RunHistoryEntry {
   goldSpent?: number;
   apt?: number; // actions per round
   cardsPlayed?: number;
-  dominantTribe?: Tribe | null; // the final board's top non-neutral tribe
+  dominantTribe?: BoardTribe | null; // what the final board is filed under: its majority tribe, or 'menagerie' (tribalBoardTribe)
   strongest?: { name: string; attack: number; health: number } | null; // biggest final-board minion
   mvp?: { name: string; damage: number } | null; // most attack damage dealt across the run
   topMechanic?: { name: string; count: number } | null; // most-triggered combat mechanic
@@ -109,18 +109,35 @@ export function runVerdict(e: Pick<RunHistoryEntry, 'placement' | 'lineStatus'>)
 export const VERDICT_LABEL: Record<RunVerdict, string> = { victory: 'Victory', top4: 'Top 4', defeat: 'Defeat' };
 export const VERDICT_CLASS: Record<RunVerdict, string> = { victory: 'won', top4: 'top4', defeat: 'lost' };
 
-/** The final board's top non-neutral tribe (both tribes counted), or null for an empty/all-neutral board. */
-function dominantTribeOf(run: RunState): Tribe | null {
+/**
+ * THE TRIBAL BOARD RULE (owner 2026-12-10, R-STATS-TRIBE-01): what a final board is filed under in the balance stats.
+ * A tribe owns the board when it has a MAJORITY of it: more than half of the minions (4 of 7, 3 of 5). A two-tribe minion
+ * counts for both tribes. An all-types minion counts for every tribe that has at least one real member on the board.
+ * Neutral minions count for the board size but for no tribe. A board with minions and no majority tribe is a
+ * 'menagerie'. An empty board is null. Two tribes can both hold a majority only through two-tribe minions; then the
+ * higher count wins, and on a tie the tribe seen first from the left. Before this a board was labelled by its biggest
+ * tribe with no minimum, so a mixed board with 2 Demons was a "Demon board", and all-types minions counted for nothing.
+ */
+export const MENAGERIE = 'menagerie';
+export type BoardTribe = Tribe | typeof MENAGERIE;
+export function tribalBoardTribe(board: ReadonlyArray<{ cardId: string }>): BoardTribe | null {
   const count = new Map<Tribe, number>();
-  for (const m of run.board) {
+  let wild = 0;
+  let n = 0;
+  for (const m of board) {
     const def = CARD_INDEX[m.cardId];
-    for (const t of [def?.tribe, def?.tribe2].filter((t): t is Tribe => !!t && t !== 'neutral')) count.set(t, (count.get(t) ?? 0) + 1);
+    if (!def) continue;
+    n++;
+    if (def.universalTribe) { wild++; continue; }
+    for (const t of [def.tribe, def.tribe2].filter((t): t is Tribe => !!t && t !== 'neutral')) count.set(t, (count.get(t) ?? 0) + 1);
   }
+  if (n === 0) return null;
   let top: Tribe | null = null;
   let best = 0;
-  for (const [t, c] of count) if (c > best) { best = c; top = t; }
-  return top;
+  for (const [t, c] of count) if (c + wild > best) { best = c + wild; top = t; }
+  return top && best * 2 > n ? top : MENAGERIE;
 }
+const dominantTribeOf = (run: RunState): BoardTribe | null => tribalBoardTribe(run.board);
 
 /** Build a history entry from a finished run + the run-end extras (capture count, final board, date, APT). */
 export function buildRunHistoryEntry(
@@ -278,7 +295,7 @@ export function careerStats(entries: RunHistoryEntry[]): CareerStats {
     triples += e.triples ?? 0;
     if (e.goldSpent !== undefined) { totalGold += e.goldSpent; goldRuns++; }
     if (e.apt !== undefined) { totalApt += e.apt; aptRuns++; }
-    if (e.dominantTribe) tribes.set(e.dominantTribe, (tribes.get(e.dominantTribe) ?? 0) + 1);
+    if (e.dominantTribe && e.dominantTribe !== MENAGERIE) tribes.set(e.dominantTribe, (tribes.get(e.dominantTribe) ?? 0) + 1);
     if (e.topMechanic) mechanics.set(e.topMechanic.name, (mechanics.get(e.topMechanic.name) ?? 0) + 1);
     for (const m of e.board?.minions ?? []) minions.set(m.cardId, (minions.get(m.cardId) ?? 0) + 1);
     const h = heroes.get(e.heroId) ?? { heroId: e.heroId, runs: 0, wins: 0, bestWins: 0, avgWins: 0, completions: 0, lineWins: 0, lineLosses: 0 };

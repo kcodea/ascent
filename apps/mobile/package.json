@@ -1,0 +1,19 @@
+{
+  "name": "@game/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SPIKE: the iOS + Android shell (Capacitor) around the web build. Throwaway; see docs/superpowers/plans/2026-12-10-mobile-apps.md",
+  "scripts": {
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

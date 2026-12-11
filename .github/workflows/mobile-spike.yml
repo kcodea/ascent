@@ -1,0 +1,97 @@
+name: mobile-spike
+
+# SPIKE ONLY (docs/superpowers/plans/2026-12-10-mobile-apps.md, Phase 1). Runs on the throwaway branch, never on main.
+# Proves the no-Mac path: the web bundle, an installable Android debug APK, and an iOS build on a GitHub Mac runner.
+# Nothing here signs, publishes or deploys.
+on:
+  push:
+    branches: ['spike/mobile-capacitor']
+
+concurrency:
+  group: mobile-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - run: npm run build:web
+      - name: Bundle size report
+        run: node scripts/mobile-bundle-report.mjs apps/web/dist >> "$GITHUB_STEP_SUMMARY"
+      - name: Pack the bundle
+        run: tar -C apps/web -cf web-dist.tar dist
+      - uses: actions/upload-artifact@v4
+        with: { name: web-dist, path: web-dist.tar, retention-days: 3 }
+
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - uses: actions/download-artifact@v4
+        with: { name: web-dist }
+      - run: tar -C apps/web -xf web-dist.tar
+      - name: Strip desktop-only files from the phone bundle
+        run: node scripts/mobile-bundle-report.mjs apps/web/dist --strip >> "$GITHUB_STEP_SUMMARY"
+      - run: npx cap sync android
+        working-directory: apps/mobile
+      - name: Build the debug APK
+        working-directory: apps/mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: APK size
+        run: ls -l apps/mobile/android/app/build/outputs/apk/debug/ | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASCENT-android-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  ios:
+    needs: web
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - uses: actions/download-artifact@v4
+        with: { name: web-dist }
+      - run: tar -C apps/web -xf web-dist.tar
+      - name: Strip desktop-only files from the phone bundle
+        run: node scripts/mobile-bundle-report.mjs apps/web/dist --strip
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          ls /Applications | grep -i xcode
+      - run: npx cap sync ios
+        working-directory: apps/mobile
+      - name: Build for the simulator (unsigned)
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: App size
+        run: du -sh apps/mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app | tee -a "$GITHUB_STEP_SUMMARY"

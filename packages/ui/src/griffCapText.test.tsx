@@ -20,8 +20,8 @@ import { descTextOf, mount, plainOf } from './renderedText.mount';
 
 const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0, undeadBuyAtk: 0, soulsmanGold: 0 };
 const GRIFF = CARD_INDEX['b2_griff']!;
-const ONCE = 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
-const TWICE = 'When a friendly **Beast** dies in combat, summon this from hand. ({{Twice per combat}})';
+const ONCE = 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
+const TWICE = 'When a different friendly **Beast** dies in combat, summon this from hand. ({{Twice per combat}})';
 
 const griffCard: BoardCard = { uid: 'g', cardId: 'b2_griff', tribe: 'beast', attack: 3, health: 3, keywords: [], golden: false };
 const runWith = (nest: boolean): RunState => {

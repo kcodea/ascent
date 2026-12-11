@@ -163,6 +163,8 @@ export const SET5_BEASTS: CardDef[] = [
     // a copy summoned from the hand carries the gains it kept home to the Griff in hand. The printed "(Once per combat)"
     // reads "(Twice per combat)" under Griff's Nest, from the engine's own cap (`handSummonOnDeathCap`, R-GRIFF-TEXT-01).
     // Gilded changes nothing but the stats: the copy is Gilded, the cap is the same.
+    // A DIFFERENT Beast (owner 2026-12-11, R-GRIFF-DIFFERENT-01): `different` makes a dying Griff (a copy from the hand or
+    // one played to the board) never summon a Griff, so Griffs do not trigger themselves.
     id: 'b2_griff',
     name: 'Griff',
     tribe: 'beast',
@@ -173,9 +175,9 @@ export const SET5_BEASTS: CardDef[] = [
     // neither a board Griff nor a hand copy keeps its combat gains. The engine's Engraved hand-copy carry-back stays.
     keywords: [],
     token: true,
-    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
-    goldenText: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1, different: 1 } }],
+    text: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    goldenText: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

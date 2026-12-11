@@ -4874,6 +4874,9 @@ export function simulate(
       const want = eff.params?.tribe;
       const tribe = typeof want === 'string' ? want : '';
       if (tribe && !isTribeOf(dead, tribe, cards)) continue;
+      // "A DIFFERENT friendly Beast" (owner 2026-12-11, R-GRIFF-DIFFERENT-01): a dying body of the watcher's own card
+      // never summons it, so a Griff copy (or a Griff played to the board) dying does not bring out another Griff.
+      if (eff.params?.different && dead.cardId === h.cardId) continue;
       const key = handKey(side, h.uid);
       // ONE cap function, read by the printed "(Once / Twice per combat)" too (R-GRIFF-TEXT-01).
       const cap = handSummonOnDeathCap(eff.params, !!modsFor(side).runeGriffsNest);

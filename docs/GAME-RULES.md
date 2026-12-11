@@ -3679,7 +3679,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
-  **Griff's Nest**, twice. Any Beast death counts, a Rise or Rebirth death included. Griff resolves **after** the dying
+  **Griff's Nest**, twice. Any **different** Beast's death counts, a Rise or Rebirth death included; a dying Griff (a
+  copy from the hand, or one played to the board) never summons a Griff (owner 2026-12-11, R-GRIFF-DIFFERENT-01). Griff resolves **after** the dying
   minion's own Echo **and** its own return (owner 2026-11-30: *"griff is summoning ahead of rise which is wrong, the
   rise should resolve first"*): the risen or reborn body comes back first and Griff lands immediately to its right; a
   Beast that dies for good has Griff land beside where it fell. A full board (the return included) spends nothing:

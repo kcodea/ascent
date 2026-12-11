@@ -85,5 +85,70 @@
     "src": "apps/web/public/packs/ancient-pack.webp",
     "width": 360,
     "format": "webp"
+  },
+  "packs/themed-scribble.webp": {
+    "src": "apps/web/public/packs/scribble-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-plushie.webp": {
+    "src": "apps/web/public/packs/plushie-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-8bit.webp": {
+    "src": "apps/web/public/packs/eightbit-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-voxel.webp": {
+    "src": "apps/web/public/packs/voxel-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-low-poly.webp": {
+    "src": "apps/web/public/packs/lowpoly-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-sketchbook.webp": {
+    "src": "apps/web/public/packs/sketchbook-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-encore.webp": {
+    "src": "apps/web/public/packs/encore-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-crayon.webp": {
+    "src": "apps/web/public/packs/crayon-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-sports.webp": {
+    "src": "apps/web/public/packs/sports-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-stained-glass.webp": {
+    "src": "apps/web/public/packs/stainedglass-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-scifi.webp": {
+    "src": "apps/web/public/packs/scifi-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-watercolor.webp": {
+    "src": "apps/web/public/packs/watercolor-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/themed-chibi.webp": {
+    "src": "apps/web/public/packs/chibi-pack.webp",
+    "width": 360,
+    "format": "webp"
   }
 }

@@ -203,7 +203,7 @@ export const ROUTINES = {
       await sleep(3200);
       // The whole sequence: the meter fills, the six Ancients slam in and three step forward, the offer, the pick, and
       // the chosen Ancient's power flying to the hero. The still is the six of them side by side.
-      return { start: start + 0.8, end: picked + 2.1, still: start + 3.3, share: true, squeeze: 7 };
+      return { start: start + 0.8, end: picked + 2.1, still: start + 3.3, squeeze: 7 };
     },
   },
   'pack-opening': {

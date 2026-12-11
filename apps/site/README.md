@@ -36,9 +36,8 @@ None of these are done yet. Tick every one before the first `site:deploy`:
 
 - [x] Real captures are recorded and every placeholder still in `public/captures` (and `public/share.jpg`) is
       replaced. See the Captures section below.
-- [ ] `og:image` in `index.html` is an absolute URL on the production address, and an `og:url` meta and a
-      `<link rel="canonical">` are added with that same address. Update the share metadata test in
-      `src/site.test.ts` to match (it pins `og:image` to `/share.jpg` today).
+- [x] `og:image`, `og:url` and `<link rel="canonical">` in `index.html` carry https://projectascent.app in full
+      (pinned by the share metadata test in `src/site.test.ts`).
 - [ ] Cloudflare Web Analytics is switched on (the one toggle on the Pages project).
 - [ ] The Pages project `ascent-site` exists with `main` as its production branch (create it with
       `--production-branch main`). Without that, `site:deploy` only makes another preview.
@@ -52,8 +51,9 @@ clip, drop `<slot>.webm` and `<slot>.mp4` in `public/captures` and add the slot 
 
 The captures are recorded by `scripts/capture.mjs` (one routine per slot in `scripts/captureRoutines.mjs`). It starts
 the game's dev server itself with no backend, blocks the browser from everything but this machine, plays a fresh
-guest Practice game to each moment, records the screen, and writes the poster, webm and mp4. It also writes
-`public/share.jpg` when it records `ancient-select`. It needs Chrome (set `CHROME_PATH` if it is not in the default
+guest Practice game to each moment, records the screen, and writes the poster, webm and mp4. The share picture,
+`public/share.jpg`, is separate: `node apps/site/scripts/share-card.mjs <address of a running copy of the site>`
+photographs the top section. Both need Chrome (set `CHROME_PATH` if it is not in the default
 place). Watch every re-recorded clip once before committing it.
 
 `career-chart` is the one exception to "a real guest game": a guest has no match history, so its routine

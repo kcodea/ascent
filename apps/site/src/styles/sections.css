@@ -926,6 +926,89 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   height: auto;
 }
 
+/* The themed packs: one row that scrolls sideways, with an arrow at each end (reel.ts). It also drags and swipes. */
+.reelfig {
+  margin-top: var(--s6);
+}
+
+.reel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.reel__track {
+  display: flex;
+  gap: var(--s4);
+  overflow-x: auto;
+  padding-block: var(--s3);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* The row fades out at both ends, so a pack leaving the view does not stop at a hard edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--black) 5%, var(--black) 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--black) 5%, var(--black) 95%, transparent);
+}
+
+.reel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.reel__track:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+  border-radius: var(--r-chip);
+}
+
+.themed {
+  flex: 0 0 clamp(104px, 30%, 150px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  scroll-snap-align: center;
+}
+
+.themed img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--night-deep) 80%, transparent));
+}
+
+/* The arrows: small round plates in the page's own gold edge. */
+.reel__arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: var(--gold-light);
+  background: var(--sheen) padding-box, var(--plate) padding-box, var(--edge) border-box;
+  box-shadow: var(--bevel), var(--contact);
+  transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+}
+
+.reel__arrow:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.2);
+}
+
+.reel__arrow:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.reel__arrow:disabled {
+  opacity: 0.3;
+  cursor: url('/art/cursors/gauntlet_default.svg') 6 2, auto;
+}
+
+.reel__arrow:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+
 /* The click burst: rings, sparks and rising motes, added by packs.ts and removed when they finish. */
 .pack__burst {
   position: absolute;
@@ -1159,6 +1242,16 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   :is(.section--runeforge, .section--ancients) > .ashow {
     grid-column: 1 / -1;
     grid-row: 7;
+  }
+
+  /* The themed packs: a full-width row under the five rarities. */
+  .section--earn > .reelfig {
+    grid-column: 1 / -1;
+    grid-row: 7;
+  }
+
+  .themed {
+    flex-basis: clamp(120px, 13%, 168px);
   }
 
   /* The rune row sits under a one-line lead-in, so its three rows shift down by one. */

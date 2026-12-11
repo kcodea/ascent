@@ -103,8 +103,19 @@ describe('index.html', () => {
 
   it('pack images declare the size they are shipped at', () => {
     const imgs = [...document.querySelectorAll<HTMLImageElement>('#earn img[src^="/art/packs/"]')];
-    expect(imgs).toHaveLength(5);
+    expect(imgs).toHaveLength(5 + 13);
     for (const img of imgs) expect(`${img.getAttribute('width')}x${img.getAttribute('height')}`, img.getAttribute('src')!).toBe('360x540');
+  });
+
+  it('lists the thirteen themed packs in a row with an arrow at each end', () => {
+    const reel = document.querySelector('#earn [data-reel]')!;
+    expect(reel.querySelector('button[data-reel-prev][aria-label]')).not.toBeNull();
+    expect(reel.querySelector('button[data-reel-next][aria-label]')).not.toBeNull();
+    const items = [...reel.querySelectorAll('[data-reel-track] > li[data-themed]')];
+    expect(items.map((li) => li.querySelector('.pack__name')!.textContent)).toEqual([
+      'Scribble', 'Plushie', '8 Bit', 'Voxel', 'Low Poly', 'Sketchbook', 'Encore', 'Crayon', 'Sports', 'Stained Glass', 'Sci-Fi', 'Watercolor', 'Chibi',
+    ]);
+    for (const li of items) expect(li.querySelector('img')!.getAttribute('src')).toBe(`/art/packs/themed-${li.getAttribute('data-themed')}.webp`);
   });
 
   it('has a favicon, a touch icon and a theme colour matching the night token', () => {

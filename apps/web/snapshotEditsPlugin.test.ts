@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import path from 'node:path';
+import { envFileCandidates, primaryFromGitFile, primaryFromWorktreePath } from './devEnvFallback';
 import { MAX_EDITS, boardFilterOf, parseCardIds, planEditsWrite, runHitsOf } from './snapshotEditsPlugin';
 
 const run = { poolRunId: 1, author: 'Sam', heroId: 'drakko', seed: 42 };
@@ -41,5 +43,35 @@ describe('snapshotEditsPlugin card search', () => {
     expect(runHitsOf([
       { author: 'Sam', hero_id: 'fi', seed: '7' }, { author: 'Sam', hero_id: 'fi', seed: 7 }, { author: null, hero_id: 'fi', seed: 7 },
     ])).toEqual({ 'Sam|fi|7': 2, 'anon|fi|7': 1 });
+  });
+});
+
+describe('dev .env fallback: the primary checkout of a served worktree', () => {
+  const primary = path.resolve('/repo/the ascent');
+  const tree = path.join(primary, '.claude', 'worktrees', 'fix-thing');
+
+  it('reads the primary checkout from a linked worktree .git file', () => {
+    expect(primaryFromGitFile(`gitdir: ${primary.replace(/\\/g, '/')}/.git/worktrees/fix-thing\n`, tree)).toBe(primary);
+    // a relative gitdir resolves against the worktree; a worktree outside .claude/worktrees still resolves
+    expect(primaryFromGitFile('gitdir: ../../../.git/worktrees/fix-thing', tree)).toBe(primary);
+    expect(primaryFromGitFile(`gitdir: ${primary}\\.git\\worktrees\\x`, path.resolve('/elsewhere/x'))).toBe(primary);
+    // a submodule pointer or junk is not a linked worktree
+    expect(primaryFromGitFile('gitdir: ../.git/modules/sub', tree)).toBeNull();
+    expect(primaryFromGitFile('not a git file', tree)).toBeNull();
+  });
+
+  it('walks up from a .claude/worktrees/<name> path, and only from its root', () => {
+    expect(primaryFromWorktreePath(tree)).toBe(primary);
+    expect(primaryFromWorktreePath(tree + path.sep)).toBe(primary);
+    expect(primaryFromWorktreePath(primary)).toBeNull();
+    expect(primaryFromWorktreePath(path.join(tree, 'apps', 'web'))).toBeNull();
+  });
+
+  it('lists the served checkout first, then the primary, never the same file twice', () => {
+    expect(envFileCandidates(tree, primary, '.env')).toEqual([path.join(tree, '.env'), path.join(primary, '.env')]);
+    expect(envFileCandidates(tree, primary, path.join('apps', 'web', '.env')))
+      .toEqual([path.join(tree, 'apps', 'web', '.env'), path.join(primary, 'apps', 'web', '.env')]);
+    expect(envFileCandidates(primary, null, '.env')).toEqual([path.join(primary, '.env')]);
+    expect(envFileCandidates(primary, primary, '.env')).toEqual([path.join(primary, '.env')]);
   });
 });

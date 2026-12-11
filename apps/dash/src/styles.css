@@ -716,8 +716,19 @@ tr.dk-heroanc td { padding: 6px 12px 16px; background: rgba(0, 0, 0, 0.18); }
 
 /* Balance: shop tier by round (owner 2026-12-10). Static SVG; nothing here animates. */
 .dk-tdim { color: var(--ph-muted); font-weight: 500; }
-.dk-tiernote { margin: 8px 0 0; color: var(--ph-muted); font-size: var(--ph-t1); max-width: 78ch; }
-.dk-tiernums { margin-top: 10px; }
-.dk-tiernums summary { color: var(--ph-text); font-weight: 600; font-size: var(--ph-t1); }
-.dk-tiernums .dk-baltable td, .dk-tiernums .dk-baltable th { text-align: right; }
-.dk-tiernums .dk-baltable td:first-child, .dk-tiernums .dk-baltable th:first-child { text-align: left; }
+.dk-tiernote { margin: 6px 0 10px; color: var(--ph-muted); font-size: var(--ph-t1); max-width: 90ch; }
+.dk-tiersub { margin: 22px 0 2px; font-size: var(--ph-t2); font-weight: 700; color: var(--ph-text); letter-spacing: 0.04em; text-transform: uppercase; }
+.line.tc-avg { stroke-width: 3.5; }
+.line.tc-thin { stroke-width: 1.75; }
+.gridline.tc-half { opacity: 0.4; }
+.gridline.tc-zero { stroke: var(--ph-muted); opacity: 0.9; }
+.dk-chart text.tc-val { fill: var(--ph-text); font-weight: 700; font-size: 12px; paint-order: stroke; stroke: #0f1b36; stroke-width: 3px; }
+.dk-tiertable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--ph-t1); }
+.dk-tiertable th, .dk-tiertable td { padding: 4px 6px; text-align: right; white-space: nowrap; }
+.dk-tiertable thead th { color: var(--ph-muted); font-weight: 600; border-bottom: 1px solid rgba(174, 189, 219, 0.25); }
+.dk-tiertable th[scope="row"], .dk-tiertable thead th:first-child { text-align: left; }
+.dk-tiertable .tc-rowavg th, .dk-tiertable .tc-rowavg td { padding-top: 10px; color: var(--ph-text); font-weight: 700; font-size: var(--ph-t2); }
+.dk-tiertable .tc-rowavg th i { width: 14px; height: 3px; border-radius: 1px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.dk-tiertable .tc-rowgap th, .dk-tiertable .tc-rowgap td, .dk-tiertable .tc-rowruns th, .dk-tiertable .tc-rowruns td { color: var(--ph-muted); font-weight: 500; }
+.dk-tiertable .tc-rowruns td, .dk-tiertable .tc-rowruns th { padding-bottom: 8px; border-bottom: 1px solid rgba(174, 189, 219, 0.12); }
+.dk-tiertable .tc-up { color: var(--s3); } .dk-tiertable .tc-down { color: var(--s2); }

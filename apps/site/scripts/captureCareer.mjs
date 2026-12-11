@@ -36,9 +36,12 @@ const EARLIER = [6, 4, 7, 5, 3, 8, 5, 6, 2, 4];
 const RECENT = [3, 5, 2, 4, 6, 1, 3, 2, 7, 5, 4, 1, 3, 8, 6, 7, 2, 3, 1, 4, 5, 2, 3, 6, 8, 7, 4, 2, 1, 3, 5, 2, 1, 4, 3, 2];
 /** How many games before the pinned one the pointer joins the line. */
 const LEAD = 10;
-/** Rank points a placement moves (1st to 8th). */
-const POINTS = [0, 34, 26, 18, 10, -10, -20, -28, -36];
-const START_MMR = 560;
+/** Rank points a placement moves (1st to 8th), by the medal the game was played in: the game's own table for Bronze,
+ *  Silver and Gold (packages/sim/src/rank.ts). A division is 250 points and a medal four divisions. */
+const POINTS = [[100, 50, 25, 15, -9, -24, -42, -60], [90, 45, 23, 14, -11, -28, -49, -70], [80, 40, 20, 12, -12, -32, -56, -80]];
+const DIVISION = 250;
+/** Bronze III: the climb on the chart crosses into Silver part-way. */
+const START_MMR = 700;
 
 /** Build the made-up career in the page. Returns a summary for the log and which recent game to pin. */
 function buildCareer([earlier, recent, points, startMmr, repo]) {
@@ -83,7 +86,7 @@ function buildCareer([earlier, recent, points, startMmr, repo]) {
         if (!board || snap.minions.length > board.minions.length || (snap.minions.length === board.minions.length && snap.power > board.power)) { board = snap; seed = trySeed; tribe = sim.dominantBoardTribe(s); }
       }
       const before = mmr;
-      mmr = Math.max(0, mmr + points[place]);
+      mmr = Math.max(0, mmr + points[Math.min(points.length - 1, Math.floor(mmr / 1000))][place - 1]);
       peak = Math.max(peak, mmr);
       // The earlier games sit 31 to 52 days back; the recent ones are spread evenly over the last 27 days (always in
       // order, so the chart's points are the games in this list's order).
@@ -99,7 +102,7 @@ function buildCareer([earlier, recent, points, startMmr, repo]) {
         ratingDelta: mmr - before, ratingAfter: mmr, seed, dominantTribe: tribe, mode: 'lobby', board, detailed: true,
         runes: Array.isArray(board.runes) ? board.runes : [], replayRowId: null,
         durationMs: minutes * 60_000, activeMs: minutes * 60_000, lobbyStrength: null, boardStrength: null, match: null,
-        rank: Math.floor(before / 100),
+        rank: Math.floor(before / 250),
       });
     }
     // The game to pin: a 1st or 2nd place among the last dozen (not the final three, so the line runs on past it),
@@ -115,7 +118,7 @@ function buildCareer([earlier, recent, points, startMmr, repo]) {
     runs.reverse(); // the page holds them newest first
     const g = window.useGame;
     const st = g.getState();
-    const pos = (v) => ({ divisionIndex: Math.floor(v / 100), points: v % 100 });
+    const pos = (v) => ({ divisionIndex: Math.floor(v / 250), points: v % 250 });
     g.setState({
       account: { ...st.account, anonymous: false, userId: 'local-stub', discriminator: '0001' },
       profile: { ...st.profile, rating: mmr, highestRating: peak, rank: { ...st.profile.rank, position: pos(mmr), highest: pos(peak) } },
@@ -145,11 +148,14 @@ export const careerChart = {
     if (!trends) throw new Error('no Trends tab');
     await click(p, trends);
     await sleep(2000);
-    const chart = await rectOf(p, '.ct-panel[data-kind="mmr"] .ct-mmr');
+    // Bring the dashboard to the top of the page, so the pinned game has room above the chart.
+    await p.ev(() => { const d = document.querySelector('.ctd'); let e = d?.parentElement; while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; if (d && e) e.scrollTop += d.getBoundingClientRect().top - e.getBoundingClientRect().top - 8; });
+    await sleep(900);
+    const chart = await rectOf(p, '.ctd-hero .ct-mmr');
     if (!chart) throw new Error('no MMR chart');
-    // Where the chart draws game `i` of the window (careerTrends.tsx: MW 284, ML 6, MR 70).
+    // Where the chart draws game `i` of the window (careerTrendsDash.tsx HERO_D: W 760, L 8, R 98).
     const n = RECENT.length;
-    const xOf = (i) => chart.left + ((6 + (i / (n - 1)) * (284 - 6 - 70)) / 284) * chart.w;
+    const xOf = (i) => chart.left + ((8 + (i / (n - 1)) * (760 - 8 - 98)) / 760) * chart.w;
     const y = chart.top + chart.h * 0.55;
     const join = { x: xOf(made.pin - LEAD), y };
     const from = { x: join.x - 40, y: y + 170 };
@@ -176,13 +182,11 @@ export const careerChart = {
     await sleep(150);
     const end = p.now() - 0.1;
     await p.debugShot('pinned');
-    // Frame: the pinned game above, the MMR and Placement charts whole beneath it (16:9).
-    const panels = await p.ev(() => ['mmr', 'place'].map((k) => { const r = document.querySelector('.ct-panel[data-kind="' + k + '"]').getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
-    const left = Math.min(tip.x - (rest.x - join.x), panels[0].l) - 14; // room for the tips of the games passed on the way
-    const right = Math.max(tip.x + tip.w, panels[1].r) + 14;
-    const w = Math.round(right - left) & ~1;
+    // Frame: the dashboard and the heading row above it (which is a little wider), 16:9, with the pinned game over it.
+    const dash = await rectOf(p, '.ctd');
+    const w = Math.min(1920, Math.round(dash.w + 84)) & ~1;
     const h = Math.round((w * 9) / 16) & ~1;
-    const crop = { x: Math.max(0, Math.round(left)), y: Math.max(0, Math.round(tip.y - 14)), w, h };
+    const crop = { x: Math.max(0, Math.min(1920 - w, Math.round(dash.left - 42))), y: Math.max(0, Math.min(1080 - h, Math.round(Math.min(dash.top, tip.y) - 14))), w, h };
     console.log('CROP', JSON.stringify(crop));
     return { start, end, still: end - 0.4, crop };
   },

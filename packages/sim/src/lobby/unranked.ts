@@ -111,6 +111,21 @@ export function lobbyQueueOf(run: { mode?: string; queue?: LobbyQueue }): LobbyQ
   return run.queue === 'unranked' ? 'unranked' : 'ranked';
 }
 
+/**
+ * DOES AN UNRANKED GAME RECORD ITS BOARDS? (owner 2026-12-11: "stop recording unranked boards for now"; R-UNRANKED-08.)
+ * While false, a finished Unranked game saves no board to the local library and uploads none: today's Unranked game seats
+ * only Ranked runs (R-UNRANKED-07) and a Ranked table never seats an Unranked run (R-UNRANKED-05), so those boards would
+ * be stored and never faced. Its Career row, telemetry and Aether Cup points are unchanged. Flip to true when a trial that
+ * seats Unranked runs comes back.
+ */
+export const UNRANKED_RECORDS_BOARDS = false;
+
+/** Whether a finished game's boards are recorded (saved locally and uploaded). Every game but an Unranked one, while
+ *  `UNRANKED_RECORDS_BOARDS` is false. */
+export function recordsBoards(run: { mode?: string; queue?: LobbyQueue }, unrankedRecords: boolean = UNRANKED_RECORDS_BOARDS): boolean {
+  return unrankedRecords || lobbyQueueOf(run) !== 'unranked';
+}
+
 /** The server pool lane of every run not recorded in Unranked (Ranked, and every run from before queues). Mirrors
  *  `pool_runs.pool_id` = 'main' (2026-12-13-unranked-own-pool.sql); a draw that names no lane draws this one. */
 export const RANKED_POOL_ID = 'main';

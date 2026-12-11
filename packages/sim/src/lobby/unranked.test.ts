@@ -8,7 +8,7 @@ import { maxTierFor } from '../config';
 import { telemetrySourceOf } from '../runTelemetry';
 import { createLobbyRun, createLobbyTable, createRunLobby, lobbyIsUnranked, lobbyIsUnrated, lobbyPoolTelemetryOf, resetLobbyDrivers } from './runLobby';
 import { playerRunsFrom } from './snapshotSeats';
-import { ALL_POOLS, STANDARD_UNRANKED_ID, UNRANKED_OPEN, currentTrial, lobbyQueueOf, RANKED_POOL_ID, seatableByQueue, seatQueuePriority, trialById, trialPoolId, UNRANKED_TRIALS } from './unranked';
+import { recordsBoards, UNRANKED_RECORDS_BOARDS, ALL_POOLS, STANDARD_UNRANKED_ID, UNRANKED_OPEN, currentTrial, lobbyQueueOf, RANKED_POOL_ID, seatableByQueue, seatQueuePriority, trialById, trialPoolId, UNRANKED_TRIALS } from './unranked';
 
 /**
  * UNRANKED (owner 2026-12-02): R-UNRANKED-01 (the trial game, never rated), R-UNRANKED-02 / R-UNRANKED-06 (a trial table
@@ -244,5 +244,17 @@ describe('a trial table is a free for all; a Ranked table never seats an Unranke
       resetLobbyDrivers(pref.seats);
       expect(pref.seats.map((s) => s.runKey ?? s.heroId)).toEqual(plain.seats.map((s) => s.runKey ?? s.heroId));
     }
+  });
+});
+
+describe('an Unranked game records no boards for now (owner 2026-12-11, R-UNRANKED-08)', () => {
+  it('the switch is off; a Ranked, Practice or other game still records, an Unranked one does not', () => {
+    expect(UNRANKED_RECORDS_BOARDS).toBe(false);
+    expect(recordsBoards({ mode: 'lobby' })).toBe(true);
+    expect(recordsBoards({ mode: 'lobby', queue: 'ranked' })).toBe(true);
+    expect(recordsBoards({ mode: 'practice' })).toBe(true);
+    expect(recordsBoards({ mode: 'lobby', queue: 'unranked' })).toBe(false);
+    // The switch turns recording back on for Unranked.
+    expect(recordsBoards({ mode: 'lobby', queue: 'unranked' }, true)).toBe(true);
   });
 });

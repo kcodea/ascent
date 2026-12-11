@@ -15386,6 +15386,23 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/partyHome/partyHome.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
   {
+    id: 'R-UNRANKED-08',
+    title: 'An Unranked game records no boards for now',
+    statement:
+      'A finished Unranked game saves no board to the local board library and uploads none to the pool. Its Career row, telemetry '
+      + 'and Aether Cup points are unchanged. Every other game records as before. One switch (UNRANKED_RECORDS_BOARDS) turns '
+      + 'Unranked recording back on.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-11 (Unranked boards)', quote: 'stop recording unranked boards for now' },
+      { kind: 'code', ref: 'packages/sim/src/lobby/unranked.ts UNRANKED_RECORDS_BOARDS, recordsBoards; packages/ui/src/store.ts run end (const recording = recordsBoards(next): no saveCapturedBoards, no uploadBoards)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-11 (fix/unranked-no-board-recording). Why: the Unranked game seats only Ranked runs (R-UNRANKED-07) and Ranked never seats an Unranked run (R-UNRANKED-05), so its boards were stored and never faced, on a 500 MB database. Boards uploaded by Unranked games before this change stay in their own pool. The end screen no longer counts contributed boards for an Unranked game.',
+    example: 'A player finishes an Unranked game in 3rd. Their Career shows the game; no board rows are written and the pool is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/unranked.test.ts', 'packages/ui/src/rank/unrankedQueue.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
     id: 'R-UNRANKED-06',
     title: 'Unranked is a free for all: an Unranked game draws opponents from every pool',
     statement:

@@ -364,11 +364,12 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
 moves rank, MMR or Rating.
 
-> **OFF FOR NOW** (owner 2026-12-02: "let's actually leave unranked out for now - just grey it out", then "it's ok to
-> build up unranked correctly, but don't turn it on yet"). `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is
-> false: the tab is on the bar but locked and greyed out ("Unranked is coming soon."), START is off, and no door starts an
-> Unranked game. Everything below is built and tested; flipping that one constant opens it (and the Aether Cup tip then
-> says Ranked and Unranked). Ranked only ever seats Ranked runs either way (R-UNRANKED-05).
+> **OPEN since 2026-12-11 as the STANDARD GAME** (owner: "okay let's put unranked in - for now, make unranked run the exact
+> same ranked rules/snapshots at the player's current rank settings for opponents"; R-UNRANKED-07). What the tab starts
+> today is a Ranked game with no rank at stake: the live location, no trial rift, the player's own medal band, and only
+> Ranked-recorded opponents from the Ranked pool. Nothing moves rank, and its boards record as Unranked, so they never
+> reach a Ranked table (R-UNRANKED-05). The Location Trial rules below are built and switched off (the Summit Trial is
+> `enabled: false`); `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is still the one switch that closes the tab.
 
 - **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
   trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one

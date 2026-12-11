@@ -3,11 +3,12 @@ import type { BoardSnapshot } from '../snapshot';
 import { snapshotBoard } from '../snapshot';
 import { OPPONENT_POOL, registerOpponentRuns } from '../opponents';
 import { HERO_INDEX, playableHeroes } from '../heroes';
+import { activeSet } from '@game/content';
 import { maxTierFor } from '../config';
 import { telemetrySourceOf } from '../runTelemetry';
 import { createLobbyRun, createLobbyTable, createRunLobby, lobbyIsUnranked, lobbyIsUnrated, lobbyPoolTelemetryOf, resetLobbyDrivers } from './runLobby';
 import { playerRunsFrom } from './snapshotSeats';
-import { ALL_POOLS, currentTrial, lobbyQueueOf, RANKED_POOL_ID, seatableByQueue, seatQueuePriority, trialById, trialPoolId, UNRANKED_TRIALS } from './unranked';
+import { ALL_POOLS, STANDARD_UNRANKED_ID, UNRANKED_OPEN, currentTrial, lobbyQueueOf, RANKED_POOL_ID, seatableByQueue, seatQueuePriority, trialById, trialPoolId, UNRANKED_TRIALS } from './unranked';
 
 /**
  * UNRANKED (owner 2026-12-02): R-UNRANKED-01 (the trial game, never rated), R-UNRANKED-02 / R-UNRANKED-06 (a trial table
@@ -26,9 +27,10 @@ const recorded = (author: string, heroId: string, seed: number, queue?: 'unranke
 afterEach(() => { OPPONENT_POOL.length = 0; });
 
 describe('the first trial (owner 2026-12-02: The Outskirts with the Tier 7 rift)', () => {
-  it('is on, plays set2 under Summit, and resolves by id', () => {
-    const t = currentTrial();
+  it('is built, plays set2 under Summit, and resolves by id', () => {
+    const t = trialById('outskirts-summit');
     expect(t).not.toBeNull();
+    expect(t!.enabled).toBe(false); // off since 2026-12-11: Unranked opened as the standard game
     expect(t!.setId).toBe('set2');
     expect(t!.rift).toBe('summit');
     expect(maxTierFor(t!.rift)).toBe(7);
@@ -45,8 +47,41 @@ describe('the first trial (owner 2026-12-02: The Outskirts with the Tier 7 rift)
   });
 });
 
+describe('the standard Unranked game (owner 2026-12-11, R-UNRANKED-07): Ranked rules and Ranked opponents, no rank', () => {
+  const HERO7 = playableHeroes()[0]!.id;
+  it('is the trial the Unranked tab offers: no set, no rift, a Ranked table', () => {
+    const t = currentTrial()!;
+    expect(t.id).toBe(STANDARD_UNRANKED_ID);
+    expect(t.rankedTable).toBe(true);
+    expect(t.setId).toBeUndefined();
+    expect(t.rift).toBeUndefined();
+    expect(UNRANKED_OPEN).toBe(true);
+  });
+  it('seats exactly what a Ranked table seats: a Ranked run yes, an Unranked run never', () => {
+    expect(seatQueuePriority({}, STANDARD_UNRANKED_ID)).toBe(0);
+    expect(seatQueuePriority({ queue: 'unranked', trialId: STANDARD_UNRANKED_ID }, STANDARD_UNRANKED_ID)).toBeNull();
+    expect(seatQueuePriority({ queue: 'unranked', trialId: 'outskirts-summit' }, STANDARD_UNRANKED_ID)).toBeNull();
+    const list = [{ id: 'a' }, { id: 'b', queue: 'unranked' as const }, { id: 'c' }];
+    expect(seatableByQueue(list, STANDARD_UNRANKED_ID)).toEqual(seatableByQueue(list, null));
+  });
+  it('the game is a Ranked game in everything but rank: same set, same rift, same Armor, same table, seat for seat', () => {
+    const ranked = createLobbyRun(5151, HERO7, {}, 'lobby');
+    const unranked = createLobbyRun(5151, HERO7, {}, 'lobby', undefined, undefined, undefined, { trialId: STANDARD_UNRANKED_ID });
+    expect(unranked.setId).toBe(ranked.setId);
+    expect(unranked.rift ?? null).toBe(ranked.rift ?? null);
+    expect(unranked.armor).toBe(ranked.armor);
+    expect(unranked.resolve).toBe(ranked.resolve);
+    expect(unranked.lobby!.seats.map((s) => [s.heroId, s.resolve, s.armor])).toEqual(ranked.lobby!.seats.map((s) => [s.heroId, s.resolve, s.armor]));
+    // ...and it still moves no rank, and says which queue it was.
+    expect(unranked.queue).toBe('unranked');
+    expect(unranked.trialId).toBe(STANDARD_UNRANKED_ID);
+    expect(unranked.lobby!.unrated).toBe('unranked');
+    expect(ranked.queue).toBeUndefined();
+  });
+});
+
 describe('an Unranked game (R-UNRANKED-01, -03)', () => {
-  const trial = currentTrial()!;
+  const trial = trialById('outskirts-summit')!;
   it('pins the queue, the trial, its set and its rift, and is unrated by choice', () => {
     const run = createLobbyRun(42, HEROES[0]!, {}, 'lobby', undefined, undefined, undefined, { trialId: trial.id });
     resetLobbyDrivers(run.lobby!.seats);
@@ -153,7 +188,7 @@ describe('a trial table is a free for all; a Ranked table never seats an Unranke
   };
 
   it('a Ranked table never seats an Unranked run (200 seeds, with and without a band), and a Ranked-only pool seats as before', () => {
-    const trialId = currentTrial()!.id;
+    const trialId = trialById('outskirts-summit')!.id;
     mixedPool(trialId);
     const me = HEROES[HEROES.length - 1]!;
     for (let seed = 1; seed <= 200; seed++) {
@@ -166,7 +201,7 @@ describe('a trial table is a free for all; a Ranked table never seats an Unranke
   });
 
   it('a trial table seats from every lane alike (its own trial, another trial, no trial, Ranked), deterministically', () => {
-    const trialId = currentTrial()!.id;
+    const trialId = trialById('outskirts-summit')!.id;
     mixedPool(trialId);
     const me = HEROES[HEROES.length - 1]!;
     const seen = new Set<string>();
@@ -182,7 +217,7 @@ describe('a trial table is a free for all; a Ranked table never seats an Unranke
   });
 
   it('a trial with few runs in the pool seats every one of them, whatever lane, and fills the rest with generated seats', () => {
-    const trialId = currentTrial()!.id;
+    const trialId = trialById('outskirts-summit')!.id;
     registerOpponentRuns([
       recorded('U0', HEROES[0]!, 100, 'unranked', trialId),
       recorded('X0', HEROES[1]!, 101, 'unranked', 'another-trial'),

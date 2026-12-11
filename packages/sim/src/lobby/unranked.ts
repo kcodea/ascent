@@ -29,7 +29,10 @@ import { riftBonusArmor, type RiftId } from '../config';
  * games only. Everything else (trials, the trial pool, seat selection, the server lanes) is built and tested: flipping
  * this to true is the one switch that opens Unranked (then update the patch notes).
  */
-export const UNRANKED_OPEN = false;
+export const UNRANKED_OPEN = true;
+// OPENED 2026-12-11 (owner: "okay let's put unranked in - for now, make unranked run the exact same ranked rules/snapshots at
+// the player's current rank settings for opponents"). What it offers now is `STANDARD_UNRANKED` below: Ranked's game, with
+// no rank at stake. The Location Trial machinery stays built and is switched off (`enabled: false`).
 
 /** Which queue a lobby game was played in. Absent on a lobby run = `ranked` (every lobby before 2026-12-02). */
 export type LobbyQueue = 'ranked' | 'unranked';
@@ -39,8 +42,11 @@ export interface UnrankedTrial {
   id: string;
   /** The player-facing name (no em dashes; short). */
   name: string;
-  /** The set the trial is played in (its location). */
-  setId: SetId;
+  /** The set the trial is played in (its location). Absent = the live set, read once when the run is created. */
+  setId?: SetId;
+  /** RANKED'S OWN GAME (owner 2026-12-11): the table is seated exactly as a Ranked one. Only Ranked-recorded runs, from
+   *  the Ranked pool the client already holds, at the player's own medal band. No pool of its own is fetched. */
+  rankedTable?: boolean;
   /** The rift every seat plays under, or none. */
   rift?: RiftId;
   /** One short line for the Unranked tab. */
@@ -51,7 +57,23 @@ export interface UnrankedTrial {
   enabled: boolean;
 }
 
+/** THE STANDARD UNRANKED GAME (owner 2026-12-11, R-UNRANKED-07): the live location, no rift, Ranked's rules and Ranked's
+ *  recorded opponents at the player's current rank. The only difference from Ranked is that nothing moves your rank. */
+export const STANDARD_UNRANKED_ID = 'standard';
+
 export const UNRANKED_TRIALS: readonly UnrankedTrial[] = [
+  {
+    id: STANDARD_UNRANKED_ID,
+    name: 'Unranked',
+    rankedTable: true,
+    blurb: 'A Ranked game with no rank at stake.',
+    rules: [
+      { lead: '=', title: 'Ranked rules', text: 'The same game as Ranked, at the same location.' },
+      { lead: '8', title: 'Same opponents', text: 'You face players near your own rank.' },
+      { lead: '0', title: 'No rank change', text: 'Win or lose, your rank stays where it is.' },
+    ],
+    enabled: true,
+  },
   // THE FIRST TRIAL (owner 2026-12-02): "The Outskirts (set2) with the Tier 7 rift active". Summit is the only rift that
   // opens Tier 7, and it also gives every hero +10 Armor (`RIFT_BONUS_ARMOR`), which every seat at the table gets too.
   {
@@ -64,7 +86,8 @@ export const UNRANKED_TRIALS: readonly UnrankedTrial[] = [
       { lead: '7', title: 'Tier 7', text: 'The shop goes up to Tier 7.' },
       { lead: '+10', title: 'Armor', text: 'Every hero starts with 10 more Armor. Your opponents too.' },
     ],
-    enabled: true,
+    // Off since 2026-12-11: Unranked opened as the standard game above (owner: "for now"). Flip to offer it again.
+    enabled: false,
   },
 ];
 
@@ -109,7 +132,8 @@ export const ALL_POOLS = '*';
  *    ranked snapshots."). No lane is preferred: the seeded shuffle alone orders them.
  */
 export function seatQueuePriority(run: { queue?: LobbyQueue; trialId?: string }, trialId?: string | null): number | null {
-  if (trialId) return 0;
+  // The standard Unranked game seats what Ranked seats (R-UNRANKED-07): it falls through to the Ranked rule below.
+  if (trialId && !trialById(trialId)?.rankedTable) return 0;
   return run.queue === 'unranked' ? null : 0;
 }
 

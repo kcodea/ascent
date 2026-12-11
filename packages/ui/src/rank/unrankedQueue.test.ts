@@ -34,8 +34,10 @@ describe('an Unranked game is never rated', () => {
 describe('the pending game is at the trial location', () => {
   it('a trial pick names its set and place; a Ranked pick keeps the live set', () => {
     const base = { pendingMode: 'lobby', pendingSeed: 9, practiceDraft: DEFAULT_PRACTICE_CONFIG };
-    expect(pendingSetId({ ...base, pendingTrial: trial.id })).toBe(trial.setId);
-    expect(pendingLocation({ ...base, pendingTrial: trial.id })?.setId).toBe(trial.setId);
+    expect(pendingSetId({ ...base, pendingTrial: 'outskirts-summit' })).toBe('set2');
+    expect(pendingLocation({ ...base, pendingTrial: 'outskirts-summit' })?.setId).toBe('set2');
+    // The standard Unranked game (R-UNRANKED-07) names no set: it is played at the live location, like Ranked.
+    expect(pendingSetId({ ...base, pendingTrial: trial.id })).toBe(pendingSetId(base));
     expect(pendingSetId({ ...base, pendingTrial: 'gone' })).toBe(pendingSetId(base));
   });
   it('the Unranked hero select is never the ranked one (no abandon), even with a ranked entry owed', () => {

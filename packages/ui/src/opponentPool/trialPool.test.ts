@@ -40,7 +40,7 @@ function harness(answer: (pool: string) => Promise<PoolFetch>) {
 describe('the Unranked pool fetch', () => {
   it('an Unranked game of ANY trial asks for every lane of the trial\'s set, never its own lane alone', () => {
     expect(ALL_POOLS).toBe('*');
-    for (const t of UNRANKED_TRIALS) expect(unrankedPoolRequest(t), t.id).toEqual({ pool: '*', setId: t.setId });
+    for (const t of UNRANKED_TRIALS) if (t.setId) expect(unrankedPoolRequest({ setId: t.setId }), t.id).toEqual({ pool: '*', setId: t.setId });
     // Whatever the Location: a trial somewhere else asks for every lane of THAT set.
     expect(unrankedPoolRequest({ setId: 'set1' })).toEqual({ pool: '*', setId: 'set1' });
     expect(unrankedPoolRequest({ setId: 'set1' }).pool).not.toBe(trialPoolId(TRIAL));

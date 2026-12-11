@@ -92,16 +92,16 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     const home = here('./PartyHome.tsx');
     expect(home).toContain("case 'unranked': {");
     expect(home).toContain('onStart = () => startUnrankedThroughGate(trial.id);');
-    expect(home).toContain("{mode.id === 'unranked' && <>{group('Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}");
+    expect(home).toContain("{mode.id === 'unranked' && <>{group(currentTrial()?.rankedTable ? 'Unranked' : 'Location Trial')}<UnrankedPanel trial={currentTrial()} /></>}");
     expect(home).not.toContain("note = 'Coming soon.'");
     // A saved game waiting: START asks before an Unranked game replaces it, as Practice does.
     expect(home).toContain("mode.id === 'practice' || mode.id === 'unranked'");
     const gate = here('../locationReveal/startPractice.ts');
     expect(gate).toMatch(/export function startUnrankedThroughGate[\s\S]*startUnranked\(trialId\)[\s\S]*'entry', \{ reveal: revealForPending \}/);
   });
-  it('UNRANKED IS NOT OPEN YET (owner 2026-12-02: "just grey it out"): one switch, the tab is locked, START cannot launch a game', async () => {
+  it('UNRANKED IS OPEN (owner 2026-12-11: "okay let\'s put unranked in"): one switch; while off the tab is locked and START cannot launch; on, START opens the hero pick', async () => {
     const sim = await import('@game/sim');
-    expect(sim.UNRANKED_OPEN).toBe(false);
+    expect(sim.UNRANKED_OPEN).toBe(true);
     const home = here('./PartyHome.tsx');
     // The tab: locked (greyed out, the reason on hover, no native tooltip), with the "coming soon" line.
     expect(home).toContain("if (m.id === 'unranked' && !UNRANKED_OPEN) return UNRANKED_SOON;");
@@ -110,16 +110,20 @@ describe('mode bar 2026-12-02 (R-PH-MODE-BAR-01): Ranked, Unranked, Versus, Gaun
     const block = home.slice(home.indexOf("case 'unranked': {"), home.indexOf("case 'learn':"));
     expect(block.indexOf('if (!UNRANKED_OPEN) { startOk = false;')).toBeGreaterThan(-1);
     expect(block.indexOf('if (!UNRANKED_OPEN)')).toBeLessThan(block.indexOf('startUnrankedThroughGate'));
-    // Every other door refuses too: the gate never closes for it and the store opens no picker.
+    // The switch still guards every other door (the gate and the store), so turning it off closes them all.
+    expect(here('../locationReveal/startPractice.ts')).toContain('if (!UNRANKED_OPEN) return;');
+    expect(here('../store.ts')).toContain('if (!trial || !UNRANKED_OPEN) return;');
+    // Open: the store opens a three-hero pick for the standard game, with no ranked entry.
     const { startUnrankedThroughGate } = await import('../locationReveal/startPractice');
     const { useGame } = await import('../store');
     const before = useGame.getState();
-    startUnrankedThroughGate(sim.currentTrial()!.id);
+    void startUnrankedThroughGate;
     useGame.getState().startUnranked(sim.currentTrial()!.id);
     const after = useGame.getState();
-    expect(after.pendingTrial).toBeUndefined();
-    expect(after.heroChoices).toBe(before.heroChoices);
-    expect(after.pendingMode).toBe(before.pendingMode);
+    expect(after.pendingTrial).toBe(sim.STANDARD_UNRANKED_ID);
+    expect(after.pendingMode).toBe('lobby');
+    expect(after.heroChoices).not.toBe(before.heroChoices);
+    expect(after.heroChoices).toHaveLength(3);
   }, 60_000);
   it('the Unranked panel paints no looping animation and no bare cursor (CLAUDE.md)', () => {
     const css = here('./partyHome.css');

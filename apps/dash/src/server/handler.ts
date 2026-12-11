@@ -13,7 +13,7 @@ export interface DashEnv {
 
 /** Every analytics read: overview + breakdown (round one), the round-two sections, and round three (live players by name,
  *  the players table, one player, the fun stats). All take a tz; all but `live` take a range; `player` also takes a user id. */
-export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics'] as const;
+export const ENDPOINTS = ['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics', 'tiers'] as const;
 export type Endpoint = (typeof ENDPOINTS)[number];
 
 export const REQUIRED_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'ALLOWED_EMAILS'] as const;
@@ -63,8 +63,9 @@ export function rpcArgs(endpoint: Endpoint, url: URL): Record<string, string | n
   const range = { p_from: DATE.test(from) ? from : null, p_to: DATE.test(to) ? to : null };
   if (endpoint === 'live') return { p_tz }; // right now: no range
   if (endpoint === 'player') return { p_user: playerOf(url), ...range, p_tz };
-  // The Balance tab's Ancient selections per hero ('ancients') take the very same filters as the tab itself.
-  if (endpoint === 'balance' || endpoint === 'ancients') {
+  // The Balance tab's Ancient selections per hero ('ancients') and its shop tier curve ('tiers') take the very same
+  // filters as the tab itself.
+  if (endpoint === 'balance' || endpoint === 'ancients' || endpoint === 'tiers') {
     const mode = q.get('mode') ?? '';
     const set = q.get('set') ?? '';
     return { ...range, p_tz, p_mode: ['ranked', 'unrated', 'all'].includes(mode) ? mode : 'ranked', p_set: /^set[0-9]{1,3}$/.test(set) ? set : null };

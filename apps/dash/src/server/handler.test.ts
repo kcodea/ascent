@@ -195,7 +195,7 @@ describe('rpcArgs', () => {
       expect(rpcArgs(e, u)).toEqual({ p_from: '2026-11-01', p_to: '2026-11-22', p_tz: 'Europe/London' });
       expect(existsSync(join(__dirname, `../../functions/api/${e}.ts`)), e).toBe(true);
     }
-    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics']);
+    expect(ENDPOINTS).toEqual(['overview', 'breakdown', 'players', 'social', 'progression', 'health', 'balance', 'live', 'roster', 'player', 'fun', 'ancients', 'cosmetics', 'tiers']);
   });
 
   it('round three: live takes only the tz, roster and fun a range, player a range and a uuid (else 400, no database call)', async () => {
@@ -224,6 +224,8 @@ describe('rpcArgs', () => {
     // the Ancients-per-hero read takes the same allow-listed filters, and has its own Pages Function
     expect(existsSync(join(__dirname, '../../functions/api/ancients.ts'))).toBe(true);
     expect(rpcArgs('ancients', new URL('https://x/?from=2026-11-01&mode=all&set=set2'))).toEqual({ p_from: '2026-11-01', p_to: null, p_tz: 'UTC', p_mode: 'all', p_set: 'set2' });
+    expect(existsSync(join(__dirname, '../../functions/api/tiers.ts'))).toBe(true);
+    expect(rpcArgs('tiers', new URL('https://x/?from=2026-11-01&mode=unrated&set=set2'))).toEqual({ p_from: '2026-11-01', p_to: null, p_tz: 'UTC', p_mode: 'unrated', p_set: 'set2' });
     expect(rpcArgs('ancients', new URL('https://x/?mode=x&set=x;--'))).toEqual({ p_from: null, p_to: null, p_tz: 'UTC', p_mode: 'ranked', p_set: null });
   });
 

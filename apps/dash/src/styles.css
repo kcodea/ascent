@@ -713,3 +713,11 @@ tr.dk-heroanc td { padding: 6px 12px 16px; background: rgba(0, 0, 0, 0.18); }
 .dk-heroancrow .dk-anchead { flex-direction: row; gap: 10px; }
 .dk-heroancrow.low { opacity: 0.5; }
 @media (max-width: 700px) { .dk-heroancrow { grid-template-columns: 1fr 1fr; } }
+
+/* Balance: shop tier by round (owner 2026-12-10). Static SVG; nothing here animates. */
+.dk-tdim { color: var(--ph-muted); font-weight: 500; }
+.dk-tiernote { margin: 8px 0 0; color: var(--ph-muted); font-size: var(--ph-t1); max-width: 78ch; }
+.dk-tiernums { margin-top: 10px; }
+.dk-tiernums summary { color: var(--ph-text); font-weight: 600; font-size: var(--ph-t1); }
+.dk-tiernums .dk-baltable td, .dk-tiernums .dk-baltable th { text-align: right; }
+.dk-tiernums .dk-baltable td:first-child, .dk-tiernums .dk-baltable th:first-child { text-align: left; }

@@ -12,6 +12,9 @@
 /* Over the viewer: a card's hover reveal (portalled to <body> at z 460) and the kit's select list (z 900 in #stage). */
 body:has(.sv-root) .cardref { z-index: 4010; }
 body:has(.sv-root) .phk-selectlayer { z-index: 4020; }
+/* ... and the right-click card inspect (z 500), with its buff breakdown: the owner reads where a board's stats came
+   from before judging a run (owner 2026-12-11: it opened behind the viewer). */
+body:has(.sv-root) .inspect-ov { z-index: 4030; }
 
 .sv-window {
   width: min(1560px, calc(var(--lvw, 100%) - 72px)); height: min(940px, calc(var(--lvh, 100%) - 72px));

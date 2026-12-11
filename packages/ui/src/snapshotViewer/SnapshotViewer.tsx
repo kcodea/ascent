@@ -8,6 +8,7 @@ import { LbHeroFrame, LbRunes } from '../LadderBits';
 import { SeatPower } from '../matchDetails/SeatPower';
 import { heroArt } from '../art';
 import { supabaseClient } from '../remoteBoards';
+import { useGame } from '../store';
 import { fetchAllRows } from '../supabaseRows';
 import { PhButton, PhChip, PhSearch, PhSelect, PhToggleChip } from '../partyHome/kit';
 import {
@@ -211,7 +212,8 @@ export function SnapshotViewer({ onClose }: { onClose: () => void }): JSX.Elemen
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement | null;
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
-      if (e.key === 'Escape') { if (reviewOpen) setReviewOpen(false); else if (!typing) onClose(); return; }
+      // An open card inspect owns Esc (it closes itself); the viewer stays.
+      if (e.key === 'Escape') { if (useGame.getState().inspect) return; if (reviewOpen) setReviewOpen(false); else if (!typing) onClose(); return; }
       if (typing || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
       e.preventDefault();
       const i = visible.findIndex((r) => runKeyOf(r) === selectedKey);

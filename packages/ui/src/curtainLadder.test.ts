@@ -59,6 +59,7 @@ const ABOVE_CURTAIN: Record<string, string> = {
   '.sv-root': 'dev tools (Snapshot Viewer, opened from the DEV menu)',
   'body:has(.sv-root) .cardref': 'dev tools (the card hover over the Snapshot Viewer)',
   'body:has(.sv-root) .phk-selectlayer': 'dev tools (the Snapshot Viewer dropdowns)',
+  'body:has(.sv-root) .inspect-ov': 'dev tools (the right-click card inspect over the Snapshot Viewer)',
   '.uned': 'dev tools (UI editor)',
   '.bl-overlay': 'dev tools (Beat Lab)',
   '.fs-root': 'dev tools (Finish Studio)',

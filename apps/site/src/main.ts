@@ -3,7 +3,7 @@ import './styles/base.css';
 import './styles/sections.css';
 import { initAncients, initRunes } from './ancients';
 import { initCaptures } from './captures';
-import { initChests } from './chests';
+import { initPacks } from './packs';
 import { initParallax } from './parallax';
 import { applyPlatform, detectPlatform } from './platform';
 
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCaptures(document, { reducedMotion, observe });
   initAncients(document);
   initRunes(document);
-  initChests(document, { reducedMotion });
+  initPacks(document, { reducedMotion });
   // The scene tuner: only with ?tune on the address, and only then downloaded.
   if (new URLSearchParams(window.location.search).has('tune')) void import('./tuner').then((m) => m.initTuner(document));
   initParallax(document, { reducedMotion, finePointer: window.matchMedia('(hover: hover) and (pointer: fine)').matches });

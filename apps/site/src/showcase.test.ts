@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initAncients, initRunes } from './ancients';
-import { initChests, TIER_FX } from './chests';
+import { initPacks, TIER_FX } from './packs';
 
 const INDEX = resolve(dirname(fileURLToPath(import.meta.url)), '../index.html');
 const IDS = ['bonds', 'death', 'fortune', 'genesis', 'time', 'war'];
@@ -83,43 +83,41 @@ describe('the rune rewards', () => {
   });
 });
 
-describe('the chests', () => {
-  it('each tier is a button with a body and a lid, and Epic and Ancient redraw the lock point over the lid', () => {
+describe('the packs', () => {
+  it('each rarity is a button showing its pack', () => {
     for (const tier of Object.keys(TIER_FX)) {
-      const chest = document.querySelector(`button[data-chest="${tier}"]`)!;
-      expect(chest.classList.contains(`t-${tier}`)).toBe(true);
-      expect(chest.querySelector('.chestpic__body')!.getAttribute('src')).toBe(`/art/chests/${tier}.webp`);
-      expect(chest.querySelector('.chestpic__lid')!.getAttribute('src')).toBe(`/art/chests/${tier}-lid.webp`);
-      expect(!!chest.querySelector('.chestpic__spike')).toBe(tier === 'epic' || tier === 'ancient');
+      const pack = document.querySelector(`button[data-pack="${tier}"]`)!;
+      expect(pack.classList.contains(`t-${tier}`)).toBe(true);
+      expect(pack.querySelector('.pack__art img')!.getAttribute('src')).toBe(`/art/packs/${tier}.webp`);
     }
   });
 
-  it('a click hops the chest and throws the tier\'s burst', () => {
-    initChests(document, { reducedMotion: false, random: () => 0.5 });
+  it('a click hops the pack and throws the rarity\'s burst', () => {
+    initPacks(document, { reducedMotion: false, random: () => 0.5 });
     for (const [tier, fx] of Object.entries(TIER_FX)) {
-      const chest = document.querySelector<HTMLElement>(`[data-chest="${tier}"]`)!;
-      chest.click();
-      expect(chest.hasAttribute('data-pop')).toBe(true);
-      expect(chest.querySelectorAll('.chest-ring')).toHaveLength(fx.rings);
-      expect(chest.querySelectorAll('.chest-spark')).toHaveLength(fx.sparks);
-      expect(chest.querySelectorAll('.chest-mote')).toHaveLength(fx.motes);
+      const pack = document.querySelector<HTMLElement>(`[data-pack="${tier}"]`)!;
+      pack.click();
+      expect(pack.hasAttribute('data-pop')).toBe(true);
+      expect(pack.querySelectorAll('.pack-ring')).toHaveLength(fx.rings);
+      expect(pack.querySelectorAll('.pack-spark')).toHaveLength(fx.sparks);
+      expect(pack.querySelectorAll('.pack-mote')).toHaveLength(fx.motes);
     }
   });
 
   it('a burst piece removes itself when its animation ends', () => {
-    initChests(document, { reducedMotion: false, random: () => 0.5 });
-    const chest = document.querySelector<HTMLElement>('[data-chest="standard"]')!;
-    chest.click();
-    const ring = chest.querySelector('.chest-ring')!;
+    initPacks(document, { reducedMotion: false, random: () => 0.5 });
+    const pack = document.querySelector<HTMLElement>('[data-pack="common"]')!;
+    pack.click();
+    const ring = pack.querySelector('.pack-ring')!;
     ring.dispatchEvent(new Event('animationend'));
-    expect(chest.querySelectorAll('.chest-ring')).toHaveLength(0);
+    expect(pack.querySelectorAll('.pack-ring')).toHaveLength(0);
   });
 
   it('with reduced motion a click does nothing', () => {
-    initChests(document, { reducedMotion: true });
-    const chest = document.querySelector<HTMLElement>('[data-chest="ancient"]')!;
-    chest.click();
-    expect(chest.hasAttribute('data-pop')).toBe(false);
-    expect(chest.querySelectorAll('[data-burst] > *')).toHaveLength(0);
+    initPacks(document, { reducedMotion: true });
+    const pack = document.querySelector<HTMLElement>('[data-pack="ancient"]')!;
+    pack.click();
+    expect(pack.hasAttribute('data-pop')).toBe(false);
+    expect(pack.querySelectorAll('[data-burst] > *')).toHaveLength(0);
   });
 });

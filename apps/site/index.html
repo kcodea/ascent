@@ -229,7 +229,7 @@
             <div class="ashow__info">
               <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Chimerus</span></h3>
               <p class="ashow__meta"><b>Tier 6 Dragon</b> <span class="ashow__dot">·</span> <span>4 Attack</span> <span class="ashow__bar"></span> <span>8 Health</span></p>
-              <p class="ashow__blurb"><b>Rally:</b> give this minion's Health to 2 friendly Dragons.</p>
+              <p class="ashow__blurb"><b>Rally:</b> give this minion's Health to <b>2 different</b> friendly Dragons.</p>
             </div>
           </article>
           <article class="ashow__panel" id="rune-voidmother" data-rune-panel="voidmother" hidden>
@@ -284,7 +284,7 @@
             <div class="ashow__info">
               <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Gem Sage</span></h3>
               <p class="ashow__meta"><b>Tier 4 Kobold</b> <span class="ashow__dot">·</span> <span>3 Attack</span> <span class="ashow__bar"></span> <span>7 Health</span></p>
-              <p class="ashow__blurb">When you get a <b>Ruby</b>, also get a random <b>Ruby</b>.</p>
+              <p class="ashow__blurb">When you get a <b>Ruby</b>, also get a <b>Special Ruby</b>.</p>
             </div>
           </article>
         </div>
@@ -499,92 +499,72 @@
       </section>
 
       <section id="earn" class="section section--earn">
-        <p class="eyebrow">Earn it</p>
+        <p class="eyebrow">The Pack Shop</p>
         <h2>Free to earn and unlock, always</h2>
         <p class="lede">
-          Aether and cosmetics are free to earn and unlock, always. Cosmetics come from playing, and the higher you
-          place, the more you earn. Chests hand out hero attacks, portraits and frames.
+          Ranked games pay out Aether, and the higher you place, the more you earn. Spend it in the Pack Shop on packs of
+          five cosmetics: skins for your minions and heroes, hero attacks, card plates, portrait frames, emotes and
+          titles. Aether is never bought with real money.
         </p>
-        <figure class="capture" data-capture="chest-opening">
+        <figure class="capture" data-capture="pack-opening">
           <img
             data-poster
-            src="/captures/chest-opening.jpg"
-            alt="A chest opening and revealing a cosmetic reward"
+            src="/captures/pack-opening.jpg"
+            alt="A pack torn open in the Pack Shop and its five cards turned over"
             width="1280"
             height="720"
             loading="lazy"
           />
         </figure>
-        <figure class="chests">
-          <ul class="chests__list" role="list">
+        <figure class="packs">
+          <ul class="packs__list" role="list">
             <li>
-              <button type="button" class="chest t-standard" data-chest="standard" aria-label="Standard chest">
-                <span class="chest__burst" data-burst aria-hidden="true"></span>
-                <span class="chest__art">
-                  <span class="chestpic">
-                    <img class="chestpic__body" src="/art/chests/standard.webp" alt="" width="840" height="457" loading="lazy" />
-                    <img class="chestpic__lid" src="/art/chests/standard-lid.webp" alt="" width="819" height="238" loading="lazy" />
-                  </span>
+              <button type="button" class="pack t-common" data-pack="common" aria-label="Common pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/common.webp" alt="" width="360" height="540" loading="lazy" />
                 </span>
-                <span class="chest__name">Standard</span>
+                <span class="pack__name">Common</span>
               </button>
             </li>
             <li>
-              <button type="button" class="chest t-rare" data-chest="rare" aria-label="Rare chest">
-                <span class="chest__burst" data-burst aria-hidden="true"></span>
-                <span class="chest__art">
-                  <span class="chestpic">
-                    <img class="chestpic__body" src="/art/chests/rare.webp" alt="" width="840" height="410" loading="lazy" />
-                    <img class="chestpic__lid" src="/art/chests/rare-lid.webp" alt="" width="823" height="238" loading="lazy" />
-                  </span>
+              <button type="button" class="pack t-rare" data-pack="rare" aria-label="Rare pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/rare.webp" alt="" width="360" height="540" loading="lazy" />
                 </span>
-                <span class="chest__name">Rare</span>
+                <span class="pack__name">Rare</span>
               </button>
             </li>
             <li>
-              <button type="button" class="chest t-epic" data-chest="epic" aria-label="Epic chest">
-                <span class="chest__burst" data-burst aria-hidden="true"></span>
-                <span class="chest__art">
-                  <span class="chestpic">
-                    <img class="chestpic__body" src="/art/chests/epic.webp" alt="" width="840" height="402" loading="lazy" />
-                    <img class="chestpic__lid" src="/art/chests/epic-lid.webp" alt="" width="816" height="242" loading="lazy" />
-                    <span class="chestpic__spike">
-                      <img src="/art/chests/epic.webp" alt="" width="840" height="402" loading="lazy" />
-                    </span>
-                  </span>
+              <button type="button" class="pack t-epic" data-pack="epic" aria-label="Epic pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/epic.webp" alt="" width="360" height="540" loading="lazy" />
                 </span>
-                <span class="chest__name">Epic</span>
+                <span class="pack__name">Epic</span>
               </button>
             </li>
             <li>
-              <button type="button" class="chest t-legendary" data-chest="legendary" aria-label="Legendary chest">
-                <span class="chest__burst" data-burst aria-hidden="true"></span>
-                <span class="chest__art">
-                  <span class="chestpic">
-                    <img class="chestpic__body" src="/art/chests/legendary.webp" alt="" width="840" height="393" loading="lazy" />
-                    <img class="chestpic__lid" src="/art/chests/legendary-lid.webp" alt="" width="795" height="250" loading="lazy" />
-                  </span>
+              <button type="button" class="pack t-legendary" data-pack="legendary" aria-label="Legendary pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/legendary.webp" alt="" width="360" height="540" loading="lazy" />
                 </span>
-                <span class="chest__name">Legendary</span>
+                <span class="pack__name">Legendary</span>
               </button>
             </li>
             <li>
-              <button type="button" class="chest t-ancient" data-chest="ancient" aria-label="Ancient chest">
-                <span class="chest__burst" data-burst aria-hidden="true"></span>
-                <span class="chest__art">
-                  <span class="chestpic">
-                    <img class="chestpic__body" src="/art/chests/ancient.webp" alt="" width="840" height="400" loading="lazy" />
-                    <img class="chestpic__lid" src="/art/chests/ancient-lid.webp" alt="" width="819" height="246" loading="lazy" />
-                    <span class="chestpic__spike">
-                      <img src="/art/chests/ancient.webp" alt="" width="840" height="400" loading="lazy" />
-                    </span>
-                  </span>
+              <button type="button" class="pack t-ancient" data-pack="ancient" aria-label="Ancient pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/ancient.webp" alt="" width="360" height="540" loading="lazy" />
                 </span>
-                <span class="chest__name">Ancient</span>
+                <span class="pack__name">Ancient</span>
               </button>
             </li>
           </ul>
-          <figcaption class="chests__caption">Five chest tiers, from Standard to Ancient</figcaption>
+          <figcaption class="packs__caption">Five pack rarities, from Common to Ancient</figcaption>
         </figure>
       </section>
 
@@ -595,12 +575,12 @@
           <li class="mode">
             <img data-mode="versus" src="/captures/mode-versus.jpg" alt="A Versus room with two players facing off" width="640" height="360" loading="lazy" />
             <h3>Versus</h3>
-            <p>Play another player live, head to head.</p>
+            <p>Play your friends live: head to head, a free-for-all of three or four, or two against two.</p>
           </li>
           <li class="mode">
-            <img data-mode="duos" src="/captures/mode-duos.jpg" alt="A Duos room with two teams of two" width="640" height="360" loading="lazy" />
-            <h3>Duos</h3>
-            <p>Team up with a partner for 2v2 tag-team games.</p>
+            <img data-mode="duos" src="/captures/mode-duos.jpg" alt="A Duos room, the players paired into teams" width="640" height="360" loading="lazy" />
+            <h3>Ranked Duos</h3>
+            <p>Queue with a teammate and climb the ladder together, against three other teams.</p>
           </li>
           <li class="mode">
             <img data-mode="gauntlet" src="/captures/mode-gauntlet.jpg" alt="The Gauntlet stage select" width="640" height="360" loading="lazy" />

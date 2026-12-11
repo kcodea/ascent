@@ -30,9 +30,10 @@ describe('art manifest', () => {
       expect(key.endsWith(`.${entry.format}`), key).toBe(true);
     }
   });
-  it('has all six Ancients and all five chest tiers', () => {
+  it('has all six Ancients and all five pack rarities, and no retired chest art', () => {
     for (const a of ['bonds', 'death', 'fortune', 'genesis', 'time', 'war']) expect(ART_MANIFEST).toHaveProperty(`ancients/${a}.webp`);
-    for (const c of ['standard', 'rare', 'epic', 'legendary', 'ancient']) expect(ART_MANIFEST).toHaveProperty(`chests/${c}.webp`);
+    for (const c of ['common', 'rare', 'epic', 'legendary', 'ancient']) expect(ART_MANIFEST).toHaveProperty(`packs/${c}.webp`);
+    for (const key of Object.keys(ART_MANIFEST)) expect(key).not.toMatch(/chest/);
   });
   it('denies Secret art and non-live Skins rarities', () => {
     const hit = (p: string) => DENIED_ART.some((re) => re.test(p));

@@ -8,7 +8,7 @@ export const CAPTURE_SLOTS: readonly string[] = [
   'runeforge',
   'ancient-select',
   'career-chart',
-  'chest-opening',
+  'pack-opening',
 ];
 
 /** Slots that have a recorded clip in public/captures (webm + mp4). Recorded by scripts/capture.mjs. */
@@ -20,7 +20,7 @@ export const CLIPS: ReadonlySet<string> = new Set<string>([
   'runeforge',
   'ancient-select',
   'career-chart',
-  'chest-opening',
+  'pack-opening',
 ]);
 
 let clips: ReadonlySet<string> = CLIPS;

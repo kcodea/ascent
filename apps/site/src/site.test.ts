@@ -119,8 +119,9 @@ describe('index.html', () => {
   });
 
   it('has a favicon, a touch icon and a theme colour matching the night token', () => {
-    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/art/icon-192.png');
-    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/art/apple-touch-icon.png');
+    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/icon-192.png');
+    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/apple-touch-icon.png');
+    for (const f of ['icon-192.png', 'apple-touch-icon.png']) expect(existsSync(resolve(PUBLIC_DIR, f)), f).toBe(true);
     const tokens = readFileSync(resolve(dirname(INDEX), 'src/styles/tokens.css'), 'utf8');
     const night = /--night:\s*(#[0-9a-f]{3,8})\s*;/i.exec(tokens)![1];
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')!.toLowerCase()).toBe(night.toLowerCase());

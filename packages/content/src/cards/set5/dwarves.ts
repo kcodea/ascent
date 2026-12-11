@@ -7,8 +7,8 @@ import type { CardDef } from '@game/core';
  */
 export const SET5_DWARVES: CardDef[] = [
   {
-    // PIGGY: sell 6 minions while it stands on your board (owner balance 2026-12-10; was: spend 20 Gold), then +2 max
-    // Gold (above the cap). Gilded: +4.
+    // PIGGY: sell 6 minions while it stands on your board (owner balance 2026-12-10; was: spend 20 Gold), then +1 max
+    // Gold (above the cap; owner balance 2026-12-11, was +2). Gilded: +2.
     id: 'dw_piggy',
     name: 'Piggy',
     tribe: 'dwarf',
@@ -17,12 +17,12 @@ export const SET5_DWARVES: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'sell', count: 6 }, reward: { kind: 'maxGold', amount: 2 } },
-    text: '**Quest:** **Sell 6** minions. **Reward:** **+2 max Gold**.',
-    goldenText: '**Quest:** **Sell 6** minions. **Reward:** **+4 max Gold**.',
+    quest: { goal: { kind: 'sell', count: 6 }, reward: { kind: 'maxGold', amount: 1 } },
+    text: '**Quest:** **Sell 6** minions. **Reward:** **+1 max Gold**.',
+    goldenText: '**Quest:** **Sell 6** minions. **Reward:** **+2 max Gold**.',
   },
   {
-    // GOLD MINER: spend 25 Gold, then Discover a Tier 5 Dwarf (exactly Tier 5). Gilded: two Discovers.
+    // GOLD MINER: spend 35 Gold (owner balance 2026-12-11, was 25), then Discover a Tier 5 Dwarf (exactly Tier 5). Gilded: two Discovers.
     id: 'dw_goldminer',
     name: 'Gold Miner',
     tribe: 'dwarf',
@@ -31,9 +31,9 @@ export const SET5_DWARVES: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'goldSpent', count: 25 }, reward: { kind: 'discover', tier: 5, tribe: 'dwarf' } },
-    text: '**Quest:** spend **25 Gold**. **Reward:** **Discover** a **Tier 5 Dwarf**.',
-    goldenText: '**Quest:** spend **25 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',
+    quest: { goal: { kind: 'goldSpent', count: 35 }, reward: { kind: 'discover', tier: 5, tribe: 'dwarf' } },
+    text: '**Quest:** spend **35 Gold**. **Reward:** **Discover** a **Tier 5 Dwarf**.',
+    goldenText: '**Quest:** spend **35 Gold**. **Reward:** **Discover 2 Tier 5 Dwarves**.',
   },
   {
     // RECRUITER: Equip Enlistment (2 Gold): a random Dwarf from the run's pool, at or below your Shop Tier (Brill's

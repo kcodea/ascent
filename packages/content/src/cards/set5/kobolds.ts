@@ -1,7 +1,7 @@
 import type { CardDef } from '@game/core';
 
 /**
- * CASCADES, 2026-11-29 (owner roster): six Kobolds. A list of its own, APPENDED at the very end of Cascades'
+ * CASCADES, 2026-11-29 (owner roster): six Kobolds (Gem Bastion became Little Batty's reward form on 2026-12-11). A list of its own, APPENDED at the very end of Cascades'
  * `own`, so no position moves. Shop halves that are not a plain factory live in `sim/cascadesDwarvesKobolds.ts`.
  */
 export const SET5_KOBOLDS: CardDef[] = [
@@ -64,18 +64,38 @@ export const SET5_KOBOLDS: CardDef[] = [
     goldenText: '**Equip Loupe (2):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
   },
   {
-    // GEM BASTION: a Ruby CAST on it while it has no Ward gives the Ward back, in the Shop and mid-fight (one arena
-    // body). It is printed with Ward, so "has no Ward" is "lost it". A keyword does not double: Gilded is the same.
-    id: 'k_gembastion',
-    name: 'Gem Bastion',
+    // LITTLE BATTY (owner balance 2026-12-11): the Tier 5 4/9 that takes Gem Bastion's place in the Shop. Quest: 12
+    // Rubies CAST on this body, from any source (a hand cast, a card, a rune, an Equipment; each Ruby of a multi-cast
+    // counts; a bounce hop is not a cast), in the Shop and in a fight. Reward: it evolves into Bastion on the spot,
+    // keeping its body. The Quest is the same for a Gilded copy.
+    id: 'k_littlebatty',
+    name: 'Little Batty',
     tribe: 'kobold',
     tier: 5,
     attack: 4,
     health: 9,
-    keywords: ['T', 'DS'],
+    keywords: [],
+    effects: [],
+    quest: { goal: { kind: 'rubyOnSelf', count: 12 }, reward: { kind: 'evolve', into: 'k_gembastion' } },
+    text: '**Quest:** cast **12 Rubies** on this. **Reward:** **Evolve** into **Bastion**.',
+    goldenText: '**Quest:** cast **12 Rubies** on this. **Reward:** **Evolve** into **Bastion**.',
+  },
+  {
+    // BASTION (renamed from Gem Bastion 2026-12-11; the id stays): Little Batty's evolved form, reached only through its
+    // Quest (`token`). "Taunt. When a Ruby is cast on this, give it Ward.": a Ruby CAST on it while it has no Ward
+    // gives it one, in the Shop and mid-fight (one arena body). It is not printed with Ward any more. A keyword does
+    // not double: Gilded is the same.
+    id: 'k_gembastion',
+    name: 'Bastion',
+    tribe: 'kobold',
+    tier: 5,
+    attack: 4,
+    health: 9,
+    keywords: ['T'],
+    token: true,
     effects: [{ on: 'onRubyPlayed', do: 'rubyPlayedRegainWard' }],
-    text: '**Taunt. Ward.** When this loses **Ward**, it gains **Ward** again the next time a **Ruby** is cast on it.',
-    goldenText: '**Taunt. Ward.** When this loses **Ward**, it gains **Ward** again the next time a **Ruby** is cast on it.',
+    text: '**Taunt.** When a **Ruby** is cast on this, give it **Ward**.',
+    goldenText: '**Taunt.** When a **Ruby** is cast on this, give it **Ward**.',
   },
   {
     // HOT HANDS: counts the Ruby CARDS you cast from hand while it stands on your board (its own meter, `rubyCastTick`,

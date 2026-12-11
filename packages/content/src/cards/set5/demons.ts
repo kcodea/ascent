@@ -11,7 +11,8 @@ import type { CardDef } from '@game/core';
 export const SET5_DEMONS: CardDef[] = [
   {
     // QUEST (consume): every Shop minion or Fodder your side Consumes while this stands on the board counts. The
-    // reward is a minion Discover pinned to Tier 4 Demons. Gilded: two Discovers (the Quest rule).
+    // reward is a Discover of Tier 3 and Tier 4 Demons, whatever your Shop tier (owner balance 2026-12-11; was exactly
+    // Tier 4). Gilded: two Discovers (the Quest rule).
     id: 'dm_smallprint',
     name: 'Small Print',
     tribe: 'demon',
@@ -20,23 +21,23 @@ export const SET5_DEMONS: CardDef[] = [
     health: 2,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'consume', count: 4 }, reward: { kind: 'discover', tier: 4, tribe: 'demon' } },
-    text: '**Quest:** **Consume 4** minions. **Reward:** **Discover** a **Tier 4 Demon**.',
-    goldenText: '**Quest:** **Consume 4** minions. **Reward:** **Discover 2 Tier 4 Demons**.',
+    quest: { goal: { kind: 'consume', count: 4 }, reward: { kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' } },
+    text: '**Quest:** **Consume 4** minions. **Reward:** **Discover** a **Demon** from **Tier 3 or 4**.',
+    goldenText: '**Quest:** **Consume 4** minions. **Reward:** **Discover 2 Demons** from **Tier 3 or 4**.',
   },
   {
-    // EQUIP, aimed at a SHOP minion (`targetMode: 'shop'`, the first Equipment to aim there). The eater is a random
-    // friendly Demon. Gilded: the eater gains double the meal's stats (the tribe's Gilded rider).
+    // EQUIP, aimed at a friendly DEMON, who Consumes one random Shop minion (owner balance 2026-12-11; it was: aim at a
+    // Shop minion, a random friendly Demon eats it). Gilded: the eater gains double the meal's stats.
     id: 'dm_finedining',
     name: 'Fine Dining',
     tribe: 'demon',
-    tier: 3,
-    attack: 3,
-    health: 4,
+    tier: 2, // owner balance 2026-12-11 (was Tier 3, 3/4)
+    attack: 2,
+    health: 1,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'napkin' } }],
-    text: '**Equip Napkin (1):** choose a minion in the Shop. A random friendly **Demon Consumes** it.',
-    goldenText: '**Equip Napkin (1):** choose a minion in the Shop. A random friendly **Demon Consumes** it and gains **double** its stats.',
+    text: '**Equip Napkin (1):** a friendly **Demon Consumes** a random minion in the Shop.',
+    goldenText: '**Equip Napkin (1):** a friendly **Demon Consumes** a random minion in the Shop and gains **double** its stats.',
   },
   {
     // EQUIP: a random Demon from the run's buyable pool, at or below the Shop tier (Grobbus's rule). Gilded: two.
@@ -56,8 +57,8 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_moshmellows',
     name: 'Moshmellows',
     tribe: 'demon',
-    tier: 5,
-    attack: 6,
+    tier: 4, // owner balance 2026-12-11 (was Tier 5, 6/5)
+    attack: 5,
     health: 5,
     keywords: [],
     effects: [],
@@ -80,7 +81,7 @@ export const SET5_DEMONS: CardDef[] = [
     goldenText: '**Equip Soul Jar (4):** a friendly **Demon Consumes** every minion in the Shop and gains **double** their stats.',
   },
   {
-    // QUEST (damage dealt by THIS body, in combat). The evolve happens mid-fight and carries home.
+    // QUEST (damage dealt by THIS body, in combat): 250 since 2026-12-11 (was 60). The evolve happens mid-fight and carries home.
     id: 'dm_sparky',
     name: 'Sparky',
     tribe: 'demon',
@@ -89,9 +90,9 @@ export const SET5_DEMONS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'damageDealt', count: 60 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
-    text: '**Quest:** this deals **60** damage. **Reward:** **Evolve** into **Pit Lord**.',
-    goldenText: '**Quest:** this deals **60** damage. **Reward:** **Evolve** into **Pit Lord**.',
+    quest: { goal: { kind: 'damageDealt', count: 250 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
+    text: '**Quest:** this deals **250** damage. **Reward:** **Evolve** into **Pit Lord**.',
+    goldenText: '**Quest:** this deals **250** damage. **Reward:** **Evolve** into **Pit Lord**.',
   },
   {
     // SPARKY'S EVOLVED FORM: just Ricochet (owner 2026-11-30: "remove the deals 4 dmg to all enemies thing from pit

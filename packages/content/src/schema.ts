@@ -606,7 +606,7 @@ export const EffectFactoryIdSchema = z.enum([
   'rallyGetRubies',   // Rally: get N Rubies (carried back to hand after combat)
   'rallyGiveAttackToRight', // Rune of Aggressive Golems' graft (2026-09-25)
   // ── CASCADES BEASTS (owner 2026-11-29) ──
-  'onSummonTribeGainSelf', 'rallyBuffRightPerTribePlayedGame', 'rallyBuffRightmostTribe', 'afterTribeAttackBuffTribe',
+  'onSummonTribeGainSelf', 'rallyBuffRightPerTribePlayedGame', 'rallyBuffHandTribePerTribePlayedTurn', 'rallyBuffRightmostTribe', 'afterTribeAttackBuffTribe',
   'handSummonOnTribeDeath', // Griff: a passive marker read at combat's death site
   'equipmentBuffTribeTargetPerPlayed', 'equipmentReturnToHandBuff', 'equipmentDestroyGiveStats', // Treat Bag, Leash, Culling Knife
   'rallyGoldNextTurn', // Ancient of War × Tradesman's graft (2026-10-02)
@@ -1237,7 +1237,7 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'turns']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns']), count: questCount }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),

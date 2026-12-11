@@ -2691,7 +2691,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         // below so the next cast of either kind is single.
         // Shared with the UI's ×N badge (`rubyCastCount`), so the number shown and the number resolved can't drift.
         const casts = rubyCastCount(s);
-        spendNextSpellCharge(s); // Comet / Nimbus "next spell" charge spent on this Ruby (folded into `casts`, owner 2026-09-18)
+        spendNextSpellCharge(s, false); // Comet / Nimbus "next spell" charge spent on this Ruby (never a Royal Edict charge: a Ruby is not a Shop spell) (folded into `casts`, owner 2026-09-18)
         ancientNoteTargetedCast(s); // ANCIENT OF BONDS × Hunch: a Ruby is a targeted spell, it spends one of the turn's doubles
         noteDoubleTapCast(s); // Double Tap: a Ruby is a targeted spell, it spends one of the turn's 3 (folded into `casts`)
         // Warding Ruby: its keyword rider (Ward = DS) rides EVERY landing through `fireOnRubyPlayed` — the direct
@@ -2893,7 +2893,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               castWhisperFromHand(s, def, whisperTarget);
             }
           }, card.grantedTier); // Hatcher's Whisper: the tier its copy was stamped with
-          if (def.giftMulticast && whisperTarget) { spendNextSpellCharge(s); ancientNoteTargetedCast(s); noteDoubleTapCast(s); } // Comet / Nimbus charge + Hunch × Bonds' double spent (folded into the count)
+          if (def.giftMulticast && whisperTarget) { spendNextSpellCharge(s, false); ancientNoteTargetedCast(s); noteDoubleTapCast(s); } // Comet / Nimbus charge + Hunch × Bonds' double spent (folded into the count)
           clearVoicesOnHandCast(s, def); // Rune of Clear Voices (Set 3 Dragon runes): a distinct Whisper cast from hand
           noteHandCastPlay(s, def); // Rune of the Secret Exchange: one Whisper cast from hand (a Yazzus repeat is not another)
           checkTriples(s);
@@ -2920,7 +2920,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
               applyLorekeeping(s, giftAdjacent);
             }
           }
-          if (def.giftMulticast && giftTarget) { spendNextSpellCharge(s); ancientNoteTargetedCast(s); noteDoubleTapCast(s); } // Comet / Nimbus charge + Hunch × Bonds' double spent (folded into `giftCasts`)
+          if (def.giftMulticast && giftTarget) { spendNextSpellCharge(s, false); ancientNoteTargetedCast(s); noteDoubleTapCast(s); } // Comet / Nimbus charge + Hunch × Bonds' double spent (folded into `giftCasts`)
           s.hand.splice(i, 1);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId];
           withHandCast(def.id, () => noteSpellCast(s, def)); // counts as a spell CAST from hand (but never as a Shop spell — see the flag's doc)

@@ -23,8 +23,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     goldenText: '**Quest:** **Sell 6** minions. **Reward:** **Evolve** into **Stopwatch**.',
   },
   {
-    // Stopwatch's reward form. `currentTier`: EXACTLY the Shop Tier, read when it is sold. Gilded: 2 minions
-    // (`battlecryGainRandomMinion` doubles its count, the Cheap Date convention).
+    // Stopwatch's reward form. OWNER BALANCE 2026-12-11: "Start of Turn: Get a random minion of your most common type"
+    // (it was "Sell: get a random minion of your Shop Tier"). The type is read when it fires; the minion is at or below
+    // your Shop tier, like every random get. Gilded: 2 minions (`battlecryGainRandomMinion` doubles its count).
     id: 'n2_stopwatch_done',
     name: 'Stopwatch',
     tribe: 'neutral',
@@ -33,9 +34,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 2,
     keywords: [],
     token: true,
-    effects: [{ on: 'onSell', do: 'battlecryGainRandomMinion', params: { currentTier: true, count: 1 } }],
-    text: '**Sell:** get a random minion of your **Shop Tier**.',
-    goldenText: '**Sell:** get **2** random minions of your **Shop Tier**.',
+    effects: [{ on: 'startOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }],
+    text: '**Start of Turn:** get a random minion of your most common type.',
+    goldenText: '**Start of Turn:** get **2** random minions of your most common type.',
   },
   {
     // TIME CAPSULE: counts one per Start of Turn it stands on your board. Gilded: two Discovers (the Quest rule).

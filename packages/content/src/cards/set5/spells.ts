@@ -51,8 +51,9 @@ export const SET5_SPELLS: CardDef[] = [
     spell: true,
     cost: 1,
     needsEquipment: true,
-    effects: [{ on: 'cast', do: 'spellTuneUp', params: { less: 1 } }],
-    text: 'Refresh your **Equipment** charge. Its next use costs **1** less.',
+    // Owner balance 2026-12-11: the refresh only (it also made the next use cost 1 less).
+    effects: [{ on: 'cast', do: 'spellTuneUp', params: { less: 0 } }],
+    text: "Refresh your current **Equipment**'s charge.",
   },
   {
     // DIG SITE: data only. A minion Discover up to your Shop Tier, narrowed to minions that grant Equipment.

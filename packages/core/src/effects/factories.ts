@@ -127,7 +127,15 @@ export function avengeCountFor(self: Minion, count: number): number {
 }
 
 export function castInCombat(ctx: CombatContext, self: Minion, body: () => void, spellId?: string): void {
-  const reps = mul(self) * Math.max(1, ctx.spellCastRepsFor?.(self.side) ?? 1);
+  const base = Math.max(1, ctx.spellCastRepsFor?.(self.side) ?? 1);
+  // QUEEN MORRO (owner 2026-12-11: "your shop spells cast an additional time in combat"): her extra casts are for SHOP
+  // spells only, so they wait for the cast's identity. A caller that names the spell settles it before the first cast;
+  // one that only settles it inside the body (a random pick, a taught spell) settles it on its first cast, and the
+  // extra casts follow. A Ruby, a Whisper, a Gift or a reward spell never gets them.
+  const morro = Math.max(0, ctx.combatSpellsExtraFor?.(self.side) ?? 0);
+  const isShop = (id: string | undefined): boolean => !!id && isShopPoolSpell(ctx.getCard(id), ctx.poolCards(self.side));
+  let reps = mul(self) * (base + (morro > 0 && isShop(spellId) ? morro : 0));
+  let settled = morro <= 0 || !!spellId;
   for (let i = 0; i < reps; i++) {
     ctx.castSpell(self.side);
     // THE CAST'S IDENTITY (Goldilox, owner 2026-09-24: "shop spells cast from anywhere count … this should work
@@ -141,6 +149,10 @@ export function castInCombat(ctx: CombatContext, self: Minion, body: () => void,
     ctx.castProbe = probe;
     try { body(); } finally { ctx.castProbe = outer; }
     if (probe.spellId) ctx.spellResolved?.(self.side, probe.spellId);
+    if (!settled) {
+      settled = true;
+      if (isShop(probe.spellId)) reps += mul(self) * morro;
+    }
   }
 }
 
@@ -182,10 +194,8 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
   // combat Ruby source (Candle Conduit, Geode Guardian, Distillation) refracts identically — and since the
   // repeats ride the SAME call, there is no recursion to guard.
   per += ctx.battleRefractionRepsFor?.(self.side) ?? 0;
-  // QUEEN MORRO (owner 2026-10-14: "counts all spells, rubies"): a Ruby is a spell, so one played in combat casts
-  // +extra more times while Morro lives. Only OUTSIDE a spell cast (`castProbe` unset): a Ruby a spell produces already
-  // repeats with that spell's own extra casts (`castInCombat`), so folding it here too would square it.
-  if (!ctx.castProbe) per *= 1 + Math.max(0, ctx.combatSpellsExtraFor?.(self.side) ?? 0);
+  // QUEEN MORRO repeats SHOP spells only since 2026-12-11 (`castInCombat`); from 2026-10-14 to 2026-12-10 she repeated a
+  // Ruby played here too ("counts all spells, rubies"). A Ruby is never a Shop spell, so nothing is folded here.
   const rb = ctx.rubyBonusFor(self.side);
   const mult = rubyMultiplierFor(ctx, self.side); // Deepdelve Paragon
   // `extra` folds a flat per-Ruby bonus into each Ruby (Veinstorm's spell power, owner ruling 2026-08-26), so a
@@ -313,6 +323,7 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
   // (owner report 2026-07-25): the Idol's bounce existed only as a RECRUIT factory, so mid-combat Rubies had no
   // one listening. Only factories with a combat implementation respond; Ruby Broker's Gold, for instance, is
   // meaningless mid-fight and simply has no combat entry.
+  ctx.rubyCastOn?.(target, per); // QUEST (minion keyword): "cast N Rubies on this" (Little Batty), before its own listeners
   for (const effect of target.effects) {
     if (effect.on !== 'onRubyPlayed') continue;
     FACTORIES[effect.do]?.(ctx, target, effect.params ?? {}, { minion: target, side: target.side, rubyAttack: a, rubyHealth: h, rubies: per, rubyPermanent: engraved });
@@ -2857,7 +2868,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   whisperEchoOnDragon: () => {},
   /** Hum (passive marker): read by the Shop Whisper cast path (`keepWhispersOnHum`, sim/whisper.ts). */
   whisperKeepOnThis: () => {},
-  /** Queen Morro (passive marker): read LIVE by the combat cast path (`spellCastRepsFor`) and the Ruby primitive. */
+  /** Queen Morro (passive marker): read LIVE by the combat cast path (`castInCombat`), for Shop spells only. */
   combatSpellsCastExtra: () => {},
   /** WHALOO (Set 3, owner 2026-10-14): "When a Dragon attacks, cast Runebind on it. (3 times per combat)". Any friendly
    *  Dragon's swing (Whaloo's own included), up to `perCombat` casts per Whaloo per fight (`whisperCastsUsed`). Each is
@@ -5742,6 +5753,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
     CASCADES_BEAST_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
+  },
+  /** War Colt since 2026-12-11 (Rally, own attack): a Beast in hand gains +A/+H per Beast played this turn. */
+  rallyBuffHandTribePerTribePlayedTurn: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    CASCADES_BEAST_EFFECTS.rallyBuffHandTribePerTribePlayedTurn(combatArena(ctx, self), params);
   },
   /** Kong (Rally, own attack): your right-most Beast gains +A/+H. */
   rallyBuffRightmostTribe: (ctx, self, params, payload) => {

@@ -46,8 +46,8 @@ const withFlag = (s: RunState, flag: string, copies = 1, runeId?: string): RunSt
 const isDwarf = (id: string): boolean => [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('dwarf') || !!CARD_INDEX[id]!.universalTribe;
 const isKobold = (id: string): boolean => [CARD_INDEX[id]!.tribe, CARD_INDEX[id]!.tribe2].includes('kobold') || !!CARD_INDEX[id]!.universalTribe;
 
-const NEW_MINIONS = ['dw_piggy', 'dw_goldminer', 'dw_recruiter', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer', 'k_gemgambler', 'k_jewelsmith', 'k_lapidary', 'k_gembastion', 'k_hothands'];
-const FORMS = ['dw_warthane', 'dw_vaultlord'];
+const NEW_MINIONS = ['dw_piggy', 'dw_goldminer', 'dw_recruiter', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer', 'k_gemgambler', 'k_jewelsmith', 'k_lapidary', 'k_littlebatty', 'k_hothands'];
+const FORMS = ['dw_warthane', 'dw_vaultlord', 'k_gembastion']; // Bastion is Little Batty's reward form since 2026-12-11
 const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change'];
 
 describe('Cascades, Dwarves + Kobolds: the data', () => {
@@ -76,6 +76,7 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
     expect(line('k_gemgambler')).toEqual([2, 2, 3]);
     expect(line('k_jewelsmith')).toEqual([3, 3, 4]);
     expect(line('k_lapidary')).toEqual([4, 4, 5]);
+    expect(line('k_littlebatty')).toEqual([5, 4, 9]);
     expect(line('k_gembastion')).toEqual([5, 4, 9]);
     expect(line('k_hothands')).toEqual([5, 5, 6]);
   });
@@ -106,7 +107,7 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
   });
 });
 
-describe('Piggy: Sell 6 minions, +2 max Gold (owner balance 2026-12-10, was: spend 20 Gold)', () => {
+describe('Piggy: Sell 6 minions, +1 max Gold (owner balance 2026-12-11, was +2)', () => {
   it('counts minions sold while it stands on the board, never Gold spent', () => {
     const before = run([armed('dw_piggy', 'q')]);
     const rolled = act(before, { type: 'roll' });
@@ -116,13 +117,13 @@ describe('Piggy: Sell 6 minions, +2 max Gold (owner balance 2026-12-10, was: spe
     expect(at(s, 'q').minionQuestProgress).toBe(1);
     expect(s.maxGoldBonus ?? 0).toBe(0);
   });
-  it('pays once at 6: +2 max Gold, Gilded +4', () => {
+  it('pays once at 6: +1 max Gold, Gilded +2', () => {
     expect(CARD_INDEX['dw_piggy']!.quest!.goal).toEqual({ kind: 'sell', count: 6 });
     const s = poke(run([armed('dw_piggy', 'q', 5)]));
-    expect(s.maxGoldBonus ?? 0).toBe(2);
+    expect(s.maxGoldBonus ?? 0).toBe(1);
     expect(at(s, 'q').minionQuestDone).toBe(true);
-    expect(poke(s).maxGoldBonus, 'never twice').toBe(2);
-    expect(poke(run([armed('dw_piggy', 'q', 5, { golden: true })])).maxGoldBonus ?? 0).toBe(4);
+    expect(poke(s).maxGoldBonus, 'never twice').toBe(1);
+    expect(poke(run([armed('dw_piggy', 'q', 5, { golden: true })])).maxGoldBonus ?? 0).toBe(2);
     expect(poke(run([armed('dw_piggy', 'q', 4)])).maxGoldBonus ?? 0, 'not at 5').toBe(0);
   });
 });
@@ -321,9 +322,9 @@ describe('Lapidary: Equip Loupe (2), the Rubies in your hand become Special Rubi
   });
 });
 
-describe('Gem Bastion: Taunt, Ward, and a lost Ward comes back with the next Ruby cast on it', () => {
-  it('is printed with Taunt and Ward', () => {
-    expect(CARD_INDEX.k_gembastion!.keywords).toEqual(['T', 'DS']);
+describe('Bastion (was Gem Bastion): Taunt, and a Ruby cast on it gives it Ward (owner 2026-12-11)', () => {
+  it('is printed with Taunt only', () => {
+    expect(CARD_INDEX.k_gembastion!.keywords).toEqual(['T']);
   });
   it('Shop: a Bastion that lost its Ward gets it back from a Ruby cast on it, once', () => {
     let s = run([card('k_gembastion', 'b', { keywords: ['T'] })], [ruby('r1'), ruby('r2')]);
@@ -351,9 +352,9 @@ describe('Gem Bastion: Taunt, Ward, and a lost Ward comes back with the next Rub
     expect(broke, 'the enemy broke its Ward').toBeGreaterThanOrEqual(0);
     expect(back, 'the Ruby cast on it gave the Ward back').toBeGreaterThan(broke);
   });
-  it('combat: with no Ruby cast on it, a broken Ward stays broken', () => {
+  it('combat: with no Ruby cast on it, it never has a Ward', () => {
     const { broke, back } = wardEvents(undefined);
-    expect(broke).toBeGreaterThanOrEqual(0);
+    expect(broke).toBe(-1);
     expect(back).toBe(-1);
   });
 });

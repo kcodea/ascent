@@ -231,7 +231,7 @@ import { COLLAPSE_ORIGINALS, buffStarform, collapseHits, collapseStarform, creat
 import { syncStarDestroyer } from './equipment';
 import { equipmentAimStepLegal, equipmentRandomSecondPool } from './equipmentAim'; // the ONE Equipment aim rule (Cascades)
 import { countedGoldSpent, countedGoldSpentThisTurn } from './goldSpent';
-import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { minionQuestTypeOf, tickMinionQuestBuffed, tickMinionQuestRubyOnSelf, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : fallback);
 
@@ -2287,7 +2287,7 @@ export function rubyCastCount(state: RunState): number {
   // Ruby cast site the same way the Shop-spell sites spend it.
   // Ancient of Bonds × Hunch: a Ruby is a targeted spell (as for Yazzus), so it takes one of the turn's doubles
   // (R-ANCFIX-04; read-only, the Ruby cast site spends it).
-  return (1 + extra) * grimoireMultActive(state) * ancientTargetedCastMult(state, true) * doubleTapCastMult(state, true) + nextSpellExtra(state);
+  return (1 + extra) * grimoireMultActive(state) * ancientTargetedCastMult(state, true) * doubleTapCastMult(state, true) + nextSpellExtra(state, false);
 }
 
 /** How many times a GIFT-class hand spell resolves. A Gift resolves exactly once (owner design 2026-08-26) — except a
@@ -2298,20 +2298,23 @@ export function rubyCastCount(state: RunState): number {
 export function giftCastCount(state: Pick<RunState, 'board' | 'nextSpellExtraCasts' | 'edictCharges' | 'edictExtra'>, def: Pick<CardDef, 'giftMulticast'>, aimed: boolean): number {
   if (!def.giftMulticast || !aimed) return 1;
   // Ancient of Bonds × Hunch: an aimed Clue / Tower Shield is a targeted spell too (R-ANCFIX-04; spent at the cast site).
-  return (1 + yazzusExtraCasts(state as RunState)) * ancientTargetedCastMult(state as RunState, true) * doubleTapCastMult(state as RunState, true) + nextSpellExtra(state);
+  return (1 + yazzusExtraCasts(state as RunState)) * ancientTargetedCastMult(state as RunState, true) * doubleTapCastMult(state as RunState, true) + nextSpellExtra(state, false);
 }
 
 /** The "next spell cast from hand" extras on the NEXT hand cast: Comet / Nimbus' banked charge (`nextSpellExtraCasts`)
  *  plus one Royal Edict charge's extra while any remain this turn. Read-only (the badge previews it); spent by
  *  `spendNextSpellCharge` at the same cast sites. */
-export function nextSpellExtra(state: Pick<RunState, 'nextSpellExtraCasts' | 'edictCharges' | 'edictExtra'>): number {
-  return (state.nextSpellExtraCasts ?? 0) + ((state.edictCharges ?? 0) > 0 ? (state.edictExtra ?? 0) : 0);
+export function nextSpellExtra(state: Pick<RunState, 'nextSpellExtraCasts' | 'edictCharges' | 'edictExtra'>, shopSpell = true): number {
+  // ROYAL EDICT is "your next SHOP spell" since 2026-12-11 (it was "your next 3 spells"): a Ruby or a Whisper neither
+  // reads its charge nor spends it (`shopSpell` false at those cast sites). Comet / Nimbus stay "your next spell".
+  return (state.nextSpellExtraCasts ?? 0) + (shopSpell && (state.edictCharges ?? 0) > 0 ? (state.edictExtra ?? 0) : 0);
 }
 
-/** Spend the next-spell charges on one hand cast: Comet / Nimbus' whole bank, and ONE Royal Edict charge. */
-export function spendNextSpellCharge(state: RunState): void {
+/** Spend the next-spell charges on one hand cast: Comet / Nimbus' whole bank, and ONE Royal Edict charge when the cast
+ *  is a Shop spell. */
+export function spendNextSpellCharge(state: RunState, shopSpell = true): void {
   state.nextSpellExtraCasts = undefined;
-  if ((state.edictCharges ?? 0) > 0) {
+  if (shopSpell && (state.edictCharges ?? 0) > 0) {
     state.edictCharges = state.edictCharges! - 1;
     if (state.edictCharges <= 0) { state.edictCharges = undefined; state.edictExtra = undefined; }
   }
@@ -7238,7 +7241,16 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   battlecryGainRandomMinion: (ctx, self, params) => {
     // `currentTier` (Stopwatch's reward form, Cascades): EXACTLY your Shop Tier, read when it fires.
     const tier = params.currentTier === true ? ctx.state.tier : num(params.tier, 0); // 0 = any tier ≤ the current tavern tier
-    const tribe = (str(params.tribe) || undefined) as Tribe | undefined;
+    let tribe = (str(params.tribe) || undefined) as Tribe | undefined;
+    // `tribe: 'mostCommon'` (Stopwatch, owner 2026-12-11: "a random minion of your most common type"): the run type
+    // with the most minions on your board when it fires (`mostCommonTribe`: All-types count for each; a tie, an empty
+    // board included, is one seeded pick among the tied).
+    if (str(params.tribe) === 'mostCommon') {
+      const tieRng = makeRng(ctx.state.rngCursor);
+      tribe = mostCommonTribe(ctx.state, tieRng) ?? undefined;
+      ctx.state.rngCursor = tieRng.state();
+      if (!tribe) return;
+    }
     const reps = num(params.count, 1) * gold(self);
     // `filter: 'shout'` narrows to minions with a real Battlecry (Muckslinger). A CLASS filter rather than a
     // tribe one — the same axis the rune rewards' `randomFilter` uses — so it composes with `tier`/`tribe`
@@ -8552,7 +8564,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const a = num(params.attack, 2);
     const h = num(params.health, 2);
     ctx.state.spellBonus = { attack: (ctx.state.spellBonus?.attack ?? 0) + a, health: (ctx.state.spellBonus?.health ?? 0) + h };
-    ctx.state.edictCharges = (ctx.state.edictCharges ?? 0) + Math.max(1, num(params.count, 3));
+    ctx.state.edictCharges = (ctx.state.edictCharges ?? 0) + Math.max(1, num(params.count, 1));
     ctx.state.edictExtra = Math.max(ctx.state.edictExtra ?? 0, num(params.extra, 1));
   },
 
@@ -9795,7 +9807,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     const id = str(params.which) === 'first' ? ctx.state.firstSpellThisTurnId : ctx.state.lastSpellThisTurnId;
     const def = id ? CARD_INDEX[id] : undefined;
     // Second Draft IS copied (owner 2026-12-06): Second Draft can't take Recaller (`targetNotCards`), so no loop.
-    if (!def) return;
+    // `except` (Recollection, owner 2026-12-11: "Except Tune up"): the one spell this source never copies.
+    if (!def || def.id === str(params.except)) return;
     conjureToHand(ctx.state, [def], num(params.count, 1) * gold(self));
   },
 
@@ -11455,6 +11468,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
     if (payload.minion !== self) return;
     CASCADES_BEAST_EFFECTS.rallyBuffRightPerTribePlayedGame(shopArena(ctx.state, self), params);
+  },
+  /** War Colt since 2026-12-11 (a Shop Rally, own fire): a Beast in hand gains +A/+H per Beast played this turn. */
+  rallyBuffHandTribePerTribePlayedTurn: (ctx, self, params, payload) => {
+    if (payload.minion !== self) return;
+    CASCADES_BEAST_EFFECTS.rallyBuffHandTribePerTribePlayedTurn(shopArena(ctx.state, self), params);
   },
   /** Kong (a Shop Rally, own fire): your right-most Beast gains +A/+H. */
   rallyBuffRightmostTribe: (ctx, self, params, payload) => {
@@ -13273,6 +13291,7 @@ export function fireOnRubyPlayed(state: RunState, card: BoardCard, rubyAttack: n
   // Counted BEFORE the effects run, mirroring `fireOnSpellCastOnThis` — a spread/recast that lands another Ruby
   // on this body must see a count past 1 or a "first each turn" card recurses.
   card.rubiesOnThisTurn = (card.rubiesOnThisTurn ?? 0) + 1;
+  tickMinionQuestRubyOnSelf(card, rubies); // QUEST (minion keyword): "cast N Rubies on this" (Little Batty)
   // Rune of Lorekeeping (balance 9/23): a Ruby cast on a friendly minion is "a spell cast on a minion" — every
   // landing site routes through here (hand-cast, Redirection, Distillation, Motherlode, the Lapidary), and a
   // Candle Conduit / Resonance BOUNCE deliberately does not (stats only, never a cast), so it pays nothing.

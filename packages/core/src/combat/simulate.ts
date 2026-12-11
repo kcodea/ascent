@@ -2701,8 +2701,9 @@ export function simulate(
     crit: (sourceUid, mult) => emit({ type: 'proccrit', source: sourceUid, mult }),
     // QUEEN MORRO (Set 3, owner 2026-10-14): "Your spells cast an additional time in combat" (Gilded 2), read LIVE (a
     // dead Morro stops paying) and ADDED to the other extras (Runebloom, Ancient of War), the additive convention.
-    spellCastRepsFor: (side) => 1 + spellCastExtra[side] + combatSpellsExtra(side),
+    spellCastRepsFor: (side) => 1 + spellCastExtra[side], // Queen Morro's Shop-spell extras are added in `castInCombat`
     combatSpellsExtraFor: (side) => combatSpellsExtra(side),
+    rubyCastOn: (target, rubies) => { tickMinionQuests(target.side, 'rubyOnSelf', rubies, undefined, target); },
     grantSpellCastExtra: (side, n) => { spellCastExtra[side] += n; },
     lastSpellCastFor: (side) => (side === 'player' ? playerState : enemyState).lastSpellCastId,
     rememberedSpellsFor: (side) => (side === 'player' ? playerState : enemyState).rememberedSpellIds ?? [],

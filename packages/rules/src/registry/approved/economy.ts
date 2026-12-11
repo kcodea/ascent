@@ -656,4 +656,23 @@ export const ECONOMY_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-10.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
+  {
+    id: 'R-BALANCE-1211-01',
+    title: 'The 2026-12-11 balance pass: Cascades, and five cards changed in every set',
+    statement: 'In every set: Orivax makes your Shouts trigger 1 additional time (Gilded 2). Recaller is an Equip minion: Equip Recollection (1), get a copy of the last Shop spell you cast this turn, never Tune-Up. Queen Morro makes your Shop spells cast an additional time in combat (Gilded 2): Shop spells only, never a Ruby, a Whisper or a Gift, and nothing in the Shop. Vellum\'s Royal Edict improves your Shop spells by +2/+2 and makes your next Shop spell this turn cast twice (Gilded: +4/+4 and 3 times); a Ruby or a Whisper neither reads nor spends that charge. Pourman is Tier 2. '
+      + 'In Cascades: Cluck is a 1/1. Pack Mother counts 12 Beasts, Hibernator 7, Silverback 8 Rallies, Town Crier 4 Shouts, Sparky 250 damage, Gold Miner 35 Gold. Leash costs 3. Bloodmoon Alpha gives +5/+6. War Colt is "Rally: give a Beast in your hand +2/+2 permanently for every Beast you played this turn" (one random Beast in hand takes the whole amount, in the Shop and in a fight). Small Print Discovers a Demon from Tier 3 or 4. Moshmellows is Tier 4, 5/5. Fine Dining is Tier 2, 2/1; its Napkin is aimed at a friendly Demon, who Consumes one random Shop minion, and cannot be used with no minion in the Shop. Sparkscale\'s Rally casts Growth. Hoardkeeper\'s Equipment is Textbook (2): Discover a Shop spell at or below your Shop tier. Piggy\'s reward is +1 max Gold. Little Batty (Tier 5, 4/9) is "Quest: cast 12 Rubies on this. Reward: Evolve into Bastion": every Ruby cast on it counts, from any source, in the Shop and in a fight. Bastion (the renamed Gem Bastion, reached only by that Quest) is "Taunt. When a Ruby is cast on this, give it Ward." Stopwatch is "Start of Turn: get a random minion of your most common type". Tune-Up only refreshes the Equipment\'s charge. Leech, Foamguard and Picnic are not in Cascades; Beer Gut Bud is.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (Cascades Balance list)', quote: 'war colt -> rally: give a Beast in hand +2/+2 for every Beast you played this turn. note - this buff is permanent' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (Cascades Balance list)', quote: 'Little Batty ->Quest: cast 12 Rubies on this. Reward: Evolve into Bastion. (this should work from any source, just 12 rubies hitting it)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (Cascades Balance list)', quote: 'recaller -> equip Recollection (1): Get a copy of the last shop spell you cast this turn. (Except Tune up)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (Cascades Balance list)', quote: 'queen morro -> your shop spells cast an additional time in combat' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (question answers)', quote: 'Everywhere; T5 4/9, takes Bastion\'s slot; Remove from Cascades only; Reward form changes' },
+      { kind: 'code', ref: 'packages/content/src/cards/set5/*.ts, set2/dragons.ts (Orivax, Recaller), set3/dragons.ts (Morro, Vellum), set3/dwarves.ts (Pourman); packages/content/src/equipment.ts (NAPKIN, HOARD, ROYAL_EDICT, RECOLLECTION, LEASH); packages/content/src/sets.ts (Cascades lists); packages/core/src/effects/factories.ts castInCombat, playRubyOn; packages/core/src/effects/cascadesBeasts.ts; packages/sim/src/recruit.ts nextSpellExtra, battlecryGainRandomMinion; packages/sim/src/minionQuest.ts tickMinionQuestRubyOnSelf' },
+    ],
+    contentIds: ['d2_orivax', 'd2_recaller', 'd3_morro', 'd3_vellum', 'b2_warcolt', 'k_littlebatty', 'k_gembastion', 'n2_stopwatch_done'],
+    currentBehaviour: 'Conforms since 2026-12-11. Cascades is not live (developer builds only); Orivax and Recaller are live in The Outskirts. Supersedes R-BALANCE-1210-01 where the two differ (Queen Morro).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts', 'packages/content/src/cascadesRoster.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
 ];

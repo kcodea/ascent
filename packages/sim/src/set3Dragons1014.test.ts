@@ -108,40 +108,40 @@ describe('R-WHISPER-03: Whaloo casts Runebind on an attacking Dragon (3 times pe
   });
 });
 
-describe('R-SPELL-MORRO-01: Queen Morro, "Your Shop spells cast an additional time" (owner rework 2026-12-10)', () => {
+describe('R-SPELL-MORRO-01 / R-BALANCE-1211-01: Queen Morro repeats Shop spells in combat only (owner 2026-12-11); nothing in the Shop', () => {
   const shopSpell = (): string => 'growth'; // "Give your minions +2/+2": an untargeted Shop spell with no cast rule of its own
   const withMorros = (...morros: boolean[]): RunState => run({ board: [bc('x', 'venom'), ...morros.map((golden, k) => bc(`q${k}`, 'd3_morro', { golden }))] });
 
-  it('the card: no combat effect, a Shop cast count of 1', () => {
+  it('the card: the combat passive, and no Shop cast count', () => {
     const d = CARD_INDEX['d3_morro']!;
-    expect(d.effects).toEqual([]);
-    expect(d.shopSpellExtraCast).toBe(1);
-    expect(d.text).toBe('Your Shop spells cast an additional time.');
+    expect(d.effects).toEqual([{ on: 'passive', do: 'combatSpellsCastExtra', params: { extra: 1 } }]);
+    expect(d.shopSpellExtraCast).toBeUndefined();
+    expect(d.text).toBe('Your Shop spells cast an additional time in combat.');
   });
 
-  it('a Shop spell casts once more per Morro on your board, two more for a Gilded one', () => {
+  it('in the Shop a Shop spell casts once, however many Morros are on your board', () => {
     const def = CARD_INDEX[shopSpell()]!;
     expect(spellCasts(withMorros(), def)).toBe(1);
-    expect(spellCasts(withMorros(false), def)).toBe(2);
-    expect(spellCasts(withMorros(true), def)).toBe(3);
-    expect(spellCasts(withMorros(false, false), def), 'two Morros add up').toBe(3);
+    expect(spellCasts(withMorros(false), def)).toBe(1);
+    expect(spellCasts(withMorros(true), def)).toBe(1);
+    expect(spellCasts(withMorros(false, false), def)).toBe(1);
     expect(spellCasts({ ...withMorros(), hand: [bc('q', 'd3_morro')] }, def), 'a Morro in hand does nothing').toBe(1);
   });
 
-  it('a real cast from hand resolves that many times', () => {
+  it('a real cast from hand resolves once', () => {
     const id = shopSpell();
     const casts = (s0: RunState): number => {
       const s = { ...s0, hand: [bc('sp', id)] } as RunState;
       return (act(s, { type: 'play', uid: 'sp' } as Action).spellsThisTurn ?? 0) - (s.spellsThisTurn ?? 0);
     };
     expect(casts(withMorros())).toBe(1);
-    expect(casts(withMorros(false))).toBe(2);
-    expect(casts(withMorros(true))).toBe(3);
+    expect(casts(withMorros(false))).toBe(1);
+    expect(casts(withMorros(true))).toBe(1);
   });
 
-  it('Shop spells only: a Ruby, a Whisper and a single-cast spell are untouched', () => {
+  it('she adds nothing to any Shop cast: a Shop spell, a Ruby, a Whisper, a single-cast spell', () => {
     const s = withMorros(true);
-    expect(shopSpellBoardExtra(s, CARD_INDEX[shopSpell()]!)).toBe(2);
+    expect(shopSpellBoardExtra(s, CARD_INDEX[shopSpell()]!)).toBe(0);
     expect(shopSpellBoardExtra(s, CARD_INDEX['ruby']!), 'a Ruby').toBe(0);
     expect(shopSpellBoardExtra(s, CARD_INDEX['w4_runebind']!), 'a Whisper').toBe(0);
     expect(spellCasts(s, CARD_INDEX['sp_mirrorimage']!), 'Mirror Image cannot multi-cast').toBe(1);

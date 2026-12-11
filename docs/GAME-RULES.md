@@ -3507,12 +3507,14 @@ keeps the roster and the rune pool it had.
 
 - **Cascades is Set 5, switched off.** Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays
   Cascades from Practice's dev-only Locations row (bots only, nothing is saved).
-- **Its roster**: The Outskirts' minions and spells, less fifteen minions (Beev, Packstrider, Beardsley, Cinderchef,
+- **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
-  Kringle, the Curator), plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg
-  Runner, Pourman, Champion Inu, Foamguard, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend,
-  Titan Sculptor), plus the new cards. 194 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves,
-  35 Neutrals, a dual-type minion counted in both), 74 Shop spells, 16 Quest minions, 16 Equip minions. Dwarf King,
+  Kringle, the Curator, and Leech since 2026-12-11) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
+  plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg Runner, Pourman, Champion
+  Inu, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend, Titan Sculptor, and Beer Gut Bud, who
+  took Foamguard's place on 2026-12-11), plus the new cards. 193 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts,
+  32 Demons, 32 Dwarves, 35 Neutrals, a dual-type minion counted in both), 71 Shop spells, 17 Quest minions, 17 Equip
+  minions. Dwarf King,
   Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
 - **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
   Outskirts', without the Zoo, with Efficient Tooling and Overcharge (Empty Hands was archived 2026-12-10 with the
@@ -3718,6 +3720,29 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   never its own death; combat only). Piggy's Quest is "Sell 6 minions". Pocket Change is a Tier 4 spell. Mirror Image
   cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
   tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
+- **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
+  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 3. Silverback's is 8
+    Rallies. Bloodmoon Alpha gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
+    Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
+    turn the fight ends, and the gain is kept.
+  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is 250 damage. Moshmellows
+    is Tier 4, 5/5. Fine Dining is Tier 2, 2/1. **Napkin** is aimed at a friendly Demon (Fine Dining included), who
+    Consumes one random Shop minion; with no minion in the Shop it cannot be used. Leech is not in Cascades.
+  - *Dragons.* Sparkscale's Rally casts Growth. Town Crier's Quest is 4 Shouts. Hoardkeeper's Equipment is **Textbook
+    (2)**: Discover a Shop spell at or below your Shop tier.
+  - *Dwarves.* Piggy's reward is +1 max Gold. Gold Miner's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
+  - *Kobolds.* **Little Batty** (Tier 5, 4/9) takes Gem Bastion's place: "Quest: cast 12 Rubies on this. Reward:
+    Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a
+    multi-cast counts; a bounce is not a cast. **Bastion** (the renamed Gem Bastion, reached only by that Quest):
+    "Taunt. When a Ruby is cast on this, give it Ward."
+  - *Neutrals and spells.* **Stopwatch** (Pocket Watch's reward): "Start of Turn: get a random minion of your most
+    common type", at or below your Shop tier; a tie between types is a random pick among them. Tune-Up only refreshes
+    your Equipment's charge. Picnic is not in Cascades.
+- **Changed in every set, 2026-12-11 (owner).** **Orivax**: your Shouts trigger 1 additional time (Gilded 2).
+  **Recaller** is an Equip minion: "Equip Recollection (1): get a copy of the last Shop spell you cast this turn.
+  (Except Tune-Up)". **Vellum**'s Royal Edict: improve your Shop spells by +2/+2, and your next Shop spell this turn
+  casts twice (Gilded: 3 times); a Ruby or a Whisper cast first does not use it up. **Queen Morro**: see the Set 3
+  Dragons section. Pourman is Tier 2 again.
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
@@ -4030,11 +4055,11 @@ a combat cast (Whaloo) is not from hand.
 - **Falx** (T5 6/5): "**Whisper:** Trigger a friendly minion's **Shout**." Its Whisper, **Ripple**, re-fires the target's
   Shout through the shared Shout-replay path. A target with no Shout refuses the cast and Ripple stays in hand (the
   Resonance rule). A Gilded Falx's Ripple triggers the Shout twice.
-- **Queen Morro** (T5 7/8): "Your Shop spells cast an additional time." (Gilded: 2.) Owner rework 2026-12-10; she
-  used to repeat every spell cast in combat. While she is on your board, every Shop spell you cast from hand casts
-  once more per Morro (two for a Gilded one), added like every other "additional time" source, each a real counted
-  cast. Shop spells only: never a Ruby, a Whisper or a Gift, never a spell that cannot multi-cast, and nothing in
-  combat.
+- **Queen Morro** (T5 7/8): "Your Shop spells cast an additional time in combat." (Gilded: 2.) Owner 2026-12-11.
+  While she lives, every Shop spell your side casts in a fight casts once more per Morro (two for a Gilded one), added
+  like every other "additional time" source, each a real counted cast. Shop spells only (a spell of your Shop pool, an
+  Ale, a card-minted Shop spell): never a Ruby, a Whisper or a Gift. Nothing in the Shop. History: 2026-10-14 every
+  spell in combat, Rubies included; 2026-12-10 Shop spells cast from hand in the Shop.
 - **Shush** (T4 5/4): "**Equip Jar of Secrets (2):** Get **3** random **Whispers**." "(2)" is the Gold cost (the Equip
   convention). The draws come from the Whispers of your tier and below (Whisper tiers, above) and follow every Whisper
   rule. A Gilded Shush's Jar gets 3 Gilded Whispers.

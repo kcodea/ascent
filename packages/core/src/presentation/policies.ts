@@ -51,7 +51,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryBuffUndeadAttack:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryCastTaughtSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryConsumeShopRandom:onPlay': { policy: 'ownBeat', family: 'shout' },
-  'factory:battlecryCopyCastSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryCopyEcho:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryDestroyForSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryDestroyForDiscover:onPlay': { policy: 'ownBeat', family: 'shout' }, // Cage Breaker (set 3)
@@ -65,6 +64,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryStarformConsumeShop:onPlay': { policy: 'ownBeat', family: 'shout' }, // Accretion Warden
   'factory:battlecryBuffThisShopPerSpellsThisTurn:onPlay': { policy: 'ownBeat', family: 'shout' }, // Rocket Power (was Shooting Star)
   'factory:collapseExtraTargets:passive': { policy: 'passive', family: 'passive' }, // Nova Herald — a marker read at Collapse time, never a beat
+  'factory:combatSpellsCastExtra:passive': { policy: 'passive', family: 'passive' }, // Queen Morro (back in combat 2026-12-11): read live by the combat cast path; each extra cast announces itself
   'factory:equipmentUsesAndDiscount:passive': { policy: 'passive', family: 'passive' }, // Grand Architect (Cascades): a marker read by the Equipment charge and cost rules, never a beat
   'factory:equipmentAmplifyAll:passive': { policy: 'passive', family: 'passive' }, // Amplification Agnus — a marker read at Equipment activation, never a beat
   'factory:battlecryCollapseStarform:onSell': { policy: 'ownBeat', family: 'economy' }, // Solburn (2026-10-13): Sell, Collapse your Starform
@@ -92,6 +92,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // factory:battlecryGrantRandomSpell:onSell — its one user (Riverback) now gets a Dragonflame (2026-10-10); entry removed so the registry carries no ghost.
   'factory:battlecryGrantSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:endOfTurnCastSpellOnSelf:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Arnold -> Beefy
+  'factory:battlecryGainRandomMinion:startOfTurn': { policy: 'ownBeat', family: 'economy' }, // Stopwatch (2026-12-11): a random minion of your most common type each Start of Turn
   'factory:battlecryGrantSpell:startOfTurn': { policy: 'ownBeat', family: 'economy' }, // Fel Conjurer: turn opens with a Quick Study
   'factory:battlecryGrantSpell:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling -> Ruby Transfer (2026-10-13; the row it held until 2026-10-10)
   'factory:battlecryGrantSpellPowerRun:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -337,7 +338,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
-  'factory:rallyCastNamedSpellOnSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Sparkscale -> Lantern Light
   'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)
   'factory:cardsPlayedImproveSelf:cardsPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Sunscale (the improve)
   'factory:battlecryGrantRandomSpell:onSell': { policy: 'ownBeat', family: 'economy' }, // Scroll Runt: Sell, get a random Tier 1 spell
@@ -1447,7 +1447,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_orchestra:recruit': { policy: 'ownBeat', family: 'runeMechanic' },         // a Conductor every turn
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
-  'factory:rallyBuffRightPerTribePlayedGame:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt
+  'factory:rallyBuffHandTribePerTribePlayedTurn:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt: a Beast in hand, per Beast played this turn
   'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
   'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon Alpha
   'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat

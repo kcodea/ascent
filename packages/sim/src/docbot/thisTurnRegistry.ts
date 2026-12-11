@@ -49,7 +49,7 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
 
   // ── combat-triggered Shouts whose economy body replays at SETTLE, while the turn is still open ──
   d2_humphry: { kind: 'conforms', why: 'Humphry (owner 2026-10-10): the Shout sizes one lump buff by the Dragons played this turn. A Shop play reads playedThisTurn at play time (its own play included, R-HUMPHRY-01); a combat re-fire reads the frozen per-tribe map (combatSide.tribesPlayed via ctx.playedThisTurnFor) through the shared arena body' },
-  d2_recaller: { kind: 'conforms', why: 'Shout copies the last Shop spell cast this turn (lastSpellThisTurnId, the turn-scoped field — audit 2026-07-31). A combat-triggered fire defers to settle (replayEconomyBattlecry), which runs BEFORE the rollover clears the field — the R-TURN-01 window is intact' },
+  d2_recaller: { kind: 'conforms', why: 'Recollection (its Equipment since 2026-12-11; a Shout before) copies the last Shop spell cast this turn (lastSpellThisTurnId, the turn-scoped field, audit 2026-07-31). It is used in the Shop, inside the turn it reads.' },
   dw_dorrin: { kind: 'conforms', why: 'Baby Gastrid: Shout buffs per Gold spent this turn. A combat-triggered fire defers to settle, where the recruit factory reads the still-live goldSpentThisTurn and auto-picks an eligible Dwarf (2026-08-25 fix) — the window read is correct; the buff landing on the run board post-fight is the standing economy-defer convention' },
 
   // ── instant spells that read the tally at cast (the cast IS inside the window) ──
@@ -93,5 +93,6 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   sp_lastorders: { kind: 'no-combat-meaning', why: 'Last Orders (Cascades): "your next Ale this turn casts twice" multiplies an Ale CAST FROM HAND (`lastOrdersArmed`, read by `spellCasts`, the hand-cast count); a fight never casts from hand, and the turn rollover clears the charge (the Last Call rune shape)' },
   rune_quick_release: { kind: 'no-combat-meaning', why: 'Quick Release: "your next Equipment activation costs 0 this turn" — an Equipment PRICE, and Equipment activates only in the shop; the arm (`quickReleaseArmed`) is spent by the next activation or cleared at the rollover (R-TURN-01 conform)' },
   // ── Cascades Beasts (owner 2026-11-29) ──
+  b2_warcolt: { kind: 'conforms', why: 'War Colt (owner 2026-12-11): Rally, a Beast in hand gains +2/+2 for every Beast you played this turn. A Shop Rally reads the live count (`playedThisTurnFor`); a combat Rally reads the per-side `tribesPlayedThisTurn` frozen at the faceOmen capture, before the rollover clears it, the same seed Fetch and Humphry use. Pinned by packages/sim/src/balance1211.test.ts' },
   b2_fetch: { kind: 'no-combat-meaning', why: 'Fetch prints the wording of its Equipment Treat Bag: "Repeat for every Beast you played this turn". An Equipment activates only in the Shop, where the count (`playedThisTurnFor`) is live, so nothing in the combat half of the turn can read or lose it' },
 };

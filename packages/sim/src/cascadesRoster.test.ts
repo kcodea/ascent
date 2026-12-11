@@ -61,9 +61,9 @@ describe('the three Equipment runes work in a Cascades run', () => {
   it.each([1, 2, 3, 4, 5, 6, 7])('Empty Hands Discovers Equip minions Cascades sells (seed %i); the pick costs 0', (seed) => {
     let s = forged('rune_empty_hands', { rngCursor: seed * 7919 });
     expect(s.discover?.length, 'something to Discover').toBeGreaterThan(0);
-    // The sixteen Equip minions Cascades sells (pinned by id in content's cascadesRoster.test.ts).
+    // The seventeen Equip minions Cascades sells (pinned by id in content's cascadesRoster.test.ts).
     const sold = new Set(poolFor('set5').buyable.filter((c) => c.effects.some((e) => e.on === 'equip')).map((c) => c.id));
-    expect(sold.size).toBe(16);
+    expect(sold.size).toBe(17);
     for (const id of s.discover!) expect(sold.has(id), `${id} is a Cascades Equip minion`).toBe(true);
     const pick = s.discover![0]!;
     s = act(s, { type: 'discover', index: 0 });

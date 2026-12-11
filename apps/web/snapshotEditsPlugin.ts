@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { readEnvVar } from './devEnvFallback';
 
 /**
  * SNAPSHOT VIEWER: DEV-ONLY middleware behind the viewer's "Send to Claude" (DEV MENU → Snapshot Viewer).
@@ -12,7 +13,8 @@ import type { Plugin } from 'vite';
  * here. (1) CARD SEARCH, `GET /__snapedits/card-search?ids=a,b`: which runs have a board holding one of those cards
  * (and RUNE SEARCH, `GET /__snapedits/rune-search?ids=a,b`: which runs owned one of those runes in some round).
  * It scans every board's minions (~5 s, a sequential scan), longer than the anon role may run a query, so it runs
- * with the service-role key, read from the untracked repo-root `.env` exactly as `bugBoardPlugin` does; it only
+ * with the service-role key, read from the untracked repo-root `.env` exactly as `bugBoardPlugin` does (a worktree
+ * with no `.env` of its own falls back to the primary checkout's, see `devEnvFallback.ts`); it only
  * READS. (2) "Send to Claude" writes the owner's marked edits to a FIXED file a Claude session reads: `.local/snapshot-edits/edits.json` (the latest send), plus a timestamped copy under
  * `.local/snapshot-edits/history/` so an older send is never lost. Nothing is applied here: the apply step is a
  * Claude session that previews every change to the owner first.
@@ -101,10 +103,13 @@ function parseEnv(text: string): Record<string, string> {
 }
 
 async function loadConfig(): Promise<{ error: string; hint: string } | { url: string; key: string }> {
-  let key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  try { key = parseEnv(await readFile(path.join(REPO_ROOT, '.env'), 'utf8')).SUPABASE_SERVICE_ROLE_KEY ?? key; } catch { /* reported below */ }
-  let url = process.env.VITE_SUPABASE_URL;
-  try { url = parseEnv(await readFile(path.join(HERE, '.env'), 'utf8')).VITE_SUPABASE_URL ?? url; } catch { /* reported below */ }
+  // Served checkout's file, then the process env, then the primary checkout's file (a fresh worktree has no .env).
+  const key = await readEnvVar(REPO_ROOT, '.env', 'SUPABASE_SERVICE_ROLE_KEY', parseEnv, false)
+    ?? process.env.SUPABASE_SERVICE_ROLE_KEY
+    ?? await readEnvVar(REPO_ROOT, '.env', 'SUPABASE_SERVICE_ROLE_KEY', parseEnv);
+  const url = await readEnvVar(REPO_ROOT, path.join('apps', 'web', '.env'), 'VITE_SUPABASE_URL', parseEnv, false)
+    ?? process.env.VITE_SUPABASE_URL
+    ?? await readEnvVar(REPO_ROOT, path.join('apps', 'web', '.env'), 'VITE_SUPABASE_URL', parseEnv);
   if (!key) return { error: 'not_configured', hint: 'Card and rune search need SUPABASE_SERVICE_ROLE_KEY in .env at the repo root (untracked).' };
   if (!url) return { error: 'not_configured', hint: 'Card and rune search need VITE_SUPABASE_URL in apps/web/.env.' };
   return { url: url.replace(/\/$/, ''), key };

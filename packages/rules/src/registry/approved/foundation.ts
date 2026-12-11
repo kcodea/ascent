@@ -18015,11 +18015,29 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
+    id: 'R-PROG-TITLE-GIFT-05',
+    title: 'Trackpad Master is a gift title with a trackpad look',
+    statement:
+      'Trackpad Master (title_trackpad_master) comes from no chest, level or achievement, only from being handed to an account (R-PROG-GIFT-01), '
+      + 'and it is Secret. It paints the trackpad look everywhere a title shows: a brushed aluminium pill, the name in space grey, and a dark '
+      + 'glass trackpad on the right end that leaves the box. A cursor glides across the pad, stops, and a tap ripple opens where it stopped. '
+      + 'Motion is transform and opacity only, paused off screen, and still under reduced motion.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Trackpad Master title)', quote: 'create a title for aimster -> Trackpad Master' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (the gift)', quote: 'and gift it to her' },
+      { kind: 'code', ref: 'packages/progression/src/cosmetics.ts (TRACKPAD_MASTER_TITLE_ID, look trackpad); packages/ui/src/styles.css (.tb-look-trackpad); packages/ui/src/titles/TitleBadge.tsx (TRACKPAD_CURSOR)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-12-10 (feat/title-trackpad-master). The one account that gets it is an ownership row added after the release.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titles.test.tsx', 'packages/progression/src/gameBreaker.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
+  {
     id: 'R-PROG-TITLE-NO-SEAL-DOT-01',
     title: 'A themed title shows no red dot after its name',
     statement:
       'A themed (secret) title paints its look with no red diamond after the name, on every surface a title shows. Looks with their own '
-      + 'art at the end of the pill (lemon, rook, birthday, exodia) keep that art.',
+      + 'art at the end of the pill (lemon, rook, birthday, exodia, trackpad) keep that art.',
     domain: 'foundation',
     status: 'approved',
     evidence: [

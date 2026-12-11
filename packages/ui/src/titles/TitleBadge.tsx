@@ -104,14 +104,17 @@ const EXODIA_SEALS = [
   <i key="core" className="tb-ex-core" />,
 ];
 
+/** Trackpad Master's cursor (R-PROG-TITLE-GIFT-05): its own layer on the pad, so it can glide by transform alone. */
+const TRACKPAD_CURSOR = [<i key="cur" className="tb-tp-cur" />];
+
 const ThemedBadge = memo(function ThemedBadge({ cls, id, rarity, look, name }: { cls: string; id: string; rarity: string; look: string; name: string }): JSX.Element {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => (ref.current ? observeLive(ref.current) : undefined), [cls]);
   return (
     <span ref={ref} className={cls} data-title-id={id} data-rarity={rarity} data-look={look}>
-      {(look === 'lemon' || look === 'rook' || look === 'birthday' || look === 'exodia') && <span className="tb-shine" aria-hidden="true" />}
+      {(look === 'lemon' || look === 'rook' || look === 'birthday' || look === 'exodia' || look === 'trackpad') && <span className="tb-shine" aria-hidden="true" />}
       <span className="tb-text">{name}</span>
-      <span className="tb-seal" aria-hidden="true">{look === 'exodia' ? EXODIA_SEALS : null}</span>
+      <span className="tb-seal" aria-hidden="true">{look === 'exodia' ? EXODIA_SEALS : look === 'trackpad' ? TRACKPAD_CURSOR : null}</span>
     </span>
   );
 });

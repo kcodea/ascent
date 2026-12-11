@@ -107,7 +107,7 @@
   width: clamp(72px, 19vw, 104px);
   height: auto;
   margin-bottom: var(--s1);
-  /* The mark is painted with its own shadow; this only adds a soft gold glow round it. */
+  /* A soft gold glow round the mark. */
   filter: drop-shadow(0 0 26px color-mix(in srgb, var(--gold-light) 40%, transparent));
 }
 
@@ -1313,14 +1313,15 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   /* The logo and the name sit a little lower. The same amount comes off the gap above the button, so the button and
      the pitch do not move. */
   .top__inner {
-    padding-top: 3vh;
+    padding-top: 7vh;
   }
 
   /* Sizes and places below are the owner's, set in the ?tune panel (tuner.ts) on 2026-11-22. */
   .top__crest {
     width: calc(12.5 * var(--u));
     min-width: 104px;
-    margin-bottom: 0;
+    /* Room between the mark and the name (owner 2026-12-11: the title sat too close to the icon). */
+    margin-bottom: 1.5vh;
   }
 
   .top__team--left-back {

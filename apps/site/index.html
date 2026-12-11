@@ -17,16 +17,17 @@
       property="og:description"
       content="A card-based auto-battler that pits players against their opponents in a game of wit and fast-paced decision making. Free to play on Windows, at the pace you enjoy most."
     />
-    <!-- Share cards need the full address: chat apps do not resolve a bare path. -->
-    <meta property="og:image" content="https://projectascent.app/share.jpg" />
+    <!-- Share cards need the full address: chat apps do not resolve a bare path. They also remember a picture by its
+         address, so raise the v number whenever share.jpg changes. -->
+    <meta property="og:image" content="https://projectascent.app/share.jpg?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Eight ASCENT heroes and minions charging at each other around the ASCENT logo" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- The night token from src/styles/tokens.css (site.test.ts keeps the two equal). -->
     <meta name="theme-color" content="#0d1220" />
-    <link rel="icon" type="image/png" href="/art/icon-192.png" />
-    <link rel="apple-touch-icon" href="/art/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Classify the visitor before the first paint so phones and Macs never see the Windows button swap. Same rules
          as detectPlatform in src/platform.ts, which stays the tested source of truth (platform.test.ts checks they agree). -->
     <script>
@@ -56,7 +57,7 @@
         <img class="top__team top__team--right-front" data-depth="36" src="/hero/right-front.webp" alt="" width="998" height="1185" />
       </div>
       <div class="top__inner">
-        <img class="top__crest" src="/hero/logo.webp" alt="" width="480" height="524" />
+        <img class="top__crest" src="/hero/logo.webp" alt="" width="480" height="492" />
         <h1 class="top__headline"><svg class="top__name" viewBox="0 0 492 86" role="img" aria-label="ASCENT" focusable="false"><defs><linearGradient id="name-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" /><stop offset="0.3" /><stop offset="0.56" /><stop offset="0.8" /><stop offset="1" /></linearGradient></defs><text x="6" y="78">ASCENT</text></svg></h1>
         <div class="download">
           <p class="download__platform">Windows, free to play</p>

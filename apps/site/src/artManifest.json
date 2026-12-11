@@ -1,7 +1,5 @@
 {
   "hero.webp": "apps/web/public/homescreen.webp",
-  "icon-192.png": "apps/web/public/icon-192.png",
-  "apple-touch-icon.png": "apps/web/public/apple-touch-icon.png",
   "cursors/gauntlet_default.svg": "apps/web/public/cursors/gauntlet_default.svg",
   "cursors/gauntlet_open.svg": "apps/web/public/cursors/gauntlet_open.svg",
   "medallions/clock.webp": "apps/web/public/medallions/endTurn.webp",

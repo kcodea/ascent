@@ -33,7 +33,7 @@ const sky = await sharp(path.join(SRC, 'bg4.png'))
   .toFile(path.join(OUT, 'sky.webp'));
 console.log('sky', `${sky.width}x${sky.height}`, `${Math.round(sky.size / 1024)} KB`);
 
-// The logo (painted with its own shadow): trimmed, and at twice its largest drawn size.
+// The logo: trimmed, and at twice its largest drawn size.
 const LOGO = process.argv[3];
 if (LOGO) {
   const logo = await sharp(LOGO).trim().resize({ width: 480 }).webp({ quality: 90, alphaQuality: 95, effort: 6 }).toFile(path.join(OUT, 'logo.webp'));

@@ -97,7 +97,7 @@ describe('index.html', () => {
     const crest = document.querySelector<HTMLImageElement>('img.top__crest')!;
     expect(crest.getAttribute('src')).toBe('/hero/logo.webp');
     expect(crest.getAttribute('width')).toBe('480');
-    expect(crest.getAttribute('height')).toBe('524');
+    expect(crest.getAttribute('height')).toBe('492');
     expect(crest.alt).toBe('');
   });
 
@@ -119,8 +119,9 @@ describe('index.html', () => {
   });
 
   it('has a favicon, a touch icon and a theme colour matching the night token', () => {
-    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/art/icon-192.png');
-    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/art/apple-touch-icon.png');
+    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/icon-192.png');
+    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/apple-touch-icon.png');
+    for (const f of ['icon-192.png', 'apple-touch-icon.png']) expect(existsSync(resolve(PUBLIC_DIR, f)), f).toBe(true);
     const tokens = readFileSync(resolve(dirname(INDEX), 'src/styles/tokens.css'), 'utf8');
     const night = /--night:\s*(#[0-9a-f]{3,8})\s*;/i.exec(tokens)![1];
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')!.toLowerCase()).toBe(night.toLowerCase());
@@ -235,7 +236,7 @@ describe('index.html', () => {
   it('has share metadata and the fonts', () => {
     expect(document.title.length).toBeGreaterThan(0);
     // Share cards and the canonical link carry the real address in full.
-    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg');
+    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg?v=2');
     expect(document.querySelector('meta[property="og:url"]')!.getAttribute('content')).toBe('https://projectascent.app/');
     expect(document.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe('https://projectascent.app/');
     expect(document.title).not.toMatch(/waits for you/i);

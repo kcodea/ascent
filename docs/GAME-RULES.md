@@ -2717,7 +2717,19 @@ owned runes whose duplicate would only pay the sweetener (or, for the ruled-uniq
 are never re-offered; stacking runes stay offerable (see *Duplicates* below). Every eligible rune is
 weighted **equally**: no rarity tiers, no pity timer.
 
-**"Fits the board"** (owner 2026-09-22: "for basic, it should be at least 2 of a tribe type, and for epic
+**"Fits the board" is TRIBE ONLY (owner 2026-12-10: "I wanna remove the mechanic matching piece. It should just have the
+tribe based matching").** A rune fits when it is a rune of at least one tribe the player is "in": 2 or more of that tribe
+on the board at a Basic forge, 3 or more at an Epic forge. A rune's tribes are its tribe gate plus any tribe word in its
+text. The mechanic words (Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) no longer count, on
+the rune or on the board, so a rune of no tribe never fits. A board with no tribe at the threshold gets no guaranteed
+slot. Every offered rune that does not fit rolls the pivot discount. The mechanic paragraphs below describe the rule
+before this date.
+
+**Second tribe (owner 2026-12-10).** A player in 2 or more tribes rolls **30%** for each of those tribes the offer holds
+no rune of. A hit replaces one slot that matches none of the player's tribes with a random rune of that tribe. A slot
+that already matches is never replaced. (`SECOND_TRIBE_CHANCE`.)
+
+**"Fits the board", the thresholds** (owner 2026-09-22: "for basic, it should be at least 2 of a tribe type, and for epic
 it should be at least 3 of a tribe type. make sure all types count as 1 of everything"). A rune's synergy
 tags come from its printed text (`packages/content/src/runeSynergy.ts`: the tribes it names plus the named
 mechanics — Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) PLUS its tribe gate

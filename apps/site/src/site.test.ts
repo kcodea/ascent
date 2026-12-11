@@ -235,7 +235,7 @@ describe('index.html', () => {
   it('has share metadata and the fonts', () => {
     expect(document.title.length).toBeGreaterThan(0);
     // Share cards and the canonical link carry the real address in full.
-    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg');
+    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg?v=2');
     expect(document.querySelector('meta[property="og:url"]')!.getAttribute('content')).toBe('https://projectascent.app/');
     expect(document.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe('https://projectascent.app/');
     expect(document.title).not.toMatch(/waits for you/i);

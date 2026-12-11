@@ -25,16 +25,6 @@
   "ranks/platinum.webp": "packages/ui/src/art/ranks/platinum.webp",
   "ranks/diamond.webp": "packages/ui/src/art/ranks/diamond.webp",
   "ranks/ascendant.webp": "packages/ui/src/art/ranks/ascendant.webp",
-  "chests/standard.webp": "apps/web/public/collection/crate_body.webp",
-  "chests/rare.webp": "apps/web/public/collection/chest_rare_body.webp",
-  "chests/epic.webp": "apps/web/public/collection/chest_epic_body.webp",
-  "chests/legendary.webp": "apps/web/public/collection/chest_legendary_body.webp",
-  "chests/ancient.webp": "apps/web/public/collection/chest_ancient_body.webp",
-  "chests/standard-lid.webp": "apps/web/public/collection/crate_lid.webp",
-  "chests/rare-lid.webp": "apps/web/public/collection/chest_rare_lid.webp",
-  "chests/epic-lid.webp": "apps/web/public/collection/chest_epic_lid.webp",
-  "chests/legendary-lid.webp": "apps/web/public/collection/chest_legendary_lid.webp",
-  "chests/ancient-lid.webp": "apps/web/public/collection/chest_ancient_lid.webp",
   "runes/chimerus.webp": {
     "src": "packages/ui/src/art/runes/rune_chimerus.webp",
     "width": 384,
@@ -70,5 +60,30 @@
     "width": 384,
     "format": "webp"
   },
-  "cards/gemsage.webp": "packages/ui/src/art/minions/k_gemsage.webp"
+  "cards/gemsage.webp": "packages/ui/src/art/minions/k_gemsage.webp",
+  "packs/common.webp": {
+    "src": "apps/web/public/packs/common-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/rare.webp": {
+    "src": "apps/web/public/packs/rare-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/epic.webp": {
+    "src": "apps/web/public/packs/epic-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/legendary.webp": {
+    "src": "apps/web/public/packs/legendary-pack.webp",
+    "width": 360,
+    "format": "webp"
+  },
+  "packs/ancient.webp": {
+    "src": "apps/web/public/packs/ancient-pack.webp",
+    "width": 360,
+    "format": "webp"
+  }
 }

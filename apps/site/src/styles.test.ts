@@ -92,10 +92,10 @@ describe('site stylesheets', () => {
     expect(uncomment(allSiteCss())).toMatch(/:is\(\.is-other, \.is-mobile\) \.gem:active\s*\{/);
   });
 
-  it('hover lifts the whole Ancient, medal and chest, plaque included', () => {
+  it('hover lifts the whole Ancient, medal and pack, plaque included', () => {
     const css = uncomment(read('sections.css'));
     expect(css).not.toMatch(/:hover img/);
-    for (const li of ['.ancient:hover', '.rank:hover', '.chest:hover']) expect(css).toContain(li);
+    for (const li of ['.ancient:hover', '.rank:hover', '.pack:hover']) expect(css).toContain(li);
   });
 
   it('the copy-link fallback URL is small, selectable and wraps', () => {
@@ -129,7 +129,7 @@ describe('capture stills', () => {
     'runeforge',
     'ancient-select',
     'career-chart',
-    'chest-opening',
+    'pack-opening',
     'mode-versus',
     'mode-duos',
     'mode-gauntlet',

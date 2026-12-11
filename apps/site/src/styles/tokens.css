@@ -37,7 +37,7 @@
   --gem-rim: #3e1d16;
   --gem-ink: #062a6e;
 
-  /* From the game: its showcase card navy, the six Ancients' own accents, and the chest tiers' burst colours */
+  /* From the game: its showcase card navy, the six Ancients' own accents, and the pack tiers' burst colours */
   --showcase: #0d1a36;
   --anc-death: #1fa89a;
   --anc-fortune: #e3aa2b;
@@ -51,8 +51,8 @@
   --rune-portrait: #3d78e0;
   --rune-yazzus: #e3aa2b;
   --rune-gemsage: #b05ae0;
-  --tier-standard-1: #ffffff;
-  --tier-standard-2: #d6e0ec;
+  --tier-common-1: #ffffff;
+  --tier-common-2: #d6e0ec;
   --tier-rare-1: #5aa8ff;
   --tier-rare-2: #a9d2ff;
   --tier-rare-3: #ffffff;

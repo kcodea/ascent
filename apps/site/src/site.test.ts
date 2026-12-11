@@ -101,23 +101,10 @@ describe('index.html', () => {
     expect(crest.alt).toBe('');
   });
 
-  it('chest images declare their real pixel sizes', () => {
-    const want: Record<string, string> = {
-      standard: '840x457',
-      rare: '840x410',
-      epic: '840x402',
-      legendary: '840x393',
-      ancient: '840x400',
-      'standard-lid': '819x238',
-      'rare-lid': '823x238',
-      'epic-lid': '816x242',
-      'legendary-lid': '795x250',
-      'ancient-lid': '819x246',
-    };
-    for (const img of document.querySelectorAll<HTMLImageElement>('#earn img[src^="/art/chests/"]')) {
-      const name = img.getAttribute('src')!.replace(/^\/art\/chests\/|\.webp$/g, '');
-      expect(`${img.getAttribute('width')}x${img.getAttribute('height')}`, name).toBe(want[name]);
-    }
+  it('pack images declare the size they are shipped at', () => {
+    const imgs = [...document.querySelectorAll<HTMLImageElement>('#earn img[src^="/art/packs/"]')];
+    expect(imgs).toHaveLength(5);
+    for (const img of imgs) expect(`${img.getAttribute('width')}x${img.getAttribute('height')}`, img.getAttribute('src')!).toBe('360x540');
   });
 
   it('has a favicon, a touch icon and a theme colour matching the night token', () => {
@@ -137,7 +124,7 @@ describe('index.html', () => {
       ['runeforge', 'runeforge'],
       ['ancient-select', 'ancients'],
       ['career-chart', 'tracking'],
-      ['chest-opening', 'earn'],
+      ['pack-opening', 'earn'],
     ];
     expect(document.querySelectorAll('figure[data-capture]')).toHaveLength(slots.length);
     for (const [s, section] of slots) {
@@ -175,16 +162,19 @@ describe('index.html', () => {
     for (const name of ['Bonds', 'Death', 'Fortune', 'Genesis', 'Time', 'War']) expect(t).toContain(name);
   });
 
-  it('shows the ladder medals and the five chest tiers', () => {
+  it('shows the ladder medals and the five pack rarities, and says Aether is never bought', () => {
     const tracking = document.querySelector('#tracking')!.textContent!;
     for (const r of ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant']) expect(tracking).toContain(r);
     expect(document.querySelectorAll('#tracking img[src^="/art/ranks/"]')).toHaveLength(6);
     const earn = document.querySelector('#earn')!.textContent!;
     expect(earn).toMatch(/free to earn and unlock, always/i);
-    expect(document.querySelector('#earn .lede')!.textContent).toMatch(/Aether and cosmetics are free to earn and unlock, always\./);
-    for (const c of ['Standard', 'Rare', 'Epic', 'Legendary', 'Ancient']) expect(earn).toContain(c);
-    expect(document.querySelectorAll('#earn img.chestpic__body')).toHaveLength(5);
-    expect(document.querySelectorAll('#earn img.chestpic__lid')).toHaveLength(5);
+    const lede = document.querySelector('#earn .lede')!.textContent!.replace(/\s+/g, ' ');
+    expect(lede).toMatch(/Pack Shop/);
+    expect(lede).toMatch(/Aether is never bought with real money\./);
+    // Chests are retired in the game: the page must not bring them back.
+    expect(document.body.textContent).not.toMatch(/\bchests?\b/i);
+    expect([...document.querySelectorAll('#earn [data-pack]')].map((p) => p.getAttribute('data-pack'))).toEqual(['common', 'rare', 'epic', 'legendary', 'ancient']);
+    for (const c of ['Common', 'Rare', 'Epic', 'Legendary', 'Ancient']) expect(earn).toContain(c);
   });
 
   it('names all three other modes', () => {

@@ -82,7 +82,7 @@ After a UI change, re-record the affected slots from this table.
 | `runeforge` | A four-rune offer and one being bought. |
 | `ancient-select` | The three-of-six Ancient Discover and a pick. |
 | `career-chart` | The Career chart with a game pinned, its board and runes showing. |
-| `chest-opening` | A chest opening through to the reward. |
+| `pack-opening` | A pack opened in the Pack Shop and its five cards turned over. |
 
 Mode stills (one still each, 640x360, no clip):
 

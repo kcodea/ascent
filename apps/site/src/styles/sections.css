@@ -623,7 +623,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 .ancient__name,
 .rank__name,
-.chest__name {
+.pack__name {
   font-family: var(--font-title);
   font-weight: 700;
   line-height: 1.2;
@@ -836,43 +836,43 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 }
 
 .rank__name,
-.chest__name {
+.pack__name {
   font-size: var(--fs-label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold-lo);
 }
 
-.chests__caption {
+.packs__caption {
   margin-top: var(--s4);
   font-size: var(--fs-small);
   text-align: center;
   color: var(--muted);
 }
 
-/* -- #earn: the five chest tiers ---------------------------------------------------------------------------- */
+/* -- #earn: the five pack tiers ---------------------------------------------------------------------------- */
 
-.chests {
+.packs {
   margin-top: var(--s6);
 }
 
-.chests__list {
+.packs__list {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--s5) var(--s3);
 }
 
-.chests__list {
+.packs__list {
   align-items: flex-end;
 }
 
-.chests__list > li {
+.packs__list > li {
   flex: 1 1 136px;
   max-width: 220px;
 }
 
-.chest {
+.pack {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -886,34 +886,34 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   font: inherit;
 }
 
-.chest:focus-visible {
+.pack:focus-visible {
   outline: 2px solid var(--gold-hi);
   outline-offset: 6px;
   border-radius: var(--r-chip);
 }
 
 /* How high each tier hops (the game's own numbers). */
-.chest.t-standard {
+.pack.t-common {
   --h: 6;
 }
 
-.chest.t-rare {
+.pack.t-rare {
   --h: 10;
 }
 
-.chest.t-epic {
+.pack.t-epic {
   --h: 15;
 }
 
-.chest.t-legendary {
+.pack.t-legendary {
   --h: 21;
 }
 
-.chest.t-ancient {
+.pack.t-ancient {
   --h: 28;
 }
 
-.chest__art {
+.pack__art {
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -921,128 +921,20 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--night-deep) 80%, transparent));
 }
 
-/* The chest picture: the body, then the lid fitted onto its rim, the game's own way. Every offset is a percentage of
-   the body's width (padding and margin percentages resolve against width), set inline per tier. On the Epic and
-   Ancient chests the lock plate's point is drawn again over the lid. */
-.chestpic {
-  position: relative;
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  pointer-events: none;
-}
-
-.chest.t-standard .chestpic {
-  width: 93%;
-}
-
-.chestpic img {
-  display: block;
-  max-width: none;
+.pack__art img {
+  width: 74%;
   height: auto;
-  user-select: none;
 }
 
-.chestpic__body {
-  width: 100%;
-}
-
-.chestpic__lid {
-  position: absolute;
-  top: 0;
-}
-
-.chestpic__spike {
-  position: absolute;
-  top: 0;
-  overflow: hidden;
-}
-
-.chestpic__spike img {
-  position: absolute;
-}
-
-/* Each tier's lid fit, from the game's chest model (percentages of the body's width). */
-.chest.t-standard .chestpic {
-  padding-top: 24.5998%;
-}
-
-.chest.t-standard .chestpic__lid {
-  left: 1.3058%;
-  width: 97.5569%;
-}
-
-.chest.t-rare .chestpic {
-  padding-top: 24.3292%;
-}
-
-.chest.t-rare .chestpic__lid {
-  left: 1.0137%;
-  width: 97.9726%;
-}
-
-.chest.t-epic .chestpic {
-  padding-top: 23.9857%;
-}
-
-.chest.t-epic .chestpic__lid {
-  left: 1.432%;
-  width: 97.136%;
-}
-
-.chest.t-epic .chestpic__spike {
-  left: 46.42%;
-  width: 7.1599%;
-  margin-top: 23.9857%;
-  aspect-ratio: 120 / 74;
-}
-
-.chest.t-epic .chestpic__spike img {
-  top: 0;
-  left: -648.3333%;
-  width: 1396.6667%;
-}
-
-.chest.t-legendary .chestpic {
-  padding-top: 24.284%;
-}
-
-.chest.t-legendary .chestpic__lid {
-  left: 2.685%;
-  width: 94.6301%;
-}
-
-.chest.t-ancient .chestpic {
-  padding-top: 24.3147%;
-}
-
-.chest.t-ancient .chestpic__lid {
-  left: 1.1919%;
-  width: 97.497%;
-}
-
-.chest.t-ancient .chestpic__spike {
-  left: 46.4243%;
-  width: 7.1514%;
-  margin-top: 24.3147%;
-  aspect-ratio: 120 / 76;
-}
-
-.chest.t-ancient .chestpic__spike img {
-  top: 0;
-  left: -649.1667%;
-  width: 1398.3333%;
-}
-
-/* The click burst: rings, sparks and rising motes, added by chests.ts and removed when they finish. */
-.chest__burst {
+/* The click burst: rings, sparks and rising motes, added by packs.ts and removed when they finish. */
+.pack__burst {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
 }
 
-.chest-ring {
+.pack-ring {
   position: absolute;
   left: 50%;
   top: 40%;
@@ -1055,7 +947,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   box-shadow: 0 0 12px var(--c), inset 0 0 10px var(--c);
 }
 
-.chest-spark {
+.pack-spark {
   position: absolute;
   left: 50%;
   top: 40%;
@@ -1069,7 +961,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   transform: rotate(45deg);
 }
 
-.chest-mote {
+.pack-mote {
   position: absolute;
   bottom: 30%;
   width: 6px;
@@ -1206,7 +1098,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     gap: var(--s3);
   }
 
-  .chests__list {
+  .packs__list {
     flex-wrap: nowrap;
   }
 
@@ -1259,7 +1151,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     grid-column: 1;
   }
 
-  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > :is(.ancients, .ranks, .chests) {
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > :is(.ancients, .ranks, .packs) {
     grid-column: 1 / -1;
     grid-row: 6;
   }
@@ -1386,13 +1278,13 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   @media (hover: hover) {
     .ancient,
     .rank,
-    .chest {
+    .pack {
       transition: transform 0.2s ease;
     }
 
     .ancient:hover,
     .rank:hover,
-    .chest:hover {
+    .pack:hover {
       transform: translateY(-4px);
     }
   }
@@ -1434,41 +1326,41 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  /* The chest's click reaction, from the game's chest shop: the chest hops (the richer tiers wiggle as they do),
+  /* The pack's click reaction, from the game's pack shop: the pack hops (the richer tiers wiggle as they do),
      the two best tiers shake, and the burst flies out. */
-  .chest[data-pop] .chest__art {
-    animation: chest-hop 0.65s cubic-bezier(0.3, 1.5, 0.5, 1);
+  .pack[data-pop] .pack__art {
+    animation: pack-hop 0.65s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  .chest.t-epic[data-pop] .chest__art {
-    animation: chest-hopwiggle 0.75s cubic-bezier(0.3, 1.5, 0.5, 1);
+  .pack.t-epic[data-pop] .pack__art {
+    animation: pack-hopwiggle 0.75s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  .chest:is(.t-legendary, .t-ancient)[data-pop] .chest__art {
-    animation: chest-hopwiggle 0.85s cubic-bezier(0.3, 1.5, 0.5, 1);
+  .pack:is(.t-legendary, .t-ancient)[data-pop] .pack__art {
+    animation: pack-hopwiggle 0.85s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
-  .chest.t-legendary[data-pop] {
-    animation: chest-shake-s 0.4s ease-out;
+  .pack.t-legendary[data-pop] {
+    animation: pack-shake-s 0.4s ease-out;
   }
 
-  .chest.t-ancient[data-pop] {
-    animation: chest-shake-l 0.55s ease-out;
+  .pack.t-ancient[data-pop] {
+    animation: pack-shake-l 0.55s ease-out;
   }
 
-  .chest-ring {
-    animation: chest-ring 0.7s ease-out forwards;
+  .pack-ring {
+    animation: pack-ring 0.7s ease-out forwards;
   }
 
-  .chest-spark {
-    animation: chest-spark 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+  .pack-spark {
+    animation: pack-spark 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
   }
 
-  .chest-mote {
-    animation: chest-rise 1.2s ease-out forwards;
+  .pack-mote {
+    animation: pack-rise 1.2s ease-out forwards;
   }
 
-  @keyframes chest-hop {
+  @keyframes pack-hop {
     0% {
       transform: none;
     }
@@ -1483,7 +1375,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-hopwiggle {
+  @keyframes pack-hopwiggle {
     0% {
       transform: none;
     }
@@ -1501,7 +1393,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-shake-s {
+  @keyframes pack-shake-s {
     0%,
     100% {
       transform: translateY(-4px);
@@ -1520,7 +1412,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-shake-l {
+  @keyframes pack-shake-l {
     0%,
     100% {
       transform: translateY(-4px);
@@ -1545,7 +1437,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-ring {
+  @keyframes pack-ring {
     0% {
       opacity: 1;
       transform: scale(0.3);
@@ -1556,7 +1448,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-spark {
+  @keyframes pack-spark {
     0% {
       opacity: 1;
       transform: translate(0, 0) rotate(45deg) scale(1.2);
@@ -1567,7 +1459,7 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     }
   }
 
-  @keyframes chest-rise {
+  @keyframes pack-rise {
     0% {
       opacity: 0;
       transform: translateY(0) scale(0.6);

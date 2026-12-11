@@ -79,6 +79,9 @@ async function breakFuse(p) {
 /** The sample room's name is a dev label ("Sample Versus 1v1"): keep it out of the still. */
 const hideSample = (p) => p.ev(() => { for (const e of document.querySelectorAll('.ph-stage *')) if (!e.children.length && /^Sample /.test(e.textContent.trim())) e.style.visibility = 'hidden'; });
 
+/** Where the Legendary pack lies on the Pack Shop's counter, at 1920 x 1080. */
+const PACK_ON_COUNTER = { x: 1278, y: 925 };
+
 const SHOPVIEW = { x: 320, y: 24, w: 1296, h: 729 };
 const HOME = { x: 128, y: 84, w: 1770, h: 996 };
 const WIDE = { x: 240, y: 24, w: 1440, h: 810 };
@@ -200,14 +203,42 @@ export const ROUTINES = {
       return { start: start + 2.3, end: Math.min(p.now(), start + 9.5), still: start + 5.5, crop: { x: 320, y: 180, w: 1280, h: 720 }, share: true };
     },
   },
-  'chest-opening': {
+  'pack-opening': {
     async run(p) {
       await sleep(1500);
+      const tab = await p.ev(() => { const t = [...document.querySelectorAll('.ph-navhost .ph-navtab')].find((x) => /shop/i.test(x.textContent)); if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      if (!tab) throw new Error('no Shop tab');
+      await click(p, tab);
+      await p.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => /Pack, Open/.test(b.getAttribute('aria-label') || b.textContent || '')), null, { timeout: 30000 });
+      await sleep(4500); // the walk through the shop door
       const start = p.now();
-      await p.ev(() => window.dispatchEvent(new CustomEvent('ascent:cratefx-play', { detail: { mode: 'epic', speed: 1, chest: 'epic' } })));
-      for (let i = 0; i < 9; i++) { await sleep(1000); await p.debugShot(`crate-${i}`); }
-      console.log('CRATE', JSON.stringify(await p.ev(() => ({ cls: document.querySelector('.crate')?.className, name: document.querySelector('.crate-reward-name')?.textContent, rarity: document.querySelector('.crate-reward-rarity')?.textContent }))));
-      return { start, end: start + 6.5, still: start + 5, crop: { x: 320, y: 130, w: 1280, h: 720 } };
+      await sleep(900);
+      // A pack lying on the counter (the hand is drawn on a canvas, so it is clicked where it lies).
+      await click(p, PACK_ON_COUNTER);
+      // Each button appears when its step is ready; a beat after it shows, it is pressed.
+      const press = async (label) => {
+        for (let i = 0; i < 40; i++) {
+          const b = await byText(p, `^\\s*${label}`);
+          if (b) { await sleep(450); await click(p, b); return; }
+          await sleep(150);
+        }
+        throw new Error(`no ${label} button`);
+      };
+      await press('quick open');
+      await press('reveal all');
+      await moveTo(p, { x: 1500, y: 900 });
+      // The end screen: its heading, or (after a big pull's hold) a Continue button to press first.
+      for (let i = 0; i < 60; i++) {
+        if (await p.ev(() => !!document.querySelector('.pkop-sumhead, .pkop-summary'))) break;
+        const go = await byText(p, '^\\s*continue');
+        if (go) { await click(p, go); await moveTo(p, { x: 1500, y: 900 }); }
+        await sleep(400);
+      }
+      if (!(await p.ev(() => !!document.querySelector('.pkop-sumhead, .pkop-summary')))) throw new Error('no end screen');
+      const summary = p.now();
+      await sleep(1600);
+      console.log('PACK', JSON.stringify({ summaryAt: +(summary - start).toFixed(1), cards: await p.ev(() => [...document.querySelectorAll('.pkop-sumhead *, .pkop-summary *')].filter((e) => !e.children.length && e.textContent.trim()).map((e) => e.textContent.trim()).slice(0, 30)) }));
+      return { start: start + 0.3, end: Math.min(summary + 1.3, start + 12), still: summary - 0.9 };
     },
   },
   'mode-versus': {

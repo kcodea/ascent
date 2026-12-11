@@ -7,6 +7,9 @@ import { RUNE_INDEX } from '@game/content';
 
 vi.mock('../remoteBoards', async (orig) => ({ ...(await orig<typeof import('../remoteBoards')>()), supabaseClient: () => null }));
 import { SnapshotViewer } from './SnapshotViewer';
+import { useGame } from '../store';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
@@ -49,5 +52,25 @@ describe('Snapshot Viewer: rune search', () => {
     await flush();
     expect(document.body.textContent).toContain('No card name contains "zzzz no such card".');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Snapshot Viewer: the right-click card inspect (R-DEV-SNAPVIEW-INSPECT-01)', () => {
+  it('draws above the viewer', () => {
+    const css = readFileSync(join(__dirname, 'snapshotViewer.css'), 'utf8');
+    const zAfter = (marker: string): number => Number(/z-index:\s*(\d+)/.exec(css.slice(css.indexOf(marker)))![1]);
+    expect(css).toContain('body:has(.sv-root) .inspect-ov {');
+    expect(zAfter('body:has(.sv-root) .inspect-ov {')).toBeGreaterThan(zAfter('.sv-root {'));
+  });
+  it('Esc with a card inspect open leaves the viewer open; Esc again closes it', () => {
+    let closed = 0;
+    act(() => root.render(<SnapshotViewer onClose={() => { closed++; }} />));
+    const esc = (): void => { act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }); };
+    act(() => { useGame.setState({ inspect: {} as never }); });
+    esc();
+    expect(closed).toBe(0);
+    act(() => { useGame.setState({ inspect: null }); });
+    esc();
+    expect(closed).toBe(1);
   });
 });

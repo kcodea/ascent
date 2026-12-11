@@ -13105,6 +13105,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/devCorner.test.tsx'], lastVerifiedAt: '2026-10-30' },
   },
   {
+    id: 'R-DEV-SNAPVIEW-INSPECT-01',
+    title: 'DEV: in the Snapshot Viewer a right-click card inspect opens above the viewer',
+    statement:
+      'While the Snapshot Viewer is open, the right-click card inspect (the big card with its buff breakdown) draws above the viewer, like the card hover and the dropdowns already do. Esc closes the inspect first and leaves the viewer open.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11 (screenshot of the viewer on a round 14 board)', quote: 'when right clicking here the card goes behind the viewier - id like to see where the stats came from to make certain judgment calls. please fix so the right click is above the snapshot viewer' },
+      { kind: 'code', ref: 'packages/ui/src/snapshotViewer/snapshotViewer.css (body:has(.sv-root) .inspect-ov); packages/ui/src/snapshotViewer/SnapshotViewer.tsx (the Esc handler)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-11 (fix/snapshot-viewer-inspect-on-top). Before: the inspect overlay sat at z 500 under the viewer at z 4000, so it opened unseen behind it.',
+    example: 'Kevin right-clicks a 5542/4459 dragon in a recorded board. The big card and its Buffs list show over the viewer. Esc closes the card; the viewer is still open on the same round.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/curtainLadder.test.ts', 'packages/ui/src/snapshotViewer/SnapshotViewer.test.tsx'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
     id: 'R-DUOS-RUNES-01',
     title: 'The nine Duos runes are offered only in Duos, and do what they print',
     statement:

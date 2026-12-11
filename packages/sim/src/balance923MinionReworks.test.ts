@@ -106,8 +106,8 @@ describe('Soul Defiler — End of Turn: cast Staff of Guel', () => {
     const s = recruit({ board: [card('sd', 'dm_curator')], shop: [{ uid: 's1', cardId: 'sandbag' } as RunState['shop'][number]] });
     applyEndOfTurn(s);
     expect([s.tavernBuyBonus.atk, s.tavernBuyBonus.hp]).toEqual([staff.attack, staff.health]);
-    // Owner balance 2026-10-10: it casts Staff of Guel AND Picnic, so two real casts per End of Turn.
-    expect(s.spellsCast, 'real casts — spell-cast payoffs see them').toBe(2);
+    // Owner balance 2026-12-10: Staff of Guel only (the Picnic is gone), so one real cast per End of Turn.
+    expect(s.spellsCast, 'a real cast — spell-cast payoffs see it').toBe(1);
     applyEndOfTurn(s);
     expect([s.tavernBuyBonus.atk, s.tavernBuyBonus.hp], 'it stacks, no alternation, no escalation').toEqual([2 * staff.attack, 2 * staff.health]);
     const g = recruit({ board: [card('sd', 'dm_curator', { golden: true })] });
@@ -117,12 +117,11 @@ describe('Soul Defiler — End of Turn: cast Staff of Guel', () => {
 
   it('names the spell it casts and lets the Staff carry its own live value (the sanctioned named-spell exception)', () => {
     const d = CARD_INDEX['dm_curator']!;
-    // Owner balance 2026-10-10: "End of Turn: Cast Staff of Guel and Picnic."
-    expect(d.text).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**.');
-    expect(d.goldenText).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.');
+    // Owner balance 2026-12-10: "make soul defiler end of turn cast staff of guel" (it cast Picnic too since 2026-10-10).
+    expect(d.text).toBe('**End of Turn:** cast **Staff of Guel**.');
+    expect(d.goldenText).toBe('**End of Turn:** cast **Staff of Guel** **twice**.');
     expect(d.effects).toEqual([
       { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'staffofguel' } },
-      { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'sp_picnic' } },
     ]);
   });
 });
@@ -195,26 +194,26 @@ describe('Impossible Todd — when a friendly Demon deals damage: Imps +2/+1 (no
 });
 
 // ── 7. MUSTER GENERAL ───────────────────────────────────────────────────────────────────────────────────────
-describe('Muster General — Avenge (3): a 3/3 Trooper that attacks immediately, and improve your Troopers', () => {
-  it('the Trooper token is a 3/3 and the first one lands at 3/3, the next at 4/4 (the +1/+1 step is unchanged)', () => {
+describe('Muster General — Avenge (3): a 4/4 Trooper (owner 2026-12-10; was 3/3) that attacks immediately, and improve your Troopers', () => {
+  it('the Trooper token is a 4/4 and the first one lands at 4/4, the next improved by +4/+4', () => {
     const t = CARD_INDEX['n2_trooper']!;
-    expect([t.attack, t.health]).toEqual([3, 3]);
+    expect([t.attack, t.health]).toEqual([4, 4]);
     const fodder = [0, 1, 2, 3, 4, 5].map((i) => bm('dm_clerk', `f${i}`, 0, 1));
     const r = simulate([bm('n2_muster', 'MG', 0, 400), ...fodder], [bm('dm_clerk', 'BIG', 60, 4000)],
       makeRng(11), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 1 }));
     const troopers = r.events.filter((e) => e.type === 'summon' && (e as { minion: { cardId: string } }).minion.cardId === 'n2_trooper')
       .map((e) => (e as unknown as { minion: { uid: string; attack: number; health: number } }).minion);
     expect(troopers.length).toBeGreaterThanOrEqual(2);
-    expect([troopers[0]!.attack, troopers[0]!.health], 'the first Trooper is the printed 3/3').toEqual([3, 3]);
+    expect([troopers[0]!.attack, troopers[0]!.health], 'the first Trooper is the printed 4/4').toEqual([4, 4]);
     const second = buffsOn(r.events, troopers[1]!.uid).find((b) => b.source === 'm0');
-    expect(second, 'the second arrives improved by +1/+1').toMatchObject({ attack: 1, health: 1 });
+    expect(second, 'the second arrives improved by +4/+4').toMatchObject({ attack: 4, health: 4 });
   });
 
-  it('live text prints the Trooper\'s current line off the token base (3/3 + accrual), plain and gilded', () => {
+  it('live text prints the Trooper\'s current line off the token base (4/4 + accrual), plain and gilded', () => {
     expect(musterTrooperText('n2_muster', 0)).toBeNull();
-    expect(musterTrooperText('n2_muster', 3)).toContain('{{6/6}} Trooper');
-    expect(musterTrooperText('n2_muster', 2, true)).toContain('Gilded {{5/5}} Trooper');
-    expect(CARD_INDEX['n2_muster']!.text).toBe('**Avenge (3):** summon a **3/3 Trooper** that attacks immediately, and improve your Troopers.');
+    expect(musterTrooperText('n2_muster', 3)).toContain('{{7/7}} Trooper');
+    expect(musterTrooperText('n2_muster', 2, true)).toContain('Gilded {{6/6}} Trooper');
+    expect(CARD_INDEX['n2_muster']!.text).toBe('**Avenge (3):** summon a **4/4 Trooper** that attacks immediately, and improve your Troopers by **+4/+4**.');
   });
 });
 

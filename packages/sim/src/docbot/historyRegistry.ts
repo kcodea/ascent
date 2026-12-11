@@ -62,6 +62,7 @@ export const TURN_RESET_EXCUSED: Readonly<Record<string, string>> = {
 export const PLAY_EXCUSED: Readonly<Record<string, string>> = {
   cleric: 'heals/buffs a DAMAGED or tribe-scoped target; the clean fixture stages none',
   dw_ironlung: 'buffs your OTHER DWARVES; the clean-token board has no Dwarf',
+  d2_broodfire: 'buffs your OTHER DRAGONS (owner 2026-12-10); the clean-token board has no Dragon',
   d2_recaller: 'copies the last Shop Spell cast THIS TURN; the fixture casts none before it',
   c3_relay: 'wakes adjacent CELESTIAL Orbits; the clean-token board has no Celestial',
   b2_magepup: 'casts the spell it was TAUGHT; nothing teaches it in the fixture',

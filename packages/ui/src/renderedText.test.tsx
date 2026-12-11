@@ -83,6 +83,7 @@ const effectReachesHelper = (e: { do: string; params?: Record<string, unknown> }
   if (e.do === 'deathrattleSummon' || e.do === 'avengeBuffImps') return e.params?.tokenId === 'impscrap';
   if (e.do === 'buffShopPermanent') return !!e.params?.improve;
   if (e.do === 'castSpell') return !!e.params?.perGold;
+  if (e.do === 'onSpellCastBuffRandomTribe') return typeof e.params?.improveEvery === 'number'; // `spellImproveGrantText`'s gate (Petah, 2026-12-10)
   if (e.do === 'grantRandomAle') return typeof e.params?.bonusAtTier === 'number'; // `aleTierText`'s gate (Doubletap Brewer, 2026-10-10)
   return true;
 };
@@ -120,7 +121,7 @@ const richBag = (id: string): LiveTextParams => ({
   lastSpellName: 'Spirit Fire', rememberedSpellNames: ['Spirit Fire', 'Growth'],
   impBank: { attack: 2, health: 3 }, firstSpellThisTurnName: 'Growth', lastSpellThisTurnName: 'Spirit Fire',
   keeperFirstSpellName: 'Growth',
-  runeFlags: { matriarch: true, brokerage: true, livingTreasure: true, deepBond: true, uninvitedGuests: true, bankedSpellPower: { attack: 2, health: 3 } },
+  runeFlags: { matriarch: true, brokerage: true, livingTreasure: true, deepBond: true, uninvitedGuests: true, griffsNest: true, earthquaking: true, walkThePlank: true, goodBoy: true, symphony: true, bankedSpellPower: { attack: 2, health: 3 } },
   whisperImprove: { w4_runebind: 4 }, /* Set 4: Tolan's Runebind improved twice (2026-10-13) */
   whisperCastsUsed: 1, /* Whaloo's per-combat cap counting down (Set 3, 2026-10-14) */
   whisperKeptThisTurn: 1, /* Hum's keeps left this turn (Set 3, 2026-10-15) */

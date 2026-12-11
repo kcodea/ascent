@@ -9375,6 +9375,12 @@ export function questCombatMods(s: RunState): QuestCombatMods {
     runeGemRain: f?.runeGemRain,                     // SoC: 2 permanent Rubies on every friendly minion
     // ── Set 2 Epic runes, owner design 2026-11-23 ──
     runeUninvitedGuests: f?.runeUninvitedGuests,     // Party Crasher's Avenge Rubies also land on your Beasts
+    // ── Set 2 runes, owner design 2026-12-10 ──
+    runeEarthquaking: f?.runeEarthquaking,           // your Earthbreakers trigger twice
+    runeWalkThePlank: f?.runeWalkThePlank,           // your Gangplanks buff 3 Dwarves
+    runeGoodBoy: f?.runeGoodBoy,                     // your Kennelmasters also give Health
+    runeSharpenedMugs: f?.runeSharpenedMugs,         // a Dwarf's Attack gain also gives +3 Health
+    runeSymphony: f?.runeSymphony,                   // your Conductors trigger twice
     runeGriffsNest: f?.runeGriffsNest,               // Griff's Nest: a Griff in hand can be summoned twice per combat
     runeWizenedGems: f?.runeWizenedGems,             // Set 2 + 3 Basic: every 3 Shop spells, Rubies +1/+1 and a Ruby
     runeWizenedGemsTick: f?.runeWizenedGems && s.runeWizenedGemsTick ? s.runeWizenedGemsTick : undefined, // ...the running count

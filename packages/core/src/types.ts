@@ -57,7 +57,6 @@ export const DAMAGE_METER_MARKERS: Readonly<Record<string, true>> = {
   dealtDamageGoldNextTurn: true, // Goldvein — "Pummel (6): Gain 3 Gold next turn. (Once per combat)"
   dealtDamageGrantRandomTribe: true, // Maestro Lux (2026-09-24) — "Pummel (12): Get a random Celestial. (Once per combat.)"
   dealtDamageGetRandomRuby: true, // Kobe (Ruby batch 2026-09-24) — "Pummel (15): Get a random Ruby. (Twice per combat)"
-  dealtDamageGetRandomSpell: true, // Tauntbreaker (owner 2026-10-03) — "Pummel (25): Get a random Shop Spell. (Once per combat)"
   dealtDamageSummonToken: true, // Impossible Todd (owner 2026-10-10) - "Pummel (20): Summon an Imp. (Once per combat.)"
 };
 export const DAMAGE_METER_DOS: readonly string[] = Object.keys(DAMAGE_METER_MARKERS);
@@ -643,6 +642,7 @@ export type EffectFactoryId =
   | 'equipmentDiscoverShopSpellOfTier' // Hoard (Hoardkeeper): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
+  | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
   | 'onTribeDamagedRetaliate' // Hellfire Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
   | 'afterAttackDamageAllEnemies' // Pit Lord: passive marker read by `simulate` after one of this body's swings resolves, it deals `amount` to every enemy minion (combat)
   | 'deathrattleCastNamedSpellOnRandomTribe' // Spark: Echo, cast the named spell for real on a random other friendly `tribe` minion (both phases; golden twice)
@@ -754,6 +754,7 @@ export type EffectFactoryId =
   | 'avengeMaxGold' // Soulsman: Avenge (X) raises your max Gold by 1, carried back (Undead)
   | 'scConsumeWeakestBuffDemons' // (retired from Speed Demon) Start of Combat — consume your weakest minion, Demons gain % of its stats
   | 'scBuffAlliesPctSelf' // Speed Demon: Start of Combat — give every other friendly minion %-of-self's stats (golden doubles the %)
+  | 'rallyGrantNamedCard' // Roarcollector (owner 2026-12-10): Rally — get `cardId` (Help Wanted), golden 2 (both phases)
   | 'rallyGrantSelfCopy' // Herald of the Apocalypse: Rally — add a copy of this minion to your hand (golden 2 per attack)
   | 'scEngraveAll' // Taurus the Truth Bringer: Start of Combat — Engrave ALL your minions (triggers first) (neutral)
   | 'rallyGiveHealthToDragons' // Chimerus: Rally — give this minion's Health to 2 friendly Dragons (Dragon)
@@ -1230,7 +1231,7 @@ export type MinionQuestGoal =
  */
 export type MinionQuestReward =
   | { kind: 'card'; cardId: string; count?: number }
-  | { kind: 'discover'; tier?: number; tribe?: Tribe; count?: number }
+  | { kind: 'discover'; tier?: number; /** With `tier`: any tier from this one up to `tier` (Pack Mother: 5 or 6). */ minTier?: number; tribe?: Tribe; count?: number }
   | { kind: 'evolve'; into: string }
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }
@@ -1431,6 +1432,9 @@ export interface CardDef {
   /** Prismcaster (set 2): while this (× golden) is on the board, a Ruby played FROM HAND casts this many EXTRA
    *  times — its buff (and any `onRubyPlayed`) applies `1 + Σ rubyExtraCast` times. Recruit-only. */
   rubyExtraCast?: number;
+  /** Queen Morro (owner 2026-12-10): while on your board, every SHOP spell you cast from hand casts this many more
+   *  times (x2 Gilded), added like every "additional time" source. Never a Ruby, a Gift or a Whisper. Recruit-only. */
+  shopSpellExtraCast?: number;
   /** Heckbinder: passive Fodder aura — while this (or a host it magnetized into) is on the board, every
    *  NEW Fodder (tavern offer, conjure, steal) gets +attack/+health more (golden doubles). Recruit-only;
    *  folded into `cardBuff` via `fodderAuraLiveBonus`. */
@@ -2291,7 +2295,12 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Griff's Nest (Cascades Beasts, owner 2026-11-29): a Griff in hand can be summoned twice per combat (combat).
   | 'runeGriffsNest'
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): every 3 Shop spells, Rubies +1/+1 and a Ruby (both phases).
-  | 'runeWizenedGems';
+  | 'runeWizenedGems'
+  // Set 2 runes, owner design 2026-12-10. earthquaking = your Earthbreakers trigger twice; walkThePlank = your Gangplanks
+  // buff 3 Dwarves; goodBoy = your Kennelmasters also give Health; sharpenedMugs = a Dwarf's Attack gain also gives it +3
+  // Health; symphony = your Conductors trigger twice (all both phases); mamaDrake = a Shop spell cast gives your minions
+  // +4 Health (Shop-only, like the Runic Hoard).
+  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
  *  greaters live here so the pure combat engine can honor them without new positional params per flag. */
 export interface QuestCombatMods {
@@ -3277,6 +3286,15 @@ export interface QuestCombatMods {
   /** Griff's Nest (Cascades Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat
    *  (`handSummonOnTribeDeath`). Either side; rides a snapshot (`questMods`). */
   runeGriffsNest?: boolean;
+  /** Set 2 runes, owner 2026-12-10 (each rides a snapshot's `questMods`, so either side has it). Earthquaking: this
+   *  side's Earthbreakers trigger twice. Walk the Plank: its Gangplanks buff 3 Dwarves. Good Boy: its Kennelmasters
+   *  also give Health. Sharpened Mugs: an Attack gain on its Dwarf also gives +3 Health per copy. Symphony: its
+   *  Conductors trigger twice. */
+  runeEarthquaking?: boolean;
+  runeWalkThePlank?: boolean;
+  runeGoodBoy?: boolean;
+  runeSharpenedMugs?: boolean;
+  runeSymphony?: boolean;
   /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
    *  a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */
   runeWizenedGems?: boolean;
@@ -4841,6 +4859,11 @@ export interface CombatContext {
   /** Rune of the Vaultkeeper for this side — a Vaultkeeper's pulse reaches every other Dragon. Optional so a test
    *  context without it reads "adjacent". */
   vaultkeeperAllFor?(side: Side): boolean;
+  /** Does `side` hold the rune behind this boolean `questMods` flag? (The 2026-12-10 "your Xs ..." runes: a factory
+   *  asks about its own card's rune.) */
+  runeHeldFor?(side: Side, flag: string): boolean;
+  /** That rune's pulse for `side` (cosmetic: one `questTrigger` event per fire). */
+  runePulse?(side: Side, flag: string): void;
   /** Per-side "Beasts played this turn" — player's, or the opponent's captured value. */
   beastsPlayedFor(side: Side): number;
   /** Set 3 Spirits — Spirits played this turn, per side (Kindled Sprite). An enemy side carries 0 unless its state says otherwise. */

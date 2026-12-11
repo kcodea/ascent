@@ -294,9 +294,9 @@ describe('live values on climbing / per-turn cards (owner ask 2026-07-29)', () =
     // carries the number — so the climbing helper stands down and the printed text is the whole truth.
     expect(shopBuffImproveText('dm_curator', 0)).toBeNull();
     expect(shopBuffImproveText('dm_curator', 2, false), 'no climbing magnitude on the card any more').toBeNull();
-    // Owner balance 2026-10-10: it casts Staff of Guel AND Picnic; both spells carry their own live value.
-    expect(CARD_INDEX['dm_curator']!.text).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**.');
-    expect(CARD_INDEX['dm_curator']!.goldenText).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.');
+    // Owner balance 2026-12-10: Staff of Guel only (it cast Picnic too since 2026-10-10).
+    expect(CARD_INDEX['dm_curator']!.text).toBe('**End of Turn:** cast **Staff of Guel**.');
+    expect(CARD_INDEX['dm_curator']!.goldenText).toBe('**End of Turn:** cast **Staff of Guel** **twice**.');
   });
 
   // Kringle (ex-Closing-Time Foreman). This used to assert '{{+4 Attack}}' — written when the card really was

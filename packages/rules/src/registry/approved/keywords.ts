@@ -331,9 +331,11 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-PUMMEL-03',
-    title: 'Tauntbreaker: Rally strips Taunt and Rise from its target; Pummel (25) gets a random Shop Spell, once per combat',
+    title: 'Tauntbreaker: Rally strips Taunt and Rise from its target (its Pummel was removed 2026-12-10)',
     statement:
-      'Tauntbreaker reads "Rally: Remove Taunt and Rise from the target. Pummel (25): Get a random Shop Spell. (Once per '
+      'SINCE 2026-12-10 (owner, R-BALANCE-1210-01) Tauntbreaker is an 8/2 with Flurry, Ward and "Rally: Remove Taunt and Rise '
+      + 'from the target." and has NO Pummel; the Pummel sentences below describe the card from 2026-10-03 to that date. '
+      + 'Tauntbreaker read "Rally: Remove Taunt and Rise from the target. Pummel (25): Get a random Shop Spell. (Once per '
       + 'combat)". Each attack removes Taunt AND Rise from the minion it strikes (with no target, as in a Shop Rally replay, '
       + 'nothing happens and no friendly is disarmed). Its Pummel is the shared lifetime damage meter (R-PUMMEL-01) and pays a '
       + 'random Shop Spell (the run\'s set pool, at or below the shop tier, never a reward-only token) the moment the meter '

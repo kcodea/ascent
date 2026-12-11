@@ -1,5 +1,9 @@
 /**
- * GRIFF IS ENGRAVED (owner 2026-12-04: "give Griff the Engraved keyword. 'Engraved. When a friendly Beast dies in combat,
+ * GRIFF IS NOT ENGRAVED ANY MORE (owner 2026-12-10: "Remove engraved from Griff"). The card has no keyword and keeps
+ * nothing from a fight. The engine rule built for it stays and is pinned below with the keyword GRANTED to a Griff: an
+ * Engraved body keeps its gains, and an Engraved copy summoned from the hand carries them home to the hand card.
+ *
+ * History: GRIFF WAS ENGRAVED (owner 2026-12-04: "give Griff the Engraved keyword. 'Engraved. When a friendly Beast dies in combat,
  * summon this from hand. (Once per combat)'"; R-GRIFF-ENGRAVED-01).
  *
  * The keyword is not just a label. On the board Griff keeps its combat gains like every Engraved minion. A copy summoned
@@ -39,7 +43,7 @@ const fight = (ours: BoardMinion[], theirs: BoardMinion[], mine: Partial<CombatS
 };
 type Hand = NonNullable<CombatSideState['handMinions']>;
 const griff = (over: Partial<Hand[number]> = {}): Hand =>
-  [{ uid: 'g', cardId: 'b2_griff', attack: 3, health: 3, keywords: [...CARD_INDEX['b2_griff']!.keywords], golden: false, ...over }];
+  [{ uid: 'g', cardId: 'b2_griff', attack: 3, health: 3, keywords: ['EG'], golden: false, ...over }]; // the keyword GRANTED
 const griffSummons = (events: readonly CombatEvent[], side: 'player' | 'enemy' = 'player') =>
   events.filter((e): e is Extract<CombatEvent, { type: 'summon' }> => e.type === 'summon' && e.side === side && e.minion.cardId === 'b2_griff');
 /** A Taunt pup dies first (Griff's trigger); Bloodmoon Alpha then gives every Beast +4/+6 after each Beast attack. */
@@ -47,19 +51,30 @@ const beasts = (): BoardMinion[] => [bm('pup', 'p1', 1, 1, { keywords: ['T'] }),
 const wall = (): BoardMinion[] => [bm('nanobot', 'w', 5, 300)];
 
 describe('Griff as content', () => {
-  it('carries the Engraved keyword natively and prints the owner text on both variants', () => {
+  it('has no keyword and no Engraved in its text, on both variants (owner 2026-12-10)', () => {
     const g = CARD_INDEX['b2_griff']!;
-    expect(g.keywords).toContain('EG');
-    const owner = '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
+    expect(g.keywords).toEqual([]);
+    const owner = 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
     expect(g.text).toBe(owner);
     expect(g.goldenText).toBe(owner);
-    expect(g.text.replace(/\*\*/g, '')).toBe('Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)');
+  });
+  it('keeps nothing from a fight: not on the board, and not through a copy summoned from the hand', () => {
+    const onBoard = fight([bm('b2_griff', 'gb', 3, 5000), bm('b2_bloodmoon', 'bm', 1, 5000)], wall());
+    expect((onBoard.playerPermaBuffs ?? []).filter((b) => b.sourceUid === 'gb')).toEqual([]);
+    const plain: Hand = [{ uid: 'g', cardId: 'b2_griff', attack: 3, health: 3, keywords: [], golden: false }];
+    const fromHand = fight(beasts(), wall(), { handMinions: plain });
+    expect(griffSummons(fromHand.events)).toHaveLength(1);
+    expect((fromHand.playerHandBuffs ?? []).filter((b) => b.uid === 'g')).toEqual([]);
+    const before = run([card('pup', 'p1', { keywords: ['T'], attack: 1, health: 1 }), card('b2_bloodmoon', 'bm', { attack: 1, health: 5000 })], [card('b2_griff', 'g')]);
+    const s = reduce(faceOmen(before, 5, 300), { type: 'resolveCombat' });
+    const g = s.hand.find((c) => c.uid === 'g')!;
+    expect([g.attack, g.health]).toEqual([3, 3]);
   });
 });
 
-describe('Engraved works on Griff (R-GRIFF-ENGRAVED-01)', () => {
-  it('on the board: Griff keeps its combat gains, like any Engraved minion', () => {
-    const r = fight([bm('b2_griff', 'gb', 3, 5000), bm('b2_bloodmoon', 'bm', 1, 5000)], wall());
+describe('a Griff GRANTED Engraved (the engine rule, R-GRIFF-ENGRAVED-01)', () => {
+  it('on the board: it keeps its combat gains, like any Engraved minion', () => {
+    const r = fight([bm('b2_griff', 'gb', 3, 5000, { keywords: ['EG'] }), bm('b2_bloodmoon', 'bm', 1, 5000)], wall());
     const kept = (r.playerPermaBuffs ?? []).filter((b) => b.sourceUid === 'gb');
     expect(kept.length).toBeGreaterThan(0);
     expect(kept.every((b) => b.engraved && b.label === 'Bloodmoon Alpha')).toBe(true);
@@ -89,7 +104,7 @@ describe('Engraved works on Griff (R-GRIFF-ENGRAVED-01)', () => {
   });
 
   it('through the reducer: the Griff in hand is bigger after the fight, the gain named for its source', () => {
-    const before = run([card('pup', 'p1', { keywords: ['T'], attack: 1, health: 1 }), card('b2_bloodmoon', 'bm', { attack: 1, health: 5000 })], [card('b2_griff', 'g')]);
+    const before = run([card('pup', 'p1', { keywords: ['T'], attack: 1, health: 1 }), card('b2_bloodmoon', 'bm', { attack: 1, health: 5000 })], [card('b2_griff', 'g', { keywords: ['EG'] })]);
     expect(before.hand[0]!.keywords).toContain('EG');
     const s = reduce(faceOmen(before, 5, 300), { type: 'resolveCombat' });
     const g = s.hand.find((c) => c.uid === 'g')!;

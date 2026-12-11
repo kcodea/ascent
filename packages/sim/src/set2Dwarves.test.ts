@@ -109,7 +109,7 @@ describe('Ales', () => {
 });
 
 describe('Gold and throughput', () => {
-  it('Coinfire Forewoman: every 6 Gold, Dwarves only, +2/+1 (owner balance 2026-11-06)', () => {
+  it('Coinfire Forewoman: every 6 Gold, Dwarves only, +3/+1 (owner balance 2026-12-10; +2/+1 before)', () => {
     let s = set2();
     const captain = body('dw_ironlung', 'd1');
     const beast = { ...body('dw_brakka', 'b1'), cardId: 'pack', tribe: 'beast' as const };
@@ -119,7 +119,7 @@ describe('Gold and throughput', () => {
     applyGoldSpent(s, 1);
     const d = s.board.find((x) => x.uid === 'd1')!;
     const b = s.board.find((x) => x.uid === 'b1')!;
-    expect(d.attack, 'the Dwarf got no Attack').toBe(CARD_INDEX['dw_ironlung']!.attack + 2);
+    expect(d.attack, 'the Dwarf got no Attack').toBe(CARD_INDEX['dw_ironlung']!.attack + 3);
     expect(d.health, 'the Dwarf got no Health').toBe(CARD_INDEX['dw_ironlung']!.health + 1);
     expect(b.attack, 'a non-Dwarf was buffed').toBe(beast.attack);
   });

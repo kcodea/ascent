@@ -228,11 +228,11 @@ export const SET2_TOKENS: CardDef[] = [
     name: 'Trooper',
     tribe: 'neutral',
     tier: 1,
-    attack: 3,
-    health: 3,
+    attack: 4, // owner balance 2026-12-10: 3/3 -> 4/4
+    health: 4,
     keywords: [],
     effects: [],
     token: true,
-    text: 'A 3/3 that attacks immediately when summoned.',
+    text: 'A 4/4 that attacks immediately when summoned.',
   },
 ];

@@ -8,7 +8,7 @@ import {
   abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, chefRaagText, clingProgressText,
   cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
   archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, shoutGainImprovingText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
-  ancientWandererText, musterTrooperText, shopSpellGrowthText, deathGainText,
+  ancientWandererText, musterTrooperText, spellImproveGrantText, shopSpellGrowthText, deathGainText,
   taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedKeywords, withImpStats, spiritText, whisperGranterText, whisperCasterText, avengeSummonCapText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote, grantedEchoSummonNote } from './cardText';
 
 /** Run-wide state + optional per-instance accruals for the live-text chain. Per-instance fields are absent
@@ -278,6 +278,7 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             shopSpellRallyText(c.id, p.golden, p.shopSpellsThisTurn ?? 0) ?? // Cinderchef: the live per-Rally gain (Shop spells this turn) // Shooting Star (set 3 Celestials): this shop +3/+3 × spells cast this turn
             chefRaagText(c.id, p.golden, p.impAura) ?? // Chef Raag: live Imp-Aura grant (floored at +1/+1)
             runescaleText(c.id, p.golden, p.spellProgress ?? 0) ??
+            spellImproveGrantText(c.id, p.golden, p.spellProgress ?? 0) ?? // Petah: the grant it gives right now
             scTribeBuffPerPlayedText(c.id, p.golden, p.playedThisTurn) ??
             // Humphry: the live lump (+X/+Y). Board AND combat bodies (combat passes no zone) count what was played;
             // a hand / Shop / Discover copy also counts its own play.
@@ -584,7 +585,7 @@ export function liveBoardView(m: BoardCard, run: RunState, onBoard = false): Car
       lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined,
       topTribe: dominantBoardTribe(run), rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), anySpellsThisTurn: anySpellsCastThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0, tier7Access: hasTier7Access(run),
       runeMammoth: !!run.questFlags?.runeMammoth,
-      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, bankedSpellPower: bankedSpellPowerLive(run) },
+      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: bankedSpellPowerLive(run) },
       chooseBothState: { runeFacetwright: run.runeFacetwright, runeUnbrokenVein: run.runeUnbrokenVein },
       whisperImprove: run.whisperImprove, // Set 4: Tolan's live Runebind value on the final warband
       ...(onBoard ? { onBoard: true } : {}),

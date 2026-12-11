@@ -196,13 +196,15 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
     const copies = (reward.count ?? 1) * (gildable ? 1 : g);
     for (let i = 0; i < copies; i++) grantMinionToHandOrBoard(state, def, gildable && g > 1, true);
   },
-  /** Discover a minion: an exact tier (or the Shop tier), optionally one tribe. Gilded: twice as many Discovers. */
+  /** Discover a minion: an exact tier (or the Shop tier), or a tier range `minTier`..`tier` whatever the Shop tier
+   *  (Pack Mother), optionally one tribe. Gilded: twice as many Discovers. */
   discover: (state, _card, reward, g) => {
+    const range = reward.tier !== undefined && reward.minTier !== undefined;
     for (let i = 0; i < (reward.count ?? 1) * g; i++) {
       queueDiscover(state, {
         kind: 'minion',
         tier: reward.tier ?? state.tier,
-        ...(reward.tier !== undefined ? { exactTier: reward.tier } : {}),
+        ...(range ? { minTier: reward.minTier, maxTier: reward.tier } : reward.tier !== undefined ? { exactTier: reward.tier } : {}),
         ...(reward.tribe ? { tribe: reward.tribe } : {}),
       });
     }

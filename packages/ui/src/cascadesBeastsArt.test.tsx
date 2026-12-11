@@ -33,8 +33,8 @@ describe('the Cascades Beasts render their wired art', () => {
     expect(badgeValuesOf(m.container), 'the stat badges still draw').toEqual({ attack: String(def.attack), health: String(def.health) });
   });
 
-  it('the four Equipment have icons; the rune has no emblem yet and resolves to undefined', () => {
+  it('the four Equipment have icons, and Griff\'s Nest has its emblem (wired 2026-12-10)', () => {
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) expect(equipmentArtFor(id), id).toBeTruthy();
-    expect(runeArt('rune_griffs_nest')).toBeUndefined();
+    expect(runeArt('rune_griffs_nest')).toBeTruthy();
   });
 });

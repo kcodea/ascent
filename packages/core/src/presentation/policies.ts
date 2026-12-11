@@ -116,7 +116,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:whisperBuffTarget:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tome / Runebind
   'factory:whisperCastOnThisCopy:spellCastOnThis': { policy: 'ownBeat', family: 'economy' }, // Tamby
   'factory:onDragonAttackCastWhisper:onAttack': { policy: 'ownBeat', family: 'rally' }, // Whaloo (Set 3, 2026-10-14): a Dragon's swing casts Runebind on it (Taragosa's shape)
-  'factory:combatSpellsCastExtra:passive': { policy: 'passive', family: 'passive' }, // Queen Morro: read live by the combat cast path; each extra cast announces itself
   'factory:whisperReplayShout:cast': { policy: 'ownBeat', family: 'spellCast' }, // Ripple (Falx's Whisper): the target's Shout re-fires
   // ── Set 3 Dragon batch 2 (owner 2026-10-15) ──
   'factory:rallyGrantRandomTribeMinion:onAttack': { policy: 'ownBeat', family: 'rally' }, // Gatherer: a random Dragon to hand
@@ -132,7 +131,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:deathrattleWoundMendTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Eatah
   'factory:onTribeDamagedBuffSelf:onDamaged': { policy: 'ownBeat', family: 'react' }, // Apua: its own reaction tick after the hits (the #2074 hit-reaction split)
   'factory:onTribeDamagedBuffRandomTribe:onDamaged': { policy: 'ownBeat', family: 'react' }, // Alan: its own reaction tick after the hits (the #2074 hit-reaction split)
-  'factory:onFriendlyDamagedBuffVictim:onDamaged': { policy: 'ownBeat', family: 'react', reason: 'a damage-taken reaction: its own tick per fire, after the hit (R-BACKDRAFT-01)' }, // Backdraft (rework 2026-11-30)
   // set 3 Spirits (tranche 1)
   'factory:rallyGainAttackPerSpiritsPlayed:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:battlecryBuffRandomTribeBoardAndHand:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -335,6 +333,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onFriendlyDemonDamageBuffTribe:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react' }, // Ruinous Lord / Rad Rachel: one tendril beat per hit (per Gasket pass), from the source to each minion it buffs
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
+  'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
   'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
@@ -422,7 +421,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyCastNamedSpellOnRight:onAttack': { policy: 'ownBeat', family: 'rally' }, // Choosey Dragon -> Tribes Choice
   'factory:rallyCastShopBuffSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyCastSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
-  'factory:rallyGrantRandomShoutMinion:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerTribeShouts:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerOwnShout:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onTribeAttackCastNamedSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -435,6 +433,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyGiveHealthToDragons:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantMagnetic:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSelfCopy:onAttack': { policy: 'ownBeat', family: 'rally' },
+  'factory:rallyGrantNamedCard:onAttack': { policy: 'ownBeat', family: 'rally' }, // Roarcollector: get a Help Wanted
   'factory:rallyGrantSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSpellPower:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyProcDeathrattle:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -639,7 +638,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_aftermarket:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_aftershocks:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_altar:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_amplification:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_amplification:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // R-EOT-AMPLIFY-01: burst on the Equipment slot
   'rune:rune_ancestral_roar:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // balance 9/23: the End-of-Turn Dragon lump (the Echo-Shout combat flag left the content)
   'rune:rune_ancient_den:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
@@ -691,7 +689,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_gem_sage:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_gilded_ledger:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_grand_workshop:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_grave_refreshment:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_heavy_payroll:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_held_strength:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
@@ -997,7 +994,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_overcharge:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_dismantling:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_counterrotation:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_empty_hands:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_last_tool:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_endless_march:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // rune_grave_orbit archived 2026-09-24 (ARCHIVED_RUNES, owner rulings) — entry removed so the registry carries no ghost.
@@ -1350,7 +1346,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // event — an earlier comment here claimed one).
   'factory:dealtDamageAleMeter:passive': { policy: 'foldedCue', family: 'react' },                // Han Gover (Pummel (40)) — the meter reads at the damage site; the fire flashes on the hit, the Ale flies on its own `toHand` beat
   'factory:dealtDamageGrantRandomTribe:passive': { policy: 'foldedCue', family: 'react' },        // Maestro Lux (Pummel (12), 2026-09-24) — the same meter; the fire flashes on the hit, the Celestial flies on its own `toHand` beat
-  'factory:dealtDamageGetRandomSpell:passive': { policy: 'foldedCue', family: 'react' },           // Tauntbreaker (Pummel (25), 2026-10-03) — the same meter; the fire flashes on the hit, each spell flies on its own `toHand` beat
   'factory:dealtDamageSummonToken:passive': { policy: 'foldedCue', family: 'react' },              // Impossible Todd (Pummel (20), 2026-10-10) - the same meter; the fire flashes on the hit, the Imp lands on its own `summon` beat
   'factory:dealtDamageGetRandomRuby:passive': { policy: 'foldedCue', family: 'react' },            // Kobe (Pummel (15), 2026-09-24) — the same meter; the fire flashes on the hit, each Ruby flies on its own `toHand` beat
   'factory:dealtDamageGoldNextTurn:passive': { policy: 'foldedCue', family: 'react' },            // Goldvein (Pummel (6), 2026-09-19) — the same meter; the fire flashes on the hit, the Gold lands at settle
@@ -1441,6 +1436,15 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
   'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
   // ── CASCADES BEASTS (owner 2026-11-29) ──
+  // The 2026-12-10 Outskirts runes (R-RUNES-1210-01). Each changes what a named minion's own trigger does, so it rides
+  // that trigger's beat; Mama Drake and Sharpened Mugs ride the cast / the Attack gain.
+  'rune:rune_earthquaking:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Earthbreakers trigger twice
+  'rune:rune_walk_the_plank:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Gangplanks buff 3 Dwarves
+  'rune:rune_good_boy:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Kennelmasters also give Health
+  'rune:rune_symphony:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Conductors trigger twice
+  'rune:rune_sharpened_mugs:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Dwarf's Attack gain also gives +3 Health
+  'rune:rune_mama_drake:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop spells give the board +4 Health (Shop only)
+  'rune:rune_orchestra:recruit': { policy: 'ownBeat', family: 'runeMechanic' },         // a Conductor every turn
   'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffRightPerTribePlayedGame:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt

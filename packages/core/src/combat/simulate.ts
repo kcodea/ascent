@@ -1929,6 +1929,15 @@ export function simulate(
           ctx.buff(target, 0, CASCADES_DK_RUNES.sharpenedHealth * flagCopiesOf(target.side, 'runeSharpened'), 'Sharpened');
         } finally { sharpening = false; }
       }
+      // SHARPENED MUGS (Set 2 Epic, owner 2026-12-10): "When a Dwarf gains Attack, give it +3 Health" (per copy). The same
+      // rule and the same latch as Sharpened; a side holding both gets both.
+      if (attack > 0 && !target.dead && !sharpening && modsFor(target.side).runeSharpenedMugs && isTribeOf(target, 'dwarf', cards)) {
+        sharpening = true;
+        try {
+          fireTrigger('runeSharpenedMugs', target.side);
+          ctx.buff(target, 0, CASCADES_DK_RUNES.sharpenedMugsHealth * flagCopiesOf(target.side, 'runeSharpenedMugs'), 'Sharpened Mugs');
+        } finally { sharpening = false; }
+      }
       // FLASHOVER, its becomes-form (Cascades, 2026-11-29): "When a friendly Dragon gains Health, it gains that much
       // Attack." Read here, where every combat stat gain lands, off the LIVING bodies' live effect lists (so a
       // Flashover that evolves mid-fight counts from that moment). One per copy, two for a Gilded one. The grant is
@@ -2733,6 +2742,8 @@ export function simulate(
     baneDemonWidenFor: (side) => modsFor(side).baneDemonWiden,
     activeTribesFor: (side) => (side === 'player' ? playerState : enemyState).tribes,
     mammothHealthFor: (side) => !!modsFor(side).runeMammoth,
+    runeHeldFor: (side, flag) => !!(modsFor(side) as Record<string, unknown>)[flag],
+    runePulse: (side, flag) => fireTrigger(flag, side),
     vaultkeeperAllFor: (side) => !!modsFor(side).runeVaultkeeper, // Rune of the Vaultkeeper: the pulse reaches every Dragon
   };
 

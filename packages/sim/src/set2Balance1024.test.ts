@@ -125,19 +125,19 @@ describe('Beev: when a Beast attacks, give it and this +2/+1 (2026-10-24, was +2
   });
 });
 
-describe('Big Huggies: Taunt. Echo: get 2 Staves of Guel (2026-10-24, was 2 Picnics)', () => {
+describe('Big Huggies: Taunt. Echo: get a Staff of Guel (owner 2026-12-10, was 2; 2026-10-24, was 2 Picnics)', () => {
   it('body and text', () => {
     expect(stats('dm_velvet')).toEqual(['demon', 4, 5, 2, ['T']]);
-    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
-    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **4 Staves of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get a **Staff of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
   });
-  it.each([[false, 2], [true, 4]] as const)('SHOP (golden=%s): an Echo hands over %i Staves of Guel', (golden, n) => {
+  it.each([[false, 1], [true, 2]] as const)('SHOP (golden=%s): an Echo hands over %i Staves of Guel', (golden, n) => {
     const s = run({ board: [body('v', 'dm_velvet', { golden })] });
     fireRecruitDeathrattlesForTest(s, s.board[0]!);
     expect(s.hand.filter((c) => c.cardId === 'staffofguel')).toHaveLength(n);
     expect(s.hand.some((c) => c.cardId === 'sp_picnic')).toBe(false);
   });
-  it.each([[false, 2], [true, 4]] as const)('COMBAT (golden=%s): dying grants %i Staves of Guel to the hand', (golden, n) => {
+  it.each([[false, 1], [true, 2]] as const)('COMBAT (golden=%s): dying grants %i Staves of Guel to the hand', (golden, n) => {
     const r = fight([bm('dm_velvet', 5, 2, { golden, sourceUid: 'V' })], [bm('sandbag', 5, 50)]);
     expect((r.playerHandGrants ?? []).filter((id) => id === 'staffofguel')).toHaveLength(n);
   });

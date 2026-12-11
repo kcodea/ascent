@@ -262,8 +262,8 @@ describe('R-SET2RUNE-EN-02: Double Bill', () => {
     const replay = socRuneReplaysOf(s).find((r) => r.id === 'rune_double_bill')!;
     expect(replay).toBeDefined();
     replay.fire(s);
-    // Two Broodfire Shouts: each one gives the Dragons +3/+2, so the middle Dragon gets +6/+4.
-    expect(`${s.board[1]!.attack}/${s.board[1]!.health}`).toBe('7/5');
+    // Two Broodfire Shouts: each one gives the other Dragons +3/+3 (2026-12-10), so the middle Dragon gets +6/+6.
+    expect(`${s.board[1]!.attack}/${s.board[1]!.health}`).toBe('7/7');
   });
 });
 

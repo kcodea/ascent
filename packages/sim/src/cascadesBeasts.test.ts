@@ -84,9 +84,11 @@ describe('the Cascades Beasts as content', () => {
   it('the four Equipment: cost, aim and a Gilded form', () => {
     expect(EQUIPMENT_INDEX['treat_bag']).toMatchObject({ name: 'Treat Bag', baseCost: 1, targetMode: 'friendly', targetTribe: 'beast' });
     expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 2, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
-    expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', randomSecond: 'friendly' });
+    expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetNotTribe: 'beast' }); // owner 2026-12-10: a non-Beast
+    expect(EQUIPMENT_INDEX['culling_knife']!.targetTribe).toBeUndefined();
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
-    expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 3, targetMode: 'none' }); // planner balance 2026-12-01 (was 1)
+    expect(EQUIPMENT_INDEX['culling_knife']!.randomSecond, 'the heir is Pack Elder, not a random minion (owner 2026-12-10)').toBeUndefined();
+    expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 2, targetMode: 'none' }); // owner 2026-12-10 (was 3)
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) {
       expect(EQUIPMENT_INDEX[id]!.goldenText, id).toBeTruthy();
       expect(EQUIPMENT_INDEX[id]!.gildedParams, id).toBeTruthy();
@@ -250,52 +252,62 @@ describe('Houndmaster: Equip Leash (2)', () => {
   });
 });
 
-describe('Pack Elder: Equip Culling Knife (3): one aim, a random heir (owner 2026-11-30)', () => {
-  const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n')], [card('b2_packelder', 'e')]), 'e');
+describe('Pack Elder: Equip Culling Knife (3): destroy a non-Beast, Pack Elder takes its stats (owner 2026-12-10)', () => {
+  const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
+  const elder = CARD_INDEX['b2_packelder']!;
 
-  it('the Beast is the only pick; the stats go to the one other minion, then the Beast dies a real death (its Echo fires)', () => {
+  it('the non-Beast is the only pick; Pack Elder takes its stats, then it dies a real death (its Echo fires)', () => {
     const s = staged();
-    const mid = use(s, 't');
-    expect(stats(mid, 'n'), 'never Pack Elder, never the Beast: the Nanobot is the only heir').toEqual([CARD_INDEX['nanobot']!.attack + 9, CARD_INDEX['nanobot']!.health + 7]);
-    expect(stats(mid, 'e')).toEqual([CARD_INDEX['b2_packelder']!.attack, CARD_INDEX['b2_packelder']!.health]);
+    const mid = use(s, 'n');
+    expect(stats(mid, 'e'), 'the granting Pack Elder is the heir').toEqual([elder.attack + 6, elder.health + 4]);
+    expect(stats(mid, 't'), 'the Beast beside it gets nothing').toEqual([9, 7]);
     expect(mid.embers).toBe(s.embers - 3);
-    expect(mid.pendingDeath).toEqual({ uid: 't', kind: 'destroy' });
+    expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
-    expect(done.board.some((c) => c.uid === 't')).toBe(false);
-    expect(done.board.filter((c) => c.cardId === 'b2_trexbaby'), "T-Rex's Echo summoned its Baby").toHaveLength(1);
-    expect(stats(done, 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 9, CARD_INDEX['nanobot']!.health + 7]);
+    expect(done.board.some((c) => c.uid === 'n')).toBe(false);
+    expect(stats(done, 'e')).toEqual([elder.attack + 6, elder.health + 4]);
   });
 
-  it('a chosen second target is ignored: the heir is still the random pick', () => {
-    const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n'), card('stray', 's')], [card('b2_packelder', 'e')]), 'e');
-    expect(use(s, 't', 'n')).toEqual(use(s, 't'));
-  });
-
-  it('refused on a non-Beast, on its own body, and with no other minion to take the stats', () => {
+  it('refused with no aim, on a Beast, on an All-types minion (it is a Beast) and on its own body', () => {
     const s = staged();
     expect(use(s)).toBe(s);
-    expect(use(s, 'n')).toBe(s);
-    expect(use(s, 'e')).toBe(s);
-    const lone = play(run([card('b2_trex', 't')], [card('b2_packelder', 'e')]), 'e');
-    expect(use(lone, 't'), 'a lone Beast beside Pack Elder: nothing to inherit, nothing paid').toBe(lone);
+    expect(use(s, 't'), 'a Beast is never the aim').toBe(s);
+    expect(use(s, 'e'), 'Pack Elder is a Beast, and the granter').toBe(s);
+    const all = play(run([card('n2_paragon', 'p')], [card('b2_packelder', 'e')]), 'e');
+    expect(CARD_INDEX['n2_paragon']!.universalTribe).toBe(true);
+    expect(use(all, 'p'), 'All types counts as a Beast').toBe(all);
   });
 
-  it('Gilded Pack Elder gives double the stats', () => {
-    const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n')], [card('b2_packelder', 'e', { golden: true })]), 'e');
-    expect(stats(use(s, 't'), 'n')).toEqual([CARD_INDEX['nanobot']!.attack + 18, CARD_INDEX['nanobot']!.health + 14]);
+  it('Pack Elder alone with one non-Beast is enough: no third minion is needed', () => {
+    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
+    expect(stats(use(s, 'n'), 'e')).toEqual([elder.attack + 6, elder.health + 4]);
+  });
+
+  it('Gilded Pack Elder takes double the stats', () => {
+    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
+    const before = stats(s, 'e');
+    expect(stats(use(s, 'n'), 'e')).toEqual([before[0]! + 12, before[1]! + 8]);
   });
 });
 
-describe('Beastmaster: Equip Call of the Wild (3)', () => {
-  it('opens a Discover of Tier 6 Beasts only', () => {
+describe('Beastmaster: Equip Call of the Wild (2) (owner 2026-12-10: any Beast, was exactly Tier 6 for 3)', () => {
+  it('opens a Discover of Beasts at or below your Shop tier', () => {
     const s = play(run([], [card('b2_beastmaster', 'm')]), 'm');
     const after = use(s);
-    expect(after.embers).toBe(s.embers - 3); // planner balance 2026-12-01 (was 1)
+    expect(after.embers).toBe(s.embers - 2);
     const options = after.discover!;
     expect(options.length).toBeGreaterThan(0);
     for (const id of options) {
-      expect(CARD_INDEX[id]!.tier, id).toBe(6);
+      expect(CARD_INDEX[id]!.tier, id).toBeLessThanOrEqual(s.tier);
       expect(CARD_INDEX[id]!.tribe === 'beast' || CARD_INDEX[id]!.tribe2 === 'beast' || CARD_INDEX[id]!.universalTribe, id).toBeTruthy();
+    }
+  });
+
+  it('a low Shop tier never sees a Tier 6 Beast', () => {
+    const base = play(run([], [card('b2_beastmaster', 'm')]), 'm');
+    for (let seed = 1; seed <= 12; seed++) {
+      const after = use({ ...base, tier: 2, rngCursor: seed * 7919 });
+      for (const id of after.discover ?? []) expect(CARD_INDEX[id]!.tier, id).toBeLessThanOrEqual(2);
     }
   });
 
@@ -309,12 +321,21 @@ describe('Pack Mother: Quest, summon 15 Beasts in combat', () => {
   const armed = (progress: number, golden = false): BoardCard =>
     card('b2_packmother', 'q', { health: 5000, minionQuestOwner: 'q', minionQuestProgress: progress, ...(golden ? { golden: true } : {}) });
 
-  it('a Beast summoned in the fight counts, a completed Quest Discovers a Tier 6 Beast at the next Shop', () => {
-    let s = faceOmen(run([card('b2_trex', 't', { health: 1, keywords: ['T'] }), armed(14)]), 5, 5000);
-    s = nextShop(s);
-    expect(s.phase).toBe('recruit');
-    expect(at(s, 'q').minionQuestDone).toBe(true);
-    for (const id of s.discover!) expect(CARD_INDEX[id]!.tier, id).toBe(6);
+  it('a Beast summoned in the fight counts, a completed Quest Discovers a Beast from Tier 5 or 6 at the next Shop, whatever the Shop tier', () => {
+    const tiers = new Set<number>();
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = faceOmen(run([card('b2_trex', 't', { health: 1, keywords: ['T'] }), armed(14)], [], { tier: 2, rngCursor: seed * 104729 }), 5, 5000);
+      s = nextShop(s);
+      expect(s.phase).toBe('recruit');
+      expect(at(s, 'q').minionQuestDone).toBe(true);
+      expect(s.tier, 'the range is not the Shop tier').toBeLessThan(5);
+      for (const id of s.discover!) {
+        expect([5, 6], id).toContain(CARD_INDEX[id]!.tier);
+        expect(CARD_INDEX[id]!.tribe === 'beast' || CARD_INDEX[id]!.tribe2 === 'beast' || CARD_INDEX[id]!.universalTribe, id).toBeTruthy();
+        tiers.add(CARD_INDEX[id]!.tier);
+      }
+    }
+    expect([...tiers].sort(), 'both tiers are offered across seeds').toEqual([5, 6]);
   });
 
   it('short of the count it keeps counting; Gilded pays two Discovers', () => {
@@ -417,9 +438,9 @@ describe('Griff: summons itself from your hand when a friendly Beast dies', () =
 });
 
 describe("Griff's Nest (Epic Beast rune)", () => {
-  it('Epic pool, Cascades, Beast-gated, and the text', () => {
+  it('Epic pool, The Outskirts and Cascades (owner 2026-12-10), Beast-gated, and the text', () => {
     const r = EPIC_RUNES.find((x) => x.id === 'rune_griffs_nest')!;
-    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set5'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
+    expect([r.name, r.epic, r.tribes, r.sets, r.text]).toEqual(["Griff's Nest", true, ['beast'], ['set2', 'set5'], 'Get a **Griff**. **Griff** can be summoned **twice** per combat.']);
     expect(RUNES.some((x) => x.id === 'rune_griffs_nest')).toBe(false);
   });
 

@@ -106,22 +106,24 @@ describe('Cascades, Dwarves + Kobolds: the data', () => {
   });
 });
 
-describe('Piggy: spend 20 Gold, +2 max Gold', () => {
-  it('counts Gold spent while it stands on the board', () => {
+describe('Piggy: Sell 6 minions, +2 max Gold (owner balance 2026-12-10, was: spend 20 Gold)', () => {
+  it('counts minions sold while it stands on the board, never Gold spent', () => {
     const before = run([armed('dw_piggy', 'q')]);
-    const s = act(before, { type: 'roll' });
-    const spent = (s.goldSpent ?? 0) - (before.goldSpent ?? 0);
-    expect(spent).toBeGreaterThan(0);
-    expect(at(s, 'q').minionQuestProgress).toBe(spent);
+    const rolled = act(before, { type: 'roll' });
+    expect((rolled.goldSpent ?? 0) - (before.goldSpent ?? 0)).toBeGreaterThan(0);
+    expect(at(rolled, 'q').minionQuestProgress ?? 0, 'Gold spent is not counted').toBe(0);
+    const s = poke(before);
+    expect(at(s, 'q').minionQuestProgress).toBe(1);
     expect(s.maxGoldBonus ?? 0).toBe(0);
   });
-  it('pays once at 20: +2 max Gold, Gilded +4', () => {
-    const s = poke(full('dw_piggy'));
+  it('pays once at 6: +2 max Gold, Gilded +4', () => {
+    expect(CARD_INDEX['dw_piggy']!.quest!.goal).toEqual({ kind: 'sell', count: 6 });
+    const s = poke(run([armed('dw_piggy', 'q', 5)]));
     expect(s.maxGoldBonus ?? 0).toBe(2);
     expect(at(s, 'q').minionQuestDone).toBe(true);
     expect(poke(s).maxGoldBonus, 'never twice').toBe(2);
-    expect(poke(full('dw_piggy', true)).maxGoldBonus ?? 0).toBe(4);
-    expect(poke(run([armed('dw_piggy', 'q', 19)])).maxGoldBonus ?? 0, 'not at 19').toBe(0);
+    expect(poke(run([armed('dw_piggy', 'q', 5, { golden: true })])).maxGoldBonus ?? 0).toBe(4);
+    expect(poke(run([armed('dw_piggy', 'q', 4)])).maxGoldBonus ?? 0, 'not at 5').toBe(0);
   });
 });
 

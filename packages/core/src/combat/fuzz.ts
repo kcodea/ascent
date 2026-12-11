@@ -51,6 +51,7 @@ const BOOL_FLAGS = (
   + 'runeDoubleBill runeBulwarkLine runeBastion runeMirrorSheen ' // Set 2 rune batch, Epic neutral (2026-11-12)
   + 'runeFeralReturn runePackTactics runeBloodFrenzy runeHellfire runeWildfire runeGemRain ' // Set 2 Epic tribal runes (2026-11-12)
   + 'runeUninvitedGuests ' // Set 2 Epic rune (2026-11-23)
+  + 'runeEarthquaking runeWalkThePlank runeGoodBoy runeSharpenedMugs runeSymphony ' // Set 2 runes (2026-12-10)
   + 'runeGriffsNest ' // Cascades Beasts Epic rune (2026-11-29)
   + 'runeWizenedGems ' // Set 2 + 3 Basic rune (2026-11-23)
   + 'runeKindredRally runeDeepSlumber ' // Set 3 new-concept Spirit runes (2026-11-23)

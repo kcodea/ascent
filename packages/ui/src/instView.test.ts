@@ -48,22 +48,22 @@ describe('liveCardText — the single source of truth shared by shop + combat', 
     // — deliberately NOT the per-turn `goldSpent` every other helper here reads.
     const at9 = liveCardText('n2_wanderer', { ...base, goldSpentRun: 9 }).text;
     const at31 = liveCardText('n2_wanderer', { ...base, goldSpentRun: 31 }).text;
-    expect(at9, '9 Gold = 3 steps').toContain('{{+3/+3}}');
+    expect(at9, '9 Gold = 3 steps').toContain('{{+6/+6}}'); // +2/+2 a step since 2026-12-10
     expect(at9, '…and the countdown to the next step').toContain('{{3 more}}');
-    expect(at31, '31 Gold = 10 steps').toContain('{{+10/+10}}');
+    expect(at31, '31 Gold = 10 steps').toContain('{{+20/+20}}');
     expect(at31).toContain('{{2 more}}');
     expect(at9, 'the two totals must not print the same thing').not.toBe(at31);
     // Nothing spent (a fresh run, or a combat ENEMY Wanderer — no run is threaded) → the printed rate stands.
     expect(liveCardText('n2_wanderer', base).text).toBe(CARD_INDEX['n2_wanderer']!.text);
     // Golden doubles the printed value, not just the stats.
-    expect(liveCardText('n2_wanderer', { ...base, golden: true, goldSpentRun: 9 }).text).toContain('{{+6/+6}}');
+    expect(liveCardText('n2_wanderer', { ...base, golden: true, goldSpentRun: 9 }).text).toContain('{{+12/+12}}');
   });
 
   it('Muster General prints its Trooper’s CURRENT stat line, and Skybound Ascendant the tier it can reach', () => {
     // Two more from the same batch whose printed numbers move with state: the General's token is 3/3 (owner
     // balance 2026-09-23) only until its first Avenge (the improve rides `summonBonus`), and the Ascendant's
     // ceiling is the RUN's.
-    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('{{6/6}} Trooper');
+    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('{{7/7}} Trooper');
     expect(liveCardText('n2_muster', base).text, 'no Avenge yet → the printed 3/3 is accurate').toBe(CARD_INDEX['n2_muster']!.text);
     // Without Tier-7 access the printed promise is a lie — it prints the honest six instead.
     // Skybound reaches Tier 7 on EVERY run (owner ruling 2026-09-09, Bug Board cb45dc41) — the printed 7 is

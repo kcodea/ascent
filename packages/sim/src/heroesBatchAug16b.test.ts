@@ -16,7 +16,7 @@ const m = (uid: string, cardId: string): BoardCard =>
 describe('Braum — Investment', () => {
   it('is a 16-armor, 1-Gold untargeted power', () => {
     const h = getHero('bram'); // id kept stable (saves / art); display name is Braum
-    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 26, 'investment', 1]);
+    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 22, 'investment', 1]);
   });
 
   it('banks a Gold per use and pays nothing before the 4th', () => {

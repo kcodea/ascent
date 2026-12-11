@@ -70,7 +70,7 @@ describe('set 3 scaffold', () => {
       // held) — then the carried set-1 and set-2 neutrals (shared definitions). Shredder, Calibration Master and
       // Rig joined the own list 2026-09-18 (owner handoff); Tauntbreaker left the carry-over the same day. Yeti
       // joined 2026-09-19 (owner handoff).
-      'blaster', 'n3_defender', 'n3_pell', 'n3_hustler', 'n3_recruiter', 'n3_splitboon', 'n3_calibration', 'n3_rig', 'n3_indy', 'n3_agnus', 'yazzus', // Yeti archived, Indy + Agnus added 2026-10-13; Jumpstart Jules + Shredder archived 2026-10-22
+      'blaster', 'n3_defender', 'n3_pell', 'n3_hustler', 'n3_recruiter', 'n3_splitboon', 'n3_rig', 'n3_indy', 'yazzus', // Calibration Master + Amplification Agnus archived 2026-12-10 (the Amplified state shelved); Yeti archived, Indy + Agnus added 2026-10-13; Jumpstart Jules + Shredder archived 2026-10-22
       'drummer', 'sylus', 'chronos', 'joker', 'venom', 'blackbelt', 'jenkins', 'stewardofspells',
       'arenaheckler', 'wayfinder', 'salvatore',
       'n2_spellsword', 'n2_bellringer', 'k_pouchpincher', 'n2_paragon',

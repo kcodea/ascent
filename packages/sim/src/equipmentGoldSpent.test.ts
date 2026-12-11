@@ -39,6 +39,6 @@ describe('R-EQUIP-02 — Gold paid to use an Equipment counts as Gold spent', ()
     const after = reduce(before, { type: 'activateEquipment', targetUid: 'c' });
     const c = after.board.find((b) => b.uid === 'c')!;
     expect(c.goldTick, 'the 6th Gold paid the threshold and reset the meter').toBe(0);
-    expect(c.attack, 'Bloodpot +3 and Coinfire +2 (its Spend payoff fired)').toBe(atk + 3 + 2);
+    expect(c.attack, 'Bloodpot +3 and Coinfire +3 (its Spend payoff fired; +3/+1 since 2026-12-10)').toBe(atk + 3 + 3);
   });
 });

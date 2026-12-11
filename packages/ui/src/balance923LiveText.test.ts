@@ -31,9 +31,9 @@ describe('balance 9/23 live text on every surface', () => {
     expect(liveCardText('ropewrangler', { ...base, goldSpent: 9 }).text, 'no repeat owed → printed').toBe(CARD_INDEX['ropewrangler']!.text);
   });
 
-  it('Muster General prints the Trooper\'s current line off the 3/3 token, plain and gilded', () => {
-    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('**{{6/6}} Trooper**');
-    expect(liveCardText('n2_muster', { ...base, summonBonus: 3, golden: true }).goldenText).toContain('**Gilded {{6/6}} Trooper**');
+  it('Muster General prints the Trooper\'s current line off the 4/4 token, plain and gilded', () => {
+    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('**{{7/7}} Trooper**');
+    expect(liveCardText('n2_muster', { ...base, summonBonus: 3, golden: true }).goldenText).toContain('**Gilded {{7/7}} Trooper**');
     expect(liveCardText('n2_muster', base).text).toBe(CARD_INDEX['n2_muster']!.text);
   });
 

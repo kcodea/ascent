@@ -1587,7 +1587,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    */
   onGainCardBuffTribe: (ctx, self, params, payload) => {
     if (!gainedByOwnSide(self, payload)) return;
-    ARENA_EFFECTS.onGainCardBuffTribe(combatArena(ctx, self), params);
+    // WALK THE PLANK (owner 2026-12-10): this side's Gangplanks buff 3 Dwarves.
+    const plank = self.cardId === 'dw_gangplank' && !!ctx.runeHeldFor?.(self.side, 'runeWalkThePlank');
+    if (plank) ctx.runePulse?.(self.side, 'runeWalkThePlank');
+    ARENA_EFFECTS.onGainCardBuffTribe(combatArena(ctx, self), plank ? { ...params, count: 3 } : params);
   },
   onGainAleBuffSelf: (ctx, self, params, payload) => {
     if (!gainedByOwnSide(self, payload)) return;
@@ -1686,7 +1689,9 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   buffOnSummon: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
-    ARENA_EFFECTS.buffOnSummon(combatArena(ctx, self), { ...params, arriver: minion });
+    // GOOD BOY (owner 2026-12-10): this side's Kennelmasters also give Health.
+    const goodBoy = self.cardId === 'kennel' && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
+    ARENA_EFFECTS.buffOnSummon(combatArena(ctx, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
   /** Spirit Worgen (combat half): when a friendly minion of one of `tribes` is summoned mid-fight,
@@ -1922,6 +1927,24 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
       withRetaliateHits(() => { for (const t of targets) ctx.damageDeferred(t, amount, dealer); });
       for (const t of targets) ctx.resolveEchoDeath(t, dealer);
     });
+  },
+
+  /** BACKDRAFT (owner rework 2026-12-10): "When a friendly Demon dies, deal 3 damage to a random enemy." A death
+   *  watcher: ANOTHER friendly `tribe` minion dies while this still stands, and this deals `amount` to `targets`
+   *  different random living enemy minions (Gilded: twice as many). Backdraft is the dealer, so it is its damage
+   *  (Pummel, Leech and kill credit read it). No enemy standing = nothing. Combat only: the Shop has no enemies. */
+  onTribeDeathDamageRandomEnemy: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0) return;
+    if (!minion || minion === self || minion.side !== self.side) return;
+    const tribe = str(params.tribe);
+    if (tribe && !combatArena(ctx, self).isTribe(minion, tribe)) return;
+    const amount = num(params.amount, 3);
+    const pool = ctx.living(self.side === 'player' ? 'enemy' : 'player');
+    if (pool.length === 0 || amount <= 0) return;
+    const targets: Minion[] = [];
+    for (let i = 0; i < num(params.targets, 1) * mul(self) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    for (const t of targets) if (!t.dead && t.health > 0) ctx.damage(t, amount, false, false, self);
   },
 
   /** Set 2 — Warflame (combat): whenever a friendly minion of `tribe` attacks, cast a NAMED spell (Dragonflame).
@@ -2463,6 +2486,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // (very much combat-meaningful), so being absent meant every in-combat re-fire did nothing (owner 2026-08-26).
   battlecryConductorAdjacent: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryConductorAdjacent(combatArena(ctx, self), params);
+    // SYMPHONY (owner 2026-12-10): this side's Conductors trigger twice.
+    if (!self.dead && ctx.runeHeldFor?.(self.side, 'runeSymphony')) {
+      ctx.runePulse?.(self.side, 'runeSymphony');
+      ARENA_EFFECTS.battlecryConductorAdjacent(combatArena(ctx, self), params);
+    }
   },
   battlecryBuffAdjacent: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryBuffAdjacent(combatArena(ctx, self), params);
@@ -3872,6 +3900,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyGrantSelfCopy(combatArena(ctx, self), params);
+  },
+  /** Roarcollector (owner 2026-12-10): Rally, get a Help Wanted (golden 2). One body in arena.ts. */
+  rallyGrantNamedCard: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return; // Rally: this minion's own attack only
+    ARENA_EFFECTS.rallyGrantNamedCard(combatArena(ctx, self), params);
   },
 
   /** Mechanical Jouster — Rally: when THIS minion attacks, add a random Magnetic Mech to your hand after
@@ -5403,6 +5437,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     // spell id, so it never wakes an Ale watcher; `spellResolved` in simulate calls this with the id it cast.
     if (params.aleOnly === true && !(spellId && ALE_IDS.includes(spellId))) return;
     ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
+    // EARTHQUAKING (owner 2026-12-10): this side's Earthbreakers trigger twice.
+    if (self.cardId === 'd2_scalechanter' && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
+      ctx.runePulse?.(self.side, 'runeEarthquaking');
+      ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
+    }
   },
 
   /** Karwind (owner rework 2026-07-25): whenever a Shout triggers, give your `tribe` +atk/+hp — except this

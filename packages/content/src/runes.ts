@@ -1320,18 +1320,6 @@ export const RUNES: RuneDef[] = [
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
   {
-    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
-    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
-    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
-    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
-    id: 'rune_amplification',
-    name: 'Amplification',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: '**Equipment** you do not use becomes **Amplified**.',
-    reward: { kind: 'runeAmplification' },
-    sets: ['set3'],
-  },
-  {
     // The token counts as Undead (`starformStandIn` carries `addedTribes: ['undead']`): Undead consume watchers and
     // tribe predicates see an Undead, Undead-aimed friendly spells may aim it, and the Undead Aura + "your Undead"
     // Shop buffs land on it (designer note: "they now inherit all Undead buffs, and aura buffs").
@@ -2730,6 +2718,69 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
     sets: ['set5'], // Cascades only
   },
+  // ── OWNER BALANCE 2026-12-10: two runes moved here from the Epic forge, then four new Basic runes. Append only. ──
+  {
+    id: 'rune_delayed_duplication',
+    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
+    name: 'Delayed Duplication',
+    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
+    // BASIC since 2026-12-10 (owner: "delayed duplication rune -> basic"): the def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Stonehorn Archivist**.',
+    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    id: 'rune_ascension',
+    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
+    name: 'Ascension',
+    cost: 3, // owner 2026-12-10: Basic and 3 Gold (was Epic, 2); balance 9/23 (was 5). The def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Skybounder**.',
+    reward: { kind: 'grant', cards: ['d2_ascendant'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases).
+    id: 'rune_earthquaking',
+    tribes: ['dragon'],
+    name: 'Earthquaking',
+    cost: 3,
+    text: 'Get an **Earthbreaker**. Your **Earthbreakers** trigger twice.',
+    previewCards: ['d2_scalechanter'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['d2_scalechanter'] }, { kind: 'combatFlag', flag: 'runeEarthquaking' }] },
+    sets: ['set2'],
+  },
+  {
+    // WALK THE PLANK: a Gangplank now, and every Gangplank buffs 3 different random Dwarves instead of 1 (both phases).
+    id: 'rune_walk_the_plank',
+    tribes: ['dwarf'],
+    name: 'Walk the Plank',
+    cost: 3,
+    text: 'Get a **Gangplank**. Your **Gangplanks** buff **3** friendly **Dwarves**.',
+    previewCards: ['dw_gangplank'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_gangplank'] }, { kind: 'combatFlag', flag: 'runeWalkThePlank' }] },
+    sets: ['set2'],
+  },
+  {
+    // ORCHESTRA: the recurring-grant shape (Guel's Apprentice): a Conductor now, then one every Start of Turn.
+    id: 'rune_orchestra',
+    name: 'Orchestra',
+    cost: 2,
+    text: 'Get a **Conductor**. Repeat every turn.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'recurringGrant', cards: ['n2_conductor'] },
+    sets: ['set2'],
+  },
+  {
+    // GOOD BOY: a Kennelmaster now, and every Kennelmaster's summon buff gives Health equal to its Attack (both phases).
+    id: 'rune_good_boy',
+    tribes: ['beast'],
+    name: 'Good Boy',
+    cost: 4,
+    text: 'Get a **Kennelmaster**. Your **Kennelmasters** also give Health.',
+    previewCards: ['kennel'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['kennel'] }, { kind: 'combatFlag', flag: 'runeGoodBoy' }] },
+    sets: ['set2'],
+  },
 ];
 
 /**
@@ -3881,7 +3932,7 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Blart',
     cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
-    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to **adjacent minions**, too.',
+    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to an **adjacent minion**, too.', // owner 2026-12-10: one neighbour (was both)
     previewCards: ['dm_gourmand'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dm_gourmand'] }, { kind: 'runeBlart' }] },
     sets: ['set2'],
@@ -3986,26 +4037,6 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['n2_muster'] },
   },
   {
-    id: 'rune_delayed_duplication',
-    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
-    name: 'Delayed Duplication',
-    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Stonehorn Archivist**.',
-    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
-  },
-  {
-    id: 'rune_ascension',
-    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
-    name: 'Ascension',
-    cost: 2, // balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Skybound Ascendant**.',
-    reward: { kind: 'grant', cards: ['d2_ascendant'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
-  },
-  {
     // END OF TURN, as the owner's sheet always said. It shipped as Start of Combat only because there was no
     // recruit-phase Rally dispatch in the engine (Rally is an `onAttack` COMBAT trigger). The Effect Arena's
     // Rally family (Step 3 item 4) put every Rally body on one shared implementation, and `fireRallies` /
@@ -4064,16 +4095,6 @@ export const EPIC_RUNES: RuneDef[] = [
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
-  {
-    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
-    id: 'rune_grand_workshop',
-    name: 'Grand Workshop',
-    cost: 5, // owner 2026-10-23 -1 (was 6)
-    epic: true,
-    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
-    reward: { kind: 'runeGrandWorkshop' },
-    sets: ['set3'],
-  },
   {
     // Rolled per Starform consume opportunity (seeded `rngCursor`); the spell slot first, else the right-most spell
     // offer in the row — see `redGiantSpellBite` in `sim/starform.ts`.
@@ -4357,19 +4378,6 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'After activating **3** different Equipment, trigger them again.',
     reward: { kind: 'runeCounterrotation', count: 3 },
     sets: ['set3'],
-  },
-  {
-    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
-    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
-    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
-    // (`equipmentAmplifiedCards`, read beside the per-id stack).
-    id: 'rune_empty_hands',
-    name: 'Empty Hands',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    epic: true,
-    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
-    reward: { kind: 'runeEmptyHands' },
-    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // A GRAFT (`grantedEffects`, like Contract Rewrite / Rune of Rebirth): every Equip minion on the board carries
@@ -5437,7 +5445,43 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Griff**. **Griff** can be summoned **twice** per combat.',
     previewCards: ['b2_griff'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_griff'] }, { kind: 'combatFlag', flag: 'runeGriffsNest' }] },
-    sets: ['set5'], // Cascades only
+    sets: ['set2', 'set5'], // Cascades, and The Outskirts since 2026-12-10 (owner: "add the griff rune to the outskirts")
+  },
+  // ── OWNER DESIGN 2026-12-10: three new Epic runes. The Outskirts (and Cascades through its rules). Append only. ──
+  {
+    // MAMA DRAKE: every Shop spell cast (R-SHOPSPELL-01, the Runic Hoard's call sites) gives every minion on your board
+    // +4 Health, per copy. Shop only.
+    id: 'rune_mama_drake',
+    name: 'Mama Drake',
+    cost: 3,
+    epic: true,
+    text: 'When you cast a **Shop Spell**, give your minions **+4 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeMamaDrake' },
+    sets: ['set2'],
+  },
+  {
+    // SHARPENED MUGS: Sharpened's rule (Cascades Basic, +2) at +3, for The Outskirts. Both phases, once per Attack gain on
+    // a BOARD Dwarf, per copy; Health-only and latched, so it cannot loop. Withheld from Cascades (`SETS.set5.runes.exclude`),
+    // which has Sharpened.
+    id: 'rune_sharpened_mugs',
+    tribes: ['dwarf'],
+    name: 'Sharpened Mugs',
+    cost: 3,
+    epic: true,
+    text: 'When a **Dwarf** gains Attack, give it **+3 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeSharpenedMugs' },
+    sets: ['set2'],
+  },
+  {
+    // SYMPHONY: a Conductor now, and every Conductor Shout the run fires resolves twice (both phases).
+    id: 'rune_symphony',
+    name: 'Symphony',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Conductor**. Your **Conductors** trigger twice.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['n2_conductor'] }, { kind: 'combatFlag', flag: 'runeSymphony' }] },
+    sets: ['set2'],
   },
 ];
 
@@ -5448,6 +5492,49 @@ export const EPIC_RUNES: RuneDef[] = [
  * Brokerage went in alongside its subject: Ruby Broker was archived the same day.
  */
 export const ARCHIVED_RUNES: RuneDef[] = [
+  // ── 2026-12-10 owner balance: the AMPLIFIED Equipment state is shelved for now, so every rune that grants it is
+  //    archived (Amplification, Grand Workshop, Empty Hands). The Amplified machinery stays in the engine. ──
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
+    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
+    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
+    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
+    id: 'rune_amplification',
+    name: 'Amplification',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    text: '**Equipment** you do not use becomes **Amplified**.',
+    reward: { kind: 'runeAmplification' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
+    id: 'rune_grand_workshop',
+    name: 'Grand Workshop',
+    cost: 5, // owner 2026-10-23 -1 (was 6)
+    epic: true,
+    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
+    reward: { kind: 'runeGrandWorkshop' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
+    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
+    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
+    // (`equipmentAmplifiedCards`, read beside the per-id stack).
+    id: 'rune_empty_hands',
+    name: 'Empty Hands',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    epic: true,
+    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
+    reward: { kind: 'runeEmptyHands' },
+    sets: [], // archived; was: sets: ['set3']
+  },
   // ── 2026-10-13 owner Set 3 batch: Rune of the Red Storm and Rune of Storming Veins archived (both Set-3-only; their
   //    Veinstorm left set 3). Rune of the Living Geode is shared with live Set 2, so it only left Set 3 (`sets`). ──
   {

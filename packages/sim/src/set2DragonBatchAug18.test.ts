@@ -155,8 +155,8 @@ describe('set 2 — new Dragon minions', () => {
     const dragon = s.board.find((c) => c.uid === 'd')!;
     const beast = s.board.find((c) => c.uid === 'b')!;
     const brood = s.board.find((c) => c.uid === 'bf')!;
-    expect([dragon.attack, dragon.health], 'the other Dragon gains +3/+2').toEqual([4, 5]);
-    expect([brood.attack, brood.health], 'Broodfire buffs itself too').toEqual([5, 6]);
+    expect([dragon.attack, dragon.health], 'the other Dragon gains +3/+3 (owner 2026-12-10)').toEqual([4, 6]);
+    expect([brood.attack, brood.health], 'Broodfire never buffs itself').toEqual([2, 4]);
     expect([beast.attack, beast.health], 'a non-Dragon gains nothing').toEqual([2, 2]);
   });
 
@@ -180,7 +180,7 @@ describe('set 2 — new Dragon minions', () => {
       [bm('d2_embercrest', 'EC', 8, 9999, ['RL']), bm('d2_broodfire', 'BF', 2, 9999)],
       [enemyWall],
       makeRng(6), CARD_INDEX, combatSide({ tier: 6, tribes: ['dragon'] }), combatSide({ tier: 1 }));
-    const twoBuffs = buffEvents(r.events).filter((b) => b.attack === 3 && b.health === 2);
+    const twoBuffs = buffEvents(r.events).filter((b) => b.attack === 3 && b.health === 3); // +3/+3 to the other Dragons since 2026-12-10
     expect(twoBuffs.length, 'Embercrest’s swing re-fired Broodfire’s +3/+2 Shout').toBeGreaterThan(0);
   });
 });

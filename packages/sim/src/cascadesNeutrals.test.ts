@@ -440,6 +440,26 @@ describe('Mirror Image', () => {
     expect(s.hand[0]).toMatchObject({ cardId: 'o32_beast', golden: false, attack: 1, health: 30, keywords: [] });
     expect(s.hand[0]!.uid).not.toBe('b');
   });
+  it('cannot multi-cast (owner balance 2026-12-10): Yazzus, a Gilded Yazzus, Queen Morro and a next-spell charge all leave it at one copy', () => {
+    const def = CARD_INDEX['sp_mirrorimage']!;
+    expect(def.singleCast).toBe(true);
+    expect(def.text).toContain('**(Cannot multi-cast)**');
+    const boards: [string, BoardCard[], Partial<RunState>][] = [
+      ['Yazzus', [card('yazzus', 'y')], {}],
+      ['Gilded Yazzus', [card('yazzus', 'y', { golden: true })], {}],
+      ['Queen Morro', [card('d3_morro', 'q')], {}],
+      ['a next-spell charge', [], { nextSpellExtraCasts: 2 }],
+    ];
+    for (const [name, extra, over] of boards) {
+      const before = run([card('o32_beast', 'b'), ...extra], [card('sp_mirrorimage', 'mi')], over);
+      expect(spellCasts(before, def), name).toBe(1);
+      const s = play(before, 'mi', 'b');
+      expect(s.hand.filter((c) => c.cardId === 'o32_beast'), name).toHaveLength(1);
+    }
+  });
+  it('Pocket Change is a Tier 4 spell (owner balance 2026-12-10, was Tier 1)', () => {
+    expect(CARD_INDEX['sp_pocketchange']!.tier).toBe(4);
+  });
   it('needs a friendly minion to target', () => {
     const before = run([], [card('sp_mirrorimage', 'mi')]);
     const after = play(before, 'mi');

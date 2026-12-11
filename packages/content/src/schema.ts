@@ -268,7 +268,7 @@ export const EffectFactoryIdSchema = z.enum([
   'onFriendlyDemonDamageBuffTribe', // Ruinous Lord (2026-10-10)
   // Cascades, Demons + Dragons (owner batch 2026-11-29)
   'equipmentDemonConsumesShopTarget', 'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
-  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
+  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDeathDamageRandomEnemy', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
   'deathrattleCastNamedSpellOnRandomTribe', 'rallyCastNamedSpellOnSelf', 'tribeHealthGainAlsoAttack',
   'onBattlecryBuffSelfImproving', 'cardsPlayedImproveSelf',
   'scPlayRubiesSelfAndAdjacentTribe',
@@ -559,6 +559,7 @@ export const EffectFactoryIdSchema = z.enum([
   'scConsumeWeakestBuffDemons',
   'scBuffAlliesPctSelf',
   'rallyGrantSelfCopy',
+  'rallyGrantNamedCard', // Roarcollector (2026-12-10): Rally, get a named card
   'battlecryAllDemonsConsume',
   'spellBuffImpsPerDemon',
   'scEngraveAll',
@@ -798,6 +799,7 @@ export const CardDefSchema = z.object({
   rallyMechAtk: z.number().int().positive().optional(),
   spellAura: z.number().int().positive().optional(),
   rubyExtraCast: z.number().int().positive().optional(),
+  shopSpellExtraCast: z.number().int().positive().optional(), // Queen Morro
   fodderAura: z.object({ attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict().optional(),
   chooseOne: z
     .array(z.object({ text: z.string(), goldenText: z.string().optional(), effects: z.array(EffectDefSchema), target: z.enum(['friendly', 'any']).optional() }).strict())
@@ -899,7 +901,9 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   'runeHighKing', // High King (owner 2026-11-29): Shop-only
   'runeGriffsNest', // Griff's Nest (Cascades Beasts, owner 2026-11-29): combat
   // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
-  'runeWizenedGems']);
+  'runeWizenedGems',
+  // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
+  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [
@@ -1237,7 +1241,7 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
-  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), tribe: TribeSchema.optional(), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), minTier: z.number().int().min(1).max(7).optional(), tribe: TribeSchema.optional(), count: questCount.optional() }).strict(),
   z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
   z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),

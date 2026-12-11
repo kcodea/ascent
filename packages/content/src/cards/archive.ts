@@ -12,6 +12,41 @@ import type { CardDef } from '@game/core';
  * one, move it back. Set counts in tests change by exactly the cards moved.
  */
 export const ARCHIVED_CARDS: CardDef[] = [
+  // -- 2026-12-10 owner balance: the Amplified Equipment state is shelved, so the two minions that Amplify are archived. --
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now"). Moved verbatim from set3/neutral.ts.
+    // Owner handoff 2026-09-18. Equip minion: the Calibration Wrench (1 Gold) arms the run so the NEXT Equipment
+    // activation — any Equipment but the Wrench itself — resolves Amplified (triggers twice), riding the same
+    // `amplified` machinery Rune of Amplification / the Grand Workshop feed (`packages/sim/src/equipment.ts`,
+    // `calibrationPending`). Gilded: the next TWO activations.
+    id: 'n3_calibration',
+    name: 'Calibration Master',
+    tribe: 'neutral',
+    tier: 4, // T5 9/6 until 2026-10-13 (owner Set 3 batch)
+    attack: 6,
+    health: 4,
+    keywords: [],
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'calibration_wrench' } }],
+    text: '**Equip Calibration Wrench (1):** your next **Equipment** activation is **Amplified**.',
+    goldenText: '**Equip Calibration Wrench (1):** your next **2 Equipment** activations are **Amplified**.',
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now"). Moved verbatim from set3/neutral.ts.
+    // Owner Set 3 batch 2026-10-13. A PASSIVE marker (never dispatched): while this is on your board, EVERY Equipment
+    // activation resolves Amplified (triggers twice), read at activation by `equipmentAmplifiedByAura`. Nothing is
+    // spent: a banked Amplified stack or a pending Calibration stays for later. Only while on the board (owner).
+    // Amplified is ×2 at most, so a gilded copy cannot do more: the gilded card is the same rule on a doubled body.
+    id: 'n3_agnus',
+    name: 'Amplification Agnus',
+    tribe: 'neutral',
+    tier: 7,
+    attack: 10,
+    health: 10,
+    keywords: [],
+    effects: [{ on: 'passive', do: 'equipmentAmplifyAll' }],
+    text: 'All **Equipment** is **Amplified**.',
+    goldenText: 'All **Equipment** is **Amplified**.',
+  },
   // -- 2026-12-01 owner planner balance plan: Summoning Bulwark archived from Spells (Pre-emptive Assault returned to The Outskirts 2026-12-02). --
   {
     // Owner add 2026-08-19. A pre-combat setup spell: it buys nothing NOW, it arms the next fight. Banked on

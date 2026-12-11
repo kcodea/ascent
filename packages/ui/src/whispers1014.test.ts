@@ -46,14 +46,14 @@ describe('live combat text', () => {
   });
 
   it('the replay stamps Whaloo\'s trigger count and the side\'s live Runebind improvement (Tolan reads it)', () => {
-    const p = [m('d4_tolan', { health: 60 }), m('d3_whaloo', { attack: 0, health: 100 }), m('d3_morro', { attack: 0, health: 100 })];
+    const p = [m('d4_tolan', { health: 5000 }), m('d3_whaloo', { attack: 0, health: 5000 })]; // sturdy: both must stand at the end of the replay (Queen Morro left this fight 2026-12-10, she is a Shop card now)
     const r = simulate(p, [m('sandbag', { attack: 1, health: 500 })], makeRng(5), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 6 }));
     const names = new Map([...r.initial.player, ...r.initial.enemy].map((x) => [x.uid, x.name]));
     const frame = computeFrame(r.initial, r.events, r.events.length, r.events.length, names);
     const whaloo = frame.player.find((u) => u.cardId === 'd3_whaloo')!;
-    expect(whaloo.whisperCastsUsed, 'triggers, not Morro\'s extra casts').toBe(3);
+    expect(whaloo.whisperCastsUsed).toBe(3);
     const tolan = frame.player.find((u) => u.cardId === 'd4_tolan')!;
-    expect(tolan.whisperImproveLive?.['w4_runebind']).toBe(12); // 6 casts x +2
-    expect(whisperGranterText('d4_tolan', false, { whisperImprove: tolan.whisperImproveLive as Record<string, number> })).toContain('{{+14/+14}}');
+    expect(tolan.whisperImproveLive?.['w4_runebind']).toBe(6); // 3 casts x +2
+    expect(whisperGranterText('d4_tolan', false, { whisperImprove: tolan.whisperImproveLive as Record<string, number> })).toContain('{{+8/+8}}');
   });
 });

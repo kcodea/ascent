@@ -205,25 +205,25 @@ describe('Dawnclaw: "Taunt. Echo: trigger adjacent minions\' Shouts." (owner car
 describe('Demon numbers', () => {
   it('Tormentor +8/+8, Enigma +4/+5, Butcher +2/+2, Hank +4/+3, Grobbus 1 Demon', () => {
     expect(CARD_INDEX['dm_tormentor']!.effects[0]!.params).toEqual({ attack: 8, health: 8 });
-    expect(CARD_INDEX['dm_jumbo']!.effects[0]!.params).toEqual({ attack: 6, health: 7 }); // 2026-11-23: +6/+7 for this turn (2026-11-22: +3/+3)
+    expect(CARD_INDEX['dm_jumbo']!.effects[0]!.params).toEqual({ attack: 4, health: 5 }); // 2026-12-10: +4/+5; 2026-11-23: +6/+7 for this turn (2026-11-22: +3/+3)
     expect(CARD_INDEX['dm_butcher']!.effects[0]!.params).toEqual({ attack: 2, health: 2 });
     expect(CARD_INDEX['dm_hank']!.effects[0]!.params).toEqual({ attack: 4, health: 3 });
     expect(CARD_INDEX['dm_grobbus']!.effects[0]!.params).toMatchObject({ grant: 1 });
   });
 
-  it('Big Huggies: Taunt (owner ruling) and Echo: 2 Staves of Guel (4 gilded; Picnics until 2026-10-24)', () => {
+  it('Big Huggies: Taunt (owner ruling) and Echo: a Staff of Guel (2 gilded, owner 2026-12-10; Picnics until 2026-10-24)', () => {
     expect(CARD_INDEX['dm_velvet']!.keywords).toEqual(['T']);
-    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
-    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **4 Staves of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get a **Staff of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
     const grant = (golden: boolean): number => {
       const s = recruit({ hand: [], board: [body('dm_velvet', 'v', { golden })] });
       fireRecruitDeathrattlesForTest(s, s.board[0]!);
       return s.hand.filter((c) => c.cardId === 'staffofguel').length;
     };
-    expect([grant(false), grant(true)]).toEqual([2, 4]);
+    expect([grant(false), grant(true)]).toEqual([1, 2]);
   });
 
-  it('Soul Defiler casts Staff of Guel AND Picnic at End of Turn (both twice gilded)', () => {
+  it('Soul Defiler casts Staff of Guel at End of Turn, twice gilded (owner 2026-12-10: the Picnic is gone)', () => {
     const cast = (golden: boolean): RunState => {
       const s = recruit({ board: [body('dm_curator', 's', { golden })], shop: [{ uid: 'o1', cardId: 'dm_knocked' }] } as Partial<RunState>);
       applyEndOfTurn(s);
@@ -231,8 +231,8 @@ describe('Demon numbers', () => {
     };
     const plain = cast(false);
     const gilded = cast(true);
-    expect(plain.spellsThisTurn, 'two casts').toBe(2);
-    expect(gilded.spellsThisTurn, 'four casts').toBe(4);
+    expect(plain.spellsThisTurn, 'one cast').toBe(1);
+    expect(gilded.spellsThisTurn, 'two casts').toBe(2);
   });
 });
 
@@ -247,7 +247,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     expect(s.shopEaten?.map((e) => e.eaterUid)).toEqual(['h', 'k1', 'k2']);
     expect(s.shop.length).toBe(2);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health], 'Knocked ate a 2/2').toEqual([4, 4]);
+    expect([k1.attack, k1.health], 'Knocked (2/1 since 2026-12-10) ate a 2/1').toEqual([4, 2]);
   });
 
   it('the Shop running dry ends the feast: later Demons eat nothing', () => {
@@ -261,7 +261,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     const s = recruit({ board: [body('dm_hydraskus', 'h', { golden: true }), body('dm_knocked', 'k1')], shop: shop(3) } as Partial<RunState>);
     applyEndOfTurn(s);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health]).toEqual([2 + 4, 2 + 4]);
+    expect([k1.attack, k1.health]).toEqual([2 + 4, 1 + 2]);
   });
 
   it('each bite is its OWN End-of-Turn beat (one projected step per Demon), landing on the committed board', () => {

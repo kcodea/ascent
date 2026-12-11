@@ -2325,6 +2325,10 @@ Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) p
   close. The slot counts it down ("Sell +1 Gold · 6s"), and it ends on its own expiry action, at combat entry, or
   at the turn flip. A Continue whose saved clock is already past the window resumes without it, and an old save
   holding a discount window loads with it dropped; the engine never reads a clock (`RunState.sellBonusWindow`).
+- **Amplified is SHELVED (owner 2026-12-10: "drop the amplified effect for now").** Everything that grants it is
+  archived: the runes Amplification, Grand Workshop and Empty Hands, and the minions Calibration Master and
+  Amplification Agnus. No set offers a way to Amplify. The machinery described below stays in the engine, so a saved
+  run that already owns one of them keeps working.
 - **Amplified** (owner design 2026-09-16, Set 3 batch 2): a per-Equipment STATE. The rune prints *"Equipment you
   do not use becomes Amplified."* (owner wording 2026-09-18); the glossary pill / Compendium define the state:
   *"An Amplified Equipment will trigger its effect twice for no additional gold."* An Amplified Equipment's next
@@ -3498,8 +3502,10 @@ keeps the roster and the rune pool it had.
   35 Neutrals, a dual-type minion counted in both), 74 Shop spells, 16 Quest minions, 16 Equip minions. Dwarf King,
   Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
 - **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
-  Outskirts', without the Zoo, with Efficient Tooling, Overcharge and Empty Hands, and with the eight runes built for
-  it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board, Griff's Nest).
+  Outskirts', without the Zoo, with Efficient Tooling and Overcharge (Empty Hands was archived 2026-12-10 with the
+  Amplified state) and without Sharpened Mugs (2026-12-10: Cascades already has Sharpened), and with the seven runes
+  built for it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board). Griff's Nest is
+  offered in The Outskirts too since 2026-12-10.
 - **It has no art yet**, so it has no reveal: the gate opens straight onto hero select (`docs/locations.md`).
 - **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
   the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
@@ -3668,15 +3674,37 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   summon it. Both sides work the same way.
 - **Cluck's gain is permanent in both phases.** A Beast played or summoned in the Shop, or summoned in a fight,
   grows it; the combat gain carries back to the board card.
-- **A tribe-gated Equipment aim.** Treat Bag, Leash and the Culling Knife name "a friendly Beast"
+- **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
   the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
-- **The Culling Knife aims once, and the heir is random** (owner 2026-11-30). You pick only the Beast to destroy. A
-  random other friendly minion (the run's seeded RNG, `randomSecond`) takes its current stats, doubled when Gilded.
-  The heir is never the Beast and never Pack Elder itself (R-TARGET-03). With no such minion on the board the Beast
-  is not a legal aim, so nothing lights and nothing is paid. The stats land first, then the destroy is a real Shop
-  death: the Beast's Echo fires, death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim,
-  `secondTarget`, stays as a general capability; no Equipment uses it.)
+- **The Culling Knife destroys a non-Beast and Pack Elder takes its stats** (owner rework 2026-12-10; it used to
+  destroy a Beast and give the stats to a random other minion). You pick one friendly minion that is NOT a Beast
+  (`targetNotTribe`; an All-types minion or one with Beast added is a Beast, so it is refused). The Pack Elder that
+  granted the Knife takes its current Attack and Health, doubled when Gilded. If that Pack Elder is gone when the
+  Knife fires outside the slot, the left-most other Pack Elder takes them; with none, nothing fires. The stats land
+  first, then the destroy is a real Shop death: its Echo fires, death watchers hear it and a Rise or Rebirth body
+  returns. (The two-pick aim, `secondTarget`, and the random heir, `randomSecond`, stay as general capabilities; no
+  Equipment uses either.)
+- **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
+  in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
+  carries its kept gains home to the hand card.
+- **The Outskirts balance pass, 2026-12-10 (owner; R-BALANCE-1210-01, R-RUNES-1210-01).** Petah: each spell you cast
+  gives 3 other random Beasts +2/+2, and the grant improves by +2/+2 for every 3 spells it has seen (a Ruby pays the
+  buff but does not count; the buff is paid before the cast is counted). Aleus +4/+4. Demon Horse +4/+4. Coinfire
+  +3/+1. Kegheart Dwarf +6/+3. Ruinous Lord +2/+2. Ancient Wanderer +2/+2. Knocked 2/1. Broodfire: Shout, your OTHER
+  Dragons +3/+3. Roarcollector: Rally, get a Help Wanted (Shop and combat). Muckslinger Discovers a Shout minion.
+  Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
+  Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
+  12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
+  (3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
+  Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
+  do not stack. Good Boy gives Health equal to the Attack given.
+- **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3
+  Dragons section). Pit Warden's Soul Jar costs 4. Feast Master gives +3/+3 (Gilded +6/+6). Backdraft is a Tier 3
+  3/4: "When a friendly Demon dies, deal 3 damage to a random enemy" (Gilded: 2 different enemies; another Demon,
+  never its own death; combat only). Piggy's Quest is "Sell 6 minions". Pocket Change is a Tier 4 spell. Mirror Image
+  cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
+  tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
@@ -3989,10 +4017,11 @@ a combat cast (Whaloo) is not from hand.
 - **Falx** (T5 6/5): "**Whisper:** Trigger a friendly minion's **Shout**." Its Whisper, **Ripple**, re-fires the target's
   Shout through the shared Shout-replay path. A target with no Shout refuses the cast and Ripple stays in hand (the
   Resonance rule). A Gilded Falx's Ripple triggers the Shout twice.
-- **Queen Morro** (T5 7/8): "Your spells cast an additional time in combat." (Gilded: 2.) Every spell her side casts in
-  combat (Shop spells cast by effects, rune and minion casts, Whispers, a Ruby played outside a spell) resolves once
-  more, each a real counted cast. Added to Runebloom Matriarch and the Ancient of War; live (a dead Morro stops). Shop
-  casts are untouched.
+- **Queen Morro** (T5 7/8): "Your Shop spells cast an additional time." (Gilded: 2.) Owner rework 2026-12-10; she
+  used to repeat every spell cast in combat. While she is on your board, every Shop spell you cast from hand casts
+  once more per Morro (two for a Gilded one), added like every other "additional time" source, each a real counted
+  cast. Shop spells only: never a Ruby, a Whisper or a Gift, never a spell that cannot multi-cast, and nothing in
+  combat.
 - **Shush** (T4 5/4): "**Equip Jar of Secrets (2):** Get **3** random **Whispers**." "(2)" is the Gold cost (the Equip
   convention). The draws come from the Whispers of your tier and below (Whisper tiers, above) and follow every Whisper
   rule. A Gilded Shush's Jar gets 3 Gilded Whispers.

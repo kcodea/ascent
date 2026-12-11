@@ -51,7 +51,8 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Treat Bag (1):** give a friendly **Beast** **+8/+6**. Repeat for every **Beast** you played this turn.',
   },
   {
-    // QUEST (minion keyword): Beasts summoned on your side in combat. Reward: a Tier 6 Beast Discover (Gilded: two).
+    // QUEST (minion keyword): Beasts summoned on your side in combat. Reward: a Discover of Tier 5 and Tier 6 Beasts,
+    // whatever your Shop tier (owner balance 2026-12-10, was exactly Tier 6). Gilded: two.
     id: 'b2_packmother',
     name: 'Pack Mother',
     tribe: 'beast',
@@ -60,9 +61,9 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'summonCombat', tribe: 'beast', count: 15 }, reward: { kind: 'discover', tier: 6, tribe: 'beast' } },
-    text: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover** a **Tier 6 Beast**.',
-    goldenText: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover 2 Tier 6 Beasts**.',
+    quest: { goal: { kind: 'summonCombat', tribe: 'beast', count: 15 }, reward: { kind: 'discover', tier: 6, minTier: 5, tribe: 'beast' } },
+    text: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover** a **Beast** from **Tier 5 or 6**.',
+    goldenText: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover 2 Beasts** from **Tier 5 or 6**.',
   },
   {
     // QUEST: play 6 Beasts. The reward is a NEW CARD in hand, Griff (below), not a transformation. A Gilded Hibernator
@@ -93,8 +94,9 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
   },
   {
-    // Equip minion: Culling Knife (3 Gold), ONE aim: the Beast to destroy. A random other friendly minion (never the Beast
-    // or Pack Elder) takes its stats (owner 2026-11-30). The destroy is a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
+    // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Pack Elder itself takes its stats
+    // (owner balance 2026-12-10; was: destroy a Beast, a random other minion takes the stats). The destroy is a real
+    // Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
     id: 'b2_packelder',
     name: 'Pack Elder',
     tribe: 'beast',
@@ -103,11 +105,12 @@ export const SET5_BEASTS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'culling_knife' } }],
-    text: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give its stats to a random friendly minion.',
-    goldenText: '**Equip Culling Knife (3):** destroy a friendly **Beast**. Give **double** its stats to a random friendly minion.',
+    text: '**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give its stats to this.',
+    goldenText: '**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give **double** its stats to this.',
   },
   {
-    // Equip minion: Call of the Wild (3 Gold; planner balance 2026-12-01, was 1): a Discover of exactly Tier 6 Beasts, whatever your Shop tier.
+    // Equip minion: Call of the Wild (2 Gold): a Beast Discover at or below your Shop tier (owner balance 2026-12-10;
+    // was 3 Gold for exactly Tier 6 Beasts).
     id: 'b2_beastmaster',
     name: 'Beastmaster',
     tribe: 'beast',
@@ -116,8 +119,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 7,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'call_of_the_wild' } }],
-    text: '**Equip Call of the Wild (3):** **Discover** a **Tier 6 Beast**.',
-    goldenText: '**Equip Call of the Wild (3):** **Discover 2 Tier 6 Beasts**.',
+    text: '**Equip Call of the Wild (2):** **Discover** a **Beast**.',
+    goldenText: '**Equip Call of the Wild (2):** **Discover 2 Beasts**.',
   },
   {
     // QUEST: Rally triggers on your side, every fire, Shop and combat. Reward: it becomes Kong (an evolve: the body,
@@ -165,11 +168,13 @@ export const SET5_BEASTS: CardDef[] = [
     tier: 4,
     attack: 3,
     health: 3,
-    keywords: ['EG'],
+    // NOT ENGRAVED since 2026-12-10 (owner: "Remove engraved from Griff"). The keyword it had from 2026-12-04 is gone, so
+    // neither a board Griff nor a hand copy keeps its combat gains. The engine's Engraved hand-copy carry-back stays.
+    keywords: [],
     token: true,
     effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
-    goldenText: '**Engraved.** When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    text: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    goldenText: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

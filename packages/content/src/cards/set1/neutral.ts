@@ -229,8 +229,8 @@ export const NEUTRAL: CardDef[] = [
     name: 'Tauntbreaker',
     tribe: 'neutral',
     tier: 4,
-    attack: 6,
-    health: 4,
+    attack: 8, // Owner balance 2026-12-10: 6/4 -> 8/2, and the Pummel is gone (Ward, Flurry and the Rally stay)
+    health: 2,
     // RL: its text says **Rally:** but the keyword was missing — so the rally quest tally, the Rally
     // doublers, and Rune of Rallying's SoC pass all skipped it (owner bug 2026-07-18). The strip factory
     // itself is target-guarded, so doubler/SoC re-fires without a target no-op safely.
@@ -242,10 +242,9 @@ export const NEUTRAL: CardDef[] = [
     // Gilded doubles the payout (2 spells), never the threshold, like every other Pummel.
     effects: [
       { on: 'onAttack', do: 'onAttackStripKeywords', params: { keywords: ['T', 'R'] } },
-      { on: 'passive', do: 'dealtDamageGetRandomSpell', params: { every: 25, count: 1 } },
     ],
-    text: '**Rally:** Remove **Taunt** and **Rise** from the target. **Pummel (25):** Get a random **Shop Spell**. (Once per combat)',
-    goldenText: '**Rally:** Remove **Taunt** and **Rise** from the target. **Pummel (25):** Get **2** random **Shop Spells**. (Once per combat)',
+    text: '**Rally:** Remove **Taunt** and **Rise** from the target.',
+    goldenText: '**Rally:** Remove **Taunt** and **Rise** from the target.',
   },
   {
     // Spell-Discover Battlecry — opens a Discover of three random spells (the normal Discover only offers
@@ -399,14 +398,15 @@ export const NEUTRAL: CardDef[] = [
     // Gold less (handled in the reducer's spell-buy cost, via spellCostReduction). Golden → 2 less.
     id: 'lazarus',
     name: 'Lazarus',
-    tribe: 'undead',
+    tribe: 'neutral', // Owner balance 2026-12-10: an All-types minion (was Undead). The ALL pill says so; the text does not.
+    universalTribe: true,
     tier: 4,
     attack: 5,
     health: 4,
     keywords: [],
     effects: [],
-    text: 'While on your board, **shop spells cost 1 less**.',
-    goldenText: 'While on your board, **shop spells cost 2 less**.',
+    text: '**Shop spells** cost **1** less.',
+    goldenText: '**Shop spells** cost **2** less.',
     token: true,
   },
   {

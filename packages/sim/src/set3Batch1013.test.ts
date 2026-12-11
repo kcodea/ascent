@@ -61,12 +61,12 @@ describe('roster', () => {
     expect(CARD_INDEX['ce3_coronadevotee']).toMatchObject({ tier: 4, attack: 4, health: 5, text: '**Sell:** Collapse your **Starform**.' });
   });
 
-  it('the three new Neutrals: Indy and Agnus are drawable in set 3, the Golden Monkey is a token', () => {
+  it('the three new Neutrals: Indy is drawable in set 3, Agnus was archived 2026-12-10 (the Amplified state shelved), the Golden Monkey is a token', () => {
     expect(CARD_INDEX['n3_indy']).toMatchObject({ tribe: 'neutral', tier: 4, attack: 5, health: 5 });
     expect(CARD_INDEX['n3_agnus']).toMatchObject({ tribe: 'neutral', tier: 7, attack: 10, health: 10 });
     expect(CARD_INDEX['n3_goldenmonkey']).toMatchObject({ tribe: 'neutral', tier: 1, attack: 6, health: 6, keywords: ['T'], token: true });
     expect(set3).toContain('n3_indy');
-    expect(set3).toContain('n3_agnus');
+    expect(set3, 'archived: in no pool, still resolvable').not.toContain('n3_agnus');
     expect(poolFor('set3').buyable.map((c) => c.id)).not.toContain('n3_goldenmonkey');
     expect(CARD_INDEX['n3_indy']!.id, 'a distinct id from the hero Indy').not.toBe('indy');
   });

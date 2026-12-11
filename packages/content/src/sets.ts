@@ -513,13 +513,13 @@ export const SETS: Record<SetId, SetDef> = {
     enabled: false,
     tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Set 2's five
     // "The Outskirts' rules with a different roster": Set 2's runes, run-level quests, Ancients and every other
-    // set-gated rule, through `rulesLike`. Its own rune corrections: no Zoo (Beardsley is not here), and the three
+    // set-gated rule, through `rulesLike`. Its own rune corrections: no Zoo (Beardsley is not here), and the two
     // Equipment runes that are otherwise Set 3's (Cascades has Equip minions). The runes built for this roster carry
     // `sets: ['set5']` themselves.
     rulesLike: 'set2',
     runes: {
-      include: ['rune_efficient_tooling', 'rune_overcharge', 'rune_empty_hands'],
-      exclude: ['rune_zoo'],
+      include: ['rune_efficient_tooling', 'rune_overcharge'], // Empty Hands left with the Amplified state (archived 2026-12-10)
+      exclude: ['rune_zoo', 'rune_sharpened_mugs'], // Sharpened Mugs (2026-12-10) is The Outskirts' Sharpened; Cascades has its own
     },
     // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
     // (`cards/set5/`). Append only: pool order seeds the Shop.

@@ -444,16 +444,16 @@ describe("ELDER'S VOICE: End of Turn: Repeat the first Shout played this turn tw
     expect(s.eldersVoiceShout?.golden).toBe(true);
     expect(s.eldersVoiceShout?.body.cardId).toBe('d2_broodfire');
   });
-  it('fires the Shout twice at End of Turn, the body on board as the source (it buffs itself too)', () => {
+  it('fires the Shout twice at End of Turn, the body on board as the source (never itself: "other Dragons" since 2026-12-10)', () => {
     const r = eot(['rune_elders_voice']);
-    expect(gain(r)).toEqual({ attack: 6, health: 4 });
-    expect(sumFrom(r.s.board.find((c) => c.cardId === 'd2_broodfire')!, 'Broodfire')).toEqual({ attack: 9, health: 6 }); // play + 2 repeats
+    expect(gain(r)).toEqual({ attack: 6, health: 6 });
+    expect(sumFrom(r.s.board.find((c) => c.cardId === 'd2_broodfire')!, 'Broodfire')).toEqual({ attack: 0, health: 0 }); // Broodfire never buffs itself
   });
   it('the body does not need to be on board: gone, the Shout still repeats twice (its self-part fizzles)', () => {
-    expect(gain(eot(['rune_elders_voice'], { removeBody: true }))).toEqual({ attack: 6, health: 4 });
+    expect(gain(eot(['rune_elders_voice'], { removeBody: true }))).toEqual({ attack: 6, health: 6 });
   });
   it('a Gilded Shout repeats Gilded', () => {
-    expect(gain(eot(['rune_elders_voice'], { golden: true, removeBody: true }))).toEqual({ attack: 12, health: 8 });
+    expect(gain(eot(['rune_elders_voice'], { golden: true, removeBody: true }))).toEqual({ attack: 12, health: 12 });
   });
   it('no Shout played this turn: nothing; without the rune: nothing', () => {
     expect(gain(eot([]))).toEqual({ attack: 0, health: 0 });
@@ -464,14 +464,14 @@ describe("ELDER'S VOICE: End of Turn: Repeat the first Shout played this turn tw
     expect(questEndOfTurnBeats(empty).some((x) => x.effect === 'runeEldersVoice')).toBe(false);
   });
   it('Drakko multiplies each repeat (inside the Shout fold): 2 x 2 = 4 fires', () => {
-    expect(gain(eot(['rune_elders_voice'], { board: [body('k', 'drummer')], removeBody: true }))).toEqual({ attack: 12, health: 8 });
+    expect(gain(eot(['rune_elders_voice'], { board: [body('k', 'drummer')], removeBody: true }))).toEqual({ attack: 12, health: 12 });
   });
   it('Chronos repeats the End of Turn (outside it): 2 x 2 = 4 fires; Drakko + Chronos: 2 x 2 x 2 = 8', () => {
-    expect(gain(eot(['rune_elders_voice'], { board: [body('c', 'chronos')], removeBody: true }))).toEqual({ attack: 12, health: 8 });
-    expect(gain(eot(['rune_elders_voice'], { board: [body('c', 'chronos'), body('k', 'drummer')], removeBody: true }))).toEqual({ attack: 24, health: 16 });
+    expect(gain(eot(['rune_elders_voice'], { board: [body('c', 'chronos')], removeBody: true }))).toEqual({ attack: 12, health: 12 });
+    expect(gain(eot(['rune_elders_voice'], { board: [body('c', 'chronos'), body('k', 'drummer')], removeBody: true }))).toEqual({ attack: 24, health: 24 });
   });
   it('two copies: twice each (4 fires); every repeat is its own End-of-Turn beat', () => {
-    expect(gain(eot(['rune_elders_voice', 'rune_elders_voice'], { removeBody: true }))).toEqual({ attack: 12, health: 8 });
+    expect(gain(eot(['rune_elders_voice', 'rune_elders_voice'], { removeBody: true }))).toEqual({ attack: 12, health: 12 });
     let s = withRune(['rune_elders_voice'], { hand: [body('h1', 'd2_broodfire')], board: [body('d', DRAGON), body('c', 'chronos')] });
     s = act(s, { type: 'play', uid: 'h1' });
     expect(questEndOfTurnBeats(s).filter((x) => x.effect === 'runeEldersVoice')).toHaveLength(4); // 2 repeats x Chronos

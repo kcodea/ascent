@@ -107,7 +107,7 @@
   width: clamp(72px, 19vw, 104px);
   height: auto;
   margin-bottom: var(--s1);
-  /* The mark is painted with its own shadow; this only adds a soft gold glow round it. */
+  /* A soft gold glow round the mark. */
   filter: drop-shadow(0 0 26px color-mix(in srgb, var(--gold-light) 40%, transparent));
 }
 

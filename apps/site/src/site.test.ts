@@ -97,7 +97,7 @@ describe('index.html', () => {
     const crest = document.querySelector<HTMLImageElement>('img.top__crest')!;
     expect(crest.getAttribute('src')).toBe('/hero/logo.webp');
     expect(crest.getAttribute('width')).toBe('480');
-    expect(crest.getAttribute('height')).toBe('524');
+    expect(crest.getAttribute('height')).toBe('492');
     expect(crest.alt).toBe('');
   });
 

@@ -80,7 +80,7 @@ After a UI change, re-record the affected slots from this table.
 | `rearrange` | A minion being dragged to a new slot after the turn's time is up. |
 | `save-continue` | Save & Quit, then the title screen's Continue. |
 | `runeforge` | A four-rune offer and one being bought. |
-| `ancient-select` | The three-of-six Ancient Discover and a pick. |
+| `ancient-select` | The whole awakening: the meter fills, the six Ancients slam in, three are offered, one is picked. |
 | `career-chart` | The Career chart with a game pinned, its board and runes showing. |
 | `pack-opening` | A pack opened in the Pack Shop and its five cards turned over. |
 

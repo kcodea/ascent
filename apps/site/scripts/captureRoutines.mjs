@@ -196,11 +196,14 @@ export const ROUTINES = {
       await sleep(300);
       await p.ev(() => window.useGame.getState().dispatch({ type: 'ancientSetMeter', points: 16 }));
       await p.page.waitForSelector('.anc-offer .anc-choose.in', { timeout: 20000 });
-      await sleep(1800);
+      await sleep(1600);
       await click(p, await rectOf(p, '.anc-cards .anc-slot button.anc-card', 1));
-      await sleep(3000);
-      await p.debugShot('anc-after');
-      return { start: start + 2.3, end: Math.min(p.now(), start + 9.5), still: start + 5.5, crop: { x: 320, y: 180, w: 1280, h: 720 }, share: true };
+      const picked = p.now();
+      await moveTo(p, { x: 1500, y: 900 });
+      await sleep(3200);
+      // The whole sequence: the meter fills, the six Ancients slam in and three step forward, the offer, the pick, and
+      // the chosen Ancient's power flying to the hero. The still is the six of them side by side.
+      return { start: start + 0.8, end: picked + 2.1, still: start + 3.3, share: true, squeeze: 7 };
     },
   },
   'pack-opening': {

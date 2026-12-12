@@ -61,6 +61,8 @@ const HOLO_TESTERS = read('2026-12-26-holo-testers.sql');
 const WATERCOLOR = read('2026-12-26-watercolor-pack.sql');
 /** The Chibi Pack joins the themed packs (R-PROG-PACK-40): runs right after it. */
 const CHIBI = read('2026-12-28-chibi-pack.sql');
+/** The 32 Bit Pack joins the themed packs (R-PROG-PACK-44): c_styles gains 'themed-32bit' in the three functions; runs right after it. */
+const BIT32 = read('2027-01-01-32bit-pack.sql');
 /** This file's own tests open packs with RANDOM draws and count duplicates, so the holographic chance is 0 here; the
  * holographic block at the end sets it to 1000 for itself. */
 const HOLO_OFF = "update public.pack_config set economy = jsonb_set(economy, '{holoPermille}', '0') where id = 1;";
@@ -213,7 +215,7 @@ beforeAll(async () => {
   await db.exec(THEMED_TAB);
   await db.exec(HOLO_TESTERS);
   await db.exec(WATERCOLOR);
-  await db.exec(CHIBI);
+  await db.exec(CHIBI); await db.exec(BIT32);
   await db.exec(HOLO_OFF);
   await db.exec(API_GRANTS);
   const c = catalogSyncPayload(CATALOG);
@@ -931,7 +933,7 @@ describe('grants', () => {
     await db.exec(THEMED_TAB);
     await db.exec(HOLO_TESTERS);
     await db.exec(WATERCOLOR);
-    await db.exec(CHIBI);
+    await db.exec(CHIBI); await db.exec(BIT32);
     await db.exec(HOLO_OFF);
     await db.exec(API_GRANTS);
     await db.exec('update public.progression_config set packs_enabled = true where id = 1;');
@@ -1031,6 +1033,7 @@ describe('R-PROG-PACK-35: a duplicate minion skin can open as its holographic ve
     await db.exec(HOLO);
     await db.exec(WATERCOLOR); // HOLO put its older roll back; the Watercolor file re-creates it with the twelfth style
     await db.exec(CHIBI); // and the Chibi file with the thirteenth
+    await db.exec(BIT32); // and the 32 Bit file with the fourteenth
     await db.exec(API_GRANTS);
     expect((await one<{ n: number }>("select (economy->>'holoPermille')::int as n from public.pack_config where id = 1")).n).toBe(1000);
   });

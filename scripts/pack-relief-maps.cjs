@@ -67,6 +67,7 @@ const PACKS = {
   sketchbook: { logo: [0.38, 0.487], forms: 0.2, parts: 0.25, detail: 0.5, slope: 4.5, ground: 0.3 }, // pencil on paper: nearly flat, the lines bite in
   watercolor: { logo: [0.335, 0.48], forms: 0.3, parts: 0.3, detail: 0.45, slope: 5, ground: 0.4 }, // watercolor on paper: soft washes, a little tooth
   chibi: { logo: [0.385, 0.48], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // glossy candy-pastel cartoon print, like Emote
+  thirtytwobit: { logo: [0.455, 0.56], forms: 0.4, parts: 0.5, detail: 0.34, slope: 5.5, ground: 1 }, // printed foil, a foggy 1997 console scene
 };
 // The template's named parts, as soft ellipses in shares of the wrapper (cx, cy, rx, ry) and their swell.
 const PARTS = [

@@ -459,7 +459,8 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   color: var(--muted);
 }
 
-.runes {
+.runes,
+.runes__lead + .ancients {
   margin-top: var(--s4);
 }
 
@@ -1543,12 +1544,13 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   }
 
   /* The rune row sits under a one-line lead-in, so its three rows shift down by one. */
-  .section--runeforge > .runes__lead {
+  :is(.section--runeforge, .section--ancients) > .runes__lead {
     grid-column: 1 / -1;
     grid-row: 6;
   }
 
-  .section--runeforge > .runes {
+  .section--runeforge > .runes,
+  .section--ancients > .ancients {
     grid-row: 7;
   }
 
@@ -1556,9 +1558,13 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     grid-row: 8;
   }
 
+  .section--ancients > .ashow {
+    grid-row: 9;
+  }
+
   .section--ancients > .herobase {
     grid-column: 1 / -1;
-    grid-row: 7;
+    grid-row: 8;
     grid-template-columns: auto auto auto minmax(0, 1fr);
     padding: var(--s4) var(--s5);
   }

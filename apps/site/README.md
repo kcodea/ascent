@@ -88,6 +88,3 @@ Mode stills (one still each, 640x360, no clip):
 
 | Still | What it must show |
 | --- | --- |
-| `mode-versus` | One representative Versus screen. |
-| `mode-duos` | One representative Duos screen. |
-| `mode-gauntlet` | One representative Gauntlet screen. |

@@ -17,6 +17,11 @@
     "width": 192,
     "format": "webp"
   },
+  "powers/indy.webp": {
+    "src": "packages/ui/src/art/powers/indy.webp",
+    "width": 128,
+    "format": "webp"
+  },
   "ranks/bronze.webp": "packages/ui/src/art/ranks/bronze.webp",
   "ranks/silver.webp": "packages/ui/src/art/ranks/silver.webp",
   "ranks/gold.webp": "packages/ui/src/art/ranks/gold.webp",

@@ -79,18 +79,18 @@
 
     <main>
       <section id="async" class="section section--async">
-        <p class="eyebrow">Play on your time</p>
-        <h2>Take the time you need</h2>
+        <p class="eyebrow">Play at your own pace</p>
+        <h2>Need a second to think?</h2>
         <p class="lede">
-          You fight other players' boards, and nobody else has to be online when you are. The clock gives you room to
-          think.
+          No problem! Because you face snapshots of other players, you will have plenty of moments to take all the time
+          you need to form the perfect Beast line, or even save and quit to join the fray again later.
         </p>
         <ol class="points" role="list">
           <li class="point point--clip" data-point="clock">
             <span class="point__icon"><img src="/art/medallions/clock.webp" alt="" width="128" height="128" loading="lazy" /></span>
             <div class="point__text">
-              <h3>The clock stops for big choices</h3>
-              <p>While a Discover, the Runeforge or Ancient select is open, your timer waits until you pick.</p>
+              <h3>We stop the clock at big thinking moments.</h3>
+              <p>While a Discover, the Runeforge or Ancient select is open, your timer waits until you make a choice.</p>
             </div>
             <figure class="capture" data-capture="discover-timer">
               <img
@@ -107,7 +107,7 @@
             <span class="point__icon"><img src="/art/medallions/gold.webp" alt="" width="128" height="128" loading="lazy" /></span>
             <div class="point__text">
               <h3>The Gold Fuse</h3>
-              <p>Your turn timer does not start until you have spent a set amount of Gold.</p>
+              <p>Your turn timer does not start until you have spent a set amount of Gold. This should help players learn the cards at their own pace. This fuse shortens as you climb the ranks!</p>
             </div>
             <figure class="capture" data-capture="gold-fuse">
               <img
@@ -124,7 +124,7 @@
             <span class="point__icon"><img src="/art/medallions/swap.webp" alt="" width="128" height="128" loading="lazy" /></span>
             <div class="point__text">
               <h3>Out of time? Keep arranging.</h3>
-              <p>When your time is up, you can still rearrange your board before the fight.</p>
+              <p>When time is up, you can still rearrange your board before starting the fight. Remember, a great board is made even better with appropriate positioning!</p>
             </div>
             <figure class="capture" data-capture="rearrange">
               <img
@@ -140,8 +140,8 @@
           <li class="point point--clip" data-point="save">
             <span class="point__icon"><img src="/art/medallions/return.webp" alt="" width="128" height="128" loading="lazy" /></span>
             <div class="point__text">
-              <h3>Come back to your game</h3>
-              <p>Save and quit, then continue where you left off.</p>
+              <h3>Life getting in the way? No problem!</h3>
+              <p>You have the option to Save and quit, then continue where you left off, no matter how long it's been.</p>
             </div>
             <figure class="capture" data-capture="save-continue">
               <img
@@ -159,8 +159,11 @@
 
       <section id="runeforge" class="section section--runeforge">
         <p class="eyebrow">The Runeforge</p>
-        <h2>Runes that last the whole run</h2>
-        <p class="lede">Each time the forge opens it offers four runes and you take one. Its power stays with you for the rest of the run.</p>
+        <h2>Powerful effects that transform your run.</h2>
+        <p class="lede">
+          On turns 6 and 9, the forge opens, offering four game-changing (and sometimes breaking) options.<br /><br />
+          Don't like what you see? Spend your 1 refresh wisely to get a new set of runes.
+        </p>
         <figure class="capture" data-capture="runeforge">
           <img
             data-poster
@@ -171,7 +174,7 @@
             loading="lazy"
           />
         </figure>
-        <p class="runes__lead">Some runes hand you a card. Pick one to see what it gives.</p>
+        <p class="runes__lead">Some runes even provide you with a minion to play. Below are a few examples of what to expect.</p>
         <ul class="ancients runes" role="list">
           <li>
             <button type="button" class="ancient rune" data-rune="chimerus" aria-pressed="true" aria-controls="rune-chimerus">
@@ -300,10 +303,11 @@
 
       <section id="ancients" class="section section--ancients">
         <p class="eyebrow">The Ancients</p>
-        <h2>Summon an Ancient, change your hero</h2>
+        <h2>Summon an Ancient to supercharge your hero power</h2>
         <p class="lede">
-          Earn 16 points to summon one: 1 for every shop roll and 2 for every combat round you finish. Then Discover
-          three of your hero's six Ancients. The one you choose changes your hero power for the rest of the game.
+          Summoning an Ancient is simple. They cost 16 points to summon. Refresh the shop for 1 point, and fight in
+          combat for 2.<br /><br />
+          There are 6 Ancients in total, and you will choose from 3 provided at random.
         </p>
         <figure class="capture" data-capture="ancient-select">
           <img
@@ -315,6 +319,7 @@
             loading="lazy"
           />
         </figure>
+        <p class="runes__lead">See below for examples of how these effects may look in game.</p>
         <ul class="ancients" role="list">
           <li>
             <button type="button" class="ancient" data-ancient="bonds" aria-pressed="true" aria-controls="ancient-bonds">
@@ -353,6 +358,18 @@
             </button>
           </li>
         </ul>
+        <div class="herobase">
+          <img class="herobase__hero" src="/art/heroes/indy.webp" alt="Indy" width="192" height="192" loading="lazy" />
+          <div class="herobase__who">
+            <p class="herobase__label">Example hero</p>
+            <h3 class="herobase__name">Indy</h3>
+          </div>
+          <img class="herobase__icon" src="/art/powers/indy.webp" alt="" width="128" height="128" loading="lazy" />
+          <div class="herobase__power">
+            <p class="herobase__label">Standard hero power</p>
+            <p class="herobase__text"><span class="herobase__pname">Masterwork</span>Make a friendly minion <b>Gilded</b>. Recharges after you spend 75 Gold.</p>
+          </div>
+        </div>
         <div class="ashow" aria-live="polite">
           <article class="ashow__panel is-on" id="ancient-bonds" data-ancient-panel="bonds">
             <img class="ashow__wash" src="/art/ancients/bonds.webp" alt="" width="512" height="512" loading="lazy" />
@@ -504,6 +521,24 @@
             </li>
           </ul>
         </figure>
+        <div class="live" data-live>
+          <div class="live__words">
+            <p class="eyebrow">Live Games</p>
+            <h3 class="live__title">Watch any ranked game as it happens</h3>
+            <p class="lede">
+              Every ranked game in progress is listed, from the hero pick onward, with no delay. The hottest game is
+              featured, and you can hop between games without leaving your seat.
+            </p>
+            <ul class="mode__facts">
+              <li>Tabs for the hottest games, your friends, Ranked and Duos.</li>
+              <li>Jump straight to a final two.</li>
+              <li>Auto-follow keeps you on the best game running.</li>
+            </ul>
+          </div>
+          <figure class="capture">
+            <img src="/modes/live-games.webp" alt="A host presenting floating crystal panes that each show a battle, with a crowd watching" width="1280" height="720" loading="lazy" />
+          </figure>
+        </div>
       </section>
 
       <section id="earn" class="section section--earn">
@@ -638,25 +673,111 @@
       </section>
 
       <section id="modes" class="section section--modes">
-        <p class="eyebrow">And more</p>
-        <h2>Other game modes</h2>
-        <ul class="modes">
-          <li class="mode">
-            <img data-mode="versus" src="/captures/mode-versus.jpg" alt="A Versus room with two players facing off" width="640" height="360" loading="lazy" />
-            <h3>Versus</h3>
-            <p>Play your friends live: head to head, a free-for-all of three or four, or two against two.</p>
-          </li>
-          <li class="mode">
-            <img data-mode="duos" src="/captures/mode-duos.jpg" alt="A Duos room, the players paired into teams" width="640" height="360" loading="lazy" />
-            <h3>Ranked Duos</h3>
-            <p>Queue with a teammate and climb the ladder together, against three other teams.</p>
-          </li>
-          <li class="mode">
-            <img data-mode="gauntlet" src="/captures/mode-gauntlet.jpg" alt="The Gauntlet stage select" width="640" height="360" loading="lazy" />
-            <h3>Gauntlet</h3>
-            <p>Clear single-player stages, each a 10-round duel against one hand-built opponent.</p>
-          </li>
-        </ul>
+        <p class="eyebrow">Choose your game</p>
+        <h2>Five ways to play</h2>
+        <div class="stage" data-stage>
+          <div class="stage__tabs" role="tablist" aria-label="Game modes">
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-versus" aria-controls="mode-versus" aria-selected="true">Versus</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-tag-team" aria-controls="mode-tag-team" aria-selected="false">2v2 Tag Team</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-ranked-duos" aria-controls="mode-ranked-duos" aria-selected="false">Ranked Duos</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-gauntlet" aria-controls="mode-gauntlet" aria-selected="false">Gauntlet</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-practice" aria-controls="mode-practice" aria-selected="false">Practice</button>
+          </div>
+          <div class="stage__deck">
+            <button type="button" class="reel__arrow stage__nav stage__nav--prev" data-stage-prev aria-label="Previous mode"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <article class="mode" id="mode-versus" role="tabpanel" aria-labelledby="mode-tab-versus" data-mode="versus">
+              <img class="mode__art" src="/modes/versus.webp" alt="Two heroes facing off while a crowd watches from the stands" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Versus</h3>
+                <p class="mode__hook">Your friends, live, in your own room.</p>
+                <p class="mode__text">Open a room and it stays open: play, rematch and swap seats without ever leaving. Go head to head, or seat three or four for a round robin where everyone fights everyone.</p>
+                <ul class="mode__facts">
+                  <li>Up to 20 friends can watch from the stands.</li>
+                  <li>Every player shows as a card: wins are Attack, losses are Health.</li>
+                  <li>The host can add a twist: Freedom or Summit.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>2 to 4 players</li>
+                  <li>Unrated</li>
+                  <li>Live</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-tag-team" role="tabpanel" aria-labelledby="mode-tab-tag-team" data-mode="tag-team">
+              <img class="mode__art" src="/modes/tag-team.webp" alt="Two teams of two, each with one fighter in front and a teammate leaping in behind" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>2v2 Tag Team</h3>
+                <p class="mode__hook">Two boards a side. One fight.</p>
+                <p class="mode__text">Team up in a Versus room for a single tag-team fight each round. When your board falls, your teammate&#39;s steps in against whatever is left standing.</p>
+                <ul class="mode__facts">
+                  <li>You each build your own board with your own Gold and hero.</li>
+                  <li>The second board arrives with its own Start of Combat.</li>
+                  <li>If the first board wins outright, the second flies in to add to the damage.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>4 players, 2 teams</li>
+                  <li>Unrated</li>
+                  <li>Live</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-ranked-duos" role="tabpanel" aria-labelledby="mode-tab-ranked-duos" data-mode="ranked-duos">
+              <img class="mode__art" src="/modes/ranked-duos.webp" alt="Two teammates climbing a stair lined with rank medals" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Ranked Duos</h3>
+                <p class="mode__hook">Climb the ladder as a team.</p>
+                <p class="mode__text">Flip the Ranked card to Duo, invite a friend and name your team. You share one team rating and one medal, and every game puts you against three other teams.</p>
+                <ul class="mode__facts">
+                  <li>Your party stays together between games.</li>
+                  <li>All eight heroes at the table are different.</li>
+                  <li>Your team&#39;s progress shows after every game.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>2 players, 4 teams</li>
+                  <li>Rated</li>
+                  <li>With a friend</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-gauntlet" role="tabpanel" aria-labelledby="mode-tab-gauntlet" data-mode="gauntlet">
+              <img class="mode__art" src="/modes/gauntlet.webp" alt="One hero facing a towering opponent and its growing army" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Gauntlet</h3>
+                <p class="mode__hook">Ten rounds. One opponent. Survive.</p>
+                <p class="mode__text">Single-player stages, each a duel against one hand-built opponent whose board grows every round. You don&#39;t have to beat it, only outlast it.</p>
+                <ul class="mode__facts">
+                  <li>Five stages so far, one for each tribe.</li>
+                  <li>The opponent gains runes in rounds 6 and 9.</li>
+                  <li>Clearing a stage unlocks the next.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>1 player</li>
+                  <li>Unrated</li>
+                  <li>At your own pace</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-practice" role="tabpanel" aria-labelledby="mode-tab-practice" data-mode="practice">
+              <img class="mode__art" src="/modes/practice.webp" alt="A hero smashing a training dummy among floating cards, runes and gold, beside a frozen hourglass" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Practice</h3>
+                <p class="mode__hook">Try anything, risk nothing.</p>
+                <p class="mode__text">Sandbox Mode is a full game on your terms: choose the heroes, Health, turn length, tribes and the rank of the players you face. God Mode hands you 999 Gold, no clock and any card or rune on demand.</p>
+                <ul class="mode__facts">
+                  <li>Unlimited Health if you want it.</li>
+                  <li>Face Bronze, Silver, Gold or Platinum boards.</li>
+                  <li>Test a build before you take it to Ranked.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>1 player</li>
+                  <li>Unrated</li>
+                  <li>At your own pace</li>
+                </ul>
+              </div>
+            </article>
+            <button type="button" class="reel__arrow stage__nav stage__nav--next" data-stage-next aria-label="Next mode"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg></button>
+          </div>
+        </div>
       </section>
     </main>
 

@@ -459,7 +459,8 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   color: var(--muted);
 }
 
-.runes {
+.runes,
+.runes__lead + .ancients {
   margin-top: var(--s4);
 }
 
@@ -644,6 +645,74 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 /* The showcase card, in the style of the game's hero showcase: a navy card with a gilded edge, the portrait on the
    left fading into the card, and a blurred wash of the same art behind the words. Every panel shares one grid cell,
    so the card keeps one height whichever Ancient is up. */
+/* The hero the Ancient examples are about, and the power those examples change: shown once, between the six Ancients
+   and the showcase. */
+.herobase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s5);
+  padding: var(--s4);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--r-panel);
+  background: var(--showcase);
+}
+
+.herobase__hero,
+.herobase__icon {
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--showcase);
+}
+
+.herobase__hero {
+  width: 72px;
+  height: 72px;
+  object-position: 50% 20%;
+}
+
+.herobase__icon {
+  width: 56px;
+  height: 56px;
+  justify-self: center;
+}
+
+.herobase__label {
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.herobase__name {
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+}
+
+.herobase__text {
+  margin-top: var(--s1);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.herobase__pname {
+  display: block;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.herobase__text b {
+  color: var(--gold-light);
+  font-weight: 800;
+}
+
 .ashow {
   display: grid;
   margin-top: var(--s5);
@@ -1056,41 +1125,199 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   box-shadow: 0 0 8px 2px var(--c);
 }
 
-/* -- #modes: three smaller cards ---------------------------------------------------------------------------- */
+/* -- #modes: one stage, six tabs. With scripts off the tabs are hidden and every panel shows, stacked. ----------- */
 
-.section--modes > h2 {
-  font-size: var(--fs-h2-sm);
-}
-
-.modes {
+.stage {
   display: grid;
   gap: var(--s4);
   margin-top: var(--s5);
 }
 
-.mode {
+.stage__tabs {
+  display: none;
+}
+
+.stage.is-live .stage__tabs {
+  position: relative;
   display: flex;
-  flex-direction: column;
+  gap: var(--s1);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.stage__tab {
+  flex: none;
+  padding: 0.6em 1.1em;
+  border: 1px solid var(--ring);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  scroll-snap-align: center;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.stage__tab:hover {
+  color: var(--text);
+  border-color: var(--gold);
+}
+
+.stage__tab[aria-selected='true'] {
+  border-color: var(--gold-light);
+  background: var(--plate);
+  box-shadow: var(--bevel), 0 0 18px -6px var(--gold-light);
+  color: var(--gold-hi);
+}
+
+.stage__tab:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+
+/* The panels, with a round arrow at each side (the themed packs' arrow plate). On a phone the arrows sit over the
+   picture's two edges, level with its middle; with scripts off there is nothing to step through, so they are hidden. */
+.stage__deck {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  container-type: inline-size;
+}
+
+.stage__nav {
+  display: none;
+}
+
+.stage.is-live .stage__nav {
+  position: absolute;
+  z-index: 1;
+  top: calc(6px + (100cqw - 12px) * 0.28125);
+  display: grid;
+  margin-top: -22px;
+}
+
+.stage__nav--prev {
+  left: var(--s2);
+}
+
+.stage__nav--next {
+  right: var(--s2);
+}
+
+.mode {
+  display: grid;
+  gap: var(--s4);
   padding: 6px;
 }
 
-.mode img {
+.mode[hidden] {
+  display: none;
+}
+
+/* Live Games, under the medals of "Every game on record", set out as that section is: a label, a heading and a lede,
+   with a framed picture. */
+.live {
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+
+/* The frame's inset, as on a section's own capture: without it the picture covers the plate's inner ring. */
+.live > .capture {
+  padding: 6px;
+}
+
+.live__title {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  text-align: center;
+}
+
+.live .mode__facts {
+  max-width: 60ch;
+  margin: var(--s4) auto 0;
+}
+
+.mode__art {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--r-chip);
 }
 
-.mode h3 {
-  padding: var(--s3) var(--s2) 0;
-  font-size: var(--fs-body);
+.mode__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: 0 var(--s3) var(--s3);
 }
 
-.mode p {
-  padding: var(--s1) var(--s2) var(--s2);
+.mode h3 {
+  font-size: var(--fs-h2-sm);
+}
+
+.mode__hook {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--gold-light);
+}
+
+.mode__text {
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.mode__facts {
+  display: grid;
+  gap: var(--s1);
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--muted);
+}
+
+.mode__facts > li {
+  position: relative;
+  padding-left: 1.3em;
+}
+
+.mode__facts > li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0.2em;
+  width: 0.45em;
+  height: 0.45em;
+  transform: rotate(45deg);
+  background: var(--gold);
+}
+
+.mode__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-top: var(--s1);
+}
+
+.mode__stats > li {
+  padding: 0.3em 0.8em;
+  border: 1px solid var(--ring);
+  border-radius: var(--r-chip);
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-lo);
 }
 
 /* -- #get: the closing call, back on the title art ---------------------------------------------------------- */
@@ -1185,8 +1412,40 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     flex-wrap: nowrap;
   }
 
-  .modes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .stage.is-live .stage__tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .mode {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s5);
+  }
+
+  .mode__body {
+    padding: var(--s3) var(--s4) var(--s3) 0;
+  }
+
+  /* Beside the words the arrows straddle the panel's two edges, level with its middle. */
+  .stage.is-live .stage__nav {
+    top: 50%;
+  }
+
+  .stage__nav--prev {
+    left: -22px;
+  }
+
+  .stage__nav--next {
+    right: -22px;
+  }
+
+  /* Every panel is as tall as the tallest, so the page does not jump as the stage turns. */
+  .stage.is-live .mode {
+    min-height: 27rem;
   }
 }
 
@@ -1239,6 +1498,36 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     grid-row: 6;
   }
 
+  .section--tracking > .live {
+    grid-column: 1 / -1;
+    grid-row: 7;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  /* Mirrored against the Career block above it: picture on the left, words on the right. */
+  .live > .capture {
+    order: -1;
+  }
+
+  .live .eyebrow {
+    justify-content: flex-start;
+  }
+
+  .live .eyebrow::before {
+    display: none;
+  }
+
+  .live__title,
+  .live .lede {
+    text-align: left;
+  }
+
+  .live :is(.lede, .mode__facts) {
+    margin-inline: 0;
+  }
+
   :is(.section--runeforge, .section--ancients) > .ashow {
     grid-column: 1 / -1;
     grid-row: 7;
@@ -1255,17 +1544,34 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   }
 
   /* The rune row sits under a one-line lead-in, so its three rows shift down by one. */
-  .section--runeforge > .runes__lead {
+  :is(.section--runeforge, .section--ancients) > .runes__lead {
     grid-column: 1 / -1;
     grid-row: 6;
   }
 
-  .section--runeforge > .runes {
+  .section--runeforge > .runes,
+  .section--ancients > .ancients {
     grid-row: 7;
   }
 
-  .section--runeforge > .ashow {
+  :is(.section--runeforge, .section--ancients) > .ashow {
     grid-row: 8;
+  }
+
+  .section--ancients > .ashow {
+    grid-row: 9;
+  }
+
+  .section--ancients > .herobase {
+    grid-column: 1 / -1;
+    grid-row: 8;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    padding: var(--s4) var(--s5);
+  }
+
+  .herobase__who {
+    padding-right: var(--s5);
+    border-right: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
   }
 
   .ashow__panel {
@@ -1575,5 +1881,17 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     50% {
       transform: translateY(-8px);
     }
+  }
+}
+
+/* -- #modes on a wide screen: the arrows stand clear of the panel, in the page's margin ---------------------- */
+
+@media (min-width: 1340px) {
+  .stage__nav--prev {
+    left: -72px;
+  }
+
+  .stage__nav--next {
+    right: -72px;
   }
 }

@@ -51,6 +51,8 @@ jobs:
       - run: tar -C apps/web -xf web-dist.tar
       - name: Strip desktop-only files from the phone bundle
         run: node scripts/mobile-bundle-report.mjs apps/web/dist --strip >> "$GITHUB_STEP_SUMMARY"
+      - name: Inject the spike probe
+        run: node scripts/mobile-spike-probe.mjs apps/web/dist/index.html
       - run: npx cap sync android
         working-directory: apps/mobile
       - name: Build the debug APK
@@ -126,6 +128,10 @@ jobs:
             adb exec-out screencap -p > boot-45s.png
             sleep 45
             adb exec-out screencap -p > boot-90s.png
+            adb shell am force-stop com.kcodea.ascent
+            adb shell am start -n com.kcodea.ascent/.MainActivity
+            sleep 90
+            adb exec-out screencap -p > lite-90s.png
             adb logcat -d > logcat-all.txt
             grep -E "Capacitor|chromium|AndroidRuntime" logcat-all.txt > logcat.txt || true
             adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
@@ -136,5 +142,6 @@ jobs:
           path: |
             boot-45s.png
             boot-90s.png
+            lite-90s.png
             logcat.txt
           retention-days: 7

@@ -189,11 +189,32 @@ describe('index.html', () => {
     for (const c of ['Common', 'Rare', 'Epic', 'Legendary', 'Ancient']) expect(earn).toContain(c);
   });
 
-  it('names all three other modes', () => {
-    expect(document.querySelector('#modes h2')!.textContent).toBe('Other game modes');
-    const imgs = [...document.querySelectorAll<HTMLImageElement>('#modes img[data-mode]')];
-    expect(imgs.map((i) => i.getAttribute('data-mode'))).toEqual(['versus', 'duos', 'gauntlet']);
-    for (const i of imgs) expect(i.getAttribute('src')).toBe(`/captures/mode-${i.getAttribute('data-mode')}.jpg`);
+  it('the modes stage gives all six modes a tab and a full panel', () => {
+    expect(document.querySelector('#modes h2')!.textContent).toBe('Six ways to play');
+    const ids = ['versus', 'tag-team', 'ranked-duos', 'gauntlet', 'live-games', 'practice'];
+    const tabs = [...document.querySelectorAll('#modes [data-stage] [role="tablist"] > [role="tab"]')];
+    expect(tabs.map((t) => t.id)).toEqual(ids.map((i) => `mode-tab-${i}`));
+    // One tab starts selected; with scripts off every panel shows, so none is hidden in the markup.
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    for (const [n, id] of ids.entries()) {
+      const tab = tabs[n]!;
+      const panel = document.getElementById(`mode-${id}`)!;
+      expect(tab.getAttribute('aria-controls'), id).toBe(panel.id);
+      expect(panel.getAttribute('role'), id).toBe('tabpanel');
+      expect(panel.getAttribute('aria-labelledby'), id).toBe(tab.id);
+      expect(panel.hasAttribute('hidden'), id).toBe(false);
+      expect(panel.querySelector('h3')!.textContent, id).toBe(tab.textContent);
+      const art = panel.querySelector<HTMLImageElement>('img.mode__art')!;
+      expect(art.getAttribute('src'), id).toBe(`/modes/${id}.webp`);
+      expect(art.alt.length, id).toBeGreaterThan(10);
+      expect(existsSync(resolve(PUBLIC_DIR, `modes/${id}.webp`)), id).toBe(true);
+      expect(panel.querySelector('.mode__hook')!.textContent!.length, id).toBeGreaterThan(10);
+      expect(panel.querySelector('.mode__text')!.textContent!.length, id).toBeGreaterThan(80);
+      expect(panel.querySelectorAll('.mode__facts > li'), id).toHaveLength(3);
+      expect(panel.querySelectorAll('.mode__stats > li'), id).toHaveLength(3);
+    }
+    // Modes that are not live stay off the page.
+    expect(document.querySelector('#modes')!.textContent).not.toMatch(/Trial|Cascade/i);
   });
 
   it('every section has an eyebrow and exactly one h2', () => {

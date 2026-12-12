@@ -130,9 +130,6 @@ describe('capture stills', () => {
     'ancient-select',
     'career-chart',
     'pack-opening',
-    'mode-versus',
-    'mode-duos',
-    'mode-gauntlet',
   ].map((s) => `captures/${s}.jpg`);
 
   it('every poster the page references exists, and each is under 200 KB', () => {

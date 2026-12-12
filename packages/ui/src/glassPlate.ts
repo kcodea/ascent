@@ -1,4 +1,5 @@
 import { lensFilter } from './glassLens';
+import { publicArt } from './phoneArt';
 
 /**
  * GLASS PLATE REFRACTION, a DEV SPIKE (owner 2026-12-09: "what would be the cost of putting that glass refraction
@@ -49,7 +50,7 @@ function paint(): void {
   let style = document.getElementById(STYLE_ID);
   if (!current.on) { style?.remove(); return; }
   const filter = lensFilter({
-    profile: 'edge', id: ID, aspect: ASPECT, mask: `${import.meta.env.BASE_URL}frames/plates/interiors/frosted.webp`,
+    profile: 'edge', id: ID, aspect: ASPECT, mask: publicArt(`frames/plates/interiors/frosted.webp`),
     refraction: current.refraction, reach: current.reach, curve: current.curve, dispersion: current.dispersion,
   }, paint); // the outline loads once; `paint` runs again when it has
   if (!filter) { style?.remove(); return; } // not ready yet, or this browser cannot bend: the plain frost shows

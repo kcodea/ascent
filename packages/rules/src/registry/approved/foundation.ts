@@ -21654,4 +21654,55 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'pool_runs_upsert_from must keep `and r.benched is null`, or a benched run returns on its next upload (the test fails then only if it runs that file).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolBench.db.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
+  {
+    id: 'R-PROG-SKINS-35',
+    title: 'Skins batch 35: the 32 Bit set, thirteen hero skins and twenty-one Set 2 minion skins at an owner-picked rarity spread',
+    statement:
+      'The 32 Bit set is thirty-four crate skins, each targeting one hero or one Set 2 card by stable id and shipping its own 512px '
+      + 'WebP in packages/ui/src/art/skins/: thirteen playable heroes as hero skins and twenty-one Set 2 shop minions as minion '
+      + 'skins, redrawn as 1997 console models (few polygons, a face texture stretched over a blocky head). Only heroes that can be '
+      + 'played and minions in the Set 2 shop are in the set. Named "32 Bit <name>", dropping words to stay within 20 characters. '
+      + 'Their rarity is a spread across both halves, not the tavern tier: 9 Common, 10 Rare, 10 Epic and 5 Legendary, the busiest '
+      + 'paintings higher. Every one belongs to the 32 Bit Pack (R-PROG-PACK-44).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (the art)', quote: 'ok here are the zips for the cards in the PS1 Pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (which units)', quote: 'please remove any units that are not in set 2, including heroes' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (rarity, a pick from offered options)', quote: 'Scaled spread (Recommended)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (names, a pick from offered options)', quote: '32 Bit <Name> (Recommended)' },
+      { kind: 'code', ref: 'feat/32-bit-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 35; PACK_STYLE_MEMBERS themed-32bit); packages/ui/src/art/skins/ (34 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-12 (feat/32-bit-pack). The three shortened names (32 Bit Risen, 32 Bit Todd, 32 Bit Big Billy) and '
+      + 'which painting got which rarity are Claude calls for the owner to confirm. Seven archived heroes and eighteen minions '
+      + 'outside the Set 2 shop were in the supplied art and were left out. Ids continue each target own numbering (skin_indy_5 is '
+      + 'the fifth Indy hero skin). Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/skins.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-PROG-PACK-44',
+    title: 'The 32 Bit Pack is a Themed Pack of the 32 Bit skins, hero skins included',
+    statement:
+      'The 32 Bit Pack (look id themed-32bit) stands on the Themed Packs shelf after the other style packs, at the themed pack '
+      + 'price, and its guaranteed fifth card is always one of the 32 Bit skins, hero or minion. The server own list of style '
+      + 'packs (the c_styles constant in the pack look, shelf and roll functions) carries it, in the same order as '
+      + 'STYLE_PACK_IDS. Its wrapper wears the owner 32 Bit art, cut to fill the template with its dashed tear line just under '
+      + 'the cut, with a shine mask and a relief map generated from that art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (the brief)', quote: 'a new cosmetic pack for 20 random heroes in ascent' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (the wrapper)', quote: 'heres the pack art' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (the mask)', quote: 'no, you can add the mask yourself. you have for the others' },
+      { kind: 'code', ref: 'feat/32-bit-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS); scripts/pack-shine-masks.cjs, scripts/pack-relief-maps.cjs; supabase/migrations/2027-01-01-32bit-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then Chibi, then the 32 Bit Pack. Opening one gives five cards; the fifth is a 32 Bit skin such as 32 Bit Indy (a hero skin) or 32 Bit Nimbus (a minion skin).',
+    currentBehaviour:
+      'Conforms in code from 2026-12-12 (feat/32-bit-pack). Only minion skins have a holographic version, so a duplicate 32 Bit '
+      + 'hero skin always refunds Aether. The live shop offers the pack only once 2027-01-01-32bit-pack.sql has run in Supabase '
+      + 'AND the progression-inventory function serving the new catalog is deployed: before that the server neither names nor '
+      + 'rolls the style.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
 ];

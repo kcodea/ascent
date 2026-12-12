@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "lens-ripple",
+  "label": "Lens ripple (a glass ring that bends the board as it spreads)",
+  "tags": ["lens", "ripple", "starter"],
+  "duration": 520,
+  "layers": [
+    {
+      "primitive": "lens",
+      "anchor": "target",
+      "at": 0,
+      "name": "ripple",
+      "params": {
+        "shape": "ring",
+        "size": 360,
+        "refraction": 0.14,
+        "reach": 0.3,
+        "radius": 0.8,
+        "curve": 1.6,
+        "dispersion": 0,
+        "frost": 0,
+        "lifeMs": 520,
+        "scaleFrom": 0.2,
+        "scaleTo": 1,
+        "fadeIn": 0.08,
+        "fadeOut": 0.45,
+        "depth": "overEffects"
+      }
+    }
+  ]
+}

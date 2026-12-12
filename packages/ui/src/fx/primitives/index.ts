@@ -39,6 +39,7 @@ import './emitter';
 import './smoke';
 import './react';
 import './screen';
+import './lens';
 import './custom';
 import './targeting';
 import './sound';

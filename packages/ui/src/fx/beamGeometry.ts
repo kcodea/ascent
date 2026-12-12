@@ -56,6 +56,18 @@ export function makeBeamBuffers(): BeamMeshBuffers {
 }
 
 /**
+ * A point on a beam's CENTRELINE at along-fraction `u`, for its static `arc` only (no animated waver): the same
+ * sine-windowed bow `writeBeamMesh` lays the strip on. For a layer that has to lie on a beam's path (the lens band).
+ */
+export function beamArcPoint(ax: number, ay: number, bx: number, by: number, arc: number, u: number): { x: number; y: number } {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-3) return { x: ax, y: ay };
+  const bow = arc * len * Math.sin(Math.PI * u);
+  return { x: ax + dx * u + (-dy / len) * bow, y: ay + dy * u + (dx / len) * bow };
+}
+
+/**
  * Lay a beam strip from A(ax,ay) to B(bx,by) into `buf`. `phase` (radians) animates the waver bow; pass 0 for
  * a still beam. A zero-length beam (A≈B) writes nothing live (counts 0) rather than dividing by zero. Returns
  * live vertex/index counts; the index tail is zero-filled so a fixed index count never draws stale triangles.

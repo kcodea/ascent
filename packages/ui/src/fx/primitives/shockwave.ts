@@ -9,7 +9,8 @@ import { PALETTE_PRESETS, paletteTuple, tupleFloats } from '../palettes';
 import { FX_BLEND_MODES } from '../blendModes';
 import { registerPrimitive } from '../registry';
 import { NOISE_GLSL, POSTERIZE_PAL_GLSL } from '../shaderChunks';
-import { bakeCurveLut, isIdentityCurve, CURVE_PRESETS } from '../curve';
+import { bakeCurveLut, isIdentityCurve, sampleCurve, CURVE_PRESETS } from '../curve';
+import { GLASS_PARAM_SPECS, GlassRing } from '../glass';
 import { acquireShader, linkShader, prewarmShaders, releaseShader } from '../shaderPool';
 
 /**
@@ -372,6 +373,7 @@ const SPECS = {
     enabledWhen: { param: 'erode', above: 0 },
     help: 'How well a ring resists Erode — raise it and the noise takes smaller bites so the band reads solid, lower it and the same Erode chews it down to wisps. Does nothing while Erode is 0.',
   },
+  ...GLASS_PARAM_SPECS,
   ...BLUR_PARAM_SPECS,
   ...filterLabSpecs(FILTERS),
   ...TRANSFORM_PARAM_SPECS,
@@ -544,6 +546,8 @@ class ShockwaveInstance implements FxInstance<ShockwaveParams> {
   // The filter lab stack (core Blur + every toggle-gated pixi-filter). `clockSec` (starts at 0 here — no
   // field-phase offset) is its over-time clock, normalised by the one-shot ring duration.
   private readonly filters: FilterStack;
+  /** The glass riding this layer's FIRST ring (`glass.ts`): same radius, same fade. */
+  private readonly glass: GlassRing;
   private readonly transform: ContainerTransform;
   /** Last anchor `setHead` delivered, so an offset edit can re-place without waiting for the next frame.
    *  Starts at the container origin — the position the mesh would have held anyway before this existed. */
@@ -575,6 +579,7 @@ class ShockwaveInstance implements FxInstance<ShockwaveParams> {
     this.place();
     ctx.container.addChild(this.mesh);
     this.filters = new FilterStack(ctx.container, FILTERS);
+    this.glass = new GlassRing(ctx);
     this.transform = new ContainerTransform(ctx.container);
   }
 
@@ -616,6 +621,16 @@ class ShockwaveInstance implements FxInstance<ShockwaveParams> {
     const prog = durSec > 0 ? Math.min(1, this.clockSec / durSec) : 1;
     this.filters.frame(p, prog, dtMs / 1000);
     this.transform.frame(p, prog, dtMs / 1000, this.headX, this.headY);
+    if (p.glass > 0) {
+      // ring 0's radius and fade, by the fragment shader's own steps (phase, curve, ease, reverse, fade)
+      const clock = this.clockSec * p.speed;
+      const phase = this.oneShot ? clock : clock - Math.floor(clock);
+      const live = phase >= 0 && phase <= 1;
+      const shaped = isIdentityCurve(p.radiusCurve) ? phase : sampleCurve(p.radiusCurve, phase);
+      const eased = p.ease === 1 ? shaped : Math.pow(Math.max(shaped, 0), p.ease);
+      const rad = p.reverse ? 1 - eased : eased;
+      this.glass.frame(p, this.headX + p.offsetX, this.headY + p.offsetY, p.radius, p.thickness, rad, live ? Math.pow(1 - phase, p.fade) : 0);
+    } else this.glass.frame(p, 0, 0, 0, 0, 0, 0);
   }
 
   /** One-shot completion: true once the single expansion's last ring has finished fading (elapsed past
@@ -675,6 +690,7 @@ class ShockwaveInstance implements FxInstance<ShockwaveParams> {
     // (verified by reading its source), so there is no double-free either way. The geometry IS per-instance
     // (its quad is sized to this fire's `radius`) and is freed here. The SHADER goes back to the pool: its
     // GLSL is a module constant, and destroying it with `true` is what cost ~68 ms per fire.
+    this.glass.destroy();
     this.filters.destroy();
     this.mesh.destroy();
     this.geometry.destroy(true); // true = also free the position/UV/index buffers; we own them exclusively

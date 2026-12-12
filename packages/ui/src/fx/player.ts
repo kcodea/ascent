@@ -5,6 +5,7 @@ import { layerStateOf, type FxDef, type FxLayerState } from './def';
 import { MIN_CURVE_POINTS, sampleCurve } from './curve';
 import { getPrimitive } from './registry';
 import type { FxContext, FxInstance } from './primitive';
+import { TRAVEL_BOW } from './anchors';
 
 export interface FxPlayerOptions {
   loop?: boolean;
@@ -229,6 +230,7 @@ export function createPlayer(def: FxDef, ctx: FxContext, opts: FxPlayerOptions =
     // fresh container, never the shared overlay layer.
     const primCtx: FxContext = {
       container, renderer: ctx.renderer, oneShot, seed: seedFor(index), uids: ctx.uids, effectRoot: ctx.container,
+      travel: { bow: layer.bow ?? TRAVEL_BOW, up: layer.bowUp === true, minArc: layer.minArc ?? 0 },
     };
     const inst = prim.spawn(primCtx, coerceParams(prim.params, merged));
     live.set(index, { inst, container });

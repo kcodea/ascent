@@ -7,6 +7,9 @@ import type { FxParamSpecs, ParamsOf } from '../params';
 import type { FxContext, FxInstance, FxPrimitive } from '../primitive';
 import { FX_BLEND_MODES } from '../blendModes';
 import { registerPrimitive } from '../registry';
+import { publishPath, retirePath } from '../pathShare';
+import { GLASS_PARAM_SPECS, GlassPath } from '../glass';
+import { beamArcPoint } from '../beamGeometry';
 import { makeRng } from '../rng';
 import { acquireShader, linkShader, prewarmShaders, releaseShader } from '../shaderPool';
 import { makeBeamBuffers, writeBeamMesh, type BeamMeshBuffers, type BeamShape } from '../beamGeometry';
@@ -198,6 +201,7 @@ const SPECS = {
     kind: 'enum', label: 'Blend', group: 'Glow & colour', options: FX_BLEND_MODES, default: 'add',
     help: 'How the beam composites. Add gives the luminous look.',
   },
+  ...GLASS_PARAM_SPECS,
   ...BLUR_PARAM_SPECS,
   ...filterLabSpecs(FILTERS),
   ...TRANSFORM_PARAM_SPECS,
@@ -282,6 +286,8 @@ class BeamInstance implements FxInstance<BeamParams> {
   private params: BeamParams;
   private readonly oneShot: boolean;
   private readonly filters: FilterStack;
+  /** The glass along this beam's own path (`glass.ts`): rebuilt whenever the ends or the rolled arc change. */
+  private readonly glass: GlassPath;
   private readonly transform: ContainerTransform;
 
   private clockMs = 0;
@@ -301,10 +307,13 @@ class BeamInstance implements FxInstance<BeamParams> {
   // `arcSeed` each cast cycle (seeded so a combat replay reproduces the same bends).
   private arcSeed: number;
   private effectiveArc = 0;
+  /** The effect's root: where this beam publishes its path for sibling layers (`pathShare.ts`). */
+  private readonly root: object | undefined;
 
   constructor(ctx: FxContext, params: BeamParams) {
     this.params = params;
     this.oneShot = ctx.oneShot ?? false;
+    this.root = ctx.effectRoot;
     this.arcSeed = (ctx.seed === undefined ? Math.floor(Math.random() * 0xffffffff) : Math.floor(makeRng(ctx.seed)() * 0xffffffff)) >>> 0;
     this.rollArc();
     this.buffers = makeBeamBuffers();
@@ -315,6 +324,7 @@ class BeamInstance implements FxInstance<BeamParams> {
     this.mesh.visible = false;
     ctx.container.addChild(this.mesh);
     this.filters = new FilterStack(ctx.container, FILTERS);
+    this.glass = new GlassPath(ctx);
     this.transform = new ContainerTransform(ctx.container);
   }
 
@@ -385,6 +395,15 @@ class BeamInstance implements FxInstance<BeamParams> {
     const flick = p.flicker > 0 ? 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(this.clockMs / 1000 * p.flicker * TAU)) : 1;
     const bright = life * flick;
 
+    if (this.aimSet) {
+      publishPath(this.root, this, sx, sy, tx, ty, this.effectiveArc, reach);
+      if (this.glass.moved(p, p.width, sx, sy, tx, ty, this.effectiveArc)) {
+        const arc = this.effectiveArc;
+        this.glass.build(p, p.width, (u) => beamArcPoint(sx, sy, tx, ty, arc, u));
+      }
+      this.glass.show(0, reach, bright);
+    }
+
     const u = this.uniforms;
     u.uReach = reach;
     u.uAlpha = bright;
@@ -421,6 +440,8 @@ class BeamInstance implements FxInstance<BeamParams> {
   }
 
   destroy(): void {
+    retirePath(this.root, this);
+    this.glass.destroy();
     this.filters.destroy();
     this.mesh.destroy();
     this.geometry.destroy(true);

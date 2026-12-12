@@ -6,7 +6,9 @@ import { goodLuckIntro, shouldPlayGoodLuckIntro } from '../goodLuck/goodLuckIntr
 import { beginLobbyRevealFor } from '../lobbyReveal/beginLobbyReveal';
 import { lobbyPoolGate } from '../opponentPool/lobbyPoolGate';
 import { poolNeededFor } from '../opponentPool/poolGate';
-import { ensureTrialPool } from '../remoteBoards';
+import { ensureSnapshotFallbackPool, ensureTrialPool } from '../remoteBoards';
+import { activeSet, snapshotFallbackOf } from '@game/content';
+import { practiceSetOf, trialById } from '@game/sim';
 import { PoolWaitPanel } from '../opponentPool/PoolWaitPanel';
 import { launchVersusHero, useVersusAwaitingPick } from '../versus/versusStore';
 import { PHONE_GPU } from '../phoneDiag';
@@ -153,6 +155,13 @@ export function HeroLaunchCurtain() {
         // opened); one short attempt otherwise, and the table falls back to the Ranked pool on hand (R-UNRANKED-02).
         if (pre.pendingMode === 'lobby' && pre.pendingTrial) {
           await ensureTrialPool(pre.pendingTrial);
+          if (dead) return;
+        }
+        // SNAPSHOT FALLBACK (R-LOBBY-FALLBACK-01): a set that fills from another set's recorded games (Cascades) needs
+        // those on hand before the table is picked. A no-op for every other set; one short attempt otherwise.
+        const launchSet = pre.pendingMode === 'practice' ? practiceSetOf(pre.practiceDraft) : trialById(pre.pendingTrial)?.setId ?? activeSet().id;
+        if (snapshotFallbackOf(launchSet)) {
+          await ensureSnapshotFallbackPool(launchSet);
           if (dead) return;
         }
       }

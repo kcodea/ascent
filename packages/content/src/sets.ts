@@ -412,6 +412,15 @@ export interface SetDef {
   /** This set's own corrections to the rune pool `rulesLike` gives it, by rune id: `include` offers a rune its
    *  `sets` would not, `exclude` withholds one it would. Read only by `runeOfferedIn`. */
   runes?: { include?: readonly string[]; exclude?: readonly string[] };
+  /**
+   * SNAPSHOT FALLBACK (owner 2026-12-12, Cascades): "use the outskirts snapshots from bronze and favor all cascades
+   * snapshots > them so it quickly phases out". A new Location has no recorded games of its own yet. While that lasts,
+   * a table of this set seats EVERY recorded game of its own set first, then fills what is left with recorded games of
+   * `setId` that fit the `rank` medal's matchmaking band, then generated seats. Recorded games are NOT inherited any
+   * other way (`rulesLike` does not), and the other direction never happens: a table of `setId` is never served this
+   * set's games. Remove the entry once the set has enough games of its own. Read by `snapshotFallbackOf`.
+   */
+  snapshotFallback?: { setId: SetId; rank: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' };
 }
 
 /**
@@ -526,10 +535,16 @@ export const SETS: Record<SetId, SetDef> = {
     // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
     // (`cards/set5/`). Append only: pool order seeds the Shop.
     inherits: 'set2',
+    // No recorded Cascades games yet: fill with The Outskirts' Bronze games until there are (owner 2026-12-12).
+    snapshotFallback: { setId: 'set2', rank: 'Bronze' },
     excludes: [...CASCADES_LEFT_IDS, ...CASCADES_LEFT_SPELL_IDS],
     own: [...CASCADES_JOINED, ...SET5_NEW_CARDS],
   },
 };
+
+/** The set whose recorded games fill a table of `setId` after its own (`SetDef.snapshotFallback`), or null. */
+export const snapshotFallbackOf = (setId: SetId | undefined | null): NonNullable<SetDef['snapshotFallback']> | null =>
+  (setId ? SETS[setId]?.snapshotFallback : null) ?? null;
 
 /** The set whose set-gated RULES `setId` follows: itself, unless its def names another (`SetDef.rulesLike`). */
 export const rulesSetOf = (setId: SetId): SetId => SETS[setId]?.rulesLike ?? setId;

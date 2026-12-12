@@ -1,5 +1,5 @@
 import type { BoardMinion, CombatOutcome, CombatResult, Tribe } from '@game/core';
-import { activeSet, poolFor, type GauntletBuffs, type SetId } from '@game/content';
+import { activeSet, poolFor, snapshotFallbackOf, type GauntletBuffs, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { emoteScheduleOf, type EmotePhase, type RecordedEmote } from '../emotes';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -15,7 +15,7 @@ import { normalizePracticeTribes, practiceSetOf } from '../practiceTribes';
 import { runeLiveStateOfSnapshot, type RuneLiveState } from '../runeLiveState';
 import { createPracticeBotLobby } from './practiceBots';
 import { botSeat, hybridSeat, type SeatPolicy } from './seats';
-import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT, MIN_RUN_WAVES, playerRunByKey, playerRunsFrom, runOwnerOf, seatablePlayerRuns, snapshotSeat, type PlayerRun } from './snapshotSeats';
+import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT, MIN_RUN_WAVES, heldPlayerRuns, playerRunByKey, playerRunsFrom, runOwnerOf, seatablePlayerRuns, snapshotSeat, type PlayerRun } from './snapshotSeats';
 import { OPPONENT_POOL } from '../opponents';
 import { handleKeyOf, uniqueHandleFor, adjectiveHandle } from './handles';
 import type { LobbyEncounter, LobbyRules, PreparedBoard, SeatDriver } from './types';
@@ -23,7 +23,7 @@ import { lobbyRulesOf, seatStartingArmor } from './lobby';
 import { tiedKnockoutPlacement } from './placement';
 import { authoredSeat, type AuthoredOmen } from './tutorialSeats';
 import { seatableByQueue, trialById, trialSeatBonusArmor, type LobbyQueue } from './unranked';
-import { STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
+import { STRENGTH_BANDS, STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
 
 /**
  * THE PLAYER'S LOBBY — the serializable half.
@@ -399,7 +399,7 @@ export const hasWatchedSeatRun = (key: string): boolean => WATCHED_RUNS.has(key)
 export function lobbyStandIns(lobby: Pick<RunLobby, 'seats' | 'setId'>): LobbySeatState[] {
   const want = lobby.seats.filter((s) => s.kind === 'snapshot' && !!s.runKey && !WATCHED_RUNS.has(s.runKey));
   if (!want.length) return [];
-  const held = new Set(playerRunsFrom(undefined, undefined, lobby.setId).map((r) => r.key));
+  const held = new Set(heldPlayerRuns(undefined, undefined, lobby.setId).map((r) => r.key));
   return want.filter((s) => !held.has(s.runKey!));
 }
 
@@ -570,15 +570,30 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // over only for the two-seat cap stays a candidate for that second walk; nothing else is ever reconsidered.
   // STRONG RUNS (R-LOBBY-17): at most two seated runs per strength tier (90-100, 80-89), hard.
   // `excludeRuns` is applied AFTER the shuffle, so without it the draw is the one of before, seat for seat.
-  const exclude = opts.excludeRuns?.size ? opts.excludeRuns : null;
+  //
+  // SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01, `SetDef.snapshotFallback`): a set with one seats EVERY
+  // recorded game of its own first (no band and no `excludeRuns`: "favor all cascades snapshots"), then the fallback
+  // set's games inside the named medal's band, never widened (the second walk below), then generated seats. A set
+  // without one takes none of these branches: the selection of before, seat for seat.
+  // A set-scoped bot table (Practice's DEV set picker) of a set WITH a fallback seats recorded games too: that picker
+  // is how a set is played before it is live, and the fallback is what its table is meant to be tested with. Its
+  // generated seats stay stamped with the set.
+  const fallback = snapshotFallbackOf(setId);
+  const noRecorded = !!opts.setScopedBots && !fallback;
+  const exclude = opts.excludeRuns?.size && !fallback ? opts.excludeRuns : null;
   const shuffled = shuffleRuns(seatablePlayerRuns(undefined, setId), makeRng(seed ^ 0x2545f491));
   const unfiltered = exclude ? shuffled.filter((run) => !exclude.has(run.key)) : shuffled;
   // THE QUEUE (R-UNRANKED-05, owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked"): a Ranked
   // table drops every run recorded in Unranked; a trial table keeps every run, Ranked or any trial's (R-UNRANKED-06).
   // A pool with no Unranked run passes through unchanged, so a Ranked table is the selection of before, seat for seat.
   const available = seatableByQueue(unfiltered, opts.preferUnranked?.trialId ?? null);
+  // The fallback set's runs: their own seeded shuffle (its own RNG tag, so the own-set draw never moves), the same queue rule.
+  const fallbackBand = fallback ? STRENGTH_BANDS[fallback.rank] : null;
+  const fallbackRuns = fallback && fallback.setId !== setId
+    ? seatableByQueue(shuffleRuns(seatablePlayerRuns(undefined, fallback.setId), makeRng(seed ^ 0x6b43a9b5)), opts.preferUnranked?.trialId ?? null)
+    : [];
   const seatsByOwner = new Map<string, number>();
-  const maxSnapshotSeats = opts.setScopedBots ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length);
+  const maxSnapshotSeats = noRecorded ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length + fallbackRuns.length);
   const tableFull = (): boolean => picked >= r.seatCount - 1 || seats.filter((x) => x.kind === 'snapshot').length >= maxSnapshotSeats;
   // THE MATCHMAKING BAND (R-LOBBY-09, owner 2026-09-30). The same shuffle, walked once per band step: first only the
   // runs inside the player's band (an unscored run is inside every band), then, while the table is not full, the
@@ -586,15 +601,20 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // cap alone instead: a run over the cap is outside every step). A run considered once is never reconsidered (a
   // run passed over for its hero, the cap or its recording stays passed over), so inside each step every run keeps
   // its equal chance. With no band this is one pass over the whole shuffle: the selection of before, seat for seat.
-  const steps = bandSteps(opts.strengthBand ?? null);
+  const steps = bandSteps(fallback ? null : opts.strengthBand ?? null);
   const considered = new Set<string>();
   const seatsByTier = STRENGTH_TIER_LIMITS.map(() => 0);
   let usedStep = 0;
-  for (let step = 0; step < steps.length && !tableFull(); step++) {
-    const band = steps[step]!;
+  // Two walks: the set's own runs through its band steps, then (SNAPSHOT FALLBACK) the fallback set's runs through the
+  // one fallback band. Owner caps, strength tiers, unique heroes and unique handles are counted across both.
+  const walks: { runs: PlayerRun[]; steps: (StrengthBand | null)[]; own: boolean }[] = [{ runs: available, steps, own: true }];
+  if (fallbackRuns.length) walks.push({ runs: fallbackRuns, steps: [fallbackBand], own: false });
+  for (const walk of walks) for (let step = 0; step < walk.steps.length && !tableFull(); step++) {
+    const band = walk.steps[step]!;
+    const available = walk.runs;
     // Nothing new inside the wider band: widening would add no candidate, so it is not counted.
     if (step > 0 && !available.some((run) => !considered.has(run.key) && runInStrengthBand(run, band))) continue;
-    usedStep = step;
+    if (walk.own) usedStep = step;
     for (const ownerCap of [MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT]) for (let i = 0; i < available.length && !tableFull(); i++) {
       const run = available[i]!;
       if (considered.has(run.key) || !runInStrengthBand(run, band)) continue;
@@ -663,7 +683,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // PROBED seat, not just the seated ones — a rejected candidate's driver is cached too.
   resetLobbyDrivers(probed);
   const lobby: RunLobby = { version: 1, seed, setId, round: 1, seats, encounters: [], finished: false, rules: r, poolAtStart: lobbyPoolStatsOf(OPPONENT_POOL, setId, available.length) };
-  if (opts.strengthBand && lobby.poolAtStart) lobby.poolAtStart.band = { requested: { ...opts.strengthBand }, used: steps[usedStep] ?? null, widenings: usedStep };
+  if (opts.strengthBand && !fallback && lobby.poolAtStart) lobby.poolAtStart.band = { requested: { ...opts.strengthBand }, used: steps[usedStep] ?? null, widenings: usedStep };
   if (lobbyAllGenerated(lobby)) lobby.unrated = 'all-generated';
   return lobby;
 }

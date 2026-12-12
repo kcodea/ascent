@@ -14,8 +14,9 @@ import { createLobbyRun, createRunLobby, driverFor, resetLobbyDrivers } from './
 
 /**
  * A CASCADES LOBBY (Set 5, owner 2026-11-29). Cascades has no recorded player runs and no baked opponent pool, so its
- * table has to fill from generated seats that play Cascades' own pool, and it must never be served a Set 2 recording
- * (a Set 2 board can hold the fifteen minions Cascades does not have).
+ * table fills from generated seats that play Cascades' own pool. Since 2026-12-12 (R-LOBBY-FALLBACK-01) it also seats
+ * The Outskirts' BRONZE games (`snapshotFallback.test.ts`); the Set 2 recording here carries no strength, so it is
+ * outside the Bronze band and is still never seated.
  *
  * Registers into the module-global opponent pool, so it lives in its own file.
  */

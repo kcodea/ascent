@@ -21640,4 +21640,25 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'pool_runs_upsert_from must keep `and r.benched is null`, or a benched run returns on its next upload (the test fails then only if it runs that file).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolBench.db.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
+  {
+    id: 'R-LOBBY-FALLBACK-01',
+    title: 'A location with a snapshot fallback seats its own recorded games first, then another location\'s games at one medal band',
+    statement:
+      'A set may name a snapshot fallback: another set and a medal (SetDef.snapshotFallback; Cascades names The Outskirts at Bronze). '
+      + 'A table of that set seats every recorded game of its own set first, with no matchmaking band and no band exclusions. Seats still '
+      + 'open are filled with recorded games of the fallback set that are inside the named medal\'s band; that band never widens, whatever '
+      + 'the player\'s rank. Seats still open after that are generated seats. The seat caps per player, the strength tier limits, unique '
+      + 'heroes and the queue rule count across both groups. A run seated from the fallback set resolves by key from that table (its '
+      + 'driver, the saved seats, the stand-in report, a spectator). The other direction never happens: a table of the fallback set is '
+      + 'never served the first set\'s games. A set with no fallback is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-12 (Cascades snapshots)', quote: 'We can either use the outskirts snapshots from bronze and favor all cascades snapshots > them so it quickly phases out' },
+      { kind: 'code', ref: 'packages/content/src/sets.ts SetDef.snapshotFallback, snapshotFallbackOf; packages/sim/src/lobby/runLobby.ts seatRunLobby (the two walks); packages/sim/src/lobby/snapshotSeats.ts heldPlayerRuns, playerRunByKey; packages/ui/src/remoteBoards.ts ensureSnapshotFallbackPool, liveSetPoolBand' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-12 (feat/cascades-balance-1211). Practice\'s DEV set picker seats recorded games for a set with a fallback (it stays generated seats only for a set without one). A Practice game on a set that is not live records no boards, so Cascades games only build up once Cascades is the live location.',
+    example: 'A Gold player starts a Cascades game while two Cascades games are recorded. Both sit at the table. Five Bronze Outskirts games take the other seats. No Gold Outskirts game is seated.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/snapshotFallback.test.ts', 'packages/sim/src/lobby/cascadesLobby.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
 ];

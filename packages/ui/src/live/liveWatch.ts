@@ -13,7 +13,7 @@
  */
 import { create } from 'zustand';
 import { contentRevision } from '@game/content';
-import { playerRunsFrom, resetLobbyDrivers, runKeyOf, setWatchedSeatRuns, type RunLobby } from '@game/sim';
+import { heldPlayerRuns, resetLobbyDrivers, runKeyOf, setWatchedSeatRuns, type RunLobby } from '@game/sim';
 import { useGame } from '../store';
 import { dropSpectateSnapshot, installSpectateIo, liveSync, receiveSpectate, receiveSpectatorCursor, refreshSpectatorSeats, SPECTATE_KEY_EVENT, useSpectate } from '../versus/spectate';
 import { SPECTATE_CURSOR_EVENT } from '../versus/spectateTap';
@@ -61,7 +61,7 @@ let session: {
 export function missingSeatRunKeys(lobby: Pick<RunLobby, 'seats' | 'setId'>): string[] {
   const keys = lobby.seats.filter((s) => s.kind === 'snapshot' && s.runKey).map((s) => s.runKey!);
   if (keys.length === 0) return [];
-  const held = new Set(playerRunsFrom(undefined, undefined, lobby.setId).map((r) => r.key));
+  const held = new Set(heldPlayerRuns(undefined, undefined, lobby.setId).map((r) => r.key));
   return keys.filter((k) => !held.has(k));
 }
 

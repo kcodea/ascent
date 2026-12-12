@@ -2,7 +2,7 @@ import type { SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { registerOpponentRuns } from '../opponents';
 import { builtRecording, primeRecording } from './seats';
-import { playerRunsFrom, runKeyOf } from './snapshotSeats';
+import { heldPlayerRuns, runKeyOf } from './snapshotSeats';
 import type { RunLobby } from './runLobby';
 
 /**
@@ -41,7 +41,7 @@ export function lobbySeatRecordings(lobby: Pick<RunLobby, 'seats' | 'setId'>): L
 /** The whole run behind each recorded seat that this session's pool holds (one pass over the pool). */
 export function lobbySeatRuns(lobby: Pick<RunLobby, 'seats' | 'setId'>): BoardSnapshot[][] {
   const keys = new Set(lobby.seats.filter((s) => s.kind === 'snapshot' && s.runKey).map((s) => s.runKey!));
-  return keys.size ? playerRunsFrom(undefined, undefined, lobby.setId).filter((r) => keys.has(r.key)).map((r) => r.snaps) : [];
+  return keys.size ? heldPlayerRuns(undefined, undefined, lobby.setId).filter((r) => keys.has(r.key)).map((r) => r.snaps) : [];
 }
 
 /** Each generated seat's BUILT recording (no pool pass): a `hybrid` seat, or a recorded seat whose run is not in

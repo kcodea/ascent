@@ -129,9 +129,12 @@ Set 5, so it never reaches Set 2.
 
 **Not inherited** (each keeps the set's OWN id, on purpose):
 
-- **Recorded opponents.** A board is stamped with the set it was built under and served only to that set. Cascades has
-  no recorded runs and no baked pool, so its tables are generated seats that play Cascades' pool
-  (`packages/sim/src/lobby/cascadesLobby.test.ts`).
+- **Recorded opponents.** A board is stamped with the set it was built under and served only to that set, with one
+  exception a set opts into: `SetDef.snapshotFallback` (R-LOBBY-FALLBACK-01, owner 2026-12-12). Cascades names The
+  Outskirts at Bronze, so a Cascades table seats every recorded Cascades game first, then Bronze Outskirts games, then
+  generated seats that play Cascades' pool (`packages/sim/src/lobby/snapshotFallback.test.ts`,
+  `cascadesLobby.test.ts`). The Outskirts is never served a Cascades game. Delete the line when Cascades has enough
+  games of its own.
 - **What records which set a game was played in**: `RunState.setId`, snapshots, replays, the balance report's set
   column, achievements with a `setId` (the "Set 2" category is earned in Set 2 runs only).
   Owner ruling (session of 2026-11-29 and 2026-11-30): Cascades gets "its own achievements that are location specific",

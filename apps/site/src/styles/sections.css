@@ -1158,6 +1158,11 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   margin-top: var(--s6);
 }
 
+/* The frame's inset, as on a section's own capture: without it the picture covers the plate's inner ring. */
+.live > .capture {
+  padding: 6px;
+}
+
 .live__title {
   font-size: var(--fs-h2);
   font-weight: 800;

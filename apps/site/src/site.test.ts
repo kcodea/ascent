@@ -174,6 +174,16 @@ describe('index.html', () => {
     for (const name of ['Bonds', 'Death', 'Fortune', 'Genesis', 'Time', 'War']) expect(t).toContain(name);
   });
 
+  it('introduces Indy and his standard hero power between the six Ancients and the showcase', () => {
+    const base = document.querySelector('#ancients > .herobase')!;
+    expect(base.previousElementSibling!.classList.contains('ancients')).toBe(true);
+    expect(base.nextElementSibling!.classList.contains('ashow')).toBe(true);
+    expect(base.querySelector('h3')!.textContent).toBe('Indy');
+    // The game's own wording for Masterwork (packages/sim/src/heroes.ts).
+    expect(base.querySelector('.herobase__text')!.textContent).toBe('MasterworkMake a friendly minion Gilded. Recharges after you spend 75 Gold.');
+    for (const src of ['/art/heroes/indy.webp', '/art/powers/indy.webp']) expect(base.querySelector(`img[src="${src}"]`), src).not.toBeNull();
+  });
+
   it('shows the ladder medals and the five pack rarities, and says Aether is never bought', () => {
     const tracking = document.querySelector('#tracking')!.textContent!;
     for (const r of ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant']) expect(tracking).toContain(r);

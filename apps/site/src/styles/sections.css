@@ -644,6 +644,74 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 /* The showcase card, in the style of the game's hero showcase: a navy card with a gilded edge, the portrait on the
    left fading into the card, and a blurred wash of the same art behind the words. Every panel shares one grid cell,
    so the card keeps one height whichever Ancient is up. */
+/* The hero the Ancient examples are about, and the power those examples change: shown once, between the six Ancients
+   and the showcase. */
+.herobase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s5);
+  padding: var(--s4);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--r-panel);
+  background: var(--showcase);
+}
+
+.herobase__hero,
+.herobase__icon {
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--showcase);
+}
+
+.herobase__hero {
+  width: 72px;
+  height: 72px;
+  object-position: 50% 20%;
+}
+
+.herobase__icon {
+  width: 56px;
+  height: 56px;
+  justify-self: center;
+}
+
+.herobase__label {
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.herobase__name {
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+}
+
+.herobase__text {
+  margin-top: var(--s1);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.herobase__pname {
+  display: block;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.herobase__text b {
+  color: var(--gold-light);
+  font-weight: 800;
+}
+
 .ashow {
   display: grid;
   margin-top: var(--s5);
@@ -1484,8 +1552,20 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     grid-row: 7;
   }
 
-  .section--runeforge > .ashow {
+  :is(.section--runeforge, .section--ancients) > .ashow {
     grid-row: 8;
+  }
+
+  .section--ancients > .herobase {
+    grid-column: 1 / -1;
+    grid-row: 7;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    padding: var(--s4) var(--s5);
+  }
+
+  .herobase__who {
+    padding-right: var(--s5);
+    border-right: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
   }
 
   .ashow__panel {

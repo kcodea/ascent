@@ -796,8 +796,11 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 5,
-            "health": 5
+            "attack": 2,
+            "every": 1,
+            "health": 1,
+            "improve": 2,
+            "improveHealth": 1
           }
         }
       }

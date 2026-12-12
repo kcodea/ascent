@@ -11,9 +11,6 @@ import { computeFrame } from './useCombatReplay';
  * The combat factory `onSummonTribeBuffFlat` counted each Beast on the body's `summonBonus` but never logged an
  * `improve` event, so the replay frame (`computeFrame`, what `Unit.tsx` reads) kept the pre-fight count and the card
  * printed its start-of-fight grant until settle. The improve is now logged on the beat for either side.
- *
- * SINCE 2026-12-11 (owner balance) Beardsley is a FLAT +5/+5 with no improve: its text is static and it logs no improve.
- * Flo Rida (Vicious) still improves, so it carries the live-text rule below.
  */
 const base: LiveTextParams = {
   tier: 1, golden: false,
@@ -59,52 +56,44 @@ function walk(cardId: string, side: 'player' | 'enemy', golden = false): string[
   return grants;
 }
 
-describe('Beardsley: a flat +5/+5 with no improve (owner balance 2026-12-11)', () => {
-  it('data: +5/+5, no improve param', () => {
+describe('Beardsley: the improve step is +2/+1 (owner balance 2026-11-18)', () => {
+  it('data: base +2/+1, improving +2/+1 on every Beast', () => {
     expect(CARD_INDEX.b2_beardsley!.effects).toEqual([{ on: 'onSummon', do: 'onSummonTribeBuffFlat',
-      params: { tribe: 'beast', attack: 5, health: 5 } }]);
-    expect(CARD_INDEX.b2_beardsley!.text).toBe('When you summon a **Beast**, give it **+5/+5**.');
-    expect(CARD_INDEX.b2_beardsley!.goldenText).toBe('When you summon a **Beast**, give it **+10/+10**.');
+      params: { tribe: 'beast', attack: 2, health: 1, improve: 2, improveHealth: 1, every: 1 } }]);
   });
-  const grantsOf = (side: 'player' | 'enemy', golden = false) => {
-    const r = fight('b2_beardsley', side, golden ? { golden: true } : {});
-    const uid = r.initial[side].find((m) => m.cardId === 'b2_beardsley')!.uid;
-    const grants = (r.events.filter((e) => e.type === 'buff' && (e as Buff).source === uid) as Buff[]).map((e) => `+${e.attack}/+${e.health}`);
-    return { r, uid, grants };
-  };
-  it('combat grants are +5/+5 every time; gilded +10/+10; both sides', () => {
-    expect(grantsOf('player').grants).toEqual(['+5/+5', '+5/+5', '+5/+5', '+5/+5']);
-    expect(grantsOf('enemy').grants).toEqual(['+5/+5', '+5/+5', '+5/+5', '+5/+5']);
-    expect(grantsOf('player', true).grants).toEqual(['+10/+10', '+10/+10', '+10/+10', '+10/+10']);
-  });
-  it('logs no improve and banks no count', () => {
-    const { r, uid } = grantsOf('player');
-    expect(r.events.filter((e) => e.type === 'improve' && e.target === uid)).toEqual([]);
-    expect(r.playerSummonBonus?.find((b) => b.sourceUid === 'B')?.bonus ?? 0).toBe(0);
+  it('combat grants run +2/+1, +4/+2, +6/+3, +8/+4; gilded doubles the grant and the step', () => {
+    expect(walk('b2_beardsley', 'player')).toEqual(['+2/+1', '+4/+2', '+6/+3', '+8/+4']);
+    expect(walk('b2_beardsley', 'player', true)).toEqual(['+4/+2', '+8/+4', '+12/+6', '+16/+8']);
   });
 });
 
 describe('R-IMPROVE-LIVE-TEXT-01: the combat text shows the improved value on the beat', () => {
+  it('Beardsley on the enemy side reads the same', () => {
+    expect(walk('b2_beardsley', 'enemy')).toEqual(['+2/+1', '+4/+2', '+6/+3', '+8/+4']);
+  });
   it('Flo Rida (same factory) climbs mid-fight on both sides', () => {
     expect(walk('b2_florida', 'player')).toEqual(['+3/+4', '+6/+8', '+9/+12', '+12/+16']);
     expect(walk('b2_florida', 'enemy')).toEqual(['+3/+4', '+6/+8', '+9/+12', '+12/+16']);
   });
   it('each counted Beast logs one improve of 1 on the watcher', () => {
-    const r = fight('b2_florida', 'player');
-    const uid = r.initial.player.find((m) => m.cardId === 'b2_florida')!.uid;
+    const r = fight('b2_beardsley', 'player');
+    const uid = r.initial.player.find((m) => m.cardId === 'b2_beardsley')!.uid;
     const imps = r.events.filter((e) => e.type === 'improve' && e.target === uid) as Extract<CombatEvent, { type: 'improve' }>[];
     expect(imps.map((e) => e.amount)).toEqual([1, 1, 1, 1]);
   });
 });
 
-describe('Beardsley shop / board text: static, and live only under Rune of the Zoo', () => {
-  it('prints the flat grant whatever the per-copy count says', () => {
-    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 0 }).text).toBe('When you summon a **Beast**, give it **+5/+5**.');
-    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 3 }).text).toBe('When you summon a **Beast**, give it **+5/+5**.');
-    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 3, golden: true }).goldenText).toBe('When you summon a **Beast**, give it **+10/+10**.');
+describe('Beardsley shop / board text: same chain, same shape as before', () => {
+  it('prints the current grant from the per-copy count', () => {
+    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 0 }).text)
+      .toBe('When you summon a **Beast**, give it {{+2/+1}} and improve this.');
+    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 3 }).text)
+      .toBe('When you summon a **Beast**, give it {{+8/+4}} and improve this.');
+    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 3, golden: true }).goldenText)
+      .toBe('When you summon a **Beast**, give it {{+16/+8}} and improve this.');
   });
   it('under Rune of the Zoo the combat text prints the NEXT summon ordinal-scaled grant', () => {
-    // 2 summons so far: the next is the 3rd, so 5 x 3.
-    expect(liveCardText('b2_beardsley', { ...base, zooSummons: 2 }).text).toContain('{{+15/+15}}');
+    // 2 summons so far, 2 Beasts counted: (2 + 2x2) x 3 Attack, (1 + 1x2) x 3 Health.
+    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 2, zooSummons: 2 }).text).toContain('{{+18/+9}}');
   });
 });

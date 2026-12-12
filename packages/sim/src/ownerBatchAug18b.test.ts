@@ -24,9 +24,8 @@ const card = (uid: string, cardId: string, attack?: number, health?: number, ext
 
 // RE-PINNED 2026-10-07 (owner batch): Beardsley improves +1/+1 on EVERY Beast (was +3/+3 every 3).
 // RE-PINNED 2026-11-06 (owner balance): the base grant is +2/+1 (was +1/+1); the improve step stays +1/+1.
-// RE-PINNED 2026-12-11 (owner balance): a FLAT +5/+5 and the improve is gone, so every Beast takes the same grant.
-describe('Beardsley — flat summon buff (+5/+5, no improve since 2026-12-11)', () => {
-  it('four Beasts played in a row each get +5/+5, and the count never moves', () => {
+describe('Beardsley — escalating summon buff (+2/+1, improves +2/+1 every Beast)', () => {
+  it('four Beasts played in a row get +2/+1, +4/+2, +6/+3, +8/+4', () => {
     // Recruit-phase: Beardsley on board, four DISTINCT Beasts with no play-time trigger (so nothing else
     // summons and no triple forms) played one at a time. Each arriver takes the grant, and each one improves it
     // by +2/+1 for the next (owner balance 2026-11-18). The grant is the delta over each card's printed stats.
@@ -43,9 +42,8 @@ describe('Beardsley — flat summon buff (+5/+5, no improve since 2026-12-11)', 
       const base = CARD_INDEX[id]!;
       grants.push([m.attack - base.attack, m.health - base.health]);
     }
-    expect(grants, 'the same flat grant every time')
-      .toEqual([[5, 5], [5, 5], [5, 5], [5, 5]]);
-    expect(s.board.find((c) => c.uid === 'B')!.summonBonus ?? 0).toBe(0);
+    expect(grants, 'each Beast one step bigger than the last')
+      .toEqual([[2, 1], [4, 2], [6, 3], [8, 4]]);
   });
 });
 

@@ -80,7 +80,6 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d2_orivax: 'Orivax: Shouts trigger 1 additional time (was 2)',
   d2_recaller: 'Recaller: Equip Recollection (1), was a Shout',
   d3_vellum: 'Vellum: Royal Edict, the next Shop spell casts twice (was the next 3 spells)',
-  b2_beardsley: 'Beardsley: a flat +5/+5, no improve (was +2/+1 improving +2/+1)',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

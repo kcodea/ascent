@@ -110,7 +110,7 @@ const bm = (cardId: string, uid: string, attack: number, health: number, extra: 
 describe('Gilding Flo Rida / Beardsley in place keeps earned growth at face value (owner 2026-10-08)', () => {
   const cases = [
     { id: 'b2_florida', base: 3, improve: 3 }, // Attack half of its +3/+4, improving +3/+4 (owner 2026-11-29)
-    // Beardsley left 2026-12-11 (owner balance): a flat +5/+5 with no improve, so it earns no growth to keep.
+    { id: 'b2_beardsley', base: 2, improve: 2 }, // Attack half of its +2/+1, improving +2/+1 (owner balance 2026-11-18)
   ];
   for (const { id, base, improve } of cases) {
     it(`${id}: an odd earned count (3) gilds to base x2 + the same earned growth, then grows at the golden rate`, () => {

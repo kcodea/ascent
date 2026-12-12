@@ -23,9 +23,9 @@ describe('Flo Rida live text: the current grant, permanently improving', () => {
 
   it('after an in-place gild (count halved, owner 2026-10-08 "yes fix") it prints the earned value, not double', () => {
     // A plain Flo that saw 3 Beasts grants +12/+16. Gilded in place: the count halves to 1.5, so the golden read is
-    // (3 + 4.5) x 2 = +15 Attack, (4 + 6) x 2 = +20 Health (base doubled, the earned +9/+12 at face value). Beardsley has no improve since 2026-12-11
-    // (a flat +5/+5), so a leftover count changes nothing on its text.
+    // (3 + 4.5) x 2 = +15 Attack, (4 + 6) x 2 = +20 Health (base doubled, the earned +9/+12 at face value). Beardsley (base +2/+1, improving +2/+1 since 2026-11-18):
+    // (2 + 2 x 1.5) x 2 Attack, (1 + 1.5) x 2 Health = +10/+5, what the engine's `onSummonTribeBuffFlat` grants.
     expect(liveCardText('b2_florida', { ...base, summonBonus: 1.5, golden: true }).goldenText).toContain('{{+15/+20}}');
-    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 1.5, golden: true }).goldenText).toBe('When you summon a **Beast**, give it **+10/+10**.');
+    expect(liveCardText('b2_beardsley', { ...base, summonBonus: 1.5, golden: true }).goldenText).toContain('{{+10/+5}}');
   });
 });

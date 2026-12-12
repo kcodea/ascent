@@ -22,6 +22,11 @@ function build(): HTMLElement {
     panel.setAttribute('role', 'tabpanel');
     stage.append(panel);
   });
+  for (const attr of ['data-stage-prev', 'data-stage-next']) {
+    const arrow = document.createElement('button');
+    arrow.setAttribute(attr, '');
+    stage.append(arrow);
+  }
   document.body.replaceChildren(stage);
   return stage;
 }
@@ -63,6 +68,19 @@ describe('the modes stage', () => {
     expect(showing()).toEqual(['mode-gauntlet']);
     key(tabs()[2]!, 'Home');
     expect(showing()).toEqual(['mode-versus']);
+  });
+
+  it('the side arrows step back and on, wrap at the ends, and end the auto-advance', () => {
+    build();
+    initModes(document, { reducedMotion: false });
+    document.querySelector<HTMLElement>('[data-stage-prev]')!.click();
+    expect(showing()).toEqual(['mode-gauntlet']);
+    expect(selected()).toEqual(['mode-tab-gauntlet']);
+    document.querySelector<HTMLElement>('[data-stage-next]')!.click();
+    document.querySelector<HTMLElement>('[data-stage-next]')!.click();
+    expect(showing()).toEqual(['mode-tag-team']);
+    vi.advanceTimersByTime(ADVANCE_MS * 3);
+    expect(showing()).toEqual(['mode-tag-team']);
   });
 
   it('turns to the next tab on its own, and wraps', () => {

@@ -63,6 +63,13 @@ export function initModes(doc: Document, opts: ModesOptions): void {
       tabs[current]!.focus();
     });
   });
+  // The arrow at each side steps one mode back or on, wrapping at the ends.
+  for (const [sel, step] of [['[data-stage-prev]', -1], ['[data-stage-next]', 1]] as const) {
+    stage.querySelector(sel)?.addEventListener('click', () => {
+      take();
+      show(current + step);
+    });
+  }
   for (const type of ['pointerenter', 'pointerdown', 'focusin'] as const) stage.addEventListener(type, take);
 
   stage.classList.add('is-live');

@@ -1111,6 +1111,35 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   outline-offset: 2px;
 }
 
+/* The panels, with a round arrow at each side (the themed packs' arrow plate). On a phone the arrows sit over the
+   picture's two edges, level with its middle; with scripts off there is nothing to step through, so they are hidden. */
+.stage__deck {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  container-type: inline-size;
+}
+
+.stage__nav {
+  display: none;
+}
+
+.stage.is-live .stage__nav {
+  position: absolute;
+  z-index: 1;
+  top: calc(6px + (100cqw - 12px) * 0.28125);
+  display: grid;
+  margin-top: -22px;
+}
+
+.stage__nav--prev {
+  left: var(--s2);
+}
+
+.stage__nav--next {
+  right: var(--s2);
+}
+
 .mode {
   display: grid;
   gap: var(--s4);
@@ -1304,6 +1333,19 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
   .mode__body {
     padding: var(--s3) var(--s4) var(--s3) 0;
+  }
+
+  /* Beside the words the arrows straddle the panel's two edges, level with its middle. */
+  .stage.is-live .stage__nav {
+    top: 50%;
+  }
+
+  .stage__nav--prev {
+    left: -22px;
+  }
+
+  .stage__nav--next {
+    right: -22px;
   }
 
   /* Every panel is as tall as the tallest, so the page does not jump as the stage turns. */
@@ -1697,5 +1739,17 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
     50% {
       transform: translateY(-8px);
     }
+  }
+}
+
+/* -- #modes on a wide screen: the arrows stand clear of the panel, in the page's margin ---------------------- */
+
+@media (min-width: 1340px) {
+  .stage__nav--prev {
+    left: -72px;
+  }
+
+  .stage__nav--next {
+    right: -72px;
   }
 }

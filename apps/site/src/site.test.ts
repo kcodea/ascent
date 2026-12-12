@@ -213,6 +213,10 @@ describe('index.html', () => {
       expect(panel.querySelectorAll('.mode__facts > li'), id).toHaveLength(3);
       expect(panel.querySelectorAll('.mode__stats > li'), id).toHaveLength(3);
     }
+    // An arrow at each side of the panels, each named for screen readers.
+    expect(document.querySelector('#modes .stage__deck > [data-stage-prev]')!.getAttribute('aria-label')).toBe('Previous mode');
+    expect(document.querySelector('#modes .stage__deck > [data-stage-next]')!.getAttribute('aria-label')).toBe('Next mode');
+    expect(document.querySelectorAll('#modes .stage__deck > [role="tabpanel"]')).toHaveLength(6);
     // Modes that are not live stay off the page.
     expect(document.querySelector('#modes')!.textContent).not.toMatch(/Trial|Cascade/i);
   });

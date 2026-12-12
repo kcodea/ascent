@@ -189,13 +189,24 @@ describe('index.html', () => {
     for (const c of ['Common', 'Rare', 'Epic', 'Legendary', 'Ancient']) expect(earn).toContain(c);
   });
 
-  it('the modes stage gives all six modes a tab and a full panel', () => {
-    expect(document.querySelector('#modes h2')!.textContent).toBe('Six ways to play');
-    const ids = ['versus', 'tag-team', 'ranked-duos', 'gauntlet', 'live-games', 'practice'];
+  it('Live Games sits with the Career page, under the medals, and not in the modes stage', () => {
+    const live = document.querySelector('#tracking > article[data-live]')!;
+    expect(live.previousElementSibling!.classList.contains('ranks')).toBe(true);
+    expect(live.querySelector('h3')!.textContent).toBe('Live Games');
+    expect(live.querySelector<HTMLImageElement>('img.mode__art')!.getAttribute('src')).toBe('/modes/live-games.webp');
+    expect(existsSync(resolve(PUBLIC_DIR, 'modes/live-games.webp'))).toBe(true);
+    expect(live.querySelectorAll('.mode__facts > li')).toHaveLength(3);
+    expect(live.hasAttribute('role')).toBe(false);
+    expect(document.querySelector('#modes')!.textContent).not.toMatch(/Live Games/);
+  });
+
+  it('the modes stage gives all five modes a tab and a full panel', () => {
+    expect(document.querySelector('#modes h2')!.textContent).toBe('Five ways to play');
+    const ids = ['versus', 'tag-team', 'ranked-duos', 'gauntlet', 'practice'];
     const tabs = [...document.querySelectorAll('#modes [data-stage] [role="tablist"] > [role="tab"]')];
     expect(tabs.map((t) => t.id)).toEqual(ids.map((i) => `mode-tab-${i}`));
     // One tab starts selected; with scripts off every panel shows, so none is hidden in the markup.
-    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false']);
     for (const [n, id] of ids.entries()) {
       const tab = tabs[n]!;
       const panel = document.getElementById(`mode-${id}`)!;
@@ -216,7 +227,7 @@ describe('index.html', () => {
     // An arrow at each side of the panels, each named for screen readers.
     expect(document.querySelector('#modes .stage__deck > [data-stage-prev]')!.getAttribute('aria-label')).toBe('Previous mode');
     expect(document.querySelector('#modes .stage__deck > [data-stage-next]')!.getAttribute('aria-label')).toBe('Next mode');
-    expect(document.querySelectorAll('#modes .stage__deck > [role="tabpanel"]')).toHaveLength(6);
+    expect(document.querySelectorAll('#modes .stage__deck > [role="tabpanel"]')).toHaveLength(5);
     // Modes that are not live stay off the page.
     expect(document.querySelector('#modes')!.textContent).not.toMatch(/Trial|Cascade/i);
   });

@@ -1,4 +1,5 @@
-// Builds the six pictures of the modes stage from the owner's painted masters.
+// Builds the painted pictures of the five modes in the stage, and of Live Games (shown with the Career page), from the
+// owner's masters.
 // Run by hand when a master changes:
 //   node scripts/build-mode-art.mjs "<folder with versus.png, tag-team.png, ...>"
 // A master that is missing is skipped, so the pictures can arrive one at a time.

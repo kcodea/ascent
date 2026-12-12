@@ -1150,6 +1150,11 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   display: none;
 }
 
+/* Live Games, the same card, under the medals of "Every game on record". */
+.live {
+  margin-top: var(--s5);
+}
+
 .mode__art {
   width: 100%;
   height: auto;
@@ -1401,6 +1406,11 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > :is(.ancients, .ranks, .packs) {
     grid-column: 1 / -1;
     grid-row: 6;
+  }
+
+  .section--tracking > .live {
+    grid-column: 1 / -1;
+    grid-row: 7;
   }
 
   :is(.section--runeforge, .section--ancients) > .ashow {

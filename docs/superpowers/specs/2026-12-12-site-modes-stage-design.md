@@ -77,3 +77,11 @@ After approval this copy goes into the "ASCENT website copy" doc, which stays th
   every panel has a hook, a paragraph, three facts and three stats; no em dashes; the existing site rules (no inline
   styles, no colours outside the tokens, no `title=` tooltips).
 - Preview at desktop and phone widths before anything goes to projectascent.app, which stays the owner's call.
+
+## Changes after approval (owner, 2026-12-12)
+
+- **Painted pictures, not clips.** Each mode gets one painted image that sums it up; the prompts are in the owner's
+  Reference Art / Mode Art folder and `apps/site/scripts/build-mode-art.mjs` builds the site's files from them.
+- **An arrow at each side of the stage** steps one mode back or on.
+- **Live Games moved out of the stage** into "Every game on record", as a card under the medals. The stage has five
+  tabs and its title is "Five ways to play".

@@ -61,10 +61,10 @@ describe('index.html', () => {
   });
 
   it('the Runeforge section says a rune is taken at every forge visit', () => {
-    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Runes that last the whole run');
-    expect(document.querySelector('#runeforge .lede')!.textContent).toBe(
-      'Each time the forge opens it offers four runes and you take one. Its power stays with you for the rest of the run.',
-    );
+    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Powerful effects that last the remainder of the run.');
+    const lede = document.querySelector('#runeforge .lede')!.textContent!;
+    expect(lede).toMatch(/On turns 6 and 9, the forge opens, offering four/);
+    expect(lede).toMatch(/new set of runes\./);
     expect(document.querySelector('#runeforge')!.textContent).not.toMatch(/One rune for the whole run/);
   });
 
@@ -165,7 +165,7 @@ describe('index.html', () => {
     const t = document.querySelector('#ancients')!.textContent!;
     expect(t).toMatch(/16 points/);
     expect(t).toMatch(/hero power/i);
-    expect(t).toMatch(/six Ancients\./);
+    expect(t).toMatch(/6 Ancients in total, and you will choose from 3/);
     const imgs = [...document.querySelectorAll<HTMLImageElement>('#ancients [data-ancient] img')];
     expect(imgs).toHaveLength(6);
     expect(imgs.map((i) => i.getAttribute('src'))).toEqual(
@@ -263,12 +263,12 @@ describe('index.html', () => {
     expect(t).not.toMatch(/seven other players/i);
     expect(t).not.toMatch(/eight-player/i);
     expect(t).toMatch(/lobby of eight/);
-    expect(t).toMatch(/other players' boards/);
+    expect(t).toMatch(/snapshots of other players/);
   });
 
   it('save copy never implies quitting without saving keeps your game', () => {
     const t = document.querySelector('#async [data-point="save"]')!.textContent!;
-    expect(t).toMatch(/Save and quit, then continue where you left off\./);
+    expect(t).toMatch(/Save and quit, then continue where you left off/);
     expect(t).not.toMatch(/close the game/i);
   });
 

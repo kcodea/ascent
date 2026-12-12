@@ -46,3 +46,18 @@ Orivax 1 additional time. Roster: Leech, Foamguard and Picnic out; Beer Gut Bud 
 - Gilded Royal Edict: the next Shop spell casts 3 times. Gilded Recaller: 2 copies. Gilded Stopwatch: 2 minions.
 - Little Batty has no keywords of its own; Taunt arrives with the evolve.
 - Textbook offers Shop spells at or below your Shop tier (the list said "discover a shop spell").
+
+## Later the same day: Griff, Runic Beetle, Beardsley
+
+Three more owner changes on the same branch.
+
+- **Griff** reads "When a different friendly Beast dies in combat". A dying Griff never summons a Griff
+  (R-GRIFF-DIFFERENT-01). Reading to confirm: "different" means any Beast that is not a Griff, so two Griffs in hand
+  do not trigger each other and a board Griff dying summons nothing.
+- **Runic Beetle**: the second option is Flurry and +3 Attack again (Gilded +6). The Rise option keeps +2/+1. No
+  shipped card grafts a summon Echo now; `battlecryGrantSummonEcho` stays in the engine and is tested through a
+  probe card (`dbg_echo_beetle`) in `cascadesRoster.test.ts` and `grantedEchoText.test.tsx`. Its presentation
+  policy entry was removed (the registry allows no ghosts) and must come back with the next card that uses it.
+- **Beardsley**: a flat +5/+5, no improve (R-BALANCE-1211-02). Reading to confirm: the owner named Beardsley, which
+  is an Outskirts card and not in Cascades. Vicious, the Cascades card with the same effect, was left alone.
+  The order golden G4 (live improve steps) now runs on Vicious.

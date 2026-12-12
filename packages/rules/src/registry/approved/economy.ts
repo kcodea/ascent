@@ -675,4 +675,20 @@ export const ECONOMY_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-11. Cascades is not live (developer builds only); Orivax and Recaller are live in The Outskirts. Supersedes R-BALANCE-1210-01 where the two differ (Queen Morro).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts', 'packages/content/src/cascadesRoster.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
+  {
+    id: 'R-BALANCE-1211-02',
+    title: 'Runic Beetle gives Flurry and +3 Attack again; Beardsley is a flat +5/+5 with no improve',
+    statement: 'In every set that sells them. Runic Beetle: "Choose One: give a friendly Beast Rise and +2/+1, or Flurry and +3 Attack." Gilded: Rise and +4/+2, or Flurry and +6 Attack. The second option no longer adds an Echo. Beardsley: "When you summon a Beast, give it +5/+5." Gilded +10/+10. The grant never grows: Beardsley counts nothing, logs no improve and keeps nothing from a fight or a triple. It works in the Shop and in a fight, on both sides. Rune of the Zoo still multiplies the grant by the combat-summon count.',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: 'Change the runic beetle second option back to flurry and +attack like it used to be. Change Beardsley to grant +5/+5 to a beast summoned. Remove the improve aspect for it' },
+      { kind: 'card-text', ref: 'beetle', quote: '**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Flurry** and **+3 Attack**.' },
+      { kind: 'card-text', ref: 'b2_beardsley', quote: 'When you summon a **Beast**, give it **+5/+5**.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set1/beasts.ts beetle; packages/content/src/cards/set2/beasts.ts b2_beardsley (onSummonTribeBuffFlat with no improve param)' },
+    ],
+    contentIds: ['beetle', 'b2_beardsley'],
+    currentBehaviour: 'Conforms since 2026-12-11. Both cards are live in The Outskirts; Beardsley is not in Cascades. Supersedes R-CARDNOTES-1129-13 for the second option of the Beetle. Builder readings the owner has not confirmed: the Rise option of the Beetle keeps +2/+1 (it was +1/+1 when the Flurry option last existed); "Beardsley" was read as the card of that name, not Vicious (the Cascades card with the same effect, which still improves).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesRoster.test.ts', 'packages/sim/src/run.test.ts', 'packages/sim/src/ownerBatchAug18b.test.ts', 'packages/ui/src/beardsleyLiveCombatText.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
 ];

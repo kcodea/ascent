@@ -122,13 +122,7 @@ describe('R-GILD-SUM-02: the other improvers', () => {
     expect(summonBuffText('trophystalker', g.summonBonus ?? 0, true)).toContain('{{+25/+25}}');
   });
 
-  it('Beardsley: +8/+4, +6/+3 and +4/+2 copies gild to +4/+2 + 6/3 + 4/2 + 2/1 = +16/+8 (was +14/+7)', () => {
-    // Base +2/+1 (owner balance 2026-11-06), improving +2/+1 per counted Beast (owner balance 2026-11-18).
-    const g = tripleOf('b2_beardsley', [3, 2, 1], 'set2');
-    expect((2 + 2 * (g.summonBonus ?? 0)) * 2).toBe(16);
-    expect((1 + (g.summonBonus ?? 0)) * 2).toBe(8);
-    expect(summonEscalatingText('b2_beardsley', true, g.summonBonus)).toContain('+16/+8');
-  });
+  // Beardsley left this list 2026-12-11 (owner balance): a flat +5/+5 with no improve, so a triple has nothing to sum.
 
   // Vicious is +3/+4 improving +3/+4 since 2026-11-29 (owner card notes, every set): the copies were +20/+20 and +10/+10.
   it('Vicious: +12/+16 and +6/+8 copies gild to +18/+24', () => {
@@ -164,7 +158,6 @@ const ROWS: Row[] = [
   { id: 'b2_groveweaver', copies: [6, 4, 2], grant: (a, g) => (3 + a) * x2(g), was: 16 },
   { id: 'dm_broodwright', copies: [6, 4, 2], grant: (a, g) => (2 + a) * x2(g), was: 14 },
   { id: 'b2_florida', copies: [3, 2, 1], grant: (a, g) => (3 + 3 * a) * x2(g), was: 21 },
-  { id: 'b2_beardsley', copies: [3, 2, 1], grant: (a, g) => (2 + 2 * a) * x2(g), was: 14 },
   { id: 'trophystalker', copies: [15, 10, 5], grant: (a, g) => (5 + a) * x2(g), was: 35 },
   { id: 'k_alchemist', copies: [3, 2, 1], grant: (a, g) => (1 + a) * x2(g), was: 7 },
   { id: 'packleader', copies: [9, 3, 3], grant: (a, g) => (0 + a) * x2(g), was: 18 },

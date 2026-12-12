@@ -28,9 +28,9 @@ const GIVER: CardDef = {
 CARD_INDEX[GIVER.id] = GIVER;
 
 describe('which cards give Flurry', () => {
-  it('a Choose One option that grants Flurry does; Runic Beetle no longer does; a Rise-only giver and a plain minion do not', () => {
+  it('a Choose One option that grants Flurry does (the probe and Runic Beetle); a Rise-only giver and a plain minion do not', () => {
     expect(givesFlurry(GIVER.id)).toBe(true);
-    expect(givesFlurry('beetle'), 'its Flurry branch left on 2026-11-29').toBe(false);
+    expect(givesFlurry('beetle'), 'its Flurry branch came back on 2026-12-11').toBe(true);
     expect(givesFlurry('mumi')).toBe(false);
     expect(givesFlurry('trainingdummy')).toBe(false);
     expect(givesFlurry(null)).toBe(false);

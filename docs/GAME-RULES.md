@@ -3743,7 +3743,10 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   **Recaller** is an Equip minion: "Equip Recollection (1): get a copy of the last Shop spell you cast this turn.
   (Except Tune-Up)". **Vellum**'s Royal Edict: improve your Shop spells by +2/+2, and your next Shop spell this turn
   casts twice (Gilded: 3 times); a Ruby or a Whisper cast first does not use it up. **Queen Morro**: see the Set 3
-  Dragons section. Pourman is Tier 2 again.
+  Dragons section. Pourman is Tier 2 again. **Runic Beetle**'s second option is "Flurry and +3 Attack" again (Gilded
+  +6), as before 2026-11-29; no card grafts a summon Echo now, and the engine rule for a grafted Echo stays.
+  **Beardsley** (The Outskirts): "When you summon a Beast, give it +5/+5." A flat grant, Gilded +10/+10, with no
+  improve; Rune of the Zoo still scales it by the combat-summon count (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,

@@ -940,7 +940,7 @@ describe('run loop (@game/sim)', () => {
     expect(s.board.find((c) => c.uid === 'nb')!.attack).toBe(9); // the Beast is never eligible
   });
 
-  it('Runic Beetle: Choose One, then pick a friendly Beast to give it Rise or the T-Rex Baby Echo', () => {
+  it('Runic Beetle: Choose One, then pick a friendly Beast to give it Rise or Flurry', () => {
     const setup = (): RunState => ({
       ...createRun(1), embers: 0, shop: [],
       board: [
@@ -959,14 +959,15 @@ describe('run loop (@game/sim)', () => {
     expect(s.pendingTarget).toBeUndefined();
     expect(s.board.find((c) => c.uid === 'o')?.keywords).toContain('R'); // the CHOSEN Beast got it
     expect(s.board.find((c) => c.uid === 'p')?.keywords).not.toContain('R'); // not the auto-pick
-    // The other option grafts "Echo: summon a T-Rex Baby with Taunt" onto the chosen Beast (owner 2026-11-29; it was Flurry and +3 Attack).
+    // The other option gives the chosen Beast Flurry and +3 Attack (owner 2026-12-11: back to what it was before 2026-11-29).
     let f = setup();
     f = reduce(f, { type: 'play', uid: 'rb' });
-    f = reduce(f, { type: 'chooseOne', index: 1 }); // the Echo
+    f = reduce(f, { type: 'chooseOne', index: 1 }); // Flurry
     f = reduce(reduce(f, { type: 'battlecryTarget', targetUid: 'p' }), { type: 'resolveShopDeath' });
-    expect(f.board.find((c) => c.uid === 'p')?.keywords).not.toContain('W');
-    expect(f.board.find((c) => c.uid === 'p')?.grantedEffects).toEqual([{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'b2_trexbaby', count: 1, fixed: true, keyword: 'T' } }]);
-    expect(f.board.find((c) => c.uid === 'o')?.grantedEffects, 'only the chosen Beast').toBeUndefined();
+    expect(f.board.find((c) => c.uid === 'p')?.keywords).toContain('W');
+    expect(f.board.find((c) => c.uid === 'p')?.attack).toBe(6);
+    expect(f.board.find((c) => c.uid === 'p')?.grantedEffects, 'no grafted Echo').toBeUndefined();
+    expect(f.board.find((c) => c.uid === 'o')?.keywords, 'only the chosen Beast').not.toContain('W');
   });
 
   it('Runic Beetle with no other Beast plays as a plain body — never itself (R-TARGET-03, owner 2026-09-18)', () => {

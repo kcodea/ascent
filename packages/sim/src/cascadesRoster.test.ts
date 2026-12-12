@@ -143,9 +143,21 @@ describe('Grim: the Echo improves with Spell Power', () => {
   });
 });
 
-describe('Runic Beetle: Rise and +2/+1, or a grafted "Echo: summon a T-Rex Baby with Taunt"', () => {
-  const played = (index: number, golden = false, target = 'seaurchin'): RunState => {
-    let s = run({ hand: [body('rb', 'beetle', { golden })], board: [body('t', target)] });
+/** Runic Beetle's second branch is Flurry and +3 Attack again since 2026-12-11, so no shipped card grafts a summon Echo.
+ *  This probe is the Beetle as it was (Echo branch second): the graft is still an engine rule and stays under test. */
+const GRAFTER: CardDef = {
+  ...CARD_INDEX['beetle']!, id: 'dbg_echo_beetle', name: 'Echo Beetle (probe)',
+  chooseOne: [
+    CARD_INDEX['beetle']!.chooseOne![0]!,
+    { text: 'Give a friendly Beast **Echo:** summon a **T-Rex Baby** with **Taunt**.', goldenText: 'Give a friendly Beast **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
+      effects: [{ on: 'onPlay', do: 'battlecryGrantSummonEcho', params: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' } }] },
+  ],
+};
+CARD_INDEX[GRAFTER.id] = GRAFTER;
+
+describe('Runic Beetle: Rise and +2/+1, or Flurry and +3 Attack; the grafted "Echo: summon a T-Rex Baby with Taunt" (probe)', () => {
+  const played = (index: number, golden = false, target = 'seaurchin', cardId = index === 1 ? GRAFTER.id : 'beetle'): RunState => {
+    let s = run({ hand: [body('rb', cardId, { golden })], board: [body('t', target)] });
     s = act(s, { type: 'play', uid: 'rb', toIndex: 1 });
     s = act(s, { type: 'chooseOne', index } as Action);
     return act(s, { type: 'battlecryTarget', targetUid: 't' } as Action);
@@ -157,6 +169,14 @@ describe('Runic Beetle: Rise and +2/+1, or a grafted "Echo: summon a T-Rex Baby 
     const t = at(played(0, golden), 't');
     expect(t.keywords).toContain('R');
     expect([t.attack - d.attack, t.health - d.health]).toEqual([a, h]);
+    expect(t.grantedEffects ?? []).toEqual([]);
+  });
+
+  it.each([[false, 3], [true, 6]] as const)('the real Beetle, branch 2 golden=%s: Flurry and +%i Attack, no graft (owner 2026-12-11)', (golden, a) => {
+    const d = CARD_INDEX['seaurchin']!;
+    const t = at(played(1, golden, 'seaurchin', 'beetle'), 't');
+    expect(t.keywords).toContain('W');
+    expect([t.attack - d.attack, t.health - d.health]).toEqual([a, 0]);
     expect(t.grantedEffects ?? []).toEqual([]);
   });
 
@@ -175,7 +195,7 @@ describe('Runic Beetle: Rise and +2/+1, or a grafted "Echo: summon a T-Rex Baby 
 
   it('two Beetles on one body are two Echoes', () => {
     let s = played(1);
-    s = { ...s, hand: [body('rb2', 'beetle')] } as RunState;
+    s = { ...s, hand: [body('rb2', GRAFTER.id)] } as RunState;
     s = act(s, { type: 'play', uid: 'rb2', toIndex: 2 });
     s = act(s, { type: 'chooseOne', index: 1 } as Action);
     s = act(s, { type: 'battlecryTarget', targetUid: 't' } as Action);

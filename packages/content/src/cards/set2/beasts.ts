@@ -211,9 +211,11 @@ export const SET2_BEASTS: CardDef[] = [
     // Owner balance 2026-11-06: base grant +1/+1 -> +2/+1. Owner balance 2026-11-18 ("should improve by +2/+1 not
     // +1/+1"): the improve step is +2/+1 per Beast too (`improve` = the Attack step, `improveHealth` = the Health
     // step), so the grant runs +2/+1, +4/+2, +6/+3... Gilded doubles the grant and the step, as before.
-    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 2, health: 1, improve: 2, improveHealth: 1, every: 1 } }],
-    text: 'When you summon a **Beast**, give it **+2/+1** and improve this.',
-    goldenText: 'When you summon a **Beast**, give it **+4/+2** and improve this.',
+    // Owner balance 2026-12-11: a FLAT +5/+5 to a Beast summoned, and the improve is GONE (no `improve` param, so the
+    // grant never grows and the text is static). Gilded doubles the grant: +10/+10.
+    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 5, health: 5 } }],
+    text: 'When you summon a **Beast**, give it **+5/+5**.',
+    goldenText: 'When you summon a **Beast**, give it **+10/+10**.',
   },
   {
     // Owner add 2026-08-12 (was: the next Beast summoned gets +2/+4). Owner batch 2026-09-24: "Taunt. Echo: Give a

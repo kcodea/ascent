@@ -796,11 +796,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
-            "every": 1,
-            "health": 1,
-            "improve": 2,
-            "improveHealth": 1
+            "attack": 5,
+            "health": 5
           }
         }
       }
@@ -2929,8 +2926,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "extractor": "contracts-extract@1",
       "confidence": "medium",
       "unparsed": [
-        "battlecryGrantKeyword.keywords",
-        "battlecryGrantSummonEcho.keyword"
+        "battlecryGrantKeyword.keywords"
       ]
     },
     "setIds": [
@@ -2969,24 +2965,27 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "note": "Choose One branch 1: \"Give a friendly Beast Rise and +2/+1.\""
       },
       {
-        "kind": "battlecryGrantSummonEcho",
+        "kind": "battlecryGrantKeyword",
+        "note": "Choose One branch 2: \"Give a friendly Beast Flurry and +3 Attack.\""
+      },
+      {
+        "kind": "battlecryBuffTarget",
         "amount": {
           "kind": "const",
           "plain": {
-            "count": 1
+            "attack": 3,
+            "health": 0
           }
         },
-        "refs": [
-          "b2_trexbaby"
-        ],
-        "note": "Choose One branch 2: \"Give a friendly Beast Echo: summon a T-Rex Baby with Taunt.\""
+        "note": "Choose One branch 2: \"Give a friendly Beast Flurry and +3 Attack.\""
       }
     ],
     "gildedDelta": {
-      "kind": "reshape",
+      "kind": "multiply",
+      "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"

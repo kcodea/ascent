@@ -33,7 +33,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   // dw3_pourman: Tier 3 from 2026-11-29 to 2026-12-11, then back to the Tier 2 main's fixture has (owner balance 2026-12-11).
   dw3_valyou: 'Valyou: Tier 6',
   grim: 'Grim: improves with Spell Power',
-  beetle: 'Runic Beetle: Rise and +2/+1, or a granted Echo',
+  beetle: 'Runic Beetle: Rise and +2/+1 (was +1/+1); the second option is Flurry and +3 Attack again since 2026-12-11',
   // The owner's planner balance plan of 2026-12-01 (one design each, every set):
   d2_cinderchef: 'Cinderchef: Rally +1/+1, repeat for each Shop spell',
   k_candleconduit: 'Candle Conduit: 8/7, Rubies on 2 Kobolds (Gilded 2 each)',
@@ -80,6 +80,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d2_orivax: 'Orivax: Shouts trigger 1 additional time (was 2)',
   d2_recaller: 'Recaller: Equip Recollection (1), was a Shout',
   d3_vellum: 'Vellum: Royal Edict, the next Shop spell casts twice (was the next 3 spells)',
+  b2_beardsley: 'Beardsley: a flat +5/+5, no improve (was +2/+1 improving +2/+1)',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

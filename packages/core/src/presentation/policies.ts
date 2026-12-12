@@ -86,7 +86,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryCastNamedSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGildTarget:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantKeyword:onPlay': { policy: 'ownBeat', family: 'shout' },
-  'factory:battlecryGrantSummonEcho:onPlay': { policy: 'ownBeat', family: 'shout' }, // Runic Beetle's granted Echo (2026-11-29)
+  // factory:battlecryGrantSummonEcho:onPlay — its one user (Runic Beetle's Echo branch) left 2026-12-11; entry removed (no ghost). Re-add `{ policy: 'ownBeat', family: 'shout' }` with the next card that grafts an Echo.
   'factory:battlecryGrantMinion:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantRandomSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   // factory:battlecryGrantRandomSpell:onSell — its one user (Riverback) now gets a Dragonflame (2026-10-10); entry removed so the registry carries no ghost.

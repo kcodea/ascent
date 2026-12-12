@@ -15,15 +15,16 @@ const box = (): Uint8Array => {
 };
 const reader = (px: Uint8ClampedArray, w: number) => (x: number, y: number): [number, number] => [px[(y * w + x) * 4]!, px[(y * w + x) * 4 + 1]!];
 
-describe('the Simple Glass plate spike', () => {
-  it('is off by default, so nothing changes until the tuner switch is turned on', () => {
-    expect(GLASS_PLATE_DEFAULTS.on).toBe(false);
+describe('the Simple Glass plate', () => {
+  it('is on for players, over the same frost as the plain plate', () => {
+    expect(GLASS_PLATE_DEFAULTS.on).toBe(true);
+    expect(GLASS_PLATE_DEFAULTS.dispersion).toBe(0); // the colour fringe triples the cost: not shipped
     expect(GLASS_PLATE_DEFAULTS.blur).toBe(7); // the shipped frost
   });
 
-  it('bends first and frosts second, on the frosted interior only', () => {
+  it('bends first and frosts second, on the frosted interior only, and never on the touch layout', () => {
     expect(glassPlateRule('url(#glass-plate)', 7)).toBe(
-      'html .card.plated .cardplate.plate-interior.plate-frosted { -webkit-backdrop-filter: url(#glass-plate) blur(7px); backdrop-filter: url(#glass-plate) blur(7px); }');
+      'html:not([data-touch-ui]) .card.plated .cardplate.plate-interior.plate-frosted { -webkit-backdrop-filter: url(#glass-plate) blur(7px); backdrop-filter: url(#glass-plate) blur(7px); }');
   });
 });
 

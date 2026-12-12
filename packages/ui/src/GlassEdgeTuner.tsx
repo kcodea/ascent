@@ -83,7 +83,7 @@ export function GlassEdgeTuner(): JSX.Element {
         {GLASS_EDGE_ON && EDGE.map((r) => <Slider key={r.key} row={r} value={g[r.key]} onChange={(v) => edge({ [r.key]: v })} />)}
         <div style={head}>Light and shadow</div>
         {LOOK.map((r) => <Slider key={r.key} row={r} value={l[r.key]} onChange={(v) => lookTo({ [r.key]: v })} />)}
-        <div style={head}>Simple Glass plate (spike)</div>
+        <div style={head}>Simple Glass plate</div>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="checkbox" checked={p.on} onChange={(e) => plateTo({ on: e.target.checked })} />
           <span>Refract the board behind Simple Glass cards</span>

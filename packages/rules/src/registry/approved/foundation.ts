@@ -18868,6 +18868,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts", "packages/ui/src/PracticeOptionsSet.test.tsx"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-LOCATION-15",
+    title: "What a nearer piece hides of a location's piece is more of that piece, and stops at that piece's own outline",
+    statement: "A location's painting is cut into pieces that slide across each other as the camera moves. Where a nearer piece covers a piece, the covered part is more of the same ground (the Cascades' hillside behind its fallen slab is open dune), never the cloud or sky of the background, and the covered piece's outline goes straight on behind the nearer one instead of following the nearer piece's edge. A cut is judged at the camera positions the game really reaches (the landing, the slide, the rest), not only at the proof's.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner, 2026-12-11", quote: "the cascades parallax effect is a 6/10, please review it and clean it up" },
+      { kind: "owner-chat", ref: "Owner, 2026-11-25", quote: "Be very precise with our movement cuts. I see some sloppy cuts there." },
+      { kind: "code", ref: "scripts/locations/layers.py (cascades_specs: the hill line behind the slab, `reach`, `pull`, `clone`; `mirror`; the `move-*` proofs); apps/web/public/locations/cascades/layer0..2.webp, data.webp; docs/locations.md; .claude/skills/ascent-locations/method.md" },
+    ],
+    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Not changed: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
+  },
+  {
     id: "R-SETGATE-01",
     title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
     statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling and Overcharge (Empty Hands too until it was archived on 2026-12-10, R-AMPLIFIED-SHELVED-01). A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",

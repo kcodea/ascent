@@ -1427,9 +1427,14 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   .section--tracking > .live {
     grid-column: 1 / -1;
     grid-row: 7;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: center;
     column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  /* Mirrored against the Career block above it: picture on the left, words on the right. */
+  .live > .capture {
+    order: -1;
   }
 
   .live .eyebrow {

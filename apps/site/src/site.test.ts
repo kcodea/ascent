@@ -191,8 +191,8 @@ describe('index.html', () => {
     const earn = document.querySelector('#earn')!.textContent!;
     expect(earn).toMatch(/free to earn and unlock, always/i);
     const lede = document.querySelector('#earn .lede')!.textContent!.replace(/\s+/g, ' ');
-    expect(lede).toMatch(/Pack Shop/);
-    expect(lede).toMatch(/Aether is never bought with real money\./);
+    expect(earn).toMatch(/The Pack Shop/);
+    expect(lede).toMatch(/Aether is not and will never be purchasable with real money\./);
     // Chests are retired in the game: the page must not bring them back.
     expect(document.body.textContent).not.toMatch(/\bchests?\b/i);
     expect([...document.querySelectorAll('#earn [data-pack]')].map((p) => p.getAttribute('data-pack'))).toEqual(['common', 'rare', 'epic', 'legendary', 'ancient']);
@@ -204,7 +204,7 @@ describe('index.html', () => {
     expect(live.previousElementSibling!.classList.contains('ranks')).toBe(true);
     // It is laid out like the section it sits in: a label, a heading and a lede beside a framed picture.
     expect(live.querySelector('.live__words > .eyebrow')!.textContent).toBe('Live Games');
-    expect(live.querySelector('.live__words > h3')!.textContent).toBe('Watch any ranked game as it happens');
+    expect(live.querySelector('.live__words > h3')!.textContent).toBe('Watch any game as it happens');
     expect(live.querySelector('.live__words > .lede')!.textContent!.length).toBeGreaterThan(80);
     expect(live.querySelector<HTMLImageElement>('figure.capture > img')!.getAttribute('src')).toBe('/modes/live-games.webp');
     expect(existsSync(resolve(PUBLIC_DIR, 'modes/live-games.webp'))).toBe(true);

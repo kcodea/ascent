@@ -190,10 +190,13 @@ describe('index.html', () => {
   });
 
   it('Live Games sits with the Career page, under the medals, and not in the modes stage', () => {
-    const live = document.querySelector('#tracking > article[data-live]')!;
+    const live = document.querySelector('#tracking > [data-live]')!;
     expect(live.previousElementSibling!.classList.contains('ranks')).toBe(true);
-    expect(live.querySelector('h3')!.textContent).toBe('Live Games');
-    expect(live.querySelector<HTMLImageElement>('img.mode__art')!.getAttribute('src')).toBe('/modes/live-games.webp');
+    // It is laid out like the section it sits in: a label, a heading and a lede beside a framed picture.
+    expect(live.querySelector('.live__words > .eyebrow')!.textContent).toBe('Live Games');
+    expect(live.querySelector('.live__words > h3')!.textContent).toBe('Watch any ranked game as it happens');
+    expect(live.querySelector('.live__words > .lede')!.textContent!.length).toBeGreaterThan(80);
+    expect(live.querySelector<HTMLImageElement>('figure.capture > img')!.getAttribute('src')).toBe('/modes/live-games.webp');
     expect(existsSync(resolve(PUBLIC_DIR, 'modes/live-games.webp'))).toBe(true);
     expect(live.querySelectorAll('.mode__facts > li')).toHaveLength(3);
     expect(live.hasAttribute('role')).toBe(false);

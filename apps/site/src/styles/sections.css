@@ -1150,9 +1150,25 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   display: none;
 }
 
-/* Live Games, the same card, under the medals of "Every game on record". */
+/* Live Games, under the medals of "Every game on record", set out as that section is: a label, a heading and a lede,
+   with a framed picture. */
 .live {
-  margin-top: var(--s5);
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+
+.live__title {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  text-align: center;
+}
+
+.live .mode__facts {
+  max-width: 60ch;
+  margin: var(--s4) auto 0;
 }
 
 .mode__art {
@@ -1411,6 +1427,26 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   .section--tracking > .live {
     grid-column: 1 / -1;
     grid-row: 7;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  .live .eyebrow {
+    justify-content: flex-start;
+  }
+
+  .live .eyebrow::before {
+    display: none;
+  }
+
+  .live__title,
+  .live .lede {
+    text-align: left;
+  }
+
+  .live :is(.lede, .mode__facts) {
+    margin-inline: 0;
   }
 
   :is(.section--runeforge, .section--ancients) > .ashow {

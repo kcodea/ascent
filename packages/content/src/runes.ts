@@ -4921,14 +4921,15 @@ export const EPIC_RUNES: RuneDef[] = [
   {
     // A `shout` THRESHOLD paying a named card (`grantCards`, the Deep Feast shape). Cross-phase like the Chorus:
     // combat Shout fires advance the same meter and a mid-fight trip pays the Whelp into the hand.
+    // A Brood Whelp's own Shout never counts (owner 2026-12-11, `exceptShoutsFrom`): the Whelps no longer feed themselves.
     id: 'rune_whelps',
     tribes: ['dragon'], // TRIBE GATE: it grants a Dragon
     name: 'Whelps',
     cost: 3,
     epic: true,
-    text: 'When you trigger **3 Shouts**, get a **Brood Whelp**.',
+    text: "When you trigger **3 Shouts**, get a **Brood Whelp**. (Doesn't count Brood Whelps)",
     previewCards: ['d2_broodwhelp'], // text names it — the forge hover shows the card
-    reward: { kind: 'runeThreshold', meter: 'shout', per: 3, grantCards: ['d2_broodwhelp'] },
+    reward: { kind: 'runeThreshold', meter: 'shout', per: 3, grantCards: ['d2_broodwhelp'], exceptShoutsFrom: ['d2_broodwhelp'] },
     sets: ['set2'],
   },
   {

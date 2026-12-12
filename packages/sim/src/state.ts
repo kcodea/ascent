@@ -1149,6 +1149,8 @@ export interface RunState {
     grantRandomWhisper?: number;
     /** Last Call (Set 3 Dwarf rune, 2026-10-23): a trip arms `lastCallArmed` (the next Ale cast from hand casts twice). */
     armAleRepeat?: boolean;
+    /** Rune of the Whelps (owner 2026-12-11): a `shout` meter never counts a Shout fired by one of these card ids. */
+    exceptShoutsFrom?: string[];
     grantGoldNextTurn?: number; resetEachTurn?: boolean;
     grantSpell?: number; grantAle?: number; grantRuby?: number;
     /** Rune of the Deep Feast: exact card ids handed over when the meter trips. */
@@ -2671,6 +2673,9 @@ export interface RunState {
   /** Transient: how many times the LAST played Battlecry fired (Drakko + shout-repeat rewards + charges) — set
    *  during the play, read by the reducer's Shout quest tick so it counts triggers without re-consuming. */
   lastShoutFires?: number;
+  /** Transient, beside `lastShoutFires`: the same fires split by the Shouting card's id, so a `shout` rune meter
+   *  can leave some cards out (Rune of the Whelps never counts a Brood Whelp's Shout, owner 2026-12-11). */
+  lastShoutFiresBy?: Record<string, number>;
   /** Transient per-action count of SHOP Rally fires (Rune of Lasting Cadence) — set by `fireShopRally`,
    *  read by the reducer's rally quest tick, zeroed per action like `lastShoutFires`. A shop rally counts
    *  toward the `rally` objective + Author's Hand exactly like a combat one (owner ruling 2026-08-20). */

@@ -1696,6 +1696,9 @@ export type QuestReward =
       /** Rune of the Deep Feast: hand over these exact card ids when the meter trips (the `grant` reward's
        *  `cards`, on a meter). Overflow-safe like every other earned reward. */
       grantCards?: string[];
+      /** Rune of the Whelps (owner 2026-12-11): a `shout` meter never counts a Shout fired by one of these card ids
+       *  (Shop and combat, every fire of it: Drakko repeats and re-fires included). */
+      exceptShoutsFrom?: string[];
       /** Rune of the Gilded Ledger: CAST that many random stat-granting Shop spells when the meter trips. */
       castStatSpell?: number;
       /** `tribe` targets a tribe wherever it is (board + hand) — Compounding Wages' Dwarves. `step` makes the
@@ -2635,6 +2638,8 @@ export interface QuestCombatMods {
   shoutMeters?: { sourceId: string; per: number; tick: number; grantSpell?: number; grantOneOf?: string[];
     /** Rune of the Whelps (2026-10-07): these exact card ids to hand on a trip (the shop's `grantCards`). */
     grantCards?: string[];
+    /** Rune of the Whelps (owner 2026-12-11): a Shout fired by one of these card ids never advances this meter. */
+    exceptShoutsFrom?: string[];
     /** Rune of the Echoing Shouts (2026-10-07): on a trip, this side's LIVING `tribe` minions gain +A/+H for this
      *  fight (the Drake Skull / Starsong combat rule), labelled with the rune's name. */
     buff?: { tribe: Tribe; attack: number; health: number; label: string } }[];

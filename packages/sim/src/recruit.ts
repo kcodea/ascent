@@ -2653,7 +2653,12 @@ export function advanceRuneThresholds(state: RunState, meter: 'gold' | 'spellCas
     // at its cap rather than rolling over — which is also what makes its x/N counter stop at N instead of
     // resetting to 0 and implying another payout is coming.
     if (t.once && t.spent) continue;
-    t.tick += amount;
+    // RUNE OF THE WHELPS (owner 2026-12-11): a `shout` meter leaves out the fires of its `exceptShoutsFrom` cards.
+    const counted = meter === 'shout' && t.exceptShoutsFrom?.length
+      ? amount - t.exceptShoutsFrom.reduce((sum, id) => sum + (state.lastShoutFiresBy?.[id] ?? 0), 0)
+      : amount;
+    if (counted <= 0) continue;
+    t.tick += counted;
     while (t.tick >= t.per) {
       t.tick -= t.per;
       if (t.oncePerTurn && t.usedThisTurn) continue; // banked but not paid — the cap is per turn, not per run
@@ -13790,6 +13795,7 @@ function shoutFireCount(state: RunState, def: CardDef, _uid?: string): number {
   // writer won and the rest vanished from the tally. A REPLAYED Shout counts exactly like a played one (owner
   // report 2026-07-21: a quest whose own reward re-fires Shouts couldn't advance itself).
   if (isShout) state.lastShoutFires = (state.lastShoutFires ?? 0) + n;
+  if (isShout) (state.lastShoutFiresBy ??= {})[def.id] = (state.lastShoutFiresBy[def.id] ?? 0) + n; // per card, for `exceptShoutsFrom`
   if (isShout) tickMinionQuests(state, 'shout', n); // QUEST (minion keyword): "trigger N Shouts", the same fire count
   return n;
 }

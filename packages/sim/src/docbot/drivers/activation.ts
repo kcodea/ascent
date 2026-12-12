@@ -31,7 +31,7 @@ export const DRIVER = 'activation';
  *  combatScan's telemetry strip, joined). */
 const NOISE: ReadonlySet<string> = new Set([
   'rngCursor', 'uidCounter', 'uidSeq', 'presentation', 'fx', 'beats', 'log', 'shoutsThisTurn', 'firstShoutUid', 'auraFxSeq', 'auraFx',
-  'lastShoutFires', 'lastEchoFires', 'lastRallyFires', 'lastEotFires', 'spellsCast', 'spellsThisTurn', 'lastSpellCastId',
+  'lastShoutFires', 'lastShoutFiresBy', 'lastEchoFires', 'lastRallyFires', 'lastEotFires', 'spellsCast', 'spellsThisTurn', 'lastSpellCastId',
   'firstSpellThisTurnId', 'lastSpellThisTurnId', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn', 'spellsCastIds', 'alesCastThisTurn', 'playedThisTurn',
   'spellsOnThisTurn', 'spellCostOffTurn', 'cardsPlayedTotal', 'tribeUnionPlays', 'attachmentsThisTurn', 'karwindFlash', 'alignSpark', 'minionsPlayedThisTurn',
   'minionsPlayed', 'questTendrilFx', 'weldFxBaseSeq', 'gainCardFiredUids', 'gainAttackFiredUids', 'equipmentSpellCasts', 'cardBuffs',

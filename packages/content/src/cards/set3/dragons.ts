@@ -64,10 +64,11 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     goldenText: 'When a Dragon attacks, cast a **Gilded Runebind** on it. **(3 times per combat)**',
   },
   {
-    // OWNER REWORK 2026-12-10: "Shop spells cast an additional time" (was, 2026-10-14: "Your spells cast an additional
-    // time in combat"; the `combatSpellsCastExtra` primitive stays in the engine, unused). A board read by the one
-    // from-hand Shop-spell cast count (`spellCasts`): +1 per Morro on your board, +2 Gilded, ADDED like every
-    // "additional time" source. Shop spells only: never a Ruby, a Whisper or a Gift, and nothing in combat.
+    // OWNER 2026-12-11: "your shop spells cast an additional time in combat". A PASSIVE read live by the one combat
+    // cast path (`castInCombat`): +1 per living Morro, +2 Gilded, ADDED like every "additional time" source. Shop spells
+    // only (a spell of the side's Shop pool, an Ale or a card-minted Shop spell): never a Ruby, a Whisper or a Gift.
+    // Nothing in the Shop. History: 2026-10-14 every spell in combat, Rubies included; 2026-12-10 Shop spells cast
+    // from hand in the Shop (`shopSpellExtraCast`, which stays in the engine, unused).
     id: 'd3_morro',
     name: 'Queen Morro',
     tribe: 'dragon',
@@ -75,10 +76,9 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     attack: 7,
     health: 8,
     keywords: [],
-    effects: [],
-    shopSpellExtraCast: 1,
-    text: 'Your Shop spells cast an additional time.',
-    goldenText: 'Your Shop spells cast **2** additional times.',
+    effects: [{ on: 'passive', do: 'combatSpellsCastExtra', params: { extra: 1 } }],
+    text: 'Your Shop spells cast an additional time in combat.',
+    goldenText: 'Your Shop spells cast **2** additional times in combat.',
   },
   {
     // T4 5/4 (owner 2026-10-14): "Equip: Jar of Secrets (2): Get 3 random Whispers." The Equip convention (Alchemist
@@ -277,8 +277,9 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     health: 8,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'royal_edict' } }],
-    text: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+2/+2**. Your next **3** spells cast from hand this turn cast an additional time.',
-    goldenText: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+4/+4**. Your next **3** spells cast from hand this turn cast **2** additional times.',
+    // Owner balance 2026-12-11: one Shop spell casts twice (it was the next 3 spells of any kind).
+    text: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+2/+2**. Your next **Shop spell** this turn casts twice.',
+    goldenText: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+4/+4**. Your next **Shop spell** this turn casts **3** times.',
   },
   {
     // NITROGEN (owner 2026-10-23), T5 Dragon 6/6: "When a Dragon attacks, Cast Growth." Warflame's trigger

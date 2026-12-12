@@ -16,15 +16,16 @@ export const SET5_BEASTS: CardDef[] = [
     tribe: 'beast',
     tier: 1,
     attack: 1,
-    health: 2,
+    health: 1, // owner balance 2026-12-11 (was 1/2)
     keywords: [],
     effects: [{ on: 'onSummon', do: 'onSummonTribeGainSelf', params: { tribe: 'beast', attack: 1, health: 1 } }],
     text: 'When you summon a **Beast**, gain **+1/+1** permanently.',
     goldenText: 'When you summon a **Beast**, gain **+2/+2** permanently.',
   },
   {
-    // The count is the RUN's "Beasts played this game" tally (`tribeUnionPlays`, counted from the start of the game
-    // whether or not a War Colt is owned; its own play counts). The live total is folded into the text (`warColtText`).
+    // OWNER BALANCE 2026-12-11: "rally: give a Beast in hand +2/+2 for every Beast you played this turn", permanent (it
+    // was: the minion to the right, +1/+2 for every Beast played this game). One random Beast in your hand takes the
+    // whole lump; its own play counts when it was played this turn. The live lump is folded into the text (`warColtText`).
     id: 'b2_warcolt',
     name: 'War Colt',
     tribe: 'beast',
@@ -32,9 +33,9 @@ export const SET5_BEASTS: CardDef[] = [
     attack: 3,
     health: 4,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyBuffRightPerTribePlayedGame', params: { tribes: ['beast'], attack: 1, health: 2 } }],
-    text: '**Rally:** give the minion to the right **+1/+2** for every **Beast** you played this game.',
-    goldenText: '**Rally:** give the minion to the right **+2/+4** for every **Beast** you played this game.',
+    effects: [{ on: 'onAttack', do: 'rallyBuffHandTribePerTribePlayedTurn', params: { tribe: 'beast', attack: 2, health: 2 } }],
+    text: '**Rally:** give a **Beast** in your hand **+2/+2** permanently for every **Beast** you played this turn.',
+    goldenText: '**Rally:** give a **Beast** in your hand **+4/+4** permanently for every **Beast** you played this turn.',
   },
   {
     // Equip minion: Treat Bag (1 Gold), aimed at a friendly Beast. One +4/+3, then one more for every Beast played
@@ -52,7 +53,7 @@ export const SET5_BEASTS: CardDef[] = [
   },
   {
     // QUEST (minion keyword): Beasts summoned on your side in combat. Reward: a Discover of Tier 5 and Tier 6 Beasts,
-    // whatever your Shop tier (owner balance 2026-12-10, was exactly Tier 6). Gilded: two.
+    // whatever your Shop tier (owner balance 2026-12-10, was exactly Tier 6). Gilded: two. 12 Beasts since 2026-12-11 (was 15).
     id: 'b2_packmother',
     name: 'Pack Mother',
     tribe: 'beast',
@@ -61,12 +62,12 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'summonCombat', tribe: 'beast', count: 15 }, reward: { kind: 'discover', tier: 6, minTier: 5, tribe: 'beast' } },
-    text: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover** a **Beast** from **Tier 5 or 6**.',
-    goldenText: '**Quest:** summon **15** Beasts in combat. **Reward:** **Discover 2 Beasts** from **Tier 5 or 6**.',
+    quest: { goal: { kind: 'summonCombat', tribe: 'beast', count: 12 }, reward: { kind: 'discover', tier: 6, minTier: 5, tribe: 'beast' } },
+    text: '**Quest:** summon **12** Beasts in combat. **Reward:** **Discover** a **Beast** from **Tier 5 or 6**.',
+    goldenText: '**Quest:** summon **12** Beasts in combat. **Reward:** **Discover 2 Beasts** from **Tier 5 or 6**.',
   },
   {
-    // QUEST: play 6 Beasts. The reward is a NEW CARD in hand, Griff (below), not a transformation. A Gilded Hibernator
+    // QUEST: play 7 Beasts (owner balance 2026-12-11, was 6). The reward is a NEW CARD in hand, Griff (below), not a transformation. A Gilded Hibernator
     // gives ONE Gilded Griff (the Quest engine's card rule, owner 2026-11-29).
     id: 'b2_hibernator',
     name: 'Hibernator',
@@ -76,12 +77,12 @@ export const SET5_BEASTS: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'play', tribe: 'beast', count: 6 }, reward: { kind: 'card', cardId: 'b2_griff' } },
-    text: '**Quest:** play **6** Beasts. **Reward:** get **Griff**.',
-    goldenText: '**Quest:** play **6** Beasts. **Reward:** get a **Gilded Griff**.',
+    quest: { goal: { kind: 'play', tribe: 'beast', count: 7 }, reward: { kind: 'card', cardId: 'b2_griff' } },
+    text: '**Quest:** play **7** Beasts. **Reward:** get **Griff**.',
+    goldenText: '**Quest:** play **7** Beasts. **Reward:** get a **Gilded Griff**.',
   },
   {
-    // Equip minion: Leash (2 Gold), aimed at a friendly Beast: it returns to your hand, whole, and gains +3/+3 there.
+    // Equip minion: Leash (3 Gold since 2026-12-11, was 2), aimed at a friendly Beast: it returns to your hand, whole, and gains +3/+3 there.
     id: 'b2_houndmaster',
     name: 'Houndmaster',
     tribe: 'beast',
@@ -90,8 +91,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'leash' } }],
-    text: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+3/+3**.',
-    goldenText: '**Equip Leash (2):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
+    text: '**Equip Leash (3):** return a friendly **Beast** to your hand. It gains **+3/+3**.',
+    goldenText: '**Equip Leash (3):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
   },
   {
     // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Pack Elder itself takes its stats
@@ -133,13 +134,13 @@ export const SET5_BEASTS: CardDef[] = [
     health: 9,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'rally', count: 10 }, reward: { kind: 'evolve', into: 'b2_kong' } },
-    text: '**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**.',
-    goldenText: '**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**.',
+    quest: { goal: { kind: 'rally', count: 8 }, reward: { kind: 'evolve', into: 'b2_kong' } }, // 8 since 2026-12-11 (was 10)
+    text: '**Quest:** trigger **8 Rallies**. **Reward:** **Evolve** into **Kong**.',
+    goldenText: '**Quest:** trigger **8 Rallies**. **Reward:** **Evolve** into **Kong**.',
   },
   {
     // "After a friendly Beast attacks" (this one included): once the swing has resolved, every living friendly Beast
-    // gains +4/+6. Combat-only in a fight; a Shop Rally pays it permanently, like every Shop buff.
+    // gains +5/+6 (owner balance 2026-12-11, was +4/+6). Combat-only in a fight; a Shop Rally pays it permanently, like every Shop buff.
     id: 'b2_bloodmoon',
     name: 'Bloodmoon Alpha',
     tribe: 'beast',
@@ -147,9 +148,9 @@ export const SET5_BEASTS: CardDef[] = [
     attack: 10,
     health: 8,
     keywords: [],
-    effects: [{ on: 'onAttack', do: 'afterTribeAttackBuffTribe', params: { tribe: 'beast', attack: 4, health: 6 } }],
-    text: 'After a friendly **Beast** attacks, give your **Beasts** **+4/+6**.',
-    goldenText: 'After a friendly **Beast** attacks, give your **Beasts** **+8/+12**.',
+    effects: [{ on: 'onAttack', do: 'afterTribeAttackBuffTribe', params: { tribe: 'beast', attack: 5, health: 6 } }],
+    text: 'After a friendly **Beast** attacks, give your **Beasts** **+5/+6**.',
+    goldenText: 'After a friendly **Beast** attacks, give your **Beasts** **+10/+12**.',
   },
 
   // ── The cards those hand out. `token: true`: they resolve by id but are never sold, Discovered or rolled. ──
@@ -162,6 +163,8 @@ export const SET5_BEASTS: CardDef[] = [
     // a copy summoned from the hand carries the gains it kept home to the Griff in hand. The printed "(Once per combat)"
     // reads "(Twice per combat)" under Griff's Nest, from the engine's own cap (`handSummonOnDeathCap`, R-GRIFF-TEXT-01).
     // Gilded changes nothing but the stats: the copy is Gilded, the cap is the same.
+    // A DIFFERENT Beast (owner 2026-12-11, R-GRIFF-DIFFERENT-01): `different` makes a dying Griff (a copy from the hand or
+    // one played to the board) never summon a Griff, so Griffs do not trigger themselves.
     id: 'b2_griff',
     name: 'Griff',
     tribe: 'beast',
@@ -172,9 +175,9 @@ export const SET5_BEASTS: CardDef[] = [
     // neither a board Griff nor a hand copy keeps its combat gains. The engine's Engraved hand-copy carry-back stays.
     keywords: [],
     token: true,
-    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1 } }],
-    text: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
-    goldenText: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1, different: 1 } }],
+    text: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    goldenText: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

@@ -609,7 +609,7 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/choreo/channels/flurryGiven.ts; packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.W, the per-card def); packages/ui/src/fx/flurryHold.ts; packages/ui/src/Card.tsx (the held swirl); packages/ui/src/Recruit.tsx (the mid-turn board read); packages/ui/src/fx/runeKeywordBeams.ts' },
     ],
     contentIds: ['beetle'],
-    currentBehaviour: 'NOTE 2026-11-29: Runic Beetle no longer has a Flurry option (R-CARDNOTES-1129-13), so no minion sends this effect today. PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
+    currentBehaviour: 'NOTE 2026-12-11: Runic Beetle has its Flurry option again (R-BALANCE-1211-02), so it sends this effect. Earlier note, 2026-11-29: Runic Beetle no longer has a Flurry option (R-CARDNOTES-1129-13), so no minion sends this effect today. PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
       + 'R-FX-KEYWORD-ORIGIN-01 covers them. No card gives another minion Flurry in combat today, so there is no combat '
       + 'minion path. In combat a rune-given Flurry is matched only when the grant names no source. The pure parts are '
       + 'pinned (the giver, a real play through the reducer, the call sites); none of it had been seen in game by the '

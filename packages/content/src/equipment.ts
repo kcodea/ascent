@@ -69,6 +69,9 @@ export interface EquipmentDefinition {
   /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
    *  hand: the activation is refused before anything is paid. */
   needsHandRoom?: true;
+  /** This Equipment acts on a minion standing in the SHOP (Napkin's random meal), so it cannot be used while the Shop
+   *  has none: the activation is refused before anything is paid. */
+  needsShopMinion?: true;
   /** The pill shown over the board while this Equipment is being aimed: what the pick will do, one entry per aim (a
    *  two-aim Equipment has two). Absent = no pill (the older Equipment). */
   aimPrompt?: readonly [string, string?];
@@ -609,17 +612,20 @@ export const JAR_OF_SECRETS: EquipmentDefinition = {
  *    hand this turn casts `extra` additional times (ADDED, like Comet / Nimbus, the "additional time" vocabulary), one
  *    charge spent per hand cast, read and spent by exactly the cast sites that read and spend Comet's charge (Shop
  *    spells, Rubies, aimed Clue-class Gifts, Whispers that multicast). Unspent charges expire at the turn boundary.
- *  Gilded: +4/+4 and **2** additional times per charge (the "additional time" gilding rule); still 3 spells. */
+ *  Gilded: +4/+4 and **2** additional times per charge (the "additional time" gilding rule).
+ *  OWNER BALANCE 2026-12-11: "your next shop spell casts twice" (it was the next 3 spells). ONE charge, and only a Shop
+ *  spell reads or spends it: a Ruby or a Whisper cast first leaves it banked. The older lines above describe the
+ *  channel; the count and the Shop-spell gate are these. */
 export const ROYAL_EDICT: EquipmentDefinition = {
   id: 'royal_edict',
   name: 'Royal Edict',
-  text: 'Improve your **Shop spells** by **+2/+2**. Your next **3** spells cast from hand this turn cast an additional time.',
-  goldenText: 'Improve your **Shop spells** by **+4/+4**. Your next **3** spells cast from hand this turn cast **2** additional times.',
+  text: 'Improve your **Shop spells** by **+2/+2**. Your next **Shop spell** this turn casts twice.',
+  goldenText: 'Improve your **Shop spells** by **+4/+4**. Your next **Shop spell** this turn casts **3** times.',
   baseCost: 2,
   targetMode: 'none',
   effectId: 'equipmentRoyalEdict',
-  params: { attack: 2, health: 2, count: 3, extra: 1 },
-  gildedParams: { attack: 4, health: 4, count: 3, extra: 2 },
+  params: { attack: 2, health: 2, count: 1, extra: 1 },
+  gildedParams: { attack: 4, health: 4, count: 1, extra: 2 },
 };
 
 /** GOLD GIFTER — the Gold Gifts Duos rune (owner design 2026-10-30, R-DUOS-RUNES-01): "Equip Gold Gifter (1): Give your
@@ -716,7 +722,7 @@ export const LEASH: EquipmentDefinition = {
   name: 'Leash',
   text: 'Return a friendly **Beast** to your hand. It gains **+3/+3**.',
   goldenText: 'Return a friendly **Beast** to your hand. It gains **+6/+6**.',
-  baseCost: 2,
+  baseCost: 3, // owner balance 2026-12-11 (was 2)
   targetMode: 'friendly',
   targetTribe: 'beast',
   needsHandRoom: true,
@@ -768,22 +774,27 @@ export const CALL_OF_THE_WILD: EquipmentDefinition = {
  * Four Equipment for the new Cascades Equip minions. None has an authored use effect or clip yet.
  */
 
-/** NAPKIN — Fine Dining's Equipment: "choose a minion in the Shop. A random friendly Demon Consumes it." The first
- *  Equipment aimed at the SHOP (`targetMode: 'shop'`). The eater is one seeded pick among your board Demons (the
- *  granting body included: it is a Demon). With no minion in the Shop there is nothing to aim at, so nothing is spent;
- *  with no Demon left on your board (Fine Dining was sold this turn) a use eats nothing. Gilded: the
- *  eater gains double the meal's stats (`times`, the Demon tribe's Gilded rider). An Amplified use eats the chosen
- *  minion, then a random other Shop minion. */
+/** NAPKIN — Fine Dining's Equipment: "a friendly Demon Consumes a random minion in the Shop."
+ *  OWNER BALANCE 2026-12-11 ("target a demon, it consumes a random minion in the shop"; it was: aim at a Shop minion
+ *  (`targetMode: 'shop'`, which stays a general capability with no user), a random friendly Demon eats it). Aimed at a
+ *  friendly DEMON (`targetTribe`), Fine Dining included (`mayTargetSelf`: it is a Demon, often your only one). The
+ *  meal is one seeded pick among the minions standing in the Shop (Soul Jar's body with `random: 1`). With no minion
+ *  in the Shop it cannot be used, so nothing is spent (`needsShopMinion`). Gilded: the eater gains double the meal's
+ *  stats (`times`, the Demon tribe's Gilded rider). */
 export const NAPKIN: EquipmentDefinition = {
   id: 'napkin',
   name: 'Napkin',
-  text: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it.',
-  goldenText: 'Choose a minion in the Shop. A random friendly **Demon Consumes** it and gains **double** its stats.',
+  text: 'A friendly **Demon Consumes** a random minion in the Shop.',
+  goldenText: 'A friendly **Demon Consumes** a random minion in the Shop and gains **double** its stats.',
   baseCost: 1,
-  targetMode: 'shop',
-  effectId: 'equipmentDemonConsumesShopTarget',
-  params: { tribe: 'demon', times: 1 },
-  gildedParams: { tribe: 'demon', times: 2 },
+  targetMode: 'friendly',
+  targetTribe: 'demon',
+  mayTargetSelf: true,
+  needsShopMinion: true,
+  aimPrompt: ['Select a Demon to feed'],
+  effectId: 'equipmentTargetConsumesShopAll',
+  params: { times: 1, random: 1 },
+  gildedParams: { times: 2, random: 1 },
 };
 
 /** SUMMONS — Soul Broker's Equipment: get a random Demon from the run's buyable pool, at or below the Shop tier (the
@@ -819,18 +830,37 @@ export const SOUL_JAR: EquipmentDefinition = {
   gildedParams: { times: 2 },
 };
 
-/** HOARD — Hoardkeeper's Equipment: Discover a Shop spell of your Shop Tier. The offer is this run's Shop spells at
- *  EXACTLY the Shop tier; when that tier has none, the nearest lower tier that does. Gilded: two Discovers. */
+/** TEXTBOOK — Hoardkeeper's Equipment: "Discover a Shop spell." (Owner balance 2026-12-11; it was "Hoard": a Shop
+ *  spell of EXACTLY your Shop tier. The id stays `hoard`: saved runs store ids.) The offer is this run's Shop spells
+ *  at or below your Shop tier (`upTo`), like any Discover. Gilded: two Discovers. */
 export const HOARD: EquipmentDefinition = {
   id: 'hoard',
-  name: 'Hoard',
-  text: '**Discover** a Shop spell of your Shop Tier.',
-  goldenText: '**Discover** a Shop spell of your Shop Tier, twice.',
+  name: 'Textbook',
+  text: '**Discover** a Shop spell.',
+  goldenText: '**Discover** a Shop spell, twice.',
   baseCost: 2,
   targetMode: 'none',
   effectId: 'equipmentDiscoverShopSpellOfTier',
-  params: { count: 1 },
-  gildedParams: { count: 2 },
+  params: { count: 1, upTo: 1 },
+  gildedParams: { count: 2, upTo: 1 },
+};
+
+/** RECOLLECTION — Recaller's Equipment (owner balance 2026-12-11; Recaller was a Shout): "Get a copy of the last Shop
+ *  spell you cast this turn. (Except Tune-Up)". Recaller's own copy body (`battlecryCopyCastSpell`, "last" = last THIS
+ *  turn), on the Equipment channel: with no Shop spell cast yet this turn a use gets nothing. `except` names the one
+ *  spell it never copies: Tune-Up refreshes this Equipment's charge, so copying it would never end. That factory
+ *  multiplies by the SOURCE's gilding, so a Gilded Recaller gets two with the same params (the Summons shape).
+ *  The Recollection RUNE is a different thing with the same name (End of Turn, the FIRST Shop spell). */
+export const RECOLLECTION: EquipmentDefinition = {
+  id: 'recollection',
+  name: 'Recollection',
+  text: 'Get a copy of the last **Shop spell** you cast this turn. (Except Tune-Up)',
+  goldenText: 'Get **2** copies of the last **Shop spell** you cast this turn. (Except Tune-Up)',
+  baseCost: 1,
+  targetMode: 'none',
+  effectId: 'battlecryCopyCastSpell',
+  params: { which: 'last', count: 1, except: 'sp_tuneup' },
+  gildedParams: { which: 'last', count: 1, except: 'sp_tuneup' },
 };
 
 /** CONTRACT — Mercenary's Equipment (Cascades, 2026-11-29): Discover a minion of a type you do not control, at the
@@ -854,6 +884,7 @@ export const EQUIPMENT: readonly EquipmentDefinition[] = [BLOODPOT, TITAN_HAMMER
   TREAT_BAG, LEASH, CULLING_KNIFE, CALL_OF_THE_WILD, // Cascades Beasts (owner 2026-11-29)
   NAPKIN, SUMMONS, SOUL_JAR, HOARD, // Cascades: Demons + Dragons (2026-11-29)
   CONTRACT, // Cascades, Neutrals (2026-11-29)
+  RECOLLECTION, // Recaller, every set (owner balance 2026-12-11)
 ];
 
 export const EQUIPMENT_INDEX: Readonly<Record<string, EquipmentDefinition>> =

@@ -54,7 +54,7 @@ describe('Griff as content', () => {
   it('has no keyword and no Engraved in its text, on both variants (owner 2026-12-10)', () => {
     const g = CARD_INDEX['b2_griff']!;
     expect(g.keywords).toEqual([]);
-    const owner = 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
+    const owner = 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
     expect(g.text).toBe(owner);
     expect(g.goldenText).toBe(owner);
   });

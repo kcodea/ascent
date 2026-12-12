@@ -115,6 +115,7 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   rallyGiveAttackToOthers: 'the arena pool filters `m.uid !== arena.self.uid` — "Others" is the contract',
   rallyGiveHealthToDragons: 'the arena pool filters `m.uid !== arena.self.uid`, and `excludeId` drops every Chimerus ("different", R-TARGET-CHIMERUS-01)',
   deathrattleBuffRandomTribe: 'the arena pool filters `f.uid !== arena.self.uid`, and `excludeSameCard` drops every Wolvie ("a different friendly Beast", R-ECHOKW-01; driven in wolvieNoChain.test.ts)',
+  handSummonOnTribeDeath: 'the death site (`handSummonOnDeath`, simulate.ts) skips a dead body whose cardId is the hand card\'s own when `different` is set, so no Griff brings out a Griff ("a different friendly Beast", R-GRIFF-DIFFERENT-01; driven in griffDifferentBeast.test.ts)',
 
   // ── Excludes only because the CARD asks it to, and the two do it with OPPOSITE polarity ────────────────
   //

@@ -1144,6 +1144,7 @@ export type EffectFactoryId =
   | 'dealtDamageGoldNextTurn' // Goldvein: "Pummel (6): Gain 3 Gold next turn. (Once per combat)" — Han Gover's damage-dealt meter (`noteDamageDealt`) with a Gold-next-turn body (`grantBonusGold`), latched once per combat on the instance (`pummelFired`); the tally is LIFETIME (seeded from the run card, carried back whole — carry-over ruling 2026-09-21), a payout per multiple of 6 crossed, one per combat; gilded doubles G (combat)
   // ── CASCADES BEASTS (owner 2026-11-29; bodies in `effects/cascadesBeasts.ts`) ──
   | 'onSummonTribeGainSelf' // Cluck: another friendly `tribe` minion is summoned (Shop play / Shop summon / combat summon) -> this gains +attack/+health PERMANENTLY, both phases
+  | 'rallyBuffHandTribePerTribePlayedTurn' // War Colt (2026-12-11): Rally, a random `tribe` minion in hand gains +attack/+health for every `tribe` minion played this turn, permanently (both phases)
   | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
   | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
   | 'afterTribeAttackBuffTribe' // Bloodmoon Alpha: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
@@ -1208,6 +1209,7 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
  *  - `spellCombat`  spells your side casts during combat.
  *  - `goldSpent`    Gold you spend (counted Gold, the `spendGold` chokepoint).
  *  - `buffed`       stat gains landing on THIS minion (one per gain), Shop and combat.
+ *  - `rubyOnSelf`   Rubies cast on THIS minion, from any source (one per Ruby; a bounce hop is not a cast), Shop and combat.
  *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
  *  - `sell`         minions you Sell (`tribe` narrows it).
  *  - `turns`        turns this minion starts on your board.
@@ -1216,7 +1218,7 @@ export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'turns'; count: number };
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns'; count: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
  * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
@@ -5092,8 +5094,11 @@ export interface CombatContext {
   /** How many times ONE Shop Spell cast by `side` resolves in combat — 1 normally, more when something has
    *  granted extra casts (Runebloom Matriarch). Read by `castInCombat`, the single combat cast path. */
   spellCastRepsFor?(side: Side): number;
-  /** Queen Morro (Set 3): this side's LIVE extra combat casts (0 = none). The combat Ruby primitive reads it for a Ruby
-   *  played outside any spell cast (a cast's own Rubies already repeat with the cast). */
+  /** QUEST (minion keyword), "cast N Rubies on this" (Little Batty): `rubies` Rubies were just CAST on `target` in this
+   *  fight (the one combat Ruby primitive calls it; a bounce hop does not). */
+  rubyCastOn?(target: Minion, rubies: number): void;
+  /** Queen Morro: this side's LIVE extra combat casts of a SHOP spell (0 = none). Read by `castInCombat` once the
+   *  cast's spell is known. Never a Ruby, a Whisper or a Gift (owner 2026-12-11). */
   combatSpellsExtraFor?(side: Side): number;
   /** Grant `side` N extra combat casts of every Shop Spell (Runebloom Matriarch's Start of Combat). */
   grantSpellCastExtra?(side: Side, n: number): void;

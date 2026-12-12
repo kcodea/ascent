@@ -2701,8 +2701,9 @@ export function simulate(
     crit: (sourceUid, mult) => emit({ type: 'proccrit', source: sourceUid, mult }),
     // QUEEN MORRO (Set 3, owner 2026-10-14): "Your spells cast an additional time in combat" (Gilded 2), read LIVE (a
     // dead Morro stops paying) and ADDED to the other extras (Runebloom, Ancient of War), the additive convention.
-    spellCastRepsFor: (side) => 1 + spellCastExtra[side] + combatSpellsExtra(side),
+    spellCastRepsFor: (side) => 1 + spellCastExtra[side], // Queen Morro's Shop-spell extras are added in `castInCombat`
     combatSpellsExtraFor: (side) => combatSpellsExtra(side),
+    rubyCastOn: (target, rubies) => { tickMinionQuests(target.side, 'rubyOnSelf', rubies, undefined, target); },
     grantSpellCastExtra: (side, n) => { spellCastExtra[side] += n; },
     lastSpellCastFor: (side) => (side === 'player' ? playerState : enemyState).lastSpellCastId,
     rememberedSpellsFor: (side) => (side === 'player' ? playerState : enemyState).rememberedSpellIds ?? [],
@@ -4873,6 +4874,9 @@ export function simulate(
       const want = eff.params?.tribe;
       const tribe = typeof want === 'string' ? want : '';
       if (tribe && !isTribeOf(dead, tribe, cards)) continue;
+      // "A DIFFERENT friendly Beast" (owner 2026-12-11, R-GRIFF-DIFFERENT-01): a dying body of the watcher's own card
+      // never summons it, so a Griff copy (or a Griff played to the board) dying does not bring out another Griff.
+      if (eff.params?.different && dead.cardId === h.cardId) continue;
       const key = handKey(side, h.uid);
       // ONE cap function, read by the printed "(Once / Twice per combat)" too (R-GRIFF-TEXT-01).
       const cap = handSummonOnDeathCap(eff.params, !!modsFor(side).runeGriffsNest);

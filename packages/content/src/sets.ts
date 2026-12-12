@@ -153,13 +153,14 @@ const SET3_DWARVES_IN_SET2: readonly CardDef[] = SET3_DWARVES.filter((c) => c.id
  * LEAVING: fifteen Set 2 minions are not in Cascades (`excludes`). They stay Set 2 cards.
  */
 /** Spells The Outskirts sells that Cascades does not: Pre-emptive Assault (returned to The Outskirts only, owner 2026-12-02). */
-const CASCADES_LEFT_SPELL_IDS: readonly string[] = ['preemptive'];
+const CASCADES_LEFT_SPELL_IDS: readonly string[] = ['preemptive', 'sp_picnic']; // Picnic left 2026-12-11 (owner: "remove picnic from cascades")
 const CASCADES_LEFT_IDS: readonly string[] = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
   'dm_curator',
+  'dm_leech', // owner balance 2026-12-11 ("archive leech": Cascades only, it stays in The Outskirts)
 ];
 /**
  * JOINING: fifteen existing minions from other sets, SHARED definitions resolved BY ID (a rename breaks loudly here), in
@@ -168,9 +169,10 @@ const CASCADES_LEFT_IDS: readonly string[] = [
  */
 const CASCADES_JOINED_IDS: readonly string[] = [
   'd3_choosey', 'd3_morro', 'd3_matriarch', 'd3_vellum',
-  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', 'dw3_foamguard', 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
+  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', /* dw3_foamguard: left 2026-12-11 (owner: "remove foamguard from cascades") */ 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
   'k3_porkbelly', 'k3_runespark', 'k_gemgorge',
   'e3_sculptor',
+  'dw3_beergutbud', // owner balance 2026-12-11 ("add beer gut bud to cascades"), appended last
 ];
 const CASCADES_JOINED_SOURCES: readonly CardDef[] = [...SET3_DRAGONS, ...SET3_DWARVES, ...SET2_DWARF_RUNE_MINIONS, ...SET3_CARDS];
 const CASCADES_JOINED: readonly CardDef[] = CASCADES_JOINED_IDS.map((id) => {

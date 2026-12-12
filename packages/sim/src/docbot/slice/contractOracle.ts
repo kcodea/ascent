@@ -211,7 +211,8 @@ export function probeSlice(semanticRevision?: string): SliceProbeReport {
     s.embers = 10;
     (s as { lastSpellThisTurnId?: string }).lastSpellThisTurnId = 'growth';
     s.hand = [{ uid: 'h1', cardId: 'd2_recaller', tribe: 'dragon', attack: golden ? 6 : 3, health: golden ? 8 : 4, keywords: [], golden }];
-    const after = reduce(s, { type: 'play', uid: 'h1' });
+    // An Equip minion since 2026-12-11: the play grants Recollection, and using it makes the copy.
+    const after = reduce(reduce(s, { type: 'play', uid: 'h1' }), { type: 'activateEquipment' });
     const copies = after.hand.filter((c) => c.cardId === 'growth').length;
     obs('d2_recaller', golden ? 'effects.0.amount.gilded' : 'effects.0.amount.plain', copies,
       `${golden ? 'gilded ' : ''}d2_recaller with lastSpellThisTurnId='growth' put ${copies} Growth in hand`);

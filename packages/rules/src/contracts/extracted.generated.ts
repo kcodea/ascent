@@ -45999,6 +45999,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
           }
         },
         "refs": [
+          "d2_broodwhelp",
           "d2_broodwhelp"
         ]
       }

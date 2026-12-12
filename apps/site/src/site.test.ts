@@ -61,7 +61,7 @@ describe('index.html', () => {
   });
 
   it('the Runeforge section says a rune is taken at every forge visit', () => {
-    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Powerful effects that last the remainder of the run.');
+    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Powerful effects that transform your run.');
     const lede = document.querySelector('#runeforge .lede')!.textContent!;
     expect(lede).toMatch(/On turns 6 and 9, the forge opens, offering four/);
     expect(lede).toMatch(/new set of runes\./);

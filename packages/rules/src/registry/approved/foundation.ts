@@ -21769,4 +21769,28 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'A player on a busy hard disk launches the game: the art takes as long to arrive, but the window keeps answering. If the main process still stops for 6 s, the next session sends one main-stall row named stall-5s with stallMs 6000.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/appProtocol.test.ts', 'apps/desktop/crashReports.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-12-13' },
   },
+  {
+    id: 'R-DESKTOP-PAK-01',
+    title: 'An installed game holds its files as one file, and an update writes one file, not thousands',
+    statement:
+      'The desktop release packs the whole web build into one file, dist/game.pak, after the web build and before the '
+      + 'installer and the game pack take the folder, so both hold the pak. The shell opens the pak once and serves '
+      + 'every app:// request as a read of a byte range of it, with the same bytes, content type, length and cache '
+      + 'headers a loose file had. A file beside the pak is still served, a path nothing holds is still a 404, and a '
+      + 'path outside the bundle is still refused. With no pak (a dev run, the zip exe) the folder is served as before. '
+      + 'A missing, foreign, cut-short or lying pak is treated as no pak; nothing throws. The pak is one more file a '
+      + 'game pack lists, so its hash is checked at install like any other, the installed boot code is unchanged, there '
+      + 'is no runtime bump, and a shell from before the pak installs a pak pack correctly. Every release smoke run '
+      + 'must report that the pak answered its requests. The browser build and Netlify stay loose files.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the ask)', quote: 'propose the best fixes so that we don\'t have crashing on older or worse pcs or hdd installed instances' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the go-ahead for the one-archive step)', quote: 'Ok go ahead with this now' },
+      { kind: 'code', ref: 'apps/desktop/gamePak.cjs (buildPak, packInPlace, openPak); apps/desktop/appProtocol.cjs (deps.pak); apps/desktop/main.cjs (pakReady, distFs, the smoke report\'s pakFiles / fromPak); .github/workflows/desktop-release.yml (Pack the game files into one file)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-13 (perf/desktop-game-archive); it reaches players with the next release, as an ordinary game pack. Measured on the 2,632 art files (171 MB), warm cache, SSD: 2,632 file opens become 0 and serving them all takes about 300 ms against about 430 ms. A hard disk was not measured. The download of an update is as large as before; only what is written after it shrinks.',
+    example: 'A player on a hard disk updates: the launcher downloads the pack, writes one large file and a few shell files, and checks one hash. At the next launch the game opens that one file, not 9,600.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/gamePak.test.ts', 'apps/desktop/appProtocol.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'], lastVerifiedAt: '2026-12-13' },
+  },
 ];

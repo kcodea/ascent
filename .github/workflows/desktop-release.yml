@@ -79,6 +79,17 @@ jobs:
             builtAt: new Date().toISOString(),
           }) + '\n');
           "
+      - name: Pack the game files into one file (game.pak)
+        shell: bash
+        # R-DESKTOP-PAK-01: the installer and the game pack both take apps/web/dist, so packing it in place puts the pak
+        # in both. About 9,600 loose files become one; release.json also stays loose for the artifact upload below.
+        run: |
+          set -euo pipefail
+          node apps/desktop/gamePak.cjs apps/web/dist
+          test -f apps/web/dist/game.pak || { echo "missing apps/web/dist/game.pak"; exit 1; }
+          test -f apps/web/dist/release.json || { echo "release.json did not stay beside the pak"; exit 1; }
+          n=$(find apps/web/dist -type f | wc -l)
+          [ "$n" -le 5 ] || { echo "apps/web/dist still holds $n loose files after packing"; find apps/web/dist -type f | head -20; exit 1; }
       - run: node scripts/bundle-shell.mjs
       - name: Check the launcher page was staged
         shell: bash
@@ -118,7 +129,12 @@ jobs:
           ASCENT_SMOKE=1 ASCENT_SMOKE_OUT="$PWD/smoke.json" apps/desktop/release-ci/win-unpacked/ASCENT.exe || true
           test -f smoke.json || { echo "smoke produced no report"; exit 1; }
           cat smoke.json
-          node -e "process.exit(JSON.parse(require('fs').readFileSync('smoke.json','utf8')).ok === true ? 0 : 1)"
+          node -e "
+          const r = JSON.parse(require('fs').readFileSync('smoke.json', 'utf8'));
+          const ok = r.ok === true && r.pakFiles > 1000 && r.fromPak > 0;
+          if (!ok) console.error('the smoke must pass with the game served from game.pak (ok=' + r.ok + ', pakFiles=' + r.pakFiles + ', fromPak=' + r.fromPak + ')');
+          process.exit(ok ? 0 : 1);
+          "
       - name: Smoke-test the launcher
         shell: bash
         # The real launcher flow: launcher window shown, Enter lit once the held game window loads, Enter pressed by the
@@ -132,7 +148,7 @@ jobs:
           node -e "
           const r = JSON.parse(require('fs').readFileSync('smoke-launcher.json', 'utf8'));
           const l = r.launcher || {};
-          process.exit(r.ok === true && l.shown === true && l.ready === true && l.entered === true ? 0 : 1);
+          process.exit(r.ok === true && l.shown === true && l.ready === true && l.entered === true && r.fromPak > 0 ? 0 : 1);
           "
       - name: Build the game pack
         shell: bash
@@ -190,10 +206,11 @@ jobs:
           V2="$v2" node -e "
           const r = JSON.parse(require('fs').readFileSync('smoke-pack.json', 'utf8'));
           const l = r.launcher || {};
-          const ok = r.ok === true && l.shown === true && l.ready === true && l.entered === true && r.ranFrom === 'pack' && r.version === process.env.V2;
+          const ok = r.ok === true && l.shown === true && l.ready === true && l.entered === true && r.ranFrom === 'pack' && r.version === process.env.V2 && r.fromPak > 0;
           if (!ok) console.error('the pack smoke must pass running from the pack at ' + process.env.V2 + ' (ok=' + r.ok + ', ranFrom=' + r.ranFrom + ', version=' + r.version + ')');
           process.exit(ok ? 0 : 1);
           "
+          test -f "$packs/$v2/dist/game.pak" || { echo "the game pack holds no dist/game.pak"; exit 1; }
           test ! -e "$packs/boot.json" || { echo "boot.json is still there: the game loading did not clear the pack start count"; cat "$packs/boot.json"; exit 1; }
       - name: Smoke-test the broken-pack fallback
         shell: bash

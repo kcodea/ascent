@@ -21747,4 +21747,26 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'A player whose shop stutters presses Ctrl+B: the report\'s client.perf reads 41 slow frames, worst 620 ms, 33 of them under "shop open", the newest naming the script that took longest.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/lagLog.test.ts'], lastVerifiedAt: '2026-12-12' },
   },
+  {
+    id: 'R-DESKTOP-ASYNC-READ-01',
+    title: 'The desktop app never waits for the disk to hand the game a file, and a frozen window reports itself',
+    statement:
+      'The desktop shell serves every file of the web build with an asynchronous read. Its main process, which owns the '
+      + 'window and routes input, never blocks on the disk for one. The bytes, the content type, the length and the cache '
+      + 'headers are what they were: content-hashed assets cache forever, the rest for a day. A missing file or a folder '
+      + 'is a 404, and a path outside the bundle is refused without a read. The main process also measures itself: a '
+      + 'timer twice a second notes how late it ran, and the first time a launch stalls for 2 s, 5 s, 15 s or 60 s it '
+      + 'records one main-stall report with the stall length, sent by the next session like any shell report. The PC '
+      + 'sleeping, waking or the app quitting is not a stall. The timer runs in the main process only, never in the page.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (after a player on a hard disk at 100% reported lag and crashes)', quote: 'propose the best fixes so that we don\'t have crashing on older or worse pcs or hdd installed instances' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the go-ahead for the merge and this step)', quote: 'Ok do step 1 and 2' },
+      { kind: 'code', ref: 'apps/desktop/appProtocol.cjs (createAppHandler) + main.cjs; apps/desktop/crashReports.cjs (createStallMeter, kind main-stall); packages/ui/src/errorReport.ts (DESKTOP_KINDS, detail.stallMs)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-13 (perf/desktop-async-reads); it reaches players with the next exe. Measured on the 2,631 art files (171 MB), warm cache, SSD: the main thread was held about 600 ms in total by the old synchronous handler and about 30 ms by this one. A hard disk was not measured; the main-stall rows per exe version are that check. The disk still does the same amount of work.',
+    example: 'A player on a busy hard disk launches the game: the art takes as long to arrive, but the window keeps answering. If the main process still stops for 6 s, the next session sends one main-stall row named stall-5s with stallMs 6000.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/appProtocol.test.ts', 'apps/desktop/crashReports.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-12-13' },
+  },
 ];

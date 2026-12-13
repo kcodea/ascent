@@ -11,7 +11,7 @@ is applied. Before that, read `payload->>'platform'` and `payload->>'kind'` inst
 | column | values |
 |---|---|
 | `platform` | `desktop` (exe), `web` (desktop browser), `phone` |
-| `kind` | `error`, `rejection`, `render`, `crash-session`, `renderer-gone`, `child-gone`, `renderer-hang`, `main-exception`, `main-rejection`, `perf` |
+| `kind` | `error`, `rejection`, `render`, `crash-session`, `renderer-gone`, `child-gone`, `renderer-hang`, `main-exception`, `main-rejection`, `main-stall`, `perf` |
 | `build` | `version+sha[-dirty]` of the web bundle; the exe's own version is `payload->'detail'->>'exeVersion'` (shell reports) |
 | `last_step` | `kind: name: message` (error rows) or the last breadcrumb (phone crash rows) |
 
@@ -63,6 +63,21 @@ select kind, app_version, left(last_step, 100) as message, count(*) as n,
 
 The digest the hub reads, as the CLI (the database admin) sees it: `select ops.crash_digest_hour(now());` and
 `select ops.crash_digest_day(current_date - 1);`.
+
+### Did the window freeze? (`main-stall`)
+
+R-DESKTOP-ASYNC-READ-01 (2026-12-13). The exe's main process owns the window. When it does not run for 2 s or more the
+window does not answer, and it now reports that itself: one row per length (2 s, 5 s, 15 s, 60 s) per launch.
+`payload->'detail'->>'stallMs'` is the stall; `payload->'error'->>'name'` is the length it reached (`stall-5s`).
+These rows count in the crash alerts and digests like any other kind.
+
+```sql
+select payload->'detail'->>'exeVersion' as exe, payload->'error'->>'name' as reached, count(*) as n,
+       count(distinct coalesce(user_id::text, md5(ua))) as players, max((payload->'detail'->>'stallMs')::int) as worst_ms
+  from public.client_crash_reports
+ where payload->>'kind' = 'main-stall' and created_at > now() - interval '14 days'
+ group by 1, 2 order by 1 desc, 2;
+```
 
 ### Is a desktop `crash-session` a real crash?
 

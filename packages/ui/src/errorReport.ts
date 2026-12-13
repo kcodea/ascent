@@ -58,8 +58,10 @@ const MAX_COMPONENT_STACK = 1500;
 
 export type ErrorKind =
   | 'error' | 'rejection' | 'render' | 'crash-session' | 'cloud_moved'
-  | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection';
-const DESKTOP_KINDS: ReadonlySet<string> = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection']);
+  | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection'
+  /** The desktop shell's main process did not run for 2 s or more (the window froze): crashReports.cjs createStallMeter. */
+  | 'main-stall';
+const DESKTOP_KINDS: ReadonlySet<string> = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection', 'main-stall']);
 
 type Detail = Record<string, string | number | boolean>;
 
@@ -237,6 +239,7 @@ export function desktopRecord(raw: unknown, session: string): ErrorRecord | null
   const put = (k: string, v: string | number | undefined): void => { if (v !== undefined) detail[k] = v; };
   put('reason', str(r.reason, 40)); put('exitCode', num(r.exitCode)); put('processType', str(r.processType, 40));
   put('serviceName', str(r.serviceName, 80)); put('uptimeS', num(r.uptimeS));
+  put('stallMs', num(r.ms));
   const app = (r.app ?? {}) as Record<string, unknown>;
   put('exeVersion', str(app.version, 40)); put('electron', str(app.electron, 40)); put('chrome', str(app.chrome, 40));
   const os = (r.os ?? {}) as Record<string, unknown>;

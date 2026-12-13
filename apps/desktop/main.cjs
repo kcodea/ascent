@@ -19,7 +19,8 @@
  * ── The handler serves from disk WITH cache headers (2026-09-04) ──────────────────────────────────────
  * It used to proxy every request through `net.fetch(file://…)` with no headers, so Chromium could cache
  * nothing and re-requested every evicted image/clip/chunk through a main-process round trip — the exe hitched
- * ("worse as the game went on") while the identical bundle was smooth in Chrome. See the handler.
+ * ("worse as the game went on") while the identical bundle was smooth in Chrome. See appProtocol.cjs, which also
+ * reads every file without making this process wait for the disk (R-DESKTOP-ASYNC-READ-01).
  */
 const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell, systemPreferences } = require('electron');
 const path = require('node:path');
@@ -33,6 +34,7 @@ const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 const { guardGameWindow } = require('./navigationGuard.cjs');
+const { createAppHandler } = require('./appProtocol.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -87,7 +89,7 @@ let smokeFinished = false;
 // leave reports behind, and it has its own failure report).
 // A second instance (no lock) is on its way out: it must not record anything, least of all overwrite how the FIRST
 // instance's last launch ended (R-CRASH-QUIT-01).
-const crashes = ANY_SMOKE || !GOT_LOCK ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
+const crashes = ANY_SMOKE || !GOT_LOCK ? null : installCrashRecording({ app, ipcMain, fs, path, os, process, getPowerMonitor: () => require('electron').powerMonitor });
 if (!crashes) {
   ipcMain.handle('ascent:take-crash-reports', () => []);
   ipcMain.handle('ascent:take-last-exit', () => null);
@@ -307,43 +309,13 @@ ipcMain.on('ascent:toggle-fullscreen', (event) => {
 
 app.whenReady().then(() => {
   if (!GOT_LOCK) return; // a second instance: app.exit(0) is already on its way
-  const MIME = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-    '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'audio/mp4', '.ogg': 'audio/ogg',
-    '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8',
-  };
-  protocol.handle('app', (request) => {
-    const { pathname } = new URL(request.url);
-    const rel = pathname === '/' || pathname === '' ? '/index.html' : decodeURIComponent(pathname);
-    const target = path.normalize(path.join(DIST, rel));
-    // Path-traversal guard: a crafted `app://ascent/../../…` must not escape the bundle.
-    if (!target.startsWith(DIST)) return new Response('Forbidden', { status: 403 });
-    // A request for a file the bundle does not contain is a real 404 (not a protocol error), and in smoke
-    // mode it is recorded — this is the authoritative "every asset the game asked for exists" check.
-    if (!fs.existsSync(target)) {
-      if (ANY_SMOKE) smoke.missing.push(rel);
-      return new Response('Not Found', { status: 404 });
-    }
-    if (ANY_SMOKE) smoke.requests++;
-    // SERVE FROM DISK WITH CACHE HEADERS (2026-09-04). This used to proxy through `net.fetch(file://…)` with no
-    // headers, so Chromium could not cache a single response: every image, clip or chunk the renderer needed —
-    // and needed AGAIN once its cache evicted it under memory pressure — was a fresh round trip through the main
-    // process. The owner measured it: the same bundle was "butter smooth" in Chrome from a local static server,
-    // hitched in the exe "worse as the game went on", and a bisect exe loading over http was smooth in this same
-    // shell. Vite's `assets/` are content-hashed (immutable forever); the rest is fixed for the life of the exe.
-    const body = require('node:fs').readFileSync(target);
-    const ext = path.extname(target).toLowerCase();
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'Content-Type': MIME[ext] ?? 'application/octet-stream',
-        'Content-Length': String(body.byteLength),
-        'Cache-Control': rel.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
-      },
-    });
-  });
+  // Every file of the web build, read WITHOUT making this process wait for the disk (appProtocol.cjs,
+  // R-DESKTOP-ASYNC-READ-01), with the cache headers that keep Chromium from asking twice.
+  protocol.handle('app', createAppHandler({
+    dist: DIST, fsp: fs.promises, path,
+    onMissing: (rel) => { if (ANY_SMOKE) smoke.missing.push(rel); },
+    onServed: () => { if (ANY_SMOKE) smoke.requests++; },
+  }));
 
   // `ASCENT_SMOKE=1`: no launcher, the game window opens directly (exactly as before the launcher). Otherwise the
   // launcher opens in front and holds the game window invisible behind it until Enter (launcher/launcherShell.cjs).

@@ -35,6 +35,7 @@ const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 const { guardGameWindow } = require('./navigationGuard.cjs');
 const { createAppHandler } = require('./appProtocol.cjs');
+const { PAK_NAME, openPak, pakKey } = require('./gamePak.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -74,7 +75,7 @@ app.on('second-instance', () => {
   win.show();
   win.focus();
 });
-const smoke = { requests: 0, missing: [], consoleErrors: [], networkErrors: [] };
+const smoke = { requests: 0, fromPak: 0, missing: [], consoleErrors: [], networkErrors: [] };
 /** What the launcher smoke saw of the launcher (null outside it). `console` holds the launcher page's console lines. */
 const smokeLauncher = LAUNCHER_SMOKE
   ? { shown: false, ready: false, entered: false, bridgeFlag: null, console: [], focusSamples: {}, held: null }
@@ -100,6 +101,21 @@ const BOOT = globalThis.__ascentBoot ?? null;
 const DIST = BOOT?.distDir ?? (app.isPackaged
   ? path.join(process.resourcesPath, 'dist')
   : path.join(__dirname, '..', 'web', 'dist'));
+
+// THE GAME PAK (gamePak.cjs, R-DESKTOP-PAK-01): an installed game holds the whole web build as ONE file, `dist/game.pak`,
+// opened once here and read by byte range for every app:// request. No pak (a dev run, the zip exe, a build from before
+// it): `pakReady` resolves null and the folder is served as loose files. `pakNow` is the same reader once it is open,
+// for the few callers that cannot wait.
+let pakNow = null;
+const pakReady = openPak({ file: path.join(DIST, PAK_NAME), fs }).then((pak) => { pakNow = pak; return pak; }, () => null);
+/** "Does the bundle hold this file?" for a path under DIST: the folder, or the pak. The launcher asks it for a picture. */
+const distFs = {
+  existsSync: (full) => {
+    if (fs.existsSync(full)) return true;
+    const rel = path.relative(path.resolve(DIST), path.resolve(String(full)));
+    return !rel.startsWith('..') && !path.isAbsolute(rel) && !!pakNow?.has(pakKey(rel) ?? '');
+  },
+};
 
 // Must run BEFORE app-ready. `standard` gives it a real origin; `secure` puts it in a secure context (Web
 // Audio, WebGL and Supabase all behave as they do over https); `supportFetchAPI` lets the bundle's own
@@ -179,7 +195,8 @@ function createWindow({ behindLauncher = false } = {}) {
 /** The smoke report goes to ASCENT_SMOKE_OUT, or stdout. Every report names the files that ran (pack or built-in) and the version. */
 function writeSmokeReport(fields) {
   smokeFinished = true;
-  const report = { ...fields, ...smokeIdentity(BOOT, app.getVersion()) };
+  // `pakFiles`: how many files the game pak holds (0 = no pak, the folder was served); `fromPak`: requests it answered.
+  const report = { ...fields, ...smokeIdentity(BOOT, app.getVersion()), pakFiles: pakNow ? pakNow.paths().length : 0, fromPak: smoke.fromPak };
   const out = process.env.ASCENT_SMOKE_OUT;
   if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
   else console.log(JSON.stringify(report, null, 2));
@@ -312,9 +329,9 @@ app.whenReady().then(() => {
   // Every file of the web build, read WITHOUT making this process wait for the disk (appProtocol.cjs,
   // R-DESKTOP-ASYNC-READ-01), with the cache headers that keep Chromium from asking twice.
   protocol.handle('app', createAppHandler({
-    dist: DIST, fsp: fs.promises, path,
+    dist: DIST, fsp: fs.promises, path, pak: pakReady,
     onMissing: (rel) => { if (ANY_SMOKE) smoke.missing.push(rel); },
-    onServed: () => { if (ANY_SMOKE) smoke.requests++; },
+    onServed: (_rel, from) => { if (ANY_SMOKE) { smoke.requests++; if (from === 'pak') smoke.fromPak++; } },
   }));
 
   // `ASCENT_SMOKE=1`: no launcher, the game window opens directly (exactly as before the launcher). Otherwise the
@@ -326,7 +343,7 @@ app.whenReady().then(() => {
       BrowserWindow, ipcMain, screen, app,
       createGameWindow: createWindow,
       updater: { getUpdateStatus, installNow },
-      fs, distDir: DIST, launcherDir: path.join(__dirname, 'launcher'), version: app.getVersion(),
+      fs: distFs, distDir: DIST, launcherDir: path.join(__dirname, 'launcher'), version: app.getVersion(),
       icon: path.join(__dirname, 'icon.png'),
       autoInstall: AUTO_INSTALL,
       replay: process.env.ASCENT_LAUNCHER_REPLAY === '1',

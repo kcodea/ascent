@@ -19,7 +19,12 @@
  * a local static server, hitched in the exe "worse as the game went on", and a bisect exe loading over http was smooth
  * in this same shell. Vite's `assets/` are content-hashed (immutable forever); the rest is fixed for the life of the exe.
  *
- * Pure apart from the injected `fsp`, so the tests need no Electron.
+ * ── One file, not thousands (R-DESKTOP-PAK-01, 2026-12-13) ────────────────────────────────────────────────────────────
+ * An installed game holds the whole web build as `dist/game.pak` (gamePak.cjs). With a pak (`deps.pak`, a reader or a
+ * promise of one) a request is a read of a byte range of that one open file. A path the pak does not hold, and a build
+ * with no pak at all (a dev run, the zip exe), is read as a loose file exactly as before.
+ *
+ * Pure apart from the injected `fsp` and `pak`, so the tests need no Electron.
  */
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -35,7 +40,7 @@ function cacheControl(rel) {
 }
 
 /**
- * The handler for `protocol.handle('app', …)`. `deps`: { dist, fsp (fs.promises), path, onMissing?(rel), onServed?(rel) }.
+ * The handler for `protocol.handle('app', …)`. `deps`: { dist, fsp (fs.promises), path, pak?, onMissing?(rel), onServed?(rel, 'pak' | 'folder') }.
  * A file the bundle does not contain is a real 404 (not a protocol error); `onMissing` is the smoke run's "every asset
  * the game asked for exists" check.
  */
@@ -47,12 +52,17 @@ function createAppHandler(deps) {
     const target = path.normalize(path.join(dist, rel));
     // Path-traversal guard: a crafted `app://ascent/../../…` must not escape the bundle.
     if (!target.startsWith(dist)) return new Response('Forbidden', { status: 403 });
-    let body;
-    try { body = await fsp.readFile(target); } catch {
-      deps.onMissing?.(rel);
-      return new Response('Not Found', { status: 404 });
+    let body = null;
+    let from = 'pak';
+    try { body = (await (await deps.pak)?.read(rel)) ?? null; } catch { body = null; /* the pak failed this read: try the folder */ }
+    if (!body) {
+      from = 'folder';
+      try { body = await fsp.readFile(target); } catch {
+        deps.onMissing?.(rel);
+        return new Response('Not Found', { status: 404 });
+      }
     }
-    deps.onServed?.(rel);
+    deps.onServed?.(rel, from);
     return new Response(body, {
       status: 200,
       headers: {

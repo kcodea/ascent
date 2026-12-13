@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { CrashInsert, CrashReportRow } from './crashReport';
 import {
   buildErrorRow, captureRecord, crashSessionRecord, createReporter, dayOf, desktopRecord, errorSignature, ERR_DAY_KEY,
-  ERR_PENDING_KEY, gate, MAX_PER_DAY, MAX_PER_SESSION, MAX_ROW_CHARS, MAX_TRIES, mergeDesktopCrashes, parsePending,
+  ERR_PENDING_KEY, gate, MAX_PER_DAY, MAX_PER_SESSION, MAX_ROW_CHARS, MAX_TRIES, applyShellExit, mergeDesktopCrashes, parsePending,
   readSentinel, redact, redactStack, SENTINEL_STALE_MS, UPLOAD_DELAY_MS, type ErrorRecord, type ReporterDeps, type SentinelEntry,
 } from './errorReport';
 
@@ -121,6 +121,24 @@ describe('the crashed-session sentinel', () => {
     // Too far apart in time: both stay.
     const far = desktopRecord({ id: 'k3', at: NOW + 3_600_000, kind: 'renderer-gone', reason: 'crashed' }, 'me')!;
     expect(mergeDesktopCrashes([sess], [far]).map((r) => r.kind)).toEqual(['renderer-gone', 'crash-session']);
+  });
+
+  it('R-CRASH-QUIT-01: a session inside a launch the shell saw quit is a quit, not a crash', () => {
+    const quit = crashSessionRecord(entry('quit', NOW - 60_000), 'me', 'desktop');
+    const older = crashSessionRecord(entry('older', NOW - 900_000), 'me', 'desktop'); // a launch before that one
+    const launch = { startedAt: NOW - 600_000, endedAt: NOW - 59_000, clean: true };
+    expect(applyShellExit([quit, older], launch).map((r) => r.key)).toEqual([older.key]);
+    // The page's last write may land a moment after the shell stamped the quit.
+    expect(applyShellExit([quit], { ...launch, endedAt: NOW - 62_000 })).toEqual([]);
+    // The whole app died: kept, and marked so a reader can trust it.
+    const died = applyShellExit([quit, older], { startedAt: NOW - 600_000, endedAt: null, clean: false });
+    expect(died.map((r) => r.detail?.shellExit)).toEqual(['unclean', undefined]);
+    expect(died[0]!.detail).toMatchObject({ durationMs: 1000 });
+    // No word from the shell (an older exe, the browser): unchanged.
+    expect(applyShellExit([quit], null)).toEqual([quit]);
+    // The shell's own reports are never dropped, even inside a launch that later quit normally.
+    const gone = desktopRecord({ id: 'k1', at: NOW - 58_000, kind: 'renderer-gone', reason: 'oom' }, 'me')!;
+    expect(applyShellExit(mergeDesktopCrashes([quit], [gone]), launch).map((r) => r.kind)).toEqual(['renderer-gone']);
   });
 
   it('a desktop report is validated and redacted field by field', () => {

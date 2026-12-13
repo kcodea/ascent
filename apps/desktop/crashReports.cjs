@@ -16,6 +16,8 @@
 const MAX_REPORTS = 10;
 const MAX_TEXT = 2000;
 const FILE_NAME = 'crash-reports.json';
+/** How the last launch ended (R-CRASH-QUIT-01): `{ startedAt, clean, endedAt? }`, rewritten at start and at quit. */
+const EXIT_FILE_NAME = 'last-exit.json';
 const KINDS = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection']);
 
 /** The player's user name out of a path (`C:\Users\<name>\…`, `/home/<name>/…`, `/Users/<name>/…`). */
@@ -76,6 +78,47 @@ function takeReports(file, fsx) {
   return parseReports(raw);
 }
 
+/**
+ * HOW THE LAST LAUNCH ENDED (R-CRASH-QUIT-01, owner 2026-12-12: a player's report list held 24 "session ended without
+ * closing" rows and no way to tell a crash from a quit).
+ *
+ * The page's own sign that it closed normally is a localStorage write on `pagehide`, and nothing promises that write
+ * reaches the disk before the process is gone. The MAIN process knows for certain: it writes `clean: false` when a
+ * launch starts and `clean: true` (synchronously) when the app really quits. The next launch reads what the last one
+ * left BEFORE it overwrites it, and hands it to the first page load, once (`ascentDesktop.takeLastExit`). The page
+ * drops a "crashed session" that belongs to a launch the shell saw quit, and marks the rest `shellExit: 'unclean'`.
+ */
+
+/** Pure: a stored exit record, or null (missing, broken, or not this shape). */
+function parseExit(raw) {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    if (!v || typeof v !== 'object' || typeof v.startedAt !== 'number' || !Number.isFinite(v.startedAt)) return null;
+    const out = { startedAt: v.startedAt, clean: v.clean === true };
+    if (out.clean && typeof v.endedAt === 'number' && Number.isFinite(v.endedAt)) out.endedAt = v.endedAt;
+    return out;
+  } catch { return null; }
+}
+
+/**
+ * Start this launch's record. Returns `{ previous, markClean, take }`: `previous` is how the launch before ended (null
+ * when unknown), `markClean()` records that this launch quit (synchronous, never throws, safe to call twice), and
+ * `take()` hands `previous` over ONCE (null after: a page reloaded inside this launch has no earlier launch to ask about).
+ */
+function trackExit(file, fsx, now) {
+  let previous = null;
+  try { previous = parseExit(fsx.readFileSync(file, 'utf8')); } catch { previous = null; }
+  const startedAt = now();
+  const write = (rec) => { try { fsx.writeFileSync(file, JSON.stringify(rec)); return true; } catch { return false; } };
+  write({ startedAt, clean: false });
+  let taken = false;
+  return {
+    previous,
+    markClean: () => write({ startedAt, clean: true, endedAt: now() }),
+    take: () => { if (taken) return null; taken = true; return previous; },
+  };
+}
+
 /** Should a `render-process-gone` / `child-process-gone` be recorded? Not a clean exit, and not while the app quits
  *  (Chromium kills its helpers on the way out). */
 function worthRecording(details, quitting) {
@@ -131,7 +174,7 @@ function shellMeta(app, proc, os) {
 /**
  * Wire it all (main.cjs, once, before app-ready). `deps`: { app, ipcMain, fs, path, os, process, now }. Returns
  * `{ record, watchWindow, setQuitting }`: `watchWindow(win, { onGone })` adds the hang report and the reload prompt to
- * the game window.
+ * the game window (and counts the operating system ending the session as a normal quit).
  */
 function installCrashRecording(deps) {
   const { app, ipcMain, fs, path, os } = deps;
@@ -142,7 +185,13 @@ function installCrashRecording(deps) {
   const record = (kind, fields) => {
     try { return appendReport(file(), makeReport(kind, fields, shellMeta(app, proc, os), now()), fs); } catch { return false; }
   };
+  // Not at `before-quit`: a quit can still be cancelled there. `will-quit` and `quit` are past that point.
+  let exit = null;
+  try { exit = trackExit(path.join(app.getPath('userData'), EXIT_FILE_NAME), fs, now); } catch { exit = null; }
   app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => { exit?.markClean(); });
+  app.on('quit', () => { exit?.markClean(); });
+  ipcMain.handle('ascent:take-last-exit', () => exit?.take() ?? null);
   app.on('render-process-gone', (_e, _wc, details) => {
     if (worthRecording(details, quitting)) record('renderer-gone', { reason: details.reason, exitCode: details.exitCode, processType: 'renderer' });
   });
@@ -161,6 +210,8 @@ function installCrashRecording(deps) {
 
   let hangRecorded = false;
   const watchWindow = (win, w) => {
+    // Windows is shutting down or the player is logging off: the app is killed without `will-quit`. Still a normal end.
+    win.on('session-end', () => { exit?.markClean(); });
     win.on('unresponsive', () => {
       if (hangRecorded || quitting) return; // once a launch: a long hang fires again and again
       hangRecorded = true;
@@ -175,6 +226,6 @@ function installCrashRecording(deps) {
 }
 
 module.exports = {
-  MAX_REPORTS, FILE_NAME, scrubPaths, makeReport, parseReports, appendReport, takeReports, worthRecording,
+  MAX_REPORTS, FILE_NAME, EXIT_FILE_NAME, parseExit, trackExit, scrubPaths, makeReport, parseReports, appendReport, takeReports, worthRecording,
   reloadDialogOptions, promptReload, shellMeta, installCrashRecording,
 };

@@ -85,8 +85,13 @@ let smokeFinished = false;
 // CRASH REPORTS (R-CRASH-REPORT-DESKTOP-01, crashReports.cjs): a renderer / GPU process gone, a hung window and this
 // process's own uncaught errors go to a small file the next game session sends. Not in smoke runs (a self-check must not
 // leave reports behind, and it has its own failure report).
-const crashes = ANY_SMOKE ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
-if (ANY_SMOKE) ipcMain.handle('ascent:take-crash-reports', () => []);
+// A second instance (no lock) is on its way out: it must not record anything, least of all overwrite how the FIRST
+// instance's last launch ended (R-CRASH-QUIT-01).
+const crashes = ANY_SMOKE || !GOT_LOCK ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
+if (!crashes) {
+  ipcMain.handle('ascent:take-crash-reports', () => []);
+  ipcMain.handle('ascent:take-last-exit', () => null);
+}
 
 /** The web build. Packaged: copied into resources/ by electron-builder. Dev: read straight from the repo. */
 const BOOT = globalThis.__ascentBoot ?? null;

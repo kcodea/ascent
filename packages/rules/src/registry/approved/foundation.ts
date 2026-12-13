@@ -21705,4 +21705,46 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'rolls the style.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-12' },
   },
+  {
+    id: 'R-CRASH-QUIT-01',
+    title: 'On the desktop app a normal quit is never counted as a crash',
+    statement:
+      'The desktop shell records how each launch ends: not clean when it starts, clean when the app really quits or the '
+      + 'operating system ends the session. The next launch hands that record to its first page load, once. A session '
+      + 'the page found "ended without leaving the page" that lived inside a launch the shell saw quit is a quit and is '
+      + 'not sent. A session from a launch the shell saw die is sent and marked shellExit unclean. With no word from the '
+      + 'shell (an older exe, a browser, a page reloaded inside the same launch) the page behaves as before. A crash the '
+      + 'shell itself reported (a renderer gone, a hang) is never dropped by this. A second instance of the app records '
+      + 'nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-12 (after a player\'s 24 "session ended" rows could not be told apart from quits)', quote: 'fix crash logging' },
+      { kind: 'code', ref: 'apps/desktop/crashReports.cjs (trackExit, last-exit.json) + main.cjs + preload.cjs (takeLastExit); packages/ui/src/desktop.ts (takeDesktopLastExit); packages/ui/src/errorReport.ts (applyShellExit)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-12 (fix/desktop-quit-not-crash). It needs a new desktop exe: the record is written by the shell. Before, the only sign of a normal close was a localStorage write on pagehide, and 117 desktop crash-session rows from 17 players arrived in one week with no shell crash beside any of them. Whether those were lost writes on quit was not reproduced locally; the rate after the new exe ships is the check.',
+    example: 'A player quits from Settings and opens the game the next day: no row is sent. The same player\'s PC loses power mid-fight: the next launch sends one crash-session row with shellExit unclean.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/crashReports.test.ts', 'packages/ui/src/errorReport.test.ts', 'packages/ui/src/errorReportInstall.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-LAG-LOG-01',
+    title: 'A bug report carries the session\'s slow frames, and recording them costs nothing per frame',
+    statement:
+      'Every session remembers its frames of 50 ms or longer where the browser reports them: how many, their summed and '
+      + 'worst length, how many passed 100 ms, 250 ms and 1 s, the totals per step the game was in, and the newest 24 with '
+      + 'their time, step and longest script. A bug report (Ctrl+B) carries that block, with the JS heap size, the core '
+      + 'count and the device memory where known, as client.perf. The log runs no frame loop and no timer: it is one '
+      + 'long-animation-frame observer, told only about a slow frame. It stores nothing and sends nothing by itself. A '
+      + 'script URL\'s query never rides along. Where the browser cannot report long frames the block says supported '
+      + 'false.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'A player on Discord, relayed by the owner, Claude Code session 2026-12-12', quote: 'The game has been lagging and crashing a lot for me the last few patches. Is there a way to submit diagnostic logs?' },
+      { kind: 'code', ref: 'packages/ui/src/lagLog.ts; apps/web/src/main.tsx (installLagLog); packages/ui/src/bug-report/bugReportCapture.ts (buildClientContext); packages/sim/src/bugReport.ts (BugClientPerf)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-12 (fix/desktop-quit-not-crash). A steady low frame rate made of frames under 50 ms is not seen by it; the perf HUD measures that.',
+    example: 'A player whose shop stutters presses Ctrl+B: the report\'s client.perf reads 41 slow frames, worst 620 ms, 33 of them under "shop open", the newest naming the script that took longest.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lagLog.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
 ];

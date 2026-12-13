@@ -12,13 +12,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function load(desktopReports: unknown[]) {
+async function load(desktopReports: unknown[], lastExit?: unknown) {
   vi.resetModules();
   window.history.replaceState(null, '', '/');
   vi.doMock('./phoneArt', () => ({ LITE_ART: false }));
   vi.doMock('./phoneDiag', () => ({ activeDiagLabel: () => '' }));
   const take = vi.fn(() => Promise.resolve(desktopReports));
-  (globalThis as { ascentDesktop?: unknown }).ascentDesktop = { isDesktop: true, quit: () => {}, toggleFullscreen: () => {}, takeCrashReports: take };
+  (globalThis as { ascentDesktop?: unknown }).ascentDesktop = { isDesktop: true, quit: () => {}, toggleFullscreen: () => {}, takeCrashReports: take, ...(lastExit === undefined ? {} : { takeLastExit: () => Promise.resolve(lastExit) }) };
   const log = await import('./crashLog');
   const rep = await import('./errorReport');
   return { log, rep, take };
@@ -58,6 +58,38 @@ describe('error reporting on the desktop exe', () => {
     await vi.advanceTimersByTimeAsync(20_000);
     expect(rows.map((r) => r.payload.kind)).toEqual(['renderer-gone', 'error', 'rejection', 'render']);
     expect(JSON.parse(localStorage.getItem('ascent.errreport.pending.v1') ?? '[]')).toEqual([]);
+  });
+
+  it('R-CRASH-QUIT-01: a normal quit whose "I closed" write was lost is not sent as a crash', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 12, 12) });
+    const now = Date.now();
+    const lost = [{ id: 'prev', at: now - 120_000, last: now - 60_000, clean: false, steps: [{ s: 'art stream', t: 5 }] }];
+    const pendingKinds = (): string[] => (JSON.parse(localStorage.getItem('ascent.errreport.pending.v1') ?? '[]') as { kind: string }[]).map((p) => p.kind);
+
+    // The shell saw that launch quit.
+    localStorage.setItem('ascent.errreport.sessions.v1', JSON.stringify(lost));
+    let { rep } = await load([], { startedAt: now - 130_000, clean: true, endedAt: now - 59_500 });
+    rep.installErrorReporting();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pendingKinds()).toEqual([]);
+
+    // The shell saw it die: sent, and marked.
+    localStorage.clear();
+    localStorage.setItem('ascent.errreport.sessions.v1', JSON.stringify(lost));
+    ({ rep } = await load([], { startedAt: now - 130_000, clean: false, endedAt: null }));
+    rep.installErrorReporting();
+    await vi.advanceTimersByTimeAsync(0);
+    const sent = JSON.parse(localStorage.getItem('ascent.errreport.pending.v1') ?? '[]') as { kind: string; detail: { shellExit?: string } }[];
+    expect(sent.map((p) => p.kind)).toEqual(['crash-session']);
+    expect(sent[0]!.detail.shellExit).toBe('unclean');
+
+    // An older shell (no takeLastExit): as before.
+    localStorage.clear();
+    localStorage.setItem('ascent.errreport.sessions.v1', JSON.stringify(lost));
+    ({ rep } = await load([]));
+    rep.installErrorReporting();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pendingKinds()).toEqual(['crash-session']);
   });
 
   it('a page that leaves cleanly is not reported as a crash next time', async () => {

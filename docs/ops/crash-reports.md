@@ -64,6 +64,27 @@ select kind, app_version, left(last_step, 100) as message, count(*) as n,
 The digest the hub reads, as the CLI (the database admin) sees it: `select ops.crash_digest_hour(now());` and
 `select ops.crash_digest_day(current_date - 1);`.
 
+### Is a desktop `crash-session` a real crash?
+
+R-CRASH-QUIT-01 (2026-12-12). A `crash-session` row only says the page's "I closed" write never reached the disk. On the
+exe the shell now records how each launch ended (`<userData>/last-exit.json`) and the next launch drops a session that
+belonged to a launch the shell saw quit. So, by exe version:
+
+- **`payload->'detail'->>'shellExit' = 'unclean'`**: the shell saw that launch die (the whole app went, power loss, a
+  kill). Trust these.
+- **no `shellExit`**: an exe from before this rule, a desktop browser, or a session from an earlier launch. On an old
+  exe these include normal quits. Do not count them as crashes.
+
+```sql
+select created_at, build, payload->'detail'->>'durationMs' as session_ms, payload->'steps' as steps
+  from public.client_crash_reports
+ where payload->>'kind' = 'crash-session' and payload->'detail'->>'shellExit' = 'unclean'
+ order by created_at desc limit 50;
+```
+
+Lag is not in this table: a bug report (Ctrl+B) carries the session's slow frames as `client.perf`
+(`docs/bug-reports.md`).
+
 ## Limits worth knowing when reading counts
 
 The client sends one report per error signature per page load, at most 5 errors a load and 20 reports a device a day,

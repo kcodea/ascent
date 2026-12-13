@@ -141,6 +141,14 @@ describe('the crashed-session sentinel', () => {
     expect(applyShellExit(mergeDesktopCrashes([quit], [gone]), launch).map((r) => r.kind)).toEqual(['renderer-gone']);
   });
 
+  it('R-DESKTOP-ASYNC-READ-01: the shell\'s freeze report becomes a row with the stall length', () => {
+    const rec = desktopRecord({ id: 's1', at: NOW, kind: 'main-stall', name: 'stall-5s', processType: 'main', ms: 6120, message: 'the main process did not run for 6120 ms (4 stalls over 250 ms and 2 over 1 s so far)', uptimeS: 90 }, 'me')!;
+    expect(rec).toMatchObject({ kind: 'main-stall', name: 'stall-5s', platform: 'desktop', detail: { stallMs: 6120, processType: 'main', uptimeS: 90 } });
+    // One launch's 2 s and 5 s reports are two different signatures: both are sent, the worst among them.
+    const two = desktopRecord({ id: 's2', at: NOW, kind: 'main-stall', name: 'stall-2s', ms: 2400, message: 'the main process did not run for 2400 ms (1 stalls over 250 ms and 1 over 1 s so far)' }, 'me')!;
+    expect(two.sig).not.toBe(rec.sig);
+  });
+
   it('a desktop report is validated and redacted field by field', () => {
     expect(desktopRecord(null, 's')).toBeNull();
     expect(desktopRecord({ id: 'x', at: 1, kind: 'nope' }, 's')).toBeNull();

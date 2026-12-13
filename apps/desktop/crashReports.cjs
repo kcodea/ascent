@@ -3,7 +3,7 @@
  *
  * The renderer cannot report its own death: when it crashes, runs out of memory or is killed, nothing in the page runs.
  * The MAIN process sees it (`render-process-gone`, `child-process-gone`, a renderer that stops answering, its own
- * uncaught exceptions), so it writes a small report to `<userData>/crash-reports.json`. The NEXT game session's page
+ * uncaught exceptions, and its own freezes: see createStallMeter), so it writes a small report to `<userData>/crash-reports.json`. The NEXT game session's page
  * takes the file over through the preload (`ascentDesktop.takeCrashReports`, which deletes it as it answers) and sends
  * the reports through the same pipeline and table as every other client report (packages/ui/src/errorReport.ts). No
  * network code here: the main process never talks to the backend.
@@ -18,7 +18,12 @@ const MAX_TEXT = 2000;
 const FILE_NAME = 'crash-reports.json';
 /** How the last launch ended (R-CRASH-QUIT-01): `{ startedAt, clean, endedAt? }`, rewritten at start and at quit. */
 const EXIT_FILE_NAME = 'last-exit.json';
-const KINDS = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection']);
+const KINDS = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection', 'main-stall']);
+/** THE FREEZE METER (R-DESKTOP-ASYNC-READ-01): how often the main process checks that it is still running, the stall
+ *  lengths that are worth a report (one report per length per launch), and the gap that is the PC sleeping, not a stall. */
+const STALL_TICK_MS = 500;
+const STALL_TIERS_MS = [2000, 5000, 15000, 60000];
+const STALL_SLEEP_MS = 5 * 60_000;
 
 /** The player's user name out of a path (`C:\Users\<name>\…`, `/home/<name>/…`, `/Users/<name>/…`). */
 function scrubPaths(s) {
@@ -44,6 +49,7 @@ function makeReport(kind, fields, meta, now) {
     id: reportId(now), at: now, kind,
     reason: text(f.reason, 40), exitCode: number(f.exitCode), processType: text(f.processType, 40),
     serviceName: text(f.serviceName, 80), name: text(f.name, 80), message: text(f.message, 300), stack: text(f.stack),
+    ms: number(f.ms),
     app: meta?.app, os: meta?.os, mem: meta?.mem, uptimeS: number(meta?.uptimeS),
   };
   for (const k of Object.keys(r)) if (r[k] === undefined) delete r[k];
@@ -123,6 +129,32 @@ function trackExit(file, fsx, now) {
  *  (Chromium kills its helpers on the way out). */
 function worthRecording(details, quitting) {
   return !quitting && !!details && details.reason !== 'clean-exit';
+}
+
+/**
+ * THE FREEZE METER. The main process owns the window: while it does not run (it waits on a slow disk, or on anything
+ * else) the window does not answer, and Windows calls it "Not Responding". Nothing reported that: the renderer's
+ * `unresponsive` event is about the page, and a frozen main process cannot write a report until it runs again.
+ *
+ * So a timer ticks every STALL_TICK_MS and measures how LATE each tick is. A tick that is 3 s late means the process did
+ * not run for 3 s. Pure: `note(lateMs)` counts it and calls `onTier(tierMs, lateMs, counts)` the first time a launch
+ * reaches each length in STALL_TIERS_MS (so at most one report per length per launch, the worst always among them).
+ * A gap of STALL_SLEEP_MS or more is the PC sleeping and is ignored.
+ */
+function createStallMeter(onTier) {
+  let over250 = 0; let over1000 = 0; let worstMs = 0; let tier = -1;
+  return {
+    note: (lateMs) => {
+      if (!(lateMs >= 250) || lateMs >= STALL_SLEEP_MS) return;
+      over250++;
+      if (lateMs >= 1000) over1000++;
+      if (lateMs > worstMs) worstMs = lateMs;
+      let t = -1;
+      for (let i = 0; i < STALL_TIERS_MS.length; i++) if (lateMs >= STALL_TIERS_MS[i]) t = i;
+      if (t > tier) { tier = t; onTier(STALL_TIERS_MS[t], Math.round(lateMs), { over250, over1000 }); }
+    },
+    stats: () => ({ over250, over1000, worstMs: Math.round(worstMs) }),
+  };
 }
 
 /** The "the game stopped" dialog after a renderer crash (no em dashes: player text). */
@@ -208,6 +240,35 @@ function installCrashRecording(deps) {
   });
   ipcMain.handle('ascent:take-crash-reports', () => takeReports(file(), fs));
 
+  // The freeze meter (see createStallMeter). One timer in THIS process, twice a second, never in the page. It starts
+  // once the app is ready, stops counting when the app quits, and skips the tick after the PC wakes.
+  const mono = deps.monotonic ?? (() => performance.now());
+  const every = deps.setInterval ?? setInterval;
+  const stalls = createStallMeter((tierMs, lateMs, n) => {
+    record('main-stall', {
+      processType: 'main', name: `stall-${tierMs / 1000}s`, ms: lateMs,
+      message: `the main process did not run for ${lateMs} ms (${n.over250} stalls over 250 ms and ${n.over1000} over 1 s so far)`,
+    });
+  });
+  const startMeter = () => {
+    let last = mono();
+    let skip = false;
+    try {
+      const pm = deps.getPowerMonitor?.();
+      pm?.on?.('suspend', () => { skip = true; });
+      pm?.on?.('resume', () => { skip = true; });
+    } catch { /* no power events: the sleep gap cap still applies */ }
+    const timer = every(() => {
+      const t = mono();
+      const late = t - last - STALL_TICK_MS;
+      last = t;
+      if (skip) { skip = false; return; }
+      if (!quitting) stalls.note(late);
+    }, STALL_TICK_MS);
+    timer?.unref?.();
+  };
+  try { Promise.resolve(app.whenReady?.()).then(startMeter, () => {}); } catch { /* no meter */ }
+
   let hangRecorded = false;
   const watchWindow = (win, w) => {
     // Windows is shutting down or the player is logging off: the app is killed without `will-quit`. Still a normal end.
@@ -222,10 +283,10 @@ function installCrashRecording(deps) {
       w?.onGone?.(details);
     });
   };
-  return { record, watchWindow, setQuitting: (q) => { quitting = q; }, file };
+  return { record, watchWindow, setQuitting: (q) => { quitting = q; }, file, stallStats: () => stalls.stats() };
 }
 
 module.exports = {
-  MAX_REPORTS, FILE_NAME, EXIT_FILE_NAME, parseExit, trackExit, scrubPaths, makeReport, parseReports, appendReport, takeReports, worthRecording,
+  MAX_REPORTS, FILE_NAME, EXIT_FILE_NAME, STALL_TICK_MS, STALL_TIERS_MS, STALL_SLEEP_MS, createStallMeter, parseExit, trackExit, scrubPaths, makeReport, parseReports, appendReport, takeReports, worthRecording,
   reloadDialogOptions, promptReload, shellMeta, installCrashRecording,
 };

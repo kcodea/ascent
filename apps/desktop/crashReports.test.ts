@@ -21,6 +21,9 @@ const cr = createRequire(import.meta.url)('./crashReports.cjs') as {
   worthRecording: (d: { reason: string } | null, quitting: boolean) => boolean;
   reloadDialogOptions: (reason: string) => { message: string; detail: string; buttons: string[] };
   promptReload: (win: unknown, reason: string, deps: Record<string, unknown>) => Promise<'reload' | 'quit'>;
+  EXIT_FILE_NAME: string;
+  parseExit: (raw: string | null) => { startedAt: number; clean: boolean; endedAt?: number } | null;
+  trackExit: (file: string, fsx: typeof fs, now: () => number) => { previous: unknown; markClean: () => boolean; take: () => unknown };
   installCrashRecording: (deps: Record<string, unknown>) => { record: (k: string, f: Record<string, unknown>) => boolean; watchWindow: (w: unknown, o: { onGone: (d: unknown) => void }) => void; file: () => string };
 };
 
@@ -106,7 +109,10 @@ describe('installCrashRecording', () => {
     });
     const fakeOs = { release: () => '10.0.26200' };
     const rec = cr.installCrashRecording({ app, ipcMain, fs, path, os: fakeOs, process: proc, now: () => 5000 });
-    return { app, proc, rec, take: () => handlers.get('ascent:take-crash-reports')!() as Report[] };
+    return {
+      app, proc, rec, take: () => handlers.get('ascent:take-crash-reports')!() as Report[],
+      takeExit: () => handlers.get('ascent:take-last-exit')!(),
+    };
   }
 
   it('records each kind with the shell facts and hands them over through the IPC once', () => {
@@ -145,5 +151,68 @@ describe('installCrashRecording', () => {
     win.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
     expect(onGone).toHaveBeenCalledWith({ reason: 'crashed', exitCode: 1 });
     expect(s.take().map((r) => r.kind)).toEqual(['renderer-hang']);
+  });
+});
+
+describe('how the last launch ended (R-CRASH-QUIT-01)', () => {
+  const file = () => path.join(dir, cr.EXIT_FILE_NAME);
+
+  it('a launch that quit is handed to the next launch as clean, once', () => {
+    let t = 1000;
+    const first = cr.trackExit(file(), fs, () => t);
+    expect(first.previous).toBeNull(); // nothing before the first launch
+    expect(cr.parseExit(fs.readFileSync(file(), 'utf8'))).toEqual({ startedAt: 1000, clean: false });
+    t = 9000;
+    expect(first.markClean()).toBe(true);
+    t = 20_000;
+    const second = cr.trackExit(file(), fs, () => t);
+    expect(second.take()).toEqual({ startedAt: 1000, clean: true, endedAt: 9000 });
+    expect(second.take()).toBeNull(); // a page reloaded inside this launch has no earlier launch to ask about
+  });
+
+  it('a launch that died without quitting is handed over as not clean', () => {
+    cr.trackExit(file(), fs, () => 1000); // never marked clean: the whole app died
+    expect(cr.trackExit(file(), fs, () => 5000).take()).toEqual({ startedAt: 1000, clean: false });
+  });
+
+  it('a broken or foreign file is "unknown", and a failed write never throws', () => {
+    expect(cr.parseExit('{nope')).toBeNull();
+    expect(cr.parseExit(JSON.stringify({ clean: true }))).toBeNull();
+    expect(cr.parseExit(JSON.stringify({ startedAt: 5, clean: 'yes', endedAt: 9 }))).toEqual({ startedAt: 5, clean: false });
+    const broken = { readFileSync: () => { throw new Error('no'); }, writeFileSync: () => { throw new Error('full'); } } as unknown as typeof fs;
+    const t = cr.trackExit(file(), broken, () => 1);
+    expect(t.previous).toBeNull();
+    expect(t.markClean()).toBe(false);
+  });
+
+  function shell(now: () => number) {
+    const app = Object.assign(new EventEmitter(), { getPath: () => dir, getVersion: () => '0.9.1' });
+    const handlers = new Map<string, () => unknown>();
+    const ipcMain = { handle: (ch: string, fn: () => unknown) => { handlers.set(ch, fn); } };
+    const proc = Object.assign(new EventEmitter(), { versions: {}, platform: 'win32', arch: 'x64', uptime: () => 1 });
+    const rec = cr.installCrashRecording({ app, ipcMain, fs, path, os: { release: () => '10' }, process: proc, now });
+    return { app, rec, takeExit: () => handlers.get('ascent:take-last-exit')!() };
+  }
+
+  it('wired: quitting marks the launch clean; a cancelled quit (before-quit alone) does not', () => {
+    let t = 1000;
+    const a = shell(() => t);
+    a.app.emit('before-quit'); // the quit can still be cancelled here
+    expect(cr.parseExit(fs.readFileSync(file(), 'utf8'))!.clean).toBe(false);
+    t = 4000;
+    a.app.emit('will-quit');
+    const b = shell(() => 9000);
+    expect(b.takeExit()).toEqual({ startedAt: 1000, clean: true, endedAt: 4000 });
+    expect(b.takeExit()).toBeNull();
+    // b never quits (the app died): the launch after it is told so.
+    expect(shell(() => 12_000).takeExit()).toEqual({ startedAt: 9000, clean: false });
+  });
+
+  it('wired: the system ending the session (shutdown, log off) counts as a normal end', () => {
+    const a = shell(() => 1000);
+    const win = Object.assign(new EventEmitter(), { webContents: new EventEmitter() });
+    a.rec.watchWindow(win, { onGone: () => {} });
+    win.emit('session-end');
+    expect((shell(() => 2000).takeExit() as { clean: boolean }).clean).toBe(true);
   });
 });

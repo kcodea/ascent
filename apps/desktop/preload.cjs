@@ -84,6 +84,16 @@ contextBridge.exposeInMainWorld('ascentDesktop', Object.freeze({
    * deletes its file as it answers. Sends no page data to the main process. The page checks every field it gets.
    */
   takeCrashReports: () => ipcRenderer.invoke('ascent:take-crash-reports').then((v) => (Array.isArray(v) ? v : []), () => []),
+  /**
+   * How the launch BEFORE this one ended, as the main process saw it (crashReports.cjs trackExit): { startedAt, clean,
+   * endedAt } or null (unknown, or already asked this launch). Sends no page data to the main process.
+   */
+  takeLastExit: () => ipcRenderer.invoke('ascent:take-last-exit').then(
+    (v) => (v && typeof v === 'object' && typeof v.startedAt === 'number'
+      ? { startedAt: v.startedAt, clean: v.clean === true, endedAt: typeof v.endedAt === 'number' ? v.endedAt : null }
+      : null),
+    () => null,
+  ),
 
   // -- The desktop launcher (apps/desktop/launcher/launcherShell.cjs) -------------------------------------------------
   // The game boots in a window held invisible behind the launcher. These report its progress to the shell and carry

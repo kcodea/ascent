@@ -242,6 +242,8 @@ function noteRecent(s: string, progress = false): void {
 }
 /** The last RECENT_MAX step names, oldest first (a copy). */
 export function recentSteps(): RecentStep[] { return recent.map((r) => ({ ...r })); }
+/** The newest step's name ('' before the first): what the game is doing now (lagLog.ts files a slow frame under it). */
+export function lastStepName(): string { return recent[recent.length - 1]?.s ?? ''; }
 /** One listener told after each step (errorReport.ts schedules its idle save from it). */
 export function onRecentStep(cb: (() => void) | null): void { recentListener = cb; }
 

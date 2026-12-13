@@ -70,6 +70,8 @@ interface DesktopBridge {
   /** The crash reports the shell recorded (a renderer / GPU process gone, a main-process exception), handed over once
    *  and then forgotten by the shell (R-CRASH-REPORT-DESKTOP-01). Older shells lack it. */
   takeCrashReports?: () => Promise<unknown[]>;
+  /** How the launch before this one ended (crashReports.cjs trackExit). Absent on a shell older than R-CRASH-QUIT-01. */
+  takeLastExit?: () => Promise<unknown>;
   // -- The desktop launcher (apps/desktop/launcher). Present only on a launcher-capable shell. --
   /** True when this window is held invisible behind the launcher. */
   launcher?: boolean;
@@ -153,6 +155,24 @@ export function takeDesktopCrashReports(): Promise<unknown[]> {
   try {
     return Promise.resolve(take()).then((v) => (Array.isArray(v) ? v.slice(0, 20) : []), () => []);
   } catch { return Promise.resolve([]); }
+}
+
+/** How the desktop shell saw the launch BEFORE this one end. `clean`: the app really quit (or the system ended the
+ *  session); otherwise the whole app died. */
+export interface DesktopLastExit { startedAt: number; clean: boolean; endedAt: number | null }
+
+/** The shell's record of the last launch's end, handed over ONCE per launch: null in the browser, on an older shell,
+ *  when the shell has no record, on a second page load in the same launch, or on any failure. */
+export function takeDesktopLastExit(): Promise<DesktopLastExit | null> {
+  const take = bridge()?.takeLastExit;
+  if (!take) return Promise.resolve(null);
+  try {
+    return Promise.resolve(take()).then((v) => {
+      const r = v as Partial<DesktopLastExit> | null;
+      if (!r || typeof r !== 'object' || typeof r.startedAt !== 'number' || !Number.isFinite(r.startedAt)) return null;
+      return { startedAt: r.startedAt, clean: r.clean === true, endedAt: typeof r.endedAt === 'number' && Number.isFinite(r.endedAt) ? r.endedAt : null };
+    }, () => null);
+  } catch { return Promise.resolve(null); }
 }
 
 // -- The desktop launcher hand-off (apps/desktop/preload.cjs). Every call is a no-op without a launcher-capable bridge. --

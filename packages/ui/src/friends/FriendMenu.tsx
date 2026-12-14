@@ -147,7 +147,7 @@ export function FriendMenu(): JSX.Element | null {
           return (
             <Fragment key={it.id}>
               {/* Remove friend and Block sit apart at the bottom (R-FRIENDS-MENU-03). */}
-              {it.confirm && !entries[i - 1]?.confirm && <div className="frmenu-sep" role="separator" />}
+              {(it.confirm || it.apart) && !(entries[i - 1]?.confirm || entries[i - 1]?.apart) && <div className="frmenu-sep" role="separator" />}
               <button type="button" role="menuitem" className={`frmenu-item pressable${it.confirm ? ' frmenu-harm' : ''}${armedNow ? ' frmenu-armed' : ''}`}
                 disabled={!!it.disabled}
                 aria-label={it.disabled ? `${it.label}. ${it.disabled}` : armedNow ? it.confirm : it.label}

@@ -21866,4 +21866,27 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-14',
     },
   },
+  {
+    id: 'R-PLAYER-REPORT-01',
+    title: 'Wherever another player has a card or a menu, they can be reported',
+    statement:
+      'A signed-in player can report another PLAYER (not only a message) from every place that player has a card or a menu: their Career page, the friend menu, a party card, a Versus room seat and a lobby opponent\'s pinned card. '
+      + 'The report window asks for one of four reasons (offensive name, abusive behaviour, cheating, something else) and takes an optional short note; nothing is sent until a reason is picked. '
+      + 'A guest is told to sign in. Nobody can report themselves. A seat with nobody behind it (a bot, a generated opponent, a tutorial seat) offers no report. '
+      + 'The server keeps one open report per reporter per player and allows 20 a day; reports reach the moderation queue, expire after 180 days, and are erased with either account. '
+      + 'A new surface that shows another player with a card or a menu offers Report player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on the app-store requirement that players can report a player or a name', quote: 'build the report a player feature' },
+      { kind: 'owner-chat', ref: 'Same session, the three design questions: reasons, where it appears, guests', quote: 'Name, chat, cheating, other (Recommended) / Everywhere a player has a card or menu (Recommended) / Signed-in players only' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-05-player-reports.sql (moderation.player_reports, public.player_report, the queue\'s players list, moderation_review_player_report); packages/ui/src/report/ (reportPlayer.ts, ReportPlayerDialog.tsx, mounted once in Game.tsx); entry points in Career.tsx, friends/friendsGo.ts, partyHome/PartyHome.tsx, partyHome/versusRoomHome.tsx, LobbyPanel.tsx; apps/dash/src/moderation.ts (playerCard)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (feat/report-player) once 2027-01-05-player-reports.sql is applied; before that the window answers "Reports are not available right now". '
+      + 'PARTIAL: a lobby opponent can be reported only while this session\'s opponent pool still holds their run and the run carries its owner (older boards do not). '
+      + 'Leaderboard and Recent Games rows report through the Career page they open; Live Games rows, in-match Versus cards and spectator plates have no Report player yet. '
+      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Blocking stays a friends-list action.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/report/reportPlayer.test.tsx', 'apps/dash/src/server/playerReports.db.test.ts', 'apps/dash/src/playerReports.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

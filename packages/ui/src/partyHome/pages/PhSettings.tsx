@@ -59,6 +59,7 @@ import { shownSpectatingRows, useSpectatingGroups } from '../../live/spectatingS
 import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
 import { DeleteAccountRow } from '../DeleteAccount';
+import { SUPPORT_EMAIL } from '../../support';
 import { useSettingsSyncEpoch } from '../../settingsSync/settingsSyncEpoch';
 import './phSettings.css';
 
@@ -339,9 +340,8 @@ function SocialTab() {
 /** How long the Copy button reads Copied. */
 const COPIED_MS = 1600;
 
-/** YOUR TAG (owner 2026-11-18: "display the player's account#1234 here so they know their username information";
- *  R-SETTINGS-ACCOUNT-TAG-01): the name with its tag, the handle friends type to add you, and a Copy button. */
-function TagRow({ handle, guest }: { handle: string; guest: boolean }) {
+/** A row whose button copies `text` to the clipboard and says so for a moment. */
+function CopyRow({ label, note, text }: { label: string; note?: string; text: string }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
   useEffect(() => {
     if (!copied) return undefined;
@@ -351,13 +351,25 @@ function TagRow({ handle, guest }: { handle: string; guest: boolean }) {
   const copy = (): void => {
     sfx.pulse();
     let p: Promise<void>;
-    try { p = navigator.clipboard.writeText(handle); } catch (e) { p = Promise.reject(e); }
+    try { p = navigator.clipboard.writeText(text); } catch (e) { p = Promise.reject(e); }
     p.then(() => setCopied('yes'), () => setCopied('no'));
   };
   return (
-    <ButtonRow label={handle} note={guest ? 'Your name and tag. Sign in to add friends.' : 'Your name and tag. Friends add you with this.'}
-      button={<PhButton size="s" onClick={copy} aria-label={copied ? undefined : `Copy ${handle}`}>{copied === 'yes' ? 'Copied' : copied === 'no' ? 'Could not copy' : 'Copy'}</PhButton>} />
+    <ButtonRow label={label} note={note}
+      button={<PhButton size="s" onClick={copy} aria-label={copied ? undefined : `Copy ${text}`}>{copied === 'yes' ? 'Copied' : copied === 'no' ? 'Could not copy' : 'Copy'}</PhButton>} />
   );
+}
+
+/** YOUR TAG (owner 2026-11-18: "display the player's account#1234 here so they know their username information";
+ *  R-SETTINGS-ACCOUNT-TAG-01): the name with its tag, the handle friends type to add you, and a Copy button. */
+function TagRow({ handle, guest }: { handle: string; guest: boolean }) {
+  return <CopyRow label={handle} text={handle} note={guest ? 'Your name and tag. Sign in to add friends.' : 'Your name and tag. Friends add you with this.'} />;
+}
+
+/** SUPPORT CONTACT (owner 2026-12-14: players see an email address): shown to everyone, signed in or not; both app
+ *  stores require a way to reach the developer from inside the game. */
+export function SupportRow() {
+  return <CopyRow label="Support" text={SUPPORT_EMAIL} note={`Questions or problems? Email ${SUPPORT_EMAIL}`} />;
 }
 
 function AccountTab() {
@@ -382,6 +394,7 @@ function AccountTab() {
       ) : (
         <InfoRow label="Not signed in" note="Sign in from the main menu to keep your progress across devices." />
       )}
+      <SupportRow />
       {/* Delete my account (R-ACCOUNT-DELETE-01): last in the section; absent until the server side is live. */}
       <DeleteAccountRow />
     </Section>

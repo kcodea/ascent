@@ -235,7 +235,9 @@ describe('index.html', () => {
       expect(panel.querySelector('.mode__hook')!.textContent!.length, id).toBeGreaterThan(10);
       expect(panel.querySelector('.mode__text')!.textContent!.length, id).toBeGreaterThan(80);
       expect(panel.querySelectorAll('.mode__facts > li'), id).toHaveLength(3);
-      expect(panel.querySelectorAll('.mode__stats > li'), id).toHaveLength(3);
+      // Two or three stat chips, as the owner's copy has it for each mode.
+      expect(panel.querySelectorAll('.mode__stats > li').length, id).toBeGreaterThanOrEqual(2);
+      expect(panel.querySelectorAll('.mode__stats > li').length, id).toBeLessThanOrEqual(3);
     }
     // An arrow at each side of the panels, each named for screen readers.
     expect(document.querySelector('#modes .stage__deck > [data-stage-prev]')!.getAttribute('aria-label')).toBe('Previous mode');

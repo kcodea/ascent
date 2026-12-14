@@ -1150,12 +1150,6 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 /* -- The section links: one row under the top scene that stays at the top of the window while the page scrolls ---- */
 
-/* The row sits under the gold divider, so the first section does not draw a second one. */
-.rule + .jump + .section::before,
-.rule + .jump + .section::after {
-  display: none;
-}
-
 .jump {
   position: sticky;
   z-index: 5;
@@ -1176,6 +1170,20 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 .jump__list::-webkit-scrollbar {
   display: none;
+}
+
+/* With scripts on, the row leaves the page: it is hidden at the top and fades in, fixed to the top of the window, once
+   the top scene has scrolled away. Hidden, it cannot be clicked or tabbed to. */
+.jump.is-live {
+  position: fixed;
+  inset: 0 0 auto;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.jump.is-live.is-shown {
+  visibility: visible;
+  opacity: 1;
 }
 
 /* Every link is the same width, whatever its label. */
@@ -1773,6 +1781,16 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+
+  .jump.is-live {
+    transform: translateY(-8px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+  }
+
+  .jump.is-live.is-shown {
+    transform: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
   }
 
   .top__crest {

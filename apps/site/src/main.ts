@@ -42,6 +42,15 @@ function trackMiddle(el: Element, onChange: (current: boolean) => void): void {
   new IntersectionObserver((entries) => onChange(entries.some((e) => e.isIntersecting)), { rootMargin: '-45% 0px -55% 0px' }).observe(el);
 }
 
+/** Reports whether el has scrolled up out of all but the top sliver of the window (gone at once, if there is no observer). */
+function trackAway(el: Element, onChange: (gone: boolean) => void): void {
+  if (typeof IntersectionObserver === 'undefined') {
+    onChange(true);
+    return;
+  }
+  new IntersectionObserver((entries) => onChange(!entries.some((e) => e.isIntersecting)), { rootMargin: '0px 0px -85% 0px' }).observe(el);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   applyPlatform(document, detectPlatform(navigator.userAgent, navigator.maxTouchPoints));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPacks(document, { reducedMotion });
   initReels(document, { reducedMotion });
   initModes(document, { reducedMotion, watch });
-  initJump(document, { track: trackMiddle });
+  initJump(document, { track: trackMiddle, away: trackAway });
   // The scene tuner: only with ?tune on the address, and only then downloaded.
   if (new URLSearchParams(window.location.search).has('tune')) void import('./tuner').then((m) => m.initTuner(document));
   initParallax(document, { reducedMotion, finePointer: window.matchMedia('(hover: hover) and (pointer: fine)').matches });

@@ -1546,4 +1546,25 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'The same migration also fixes the purge failing on a database that lacks duo_runs or duos_match_history (an untyped text append).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasure.db.test.ts', 'workers/versus/test/accountErase.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
+  {
+    id: 'R-ACCOUNT-DELETE-03',
+    title: 'An erased account leaves its id in no report, moderation or diagnostics record; crash reports expire',
+    statement:
+      'When an account is erased, its id must not survive in any record kept about it, whether or not that record is tied to the account by the database: crash and error reports, bug reports, message reports, name flags, the moderation log and the write-failure log. '
+      + 'A record that is still useful with nobody attached (a crash report, a bug report, a moderation action) stays without the id and without the player\'s name; a record that is only about that player (a report against them, a flag on their name) is deleted. '
+      + 'Diagnostics are not kept for ever: crash, error and phone performance reports are deleted after 180 days. '
+      + 'Any new table that stores a player id must either be tied to the account so it is erased with it, or be added to the erasure step.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on "Do you want me to fix items 1 to 3 in the game so the policy can promise full deletion, or word the policy around them for now?" (crash and bug reports kept for ever and surviving deletion; report and moderation records keeping the id; fonts loaded from Google)', quote: 'Fix them' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-04-account-erasure-reports.sql (maint.account__erase_reports, maint.diagnostics_prune, the diagnostics-prune cron job)' },
+    ],
+    currentBehaviour:
+      'Conforms in SQL from 2026-12-14 (feat/account-erasure-reports), proven in PGlite; takes effect when the owner applies the migration. '
+      + 'PARTIAL: bug reports have no expiry (they are the bug board\'s work queue) and keep the description the player typed and the game state, which can hold names; '
+      + 'a report filed by ANOTHER player keeps up to 12 lines of chat context that can include the erased player\'s name until that report expires at 180 days; '
+      + 'the "any new table" clause is not machine-checked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasureReports.db.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

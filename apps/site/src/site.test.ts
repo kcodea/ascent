@@ -220,7 +220,10 @@ describe('index.html', () => {
     // The gold divider comes first, then the row.
     expect(nav.previousElementSibling!.classList.contains('rule')).toBe(true);
     const hrefs = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['#runeforge', '#ancients', '#tracking', '#earn', '#modes', '#get']);
+    expect(hrefs).toEqual(['#runeforge', '#ancients', '#tracking', '#earn', '#modes', '#top']);
+    // Download goes back up to the main download button, and is never marked as the section in view.
+    expect(nav.querySelector('a[href="#top"]')!.hasAttribute('data-jump-plain')).toBe(true);
+    expect(document.querySelector('#top .download')).not.toBeNull();
     for (const h of hrefs) expect(document.querySelector(h!), h!).not.toBeNull();
     for (const a of nav.querySelectorAll('a')) expect(a.textContent!.trim().length).toBeGreaterThan(3);
   });

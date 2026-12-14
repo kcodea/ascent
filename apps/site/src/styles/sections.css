@@ -1178,9 +1178,15 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   display: none;
 }
 
+/* Every link is the same width, whatever its label. */
+.jump__list > li {
+  flex: 0 0 12.5rem;
+}
+
 .jump__link {
   display: block;
   padding: 0.55em 1em;
+  text-align: center;
   border: 1px solid var(--ring);
   border-radius: var(--r-control);
   background: color-mix(in srgb, var(--panel) 70%, transparent);
@@ -1204,6 +1210,27 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   background: var(--plate);
   box-shadow: var(--bevel), 0 0 18px -6px var(--gold-light);
   color: var(--gold-hi);
+}
+
+/* Download wears the main download button's gold: the same lit face, turned gold rim and hard bottom edge, smaller. */
+.jump__link--get,
+.jump__link--get:hover {
+  border: 2px solid transparent;
+  color: var(--white);
+  text-shadow: 0 1px 0 var(--btn-dark), 0 0 8px color-mix(in srgb, var(--btn-dark) 70%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--white) 22%, transparent) 0 22%, transparent 22% 100%) padding-box,
+    radial-gradient(120% 90% at 50% 0%, var(--btn-hi) 0%, var(--btn) 34%, var(--btn-mid) 60%, var(--btn-deep) 82%, var(--btn-dark) 100%) padding-box,
+    var(--edge) border-box;
+  box-shadow:
+    0 0 0 1px var(--gem-rim),
+    inset 0 1px 0 color-mix(in srgb, var(--white) 70%, transparent),
+    inset 0 -5px 8px -4px color-mix(in srgb, var(--btn-dark) 85%, transparent),
+    0 2px 0 1px var(--gem-rim);
+}
+
+.jump__link--get:hover {
+  filter: brightness(1.08) saturate(1.05);
 }
 
 .jump__link:focus-visible {

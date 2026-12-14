@@ -12,6 +12,8 @@ export function initJump(doc: Document, { track }: JumpOptions): void {
   if (!nav) return;
   const strip = nav.querySelector<HTMLElement>('.jump__list');
   for (const link of nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+    // A plain link (Download, back up to the top) only jumps: it is never marked as the section in view.
+    if (link.hasAttribute('data-jump-plain')) continue;
     const section = doc.getElementById(link.getAttribute('href')!.slice(1));
     if (!section) continue;
     track(section, (current) => {

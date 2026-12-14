@@ -8,7 +8,7 @@ describe('the section links under the top scene', () => {
 
   beforeEach(() => {
     document.body.innerHTML =
-      '<nav data-jump><ul class="jump__list"><li><a href="#one">One</a></li><li><a href="#two">Two</a></li><li><a href="#gone">Gone</a></li></ul></nav>' +
+      '<nav data-jump><ul class="jump__list"><li><a href="#one">One</a></li><li><a href="#two">Two</a></li><li><a href="#gone">Gone</a></li><li><a href="#two" data-jump-plain>Plain</a></li></ul></nav>' +
       '<section id="one"></section><section id="two"></section>';
     fire = {};
     initJump(document, { track: (section, onChange) => (fire[section.id] = onChange) });
@@ -32,7 +32,7 @@ describe('the section links under the top scene', () => {
     expect(document.querySelectorAll('[aria-current]')).toHaveLength(0);
   });
 
-  it('skips a link whose section is missing', () => {
+  it('skips a plain link and a link whose section is missing', () => {
     expect(Object.keys(fire)).toEqual(['one', 'two']);
   });
 

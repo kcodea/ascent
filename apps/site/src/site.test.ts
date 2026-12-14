@@ -215,8 +215,8 @@ describe('index.html', () => {
 
   it('has about links at the top of the top scene, each to a reading page that exists and links home', () => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>('#top > nav.top__links a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/story', '/ai']);
-    expect(links.map((a) => a.textContent)).toEqual(['Our Story', 'AI Use: Our Promise']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/ai']);
+    expect(links.map((a) => a.textContent)).toEqual(['AI Use: Our Promise']);
     for (const a of links) {
       const file = resolve(dirname(INDEX), `${a.getAttribute('href')!.slice(1)}.html`);
       expect(existsSync(file), file).toBe(true);

@@ -107,10 +107,12 @@ describe('site stylesheets', () => {
     expect(rule![1]).toMatch(/text-transform:\s*none/);
   });
 
-  it('carries no dead token or unused smooth scrolling', () => {
+  it('carries no dead token, and smooth scrolling only for the section links and only with motion allowed', () => {
     const css = uncomment(allSiteCss());
     expect(css).not.toMatch(/--line\b/);
-    expect(css).not.toMatch(/scroll-behavior/);
+    // The in-page links glide; it is declared once, inside a no-preference block, so reduced motion gets a plain jump.
+    expect(css.match(/scroll-behavior/g)).toHaveLength(1);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*html \{\s*scroll-behavior: smooth;/);
   });
 
   it('styles the platform states Task 5 sets on <html>', () => {

@@ -1229,8 +1229,14 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 .page__words {
   display: grid;
-  gap: var(--s3);
+  gap: var(--s4);
   margin-block: var(--s5);
+  font-size: var(--fs-lede);
+  line-height: 1.65;
+}
+
+.page__words strong {
+  color: var(--white);
 }
 
 .page__back {

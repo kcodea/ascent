@@ -35,6 +35,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { bearerOf, verifyCaller, type AuthEnv } from './auth';
 import { FriendHub, HUB_USER_HEADER, hubName, type HubEnv } from './hub';
+import { eraseIoFor, runAccountErase } from './accountErase';
 import { FRIENDS_HUB_LIVE_URL, HUB_HEALTH_PATH, HUB_PROTOCOL, HUB_PROTOCOL_MIN, HUB_SOCKET_PATH } from './hubProtocol';
 import { LiveDirectory, type LiveDirEnv } from './liveDirectory';
 import { LIVE_DIR_ROUTES } from './liveDirProtocol';
@@ -244,6 +245,12 @@ export default {
     // The crash-spike alert (R-OPS-HEALTH-04): quarter-hourly, plus the 06:20 UTC daily summary. Off without the
     // webhook secret (it then never touches Supabase or storage).
     if (env.ALERT_DISCORD_WEBHOOK) ctx.waitUntil(runCrashWatch(env, crashStoreOf(env), alertStoreOf(env), at));
+    // ACCOUNT ERASURE (R-ACCOUNT-DELETE-02): hourly, a deleted account's replay files and hub record. Off on a hub that
+    // cannot write; quiet until the SQL is applied.
+    if (new Date(at).getUTCMinutes() < 5) {
+      const io = eraseIoFor(env, (userId) => (env.HUB.get(env.HUB.idFromName(hubName(userId))) as unknown as FriendHub).eraseAccount());
+      if (io) ctx.waitUntil(runAccountErase(io));
+    }
     ctx.waitUntil(poolOf(env).sync().then((r) => { if (!r.ok && r.error !== 'no_source') console.warn(JSON.stringify({ ev: 'pool_mirror_cron', ...r })); }));
   },
 };

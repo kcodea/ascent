@@ -66,6 +66,7 @@ export async function sendPlayerReport(
 ): Promise<ReportOutcome> {
   if (!db) return 'unavailable';
   try {
+    // rows: player_report returns ONE jsonb value ({ reported, already }), never a table (R-NET-01).
     const { data, error } = await db.rpc('player_report', {
       p_user: target.userId, p_reason: reason, p_note: note.trim().slice(0, REPORT_NOTE_MAX) || null,
       p_source: target.source, p_seen_name: target.name.slice(0, 64) || null,

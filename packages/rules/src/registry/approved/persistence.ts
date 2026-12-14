@@ -1502,4 +1502,26 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'PARTIAL: the in-game Esc menu copies the audio levels when it opens, so settings that land while it is open show on its next open.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/settingsSync/settingsSync.test.ts', 'packages/ui/src/settingsSync/syncedSettings.test.ts', 'packages/ui/src/settingsSync/accountSettings.db.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-ACCOUNT-DELETE-01',
+    title: 'A player can delete their account from Settings; it is erased after 14 days unless they cancel',
+    statement:
+      'Any player, a guest included, can ask to delete their account from Settings > Account. The game makes them type their name (the word DELETE when they have none) first. '
+      + 'Nothing is erased for 14 days: during that time the same row shows the date and a "Keep my account" button, and asking again never moves the date. '
+      + 'After 14 days the account and everything on it is erased for good: name, rank, progress, Aether, skins, packs, friends, messages, guides and the saved game. '
+      + 'Boards the player already played stay in the opponent pool and in other players\' match history under an alias ("Deleted player #a1b2c3") that cannot be traced back to them. '
+      + 'The game never shows a delete button it cannot honour: with the server side missing or unreachable the row is not there.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-13, on the four proposed choices (keep past boards without the name, "Deleted player" in history, a 14-day grace period, type the name to confirm)', quote: 'Use recommendations' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-02-account-deletion.sql (request_account_deletion, cancel_account_deletion, account_deletion_status, maint.account_purge_run, the scrub map); packages/ui/src/accountDeletion.ts; packages/ui/src/partyHome/DeleteAccount.tsx; packages/ui/src/partyHome/pages/PhSettings.tsx (AccountTab)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-13 (feat/account-deletion). The server half is the migration 2027-01-02-account-deletion.sql, which the owner runs in Supabase: until it is run every call answers absent and the row is left out. '
+      + 'PARTIAL, each listed in docs/design/2026-12-13-account-deletion.md: the player\'s own replay files in Storage are not removed; their Cloudflare friends-hub record is not removed; '
+      + 'text keys that hold the old name with no player id beside them (lobby_fights run keys, moderation log rows) keep it; copies inside other players\' saved runs and replays keep it; '
+      + 'the name filter does not yet stop a living player from naming themselves "Deleted player". A pending deletion is shown only in Settings, not at sign-in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountDeletion.db.test.ts', 'packages/ui/src/partyHome/deleteAccount.test.tsx'], lastVerifiedAt: '2026-12-13' },
+  },
 ];

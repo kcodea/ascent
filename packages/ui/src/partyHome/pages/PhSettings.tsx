@@ -58,6 +58,7 @@ import { KeybindsTab } from './PhSettingsKeybinds';
 import { shownSpectatingRows, useSpectatingGroups } from '../../live/spectatingSettings';
 import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame';
 import { InfoRow, Row, Section } from './phSettingsParts';
+import { DeleteAccountRow } from '../DeleteAccount';
 import { useSettingsSyncEpoch } from '../../settingsSync/settingsSyncEpoch';
 import './phSettings.css';
 
@@ -381,6 +382,8 @@ function AccountTab() {
       ) : (
         <InfoRow label="Not signed in" note="Sign in from the main menu to keep your progress across devices." />
       )}
+      {/* Delete my account (R-ACCOUNT-DELETE-01): last in the section; absent until the server side is live. */}
+      <DeleteAccountRow />
     </Section>
   );
 }

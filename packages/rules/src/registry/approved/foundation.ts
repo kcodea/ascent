@@ -21793,4 +21793,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'A player on a hard disk updates: the launcher downloads the pack, writes one large file and a few shell files, and checks one hash. At the next launch the game opens that one file, not 9,600.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/gamePak.test.ts', 'apps/desktop/appProtocol.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'], lastVerifiedAt: '2026-12-13' },
   },
+  {
+    id: 'R-PHONE-ZOOM-SETTLE-01',
+    title: 'A phone fits its page once per real change: the browser\'s rounded answer to a fit never re-fits it',
+    statement:
+      'On a phone the game sizes the page by telling the browser a layout width and scale, and the browser answers with the size it applied, rounded to whole units. '
+      + 'That answer, for the same screen within a rounding error and with the same switches (in a run or not, turned or not, the same safe area), changes nothing: '
+      + 'the page is not re-sized, the stage tells no listener, and no effect canvas is rebuilt. '
+      + 'A real change still fits at once: a rotation, a browser bar showing or hiding, the keyboard, entering or leaving a run.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, watching the phone benchmark on an iPhone 17 in Chrome', quote: 'i can see the screen constantly subtly warbling, like slightly in and out, and its horribly laggy and choppy' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on fixing the zoom loop', quote: 'Yes, start it' },
+      { kind: 'code', ref: 'packages/ui/src/stage.ts (samePageFit, PAGE_FIT_SLACK_PX, applyPageStage, leavePageScale). Traced on the phone: meta viewport width=2234 / width=2233 alternating four times a second for a whole run, 1,247 visualViewport resizes and 6,299 Pixi canvas resizes; fights at 10 fps against 58 with the zoom off and 60 with the fix.' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (fix/phone-zoom-resize-loop). Before, a phone run could fall into the loop at launch by luck of rounding and stay in it for the whole run, in the browser today and in any app shell. '
+      + 'Verified on one device only (iPhone 17, Chrome on iOS): one benchmark run with the fix, in which the off-by-one answer arrived and was ignored and a rotation re-fitted and settled. Android and older iPhones are not verified. '
+      + 'The slack is 1.5 screen px; a real change smaller than that would be missed (none is known).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stageZoomSettle.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

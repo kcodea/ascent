@@ -649,7 +649,8 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
 - **Deleting an account** (owner 2026-12-13, R-ACCOUNT-DELETE-01). Settings > Account > Delete account, for guests too.
   The player types their name (the word DELETE with no name) to confirm. Nothing is erased for 14 days: the row then
   shows the date and **Keep my account**. After 14 days the account and everything on it is erased for good. Boards
-  already played stay in the opponent pool and in other players' match history as "Deleted player #a1b2c3". Known gaps
+  already played stay in the opponent pool and in other players' match history as "Deleted player #a1b2c3". Replays of
+  the player's own games are erased and can no longer be watched (R-ACCOUNT-DELETE-02, owner 2026-12-14). Known gaps
   are listed in [`docs/design/2026-12-13-account-deletion.md`](design/2026-12-13-account-deletion.md).
 - **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
   instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.

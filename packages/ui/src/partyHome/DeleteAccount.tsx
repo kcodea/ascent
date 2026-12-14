@@ -43,7 +43,7 @@ export function DeleteAccountDialog({ playerName, busy, failed, onConfirm, onClo
         <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); }}>Cancel</PhButton>
       </>}>
       <div className="phk-dlgtext">
-        <p>In {ACCOUNT_DELETION_GRACE_DAYS} days your account is erased for good: your name, rank, progress, Aether, skins, packs, friends, messages, guides and saved game.</p>
+        <p>In {ACCOUNT_DELETION_GRACE_DAYS} days your account is erased for good: your name, rank, progress, Aether, skins, packs, friends, messages, guides, replays and saved game.</p>
         <p>Boards you have already played stay in the game for other players to fight, with your name removed.</p>
         <p>Until then you can change your mind here in Settings.</p>
       </div>

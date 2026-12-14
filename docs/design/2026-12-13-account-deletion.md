@@ -43,10 +43,8 @@ Until then the client hears "absent" and leaves the row out. Check on it with
 
 ## Known gaps (follow-ups, in rough priority)
 
-1. **Replay files.** The player's own replays in Storage (`replays/<user_id>/...`) are not removed: SQL cannot
-   delete Storage objects safely, so this needs an Edge Function using the Storage API, called by the purge.
-2. **Cloudflare.** The player's FriendHub Durable Object (`hub:<userId>`) keeps its small presence record. Needs a
-   key-gated hub endpoint the purge can call.
+1. **Replay files: closed** (R-ACCOUNT-DELETE-02, owner 2026-12-14 "Erase them"). See "The outside parts" below.
+2. **Cloudflare friends-hub record: closed**, same change.
 3. **Names with no id beside them.** `lobby_fights.run_a/run_b` keys and moderation log rows keep the old name.
 4. **Copies in other players' data.** Their saved runs and replays hold the boards they fought, name included.
 5. **Reserved name.** The name filter does not yet stop a living player from calling themselves "Deleted player".
@@ -56,3 +54,39 @@ Until then the client hears "absent" and leaves the row out. Check on it with
    real `maint.account_purge_log` row: its `skipped` list names any table or column the live database lacks.
 
 Privacy-policy wording should describe 1 to 4 honestly until they are closed.
+
+## The outside parts (R-ACCOUNT-DELETE-02, 2026-12-14)
+
+Owner: a deleted player's replays are **erased**, not kept anonymised. Snapshots are unaffected: they stay in the pool
+under the alias.
+
+| Piece | Where |
+|---|---|
+| Replay cleared from kept rows, the queue, the Worker's two calls, the Storage policies | `supabase/migrations/2027-01-03-account-erasure.sql` |
+| The hourly run | `workers/versus/src/accountErase.ts`, hooked in `hubWorker.ts` `scheduled` |
+| The hub record | `FriendHub.eraseAccount()` in `workers/versus/src/hub.ts` |
+| Tests | `packages/ui/src/accountErasure.db.test.ts`, `workers/versus/test/accountErase.test.ts` |
+
+1. The purge clears `replay`, `replay_path`, `replay_head` and `tp_v2_version` on the player's `run_telemetry`
+   rows (and `replay` on `practice_games`). Result and final board stay; lists no longer offer Watch.
+2. The purge puts the id on `maint.account_erasure_queue`: the only place it survives.
+3. Once an hour the friends hub asks what is due, removes the files through the Storage API with the publishable
+   key (Storage lets anyone delete a QUEUED folder's files and nothing else), clears `hub:<userId>`, and reports.
+   The row leaves the queue only when Storage holds nothing more under the folder.
+
+**To turn it on (owner):** apply `2027-01-02-account-deletion.sql` first, then
+
+```
+npm run db:apply -- supabase/migrations/2027-01-03-account-erasure.sql          # dry run
+npm run db:apply -- supabase/migrations/2027-01-03-account-erasure.sql --yes
+```
+
+The hub Worker picks up the run with the next release. Check with `select * from maint.account_erasure_report();`:
+`waiting` should return to 0 within an hour or two of a purge.
+
+**Not proven yet:** the Storage API accepting the delete under these policies. It is tested against a stand-in table,
+not live Storage. The first real erasure is the test: if `last_error` in the report names Storage, the policy is
+the place to look.
+
+**Left open:** a sign-in token issued before the erasure is valid for up to an hour, so a game still open could
+reconnect and leave a fresh hub presence record after the clean-up.

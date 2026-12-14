@@ -5,7 +5,7 @@
 ASCENT ("the game") is made and operated by **[your legal name, as shown on the App Store and Google Play]**
 ("we", "us"). This policy explains what information the game collects, why, who it is shared with, and the choices
 you have. It covers the game on Windows, in a web browser, on iPhone and iPad, and on Android, and the website
-**[website address]**.
+**https://projectascent.app**.
 
 Questions or requests: **support@projectascent.app**
 
@@ -164,8 +164,7 @@ it for you.
 
 - **See or correct your information:** your name and picture can be changed in the game. For anything else, email
   us.
-- **Get a copy of your information:** email us and we will send it to you. **[There is no export feature yet; this
-  would be done by hand.]**
+- **Get a copy of your information:** email us and we will send it to you.
 - **Delete your information:** use the in-game option above, or email us.
 - **Hide your activity from friends:** Settings.
 - **Block a player:** from the friends list.
@@ -177,9 +176,8 @@ you differently for doing so.
 
 ## Children
 
-ASCENT is not directed at children under **[13]**, and we do not knowingly collect personal information from
+ASCENT is not directed at children under **13**, and we do not knowingly collect personal information from
 them. If you believe a child has given us personal information, email us and we will delete it.
-**[Decide the minimum age.]**
 
 ## Where information is processed
 
@@ -189,17 +187,16 @@ processed in countries other than your own.
 
 ## Security
 
-Information is sent over encrypted connections. Access to player data is limited to **[the two developers]**. No
+Information is sent over encrypted connections. Access to player data is limited to the game's two developers. No
 system is perfectly secure, and we cannot guarantee that information will never be accessed without permission.
 If a breach affects your information we will tell you as the law requires.
 
 ## Changes to this policy
 
-If we change this policy we will update the date at the top and post the new version at **[policy URL]**. If a
+If we change this policy we will update the date at the top and post the new version at **https://projectascent.app/privacy**. If a
 change is significant we will tell players in the game.
 
 ## Contact
 
 **[Your legal name]**
 support@projectascent.app
-**[A postal address, if you decide to give one. Some regions expect it.]**

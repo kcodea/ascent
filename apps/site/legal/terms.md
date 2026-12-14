@@ -4,7 +4,7 @@
 
 These terms are an agreement between you and **[your legal name, as shown on the App Store and Google Play]** ("we",
 "us") about your use of ASCENT ("the game") on Windows, in a web browser, on iPhone and iPad, and on Android, and
-the website **[website address]**. By playing the game you agree to them. If you do not agree, please do not play.
+the website **https://projectascent.app**. By playing the game you agree to them. If you do not agree, please do not play.
 
 Questions: **support@projectascent.app**
 
@@ -18,7 +18,7 @@ Questions: **support@projectascent.app**
 
 ## 1. Who can play
 
-- You must be at least **[13]** years old. If you are under the age of legal majority where you live, a parent or
+- You must be at least **13** years old. If you are under the age of legal majority where you live, a parent or
   guardian must agree to these terms for you.
 - You may not play if you are barred from doing so by the law of your country.
 
@@ -107,8 +107,7 @@ your match history and replays, chat messages, and any guides you write.
 
 - You can delete your account in Settings > Account. It is erased 14 days later unless you cancel; the privacy
   policy explains what is erased and what stays.
-- We may suspend or close an account that breaks these terms, or that has not been used for
-  **[decide: a period such as 24 months, or remove this line]**.
+- We may suspend or close an account that breaks these terms.
 - When an account ends, your permission to play on it ends and its items and progress are gone. Sections 5 (for
   boards and content already recorded), 7, 10, 11 and 12 continue to apply.
 
@@ -124,7 +123,7 @@ To the fullest extent the law allows:
 
 - We are not liable for indirect, incidental, special or consequential losses, or for lost data, progress or
   in-game items.
-- Our total liability to you for anything connected with the game is limited to **[US$50]**, or the amount you
+- Our total liability to you for anything connected with the game is limited to **US$50**, or the amount you
   paid us in the previous twelve months if that is more.
 
 Nothing in these terms limits liability that cannot be limited by law, or removes rights you have as a consumer
@@ -136,9 +135,9 @@ where you live.
   conflict-of-law rules. If you live in a country whose consumer law gives you protections that cannot be waived,
   you keep them.
 - Please email us first. Most problems can be sorted out that way.
-- **[Decide with a lawyer: courts of your state, or binding arbitration with a class-action waiver. This draft
-  assumes the courts of your state and county. Arbitration clauses have specific legal requirements and should
-  not be written without advice.]**
+- If a dispute cannot be settled that way, it will be heard in the state or federal courts located in
+  **[your county and state]**, and you and we agree to those courts. This does not stop you bringing a claim in
+  the courts of the place you live where the law gives you that right.
 
 ## 13. Apple and Google
 
@@ -169,4 +168,3 @@ delete your account.
 ## Contact
 
 **support@projectascent.app**
-**[Postal address, if you choose to list one]**

@@ -30,6 +30,13 @@ it.
 
 Cloudflare Web Analytics needs no code. Turn it on with one toggle on the Pages project in the Cloudflare dashboard.
 
+## Terms and privacy pages
+
+`/terms` and `/privacy` are built from `legal/terms.md` and `legal/privacy.md` (the reader is `scripts/legal.mjs`;
+`vite.config.ts` fills the shells in `terms/` and `privacy/`). Edit the text in the two `.md` files. An item in
+`[square brackets]` is a blank still to fill in: while one remains, that page shows a draft banner and is hidden from
+search engines, and the game must not ask players to agree (`src/legal.test.ts` checks it).
+
 ## Before the first production deploy
 
 None of these are done yet. Tick every one before the first `site:deploy`:

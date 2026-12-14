@@ -21874,4 +21874,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'PARTIAL: the answer is kept on the device only (not on the account), so a player is asked again on each new device; a brand-new player sent straight into the tutorial sees the notice when they first reach the main menu, not before.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/legal/termsNotice.test.tsx'], lastVerifiedAt: '2026-12-14' },
   },
+  {
+    id: 'R-LEGAL-PAGES-01',
+    title: 'The website serves the terms and the privacy policy, and a document with blanks is plainly a draft',
+    statement:
+      'The website serves the Terms of Service at /terms and the Privacy Policy at /privacy, the two addresses the game links to. '
+      + 'Each page is built from one text file, and that text can never add markup to the page. '
+      + 'While a document still has a blank to fill in, its page says it is a draft and not in effect, highlights each blank, and asks search engines not to list it; '
+      + 'and the game does not ask players to agree to it (R-LEGAL-NOTICE-01 stays off).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, after the terms notice merged', quote: 'build the terms and privacy pages on the website' },
+      { kind: 'code', ref: 'apps/site/legal/terms.md + privacy.md (the text), apps/site/scripts/legal.mjs (reader, fillLegalPage), apps/site/vite.config.ts (legalPages plugin, three build entries), apps/site/terms/index.html + privacy/index.html (shells), apps/site/src/styles/legal.css' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (feat/site-legal-pages) in the build; NOT on the live site until a production deploy the owner approves. '
+      + 'Both documents still have blanks (legal name, minimum age, governing law and others), so both pages show the draft banner and are noindex, and LEGAL.version in the game is null. '
+      + 'PARTIAL: the landing page does not link to the two pages yet (its footer was left alone while another change to index.html was open).',
+    enforcement: { kind: 'scenario', refs: ['apps/site/src/legal.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

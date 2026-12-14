@@ -261,6 +261,52 @@ table.
    SQL result is still the one stored) and the Versus Worker (Ship Ascent deploys it).
 3. **Smoke test** on a throwaway Bronze account: a 2nd must give `applied_delta = 50`.
 
+## 6f. Season 0 - Pre Alpha (the reset that ships with Cascades, owner 2026-12-14)
+
+Everyone starts over at Bronze I, 0 MMR, solo and Ranked Duos (R-RANK-SEASON-01). The season counter moves 3 → 4;
+players read the name "Season 0 - Pre Alpha". **Do every step in one sitting, at the moment the new build is released.**
+From step 2 on, a build from before the reset is refused (`unsupported_season`) and its ranked results are dropped, and
+until step 2 a NEW build is refused the same way, so the gap between the server steps and the new build reaching players
+should be minutes, not days.
+
+1. **Look first** (read-only): how many standings will be archived.
+   ```sql
+   select count(*) filter (where rank_season = 3) as solo, max(rating) as top_mmr from public.profiles;
+   select count(*) as duos from public.duos_team_ranks where season = 3;
+   ```
+2. **SQL**: `supabase/migrations/2027-01-06-season-0.sql`. It adds `rank_season()` (returns 4), re-issues the six
+   functions that named season 3 so they read it (`settle_rank`, `settle_duos_rank`, `duos_leaderboard`,
+   `duos_teams_of`, `live_dir_meta`, `versus_cf_ranked`; each verbatim otherwise), and creates the archive table and
+   `archive_rank_season`. It touches no rank data and is safe to re-run.
+3. **Deploy** the `submit-rating` and `versus-resolve` Edge Functions and the Versus Worker (all three carry
+   `RANK_SEASON` from `_shared/lobbyRating.ts`).
+4. **Close the old season, once:**
+   ```sql
+   select public.archive_rank_season(3);
+   -- answers {"season": 3, "solo": <step 1 solo>, "duos": <step 1 duos>}; a second run answers 0 and 0
+   ```
+   Every season-3 standing is copied into `rank_season_archive`, then each copied solo row is zeroed (division, points,
+   career best, `rating`) with `rank_revision + 1` so clients adopt it. A zeroed row KEEPS `rank_season = 3` until that
+   player's first Season 0 game: that stamp is what keeps them off the new Leaderboard. Duos rows are copied and left
+   alone (every reader asks for the live season). A player who already finished a Season 0 game is not touched.
+5. **Check:**
+   ```sql
+   select public.rank_season();                                                   -- 4
+   select kind, count(*) from public.rank_season_archive where season = 3 group by 1;
+   select count(*) from public.profiles where rank_season = 3 and (rating <> 0 or rank_division <> 0 or rank_points <> 0);  -- 0
+   ```
+6. **Release the build**, then smoke-test on a throwaway account: a 1st gives `applied_delta = 100` from Bronze I 0, the
+   Leaderboard header reads "Season 0 - Pre Alpha", and the account appears on the board.
+
+**Undo** (nothing was deleted): put `rank_season()` back to 3 and redeploy the previous functions, then restore the solo
+rows from the archive:
+```sql
+update public.profiles p set rank_division = a.division, rank_points = a.points, rank_highest_division = a.highest_division,
+  rank_highest_points = a.highest_points, rating = a.rating, rank_revision = p.rank_revision + 1, updated_at = now()
+from public.rank_season_archive a
+where a.kind = 'solo' and a.season = 3 and a.subject_id = p.user_id and p.rank_season = 3;
+```
+
 ## 7. Ship the client
 
 Merge the client PR(s) only after steps 2–3. An OLD client (the numeric build) hitting the NEW function gets

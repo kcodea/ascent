@@ -82,6 +82,7 @@ describe('Career on the app shell', () => {
     const text = m.container.textContent ?? '';
     for (const s of ['141', '66', '74%', '37', 'Demon', 'MMR']) expect(text).toContain(s);
     expect(m.container.querySelector('.phc-strip .rankbar')).not.toBeNull();
+    expect(m.container.querySelector('.phc-rankcell .phc-mmr .phc-season')?.textContent, 'the season the MMR belongs to (R-RANK-SEASON-01)').toBe('Season 0 - Pre Alpha');
     expect(m.container.querySelector('.rgp-item')?.textContent).not.toContain('+6'); // Recent Games' row: no rating change on it any more (owner 2026-11-06)
     expect(m.container.querySelector('.rgp-banner')).not.toBeNull();
     m.unmount();
@@ -256,6 +257,20 @@ describe('Leaderboard on the app shell', () => {
     expect(m.container.textContent).not.toMatch(/no ranked players/i);
     act(() => { [...m.container.querySelectorAll('button')].find((b) => b.textContent === 'Retry')!.click(); });
     expect(p.onRetry).toHaveBeenCalled();
+    m.unmount();
+  });
+  it('a new season nobody has played yet says so, with no Retry: the read answered and the board is empty (R-RANK-SEASON-01)', () => {
+    const m = mount(<PhLeaderboard {...boardProps({ rows: [], readAnswered: true })} />);
+    expect(m.container.textContent).toContain('No ranked players yet this season');
+    expect(m.container.textContent).toContain('Finish a Ranked game to take the first spot.');
+    expect(m.container.textContent).not.toContain('not available right now');
+    expect([...m.container.querySelectorAll('button')].some((b) => b.textContent === 'Retry')).toBe(false);
+    m.unmount();
+  });
+  it('the header names the season: "Season 0 - Pre Alpha" above LEADERBOARD (owner 2026-12-14)', () => {
+    const m = mount(<PhLeaderboard {...boardProps()} />);
+    expect(m.container.textContent).toContain('Season 0 - Pre Alpha');
+    expect(m.container.textContent).not.toContain('Season ranked');
     m.unmount();
   });
   it('sections are Ranked and Aether Cup; Ranked picks Solo / Duos beside the count (R-CUP-05)', () => {

@@ -544,7 +544,14 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — the MMR ladder (season 3; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+## Ranked ladder — the MMR ladder (Season 0 - Pre Alpha; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+
+**The live season is "Season 0 - Pre Alpha"** (owner 2026-12-14; R-RANK-SEASON-01). It starts with the Cascades release:
+every player and every Ranked Duos team begins at Bronze I, 0 MMR, with a fresh career best. The name shows above the
+Leaderboard title and under the MMR on the Career page. Old standings are archived, never deleted; match history,
+career totals and the MMR chart are kept. The Leaderboard lists a player once they finish a Ranked game this season. A
+game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 4:
+`RANK_SEASON` in `packages/sim/src/rank.ts`, `rank_season()` in SQL. Players only ever read the name.)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
 route) moves it; Practice, the tutorial and sandbox runs never do.
@@ -699,7 +706,8 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
 - **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
   history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
   same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
-  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0.
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so does
+  Season 0 - Pre Alpha (above).
 
 Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
 `convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`

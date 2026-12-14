@@ -74,14 +74,14 @@ describe('action bodies', () => {
 describe('the fixture behaves like the SQL', () => {
   it('review, clear and reset move the counts and write the log', () => {
     const q0 = fixtureQueue({});
-    expect(q0.counts).toEqual({ reports: 3, names: 5 });
+    expect(q0.counts).toEqual({ reports: 3, names: 5, players: 3 });
     expect(fixtureAction(reviewAction(q0.reports[0]!.id, 'warned'))[0]).toBe(200);
     expect(fixtureAction(clearAction(q0.names[0]!.id))[0]).toBe(200);
     expect(fixtureAction(clearAction(q0.names[0]!.id))).toEqual([409, { error: 'not_open' }]);
     const team = q0.names.find((n) => n.kind === 'team')!;
     expect(fixtureAction(resetAction('team', team.targetId))[0]).toBe(200);
     const q1 = fixtureQueue({});
-    expect(q1.counts).toEqual({ reports: 2, names: 3 });
+    expect(q1.counts).toEqual({ reports: 2, names: 3, players: 3 });
     expect(q1.log.slice(0, 3).map((l) => l.action)).toEqual(['reset_name', 'clear_flag', 'review_report']);
     expect(fixtureSearch('admin').teams).toEqual([]); // the team name is gone
   });

@@ -17,6 +17,7 @@ import { watchLiveGame } from '../live/liveWatch';
 import type { LiveGameRow } from '../live/liveRemote';
 import type { LiveWatchTarget } from '../live/liveTargets';
 import { endReplay } from '../replay/replayPlayer';
+import { openReportPlayer } from '../report/reportPlayer';
 import { blockPlayer, flashFriends, iAmPlaying, inviteFriend, mySpectateTarget, parseSpectateTarget, registerInviteHandler, removeFriend } from './friendsStore';
 import type { Friend, FriendInvite } from './friendsRemote';
 
@@ -101,7 +102,7 @@ export async function acceptSpectateInvite(invite: FriendInvite): Promise<void> 
 
 // ── THE FRIEND MENU (owner 2026-10-29, R-FRIENDS-MENU-01): right-click / long-press on a friend row ───────────────
 
-export type FriendMenuAction = 'spectate' | 'invite_lobby' | 'invite_duos' | 'invite_spectate' | 'remove' | 'block';
+export type FriendMenuAction = 'spectate' | 'invite_lobby' | 'invite_duos' | 'invite_spectate' | 'report' | 'remove' | 'block';
 export interface FriendMenuEntry {
   id: FriendMenuAction;
   label: string;
@@ -110,7 +111,12 @@ export interface FriendMenuEntry {
   /** A harmful entry (Remove friend, Block): set apart at the bottom, and the first press only arms it, showing this
    *  label; the second press acts (R-FRIENDS-MENU-03). */
   confirm?: string;
+  /** Sits in the bottom group with the harmful entries without being one (Report player: its window is the second step). */
+  apart?: boolean;
 }
+
+/** Report player (R-PLAYER-REPORT-01): on every friend's menu, first of the bottom group, above Remove friend and Block. */
+export const FRIEND_MENU_REPORT: FriendMenuEntry = { id: 'report', label: 'Report player', apart: true };
 
 /** The last two entries of every friend's menu (owner 2026-10-29, R-FRIENDS-MENU-03): the row no longer shows them. */
 export const FRIEND_MENU_HARM: readonly FriendMenuEntry[] = [
@@ -151,8 +157,8 @@ export function friendMenuEntries(f: Pick<Friend, 'status' | 'mode' | 'watchKind
     out.push(ctx.playing ? { id: 'spectate', label: 'Spectate', disabled: FINISH_FIRST } : { id: 'spectate', label: 'Spectate' });
   }
   if (f.status === 'online') out.push(...onlineEntries(f, ctx));
-  // Remove friend and Block, always, last (R-FRIENDS-MENU-03).
-  out.push(...FRIEND_MENU_HARM);
+  // Report player, then Remove friend and Block, always, last (R-FRIENDS-MENU-03).
+  out.push(FRIEND_MENU_REPORT, ...FRIEND_MENU_HARM);
   return out;
 }
 
@@ -233,6 +239,7 @@ export function runFriendMenu(action: FriendMenuAction, f: Friend): Promise<bool
     case 'invite_duos': return inviteToRoom(f.userId, 'duos');
     case 'invite_spectate': return inviteToSpectate(f.userId);
     // The existing friends API (block also stops their messages and invites, server side).
+    case 'report': openReportPlayer({ userId: f.userId, name: f.author ?? 'Player', source: 'friend' }); return Promise.resolve(true);
     case 'remove': return removeFriend(f.userId).then(() => true);
     case 'block': return blockPlayer(f.userId).then(() => true);
   }

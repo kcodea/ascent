@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { OPPONENT_POOL, STRENGTH_BANDS, createLobbyRun, loadStrengthReference, playableHeroes, registerOpponentRuns, scoreBoard, strengthBandForDivision, type BoardSnapshot, type StrengthReference } from '@game/sim';
-import { activeSet } from '@game/content';
+import type { SetId } from '@game/content';
 import { createStrengthScorer, STRENGTH_SLICE_FIGHTS, type IdleDeadlineLike } from './strengthScorer';
 import { lobbyBandFor } from './index';
 import { fetchPoolRuns, type PoolApi, type SampleArgs, type SampleRow } from '../opponentPool/poolFetch';
@@ -482,7 +482,9 @@ describe('the overall cap before the caps SQL, end to end (R-LOBBY-15)', () => {
   afterEach(() => { OPPONENT_POOL.length = 0; });
 
   it('a server without p_strength_cap delivers over-cap runs; the loader stamps their strength and a Bronze lobby never seats one', async () => {
-    const SET = activeSet().id;
+    // Pinned to The Outskirts: a set with NO snapshot fallback, where a band's caps and exclusions hold absolutely. The live set
+    // (Cascades) names one, and R-LOBBY-FALLBACK-01 seats its own games with no band exclusion while it has few.
+    const SET: SetId = 'set2';
     const heroes = playableHeroes().map((h) => h.id).slice(1, 15);
     // 14 eight-wave runs on distinct heroes, all inside Bronze's early band (EARLY 5); overall strength 10..140 step 10
     // clamped to 100, so 4 are at or under 40 and 10 are over it.
@@ -528,7 +530,9 @@ describe('the peak cap, end to end (R-LOBBY-21)', () => {
   afterEach(() => { OPPONENT_POOL.length = 0; });
 
   it('the loader stamps each run\'s peak on its boards, and a Bronze lobby never seats a run whose peak is over 90', async () => {
-    const SET = activeSet().id;
+    // Pinned to The Outskirts: a set with NO snapshot fallback, where a band's caps and exclusions hold absolutely. The live set
+    // (Cascades) names one, and R-LOBBY-FALLBACK-01 seats its own games with no band exclusion while it has few.
+    const SET: SetId = 'set2';
     const heroes = playableHeroes().map((h) => h.id).slice(1, 15);
     // 14 eight-wave runs, all inside Bronze by score and under its overall cap; 4 with a peak of 90 or less, 10 over.
     const pool = heroes.map((h, i) => ({ key: `K${i}|${h}|${8800 + i}`, peak: i < 4 ? 60 + i * 10 : 91 + (i - 4), hero: h, seed: 8800 + i }));

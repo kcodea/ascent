@@ -144,7 +144,8 @@ Set 5, so it never reaches Set 2.
   not have, so Cascades shows none until one is written for it.
 - **The location** (`SetDef.location`, and its art in `packages/ui/src/locationReveal/locations.ts`).
 - **The strength reference** (`set2-v2`) and the committed balance models: built from Set 2 boards.
-- **The tutorials** (`setId: 'set2'` in their scripts) and the tools' `'set2'` defaults: they name the live set.
+- **The tutorials** (`setId: 'set2'` in their scripts) and the tools' `'set2'` defaults: they name The Outskirts, the
+  set they were written for. It is no longer the live set (Cascades, `set5`, is, since the Cascades release).
 
 Heroes are not gated by set at all (a hero is offered when its tribes are in the game).
 

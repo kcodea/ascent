@@ -88,11 +88,16 @@ export function syncMinionQuests(state: RunState): void {
  * board as it was BEFORE End of Turn and layers each delivered consequence on at its beat, so without this a Quest
  * tally sat on its old number through every End of Turn beat and jumped at the commit. A no-op when no collector is
  * active (bots, sims, a plain `reduce`). The prefix is the one name the screen reads (`questTallyDeltasOf`).
+ *
+ * ONLY INSIDE A TRIGGER SCOPE (R-MINIONQUEST-TALLY-03). A count made by the player's own action (a sale, a play, Gold
+ * spent) or by the settle after a fight runs under no trigger, so it has no beat to ride: the screen shows the new
+ * number from the committed state at once. Logged there it was an orphan consequence, which beat conservation refuses
+ * (found the day Cascades became the default set of the sweep, 2026-12-14).
  */
 export const MINION_QUEST_COUNTER = 'minionQuest:';
 function logMinionQuestTick(card: BoardCard, n: number): void {
   const collector = currentCollector();
-  if (!collector.enabled) return;
+  if (!collector.enabled || !collector.inScope()) return;
   collector.emit({ type: 'counterChanged', counter: `${MINION_QUEST_COUNTER}${card.uid}`, amount: n, valueAfter: card.minionQuestProgress ?? 0 });
 }
 

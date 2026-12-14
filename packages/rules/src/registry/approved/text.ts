@@ -997,6 +997,20 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/ui/src/choreographer/questTallyEot.test.ts", "packages/ui/src/questTallyEndScreen.test.ts"], lastVerifiedAt: "2026-12-03" },
   },
   {
+    id: "R-MINIONQUEST-TALLY-03",
+    title: "A Quest count made by the player's own action shows from the new state; it logs a beat consequence only inside a trigger",
+    statement: "A Quest minion's count logs a counterChanged consequence only while a trigger scope is open (End of Turn, a Shout, a Rally, any fired effect), where it rides that trigger's beat (R-MINIONQUEST-TALLY-02). A count made by the player's own action (selling, playing, spending Gold) or by the settle after a fight has no trigger above it: nothing is logged, and the tally shows the new number from the committed state at once. No consequence is ever emitted outside a trigger scope.",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "That is our standard is real time updating." },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts logMinionQuestTick; packages/core/src/presentation/collector.ts inScope; packages/sim/src/docbot/beatConservation.ts (orphans)" },
+    ],
+    currentBehaviour: "Conforms, FIXED 2026-12-14 (feat/cascades-live). Before, a sale, a play, Gold spent or a fight's settle that counted toward a Quest logged the consequence with no trigger open: an orphan with no beat as its source. Nothing read it (the screen reads these only at End of Turn), so players saw no wrong number; the beat conservation sweep refused it the day Cascades became the default set of the sweep (69 findings across two policies).",
+    example: "Sell a minion with a 'Sell 5 minions' Quest minion on the board: its tally reads one higher at once, and the sale's presentation batch carries no counterChanged.",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/beatConservation.test.ts"], lastVerifiedAt: "2026-12-14" },
+  },
+  {
     id: 'R-TITLE-NO-INHERITED-SHADOW-01',
     title: 'A title badge never inherits a text-shadow from the line it sits on',
     statement:

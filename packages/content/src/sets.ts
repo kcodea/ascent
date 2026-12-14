@@ -414,11 +414,13 @@ export interface SetDef {
   runes?: { include?: readonly string[]; exclude?: readonly string[] };
   /**
    * SNAPSHOT FALLBACK (owner 2026-12-12, Cascades): "use the outskirts snapshots from bronze and favor all cascades
-   * snapshots > them so it quickly phases out". A new Location has no recorded games of its own yet. While that lasts,
-   * a table of this set seats EVERY recorded game of its own set first, then fills what is left with recorded games of
-   * `setId` that fit the `rank` medal's matchmaking band, then generated seats. Recorded games are NOT inherited any
-   * other way (`rulesLike` does not), and the other direction never happens: a table of `setId` is never served this
-   * set's games. Remove the entry once the set has enough games of its own. Read by `snapshotFallbackOf`.
+   * snapshots > them so it quickly phases out". A new Location has no recorded games of its own yet. A table of this
+   * set seats its OWN recorded games first: those of the player's rank as any set does, then, while seats are left, its
+   * other games, the closest to that rank first (owner 2026-12-14). Only then does it fill with recorded games of
+   * `setId` that fit the `rank` medal's matchmaking band, then generated seats. So the fill fades out by itself as the
+   * set's own games arrive; the entry can stay. Recorded games are NOT inherited any other way (`rulesLike` does not),
+   * and the other direction never happens: a table of `setId` is never served this set's games. Read by
+   * `snapshotFallbackOf`.
    */
   snapshotFallback?: { setId: SetId; rank: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' };
 }

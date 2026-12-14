@@ -290,6 +290,24 @@ export function runInStrengthBand(run: RunStrengths, band: StrengthBand | null):
 }
 
 /**
+ * How far OUTSIDE the band a run is, in strength points (R-LOBBY-FALLBACK-01, owner 2026-12-14: "use closest snapshot
+ * if it cannot perfectly fit"). 0 = inside (`runInStrengthBand`), and for a null band. Otherwise the LARGEST amount by
+ * which the run misses one of the limits that judge it: a run with a Final Board Strength by its Mid Game and Final
+ * Board caps, any other scored run by its overall cap, its peak cap and the band's min..max. An UNSCORED run under a
+ * band is infinitely far: it is seated after every scored one. Used only to ORDER a set's own runs when its band cannot
+ * fill the table; it never lets a run into a band.
+ */
+export function bandDistanceOf(run: RunStrengths, band: StrengthBand | null): number {
+  if (!band || runInStrengthBand(run, band)) return 0;
+  const over = (v: number | null, cap: number | undefined): number => (v !== null && typeof cap === 'number' && Number.isFinite(cap) ? Math.max(0, v - cap) : 0);
+  if (runJudgedByRoundScores(run, band)) return Math.max(over(finiteOrNull(run.final), band.finalCap), over(finiteOrNull(run.mid), band.midCap));
+  const strength = finiteOrNull(run.strength);
+  const s = matchScore100(run, band.earlyWeight);
+  if (strength === null || s === null) return Number.POSITIVE_INFINITY;
+  return Math.max(over(strength, band.overallCap), over(finiteOrNull(run.peak), band.peakCap), (band.min * 100 - s) / 100, (s - band.max * 100) / 100, 0);
+}
+
+/**
  * Is a RANKED DUOS recorded duo TEAM inside the band? Duo teams (`duo_runs`) are never scored and are out of scope of
  * strength v2 (design 2026-11-16, non-goals: "they keep today's rule, unscored and inside every band, and get no
  * peak"), so this is `runInStrengthBand` as it was before v2: an unscored team is INSIDE every band, and a team that

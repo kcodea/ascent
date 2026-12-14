@@ -23,7 +23,7 @@ import { lobbyRulesOf, seatStartingArmor } from './lobby';
 import { tiedKnockoutPlacement } from './placement';
 import { authoredSeat, type AuthoredOmen } from './tutorialSeats';
 import { seatableByQueue, trialById, trialSeatBonusArmor, type LobbyQueue } from './unranked';
-import { STRENGTH_BANDS, STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
+import { STRENGTH_BANDS, STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, bandDistanceOf, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
 
 /**
  * THE PLAYER'S LOBBY — the serializable half.
@@ -571,10 +571,16 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // STRONG RUNS (R-LOBBY-17): at most two seated runs per strength tier (90-100, 80-89), hard.
   // `excludeRuns` is applied AFTER the shuffle, so without it the draw is the one of before, seat for seat.
   //
-  // SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01, `SetDef.snapshotFallback`): a set with one seats EVERY
-  // recorded game of its own first (no band and no `excludeRuns`: "favor all cascades snapshots"), then the fallback
-  // set's games inside the named medal's band, never widened (the second walk below), then generated seats. A set
-  // without one takes none of these branches: the selection of before, seat for seat.
+  // SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01, `SetDef.snapshotFallback`): a set with one seats its OWN
+  // recorded games first (no `excludeRuns`: "favor all cascades snapshots"), then the fallback set's games inside the
+  // named medal's band, never widened, then generated seats. Its own games are picked the way any set's are, then by
+  // CLOSEST (owner 2026-12-14: "it should then start filtering the snapshots the same way outskirts does with
+  // rank/strength etc but use \"closest snapshot\" if it cannot perfectly fit"): first the games inside the player's
+  // band and its widenings, exactly as a set without a fallback; then, while the table is not full, the rest of its own
+  // games, the one that misses the band by least first (`bandDistanceOf`; ties keep the seeded shuffle's order). So a
+  // set with few games seats all of them, as before, and a set with many seats only games of the player's rank; no
+  // switch has to be flipped in between. A set without a fallback takes none of these branches: the selection of
+  // before, seat for seat.
   // A set-scoped bot table (Practice's DEV set picker) of a set WITH a fallback seats recorded games too: that picker
   // is how a set is played before it is live, and the fallback is what its table is meant to be tested with. Its
   // generated seats stay stamped with the set.
@@ -601,13 +607,20 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // cap alone instead: a run over the cap is outside every step). A run considered once is never reconsidered (a
   // run passed over for its hero, the cap or its recording stays passed over), so inside each step every run keeps
   // its equal chance. With no band this is one pass over the whole shuffle: the selection of before, seat for seat.
-  const steps = bandSteps(fallback ? null : opts.strengthBand ?? null);
+  const steps = bandSteps(opts.strengthBand ?? null);
   const considered = new Set<string>();
   const seatsByTier = STRENGTH_TIER_LIMITS.map(() => 0);
   let usedStep = 0;
   // Two walks: the set's own runs through its band steps, then (SNAPSHOT FALLBACK) the fallback set's runs through the
   // one fallback band. Owner caps, strength tiers, unique heroes and unique handles are counted across both.
   const walks: { runs: PlayerRun[]; steps: (StrengthBand | null)[]; own: boolean }[] = [{ runs: available, steps, own: true }];
+  // CLOSEST (a fallback set under a band): its own games the band left out, nearest the band first. `sort` is stable,
+  // so equally near games keep the shuffle's order and the draw stays a pure function of the seed.
+  const ownBand = opts.strengthBand ?? null;
+  if (fallback && ownBand) {
+    const near = available.map((run) => ({ run, d: bandDistanceOf(run, ownBand) })).sort((a, b) => (a.d === b.d ? 0 : a.d < b.d ? -1 : 1)).map((x) => x.run);
+    walks.push({ runs: near, steps: [null], own: false });
+  }
   if (fallbackRuns.length) walks.push({ runs: fallbackRuns, steps: [fallbackBand], own: false });
   for (const walk of walks) for (let step = 0; step < walk.steps.length && !tableFull(); step++) {
     const band = walk.steps[step]!;
@@ -683,7 +696,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // PROBED seat, not just the seated ones — a rejected candidate's driver is cached too.
   resetLobbyDrivers(probed);
   const lobby: RunLobby = { version: 1, seed, setId, round: 1, seats, encounters: [], finished: false, rules: r, poolAtStart: lobbyPoolStatsOf(OPPONENT_POOL, setId, available.length) };
-  if (opts.strengthBand && !fallback && lobby.poolAtStart) lobby.poolAtStart.band = { requested: { ...opts.strengthBand }, used: steps[usedStep] ?? null, widenings: usedStep };
+  if (opts.strengthBand && lobby.poolAtStart) lobby.poolAtStart.band = { requested: { ...opts.strengthBand }, used: steps[usedStep] ?? null, widenings: usedStep };
   if (lobbyAllGenerated(lobby)) lobby.unrated = 'all-generated';
   return lobby;
 }

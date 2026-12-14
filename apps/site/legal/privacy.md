@@ -1,6 +1,6 @@
 # ASCENT Privacy Policy
 
-**Effective date:** [date of publication]
+**Effective date:** 14 December 2026
 
 ASCENT ("the game") is made and operated by **Michael Neaton**
 ("we", "us"). This policy explains what information the game collects, why, who it is shared with, and the choices

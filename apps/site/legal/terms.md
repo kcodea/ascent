@@ -1,6 +1,6 @@
 # ASCENT Terms of Service
 
-**Effective date:** [date of publication]
+**Effective date:** 14 December 2026
 
 These terms are an agreement between you and **Michael Neaton** ("we",
 "us") about your use of ASCENT ("the game") on Windows, in a web browser, on iPhone and iPad, and on Android, and

@@ -39,12 +39,9 @@
          parsed — a React-rendered splash cannot appear until after that, which on a cold load is the exact
          second the screen is blank. -->
     <link rel="preload" as="image" href="./ascenticon.png" fetchpriority="high" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel+Decorative:wght@400;600;700&family=Cinzel:wght@700;900&family=Fraunces:opsz,wght,SOFT@9..144,900,100&display=swap"
-      rel="stylesheet"
-    />
+    <!-- The fonts ship with the page (scripts/fetch-fonts.mjs): nothing is fetched from Google, so no visitor's
+         address goes there to draw text, and the fonts work offline. -->
+    <link rel="stylesheet" href="./fonts/fonts.css" />
   </head>
   <body>
     <!-- THE BOOT SPLASH lives in the document, not in React, for one reason: it must paint on the FIRST frame.

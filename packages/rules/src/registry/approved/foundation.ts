@@ -21814,4 +21814,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'The slack is 1.5 screen px; a real change smaller than that would be missed (none is known).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/stageZoomSettle.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
+  {
+    id: 'R-FONTS-BUNDLED-01',
+    title: 'The fonts ship with the game; a shipped page never asks Google for one',
+    statement:
+      'Every font the game and the website draw with is part of the build. No shipped page links Google Fonts or any other font host, so drawing text never sends a player\'s address to a third party and the fonts work with no connection. '
+      + 'A new typeface is added by bundling its files, never by linking a host. The DEV wordmark tuner may still preview an arbitrary family from Google; a shipped build never does.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on fixing the three privacy gaps found while drafting the privacy policy (item 3: "Fonts load from Google every time the game opens, which sends each player\'s IP address to Google")', quote: 'Fix them' },
+      { kind: 'code', ref: 'scripts/fetch-fonts.mjs (saves Google\'s own stylesheet and woff2 files, rewritten to local paths); apps/web/public/fonts, apps/site/public/fonts; apps/web/index.html, apps/site/index.html; packages/ui/src/titleConfig.ts (ensureFontLoaded is DEV-only past the bundled families)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (feat/bundle-fonts) for the game and the website: the same files Google served, all subsets, 461 KB for the game. Checked in a production build in a browser: no request to Google, fonts served locally. '
+      + 'PARTIAL: the internal developer dashboard (apps/dash, behind Cloudflare Access, never seen by players) still links Google Fonts. Static design mock-ups under docs/ also do; they are not shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fontsBundled.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

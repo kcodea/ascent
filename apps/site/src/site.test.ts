@@ -293,10 +293,9 @@ describe('index.html', () => {
     expect(document.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBeTruthy();
     expect(document.querySelector('meta[property="og:description"]')!.getAttribute('content')).toBeTruthy();
     expect(document.querySelector('meta[name="twitter:card"]')!.getAttribute('content')).toBe('summary_large_image');
-    const fonts = document.querySelector<HTMLLinkElement>('link[href^="https://fonts.googleapis.com/css2"]')!.href;
-    expect(fonts).toContain('Outfit:wght@500;700;800;900');
-    expect(fonts).toContain('Nunito+Sans:wght@400;600;700');
-    expect(fonts).toContain('display=swap');
+    // The fonts ship with the site (scripts/fetch-fonts.mjs): no page links Google Fonts.
+    expect(document.querySelector('link[rel="stylesheet"][href="./fonts/fonts.css"]')).not.toBeNull();
+    expect(document.documentElement.outerHTML).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
   it('keeps the module entry script', () => {

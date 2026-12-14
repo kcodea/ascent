@@ -8,7 +8,8 @@ import {
   ACTION_ERROR, KIND_LABEL, REASON_LABEL, clearAction, currentNameNote, handle, logLine, openCount, reportCountLabel, resetAction,
   resetConfirmText, reviewAction, when,
 } from './modLogic';
-import type { DmReport, ModAction, ModQueue, ModSearch, NameFlag, NamesFilter, ReportsFilter, Who } from './modTypes';
+import type { DmReport, ModAction, ModQueue, ModSearch, NameFlag, NamesFilter, PlayerReport, ReportsFilter, Who } from './modTypes';
+import { PLAYER_REASON_LABEL, SOURCE_LABEL, playerReportCountLabel, playerReportNames, reviewPlayerAction } from './modLogic';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const POLL_MS = 60_000;
@@ -148,6 +149,31 @@ function reportCard(r: DmReport): string {
   </article>`;
 }
 
+/** A player reported by another player (R-PLAYER-REPORT-01): who, why, what the reporter typed, and the names. */
+function playerCard(r: PlayerReport): string {
+  const key = `player:${r.id}`;
+  const open = r.status === 'open';
+  const name = r.reported?.name ?? '';
+  const reset = r.reported
+    ? `<button type="button" class="dk-btn v-ghost" data-act="ask-reset" data-kind="account" data-target="${esc(r.reported.id)}" data-name="${esc(name)}">Reset name</button>`
+    : '';
+  const acts = open
+    ? `<div class="dk-cardacts">${noteInput(key, 'Review note')}
+        <button type="button" class="dk-btn" data-act="review-player"${dis(key)}>Mark reviewed</button>${reset}</div>`
+    : `<p class="dk-hint dk-reviewed">Reviewed by ${esc(r.reviewedBy ?? 'someone')} ${esc(r.reviewedAt ? when(r.reviewedAt) : '')}${r.modNote ? `: ${esc(r.modNote)}` : '.'}</p>
+       ${reset ? `<div class="dk-cardacts">${reset}</div>` : ''}`;
+  const names = playerReportNames(r).map((n) => `<span class="dk-rowsub">${esc(n)}</span>`).join('');
+  return `<article class="dk-card${open ? '' : ' is-done'}" data-key="${esc(key)}" data-player-report="${esc(r.id)}">
+    <header class="dk-cardhead">
+      <div class="dk-cardwho"><span class="dk-label">Reported player</span><span class="dk-rowtitle">${esc(r.reported ? handle(r.reported) : 'Gone (deleted)')}</span>
+        <span class="dk-rowsub">${esc(playerReportCountLabel(r))} · reported by ${whoLine(r.reporter)}${r.source ? ` · from ${esc(SOURCE_LABEL[r.source] ?? r.source)}` : ''}</span>${names}</div>
+      <div class="dk-cardchips">${chip(PLAYER_REASON_LABEL[r.reason] ?? r.reason, r.reason === 'name' || r.reason === 'behaviour' ? 't-red' : '')}${chip(when(r.createdAt))}${open ? '' : chip('Reviewed', 't-ok')}</div>
+    </header>
+    ${r.note ? `<ol class="dk-convo" aria-label="What the reporter wrote"><li class="by-reporter"><span class="dk-convowho">${esc(handle(r.reporter))}</span><span class="dk-convobody">${esc(r.note)}</span></li></ol>` : '<p class="dk-hint">No note from the reporter.</p>'}
+    ${acts}${confirmPanel(key)}
+  </article>`;
+}
+
 function flagCard(f: NameFlag): string {
   const key = `flag:${f.id}`;
   const now = currentNameNote(f);
@@ -211,15 +237,16 @@ function render(): void {
 
 function paint(): void {
   const q = mod.queue;
-  filterTabs($('mod-reports-filter'), [['open', `Open${q ? ` (${q.counts.reports})` : ''}`], ['reviewed', 'Reviewed'], ['all', 'All']], mod.reports);
+  filterTabs($('mod-reports-filter'), [['open', `Open${q ? ` (${q.counts.reports + (q.counts.players ?? 0)})` : ''}`], ['reviewed', 'Reviewed'], ['all', 'All']], mod.reports);
   filterTabs($('mod-names-filter'), [['open', `Open${q ? ` (${q.counts.names})` : ''}`], ['done', 'Done'], ['all', 'All']], mod.names);
-  $('mod-tile-reports').innerHTML = `<span class="dk-statlbl">Open DM reports</span><span class="dk-statval">${q ? q.counts.reports : 'n/a'}</span><span class="dk-statsub">Players reporting a message sent to them</span>`;
+  $('mod-tile-reports').innerHTML = `<span class="dk-statlbl">Open reports</span><span class="dk-statval">${q ? q.counts.reports + (q.counts.players ?? 0) : 'n/a'}</span><span class="dk-statsub">${q ? `${q.counts.players ?? 0} about a player, ${q.counts.reports} about a message` : 'Players reporting a player or a message'}</span>`;
   $('mod-tile-names').innerHTML = `<span class="dk-statlbl">Open name flags</span><span class="dk-statval">${q ? q.counts.names : 'n/a'}</span><span class="dk-statsub">Accounts, Duos teams and Versus rooms</span>`;
   const last = q?.log[0];
   $('mod-tile-log').innerHTML = `<span class="dk-statlbl">Last action</span><span class="dk-statval dk-statsmall">${last ? esc(when(last.at)) : 'None yet'}</span><span class="dk-statsub">${last ? `${esc(last.actor)}: ${esc(logLine(last))}` : 'Every action is logged below'}</span>`;
   if (!q) return;
-  $('mod-reports').innerHTML = q.reports.length
-    ? `<div class="dk-cards">${q.reports.map(reportCard).join('')}</div>`
+  const players = q.players ?? [];
+  $('mod-reports').innerHTML = q.reports.length + players.length
+    ? `<div class="dk-cards">${players.map(playerCard).join('')}${q.reports.map(reportCard).join('')}</div>`
     : `<p class="dk-empty">${mod.reports === 'open' ? 'No open reports. Nice and quiet.' : 'Nothing here.'}</p>`;
   $('mod-names').innerHTML = q.names.length
     ? `<div class="dk-cards">${q.names.map(flagCard).join('')}</div>`
@@ -255,6 +282,7 @@ export function wireModeration(onCount: (n: number) => void): void {
     if (!card || !key) return;
     switch (btn.dataset.act) {
       case 'review': if (card.dataset.report) void act(key, reviewAction(card.dataset.report, noteOf(card, key))); break;
+      case 'review-player': if (card.dataset.playerReport) void act(key, reviewPlayerAction(card.dataset.playerReport, noteOf(card, key))); break;
       case 'clear': if (card.dataset.flag) void act(key, clearAction(card.dataset.flag, noteOf(card, key))); break;
       case 'ask-reset':
         mod.confirm = { at: key, kind: btn.dataset.kind === 'team' ? 'team' : 'account', targetId: btn.dataset.target ?? '', name: btn.dataset.name || null };

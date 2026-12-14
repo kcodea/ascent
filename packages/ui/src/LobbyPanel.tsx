@@ -1,5 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ReportPlayerLink } from './report/ReportPlayerDialog';
+import { seatOwnerId } from './report/reportPlayer';
 import { createPortal } from 'react-dom';
 import {
   boardIntel, getHero, lastRoundDamage, lobbyRailView, playerOpponent, railSeatIntel, roundLossCap, seatResults, seatsAliveOf, snapshotBoard,
@@ -1171,6 +1173,8 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
     setClamp({ top, right });
   }, [at.top, at.right, seat.id, pinned]);
 
+  // The account behind this seat (null for a bot, a generated opponent, your own seat): looked up only while pinned.
+  const ownerId = useMemo(() => (pinned ? seatOwnerId(seat) : null), [pinned, seat.kind, seat.runKey]);
   const [variant, setVariant] = useState(readScoutVariant);
   const cycleVariant = (): void => {
     const next = (variant % SCOUT_VARIANTS) + 1;
@@ -1404,6 +1408,8 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
           aria-description="Cycle scout-card layout (dev only)">V{variant}</button>
       )}
       {body}
+      {/* REPORT A PLAYER (R-PLAYER-REPORT-01): on a pinned card whose seat is a real player's recorded run. */}
+      {pinned && ownerId && <ReportPlayerLink userId={ownerId} name={seat.label} source="lobby" />}
     </div>,
     stageHost(),
   );

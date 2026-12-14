@@ -217,8 +217,10 @@ describe('index.html', () => {
     const nav = document.querySelector('main > nav[data-jump]')!;
     expect(nav.getAttribute('aria-label')).toBe('Sections of this page');
     expect(nav.nextElementSibling!.id).toBe('async');
+    // The gold divider comes first, then the row.
+    expect(nav.previousElementSibling!.classList.contains('rule')).toBe(true);
     const hrefs = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['#async', '#runeforge', '#ancients', '#tracking', '#earn', '#modes', '#get']);
+    expect(hrefs).toEqual(['#runeforge', '#ancients', '#tracking', '#earn', '#modes', '#get']);
     for (const h of hrefs) expect(document.querySelector(h!), h!).not.toBeNull();
     for (const a of nav.querySelectorAll('a')) expect(a.textContent!.trim().length).toBeGreaterThan(3);
   });

@@ -99,8 +99,15 @@ p {
   padding-inline: max(var(--gutter), calc((100% - var(--maxw)) / 2));
 }
 
-/* The gilded divider at the top of every section: a fading gold rule with a small gold diamond on it. */
-.section::before {
+/* The gilded divider at the top of every section: a fading gold rule with a small gold diamond on it. A bare .rule
+   draws the same divider on its own, where something sits between it and the section it opens. */
+.rule {
+  position: relative;
+  height: var(--s5);
+}
+
+.section::before,
+.rule::before {
   content: '';
   position: absolute;
   top: 0;
@@ -111,7 +118,8 @@ p {
   background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold-light) 50%, var(--gold) 70%, transparent);
 }
 
-.section::after {
+.section::after,
+.rule::after {
   content: '';
   position: absolute;
   top: -5px;

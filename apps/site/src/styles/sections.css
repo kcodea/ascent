@@ -1150,6 +1150,12 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 /* -- The section links: one row under the top scene that stays at the top of the window while the page scrolls ---- */
 
+/* The row sits under the gold divider, so the first section does not draw a second one. */
+.rule + .jump + .section::before,
+.rule + .jump + .section::after {
+  display: none;
+}
+
 .jump {
   position: sticky;
   z-index: 5;

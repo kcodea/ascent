@@ -1148,6 +1148,94 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   scrollbar-width: none;
 }
 
+/* -- The about links: a quiet row at the top centre of the top scene, for the reading pages ---------------------- */
+
+.top__links {
+  position: absolute;
+  z-index: 2;
+  top: var(--s3);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+:is(.top__links, .page__links) > ul,
+.page__links {
+  display: flex;
+  gap: var(--s4);
+  white-space: nowrap;
+}
+
+:is(.top__links, .page__links) a {
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--white) 82%, transparent);
+  text-shadow: 0 1px 2px var(--shade);
+  transition: color 0.18s ease;
+}
+
+:is(.top__links, .page__links) a:is(:hover, [aria-current]) {
+  color: var(--gold-hi);
+}
+
+:is(.top__links, .page__links) a:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+}
+
+/* -- The reading pages: a slim bar with the logo home link, then one column of words ----------------------------- */
+
+.page__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--gutter);
+  border-bottom: 1px solid var(--ring);
+}
+
+.page__home {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-title);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  color: var(--white);
+}
+
+.page__home > img {
+  width: 2rem;
+  height: auto;
+}
+
+.page__main {
+  max-width: 68ch;
+  margin-inline: auto;
+  padding: var(--s7) var(--gutter);
+}
+
+.page__main > h1 {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.page__words {
+  display: grid;
+  gap: var(--s3);
+  margin-block: var(--s5);
+}
+
+.page__back {
+  color: var(--gold-light);
+}
+
 /* -- The section links: one row under the top scene that stays at the top of the window while the page scrolls ---- */
 
 .jump {

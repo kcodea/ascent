@@ -90,3 +90,29 @@ the place to look.
 
 **Left open:** a sign-in token issued before the erasure is valid for up to an hour, so a game still open could
 reconnect and leave a fresh hub presence record after the clean-up.
+
+## Reports and diagnostics (R-ACCOUNT-DELETE-03, 2026-12-14)
+
+Found while drafting the privacy policy; owner: "Fix them". `supabase/migrations/2027-01-04-account-erasure-reports.sql`,
+applied after the two files above. Tests: `packages/ui/src/accountErasureReports.db.test.ts`.
+
+| Table | At erasure |
+|---|---|
+| `client_crash_reports` | `user_id` set null; the report stays |
+| `bug_reports` | identity inside `report.client` removed (account id, name, user agent, locale, session id) |
+| `dm_reports` | rows where the player was the sender deleted |
+| `moderation.lobby_chat_reports` | rows where they were reporter or reported deleted |
+| `moderation.name_flags`, `name_resets` | theirs deleted |
+| `moderation.log` | action and time kept; id and names removed |
+| `ops.events` | their client write-failure rows deleted |
+
+Expiry, daily at 04:53 UTC (`maint.diagnostics_prune`): crash, error and phone performance reports after 180 days;
+client write-failure rows after 90 days.
+
+Left open: bug reports never expire and keep the typed description and game state; another player's report keeps
+its chat context (which can name a deleted player) until it expires at 180 days.
+
+```
+npm run db:apply -- supabase/migrations/2027-01-04-account-erasure-reports.sql          # dry run
+npm run db:apply -- supabase/migrations/2027-01-04-account-erasure-reports.sql --yes
+```

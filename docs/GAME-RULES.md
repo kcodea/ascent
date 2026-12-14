@@ -646,6 +646,11 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   Spectating switches. Each setting remembers when it was last changed; when two computers disagree the most recent
   change wins, setting by setting, and a computer still on a default never overwrites the account. The Video tab, key
   bindings and the per-person mute lists stay with each computer. Guests' settings stay on the device.
+- **Deleting an account** (owner 2026-12-13, R-ACCOUNT-DELETE-01). Settings > Account > Delete account, for guests too.
+  The player types their name (the word DELETE with no name) to confirm. Nothing is erased for 14 days: the row then
+  shows the date and **Keep my account**. After 14 days the account and everything on it is erased for good. Boards
+  already played stay in the opponent pool and in other players' match history as "Deleted player #a1b2c3". Known gaps
+  are listed in [`docs/design/2026-12-13-account-deletion.md`](design/2026-12-13-account-deletion.md).
 - **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
   instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.
   **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — of 1000 MMR each** (Bronze 0–1000, Silver

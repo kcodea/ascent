@@ -160,7 +160,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *  · `clearanceSaleGivesStats`    `settleMinionSale` (`ancientOnSale`): a sold Clearance minion's current stats go to
  *                                 a random friendly board minion, real time. (Bonds)
  *  XEROX (Copy Machine, `copyMachine`; owner pairings 2026-10-02). Copy Machine = "Summon an exact copy of a friendly
- *  minion. Needs a free board slot. Once per game." "A copy" means Copy Machine's EXACT copy everywhere (`exactBoardCopy`
+ *  minion. Needs a free board slot. Once per game." "A copy" means Copy Machine's EXACT copy everywhere but Time, whose copy is PLAIN (`exactBoardCopy`
  *  in the Shop: current stats, buffs, keywords, gilding, counters; combat: the body's current stats + Ward / Rise, the
  *  Mirror March `copyStats` path), never a pool body.
  *  · `avengeCopyTopAttack`        a hero Avenge (N) on ONE running count of friendly deaths across BOTH phases
@@ -175,7 +175,7 @@ import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WAT
  *                                 highest-Health living minion (ties: left-most), room permitting. (War)
  *  · `copyMachineExtraCharge`     the pick banks `charges` more Copy Machine uses (`AncientsState.xeroxCharges`); the
  *                                 reducer's `chargeUse` spends one once the once-per-game use is gone. (Genesis)
- *  · `sotCopyToHand`              `ancientStartOfTurn`: a copy of a random board minion to hand (seeded), its own Start
+ *  · `sotCopyToHand`              `ancientStartOfTurn`: a PLAIN copy of a random board minion to hand (seeded), its own Start
  *                                 of Turn beat. Empty board / full hand: nothing. (Time)
  *  · `copyMachineBonds`           Copy Machine binds the copy and its original (`AncientsState.xeroxBond`). A stat GAIN on
  *                                 either is gained by the other, real time: SHOP through `addBuff` (`stampXeroxBond`, the
@@ -797,7 +797,7 @@ export type AncientEffect =
   | { do: 'socCopyTopHealth' }
   /** Copy Machine gains `charges` more uses (banked at the pick). */
   | { do: 'copyMachineExtraCharge'; charges: number }
-  /** Start of Turn: get a copy of a random minion you control. */
+  /** Start of Turn: get a PLAIN copy of a random minion you control. */
   | { do: 'sotCopyToHand' }
   /** Copy Machine's copy and its original are bound: a stat gain on one is gained by the other. A triple breaks it. */
   | { do: 'copyMachineBonds' }
@@ -1651,7 +1651,8 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
     },
   },
   // XEROX (owner pairings 2026-10-02, quoted above each entry). Copy Machine = "Summon an exact copy of a friendly
-  // minion. Needs a free board slot. Once per game." Every "copy" below is Copy Machine's exact copy.
+  // minion. Needs a free board slot. Once per game." Every "copy" below is Copy Machine's exact copy, except Time's,
+  // which is a PLAIN copy (owner 2026-12-11).
   xerox: {
     death: {
       // "Avenge (5): Summon a copy of your highest attack minion"
@@ -1679,9 +1680,10 @@ export const ANCIENT_PAIRINGS: Record<string, Partial<Record<AncientId, AncientP
       effects: [{ do: 'copyMachineExtraCharge', charges: 1 }],
     },
     time: {
-      // "Start of Turn: Get a copy of a minion you control."
-      offerText: '**Start of Turn:** get a copy of a random minion you control.',
-      powerText: '{base} **Start of Turn:** get a copy of a random minion you control.',
+      // "Start of Turn: Get a copy of a minion you control." Owner 2026-12-11: "should be get a basic copy, not an exact
+      // copy": a PLAIN copy (the printed card, none of its buffs, never Gilded).
+      offerText: '**Start of Turn:** get a plain copy of a random minion you control.',
+      powerText: '{base} **Start of Turn:** get a plain copy of a random minion you control.',
       effects: [{ do: 'sotCopyToHand' }],
     },
     bonds: {
@@ -5131,7 +5133,8 @@ export function ancientXeroxShopDeath(state: RunState, dead: BoardCard): void {
   state.board.splice(state.board.indexOf(src) + 1, 0, copy);
 }
 
-/** TIME: Start of Turn, a copy of a random board minion to hand, as its own beat (R-SOT-BEAT-01). */
+/** TIME: Start of Turn, a PLAIN copy of a random board minion to hand (the printed card, none of its buffs, never
+ *  Gilded: owner 2026-12-11, R-ANCXEROX-07), as its own beat (R-SOT-BEAT-01). */
 function xeroxStartOfTurn(state: RunState): void {
   if (!live(state) || !effectOf(state, 'sotCopyToHand')) return;
   if (state.board.length === 0 || state.hand.length >= handCap(state)) return;
@@ -5139,7 +5142,8 @@ function xeroxStartOfTurn(state: RunState): void {
     const rng = makeRng(state.rngCursor);
     const src = state.board[rng.int(state.board.length)]!;
     state.rngCursor = rng.state();
-    state.hand.push(exactBoardCopy(state, src));
+    const def = CARD_INDEX[src.cardId];
+    if (def && !def.spell) grantMinionToHandOrBoard(state, def, false);
   });
 }
 

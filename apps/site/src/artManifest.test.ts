@@ -16,12 +16,12 @@ describe('art manifest', () => {
   it('no manifest source matches a denied pattern', () => {
     for (const entry of Object.values(ART_MANIFEST)) for (const re of DENIED_ART) expect(artSource(entry)).not.toMatch(re);
   });
-  it('the icons ship and no unused art does (the logo is the owner\'s own file, in public/hero)', () => {
+  it('no unused art ships (the logo and the icons made from it are the owner\'s own files, in public)', () => {
     expect(ART_MANIFEST).not.toHaveProperty('crest.webp');
     expect(ART_MANIFEST).not.toHaveProperty('crest.png');
     expect(ART_MANIFEST).not.toHaveProperty('end-button.webp');
-    expect(ART_MANIFEST['icon-192.png']).toBe('apps/web/public/icon-192.png');
-    expect(ART_MANIFEST['apple-touch-icon.png']).toBe('apps/web/public/apple-touch-icon.png');
+    expect(ART_MANIFEST).not.toHaveProperty('icon-192.png');
+    expect(ART_MANIFEST).not.toHaveProperty('apple-touch-icon.png');
   });
   it('a resized entry names a width and a format', () => {
     for (const [key, entry] of Object.entries(ART_MANIFEST)) {

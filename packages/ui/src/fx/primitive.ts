@@ -34,6 +34,13 @@ export interface FxContext {
    * primitive outside a player (tests, bespoke direct calls), in which case cross-layer roles simply no-op.
    */
   effectRoot?: Container;
+  /**
+   * The shape of this LAYER's travel arc (`FxLayer.bow` / `bowUp` / `minArc`, defaults filled in), so a primitive
+   * that needs the WHOLE path up front can rebuild it with `pointOnTravel` from the two points `setAim` delivers.
+   * `setHead` only ever says where the head is now; the `lens` layer's band has to bend the full length of a
+   * tendril before the head has crossed it. Absent from callers that spawn outside a player.
+   */
+  travel?: { bow: number; up: boolean; minArc: number };
 }
 
 /**

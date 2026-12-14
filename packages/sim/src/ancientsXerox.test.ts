@@ -1,7 +1,7 @@
 /**
  * ANCIENTS × XEROX (owner pairings 2026-10-02). Copy Machine: "Summon an exact copy of a friendly minion. Needs a free
  * board slot. Once per game." Every pairing in the phase(s) it fires in. "A copy" is Copy Machine's EXACT copy
- * everywhere (current stats, buffs, keywords, gilding), never a pool body.
+ * (current stats, buffs, keywords, gilding), never a pool body. The one exception is Time: a PLAIN copy (owner 2026-12-11).
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -215,15 +215,24 @@ describe('Xerox × GENESIS — Copy Machine gains another use', () => {
   });
 });
 
-describe('Xerox × TIME — Start of Turn: get a copy of a minion you control', () => {
-  it('the next Shop opens with an exact copy of a board minion in hand (seeded, deterministic)', () => {
-    const board = [card('a', T1, { attack: 8, health: 40 }), card('b', OTHER, { attack: 2, health: 40, keywords: ['T'] })];
+describe('Xerox × TIME — Start of Turn: get a plain copy of a minion you control', () => {
+  it('the text says a plain copy', () => {
+    expect(ancientOfferText('xerox', 'time')).toBe('**Start of Turn:** get a plain copy of a random minion you control.');
+    expect(heroPowerText(picked('time'))).toBe(`${BASE} **Start of Turn:** get a plain copy of a random minion you control.`);
+  });
+  it('the next Shop opens with a PLAIN copy of a board minion in hand (seeded, deterministic)', () => {
+    // Both sources are far from their printed card: buffed, Gilded, with a granted keyword. None of it is copied.
+    const buffs = [{ source: 'X', attack: 5, health: 30, count: 1 }];
+    const board = [card('a', T1, { attack: 8, health: 40, golden: true, keywords: ['T'], buffs }), card('b', OTHER, { attack: 12, health: 40, golden: true, keywords: ['T'], buffs })];
     const run = (): RunState => reduce(fightNow(picked('time', { board }), 0, 400), { type: 'resolveCombat' });
     const s = run();
     const copies = s.hand.filter((c) => c.cardId === T1 || c.cardId === OTHER);
     expect(copies.length).toBe(1);
     const src = s.board.find((c) => c.cardId === copies[0]!.cardId)!;
-    expect(copies[0]).toMatchObject({ attack: src.attack, health: src.health, keywords: src.keywords });
+    const def = CARD_INDEX[src.cardId]!;
+    expect(copies[0]).toMatchObject({ attack: def.attack, health: def.health, keywords: def.keywords, golden: false });
+    expect(copies[0]!.buffs ?? []).toEqual([]);
+    expect(src, 'the original keeps everything').toMatchObject({ golden: true, health: 40 });
     expect(copies[0]!.uid).not.toBe(src.uid);
     expect(run().hand.map((c) => c.cardId), 'same seed, same copy').toEqual(s.hand.map((c) => c.cardId));
   });

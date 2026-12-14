@@ -62,8 +62,8 @@ describe('R-PROG-PACK-40: the Chibi Pack is a themed pack of the twenty chibi he
   const HEROES = ['skin_albus_2', 'skin_baggerben_1', 'skin_brackus_3', 'skin_cassen_1', 'skin_discodan_1', 'skin_flash_1', 'skin_flint_1', 'skin_frank_4', 'skin_gambler_1', 'skin_gorr_1', 'skin_gorun_1', 'skin_hermithank_2', 'skin_membrance_2', 'skin_merrin_3', 'skin_rayse_3', 'skin_risen_3', 'skin_rossler_1', 'skin_soren_3', 'skin_warden_2', 'skin_xerox_1'];
   const MINIONS = ['skin_agent_5', 'skin_aleus_2', 'skin_arenaheckler_5', 'skin_assembler_4', 'skin_beardsley_4', 'skin_bigbrainbilly_6', 'skin_billings_4', 'skin_broodfire_5', 'skin_bullseye_5', 'skin_butcher_5', 'skin_chronicler_6', 'skin_cinderchef_5', 'skin_conductor_6', 'skin_deepvein_6', 'skin_echohorn_6', 'skin_fatecarver_4', 'skin_felspikes_6', 'skin_gasket_5', 'skin_geode_5', 'skin_grim_4', 'skin_hydraskus_4', 'skin_impoverseer_5', 'skin_jumbo_4', 'skin_karwind_5', 'skin_lastlight_6', 'skin_nimbus_7', 'skin_orivax_11', 'skin_portsmith_4', 'skin_reflektion_2', 'skin_salvatore_4', 'skin_scalefeather_4', 'skin_sharpshooter_4', 'skin_stewardofspells_4', 'skin_stormchaser_5', 'skin_tauntbreaker_4', 'skin_tormentor_5', 'skin_trex_5', 'skin_tunnelcharger_5', 'skin_veinbreaker_4', 'skin_warflame_8'];
   const CHIBI = [...HEROES, ...MINIONS].sort();
-  it('stands on the Themed shelf, last, as the Chibi Pack', () => {
-    const offer = shelfOffers('2030-01-01T00').filter((o) => o.shelf === 'themed').at(-1)!;
+  it('stands on the Themed shelf as the Chibi Pack', () => {
+    const offer = shelfOffers('2030-01-01T00').find((o) => o.shelf === 'themed' && o.look.id === 'themed-chibi')!;
     expect(offer.look).toEqual({ kind: 'themed', id: 'themed-chibi', name: 'Chibi Pack', guaranteedFloor: 'common' });
   });
   it('holds exactly the sixty Chibi skins, hero skins included, and its guaranteed fifth card is always one of them', () => {
@@ -83,6 +83,34 @@ describe('R-PROG-PACK-40: the Chibi Pack is a themed pack of the twenty chibi he
   });
 });
 
+describe('R-PROG-PACK-44: the 32 Bit Pack is a themed pack of the thirteen 32 Bit hero skins and twenty-one 32 Bit minion skins', () => {
+  const HEROES = ['skin_brackus_5', 'skin_cassen_4', 'skin_darah_7', 'skin_hermithank_7', 'skin_hunch_4', 'skin_indy_5', 'skin_membrance_4', 'skin_merrin_7', 'skin_nadja_6', 'skin_quillen_3', 'skin_repete_2', 'skin_risen_6', 'skin_underdweller_4'];
+  const MINIONS = ['skin_bigbrainbilly_7', 'skin_boulderdash_4', 'skin_brood_5', 'skin_bullseye_6', 'skin_crownvein_4', 'skin_dorrin_5', 'skin_flutterdrake_4', 'skin_gemheart_4', 'skin_gemline_4', 'skin_hungerling_6', 'skin_impoverseer_6', 'skin_lastlight_7', 'skin_nimbus_8', 'skin_roarcollector_3', 'skin_seaurchin_6', 'skin_spots_6', 'skin_sylus_5', 'skin_tauntbreaker_5', 'skin_todd_4', 'skin_voicekeeper_4', 'skin_wolvie_5'];
+  const BIT32 = [...HEROES, ...MINIONS].sort();
+  it('stands on the Themed shelf, last, as the 32 Bit Pack', () => {
+    const offer = shelfOffers('2030-01-01T00').filter((o) => o.shelf === 'themed').at(-1)!;
+    expect(offer.look).toEqual({ kind: 'themed', id: 'themed-32bit', name: '32 Bit Pack', guaranteedFloor: 'common' });
+  });
+  it('holds exactly the thirty-four 32 Bit skins, hero skins included, and its guaranteed fifth card is always one of them', () => {
+    expect([...PACK_STYLE_MEMBERS['themed-32bit']!].sort()).toEqual(BIT32);
+    for (const id of HEROES) expect(BY_ID.get(id)!.category, id).toBe('hero_skin');
+    for (const id of MINIONS) expect(BY_ID.get(id)!.category, id).toBe('minion_skin');
+    for (const id of BIT32) expect(BY_ID.get(id)!.name, id).toMatch(/^32 Bit /);
+    const look = shelfOffers('2030-01-01T00').find((o) => o.look.id === 'themed-32bit')!.look;
+    const fifth = new Set<string>();
+    for (let k = 0; k < 200; k++) {
+      const draws = Array.from({ length: 15 }, (_, i) => ((k * 15 + i) * 0.6180339887) % 1);
+      const id = rollPack({ look, owned: [], draws }).at(-1)!.rewardId;
+      expect(BIT32).toContain(id);
+      fifth.add(BY_ID.get(id)!.category);
+    }
+    expect([...fifth].sort()).toEqual(['hero_skin', 'minion_skin']);
+  });
+  it('spreads its rarity 9 Common, 10 Rare, 10 Epic, 5 Legendary (R-PROG-SKINS-35)', () => {
+    const n = (r: string): number => BIT32.filter((id) => BY_ID.get(id)!.rarity === r).length;
+    expect([n('common'), n('rare'), n('epic'), n('legendary'), n('ancient')]).toEqual([9, 10, 10, 5, 0]);
+  });
+});
 describe('R-PROG-PACK-41: every skin made for a style set is in its pack', () => {
   // Skins batch 28 (the Sports set) and batch 29 (the Stained Glass set). Until 2026-12-07 the Sports Pack held only
   // Volleyball Matron and two hero attacks, and the Stained Glass Pack only ten items (owner: "why do i only see 1 unit in

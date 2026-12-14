@@ -718,8 +718,22 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'time - Start of Turn: Get a copy of a minion you control.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts sotCopyToHand / xeroxStartOfTurn' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Superseded in part 2026-12-11 by R-ANCXEROX-07: the copy is a plain copy, not an exact one. The timing, the random pick and the empty board / full hand cases still hold.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-ANCXEROX-07',
+    title: 'Xerox × Ancient of Time: the Start of Turn copy is a plain copy',
+    statement:
+      'With the Ancient of Time, the copy Xerox gets at Start of Turn is a PLAIN copy of the random board minion: the printed card, with none of its buffs or granted keywords, and never Gilded (the same grant every other "plain copy" uses, so run-wide card buffs still apply). It is not Copy Machine\'s exact copy. The offer and the power say "plain copy".',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: 'bug: xerox ancient of time should be get a basic copy, not an exact copy' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts xeroxStartOfTurn (grantMinionToHandOrBoard)' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-11). Before the fix it pushed exactBoardCopy, so a buffed or Gilded carry was duplicated every turn.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
   {
     id: 'R-ANCXEROX-06',

@@ -21,6 +21,13 @@ const cr = createRequire(import.meta.url)('./crashReports.cjs') as {
   worthRecording: (d: { reason: string } | null, quitting: boolean) => boolean;
   reloadDialogOptions: (reason: string) => { message: string; detail: string; buttons: string[] };
   promptReload: (win: unknown, reason: string, deps: Record<string, unknown>) => Promise<'reload' | 'quit'>;
+  EXIT_FILE_NAME: string;
+  STALL_TICK_MS: number;
+  STALL_TIERS_MS: number[];
+  STALL_SLEEP_MS: number;
+  createStallMeter: (onTier: (tierMs: number, lateMs: number, n: { over250: number; over1000: number }) => void) => { note: (lateMs: number) => void; stats: () => { over250: number; over1000: number; worstMs: number } };
+  parseExit: (raw: string | null) => { startedAt: number; clean: boolean; endedAt?: number } | null;
+  trackExit: (file: string, fsx: typeof fs, now: () => number) => { previous: unknown; markClean: () => boolean; take: () => unknown };
   installCrashRecording: (deps: Record<string, unknown>) => { record: (k: string, f: Record<string, unknown>) => boolean; watchWindow: (w: unknown, o: { onGone: (d: unknown) => void }) => void; file: () => string };
 };
 
@@ -106,7 +113,10 @@ describe('installCrashRecording', () => {
     });
     const fakeOs = { release: () => '10.0.26200' };
     const rec = cr.installCrashRecording({ app, ipcMain, fs, path, os: fakeOs, process: proc, now: () => 5000 });
-    return { app, proc, rec, take: () => handlers.get('ascent:take-crash-reports')!() as Report[] };
+    return {
+      app, proc, rec, take: () => handlers.get('ascent:take-crash-reports')!() as Report[],
+      takeExit: () => handlers.get('ascent:take-last-exit')!(),
+    };
   }
 
   it('records each kind with the shell facts and hands them over through the IPC once', () => {
@@ -145,5 +155,132 @@ describe('installCrashRecording', () => {
     win.webContents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
     expect(onGone).toHaveBeenCalledWith({ reason: 'crashed', exitCode: 1 });
     expect(s.take().map((r) => r.kind)).toEqual(['renderer-hang']);
+  });
+});
+
+describe('how the last launch ended (R-CRASH-QUIT-01)', () => {
+  const file = () => path.join(dir, cr.EXIT_FILE_NAME);
+
+  it('a launch that quit is handed to the next launch as clean, once', () => {
+    let t = 1000;
+    const first = cr.trackExit(file(), fs, () => t);
+    expect(first.previous).toBeNull(); // nothing before the first launch
+    expect(cr.parseExit(fs.readFileSync(file(), 'utf8'))).toEqual({ startedAt: 1000, clean: false });
+    t = 9000;
+    expect(first.markClean()).toBe(true);
+    t = 20_000;
+    const second = cr.trackExit(file(), fs, () => t);
+    expect(second.take()).toEqual({ startedAt: 1000, clean: true, endedAt: 9000 });
+    expect(second.take()).toBeNull(); // a page reloaded inside this launch has no earlier launch to ask about
+  });
+
+  it('a launch that died without quitting is handed over as not clean', () => {
+    cr.trackExit(file(), fs, () => 1000); // never marked clean: the whole app died
+    expect(cr.trackExit(file(), fs, () => 5000).take()).toEqual({ startedAt: 1000, clean: false });
+  });
+
+  it('a broken or foreign file is "unknown", and a failed write never throws', () => {
+    expect(cr.parseExit('{nope')).toBeNull();
+    expect(cr.parseExit(JSON.stringify({ clean: true }))).toBeNull();
+    expect(cr.parseExit(JSON.stringify({ startedAt: 5, clean: 'yes', endedAt: 9 }))).toEqual({ startedAt: 5, clean: false });
+    const broken = { readFileSync: () => { throw new Error('no'); }, writeFileSync: () => { throw new Error('full'); } } as unknown as typeof fs;
+    const t = cr.trackExit(file(), broken, () => 1);
+    expect(t.previous).toBeNull();
+    expect(t.markClean()).toBe(false);
+  });
+
+  function shell(now: () => number) {
+    const app = Object.assign(new EventEmitter(), { getPath: () => dir, getVersion: () => '0.9.1' });
+    const handlers = new Map<string, () => unknown>();
+    const ipcMain = { handle: (ch: string, fn: () => unknown) => { handlers.set(ch, fn); } };
+    const proc = Object.assign(new EventEmitter(), { versions: {}, platform: 'win32', arch: 'x64', uptime: () => 1 });
+    const rec = cr.installCrashRecording({ app, ipcMain, fs, path, os: { release: () => '10' }, process: proc, now });
+    return { app, rec, takeExit: () => handlers.get('ascent:take-last-exit')!() };
+  }
+
+  it('wired: quitting marks the launch clean; a cancelled quit (before-quit alone) does not', () => {
+    let t = 1000;
+    const a = shell(() => t);
+    a.app.emit('before-quit'); // the quit can still be cancelled here
+    expect(cr.parseExit(fs.readFileSync(file(), 'utf8'))!.clean).toBe(false);
+    t = 4000;
+    a.app.emit('will-quit');
+    const b = shell(() => 9000);
+    expect(b.takeExit()).toEqual({ startedAt: 1000, clean: true, endedAt: 4000 });
+    expect(b.takeExit()).toBeNull();
+    // b never quits (the app died): the launch after it is told so.
+    expect(shell(() => 12_000).takeExit()).toEqual({ startedAt: 9000, clean: false });
+  });
+
+  it('wired: the system ending the session (shutdown, log off) counts as a normal end', () => {
+    const a = shell(() => 1000);
+    const win = Object.assign(new EventEmitter(), { webContents: new EventEmitter() });
+    a.rec.watchWindow(win, { onGone: () => {} });
+    win.emit('session-end');
+    expect((shell(() => 2000).takeExit() as { clean: boolean }).clean).toBe(true);
+  });
+});
+
+describe('the freeze meter (R-DESKTOP-ASYNC-READ-01)', () => {
+  it('counts stalls and reports each length once a launch, the worst among them', () => {
+    const tiers: [number, number][] = [];
+    const m = cr.createStallMeter((tierMs, lateMs) => { tiers.push([tierMs, lateMs]); });
+    for (const late of [3, 120, 249]) m.note(late); // an ordinary busy moment: not a stall
+    m.note(300); m.note(1200);
+    expect(tiers).toEqual([]);
+    m.note(2500); m.note(2600); // the second 2 s stall of a launch is counted, not reported again
+    m.note(16_000); // straight past 5 s to 15 s: one report, at the length it reached
+    m.note(6000); // shorter than one already reported
+    expect(tiers).toEqual([[2000, 2500], [15_000, 16_000]]);
+    m.note(cr.STALL_SLEEP_MS + 1); // the PC slept: not a stall
+    expect(m.stats()).toEqual({ over250: 6, over1000: 5, worstMs: 16_000 });
+  });
+
+  function shell() {
+    const app = Object.assign(new EventEmitter(), { getPath: () => dir, getVersion: () => '0.9.1', whenReady: () => Promise.resolve() });
+    const handlers = new Map<string, () => unknown>();
+    const ipcMain = { handle: (ch: string, fn: () => unknown) => { handlers.set(ch, fn); } };
+    const proc = Object.assign(new EventEmitter(), { versions: {}, platform: 'win32', arch: 'x64', uptime: () => 42 });
+    const power = new EventEmitter();
+    let t = 0;
+    let tick: (() => void) | null = null;
+    let everyMs = 0;
+    const unref = vi.fn();
+    cr.installCrashRecording({
+      app, ipcMain, fs, path, os: { release: () => '10' }, process: proc, now: () => 7000,
+      monotonic: () => t, getPowerMonitor: () => power,
+      setInterval: (fn: () => void, ms: number) => { tick = fn; everyMs = ms; return { unref }; },
+    });
+    /** Let `ms` pass, then run the timer once (a late tick is a stall). */
+    const after = (ms: number) => { t += ms; tick!(); };
+    return { app, power, after, unref, everyMs: () => everyMs, started: () => tick !== null, take: () => handlers.get('ascent:take-crash-reports')!() as Report[] };
+  }
+
+  it('wired: one unref\'d timer after the app is ready; a late tick becomes a main-stall report', async () => {
+    const s = shell();
+    expect(s.started()).toBe(false); // not before the app is ready
+    await Promise.resolve(); await Promise.resolve();
+    expect(s.started()).toBe(true);
+    expect(s.everyMs()).toBe(cr.STALL_TICK_MS);
+    expect(s.unref).toHaveBeenCalledTimes(1); // never keeps the app alive
+    for (let i = 0; i < 20; i++) s.after(cr.STALL_TICK_MS); // on time: nothing
+    s.after(cr.STALL_TICK_MS + 3200); // the process did not run for 3.2 s
+    const got = s.take();
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ kind: 'main-stall', name: 'stall-2s', ms: 3200, processType: 'main', uptimeS: 42, at: 7000 });
+    expect(String(got[0]!.message)).toContain('did not run for 3200 ms');
+  });
+
+  it('wired: the PC sleeping, waking, or the app quitting is not a stall', async () => {
+    const s = shell();
+    await Promise.resolve(); await Promise.resolve();
+    s.power.emit('suspend');
+    s.after(3_600_000); // an hour asleep
+    s.power.emit('resume');
+    s.after(cr.STALL_TICK_MS + 4000); // the first tick after waking is skipped too
+    s.after(cr.STALL_TICK_MS);
+    s.app.emit('before-quit');
+    s.after(cr.STALL_TICK_MS + 9000); // Chromium tearing down
+    expect(s.take()).toEqual([]);
   });
 });

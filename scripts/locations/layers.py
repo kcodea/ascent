@@ -186,8 +186,9 @@ def pushpull(img, w):
     return np.clip(acc, 0, 1)
 
 
-def mirror(img, valid, reach=70):
-    """continue the picture past `valid`: its mirror image across the nearest edge, easing into a smooth fill"""
+def mirror(img, valid, reach=70, pull=.55):
+    """continue the picture past `valid`: its mirror image across the nearest edge, easing into a smooth fill.
+    `pull` is how far the mirror's broad light is brought to that smooth fill's (less where the fill is far from the truth)."""
     h, w = valid.shape
     d, (iy, ix) = distance_transform_edt(~valid, return_indices=True)
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
@@ -202,7 +203,7 @@ def mirror(img, valid, reach=70):
     k = np.where(valid, 1, k)[..., None]
     # the mirror's light is matched to the smooth fill's, so no seam shows where it fades
     low = np.stack([gaussian_filter(got[..., i], 12) for i in range(3)], -1)
-    tone = np.clip(got - low * .55 + smooth * .55, 0, 1)
+    tone = np.clip(got - low * pull + smooth * pull, 0, 1)
     return np.where(valid[..., None], img, tone * k + smooth * (1 - k))
 
 
@@ -404,7 +405,13 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
         clean = binary_erosion(clean, iterations=1, border_value=1)
         if specs.get('snap'):              # a piece's colour never comes from its own soft edge
             clean = binary_erosion(af > .9, iterations=2, border_value=1) & (near < .03) | ((af > .97) & ~binary_dilation(af < .5, iterations=2) & (near < .03))
-        F = mirror(I, clean, sp.get('reach', 34))
+        F = mirror(I, clean, sp.get('reach', 34), sp.get('pull', .55))
+        for zone, (ox, oy), feather in sp.get('clone', []):   # a wide thing hidden by a nearer piece: the same ground from further along it, moved over
+            sy = np.clip(np.arange(H)[:, None] + round(oy * H), 0, H - 1) + np.zeros((1, W), int)
+            sx = np.clip(np.arange(W)[None, :] + round(ox * W), 0, W - 1) + np.zeros((H, 1), int)
+            k = np.clip(raster([zone], feather * S), 0, 1) * gaussian_filter(binary_erosion(clean, iterations=3)[sy, sx].astype(float), 2)
+            k = (k * np.clip((distance_transform_edt(~clean) - 4) / (30 * S), 0, 1))[..., None]      # the mirror joins it to what is there
+            F = np.where(clean[..., None], I, F * (1 - k) + I[sy, sx] * k)
         if sp.get('misty'):                # what is behind a nearer piece here is mist: the light around it, with no crease and no stone
             acc, got = np.zeros_like(I), np.zeros((H, W))
             for s in (8, 18, 40, 90, 200):
@@ -470,6 +477,9 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
     for li, C, A in reversed(done):
         out_layers[li] = (C, A)
         comp = comp * (1 - A[..., None]) + C * A[..., None]
+        if specs.get('lean'):              # a long `reach` paints detail far outside the piece, where nothing is ever drawn: flat there, so the file stays small
+            far = ~binary_dilation(A > .004, iterations=10)[..., None]
+            C = np.where(far, np.stack([gaussian_filter(C[..., i], 24) for i in range(3)], -1), C)
         Image.fromarray(np.uint8(np.dstack([C, A]) * 255), 'RGBA').save(out + f'layer{li}.webp', quality=88, alpha_quality=97, method=6, exact=True)
     err = np.abs(comp - I).mean(2)
     print(tag, 'at rest: mean', round(float(err.mean()), 4), 'pixels off by more than .08:', round(float((err > .08).mean() * 100), 2), '%', flush=True)
@@ -477,7 +487,9 @@ def make(tag, folder, file, specs, depth, wind, water, back=None, align=False):
     vis[..., 0] = np.maximum(vis[..., 0], np.clip(uniform_filter(err, 5) * 6, 0, 1))
     Image.fromarray(np.uint8(vis * 255)).resize((1980, 840)).save(PREV + f'lost-{tag}.png')
     Image.fromarray(np.uint8(bout * 255)).resize((1980, 840)).save(PREV + f'ground-{tag}.png')
-    for nm, (px, py, k) in {'a': (-.16, -.08, .08), 'b': (.28, .06, .25)}.items():
+    # The camera positions the reveal REALLY reaches (revealGl.ts `pan` / `push`): the landing, and the end of the rest. 'a' used to be a
+    # third of the landing's slide, so what a nearer piece uncovers there was never looked at (the Cascades' slab, 2026-12-11).
+    for nm, (px, py, k) in {'a': (-.285, -.155, -.28), 'b': (.28, .06, .25)}.items():
         c = warp(bout, depth * (0 if specs.get('planes') else 1), px, py, k)
         for li in (1, 2, 3):
             C, A = out_layers[li]
@@ -955,8 +967,11 @@ def cascades_specs():
             + h1([(142, 215), (170, 210), (215, 205), (250, 225), (270, 260), (285, 300), (290, 333), (380, 338), (470, 342), (540, 350), (548, 400), (560, 470), (568, 520), (575, 530), (600, 510), (640, 520), (650, 545),
                   (700, 562), (745, 580), (760, 570), (800, 560), (850, 545), (870, 560), (900, 565), (960, 580), (1000, 600), (1010, 615), (1050, 620), (1100, 625), (1110, 640), (1180, 648), (1240, 655), (1262, 675), (1258, 692)])
             + h2([(290, 118), (300, 128), (400, 112), (500, 105), (600, 108), (660, 118), (680, 125), (688, 180), (685, 240), (695, 300), (698, 355), (740, 350), (790, 365), (850, 368), (880, 365), (960, 375), (1010, 385),
-                  (1025, 400), (1030, 440), (1050, 465), (1090, 455), (1160, 430), (1250, 405), (1350, 385), (1420, 375), (1480, 378)])
-            + h3([(300, 92), (325, 100), (340, 150), (365, 185), (368, 230), (345, 270), (342, 292), (420, 300), (465, 305), (470, 285), (540, 290), (570, 270), (600, 295), (650, 315), (700, 320), (745, 345), (760, 350),
+                  (1025, 400), (1030, 440), (1050, 465)])
+            # behind the fallen slab the skyline goes straight on from where it goes in to where it comes out. It used to follow the slab's own top
+            # edge, so the hillside stood a slab's height too tall behind it and showed over the cloud whenever the slab slid aside.
+            + [(.585, .800), (.605, .812), (.622, .8225)]
+            + h3([(420, 300), (465, 305), (470, 285), (540, 290), (570, 270), (600, 295), (650, 315), (700, 320), (745, 345), (760, 350),
                   (830, 345), (880, 343), (960, 355), (1030, 372), (1075, 385), (1088, 420), (1095, 475), (1125, 470), (1160, 458), (1200, 490), (1215, 505), (1260, 515), (1300, 530), (1340, 548)])
             + h4([(175, 345), (240, 350), (290, 322), (325, 325), (350, 360), (380, 385), (400, 390), (430, 420), (450, 400), (480, 398), (520, 430), (560, 478), (580, 500), (660, 524), (800, 566), (1000, 626), (1270, 708), (1400, 760)])
             + [(.90, 1.04), (-.04, 1.04)])
@@ -1018,12 +1033,16 @@ def cascades_specs():
                  (1000, 930), (800, 880), (600, 840), (420, 800), (300, 760), (225, 640), (205, 560), (150, 470)])
     return {
         1: dict(groups=[([bridge], [arch2, under] + windows, 4)], key=[(drips, drip), (vines2, drip)], mist=p1_mist, reach=22),
-        2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=44, key=[(vines, drip)],
+        # reach / pull: what the slab and the corner hide of the hillside is MORE HILLSIDE (the dune and its plants, mirrored, in their own light).
+        # The camera slides the slab up to 150 px across it; at 44 the mirror ran out and a pale patch the slab's shape showed beside it.
+        2: dict(groups=[([hill], [arch_hole, far_rock], 8), ([ledge], [ledge_hole], 8)], reach=210, pull=.12, key=[(vines, drip)],
+                # and behind the slab itself, where a mirror would fold the rocks beside it into creases: the open dune from up the slope
+                clone=[([(.49, .76), (.64, .76), (.66, 1.02), (.49, 1.02)], (-.17, -.096), 10)],
                 mist=[(c4([(95, 445), (175, 445), (175, 512), (95, 500)]), 5)]),      # the foot of the ledge's left cliff, in haze
         3: dict(groups=[([corner], None, 8), ([slab], None, 8)], key=[(spikes, violet)]),
         # where the owner's background is the ground whole: the palest strands of a drip or a vine, and a scrap of soil under the slab
         'clean': [drips, vines2, vines, [(.44, .93), (.50, .93), (.50, 1.02), (.44, 1.02)]],
-        'snap': True, 'faded': True, 'tone': .06, 'planes': lambda x: [np.clip(.2 * (x - .615), 0, .2), .130, .250],
+        'snap': True, 'faded': True, 'lean': True, 'tone': .06, 'planes': lambda x: [np.clip(.2 * (x - .615), 0, .2), .130, .250],
     }
 
 

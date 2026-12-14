@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import sharp from 'sharp';
 import { SETS } from '@game/content';
 import { DEFAULT_PRACTICE_CONFIG, runTribesForSeed, VERSUS_HERO_SELECT_SECONDS, VERSUS_REVEAL_SECONDS, type PracticeConfig } from '@game/sim';
 import { versusHeroSelectMs } from '@game/sim/versus/server';
@@ -125,6 +126,27 @@ describe('the locations', () => {
     expect(pendingSetId({ ...s, practiceDraft: cfg({ setId: 'set5', godMode: true }) }), 'God Mode plays the live set').toBe('set2');
     // A Cascades game still knows its tribes (hero select gates the heroes by them).
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
+  });
+
+  // The camera slides the fallen slab (piece 3) up to 150 px across the hillside (piece 2), so what the slab hides of the hillside is on
+  // screen for the whole rest. It was a pale patch the slab's shape, standing a slab's height over the real skyline (owner 2026-12-11:
+  // "the cascades parallax effect is a 6/10, please review it and clean it up"; R-LOCATION-15).
+  it('what the fallen slab hides of the Cascades hillside is more hillside, and stops at the hill line', async () => {
+    const { data, info } = await sharp(join(PUBLIC, 'cascades', 'layer2.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const box = (x0: number, y0: number, x1: number, y1: number): [number, number, number, number] => {
+      const sum = [0, 0, 0, 0];
+      let n = 0;
+      for (let y = Math.floor(y0 * info.height); y < y1 * info.height; y += 3) for (let x = Math.floor(x0 * info.width); x < x1 * info.width; x += 3) {
+        for (let c = 0; c < 4; c++) sum[c]! += data[(y * info.width + x) * 4 + c]! / 255;
+        n++;
+      }
+      return [sum[0]! / n, sum[1]! / n, sum[2]! / n, sum[3]! / n];
+    };
+    const [r, g, b, a] = box(0.53, 0.86, 0.6, 0.93); // well inside the slab's outline
+    expect(a, 'the hillside goes on behind the slab').toBeGreaterThan(0.97);
+    expect(g, 'and it is the violet dune, not pale cloud (it was 0.56)').toBeLessThan(0.36);
+    expect(Math.min(r, b) - g, 'violet: red and blue well over green').toBeGreaterThan(0.16);
+    expect(box(0.585, 0.772, 0.605, 0.785)[3], 'over the hill line, behind the slab, there is no hillside (it was 0.84)').toBeLessThan(0.05);
   });
 
   it('the Cascades ships the layers it was cut into, lands on its citadel, and every light is on the painting at a depth a piece has', () => {

@@ -648,12 +648,13 @@ export function simulate(
     });
   }
   bus.on('battlecryTriggered', (payload) => {
-    const { side } = payload as { side: Side };
+    const { side, minion: shouter } = payload as { side: Side; minion?: Minion };
     shoutFires[side] += 1;
     tickMinionQuests(side, 'shout', 1); // QUEST (minion keyword): "trigger N Shouts", per fire
     if (duosMeters[side].length > 0) tickDuosMeters(side, 'shout', 1);
     const sideState = stateOf(side);
     for (const meter of shoutMeters[side]) {
+      if (shouter && meter.exceptShoutsFrom?.includes(shouter.cardId)) continue; // Rune of the Whelps: a Brood Whelp's Shout never counts
       meter.tick += 1;
       while (meter.tick >= meter.per) {
         meter.tick -= meter.per;

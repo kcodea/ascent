@@ -38,7 +38,7 @@ const stable = (v: unknown): string => {
 /** playScan's normalization, verbatim in spirit: run noise + per-event bookkeeping stripped, the played
  *  body's identity replaced and its stats made def-relative. */
 const NOISE = new Set([
-  'rngCursor', 'uidCounter', 'uidSeq', 'presentation', 'fx', 'beats', 'log', 'shoutsThisTurn', 'firstShoutUid', 'auraFxSeq', 'auraFx', 'lastShoutFires',
+  'rngCursor', 'uidCounter', 'uidSeq', 'presentation', 'fx', 'beats', 'log', 'shoutsThisTurn', 'firstShoutUid', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastShoutFiresBy',
   'spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn',
   'spellsCastIds', 'alesCastThisTurn', 'playedThisTurn', 'spellsOnThisTurn', 'spellCostOffTurn', 'lastEotFires', 'cardsPlayedTotal', 'tribeUnionPlays',
   // per-play telemetry that ticks for ANY body of a class (an Attachment, a Celestial) — trigger bookkeeping, not consequence

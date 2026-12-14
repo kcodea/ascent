@@ -18868,6 +18868,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts", "packages/ui/src/PracticeOptionsSet.test.tsx"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-LOCATION-15",
+    title: "What a nearer piece hides of a location's piece is more of that piece, and stops at that piece's own outline",
+    statement: "A location's painting is cut into pieces that slide across each other as the camera moves. Where a nearer piece covers a piece, the covered part is more of the same ground (the Cascades' hillside behind its fallen slab is open dune), never the cloud or sky of the background, and the covered piece's outline goes straight on behind the nearer one instead of following the nearer piece's edge. A cut is judged at the camera positions the game really reaches (the landing, the slide, the rest), not only at the proof's.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner, 2026-12-11", quote: "the cascades parallax effect is a 6/10, please review it and clean it up" },
+      { kind: "owner-chat", ref: "Owner, 2026-11-25", quote: "Be very precise with our movement cuts. I see some sloppy cuts there." },
+      { kind: "code", ref: "scripts/locations/layers.py (cascades_specs: the hill line behind the slab, `reach`, `pull`, `clone`; `mirror`; the `move-*` proofs); apps/web/public/locations/cascades/layer0..2.webp, data.webp; docs/locations.md; .claude/skills/ascent-locations/method.md" },
+    ],
+    currentBehaviour: "Fixed 2026-12-11 for the Cascades, a developer-only location. Before: the hillside behind the slab was pale cloud and stood a slab's height over the hill line, so a pale patch the slab's shape showed beside the slab from the landing to the end of the reveal. Checked on the real renderer drawn at fixed times and on an offline copy of its layer maths at five camera positions. Not changed: the reveal's camera, the shader, any other location, and the mirrored strip at the frame's foot in the first third of a second after the landing (every location has it; the shards cover most of it).",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
+  },
+  {
     id: "R-SETGATE-01",
     title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
     statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling and Overcharge (Empty Hands too until it was archived on 2026-12-10, R-AMPLIFIED-SHELVED-01). A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",
@@ -21660,5 +21674,144 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-12 (feat/cascades-balance-1211). Practice\'s DEV set picker seats recorded games for a set with a fallback (it stays generated seats only for a set without one). A Practice game on a set that is not live records no boards, so Cascades games only build up once Cascades is the live location.',
     example: 'A Gold player starts a Cascades game while two Cascades games are recorded. Both sit at the table. Five Bronze Outskirts games take the other seats. No Gold Outskirts game is seated.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/snapshotFallback.test.ts', 'packages/sim/src/lobby/cascadesLobby.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-PROG-SKINS-35',
+    title: 'Skins batch 35: the 32 Bit set, thirteen hero skins and twenty-one Set 2 minion skins at an owner-picked rarity spread',
+    statement:
+      'The 32 Bit set is thirty-four crate skins, each targeting one hero or one Set 2 card by stable id and shipping its own 512px '
+      + 'WebP in packages/ui/src/art/skins/: thirteen playable heroes as hero skins and twenty-one Set 2 shop minions as minion '
+      + 'skins, redrawn as 1997 console models (few polygons, a face texture stretched over a blocky head). Only heroes that can be '
+      + 'played and minions in the Set 2 shop are in the set. Named "32 Bit <name>", dropping words to stay within 20 characters. '
+      + 'Their rarity is a spread across both halves, not the tavern tier: 9 Common, 10 Rare, 10 Epic and 5 Legendary, the busiest '
+      + 'paintings higher. Every one belongs to the 32 Bit Pack (R-PROG-PACK-44).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (the art)', quote: 'ok here are the zips for the cards in the PS1 Pack' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (which units)', quote: 'please remove any units that are not in set 2, including heroes' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (rarity, a pick from offered options)', quote: 'Scaled spread (Recommended)' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (names, a pick from offered options)', quote: '32 Bit <Name> (Recommended)' },
+      { kind: 'code', ref: 'feat/32-bit-pack: packages/progression/src/cosmetics.ts (COSMETICS, skins batch 35; PACK_STYLE_MEMBERS themed-32bit); packages/ui/src/art/skins/ (34 new webps)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-12 (feat/32-bit-pack). The three shortened names (32 Bit Risen, 32 Bit Todd, 32 Bit Big Billy) and '
+      + 'which painting got which rarity are Claude calls for the owner to confirm. Seven archived heroes and eighteen minions '
+      + 'outside the Set 2 shop were in the supplied art and were left out. Ids continue each target own numbering (skin_indy_5 is '
+      + 'the fifth Indy hero skin). Reaches the database through the catalog sync.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/skins.test.ts', 'packages/ui/src/progression/CollectionSkins.test.tsx'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-PROG-PACK-44',
+    title: 'The 32 Bit Pack is a Themed Pack of the 32 Bit skins, hero skins included',
+    statement:
+      'The 32 Bit Pack (look id themed-32bit) stands on the Themed Packs shelf after the other style packs, at the themed pack '
+      + 'price, and its guaranteed fifth card is always one of the 32 Bit skins, hero or minion. The server own list of style '
+      + 'packs (the c_styles constant in the pack look, shelf and roll functions) carries it, in the same order as '
+      + 'STYLE_PACK_IDS. Its wrapper wears the owner 32 Bit art, cut to fill the template with its dashed tear line just under '
+      + 'the cut, with a shine mask and a relief map generated from that art.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (the brief)', quote: 'a new cosmetic pack for 20 random heroes in ascent' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (the wrapper)', quote: 'heres the pack art' },
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-12 (the mask)', quote: 'no, you can add the mask yourself. you have for the others' },
+      { kind: 'code', ref: 'feat/32-bit-pack: packages/progression/src/packs.ts (STYLE_PACK_IDS, STYLE_PACK_NAMES); packages/ui/src/progression/packOpening/packArt.ts (STYLE_PACKS); scripts/pack-shine-masks.cjs, scripts/pack-relief-maps.cjs; supabase/migrations/2027-01-01-32bit-pack.sql' },
+    ],
+    example: 'The Themed Packs tab lists Scribble, Plushie, 8 Bit and the rest, then Chibi, then the 32 Bit Pack. Opening one gives five cards; the fifth is a 32 Bit skin such as 32 Bit Indy (a hero skin) or 32 Bit Nimbus (a minion skin).',
+    currentBehaviour:
+      'Conforms in code from 2026-12-12 (feat/32-bit-pack). Only minion skins have a holographic version, so a duplicate 32 Bit '
+      + 'hero skin always refunds Aether. The live shop offers the pack only once 2027-01-01-32bit-pack.sql has run in Supabase '
+      + 'AND the progression-inventory function serving the new catalog is deployed: before that the server neither names nor '
+      + 'rolls the style.',
+    enforcement: { kind: 'scenario', refs: ['packages/progression/src/packStyleMembers.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/ui/src/progression/packOpening/packArt.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-CRASH-QUIT-01',
+    title: 'On the desktop app a normal quit is never counted as a crash',
+    statement:
+      'The desktop shell records how each launch ends: not clean when it starts, clean when the app really quits or the '
+      + 'operating system ends the session. The next launch hands that record to its first page load, once. A session '
+      + 'the page found "ended without leaving the page" that lived inside a launch the shell saw quit is a quit and is '
+      + 'not sent. A session from a launch the shell saw die is sent and marked shellExit unclean. With no word from the '
+      + 'shell (an older exe, a browser, a page reloaded inside the same launch) the page behaves as before. A crash the '
+      + 'shell itself reported (a renderer gone, a hang) is never dropped by this. A second instance of the app records '
+      + 'nothing.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-12 (after a player\'s 24 "session ended" rows could not be told apart from quits)', quote: 'fix crash logging' },
+      { kind: 'code', ref: 'apps/desktop/crashReports.cjs (trackExit, last-exit.json) + main.cjs + preload.cjs (takeLastExit); packages/ui/src/desktop.ts (takeDesktopLastExit); packages/ui/src/errorReport.ts (applyShellExit)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-12 (fix/desktop-quit-not-crash). It needs a new desktop exe: the record is written by the shell. Before, the only sign of a normal close was a localStorage write on pagehide, and 117 desktop crash-session rows from 17 players arrived in one week with no shell crash beside any of them. Whether those were lost writes on quit was not reproduced locally; the rate after the new exe ships is the check.',
+    example: 'A player quits from Settings and opens the game the next day: no row is sent. The same player\'s PC loses power mid-fight: the next launch sends one crash-session row with shellExit unclean.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/crashReports.test.ts', 'packages/ui/src/errorReport.test.ts', 'packages/ui/src/errorReportInstall.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-LAG-LOG-01',
+    title: 'A bug report carries the session\'s slow frames, and recording them costs nothing per frame',
+    statement:
+      'Every session remembers its frames of 50 ms or longer where the browser reports them: how many, their summed and '
+      + 'worst length, how many passed 100 ms, 250 ms and 1 s, the totals per step the game was in, and the newest 24 with '
+      + 'their time, step and longest script. A bug report (Ctrl+B) carries that block, with the JS heap size, the core '
+      + 'count and the device memory where known, as client.perf. The log runs no frame loop and no timer: it is one '
+      + 'long-animation-frame observer, told only about a slow frame. It stores nothing and sends nothing by itself. A '
+      + 'script URL\'s query never rides along. Where the browser cannot report long frames the block says supported '
+      + 'false.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'A player on Discord, relayed by the owner, Claude Code session 2026-12-12', quote: 'The game has been lagging and crashing a lot for me the last few patches. Is there a way to submit diagnostic logs?' },
+      { kind: 'code', ref: 'packages/ui/src/lagLog.ts; apps/web/src/main.tsx (installLagLog); packages/ui/src/bug-report/bugReportCapture.ts (buildClientContext); packages/sim/src/bugReport.ts (BugClientPerf)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-12 (fix/desktop-quit-not-crash). A steady low frame rate made of frames under 50 ms is not seen by it; the perf HUD measures that.',
+    example: 'A player whose shop stutters presses Ctrl+B: the report\'s client.perf reads 41 slow frames, worst 620 ms, 33 of them under "shop open", the newest naming the script that took longest.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/lagLog.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
+  {
+    id: 'R-DESKTOP-ASYNC-READ-01',
+    title: 'The desktop app never waits for the disk to hand the game a file, and a frozen window reports itself',
+    statement:
+      'The desktop shell serves every file of the web build with an asynchronous read. Its main process, which owns the '
+      + 'window and routes input, never blocks on the disk for one. The bytes, the content type, the length and the cache '
+      + 'headers are what they were: content-hashed assets cache forever, the rest for a day. A missing file or a folder '
+      + 'is a 404, and a path outside the bundle is refused without a read. The main process also measures itself: a '
+      + 'timer twice a second notes how late it ran, and the first time a launch stalls for 2 s, 5 s, 15 s or 60 s it '
+      + 'records one main-stall report with the stall length, sent by the next session like any shell report. The PC '
+      + 'sleeping, waking or the app quitting is not a stall. The timer runs in the main process only, never in the page.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (after a player on a hard disk at 100% reported lag and crashes)', quote: 'propose the best fixes so that we don\'t have crashing on older or worse pcs or hdd installed instances' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the go-ahead for the merge and this step)', quote: 'Ok do step 1 and 2' },
+      { kind: 'code', ref: 'apps/desktop/appProtocol.cjs (createAppHandler) + main.cjs; apps/desktop/crashReports.cjs (createStallMeter, kind main-stall); packages/ui/src/errorReport.ts (DESKTOP_KINDS, detail.stallMs)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-13 (perf/desktop-async-reads); it reaches players with the next exe. Measured on the 2,631 art files (171 MB), warm cache, SSD: the main thread was held about 600 ms in total by the old synchronous handler and about 30 ms by this one. A hard disk was not measured; the main-stall rows per exe version are that check. The disk still does the same amount of work.',
+    example: 'A player on a busy hard disk launches the game: the art takes as long to arrive, but the window keeps answering. If the main process still stops for 6 s, the next session sends one main-stall row named stall-5s with stallMs 6000.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/appProtocol.test.ts', 'apps/desktop/crashReports.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-12-13' },
+  },
+  {
+    id: 'R-DESKTOP-PAK-01',
+    title: 'An installed game holds its files as one file, and an update writes one file, not thousands',
+    statement:
+      'The desktop release packs the whole web build into one file, dist/game.pak, after the web build and before the '
+      + 'installer and the game pack take the folder, so both hold the pak. The shell opens the pak once and serves '
+      + 'every app:// request as a read of a byte range of it, with the same bytes, content type, length and cache '
+      + 'headers a loose file had. A file beside the pak is still served, a path nothing holds is still a 404, and a '
+      + 'path outside the bundle is still refused. With no pak (a dev run, the zip exe) the folder is served as before. '
+      + 'A missing, foreign, cut-short or lying pak is treated as no pak; nothing throws. The pak is one more file a '
+      + 'game pack lists, so its hash is checked at install like any other, the installed boot code is unchanged, there '
+      + 'is no runtime bump, and a shell from before the pak installs a pak pack correctly. Every release smoke run '
+      + 'must report that the pak answered its requests. The browser build and Netlify stay loose files.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the ask)', quote: 'propose the best fixes so that we don\'t have crashing on older or worse pcs or hdd installed instances' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-13 (the go-ahead for the one-archive step)', quote: 'Ok go ahead with this now' },
+      { kind: 'code', ref: 'apps/desktop/gamePak.cjs (buildPak, packInPlace, openPak); apps/desktop/appProtocol.cjs (deps.pak); apps/desktop/main.cjs (pakReady, distFs, the smoke report\'s pakFiles / fromPak); .github/workflows/desktop-release.yml (Pack the game files into one file)' },
+    ],
+    currentBehaviour: 'Conforms in code from 2026-12-13 (perf/desktop-game-archive); it reaches players with the next release, as an ordinary game pack. Measured on the 2,632 art files (171 MB), warm cache, SSD: 2,632 file opens become 0 and serving them all takes about 300 ms against about 430 ms. A hard disk was not measured. The download of an update is as large as before; only what is written after it shrinks.',
+    example: 'A player on a hard disk updates: the launcher downloads the pack, writes one large file and a few shell files, and checks one hash. At the next launch the game opens that one file, not 9,600.',
+    enforcement: { kind: 'scenario', refs: ['apps/desktop/gamePak.test.ts', 'apps/desktop/appProtocol.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'], lastVerifiedAt: '2026-12-13' },
   },
 ];

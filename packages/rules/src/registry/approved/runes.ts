@@ -2286,6 +2286,22 @@ export const RUNES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-10-07' },
   },
   {
+    id: 'R-WHELPS-NO-BROOD-01',
+    title: "Rune of the Whelps: a Brood Whelp's Shout never counts",
+    statement:
+      "The Whelps meter (\"When you trigger 3 Shouts, get a Brood Whelp\") never counts a Shout fired by a Brood Whelp, in the Shop or in combat: every fire of it is left out (a played Whelp, a Drakko repeat, a re-fire by another effect). Every other Shout still counts, and every other Shout tracker (quests, other runes) still counts the Whelp's Shout. The rune says \"(Doesn't count Brood Whelps)\".",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: "whelps rune needs to not count brood whelp triggers. add (Doesn't count brood whelps) to it." },
+      { kind: 'code', ref: 'packages/content/src/runes.ts rune_whelps exceptShoutsFrom; packages/sim/src/recruit.ts advanceRuneThresholds + shoutFireCount (lastShoutFiresBy); packages/core/src/combat/simulate.ts the battlecryTriggered shout-meter handler' },
+    ],
+    contentIds: ['rune_whelps'],
+    cardText: "When you trigger **3 Shouts**, get a **Brood Whelp**. (Doesn't count Brood Whelps)",
+    currentBehaviour: 'Conforms (fixed 2026-12-11). Before the fix each Brood Whelp played fed the meter that paid the next one.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
     id: 'R-VOICEKEEPER-COPY-01',
     title: 'Voicekeeper: every third Dragon sold returns a PLAIN copy of one of those three',
     statement:

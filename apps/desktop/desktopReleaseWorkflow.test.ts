@@ -20,6 +20,26 @@ const step = (name: string) => {
 };
 const at = (name: string) => steps.findIndex((s) => s.startsWith(`name: ${name}\n`));
 
+describe('desktop-release.yml: the game pak (R-DESKTOP-PAK-01)', () => {
+  it('packs the web build in place after release.json, before the installer and the game pack take the folder', () => {
+    const s = step('Pack the game files into one file (game.pak)');
+    expect(s).toContain('node apps/desktop/gamePak.cjs apps/web/dist');
+    expect(s).toContain('test -f apps/web/dist/game.pak');
+    expect(s).toContain('test -f apps/web/dist/release.json'); // the artifact upload still finds it
+    expect(at('Pack the game files into one file (game.pak)')).toBeGreaterThan(at('Write release.json'));
+    expect(at('Pack the game files into one file (game.pak)')).toBeLessThan(at('Build the installer'));
+    expect(at('Pack the game files into one file (game.pak)')).toBeLessThan(at('Build the game pack'));
+  });
+
+  it('every smoke must have been served from the pak, built-in and from a game pack', () => {
+    expect(step('Smoke-test the unpacked app')).toContain('r.pakFiles > 1000 && r.fromPak > 0');
+    expect(step('Smoke-test the launcher')).toContain('r.fromPak > 0');
+    const pack = step('Smoke-test the game pack');
+    expect(pack).toContain('r.fromPak > 0');
+    expect(pack).toContain('dist/game.pak');
+  });
+});
+
 describe('desktop-release.yml: the game pack', () => {
   it('builds the pack after the launcher smoke: dist + the shell bundle minus boot.cjs and package.json, zipped, then pack.json', () => {
     const s = step('Build the game pack');

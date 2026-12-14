@@ -1060,6 +1060,7 @@ z.object({ kind: z.literal('runeThreshold'), meter: z.enum(['gold', 'spellCast',
   grantRandomWhisper: z.number().int().positive().optional(), // Rune of Loose Tongues (Set 3 Dragon runes, 2026-10-21)
   armAleRepeat: z.boolean().optional(), // Last Call (Set 3 Dwarf rune, 2026-10-23): arm the next Ale cast from hand to cast twice
   grantCards: z.array(z.string().min(1)).min(1).optional(),
+  exceptShoutsFrom: z.array(z.string().min(1)).min(1).optional(), // Rune of the Whelps (2026-12-11): a `shout` meter ignores these cards' Shouts
   castStatSpell: z.number().int().positive().optional(),
   buff: z.object({ target: z.enum(['imps', 'shop', 'shopRightmost', 'shopTurn', 'spells', 'tribe', 'tribeBoard', 'hand']), tribe: TribeSchema.optional(), attack: z.number().int(), health: z.number().int(), step: z.object({ attack: z.number().int(), health: z.number().int() }).strict().optional() }).strict().optional(),
   rubyAll: z.boolean().optional(),

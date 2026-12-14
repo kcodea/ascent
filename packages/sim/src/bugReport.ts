@@ -155,6 +155,27 @@ export interface BugClientContext {
   accountUserId: string | null;
   playerName: string | null;
   sessionId: string;
+  /** The session's slow frames at the moment of the report (R-LAG-LOG-01, `packages/ui/src/lagLog.ts`). Optional:
+   *  reports from before it have none. */
+  perf?: BugClientPerf;
+}
+
+/** Slow frames (50 ms or longer) this session, as the browser timed them. `supported: false` = this browser cannot
+ *  report them, and the counts mean nothing. */
+export interface BugClientPerf {
+  supported: boolean;
+  openMs: number;
+  frames: number;
+  totalMs: number;
+  worstMs: number;
+  over100: number;
+  over250: number;
+  over1000: number;
+  bySteps: Record<string, { n: number; ms: number }>;
+  recent: { t: number; ms: number; step: string; top?: string }[];
+  heapMB?: number;
+  cores?: number;
+  deviceMemoryGB?: number;
 }
 
 /** The store's open draft: the immutable capsule + what the player is typing. */

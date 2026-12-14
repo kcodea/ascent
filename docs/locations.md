@@ -64,6 +64,13 @@ Locations row. What it has, and what it waits for:
 - **Waits for** its travel and ambience sounds (`ride-cascades`, `ambience-cascades`). Until they exist those two cues fetch nothing and
   stay silent (`loadRevealSound` lets a missing clip go): the travel is heard by the shared clips alone, and hero select has no place
   sound. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
+- **Behind the fallen slab (cleaned up 2026-12-11, R-LOCATION-15; owner: "a 6/10, please review it and clean it up").** The slab (piece 3)
+  slides up to 150 px across the hillside (piece 2) and stays offset for the whole rest, so what it hides of the hillside is on screen. It
+  was a pale patch the slab's shape: the hill's outline had been traced round the slab's top edge, and the mirror fill ran out after 44 px
+  into a flat average. Now the hill line goes straight on behind the slab, the hillside's fill reaches 210 px in its own light (`reach`,
+  `pull`), and behind the slab itself it is open dune moved over from up the slope (`clone`, new in `layers.py`). The owner's background has
+  no hillside at all, so this part is continued from the painting, not painted: a version of the painting with only the slab and the corner
+  rocks removed would be the better source if the owner ever makes one.
 - **Refused, and why.** The lowest front terrace (the cliff with the falls, centre left, under the bridge's level) is not a piece: its
   river runs unbroken from the terrace above and into the bridge's first pier, so a cut there has no edge that is not water or mist, and
   the falls would shear at the lip. The far aqueducts (left, and behind the right arch) and the bridge's first pier with the sand

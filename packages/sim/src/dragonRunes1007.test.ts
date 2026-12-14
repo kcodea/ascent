@@ -144,6 +144,42 @@ describe('Rune of the Whelps — 3 Shouts → a Brood Whelp', () => {
     expect(settled.runeThresholds!.find((t) => t.sourceId === 'rune_whelps')!.tick).toBe((2 + fires) % 3);
     expect(settled.hand.some((c) => c.cardId === 'd2_broodwhelp'), 'the mid-fight Whelp reached the hand').toBe(true);
   });
+  // Owner 2026-12-11: "whelps rune needs to not count brood whelp triggers" (R-WHELPS-NO-BROOD-01).
+  it('the text says Brood Whelps do not count', () => {
+    expect(RUNE_INDEX['rune_whelps']!.text).toBe("When you trigger **3 Shouts**, get a **Brood Whelp**. (Doesn't count Brood Whelps)");
+  });
+  it("SHOP: a Brood Whelp's own Shout does not advance the meter; other Shouts still do", () => {
+    let s = withRune('rune_whelps', { board: [bc('d', 'd2_embermouth')] });
+    s = shout(shout(s, 'a'), 'b');
+    expect(runeTally(s, 'rune_whelps')).toBe('2/3');
+    s = act({ ...s, hand: [...s.hand, bc('w', 'd2_broodwhelp')] }, { type: 'play', uid: 'w' });
+    if (s.pendingTarget) s = act(s, { type: 'battlecryTarget', targetUid: 'd' });
+    expect(s.board.some((c) => c.uid === 'w'), 'the Whelp was played').toBe(true);
+    expect(buffsFrom(s.board.find((c) => c.uid === 'd'), 'Brood Whelp'), 'and its Shout fired').toEqual([[5, 0]]);
+    expect(runeTally(s, 'rune_whelps'), 'not counted').toBe('2/3');
+    expect(s.hand.some((c) => c.cardId === 'd2_broodwhelp')).toBe(false);
+    s = shout(s, 'c');
+    expect(runeTally(s, 'rune_whelps')).toBe('0/3');
+    expect(s.hand.filter((c) => c.cardId === 'd2_broodwhelp')).toHaveLength(1);
+  });
+  it("COMBAT: a Brood Whelp's re-fired Shout does not advance the meter; another minion's does", () => {
+    const meter = { sourceId: 'rune_whelps', per: 3, tick: 2, grantCards: ['d2_broodwhelp'], exceptShoutsFrom: ['d2_broodwhelp'] };
+    const fight = (shouter: string) => simulate(
+      [{ cardId: shouter, attack: 1, health: 30, sourceUid: 'p0', keywords: [] }, { cardId: 'ryme', attack: 1, health: 1, sourceUid: 'p1', keywords: ['T'] }],
+      [{ cardId: 'sandbag', attack: 1, health: 200, sourceUid: 'e0', keywords: [] }], makeRng(5), CARD_INDEX,
+      combatSide({ tier: 6, tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'] as never, questMods: { runeHerald: true, shoutMeters: [meter] } }),
+      combatSide());
+    const whelp = fight('d2_broodwhelp');
+    expect(whelp.playerShoutFires ?? 0, 'the Whelp Shout did fire').toBeGreaterThanOrEqual(1);
+    expect(whelp.playerHandGrants ?? []).toEqual([]);
+    expect(whelp.playerShoutMeters).toEqual([{ sourceId: 'rune_whelps', tick: 2 }]);
+    const other = fight('alley');
+    expect(other.playerHandGrants, 'control: an ordinary Shout still pays').toEqual(['d2_broodwhelp']);
+  });
+  it('through the real bridge, the exclusion is carried into the fight', () => {
+    const s = withRune('rune_whelps');
+    expect(s.runeThresholds!.find((t) => t.sourceId === 'rune_whelps')!.exceptShoutsFrom).toEqual(['d2_broodwhelp']);
+  });
 });
 
 // ── 3. Rune of the Voicekeeper ────────────────────────────────────────────────────────────────────────────

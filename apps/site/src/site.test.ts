@@ -61,10 +61,10 @@ describe('index.html', () => {
   });
 
   it('the Runeforge section says a rune is taken at every forge visit', () => {
-    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Runes that last the whole run');
-    expect(document.querySelector('#runeforge .lede')!.textContent).toBe(
-      'Each time the forge opens it offers four runes and you take one. Its power stays with you for the rest of the run.',
-    );
+    expect(document.querySelector('#runeforge h2')!.textContent).toBe('Powerful effects that transform your run.');
+    const lede = document.querySelector('#runeforge .lede')!.textContent!;
+    expect(lede).toMatch(/On turns 6 and 9, the forge opens, offering four/);
+    expect(lede).toMatch(/new set of runes\./);
     expect(document.querySelector('#runeforge')!.textContent).not.toMatch(/One rune for the whole run/);
   });
 
@@ -97,7 +97,7 @@ describe('index.html', () => {
     const crest = document.querySelector<HTMLImageElement>('img.top__crest')!;
     expect(crest.getAttribute('src')).toBe('/hero/logo.webp');
     expect(crest.getAttribute('width')).toBe('480');
-    expect(crest.getAttribute('height')).toBe('524');
+    expect(crest.getAttribute('height')).toBe('492');
     expect(crest.alt).toBe('');
   });
 
@@ -119,8 +119,9 @@ describe('index.html', () => {
   });
 
   it('has a favicon, a touch icon and a theme colour matching the night token', () => {
-    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/art/icon-192.png');
-    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/art/apple-touch-icon.png');
+    expect(document.querySelector('link[rel="icon"][type="image/png"]')!.getAttribute('href')).toBe('/icon-192.png');
+    expect(document.querySelector('link[rel="apple-touch-icon"]')!.getAttribute('href')).toBe('/apple-touch-icon.png');
+    for (const f of ['icon-192.png', 'apple-touch-icon.png']) expect(existsSync(resolve(PUBLIC_DIR, f)), f).toBe(true);
     const tokens = readFileSync(resolve(dirname(INDEX), 'src/styles/tokens.css'), 'utf8');
     const night = /--night:\s*(#[0-9a-f]{3,8})\s*;/i.exec(tokens)![1];
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')!.toLowerCase()).toBe(night.toLowerCase());
@@ -164,13 +165,23 @@ describe('index.html', () => {
     const t = document.querySelector('#ancients')!.textContent!;
     expect(t).toMatch(/16 points/);
     expect(t).toMatch(/hero power/i);
-    expect(t).toMatch(/six Ancients\./);
+    expect(t).toMatch(/6 Ancients in total, and you will choose from 3/);
     const imgs = [...document.querySelectorAll<HTMLImageElement>('#ancients [data-ancient] img')];
     expect(imgs).toHaveLength(6);
     expect(imgs.map((i) => i.getAttribute('src'))).toEqual(
       ['bonds', 'death', 'fortune', 'genesis', 'time', 'war'].map((n) => `/art/ancients/${n}.webp`),
     );
     for (const name of ['Bonds', 'Death', 'Fortune', 'Genesis', 'Time', 'War']) expect(t).toContain(name);
+  });
+
+  it('introduces Indy and his standard hero power between the six Ancients and the showcase', () => {
+    const base = document.querySelector('#ancients > .herobase')!;
+    expect(base.previousElementSibling!.classList.contains('ancients')).toBe(true);
+    expect(base.nextElementSibling!.classList.contains('ashow')).toBe(true);
+    expect(base.querySelector('h3')!.textContent).toBe('Indy');
+    // The game's own wording for Masterwork (packages/sim/src/heroes.ts).
+    expect(base.querySelector('.herobase__text')!.textContent).toBe('MasterworkMake a friendly minion Gilded. Recharges after you spend 75 Gold.');
+    for (const src of ['/art/heroes/indy.webp', '/art/powers/indy.webp']) expect(base.querySelector(`img[src="${src}"]`), src).not.toBeNull();
   });
 
   it('shows the ladder medals and the five pack rarities, and says Aether is never bought', () => {
@@ -180,19 +191,58 @@ describe('index.html', () => {
     const earn = document.querySelector('#earn')!.textContent!;
     expect(earn).toMatch(/free to earn and unlock, always/i);
     const lede = document.querySelector('#earn .lede')!.textContent!.replace(/\s+/g, ' ');
-    expect(lede).toMatch(/Pack Shop/);
-    expect(lede).toMatch(/Aether is never bought with real money\./);
+    expect(earn).toMatch(/The Pack Shop/);
+    expect(lede).toMatch(/Aether is not and will never be purchasable with real money\./);
     // Chests are retired in the game: the page must not bring them back.
     expect(document.body.textContent).not.toMatch(/\bchests?\b/i);
     expect([...document.querySelectorAll('#earn [data-pack]')].map((p) => p.getAttribute('data-pack'))).toEqual(['common', 'rare', 'epic', 'legendary', 'ancient']);
     for (const c of ['Common', 'Rare', 'Epic', 'Legendary', 'Ancient']) expect(earn).toContain(c);
   });
 
-  it('names all three other modes', () => {
-    expect(document.querySelector('#modes h2')!.textContent).toBe('Other game modes');
-    const imgs = [...document.querySelectorAll<HTMLImageElement>('#modes img[data-mode]')];
-    expect(imgs.map((i) => i.getAttribute('data-mode'))).toEqual(['versus', 'duos', 'gauntlet']);
-    for (const i of imgs) expect(i.getAttribute('src')).toBe(`/captures/mode-${i.getAttribute('data-mode')}.jpg`);
+  it('Live Games sits with the Career page, under the medals, and not in the modes stage', () => {
+    const live = document.querySelector('#tracking > [data-live]')!;
+    expect(live.previousElementSibling!.classList.contains('ranks')).toBe(true);
+    // It is laid out like the section it sits in: a label, a heading and a lede beside a framed picture.
+    expect(live.querySelector('.live__words > .eyebrow')!.textContent).toBe('Live Games');
+    expect(live.querySelector('.live__words > h3')!.textContent).toBe('Watch any game as it happens');
+    expect(live.querySelector('.live__words > .lede')!.textContent!.length).toBeGreaterThan(80);
+    expect(live.querySelector<HTMLImageElement>('figure.capture > img')!.getAttribute('src')).toBe('/modes/live-games.webp');
+    expect(existsSync(resolve(PUBLIC_DIR, 'modes/live-games.webp'))).toBe(true);
+    expect(live.querySelectorAll('.mode__facts > li')).toHaveLength(3);
+    expect(live.hasAttribute('role')).toBe(false);
+    expect(document.querySelector('#modes')!.textContent).not.toMatch(/Live Games/);
+  });
+
+  it('the modes stage gives all five modes a tab and a full panel', () => {
+    expect(document.querySelector('#modes h2')!.textContent).toBe('Five ways to play');
+    const ids = ['versus', 'tag-team', 'ranked-duos', 'gauntlet', 'practice'];
+    const tabs = [...document.querySelectorAll('#modes [data-stage] [role="tablist"] > [role="tab"]')];
+    expect(tabs.map((t) => t.id)).toEqual(ids.map((i) => `mode-tab-${i}`));
+    // One tab starts selected; with scripts off every panel shows, so none is hidden in the markup.
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    for (const [n, id] of ids.entries()) {
+      const tab = tabs[n]!;
+      const panel = document.getElementById(`mode-${id}`)!;
+      expect(tab.getAttribute('aria-controls'), id).toBe(panel.id);
+      expect(panel.getAttribute('role'), id).toBe('tabpanel');
+      expect(panel.getAttribute('aria-labelledby'), id).toBe(tab.id);
+      expect(panel.hasAttribute('hidden'), id).toBe(false);
+      expect(panel.querySelector('h3')!.textContent, id).toBe(tab.textContent);
+      const art = panel.querySelector<HTMLImageElement>('img.mode__art')!;
+      expect(art.getAttribute('src'), id).toBe(`/modes/${id}.webp`);
+      expect(art.alt.length, id).toBeGreaterThan(10);
+      expect(existsSync(resolve(PUBLIC_DIR, `modes/${id}.webp`)), id).toBe(true);
+      expect(panel.querySelector('.mode__hook')!.textContent!.length, id).toBeGreaterThan(10);
+      expect(panel.querySelector('.mode__text')!.textContent!.length, id).toBeGreaterThan(80);
+      expect(panel.querySelectorAll('.mode__facts > li'), id).toHaveLength(3);
+      expect(panel.querySelectorAll('.mode__stats > li'), id).toHaveLength(3);
+    }
+    // An arrow at each side of the panels, each named for screen readers.
+    expect(document.querySelector('#modes .stage__deck > [data-stage-prev]')!.getAttribute('aria-label')).toBe('Previous mode');
+    expect(document.querySelector('#modes .stage__deck > [data-stage-next]')!.getAttribute('aria-label')).toBe('Next mode');
+    expect(document.querySelectorAll('#modes .stage__deck > [role="tabpanel"]')).toHaveLength(5);
+    // Modes that are not live stay off the page.
+    expect(document.querySelector('#modes')!.textContent).not.toMatch(/Trial|Cascade/i);
   });
 
   it('every section has an eyebrow and exactly one h2', () => {
@@ -223,19 +273,19 @@ describe('index.html', () => {
     expect(t).not.toMatch(/seven other players/i);
     expect(t).not.toMatch(/eight-player/i);
     expect(t).toMatch(/lobby of eight/);
-    expect(t).toMatch(/other players' boards/);
+    expect(t).toMatch(/snapshots of other players/);
   });
 
   it('save copy never implies quitting without saving keeps your game', () => {
     const t = document.querySelector('#async [data-point="save"]')!.textContent!;
-    expect(t).toMatch(/Save and quit, then continue where you left off\./);
+    expect(t).toMatch(/Save and quit, then continue where you left off/);
     expect(t).not.toMatch(/close the game/i);
   });
 
   it('has share metadata and the fonts', () => {
     expect(document.title.length).toBeGreaterThan(0);
     // Share cards and the canonical link carry the real address in full.
-    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg');
+    expect(document.querySelector('meta[property="og:image"]')!.getAttribute('content')).toBe('https://projectascent.app/share.jpg?v=2');
     expect(document.querySelector('meta[property="og:url"]')!.getAttribute('content')).toBe('https://projectascent.app/');
     expect(document.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe('https://projectascent.app/');
     expect(document.title).not.toMatch(/waits for you/i);

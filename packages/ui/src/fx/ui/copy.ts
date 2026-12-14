@@ -46,6 +46,10 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'Screen',
     blurb: 'Draws nothing — fires SCREEN juice: a camera shake, a full-screen flash, and/or a sound. Impacts, gilds, big moments.',
   },
+  lens: {
+    label: 'Glass lens',
+    blurb: 'Draws nothing: bends the board and cards behind it like glass. A ripple ring, a magnifying bead or a glass disc that grows and fades. Desktop app only; keep to one or two.',
+  },
   ribbon: {
     label: 'Trail',
     blurb: 'A tapering band that follows the moving head — a motion trail. Needs a scenario that MOVES.',

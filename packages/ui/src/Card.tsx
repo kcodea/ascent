@@ -30,6 +30,7 @@ import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
+import { startGlassPlate } from './glassPlate';
 import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
 import { useBoardTierBadgesOn } from './boardTierBadges';
 import { useTierBadgeStyle } from './tierBadgeStyle';
@@ -1077,6 +1078,7 @@ export const Card = memo(function Card({
   // ("nothing should ever changed for gilded cards") and never on a Whisper, whose plate is its Set 4 identity.
   const plateLookCtx = useCardPlateLook();
   const plateLook = plateLookCtx && !card.golden && !whisperLook ? plateLookCtx : null;
+  if (plateLook?.frosted) startGlassPlate(); // Simple Glass: bend the board behind the plate (glassPlate.ts); one boolean check after the first card
   const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
     : card.golden ? GILDED_PLATE_SRC
     : plateLook ? plateLook.plate

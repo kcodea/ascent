@@ -28,7 +28,7 @@
 import { crashLogActive, onRecentStep, recentSteps, type RecentStep } from './crashLog';
 import { tryInsert, type CrashInsert, type CrashReportRow } from './crashReport';
 import { appInfo, clientPlatform, type ClientPlatform } from './clientPlatform';
-import { takeDesktopCrashReports } from './desktop';
+import { takeDesktopCrashReports, takeDesktopLastExit, type DesktopLastExit } from './desktop';
 
 export const ERR_PENDING_KEY = 'ascent.errreport.pending.v1';
 export const ERR_DAY_KEY = 'ascent.errreport.day.v1';
@@ -58,8 +58,10 @@ const MAX_COMPONENT_STACK = 1500;
 
 export type ErrorKind =
   | 'error' | 'rejection' | 'render' | 'crash-session' | 'cloud_moved'
-  | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection';
-const DESKTOP_KINDS: ReadonlySet<string> = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection']);
+  | 'renderer-gone' | 'child-gone' | 'renderer-hang' | 'main-exception' | 'main-rejection'
+  /** The desktop shell's main process did not run for 2 s or more (the window froze): crashReports.cjs createStallMeter. */
+  | 'main-stall';
+const DESKTOP_KINDS: ReadonlySet<string> = new Set(['renderer-gone', 'child-gone', 'renderer-hang', 'main-exception', 'main-rejection', 'main-stall']);
 
 type Detail = Record<string, string | number | boolean>;
 
@@ -237,6 +239,7 @@ export function desktopRecord(raw: unknown, session: string): ErrorRecord | null
   const put = (k: string, v: string | number | undefined): void => { if (v !== undefined) detail[k] = v; };
   put('reason', str(r.reason, 40)); put('exitCode', num(r.exitCode)); put('processType', str(r.processType, 40));
   put('serviceName', str(r.serviceName, 80)); put('uptimeS', num(r.uptimeS));
+  put('stallMs', num(r.ms));
   const app = (r.app ?? {}) as Record<string, unknown>;
   put('exeVersion', str(app.version, 40)); put('electron', str(app.electron, 40)); put('chrome', str(app.chrome, 40));
   const os = (r.os ?? {}) as Record<string, unknown>;
@@ -310,6 +313,25 @@ export function mergeDesktopCrashes(sessions: ErrorRecord[], desktop: ErrorRecor
     return { ...d, steps: s!.steps, detail: { ...(d.detail ?? {}), ...(s!.detail ?? {}) } };
   });
   return [...out, ...left];
+}
+
+/** A quit's last page write can land a moment after the shell stamped the quit. */
+const EXIT_SLACK_MS = 5000;
+
+/**
+ * Pure (R-CRASH-QUIT-01): the desktop shell's word on how the last launch ended, applied to the sentinel's crashed
+ * sessions. The sentinel only knows the page's "I closed" write never reached the disk, which a normal quit can also
+ * cause. The shell knows for certain. A session that lived inside a launch the shell saw QUIT is dropped: it was a
+ * quit. A session from a launch the shell saw die is kept and marked `shellExit: 'unclean'`, so a reader can tell it
+ * from the unmarked ones (an older shell, or a session from an earlier launch). `exit` null changes nothing.
+ */
+export function applyShellExit(sessions: ErrorRecord[], exit: DesktopLastExit | null): ErrorRecord[] {
+  if (!exit) return sessions;
+  const from = exit.startedAt - EXIT_SLACK_MS;
+  const inLaunch = (s: ErrorRecord): boolean => s.kind === 'crash-session' && s.at >= from
+    && (exit.endedAt === null || s.at <= exit.endedAt + EXIT_SLACK_MS);
+  if (exit.clean) return sessions.filter((s) => !inLaunch(s));
+  return sessions.map((s) => (inLaunch(s) ? { ...s, detail: { ...(s.detail ?? {}), shellExit: 'unclean' } } : s));
 }
 
 // ── the row ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -561,9 +583,11 @@ export function installErrorReporting(): void {
     let crashed: ErrorRecord[] = [];
     try { if (!crashLogActive()) crashed = installSentinel(deps, id, platform); } catch { crashed = []; }
     if (platform === 'desktop') {
-      void takeDesktopCrashReports().then((raw) => {
+      void Promise.all([takeDesktopCrashReports(), takeDesktopLastExit()]).then(([raw, exit]) => {
         const desk = raw.map((r) => desktopRecord(r, id)).filter((r): r is ErrorRecord => r !== null);
-        rep.handOver(mergeDesktopCrashes(crashed, desk));
+        // Pair first: a crashed session the shell also reported (`renderer-gone`) becomes the shell's report, which is
+        // never dropped. Only a session left unpaired is asked "was that a quit?".
+        rep.handOver(applyShellExit(mergeDesktopCrashes(crashed, desk), exit));
       }, () => rep.handOver(crashed));
     } else rep.handOver(crashed);
   } catch { /* reporting is best-effort */ }

@@ -19,7 +19,8 @@
  * ── The handler serves from disk WITH cache headers (2026-09-04) ──────────────────────────────────────
  * It used to proxy every request through `net.fetch(file://…)` with no headers, so Chromium could cache
  * nothing and re-requested every evicted image/clip/chunk through a main-process round trip — the exe hitched
- * ("worse as the game went on") while the identical bundle was smooth in Chrome. See the handler.
+ * ("worse as the game went on") while the identical bundle was smooth in Chrome. See appProtocol.cjs, which also
+ * reads every file without making this process wait for the disk (R-DESKTOP-ASYNC-READ-01).
  */
 const { Menu, app, BrowserWindow, dialog, ipcMain, protocol, net, screen, shell, systemPreferences } = require('electron');
 const path = require('node:path');
@@ -33,6 +34,8 @@ const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
 const { guardGameWindow } = require('./navigationGuard.cjs');
+const { createAppHandler } = require('./appProtocol.cjs');
+const { PAK_NAME, openPak, pakKey } = require('./gamePak.cjs');
 
 // ── SMOKE MODE (scripts/release-desktop.mjs) ──────────────────────────────────────────────────────────────
 // `ASCENT_SMOKE=1` turns the shell into a self-check of the packaged bundle: a windowed (not fullscreen) boot
@@ -72,7 +75,7 @@ app.on('second-instance', () => {
   win.show();
   win.focus();
 });
-const smoke = { requests: 0, missing: [], consoleErrors: [], networkErrors: [] };
+const smoke = { requests: 0, fromPak: 0, missing: [], consoleErrors: [], networkErrors: [] };
 /** What the launcher smoke saw of the launcher (null outside it). `console` holds the launcher page's console lines. */
 const smokeLauncher = LAUNCHER_SMOKE
   ? { shown: false, ready: false, entered: false, bridgeFlag: null, console: [], focusSamples: {}, held: null }
@@ -85,14 +88,34 @@ let smokeFinished = false;
 // CRASH REPORTS (R-CRASH-REPORT-DESKTOP-01, crashReports.cjs): a renderer / GPU process gone, a hung window and this
 // process's own uncaught errors go to a small file the next game session sends. Not in smoke runs (a self-check must not
 // leave reports behind, and it has its own failure report).
-const crashes = ANY_SMOKE ? null : installCrashRecording({ app, ipcMain, fs, path, os, process });
-if (ANY_SMOKE) ipcMain.handle('ascent:take-crash-reports', () => []);
+// A second instance (no lock) is on its way out: it must not record anything, least of all overwrite how the FIRST
+// instance's last launch ended (R-CRASH-QUIT-01).
+const crashes = ANY_SMOKE || !GOT_LOCK ? null : installCrashRecording({ app, ipcMain, fs, path, os, process, getPowerMonitor: () => require('electron').powerMonitor });
+if (!crashes) {
+  ipcMain.handle('ascent:take-crash-reports', () => []);
+  ipcMain.handle('ascent:take-last-exit', () => null);
+}
 
 /** The web build. Packaged: copied into resources/ by electron-builder. Dev: read straight from the repo. */
 const BOOT = globalThis.__ascentBoot ?? null;
 const DIST = BOOT?.distDir ?? (app.isPackaged
   ? path.join(process.resourcesPath, 'dist')
   : path.join(__dirname, '..', 'web', 'dist'));
+
+// THE GAME PAK (gamePak.cjs, R-DESKTOP-PAK-01): an installed game holds the whole web build as ONE file, `dist/game.pak`,
+// opened once here and read by byte range for every app:// request. No pak (a dev run, the zip exe, a build from before
+// it): `pakReady` resolves null and the folder is served as loose files. `pakNow` is the same reader once it is open,
+// for the few callers that cannot wait.
+let pakNow = null;
+const pakReady = openPak({ file: path.join(DIST, PAK_NAME), fs }).then((pak) => { pakNow = pak; return pak; }, () => null);
+/** "Does the bundle hold this file?" for a path under DIST: the folder, or the pak. The launcher asks it for a picture. */
+const distFs = {
+  existsSync: (full) => {
+    if (fs.existsSync(full)) return true;
+    const rel = path.relative(path.resolve(DIST), path.resolve(String(full)));
+    return !rel.startsWith('..') && !path.isAbsolute(rel) && !!pakNow?.has(pakKey(rel) ?? '');
+  },
+};
 
 // Must run BEFORE app-ready. `standard` gives it a real origin; `secure` puts it in a secure context (Web
 // Audio, WebGL and Supabase all behave as they do over https); `supportFetchAPI` lets the bundle's own
@@ -172,7 +195,8 @@ function createWindow({ behindLauncher = false } = {}) {
 /** The smoke report goes to ASCENT_SMOKE_OUT, or stdout. Every report names the files that ran (pack or built-in) and the version. */
 function writeSmokeReport(fields) {
   smokeFinished = true;
-  const report = { ...fields, ...smokeIdentity(BOOT, app.getVersion()) };
+  // `pakFiles`: how many files the game pak holds (0 = no pak, the folder was served); `fromPak`: requests it answered.
+  const report = { ...fields, ...smokeIdentity(BOOT, app.getVersion()), pakFiles: pakNow ? pakNow.paths().length : 0, fromPak: smoke.fromPak };
   const out = process.env.ASCENT_SMOKE_OUT;
   if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
   else console.log(JSON.stringify(report, null, 2));
@@ -302,43 +326,13 @@ ipcMain.on('ascent:toggle-fullscreen', (event) => {
 
 app.whenReady().then(() => {
   if (!GOT_LOCK) return; // a second instance: app.exit(0) is already on its way
-  const MIME = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-    '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'audio/mp4', '.ogg': 'audio/ogg',
-    '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8',
-  };
-  protocol.handle('app', (request) => {
-    const { pathname } = new URL(request.url);
-    const rel = pathname === '/' || pathname === '' ? '/index.html' : decodeURIComponent(pathname);
-    const target = path.normalize(path.join(DIST, rel));
-    // Path-traversal guard: a crafted `app://ascent/../../…` must not escape the bundle.
-    if (!target.startsWith(DIST)) return new Response('Forbidden', { status: 403 });
-    // A request for a file the bundle does not contain is a real 404 (not a protocol error), and in smoke
-    // mode it is recorded — this is the authoritative "every asset the game asked for exists" check.
-    if (!fs.existsSync(target)) {
-      if (ANY_SMOKE) smoke.missing.push(rel);
-      return new Response('Not Found', { status: 404 });
-    }
-    if (ANY_SMOKE) smoke.requests++;
-    // SERVE FROM DISK WITH CACHE HEADERS (2026-09-04). This used to proxy through `net.fetch(file://…)` with no
-    // headers, so Chromium could not cache a single response: every image, clip or chunk the renderer needed —
-    // and needed AGAIN once its cache evicted it under memory pressure — was a fresh round trip through the main
-    // process. The owner measured it: the same bundle was "butter smooth" in Chrome from a local static server,
-    // hitched in the exe "worse as the game went on", and a bisect exe loading over http was smooth in this same
-    // shell. Vite's `assets/` are content-hashed (immutable forever); the rest is fixed for the life of the exe.
-    const body = require('node:fs').readFileSync(target);
-    const ext = path.extname(target).toLowerCase();
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'Content-Type': MIME[ext] ?? 'application/octet-stream',
-        'Content-Length': String(body.byteLength),
-        'Cache-Control': rel.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
-      },
-    });
-  });
+  // Every file of the web build, read WITHOUT making this process wait for the disk (appProtocol.cjs,
+  // R-DESKTOP-ASYNC-READ-01), with the cache headers that keep Chromium from asking twice.
+  protocol.handle('app', createAppHandler({
+    dist: DIST, fsp: fs.promises, path, pak: pakReady,
+    onMissing: (rel) => { if (ANY_SMOKE) smoke.missing.push(rel); },
+    onServed: (_rel, from) => { if (ANY_SMOKE) { smoke.requests++; if (from === 'pak') smoke.fromPak++; } },
+  }));
 
   // `ASCENT_SMOKE=1`: no launcher, the game window opens directly (exactly as before the launcher). Otherwise the
   // launcher opens in front and holds the game window invisible behind it until Enter (launcher/launcherShell.cjs).
@@ -349,7 +343,7 @@ app.whenReady().then(() => {
       BrowserWindow, ipcMain, screen, app,
       createGameWindow: createWindow,
       updater: { getUpdateStatus, installNow },
-      fs, distDir: DIST, launcherDir: path.join(__dirname, 'launcher'), version: app.getVersion(),
+      fs: distFs, distDir: DIST, launcherDir: path.join(__dirname, 'launcher'), version: app.getVersion(),
       icon: path.join(__dirname, 'icon.png'),
       autoInstall: AUTO_INSTALL,
       replay: process.env.ASCENT_LAUNCHER_REPLAY === '1',

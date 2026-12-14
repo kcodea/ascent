@@ -2,7 +2,7 @@
 
 **Effective date:** [date of publication]
 
-These terms are an agreement between you and **[your legal name, as shown on the App Store and Google Play]** ("we",
+These terms are an agreement between you and **Michael Neaton** ("we",
 "us") about your use of ASCENT ("the game") on Windows, in a web browser, on iPhone and iPad, and on Android, and
 the website **https://projectascent.app**. By playing the game you agree to them. If you do not agree, please do not play.
 
@@ -131,12 +131,12 @@ where you live.
 
 ## 12. Law and disputes
 
-- These terms are governed by the laws of **[your state, e.g. the State of ___, USA]**, without regard to its
+- These terms are governed by the laws of the Commonwealth of Massachusetts, USA, without regard to its
   conflict-of-law rules. If you live in a country whose consumer law gives you protections that cannot be waived,
   you keep them.
 - Please email us first. Most problems can be sorted out that way.
 - If a dispute cannot be settled that way, it will be heard in the state or federal courts located in
-  **[your county and state]**, and you and we agree to those courts. This does not stop you bringing a claim in
+  Hampden County, Massachusetts, and you and we agree to those courts. This does not stop you bringing a claim in
   the courts of the place you live where the law gives you that right.
 
 ## 13. Apple and Google

@@ -2,7 +2,7 @@
 
 **Effective date:** [date of publication]
 
-ASCENT ("the game") is made and operated by **[your legal name, as shown on the App Store and Google Play]**
+ASCENT ("the game") is made and operated by **Michael Neaton**
 ("we", "us"). This policy explains what information the game collects, why, who it is shared with, and the choices
 you have. It covers the game on Windows, in a web browser, on iPhone and iPad, and on Android, and the website
 **https://projectascent.app**.
@@ -118,12 +118,11 @@ and only so they can provide that service:
 
 | Company | What it does for us |
 |---|---|
-| Supabase | Stores accounts, game data and files; sends sign-in emails through its email provider **[Resend: confirm]** |
+| Supabase | Stores accounts, game data and files; sends sign-in emails through its email provider, Resend |
 | Cloudflare | Runs live matches, friends and chat, and hosts the website |
 | GitHub | Hosts the Windows download; the Windows app checks it for updates |
 | Apple and Google | Distribute the mobile apps and deliver their updates |
 | Discord | Receives automated alerts for our team when the game has problems. These contain counts and error summaries, never account details |
-| **[Netlify: remove if retired before launch]** | Hosts the browser version of the game |
 
 Each of these companies receives your IP address when your device connects to it, as any internet service does.
 
@@ -181,7 +180,7 @@ them. If you believe a child has given us personal information, email us and we 
 
 ## Where information is processed
 
-Our service providers store and process information in **[the United States: confirm the Supabase region]** and
+Our service providers store and process information in the United States and
 may process it in other countries. By using the game you understand your information may be transferred to and
 processed in countries other than your own.
 
@@ -198,5 +197,5 @@ change is significant we will tell players in the game.
 
 ## Contact
 
-**[Your legal name]**
+**Michael Neaton**
 support@projectascent.app

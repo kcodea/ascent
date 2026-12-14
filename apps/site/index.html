@@ -39,12 +39,9 @@
         if (c) d.documentElement.classList.add(c);
       })(navigator, document);
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap"
-    />
+    <!-- The fonts ship with the page (scripts/fetch-fonts.mjs): nothing is fetched from Google, so no visitor's
+         address goes there to draw text, and the fonts work offline. -->
+    <link rel="stylesheet" href="./fonts/fonts.css" />
   </head>
   <body>
     <header id="top" class="top">

@@ -1,0 +1,8 @@
+/* REPORT A PLAYER (R-PLAYER-REPORT-01). The window is the kit's PhDialog; this is only the form's spacing and the text
+   link a lobby opponent's pinned card carries. The global rule paints the game cursor on buttons: no cursor here. */
+.rpt-form { display: flex; flex-direction: column; align-items: stretch; gap: calc(16 * var(--phu)); width: 100%; text-align: left; }
+.rpt-form .phk-segrow { flex-wrap: wrap; justify-content: center; }
+.rpt-link { display: block; margin: 8px auto 0; padding: 2px 6px; border: none; background: none; font: inherit; font-size: 0.85em;
+  color: rgba(240, 208, 137, 0.75); text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .rpt-link:hover { color: #f0d089; } }
+.rpt-link:focus-visible { outline: 1px solid #f0d089; outline-offset: 2px; }

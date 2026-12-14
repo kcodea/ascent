@@ -1,6 +1,6 @@
 // The Moderation tab's pure logic (no DOM), so it is unit tested: names, labels, the confirm text, the action bodies,
 // the log lines, the tab's count and the view in the URL hash.
-import type { DmReport, FlagKind, LogEntry, ModAction, NameFlag, Who } from './modTypes';
+import type { DmReport, FlagKind, LogEntry, ModAction, NameFlag, Who, PlayerReport } from './modTypes';
 
 export type View = 'analytics' | 'moderation';
 
@@ -25,10 +25,29 @@ export function handle(w: Who | null | undefined): string {
 }
 
 /** The open items the Moderation tab's count shows (reports + names). */
-export const openCount = (c: { reports: number; names: number } | null | undefined): number => (c ? c.reports + c.names : 0);
+export const openCount = (c: { reports: number; names: number; players?: number } | null | undefined): number => (c ? c.reports + c.names + (c.players ?? 0) : 0);
 
 export const KIND_LABEL: Record<FlagKind, string> = { account: 'Account', team: 'Duos team', room: 'Versus room' };
 export const REASON_LABEL: Record<DmReport['reason'], string> = { abuse: 'Abuse', spam: 'Spam', cheating: 'Cheating', other: 'Other' };
+/** The four reasons a player can pick when reporting a player (the game's labels). */
+export const PLAYER_REASON_LABEL: Record<PlayerReport['reason'], string> = { name: 'Offensive name', behaviour: 'Abusive behaviour', cheating: 'Cheating', other: 'Something else' };
+export const SOURCE_LABEL: Record<string, string> = { career: 'Career page', friend: 'Friend menu', party: 'Party card', 'versus-room': 'Versus room', lobby: 'Lobby opponent' };
+
+/** "First report" or "Reported by 3 players (2 open)". */
+export function playerReportCountLabel(r: Pick<PlayerReport, 'reportedBy' | 'reportedOpen'>): string {
+  const base = r.reportedBy <= 1 ? 'First report' : `Reported by ${r.reportedBy} players`;
+  return r.reportedOpen > 1 ? `${base} (${r.reportedOpen} open)` : base;
+}
+
+/** The names on a player report: what the reporter saw, and the profile's then and now, only where they differ. */
+export function playerReportNames(r: Pick<PlayerReport, 'seenName' | 'profileName' | 'reported'>): string[] {
+  const now = r.reported ? handle(r.reported) : 'Gone (deleted)';
+  const out: string[] = [];
+  const bare = (n: string): string => n.split('#')[0]!;
+  if (r.seenName && bare(r.seenName) !== bare(now)) out.push(`Seen as: ${r.seenName}`);
+  if (r.profileName && r.profileName !== now) out.push(`Name when reported: ${r.profileName}`);
+  return out;
+}
 
 /** What a reset does, said before it happens (the in-page confirm step). */
 export function resetConfirmText(kind: 'account' | 'team', name: string | null): string {
@@ -53,6 +72,7 @@ const trimNote = (note: string | undefined): string | undefined => {
   return t ? t.slice(0, 500) : undefined;
 };
 export const reviewAction = (reportId: string, note?: string): ModAction => ({ action: 'review', reportId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
+export const reviewPlayerAction = (reportId: string, note?: string): ModAction => ({ action: 'review-player', reportId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
 export const clearAction = (flagId: string, note?: string): ModAction => ({ action: 'clear', flagId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
 export const resetAction = (kind: 'account' | 'team', targetId: string, note?: string): ModAction =>
   ({ action: 'reset', kind, targetId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
@@ -77,6 +97,7 @@ const nameOf = (v: Record<string, unknown> | null): string => {
 export function logLine(e: LogEntry): string {
   switch (e.action) {
     case 'review_report': return 'Marked a DM report reviewed';
+    case 'review_player_report': return 'Marked a player report reviewed';
     case 'clear_flag': return `Cleared the flag on ${(KIND_LABEL[(e.kind ?? 'account') as FlagKind] ?? String(e.kind)).toLowerCase()} "${nameOf(e.before)}"`;
     case 'reset_name': return `Reset ${e.kind === 'team' ? 'team' : 'account'} name "${nameOf(e.before)}" to ${e.kind === 'team' ? 'the default name' : `"${nameOf(e.after)}"`}`;
     default: return String(e.action);

@@ -156,6 +156,8 @@ import { SpectatorEndNotice } from './live/SpectatorEndNotice';
 import { ChatBubbleLayer } from './lobbyChat/ChatBubbleLayer';
 import { InviteNotice } from './friends/InviteNotice';
 import { FriendsDock } from './friends/dock/FriendsDock';
+import { ReportPlayerHost } from './report/ReportPlayerDialog';
+import { TermsNotice } from './legal/TermsNotice';
 import { FriendMenu } from './friends/FriendMenu';
 import { startFriendsPresence } from './friends/friendsStore';
 import { startDirectMessages } from './friends/dm/dmStore';
@@ -837,6 +839,10 @@ export function Game() {
       <LobbyChatPanel />
       <ChatBubbleLayer />
       <FriendsDock />
+      {/* REPORT A PLAYER (R-PLAYER-REPORT-01): one window for every "Report player" action, over every screen. */}
+      <ReportPlayerHost />
+      {/* TERMS AND PRIVACY (R-LEGAL-NOTICE-01): one notice on the main menu, once per device; nothing until published. */}
+      <TermsNotice />
       {/* A direct message whose conversation is not open (R-DM-03): a small toast above the Friends button. */}
       <DmToast />
       {/* An achievement just completed (R-ACH-TOAST-01): ducks in from the left edge, mid-game or when the game settles. */}

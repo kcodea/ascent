@@ -646,6 +646,12 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   Spectating switches. Each setting remembers when it was last changed; when two computers disagree the most recent
   change wins, setting by setting, and a computer still on a default never overwrites the account. The Video tab, key
   bindings and the per-person mute lists stay with each computer. Guests' settings stay on the device.
+- **Deleting an account** (owner 2026-12-13, R-ACCOUNT-DELETE-01). Settings > Account > Delete account, for guests too.
+  The player types their name (the word DELETE with no name) to confirm. Nothing is erased for 14 days: the row then
+  shows the date and **Keep my account**. After 14 days the account and everything on it is erased for good. Boards
+  already played stay in the opponent pool and in other players' match history as "Deleted player #a1b2c3". Replays of
+  the player's own games are erased and can no longer be watched (R-ACCOUNT-DELETE-02, owner 2026-12-14). Known gaps
+  are listed in [`docs/design/2026-12-13-account-deletion.md`](design/2026-12-13-account-deletion.md).
 - **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
   instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.
   **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — of 1000 MMR each** (Bronze 0–1000, Silver
@@ -1969,6 +1975,10 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
   stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
   message and the six before it to moderation and mutes the sender on your screen.
+- **Report a player** (R-PLAYER-REPORT-01): a signed-in player can report another player from their Career page, the
+  friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
+  abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never
+  yourself; a guest is asked to sign in. Bots and generated opponents cannot be reported. Kept 180 days.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

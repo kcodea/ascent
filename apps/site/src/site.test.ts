@@ -235,7 +235,9 @@ describe('index.html', () => {
       expect(panel.querySelector('.mode__hook')!.textContent!.length, id).toBeGreaterThan(10);
       expect(panel.querySelector('.mode__text')!.textContent!.length, id).toBeGreaterThan(80);
       expect(panel.querySelectorAll('.mode__facts > li'), id).toHaveLength(3);
-      expect(panel.querySelectorAll('.mode__stats > li'), id).toHaveLength(3);
+      // Two or three stat chips, as the owner's copy has it for each mode.
+      expect(panel.querySelectorAll('.mode__stats > li').length, id).toBeGreaterThanOrEqual(2);
+      expect(panel.querySelectorAll('.mode__stats > li').length, id).toBeLessThanOrEqual(3);
     }
     // An arrow at each side of the panels, each named for screen readers.
     expect(document.querySelector('#modes .stage__deck > [data-stage-prev]')!.getAttribute('aria-label')).toBe('Previous mode');
@@ -293,10 +295,9 @@ describe('index.html', () => {
     expect(document.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBeTruthy();
     expect(document.querySelector('meta[property="og:description"]')!.getAttribute('content')).toBeTruthy();
     expect(document.querySelector('meta[name="twitter:card"]')!.getAttribute('content')).toBe('summary_large_image');
-    const fonts = document.querySelector<HTMLLinkElement>('link[href^="https://fonts.googleapis.com/css2"]')!.href;
-    expect(fonts).toContain('Outfit:wght@500;700;800;900');
-    expect(fonts).toContain('Nunito+Sans:wght@400;600;700');
-    expect(fonts).toContain('display=swap');
+    // The fonts ship with the site (scripts/fetch-fonts.mjs): no page links Google Fonts.
+    expect(document.querySelector('link[rel="stylesheet"][href="./fonts/fonts.css"]')).not.toBeNull();
+    expect(document.documentElement.outerHTML).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
   it('keeps the module entry script', () => {

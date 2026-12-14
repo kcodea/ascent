@@ -1,7 +1,7 @@
 // MADE-UP moderation data for local work on the page (the dev / preview server answers /api/moderation/* with it; see
 // vite.config.ts). It never ships: the deployed /api/moderation/* are the Pages Functions, which read the database.
 // Every player, message and name here is invented. Actions change this in-memory copy, like the real SQL would.
-import type { DmReport, LogEntry, ModAction, ModQueue, ModSearch, NameFlag, NamesFilter, ReportsFilter, Who } from './modTypes';
+import type { DmReport, LogEntry, ModAction, ModQueue, ModSearch, NameFlag, NamesFilter, PlayerReport, ReportsFilter, Who } from './modTypes';
 
 const who = (n: number, name: string, tag: string): Who => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name, tag });
 const P = {
@@ -11,7 +11,7 @@ const P = {
 const ago = (now: number, min: number): string => new Date(now - min * 60_000).toISOString();
 const id = (prefix: string, n: number): string => `${prefix}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-interface Store { reports: DmReport[]; names: NameFlag[]; log: LogEntry[]; accounts: Array<Who & { gamesPlayed?: number }>; teams: Array<{ id: string; name: string | null; members: Who[] }>; seq: number }
+interface Store { players: PlayerReport[]; reports: DmReport[]; names: NameFlag[]; log: LogEntry[]; accounts: Array<Who & { gamesPlayed?: number }>; teams: Array<{ id: string; name: string | null; members: Who[] }>; seq: number }
 let store: Store | null = null;
 
 function seed(now: number): Store {
@@ -64,7 +64,17 @@ function seed(now: number): Store {
   accounts[7] = { ...accounts[7]!, name: 'Nazi Gold' };
   accounts[5] = { ...accounts[5]!, name: 'Retard Rex' };
   const teams = [{ id: teamId, name: 'Admin Squad', members: [P.ash, P.eve] }, { id: id('33333333', 2), name: 'Moonlight Duo', members: [P.brin, P.cole] }];
-  return { reports, names, log, accounts, teams, seq: 3 };
+  // Players reported by players (R-PLAYER-REPORT-01): a name seen on a lobby tile, and a cheating report with a note.
+  const pr = (n: number, reason: PlayerReport['reason'], reporter: Who, reported: Who, min: number, more: Partial<PlayerReport> = {}): PlayerReport => ({
+    id: id('44444444', n), createdAt: ago(now, min), reason, status: 'open', note: null, source: 'lobby', seenName: reported.name,
+    profileName: `${reported.name}#${reported.tag}`, reviewedAt: null, reviewedBy: null, modNote: null, reporter, reported, reportedBy: 1, reportedOpen: 1, ...more,
+  });
+  const players: PlayerReport[] = [
+    pr(1, 'name', P.ash, P.hal, 8, { seenName: 'Nazi Gold', profileName: 'Nazi Gold#8812', reportedBy: 2, reportedOpen: 2 }),
+    pr(2, 'name', P.eve, P.hal, 95, { seenName: 'Nazi Gold', profileName: 'Nazi Gold#8812', source: 'career', reportedBy: 2, reportedOpen: 2 }),
+    pr(3, 'cheating', P.brin, P.cole, 200, { source: 'versus-room', note: 'Their board had nine minions in round 4.' }),
+  ];
+  return { players, reports, names, log, accounts, teams, seq: 3 };
 }
 
 const get = (now: number): Store => (store ??= seed(now));
@@ -76,7 +86,8 @@ export function fixtureQueue(q: { reports?: string | null; names?: string | null
   const rf = (q.reports ?? 'open') as ReportsFilter;
   const nf = (q.names ?? 'open') as NamesFilter;
   return {
-    counts: { reports: s.reports.filter((r) => r.status === 'open').length, names: s.names.filter((n) => n.status === 'open').length },
+    counts: { reports: s.reports.filter((r) => r.status === 'open').length, names: s.names.filter((n) => n.status === 'open').length, players: s.players.filter((r) => r.status === 'open').length },
+    players: s.players.filter((r) => (rf === 'open' ? r.status === 'open' : rf === 'reviewed' ? r.status !== 'open' : true)),
     reports: s.reports.filter((r) => (rf === 'open' ? r.status === 'open' : rf === 'reviewed' ? r.status !== 'open' : true)),
     names: s.names.filter((n) => (nf === 'open' ? n.status === 'open' : nf === 'done' ? n.status !== 'open' : true)),
     log: s.log,
@@ -112,6 +123,15 @@ export function fixtureAction(a: ModAction, actor = 'you@example.com', now = Dat
     Object.assign(r, { status: 'reviewed', reviewedAt: at, reviewedBy: actor, note: a.note ?? r.note });
     for (const o of s.reports) if (o.sender?.id === r.sender?.id) o.senderOpen = s.reports.filter((x) => x.sender?.id === r.sender?.id && x.status === 'open').length;
     log({ action: 'review_report', kind: 'dm_report', targetId: r.id, before, after: { status: r.status, note: r.note }, note: a.note ?? null });
+    return [200, { ok: true }];
+  }
+  if (a.action === 'review-player') {
+    const r = s.players.find((x) => x.id === a.reportId);
+    if (!r) return [409, { error: 'not_found' }];
+    const before = { status: r.status, reason: r.reason };
+    Object.assign(r, { status: 'reviewed', reviewedAt: at, reviewedBy: actor, modNote: a.note ?? r.modNote });
+    for (const o of s.players) if (o.reported?.id === r.reported?.id) o.reportedOpen = s.players.filter((x) => x.reported?.id === r.reported?.id && x.status === 'open').length;
+    log({ action: 'review_player_report', kind: 'account', targetId: r.reported?.id ?? null, before, after: { status: r.status, reason: r.reason }, note: a.note ?? null });
     return [200, { ok: true }];
   }
   if (a.action === 'clear') {

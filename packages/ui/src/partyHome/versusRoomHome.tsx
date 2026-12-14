@@ -26,6 +26,7 @@ import { heroThumb } from '../art';
 import { hideDragCursorVeil, showDragCursorVeil } from '../dragCursorVeil';
 import { getDragFeel } from '../dragFeel';
 import { addFriend, friendsAccount, relationOf, useFriends } from '../friends/friendsStore';
+import { canReportPlayer, openReportPlayer } from '../report/reportPlayer';
 import { Icon } from '../Icon';
 import { currentUserId } from '../identity';
 import { pageHidden } from '../net/backoff';
@@ -373,7 +374,11 @@ export function useVersusRoomHome(root: RefObject<HTMLElement>, phone: boolean, 
     const canFriend = !mineCard && friendsAccount() && !!friendsList && relationOf(m.userId, { list: friendsList }) === 'none';
     const items: { label: string; run: () => void }[] = mineCard
       ? open ? [...openSeats.map((s) => ({ label: `Move to seat ${s.slice(1)}`, run: () => { sfx.play(); void homeTakeSeat(s); } })), { label: 'Move to spectators', run: () => { sfx.sell(); void homeTakeSeat('spectator'); } }] : []
-      : canFriend ? [{ label: 'Add friend', run: () => { sfx.pulse(); void addFriend(m.userId); } }] : [];
+      : [
+          ...(canFriend ? [{ label: 'Add friend', run: () => { sfx.pulse(); void addFriend(m.userId); } }] : []),
+          // R-PLAYER-REPORT-01: every other player in the room can be reported (the window is the second step).
+          ...(canReportPlayer(m.userId, me) ? [{ label: 'Report player', run: () => { sfx.pulse(); openReportPlayer({ userId: m.userId, name: m.displayName, source: 'versus-room' }); } }] : []),
+        ];
     return (
       <SeatBanner key={m.userId} side={side} i={i} size={size} mirrored={roomMirrored(mode, side)} menuRight={roomMenuRight(mode, side)} m={m} rival={!mineCard && !!role && role !== 'spectator' && (mode !== 'duos' || teamOf(side) !== teamOf(role as VersusGroupSeat))} rank={mineCard ? myRank : undefined} server={seatData.get(m.userId)} thumb={phone} host={m.userId === room.host_user_id} over={over} hidden={drag?.userId === m.userId}
         pools={running ? seatPools(match, side) : null} sealed={room.status === 'sealed'} draggable={mineCard && myDraggable} onPointerDown={(e) => begin(e, m.userId)}

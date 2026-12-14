@@ -469,9 +469,32 @@ function isEditing(): boolean {
 /** Back from the page scale to a scale-1 page (a diagnostics switch, or a big tablet). */
 function leavePageScale(): void {
   pageScaleNow = 1;
+  pageFitKey = null;
   setPixiPageScale(1);
   document.documentElement.removeAttribute('data-page-scale');
   setViewportMeta(DEVICE_VIEWPORT);
+}
+
+/**
+ * THE SETTLED PAGE FIT (R-PHONE-ZOOM-SETTLE-01, owner 2026-12-14 on an iPhone 17: "the screen constantly subtly warbling,
+ * like slightly in and out, and its horribly laggy and choppy"). The page scale is applied by writing the meta viewport,
+ * and the browser answers with a visualViewport `resize`. Its answer is rounded to whole layout px, so the screen size
+ * read back differs from the one just fitted by a fraction of a screen px. Fitting THAT gave a layout one px narrower,
+ * a new meta viewport, another answer one px wider, and so on for the whole run (traced: width=2234 / width=2233, four
+ * times a second), each step rebuilding every Pixi canvas. So a fit for the same screen, within a rounding error, IS the
+ * fit already applied: nothing is written and no listener hears of it. A real change (a rotation, a browser bar, the
+ * keyboard, entering a run) is tens of screen px or a different switch, and fits as before.
+ */
+export const PAGE_FIT_SLACK_PX = 1.5;
+interface PageFitKey { w: number; h: number; side: boolean; phoneLayout: boolean; phoneZoom: boolean; menus: boolean; zoom: number; insets: SafeInsets }
+let pageFitKey: PageFitKey | null = null;
+/** Pure: is `b` the screen `a` was fitted for, give or take the browser's rounding? */
+export function samePageFit(a: PageFitKey | null, b: PageFitKey, slack: number = PAGE_FIT_SLACK_PX): boolean {
+  if (!a) return false;
+  if (a.side !== b.side || a.phoneLayout !== b.phoneLayout || a.phoneZoom !== b.phoneZoom || a.menus !== b.menus || a.zoom !== b.zoom) return false;
+  const near = (x: number, y: number): boolean => Math.abs(x - y) <= slack;
+  return near(a.w, b.w) && near(a.h, b.h) && near(a.insets.top, b.insets.top) && near(a.insets.right, b.insets.right)
+    && near(a.insets.bottom, b.insets.bottom) && near(a.insets.left, b.insets.left);
 }
 
 function applyPageStage(): StageFit {
@@ -491,8 +514,13 @@ function applyPageStage(): StageFit {
   const phoneZoom = !phoneLayout && phoneZoomApplies(isPhone(), w, h, !!PHONE_DIAG.nophonezoom, inRun);
   de.toggleAttribute('data-phone-zoom', phoneZoom);
   de.toggleAttribute('data-phone-menus', phoneLayout && menuZoom);
-  const vis = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1, isPhone() && !phoneLayout);
+  const zoom = phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1;
+  const key: PageFitKey = { w, h, side, phoneLayout, phoneZoom, menus: phoneLayout && menuZoom, zoom, insets };
+  // The browser's rounded answer to the fit just applied: keep that fit (R-PHONE-ZOOM-SETTLE-01).
+  if (pageScaleNow !== 1 && de.hasAttribute('data-page-scale') && samePageFit(pageFitKey, key)) return fit;
+  const vis = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, zoom, isPhone() && !phoneLayout);
   if (vis.s === 1) { leavePageScale(); return applyScaledStage(); } // at or above the design size: nothing to scale
+  pageFitKey = key;
   // The page is laid out at the layout size and the browser scales it by `vis.s`: every coordinate the game reads is
   // already in layout px, so the fit it sees is unscaled (`s === 1`); the box, the safe area and the bars stay as fitted.
   // The meta viewport takes a whole layout width, so the scale is snapped to it (under 0.05%): the browser's own scale,

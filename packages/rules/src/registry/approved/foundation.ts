@@ -21854,4 +21854,24 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Blocking stays a friends-list action.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/report/reportPlayer.test.tsx', 'apps/dash/src/server/playerReports.db.test.ts', 'apps/dash/src/playerReports.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
+  {
+    id: 'R-LEGAL-NOTICE-01',
+    title: 'Players agree to the terms once, and can always reach the terms and the privacy policy',
+    statement:
+      'Once the Terms of Service and Privacy Policy are published, a player is asked to agree to them once per device, on the main menu, before going on; the notice links both documents and has no way past it except I agree. '
+      + 'It never appears over a game, a replay or a Versus match. A new version of the documents asks again. '
+      + 'Both documents are also linked from Settings > Account for everyone, signed in or not. '
+      + 'While the documents are unpublished the game shows neither the notice nor the links: a player is never asked to agree to a page that does not exist.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, after the terms of service draft: "The first-launch I agree notice is the piece of this that needs building. Want me to build it?"', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/legal/legal.ts (LEGAL, needsLegalNotice, acceptLegal), packages/ui/src/legal/TermsNotice.tsx (mounted once in Game.tsx), LegalRows in packages/ui/src/partyHome/pages/PhSettings.tsx' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-14 (feat/terms-notice) and SWITCHED OFF: LEGAL.version is null because the documents are drafts (docs/legal/) and the pages are not published, so players see nothing yet. '
+      + 'Setting LEGAL.version to the publication date switches on the notice and the Settings links. '
+      + 'PARTIAL: the answer is kept on the device only (not on the account), so a player is asked again on each new device; a brand-new player sent straight into the tutorial sees the notice when they first reach the main menu, not before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/legal/termsNotice.test.tsx'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

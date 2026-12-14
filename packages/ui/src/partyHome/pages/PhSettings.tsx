@@ -60,6 +60,7 @@ import { setDmDnd, setDmInGame, useDmPopPrefs } from '../../friends/dm/dmInGame'
 import { InfoRow, Row, Section } from './phSettingsParts';
 import { DeleteAccountRow } from '../DeleteAccount';
 import { SUPPORT_EMAIL } from '../../support';
+import { LEGAL, openLegalDoc, type LegalDocs } from '../../legal/legal';
 import { useSettingsSyncEpoch } from '../../settingsSync/settingsSyncEpoch';
 import './phSettings.css';
 
@@ -372,6 +373,19 @@ export function SupportRow() {
   return <CopyRow label="Support" text={SUPPORT_EMAIL} note={`Questions or problems? Email ${SUPPORT_EMAIL}`} />;
 }
 
+/** TERMS AND PRIVACY LINKS (R-LEGAL-NOTICE-01): for everyone, signed in or not. Absent until the pages are published. */
+export function LegalRows({ docs = LEGAL }: { docs?: LegalDocs }) {
+  if (docs.version === null) return null;
+  return (
+    <>
+      <ButtonRow label="Terms of Service" note="Opens in your browser."
+        button={<PhButton size="s" onClick={() => { sfx.pulse(); openLegalDoc(docs.termsUrl); }}>Read</PhButton>} />
+      <ButtonRow label="Privacy Policy" note="Opens in your browser."
+        button={<PhButton size="s" onClick={() => { sfx.pulse(); openLegalDoc(docs.privacyUrl); }}>Read</PhButton>} />
+    </>
+  );
+}
+
 function AccountTab() {
   const onTitle = useGame((s) => s.showTitle);
   const account = useGame((s) => s.account);
@@ -395,6 +409,7 @@ function AccountTab() {
         <InfoRow label="Not signed in" note="Sign in from the main menu to keep your progress across devices." />
       )}
       <SupportRow />
+      <LegalRows />
       {/* Delete my account (R-ACCOUNT-DELETE-01): last in the section; absent until the server side is live. */}
       <DeleteAccountRow />
     </Section>

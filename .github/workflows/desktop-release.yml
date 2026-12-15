@@ -19,6 +19,8 @@ on:
       - 'apps/desktop/**'
       - 'scripts/bundle-shell.mjs'
       - 'scripts/package-desktop.mjs'
+      - 'apps/mobile/pack/**'
+      - 'apps/mobile/mobileRuntime.ts'
       - '.github/workflows/desktop-release.yml'
 
 # ship.mjs finds its run by this exact name (expectedRunName in apps/desktop/ship/shipLib.mjs); PR runs keep a plain name.
@@ -78,6 +80,26 @@ jobs:
             hub: e.HUB_URL || null,
             builtAt: new Date().toISOString(),
           }) + '\n');
+          "
+      - name: Build the phone pack
+        shell: bash
+        # R-MOBILE-PACK-01: what the iOS + Android app downloads (apps/mobile/README.md). Staged from THIS build while its
+        # files are still loose (the next step packs them into game.pak), minus every full-size original that has a
+        # phone copy. The stage's CONTENTS are zipped, so index.html is at the zip's root; phone.json holds the zip's own
+        # hash, so it sits beside the zip. phonePackBuild.mjs fails unless the zip is exactly the staged files.
+        run: |
+          set -euo pipefail
+          rm -rf phone-out
+          mkdir -p phone-out
+          node apps/mobile/pack/phonePackBuild.mjs stage apps/web/dist phone-out/stage | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd phone-out/stage && 7z a -tzip -mx=1 -bso0 -bsp0 ../ASCENT-phone.zip .)
+          node apps/mobile/pack/phonePackBuild.mjs manifest phone-out/stage phone-out/ASCENT-phone.zip "$BUILD_VERSION"
+          rm -rf phone-out/stage
+          node -e "
+          const p = JSON.parse(require('fs').readFileSync('phone-out/phone.json', 'utf8'));
+          if (p.version !== process.env.BUILD_VERSION) { console.error('phone.json names ' + p.version + ', not ' + process.env.BUILD_VERSION); process.exit(1); }
+          if (p.size !== require('fs').statSync('phone-out/ASCENT-phone.zip').size) { console.error('phone.json does not name the zip size'); process.exit(1); }
+          console.log('phone pack: v' + p.version + ', runtime ' + p.runtime + ', ' + (p.size / 1048576).toFixed(1) + ' MB');
           "
       - name: Pack the game files into one file (game.pak)
         shell: bash
@@ -252,7 +274,7 @@ jobs:
             smoke-launcher.json
             smoke-pack.json
             smoke-broken-pack.json
-      # The pack (~450 MB) is uploaded only for a publish run, or a keepPack run (hand-testing updates:
+      # The packs (~450 MB desktop, ~290 MB phone) are uploaded only for a publish run, or a keepPack run (hand-testing updates:
       # docs/desktop-update-testing.md; it publishes nothing); every run, pull requests included, still builds and smoke-tests it.
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.publish || inputs.keepPack }}
@@ -263,6 +285,16 @@ jobs:
           path: |
             pack-out/ASCENT-pack.zip
             pack-out/pack.json
+      # Its own artifact, so the game pack artifact keeps its layout (docs/desktop-update-testing.md).
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.publish || inputs.keepPack }}
+        with:
+          name: ascent-phone-${{ env.BUILD_VERSION }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            phone-out/ASCENT-phone.zip
+            phone-out/phone.json
 
   # publish=true (dispatched by `npm run ship`): create the DRAFT release v<version> on the built commit. ship.mjs fills the
   # notes and publishes the draft only after this run is green; a red run leaves the draft invisible to friends.
@@ -286,6 +318,10 @@ jobs:
         with:
           name: ascent-pack-${{ inputs.version }}
           path: pack
+      - uses: actions/download-artifact@v4
+        with:
+          name: ascent-phone-${{ inputs.version }}
+          path: phone
       - name: Create the draft release
         shell: bash
         run: |
@@ -302,4 +338,6 @@ jobs:
             out/apps/desktop/release-ci/latest.yml \
             out/apps/web/dist/release.json \
             pack/ASCENT-pack.zip \
-            pack/pack.json
+            pack/pack.json \
+            phone/ASCENT-phone.zip \
+            phone/phone.json

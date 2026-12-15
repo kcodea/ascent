@@ -67,15 +67,15 @@ describe('expectedRunName', () => {
 });
 
 describe('verifyDraft', () => {
-  const assets = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json'].map((name) => ({ name }));
-  it('expects exactly the six release assets: the installer, its blockmap and feed, release.json, the game pack and its manifest', () => {
-    expect([...RELEASE_ASSETS].sort()).toEqual(['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'ASCENT-pack.zip', 'latest.yml', 'pack.json', 'release.json']);
+  const assets = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json', 'ASCENT-phone.zip', 'phone.json'].map((name) => ({ name }));
+  it('expects exactly the eight release assets: the installer, its blockmap and feed, release.json, the game pack and the phone pack with their manifests', () => {
+    expect([...RELEASE_ASSETS].sort()).toEqual(['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'ASCENT-pack.zip', 'ASCENT-phone.zip', 'latest.yml', 'pack.json', 'phone.json', 'release.json']);
   });
-  for (const pack of ['ASCENT-pack.zip', 'pack.json']) {
+  for (const pack of ['ASCENT-pack.zip', 'pack.json', 'ASCENT-phone.zip', 'phone.json']) {
     it(`refuses a draft without ${pack}`, () => {
       const v = verifyDraft({ ...good, assets: assets.filter((a) => a.name !== pack) }, { sha: 'abc' });
       expect(v).toMatchObject({ ok: false, reason: expect.stringContaining(pack) });
-      expect(v.reason).toContain('expected six');
+      expect(v.reason).toContain('expected eight');
     });
   }
   const good = { isDraft: true, targetCommitish: 'abc', assets };

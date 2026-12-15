@@ -107,8 +107,11 @@ export function expectedRunName(version, sha) {
   return `desktop-release v${version} ${sha}`;
 }
 
-/** The installer, its blockmap and update feed, release.json, and the game pack with its manifest (launcher self-update). */
-export const RELEASE_ASSETS = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json'];
+/**
+ * The installer, its blockmap and update feed, release.json, the game pack with its manifest (launcher self-update),
+ * and the phone pack with its manifest (what the iOS + Android app downloads, R-MOBILE-PACK-01).
+ */
+export const RELEASE_ASSETS = ['ASCENT-Setup.exe', 'ASCENT-Setup.exe.blockmap', 'latest.yml', 'release.json', 'ASCENT-pack.zip', 'pack.json', 'ASCENT-phone.zip', 'phone.json'];
 
 /** Is this `gh release view --json isDraft,targetCommitish,assets` output the draft we expect to publish? Returns { ok, reason }. */
 export function verifyDraft(release, { sha }) {
@@ -120,7 +123,7 @@ export function verifyDraft(release, { sha }) {
   const missing = want.filter((n) => !have.includes(n));
   const extra = have.filter((n) => !want.includes(n));
   if (missing.length || extra.length || have.length !== want.length) {
-    return { ok: false, reason: `draft assets are not exactly the expected six (missing: ${missing.join(', ') || 'none'}; unexpected/duplicate: ${extra.join(', ') || (have.length !== want.length ? 'duplicates' : 'none')})` };
+    return { ok: false, reason: `draft assets are not exactly the expected eight (missing: ${missing.join(', ') || 'none'}; unexpected/duplicate: ${extra.join(', ') || (have.length !== want.length ? 'duplicates' : 'none')})` };
   }
   return { ok: true, reason: '' };
 }
@@ -150,6 +153,40 @@ export function packZipProblem(assets, packText) {
   if (zips.length !== 1) return `the release has ${zips.length} ASCENT-pack.zip assets, not 1`;
   const size = Number(zips[0].size);
   if (size !== pack.size) return `ASCENT-pack.zip is ${Number.isFinite(size) ? size : 'of unknown size'} bytes, but pack.json says ${pack.size}`;
+  return null;
+}
+
+/** Is this exactly a phone manifest? The same rules as validPhoneJson (apps/mobile/src/phonePack.ts); shipLib.test.ts keeps them in step. */
+function validPhoneJson(o) {
+  return !!o && typeof o === 'object' && !Array.isArray(o)
+    && typeof o.version === 'string' && /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(o.version)
+    && Number.isInteger(o.runtime) && o.runtime >= 1
+    && o.file === 'ASCENT-phone.zip'
+    && Number.isInteger(o.size) && o.size >= 1
+    && typeof o.sha256 === 'string' && /^[0-9a-f]{64}$/.test(o.sha256);
+}
+
+/**
+ * null when `text` (the published releases/latest/download/phone.json) is a valid phone manifest for `version`; else
+ * what is wrong with it. The phone apps read this file to find the game, so a ship is not done until it is right.
+ */
+export function phoneFeedProblem(text, version) {
+  let pack;
+  try { pack = JSON.parse(String(text ?? '')); } catch { return 'phone.json is not JSON'; }
+  if (!validPhoneJson(pack)) return 'phone.json is not a valid phone manifest';
+  if (pack.version !== version) return `phone.json reports ${pack.version}, not ${version}`;
+  return null;
+}
+
+/** null when the published release's `ASCENT-phone.zip` asset is exactly the size the published phone.json names; else what is wrong. */
+export function phoneZipProblem(assets, phoneText) {
+  let pack;
+  try { pack = JSON.parse(String(phoneText ?? '')); } catch { return 'phone.json is not JSON'; }
+  if (!pack || typeof pack !== 'object' || typeof pack.size !== 'number') return 'phone.json has no size';
+  const zips = (Array.isArray(assets) ? assets : []).filter((a) => a?.name === 'ASCENT-phone.zip');
+  if (zips.length !== 1) return `the release has ${zips.length} ASCENT-phone.zip assets, not 1`;
+  const size = Number(zips[0].size);
+  if (size !== pack.size) return `ASCENT-phone.zip is ${Number.isFinite(size) ? size : 'of unknown size'} bytes, but phone.json says ${pack.size}`;
   return null;
 }
 

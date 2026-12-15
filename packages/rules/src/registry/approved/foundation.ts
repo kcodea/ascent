@@ -21859,6 +21859,41 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fontsBundled.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
   {
+    id: 'R-RANK-SEASON-01',
+    title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
+    statement:
+      'The ladder has one live season, and the season has a name players read ("Season 0 - Pre Alpha"), shown above the '
+      + 'Leaderboard title and beside the rank on the Career page. When the season changes, every player and every '
+      + 'Ranked Duos team starts it at Bronze I, 0 MMR, with a fresh career best for that season. The standing each one '
+      + 'ended the old season on is kept in an archive, never deleted. A game finished on a build from before the change '
+      + 'names the old season and is refused: it moves no rank in the new season. The Leaderboard lists only players '
+      + 'who have finished a Ranked game in the live season, and says so plainly when nobody has yet. Match history, '
+      + 'career totals and the MMR chart are untouched: the chart shows the reset as the drop it is.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-14', quote: 'we\'re going to reset mmr with cascades going live, as well. and we\'ll name this Season 0 - Pre Alpha which should show in the leaderboard area.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: which ladders reset)', quote: 'Solo + Duos' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: games on a build from before the reset)', quote: 'Don\'t count' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-14 (question tool: where the name shows)', quote: 'Leaderboard + Career' },
+      { kind: 'code', ref: 'feat/season-0-reset: supabase/migrations/2027-01-06-season-0.sql (rank_season(), the six season readers, rank_season_archive, archive_rank_season); packages/sim/src/rank.ts RANK_SEASON + RANK_SEASON_NAME; supabase/functions/_shared/lobbyRating.ts RANK_SEASON; packages/ui/src/remoteBoards.ts fetchTopPlayers (rank_season filter, topPlayersReadAnswered); PhLeaderboard.tsx + phLeaderboard.css (the line above the title), PhCareer.tsx (the line under the MMR), Rankings.tsx and Career.tsx (the older layout)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-14 (feat/season-0-reset); it takes effect on the live game when the migration, the '
+      + 'submit-rating and versus-resolve functions and the Versus worker are deployed and archive_rank_season(3) is run, '
+      + 'at the Cascades release (docs/rank-season-runbook.md, 6f). The season players read as "Season 0" is the internal '
+      + 'counter 4. A solo row zeroed by the archive step keeps its old season stamp until its first game of the new season, '
+      + 'which is what keeps it off the new Leaderboard. A refused old-build result is dropped by that build, not held for later.',
+    example:
+      'A Gold III player updates and finishes 1st: the game starts from Bronze I, 0 MMR and lands on +100. Their friend, '
+      + 'still on the old build, also finishes 1st: the server answers unsupported_season and no rank moves.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/sim/src/seasonZero.db.test.ts', 'packages/ui/src/lobbyRatingParity.test.ts', 'packages/ui/src/careerView.test.ts', 'packages/ui/src/partyHome/pages/careerLeaderboard.test.tsx'],
+      lastVerifiedAt: '2026-12-14',
+    },
+  },
+  {
     id: 'R-PLAYER-REPORT-01',
     title: 'Wherever another player has a card or a menu, they can be reported',
     statement:

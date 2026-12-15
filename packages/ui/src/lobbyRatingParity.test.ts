@@ -25,8 +25,11 @@ import {
 const repoRoot = join(__dirname, '../../..');
 const soloSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-02-mmr-ladder.sql'), 'utf8').replace(/\r\n/g, '\n');
 const duosSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-02-mmr-ladder-duos.sql'), 'utf8').replace(/\r\n/g, '\n');
-/** The LIVE settle_rank / settle_duos_rank: the latest migration that defines them (the table retune, owner 2026-12-05). */
-const settleSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-12-25-mmr-table-retune.sql'), 'utf8').replace(/\r\n/g, '\n');
+/** The LIVE settle_rank / settle_duos_rank: the latest migration that defines them. Season 0 (owner 2026-12-14) re-issued
+ *  the 2026-12-05 retune verbatim with the season read from `rank_season()`; seasonZero.db.test.ts proves "verbatim". */
+const settleSrc = readFileSync(join(repoRoot, 'supabase/migrations/2027-01-06-season-0.sql'), 'utf8').replace(/\r\n/g, '\n');
+/** The one place SQL keeps the live season: `rank_season()` returns a literal. */
+const sqlSeason = (): string => /function public\.rank_season\(\)[\s\S]*?\$\$\s*select\s+(\d+)\s*\$\$/.exec(settleSrc)![1]!;
 const ledgerSrc = readFileSync(join(repoRoot, 'supabase/migrations/2026-09-22-fight-ledger.sql'), 'utf8');
 
 /** A `name constant type := value;` declaration inside the function body that starts at `marker`. */
@@ -55,7 +58,8 @@ describe('MMR ladder — constants agree across the three copies', () => {
   });
 
   it('settle_rank carries the same numbers', () => {
-    expect(sqlConst(settleSrc, SOLO, 'c_season')).toBe(String(RANK_SEASON));
+    expect(sqlConst(settleSrc, SOLO, 'c_season')).toBe('public.rank_season()');
+    expect(sqlSeason(), 'SQL, the client and the Edge Function name the same season').toBe(String(RANK_SEASON));
     expect(sqlConst(settleSrc, SOLO, 'c_rules')).toBe(String(RANK_RULES.rulesVersion));
     expect(sqlConst(settleSrc, SOLO, 'c_cap')).toBe(String(RANK_RULES.divisionPoints));
     expect(sqlConst(settleSrc, SOLO, 'c_top')).toBe(String(rankTopDivision()));
@@ -70,7 +74,7 @@ describe('MMR ladder — constants agree across the three copies', () => {
   });
 
   it('settle_duos_rank carries DUOS_RANK_RULES', () => {
-    expect(sqlConst(settleSrc, DUOS, 'c_season')).toBe(String(RANK_SEASON));
+    expect(sqlConst(settleSrc, DUOS, 'c_season')).toBe('public.rank_season()');
     expect(sqlConst(settleSrc, DUOS, 'c_rules')).toBe(String(DUOS_RANK_RULES.rulesVersion));
     expect(sqlConst(settleSrc, DUOS, 'c_cap')).toBe(String(DUOS_RANK_RULES.divisionPoints));
     expect(sqlConst(settleSrc, DUOS, 'c_top')).toBe(String(rankTopDivision(DUOS_RANK_RULES)));

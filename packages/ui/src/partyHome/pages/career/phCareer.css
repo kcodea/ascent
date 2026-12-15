@@ -119,6 +119,8 @@ html[data-ph-shell] .phc-page .phc-splitview .rgp-itemend { gap: calc(2 * var(--
 .phc-cell .rankbar-gate { max-width: calc(200 * var(--phu)); font-size: var(--ph-t1); }
 .phc-mmr { display: flex; flex-direction: column; align-items: flex-end; font-size: var(--ph-t1); color: var(--ph-muted); }
 .phc-mmr b { font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t4); line-height: 1; color: var(--ph-ink); text-shadow: var(--pill-num-shadow); }
+/* The season's name under the MMR (owner 2026-12-14, R-RANK-SEASON-01). */
+.phc-season { margin-top: calc(4 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); letter-spacing: 0.02em; color: var(--ui-title, #ffd98a); text-shadow: var(--ph-shadow); white-space: nowrap; }
 .phc-wait { width: calc(56 * var(--phu)); height: calc(56 * var(--phu)); border-radius: 50%; box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--ph-hair); }
 .phc-duosteam { display: flex; flex-direction: column; min-width: 0; max-width: calc(168 * var(--phu)); }
 .phc-duosteam > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ph-name-font); font-weight: 900; font-size: var(--ph-t2); color: var(--ph-ink); text-shadow: var(--ph-shadow); }

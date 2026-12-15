@@ -725,7 +725,7 @@ export const LEASH: EquipmentDefinition = {
   name: 'Leash',
   text: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
   goldenText: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
-  baseCost: 3, // owner balance 2026-12-11 (was 2)
+  baseCost: 1, // owner balance 2026-12-15 (was 3 since 2026-12-11, 2 before)
   targetMode: 'friendly',
   targetTribe: 'beast',
   targetNotGolden: true, // owner 2026-12-15

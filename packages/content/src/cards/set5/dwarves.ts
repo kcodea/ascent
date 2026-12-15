@@ -92,11 +92,12 @@ export const SET5_DWARF_FORMS: CardDef[] = [
     tier: 4,
     attack: 5,
     health: 4,
-    keywords: ['W', 'DS'],
-    effects: [],
+    // Owner balance 2026-12-15: "war thane -> Flurry. Rally: Gain +4/+4 permanently." (was Flurry + Ward, no effect).
+    keywords: ['W', 'RL'],
+    effects: [{ on: 'onAttack', do: 'rallyBuffSelf', params: { attack: 4, health: 4, permanent: true } }],
     token: true,
-    text: '**Flurry. Ward.**',
-    goldenText: '**Flurry. Ward.**',
+    text: '**Flurry. Rally:** gain **+4/+4** permanently.',
+    goldenText: '**Flurry. Rally:** gain **+8/+8** permanently.',
   },
   {
     // The per-instance Gold meter (`goldTick`, counted by `applyGoldSpent`) starts at 0 the moment it evolves. The buff

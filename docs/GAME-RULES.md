@@ -3758,7 +3758,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
   tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
 - **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
-  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 3. Silverback's is 8
+  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 1 (2026-12-15; was 3). Silverback's is 8
     Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
     Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
     turn the fight ends, and the gain is kept.
@@ -3784,6 +3784,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
+  Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
   and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
   legal aim, so the picker does not light it and nothing is paid.

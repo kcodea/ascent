@@ -14196,7 +14196,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "reviewStatus": "extracted",
     "extraction": {
       "extractor": "contracts-extract@1",
-      "confidence": "high"
+      "confidence": "medium",
+      "unparsed": [
+        "rallyBuffSelf.permanent"
+      ]
     },
     "setIds": [
       "set5"
@@ -14207,17 +14210,36 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "keywords": [
       "W",
-      "DS"
+      "RL"
     ],
     "tags": [
       "tier:4"
+    ],
+    "triggers": [
+      {
+        "event": "onAttack",
+        "phase": "both",
+        "phaseBasis": "derived:phaseRegistry"
+      }
+    ],
+    "effects": [
+      {
+        "kind": "rallyBuffSelf",
+        "amount": {
+          "kind": "const",
+          "plain": {
+            "attack": 4,
+            "health": 4
+          }
+        }
+      }
     ],
     "gildedDelta": {
       "kind": "multiply",
       "factor": 2,
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text repeats the plain body unchanged — nothing in the printed effect moves, so the gild is the base-stat ×2 baseline and nothing more"
+      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
     },
     "textContract": {
       "source": "index"

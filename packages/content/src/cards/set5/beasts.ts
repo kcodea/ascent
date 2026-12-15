@@ -91,8 +91,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'leash' } }],
-    text: '**Equip Leash (3):** return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
-    goldenText: '**Equip Leash (3):** return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
+    text: '**Equip Leash (1):** return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
+    goldenText: '**Equip Leash (1):** return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
   },
   {
     // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Umbra itself takes its stats

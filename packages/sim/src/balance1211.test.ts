@@ -54,7 +54,7 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect([def('b2_cluck').attack, def('b2_cluck').health]).toEqual([1, 1]);
     expect(quest('b2_packmother').goal).toMatchObject({ kind: 'summonCombat', count: 12 });
     expect(quest('b2_hibernator').goal).toMatchObject({ kind: 'play', count: 7 });
-    expect(EQUIPMENT_INDEX.leash!.baseCost).toBe(3);
+    expect(EQUIPMENT_INDEX.leash!.baseCost).toBe(1); // 3 here on 2026-12-11; 1 since owner balance 2026-12-15
     expect(quest('b2_silverback').goal).toMatchObject({ kind: 'rally', count: 8 });
     expect(def('b2_bloodmoon').effects[0]!.params).toMatchObject({ attack: 5, health: 6 });
     expect(quest('dm_smallprint').reward).toMatchObject({ kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' });
@@ -76,7 +76,7 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
       expect(def(id).text, id).toContain(`**${n}`);
       expect(def(id).goldenText, id).toContain(`**${n}`);
     }
-    expect(def('b2_houndmaster').text).toContain('Leash (3)');
+    expect(def('b2_houndmaster').text).toContain('Leash (1)'); // (3) on 2026-12-11; (1) since 2026-12-15
     expect(def('b2_bloodmoon').text).toContain('+5/+6');
     expect(def('b2_bloodmoon').goldenText).toContain('+10/+12');
     expect(def('dw_piggy').text).toContain('+1 max Gold');

@@ -45,15 +45,15 @@ describe('Every N Gold spent: one wording for every repeating spend trigger', ()
     const live = liveCardText(id, base);
     expect(live.text).toContain(`Every **${n} Gold** spent,`);
     // The current progress is the on-card meter: 3 Gold into the meter reads 3/N, 0 reads 0/N.
-    expect(stepProgress(id, { goldTick: 3 })).toEqual({ current: 3, total: n });
-    expect(stepProgress(id, { goldTick: 0 })).toEqual({ current: 0, total: n });
+    expect(stepProgress(id, { goldTick: 3 })).toEqual({ current: 3, total: n, gold: true });
+    expect(stepProgress(id, { goldTick: 0 })).toEqual({ current: 0, total: n, gold: true });
   });
 
   it('Stardust Peddler reads "Every **5 Gold** spent," and its meter counts toward 5', () => {
     const id = Object.values(CARD_INDEX).find((d) => d.name === 'Stardust Peddler')!.id;
     expect(CARD_INDEX[id]!.text).toBe('Every **5 Gold** spent, create a **Starform**, or give it **+3/+3**.');
     expect(liveCardText(id, base).text).toContain('Every **5 Gold** spent,');
-    expect(stepProgress(id, { goldTick: 4 })).toEqual({ current: 4, total: 5 });
+    expect(stepProgress(id, { goldTick: 4 })).toEqual({ current: 4, total: 5, gold: true });
   });
 
   it.each(RUNES)('%s reads "Every **N Gold** spent,"', (id) => {

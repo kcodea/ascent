@@ -3,8 +3,9 @@ import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffec
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
+import { CARD_INDEX, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
+import { ALL_GIFT_IDS, BOOK_FIXED_CATS, CAT_META, GIFT_IDS, bookContentsFor, isDuosOnly, poolIds, railTribes, rubyCardsFor, type Category, type HeroRow } from './bookExport/bookContents';
 import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
 import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
@@ -44,107 +45,13 @@ const QuickBook = lazy(() => import('./quickBook/QuickBook').then((m) => ({ defa
 /** The same page as an overlay over a match (switch on, in a game). */
 const PhCompendiumOverlay = lazy(() => import('./partyHome/pages/PhCompendium').then((m) => ({ default: m.PhCompendiumOverlay })));
 
-/** Evolution units — non-buyable tokens a minion ascends/transforms into (Spirit Pup → Spirit Worgen,
- *  Tara → Taragosa). Detected from the SOURCE cards actually in the given set's pool (ascend targets +
- *  `spellCastTransform` destinations), so the Compendium can show these "secret" payoff forms even though they
- *  never appear in the shop.
- *
- *  Scanning the set's pool rather than the global `CARD_INDEX` is load-bearing: the index is set-agnostic by
- *  design (id→def needs no set), so the old global walk leaked every set's evolution targets into every other
- *  set — Spirit Worgen showed up under a Set-2 run's Beasts even though Spirit Pup, the only card that can
- *  transform into it, isn't in Set 2 at all (owner report 2026-07-24). An evolution form is in scope exactly
- *  when the card that evolves into it is. */
-const evolutionCardsFor = (buyable: readonly CardDef[]): CardDef[] => {
-  const ids = new Set<string>();
-  for (const c of buyable) {
-    if (c.ascendInto) ids.add(c.ascendInto);
-    for (const e of c.effects) {
-      if (e.do === 'spellCastTransform' && typeof e.params?.into === 'string') ids.add(e.params.into);
-    }
-  }
-  return [...ids].map((id) => CARD_INDEX[id]).filter((c): c is CardDef => !!c);
-};
+// What the book lists (pools, Gifts, Rubies, evolutions, rune rewards, the rail's categories) is ONE pure function,
+// `bookContentsFor` (bookExport/bookContents.ts), which the book exporter reads too. Its helpers live there and are
+// re-exported here under their old names.
+export { CAT_META, isDuosOnly, poolIds, rubyCardsFor, type Category, type HeroRow };
 
-// Quest-reward and rune-reward cards are SET-SCOPED: see `compendiumRewards.ts` (owner report 2026-10-26, a
-// Set-1-only rune's Reconfigurator listed in a Set-2 book). The component reads them per shown set.
-/** Gifts — the hand spells a rune or hero hands out (a card class outside every set, never drawable). Shown in
- *  their own left-rail section under Spells (owner ask 2026-09-18). Un-scoped: a random Gift draws from the whole
- *  class (`grantRandomGift`), and Happy Birthday has no set restriction. */
-const GIFT_IDS = new Set(GIFTS.map((c) => c.id));
-/** THE DUOS TOGGLE (owner ask 2026-10-30: "add a duos flag next to gilded in compendium to view duos cards in addition to
- *  regular"). Off, the book is a regular run's codex. On, it reads the shown set's DUOS pool (`duosPoolFor`, the same
- *  by-tribe rule a Duos run draws from), lists the Duos Whispers (CueBee's Pass) under Gifts, and the Duos-only runes in
- *  the Runes tab and their cards in Rune Rewards. Every Duos-only thing wears a small "Duos" tag (`isDuosOnly`). */
-const DUOS_GIFTS: readonly CardDef[] = DUOS_WHISPERS;
-const DUOS_GIFT_IDS = new Set(DUOS_GIFTS.map((c) => c.id));
-const ALL_GIFT_IDS = new Set([...GIFT_IDS, ...DUOS_GIFT_IDS]);
-/** A card that exists only in a Duos run: a `duos` card (minions, spells, the Megamimic token) or a Duos Whisper. */
-export function isDuosOnly(c: CardDef): boolean {
-  return !!c.duos || DUOS_GIFT_IDS.has(c.id);
-}
 /** The gallery's "Duos" tag (the set picker's LIVE pill), so a Duos card reads apart from the regular ones. */
 const DuosTag = () => <span className="book-setpick-live book-duos-tag" aria-label="Duos only">Duos</span>;
-/** Cards that belong in the MINION gallery: buyable minions + evolution units. A card can *also* be a quest
- *  reward (Badgington is a normal Tier-4 Beast that Apex Hunt grants) — it then shows in BOTH its tribe and the
- *  Quest Rewards category. Membership sets keep those overlaps correct instead of hiding a real minion. */
-/** THE RUBIES in a set's Spells gallery (owner ask 2026-09-24: "the ruby types should show in the spells section of
- *  the compendium as well"). Rubies are `token: true` (minted, never drawn), so `poolFor(...).spells` drops them
- *  with every other token. The rule that brings them back is narrow on purpose: a card is listed here only when it
- *  is a RUBY (`ruby: true`), and only in a set whose pool can actually make one, i.e. at least one of the set's
- *  cards previews a Ruby (`relatedCardIds`, the same link the hover previews follow). Every Ruby type is listed
- *  once a set makes any Ruby, because "a random Ruby" draws from all of them. Hidden casts that merely TALK about
- *  Rubies (Ruby Blast, Blast Pump's payload) carry no `ruby` flag, so they stay out, as do all other tokens. */
-const RUBY_CARDS: readonly CardDef[] = Object.values(CARD_INDEX).filter((c) => !!c.ruby);
-export function rubyCardsFor(all: readonly CardDef[]): CardDef[] {
-  const makesRubies = all.some((c) => relatedCardIds(c.id).some((id) => CARD_INDEX[id]?.ruby));
-  return makesRubies ? [...RUBY_CARDS] : [];
-}
-
-/** Which gallery a card belongs to, per SET — the Compendium shows the pool of the set the player is
- *  actually in (title screen = the live set), not a hardcoded one. Memoized; sets are immutable at runtime.
- *  `spells` is the Spells gallery's membership: the set's tavern spells plus its Rubies. */
-type PoolIds = { minions: Set<string>; spells: Set<string>; evolutions: CardDef[]; rubies: CardDef[] };
-const poolIdsBySet = new Map<string, PoolIds>();
-export function poolIds(setId: Parameters<typeof poolFor>[0], duos = false): PoolIds {
-  const key = `${setId}:${duos ? 'duos' : 'reg'}`;
-  const hit = poolIdsBySet.get(key);
-  if (hit) return hit;
-  const p = duos ? duosPoolFor(setId) : poolFor(setId);
-  const evolutions = evolutionCardsFor(p.buyable);
-  const rubies = rubyCardsFor(p.all);
-  const ids = {
-    minions: new Set([...p.buyable, ...evolutions].map((c) => c.id)),
-    spells: new Set([...p.spells, ...rubies].map((c) => c.id)),
-    evolutions,
-    rubies,
-  };
-  poolIdsBySet.set(key, ids);
-  return ids;
-}
-
-/** Left-rail category: a real tribe, the tribe-less "spells" bucket, the "rewards" (quest-reward cards) bucket,
- *  or the "quests" bucket (the quest DEFINITIONS themselves — objective + art, rendered as QuestCards). */
-type Category = Tribe | 'spells' | 'gifts' | 'rewards' | 'quests' | 'runes' | 'runeRewards' | 'heroes';
-
-export const CAT_META: Record<Category, { label: string; icon: string }> = {
-  beast: { label: 'Beasts', icon: 'paw' },
-  celestial: { label: 'Celestials', icon: 'clock' },
-  spirit: { label: 'Spirits', icon: 'clock' }, // set 3 (owner 2026-09-09); placeholder glyph
-  dragon: { label: 'Dragons', icon: 'flame' },
-  mech: { label: 'Mechs', icon: 'gear' },
-  undead: { label: 'Undead', icon: 'skull' },
-  demon: { label: 'Demons', icon: 'eye' },
-  dwarf: { label: 'Dwarves', icon: 'anvil' },
-  kobold: { label: 'Kobolds', icon: 'crown' },
-  neutral: { label: 'Neutral', icon: 'star' },
-  spells: { label: 'Spells', icon: 'sc' },
-  gifts: { label: 'Gifts', icon: 'gift' },
-  rewards: { label: 'Quest Rewards', icon: 'gift' },
-  quests: { label: 'Quests', icon: 'target' },
-  runes: { label: 'Runes', icon: 'anvil' },
-  runeRewards: { label: 'Rune Rewards', icon: 'gift' },
-  heroes: { label: 'Heroes', icon: 'shield' },
-};
 
 /** Left-rail categories that are NOT tribes — used to derive the selected-tribe subset from `cats`. */
 const NON_TRIBE_CATS = new Set<Category>(['spells', 'gifts', 'rewards', 'quests', 'runes', 'runeRewards', 'heroes']);
@@ -349,7 +256,6 @@ function BookHeroAncients({ heroId }: { heroId: string }) {
   return <HeroAncients heroId={heroId} picked={anc} onPick={setAnc} />;
 }
 
-type HeroRow = (typeof HEROES)[number];
 export { heroPowerFacts };
 
 /** A hero's large view (owner ask 2026-11-11: "show their full art ... way more satisfying"): the whole portrait on the left,
@@ -467,9 +373,9 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     [liveSetId],
   );
   const [duos, setDuos] = useState(false); // THE DUOS TOGGLE: add the Duos-only cards to the book (see DUOS_GIFTS)
-  const pool = duos ? duosPoolFor(setId) : poolFor(setId);
-  const { minions: MINION_POOL_IDS, spells: SPELL_POOL_IDS, evolutions: EVOLUTION_CARDS, rubies: RUBIES } = poolIds(setId, duos);
-  const gifts: readonly CardDef[] = useMemo(() => (duos ? [...GIFTS, ...DUOS_GIFTS] : GIFTS), [duos]);
+  // What the book lists for the shown set, unscoped (bookExport/bookContents.ts); run scoping is applied below.
+  const contents = useMemo(() => bookContentsFor(setId, duos), [setId, duos]);
+  const { minions: MINION_POOL_IDS, spells: SPELL_POOL_IDS } = poolIds(setId, duos);
   const giftIds = duos ? ALL_GIFT_IDS : GIFT_IDS;
   // The reward buckets of the SHOWN set (owner report 2026-10-26): only what that set's runes / quests can hand you.
   const RUNE_REWARD_CARDS = runeRewardCardsFor(setId, duos);
@@ -518,11 +424,10 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // Browsing the run's own set → scope to its active tribes (mirrors `stockPool`: neutral is always findable, so
   // it's added below regardless). The title, or any other set picked → that set's WHOLE tribe roster.
   const runTribes = run.tribes;
-  // ALPHABETICAL by name (owner 2026-10-23: the run's tribe roll order made the rail look random). Neutral and the
-  // Library stay after them in their fixed order.
+  // ALPHABETICAL by name (`railTribes`, owner 2026-10-23). Neutral and the Library stay after them in their fixed order.
   const tribes: Tribe[] = useMemo(
-    () => (browsingRun ? [...runTribes] : [...SETS[setId].tribes]).sort((a, b) => CAT_META[a].label.localeCompare(CAT_META[b].label)),
-    [browsingRun, runTribes, setId],
+    () => (browsingRun ? railTribes(runTribes) : contents.cats.slice(0, -BOOK_FIXED_CATS.length).map((c) => c.id as Tribe)),
+    [browsingRun, runTribes, contents],
   );
 
   // Switching sets drops the tribe filters the new set doesn't have (a Mechs chip means nothing in Set 2), so the
@@ -545,7 +450,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // than being deleted, so restoring the tab when quests come back is a one-line change here. A quest-reward
   // token that is ALSO a real minion still shows in its tribe gallery (BUYABLE_CARDS membership is unchanged);
   // only the pure reward-only tokens, which needed the now-absent bucket to appear, go dark.
-  const categories: Category[] = useMemo(() => [...tribes, 'neutral', 'spells', 'gifts', 'runes', 'runeRewards', 'heroes'], [tribes]);
+  const categories: Category[] = useMemo(() => [...tribes, ...BOOK_FIXED_CATS], [tribes]);
 
   // THE MENU PORTRAITS (polish 2026-10-09): each left-menu row wears a round portrait of real painted art, the lobby
   // rail's row grammar. A tribe (and Neutral) shows its highest-tier minion in the SHOWN set (ties by name), Spells the
@@ -570,18 +475,15 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     return m;
   }, [tribes, setId]);
 
-  // Heroes for the Heroes tab — every shippable hero (archived ones are withheld, like the picker: `wip`, and while
-  // the Ancients switch is on a hero with no pairings), searchable by
-  // name or power. Not run-scoped (heroes aren't tribe-bound), same as the Runes tab.
+  // Heroes for the Heroes tab — every shippable hero (`contents.heroes`), searchable by name or power. Not
+  // run-scoped (heroes aren't tribe-bound), same as the Runes tab.
   const heroesToShow = useMemo(() => {
     const m = makeSearchMatcher(searchQ);
-    return HEROES.filter((h) => !isArchivedHero(h) && (!h.duosOnly || duos))
-      .filter((h) => m(h.name) || m(h.power.name) || m(h.power.text))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [searchQ, duos]);
+    return contents.heroes.filter((h) => m(h.name) || m(h.power.name) || m(h.power.text));
+  }, [searchQ, contents]);
 
-  // Every rune (both forges) for the Runes tab — Basic set first, then Epic, each alphabetical. Not run-scoped
-  // (runes aren't tribe-bound); shown as read-only RuneCards.
+  // Every rune (both forges) the shown set offers for the Runes tab (`contents.runes`: Basic first, then Epic, each
+  // alphabetical). Not run-scoped (runes aren't tribe-bound); shown as read-only RuneCards.
   const runesToShow = useMemo(() => {
     const m = makeSearchMatcher(searchQ);
     const match = (r: { name: string; text: string }): boolean => m(r.name) || m(r.text);
@@ -589,16 +491,11 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     // in every run). It ORs with the tribe pills like any other pill, and a tribe-gated rune never matches it.
     const tribeOk = (r: { tribes?: readonly Tribe[] }): boolean =>
       runeTribes.size === 0 || !!r.tribes?.some((t) => runeTribes.has(t)) || (runeTribes.has('neutral') && !r.tribes?.length);
-    // Set-scoped (owner ask 2026-09-18): only the runes the SHOWN set's Runeforge can offer — a rune with no `sets`
-    // is offered everywhere; otherwise its scope must name this set.
-    const setOk = (r: { id: string; sets?: readonly string[] }): boolean => runeOfferedIn(r, setId);
     const basic = runeForges.size === 0 || runeForges.has('basic');
     const epic = runeForges.size === 0 || runeForges.has('epic');
-    return [
-      ...(basic ? [...RUNES].sort((a, b) => a.name.localeCompare(b.name)) : []),
-      ...(epic ? [...EPIC_RUNES].sort((a, b) => a.name.localeCompare(b.name)) : []),
-    ].filter((r) => (duos || !r.duos) && setOk(r) && match(r) && tribeOk(r)); // Duos-only runes ride the Duos toggle
-  }, [searchQ, runeTribes, runeForges, setId, duos]);
+    const forgeOk = (r: (typeof EPIC_RUNES)[number]): boolean => (EPIC_RUNES.includes(r) ? epic : basic);
+    return contents.runes.filter((r) => forgeOk(r) && match(r) && tribeOk(r));
+  }, [searchQ, runeTribes, runeForges, contents]);
 
   // The Compendium SUBSCRIBES to the guides store (unlike the rail's snapshot), and refreshes it when the tab opens.
   const guideList = useGuides((s) => s.list);
@@ -652,23 +549,18 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   // quest-reward tokens are re-added here (they're the whole point of the Quest Rewards category).
   const allCards = useMemo(() => {
     const inScope = (c: CardDef): boolean => inRunTribes(c, tribes); // the engine's own run-tribe gate (dual types count)
-    const minions = pool.buyable.filter(inScope);
-    // Evolution units (Spirit Worgen, Taragosa) — shown alongside their tribe's minions though never buyable.
-    // Already scoped to THIS set (their source card is in its pool); `inScope` then narrows to the run's tribes.
-    const evolutions = EVOLUTION_CARDS.filter(inScope);
-    const rewards = QUEST_REWARD_CARDS.filter((x) => x.tribe === 'neutral' || tribes.includes(x.tribe)).map((x) => x.card);
+    // `contents.cards` is the whole set (minions, evolution units, spells, Rubies, rune rewards, Gifts). A minion or
+    // evolution unit is narrowed to the run's tribes; a card in any other bucket is not tribe-scoped (Rune rewards:
+    // the Runeforge isn't tribe-bound and `grantRune` ignores the gate; Ruby spells are neutral) so it always stays.
+    const out = contents.cards.filter((x) => x.cats.some((cat) => NON_TRIBE_CATS.has(cat)) || inScope(x.card)).map((x) => x.card);
     // De-dupe by id: a card can appear in more than one bucket (Badgington is a buyable Beast AND an Apex Hunt
     // reward). The category filter below re-derives which gallery it shows in from the pool-membership sets.
-    const seen = new Set<string>();
-    const out: CardDef[] = [];
-    // Rune rewards are not tribe-scoped (the Runeforge isn't tribe-bound; `grantRune` ignores the gate) but ARE
-    // set-scoped (`runeRewardCardsFor`) — added like spells. The set's
-    // Rubies ride with its spells (un-scoped too: Ruby spells are neutral, so a Ruby is findable in any run of it).
-    for (const c of [...minions, ...evolutions, ...pool.spells, ...RUBIES, ...rewards, ...RUNE_REWARD_CARDS, ...gifts]) {
-      if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
+    const seen = new Set(out.map((c) => c.id));
+    for (const x of QUEST_REWARD_CARDS) {
+      if ((x.tribe === 'neutral' || tribes.includes(x.tribe)) && !seen.has(x.card.id)) { seen.add(x.card.id); out.push(x.card); }
     }
     return out;
-  }, [tribes, pool, RUBIES, QUEST_REWARD_CARDS, RUNE_REWARD_CARDS, gifts]); // all per-set (+ the Duos toggle): they change only when the shown set does
+  }, [tribes, contents, QUEST_REWARD_CARDS]); // all per-set (+ the Duos toggle): they change only when the shown set does
 
 
   const query = searchQ.trim().toLowerCase();

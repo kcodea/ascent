@@ -34,7 +34,7 @@ const NEW_MINIONS = [
   'b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon',
   'dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant',
   'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale',
-  'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter',
+  'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter', 'n2_gilligan',
 ] as const;
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
@@ -115,18 +115,18 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('194 buyable minions and 71 Shop spells', () => {
-    expect(buyable).toHaveLength(194); // 193 → 194: White Belt Walter joined (owner 2026-12-15). Before: 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
+  it('195 buyable minions and 71 Shop spells', () => {
+    expect(buyable).toHaveLength(195); // 193 → 195: White Belt Walter and Gilligan joined (owner 2026-12-15). Before: 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
     expect(cascades.spells).toHaveLength(71); // 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
   it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 32 Demons, 32 Dwarves, 35 Neutrals', () => {
     const count = Object.fromEntries(TRIBES.map((t) => [t, cascades.buyable.filter((c) => inTribe(c, t)).length]));
-    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 32, dwarf: 32, neutral: 36 });
+    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 32, dwarf: 32, neutral: 37 });
     // The two dual types: Mountainbond (Dwarf + Kobold) and Cavern Fiend (Kobold + Demon).
     expect(cascades.buyable.filter((c) => c.tribe2).map((c) => c.id).sort()).toEqual(['dw_mountainbond', 'k_gemgorge']);
-    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(194 + 2);
+    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(195 + 2);
   });
 
   it('per Tier, for every tribe and for the whole pool', () => {
@@ -138,18 +138,18 @@ describe('Cascades census', () => {
       beast: [2, 3, 6, 6, 7, 6, 2],
       demon: [2, 3, 5, 7, 7, 6, 2], // 2026-12-15: Appetite Agent out (T2), Soul Defiler in (T5). 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
       dwarf: [3, 3, 5, 6, 7, 6, 2], // 2026-12-11: Pourman T3 → T2; Foamguard out and Beer Gut Bud in (both T5)
-      neutral: [3, 4, 5, 8, 8, 3, 5],
+      neutral: [3, 4, 5, 8, 8, 4, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([15, 20, 32, 39, 42, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([15, 20, 32, 39, 42, 32, 15]);
   });
 
-  it('eighteen Quest minions', () => {
+  it('nineteen Quest minions', () => {
     expect(cascades.buyable.filter((c) => c.quest).map((c) => c.id)).toEqual([
       'dw_piggy', 'dw_goldminer', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer', 'k_littlebatty',
       'b2_packmother', 'b2_hibernator', 'b2_silverback',
       'dm_smallprint', 'dm_moshmellows', 'dm_sparky',
       'd2_towncrier', 'd2_flashover',
-      'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_whitebeltwalter',
+      'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_whitebeltwalter', 'n2_gilligan',
     ]);
     // Set 2 has none: the keyword's cards are all Cascades'.
     expect(set2.buyable.filter((c) => c.quest)).toEqual([]);

@@ -1238,7 +1238,7 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
   z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
-  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns']), count: questCount }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment']), count: questCount }).strict(),
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
@@ -1246,6 +1246,7 @@ export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
   z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
+  z.object({ kind: z.literal('boardBuffImprove'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), improve: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
 ]);
 export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();

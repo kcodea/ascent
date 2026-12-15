@@ -21,7 +21,7 @@ import { minionQuestTribe, makeRng } from '@game/core';
 import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
-import { applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
+import { addBuff, applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
 import { currentCollector } from './activeCollector';
 
 /** The Quest this board / hand card's def carries, if any. */
@@ -232,9 +232,24 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
   },
   /** +max Gold, above the cap (`maxGoldBonus`, the Coffers / Gold Font channel). Gilded doubles. */
   maxGold: (state, _card, reward, g) => { state.maxGoldBonus = (state.maxGoldBonus ?? 0) + reward.amount * g; },
+  /** Gilligan: your board minions get the CURRENT grant (`boardBuffImproveGrant`), then the run's tally for this card
+   *  goes up, so the next payout of this card (another copy, or this one reset by Again!) gives `improve` more. Gilded
+   *  doubles the grant and counts as two improvements. */
+  boardBuffImprove: (state, card, reward, g) => {
+    const { attack, health } = boardBuffImproveGrant(reward, state.questBuffImprove?.[card.cardId] ?? 0, g);
+    const source = CARD_INDEX[card.cardId]?.name ?? card.cardId;
+    for (const c of state.board) addBuff(c, source, attack, health);
+    (state.questBuffImprove ??= {})[card.cardId] = (state.questBuffImprove[card.cardId] ?? 0) + g;
+  },
   /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
   tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },
 };
+
+/** A `boardBuffImprove` Reward's grant after `steps` earlier payouts: (base + improve x steps) x Gilded. The ONE formula,
+ *  read by the payout and by the card text. */
+export function boardBuffImproveGrant(reward: Extract<MinionQuestReward, { kind: 'boardBuffImprove' }>, steps: number, g: number): { attack: number; health: number } {
+  return { attack: (reward.attack + reward.improve * steps) * g, health: (reward.health + reward.improve * steps) * g };
+}
 
 /**
  * Pay every board Quest whose counter is full. One time each: an `evolve` swaps the card (and clears its Quest state),

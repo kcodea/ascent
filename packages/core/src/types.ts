@@ -1218,7 +1218,7 @@ export type MinionQuestGoal =
   | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
   | { kind: 'summonCombat'; count: number; tribe?: Tribe }
   | { kind: 'sell'; count: number; tribe?: Tribe }
-  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns'; count: number };
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment'; count: number };
 /**
  * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
  * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
@@ -1237,7 +1237,10 @@ export type MinionQuestReward =
   | { kind: 'evolve'; into: string }
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }
-  | { kind: 'tripleReward'; count?: number };
+  | { kind: 'tripleReward'; count?: number }
+  /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
+   *  every later payout of this card in the run (a second Gilligan, or the same one reset by Again!). */
+  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number };
 export interface MinionQuestDef {
   goal: MinionQuestGoal;
   reward: MinionQuestReward;

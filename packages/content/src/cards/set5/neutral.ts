@@ -114,4 +114,22 @@ export const SET5_NEUTRALS: CardDef[] = [
     text: '**Quest:** play **5** minions. **Reward:** **Discover** a spell and a minion.',
     goldenText: '**Quest:** play **5** minions. **Reward:** **Discover 2** spells and **2** minions.',
   },
+  {
+    // GILLIGAN (owner 2026-12-15): "Gilligan T6 10/9 - Quest: Activate Equipment. Reward: Give your minions +5/+5 and
+    // improve this. This means every future Gilligan (or a reset Gilligan) will improve by 5/5 each time, so it'd be
+    // 10/10 for the second, and so on." One activation completes it. The tally is the run's (`questBuffImprove`), so
+    // another copy and a copy reset by Again! both pay the improved grant. The text prints the current grant
+    // (`questBuffImproveText`). Gilded doubles the grant and improves twice.
+    id: 'n2_gilligan',
+    name: 'Gilligan',
+    tribe: 'neutral',
+    tier: 6,
+    attack: 10,
+    health: 9,
+    keywords: [],
+    effects: [],
+    quest: { goal: { kind: 'equipment', count: 1 }, reward: { kind: 'boardBuffImprove', attack: 5, health: 5, improve: 5 } },
+    text: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+5/+5** and improve this.',
+    goldenText: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+10/+10** and improve this.',
+  },
 ];

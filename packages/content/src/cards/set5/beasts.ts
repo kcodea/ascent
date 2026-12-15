@@ -95,11 +95,11 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Leash (3):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
   },
   {
-    // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Pack Elder itself takes its stats
+    // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Umbra itself takes its stats
     // (owner balance 2026-12-10; was: destroy a Beast, a random other minion takes the stats). The destroy is a real
     // Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
     id: 'b2_packelder',
-    name: 'Pack Elder',
+    name: 'Umbra',
     tribe: 'beast',
     tier: 5,
     attack: 5,
@@ -142,7 +142,7 @@ export const SET5_BEASTS: CardDef[] = [
     // "After a friendly Beast attacks" (this one included): once the swing has resolved, every living friendly Beast
     // gains +5/+6 (owner balance 2026-12-11, was +4/+6). Combat-only in a fight; a Shop Rally pays it permanently, like every Shop buff.
     id: 'b2_bloodmoon',
-    name: 'Bloodmoon Alpha',
+    name: 'Bloodmoon',
     tribe: 'beast',
     tier: 7,
     attack: 10,

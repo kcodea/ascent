@@ -5,8 +5,8 @@ import type { CardDef } from '@game/core';
  * set manifest appends them at the very end of Cascades' `own` (declaration order drives seeded pool picks).
  *
  *  - Quest minions (`quest`, the minion keyword): Small Print, Moshmellows, Sparky.
- *  - Equip minions (Equipment in `equipment.ts`): Fine Dining (Napkin), Soul Broker (Summons), Pit Warden (Soul Jar).
- *  - Feast Master, Backdraft and Hellfire Tyrant are triggers on existing events (`onConsume`, `onDamaged`).
+ *  - Equip minions (Equipment in `equipment.ts`): Fine Dining (Napkin), Soul Broker (Summons), Jargus (Soul Jar).
+ *  - Feast Master, Backdraft and Tyrant are triggers on existing events (`onConsume`, `onDamaged`).
  */
 export const SET5_DEMONS: CardDef[] = [
   {
@@ -70,7 +70,7 @@ export const SET5_DEMONS: CardDef[] = [
     // EQUIP, aimed at a friendly DEMON (`targetTribe`), who eats every minion standing in the Shop at that moment.
     // Gilded: it gains double their stats.
     id: 'dm_pitwarden',
-    name: 'Pit Warden',
+    name: 'Jargus',
     tribe: 'demon',
     tier: 5,
     attack: 5,
@@ -142,9 +142,9 @@ export const SET5_DEMONS: CardDef[] = [
   {
     // A friendly Demon that takes a landed hit throws 3 damage at 3 random enemy minions. The damaged Demon is the
     // dealer, so it is Demon damage (Leech, Axeman, Rad Rachel and Pummel all hear it). Damage dealt by this effect
-    // never triggers a Hellfire Tyrant, on either side.
+    // never triggers a Tyrant, on either side.
     id: 'dm_hellfiretyrant',
-    name: 'Hellfire Tyrant',
+    name: 'Tyrant',
     tribe: 'demon',
     tier: 7,
     attack: 9,

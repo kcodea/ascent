@@ -49,7 +49,7 @@ describe('the Quest cards print no counter in their text (the tally carries it),
 });
 
 describe('the new cards wear their art (wired 2026-11-30, Final Picks 2026-12-14)', () => {
-  it("each resolves to an art file, and Flashover's becomes-form wears its own art, not Smolder's", () => {
+  it("each resolves to an art file, and Flashover's becomes-form wears its own art, not Suulo's", () => {
     for (const id of ['dm_smallprint', 'dm_hellfiretyrant', 'dm_pitlord', 'd2_spark', 'd2_sunscale', 'd2_flashover_lit']) {
       expect(artFor(id), id).toBeTruthy();
     }

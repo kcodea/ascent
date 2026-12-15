@@ -24,7 +24,7 @@ export const SET5_DWARVES: CardDef[] = [
   {
     // GOLD MINER: spend 35 Gold (owner balance 2026-12-11, was 25), then Discover a Tier 5 Dwarf (exactly Tier 5). Gilded: two Discovers.
     id: 'dw_goldminer',
-    name: 'Gold Miner',
+    name: 'Pluck',
     tribe: 'dwarf',
     tier: 3,
     attack: 3,

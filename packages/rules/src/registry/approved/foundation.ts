@@ -22027,7 +22027,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'PARTIAL, built 2026-12-15 (feat/mobile-shell). The shell, its boot page and the game\'s side exist; the Android app is built and exercised in an emulator in CI against a stand-in feed, and iOS is compiled for the simulator. '
       + 'NOT yet true: no release publishes phone.json or ASCENT-phone.zip, so a real install has nothing to download; the running game does not yet check for a newer pack; nothing is signed or in a store; nothing has run on a real phone. '
       + 'The Android page address https://ascent was chosen in the spike and is recorded here as permanent; the owner approved the iOS one and the app id, not this one by name. '
-      + 'The rollback timing of a pack that never confirms is reported by the emulator test, not enforced, until it is known on a device.',
+      + 'The emulator run of 2026-12-15 passed all ten checks, including the rollback of a pack that never confirmed and the stop after two tries; the rollback case is reported by that test, not enforced, because its timing is the library\'s.',
     enforcement: {
       kind: 'scenario',
       refs: ['apps/mobile/src/phonePack.test.ts', 'apps/mobile/runtime.test.ts', 'packages/ui/src/mobileShell.test.ts', 'workers/versus/test/origins.test.ts'],

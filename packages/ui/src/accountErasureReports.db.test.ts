@@ -35,6 +35,9 @@ const TABLES = `
 const U = (n: number): string => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const TABLE_NAMES = ['public.client_crash_reports', 'public.bug_reports', 'public.dm_reports', 'moderation.lobby_chat_reports',
   'moderation.name_flags', 'moderation.name_resets', 'moderation.log', 'ops.events'];
+/** The deleted player's name. The checks search whole rows for it, random row ids included, and an id is made of 0-9
+ *  and a-f: a name like "Ada" turned up inside one by chance and failed the test (2026-12-15). Keep letters past f. */
+const GONE = 'Zorro';
 let db: PGlite;
 
 async function n(sql: string, params: unknown[] = []): Promise<number> {
@@ -66,7 +69,7 @@ beforeAll(async () => {
   await db.exec(AUTH + TABLES);
   await db.exec(ALL); await db.exec(ALL);
   await db.query(`insert into auth.users (id) values ($1), ($2)`, [U(1), U(2)]);
-  await seed(db, 1, 'Ada', 2);
+  await seed(db, 1, GONE, 2);
   await seed(db, 2, 'Bo', 1);
   expect(await purge(db, 1)).toBe(1);
 });
@@ -79,7 +82,7 @@ describe('the purge leaves no id behind in the report tables', () => {
 
   it('the deleted name is in no moderation or bug-report row about them', async () => {
     for (const t of ['public.bug_reports', 'moderation.name_flags', 'moderation.name_resets', 'moderation.log'])
-      expect(await n(`${t} x where row_to_json(x)::text ilike '%ada%'`), t).toBe(0);
+      expect(await n(`${t} x where row_to_json(x)::text ilike $1`, [`%${GONE}%`]), t).toBe(0);
   });
 
   it('the crash report and the bug report stay, tied to nobody, with the useful parts intact', async () => {

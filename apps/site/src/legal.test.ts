@@ -121,6 +121,8 @@ describe('the home page', () => {
     const footer = /<footer id="get"[\s\S]*?<\/footer>/.exec(read('index.html'))?.[0] ?? '';
     expect(footer).toContain('<a href="/terms">Terms of Service</a>');
     expect(footer).toContain('<a href="/privacy">Privacy Policy</a>');
+    // Owner 2026-12-14: the AI Use page sits in the same footer row (the page itself arrives with kcodea/ascent#3160).
+    expect(footer).toContain('<a href="/ai">AI Use: Our Promise</a>');
   });
 });
 

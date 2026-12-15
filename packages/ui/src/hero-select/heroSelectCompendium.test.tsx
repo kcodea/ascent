@@ -71,7 +71,7 @@ describe('View Compendium on hero select', () => {
     act(() => { sheets[0]!.click(); });
     const st = useGame.getState();
     expect(st.showBook).toBe(true);
-    expect(st.bookTribe?.setId).toBe('set2');
+    expect(st.bookTribe?.setId).toBe('set5'); // the live set: Cascades since its release (owner 2026-12-14)
     expect(sheets[0]!.textContent).toBe(POSTER_NAME[st.bookTribe!.tribe]);
     act(() => { useGame.getState().closeBook(); });
     expect(useGame.getState().bookTribe).toBeNull();

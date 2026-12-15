@@ -457,7 +457,7 @@ export const SETS: Record<SetId, SetDef> = {
     name: 'Set 2',
     location: 'The Outskirts',
     blurb: 'In development.',
-    enabled: true, // LIVE 2026-07-31
+    enabled: false, // live 2026-07-31 to the Cascades release (owner 2026-12-14); first-enabled-wins, so this is off while set5 is on
     tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Kobolds (Ruby) + Dragons (spell recursion) + Beasts + Demons + Dwarves (Gold/Ale)
     // Starts EMPTY and opts cards IN (owner call 2026-07-19) — set 2 is being authored externally and
     // dropped in, so an explicit `own` list is the manifest. Add `inherits: 'set1'` (+ `excludes`) instead
@@ -521,9 +521,9 @@ export const SETS: Record<SetId, SetDef> = {
     name: 'Set 5',
     location: 'Cascades',
     blurb: 'In development.',
-    // NOT LIVE (owner 2026-11-29): Set 2 stays the live set. `activeSet()` is first-enabled-wins, so this must stay off
-    // until the owner ships it. How to play it meanwhile: `docs/card-sets.md`, "Playing a set that is not live".
-    enabled: false,
+    // LIVE (owner 2026-12-14: "launch cascades and season 0"). The Outskirts (set2) is off: first-enabled-wins. Runs
+    // already in flight keep the set they were created on (`poolOf`).
+    enabled: true,
     tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], // Set 2's five
     // "The Outskirts' rules with a different roster": Set 2's runes, run-level quests, Ancients and every other
     // set-gated rule, through `rulesLike`. Its own rune corrections: no Zoo (Beardsley is not here), and the two

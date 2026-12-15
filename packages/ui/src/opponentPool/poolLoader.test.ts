@@ -288,7 +288,7 @@ describe('the rated lobby start waits for the pool and uses it', () => {
 describe('a Practice game set to another rank', () => {
   const BRONZE = STRENGTH_BANDS.Bronze!;
   const GOLD = STRENGTH_BANDS.Gold!;
-  const bandRuns = (tag: string, base: number): PoolRun[] => heroes.map((h, i) => runOf(`${tag}${i}`, h, base + i, 7, SET, `${tag}-owner-${i}`));
+  const bandRuns = (tag: string, base: number, setId: SetId = SET): PoolRun[] => heroes.map((h, i) => runOf(`${tag}${i}`, h, base + i, 7, setId, `${tag}-owner-${i}`));
   /** A loader whose band the test switches, and whose every fetch answers with that band's own runs. */
   function banded(start: StrengthBand | null) {
     let band: StrengthBand | null = start;
@@ -378,10 +378,14 @@ describe('a Practice game set to another rank', () => {
   });
 
   it('a rated lobby after a Bronze Practice game is not seated from the Bronze sample', async () => {
+    // On The Outskirts: a set with NO snapshot fallback, so a band's exclusions hold absolutely. The live set (Cascades)
+    // names one, and R-LOBBY-FALLBACK-01 seats its own games with no band exclusion while it has few.
+    const PLAIN: SetId = 'set2';
     let band: StrengthBand | null = null; // an uncapped (Platinum) player
-    const open = bandRuns('Open', 100);
-    const bronze = bandRuns('Weak', 200);
+    const open = bandRuns('Open', 100, PLAIN);
+    const bronze = bandRuns('Weak', 200, PLAIN);
     const loader = createPoolLoader(deps({
+      setId: () => PLAIN,
       band: () => band,
       fetchRuns: () => Promise.resolve(rpc(band ? bronze : open)),
       registerRuns: registerOpponentRuns,
@@ -393,7 +397,7 @@ describe('a Practice game set to another rank', () => {
     const hero = playableHeroes()[0]!.id;
     const weak = new Set(bronze.map((r) => r.key));
     for (let seed = 1; seed <= 12; seed++) {
-      const rated = createLobbyRun(seed, hero, {}, 'lobby', undefined, undefined, { strengthBand: null, excludeRuns: loader.foreignRuns(null) });
+      const rated = createLobbyRun(seed, hero, {}, 'lobby', undefined, PLAIN, { strengthBand: null, excludeRuns: loader.foreignRuns(null) });
       const keys = rated.lobby!.seats.filter((x) => x.kind === 'snapshot').map((x) => x.runKey!);
       expect(keys.length).toBeGreaterThan(0);
       for (const k of keys) expect(weak.has(k)).toBe(false);

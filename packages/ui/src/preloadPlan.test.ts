@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CARD_INDEX, poolFor, RUNE_INDEX, SETS, type SetId } from '@game/content';
+import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
 import { createRun, poolOf } from '@game/sim';
 
 /**
@@ -177,7 +177,8 @@ describe('preloadBootArt: the loading gate (owner 2026-09-30: "i think id rather
     const url = (id: string): string => ART_URL_GROUPS.rune[id]!;
     for (const [id, def] of Object.entries(RUNE_INDEX)) {
       if (!ART_URL_GROUPS.rune[id]) continue;
-      const live = !def.sets || def.sets.some((s) => gated.has(s as SetId));
+      // The forge's own set rule, never `def.sets` alone: a set may take or refuse a rune by id (Cascades does both).
+      const live = [...gated].some((s) => runeOfferedIn(def, s));
       expect(live ? rg.includes(url(id)) : other.includes(url(id)), id).toBe(true);
     }
   });

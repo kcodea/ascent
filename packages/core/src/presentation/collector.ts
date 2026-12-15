@@ -46,6 +46,9 @@ export interface PresentationCollector {
   nextStep(): number;
   /** The active step (for callers that need to tag their own data). */
   currentStep(): number;
+  /** Whether a trigger scope is open right now. A consequence emitted with none open has no beat as its source (an
+   *  orphan), so an emitter that can run under the player's own action checks this first. */
+  inScope(): boolean;
   /** Finish and return the batch (null if nothing was recorded). */
   finish(): PresentationBatch | null;
   /** True for the no-op collector, so hot paths can skip building drafts entirely. */
@@ -62,6 +65,7 @@ export const NOOP_COLLECTOR: PresentationCollector = {
   emit: () => {},
   nextStep: () => 0,
   currentStep: () => 0,
+  inScope: () => false,
   finish: () => null,
 };
 
@@ -153,6 +157,7 @@ export function makeCollector(actionId: string, phase: PresentationPhase): Prese
     emit,
     nextStep: () => (step += 1),
     currentStep: () => step,
+    inScope: () => triggerStack.length > 0,
     finish: () => (events.length ? { id: `batch:${actionId}`, actionId, phase, events } : null),
   };
 }

@@ -22154,8 +22154,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: '.github/workflows/mobile-release.yml; apps/mobile/android/app/build.gradle (signingConfigs, version properties); apps/mobile/ios/ExportOptions.plist; apps/mobile/ios/App/App/Info.plist (ITSAppUsesNonExemptEncryption); docs/mobile-release.md' },
     ],
     currentBehaviour:
-      'Written 2026-12-15 (feat/mobile-release-pipeline). PARTIAL and UNPROVEN where it matters: the unsigned release builds run in CI, but signing and uploading have never run, because the store accounts are not approved and no secret exists. '
-      + 'The first signed run is expected to need fixes. The iOS build is iPhone-only (an implementer default). The Android release build is not minified (an implementer default).',
+      'Written 2026-12-15 (feat/mobile-release-pipeline). PARTIAL: iPhone signing is proven (first signed build 2026-12-15; the archive is unsigned and the export signs for the App Store, so no registered device is needed). Android signing and the Google Play upload have never run. '
+      + 'The iOS build is iPhone-only (an implementer default). The Android release build is not minified (an implementer default).',
     enforcement: {
       kind: 'scenario',
       refs: ['apps/mobile/release.test.ts', 'apps/mobile/runtime.test.ts'],

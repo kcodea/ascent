@@ -1942,6 +1942,7 @@ async function seasonGamesOf(c: NonNullable<ReturnType<typeof client>>, userIds:
   if (userIds.length === 0) return new Map();
   try {
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+    // rows: one row a listed player, and at most 200 ids are sent (the function reads no more).
     const res = await Promise.race([Promise.resolve(c.rpc('rank_season_games', { p_users: userIds.slice(0, 200) })), timeout]);
     if (!res || res.error || !Array.isArray(res.data)) return null;
     const out = new Map<string, number>();

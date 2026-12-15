@@ -128,7 +128,7 @@ export class MemoryDmBackend implements DmBackend {
  * PostgREST hands it back in the body; anything unrecognised is `unavailable` (the client keeps the message and retries).
  */
 export function dmErrorOf(text: string): DmSendError {
-  for (const code of ['not_friends', 'blocked', 'bad_body', 'bad_target', 'rate_limited'] as const) {
+  for (const code of ['not_friends', 'blocked', 'muted', 'bad_body', 'bad_target', 'rate_limited'] as const) {
     if (text.includes(code)) return code;
   }
   return 'unavailable';

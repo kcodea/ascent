@@ -58,6 +58,9 @@ These are available to signed-in accounts.
   them. These reports are deleted after **180 days**, or sooner if either account is deleted.
 - Player names are checked automatically against a list of blocked words. If a name is flagged or changed by a
   moderator, we keep a record of that.
+- If a moderator mutes or suspends your account, we keep a record of that: which account, for how long, who did it,
+  and their note. While a mute is in force, your sign-in carries a marker saying so. The record is deleted if the
+  account is deleted.
 
 ### Diagnostics
 

@@ -10,12 +10,16 @@ import {
 } from './modLogic';
 import type { DmReport, ModAction, ModQueue, ModSearch, NameFlag, NamesFilter, PlayerReport, ReportsFilter, Who } from './modTypes';
 import { PLAYER_REASON_LABEL, SOURCE_LABEL, playerReportCountLabel, playerReportNames, reviewPlayerAction } from './modLogic';
+import { SANCTION_LENGTHS, SANCTION_VERB, liftAction, sanctionAction, sanctionConfirmText, sanctionDaysOf, sanctionLabel } from './modLogic';
+import type { Sanction, SanctionKind } from './modTypes';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const POLL_MS = 60_000;
 
 /** A Reset name waiting for its confirm: which card asked (so only that card shows the confirm panel). */
 interface PendingReset { at: string; kind: 'account' | 'team'; targetId: string; name: string | null }
+/** A Mute or Suspend waiting for its length and confirm (R-MOD-SANCTION-01): which card asked, and for whom. */
+interface PendingSanction { at: string; kind: SanctionKind; userId: string; name: string | null }
 
 const mod = {
   queue: null as ModQueue | null,
@@ -23,6 +27,7 @@ const mod = {
   reports: 'open' as ReportsFilter,
   names: 'open' as NamesFilter,
   confirm: null as PendingReset | null,
+  sanction: null as PendingSanction | null,
   busy: null as string | null,
   seq: 0,
   onCount: (_n: number): void => {},
@@ -90,6 +95,7 @@ async function act(key: string, body: ModAction): Promise<void> {
       body: JSON.stringify(body),
     });
     mod.confirm = null;
+    mod.sanction = null;
     $('mod-error').hidden = true;
   } catch (e) {
     showError(e);
@@ -115,6 +121,32 @@ function confirmPanel(at: string): string {
     <div class="dk-confirmrow">${noteInput(`confirm:${at}`, 'Note for the log')}
       <button type="button" class="dk-btn t-danger" data-act="confirm-reset"${dis(at)}>Reset name</button>
       <button type="button" class="dk-btn v-ghost" data-act="cancel-reset">Cancel</button></div>
+  </div>`;
+}
+
+/** MUTE AND SUSPEND (R-MOD-SANCTION-01): what is in force on a player, and the buttons to apply or lift each. */
+function sanctionRow(key: string, p: { id: string; name: string | null; muted?: Sanction | null; suspended?: Sanction | null } | null): string {
+  if (!p) return '';
+  const one = (kind: SanctionKind, s: Sanction | null | undefined): string => {
+    const label = sanctionLabel(kind, s);
+    const data = `data-sanction="${kind}" data-target="${esc(p.id)}" data-name="${esc(p.name ?? '')}"`;
+    return label
+      ? `${chip(label, 't-red')}<button type="button" class="dk-btn v-ghost" data-act="lift" ${data}${dis(key)}>${kind === 'mute' ? 'Lift mute' : 'Lift suspension'}</button>`
+      : `<button type="button" class="dk-btn v-ghost" data-act="ask-sanction" ${data}${dis(key)}>${SANCTION_VERB[kind]}</button>`;
+  };
+  return `<div class="dk-cardacts dk-sanctions" role="group" aria-label="Mute or suspend">${one('mute', p.muted)}${one('suspend', p.suspended)}</div>${sanctionPanel(key)}`;
+}
+
+function sanctionPanel(at: string): string {
+  const c = mod.sanction;
+  if (!c || c.at !== at) return '';
+  const options = SANCTION_LENGTHS.map((l) => `<option value="${l.value}">${esc(l.label)}</option>`).join('');
+  return `<div class="dk-confirm" role="group" aria-label="Confirm ${c.kind}">
+    <p>${esc(sanctionConfirmText(c.kind, c.name))}</p>
+    <div class="dk-confirmrow"><label class="dk-notefield"><span class="dk-visually-hidden">For how long</span><select class="dk-well" data-length="${esc(at)}">${options}</select></label>
+      ${noteInput(`sanction:${at}`, 'Note for the log')}
+      <button type="button" class="dk-btn t-danger" data-act="confirm-sanction"${dis(at)}>${SANCTION_VERB[c.kind]}</button>
+      <button type="button" class="dk-btn v-ghost" data-act="cancel-sanction">Cancel</button></div>
   </div>`;
 }
 
@@ -145,7 +177,7 @@ function reportCard(r: DmReport): string {
       <div class="dk-cardchips">${chip(REASON_LABEL[r.reason] ?? r.reason, r.reason === 'abuse' ? 't-red' : '')}${chip(when(r.createdAt))}${open ? '' : chip('Reviewed', 't-ok')}</div>
     </header>
     <ol class="dk-convo" aria-label="The conversation around the reported message">${convo}</ol>
-    ${acts}${confirmPanel(key)}
+    ${acts}${confirmPanel(key)}${sanctionRow(key, r.sender)}
   </article>`;
 }
 
@@ -170,7 +202,7 @@ function playerCard(r: PlayerReport): string {
       <div class="dk-cardchips">${chip(PLAYER_REASON_LABEL[r.reason] ?? r.reason, r.reason === 'name' || r.reason === 'behaviour' ? 't-red' : '')}${chip(when(r.createdAt))}${open ? '' : chip('Reviewed', 't-ok')}</div>
     </header>
     ${r.note ? `<ol class="dk-convo" aria-label="What the reporter wrote"><li class="by-reporter"><span class="dk-convowho">${esc(handle(r.reporter))}</span><span class="dk-convobody">${esc(r.note)}</span></li></ol>` : '<p class="dk-hint">No note from the reporter.</p>'}
-    ${acts}${confirmPanel(key)}
+    ${acts}${confirmPanel(key)}${sanctionRow(key, r.reported)}
   </article>`;
 }
 
@@ -200,17 +232,17 @@ function renderSearch(): void {
   const s = mod.search;
   const el = $('mod-search');
   if (!s) { el.innerHTML = ''; return; }
-  const row = (kind: 'account' | 'team', id: string, name: string | null, sub: string, verdict: string, openFlag: boolean): string => {
+  const row = (kind: 'account' | 'team', id: string, name: string | null, sub: string, verdict: string, openFlag: boolean, account?: { id: string; name: string | null; muted?: Sanction | null; suspended?: Sanction | null }): string => {
     const key = `search:${kind}:${id}`;
     const canReset = name != null && !(kind === 'account' && name === 'Player');
     return `<article class="dk-card dk-hit" data-key="${esc(key)}">
       <header class="dk-cardhead"><div class="dk-cardwho"><span class="dk-label">${esc(KIND_LABEL[kind])}</span><span class="dk-rowtitle">${esc(name ?? 'Default name')}</span><span class="dk-rowsub">${sub}</span></div>
         <div class="dk-cardchips">${verdict !== 'ok' ? chip(verdict === 'block' ? 'Filter: blocked' : 'Filter: flagged', verdict === 'block' ? 't-red' : 't-gold') : ''}${openFlag ? chip('Open flag') : ''}
         ${canReset ? `<button type="button" class="dk-btn v-ghost" data-act="ask-reset" data-kind="${kind}" data-target="${esc(id)}" data-name="${esc(name ?? '')}"${dis(key)}>Reset name</button>` : ''}</div></header>
-      ${confirmPanel(key)}
+      ${confirmPanel(key)}${account ? sanctionRow(key, account) : ''}
     </article>`;
   };
-  const accounts = s.accounts.map((a) => row('account', a.id, a.name, `${esc(a.tag ? `#${a.tag}` : 'no tag')} · ${esc(a.id.slice(0, 8))}`, a.verdict.verdict, a.openFlag));
+  const accounts = s.accounts.map((a) => row('account', a.id, a.name, `${esc(a.tag ? `#${a.tag}` : 'no tag')} · ${esc(a.id.slice(0, 8))}`, a.verdict.verdict, a.openFlag, a));
   const teams = s.teams.map((t) => row('team', t.id, t.name, t.members.map((m) => esc(handle(m))).join(' & '), t.verdict.verdict, t.openFlag));
   el.innerHTML = accounts.length + teams.length === 0
     ? `<p class="dk-empty">No account or team matches "${esc(s.q)}".</p>`
@@ -290,6 +322,22 @@ export function wireModeration(onCount: (n: number) => void): void {
         view.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(key)}"] [data-act="confirm-reset"]`)?.focus();
         break;
       case 'cancel-reset': mod.confirm = null; render(); break;
+      case 'ask-sanction':
+        mod.confirm = null;
+        mod.sanction = { at: key, kind: btn.dataset.sanction === 'suspend' ? 'suspend' : 'mute', userId: btn.dataset.target ?? '', name: btn.dataset.name || null };
+        render();
+        view.querySelector<HTMLSelectElement>(`[data-key="${CSS.escape(key)}"] select[data-length]`)?.focus();
+        break;
+      case 'cancel-sanction': mod.sanction = null; render(); break;
+      case 'confirm-sanction': {
+        const c = mod.sanction;
+        const length = card.querySelector<HTMLSelectElement>('select[data-length]')?.value;
+        if (c && c.at === key && c.userId) void act(key, sanctionAction(c.kind, c.userId, sanctionDaysOf(length), noteOf(card, `sanction:${key}`)));
+        break;
+      }
+      case 'lift':
+        if (btn.dataset.target) void act(key, liftAction(btn.dataset.sanction === 'suspend' ? 'suspend' : 'mute', btn.dataset.target));
+        break;
       case 'confirm-reset': {
         const c = mod.confirm;
         if (c && c.at === key && c.targetId) void act(key, resetAction(c.kind, c.targetId, noteOf(card, `confirm:${key}`)));
@@ -297,7 +345,7 @@ export function wireModeration(onCount: (n: number) => void): void {
       }
     }
   });
-  view.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && mod.confirm) { mod.confirm = null; render(); } });
+  view.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && (mod.confirm || mod.sanction)) { mod.confirm = null; mod.sanction = null; render(); } });
   $('mod-search-form').addEventListener('submit', (ev) => { ev.preventDefault(); void runSearch(($('mod-q') as HTMLInputElement).value); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadQueue().then(schedule); else clearTimeout(pollTimer); });
   void loadQueue().then(schedule); // the tab's count shows on the Analytics view too

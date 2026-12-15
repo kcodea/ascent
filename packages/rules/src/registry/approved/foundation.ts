@@ -21975,4 +21975,34 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'Live Games rows, in-match Versus cards and spectator plates have no Block player, like Report player. A lobby opponent can be blocked only when their run carries its owner.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/block/blockPlayer.test.tsx'], lastVerifiedAt: '2026-12-15' },
   },
+  {
+    id: 'R-MOD-SANCTION-01',
+    title: 'A moderator can mute or suspend an account; the player is told that it happened, until when, and how to appeal',
+    statement:
+      'A moderator can MUTE or SUSPEND an account from the moderation dashboard, for 1 day, 7 days, 30 days or permanently, and lift either early. Every one is logged with who did it. '
+      + 'A SUSPENDED account cannot sign in at all until it ends; its rank, items, history and recorded warbands are kept. '
+      + 'A MUTED player can still play, but cannot send lobby chat or direct messages or publish a guide. '
+      + 'The player is told that it happened, until when, and the support address to ask at; never the moderator\'s note, and never who reported them. '
+      + 'A new sanction of a kind replaces the one in force. A mute and a suspension are independent. '
+      + 'Players can call neither action. A new way for players to write to each other refuses a muted player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, on the last app-store policy gap (the terms say accounts can be suspended; a moderator could only reset a name)', quote: 'build the ban and mute tools' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, the three design choices put to the owner (what a suspension stops, the lengths, what the player is told)', quote: 'Cannot sign in at all (Recommended) / 1 day, 7 days, 30 days, permanent (Recommended) / That it happened, until when, and how to appeal (Recommended)' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-07-moderation-sanctions.sql (moderation.sanctions; sanction_sync is the one writer of auth.users.banned_until and app_metadata.muted_until; moderation_sanction, moderation_lift, dm_mute_guard, suspension_notice); workers/versus/src/auth.ts + lobbyChat.ts (the mute read from the verified token); supabase/functions/guide-write/index.ts; packages/ui/src/moderation/ (sanctions.ts, SuspendedNotice.tsx) + remoteBoards.ts; apps/dash/src/moderation.ts + server/moderation.ts' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/moderation-sanctions). Needs three owner steps before it is live: apply 2027-01-07-moderation-sanctions.sql, deploy the guide-write Edge Function, and a release (game, Versus Worker and dashboard). '
+      + 'PARTIAL by design: a suspension stops new sign-ins and session renewals at once, but a session already open keeps working until its token runs out (up to an hour). '
+      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. '
+      + 'A muted player can still set their name, team name and Versus room name (the name filter and Reset name cover those), and can still edit a guide that is already public. '
+      + 'A suspended person can start over as a new guest; nothing prevents that. Their recorded warbands stay in the opponent pool. '
+      + 'Not yet run against the live database or a real Supabase Auth ban: the SQL is executed in PGlite with a stand-in auth schema.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/dash/src/server/sanctions.db.test.ts', 'apps/dash/src/sanctions.test.ts', 'workers/versus/test/sanctions.test.ts', 'packages/ui/src/moderation/sanctions.test.tsx'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

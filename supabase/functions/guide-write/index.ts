@@ -60,6 +60,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return json(400, { error: 'bad_body' }); }
 
+  // MUTED by a moderator (R-MOD-SANCTION-01): a private guide can still be written, nothing new goes public.
+  // `getUser()` read the live account above, so a mute applies at once.
+  const mutedUntil = Date.parse(String((user?.app_metadata as { muted_until?: unknown } | undefined)?.muted_until ?? ''));
+  const publishing = (body as { op?: unknown; published?: unknown } | null)?.op === 'setPublished' && (body as { published?: unknown }).published === true;
+  if (publishing && Number.isFinite(mutedUntil) && mutedUntil > Date.now()) return json(403, { error: 'muted' });
+
   const admin = createClient(url, serviceKey);
   // rows: these server RPCs return one jsonb result each, never a table (R-NET-01).
   const rpc = (fn: string, args: Record<string, unknown>) => admin.rpc(fn, args);

@@ -167,9 +167,9 @@ export const SET2_DRAGONS: CardDef[] = [
     id: 'd2_recaller',
     name: 'Recaller',
     tribe: 'dragon',
-    tier: 4,
+    tier: 3, // owner balance 2026-12-15: Tier 4 3/4 to Tier 3 3/3
     attack: 3,
-    health: 4,
+    health: 3,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'recollection' } }],
     text: '**Equip Recollection (1):** get a copy of the last **Shop spell** you cast this turn. (Except Tune-Up)',

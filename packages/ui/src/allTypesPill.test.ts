@@ -92,10 +92,8 @@ const ART_PENDING = new Set<string>([
   // Owner design 2026-10-30: Scroll Drake (placeholder name) ships ahead of its art.
   'd3_scrolldrake',
   // CASCADES (owner 2026-11-29): every new Beast, Demon, Dragon, Dwarf, Kobold, Neutral and spell (their tokens and
-  // evolve forms too) was wired 2026-11-30 (owner: "wire art for the cascades minions"). NONE LEFT. Flashover's and
-  // Stopwatch's becomes-forms wear their card's art through `ART_ALIAS`.
-  // Owner balance 2026-12-11: Little Batty (Cascades, dev-only) is authored ahead of its art. Bastion keeps Gem Bastion's.
-  'k_littlebatty',
+  // evolve forms too) was wired 2026-11-30 (owner: "wire art for the cascades minions"). NONE LEFT.
+  // Owner Final Picks 2026-12-14: Little Batty, Bastion and both becomes-forms (Flashover, Stopwatch) have their own art.
 ]);
 
 describe('art coverage for live cards', () => {

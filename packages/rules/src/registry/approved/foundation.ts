@@ -21912,7 +21912,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-14 (feat/report-player) once 2027-01-05-player-reports.sql is applied; before that the window answers "Reports are not available right now". '
       + 'PARTIAL: a lobby opponent can be reported only while this session\'s opponent pool still holds their run and the run carries its owner (older boards do not). '
       + 'Leaderboard and Recent Games rows report through the Career page they open; Live Games rows, in-match Versus cards and spectator plates have no Report player yet. '
-      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Blocking stays a friends-list action.',
+      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Any player can be blocked from the same places (R-PLAYER-BLOCK-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/report/reportPlayer.test.tsx', 'apps/dash/src/server/playerReports.db.test.ts', 'apps/dash/src/playerReports.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
   {
@@ -21952,5 +21952,26 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-14: both pages went live at projectascent.app on the owner\'s production deploy that day, dated 14 December 2026, with no blanks, so neither shows the draft banner. '
       + 'The home page footer links both (feat/legal-go-live; on the live site from the next production deploy).',
     enforcement: { kind: 'scenario', refs: ['apps/site/src/legal.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-PLAYER-BLOCK-01',
+    title: 'Any player can be blocked, from wherever they have a card or a menu',
+    statement:
+      'A signed-in player can block ANY other player, not only a friend, from every place that player has a card or a menu: their Career page, the friend menu, a party card, a Versus room seat, a lobby opponent\'s pinned card, and the screen that follows a report. '
+      + 'A block works both ways until it is undone: no friend requests, invites or direct messages between the two, and any friendship or pending request between them ends. '
+      + 'The blocker stops seeing the blocked player\'s lobby chat (messages, bubbles, typing, unread counts) in every game, and Unmute never undoes a block. '
+      + 'The blocked player is not told. A guest is told to sign in. Nobody can block themselves. A block is undone from the same button or the Blocked list. '
+      + 'A new surface that offers Report player offers Block player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, on the app-store requirement that players can block abusive users', quote: 'build the block a stranger feature' },
+      { kind: 'code', ref: 'packages/ui/src/block/ (blockPlayer.ts, BlockPlayerDialog.tsx: the window, BlockPlayerHost in Game.tsx, PhBlockPlayer, BlockPlayerLink); packages/ui/src/lobbyChat/lobbyChatStore.ts (blocked, lobbyChatSilenced, setLobbyChatBlocked); entry points in Career.tsx, partyHome/PartyHome.tsx, partyHome/versusRoomHome.tsx, LobbyPanel.tsx, report/ReportPlayerDialog.tsx; server unchanged (supabase/migrations/2026-10-28-friends.sql friends_block, friends__blocked)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-15 (feat/block-player); no database change, since friends_block always took any account. '
+      + 'PARTIAL: lobby chat is hidden on the blocker\'s screen only (the messages still arrive). A blocked player\'s recorded warbands can still be drawn as opponents and their name still shows on leaderboards, history and Live Games: a judgement call, not an owner ruling. '
+      + 'Live Games rows, in-match Versus cards and spectator plates have no Block player, like Report player. A lobby opponent can be blocked only when their run carries its owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/block/blockPlayer.test.tsx'], lastVerifiedAt: '2026-12-15' },
   },
 ];

@@ -238,6 +238,7 @@ function ChatView(): JSX.Element {
   const me = useLobbyChat((s) => s.me);
   const muted = useLobbyChat((s) => s.muted);
   const mutedCount = Object.keys(muted).length;
+  const blocked = useLobbyChat((s) => s.blocked);
   const canSend = useLobbyChat((s) => (tab === 'team' ? s.teamCanSend : s.canSend));
   const lobbyCanSend = useLobbyChat((s) => s.canSend);
   const lobbyUnread = useLobbyChat((s) => s.unread);
@@ -249,7 +250,7 @@ function ChatView(): JSX.Element {
   const atBottom = useRef(true);
   const [replyTo, setReplyTo] = useState<ShownChatMsg | null>(null);
   useEffect(() => { setReplyTo(null); atBottom.current = true; }, [tab]);
-  const shown = useMemo(() => msgs.filter((m) => !muted[low(m.from)]), [msgs, muted]);
+  const shown = useMemo(() => msgs.filter((m) => !muted[low(m.from)] && !blocked[low(m.from)]), [msgs, muted, blocked]);
   const last = shown[shown.length - 1];
   const close = useCallback(() => setLobbyChatFocus(false), []);
 

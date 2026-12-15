@@ -358,7 +358,7 @@ describe('Spear Warden — Has +4/+2 for every Spear Warden that died this game'
 });
 
 // ── 11. Cage Breaker / EMS — never themselves ─────────────────────────────────────────────────────────────
-describe('Cage Breaker and EMS never target themselves (owner 2026-09-18)', () => {
+describe('Cage Breaker never targets itself (owner 2026-09-18); EMS may since 2026-12-15', () => {
   it('Cage Breaker: a self-aim is refused; alone on the board it plays as a plain body with no aim step', () => {
     let s = run({ hand: [body('cb', 'u3_cagebreaker')], board: [body('w', 'knit')] });
     s = act(s, { type: 'play', uid: 'cb', toIndex: 0 });
@@ -371,12 +371,13 @@ describe('Cage Breaker and EMS never target themselves (owner 2026-09-18)', () =
     expect(alone.board.some((c) => c.uid === 'cb'), 'it still landed').toBe(true);
   });
 
-  it('EMS: the Deathfibrillator cannot be aimed at EMS itself', () => {
+  it('EMS: the Deathfibrillator MAY be aimed at EMS itself (R-EQUIP-AIM-03, owner 2026-12-15; refused before)', () => {
     let s = run({ hand: [body('ems', 'u3_ems')], board: [body('w', 'knit')] });
     s = act(s, { type: 'play', uid: 'ems', toIndex: 0 });
     const before = s;
     const self = act(s, { type: 'activateEquipment', targetUid: 'ems' });
-    expect(self, 'refused: no Gold, no charge, no death').toBe(before);
+    expect(self, 'accepted').not.toBe(before);
+    expect(self.pendingDeath?.uid, 'EMS is an Undead, so it is a viable target').toBe('ems');
     const ok = act(s, { type: 'activateEquipment', targetUid: 'w' });
     expect(ok.pendingDeath?.uid, 'another Undead is a fine target').toBe('w');
   });

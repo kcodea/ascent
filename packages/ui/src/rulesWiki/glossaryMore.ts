@@ -106,7 +106,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "**Gain** means the card itself gets it (\"gain +3/+2\" grows this minion; \"gain 2 Gold\" is Gold for you). **Give** means it hands the bonus to other minions. When a card gives something to a whole group, like \"give your Dwarves +3/+3\", it's included too if it belongs to that group.",
     aliases: ['gain', 'gains', 'give', 'gives', 'self buff', 'does it buff itself'],
     seeAlso: ['friendly', 'what-are-stats'],
-    covers: [{ rule: 'R-TARGET-03', fp: '214c61db' }],
+    covers: [{ rule: 'R-TARGET-03', fp: 'b7d7fc19' }],
   },
 
   // ── Playing, summoning, casting ────────────────────────────────────────────────────────────────────────
@@ -210,7 +210,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "Adjacent means the minions **directly to its left and right**. On the edge of the board there's only one neighbour, so it only affects that one (and a lone minion has none). In combat, when a neighbour dies the next living minion over becomes the new neighbour.",
     aliases: ['adjacent', 'neighbour', 'neighbor', 'next to', 'beside', 'edge', 'end of board', 'both sides'],
     seeAlso: ['left-most-right-most', 'board-order'],
-    covers: [{ rule: 'R-TARGET-03', fp: '214c61db' }],
+    covers: [{ rule: 'R-TARGET-03', fp: 'b7d7fc19' }],
   },
   {
     id: 'left-most-right-most',
@@ -219,7 +219,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "The one **furthest left** (or right) that matches the text, on your board, or in your hand or the Shop if the card says so. It's a position check, not a choice, so the card can count itself if it matches.",
     aliases: ['left-most', 'right-most', 'leftmost', 'rightmost', 'first', 'last', 'furthest left'],
     seeAlso: ['adjacent-meaning', 'board-order'],
-    covers: [{ rule: 'R-TARGET-03', fp: '214c61db' }],
+    covers: [{ rule: 'R-TARGET-03', fp: 'b7d7fc19' }],
   },
   {
     id: 'random-meaning',
@@ -228,7 +228,7 @@ export const ENTRIES: readonly WikiEntry[] = [
     a: "It picks at random from **everything that fits** the text right then. When a card picks a random friendly minion, it **never picks itself**. If an effect repeats, each repeat picks again, so the same minion can get hit more than once.",
     aliases: ['random', 'randomly', 'random target', 'rng', 'luck', 'who gets it'],
     seeAlso: ['friendly', 'another-vs-different', 'for-each-vs-repeat'],
-    covers: [{ rule: 'R-TARGET-03', fp: '214c61db' }, { rule: 'R-REPEAT-01', fp: '88688c67' }],
+    covers: [{ rule: 'R-TARGET-03', fp: 'b7d7fc19' }, { rule: 'R-REPEAT-01', fp: '88688c67' }],
   },
   {
     id: 'enemy-meaning',

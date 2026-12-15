@@ -22111,4 +22111,30 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-MOBILE-UPDATE-01',
+    title: 'In the phone app, a newer game is offered on the main screen, downloaded only when asked, and never restarts a match',
+    statement:
+      'Inside the phone app the running game asks the release feed whether a later version exists, when the main screen appears and when the player returns to the app. '
+      + 'Only a later version made for this app is offered; it is never a downgrade and never the version already running. '
+      + 'The download starts only when the player taps, and carries the feed\'s checksum so a wrong file is refused. '
+      + 'A finished download is used at the next start of the app; the app restarts sooner only when the player taps, and the notice exists only on the main screen, so a match is never interrupted. '
+      + 'A later game that needs a newer app is never downloaded: the player is told to update the app in the store. '
+      + 'With no connection, and outside the app, nothing is said.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, after the plan "the game checking for a newer version while it runs, with the update ready notice"', quote: 'ok start on the update notice' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10, the original ask', quote: 'we would also need to be able to update it at the same time we update the PC version' },
+      { kind: 'code', ref: 'packages/ui/src/mobileUpdate.ts (rules, feed check, download, apply), MobileUpdateNotice.tsx mounted in partyHome/PartyHome.tsx beside UpdateReadyNotice; apps/mobile/capacitor.config.ts (built-in version = runtime), apps/mobile/src/boot.ts (test feed hand-over); apps/mobile/test/emulator-e2e.sh cases 7-9' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/mobile-update-notice). ASKING BEFORE DOWNLOADING is an implementer default, not an owner ruling: a pack is about 270 MB and the app cannot yet tell Wi-Fi from mobile data, so it never downloads by itself; the desktop app, by contrast, downloads without asking. '
+      + 'PARTIAL: nothing forces an update, so a phone can stay on an old game until the player taps (the Versus server refuses a client whose engine is too old, as for any client); each update is the whole pack; nothing has run on a real phone.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mobileUpdate.test.ts', 'apps/mobile/runtime.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

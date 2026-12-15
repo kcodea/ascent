@@ -1502,4 +1502,69 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'PARTIAL: the in-game Esc menu copies the audio levels when it opens, so settings that land while it is open show on its next open.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/settingsSync/settingsSync.test.ts', 'packages/ui/src/settingsSync/syncedSettings.test.ts', 'packages/ui/src/settingsSync/accountSettings.db.test.ts'], lastVerifiedAt: '2026-12-08' },
   },
+  {
+    id: 'R-ACCOUNT-DELETE-01',
+    title: 'A player can delete their account from Settings; it is erased after 14 days unless they cancel',
+    statement:
+      'Any player, a guest included, can ask to delete their account from Settings > Account. The game makes them type their name (the word DELETE when they have none) first. '
+      + 'Nothing is erased for 14 days: during that time the same row shows the date and a "Keep my account" button, and asking again never moves the date. '
+      + 'After 14 days the account and everything on it is erased for good: name, rank, progress, Aether, skins, packs, friends, messages, guides and the saved game. '
+      + 'Boards the player already played stay in the opponent pool and in other players\' match history under an alias ("Deleted player #a1b2c3") that cannot be traced back to them. '
+      + 'The game never shows a delete button it cannot honour: with the server side missing or unreachable the row is not there.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-13, on the four proposed choices (keep past boards without the name, "Deleted player" in history, a 14-day grace period, type the name to confirm)', quote: 'Use recommendations' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-02-account-deletion.sql (request_account_deletion, cancel_account_deletion, account_deletion_status, maint.account_purge_run, the scrub map); packages/ui/src/accountDeletion.ts; packages/ui/src/partyHome/DeleteAccount.tsx; packages/ui/src/partyHome/pages/PhSettings.tsx (AccountTab)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-13 (feat/account-deletion). The server half is the migration 2027-01-02-account-deletion.sql, which the owner runs in Supabase: until it is run every call answers absent and the row is left out. '
+      + 'PARTIAL, each listed in docs/design/2026-12-13-account-deletion.md (replay files and the friends-hub record are covered by R-ACCOUNT-DELETE-02): '
+      + 'text keys that hold the old name with no player id beside them (lobby_fights run keys, moderation log rows) keep it; copies inside other players\' saved runs and replays keep it; '
+      + 'the name filter does not yet stop a living player from naming themselves "Deleted player". A pending deletion is shown only in Settings, not at sign-in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountDeletion.db.test.ts', 'packages/ui/src/partyHome/deleteAccount.test.tsx'], lastVerifiedAt: '2026-12-13' },
+  },
+  {
+    id: 'R-ACCOUNT-DELETE-02',
+    title: 'A deleted account\'s replays are erased; its snapshots stay under the alias',
+    statement:
+      'When an account is erased, every replay of that player\'s own games goes with it: the recording can no longer be watched by anyone, and the stored file is removed. '
+      + 'The game itself stays in the records with its result and final board, and the player\'s snapshots stay in the opponent pool, all under the alias. '
+      + 'The account\'s id survives the erasure only on a server-side queue, and only until the parts held outside the database (the replay files, the friends-hub record) are gone. '
+      + 'Nothing outside a deleted account\'s own folder can ever be removed by that clean-up.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on "Should a deleted player\'s replays be erased, or kept watchable with the name removed?"', quote: 'Erase them' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, confirming snapshots are unaffected', quote: 'confirming - we will keep a deleted players snapshots' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-03-account-erasure.sql (maint.account__erase_replays, maint.account_erasure_queue, account_erase_cf_due / account_erase_cf_done, the two Storage policies); workers/versus/src/accountErase.ts; workers/versus/src/hub.ts (eraseAccount); workers/versus/src/hubWorker.ts (the hourly cron)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-14 (feat/account-deletion-erase), proven against PGlite and with a faked Storage and hub. NOT yet proven against the live Storage API: the owner applies the migration and the hub Worker ships with the next release; until both, the queue is not drained (the purge still clears the replay from the rows). '
+      + 'PARTIAL: a sign-in token issued before the erasure stays valid for up to an hour, so a still-open game could reconnect to the hub and leave a fresh presence record after the clean-up; '
+      + 'a replay another player recorded of their own game keeps the boards they fought (R-ACCOUNT-DELETE-01 lists it). '
+      + 'The same migration also fixes the purge failing on a database that lacks duo_runs or duos_match_history (an untyped text append).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasure.db.test.ts', 'workers/versus/test/accountErase.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-ACCOUNT-DELETE-03',
+    title: 'An erased account leaves its id in no report, moderation or diagnostics record; crash reports expire',
+    statement:
+      'When an account is erased, its id must not survive in any record kept about it, whether or not that record is tied to the account by the database: crash and error reports, bug reports, message reports, name flags, the moderation log and the write-failure log. '
+      + 'A record that is still useful with nobody attached (a crash report, a bug report, a moderation action) stays without the id and without the player\'s name; a record that is only about that player (a report against them, a flag on their name) is deleted. '
+      + 'Diagnostics are not kept for ever: crash, error and phone performance reports are deleted after 180 days. '
+      + 'Any new table that stores a player id must either be tied to the account so it is erased with it, or be added to the erasure step.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on "Do you want me to fix items 1 to 3 in the game so the policy can promise full deletion, or word the policy around them for now?" (crash and bug reports kept for ever and surviving deletion; report and moderation records keeping the id; fonts loaded from Google)', quote: 'Fix them' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-04-account-erasure-reports.sql (maint.account__erase_reports, maint.diagnostics_prune, the diagnostics-prune cron job)' },
+    ],
+    currentBehaviour:
+      'Conforms in SQL from 2026-12-14 (feat/account-erasure-reports), proven in PGlite; takes effect when the owner applies the migration. '
+      + 'PARTIAL: bug reports have no expiry (they are the bug board\'s work queue) and keep the description the player typed and the game state, which can hold names; '
+      + 'a report filed by ANOTHER player keeps up to 12 lines of chat context that can include the erased player\'s name until that report expires at 180 days; '
+      + 'the "any new table" clause is not machine-checked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasureReports.db.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

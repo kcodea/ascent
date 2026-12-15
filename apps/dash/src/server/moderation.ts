@@ -53,6 +53,9 @@ export function actionCall(body: unknown): { fn: string; args: Record<string, st
     case 'review':
       if (typeof b.reportId !== 'string' || !UUID.test(b.reportId)) return { error: 'bad reportId' };
       return { fn: 'moderation_review_report', args: { p_report: b.reportId, p_note: n } };
+    case 'review-player':
+      if (typeof b.reportId !== 'string' || !UUID.test(b.reportId)) return { error: 'bad reportId' };
+      return { fn: 'moderation_review_player_report', args: { p_report: b.reportId, p_note: n } };
     case 'clear':
       if (typeof b.flagId !== 'string' || !UUID.test(b.flagId)) return { error: 'bad flagId' };
       return { fn: 'moderation_clear_flag', args: { p_flag: b.flagId, p_note: n } };

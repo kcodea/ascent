@@ -105,7 +105,10 @@ function ensureFontLoaded(family: string, weight: number): void {
   const key = `${fam.toLowerCase()}@${weight}`;
   if (loadedFonts.has(key)) return;
   loadedFonts.add(key);
-  if (PRELOADED[fam.toLowerCase()]?.includes(weight)) return; // already linked from index.html
+  if (PRELOADED[fam.toLowerCase()]?.includes(weight)) return; // bundled with the game (apps/web/public/fonts)
+  // Any other family comes from Google Fonts: the DEV wordmark tuner only. A shipped build never asks Google for a font
+  // (R-FONTS-BUNDLED-01); a family that is not bundled simply falls back.
+  if (!import.meta.env.DEV) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = `https://fonts.googleapis.com/css2?family=${fam.replace(/\s+/g, '+')}:wght@${weight}&display=swap`;

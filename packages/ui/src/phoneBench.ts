@@ -142,7 +142,17 @@ export async function runPhoneBench(onStep: (s: string) => void): Promise<BenchR
         if (!fought && i === 9) setPerfBenchInfo({ [`endTurnR${round}`]: btn ? `disabled ${btn.disabled} ${btn.className}` : 'no button' });
       }
       need(fought, `fight r${round}`);
-      await waitFor(() => g().run.phase !== 'combat', 90_000);
+      // The fight ends on the return gem (`.etbwrap.ready`), which a player presses. Press it about a second after it
+      // lights, so the idle result screen is not counted as fight time (the script used to sit there until the 90 s
+      // limit: found 2026-12-14, a run took 304 s against 186 s with the press).
+      const out = (): boolean => g().run.phase !== 'combat';
+      await waitFor(() => out() || !!visible('.etbwrap.ready'), 90_000);
+      for (let i = 0; i < 6 && !out(); i++) {
+        await sleep(1000);
+        tap(visible('.etbwrap.ready'));
+        await waitFor(out, 4000);
+      }
+      if (!out()) { setPerfBenchInfo({ [`returnR${round}`]: 'gem never returned to the shop' }); await waitFor(out, 60_000); }
       await waitFor(() => !!visible('[data-zone=tavern] .card[data-uid]'), 20_000);
       await sleep(2500);
     }

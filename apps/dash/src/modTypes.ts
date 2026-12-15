@@ -25,6 +25,30 @@ export interface DmReport {
   context: ContextLine[];
 }
 
+/** A player reported by another player (supabase/migrations/2027-01-05-player-reports.sql, R-PLAYER-REPORT-01). */
+export interface PlayerReport {
+  id: string;
+  createdAt: string;
+  reason: 'name' | 'behaviour' | 'cheating' | 'other';
+  status: 'open' | 'reviewed';
+  /** What the reporter typed, if anything. */
+  note: string | null;
+  /** Where in the game it was made: career, friend, party, versus-room, lobby. */
+  source: string | null;
+  /** The name the reporter saw (a lobby opponent is a recorded board, so it can be older than the profile). */
+  seenName: string | null;
+  /** The profile's name#tag when the report was made. */
+  profileName: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  modNote: string | null;
+  reporter: Who | null;
+  reported: Who | null;
+  /** How many different players have reported this one, and how many of those reports are still open. */
+  reportedBy: number;
+  reportedOpen: number;
+}
+
 export type FlagKind = 'account' | 'team' | 'room';
 
 export interface NameFlag {
@@ -49,7 +73,7 @@ export interface LogEntry {
   id: number;
   at: string;
   actor: string;
-  action: 'review_report' | 'clear_flag' | 'reset_name';
+  action: 'review_report' | 'clear_flag' | 'reset_name' | 'review_player_report';
   kind: string | null;
   targetId: string | null;
   before: Record<string, unknown> | null;
@@ -58,8 +82,10 @@ export interface LogEntry {
 }
 
 export interface ModQueue {
-  counts: { reports: number; names: number };
+  /** `players` is absent until 2027-01-05-player-reports.sql is applied. */
+  counts: { reports: number; names: number; players?: number };
   reports: DmReport[];
+  players?: PlayerReport[];
   names: NameFlag[];
   log: LogEntry[];
 }
@@ -75,5 +101,6 @@ export type NamesFilter = 'open' | 'done' | 'all';
 /** The POST /api/moderation/action bodies (src/server/moderation.ts `actionCall` is the server's allow-list). */
 export type ModAction =
   | { action: 'review'; reportId: string; note?: string }
+  | { action: 'review-player'; reportId: string; note?: string }
   | { action: 'clear'; flagId: string; note?: string }
   | { action: 'reset'; kind: 'account' | 'team'; targetId: string; note?: string };

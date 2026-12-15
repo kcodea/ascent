@@ -21819,4 +21819,103 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'A player on a hard disk updates: the launcher downloads the pack, writes one large file and a few shell files, and checks one hash. At the next launch the game opens that one file, not 9,600.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/gamePak.test.ts', 'apps/desktop/appProtocol.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'], lastVerifiedAt: '2026-12-13' },
   },
+  {
+    id: 'R-PHONE-ZOOM-SETTLE-01',
+    title: 'A phone fits its page once per real change: the browser\'s rounded answer to a fit never re-fits it',
+    statement:
+      'On a phone the game sizes the page by telling the browser a layout width and scale, and the browser answers with the size it applied, rounded to whole units. '
+      + 'That answer, for the same screen within a rounding error and with the same switches (in a run or not, turned or not, the same safe area), changes nothing: '
+      + 'the page is not re-sized, the stage tells no listener, and no effect canvas is rebuilt. '
+      + 'A real change still fits at once: a rotation, a browser bar showing or hiding, the keyboard, entering or leaving a run.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, watching the phone benchmark on an iPhone 17 in Chrome', quote: 'i can see the screen constantly subtly warbling, like slightly in and out, and its horribly laggy and choppy' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on fixing the zoom loop', quote: 'Yes, start it' },
+      { kind: 'code', ref: 'packages/ui/src/stage.ts (samePageFit, PAGE_FIT_SLACK_PX, applyPageStage, leavePageScale). Traced on the phone: meta viewport width=2234 / width=2233 alternating four times a second for a whole run, 1,247 visualViewport resizes and 6,299 Pixi canvas resizes; fights at 10 fps against 58 with the zoom off and 60 with the fix.' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (fix/phone-zoom-resize-loop). Before, a phone run could fall into the loop at launch by luck of rounding and stay in it for the whole run, in the browser today and in any app shell. '
+      + 'Verified on one device only (iPhone 17, Chrome on iOS): one benchmark run with the fix, in which the off-by-one answer arrived and was ignored and a rotation re-fitted and settled. Android and older iPhones are not verified. '
+      + 'The slack is 1.5 screen px; a real change smaller than that would be missed (none is known).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/stageZoomSettle.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-FONTS-BUNDLED-01',
+    title: 'The fonts ship with the game; a shipped page never asks Google for one',
+    statement:
+      'Every font the game and the website draw with is part of the build. No shipped page links Google Fonts or any other font host, so drawing text never sends a player\'s address to a third party and the fonts work with no connection. '
+      + 'A new typeface is added by bundling its files, never by linking a host. The DEV wordmark tuner may still preview an arbitrary family from Google; a shipped build never does.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on fixing the three privacy gaps found while drafting the privacy policy (item 3: "Fonts load from Google every time the game opens, which sends each player\'s IP address to Google")', quote: 'Fix them' },
+      { kind: 'code', ref: 'scripts/fetch-fonts.mjs (saves Google\'s own stylesheet and woff2 files, rewritten to local paths); apps/web/public/fonts, apps/site/public/fonts; apps/web/index.html, apps/site/index.html; packages/ui/src/titleConfig.ts (ensureFontLoaded is DEV-only past the bundled families)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (feat/bundle-fonts) for the game and the website: the same files Google served, all subsets, 461 KB for the game. Checked in a production build in a browser: no request to Google, fonts served locally. '
+      + 'PARTIAL: the internal developer dashboard (apps/dash, behind Cloudflare Access, never seen by players) still links Google Fonts. Static design mock-ups under docs/ also do; they are not shipped.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fontsBundled.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-PLAYER-REPORT-01',
+    title: 'Wherever another player has a card or a menu, they can be reported',
+    statement:
+      'A signed-in player can report another PLAYER (not only a message) from every place that player has a card or a menu: their Career page, the friend menu, a party card, a Versus room seat and a lobby opponent\'s pinned card. '
+      + 'The report window asks for one of four reasons (offensive name, abusive behaviour, cheating, something else) and takes an optional short note; nothing is sent until a reason is picked. '
+      + 'A guest is told to sign in. Nobody can report themselves. A seat with nobody behind it (a bot, a generated opponent, a tutorial seat) offers no report. '
+      + 'The server keeps one open report per reporter per player and allows 20 a day; reports reach the moderation queue, expire after 180 days, and are erased with either account. '
+      + 'A new surface that shows another player with a card or a menu offers Report player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on the app-store requirement that players can report a player or a name', quote: 'build the report a player feature' },
+      { kind: 'owner-chat', ref: 'Same session, the three design questions: reasons, where it appears, guests', quote: 'Name, chat, cheating, other (Recommended) / Everywhere a player has a card or menu (Recommended) / Signed-in players only' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-05-player-reports.sql (moderation.player_reports, public.player_report, the queue\'s players list, moderation_review_player_report); packages/ui/src/report/ (reportPlayer.ts, ReportPlayerDialog.tsx, mounted once in Game.tsx); entry points in Career.tsx, friends/friendsGo.ts, partyHome/PartyHome.tsx, partyHome/versusRoomHome.tsx, LobbyPanel.tsx; apps/dash/src/moderation.ts (playerCard)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14 (feat/report-player) once 2027-01-05-player-reports.sql is applied; before that the window answers "Reports are not available right now". '
+      + 'PARTIAL: a lobby opponent can be reported only while this session\'s opponent pool still holds their run and the run carries its owner (older boards do not). '
+      + 'Leaderboard and Recent Games rows report through the Career page they open; Live Games rows, in-match Versus cards and spectator plates have no Report player yet. '
+      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Blocking stays a friends-list action.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/report/reportPlayer.test.tsx', 'apps/dash/src/server/playerReports.db.test.ts', 'apps/dash/src/playerReports.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-LEGAL-NOTICE-01',
+    title: 'Players agree to the terms once, and can always reach the terms and the privacy policy',
+    statement:
+      'Once the Terms of Service and Privacy Policy are published, a player is asked to agree to them once per device, on the main menu, before going on; the notice links both documents and has no way past it except I agree. '
+      + 'It never appears over a game, a replay or a Versus match. A new version of the documents asks again. '
+      + 'Both documents are also linked from Settings > Account for everyone, signed in or not. '
+      + 'While the documents are unpublished the game shows neither the notice nor the links: a player is never asked to agree to a page that does not exist.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, after the terms of service draft: "The first-launch I agree notice is the piece of this that needs building. Want me to build it?"', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/legal/legal.ts (LEGAL, needsLegalNotice, acceptLegal), packages/ui/src/legal/TermsNotice.tsx (mounted once in Game.tsx), LegalRows in packages/ui/src/partyHome/pages/PhSettings.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14: built in feat/terms-notice and switched on in feat/legal-go-live (LEGAL.version 2026-12-14) once both pages were live. Players get it with the next release. '
+      + 'PARTIAL: the answer is kept on the device only (not on the account), so a player is asked again on each new device; a brand-new player sent straight into the tutorial sees the notice when they first reach the main menu, not before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/legal/termsNotice.test.tsx'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-LEGAL-PAGES-01',
+    title: 'The website serves the terms and the privacy policy, and a document with blanks is plainly a draft',
+    statement:
+      'The website serves the Terms of Service at /terms and the Privacy Policy at /privacy, the two addresses the game links to. '
+      + 'Each page is built from one text file, and that text can never add markup to the page. '
+      + 'While a document still has a blank to fill in, its page says it is a draft and not in effect, highlights each blank, and asks search engines not to list it; '
+      + 'and the game does not ask players to agree to it (R-LEGAL-NOTICE-01 stays off).',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, after the terms notice merged', quote: 'build the terms and privacy pages on the website' },
+      { kind: 'code', ref: 'apps/site/legal/terms.md + privacy.md (the text), apps/site/scripts/legal.mjs (reader, fillLegalPage), apps/site/vite.config.ts (legalPages plugin, three build entries), apps/site/terms/index.html + privacy/index.html (shells), apps/site/src/styles/legal.css' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-14: both pages went live at projectascent.app on the owner\'s production deploy that day, dated 14 December 2026, with no blanks, so neither shows the draft banner. '
+      + 'The home page footer links both (feat/legal-go-live; on the live site from the next production deploy).',
+    enforcement: { kind: 'scenario', refs: ['apps/site/src/legal.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
 ];

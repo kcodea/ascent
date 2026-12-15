@@ -43,3 +43,23 @@ describe('End of Turn: a card added to hand fires Gangplank in that step (R-GAIN
     expect([home.attack, home.health]).toEqual([pimm.attack, pimm.health]);
   });
 });
+
+// Stopwatch moved to End of Turn on 2026-12-15. Its gift was pushed straight into the hand, the same gap as Steward's copy.
+describe('End of Turn: Stopwatch\'s minion fires Gangplank in that step (R-GAIN-CARD-EOT-01)', () => {
+  const sw = (): RunState => run({ board: [bc('g', 'dw_gangplank'), bc('w', 'n2_stopwatch_done'), bc('y', 'dw_pimm')] });
+  it('the minion arrives, and Gangplank has buffed the other Dwarf before the fight is built', () => {
+    const after = reduce(sw(), { type: 'faceOmen' });
+    expect(after.hand.filter((c) => !CARD_INDEX[c.cardId]!.spell), 'Stopwatch gave a minion').toHaveLength(1);
+    const fought = after.lastCombat!.initial.player.find((m) => m.cardId === 'dw_pimm')!;
+    expect([fought.attack, fought.health], 'the +2/+2 is IN the fight').toEqual([pimm.attack + 2, pimm.health + 2]);
+    const home = after.board.find((c) => c.uid === 'y')!;
+    expect([home.attack, home.health], 'paid once').toEqual([pimm.attack + 2, pimm.health + 2]);
+  });
+  it('the buff is a presentation event under Stopwatch\'s End of Turn beat', () => {
+    const { batch } = reduceWithPresentation(sw(), { type: 'faceOmen' }, true);
+    const trigger = batch!.events.find((e) => e.type === 'sourceTrigger' && e.source.uid === 'w')!;
+    const stat = batch!.events.find((e) => e.type === 'statsChanged' && e.target.uid === 'y');
+    expect(stat, 'the buff has an event').toBeTruthy();
+    expect(stat!.parentId, 'claimed by the End of Turn beat').toBe(trigger.id);
+  });
+});

@@ -92,7 +92,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // factory:battlecryGrantRandomSpell:onSell — its one user (Riverback) now gets a Dragonflame (2026-10-10); entry removed so the registry carries no ghost.
   'factory:battlecryGrantSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:endOfTurnCastSpellOnSelf:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Arnold -> Beefy
-  'factory:battlecryGainRandomMinion:startOfTurn': { policy: 'ownBeat', family: 'economy' }, // Stopwatch (2026-12-11): a random minion of your most common type each Start of Turn
+  'factory:battlecryGainRandomMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Stopwatch (2026-12-15: End of Turn, was Start of Turn): a random minion of your most common type
   'factory:battlecryGrantSpell:startOfTurn': { policy: 'ownBeat', family: 'economy' }, // Fel Conjurer: turn opens with a Quick Study
   'factory:battlecryGrantSpell:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling -> Ruby Transfer (2026-10-13; the row it held until 2026-10-10)
   'factory:battlecryGrantSpellPowerRun:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -276,7 +276,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:goldSpentGetRubiesPlayOnTribe:goldSpent': { policy: 'ownBeat', family: 'economy' }, // Mountainbond (2026-08-14)
   'factory:goldSpentBuffRightmostSlot:goldSpent': { policy: 'foldedCue', family: 'economyReact' },
   'factory:goldSpentBuffTribeAttack:goldSpent': { policy: 'foldedCue', family: 'economyReact' },
-  'factory:goldSpentGrantTribeMinion:cardsBought': { policy: 'ownBeat', family: 'economy' }, // Derenor
+  'factory:goldSpentGrantTribeMinion:cardsPlayed': { policy: 'ownBeat', family: 'economy' }, // Derenor (2026-12-15: every 5 minions PLAYED, was bought)
   'factory:goldSpentGrantTribeMinion:goldSpent': { policy: 'ownBeat', family: 'economy' },
   'factory:goldSpentMagnetize:cardsBought': { policy: 'foldedCue', family: 'economyReact' },
   'factory:grantFreeRolls:cast': { policy: 'ownBeat', family: 'spellCast' },

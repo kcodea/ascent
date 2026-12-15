@@ -234,11 +234,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-family-endOfTurn",
-    "title": "'endOfTurn' family · 30 cards",
-    "statement": "All 30 'endOfTurn' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "'endOfTurn' family · 31 cards",
+    "statement": "All 31 'endOfTurn' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "37 effect factories across 30 cards dispatch through the 'endOfTurn' presentation family, all on the single trigger 'endOfTurn' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybounder · Earwing · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 18 more",
+    "currentBehaviour": "38 effect factories across 31 cards dispatch through the 'endOfTurn' presentation family, all on the single trigger 'endOfTurn' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Abyssal Feeder: \"End of Turn: adjacent minions each Consume a Fodder.\" · Members: Abyssal Feeder · Aeon Guard · Stonehorn Archivist · Roundabout · Combinator · Crypt Scribe · Skybounder · Earwing · Shrieker · Soul Defiler · Bob Blart · Hydraskus · … and 19 more",
     "example": "Abyssal Feeder follows the 'endOfTurn' convention — its trigger fires on endOfTurn. its printed numbers double when the card is gilded.",
     "contentIds": [
       "abyssalfeeder",
@@ -265,6 +265,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "maw",
       "moneymaker",
       "n2_bellringer",
+      "n2_stopwatch_done",
       "ritualist",
       "ropewrangler",
       "scrapvendor",
@@ -2316,15 +2317,14 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-buy",
-    "title": "Trigger: you buy a card · 7 cards",
-    "statement": "All 7 of these fire on one trigger: you buy a card. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: you buy a card · 6 cards",
+    "statement": "All 6 of these fire on one trigger: you buy a card. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "9 effect factories across 7 cards dispatch on 'cardsBought', 'onBuy', 'spellBought' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Korok, the Hungerer: \"When you buy 4 cards, give your Fodder +1/+1 and add 1 Fodder to your next tavern.\" · Members: Korok, the Hungerer · Derenor · Banksly · Brightwing Broker · Night Market Horror · Monstrocity · Ninefold Broker",
+    "currentBehaviour": "8 effect factories across 6 cards dispatch on 'cardsBought', 'onBuy', 'spellBought' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Korok, the Hungerer: \"When you buy 4 cards, give your Fodder +1/+1 and add 1 Fodder to your next tavern.\" · Members: Korok, the Hungerer · Banksly · Brightwing Broker · Night Market Horror · Monstrocity · Ninefold Broker",
     "example": "Korok, the Hungerer fires when you buy a card, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "acid",
-      "b2_derenor",
       "banksly",
       "broker",
       "dm_nightmarket",
@@ -2698,11 +2698,11 @@ export const CONVENTION_PENDING: GameRule[] = [
       ]
     },
     "id": "q-conv-trigger-startOfTurn",
-    "title": "Trigger: the turn starts · 9 cards",
-    "statement": "All 9 of these fire on one trigger: the turn starts. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
+    "title": "Trigger: the turn starts · 8 cards",
+    "statement": "All 8 of these fire on one trigger: the turn starts. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
-    "currentBehaviour": "5 effect factories across 9 cards dispatch on 'startOfTurn' (recruit) — re-clustered by TRIGGER out of the 'economy' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Bait Brood: \"Whisper: Give a minion +3/+5 and Taunt.\" · Members: Bait Brood · Gardener · Hatcher · Well Watcher · Shelly · Quill · Tolan · CueBee · Stopwatch",
+    "currentBehaviour": "4 effect factories across 8 cards dispatch on 'startOfTurn' (recruit) — re-clustered by TRIGGER out of the 'economy' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
+    "cardText": "Exemplar — Bait Brood: \"Whisper: Give a minion +3/+5 and Taunt.\" · Members: Bait Brood · Gardener · Hatcher · Well Watcher · Shelly · Quill · Tolan · CueBee",
     "example": "Bait Brood fires when the turn starts, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "d3_baitbrood",
@@ -2712,8 +2712,7 @@ export const CONVENTION_PENDING: GameRule[] = [
       "d3_whispwarder",
       "d4_galas",
       "d4_tolan",
-      "duo_cuebee",
-      "n2_stopwatch_done"
+      "duo_cuebee"
     ]
   },
   {

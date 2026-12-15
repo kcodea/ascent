@@ -1968,6 +1968,20 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/beastDragonBatch0924.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-BALANCE-1215-03",
+    title: "Owner balance list 3 of 2026-12-15: eleven card changes",
+    statement: "Fine Dining is Tier 1. Small Print is Tier 2 and its Quest is Consume 3 minions. Beastmaster is Tier 5. Derenor: \"When you play 5 minions, get a random Beast.\" Only minions you play count, never a spell or a Ruby; buying no longer counts; the count is kept on the body, crosses turns and repeats; Derenor's own play never counts for it; Gilded gets 2. Gilligan: \"Quest: activate an Equipment. Reward: get a Tune-Up.\" It pays once; Gilded gets 2 Tune-Ups. White Belt Walter is Tier 6. Moshmellows is Tier 3. Stopwatch gives its random minion at End of Turn, not Start of Turn. Fatecarver gives +7/+7 (Gilded +14/+14). Broodfire gives your other Dragons +2/+2 (Gilded +4/+4). Grim is Tier 4 and gives +6/+5 (Gilded +12/+10), still plus Spell Power on each stat. Stats not named are unchanged.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15", quote: "derenor -> play 5 instead of buy 5 cards * gilligan -> Quest: activate an equipment. Reward: Get a Tune up. * stopwatch -> end of turn instead of start of turn * grim -> t4 and buff to +6/+5" },
+      { kind: "code", ref: "packages/content/src/cards (set1/beasts grim, set2/beasts b2_derenor, set2/dragons d2_broodfire, set2/neutral n2_fatecarver, set5/demons, set5/beasts, set5/neutral); packages/sim/src/recruit.ts applyCardsPlayed (minionsOnly)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Builder readings the owner has not confirmed: Derenor counts minions only (as it did for buys), not every card played; a Gilded Gilligan gets 2 Tune-Ups; Broodfire's +2/+2 is a cut from +3/+3; Grim's Gilded form is +12/+10. Shared cards (Grim, Derenor, Broodfire, Fatecarver) change in every set that sells them. A Derenor on a saved board loses its old buy count.",
+    contentIds: ["dm_finedining", "dm_smallprint", "b2_beastmaster", "b2_derenor", "n2_gilligan", "n2_whitebeltwalter", "dm_moshmellows", "n2_stopwatch_done", "n2_fatecarver", "d2_broodfire", "grim"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/derenor.test.ts", "packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/balance1211.test.ts", "packages/sim/src/beastCombatOnly0928.test.ts", "packages/sim/src/dragonBatch1010.test.ts", "packages/content/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
     id: "R-CARDNOTES-1129-03",
     title: "Derenor pays every 5 minions bought",
     statement: "Derenor (Tier 6 Beast, 9/9): \"When you buy 5 minions, get a random Beast.\" It was 4 minions. Gilded gets 2. Everything else is R-DERENOR-01.",

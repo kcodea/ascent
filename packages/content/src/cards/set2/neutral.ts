@@ -161,10 +161,10 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 9,
     keywords: [],
     effects: [
-      { on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 6, health: 6 } },
+      { on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 7, health: 7 } },
     ],
-    text: 'When you cast a **Shop Spell**, give a friendly minion of each type **+6/+6**.',
-    goldenText: 'When you cast a **Shop Spell**, give a friendly minion of each type **+12/+12**.',
+    text: 'When you cast a **Shop Spell**, give a friendly minion of each type **+7/+7**.',
+    goldenText: 'When you cast a **Shop Spell**, give a friendly minion of each type **+14/+14**.',
   },
   // ── RUNE-ONLY (Source: Rune), owner batch 2026-08-20 ──────────────────────────────────────────────────
   // Every card in this block is `token: true` for the same reason `dw_baal` is: the roster marks them

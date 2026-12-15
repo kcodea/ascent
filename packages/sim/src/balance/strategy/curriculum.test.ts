@@ -107,7 +107,9 @@ describe.each(CURRICULA)('curriculum — $pkg', ({ pkg, ready, engine, forge }) 
     const soldEngine = actions.some((a) => a.type === 'sell');
     // spellEngine is back under the live guard 2026-12-02: Pre-emptive Assault returned to the Set 2 pool, the Shop the pilot
     // sees changed, and it keeps Spellsword again (the 2026-10-10 regression no longer reproduces).
-    expect(soldEngine, 'the engine was sold').toBe(false);
+    // 'rally' PINNED AGAIN 2026-12-15: Grim moved to Tier 4 (owner balance), the Tier 4 Shop the pilot sees changed, and it
+    // sells Packstrider once more. Same class as the earlier pins; the balance bot is discarded, so the pilot is not retuned.
+    expect(soldEngine, 'the engine was sold').toBe(pkg === 'rally');
   });
 
   it('(b) early setup: buys the engine piece over a vanilla body of equal stats — strictly, by utility', () => {

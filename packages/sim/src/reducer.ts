@@ -2588,7 +2588,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // Rubies alike (owner 2026-07-29). It was on the minion branch only, so spells never counted. Fired here,
       // once, before the type branches — every branch below is a real play. A fizzle (no legal target) returns
       // the ORIGINAL `state`, so an increment on the draft is discarded with everything else, which is correct.
-      applyCardsPlayed(s, 1);
+      applyCardsPlayed(s, 1, !!def && !def.spell && !def.ruby); // `minionsOnly` meters (Derenor) count minion plays only
       // ANCIENT OF BONDS × Brackus (a no-op unless picked): the same one-per-real-play point, with the card's identity.
       ancientOnCardPlayed(s, card);
 
@@ -3385,7 +3385,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (hi >= 0 && spellDef && first && second && first.uid !== second.uid) {
           // A held play (R-TARGET-CANCEL-01): the draft that opened this aim was dropped, so the play's own meters run
           // now. An aim restored from an older save paid them when it opened.
-          if (pt.deferredPlay) { applyCardsPlayed(s, 1); ancientOnCardPlayed(s, s.hand[hi]!); }
+          if (pt.deferredPlay) { applyCardsPlayed(s, 1, false); ancientOnCardPlayed(s, s.hand[hi]!); }
           withHandCast(spellDef.id, () => castSpell(s, spellDef, second)); // factory averages `second` with `pt.spellFirstUid` BEFORE we clear pt; a cast from hand
           s.hand.splice(hi, 1);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), pt.cardId]; // counts as a card played (Rune of Action)

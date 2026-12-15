@@ -261,6 +261,12 @@ jobs:
           process.exit(ok ? 0 : 1);
           "
           test ! -e "$packs/current.json" || { echo "current.json is still there: boot did not retire the broken pack"; cat "$packs/current.json"; exit 1; }
+      - name: Test the installer (choose a folder, update, uninstall)
+        shell: pwsh
+        # R-DESKTOP-PACKS-DIR-01, on the real ASCENT-Setup.exe: the script says what it checks.
+        env:
+          ASCENT_SMOKE_OFFLINE: ${{ github.event_name == 'pull_request' && '1' || '' }}
+        run: ./apps/desktop/installerTest.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: ascent-installer-${{ env.BUILD_VERSION }}

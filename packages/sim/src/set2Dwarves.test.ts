@@ -564,9 +564,9 @@ describe('Fatecarver (owner roster 2026-07-29; reworked 2026-10-10)', () => {
     s = reduce(s, { type: 'play', uid: 'sp' });
     // Growth itself buffs the whole board +1/+1, so compare the DELTA above that baseline.
     const after = [atk('b1', s), atk('b2', s), atk('d1', s)];
-    expect(after[0]! - before[0]!, 'the first Beast should get Growth +1 AND Fatecarver +6').toBe(7);
+    expect(after[0]! - before[0]!, 'the first Beast should get Growth +1 AND Fatecarver +7').toBe(8);
     expect(after[1]! - before[1]!, 'the second Beast should get Growth only').toBe(1);
-    expect(after[2]! - before[2]!, 'the Demon should get Growth +1 AND Fatecarver +6').toBe(7);
+    expect(after[2]! - before[2]!, 'the Demon should get Growth +1 AND Fatecarver +7').toBe(8);
   });
 
   it('an old save body that chose the retired Growth branch casts nothing on a friendly attack', () => {

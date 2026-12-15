@@ -37,8 +37,8 @@ question on screen does not match, answer the question on screen and fix the dra
    real app once TestFlight works. Suggested five: the shop with a full warband, a fight mid-swing, hero select, the
    eight-player lobby, the rune choice.
 2. **App icon.** 1024 x 1024 PNG, no transparency, no rounded corners (Apple rounds it). Google wants 512 x 512 and
-   an adaptive icon (foreground + background layers). **Done 2026-12-15:** both apps use the PC
-   app's gold A (`node scripts/mobile-icons.mjs` redraws every size); the store copies are `icon-apple-1024.png` and
+   an adaptive icon (foreground + background layers). **Done 2026-12-15:** both apps use
+   the painterly gold A Mike picked (source pictures in `apps/mobile/art`; `node scripts/mobile-icons.mjs` redraws every size); the store copies are `icon-apple-1024.png` and
    `icon-google-512.png` in this folder.
 3. **iPad: yes or no.** The draft assumes iPhone only at launch. Supporting iPad means iPad screenshots and testing
    the layout on a tablet.

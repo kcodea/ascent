@@ -3,10 +3,10 @@
  *
  *   node scripts/mobile-icons.mjs
  *
- * Draws every size both apps need from the two pictures the game already has, so the phone icon is the PC icon:
- *   apps/desktop/icon.png          the gold A on black, square and opaque: the iPhone icon, Android's older icons and
- *                                  the store icons
- *   apps/web/public/ascenticon.png the gold A alone, transparent: Android's layered icon and the opening screen
+ * Draws every size both apps need from the two pictures Mike picked (2026-12-15, the painterly gold A):
+ *   apps/mobile/art/icon.png  the A on near-black, square and opaque: the iPhone icon, Android's older square icon and
+ *                             the store icons
+ *   apps/mobile/art/mark.png  the same A alone, transparent: Android's round and layered icons, the opening screen
  *
  * Change a picture, run this, commit the results. A new icon reaches players only with a new build of the app itself
  * (docs/mobile-release.md), never with a game update.
@@ -18,13 +18,14 @@ import sharp from 'sharp';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => path.join(ROOT, ...p);
-const FULL = at('apps/desktop/icon.png');
-const MARK = at('apps/web/public/ascenticon.png');
+const FULL = at('apps/mobile/art/icon.png');
+const MARK = at('apps/mobile/art/mark.png');
 const RES = at('apps/mobile/android/app/src/main/res');
 const IOS = at('apps/mobile/ios/App/App/Assets.xcassets');
 /** The boot page's and the app window's own background, so the opening screen runs into the first page. */
 const BOOT_BG = '#070d1c';
-const ICON_BG = '#000000';
+/** The icon picture's own background colour, so the layered icon matches it. */
+const ICON_BG = '#08080c';
 
 const save = async (img, file) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, await img.png({ compressionLevel: 9 }).toBuffer()); };
 const opaque = (size) => sharp(FULL).resize(size, size).flatten({ background: ICON_BG }).removeAlpha();

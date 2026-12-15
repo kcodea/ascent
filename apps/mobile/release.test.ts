@@ -55,7 +55,7 @@ describe('the phone app release workflow', () => {
     const archive = wf.slice(wf.indexOf('- name: Archive'), wf.indexOf('- name: Export'));
     expect(archive).toContain('CODE_SIGNING_ALLOWED=NO archive');
     expect(archive).not.toContain('-allowProvisioningUpdates');
-    const exp = wf.slice(wf.indexOf('- name: Export'), wf.indexOf('- name: Remove the key'));
+    const exp = wf.slice(wf.indexOf('- name: Export'), wf.indexOf('- name: Remove the key\n'));
     expect(exp).toContain('-exportArchive');
     expect(exp).toContain('-allowProvisioningUpdates');
     // An app with entitlements would lose them in an unsigned archive: there must be none.

@@ -4957,6 +4957,11 @@ export interface CombatContext {
   /** The side's hand MINIONS as snapshotted at combat start (player only — a served board has no hand),
    *  minus any already summoned out of it. Read-only; buff one through `buffHand`. */
   handMinionsFor(side: Side): readonly { uid: string; cardId: string; attack: number; health: number; locked?: boolean }[];
+  /** The cards STILL IN this side's hand: everything but a card a summon CONSUMED. A card a COPY was summoned from
+   *  (Griff, a Spirit summon) is still in the hand, so a hand buff or a hand read reaches it (owner 2026-12-15: "he
+   *  should get the buff to the hand version, but not receive the buff on board"). `handMinionsFor` is the narrower
+   *  list of cards a summon may still take. */
+  handHeldFor(side: Side): readonly { uid: string; cardId: string; attack: number; health: number; locked?: boolean }[];
   /** R-HAND-02 (owner 2026-09-09): buff a card IN THE HAND, mid-fight. PERMANENT — carried back via
    *  `CombatResult.playerHandBuffs` and applied to the run hand at settle like any recruit buff — and logged
    *  as a `handBuff` event so the replay grows the hand card on its beat. Player-only. */
@@ -4969,7 +4974,7 @@ export interface CombatContext {
    * gone, already summoned, consumed by Rope Wrangler, or a spell. `ward` adds Ward to the copy (Dreaming
    * Deep). The emitted `summon` event carries `fromHandUid`, which is what greys the hand card in the replay.
    */
-  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean): Minion | undefined;
+  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean, statMult?: number): Minion | undefined;
   /** Permanently raise the run-wide spell power by +atk/+hp (Skullblade's Deathrattle). Player-only;
    *  accumulated and carried back via `CombatResult.playerSpellPower`, applied in the run loop. `sourceUid`
    *  (the granting minion) telegraphs it mid-combat as an `sc` narration. */

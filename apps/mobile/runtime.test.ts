@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { MOBILE_RUNTIME } from './mobileRuntime';
+
+/**
+ * THE MOBILE RUNTIME LOCK (R-MOBILE-SHELL-01), the phone twin of apps/desktop/runtime.test.ts.
+ *
+ * A phone pack is installed only on an app whose MOBILE_RUNTIME equals the pack's. So anything that changes the
+ * NATIVE app must change that number, or an over-the-air pack could land on a shell that cannot run it. This test
+ * fails when a native input changes without a bump: bump MOBILE_RUNTIME, then copy the values it prints into
+ * runtime.lock.json.
+ */
+const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+const lock = JSON.parse(read('./runtime.lock.json')) as { runtime: number; capacitor: string; updater: string; nativeInputs: string };
+const pkg = JSON.parse(read('./package.json')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+
+/** The hand-written native inputs. Generated files (the synced plugin lists) follow the package versions above. */
+export const NATIVE_INPUTS = [
+  'capacitor.config.ts',
+  'android/variables.gradle',
+  'android/app/build.gradle',
+  'android/app/src/main/AndroidManifest.xml',
+  'android/app/src/main/java/com/kcodea/ascent/MainActivity.java',
+  'ios/App/App/Info.plist',
+  'ios/App/App/AppDelegate.swift',
+] as const;
+
+function hashNativeInputs(): string {
+  const h = createHash('sha256');
+  for (const f of NATIVE_INPUTS) h.update(`${f}\n`).update(read(`./${f}`).replace(/\r\n/g, '\n')).update('\n');
+  return h.digest('hex');
+}
+
+describe('the mobile runtime lock', () => {
+  const now = { runtime: MOBILE_RUNTIME, capacitor: pkg.dependencies['@capacitor/core'], updater: pkg.dependencies['@capgo/capacitor-updater'], nativeInputs: hashNativeInputs() };
+  const hint = `A native input changed. Bump MOBILE_RUNTIME in mobileRuntime.ts, then set runtime.lock.json to:\n${JSON.stringify(now, null, 2)}`;
+
+  it('MOBILE_RUNTIME is a positive whole number and matches the lock', () => {
+    expect(Number.isInteger(MOBILE_RUNTIME) && MOBILE_RUNTIME >= 1).toBe(true);
+    expect(MOBILE_RUNTIME, hint).toBe(lock.runtime);
+  });
+
+  it('the native libraries are pinned to exact versions, all on the locked Capacitor', () => {
+    for (const dep of ['@capacitor/core', '@capacitor/android', '@capacitor/ios']) expect(pkg.dependencies[dep], `${dep}\n${hint}`).toBe(lock.capacitor);
+    expect(pkg.devDependencies['@capacitor/cli'], hint).toBe(lock.capacitor);
+    expect(pkg.dependencies['@capgo/capacitor-updater'], hint).toBe(lock.updater);
+    for (const v of [lock.capacitor, lock.updater]) expect(v, 'an exact version, not a range').toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('the native projects and the app config are unchanged since the lock', () => {
+    expect(now.nativeInputs, hint).toBe(lock.nativeInputs);
+  });
+
+  it('the app keeps its permanent identity: the bundle id and the two page origins', () => {
+    const cfg = read('./capacitor.config.ts');
+    expect(cfg).toContain("appId: 'com.kcodea.ascent'");
+    expect(cfg).toContain("iosScheme: 'app'");
+    expect(cfg).toContain("androidScheme: 'https'");
+    expect(cfg).toContain("hostname: 'ascent'");
+    expect(read('./android/app/build.gradle')).toContain('applicationId "com.kcodea.ascent"');
+  });
+
+  it('the update plugin talks to nobody but our release feed', () => {
+    const cfg = read('./capacitor.config.ts');
+    expect(cfg).toContain('autoUpdate: false');
+    for (const key of ['updateUrl', 'channelUrl', 'statsUrl']) expect(cfg, key).toContain(`${key}: ''`);
+    expect(cfg).toContain('resetWhenUpdate: false');
+    // https for every download, except in the CI test build, which is switched by an env var no release sets
+    expect(cfg).toContain('httpsOnly: !TEST_BUILD,');
+    expect(cfg).toContain("const TEST_BUILD = process.env.ASCENT_SHELL_TEST === '1';");
+    for (const wf of ['desktop-release.yml', 'ci.yml']) expect(read(`../../.github/workflows/${wf}`), wf).not.toContain('ASCENT_SHELL_TEST');
+  });
+});

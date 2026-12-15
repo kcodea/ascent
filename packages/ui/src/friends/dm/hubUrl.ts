@@ -20,7 +20,7 @@ const KEY = 'ascent.hubUrl';
  * The page origins the live hub accepts: a copy of `ALLOWED_ORIGINS` in `workers/versus/hub.wrangler.toml` (a test keeps
  * the two equal). `*` matches a port.
  */
-export const HUB_PAGE_ORIGINS = ['https://ascent-game-web.netlify.app', 'app://ascent', 'http://localhost:*', 'http://127.0.0.1:*'] as const;
+export const HUB_PAGE_ORIGINS = ['https://ascent-game-web.netlify.app', 'app://ascent', 'https://ascent', 'http://localhost:*', 'http://127.0.0.1:*'] as const;
 
 /** The baked URL, trusted only when it is the live hub (a typo never sends players elsewhere). */
 export function bakedHubUrl(raw: string | undefined): string | null {

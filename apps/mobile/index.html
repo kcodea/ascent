@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <title>ASCENT</title>
+    <style>
+      /* The boot page of the store app (src/boot.ts). No game assets exist yet, so: system fonts, two colours. */
+      :root { --bg: #070d1c; --ink: #f3ead6; --dim: #a9b2c8; --gold: #e3b866; --well: #121c36; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+      body {
+        display: grid; place-items: center; overflow: hidden; -webkit-user-select: none; user-select: none;
+        font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      main { width: min(30rem, 86%); display: grid; gap: 0.75rem; justify-items: center; text-align: center; }
+      h1 { margin: 0 0 0.5rem; font-size: 2.25rem; font-weight: 700; letter-spacing: 0.32em; text-indent: 0.32em; color: var(--gold); }
+      #status { margin: 0; font-size: 1.125rem; font-weight: 600; }
+      #detail { margin: 0; min-height: 1.4em; color: var(--dim); font-size: 0.9375rem; }
+      #bar { width: 100%; height: 6px; background: var(--well); overflow: hidden; }
+      #fill { width: 100%; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left center; transition: transform 200ms linear; }
+      button {
+        margin-top: 0.5rem; min-width: 11rem; min-height: 3rem; padding: 0 1.5rem; border: 0; background: var(--gold); color: #1a1407;
+        font: inherit; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      }
+      button:active { filter: brightness(0.9); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ASCENT</h1>
+      <p id="status" role="status" aria-live="polite">Starting</p>
+      <p id="detail"></p>
+      <div id="bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="fill"></div></div>
+      <button id="action" type="button" hidden></button>
+    </main>
+    <script type="module" src="/src/boot.ts"></script>
+  </body>
+</html>

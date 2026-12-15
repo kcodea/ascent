@@ -18,6 +18,7 @@
  *   4. A SHORTER GATE (`preloadPlan.ts` / `Boot.tsx`): only the title + menu art gates the splash; the rest streams
  *      in the background, hero select and the run's shop first.
  */
+import { isMobileShell } from './mobileShell';
 
 /** The build's list of phone copies (null in dev and tests: no copies exist, every lookup is the original). */
 export interface PhoneArtManifest {
@@ -102,14 +103,19 @@ export interface DeviceProbe {
   shortSide: number;
   /** `?art=` or the stored override, when set */
   override?: string | null;
+  /** Running inside the iOS / Android app shell (mobileShell.ts). */
+  shell?: boolean;
 }
 
-export type LiteReason = 'override' | 'ios' | 'touch-small-screen' | null;
+export type LiteReason = 'override' | 'app' | 'ios' | 'touch-small-screen' | null;
 
 /** Pure: is this device a "lite art" device, and why. Exported for its test. */
 export function detectLiteArt(p: DeviceProbe): { lite: boolean; reason: LiteReason } {
   if (p.override === 'lite') return { lite: true, reason: 'override' };
-  if (p.override === 'full') return { lite: false, reason: 'override' };
+  if (p.override === 'full' && !p.shell) return { lite: false, reason: 'override' };
+  // The app shell's pack ships NO full-size art (R-MOBILE-SHELL-01), so the app is always on the phone path, whatever
+  // the device reports and whatever override is stored.
+  if (p.shell) return { lite: true, reason: 'app' };
   // iPhone / iPod / iPad, and iPadOS 13+ which reports a desktop Mac UA (it is the only "Macintosh" with touch).
   if (/iPhone|iPod|iPad/.test(p.ua) || (/Macintosh/.test(p.ua) && p.maxTouchPoints > 1)) return { lite: true, reason: 'ios' };
   // Android phones and other small touch screens. A coarse pointer alone is not enough: a touch laptop or a big
@@ -136,7 +142,7 @@ export function probeDevice(): DeviceProbe {
   let coarse = false;
   try { coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
   const sw = typeof screen !== 'undefined' ? Math.min(screen.width || 0, screen.height || 0) : 0;
-  return { ua: navigator.userAgent || '', maxTouchPoints: navigator.maxTouchPoints || 0, coarse, shortSide: sw, override: readOverride() };
+  return { ua: navigator.userAgent || '', maxTouchPoints: navigator.maxTouchPoints || 0, coarse, shortSide: sw, override: readOverride(), shell: isMobileShell() };
 }
 
 const DETECTED = detectLiteArt(probeDevice());

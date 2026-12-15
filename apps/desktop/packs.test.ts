@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const req = createRequire(import.meta.url);
 const packs = req('./packs.cjs') as {
   MAX_STARTS: number;
-  packsDir: (env: Record<string, string | undefined>) => string | null;
+  packsDir: (env: Record<string, string | undefined>, o?: { fs?: unknown; installDir?: string | null }) => string | null;
   validPackJson: (x: unknown) => boolean;
   readCurrent: (fs: unknown, dir: string) => string | null;
   clearCurrent: (fs: unknown, dir: string) => void;
@@ -57,6 +57,53 @@ describe('packsDir', () => {
     expect(packsDir({ ASCENT_PACKS_DIR: 'X:\\p' })).toBe('X:\\p');
     expect(packsDir({ LOCALAPPDATA: 'C:\\L' })).toBe(path.join('C:\\L', 'ASCENT', 'packs'));
     expect(packsDir({})).toBeNull();
+  });
+
+  describe('with an install folder (R-DESKTOP-PACKS-DIR-01)', () => {
+    let root: string;
+    let env: Record<string, string>;
+    let fallback: string;
+    beforeEach(() => {
+      root = fs.mkdtempSync(path.join(os.tmpdir(), 'packsdir-'));
+      env = { LOCALAPPDATA: path.join(root, 'Local') };
+      fallback = path.join(root, 'Local', 'ASCENT', 'packs');
+    });
+    afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+    it('a folder the player chose holds its own packs', () => {
+      const installDir = path.join(root, 'My Games', 'ASCENT');
+      fs.mkdirSync(installDir, { recursive: true });
+      expect(packsDir(env, { fs, installDir })).toBe(path.join(installDir, 'packs'));
+      expect(fs.readdirSync(path.join(installDir, 'packs'))).toEqual([]); // the write check leaves nothing behind
+    });
+    it('the default install location keeps the old folder, and nothing is written beside the app', () => {
+      const installDir = path.join(root, 'Local', 'Programs', 'ASCENT');
+      fs.mkdirSync(installDir, { recursive: true });
+      expect(packsDir(env, { fs, installDir })).toBe(fallback);
+      expect(fs.readdirSync(installDir)).toEqual([]);
+    });
+    it('a sibling whose name only starts like LOCALAPPDATA is not the default location', () => {
+      const installDir = path.join(root, 'Local Games');
+      fs.mkdirSync(installDir, { recursive: true });
+      expect(packsDir(env, { fs, installDir })).toBe(path.join(installDir, 'packs'));
+    });
+    it('a folder that cannot be written falls back to the old folder', () => {
+      const deny = () => { throw Object.assign(new Error('no'), { code: 'EPERM' }); };
+      const installDir = path.join(root, 'Locked');
+      fs.mkdirSync(installDir);
+      expect(packsDir(env, { fs: { ...fs, mkdirSync: deny }, installDir })).toBe(fallback);
+      expect(packsDir(env, { fs: { ...fs, writeFileSync: deny }, installDir })).toBe(fallback);
+    });
+    it('a folder already holding the current pack is used without a write check', () => {
+      const installDir = path.join(root, 'G');
+      fs.mkdirSync(path.join(installDir, 'packs'), { recursive: true });
+      fs.writeFileSync(path.join(installDir, 'packs', 'current.json'), '{"version":"1.5.0"}');
+      const deny = () => { throw new Error('a momentary lock'); };
+      expect(packsDir(env, { fs: { ...fs, writeFileSync: deny }, installDir })).toBe(path.join(installDir, 'packs'));
+    });
+    it('ASCENT_PACKS_DIR still wins', () => {
+      expect(packsDir({ ...env, ASCENT_PACKS_DIR: 'X:\\p' }, { fs, installDir: path.join(root, 'G') })).toBe('X:\\p');
+    });
   });
 });
 

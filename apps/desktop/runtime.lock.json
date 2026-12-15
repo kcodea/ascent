@@ -1,5 +1,5 @@
 {
-  "runtime": 2,
+  "runtime": 3,
   "electron": "44.2.0",
-  "installerInputs": "1f924e8caf3358ded6eeca770f77a591871a22e7fb6e58214242b7bd1a861942"
+  "installerInputs": "d561aff3fdda2fe616c53ceadad09bc783f2f277a64d18632d7e2c4ddc42eb9d"
 }

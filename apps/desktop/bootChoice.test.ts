@@ -67,6 +67,18 @@ describe('chooseBoot', () => {
     expect(fs.existsSync(path.join(packs, 'boot.json'))).toBe(false);
   });
 
+  it('an install in a folder the player chose runs its packs from inside it (R-DESKTOP-PACKS-DIR-01)', () => {
+    const root = layPack('1.5.0'); // tmp/packs: beside tmp/res, so tmp is the install folder
+    const env = { LOCALAPPDATA: path.join(tmp, 'elsewhere') };
+    expect(choose({ env })).toMatchObject({ builtIn: false, version: '1.5.0', shellDir: path.join(root, 'shell'), packsDir: packs });
+  });
+
+  it('a launch that cannot use packs never makes a packs folder in the install folder', () => {
+    fs.rmSync(packs, { recursive: true });
+    choose({ env: { LOCALAPPDATA: path.join(tmp, 'elsewhere'), ASCENT_NO_UPDATE: '1' } });
+    expect(fs.existsSync(packs)).toBe(false);
+  });
+
   it('the built-in files are the installed resources/dist when packaged', () => {
     expect(choose().distDir).toBe(path.join(resources, 'dist'));
     expect(choose({ app: { isPackaged: true, getVersion: () => '9.0.0' } }).version).toBe('9.0.0');

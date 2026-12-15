@@ -18,15 +18,16 @@ describe('electron-builder.json (the CI installer contract)', () => {
   it('updates from the permanent latest-release URL', () => {
     expect(cfg.publish).toEqual({ provider: 'generic', url: 'https://github.com/kcodea/ascent/releases/latest/download' });
   });
-  it('includes installer.nsh, whose uninstaller removes the game packs folder and nothing else', () => {
+  it('includes installer.nsh, whose uninstaller removes the two game packs folders and nothing else', () => {
     expect(cfg.nsis.include).toBe('installer.nsh');
     const nsh = readFileSync(new URL('./installer.nsh', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const macro = /^!macro customUnInstall\n([\s\S]*?)^!macroend$/m.exec(nsh);
     expect(macro, 'a customUnInstall macro').not.toBeNull();
     const body = macro![1]!.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith(';') && !l.startsWith('#'));
-    // per-user install (perMachine false): $LOCALAPPDATA is the player's own, the folder packs.cjs packsDir() names.
+    // per-user install (perMachine false): $LOCALAPPDATA is the player's own, one of the two folders packs.cjs packsDir() names;
+    // the other is inside the install folder, and must go BEFORE electron-builder moves that folder's files to temp.
     // The uninstaller also runs during an installer update; packs are stale then, and nothing else may be removed.
-    expect(body).toEqual(['RMDir /r "$LOCALAPPDATA\\ASCENT\\packs"']);
+    expect(body).toEqual(['RMDir /r "$LOCALAPPDATA\\ASCENT\\packs"', 'RMDir /r "$INSTDIR\\packs"']);
     // the wizard stays per-user with no "just me / all users" page, so $LOCALAPPDATA above is always the player's own
     const mode = /^!macro customInstallMode\n([\s\S]*?)^!macroend$/m.exec(nsh);
     expect(mode, 'a customInstallMode macro').not.toBeNull();

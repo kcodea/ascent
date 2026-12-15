@@ -72,6 +72,8 @@ dependency bump without a `runtime` bump fails CI.
 
 Packs unpack to `%LOCALAPPDATA%\ASCENT\packs\<version>\` (not roaming, not inside the install folder, so the Windows
 installer never touches them). `packs\current.json` names the pack to start. The uninstaller removes the folder.
+*(Changed 2026-12-15, R-DESKTOP-PACKS-DIR-01: an install in a folder the player chose keeps its packs in
+`<install folder>\packs`, which the uninstaller clears before the installer moves anything.)*
 
 ### Boot
 

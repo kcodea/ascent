@@ -80,6 +80,13 @@ describe('desktop-release.yml: the game pack', () => {
     expect(at('Smoke-test the broken-pack fallback')).toBeGreaterThan(at('Smoke-test the game pack'));
   });
 
+  it('installer test: the real installer runs before anything is uploaded (R-DESKTOP-PACKS-DIR-01)', () => {
+    const name = 'Test the installer (choose a folder, update, uninstall)';
+    expect(step(name)).toContain('run: ./apps/desktop/installerTest.ps1');
+    expect(at(name)).toBeGreaterThan(at('Smoke-test the broken-pack fallback'));
+    expect(at(name)).toBeLessThan(steps.findIndex((s) => s.startsWith('uses: actions/upload-artifact@v4')));
+  });
+
   it('uploads both smoke reports with the installer, and the pack as its own artifact only for a publish or keepPack run', () => {
     const uploads = steps.filter((s) => s.startsWith('uses: actions/upload-artifact@v4'));
     expect(uploads).toHaveLength(3); // installer + smoke reports, the game pack, the phone pack (R-MOBILE-PACK-01)

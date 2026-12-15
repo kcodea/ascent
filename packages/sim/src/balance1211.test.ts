@@ -145,7 +145,7 @@ describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
   const shop = (): RunState['shop'] => [offer('m1', 'bq_plain'), offer('sp', 'lanternlight'), offer('m2', 'bq_plain')];
   it('the Demon eats one random Shop minion, for 1 Gold; a spell offer is never the meal', () => {
     const s0 = equipped({ shop: shop() });
-    expect(EQUIPMENT_INDEX.napkin).toMatchObject({ targetMode: 'friendly', targetTribe: 'demon', mayTargetSelf: true, needsShopMinion: true, baseCost: 1 });
+    expect(EQUIPMENT_INDEX.napkin).toMatchObject({ targetMode: 'friendly', targetTribe: 'demon', needsShopMinion: true, baseCost: 1 });
     const s = use(s0, 'eq');
     expect(s.embers).toBe(s0.embers - 1);
     expect(s.shop).toHaveLength(2);

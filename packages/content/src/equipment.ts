@@ -40,8 +40,9 @@ export interface EquipmentDefinition {
   /** Gold to activate. Cost reductions apply on top; the floor is 0. */
   baseCost: number;
   targetMode: EquipmentTargetMode;
-  /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
-   *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
+  /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
+   *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
+   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
   mayTargetSelf?: true;
   /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
    *  board minion of this type (All-types, dual-type and added types count, the shared tribe predicate) is a legal
@@ -162,7 +163,6 @@ export const BLOODPOT: EquipmentDefinition = {
   goldenText: 'Give a friendly minion **+6/+6**.',
   baseCost: 1,
   targetMode: 'friendly',
-  mayTargetSelf: true, // owner 2026-09-18: Frank may Bloodpot himself
   effectId: 'equipmentBuffTarget',
   params: { attack: 3, health: 3 },
   gildedParams: { attack: 6, health: 6 },
@@ -790,7 +790,7 @@ export const CALL_OF_THE_WILD: EquipmentDefinition = {
 /** NAPKIN — Fine Dining's Equipment: "a friendly Demon Consumes a random minion in the Shop."
  *  OWNER BALANCE 2026-12-11 ("target a demon, it consumes a random minion in the shop"; it was: aim at a Shop minion
  *  (`targetMode: 'shop'`, which stays a general capability with no user), a random friendly Demon eats it). Aimed at a
- *  friendly DEMON (`targetTribe`), Fine Dining included (`mayTargetSelf`: it is a Demon, often your only one). The
+ *  friendly DEMON (`targetTribe`), Fine Dining included (it is a Demon, often your only one; R-EQUIP-AIM-03). The
  *  meal is one seeded pick among the minions standing in the Shop (Soul Jar's body with `random: 1`). With no minion
  *  in the Shop it cannot be used, so nothing is spent (`needsShopMinion`). Gilded: the eater gains double the meal's
  *  stats (`times`, the Demon tribe's Gilded rider). */
@@ -802,7 +802,6 @@ export const NAPKIN: EquipmentDefinition = {
   baseCost: 1,
   targetMode: 'friendly',
   targetTribe: 'demon',
-  mayTargetSelf: true,
   needsShopMinion: true,
   aimPrompt: ['Select a Demon to feed'],
   effectId: 'equipmentTargetConsumesShopAll',
@@ -827,7 +826,7 @@ export const SUMMONS: EquipmentDefinition = {
 
 /** SOUL JAR — Jargus's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
  *  (`targetTribe`), who eats every minion standing in the Shop when it fires, left to right (a minion that enters the
- *  row during the feast is not eaten). The Warden may be the eater (`mayTargetSelf`: it is a Demon, and it is often
+ *  row during the feast is not eaten). The Warden may be the eater (R-EQUIP-AIM-03: it is a Demon, and it is often
  *  your only one). Gilded: the eater gains double their stats. */
 export const SOUL_JAR: EquipmentDefinition = {
   id: 'soul_jar',
@@ -837,7 +836,6 @@ export const SOUL_JAR: EquipmentDefinition = {
   baseCost: 4, // owner balance 2026-12-10 (was 3)
   targetMode: 'friendly',
   targetTribe: 'demon',
-  mayTargetSelf: true,
   effectId: 'equipmentTargetConsumesShopAll',
   params: { times: 1 },
   gildedParams: { times: 2 },

@@ -163,11 +163,20 @@ describe('Fetch: Equip Treat Bag (1)', () => {
     expect(stats(use(three, 'b'), 'b')).toEqual([1 + 16, 1 + 12]);
   });
 
-  it('a non-Beast aim, or its own body, is refused: no Gold, no charge', () => {
+  it('a non-Beast aim, or no aim, is refused: no Gold, no charge', () => {
     const s = staged();
     expect(use(s, 'n')).toBe(s);
-    expect(use(s, 'f')).toBe(s);
     expect(use(s)).toBe(s);
+  });
+
+  it('Fetch may Treat Bag itself: it is a Beast, so it is a viable target (R-EQUIP-AIM-03, owner 2026-12-15)', () => {
+    const s = staged();
+    const [a, h] = stats(s, 'f');
+    const done = use(s, 'f');
+    expect(done).not.toBe(s);
+    expect(done.embers).toBe(s.embers - 1);
+    expect(stats(done, 'f')[0]).toBeGreaterThanOrEqual(a + 4);
+    expect(stats(done, 'f')[1]).toBeGreaterThanOrEqual(h + 3);
   });
 
   it('Gilded Fetch: +8/+6 per grant', () => {

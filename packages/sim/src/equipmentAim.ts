@@ -21,9 +21,9 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  *  - a RANDOM second body (`randomSecond`, Culling Knife's heir, owner 2026-11-30) is not an aim: the player aims the
  *    first target only and the reducer draws the heir from `equipmentRandomSecondPool` with the run's seeded RNG. A
  *    first aim whose pool is empty is not legal (a lone Beast cannot be culled), so nothing lights and nothing is paid.
- * On every step a friendly aim never lands on the body that GRANTED the Equipment unless the definition opts out
- * (`mayTargetSelf`, R-TARGET-03), and a hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand
- * is full. An untargeted Equipment has nothing to aim at.
+ * The body that GRANTED the Equipment is a legal aim whenever it is a viable target like any other (R-EQUIP-AIM-03,
+ * owner 2026-12-15: Fetch may Treat Bag itself). Only a RANDOM second pick still skips the granter (R-TARGET-03). A
+ * hand-bound Equipment (`needsHandRoom`, Leash) has no legal aim while the hand is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer'>;
 type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'targetNotGolden' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'mayTargetSelf'>;
@@ -43,7 +43,8 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
   if (def.targetMode !== 'friendly') return false;
   const card = run.board.find((c) => c.uid === uid);
   if (!card) return false;
-  if (!def.mayTargetSelf && sourceUids.includes(uid)) return false; // R-TARGET-03: never its own granting body
+  // R-EQUIP-AIM-03 (owner 2026-12-15): the body that GRANTED the Equipment is a legal aim whenever it passes the same
+  // checks as any other minion. There is no self-exclusion on an aim.
   if (second) return !!def.secondTarget && uid !== firstUid; // the heir: any OTHER friendly minion
   if (def.targetTribe && !isTribe(card, def.targetTribe)) return false;
   if (def.targetNotTribe && isTribe(card, def.targetNotTribe)) return false; // Culling Knife: "a friendly non-Beast"

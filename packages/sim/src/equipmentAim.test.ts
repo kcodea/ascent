@@ -55,9 +55,9 @@ describe('the fixtures are what the cases below assume', () => {
 });
 
 describe('a tribe-gated Equipment refuses an off-tribe target', () => {
-  it('Treat Bag (a friendly Beast): the Beast is legal, a Mech and a Demon are not, and nothing is spent on a refusal', () => {
+  it('Treat Bag (a friendly Beast): the Beast and Fetch itself are legal, a Mech and a Demon are not, and nothing is spent on a refusal', () => {
     const s = holding('b2_fetch', [card(BEAST, 'b'), card(OTHER, 'n'), card(DEMON, 'd')]);
-    expect(lit(s, ['b', 'n', 'd', 'e', 'nope'])).toEqual([true, false, false, false, false]);
+    expect(lit(s, ['b', 'n', 'd', 'e', 'nope'])).toEqual([true, false, false, true, false]); // 'e' = Fetch, the granter (R-EQUIP-AIM-03)
     for (const uid of ['n', 'd', 'nope', undefined]) expect(use(s, uid), String(uid)).toBe(s);
     const done = use(s, 'b');
     expect(done.embers).toBe(s.embers - EQUIPMENT_INDEX['treat_bag']!.baseCost);
@@ -102,9 +102,8 @@ describe('Napkin aims at a friendly Demon and needs a Shop minion (owner 2026-12
     expect(lit(s, ['d', 'e'])).toEqual([false, false]);
     expect(use(s, 'd')).toBe(s);
   });
-  it('Soul Jar opts out (`mayTargetSelf`): Jargus may be the eater', () => {
+  it('Soul Jar: Jargus may be the eater (R-EQUIP-AIM-03)', () => {
     const s = holding('dm_pitwarden', [card(BEAST, 'b')], { shop: [offer('m1', OTHER)] });
-    expect(EQUIPMENT_INDEX['soul_jar']!.mayTargetSelf).toBe(true);
     expect(lit(s, ['e', 'b'])).toEqual([true, false]);
     expect(use(s, 'e')).not.toBe(s);
   });
@@ -112,7 +111,7 @@ describe('Napkin aims at a friendly Demon and needs a Shop minion (owner 2026-12
 
 describe('the bots propose exactly what the rule allows, and the reducer accepts every one', () => {
   const cases: [string, () => RunState, (string | undefined)[][]][] = [
-    ['Treat Bag', () => holding('b2_fetch', [card(BEAST, 'b'), card(OTHER, 'n')]), [['b', undefined]]],
+    ['Treat Bag', () => holding('b2_fetch', [card(BEAST, 'b'), card(OTHER, 'n')]), [['b', undefined], ['e', undefined]]],
     ['Soul Jar', () => holding('dm_pitwarden', [card(DEMON, 'd'), card(BEAST, 'b')], { shop: [offer('m1', OTHER)] }), [['d', undefined], ['e', undefined]]],
     ['Napkin', () => holding('dm_finedining', [card(OTHER, 'n')], { shop: [offer('m1', OTHER), offer('sp', 'lanternlight'), offer('m2', BEAST)] }), [['e', undefined]]],
     ['Culling Knife', () => holding('b2_packelder', [card(OTHER, 't'), card(BEAST, 'n'), card(DEMON, 'u')]), [['t', undefined], ['u', undefined]]],

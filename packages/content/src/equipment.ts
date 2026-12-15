@@ -54,6 +54,9 @@ export interface EquipmentDefinition {
    *  never a legal first aim (the shared tribe predicate, so All-types, dual-type and added types count as that type
    *  and are refused). Read by the one aim rule beside `targetTribe`. */
   targetNotTribe?: Tribe;
+  /** THE AIM EXCLUDES GILDED MINIONS (Leash, owner 2026-12-15: "can leash target a gilded minion? it should not be able
+   *  to"): a Gilded board minion is never a legal first aim. Read by the one aim rule beside `targetTribe`. */
+  targetNotGolden?: boolean;
   /** A SECOND AIM (Culling Knife: the Beast to destroy, then the minion that takes its stats). The player picks the
    *  first target (`targetUid`, gated by `targetTribe`), then a second, DIFFERENT friendly board minion of any type
    *  (`targetUid2`). Both ride one `activateEquipment`, so nothing is paid until both are picked and a cancel between
@@ -720,13 +723,14 @@ export const TREAT_BAG: EquipmentDefinition = {
 export const LEASH: EquipmentDefinition = {
   id: 'leash',
   name: 'Leash',
-  text: 'Return a friendly **Beast** to your hand. It gains **+3/+3**.',
-  goldenText: 'Return a friendly **Beast** to your hand. It gains **+6/+6**.',
-  baseCost: 3, // owner balance 2026-12-11 (was 2)
+  text: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
+  goldenText: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
+  baseCost: 1, // owner balance 2026-12-15 (was 3 since 2026-12-11, 2 before)
   targetMode: 'friendly',
   targetTribe: 'beast',
+  targetNotGolden: true, // owner 2026-12-15
   needsHandRoom: true,
-  aimPrompt: ['Select a Beast to return to your hand'],
+  aimPrompt: ['Select a non-Gilded Beast to return to your hand'],
   effectId: 'equipmentReturnToHandBuff',
   params: { tribe: 'beast', attack: 3, health: 3 },
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },

@@ -37,6 +37,7 @@ export const RENDER_EXCUSED: Readonly<Record<string, RenderExcuse>> = {
   // Standard Bearer shares `onRallyBuffOnePerTribe` with Paragon, whose grant improves since 2026-12-14 (`summonBuffText`,
   // gated on the effect's `improve` param). Standard Bearer carries no such param, so its grant is the flat printed +3/+3.
   n2_standardbearer: { kind: 'accurate-at-any-value', why: 'a flat +3/+3 Rally: it shares onRallyBuffOnePerTribe with Paragon but has no improve param, so no run state scales it (paragonImprove1214.test.ts pins that the helper leaves it alone)' },
+  dw_warthane: { kind: 'accurate-at-any-value', why: 'a flat +4/+4 permanent Rally (owner 2026-12-15): it shares rallyBuffSelf with Cinderchef but carries no perShopSpell / repeatPerShopSpell param, so no run state scales it' },
   b2_armadiyo: { kind: 'accurate-at-any-value', why: 'a flat +2/+4 Echo: it shares deathrattleBuffTribe with Grim but has no spellPower param, so no run state scales it (grimSpellPowerText.test.ts pins that the helper leaves it alone)' },
   // King Oona doubles a summon's stats — the rule carries no printed magnitude that could go stale, and the
   // live surface is the Avenge meter on the card plate, not the rules text. Same exemption, same reason, as

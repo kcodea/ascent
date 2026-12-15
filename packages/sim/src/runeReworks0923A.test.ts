@@ -300,7 +300,7 @@ describe('Rune of Enchantment — combat casts only, +6/+8', () => {
     const s = withRune('rune_enchantment', { board: [bc('t', 'stray', 2, 2)] });
     castSpell(s, CARD_INDEX['growth']!);
     expect(buffsOf(s.board[0]!, 'Enchantment')).toEqual([]);
-    expect([s.board[0]!.attack, s.board[0]!.health], 'Growth alone').toEqual([4, 4]);
+    expect([s.board[0]!.attack, s.board[0]!.health], 'Growth alone').toEqual([3, 3]);
   });
   it('a COMBAT cast (Flamebeat casting Dragonflame on its Rally) gives every minion +6/+8', () => {
     // A real combat Shop-spell cast. This used to be a Spellstone Ruby from Attacking Gems; a combat Ruby is no longer a

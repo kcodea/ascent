@@ -70,6 +70,8 @@ describe('the mobile runtime lock', () => {
     expect(cfg).toContain('resetWhenUpdate: false');
     // the built-in version carries the runtime number to the running game
     expect(cfg).toContain('version: `${MOBILE_RUNTIME}.0.0`,');
+    // and because it is not a game version, the plugin must not compare a pack's version with it
+    expect(cfg).toContain('builtinMinimum: false,');
     // https for every download, except in the CI test build, which is switched by an env var no release sets
     expect(cfg).toContain('httpsOnly: !TEST_BUILD,');
     expect(cfg).toContain("const TEST_BUILD = process.env.ASCENT_SHELL_TEST === '1';");

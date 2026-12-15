@@ -13,7 +13,7 @@
 import { CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { MOBILE_RUNTIME } from '../mobileRuntime';
-import { bootDecision, feedUrls, formatSize, nextTries, parseTries, tooManyTries, validPhoneJson, type PhonePack } from './phonePack';
+import { bootDecision, failureDetail, feedUrls, formatSize, nextTries, parseTries, tooManyTries, validPhoneJson, type PhonePack } from './phonePack';
 
 const TRIES_KEY = 'ascent.boot.tries';
 /** Read by the running game's update check (packages/ui/src/mobileUpdate.ts FEED_OVERRIDE_KEY). TEST builds only. */
@@ -69,8 +69,9 @@ async function install(pack: PhonePack): Promise<void> {
     writeTries(pack.version);
     await CapacitorUpdater.set({ id: bundle.id }); // the web view reloads into the pack here
   } catch (e) {
-    log(`download failed ${e instanceof Error ? e.message : String(e)}`);
-    show('The download did not finish', { detail: 'Check your connection and try again.', action: { label: 'Try again', run: () => { void install(pack); } } });
+    const message = e instanceof Error ? e.message : String((e as { message?: unknown } | null)?.message ?? e);
+    log(`download failed ${message}`);
+    show('The download did not finish', { detail: failureDetail(message), action: { label: 'Try again', run: () => { void install(pack); } } });
   }
 }
 

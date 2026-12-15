@@ -71,6 +71,18 @@ export function bootDecision(pack: PhonePack | null, runtime: number): BootDecis
   return 'download';
 }
 
+/**
+ * The line under "The download did not finish". Only a network failure is blamed on the connection; anything else
+ * shows the updater's own reason, so a player (and we) can tell them apart. The plugin's message starts with the
+ * download address, which is dropped.
+ */
+export function failureDetail(message: string): string {
+  const reason = message.replace(/^Failed to download from: \S+(?: - )?/, '').trim();
+  if (/insufficient|disk space/i.test(reason)) return 'There is not enough free space on this device. Free up about 1 GB and try again.';
+  if (!reason || /timed out|timeout|offline|connection|network|resolve host/i.test(reason)) return 'Check your connection and try again.';
+  return `Try again. If it keeps happening, send us this: ${reason.slice(0, 200)}`;
+}
+
 /** "291 MB" / "1.2 GB": whole megabytes are precise enough for a download prompt. */
 export function formatSize(bytes: number): string {
   const mb = bytes / (1024 * 1024);

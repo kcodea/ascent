@@ -134,7 +134,7 @@ export const TOKENS: CardDef[] = [
     health: 3,
     keywords: ['EG'],
     token: true,
-    effects: [{ on: 'onAttack', do: 'onAllyAttackCastGrowth', params: { attack: 2, health: 2, spellId: 'growth' } }],
+    effects: [{ on: 'onAttack', do: 'onAllyAttackCastGrowth', params: { attack: 1, health: 1, spellId: 'growth' } }],
     text: 'All stats are **Engraved**. When a minion attacks, cast **Growth**.',
     goldenText: 'All stats are **Engraved**. When a minion attacks, cast **Growth twice**.',
   },

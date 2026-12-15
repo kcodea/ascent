@@ -170,22 +170,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+      # The archive itself is NOT signed. Automatic signing would sign it for DEVELOPMENT, and Apple refuses a
+      # development profile to a team with no registered device (first signed run, 2026-12-15). The export below signs
+      # the app for the App Store, which needs no device. Nothing is lost: the app has no entitlements.
       - name: Archive
         if: ${{ env.SIGNED == 'yes' }}
         working-directory: apps/mobile/ios/App
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ASCENT.xcarchive" \
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" TARGETED_DEVICE_FAMILY=1 \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            archive | tail -40
+            CODE_SIGNING_ALLOWED=NO archive | tail -40
       - name: Export${{ inputs.upload && ' and upload to TestFlight' || '' }}
         if: ${{ env.SIGNED == 'yes' }}
         working-directory: apps/mobile/ios

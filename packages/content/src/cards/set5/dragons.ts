@@ -44,8 +44,8 @@ export const SET5_DRAGONS: CardDef[] = [
     name: 'Sparkscale',
     tribe: 'dragon',
     tier: 2,
-    attack: 2,
-    health: 3,
+    attack: 1, // owner balance 2026-12-15: 2/3 to 1/2
+    health: 2,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyCastNamedSpell', params: { spellId: 'growth' } }],
     text: '**Rally:** cast **Growth**.',
@@ -86,9 +86,9 @@ export const SET5_DRAGONS: CardDef[] = [
     id: 'd2_hoardkeeper',
     name: 'Keeper Crumb',
     tribe: 'dragon',
-    tier: 5,
+    tier: 4, // owner balance 2026-12-15: Tier 5 5/6 to Tier 4 5/5
     attack: 5,
-    health: 6,
+    health: 5,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'hoard' } }],
     text: '**Equip Textbook (1): Discover** a Shop spell.',

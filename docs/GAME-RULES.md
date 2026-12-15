@@ -3212,6 +3212,13 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 
 ---
 
+### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
+
+A spell cast from hand is removed from the hand first, then its effect runs. A spell cast as the last card of a full hand
+therefore has room for the card it gives (Mirror Image's copy, Reinforcing Ale's minion). It applies to Shop spells
+(aimed or untargeted), Gifts and Reward spells. A refused cast changes nothing: the spell stays in hand. Before this
+the spell left after its effect, and the given card was lost at 10 cards.
+
 ### "A card buffed in hand keeps the buff" — permanent, every phase (owner rule 2026-09-09, R-HAND-02)
 
 *"cards buffed in hand are always permanent. so if something buffs a card in hand during combat, that card in

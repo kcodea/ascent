@@ -255,4 +255,22 @@ export const ACTIONS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (2026-12-09) for the glow layer the game draws (.rfb-glow, the hover halo). PARTIAL in one respect: any glow painted into the crystal art file itself is part of the picture and stays; the art is not swapped or dimmed during the cooldown.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
+  {
+    id: 'R-SPELL-FREES-SLOT-01',
+    title: 'A spell leaves your hand before it resolves',
+    statement:
+      'A spell you cast from hand leaves your hand first, then its effect runs. So a spell cast from a full hand has room for '
+      + 'the card it gives. This holds for Shop spells (aimed or not), Gifts and Reward spells. A refused cast changes nothing '
+      + 'and the spell stays in hand.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'in-game chat reply to a player report, 2026-12-15', quote: "yeah that's a bug i need to fix, it's a hand capped bug" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts case 'play': the spell is spliced out of the hand before applyCastEffects / castSpell on the reward, gift and Shop spell paths" },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before, the spell stayed in hand until after its effect, so with 10 cards in hand a spell that gives a card gave nothing.',
+    example: 'Your hand has 10 cards and the last one is Mirror Image. You cast it on a minion. Mirror Image leaves, and the copy takes the free slot.',
+    contentIds: ['sp_mirrorimage', 'wo_reinforcement'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellFreesHandSlot.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
 ];

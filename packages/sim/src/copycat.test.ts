@@ -52,13 +52,15 @@ describe('Copycat — the exact-copy gift', () => {
     expect(s).toBe(before); // untouched state — the gift stays in hand
   });
 
-  it('a full hand swallows the copy but still consumes the gift (the conjure rule)', () => {
+  // R-SPELL-FREES-SLOT-01 (owner 2026-12-15): the gift leaves the hand BEFORE it resolves, so as the last card of a
+  // full hand its copy takes the slot it just freed. This test pinned the old bug (the copy was swallowed).
+  it('as the last card of a full hand, the copy takes the slot the gift frees', () => {
     const filler = Array.from({ length: CONFIG.handMax - 1 }, (_, i) =>
       ({ uid: `f${i}`, cardId: 'drummer', tribe: 'neutral' as const, attack: 2, health: 2, keywords: [], golden: false }));
     let s: RunState = { ...createRun(1), phase: 'recruit', board: [{ ...grown }], hand: [...filler, gift('g')] };
     s = reduce(s, { type: 'play', uid: 'g', targetUid: 'T' });
     expect(s.hand.some((c) => c.cardId === 'copycat')).toBe(false); // the gift is spent
-    expect(s.hand.filter((c) => c.cardId === 'kennel').length, 'hand was full pre-copy').toBe(0);
+    expect(s.hand.filter((c) => c.cardId === 'kennel').length, 'the copy lands in the freed slot').toBe(1);
   });
 
   it('is UNFINDABLE in play — rune-granted only (owner rule 2026-08-02)', () => {

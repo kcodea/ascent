@@ -7,6 +7,19 @@
 !macro customUnInstall
   RMDir /r "$LOCALAPPDATA\ASCENT\packs"
   RMDir /r "$INSTDIR\packs"
+  ; A real uninstall only (an update has its own retries). Windows can hold ASCENT.exe for a moment as it goes, most often
+  ; soon after an update, and electron-builder deletes once and gives up: the 246 MB file stayed behind. Retry for 30 s.
+  ${IfNot} ${isUpdated}
+    Push $R9
+    ${For} $R9 1 60
+      Delete "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      ${IfNot} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+        ${ExitFor}
+      ${EndIf}
+      Sleep 500
+    ${Next}
+    Pop $R9
+  ${EndIf}
 !macroend
 
 ; The installer is a wizard so the player can choose the install folder (nsis.allowToChangeInstallationDirectory).

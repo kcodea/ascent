@@ -13,4 +13,8 @@ the old place.
 - **CI now installs the real thing** (`apps/desktop/installerTest.ps1`): v0.2.33 updated in place, a chosen folder, a
   pack run from inside it, an update, an uninstall. It is CI only, because it removes an installed ASCENT.
 
+- **The uninstaller now retries `ASCENT.exe` for up to 30 s.** Uninstalling right after an update could leave that one
+  file behind (v0.2.34: 5 of 16 rounds on one CI machine, 14 of 16 on another), because electron-builder deletes once.
+  What holds it is unknown: the file was free just before the uninstall started, so waiting beforehand did not help.
+
 Still on C: whatever the folder: the updater's own download of a full installer, and settings in `%APPDATA%`.

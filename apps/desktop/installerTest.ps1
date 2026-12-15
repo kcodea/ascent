@@ -66,8 +66,10 @@ Assert ((InstalledDir) -eq $chosen) 'installed in the chosen folder'
 Assert (Test-Path (Join-Path $chosen 'ASCENT.exe')) 'the app is in the chosen folder'
 
 Write-Host '--- 3. a game pack inside it'
-$v = $env:PACK_SMOKE_VERSION
-if (-not $v) { throw 'PACK_SMOKE_VERSION is not set (the pack smoke sets it)' }
+if (-not $env:PACK_SMOKE_VERSION) { throw 'PACK_SMOKE_VERSION is not set (the pack smoke sets it)' }
+# One patch newer: the broken-pack smoke retired PACK_SMOKE_VERSION itself, so this machine skips that version for good.
+$n = [version]$env:PACK_SMOKE_VERSION
+$v = "$($n.Major).$($n.Minor).$($n.Build + 1)"
 $packs = Join-Path $chosen 'packs'
 $root = Join-Path $packs $v
 7z x -y -bso0 -bsp0 "-o$root" pack-out/ASCENT-pack.zip
@@ -87,6 +89,10 @@ Remove-Item Env:ASCENT_SMOKE, Env:ASCENT_SMOKE_OUT
 Assert (Test-Path $report) 'the installed app wrote a smoke report'
 $r = Get-Content $report -Raw | ConvertFrom-Json
 Write-Host (Get-Content $report -Raw)
+if ($r.ranFrom -ne 'pack') {
+  Get-ChildItem $packs | Out-Host
+  Get-ChildItem "$env:APPDATA\*\skipped-update.json" | ForEach-Object { Write-Host "$($_.FullName): $(Get-Content $_ -Raw)" }
+}
 Assert ($r.ok -and $r.ranFrom -eq 'pack' -and $r.version -eq $v) "the installed app ran pack $v from the chosen folder"
 Assert (-not (Test-Path $defaultPacks)) 'nothing went to the default packs folder'
 

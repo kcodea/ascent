@@ -86,7 +86,7 @@ describe('the Cascades Beasts as content', () => {
     expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetNotTribe: 'beast' }); // owner 2026-12-10: a non-Beast
     expect(EQUIPMENT_INDEX['culling_knife']!.targetTribe).toBeUndefined();
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
-    expect(EQUIPMENT_INDEX['culling_knife']!.randomSecond, 'the heir is Umbra, not a random minion (owner 2026-12-10)').toBeUndefined();
+    expect(EQUIPMENT_INDEX['culling_knife'], 'the heir is a random Beast (owner 2026-12-15)').toMatchObject({ randomSecond: 'friendly', randomSecondTribe: 'beast' });
     expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 2, targetMode: 'none' }); // owner 2026-12-10 (was 3)
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) {
       expect(EQUIPMENT_INDEX[id]!.goldenText, id).toBeTruthy();
@@ -212,20 +212,20 @@ describe('Houndmaster: Equip Leash (1)', () => {
   });
 });
 
-describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, Umbra takes its stats (owner 2026-12-10)', () => {
+describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, a random Beast takes its stats (owner 2026-12-15)', () => {
   const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
   const elder = CARD_INDEX['b2_packelder']!;
 
-  it('the non-Beast is the only pick; Umbra takes its stats, then it dies a real death (its Echo fires)', () => {
+  it('the non-Beast is the only pick; the other Beast takes its stats, then it dies a real death', () => {
     const s = staged();
     const mid = use(s, 'n');
-    expect(stats(mid, 'e'), 'the granting Umbra is the heir').toEqual([elder.attack + 6, elder.health + 4]);
-    expect(stats(mid, 't'), 'the Beast beside it gets nothing').toEqual([9, 7]);
+    expect(stats(mid, 't'), 'the one other Beast is the heir').toEqual([9 + 6, 7 + 4]);
+    expect(stats(mid, 'e'), 'never the granting Umbra (R-TARGET-03)').toEqual([elder.attack, elder.health]);
     expect(mid.embers).toBe(s.embers - 3);
     expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
     const done = act(mid, { type: 'resolveShopDeath' });
     expect(done.board.some((c) => c.uid === 'n')).toBe(false);
-    expect(stats(done, 'e')).toEqual([elder.attack + 6, elder.health + 4]);
+    expect(stats(done, 't')).toEqual([15, 11]);
   });
 
   it('refused with no aim, on a Beast, on an All-types minion (it is a Beast) and on its own body', () => {
@@ -238,15 +238,27 @@ describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, Umbra takes its s
     expect(use(all, 'p'), 'All types counts as a Beast').toBe(all);
   });
 
-  it('Umbra alone with one non-Beast is enough: no third minion is needed', () => {
-    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
-    expect(stats(use(s, 'n'), 'e')).toEqual([elder.attack + 6, elder.health + 4]);
+  it('with no other Beast on the board it cannot be used, and nothing is paid', () => {
+    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 }), card('nanobot', 'm')], [card('b2_packelder', 'e')]), 'e');
+    expect(use(s, 'n'), 'a second non-Beast is not an heir').toBe(s);
   });
 
-  it('Gilded Umbra takes double the stats', () => {
-    const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
-    const before = stats(s, 'e');
-    expect(stats(use(s, 'n'), 'e')).toEqual([before[0]! + 12, before[1]! + 8]);
+  it('the Beast is random: every other Beast is picked across seeds, a non-Beast and Umbra never are', () => {
+    const base = play(run([card('b2_trex', 't1'), card('b2_trex', 't2'), card('n2_paragon', 'p'), card('nanobot', 'x'), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
+    const got = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = { ...base, rngCursor: seed * 7919 };
+      const mid = use(s, 'n');
+      const grown = mid.board.filter((c) => { const b = s.board.find((o) => o.uid === c.uid)!; return c.attack !== b.attack || c.health !== b.health; }).map((c) => c.uid);
+      expect(grown.length, `seed ${seed}`).toBe(1);
+      got.add(grown[0]!);
+    }
+    expect([...got].sort(), 'both Beasts and the All-types minion; never Umbra or the non-Beast').toEqual(['p', 't1', 't2']);
+  });
+
+  it('Gilded Umbra gives double the stats', () => {
+    const s = play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
+    expect(stats(use(s, 'n'), 't')).toEqual([9 + 12, 7 + 8]);
   });
 });
 

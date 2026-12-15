@@ -91,18 +91,18 @@ describe('Cascades neutrals + spells: the roster', () => {
 
 describe('Stopwatch', () => {
   it('counts minions sold, then becomes the Sell form, keeping its stats', () => {
-    let s = run([armed('n2_stopwatch', 'q', 5, { attack: 9, health: 9 }), card('o32_filler', 'a')]);
+    let s = run([armed('n2_stopwatch', 'q', 3, { attack: 9, health: 9 }), card('o32_filler', 'a')]); // Sell 4 (owner 2026-12-15, was 6)
     s = sell(s, 'a');
     expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch_done', attack: 9, health: 9 });
     expect(CARD_INDEX[at(s, 'q').cardId]!.name).toBe('Stopwatch');
   });
   it('one sale short, it is still the Quest form', () => {
-    const s = sell(run([armed('n2_stopwatch', 'q', 4), card('o32_filler', 'a')]), 'a');
-    expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch', minionQuestProgress: 5 });
+    const s = sell(run([armed('n2_stopwatch', 'q', 2), card('o32_filler', 'a')]), 'a');
+    expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch', minionQuestProgress: 3 });
   });
   // The Stopwatch form (2026-12-11: Start of Turn, a minion of your most common type) is covered in balance1211.test.ts.
   it('the Quest form gives nothing when sold', () => {
-    expect(sell(run([armed('n2_stopwatch', 'q', 3)]), 'q').hand).toEqual([]);
+    expect(sell(run([armed('n2_stopwatch', 'q', 2)]), 'q').hand).toEqual([]);
   });
 });
 
@@ -183,19 +183,26 @@ describe('Gilligan (owner 2026-12-15): activate an Equipment, give your minions 
   });
 });
 
-describe('Time Capsule', () => {
-  it('counts each turn it starts on the board and Discovers a Tier 6 minion on the fifth', () => {
-    let s = run([armed('n2_timecapsule', 'q', 3)]);
-    s = nextShop(s);
-    expect(at(s, 'q').minionQuestProgress).toBe(4);
-    expect(offered(s)).toEqual([]);
-    s = nextShop(s);
-    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 5, minionQuestDone: true });
+describe('Time Capsule (owner 2026-12-15): survive a turn, Discover a minion from the tier above you', () => {
+  it('is Quest: 1 turn, and its reward reads the tier above your Shop tier', () => {
+    expect(CARD_INDEX['n2_timecapsule']!.quest).toEqual({ goal: { kind: 'turns', count: 1 }, reward: { kind: 'discover', aboveShopTier: 1 } });
+    expect(CARD_INDEX['n2_timecapsule']!.text).toBe('**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you.');
+  });
+  it('pays at the first Start of Turn it stands on the board: every option is one tier above the Shop tier', () => {
+    for (const tier of [1, 2, 3, 4, 5]) {
+      const s = nextShop(run([armed('n2_timecapsule', 'q', 0)], [], { tier }));
+      expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 1, minionQuestDone: true });
+      expect(offered(s).length, `tier ${tier}`).toBeGreaterThan(0);
+      for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, `${id} at Shop tier ${s.tier}`).toBe(s.tier + 1);
+    }
+  });
+  it('at the top tier there is no tier above: it Discovers from the top tier', () => {
+    const s = nextShop(run([armed('n2_timecapsule', 'q', 0)], [], { tier: 6 }));
     expect(offered(s).length).toBeGreaterThan(0);
     for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, id).toBe(6);
   });
   it('Gilded: two Discovers', () => {
-    const s = nextShop(run([armed('n2_timecapsule', 'q', 4, { golden: true })]));
+    const s = nextShop(run([armed('n2_timecapsule', 'q', 0, { golden: true })]));
     expect((s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0)).toBe(2);
   });
   it('does not count while it is in hand', () => {
@@ -230,15 +237,15 @@ describe('Triple Seeker', () => {
     const s = poke(run([], [card('n2_tripleseeker', 'h')]));
     expect(TRIBES).toContain(at(s, 'h').minionQuestTribe);
   });
-  it('counts only minions of its type played from hand, and pays one Triple Reward at six', () => {
-    let s = run([armed('n2_tripleseeker', 'q', 4, { minionQuestTribe: 'beast' })], [card('o32_dragon', 'd'), card('o32_beast', 'b1'), card('o32_beast', 'b2')]);
+  it('counts only minions of its type played from hand, and pays one Triple Reward at five (owner 2026-12-15, was six)', () => {
+    let s = run([armed('n2_tripleseeker', 'q', 3, { minionQuestTribe: 'beast' })], [card('o32_dragon', 'd'), card('o32_beast', 'b1'), card('o32_beast', 'b2')]);
     s = play(s, 'd');
-    expect(at(s, 'q').minionQuestProgress, 'a Dragon is not its type').toBe(4);
+    expect(at(s, 'q').minionQuestProgress, 'a Dragon is not its type').toBe(3);
     s = play(s, 'b1');
-    expect(at(s, 'q').minionQuestProgress).toBe(5);
+    expect(at(s, 'q').minionQuestProgress).toBe(4);
     expect(s.hand.some((c) => c.cardId === 'discoverspell')).toBe(false);
     s = play(s, 'b2');
-    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 6, minionQuestDone: true });
+    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 5, minionQuestDone: true });
     expect(s.hand.filter((c) => c.cardId === 'discoverspell').length, 'one Triple Reward').toBe(1);
   });
   it("can't be Gilded: three copies do not combine, and a Gild effect skips it", () => {
@@ -603,13 +610,13 @@ describe('Mirror Image', () => {
 
 describe('Bounty Board', () => {
   it('a Quest completed in the Shop pays 3 Gold at once, per copy held', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')]));
+    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]));
     const gold = s.embers;
     s = sell(s, 'a');
     expect(at(s, 'q').cardId).toBe('n2_stopwatch_done');
     expect(s.embers - gold - 1, 'beyond the 1 Gold sale').toBe(BOUNTY_BOARD_GOLD);
     expect(procs(s, 'rune_bounty_board')).toBe(1);
-    let two = withRune('rune_bounty_board', withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')])));
+    let two = withRune('rune_bounty_board', withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')])));
     const g2 = two.embers;
     two = sell(two, 'a');
     expect(two.embers - g2 - 1).toBe(BOUNTY_BOARD_GOLD * 2);
@@ -619,13 +626,13 @@ describe('Bounty Board', () => {
     const gold = s.embers;
     s = sell(s, 'a');
     expect(s.embers - gold).toBe(1);
-    let bare = run([armed('n2_stopwatch', 'q', 5), card('o32_filler', 'a')]);
+    let bare = run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]);
     const g = bare.embers;
     bare = sell(bare, 'a');
     expect(bare.embers - g).toBe(1);
   });
   it('a Quest that waits for the next Shop (a Discover reward) pays its Gold there', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 4)]));
+    let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 0)]));
     s = faceOmen(s);
     const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
     const paid = act(s, { type: 'resolveCombat' });

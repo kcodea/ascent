@@ -18,9 +18,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 2,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'sell', count: 6 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } },
-    text: '**Quest:** **Sell 6** minions. **Reward:** **Evolve** into **Stopwatch**.',
-    goldenText: '**Quest:** **Sell 6** minions. **Reward:** **Evolve** into **Stopwatch**.',
+    quest: { goal: { kind: 'sell', count: 4 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } }, // owner balance 2026-12-15 (was 6)
+    text: '**Quest:** **Sell 4** minions. **Reward:** **Evolve** into **Stopwatch**.',
+    goldenText: '**Quest:** **Sell 4** minions. **Reward:** **Evolve** into **Stopwatch**.',
   },
   {
     // Stopwatch's reward form. OWNER BALANCE 2026-12-11: "Start of Turn: Get a random minion of your most common type"
@@ -40,6 +40,8 @@ export const SET5_NEUTRALS: CardDef[] = [
   },
   {
     // TIME CAPSULE: counts one per Start of Turn it stands on your board. Gilded: two Discovers (the Quest rule).
+    // OWNER BALANCE 2026-12-15: "quest: survive a turn. reward: discover a minion from the tier above you" (it was 5
+    // turns for a Tier 6 minion). The tier is your Shop tier + 1 when it pays, capped at the run's top tier.
     id: 'n2_timecapsule',
     name: 'Time Capsule',
     tribe: 'neutral',
@@ -48,9 +50,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'turns', count: 5 }, reward: { kind: 'discover', tier: 6 } },
-    text: '**Quest:** stay on your board for **5 turns**. **Reward:** **Discover** a **Tier 6** minion.',
-    goldenText: '**Quest:** stay on your board for **5 turns**. **Reward:** **Discover 2 Tier 6** minions.',
+    quest: { goal: { kind: 'turns', count: 1 }, reward: { kind: 'discover', aboveShopTier: 1 } },
+    text: '**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you.',
+    goldenText: '**Quest:** survive a turn. **Reward:** **Discover 2** minions from the tier above you.',
   },
   {
     // TRIPLE SEEKER: its type is rolled when the card SHOWS UP (a Shop offer, or the moment it reaches your hand any
@@ -67,15 +69,15 @@ export const SET5_NEUTRALS: CardDef[] = [
     effects: [],
     noTriple: true,
     noGild: true,
-    quest: { goal: { kind: 'play', count: 6, ownType: true }, reward: { kind: 'tripleReward' } },
-    text: "**Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)",
+    quest: { goal: { kind: 'play', count: 5, ownType: true }, reward: { kind: 'tripleReward' } }, // owner balance 2026-12-15 (was 6)
+    text: "**Quest:** play **5** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)",
   },
   {
     // MERCENARY: the Wayfinder Discover (`tribe: 'uncontrolled'`) on an Equipment. See `CONTRACT` in equipment.ts.
     id: 'n2_mercenary',
     name: 'Mercenary',
     tribe: 'neutral',
-    tier: 4,
+    tier: 3, // owner balance 2026-12-15 (was 4)
     attack: 4,
     health: 4,
     keywords: [],

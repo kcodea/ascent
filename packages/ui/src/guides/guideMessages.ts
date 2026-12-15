@@ -19,6 +19,7 @@
  *    (the server then says "already reported"), so it says to try again.
  */
 import { GUIDE_LIMITS } from '@game/guides';
+import { SUPPORT_EMAIL } from '../support';
 
 /** A server field name -> how the editor labels that part of the guide. */
 const PART: Readonly<Record<string, string>> = {
@@ -73,7 +74,7 @@ const WHO = ['sign_in_required', 'unauthenticated'] as const;
  */
 export const KNOWN_REFUSALS = {
   delete: new Set<string>([...WHO, 'not_allowed', 'not_found']),
-  publish: new Set<string>([...WHO, 'not_allowed', 'not_found', 'blocked_text', 'reserved_name', 'guide_hidden', 'conflict', 'rate_limited']),
+  publish: new Set<string>([...WHO, 'muted', 'not_allowed', 'not_found', 'blocked_text', 'reserved_name', 'guide_hidden', 'conflict', 'rate_limited']),
   unpublish: new Set<string>([...WHO, 'not_allowed', 'not_found']),
   bookmark: new Set<string>([...WHO, 'not_allowed', 'not_found', 'too_many_bookmarks', 'rate_limited']),
   import: new Set<string>([...WHO, 'not_allowed', 'bad_guides', 'bad_guide', 'blocked_text', 'reserved_name']),
@@ -113,6 +114,7 @@ export function guideErrorMessage(code: string, field?: string, about: GuideErro
         return `The ${part ?? 'guide'} has a word that is not allowed. Edit the guide, then publish it.`;
       case 'reserved_name': return `The ${part ?? 'guide'} uses a reserved name. Edit the guide, then publish it.`;
       case 'guide_hidden': return 'Team Ascent has hidden this guide. It cannot be published.';
+      case 'muted': return `You are muted, so guides cannot be published. Questions: ${SUPPORT_EMAIL}`;
       case 'conflict': return 'This guide changed while it was being published. Try again.';
       case 'sign_in_required':
       case 'unauthenticated': return SIGN_IN;

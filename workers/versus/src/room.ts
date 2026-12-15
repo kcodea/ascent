@@ -33,7 +33,7 @@ import { spectateSinkFor, WatchReporter, type SpectateSink } from './spectate';
 import { roomWatchKey, roomWatchOf, type RoomWatch } from './core/roomWatch';
 import { PING_CLEAR_EVENT, PING_CLEAR_RATE, PING_EVENT, PING_MENTOR_EVENT, PingRateLimiter, routePing, routePingClear, routePingMentor, withMentor, type PingMode, type PingRoomView, type PingSeat } from './pings';
 import {
-  GUEST_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TEAMS_STORAGE_KEY, LobbyChat, lobbyChatChannelOf,
+  GUEST_HEADER, MUTED_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TEAMS_STORAGE_KEY, LobbyChat, lobbyChatChannelOf,
   lobbyChatTeamAudience, lobbyChatTeamOf, LobbyTeamChats, type LobbyChatSender, type LobbyChatTeam,
 } from './lobbyChat';
 import {
@@ -61,6 +61,8 @@ interface Attachment {
   at: number;
   /** A guest account (stamped by the Worker): reads the lobby chat, never posts (R-LOBBY-CHAT-01). */
   guest?: boolean;
+  /** Muted by a moderator (stamped by the Worker): reads the lobby chat, never posts (R-MOD-SANCTION-01). */
+  muted?: boolean;
 }
 
 /** Per-room counters (DEV `/rooms/<id>/metrics`; the measurement script reads them). */
@@ -266,7 +268,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
       const [client, server] = [pair[0], pair[1]];
       this.ctx.acceptWebSocket(server, [userId]);
       const at = Date.now();
-      server.serializeAttachment({ userId, hello: false, at, guest: req.headers.get(GUEST_HEADER) === '1' } satisfies Attachment);
+      server.serializeAttachment({ userId, hello: false, at, guest: req.headers.get(GUEST_HEADER) === '1', muted: req.headers.get(MUTED_HEADER) === '1' } satisfies Attachment);
       // One live socket per account per room: an older one (a reload, a second tab) is closed as replaced.
       for (const ws of this.ctx.getWebSockets(userId)) {
         if (ws !== server && this.att(ws).at <= at) {
@@ -427,7 +429,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
     }
     const mem = core.state.room.members.find((m) => m.userId === a.userId);
     const sender: LobbyChatSender = {
-      userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', name: mem?.displayName ?? 'Player', guest: !!a.guest,
+      userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', name: mem?.displayName ?? 'Player', guest: !!a.guest, muted: !!a.muted,
     };
     // TEAM CHAT (R-LOBBY-CHAT-TEAM-01): the team is the sender's SEAT's, never the payload's; a spectator has none.
     const mode = core.state.room.options.mode;
@@ -489,7 +491,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
     const core = await this.load();
     if (!core) return;
     const mem = core.state.room.members.find((m) => m.userId === a.userId);
-    const notice = lobbyChatTypingNotice({ userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', guest: !!a.guest }, payload);
+    const notice = lobbyChatTypingNotice({ userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', guest: !!a.guest, muted: !!a.muted }, payload);
     if (!notice) return;
     const mode = core.state.room.options.mode;
     const team = mem ? lobbyChatTeamOf(mode, mem.role) : null;

@@ -2,7 +2,14 @@
 // through unchanged, so this file is the Moderation tab's contract with that SQL.
 
 /** A player as the SQL names them (`moderation.who`). `name` / `tag` are null for an account with no profile row. */
-export interface Who { id: string; name: string | null; tag: string | null }
+export interface Who { id: string; name: string | null; tag: string | null; muted?: Sanction | null; suspended?: Sanction | null }
+
+/** A mute or suspension in force (`moderation.sanction_json`, 2027-01-07-moderation-sanctions.sql; R-MOD-SANCTION-01).
+ *  Absent on a database the file is not applied to. */
+export interface Sanction { permanent: boolean; until: string | null }
+export type SanctionKind = 'mute' | 'suspend';
+/** The lengths a moderator can pick (owner 2026-12-15: "1 day, 7 days, 30 days, permanent"); null is permanent. */
+export type SanctionDays = 1 | 7 | 30 | null;
 
 export interface ContextLine { id: string; by: 'reported' | 'reporter'; body: string; at: string }
 
@@ -73,7 +80,7 @@ export interface LogEntry {
   id: number;
   at: string;
   actor: string;
-  action: 'review_report' | 'clear_flag' | 'reset_name' | 'review_player_report';
+  action: 'review_report' | 'clear_flag' | 'reset_name' | 'review_player_report' | 'mute' | 'suspend' | 'unmute' | 'unsuspend';
   kind: string | null;
   targetId: string | null;
   before: Record<string, unknown> | null;
@@ -91,7 +98,7 @@ export interface ModQueue {
 }
 
 export interface Verdict { verdict: 'ok' | 'flag' | 'block'; term: string | null }
-export interface SearchAccount { id: string; name: string | null; tag: string | null; verdict: Verdict; openFlag: boolean }
+export interface SearchAccount { id: string; name: string | null; tag: string | null; verdict: Verdict; openFlag: boolean; muted?: Sanction | null; suspended?: Sanction | null }
 export interface SearchTeam { id: string; name: string | null; members: Array<Who | null>; verdict: Verdict; openFlag: boolean }
 export interface ModSearch { q: string; accounts: SearchAccount[]; teams: SearchTeam[] }
 
@@ -103,4 +110,6 @@ export type ModAction =
   | { action: 'review'; reportId: string; note?: string }
   | { action: 'review-player'; reportId: string; note?: string }
   | { action: 'clear'; flagId: string; note?: string }
-  | { action: 'reset'; kind: 'account' | 'team'; targetId: string; note?: string };
+  | { action: 'reset'; kind: 'account' | 'team'; targetId: string; note?: string }
+  | { action: 'sanction'; kind: SanctionKind; userId: string; days: SanctionDays; note?: string }
+  | { action: 'lift'; kind: SanctionKind; userId: string; note?: string };

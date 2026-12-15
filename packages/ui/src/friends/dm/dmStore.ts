@@ -99,6 +99,7 @@ const set = useDm.setState;
 export const DM_ERROR_TEXT: Record<string, string> = {
   not_friends: 'Not sent. You can only message friends.',
   blocked: 'Not sent. You cannot message this player.',
+  muted: 'Not sent. You are muted.',
   rate_limited: 'Not sent. You are sending messages too fast.',
   bad_body: 'Not sent. Messages can be up to 500 characters.',
   bad_target: 'Not sent.',

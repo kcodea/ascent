@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTE_MAX = 500;
 const BODY_MAX = 4096;
 /** The SQL's own refusals, passed to the page as 409 { error } (anything else is a 502 without its body). */
-const SQL_ERRORS = new Set(['not_found', 'not_open', 'bad_kind', 'bad_target', 'bad_actor', 'no_free_tag', 'name_blocked']);
+const SQL_ERRORS = new Set(['not_found', 'not_open', 'bad_kind', 'bad_target', 'bad_actor', 'no_free_tag', 'name_blocked', 'bad_length']);
 /** The header the page sends with every action. A form or a plain cross-site fetch cannot send it without a CORS
  *  preflight, which this route never answers. */
 export const ACTION_HEADER = 'x-dash-action';
@@ -44,7 +44,7 @@ const note = (v: unknown): string | null | undefined => {
 };
 
 /** The RPC for an action body, from an allow-list of shapes only. The actor is added by the caller. */
-export function actionCall(body: unknown): { fn: string; args: Record<string, string | null> } | { error: string } {
+export function actionCall(body: unknown): { fn: string; args: Record<string, string | number | null> } | { error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'bad body' };
   const b = body as Record<string, unknown>;
   const n = note(b.note);
@@ -63,6 +63,17 @@ export function actionCall(body: unknown): { fn: string; args: Record<string, st
       if (b.kind !== 'account' && b.kind !== 'team') return { error: 'bad kind' };
       if (typeof b.targetId !== 'string' || !UUID.test(b.targetId)) return { error: 'bad targetId' };
       return { fn: 'moderation_reset_name', args: { p_kind: b.kind, p_target: b.targetId, p_note: n } };
+    // MUTE AND SUSPEND (R-MOD-SANCTION-01): the two kinds, the four lengths (null = permanent), nothing else.
+    case 'sanction': {
+      if (b.kind !== 'mute' && b.kind !== 'suspend') return { error: 'bad kind' };
+      if (typeof b.userId !== 'string' || !UUID.test(b.userId)) return { error: 'bad userId' };
+      if (b.days !== null && b.days !== 1 && b.days !== 7 && b.days !== 30) return { error: 'bad days' };
+      return { fn: 'moderation_sanction', args: { p_user: b.userId, p_kind: b.kind, p_days: b.days, p_note: n } };
+    }
+    case 'lift':
+      if (b.kind !== 'mute' && b.kind !== 'suspend') return { error: 'bad kind' };
+      if (typeof b.userId !== 'string' || !UUID.test(b.userId)) return { error: 'bad userId' };
+      return { fn: 'moderation_lift', args: { p_user: b.userId, p_kind: b.kind, p_note: n } };
     default:
       return { error: 'bad action' };
   }

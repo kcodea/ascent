@@ -1983,6 +1983,10 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
   stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
   message and the six before it to moderation and mutes the sender on your screen.
+- **Mute and suspend** (R-MOD-SANCTION-01): a moderator can mute or suspend an account for 1 day, 7 days, 30 days or
+  permanently, and lift it early. A suspended account cannot sign in until it ends; rank, items and history are kept.
+  A muted player can still play but cannot send lobby chat or direct messages or publish a guide. The player is told
+  that it happened, until when, and the support address; never the moderator's note.
 - **Report a player** (R-PLAYER-REPORT-01): a signed-in player can report another player from their Career page, the
   friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
   abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never

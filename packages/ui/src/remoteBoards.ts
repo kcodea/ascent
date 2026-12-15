@@ -18,6 +18,7 @@ import { activeSet, snapshotFallbackOf, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
 import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
+import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
 import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/poolLoader';
@@ -157,13 +158,48 @@ export function keepaliveRpc(fn: string, args: Record<string, unknown>, token: s
 /** A Supabase auth user → our provider-agnostic `Identity`. `is_anonymous` flips false once an email is
  *  confirmed on the account, so it is the single source of truth for "real account vs device-bound session".
  *  `displayName` is left to the caller (it comes from local storage / the profile, never from auth). */
-type SbUser = { id: string; is_anonymous?: boolean; email?: string };
+type SbUser = { id: string; is_anonymous?: boolean; email?: string; app_metadata?: unknown };
 const toIdentity = (user: SbUser, displayName = ''): Identity => ({
   userId: user.id,
   displayName,
   anonymous: user.is_anonymous ?? false,
   email: user.email ?? null,
 });
+
+// ── MUTE AND SUSPEND, the player's side of sign-in (R-MOD-SANCTION-01; the rest is moderation/sanctions.ts) ──
+/** The refresh token of the last signed-in ACCOUNT (never a guest), so a forced sign-out can ask why. */
+let lastAccountToken: string | null = null;
+let signingOut = false;
+type SbSession = { refresh_token?: string; user?: SbUser | null } | null | undefined;
+function noteSession(session: SbSession): void {
+  const user = session?.user;
+  if (user) {
+    lastAccountToken = user.is_anonymous ? null : session?.refresh_token ?? null;
+    setMutedFromToken(user.app_metadata);
+  } else {
+    lastAccountToken = null;
+    setMutedFromToken(null);
+  }
+}
+/** The refresh token of an ACCOUNT session Supabase stored on this device, read before the client tries to renew it. */
+function storedAccountToken(): string | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !/^sb-.+-auth-token$/.test(k)) continue;
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as { refresh_token?: unknown; user?: { is_anonymous?: unknown } } | null;
+      if (v && typeof v.refresh_token === 'string' && v.user && v.user.is_anonymous !== true) return v.refresh_token;
+    }
+  } catch { /* no storage, or not JSON: nothing to ask about */ }
+  return null;
+}
+async function checkSuspension(c: SupabaseClient, token: string): Promise<void> {
+  try {
+    // rows: suspension_notice returns ONE jsonb value ({ suspended, permanent, until }), never a table (R-NET-01).
+    const { data, error } = await c.rpc('suspension_notice', { p_token: token });
+    if (!error) setSuspendedNotice(suspensionOf(data));
+  } catch { /* offline: the player is a guest either way */ }
+}
 
 /** Raw Supabase auth errors are terse and sometimes leak internals; map the ones a player can actually hit to
  *  something calm. Anything unrecognised falls through verbatim so we never hide a real signal in dev.
@@ -178,6 +214,8 @@ export function friendlyAuthError(message: string): string {
     return 'The sign-in service didn’t respond properly. Wait a moment and try again.';
   }
   const m = raw.toLowerCase();
+  // A moderator suspended the account (R-MOD-SANCTION-01): Supabase Auth answers "User is banned".
+  if (m.includes('banned')) return SUSPENDED_SIGN_IN_TEXT;
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Wait a minute and try again.';
   if (m.includes('invalid') && m.includes('email')) return 'That doesn’t look like a valid email address.';
   // "Signups not allowed for otp" / "not authorized" / "disabled" all mean the Supabase project hasn't enabled
@@ -214,9 +252,14 @@ export const supabaseAuthProvider: AuthProvider = {
     const c = client();
     if (!c) return null;
     try {
+      // A SUSPENDED account's stored session cannot renew, so `getSession` comes back empty and the device would
+      // quietly become a new guest. Remember the token first, and ask why afterwards (R-MOD-SANCTION-01).
+      const hadAccount = storedAccountToken();
       const existing = await c.auth.getSession();
-      const user = existing.data.session?.user;
-      if (user) return toIdentity(user);
+      const session = existing.data.session;
+      const user = session?.user;
+      if (user) { noteSession(session); return toIdentity(user); }
+      if (hadAccount) void checkSuspension(c, hadAccount);
       const fresh = await c.auth.signInAnonymously();
       if (fresh.error || !fresh.data.user) return null;
       return toIdentity(fresh.data.user);
@@ -281,6 +324,7 @@ export const supabaseAuthProvider: AuthProvider = {
       for (const type of ['email_change', 'email'] as const) {
         const res = await c.auth.verifyOtp({ email: trimmed, token, type });
         if (!res.error) return { ok: true };
+        if (/banned/i.test(res.error.message ?? '')) return { ok: false, error: SUSPENDED_SIGN_IN_TEXT };
       }
       return { ok: false, error: 'That code didn’t match. Check it and try again, or resend.' };
     } catch {
@@ -295,6 +339,9 @@ export const supabaseAuthProvider: AuthProvider = {
     // state, never from auth — and push the mapped identity into the module so `currentUserId()` stays fresh
     // for every fire-and-forget upload path.
     const { data } = c.auth.onAuthStateChange((_event, session) => {
+      // Signed out without asking to be (a suspended account's session could not renew): say why (R-MOD-SANCTION-01).
+      if (!session && lastAccountToken && !signingOut) void checkSuspension(c, lastAccountToken);
+      noteSession(session);
       const user = session?.user;
       const next = user ? toIdentity(user, currentIdentity()?.displayName ?? '') : null;
       setIdentity(next);
@@ -305,7 +352,9 @@ export const supabaseAuthProvider: AuthProvider = {
   async signOut() {
     const c = client();
     setIdentity(null);
-    try { await c?.auth.signOut(); } catch { /* best-effort */ }
+    signingOut = true;
+    lastAccountToken = null;
+    try { await c?.auth.signOut(); } catch { /* best-effort */ } finally { signingOut = false; }
   },
 };
 

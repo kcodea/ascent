@@ -76,6 +76,8 @@ export const LOBBY_CHAT_RATE = { per: 1, burst: 5 } as const;
 export const LOBBY_CHAT_STORAGE_KEY = 'lobbyChat';
 /** The Worker stamps whether the caller is a guest (always set, so a client cannot forge it). */
 export const GUEST_HEADER = 'X-Versus-Guest';
+/** The Worker stamps whether the caller is muted by a moderator (always set; R-MOD-SANCTION-01). */
+export const MUTED_HEADER = 'X-Versus-Muted';
 
 export type LobbyChatRole = 'player' | 'spectator';
 
@@ -106,8 +108,8 @@ export interface LobbyChatTypingNotice {
 }
 
 /** The notice to pass on for a sender's `payload`, or null when they may not post (a guest, or not in the game). Pure. */
-export function lobbyChatTypingNotice(sender: { userId: string; role: LobbyChatRole | null; guest: boolean }, payload: unknown): LobbyChatTypingNotice | null {
-  if (sender.guest || !sender.role) return null;
+export function lobbyChatTypingNotice(sender: { userId: string; role: LobbyChatRole | null; guest: boolean; muted?: boolean }, payload: unknown): LobbyChatTypingNotice | null {
+  if (sender.guest || sender.muted || !sender.role) return null;
   const team = lobbyChatChannelOf(payload) === 'team';
   return { from: sender.userId, role: sender.role, on: (payload as { on?: unknown } | null)?.on === true, ...(team ? { channel: 'team' as const } : {}) };
 }
@@ -154,7 +156,7 @@ export interface LobbyChatSync {
   team?: boolean;
 }
 
-export type LobbyChatRefusal = 'guest' | 'rate' | 'malformed' | 'not_member' | 'link';
+export type LobbyChatRefusal = 'guest' | 'rate' | 'malformed' | 'not_member' | 'link' | 'muted';
 
 /** NO LINKS IN LOBBY CHAT (owner 2026-12-03, moderation from day one; R-LOBBY-CHAT-LINKS-01): a web link or a bare domain.
  *  The client refuses it before sending; the object refuses it too (`link`), so an older or modified client cannot. */
@@ -166,13 +168,15 @@ export interface LobbyChatSender {
   role: LobbyChatRole | null;
   name: string;
   guest: boolean;
+  /** Muted by a moderator: reads the chat, never posts (R-MOD-SANCTION-01). */
+  muted?: boolean;
 }
 
 const CID = /^[A-Za-z0-9_:.-]{1,64}$/;
 const clampName = (v: string): string => (v.trim() || 'Player').slice(0, 24);
 
 /** Whether this sender may post at all (the composer's state). Pure. */
-export const lobbyChatCanSend = (s: Pick<LobbyChatSender, 'role' | 'guest'>): boolean => !!s.role && !s.guest;
+export const lobbyChatCanSend = (s: Pick<LobbyChatSender, 'role' | 'guest' | 'muted'>): boolean => !!s.role && !s.guest && !s.muted;
 
 const snippet = (body: string): string => [...body].slice(0, LOBBY_CHAT_REPLY_SNIPPET).join('');
 
@@ -238,7 +242,7 @@ export class LobbyChat {
    * The answer to a sync: the backlog, or (a catch-up, `payload.since` naming a message still in it) only what came
    * after that message.
    */
-  sync(sender: Pick<LobbyChatSender, 'role' | 'guest'>, payload?: unknown): LobbyChatSync {
+  sync(sender: Pick<LobbyChatSender, 'role' | 'guest' | 'muted'>, payload?: unknown): LobbyChatSync {
     const since = (payload as { since?: unknown } | null | undefined)?.since;
     const at = typeof since === 'string' ? this.msgs.findIndex((m) => m.id === since) : -1;
     const out: LobbyChatSync = at >= 0
@@ -265,6 +269,7 @@ export class LobbyChat {
     const p = payload as { cid?: unknown; body?: unknown; replyTo?: unknown } | null;
     const cid = p && typeof p.cid === 'string' && CID.test(p.cid) ? p.cid : undefined;
     if (sender.guest) return { ok: false, reason: 'guest', cid };
+    if (sender.muted) return { ok: false, reason: 'muted', cid };
     if (!sender.role) return { ok: false, reason: 'not_member', cid };
     const body = cleanDmBody(p?.body);
     if (!body) return { ok: false, reason: 'malformed', cid };

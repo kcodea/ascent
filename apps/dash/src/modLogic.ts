@@ -1,6 +1,6 @@
 // The Moderation tab's pure logic (no DOM), so it is unit tested: names, labels, the confirm text, the action bodies,
 // the log lines, the tab's count and the view in the URL hash.
-import type { DmReport, FlagKind, LogEntry, ModAction, NameFlag, Who, PlayerReport } from './modTypes';
+import type { DmReport, FlagKind, LogEntry, ModAction, NameFlag, Who, PlayerReport, Sanction, SanctionDays, SanctionKind } from './modTypes';
 
 export type View = 'analytics' | 'moderation';
 
@@ -77,6 +77,36 @@ export const clearAction = (flagId: string, note?: string): ModAction => ({ acti
 export const resetAction = (kind: 'account' | 'team', targetId: string, note?: string): ModAction =>
   ({ action: 'reset', kind, targetId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const sanctionAction = (kind: SanctionKind, userId: string, days: SanctionDays, note?: string): ModAction =>
+  ({ action: 'sanction', kind, userId, days, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
+export const liftAction = (kind: SanctionKind, userId: string, note?: string): ModAction =>
+  ({ action: 'lift', kind, userId, ...(trimNote(note) ? { note: trimNote(note) } : {}) });
+
+/** MUTE AND SUSPEND (R-MOD-SANCTION-01). The lengths, in the order the picker shows them. */
+export const SANCTION_LENGTHS: ReadonlyArray<{ value: string; days: SanctionDays; label: string }> = [
+  { value: '1', days: 1, label: '1 day' }, { value: '7', days: 7, label: '7 days' }, { value: '30', days: 30, label: '30 days' },
+  { value: 'permanent', days: null, label: 'Permanent' },
+];
+/** The picker's value back to a length; anything unknown is the shortest, never permanent. */
+export const sanctionDaysOf = (value: string | null | undefined): SanctionDays => SANCTION_LENGTHS.find((l) => l.value === value)?.days ?? (value === 'permanent' ? null : 1);
+export const SANCTION_VERB: Record<SanctionKind, string> = { mute: 'Mute', suspend: 'Suspend' };
+/** "Muted until 22 Dec 2026" / "Suspended permanently"; null when nothing is in force. */
+export function sanctionLabel(kind: SanctionKind, s: Sanction | null | undefined): string | null {
+  if (!s) return null;
+  const word = kind === 'mute' ? 'Muted' : 'Suspended';
+  if (s.permanent || !s.until) return `${word} permanently`;
+  const d = new Date(s.until);
+  return Number.isFinite(d.getTime()) ? `${word} until ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : word;
+}
+/** What the confirm step says before a sanction is applied. */
+export function sanctionConfirmText(kind: SanctionKind, name: string | null): string {
+  const who = name ? `"${name}"` : 'this player';
+  return kind === 'mute'
+    ? `Mute ${who}? They can still play. They cannot send lobby chat or direct messages, or publish guides. They are told they are muted and until when.`
+    : `Suspend ${who}? The account cannot sign in until it ends. Rank, items and history are kept. They are told it is suspended and until when.`;
+}
+
 /** The SQL's refusals (409) and the guard's, in plain words. */
 export const ACTION_ERROR: Record<string, string> = {
   not_found: 'That item is gone. The list has been refreshed.',
@@ -85,6 +115,7 @@ export const ACTION_ERROR: Record<string, string> = {
   bad_target: 'That id is not valid.',
   no_free_tag: 'No free #tag for "Player" right now. Try again.',
   name_blocked: 'That name is not allowed.',
+  bad_length: 'Pick 1 day, 7 days, 30 days or permanent.',
 };
 
 const nameOf = (v: Record<string, unknown> | null): string => {
@@ -93,18 +124,28 @@ const nameOf = (v: Record<string, unknown> | null): string => {
   return v.tag ? `${n}#${String(v.tag)}` : n;
 };
 
+const untilOf = (v: Record<string, unknown> | null): string => {
+  if (!v) return '';
+  if (v.permanent === true || typeof v.until !== 'string') return ' permanently';
+  const d = new Date(v.until);
+  return Number.isFinite(d.getTime()) ? ` until ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : '';
+};
+
 /** One log row as a plain sentence. */
 export function logLine(e: LogEntry): string {
   switch (e.action) {
     case 'review_report': return 'Marked a DM report reviewed';
     case 'review_player_report': return 'Marked a player report reviewed';
     case 'clear_flag': return `Cleared the flag on ${(KIND_LABEL[(e.kind ?? 'account') as FlagKind] ?? String(e.kind)).toLowerCase()} "${nameOf(e.before)}"`;
+    case 'mute': return `Muted an account${untilOf(e.after)}`;
+    case 'suspend': return `Suspended an account${untilOf(e.after)}`;
+    case 'unmute': return 'Lifted a mute';
+    case 'unsuspend': return 'Lifted a suspension';
     case 'reset_name': return `Reset ${e.kind === 'team' ? 'team' : 'account'} name "${nameOf(e.before)}" to ${e.kind === 'team' ? 'the default name' : `"${nameOf(e.after)}"`}`;
     default: return String(e.action);
   }
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** `22 Nov 14:05` in the viewer's clock; `5m ago` style when it is recent. */
 export function when(iso: string, nowMs: number = Date.now()): string {
   const t = Date.parse(iso);

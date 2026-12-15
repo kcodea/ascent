@@ -428,7 +428,7 @@ describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its R
   const again = (): BoardCard => card('sp_again', 'ag');
 
   it('is a Tier 3 spell that costs 1, in the Cascades pool', () => {
-    expect(CARD_INDEX['sp_again']).toMatchObject({ name: 'Again!', tier: 3, cost: 1, spell: true, target: 'friendly', targetQuestPaid: true });
+    expect(CARD_INDEX['sp_again']).toMatchObject({ name: 'Again!', tier: 3, cost: 1, spell: true, target: 'friendly', targetNotOpenQuest: true });
     expect(runSpells(run()).some((c) => c.id === 'sp_again')).toBe(true);
   });
   it('the Quest counts from 0 again and nothing else on the minion changes', () => {
@@ -449,10 +449,41 @@ describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its R
     expect(!!after.discover || (after.discoverQueue?.length ?? 0) > 0, 'the Reward opens again').toBe(true);
     expect(at(after, 'q').minionQuestDone).toBe(true);
   });
-  it('is refused, kept in hand and unpaid, on a Quest still in progress and on a minion with no Quest', () => {
+  it('a Quest still in progress refuses the cast: the spell stays in hand and nothing counts', () => {
     const open = run([armed('k_rookieminer', 'q', 2), card('o32_beast', 'b')], [again()]);
     expect(play(open, 'ag', 'q')).toBe(open);
-    expect(play(open, 'ag', 'b')).toBe(open);
+  });
+  it('on a minion with no Quest the spell is spent and counts as a spell cast, and the minion is untouched', () => {
+    const open = run([armed('k_rookieminer', 'q', 2), card('o32_beast', 'b', { attack: 4, health: 6 })], [again()]);
+    const s = play(open, 'ag', 'b');
+    expect(s.hand).toEqual([]);
+    expect(s.spellsCast).toBe((open.spellsCast ?? 0) + 1);
+    expect(at(s, 'b')).toMatchObject({ attack: 4, health: 6 });
+    expect(at(s, 'q').minionQuestProgress, 'another minion\'s open Quest is not touched').toBe(2);
+  });
+});
+
+describe('Questie (owner 2026-12-15): Discover a Quest minion, get an Again! every 2 turns', () => {
+  it('is a Basic rune offered in Cascades', () => {
+    expect(RUNES.find((r) => r.id === 'rune_questie')).toMatchObject({ name: 'Questie', sets: ['set5'] });
+    expect(EPIC_RUNES.some((r) => r.id === 'rune_questie')).toBe(false);
+  });
+  it('opens a Discover of Quest minions on purchase, and gives no Again! yet', () => {
+    const s = withRune('rune_questie', run());
+    expect(s.discover!.length).toBeGreaterThan(0);
+    for (const id of s.discover!) expect(!!CARD_INDEX[id]!.quest && !CARD_INDEX[id]!.spell, id).toBe(true);
+    expect(s.hand.some((c) => c.cardId === 'sp_again')).toBe(false);
+  });
+  it('gives an Again! two turns later, and again two turns after that', () => {
+    let s = withRune('rune_questie', run());
+    s = act(s, { type: 'discover', index: 0 });
+    const agains = (st: RunState): number => st.hand.filter((c) => c.cardId === 'sp_again').length;
+    s = nextShop(s);
+    expect(agains(s)).toBe(0);
+    s = nextShop(s);
+    expect(agains(s)).toBe(1);
+    s = nextShop(nextShop(s));
+    expect(agains(s)).toBe(2);
   });
 });
 

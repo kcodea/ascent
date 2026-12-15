@@ -8,5 +8,6 @@ export default patchNote({
     'Again! is a Tier 3 spell that costs 1 Gold.',
     'Cast it on a Quest minion that has granted its Reward. Its Quest starts over and can be completed again.',
     'It works on Gilded Quest minions. It does not change stats.',
+    'Cast on a minion with no Quest, the spell is used and does nothing. It cannot be cast on a Quest still in progress.',
   ],
 });

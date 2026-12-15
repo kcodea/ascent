@@ -81,11 +81,12 @@ export function tuneUpCast(state: RunState, less: number): boolean {
  *  card-wide buffs, never Gilded, none of the target's own buffs), into hand. */
 /**
  * AGAIN! (owner 2026-12-15): "reset a Quest minion that has granted a reward ... so that its quest can be completed
- * again. can be cast on gilded quest minions as well. this doesnt change stats". The target is a board minion whose own
- * Quest is paid (`minionQuestDone`; the reducer and the aim picker refuse anything else through `spellRefusesTarget`):
+ * again. can be cast on gilded quest minions as well. this doesnt change stats". On a board minion whose own Quest is paid
+ * (`minionQuestDone`):
  * its count goes back to 0 and the paid mark is cleared, so it is armed again exactly as when it first landed. Nothing
- * else on the body moves: stats, keywords, Gilding and a rolled Quest type all stay. A minion that EVOLVED for its
- * Reward is another card with no Quest, so it is never a target.
+ * else on the body moves: stats, keywords, Gilding and a rolled Quest type all stay. Cast on a minion with no Quest (one that
+ * EVOLVED for its Reward included) the spell is spent and does nothing. A Quest still in progress is refused before the
+ * cast (`targetNotOpenQuest`, `spellRefusesTarget`), so the spell stays in hand.
  */
 export function againCast(target: BoardCard | undefined): void {
   if (!target || !target.minionQuestDone || !CARD_INDEX[target.cardId]?.quest) return;

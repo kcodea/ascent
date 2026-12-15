@@ -38,7 +38,7 @@ const NEW_MINIONS = [
 ] as const;
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'] as const; // + Again! (owner 2026-12-15)
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
-const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board'] as const; // Griff's Nest joined The Outskirts too (owner 2026-12-10)
+const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie'] as const; // + Questie (owner 2026-12-15). // Griff's Nest joined The Outskirts too (owner 2026-12-10)
 const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
 
 const set2 = poolFor('set2');
@@ -203,12 +203,12 @@ describe('Cascades rune pool', () => {
     expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id)).sort()).toEqual(['rune_sharpened_mugs', 'rune_zoo']);
   });
 
-  it('182 Basic and 149 Epic (Set 2: 174 and 150)', () => {
+  it('183 Basic and 149 Epic (Set 2: 174 and 150)', () => {
     // 2026-12-10: + 4 new Basic and 2 moved to Basic; Epic - those 2, + 3 new and Griff's Nest (R-RUNES-1210-01).
-    expect([s5.basic.length, s5.epic.length]).toEqual([182, 149]);
+    expect([s5.basic.length, s5.epic.length]).toEqual([183, 149]); // 182 -> 183: Questie (owner 2026-12-15)
     expect([s2.basic.length, s2.epic.length]).toEqual([174, 150]);
     // The eight Basic: Efficient Tooling and the seven new Basic runes. The two Epic net: + Overcharge, Empty Hands, Griff's Nest, - the Zoo.
-    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board']);
+    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie']);
     expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge']);
   });
 

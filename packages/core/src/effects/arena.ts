@@ -431,10 +431,10 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
 /** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, a card the
- *  spell names in `targetNotCards` (Second Draft never takes Recaller), or, for a `targetQuestPaid` spell (Again!), any
- *  body that is not a Quest minion with its Reward already paid. Tribe / tier caps stay with their own checks. */
-export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetQuestPaid'>, t: { golden?: boolean; cardId: string; minionQuestDone?: boolean }): boolean {
-  if (def.targetQuestPaid && !t.minionQuestDone) return true;
+ *  spell names in `targetNotCards` (Second Draft never takes Recaller), or, for a `targetNotOpenQuest` spell (Again!), a
+ *  Quest minion whose Quest is still in progress (armed for this body, Reward not yet paid). Tribe / tier caps stay with their own checks. */
+export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
+  if (def.targetNotOpenQuest && t.minionQuestOwner !== undefined && t.minionQuestOwner === t.uid && !t.minionQuestDone) return true;
   return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
 }
 

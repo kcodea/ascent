@@ -11810,10 +11810,11 @@ export function hasDeathrattle(c: CardDef): boolean {
 }
 
 /** Resolve a `DiscoverSpec`'s string filter id back to a card predicate (closures aren't serializable). */
-function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip'): (c: CardDef) => boolean {
+function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip' | 'quest'): (c: CardDef) => boolean {
   if (id === 'battlecry') return hasBattlecry;
   if (id === 'deathrattle') return hasDeathrattle;
   if (id === 'equip') return hasEquip; // Rune of Empty Hands: an Equip minion
+  if (id === 'quest') return (c) => !c.spell && !!c.quest; // Questie: a Quest minion
   return () => true;
 }
 

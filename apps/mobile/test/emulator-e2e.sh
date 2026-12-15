@@ -40,13 +40,13 @@ echo "## Shell emulator test" >"$OUT/summary.md"
 
 # 1. First launch: the shell reads the feed, downloads the pack, checks it and switches to it.
 feed good; fresh; launch
-if wait_for 120 "[fake-pack] ready 9.9.1"; then pass "first launch downloads the pack and runs it"; else fail "first launch did not reach the pack"; fi
-if logs | grep -qF "[fake-pack] ready 9.9.1 https://ascent"; then pass "the pack is served from https://ascent"; else fail "the pack's origin is not https://ascent"; fi
+if wait_for 120 "[fake-pack] ready 0.9.1"; then pass "first launch downloads the pack and runs it"; else fail "first launch did not reach the pack"; fi
+if logs | grep -qF "[fake-pack] ready 0.9.1 https://ascent"; then pass "the pack is served from https://ascent"; else fail "the pack's origin is not https://ascent"; fi
 save 1-first-launch
 
 # 2. Second launch: straight into the pack, with the feed switched off (no network needed, no boot page).
 kill $SERVER 2>/dev/null; stop; adb logcat -c; launch
-if wait_for 60 "[fake-pack] ready 9.9.1"; then pass "second launch starts in the pack with the feed offline"; else fail "second launch did not start the pack"; fi
+if wait_for 60 "[fake-pack] ready 0.9.1"; then pass "second launch starts in the pack with the feed offline"; else fail "second launch did not start the pack"; fi
 if logs | grep -qF "[ascent-boot] checking"; then fail "second launch showed the boot page again"; else pass "second launch never showed the boot page"; fi
 save 2-second-launch
 python3 -m http.server 8080 --bind 0.0.0.0 --directory "$FEED" >>"$OUT/feed-server.log" 2>&1 &
@@ -77,7 +77,7 @@ sleep 1
 # 6. A pack that never says it started is rolled back to the boot page. The plugin decides WHEN (a timer, or the next
 #    start), so this case restarts the app once and is reported, not enforced, until its timing is known on a device.
 feed silent; fresh; launch
-if wait_for 120 "[fake-pack] silent 9.9.1"; then
+if wait_for 120 "[fake-pack] silent 0.9.1"; then
   sleep 45; stop; adb logcat -c; launch
   if wait_for 60 "[ascent-boot] boot"; then pass "a pack that never confirmed was rolled back to the boot page"; else note "a silent pack was NOT rolled back within 45 s and one restart (see 6-silent.log)"; fi
 else
@@ -89,21 +89,21 @@ save 6-silent
 #      update code (UPDATER_JS); without it they are skipped.
 if [ -n "${UPDATER_JS:-}" ]; then
   # 7. Up to date: the pack asks the feed and finds nothing newer.
-  feed good 9.9.1; fresh; launch
+  feed good 0.9.1; fresh; launch
   if wait_for 120 "[fake-pack] checked current"; then pass "the running game finds it is up to date"; else fail "the running game did not report 'current'"; fi
   save 7-update-current
 
   # 8. A newer pack appears: the running game downloads it, switches to it, and the new one starts.
-  feed good 9.9.2; stop; adb logcat -c; launch
-  if wait_for 60 "[fake-pack] update available 9.9.2"; then pass "the running game sees the newer pack"; else fail "the newer pack was not seen"; fi
-  if wait_for 120 "[fake-pack] ready 9.9.2"; then pass "it downloaded the newer pack and restarted into it"; else fail "the newer pack never started"; fi
+  feed good 0.9.2; stop; adb logcat -c; launch
+  if wait_for 60 "[fake-pack] update available 0.9.2"; then pass "the running game sees the newer pack"; else fail "the newer pack was not seen"; fi
+  if wait_for 120 "[fake-pack] ready 0.9.2"; then pass "it downloaded the newer pack and restarted into it"; else fail "the newer pack never started"; fi
   save 8-update-applied
 
   # 9. A newer game that needs a newer app: not downloaded, the player is pointed at the store.
-  feed store 9.9.3; stop; adb logcat -c; launch
-  if wait_for 60 "[fake-pack] checked store 9.9.3"; then pass "a newer game for a newer app points at the store"; else fail "the store answer was not given"; fi
+  feed store 0.9.3; stop; adb logcat -c; launch
+  if wait_for 60 "[fake-pack] checked store 0.9.3"; then pass "a newer game for a newer app points at the store"; else fail "the store answer was not given"; fi
   sleep 6
-  if logs | grep -qF "[fake-pack] ready 9.9.3"; then fail "a pack for a newer app was installed"; else pass "it was not installed"; fi
+  if logs | grep -qF "[fake-pack] ready 0.9.3"; then fail "a pack for a newer app was installed"; else pass "it was not installed"; fi
   save 9-update-store
 else
   note "UPDATER_JS not set: the in-game update cases were skipped"

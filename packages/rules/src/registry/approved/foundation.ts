@@ -22037,6 +22037,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'The iOS and Android apps are a thin shell that holds no game. The shell downloads the phone pack named by the release feed and runs it, and from then on starts straight in the game. '
       + 'A pack is installed only if its checksum matches the feed and it was made for that shell\'s runtime number; a pack for a newer shell sends the player to the store instead. '
+      + 'The shell\'s own number is never compared with a game version: no game is refused for being "older than the app". A failed download names the real reason and blames the connection only for a network failure. '
       + 'A pack that does not report it started is rolled back, and the same broken pack is never downloaded in a loop. '
       + 'A large download asks the player first. The shell reports nothing to the update library\'s vendor. '
       + 'Anything that changes the native app changes the runtime number. '
@@ -22048,10 +22049,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, asked "Want me to start on the app shell and the download-and-update system now?"', quote: 'Yes, start it' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10/11, the mobile plan decisions (docs/superpowers/plans/2026-12-10-mobile-apps.md section 6): over-the-air updates accepted, bundle id and iOS origin recorded', quote: 'yes good with that over the air updates policy' },
       { kind: 'code', ref: 'apps/mobile/ (src/phonePack.ts the rules, src/boot.ts the boot page, mobileRuntime.ts + runtime.lock.json, capacitor.config.ts, test/emulator-e2e.sh); packages/ui/src/mobileShell.ts (isMobileShell, confirmShellBoot) called from apps/web/src/main.tsx; phoneArt.ts, deviceClass.ts, remoteBoards.ts; workers/versus/wrangler.toml + hub.wrangler.toml + HUB_PAGE_ORIGINS; .github/workflows/mobile.yml' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, first try on an iPhone', quote: 'it says "check your connection and try again" but i know im connected to wifi' },
+      { kind: 'fix-pr', ref: 'fix/mobile-version-floor: apps/mobile/capacitor.config.ts (builtinMinimum: false), apps/mobile/src/phonePack.ts (failureDetail)' },
     ],
     currentBehaviour:
       'PARTIAL, built 2026-12-15 (feat/mobile-shell). The shell, its boot page and the game\'s side exist; the Android app is built and exercised in an emulator in CI against a stand-in feed, and iOS is compiled for the simulator. '
-      + 'NOT yet true: no release publishes phone.json or ASCENT-phone.zip, so a real install has nothing to download; the running game does not yet check for a newer pack; nothing is signed or in a store; nothing has run on a real phone. '
+      + 'Releases publish the pack since v0.2.34. iPhone build 9 (TestFlight) refused every real game: the update library compared 0.2.34 with the app\'s own 1.0.0. Fixed 2026-12-15 (fix/mobile-version-floor); NOT yet confirmed on a real phone. '
       + 'The Android page address https://ascent was chosen in the spike and is recorded here as permanent; the owner approved the iOS one and the app id, not this one by name. '
       + 'The emulator run of 2026-12-15 passed all ten checks, including the rollback of a pack that never confirmed and the stop after two tries; the rollback case is reported by that test, not enforced, because its timing is the library\'s.',
     enforcement: {

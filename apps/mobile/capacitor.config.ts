@@ -42,6 +42,9 @@ const config: CapacitorConfig = {
       // The app's built-in version IS its runtime number. The running game reads it (getBuiltinVersion) to tell a
       // newer game it can install from one that needs a newer app (packages/ui/src/mobileUpdate.ts).
       version: `${MOBILE_RUNTIME}.0.0`,
+      // That number is NOT a game version, so the plugin's rule "refuse a pack older than the app" (on by default)
+      // must be off: it refused every real game (0.2.34 is below 1.0.0) before downloading a byte (2026-12-15).
+      builtinMinimum: false,
       // Every download is https. Only the CI test build, which is never published, may use http.
       httpsOnly: !TEST_BUILD,
       updateUrl: '',

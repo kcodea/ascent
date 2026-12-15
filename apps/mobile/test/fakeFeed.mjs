@@ -3,7 +3,7 @@
 // test can read what happened from the device log. No real game: this proves the shell's download, checksum, switch
 // and rollback, in a few seconds per case.
 //
-//   node apps/mobile/test/fakeFeed.mjs <outDir> <scenario> [version]      (version defaults to 9.9.1)
+//   node apps/mobile/test/fakeFeed.mjs <outDir> <scenario> [version]      (version defaults to 0.9.1)
 //
 // With UPDATER_JS set (the file bundleUpdater.mjs writes), a pack that starts also runs the REAL game-side update
 // code: it asks the feed, and downloads and switches to a newer pack by itself (R-MOBILE-UPDATE-01).
@@ -19,13 +19,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [outArg, scenario = 'good', versionArg = '9.9.1'] = process.argv.slice(2);
+const [outArg, scenario = 'good', versionArg = '0.9.1'] = process.argv.slice(2);
 if (!outArg || !['good', 'badsum', 'store', 'silent'].includes(scenario)) {
   console.error('usage: node fakeFeed.mjs <outDir> good|badsum|store|silent');
   process.exit(2);
 }
 const out = resolve(outArg);
-const VERSION = versionArg;
+const VERSION = versionArg; // below the app's own 1.0.0, like the real game's 0.2.x: 9.9.x hid a refusal of every real pack (2026-12-15)
 if (!/^\d+\.\d+\.\d+$/.test(VERSION)) throw new Error('version must be x.y.z');
 const updater = process.env.UPDATER_JS ? readFileSync(process.env.UPDATER_JS, 'utf8') : null;
 const RUNTIME = Number(/MOBILE_RUNTIME = (\d+)/.exec(readFileSync(new URL('../mobileRuntime.ts', import.meta.url), 'utf8'))?.[1]);

@@ -477,7 +477,9 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     grantNamedCard: (cardId, count) => { for (let i = 0; i < count; i++) ctx.grantToHand(cardId, self.side, self.uid); },
     // Hand bodies carry their def's tribes so the arena's `isTribe` (which reads `tribe` / `tribe2` / the
     // all-types flag off the body) answers for them exactly as it does for a board body.
-    handMinions: () => ctx.handMinionsFor(self.side).map((hcard) => {
+    // `handHeldFor`: every consumer of this list buffs or reads the hand, and a card a copy was summoned from is still
+    // in it (R-HAND-COPIED-01, owner 2026-12-15: War Colt reaches a Griff that was already summoned).
+    handMinions: () => ctx.handHeldFor(self.side).map((hcard) => {
       const d = ctx.getCard(hcard.cardId);
       return { ...hcard, keywords: [], tribe: d?.tribe, tribe2: d?.tribe2 } as unknown as ArenaBody;
     }),
@@ -2214,7 +2216,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  only; the hand card is untouched. Golden: twice. */
   scGainStatsOfHighestHealthHand: (ctx, self) => {
     if (self.dead) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const top = pool.reduce((a, b) => (b.health > a.health ? b : a));
     ctx.buff(self, top.attack * mul(self), top.health * mul(self), self.uid); // uid, not name (2026-09-16)
@@ -2226,7 +2228,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   rallyGiveTribeAttackOfHighestAttackHand: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const top = pool.reduce((a, b) => (b.attack > a.attack ? b : a));
     if (top.attack <= 0) return;
@@ -2456,7 +2458,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Hearth Whisperer: whenever THIS takes damage, a random minion in your hand +atk/+hp — permanent (R-HAND-02). */
   onDamagedBuffRandomHand: (ctx, self, params, payload) => {
     if (self.dead || (payload as MinionPayload).minion !== self) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const pick = ctx.rng.pick(pool);
     ctx.buffHand(pick.uid, num(params.attack, 1) * mul(self), num(params.health, 2) * mul(self), self.side, self.uid);

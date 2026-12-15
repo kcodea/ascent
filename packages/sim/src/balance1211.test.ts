@@ -119,6 +119,27 @@ describe('War Colt: Rally, a Beast in hand gains +2/+2 for every Beast played th
   });
 });
 
+// R-HAND-COPIED-01 (player report 2026-12-15, owner: "he should get the buff to the hand version, but not receive the
+// buff on board"). Griff is summoned as a COPY, so the card is still in your hand and War Colt still reaches it.
+describe('War Colt still buffs a Griff in hand after Griff was summoned from it', () => {
+  it('every Rally of the fight lands on the hand Griff, the ones after the summon included', () => {
+    let s = run([], [card('bq_pup', 'p1'), card('b2_warcolt', 'w', { health: 5000 }), card('b2_griff', 'g')]);
+    for (const uid of ['p1', 'w']) s = play(s, uid);
+    const base = stats(s, 'g');
+    s = faceOmen(s, 9, 400);
+    const evs = s.lastCombat!.events as CombatEvent[];
+    const colt = s.lastCombat!.initial.player.find((m) => m.cardId === 'b2_warcolt')!.uid;
+    const summonAt = evs.findIndex((e) => e.type === 'summon' && e.minion.cardId === 'b2_griff');
+    expect(summonAt, 'Griff was summoned from hand').toBeGreaterThan(-1);
+    const swings = evs.map((e, i) => ({ e, i })).filter(({ e }) => e.type === 'attack' && e.attacker === colt);
+    expect(swings.some(({ i }) => i > summonAt), 'War Colt attacked after the summon').toBe(true);
+    const copy = (evs[summonAt] as Extract<CombatEvent, { type: 'summon' }>).minion;
+    expect(evs.some((e) => e.type === 'buff' && e.target === copy.uid && e.source === colt), 'the board copy is not buffed by War Colt').toBe(false);
+    s = act(s, { type: 'resolveCombat' });
+    expect(stats(s, 'g')).toEqual([base[0]! + 4 * swings.length, base[1]! + 4 * swings.length]);
+  });
+});
+
 describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
   const equipped = (over: Partial<RunState> = {}, golden = false): RunState => play(run([], [card('dm_finedining', 'eq', { golden })], over), 'eq');
   const shop = (): RunState['shop'] => [offer('m1', 'bq_plain'), offer('sp', 'lanternlight'), offer('m2', 'bq_plain')];

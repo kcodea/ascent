@@ -3712,6 +3712,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   counts as its attack, and the buff is permanent like any Shop buff.
 - **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
   and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
+- **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
+  the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with

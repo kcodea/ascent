@@ -49,7 +49,7 @@ describe('the Shop / board / hand chain (liveCardText)', () => {
   it('reads Once, and Twice under the Nest, on both variants', () => {
     expect(liveCardText('b2_griff', base).text).toBe(ONCE);
     expect(liveCardText('b2_griff', { ...base, runeFlags: { griffsNest: true } }).text).toBe(TWICE);
-    expect(liveCardText('b2_griff', { ...base, golden: true, runeFlags: { griffsNest: true } }).goldenText).toBe(TWICE);
+    expect(liveCardText('b2_griff', { ...base, golden: true, runeFlags: { griffsNest: true } }).goldenText).toBe(TWICE.replace('from hand.', 'from hand with double stats.')); // Gilded: double stats (owner 2026-12-15)
   });
   it('a hand / board Griff reads the run (liveBoardView)', () => {
     expect(liveBoardView(griffCard, runWith(false)).text).toBe(ONCE);

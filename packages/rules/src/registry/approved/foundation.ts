@@ -18883,6 +18883,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
   },
   {
+    id: "R-LOCATION-16",
+    title: "The live location shows its place in the shipped game: Cascades is not provisional",
+    statement: "The location a player's games are played at shows its place in every build: the travel from the gate, the living painting with its parallax behind hero select, and its parchments. A place may be marked provisional only while its set is not live. When a set goes live, its place goes live with it.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner, 2026-12-15", quote: "fix the cascades parallax - it isnt working, and i want it to work. please fix immediately" },
+      { kind: "code", ref: "packages/ui/src/locationReveal/locations.ts (CASCADES without `provisional`; locationOfSet)" },
+    ],
+    currentBehaviour: "Fixed 2026-12-15. Before: Cascades went live on 2026-12-14 with its place still marked provisional, so v0.2.32 showed it only in developer builds; players saw the plain gate and the plain hero-select backdrop, with no parallax and no parchments. Now locationOfSet('set5') answers CASCADES in a player build. Its own travel and ambience sounds are still owed; those cues stay silent.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
     id: "R-SETGATE-01",
     title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
     statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling and Overcharge (Empty Hands too until it was archived on 2026-12-10, R-AMPLIFIED-SHELVED-01). A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",

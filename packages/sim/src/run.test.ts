@@ -284,9 +284,9 @@ describe('run loop (@game/sim)', () => {
     };
     s = reduce(s, { type: 'play', uid: 'n1' }); // Nimbus battlecry arms the charge
     expect(s.nextSpellExtraCasts).toBe(1); // +1 extra cast (was a x2 multiplier)
-    s = reduce(s, { type: 'play', uid: 'g1' }); // cast Growth (+2/+2) — doubled to +4/+4
+    s = reduce(s, { type: 'play', uid: 'g1' }); // cast Growth (+1/+1) — doubled to +2/+2
     const m = s.board.find((c) => c.uid === 'm1')!;
-    expect([m.attack, m.health]).toEqual([2 + 4, 3 + 4]); // two casts of +2/+2
+    expect([m.attack, m.health]).toEqual([2 + 2, 3 + 2]); // two casts of +1/+1
     expect(s.nextSpellExtraCasts).toBeUndefined(); // charge spent
   });
 
@@ -309,10 +309,10 @@ describe('run loop (@game/sim)', () => {
 
     const before = s.board.find((c) => c.uid === 'm1')!;
     const [a0, h0] = [before.attack, before.health];
-    s = reduce(s, { type: 'play', uid: 'g1' }); // Growth: +2/+2 per cast
+    s = reduce(s, { type: 'play', uid: 'g1' }); // Growth: +1/+1 per cast
     const after = s.board.find((c) => c.uid === 'm1')!;
-    // 1 base cast + 2 banked = 3 resolutions of +2/+2.
-    expect([after.attack - a0, after.health - h0]).toEqual([6, 6]);
+    // 1 base cast + 2 banked = 3 resolutions of +1/+1.
+    expect([after.attack - a0, after.health - h0]).toEqual([3, 3]);
     expect(s.nextSpellExtraCasts).toBeUndefined(); // the whole charge is spent by one spell
   });
 
@@ -1704,7 +1704,7 @@ describe('run loop (@game/sim)', () => {
     const before = s.board.find((c) => c.uid === 'w')!.attack;
     s = reduce(s, { type: 'play', uid: 'g' }); // cast Growth from hand next turn
     expect(s.nextSpellExtraCasts).toBeUndefined(); // NOW the charge is spent
-    expect(s.board.find((c) => c.uid === 'w')!.attack).toBe(before + 4); // doubled: Growth +2 Attack × 2 casts
+    expect(s.board.find((c) => c.uid === 'w')!.attack).toBe(before + 2); // doubled: Growth +1 Attack × 2 casts
   });
 
   it('Heckbinder (Demon/Mech) magnetizes onto a Demon or a Mech, but not other tribes', () => {
@@ -1908,7 +1908,7 @@ describe('run loop (@game/sim)', () => {
     expect(after.spellsCast).toBe(0);
   });
 
-  it('Growth buffs every friendly minion (+2/+2, untargeted)', () => {
+  it('Growth buffs every friendly minion (+1/+1, untargeted)', () => {
     let s: RunState = {
       ...createRun(1),
       board: [
@@ -1918,8 +1918,8 @@ describe('run loop (@game/sim)', () => {
       hand: [{ uid: 'g', cardId: 'growth', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
     };
     s = reduce(s, { type: 'play', uid: 'g' }); // no target — buffs the whole board
-    expect([s.board.find((c) => c.uid === 'a')!.attack, s.board.find((c) => c.uid === 'a')!.health]).toEqual([3, 3]);
-    expect([s.board.find((c) => c.uid === 'b')!.attack, s.board.find((c) => c.uid === 'b')!.health]).toEqual([4, 4]);
+    expect([s.board.find((c) => c.uid === 'a')!.attack, s.board.find((c) => c.uid === 'a')!.health]).toEqual([2, 2]);
+    expect([s.board.find((c) => c.uid === 'b')!.attack, s.board.find((c) => c.uid === 'b')!.health]).toEqual([3, 3]);
     expect(s.hand.some((c) => c.cardId === 'growth')).toBe(false); // consumed
     expect(s.spellsCast).toBe(1);
   });
@@ -3470,7 +3470,7 @@ describe('run loop (@game/sim)', () => {
     };
     s = reduce(s, { type: 'play', uid: 'g' });
     const m = s.board.find((c) => c.uid === 'm')!;
-    expect([m.attack, m.health]).toEqual([3, 3]); // 1/1 + 2/2 ONCE — Yazzus ignores untargeted spells
+    expect([m.attack, m.health]).toEqual([2, 2]); // 1/1 + 1/1 ONCE — Yazzus ignores untargeted spells
     expect(s.spellsCast).toBe(1);
   });
 
@@ -3481,7 +3481,7 @@ describe('run loop (@game/sim)', () => {
     };
     s = reduce(s, { type: 'play', uid: 'g' });
     const m = s.board.find((c) => c.uid === 'm')!;
-    expect([m.attack, m.health]).toEqual([3, 3]); // 1/1 + 2/2 once
+    expect([m.attack, m.health]).toEqual([2, 2]); // 1/1 + 1/1 once
   });
 
   it('tripling sums every copy stat change onto the Gilded base (R-GILD-STATS-01) and unions keywords', () => {
@@ -3640,13 +3640,13 @@ describe('run loop (@game/sim)', () => {
         { uid: 'a', cardId: 'cleric', tribe: 'dragon', attack: 3, health: 3, keywords: [], golden: false },
       ],
     };
-    s = reduce(s, { type: 'play', uid: 'g' }); // Growth: +2/+2 to the board → Hunter gains Attack → +1/+1 to OTHERS
+    s = reduce(s, { type: 'play', uid: 'g' }); // Growth: +1/+1 to the board → Hunter gains Attack → +1/+1 to OTHERS
     const hunter = s.board.find((c) => c.uid === 'h')!;
     const ally = s.board.find((c) => c.uid === 'a')!;
-    expect(hunter.attack).toBe(5 + 2); // Growth +2 Attack (Hunter doesn't buff itself)
-    expect(ally.health).toBe(3 + 2 + 1); // Growth +2 + Hunter's onGainAttack +1
-    expect(ally.attack).toBe(3 + 2 + 1); // Growth +2 + Hunter's +1
-    expect(hunter.health).toBe(7 + 2); // Growth +2 only — Hunter excludes itself (no self-loop)
+    expect(hunter.attack).toBe(5 + 1); // Growth +1 Attack (Hunter doesn't buff itself)
+    expect(ally.health).toBe(3 + 1 + 1); // Growth +1 + Hunter's onGainAttack +1
+    expect(ally.attack).toBe(3 + 1 + 1); // Growth +1 + Hunter's +1
+    expect(hunter.health).toBe(7 + 1); // Growth +1 only — Hunter excludes itself (no self-loop)
   });
 
   it('a shop action with no board Attack gain does NOT proc Hunter (Mend heals the hero)', () => {
@@ -3672,9 +3672,9 @@ describe('run loop (@game/sim)', () => {
       hand: [{ uid: 'g', cardId: 'growth', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
       board: [{ uid: 'd', cardId: 'frontdrake', tribe: 'dragon', attack: 2, health: 1, keywords: [], golden: false }],
     };
-    s = reduce(s, { type: 'play', uid: 'g' }); // Growth: +2/+2 to the board
-    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([4, 3]);
-    expect(s.board[0]!.buffs).toEqual([{ source: 'Growth', attack: 2, health: 2, count: 1 }]);
+    s = reduce(s, { type: 'play', uid: 'g' }); // Growth: +1/+1 to the board
+    expect([s.board[0]!.attack, s.board[0]!.health]).toEqual([3, 2]);
+    expect(s.board[0]!.buffs).toEqual([{ source: 'Growth', attack: 1, health: 1, count: 1 }]);
   });
 
   it('Karwind flame-flags the Dragons its battlecry-trigger buffs', () => {
@@ -5640,8 +5640,8 @@ describe('Dragon quests + reward minions', () => {
       activeQuests: [{ questId: 'q_skybound_pact', progress: 0, completed: false }],
       board: [dragon('d')], hand: [{ uid: 'gr', cardId: 'growth', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
     };
-    s = reduce(s, { type: 'play', uid: 'gr' }); // Growth: +2/+2 to the board Dragon → +4 stats
-    expect(s.activeQuests![0]!.progress).toBe(4);
+    s = reduce(s, { type: 'play', uid: 'gr' }); // Growth: +1/+1 to the board Dragon → +2 stats
+    expect(s.activeQuests![0]!.progress).toBe(2);
   });
 
   it('Hoardwake Ritual (shoutRepeat always) makes a played Shout fire an extra time', () => {
@@ -5671,7 +5671,7 @@ describe('Dragon quests + reward minions', () => {
 
   it("Taragosa's Heir amplifies its OWN stat gains (×2, golden ×3) from any source", () => {
     const buff = { uid: 'gr', cardId: 'growth', tribe: 'neutral' as const, attack: 0, health: 1, keywords: [], golden: false };
-    // ×2: Growth buffs the board Dragon +2/+2; the Heir doubles its own gain → +4/+4.
+    // ×2: Growth buffs the board Dragon +1/+1; the Heir doubles its own gain → +2/+2.
     let s: RunState = {
       ...createRun(1), tier: 6, phase: 'recruit', embers: 30,
       board: [{ uid: 'heir', cardId: 'taragosaheir', tribe: 'dragon', attack: 7, health: 6, keywords: [], golden: false }],
@@ -5679,8 +5679,8 @@ describe('Dragon quests + reward minions', () => {
     };
     s = reduce(s, { type: 'play', uid: 'g1' });
     let heir = s.board.find((c) => c.uid === 'heir')!;
-    expect([heir.attack, heir.health]).toEqual([7 + 4, 6 + 4]); // +2/+2 natural, doubled
-    // ×3: a golden Heir triples the same +2/+2 → +6/+6.
+    expect([heir.attack, heir.health]).toEqual([7 + 2, 6 + 2]); // +1/+1 natural, doubled
+    // ×3: a golden Heir triples the same +1/+1 → +3/+3.
     let g: RunState = {
       ...createRun(1), tier: 6, phase: 'recruit', embers: 30,
       board: [{ uid: 'heir', cardId: 'taragosaheir', tribe: 'dragon', attack: 7, health: 6, keywords: [], golden: true }],
@@ -5688,7 +5688,7 @@ describe('Dragon quests + reward minions', () => {
     };
     g = reduce(g, { type: 'play', uid: 'g1' });
     heir = g.board.find((c) => c.uid === 'heir')!;
-    expect([heir.attack, heir.health]).toEqual([7 + 6, 6 + 6]);
+    expect([heir.attack, heir.health]).toEqual([7 + 3, 6 + 3]);
   });
 
   it("Taragosa's Heir also amplifies its COMBAT stat gains (Engraved carry-back ×2, golden ×3)", () => {

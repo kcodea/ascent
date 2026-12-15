@@ -324,9 +324,9 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     id: 'd3_choosey',
     name: 'Picky Dragon',
     tribe: 'dragon',
-    tier: 3,
-    attack: 3,
-    health: 4,
+    tier: 4, // owner balance 2026-12-15: Tier 3 3/4 to Tier 4 4/5
+    attack: 4,
+    health: 5,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyCastNamedSpellOnRight', params: { spellId: 'tribeschoice' } }],
     text: '**Rally:** Cast **Tribes Choice** on the minion to the right of this.',

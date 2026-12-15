@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  type PhonePack, DEFAULT_FEED, MAX_AUTO_TRIES, MAX_PACK_BYTES, PHONE_PACK_FILE, bootDecision, feedUrls, formatSize, nextTries, parseTries, tooManyTries, triesFor, validPhoneJson,
+  type PhonePack, DEFAULT_FEED, MAX_AUTO_TRIES, MAX_PACK_BYTES, PHONE_PACK_FILE, bootDecision, feedUrls, formatSize, nextTries, parseTries, tooManyTries, triesFor, validPhoneJson, failureDetail,
 } from './phonePack';
 
 /**
@@ -93,5 +93,29 @@ describe('the boot page', () => {
   it('loads nothing from another site and uses no rendered title', () => {
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toMatch(/\stitle=/);
+  });
+});
+
+describe('a failed download says why', () => {
+  const from = 'Failed to download from: https://github.com/kcodea/ascent/releases/download/v0.2.34/ASCENT-phone.zip - ';
+  it('blames the connection only for a network failure', () => {
+    expect(failureDetail(from + 'The network connection was lost.')).toBe('Check your connection and try again.');
+    expect(failureDetail('')).toBe('Check your connection and try again.');
+  });
+  it('names the reason for anything else, without the download address', () => {
+    const d = failureDetail(from + 'Bundle version 0.2.34 is below native version 1.0.0 (builtinMinimum)');
+    expect(d).toContain('Bundle version 0.2.34 is below native version 1.0.0');
+    expect(d).not.toContain('https://');
+    expect(d).not.toContain('connection');
+  });
+  it('asks for free space when that is the problem', () => {
+    expect(failureDetail(from + 'Insufficient disk space for download')).toMatch(/free space/);
+  });
+});
+
+describe('the emulator test stands in for the real game', () => {
+  it('uses game versions below the app\'s own number, like the real ones', () => {
+    const feed = readFileSync(fileURLToPath(new URL('../test/fakeFeed.mjs', import.meta.url)), 'utf8');
+    expect(feed).toMatch(/versionArg = '0\.\d+\.\d+'/);
   });
 });

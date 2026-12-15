@@ -51,6 +51,17 @@ describe('the phone app release workflow', () => {
     expect(wf).toContain('CODE_SIGNING_ALLOWED=NO build');
   });
 
+  it('the archive is unsigned and the export signs for the App Store, so no registered device is needed', () => {
+    const archive = wf.slice(wf.indexOf('- name: Archive'), wf.indexOf('- name: Export'));
+    expect(archive).toContain('CODE_SIGNING_ALLOWED=NO archive');
+    expect(archive).not.toContain('-allowProvisioningUpdates');
+    const exp = wf.slice(wf.indexOf('- name: Export'), wf.indexOf('- name: Remove the key\n'));
+    expect(exp).toContain('-exportArchive');
+    expect(exp).toContain('-allowProvisioningUpdates');
+    // An app with entitlements would lose them in an unsigned archive: there must be none.
+    expect(read('./ios/App/App.xcodeproj/project.pbxproj')).not.toContain('CODE_SIGN_ENTITLEMENTS');
+  });
+
   it('the version and build number come from the workflow', () => {
     expect(wf).toContain('-PascentVersionName="$APP_VERSION" -PascentVersionCode="$BUILD_NUMBER"');
     expect(wf).toContain('MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"');

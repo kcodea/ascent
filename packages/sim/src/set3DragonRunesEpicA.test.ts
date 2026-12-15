@@ -115,13 +115,13 @@ describe('R-DRAGONRUNE-A-01: Rune of the War Council', () => {
 });
 
 describe('R-DRAGONRUNE-A-02: Rune of the Growing Inferno', () => {
-  it('every friendly Dragon attack casts Growth (+2/+2 to your minions, combat-only); a non-Dragon attack does not', () => {
+  it('every friendly Dragon attack casts Growth (+1/+1 to your minions, combat-only); a non-Dragon attack does not', () => {
     const r = fight([m('d4_galas', { attack: 1, health: 200 })], { runeGrowingInferno: true }, 5, wall(0));
     const swings = r.events.filter((e) => e.type === 'attack' && r.initial.player.some((p) => p.uid === (e as { attacker: string }).attacker)).length;
     expect(swings).toBeGreaterThan(0);
     expect(scs(r.events, 'rune_growing_inferno')).toHaveLength(swings);
     expect(r.playerSpellsCast).toBe(swings);
-    expect(buffs(r.events, 'growth')[0]).toMatchObject({ attack: 2, health: 2 });
+    expect(buffs(r.events, 'growth')[0]).toMatchObject({ attack: 1, health: 1 });
     const plain = fight([m('venom', { attack: 1, health: 200 })], { runeGrowingInferno: true }, 5, wall(0));
     expect(scs(plain.events, 'rune_growing_inferno')).toHaveLength(0);
   });

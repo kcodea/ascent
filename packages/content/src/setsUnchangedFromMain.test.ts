@@ -79,8 +79,13 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d3_morro: 'Queen Morro: Shop spells cast an additional time in combat (owner 2026-12-11; 2026-12-10: in the Shop)',
   // Owner balance 2026-12-11, every set:
   d2_orivax: 'Orivax: Shouts trigger 1 additional time (was 2)',
-  d2_recaller: 'Recaller: Equip Recollection (1), was a Shout',
+  d2_recaller: 'Recaller: Equip Recollection (1), was a Shout; Tier 3, 3/3 since 2026-12-15 (was Tier 4, 3/4)',
   d3_vellum: 'Vellum: Royal Edict, the next Shop spell casts twice (was the next 3 spells)',
+  // Owner balance 2026-12-15, every set:
+  growth: 'Growth: +1/+1 (was +2/+2)',
+  taragosa: 'Taragosa: its cast of Growth carries the same +1/+1',
+  d3_choosey: 'Picky Dragon: Tier 4, 4/5 (was Tier 3, 3/4)',
+  d2_herzog: 'Vaultkeeper: +1/+1 per Dragon played, improving +1/+1 every 4 spells (was +2/+2 and +2/+2)',
 };
 /** Cards the owner ARCHIVED after the fixture was taken (planner balance plan 2026-12-01: "ARCHIVE from Spells"). They
  *  leave every pool and stay resolvable by id, so they are dropped from main's pools before the comparison. */

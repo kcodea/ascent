@@ -157,6 +157,7 @@ import { ChatBubbleLayer } from './lobbyChat/ChatBubbleLayer';
 import { InviteNotice } from './friends/InviteNotice';
 import { FriendsDock } from './friends/dock/FriendsDock';
 import { ReportPlayerHost } from './report/ReportPlayerDialog';
+import { BlockPlayerHost } from './block/BlockPlayerDialog';
 import { SuspendedNotice } from './moderation/SuspendedNotice';
 import { TermsNotice } from './legal/TermsNotice';
 import { FriendMenu } from './friends/FriendMenu';
@@ -842,6 +843,7 @@ export function Game() {
       <FriendsDock />
       {/* REPORT A PLAYER (R-PLAYER-REPORT-01): one window for every "Report player" action, over every screen. */}
       <ReportPlayerHost />
+      <BlockPlayerHost />
       <SuspendedNotice />
       {/* TERMS AND PRIVACY (R-LEGAL-NOTICE-01): one notice on the main menu, once per device; nothing until published. */}
       <TermsNotice />

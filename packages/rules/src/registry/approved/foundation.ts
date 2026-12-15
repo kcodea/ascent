@@ -18849,11 +18849,11 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'until 2026-12-15-pack-odds-permille.sql is run in the Supabase SQL Editor; the roll and the tag both read the row live.',
     enforcement: { kind: 'scenario', refs: ['packages/progression/src/packEconomy.test.ts', 'packages/progression/src/packRoll.db.test.ts', 'packages/progression/src/packs.db.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
-  // ── Cascades (Set 5), a location that is not live (owner 2026-11-29) ──
+  // ── Cascades (Set 5): its own location (owner 2026-11-29), the live one from the Cascades release (owner 2026-12-14) ──
   {
     id: "R-LOCATION-14",
-    title: "Cascades (Set 5) is a location of its own and is not live; The Outskirts keeps the roster it had",
-    statement: "Cascades is Set 5, switched off. Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays Cascades from the dev-only Locations row of Practice, against generated bots, and nothing is saved. Its pool is The Outskirts' pool less fifteen minions, plus fifteen shared from other sets, plus the cards built for it. Sets 1 to 4 keep the card pools and the rune pools they had, id for id and in order; the only definitions that differ are the thirteen changed cards (R-CARDNOTES-1129-01 to 13) and Rune of the High King (R-RUNE-HIGHKING-01). In a player build Cascades has a name and no place, so it has no reveal: the gate opens straight onto hero select, and it never borrows another place's art. A developer build shows its provisional place: its own painting, The Outskirts' parchments (same tribes, same order, the same files), and the announcer saying 'The Great Cascades!' as the name Cascades rises. A Cascades table is never served a Set 2 recording.",
+    title: "Cascades (Set 5) is a location of its own and is the live one; The Outskirts keeps the roster it had",
+    statement: "Cascades is Set 5 and, from the Cascades release, the live set: every new Ranked, Unranked, Versus, Ranked Duos and Practice game is played there. The Outskirts (Set 2) is switched off: a game already under way there finishes there, and a developer plays it from the dev-only Locations row of Practice, against generated bots, with nothing saved. Cascades' pool is The Outskirts' pool less fifteen minions, plus fifteen shared from other sets, plus the cards built for it. Sets 1 to 4 keep the card pools and the rune pools they had, id for id and in order; the only definitions that differ are the thirteen changed cards (R-CARDNOTES-1129-01 to 13) and Rune of the High King (R-RUNE-HIGHKING-01). In a player build Cascades has a name and no place, so it has no reveal: the gate opens straight onto hero select, and it never borrows another place's art. A developer build shows its provisional place: its own painting, The Outskirts' parchments (same tribes, same order, the same files), and the announcer saying 'The Great Cascades!' as the name Cascades rises. A Cascades table is never served a Set 2 recording.",
     domain: "foundation",
     status: "approved",
     evidence: [
@@ -18862,9 +18862,10 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (achievements for Cascades)", quote: "its own achievements that are location specific" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (achievements for Cascades)", quote: "General achievements are location agnostic" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (its text, parchments and line)", quote: "add the text and banners for the cascades - it's the same tribes as the outskirts, use the same parchments. also add the sfx for the announcer - \"The Great Cascades!\"" },
-      { kind: "code", ref: "packages/content/src/sets.ts SETS.set5 (enabled: false, location, inherits, excludes, own); packages/content/src/cards/set5/; packages/content/src/fixtures/originMainPools.json (written by packages/tools/src/set-pool-fixture.ts); packages/ui/src/locationReveal/locations.ts locationOfSet" },
+      { kind: "owner-chat", ref: "Owner, Claude Code session 2026-12-14 (asked for the go-live PRs to be prepared ahead of launch)", quote: "okay so how long from when i say, launch cascades and season 0 til it is launched" },
+      { kind: "code", ref: "packages/content/src/sets.ts SETS.set5 (enabled: true since feat/cascades-live; set2 false; location, inherits, excludes, own); packages/content/src/cards/set5/; packages/content/src/fixtures/originMainPools.json (written by packages/tools/src/set-pool-fixture.ts); packages/ui/src/locationReveal/locations.ts locationOfSet" },
     ],
-    currentBehaviour: "Built 2026-11-29; its place (developer builds only) has its painting, The Outskirts' parchments and its announcer line since 2026-11-30, not yet seen or heard by the owner, and no travel or ambience sound (those cues are silent). Not done: no Cascades achievements (none is designed yet) and no guides, bots only, the new cards have no art, and its balance is untested. 194 buyable minions and 74 Shop spells.",
+    currentBehaviour: "Live from feat/cascades-live (2026-12-14), which ships with the Season 0 reset (R-RANK-SEASON-01); before that it was developer builds only. Built 2026-11-29; its place (developer builds only) has its painting, The Outskirts' parchments and its announcer line since 2026-11-30, not yet seen or heard by the owner, and no travel or ambience sound (those cues are silent). Not done: no Cascades achievements (none is designed yet) and no guides, bots only, the new cards have no art, and its balance is untested. 194 buyable minions and 74 Shop spells.",
     enforcement: { kind: "scenario", refs: ["packages/content/src/cascadesRoster.test.ts", "packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/lobby/cascadesLobby.test.ts", "packages/ui/src/locationReveal/locationReveal.test.ts", "packages/ui/src/PracticeOptionsSet.test.tsx"], lastVerifiedAt: "2026-11-29" },
   },
   {
@@ -21912,7 +21913,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-14 (feat/report-player) once 2027-01-05-player-reports.sql is applied; before that the window answers "Reports are not available right now". '
       + 'PARTIAL: a lobby opponent can be reported only while this session\'s opponent pool still holds their run and the run carries its owner (older boards do not). '
       + 'Leaderboard and Recent Games rows report through the Career page they open; Live Games rows, in-match Versus cards and spectator plates have no Report player yet. '
-      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Blocking stays a friends-list action.',
+      + 'There is no ban or mute: a moderator can mark a report reviewed and reset the name. Any player can be blocked from the same places (R-PLAYER-BLOCK-01).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/report/reportPlayer.test.tsx', 'apps/dash/src/server/playerReports.db.test.ts', 'apps/dash/src/playerReports.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
   {
@@ -21952,5 +21953,56 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-14: both pages went live at projectascent.app on the owner\'s production deploy that day, dated 14 December 2026, with no blanks, so neither shows the draft banner. '
       + 'The home page footer links both (feat/legal-go-live; on the live site from the next production deploy).',
     enforcement: { kind: 'scenario', refs: ['apps/site/src/legal.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-PLAYER-BLOCK-01',
+    title: 'Any player can be blocked, from wherever they have a card or a menu',
+    statement:
+      'A signed-in player can block ANY other player, not only a friend, from every place that player has a card or a menu: their Career page, the friend menu, a party card, a Versus room seat, a lobby opponent\'s pinned card, and the screen that follows a report. '
+      + 'A block works both ways until it is undone: no friend requests, invites or direct messages between the two, and any friendship or pending request between them ends. '
+      + 'The blocker stops seeing the blocked player\'s lobby chat (messages, bubbles, typing, unread counts) in every game, and Unmute never undoes a block. '
+      + 'The blocked player is not told. A guest is told to sign in. Nobody can block themselves. A block is undone from the same button or the Blocked list. '
+      + 'A new surface that offers Report player offers Block player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, on the app-store requirement that players can block abusive users', quote: 'build the block a stranger feature' },
+      { kind: 'code', ref: 'packages/ui/src/block/ (blockPlayer.ts, BlockPlayerDialog.tsx: the window, BlockPlayerHost in Game.tsx, PhBlockPlayer, BlockPlayerLink); packages/ui/src/lobbyChat/lobbyChatStore.ts (blocked, lobbyChatSilenced, setLobbyChatBlocked); entry points in Career.tsx, partyHome/PartyHome.tsx, partyHome/versusRoomHome.tsx, LobbyPanel.tsx, report/ReportPlayerDialog.tsx; server unchanged (supabase/migrations/2026-10-28-friends.sql friends_block, friends__blocked)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-15 (feat/block-player); no database change, since friends_block always took any account. '
+      + 'PARTIAL: lobby chat is hidden on the blocker\'s screen only (the messages still arrive). A blocked player\'s recorded warbands can still be drawn as opponents and their name still shows on leaderboards, history and Live Games: a judgement call, not an owner ruling. '
+      + 'Live Games rows, in-match Versus cards and spectator plates have no Block player, like Report player. A lobby opponent can be blocked only when their run carries its owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/block/blockPlayer.test.tsx'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-MOD-SANCTION-01',
+    title: 'A moderator can mute or suspend an account; the player is told that it happened, until when, and how to appeal',
+    statement:
+      'A moderator can MUTE or SUSPEND an account from the moderation dashboard, for 1 day, 7 days, 30 days or permanently, and lift either early. Every one is logged with who did it. '
+      + 'A SUSPENDED account cannot sign in at all until it ends; its rank, items, history and recorded warbands are kept. '
+      + 'A MUTED player can still play, but cannot send lobby chat or direct messages or publish a guide. '
+      + 'The player is told that it happened, until when, and the support address to ask at; never the moderator\'s note, and never who reported them. '
+      + 'A new sanction of a kind replaces the one in force. A mute and a suspension are independent. '
+      + 'Players can call neither action. A new way for players to write to each other refuses a muted player too.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, on the last app-store policy gap (the terms say accounts can be suspended; a moderator could only reset a name)', quote: 'build the ban and mute tools' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, the three design choices put to the owner (what a suspension stops, the lengths, what the player is told)', quote: 'Cannot sign in at all (Recommended) / 1 day, 7 days, 30 days, permanent (Recommended) / That it happened, until when, and how to appeal (Recommended)' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-07-moderation-sanctions.sql (moderation.sanctions; sanction_sync is the one writer of auth.users.banned_until and app_metadata.muted_until; moderation_sanction, moderation_lift, dm_mute_guard, suspension_notice); workers/versus/src/auth.ts + lobbyChat.ts (the mute read from the verified token); supabase/functions/guide-write/index.ts; packages/ui/src/moderation/ (sanctions.ts, SuspendedNotice.tsx) + remoteBoards.ts; apps/dash/src/moderation.ts + server/moderation.ts' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/moderation-sanctions). Needs three owner steps before it is live: apply 2027-01-07-moderation-sanctions.sql, deploy the guide-write Edge Function, and a release (game, Versus Worker and dashboard). '
+      + 'PARTIAL by design: a suspension stops new sign-ins and session renewals at once, but a session already open keeps working until its token runs out (up to an hour). '
+      + 'A direct message and a guide publish are refused at once; lobby chat reads the mute from the token, so it starts and ends up to an hour late, or at the next reconnect. '
+      + 'A muted player can still set their name, team name and Versus room name (the name filter and Reset name cover those), and can still edit a guide that is already public. '
+      + 'A suspended person can start over as a new guest; nothing prevents that. Their recorded warbands stay in the opponent pool. '
+      + 'Not yet run against the live database or a real Supabase Auth ban: the SQL is executed in PGlite with a stand-in auth schema.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/dash/src/server/sanctions.db.test.ts', 'apps/dash/src/sanctions.test.ts', 'workers/versus/test/sanctions.test.ts', 'packages/ui/src/moderation/sanctions.test.tsx'],
+      lastVerifiedAt: '2026-12-15',
+    },
   },
 ];

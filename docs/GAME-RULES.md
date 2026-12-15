@@ -1983,10 +1983,18 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
   stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
   message and the six before it to moderation and mutes the sender on your screen.
+- **Mute and suspend** (R-MOD-SANCTION-01): a moderator can mute or suspend an account for 1 day, 7 days, 30 days or
+  permanently, and lift it early. A suspended account cannot sign in until it ends; rank, items and history are kept.
+  A muted player can still play but cannot send lobby chat or direct messages or publish a guide. The player is told
+  that it happened, until when, and the support address; never the moderator's note.
 - **Report a player** (R-PLAYER-REPORT-01): a signed-in player can report another player from their Career page, the
   friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
   abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never
   yourself; a guest is asked to sign in. Bots and generated opponents cannot be reported. Kept 180 days.
+- **Block any player** (R-PLAYER-BLOCK-01): a signed-in player can block another player from their Career page, a party
+  card, a Versus room seat, a lobby opponent's pinned card, the friend menu, or right after reporting them. No messages,
+  invites or friend requests either way, any friendship ends, and the blocker stops seeing their lobby chat in every
+  game. They are not told. Undo it under Friends > Blocked. Their recorded warbands can still appear as opponents.
 - **Terms and privacy** (R-LEGAL-NOTICE-01): once per device, on the main menu, a player is asked to agree to the Terms of
   Service and Privacy Policy, with a link to each. Never over a game. Both are also linked under Settings > Account.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
@@ -3518,15 +3526,19 @@ The fire is a combat event (`pummelTrigger`, one per payout, emitted after the `
 the multiple and before the payout's own events), which the replay presents with the owner-authored
 `pummel-trigger` FX on the body's medallion (see `docs/combat-events.md`).
 
-### Cascades (Set 5): a location that is not live (owner 2026-11-29)
+### Cascades (Set 5): the live location (built 2026-11-29; live with the Cascades release, owner 2026-12-14)
 
 The Quest minions, the new Equip minions and their Equipment, the five new Shop spells and eight new runes described
 below were built as an expansion of The Outskirts and moved to a location of their own the same day (owner: "fix it so
 the outskirts remains as is and this is for a location called cascades"). **None of them is in The Outskirts.** Set 2
 keeps the roster and the rune pool it had.
 
-- **Cascades is Set 5, switched off.** Ranked, Versus, Ranked Duos and Practice stay at The Outskirts. A developer plays
-  Cascades from Practice's dev-only Locations row (bots only, nothing is saved).
+- **Cascades is Set 5, the live set.** Every new Ranked, Unranked, Versus, Ranked Duos and Practice game is played there.
+  The Outskirts (Set 2) is switched off: a game already under way there finishes there (a run keeps the set it was
+  created on), the tutorials and the Summit Trial still name it, and a developer plays it from Practice's dev-only
+  Locations row (bots only, nothing is saved).
+- **Its tables fill from The Outskirts while it has few games of its own** (R-LOBBY-FALLBACK-01): a Cascades table
+  takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
 - **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
   Kringle, the Curator, and Leech since 2026-12-11) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
@@ -3541,7 +3553,9 @@ keeps the roster and the rune pool it had.
   Amplified state) and without Sharpened Mugs (2026-12-10: Cascades already has Sharpened), and with the seven runes
   built for it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board). Griff's Nest is
   offered in The Outskirts too since 2026-12-10.
-- **It has no art yet**, so it has no reveal: the gate opens straight onto hero select (`docs/locations.md`).
+- **Its place is not finished**, so a player build has no reveal for it: the gate opens straight onto hero select, with
+  no announcer line and no parchments (`docs/locations.md`). The painting, the parchments and the line exist and show
+  in a developer build; the travel and ambience sounds do not exist yet.
 - **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
   the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
   Pourman, Valyou, Grim and Runic Beetle are one card each wherever they appear, and Rune of the High King also makes

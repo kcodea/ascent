@@ -180,9 +180,9 @@ describe('Sets 1 to 4 are what origin/main has (the Cascades split)', () => {
     expect(EPIC_RUNES.find((r) => r.id === 'rune_high_king')!.text).toBe('Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.');
   });
 
-  it('the new set is not live, and adds no card to an older set', () => {
-    expect(activeSet().id).toBe('set2');
-    expect(SETS.set5.enabled).toBe(false);
+  it('the new set is the live one (the Cascades release, owner 2026-12-14), and adds no card to an older set', () => {
+    expect(activeSet().id).toBe('set5');
+    expect(SETS.set2.enabled).toBe(false);
     const older = new Set(MAIN_SETS.flatMap((id) => now.sets[id]!.pool));
     const added = Object.keys(now.defs).filter((id) => !(id in MAIN.defs));
     expect(added.filter((id) => older.has(id))).toEqual([]);

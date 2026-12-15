@@ -89,14 +89,17 @@ describe('the locations', () => {
     expect(outroAt(0)).toBeGreaterThan(NAME + 1.5); // long enough to read its name (owner: "Let the gate art parallax play longer")
   });
 
-  it('Ranked is always the Outskirts, Practice is its own pick, God Mode the live one, every other mode none', () => {
+  // The live location is Cascades since its release (owner 2026-12-14). Its place is still provisional, so it is a developer
+  // build (this one) that shows it; a player build takes the null (the next test).
+  it('Ranked is always the live location (Cascades), Practice is its own pick, God Mode the live one, every other mode none', () => {
     const at = (mode: string, d: Partial<PracticeConfig> = {}) => pendingLocation({ pendingMode: mode, pendingSeed: 1, practiceDraft: cfg(d) })?.id ?? null;
-    expect(at('lobby', { setId: 'set3' })).toBe('outskirts');
-    expect(at('practice')).toBe('outskirts');
+    expect(at('lobby', { setId: 'set3' })).toBe('cascades');
+    expect(at('practice')).toBe('cascades');
+    expect(at('practice', { setId: 'set2' })).toBe('outskirts');
     expect(at('practice', { setId: 'set3' })).toBe('underbelly');
     expect(at('practice', { setId: 'set4' })).toBe('runebarriers');
     expect(at('practice', { setId: 'set1' })).toBe('scrapyard');
-    expect(practiceLocation(cfg({ setId: 'set3', godMode: true }))?.id).toBe('outskirts');
+    expect(practiceLocation(cfg({ setId: 'set3', godMode: true }))?.id).toBe('cascades');
     for (const m of ['gauntlet', 'versus', 'rift', 'tutorial']) expect(at(m)).toBeNull();
   });
 
@@ -120,10 +123,13 @@ describe('the locations', () => {
     expect(pendingReveal(s)!.tribes.length).toBeGreaterThan(0);
     expect(CASCADES.line).toBe('The Great Cascades!');
     expect(revealCues('cascades', 5).some((c) => c.clip === 'vo-cascades')).toBe(true);
-    // It is still its own set: what reads the pending game's cards (the quick Compendium) gets Cascades, not the live set.
+    // What reads the pending game's cards (the quick Compendium) gets the pending game's set: Cascades here, and it is
+    // the live set since its release (owner 2026-12-14), so Ranked and God Mode get it whatever the Practice draft holds.
     expect(pendingSetId(s)).toBe('set5');
-    expect(pendingSetId({ ...s, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set2');
-    expect(pendingSetId({ ...s, practiceDraft: cfg({ setId: 'set5', godMode: true }) }), 'God Mode plays the live set').toBe('set2');
+    const other = { ...s, practiceDraft: cfg({ setId: 'set3' }) };
+    expect(pendingSetId(other)).toBe('set3');
+    expect(pendingSetId({ ...other, pendingMode: 'lobby' }), 'Ranked is the live set whatever the Practice draft holds').toBe('set5');
+    expect(pendingSetId({ ...other, practiceDraft: cfg({ setId: 'set3', godMode: true }) }), 'God Mode plays the live set').toBe('set5');
     // A Cascades game still knows its tribes (hero select gates the heroes by them).
     expect(runTribesForSeed(7, 'set5').every((t) => SETS.set5.tribes.includes(t))).toBe(true);
   });

@@ -121,6 +121,9 @@ export interface LobbyChatState {
   hushed: boolean;
   /** Senders I muted in this game. */
   muted: Readonly<Record<string, true>>;
+  /** Players I BLOCKED (R-PLAYER-BLOCK-01): hidden like a muted sender, but in every game and not undone by Unmute.
+   *  Fed from the friends list by BlockPlayerHost; a new game never clears it. */
+  blocked: Readonly<Record<string, true>>;
   me: string | null;
   /** "Let spectators message me during games" (OFF by default, saved on this device). */
   spectatorMsgs: boolean;
@@ -132,7 +135,7 @@ const TEAM_RESET = { team: false, teamAvailable: false, teamCanSend: false, team
 
 export const useLobbyChat = create<LobbyChatState>(() => ({
   gameKey: null, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET,
-  focus: false, enabled: loadFlag(ENABLED_KEY, true), hushed: loadFlag(HUSHED_KEY, false), muted: {}, me: null,
+  focus: false, enabled: loadFlag(ENABLED_KEY, true), hushed: loadFlag(HUSHED_KEY, false), muted: {}, blocked: {}, me: null,
   spectatorMsgs: loadFlag(SPECTATORS_KEY, false), gate: null,
 }));
 
@@ -296,11 +299,17 @@ export function setLobbyChatDevClaim(on: boolean): void {
 
 const isMine = (m: LobbyChatMsg, me: string | null): boolean => !!me && m.from.toLowerCase() === me;
 
+/** A sender I do not hear: muted in this game, or blocked (R-PLAYER-BLOCK-01). */
+export const lobbyChatSilenced = (s: Pick<LobbyChatState, 'muted' | 'blocked'>, from: string): boolean => {
+  const k = from.toLowerCase();
+  return !!s.muted[k] || !!s.blocked[k];
+};
+
 /** I am looking at channel `c` right now: the chat view is open on its tab and the page is in front of me. */
 const viewing = (s: LobbyChatState, c: LobbyChatChannel): boolean => s.focus && s.enabled && lobbyChatTab(s) === c && pageSeen();
 
 function counts(s: LobbyChatState, m: LobbyChatMsg, c: LobbyChatChannel): boolean {
-  return !isMine(m, s.me) && !s.muted[m.from.toLowerCase()] && !viewing(s, c);
+  return !isMine(m, s.me) && !lobbyChatSilenced(s, m.from) && !viewing(s, c);
 }
 
 /** Something says I am looking at the chat view (the page came back, a press or typing in it): read its tab. */
@@ -355,7 +364,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
     else msgs.push(m);
     useLobbyChat.setState(chanPatch(c, { msgs: trim(msgs), unread: ch.unread + (pending < 0 && counts(s, m, c) ? 1 : 0) }));
     // CHAT BUBBLES (R-CHAT-BUBBLE-01): what they said, beside their face. Chat off or a muted sender shows nothing.
-    if (s.enabled && !s.hushed && !s.muted[m.from.toLowerCase()]) {
+    if (s.enabled && !s.hushed && !lobbyChatSilenced(s, m.from)) {
       // Its bubble(s) pop in, each with the chat pop (mine popped once already as I sent it).
       noteChatSaid(m.from, m.role, m.body, isMine(m, s.me));
     }
@@ -364,7 +373,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
   if (event === LOBBY_CHAT_TYPING_EVENT) {
     const t = parseLobbyChatTyping(payload);
     const s = useLobbyChat.getState();
-    if (!t || !session || !s.enabled || s.hushed || s.muted[t.from.toLowerCase()] || (s.me && t.from.toLowerCase() === s.me)) return true;
+    if (!t || !session || !s.enabled || s.hushed || lobbyChatSilenced(s, t.from) || (s.me && t.from.toLowerCase() === s.me)) return true;
     if (t.channel === 'team' && !s.team) return true;
     if (hiddenRole(t.role)) return true;
     noteChatTyping(t.from, t.role, t.on);
@@ -514,6 +523,15 @@ export function setLobbyChatHushed(on: boolean): void {
   saveFlag(HUSHED_KEY, on);
   useLobbyChat.setState({ hushed: on });
   if (on) clearChatSpeech();
+}
+
+/** The players I blocked, as a lower-cased lookup (R-PLAYER-BLOCK-01). Same lookup in, nothing written. */
+export function setLobbyChatBlocked(blocked: Readonly<Record<string, true>>): void {
+  const cur = useLobbyChat.getState().blocked;
+  const a = Object.keys(cur);
+  const b = Object.keys(blocked);
+  if (a.length === b.length && b.every((k) => cur[k])) return;
+  useLobbyChat.setState({ blocked });
 }
 
 /** Mute (or unmute) a sender in this game: their messages are hidden on my screen only (both tabs). */

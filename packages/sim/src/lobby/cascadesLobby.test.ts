@@ -72,10 +72,32 @@ function playTurn(s: RunState): RunState {
 }
 
 describe('a Cascades lobby', { timeout: 180_000 }, () => {
-  it('Practice offers Cascades by name, and it is not the live location', () => {
-    expect(practiceSetOptions().find((o) => o.id === CASCADES)).toEqual({ id: CASCADES, name: 'Cascades', live: false });
+  it('Practice offers Cascades by name, and it is the live location (the Cascades release, owner 2026-12-14)', () => {
+    expect(practiceSetOptions().find((o) => o.id === CASCADES)).toEqual({ id: CASCADES, name: 'Cascades', live: true });
+    expect(practiceSetOptions().filter((o) => o.live).map((o) => o.id)).toEqual([CASCADES]);
     expect(practiceSetOf({ setId: CASCADES })).toBe(CASCADES);
-    expect(activeSet().id).toBe('set2');
+    expect(activeSet().id).toBe(CASCADES);
+  });
+
+  it('day one: a Ranked game is a Cascades game with all eight seats filled, with no recorded game anywhere', () => {
+    for (const seed of [1, 2, 3]) {
+      const run = createLobbyRun(SEED + seed, HERO);
+      const lobby = run.lobby!;
+      try {
+        expect(run.mode).toBe('lobby');
+        expect(run.setId).toBe(CASCADES);
+        expect(lobby.setId).toBe(CASCADES);
+        expect(lobby.seats).toHaveLength(8);
+        const rivals = lobby.seats.filter((s) => s.kind !== 'player');
+        expect(rivals).toHaveLength(7);
+        for (const seat of rivals) {
+          const d = driverFor(seat, lobby.setId);
+          const prep = d?.prepare(3) ?? d?.finalBoard?.() ?? null;
+          expect(prep, seat.id).not.toBeNull();
+          for (const m of prep!.snapshot?.minions ?? []) expect(inCascades(m.cardId), `${seat.id}: ${m.cardId}`).toBe(true);
+        }
+      } finally { resetLobbyDrivers(lobby.seats); }
+    }
   });
 
   it('fills all seven rival seats with generated seats that play Cascades, even with Set 2 recordings in the pool', () => {
@@ -85,10 +107,17 @@ describe('a Cascades lobby', { timeout: 180_000 }, () => {
     try {
       expect(run.setId).toBe(CASCADES);
       expect(poolOf(run).setId).toBe(CASCADES);
-      expect(isPracticeDevSetRun(run), 'writes nothing: no Practice row, no XP').toBe(true);
+      // Cascades is the live set, so this is an ordinary Practice game. A Practice game on a set that is NOT live is the
+      // dev-only kind that writes nothing (no Practice row, no XP): The Outskirts now.
+      expect(isPracticeDevSetRun(run)).toBe(false);
+      const outskirts = createLobbyRun(SEED, HERO, {}, 'practice', { ...cfg(), setId: 'set2' });
+      try { expect([outskirts.setId, isPracticeDevSetRun(outskirts)]).toEqual(['set2', true]); } finally { resetLobbyDrivers(outskirts.lobby!.seats); }
       const rivals = lobby.seats.filter((s) => s.kind !== 'player');
       expect(rivals).toHaveLength(7);
-      expect(rivals.every((s) => s.kind === 'hybrid' && s.setId === CASCADES)).toBe(true);
+      // Generated seats. None is stamped with a set: an unstamped seat plays the live set, which is Cascades (the stamp is
+      // for a table on a set that is not live, as on the Outskirts table above).
+      expect(rivals.every((s) => s.kind === 'hybrid' && s.setId === undefined)).toBe(true);
+      expect(outskirts.lobby!.seats.filter((s) => s.kind !== 'player').every((s) => s.setId === 'set2')).toBe(true);
       expect(lobby.seats.some((s) => s.kind === 'snapshot'), 'no recorded run is seated').toBe(false);
       // Every rival fields a board, and every body on it is a Cascades card.
       for (const seat of rivals) {

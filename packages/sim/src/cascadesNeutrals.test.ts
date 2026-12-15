@@ -19,7 +19,7 @@ import { spellFizzles } from './spellFizzle';
 
 const SET = 'set5';
 const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
-const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect'];
+const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter'];
 const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'];
 
 // Plain typed bodies for the tests (never drawable).
@@ -103,6 +103,36 @@ describe('Stopwatch', () => {
   // The Stopwatch form (2026-12-11: Start of Turn, a minion of your most common type) is covered in balance1211.test.ts.
   it('the Quest form gives nothing when sold', () => {
     expect(sell(run([armed('n2_stopwatch', 'q', 3)]), 'q').hand).toEqual([]);
+  });
+});
+
+describe('White Belt Walter (owner 2026-12-15): play 5 minions, Discover a spell and a minion', () => {
+  const W = 'n2_whitebeltwalter';
+  const kinds = (st: RunState): string[] => [...(st.discover ?? [])].length === 0 ? [] : [st.discover!.every((id) => !!CARD_INDEX[id]!.spell) ? 'spell' : 'minion'];
+  it('is a Tier 5 Neutral 5/5 whose Quest is 5 minions of any type', () => {
+    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 5, attack: 5, health: 5 });
+    expect(CARD_INDEX[W]!.quest).toEqual({ goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } });
+  });
+  it('counts each minion played, whatever its type', () => {
+    let s = run([armed(W, 'q')], [card('o32_beast', 'a'), card('nanobot', 'b')]);
+    s = play(s, 'a');
+    expect(at(s, 'q').minionQuestProgress).toBe(1);
+    s = play(s, 'b');
+    expect(at(s, 'q').minionQuestProgress).toBe(2);
+  });
+  it('the fifth minion pays: a spell Discover first, then a minion Discover', () => {
+    const s = play(run([armed(W, 'q', 4)], [card('o32_beast', 'a')]), 'a');
+    expect(at(s, 'q').minionQuestDone).toBe(true);
+    expect(kinds(s)).toEqual(['spell']);
+    expect(s.discoverQueue).toHaveLength(1);
+    expect(s.discoverQueue![0]).toMatchObject({ kind: 'minion' });
+  });
+  it('Gilded: two spells and two minions', () => {
+    const s = play(run([armed(W, 'q', 4, { golden: true })], [card('o32_beast', 'a')]), 'a');
+    const all = ['spell', ...(s.discoverQueue ?? []).map((d) => d.kind)];
+    expect(kinds(s)).toEqual(['spell']);
+    expect(all).toEqual(['spell', 'minion', 'spell', 'minion']);
+    expect(CARD_INDEX[W]!.goldenText).toContain('**Discover 2** spells and **2** minions');
   });
 });
 

@@ -3782,6 +3782,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **White Belt Walter** (Tier 5 Neutral, 5/5; owner 2026-12-15). Quest: play 5 minions, of any type. Reward: Discover
+  a spell, then Discover a minion from your Shop tier. Gilded: two of each.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
   keywords) and gains +3/+3 as a hand card.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.

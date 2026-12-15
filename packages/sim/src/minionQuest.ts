@@ -214,6 +214,8 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
   discover: (state, _card, reward, g) => {
     const range = reward.tier !== undefined && reward.minTier !== undefined;
     for (let i = 0; i < (reward.count ?? 1) * g; i++) {
+      // White Belt Walter (owner 2026-12-15): "Discover a Spell and Minion". The spell first, then the minion.
+      if (reward.withSpell) queueDiscover(state, { kind: 'spell' });
       queueDiscover(state, {
         kind: 'minion',
         tier: reward.tier ?? state.tier,

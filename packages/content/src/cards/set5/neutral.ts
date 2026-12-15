@@ -98,4 +98,21 @@ export const SET5_NEUTRALS: CardDef[] = [
     text: 'Your **Equipment** can be used **twice** per turn and costs **(1)** less.',
     goldenText: 'Your **Equipment** can be used **3 times** per turn and costs **(2)** less.',
   },
+  {
+    // WHITE BELT WALTER (owner 2026-12-15): "create new neutral T5 minion: White Belt Walter -> Quest: Play 5 minions.
+    // Reward: Discover a Spell and Minion." Any minion played counts. The Reward is two Discovers, the spell first
+    // (`withSpell`), the minion from your Shop tier. Gilded doubles both. 5/5 is the tier's plain line here (the owner
+    // gave no stats). Appended last: pool order seeds the Shop.
+    id: 'n2_whitebeltwalter',
+    name: 'White Belt Walter',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 5,
+    health: 5,
+    keywords: [],
+    effects: [],
+    quest: { goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } },
+    text: '**Quest:** play **5** minions. **Reward:** **Discover** a spell and a minion.',
+    goldenText: '**Quest:** play **5** minions. **Reward:** **Discover 2** spells and **2** minions.',
+  },
 ];

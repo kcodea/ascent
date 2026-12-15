@@ -340,7 +340,7 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/beasts.ts b2_derenor; packages/sim/src/recruit.ts applyCardsBought (minionsOnly)' },
     ],
     contentIds: ['b2_derenor'],
-    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-03: Derenor now pays every 5 minions bought. Conforms as of 2026-11-23 (new card). The Shop Tier ceiling, the count crossing turns and the Gilded payout follow King Brill and the other buy meters; the owner text does not say.',
+    currentBehaviour: 'SUPERSEDED 2026-12-15 by R-BALANCE-1215-03: Derenor now counts minions PLAYED, not bought (every 5). PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-03: every 5 minions. Conforms as of 2026-11-23 (new card). The Shop Tier ceiling, the count crossing turns and the Gilded payout follow King Brill and the other buy meters; the owner text does not say.',
     example: 'Derenor on the board, buy three minions and a spell: nothing. Buy a fourth minion: a random Beast.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/derenor.test.ts'], lastVerifiedAt: '2026-11-23' },
   },

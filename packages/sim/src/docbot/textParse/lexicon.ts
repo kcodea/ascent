@@ -165,6 +165,7 @@ export const CONDITIONAL_LEXICON: ReadonlyArray<readonly [RegExp, string]> = [
   [/you Discover/i, 'text:onDiscover'],
   [/you (?:get|gain) a (?:Dwarven Ale|Dwarf|Triple Reward)|card is added to your hand/i, 'onGainCard'],
   [/you (?:c|C)onsume|Demon Consumes|you consume/i, 'onConsume'],
+  [/you play \d+ minions/i, 'cardsPlayed'], // Derenor (2026-12-15): "When you play 5 minions"
   [/you play a Choose One/i, 'chooseOnePlayed'],
   [/you (?:summon|play) a minion that doesn't fit|summoned minion does not fit/i, 'summonOverflow'],
   [/you play (?:a|an) (?:Beast or Dragon|Beast|Demon|Dragon|Dwarf|Kobold|Mech|Undead|Spirit|Celestial|Imp|Attachment|Magnetic)/i, 'onTribePlayed'],

@@ -90,7 +90,7 @@ function attackHealthOf(e: NonNullable<ContentContract['effects']>[number]): { a
 const COMPARABLE_TRIGGERS = new Set([
   'onPlay', 'onDeath', 'startOfCombat', 'endOfTurn', 'avenge', 'onSell', 'onKill', 'onAttack',
   // 2026-09-11 — the conditional-clause events the lexicon now maps onto the content `on` vocabulary.
-  'onSummon', 'goldSpent', 'spellCast', 'onBuy', 'cardsBought', 'onDamaged', 'onGainAttack', 'onRise', 'onConsume',
+  'onSummon', 'goldSpent', 'spellCast', 'onBuy', 'cardsBought', 'cardsPlayed', 'onDamaged', 'onGainAttack', 'onRise', 'onConsume',
   'friendlyDemonDealtDamage', 'battlecryTriggered', 'summonOverflow', 'startOfTurn', 'equip', 'chooseOnePlayed',
   'onTribePlayed', 'onGetRuby', 'onGainCard', 'shopRefreshed', 'rubyCast', 'spellCastOnThis', 'rubyPlayedAnywhere', 'minionSold',
 ]);

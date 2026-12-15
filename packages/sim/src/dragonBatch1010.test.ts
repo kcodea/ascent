@@ -93,9 +93,9 @@ describe('Mushy + Riverback hand out Dragonflames', () => {
 });
 
 describe('Broodfire / Karwind / Conductor numbers', () => {
-  it('Broodfire Shout gives your other Dragons +3/+3 (owner 2026-12-10; was every Dragon +3/+2)', () => {
+  it('Broodfire Shout gives your other Dragons +2/+2 (owner 2026-12-15; +3/+3 from 2026-12-10)', () => {
     const s = act(set2({ board: [bc('d', 'd2_cinderchef')], hand: [bc('b', 'd2_broodfire')] }), { type: 'play', uid: 'b' });
-    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([3, 3]);
+    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([2, 2]);
     expect(totalFrom(on(s, 'b'), 'Broodfire'), 'never itself').toEqual([0, 0]);
   });
   it('Karwind gives +4/+4 per Shout; gilded gives +4/+4 TWICE (two separate grants)', () => {
@@ -303,19 +303,19 @@ describe('Shrieker: End of Turn, trigger your minions\' Shouts (except Roomworks
       return s;
     };
     const plain = run(false);
-    expect(totalFrom(on(plain, 'r'), 'Broodfire'), 'Broodfire re-fired: the other Dragons +3/+3').toEqual([3, 3]);
+    expect(totalFrom(on(plain, 'r'), 'Broodfire'), 'Broodfire re-fired: the other Dragons +2/+2').toEqual([2, 2]);
     // Steward's own End of Turn copies the spell once; a Roomworks re-fire would have copied it again.
     expect(plain.hand.filter((c) => c.cardId === 'growth')).toHaveLength(1);
-    expect(totalFrom(on(run(true), 'r'), 'Broodfire')).toEqual([6, 6]);
+    expect(totalFrom(on(run(true), 'r'), 'Broodfire')).toEqual([4, 4]);
   });
 });
 
-describe('Fatecarver: Tier 6, Shop Spell gives a minion of each type +6/+6, old saves still load', () => {
+describe('Fatecarver: Tier 6, Shop Spell gives a minion of each type +7/+7 (owner 2026-12-15; +6/+6 before), old saves still load', () => {
   it('a body from an old save that chose the retired Growth branch now does the new thing', () => {
     const s = set2({ board: [bc('fc', 'n2_fatecarver', { chosenOption: 1 }), bc('b', 'stray'), bc('d', 'd2_cinderchef')], hand: [] });
     castSpell(s, CARD_INDEX['growth']!, on(s, 'b'));
-    expect(totalFrom(on(s, 'b'), 'Fatecarver')).toEqual([6, 6]);
-    expect(totalFrom(on(s, 'd'), 'Fatecarver')).toEqual([6, 6]);
+    expect(totalFrom(on(s, 'b'), 'Fatecarver')).toEqual([7, 7]);
+    expect(totalFrom(on(s, 'd'), 'Fatecarver')).toEqual([7, 7]);
   });
 });
 

@@ -107,11 +107,11 @@ describe('presentation only: outcomes and determinism unchanged', () => {
   it('each fire still pays: a plain Dawnclaw fires both Broodfire Shouts once, each giving the OTHER Dragons +3 (2026-12-10); a Gilded one twice', () => {
     const from = (s: RunState, uid: string) => (s.board.find((c) => c.uid === uid)!.buffs ?? []).filter((b) => b.source === 'Broodfire').reduce((t, b) => t + b.attack, 0);
     const plain = reduce(dawnclaw(), castRite);
-    expect(from(plain, 'bf1')).toBe(3); // bf2's fire only: Broodfire never buffs itself
-    expect(from(plain, 'bf2')).toBe(3);
+    expect(from(plain, 'bf1')).toBe(2); // +2 since 2026-12-15. bf2's fire only: Broodfire never buffs itself
+    expect(from(plain, 'bf2')).toBe(2);
     const gilded = reduce(dawnclaw(true), castRite);
-    expect(from(gilded, 'bf1')).toBe(6); // each Broodfire fired twice
-    expect(from(gilded, 'bf2')).toBe(6);
+    expect(from(gilded, 'bf1')).toBe(4); // each Broodfire fired twice
+    expect(from(gilded, 'bf2')).toBe(4);
   });
 });
 

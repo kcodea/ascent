@@ -34,9 +34,9 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 2,
     keywords: [],
     token: true,
-    effects: [{ on: 'startOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }],
-    text: '**Start of Turn:** get a random minion of your most common type.',
-    goldenText: '**Start of Turn:** get **2** random minions of your most common type.',
+    effects: [{ on: 'endOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }],
+    text: '**End of Turn:** get a random minion of your most common type.',
+    goldenText: '**End of Turn:** get **2** random minions of your most common type.',
   },
   {
     // TIME CAPSULE: counts one per Start of Turn it stands on your board. Gilded: two Discovers (the Quest rule).
@@ -107,7 +107,7 @@ export const SET5_NEUTRALS: CardDef[] = [
     id: 'n2_whitebeltwalter',
     name: 'White Belt Walter',
     tribe: 'neutral',
-    tier: 5,
+    tier: 6, // owner balance 2026-12-15 (was Tier 5)
     attack: 7,
     health: 7,
     keywords: [],
@@ -130,8 +130,8 @@ export const SET5_NEUTRALS: CardDef[] = [
     health: 9,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'equipment', count: 1 }, reward: { kind: 'boardBuffImprove', attack: 5, health: 5, improve: 5 } },
-    text: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+5/+5** and improve this.',
-    goldenText: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+10/+10** and improve this.',
+    quest: { goal: { kind: 'equipment', count: 1 }, reward: { kind: 'card', cardId: 'sp_tuneup' } }, // owner balance 2026-12-15 (was: give your minions +5/+5 and improve this)
+    text: '**Quest:** activate an **Equipment**. **Reward:** get a **Tune-Up**.',
+    goldenText: '**Quest:** activate an **Equipment**. **Reward:** get **2 Tune-Ups**.',
   },
 ];

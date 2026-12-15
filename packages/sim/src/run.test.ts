@@ -494,14 +494,14 @@ describe('run loop (@game/sim)', () => {
     s = reduce(s, { type: 'play', uid: 'g' });
     s = reduce(reduce(s, { type: 'battlecryTarget', targetUid: 'grim' }), { type: 'resolveShopDeath' });
     expect(s.board.find((c) => c.uid === 'grim')).toBeUndefined(); // destroyed
-    // Grim's Echo (2026-09-28, R-AURA-03): "Give all your Beasts +8/+8" — a Shop Echo buffs the warband permanently.
+    // Grim's Echo (2026-09-28, R-AURA-03): "Give all your Beasts +6/+5" (2026-12-15) — a Shop Echo buffs the warband permanently.
     expect(s.deathrattlesTriggered).toBe(1);
-    expect(s.board.find((c) => c.uid === 'b')!.attack).toBe(1 + 8);
-    expect(s.board.find((c) => c.uid === 'b')!.health).toBe(1 + 8);
+    expect(s.board.find((c) => c.uid === 'b')!.attack).toBe(1 + 6);
+    expect(s.board.find((c) => c.uid === 'b')!.health).toBe(1 + 5);
   });
 
   it('Sylus the Reaper doubles a Graverobber-fired Deathrattle in the shop', () => {
-    // Grim's Echo fires once + once per Sylus — both fires are real Echoes (the tally sees 2), each a +8/+8 Shop buff.
+    // Grim's Echo fires once + once per Sylus — both fires are real Echoes (the tally sees 2), each a +6/+5 Shop buff.
     let s: RunState = {
       ...createRun(1),
       board: [
@@ -514,7 +514,7 @@ describe('run loop (@game/sim)', () => {
     s = reduce(s, { type: 'play', uid: 'g' });
     s = reduce(reduce(s, { type: 'battlecryTarget', targetUid: 'grim' }), { type: 'resolveShopDeath' });
     expect(s.deathrattlesTriggered).toBe(2); // fired twice (once + one Sylus)
-    expect(s.board.find((c) => c.uid === 'b')!.attack).toBe(1 + 16); // +8/+8 twice
+    expect(s.board.find((c) => c.uid === 'b')!.attack).toBe(1 + 12); // +6/+5 twice
   });
 
   it("Graverobber's out-of-combat Echo counts toward a deathrattle (Echo) quest", () => {
@@ -2477,11 +2477,11 @@ describe('run loop (@game/sim)', () => {
     const buffed = castOnBoard('aresmar', [oneNeutral('m', { attack: 6, health: 10, buffs: [{ source: 'Fortify', attack: 6, health: 6, count: 1 }] })], 'm');
     const b = buffed.board.find((c) => c.uid === 'm')!;
     expect([b.attack, b.health]).toEqual([6, 14]);
-    // Grim is Tier 6 → above the cap → the spell is consumed but does nothing.
-    const no = castOnBoard('aresmar', [{ uid: 'g', cardId: 'grim', tribe: 'beast', attack: 7, health: 1, keywords: [], golden: false }], 'g');
+    // Fatecarver is Tier 6 → above the cap → the spell is consumed but does nothing. (Grim stood here until it moved to Tier 4, 2026-12-15.)
+    const no = castOnBoard('aresmar', [{ uid: 'g', cardId: 'n2_fatecarver', tribe: 'neutral', attack: 8, health: 9, keywords: [], golden: false }], 'g');
     const high = no.board.find((c) => c.uid === 'g')!;
     expect(high.golden).toBe(false);
-    expect([high.attack, high.health]).toEqual([7, 1]); // untouched
+    expect([high.attack, high.health]).toEqual([8, 9]); // untouched
   });
 
   it('Tribes Choice conjures a minion of the target’s tribe to hand', () => {

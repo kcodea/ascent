@@ -10,7 +10,7 @@ Questions: **support@projectascent.app**
 
 ## The short version
 
-- The game is free. It has no real-money purchases and no ads.
+- The game is free. No advantage can be bought with real money, and it has no ads.
 - Be decent to other players. No offensive names, no abuse, no cheating.
 - The teams you build are saved and used as opponents for other players, including after you stop playing.
 - You can delete your account at any time in Settings.
@@ -32,7 +32,9 @@ Questions: **support@projectascent.app**
 
 ## 3. The game is free
 
-- The game costs nothing to download or play, and nothing in it can be bought with real money.
+- The game costs nothing to download or play, and no advantage can be bought with real money.
+- Eventually there will be cosmetics made by human artists that players can purchase for real money to support the
+  game. They change how things look, never how the game plays.
 - Aether, packs, skins, titles and other in-game items are earned by playing. They have no cash value, cannot be
   exchanged for money, and cannot be transferred or sold to another player or account.
 - We may change how items are earned, what they cost in Aether, or what they do, including for balance.

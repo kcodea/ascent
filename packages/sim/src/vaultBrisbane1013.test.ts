@@ -30,8 +30,8 @@ const VAULT = CARD_INDEX['d2_herzog']!;
 const base: [number, number] = [VAULT.attack, VAULT.health];
 const plus = (n: number): [number, number] => [base[0] + n, base[1] + n];
 
-// Vaultkeeper's own behaviour lives in `vaultkeeperRevert1114.test.ts` (owner revert 2026-11-14: +2/+2 per Dragon played,
-// improving +2/+2 every 4 spells cast this game). The rune below rides the same grant: 4 spells cast = +4/+4.
+// Vaultkeeper's own behaviour lives in `vaultkeeperRevert1114.test.ts` (owner revert 2026-11-14, numbers 2026-12-15: +1/+1
+// per Dragon played, improving +1/+1 every 4 spells cast this game). The rune below rides the same grant: 4 spells cast = +2/+2.
 const spells = (n: number): Partial<RunState> => ({ spellsCast: n });
 
 describe('Rune of the Vaultkeeper: "Your Vaultkeepers also give their stats to an adjacent Dragon"', () => {
@@ -39,8 +39,8 @@ describe('Rune of the Vaultkeeper: "Your Vaultkeepers also give their stats to a
     const s0 = run({ runeVaultkeeper: true, board: [body('n', DRAGON), body('v', 'd2_herzog')], hand: [body('d1', DRAGON2)], ...spells(4) } as Partial<RunState>);
     const before = stats(at(s0, 'n'));
     const s = act(s0, { type: 'play', uid: 'd1', index: 2 } as Action);
-    expect(stats(at(s, 'v'))).toEqual(plus(4));
-    expect(stats(at(s, 'n')), 'the neighbour gets the same +4/+4').toEqual([before[0] + 4, before[1] + 4]);
+    expect(stats(at(s, 'v'))).toEqual(plus(2));
+    expect(stats(at(s, 'n')), 'the neighbour gets the same +2/+2').toEqual([before[0] + 2, before[1] + 2]);
   });
   it('a non-Dragon neighbour gets nothing, and without the rune nobody else does', () => {
     const withRune = run({ runeVaultkeeper: true, board: [body('n', BEAST), body('v', 'd2_herzog')], hand: [body('d1', DRAGON)] } as Partial<RunState>);

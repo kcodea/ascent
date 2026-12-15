@@ -94,7 +94,7 @@ describe('Cascades Demons + Dragons: the roster', () => {
     expect(Object.fromEntries([...DEMONS, ...DRAGONS].map((id) => [id, line(id)]))).toEqual({
       dm_smallprint: [1, 1, 2], dm_finedining: [2, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [4, 5, 5], dm_pitwarden: [5, 5, 6],
       dm_sparky: [5, 5, 6], dm_feastmaster: [6, 6, 7], dm_backdraft: [3, 3, 4], dm_hellfiretyrant: [7, 9, 12],
-      d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 2, 3], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [5, 5, 6],
+      d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 1, 2], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [4, 5, 5], // owner balance 2026-12-15: Sparkscale 2/3 to 1/2, Keeper Crumb Tier 5 5/6 to Tier 4 5/5
       d2_flashover: [6, 7, 7], d2_sunscale: [6, 6, 8],
     });
   });
@@ -409,8 +409,8 @@ describe('Sparkscale: Rally, cast Growth (owner 2026-12-11)', () => {
   it('Shop: a Shop Rally casts Growth on the whole board, permanently', () => {
     const s = run({ tier: 2, board: [bc('k', 'd2_sparkscale'), bc('n', 'oq_drake')] });
     fireShopRally(s, by(s, 'k'));
-    expect(stats(s, 'k')).toEqual([2 + 2, 3 + 2]);
-    expect(stats(s, 'n')).toEqual([1 + 2, 30 + 2]);
+    expect(stats(s, 'k')).toEqual([1 + 1, 2 + 1]);
+    expect(stats(s, 'n')).toEqual([1 + 1, 30 + 1]);
   });
 });
 
@@ -470,7 +470,7 @@ describe('Flashover: Quest, cast 12 spells in combat, then Health gains also giv
       const evs = events(s);
       const i = evs.findIndex((e) => e.type === 'buff' && e.spellId === 'growth' && e.target === me);
       const extra = evs[i + 1]!;
-      expect(extra.type === 'buff' && [extra.target, extra.attack, extra.health], 'Growth gave +2 Health, so +2 Attack per Flashover').toEqual([me, 2 * rate, 0]);
+      expect(extra.type === 'buff' && [extra.target, extra.attack, extra.health], 'Growth gave +1 Health, so +1 Attack per Flashover').toEqual([me, 1 * rate, 0]);
     }
     const none = fight(run({ tier: 3, board: [bc('p', 'oq_plain', { health: 900 }), bc('f', 'd2_flashover_lit', { attack: 0, health: 900 }), bc('s', 'd2_spark', { attack: 0, health: 1, keywords: ['T'] })] }),
       [{ cardId: 'oq_brute', attack: 3, health: 30 }]);

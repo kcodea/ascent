@@ -154,7 +154,9 @@ export const CASES: ProcCase[] = [
     note: 'Taragosa casts twice in the fight while a Ward is up',
     run: () => {
       const s = pickedRun('warden', 'time', { board: [body('a', 'sandbag', { attack: 1, health: 900, keywords: ['DS'] }), body('t', 'taragosa', { attack: 4, health: 900 }), body('b', 'hm_test_squire', { attack: 1, health: 900, keywords: ['DS'] })] });
-      const r = fight(s, foes(s.wave, 0, 30));
+      // The foe's Health is sized so it dies to the second attack and its two counter-hits: 20 since Growth is +1/+1
+      // (owner balance 2026-12-15); at 30 it now lives one attack longer and Taragosa casts a third time.
+      const r = fight(s, foes(s.wave, 0, 20));
       need(spellcasts(r.events) === 2, `expected 2 casts, saw ${spellcasts(r.events)}`);
       return r.procs;
     },

@@ -89,9 +89,9 @@ certificate is stored anywhere.
 ## What has and has not been proven
 
 - **Proven in CI:** both apps build in their Release configuration, unsigned (the pull request run).
-- **Not proven:** signing and uploading. Nothing can exercise them until the accounts are approved and the secrets
-  exist. Expect the first real run to need a fix or two, most likely in the iOS archive step (provisioning) or the
-  privacy manifest Apple checks at upload.
+- **Proven 2026-12-15:** iPhone signing (run 49626545750). The archive is left unsigned and the export signs it for the
+  App Store: signing the archive asks Apple for a development profile, which needs a registered device.
+- **Not proven:** Android signing, and uploading to Google Play.
 - The iOS build is iPhone-only for now (`TARGETED_DEVICE_FAMILY=1`): iPads run it in the iPhone compatibility view,
   and the App Store does not ask for iPad screenshots. Remove that override to support iPad properly.
 

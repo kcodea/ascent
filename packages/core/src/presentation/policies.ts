@@ -623,6 +623,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:armNextAleExtraCast:cast': { policy: 'ownBeat', family: 'spellCast' }, // Last Orders
   'factory:spellTuneUp:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tune-Up
   'factory:spellCopyTargetPlain:cast': { policy: 'ownBeat', family: 'spellCast' }, // Mirror Image
+  'factory:spellResetQuest:cast': { policy: 'ownBeat', family: 'spellCast' }, // Again!
   'factory:summonBuffSelfTribe:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeAsym:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeImprove:onSummon': { policy: 'foldedCue', family: 'summonReact' },
@@ -1075,6 +1076,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_call_and_answer:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_encore:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_overture:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:rune_questie:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Questie (owner 2026-12-15)
   'rune:rune_kindred_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_whetstone:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_anvil:combat': { policy: 'foldedCue', family: 'combatModifier' },

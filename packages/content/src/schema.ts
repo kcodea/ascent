@@ -701,6 +701,7 @@ export const EffectFactoryIdSchema = z.enum([
   'armNextAleExtraCast',      // Last Orders
   'spellTuneUp',              // Tune-Up
   'spellCopyTargetPlain',     // Mirror Image
+  'spellResetQuest',          // Again!
   'equipmentUsesAndDiscount', // Grand Architect (passive marker, never dispatched)
 ]);
 
@@ -791,6 +792,7 @@ export const CardDefSchema = z.object({
   targetMaxTier: z.number().int().positive().optional(),
   targetNoGolden: z.boolean().optional(),
   targetNotCards: z.array(z.string()).optional(),
+  targetNotOpenQuest: z.boolean().optional(), // Again!: never a Quest minion whose Quest is still in progress
   targetNotSelf: z.boolean().optional(),
   targetHasEndOfTurn: z.boolean().optional(), // Roomworks: only a minion with an End of Turn effect is a legal pick
   fodderMult: z.number().int().positive().optional(),
@@ -811,7 +813,7 @@ export const CardDefSchema = z.object({
       exactTier: z.number().int().positive().optional(),
       exactCurrentTier: z.boolean().optional(),
       tierOffset: z.number().int().optional(),
-      filter: z.enum(['battlecry', 'deathrattle', 'equip']).optional(),
+      filter: z.enum(['battlecry', 'deathrattle', 'equip', 'quest']).optional(),
       tribe: z.union([TribeSchema, z.literal('dominant')]).optional(),
       topTierFirst: z.boolean().optional(),
       spell: z.boolean().optional(),
@@ -1098,7 +1100,7 @@ z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('rallyRepeat'), scope: z.enum(['always', 'firstEachCombat']) }).strict(),
   z.object({ kind: z.literal('fodderReward'), fodder: z.number().int().nonnegative().optional(), attack: z.number().int().nonnegative().optional(), health: z.number().int().nonnegative().optional() }).strict(),
   z.object({ kind: z.literal('gainMaxGold'), amount: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), filter: z.enum(['battlecry', 'deathrattle']).optional(), grantKeywords: z.array(KeywordSchema).optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), filter: z.enum(['battlecry', 'deathrattle', 'quest']).optional(), grantKeywords: z.array(KeywordSchema).optional() }).strict(),
   z.object({ kind: z.literal('discoverGreaterQuest') }).strict(),
   z.object({ kind: z.literal('dupeFirstBuy') }).strict(),
   z.object({ kind: z.literal('spellRepeat'), scope: z.enum(['always', 'firstEachTurn']) }).strict(),

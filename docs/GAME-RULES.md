@@ -3786,6 +3786,12 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+  goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
+  with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
+  cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
+- **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
+  tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
 - **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
   Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)

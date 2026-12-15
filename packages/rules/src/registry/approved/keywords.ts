@@ -611,7 +611,7 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: "code", ref: "packages/content/src/cards/set5/*.ts (the seven evolve Quest texts); packages/ui/src/keywordGlossary.ts (the evolve entry); packages/ui/src/rulesWiki/kwBuild.ts (the evolve answer)" },
     ],
     currentBehaviour: "Conforms as of 2026-12-03. Every evolve Quest minion is Cascades (Set 5, not live): Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard and Pocket Watch.",
-    example: "Suulo reads \"Quest: cast 12 spells in combat. Reward: Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
+    example: "Suulo reads \"Quest: cast 12 Shop spells in combat. Reward: Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
     contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "n2_stopwatch"],
     enforcement: { kind: "scenario", refs: ["packages/ui/src/detectCardKeywords.test.ts"], lastVerifiedAt: "2026-12-03" },
   },

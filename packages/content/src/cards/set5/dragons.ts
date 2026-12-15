@@ -95,7 +95,8 @@ export const SET5_DRAGONS: CardDef[] = [
     goldenText: '**Equip Textbook (1): Discover** a Shop spell, twice.',
   },
   {
-    // QUEST (spells cast in combat by your side). The "becomes" reward is an evolve into a form with the same name.
+    // QUEST (Shop spells cast in combat by your side; the text says "Shop spells" since owner 2026-12-15, the count was
+    // always the Shop-spell counter, never Rubies). The "becomes" reward is an evolve into a form with the same name.
     id: 'd2_flashover',
     name: 'Suulo',
     tribe: 'dragon',
@@ -105,8 +106,8 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'spellCombat', count: 12 }, reward: { kind: 'evolve', into: 'd2_flashover_lit' } },
-    text: '**Quest:** cast **12 spells** in combat. **Reward:** **Evolve** into **Flashover**.',
-    goldenText: '**Quest:** cast **12 spells** in combat. **Reward:** **Evolve** into **Flashover**.',
+    text: '**Quest:** cast **12 Shop spells** in combat. **Reward:** **Evolve** into **Flashover**.',
+    goldenText: '**Quest:** cast **12 Shop spells** in combat. **Reward:** **Evolve** into **Flashover**.',
   },
   {
     // FLASHOVER'S BECOMES-FORM (same name). `tribeHealthGainAlsoAttack` is a passive marker read at the one place each

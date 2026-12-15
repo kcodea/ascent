@@ -150,7 +150,7 @@ describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
   });
 });
 
-describe('Sparkscale and Hoardkeeper', () => {
+describe('Sparkscale and Keeper Crumb', () => {
   it('Sparkscale: a Shop Rally casts Growth on the whole board', () => {
     const s = run([card('d2_sparkscale', 's'), card('bq_plain', 'n')]);
     fireShopRally(s, at(s, 's'));

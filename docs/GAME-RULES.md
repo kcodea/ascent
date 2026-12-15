@@ -2311,7 +2311,7 @@ collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.
 **What an Equipment aims at (Cascades, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
 `none` (fires on the press), `friendly` (arm, then pick a minion on your board) and `shop` (arm, then pick a
 **minion in the Shop row**, never a spell or a Ruby offer: Fine Dining's Napkin). A `friendly` Equipment may also
-name a `targetTribe` (Pit Warden's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
+name a `targetTribe` (Jargus's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
 activation at all: no Gold, no charge. The reducer enforces it and the aim lights up exactly the legal picks
 (`equipmentAimLegal`, `sim/cascadesDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
 Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) picks a random legal target.
@@ -3701,7 +3701,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   tally). It counts from the start of the game whether or not a War Colt is owned, and War Colt's own play counts.
   The count is frozen for a fight (nothing is played in combat) and rides the combat side and a board snapshot, so an
   opponent's War Colt pays its own run's count. The card prints the current grant.
-- **"After a friendly Beast attacks" waits for the swing.** Bloodmoon Alpha's grant lands once the attack that
+- **"After a friendly Beast attacks" waits for the swing.** Bloodmoon's grant lands once the attack that
   raised it has resolved (damage, deaths and their cascades), as its own step, so the attacking Beast swings at its
   old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
   attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
@@ -3723,11 +3723,11 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
   the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
-- **The Culling Knife destroys a non-Beast and Pack Elder takes its stats** (owner rework 2026-12-10; it used to
+- **The Culling Knife destroys a non-Beast and Umbra takes its stats** (owner rework 2026-12-10; it used to
   destroy a Beast and give the stats to a random other minion). You pick one friendly minion that is NOT a Beast
-  (`targetNotTribe`; an All-types minion or one with Beast added is a Beast, so it is refused). The Pack Elder that
-  granted the Knife takes its current Attack and Health, doubled when Gilded. If that Pack Elder is gone when the
-  Knife fires outside the slot, the left-most other Pack Elder takes them; with none, nothing fires. The stats land
+  (`targetNotTribe`; an All-types minion or one with Beast added is a Beast, so it is refused). The Umbra that
+  granted the Knife takes its current Attack and Health, doubled when Gilded. If that Umbra is gone when the
+  Knife fires outside the slot, the left-most other Umbra takes them; with none, nothing fires. The stats land
   first, then the destroy is a real Shop death: its Echo fires, death watchers hear it and a Rise or Rebirth body
   returns. (The two-pick aim, `secondTarget`, and the random heir, `randomSecond`, stay as general capabilities; no
   Equipment uses either.)
@@ -3746,22 +3746,22 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
   do not stack. Good Boy gives Health equal to the Attack given.
 - **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3
-  Dragons section). Pit Warden's Soul Jar costs 4. Feast Master gives +3/+3 (Gilded +6/+6). Backdraft is a Tier 3
+  Dragons section). Jargus's Soul Jar costs 4. Feast Master gives +3/+3 (Gilded +6/+6). Backdraft is a Tier 3
   3/4: "When a friendly Demon dies, deal 3 damage to a random enemy" (Gilded: 2 different enemies; another Demon,
   never its own death; combat only). Piggy's Quest is "Sell 6 minions". Pocket Change is a Tier 4 spell. Mirror Image
   cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
   tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
 - **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
   - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 3. Silverback's is 8
-    Rallies. Bloodmoon Alpha gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
+    Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
     Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
     turn the fight ends, and the gain is kept.
   - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is 250 damage. Moshmellows
     is Tier 4, 5/5. Fine Dining is Tier 2, 2/1. **Napkin** is aimed at a friendly Demon (Fine Dining included), who
     Consumes one random Shop minion; with no minion in the Shop it cannot be used. Leech is not in Cascades.
-  - *Dragons.* Sparkscale's Rally casts Growth. Town Crier's Quest is 4 Shouts. Hoardkeeper's Equipment is **Textbook
+  - *Dragons.* Sparkscale's Rally casts Growth. Earphones's Quest is 4 Shouts. Keeper Crumb's Equipment is **Textbook
     (2)**: Discover a Shop spell at or below your Shop tier.
-  - *Dwarves.* Piggy's reward is +1 max Gold. Gold Miner's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
+  - *Dwarves.* Piggy's reward is +1 max Gold. Pluck's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
   - *Kobolds.* **Little Batty** (Tier 5, 4/9) takes Gem Bastion's place: "Quest: cast 12 Rubies on this. Reward:
     Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a
     multi-cast counts; a bounce is not a cast. **Bastion** (the renamed Gem Bastion, reached only by that Quest):

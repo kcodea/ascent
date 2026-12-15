@@ -732,19 +732,19 @@ export const LEASH: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
 };
 
-/** CULLING KNIFE — Pack Elder's Equipment: "Destroy a friendly non-Beast. Give its stats to Pack Elder."
+/** CULLING KNIFE — Umbra's Equipment: "Destroy a friendly non-Beast. Give its stats to Umbra."
  *  OWNER REWORK 2026-12-10 ("choose a friendly non-beast. give its stats to a pack elder"; it was: destroy a Beast, a
  *  random other minion takes the stats). ONE aim: a friendly minion that is NOT a Beast (`targetNotTribe`; an All-types
- *  minion is a Beast, so it is never a legal aim). The heir is the granting Pack Elder (`heir: 'source'`); when that
- *  body is gone (a fire outside the slot) it is the left-most other Pack Elder on your board, and with none nothing
+ *  minion is a Beast, so it is never a legal aim). The heir is the granting Umbra (`heir: 'source'`); when that
+ *  body is gone (a fire outside the slot) it is the left-most other Umbra on your board, and with none nothing
  *  fires. The heir takes the aim's CURRENT Attack and Health, then the aim dies a real Shop death (the
  *  Deathfibrillator path: its Echo fires, death watchers hear it, a Rise or Rebirth body returns). Gilded gives
  *  double the stats (`mult`). */
 export const CULLING_KNIFE: EquipmentDefinition = {
   id: 'culling_knife',
   name: 'Culling Knife',
-  text: 'Destroy a friendly non-**Beast**. Give its stats to **Pack Elder**.',
-  goldenText: 'Destroy a friendly non-**Beast**. Give **double** its stats to **Pack Elder**.',
+  text: 'Destroy a friendly non-**Beast**. Give its stats to **Umbra**.',
+  goldenText: 'Destroy a friendly non-**Beast**. Give **double** its stats to **Umbra**.',
   baseCost: 3,
   targetMode: 'friendly',
   targetNotTribe: 'beast',
@@ -812,7 +812,7 @@ export const SUMMONS: EquipmentDefinition = {
   gildedParams: { tribe: 'demon', count: 1 },
 };
 
-/** SOUL JAR — Pit Warden's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
+/** SOUL JAR — Jargus's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
  *  (`targetTribe`), who eats every minion standing in the Shop when it fires, left to right (a minion that enters the
  *  row during the feast is not eaten). The Warden may be the eater (`mayTargetSelf`: it is a Demon, and it is often
  *  your only one). Gilded: the eater gains double their stats. */
@@ -830,7 +830,7 @@ export const SOUL_JAR: EquipmentDefinition = {
   gildedParams: { times: 2 },
 };
 
-/** TEXTBOOK — Hoardkeeper's Equipment: "Discover a Shop spell." (Owner balance 2026-12-11; it was "Hoard": a Shop
+/** TEXTBOOK — Keeper Crumb's Equipment: "Discover a Shop spell." (Owner balance 2026-12-11; it was "Hoard": a Shop
  *  spell of EXACTLY your Shop tier. The id stays `hoard`: saved runs store ids.) The offer is this run's Shop spells
  *  at or below your Shop tier (`upTo`), like any Discover. Gilded: two Discovers. */
 export const HOARD: EquipmentDefinition = {

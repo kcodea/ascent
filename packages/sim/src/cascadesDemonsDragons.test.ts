@@ -83,8 +83,8 @@ describe('Cascades Demons + Dragons: the roster', () => {
       expect(buyable.has(id), id).toBe(false);
     }
     expect(DEMONS.every((id) => CARD_INDEX[id]!.tribe === 'demon') && DRAGONS.every((id) => CARD_INDEX[id]!.tribe === 'dragon')).toBe(true);
-    // Owner 2026-11-30: the base form is Smolder; Flashover is the evolved form.
-    expect(CARD_INDEX['d2_flashover']!.name).toBe('Smolder');
+    // Owner 2026-11-30: the base form is Suulo; Flashover is the evolved form.
+    expect(CARD_INDEX['d2_flashover']!.name).toBe('Suulo');
     expect(CARD_INDEX['d2_flashover_lit']!.name).toBe('Flashover');
     expect(CARD_INDEX['n2_stopwatch']!.name).toBe('Pocket Watch');
     expect(CARD_INDEX['n2_stopwatch_done']!.name).toBe('Stopwatch');
@@ -171,7 +171,7 @@ describe('Moshmellows: Quest, play 5 Demons, give minions in the Shop +7/+5', ()
   });
 });
 
-describe('Pit Warden: Equip Soul Jar (4), a friendly Demon consumes every Shop minion', () => {
+describe('Jargus: Equip Soul Jar (4), a friendly Demon consumes every Shop minion', () => {
   const shop = (): RunState['shop'] => [offer('m1', 'oq_plain'), offer('sp', 'lanternlight'), offer('m2', 'oq_brute'), offer('m3', 'oq_plain')];
   it('the aimed Demon eats every minion in the Shop (a spell stays), for 4 Gold', () => {
     const s0 = equipped('dm_pitwarden', { shop: shop(), board: [bc('d', 'oq_imp')] });
@@ -326,7 +326,7 @@ describe('Backdraft: when a friendly Demon dies, deal 3 damage to a random enemy
   });
 });
 
-describe('Hellfire Tyrant: a damaged friendly Demon deals 3 damage to 3 enemy minions', () => {
+describe('Tyrant: a damaged friendly Demon deals 3 damage to 3 enemy minions', () => {
   const foes = [0, 1, 2, 3].map(() => ({ cardId: 'oq_brute', attack: 3, health: 400 }));
   it('the damaged Demon is the dealer, three different enemies take 3 each (Gilded 6)', () => {
     for (const [golden, amount] of [[false, 3], [true, 6]] as const) {
@@ -355,7 +355,7 @@ describe('Hellfire Tyrant: a damaged friendly Demon deals 3 damage to 3 enemy mi
   });
 });
 
-describe('Scroll Runt: Sell, get a random Tier 1 spell', () => {
+describe('Scrollby: Sell, get a random Tier 1 spell', () => {
   it('selling it puts one Tier 1 Shop spell in hand; Gilded two', () => {
     for (const [golden, n] of [[false, 1], [true, 2]] as const) {
       const s = act(run({ board: [bc('r', 'd2_scrollrunt', { golden })] }), { type: 'sell', uid: 'r' });
@@ -414,7 +414,7 @@ describe('Sparkscale: Rally, cast Growth (owner 2026-12-11)', () => {
   });
 });
 
-describe('Town Crier: Quest, trigger 4 Shouts, evolve into Herald', () => {
+describe('Earphones: Quest, trigger 4 Shouts, evolve into Earwing', () => {
   it('the fourth Shout evolves it at once; its own play is not a Shout it counts', () => {
     let s = play(run({ hand: [bc('q', 'd2_towncrier')] }), 'q');
     expect(by(s, 'q').minionQuestProgress ?? 0).toBe(0);
@@ -423,7 +423,7 @@ describe('Town Crier: Quest, trigger 4 Shouts, evolve into Herald', () => {
     s = play({ ...s, board: s.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: 3 } : c)), hand: [bc('b2', 'd2_broodfire', { golden: true })] }, 'b2');
     expect(by(s, 'q').cardId).toBe('d2_herald');
   });
-  it('Herald: End of Turn, get a Brood Whelp (Gilded two)', () => {
+  it('Earwing: End of Turn, get a Brood Whelp (Gilded two)', () => {
     for (const [golden, n] of [[false, 1], [true, 2]] as const) {
       const s = fight(run({ board: [bc('h', 'd2_herald', { golden })] }), [{ cardId: 'oq_wall', attack: 0, health: 5 }]);
       expect(s.hand.map((c) => c.cardId)).toEqual(Array(n).fill('d2_broodwhelp'));
@@ -431,7 +431,7 @@ describe('Town Crier: Quest, trigger 4 Shouts, evolve into Herald', () => {
   });
 });
 
-describe('Hoardkeeper: Equip Textbook (2), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
+describe('Keeper Crumb: Equip Textbook (2), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
   it('the offer is Shop spells at or below the Shop tier; the pick lands in hand; Gilded Discovers twice', () => {
     const s0 = equipped('d2_hoardkeeper', { tier: 3 });
     const s = activate(s0);

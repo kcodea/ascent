@@ -55,8 +55,8 @@ describe('the Cascades Beasts as content', () => {
     const rows: [string, string, number, number, number][] = [
       ['b2_cluck', 'Cluck', 1, 1, 1], ['b2_warcolt', 'War Colt', 3, 3, 4], ['b2_fetch', 'Fetch', 3, 3, 3],
       ['b2_packmother', 'Pack Mother', 3, 3, 4], ['b2_hibernator', 'Hibernator', 4, 3, 3], ['b2_houndmaster', 'Houndmaster', 4, 4, 4],
-      ['b2_packelder', 'Pack Elder', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 6, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
-      ['b2_bloodmoon', 'Bloodmoon Alpha', 7, 10, 8],
+      ['b2_packelder', 'Umbra', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 6, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
+      ['b2_bloodmoon', 'Bloodmoon', 7, 10, 8],
     ];
     const buyable = poolFor('set5').buyable.map((c) => c.id);
     for (const [id, name, tier, attack, health] of rows) {
@@ -86,7 +86,7 @@ describe('the Cascades Beasts as content', () => {
     expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetNotTribe: 'beast' }); // owner 2026-12-10: a non-Beast
     expect(EQUIPMENT_INDEX['culling_knife']!.targetTribe).toBeUndefined();
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
-    expect(EQUIPMENT_INDEX['culling_knife']!.randomSecond, 'the heir is Pack Elder, not a random minion (owner 2026-12-10)').toBeUndefined();
+    expect(EQUIPMENT_INDEX['culling_knife']!.randomSecond, 'the heir is Umbra, not a random minion (owner 2026-12-10)').toBeUndefined();
     expect(EQUIPMENT_INDEX['call_of_the_wild']).toMatchObject({ name: 'Call of the Wild', baseCost: 2, targetMode: 'none' }); // owner 2026-12-10 (was 3)
     for (const id of ['treat_bag', 'leash', 'culling_knife', 'call_of_the_wild']) {
       expect(EQUIPMENT_INDEX[id]!.goldenText, id).toBeTruthy();
@@ -204,14 +204,14 @@ describe('Houndmaster: Equip Leash (3)', () => {
   });
 });
 
-describe('Pack Elder: Equip Culling Knife (3): destroy a non-Beast, Pack Elder takes its stats (owner 2026-12-10)', () => {
+describe('Umbra: Equip Culling Knife (3): destroy a non-Beast, Umbra takes its stats (owner 2026-12-10)', () => {
   const staged = (): RunState => play(run([card('b2_trex', 't', { attack: 9, health: 7 }), card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
   const elder = CARD_INDEX['b2_packelder']!;
 
-  it('the non-Beast is the only pick; Pack Elder takes its stats, then it dies a real death (its Echo fires)', () => {
+  it('the non-Beast is the only pick; Umbra takes its stats, then it dies a real death (its Echo fires)', () => {
     const s = staged();
     const mid = use(s, 'n');
-    expect(stats(mid, 'e'), 'the granting Pack Elder is the heir').toEqual([elder.attack + 6, elder.health + 4]);
+    expect(stats(mid, 'e'), 'the granting Umbra is the heir').toEqual([elder.attack + 6, elder.health + 4]);
     expect(stats(mid, 't'), 'the Beast beside it gets nothing').toEqual([9, 7]);
     expect(mid.embers).toBe(s.embers - 3);
     expect(mid.pendingDeath).toEqual({ uid: 'n', kind: 'destroy' });
@@ -224,18 +224,18 @@ describe('Pack Elder: Equip Culling Knife (3): destroy a non-Beast, Pack Elder t
     const s = staged();
     expect(use(s)).toBe(s);
     expect(use(s, 't'), 'a Beast is never the aim').toBe(s);
-    expect(use(s, 'e'), 'Pack Elder is a Beast, and the granter').toBe(s);
+    expect(use(s, 'e'), 'Umbra is a Beast, and the granter').toBe(s);
     const all = play(run([card('n2_paragon', 'p')], [card('b2_packelder', 'e')]), 'e');
     expect(CARD_INDEX['n2_paragon']!.universalTribe).toBe(true);
     expect(use(all, 'p'), 'All types counts as a Beast').toBe(all);
   });
 
-  it('Pack Elder alone with one non-Beast is enough: no third minion is needed', () => {
+  it('Umbra alone with one non-Beast is enough: no third minion is needed', () => {
     const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e')]), 'e');
     expect(stats(use(s, 'n'), 'e')).toEqual([elder.attack + 6, elder.health + 4]);
   });
 
-  it('Gilded Pack Elder takes double the stats', () => {
+  it('Gilded Umbra takes double the stats', () => {
     const s = play(run([card('nanobot', 'n', { attack: 6, health: 4 })], [card('b2_packelder', 'e', { golden: true })]), 'e');
     const before = stats(s, 'e');
     expect(stats(use(s, 'n'), 'e')).toEqual([before[0]! + 12, before[1]! + 8]);
@@ -434,7 +434,7 @@ describe('Silverback: Quest, trigger 10 Rallies, evolve into Kong', () => {
   });
 });
 
-describe('Bloodmoon Alpha: after a friendly Beast attacks, give your Beasts +5/+6', () => {
+describe('Bloodmoon: after a friendly Beast attacks, give your Beasts +5/+6', () => {
   const foe = (): BoardMinion[] => [bm('nanobot', 'x', 0, 9000, { keywords: ['T'] })];
 
   it('every living friendly Beast gains +5/+6 after the swing; a non-Beast gains nothing', () => {

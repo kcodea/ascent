@@ -62,8 +62,8 @@ describe('a Quest tally moves on the End of Turn beat that counted it (R-MINIONQ
     expect(walk.prepared.after.board.find((c) => c.uid === 'yt')?.minionQuestProgress, 'the engine agrees with the screen').toBe(7);
   });
 
-  it('Town Crier ("trigger 4 Shouts"): an End of Turn Shout fills it, and the tally reads full on that beat', () => {
-    // Shrieker re-fires Broodfire's Shout at End of Turn: Town Crier's fourth Shout.
+  it('Earphones ("trigger 4 Shouts"): an End of Turn Shout fills it, and the tally reads full on that beat', () => {
+    // Shrieker re-fires Broodfire's Shout at End of Turn: Earphones's fourth Shout.
     const before = shop([armed('tc', 'd2_towncrier', 3), body('bf', 'd2_broodfire'), body('sh', 'd2_shrieker')]);
     const walk = tallyWalk(before, 'tc');
     expect(walk.before).toBe(3);

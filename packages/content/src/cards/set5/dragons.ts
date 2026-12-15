@@ -13,7 +13,7 @@ export const SET5_DRAGONS: CardDef[] = [
   {
     // The self-sell trigger on the random-spell grant Scalefeather's Shout uses, pinned to Tier 1. Gilded: two.
     id: 'd2_scrollrunt',
-    name: 'Scroll Runt',
+    name: 'Scrollby',
     tribe: 'dragon',
     tier: 1,
     attack: 2,
@@ -55,7 +55,7 @@ export const SET5_DRAGONS: CardDef[] = [
     // QUEST (shout): every Shout fire on your side counts, in the Shop, at End of Turn and in combat. Its own play is
     // never counted (the Quest rule). 4 Shouts since 2026-12-11 (was 3).
     id: 'd2_towncrier',
-    name: 'Town Crier',
+    name: 'Earphones',
     tribe: 'dragon',
     tier: 2,
     attack: 2,
@@ -63,19 +63,19 @@ export const SET5_DRAGONS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'shout', count: 4 }, reward: { kind: 'evolve', into: 'd2_herald' } },
-    text: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Herald**.',
-    goldenText: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Herald**.',
+    text: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Earwing**.',
+    goldenText: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Earwing**.',
   },
   {
     // TOWN CRIER'S EVOLVED FORM. The named-minion grant Warpath's Shout uses, on the End of Turn trigger.
     id: 'd2_herald',
-    name: 'Herald',
+    name: 'Earwing',
     tribe: 'dragon',
     tier: 2,
     attack: 2,
     health: 4,
     keywords: [],
-    token: true, // reached only through Town Crier's Quest
+    token: true, // reached only through Earphones's Quest
     effects: [{ on: 'endOfTurn', do: 'battlecryGrantMinion', params: { cardId: 'd2_broodwhelp', count: 1 } }],
     text: '**End of Turn:** get a **Brood Whelp**.',
     goldenText: '**End of Turn:** get **2 Brood Whelps**.',
@@ -84,7 +84,7 @@ export const SET5_DRAGONS: CardDef[] = [
     // EQUIP TEXTBOOK (owner balance 2026-12-11; it was "Hoard": a Shop spell of exactly your Shop Tier): a Discover of
     // Shop spells at or below your Shop tier. The Equipment keeps its id (`hoard`). Gilded: two Discovers.
     id: 'd2_hoardkeeper',
-    name: 'Hoardkeeper',
+    name: 'Keeper Crumb',
     tribe: 'dragon',
     tier: 5,
     attack: 5,
@@ -97,7 +97,7 @@ export const SET5_DRAGONS: CardDef[] = [
   {
     // QUEST (spells cast in combat by your side). The "becomes" reward is an evolve into a form with the same name.
     id: 'd2_flashover',
-    name: 'Smolder',
+    name: 'Suulo',
     tribe: 'dragon',
     tier: 6,
     attack: 7,

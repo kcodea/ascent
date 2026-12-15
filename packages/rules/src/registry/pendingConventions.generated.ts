@@ -293,7 +293,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 30 'grant' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "1 effect factories across 30 cards dispatch through the 'grant' presentation family, all on the single trigger 'equip' (recruit); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Beastmaster: \"Equip Call of the Wild (2): Discover a Beast.\" · Members: Beastmaster · Fetch · Houndmaster · Pack Elder · Cometius · Lens Grinder · Hoardkeeper · Recaller · Shush · Vellum · Fine Dining · Pit Warden · … and 18 more",
+    "cardText": "Exemplar — Beastmaster: \"Equip Call of the Wild (2): Discover a Beast.\" · Members: Beastmaster · Fetch · Houndmaster · Umbra · Cometius · Lens Grinder · Keeper Crumb · Recaller · Shush · Vellum · Fine Dining · Jargus · … and 18 more",
     "example": "Beastmaster follows the 'grant' convention — its trigger fires on equip. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_beastmaster",
@@ -386,7 +386,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 55 'rally' cards trigger the same way. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "61 effect factories across 55 cards dispatch through the 'rally' presentation family, all on the single trigger 'onAttack' (both); the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Beev: \"When a Beast attacks, give it and this +2/+1.\" · Members: Beev · Bloodmoon Alpha · Echohorn · Hawkus · Kong · Packstrider · Raven · Sunmane · War Colt · Neptus · Chimerus · Chorus Engine · … and 43 more",
+    "cardText": "Exemplar — Beev: \"When a Beast attacks, give it and this +2/+1.\" · Members: Beev · Bloodmoon · Echohorn · Hawkus · Kong · Packstrider · Raven · Sunmane · War Colt · Neptus · Chimerus · Chorus Engine · … and 43 more",
     "example": "Beev follows the 'rally' convention — its trigger fires on onAttack. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b2_beev",
@@ -2377,7 +2377,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 11 of these fire on one trigger: a friendly minion takes or deals damage. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "10 effect factories across 11 cards dispatch on 'friendlyDemonDealtDamage', 'onDamaged' (combat) — re-clustered by TRIGGER out of the 'react' presentation family on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Axeman · Hellfire Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Target Dummy · Hearth Whisperer",
+    "cardText": "Exemplar — Alan: \"When a friendly Beast takes damage, give another friendly Beast +1/+2 permanently.\" · Members: Alan · Apua · Axeman · Tyrant · Leech · Rad Rachel · Ruinous Lord · Impossible Todd · Gryphon · Target Dummy · Hearth Whisperer",
     "example": "Alan fires when a friendly minion takes or deals damage, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "b4_alan",
@@ -2566,7 +2566,7 @@ export const CONVENTION_PENDING: GameRule[] = [
     "statement": "All 26 of these fire on one trigger: you sell a card. Gilding doubles their output. — ✓ yes · ✕ no (say why) · ✎ your wording",
     "domain": "triggers",
     "currentBehaviour": "22 effect factories across 26 cards dispatch on 'minionSold', 'onSell' (recruit) — re-clustered by TRIGGER out of the 'economy' + 'economyReact' presentation families on the owner's 2026-08-28 ruling; the factoryPhase lane gates each (trigger, factory) pair. Gilding: the ×2 baseline; any member whose gild changes shape instead carries authored golden text (R-GILD-01).",
-    "cardText": "Exemplar — Solburn: \"Sell: Collapse your Starform.\" · Members: Solburn · Riverback · Scroll Runt · Voicekeeper · Arcane Behemoth · Grevlin & Co. · Hank Pepe · Keg Runner · Leeds · Mariet · Sailsey · Shift Broker · … and 14 more",
+    "cardText": "Exemplar — Solburn: \"Sell: Collapse your Starform.\" · Members: Solburn · Riverback · Scrollby · Voicekeeper · Arcane Behemoth · Grevlin & Co. · Hank Pepe · Keg Runner · Leeds · Mariet · Sailsey · Shift Broker · … and 14 more",
     "example": "Solburn fires when you sell a card, like every other card here. its printed numbers double when the card is gilded.",
     "contentIds": [
       "ce3_coronadevotee",

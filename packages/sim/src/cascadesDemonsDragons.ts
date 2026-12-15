@@ -11,7 +11,7 @@ import type { BoardCard, RunState } from './state';
  * The cross-phase bodies (the Lantern Light casts, Sunscale's gain) are in `core/effects/cascadesDemonsDragons.ts`;
  * the combat halves are in `core/effects/factories.ts` and `simulate.ts` under the same heading.
  *
- *  - Napkin (Fine Dining), Soul Jar (Pit Warden), Hoard (Hoardkeeper): the three Equipment effects.
+ *  - Napkin (Fine Dining), Soul Jar (Jargus), Hoard (Keeper Crumb): the three Equipment effects.
  *  - Feast Master: a friendly Demon's Consume pays your other minions.
  *  - Backdraft: a friendly Demon's hit on your own minion (a Shop-fired Gasket Rally or Fel Spikes Echo).
  *  - Flashover (its becomes-form): a board Dragon's Health gain also gives Attack, read in `addBuff`.
@@ -55,7 +55,7 @@ export function equipmentDemonConsumesShopTarget(state: RunState, params: Record
 }
 
 /**
- * SOUL JAR (Pit Warden): "a friendly Demon Consumes every minion in the Shop." `eater` is the aimed Demon. It eats
+ * SOUL JAR (Jargus): "a friendly Demon Consumes every minion in the Shop." `eater` is the aimed Demon. It eats
  * the minions standing in the Shop when this fires, left to right, each its own Consume (its own `onConsume`, Quest
  * tick and eat record). The list is fixed first, by uid: a minion that enters the row mid-feast (Rune of Shop Madness
  * refills an eaten slot at once) is not eaten, so the feast always ends; one that already left (Bottomless Banquet's
@@ -90,7 +90,7 @@ export function hoardDiscoverTier(state: RunState): number {
   return 0;
 }
 
-/** HOARD (Hoardkeeper): "Discover a Shop spell of your Shop Tier", `count` Discovers. Each is a Discover over the
+/** HOARD (Keeper Crumb): "Discover a Shop spell of your Shop Tier", `count` Discovers. Each is a Discover over the
  *  run's Shop spells at exactly `hoardDiscoverTier`, queued like every other Discover (they open one after another). */
 export function equipmentDiscoverShopSpellOfTier(state: RunState, params: Record<string, unknown>): void {
   const tier = hoardDiscoverTier(state);

@@ -1920,12 +1920,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (!a && !h) return;
     combatArena(ctx, self).buffPermanent(target, a, h);
   },
-  /** Hellfire Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
+  /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
    *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
    *  dealer, so each landed hit is Demon damage (Leech, Axeman, Rad Rachel, Pummel, Sparky's Quest), and it deals it
    *  even when the hit that woke the Tyrant was lethal to it. One volley per damage instance, per living Tyrant;
    *  Gilded doubles the damage. The spray shape: every hit lands, the hits' reactions flush, then the deaths.
-   *  LOOP GUARD (`withRetaliateHits`): a hit dealt by this effect never wakes a Hellfire Tyrant, on either side. */
+   *  LOOP GUARD (`withRetaliateHits`): a hit dealt by this effect never wakes a Tyrant, on either side. */
   onTribeDamagedRetaliate: (ctx, self, params, payload) => {
     if (retaliateHitsLanding() || !friendlyTribeHit(ctx, self, params, payload)) return;
     const dealer = (payload as MinionPayload).minion;
@@ -5766,7 +5766,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || minion !== self) return;
     CASCADES_BEAST_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
   },
-  /** Bloodmoon Alpha: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
+  /** Bloodmoon: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
    *  dropped if the Alpha died in it. A dead attacker still attacked. */
   afterTribeAttackBuffTribe: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;

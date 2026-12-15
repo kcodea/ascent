@@ -5189,11 +5189,11 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   equipmentDemonConsumesShopTarget: (ctx, _self, params, payload) => {
     cascadesDD.equipmentDemonConsumesShopTarget(ctx.state, params, payload.offerUid);
   },
-  /** Soul Jar (Pit Warden): the aimed friendly Demon Consumes every minion in the Shop. */
+  /** Soul Jar (Jargus): the aimed friendly Demon Consumes every minion in the Shop. */
   equipmentTargetConsumesShopAll: (ctx, _self, params, payload) => {
     cascadesDD.equipmentTargetConsumesShopAll(ctx.state, params, payload.target);
   },
-  /** Hoard (Hoardkeeper): Discover a Shop spell of your Shop tier. */
+  /** Hoard (Keeper Crumb): Discover a Shop spell of your Shop tier. */
   equipmentDiscoverShopSpellOfTier: (ctx, _self, params) => {
     cascadesDD.equipmentDiscoverShopSpellOfTier(ctx.state, params);
   },
@@ -11484,7 +11484,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (payload.minion !== self) return;
     CASCADES_BEAST_EFFECTS.rallyBuffRightmostTribe(shopArena(ctx.state, self), params);
   },
-  /** Bloodmoon Alpha: a friendly Beast "attacked" in the Shop (its Rally fired). There is no swing to wait for, so
+  /** Bloodmoon: a friendly Beast "attacked" in the Shop (its Rally fired). There is no swing to wait for, so
    *  the grant lands at once, and a Shop buff is permanent. */
   afterTribeAttackBuffTribe: (ctx, self, params, payload) => {
     if (!payload.minion || !ctx.state.board.some((c) => c.uid === self.uid)) return;
@@ -11517,7 +11517,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     } else if (!ctx.state.hand.some((c) => c.uid === target.uid)) return;
     addBuff(target, nameOf(self), num(params.attack, 0), num(params.health, 0));
   },
-  /** CULLING KNIFE (one Equipment TRIGGER, aimed at a non-Beast, `notTribe`; the heir is the granting Pack Elder,
+  /** CULLING KNIFE (one Equipment TRIGGER, aimed at a non-Beast, `notTribe`; the heir is the granting Umbra,
    *  `heir: 'source'`, owner 2026-12-10. A `target2` heir, aimed or the reducer's seeded `randomSecond` pick, is still
    *  honoured for a definition that uses one): the heir gains the aimed minion's CURRENT
    *  Attack and Health x `mult`, then that minion is destroyed: a real Shop death through the deferred `pendingDeath`

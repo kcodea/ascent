@@ -20,12 +20,20 @@ interface Query { table: string; select?: string; eqs: [string, unknown][] }
 const queries: Query[] = [];
 let rows: unknown[] = [];
 let userId: string | null = 'me-1';
+/** What `rank_season_games` answers: rows, 'missing' (a backend without the function), or undefined (no rpc at all). */
+let seasonGames: { user_id: string; games: number }[] | 'missing' | undefined;
+const rpcCalls: { fn: string; args: unknown }[] = [];
 
 vi.stubEnv('VITE_SUPABASE_URL', 'http://test.local');
 vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-key');
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
+    rpc: (fn: string, args: unknown) => {
+      rpcCalls.push({ fn, args });
+      if (seasonGames === undefined) throw new Error('no rpc');
+      return Promise.resolve(seasonGames === 'missing' ? { data: null, error: { message: 'function not found' } } : { data: seasonGames, error: null });
+    },
     from: (table: string) => {
       const q: Query = { table, eqs: [] };
       queries.push(q);
@@ -50,7 +58,7 @@ vi.mock('./identity', () => ({
 
 const load = async () => await import('./remoteBoards');
 
-beforeEach(() => { queries.length = 0; rows = []; userId = 'me-1'; vi.resetModules(); });
+beforeEach(() => { queries.length = 0; rows = []; userId = 'me-1'; seasonGames = undefined; rpcCalls.length = 0; vi.resetModules(); });
 
 describe('the leaderboard carries the id a career is fetched by', () => {
   it('selects user_id, and surfaces it on the row', async () => {
@@ -63,6 +71,34 @@ describe('the leaderboard carries the id a career is fetched by', () => {
     // since a reset is not shown at Bronze I, 0 MMR.
     expect(profileQuery?.eqs).toContainEqual(['rank_season', RANK_SEASON]);
     expect((await load()).topPlayersReadAnswered(), 'the read answered: an empty board would be a real empty season').toBe(true);
+  });
+});
+
+describe('the leaderboard shows THIS SEASON\'s Ranked games, not the lifetime count (R-RANK-SEASON-02)', () => {
+  const board = [
+    { user_id: 'vet-1', author: 'Veteran', rating: 100, games_played: 412, favorite_hero: 'gildmaster' },
+    { user_id: 'new-2', author: 'Newcomer', rating: 50, games_played: 2, favorite_hero: 'gildmaster' },
+  ];
+  it('each row carries the season count the server answers for it', async () => {
+    rows = board;
+    seasonGames = [{ user_id: 'vet-1', games: 3 }, { user_id: 'new-2', games: 2 }];
+    const players = await (await load()).fetchTopPlayers(10);
+    expect(rpcCalls).toEqual([{ fn: 'rank_season_games', args: { p_users: ['vet-1', 'new-2'] } }]);
+    expect(players.map((p) => [p.userId, p.gamesPlayed])).toEqual([['vet-1', 3], ['new-2', 2]]);
+  });
+  it('a listed player the server does not name has none counted, never the lifetime number', async () => {
+    rows = board;
+    seasonGames = [{ user_id: 'new-2', games: 2 }];
+    const players = await (await load()).fetchTopPlayers(10);
+    expect(players.map((p) => p.gamesPlayed)).toEqual([0, 2]);
+  });
+  it('a backend without the function (or one that errors) keeps the number it had', async () => {
+    rows = board;
+    for (const answer of ['missing', undefined] as const) {
+      seasonGames = answer;
+      const players = await (await load()).fetchTopPlayers(10);
+      expect(players.map((p) => p.gamesPlayed), String(answer)).toEqual([412, 2]);
+    }
   });
 });
 

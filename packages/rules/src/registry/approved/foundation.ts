@@ -21872,6 +21872,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fontsBundled.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
   {
+    id: 'R-RANK-SEASON-02',
+    title: "The Leaderboard's games played is this season's Ranked games",
+    statement: "On the Leaderboard, a player's games played counts only the Ranked games they finished in the live season. It never shows a lifetime total, so after a season reset every player starts again from their first game.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-15', quote: 'The games played should only count games played this season in the leaderboard view' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-08-rank-season-games.sql (rank_season_games); packages/ui/src/remoteBoards.ts (seasonGamesOf, fetchTopPlayers)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before: the board showed profiles.games_played, a lifetime count the client writes, so after the Season 0 reset a Bronze I player showed hundreds of games. Now the board asks the server for the live season\'s settled Ranked games of the players it lists; a listed player with none counted shows 0; a backend without the function keeps the old number.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerView.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
     id: 'R-RANK-SEASON-01',
     title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
     statement:

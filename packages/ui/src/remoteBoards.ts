@@ -1878,14 +1878,23 @@ export async function uploadPlayerProfile(p: {
   }
 }
 
+let topPlayersAnswered = false;
+/** Did the LAST `fetchTopPlayers` read get an answer from the server? `fetchTopPlayers` returns [] both when the
+ *  read failed and when nobody is on the board, and after a season reset the second is real (R-RANK-SEASON-01): the
+ *  Leaderboard reads this to tell "no ranked players yet this season" from "not available right now". */
+export function topPlayersReadAnswered(): boolean { return topPlayersAnswered; }
+
 /** Fetch the top `limit` players by rating (the "MMR"), highest first, games-played as a tiebreak. Best-effort
  *  + time-boxed; [] on any failure / no backend / un-migrated table. */
 export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
   const c = client();
+  topPlayersAnswered = false;
   if (!c) return [];
   try {
     // Only RANKED players — a profile with zero finished games hasn't earned a slot (and a stray 0-game
     // ghost row shouldn't clutter the board). Defensive alongside `claimHandle` no longer minting them.
+    // THIS SEASON ONLY (R-RANK-SEASON-01): a row is stamped with the live season by its first settled game in it, so
+    // a player who has not played since the reset is not listed at Bronze I, 0 MMR.
     // MEDALS: order by division, then points (the scalar `rating` ties Gold II 100 with Gold III 0 — the
     // promoted player must rank above the one still waiting at the gate); games-played breaks the rest.
     // A pre-migration table has no rank columns → that query errors → fall back to the legacy ordering.
@@ -1895,7 +1904,7 @@ export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
     const rankedSelect = (extra: string) => Promise.race([
       Promise.resolve(
         c.from('profiles').select(`user_id, author, discriminator, games_played, favorite_hero, ${RANK_COLUMNS}${extra}`)
-          .gt('games_played', 0)
+          .gt('games_played', 0).eq('rank_season', RANK_SEASON)
           .order('rank_division', { ascending: false }).order('rank_points', { ascending: false })
           .order('games_played', { ascending: false }).limit(limit),
       ),
@@ -1917,6 +1926,7 @@ export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
         timeout,
       ]);
     if (!result || result.error || !result.data) return [];
+    topPlayersAnswered = true;
     return (result.data as Array<Record<string, unknown> & { user_id: string; author: string; discriminator: string | null; rating: number; games_played: number; favorite_hero: string | null }>)
       .map((r) => ({
         userId: r.user_id, author: r.author, discriminator: r.discriminator ?? undefined, rating: r.rating,

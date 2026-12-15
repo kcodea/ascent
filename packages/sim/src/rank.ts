@@ -118,10 +118,18 @@ export function rankRulesFor(rulesVersion: number, mode: 'solo' | 'duos' = 'solo
   return mode === 'duos' ? DUOS_RANK_RULES : RANK_RULES;
 }
 
-/** The ladder season. Season 1 = the course-rating era, 2 = the numeric lobby ladder, 3 = medals (and, from
- *  2026-11-28, the MMR ladder: standings were CONVERTED in place, not reset, so the season did not change). The
- *  server's `settle_rank` carries the same constant and refuses a submission from another season. */
-export const RANK_SEASON = 3;
+/** The ladder season: the INTERNAL counter, never shown to a player (they read {@link RANK_SEASON_NAME}). Season
+ *  1 = the course-rating era, 2 = the numeric lobby ladder, 3 = medals (and, from 2026-11-28, the MMR ladder:
+ *  standings were CONVERTED in place, not reset, so the season did not change), 4 = "Season 0 - Pre Alpha", the
+ *  reset that ships with Cascades (owner 2026-12-14). The server carries the same number (`rank_season()` in SQL,
+ *  RANK_SEASON in supabase/functions/_shared/lobbyRating.ts) and refuses a submission from another season, so a
+ *  build from before a reset cannot move a rank in the new one. Bumping it IS the reset: every reader treats a
+ *  profile stamped with another season as a fresh Bronze I, 0 MMR start (R-RANK-SEASON-01). */
+export const RANK_SEASON = 4;
+
+/** The live season's name as players read it: the Leaderboard header and the Career rank card (owner 2026-12-14:
+ *  "we'll name this Season 0 - Pre Alpha which should show in the leaderboard area"). The owner's own wording. */
+export const RANK_SEASON_NAME = 'Season 0 - Pre Alpha';
 
 /** Number of divisions under `rules` (24 by default). */
 export const rankDivisionCount = (rules: RankRules = RANK_RULES): number => rules.medals.length * rules.divisionsPerMedal;

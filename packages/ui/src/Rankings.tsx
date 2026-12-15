@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { getHero } from '@game/sim';
+import { RANK_SEASON_NAME, getHero } from '@game/sim';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { Icon } from './Icon';
 import { MenuMedal } from './menuIcons';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { useGame, displayHandle } from './store';
 import { loadSocial, peekSocial, putSocial, useSocial } from './socialCache';
-import { fetchTopPlayers, remoteEnabled, type PlayerRow } from './remoteBoards';
+import { fetchTopPlayers, remoteEnabled, topPlayersReadAnswered, type PlayerRow } from './remoteBoards';
 import { TitleBadge } from './titles/TitleBadge';
 import { LbHeroFrame, LbMedallion } from './LadderBits';
 import { RankBar } from './rank/RankBar';
@@ -120,7 +120,7 @@ export function Rankings() {
     return (
       <Suspense fallback={null}>
         <PhLeaderboard
-          rows={rows} rowsShown={RANKED_ROWS} remote={remoteEnabled()} versusOn={versusEnabled()} board={board} onBoard={setBoard}
+          rows={rows} rowsShown={RANKED_ROWS} readAnswered={topPlayersReadAnswered()} remote={remoteEnabled()} versusOn={versusEnabled()} board={board} onBoard={setBoard}
           myId={myId ?? null} myName={myName} myDisc={myDisc} myRank={myRank ?? null} myAvatar={myAvatar} myLoadout={myLoadout} showOpp={showOppCosmetics}
           onRetry={() => { void loadSocial(RANKINGS_KEY, loadRankings, { force: true }); }}
           onOpen={(r) => openCareer({ from: 'rankings', userId: r.userId, author: r.author, rating: r.rating, gamesPlayed: r.gamesPlayed, favoriteHero: r.favoriteHero, ...(r.rank ? { rank: r.rank } : {}), ...(r.avatar ? { avatar: r.avatar } : {}) })}
@@ -221,7 +221,7 @@ export function Rankings() {
           <MenuMedal name="leaderboard" />
           <div>
             <div className="esch disp">Leaderboard</div>
-            <div className="lbsub">{duosTab ? `Top ${DUOS_ROWS} Ranked Duos teams` : `Top ${RANKED_ROWS} players by MMR`}</div>
+            <div className="lbsub">{RANK_SEASON_NAME} · {duosTab ? `Top ${DUOS_ROWS} Ranked Duos teams` : `Top ${RANKED_ROWS} players by MMR`}</div>
           </div>
         </div>
         {versusEnabled() && (
@@ -244,7 +244,7 @@ export function Rankings() {
         ) : rows === null ? (
           <div className="lbempty lb-state loading"><span className="lb-spin" aria-hidden /><div>Summoning the ladder…</div></div>
         ) : rows.length === 0 ? (
-          <div className="lbempty lb-state"><Icon name="crown" /><div>No ranked players yet. Finish a run to claim a slot.</div></div>
+          <div className="lbempty lb-state"><Icon name="crown" /><div>{topPlayersReadAnswered() ? 'No ranked players yet this season. Finish a Ranked game to take the first spot.' : 'No ranked players yet. Finish a run to claim a slot.'}</div></div>
         ) : (
           <div className={`lb-panel lb-table${ranked ? ' lb-has-mmr' : ''}`} role="table" aria-label="Top players by rating">
             {podium && (

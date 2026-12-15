@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { RANK_SEASON } from '@game/sim';
 
 /**
  * VIEWING ANOTHER PLAYER'S CAREER from the leaderboard (owner ask 2026-08-04).
@@ -58,6 +59,10 @@ describe('the leaderboard carries the id a career is fetched by', () => {
     const profileQuery = queries.find((q) => q.table === 'profiles');
     expect(profileQuery?.select, 'without user_id in the SELECT the row cannot open a career').toContain('user_id');
     expect(players[0]).toMatchObject({ userId: 'them-9', author: 'LazerLemon', rating: 455, gamesPlayed: 3 });
+    // R-RANK-SEASON-01: the board lists only profiles stamped with the LIVE season, so a player who has not played
+    // since a reset is not shown at Bronze I, 0 MMR.
+    expect(profileQuery?.eqs).toContainEqual(['rank_season', RANK_SEASON]);
+    expect((await load()).topPlayersReadAnswered(), 'the read answered: an empty board would be a real empty season').toBe(true);
   });
 });
 

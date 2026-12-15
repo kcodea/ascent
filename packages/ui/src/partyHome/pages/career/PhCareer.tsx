@@ -18,7 +18,7 @@
  * flagged in the PR). Static paint; no looping animation; no layout reads.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getHero } from '@game/sim';
+import { RANK_SEASON_NAME, getHero } from '@game/sim';
 import { RankBar } from '../../../rank/RankBar';
 import { scalarCaption } from '../../../rank/rankFormat';
 import type { RankPosition } from '../../../rank/types';
@@ -94,7 +94,7 @@ function RankCell({ rank, mmr, rankPending, userId }: { rank: RankPosition | nul
   // The best team's rank only (owner 2026-11-06: the team name / partner line was cut off: "can we just remove it?").
   const t = showDuos ? teams[0]! : null;
   return (
-    <div className="phc-cell phc-rankcell" role="group" aria-label={showDuos ? 'Ranked Duos teams' : 'Seasonal Ranked'}>
+    <div className="phc-cell phc-rankcell" role="group" aria-label={showDuos ? 'Ranked Duos teams' : `Ranked, ${RANK_SEASON_NAME}`}>
       {t ? (
         <div className="phc-rankbody">
           <RankBar position={{ divisionIndex: t.division, points: t.points }} size="row" showGate={false} />
@@ -102,7 +102,8 @@ function RankCell({ rank, mmr, rankPending, userId }: { rank: RankPosition | nul
       ) : (
         <div className="phc-rankbody">
           {rank ? <RankBar position={rank} size="row" /> : rankPending ? <span className="phc-wait" aria-busy="true" aria-label="Loading rank" /> : null}
-          {!rankPending && <span className="phc-mmr"><b>{rank ? scalarCaption(rank) : mmr}</b>MMR</span>}
+          {/* The season the number belongs to (owner 2026-12-14, R-RANK-SEASON-01): one small line under it. */}
+          {!rankPending && <span className="phc-mmr"><b>{rank ? scalarCaption(rank) : mmr}</b>MMR<span className="phc-season">{RANK_SEASON_NAME}</span></span>}
         </div>
       )}
       {teams.length > 0 && <PhSwitch className="phc-duostoggle" label="Duos" checked={showDuos} onChange={(v) => { sfx.pulse(); setDuos(v); }} />}

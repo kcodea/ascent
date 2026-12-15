@@ -66,7 +66,7 @@ const ROLES: Record<string, CardRole> = {
   grim: R(1, 'Grim', { fromWave: 6 }),
   k_pouchpincher: R(0, 'Cheap Date: the study says no', { filler: true }),
   // Neutral engines the recorded Beast boards carried.
-  n2_paragon: R(3, 'Paragon: every Rally → +4/+4 permanent to one of each type', { fromWave: 8 }),
+  n2_paragon: R(3, 'Paragon: every Rally → +3/+3 (improving) permanent to one of each type', { fromWave: 8 }),
   n2_standardbearer: R(2, 'Rally +3/+3 to one of each type', { fromWave: 5 }),
   n2_lastlight: R(2, 'Echo: Ward to two bodies', { fromWave: 8 }),
   n2_echomimic: R(1, 'gains the Echoes of dying friends', { fromWave: 8 }),

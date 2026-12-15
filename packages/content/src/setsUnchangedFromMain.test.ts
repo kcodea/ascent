@@ -74,6 +74,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   n2_muster: 'Muster General: 4/4 Trooper, +4/+4',
   n2_trooper: 'Trooper: 4/4',
   n2_wanderer: 'Ancient Wanderer: +2/+2',
+  n2_paragon: 'Paragon: +3/+3 and improves by +3/+3 every Rally, for the whole game (owner 2026-12-14; was a flat +5/+5)',
   tauntbreaker: 'Tauntbreaker: 8/2, no Pummel',
   d3_morro: 'Queen Morro: Shop spells cast an additional time in combat (owner 2026-12-11; 2026-12-10: in the Shop)',
   // Owner balance 2026-12-11, every set:

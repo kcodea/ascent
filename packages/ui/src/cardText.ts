@@ -118,7 +118,9 @@ export function summonBuffText(cardId: string, summonBonus: number, golden = fal
   // injects into the printed "+N/+N". Golden must be folded in here: the injected value is wrapped in `{{…}}`,
   // which the Card EXCLUDES from its generic golden `doubleNums` pass — so an un-doubled inject under-showed a
   // golden copy's real grant (owner-caught on golden Trophy Stalker: effect gave +10/+10, text read +5/+5).
-  const eff = def?.effects.find((e) => e.do === 'buffOnSummon' || e.do === 'scBeastAura' || e.do === 'rallyTribeAuraGrowing');
+  const eff = def?.effects.find((e) => e.do === 'buffOnSummon' || e.do === 'scBeastAura' || e.do === 'rallyTribeAuraGrowing'
+    // Paragon (owner 2026-12-14): the same (base + summonBonus) x golden grant, only when the card prints an improve.
+    || (e.do === 'onRallyBuffOnePerTribe' && typeof (e.params as { improve?: unknown } | undefined)?.improve === 'number'));
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number; stepAttack?: number; stepHealth?: number };
   const base = Number(p?.attack ?? 1);

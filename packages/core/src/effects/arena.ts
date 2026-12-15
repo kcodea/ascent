@@ -1737,8 +1737,14 @@ export const ARENA_EFFECTS = {
     if (params.selfOnly === true && attacker.uid !== arena.self.uid) return;
     // `fixed` (a hero grant, Brackus × Ancient of Bonds, ancient pass 1): the printed +a/+h, never doubled by a Gilded body.
     const g = params.fixed === true ? 1 : gold(arena);
-    const a = num(params.attack, 3) * g;
-    const h = num(params.health, 3) * g;
+    // IMPROVE (Paragon, owner 2026-12-14: "...+3/+3 permanently and improve this"): the grant is
+    // (base + this copy's accrual) x golden, and every Rally adds `improve` to the accrual. It rides the per-instance
+    // `summonBonus` like Trophy Stalker's, so it persists in the Shop and carries home from a fight. Absent on
+    // Standard Bearer and the Brackus grant, which stay flat.
+    const improveStep = num(params.improve, 0);
+    const accrued = improveStep > 0 ? (arena.self.summonBonus ?? 0) : 0;
+    const a = (num(params.attack, 3) + accrued) * g;
+    const h = (num(params.health, 3) + accrued) * g;
     // NOT `others(arena)`: Paragon is itself "a minion of every type" and the owner's worked example (2 Dragons + a
     // Beast + Paragon → one Dragon, the Beast, Paragon) has it collecting its own payout — a positional/identity
     // membership, not a chosen target, so R-TARGET-03 leaves it alone. Flagged in the 2026-09-18 handoff.
@@ -1759,6 +1765,11 @@ export const ARENA_EFFECTS = {
     for (const r of recipients) {
       if (permanent) arena.buffPermanent(r, a, h);
       else arena.buff(r, a, h);
+    }
+    if (improveStep > 0) {
+      const inc = improveStep * arena.improveReps(); // Rune of Mastery: the Improve applies twice
+      arena.self.summonBonus = accrued + inc;
+      arena.logImprove(inc);
     }
   },
 

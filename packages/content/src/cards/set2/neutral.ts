@@ -119,9 +119,11 @@ export const SET2_NEUTRAL: CardDef[] = [
     keywords: [],
     universalTribe: true,
     // Owner rework 2026-09-18: +5/+5 (was +4/+4). One RANDOM minion per tribe you field; permanent.
-    effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 5, health: 5 } }],
-    text: 'Whenever you trigger a **Rally**, give a minion of **every type** **+5/+5** permanently.',
-    goldenText: 'Whenever you trigger a **Rally**, give a minion of **every type** **+10/+10** permanently.',
+    // Owner rework 2026-12-14 (every set): +3/+3, and every Rally improves this copy by +3/+3 for the rest of the game
+    // (3/3, 6/6, 9/9...). Owner: the improve step is the base grant, and a fight's improvement carries home.
+    effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 3, health: 3, improve: 3 } }],
+    text: 'Whenever you trigger a **Rally**, give a minion of **every type** **+3/+3** permanently. Permanently improve this.',
+    goldenText: 'Whenever you trigger a **Rally**, give a minion of **every type** **+6/+6** permanently. Permanently improve this.',
   },
   {
     // Owner add 2026-08-18: a cheaper, lower-tier Paragon — an all-type Rally payoff that spreads a buff over

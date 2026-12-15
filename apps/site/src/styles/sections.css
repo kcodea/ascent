@@ -177,10 +177,10 @@
   margin-top: var(--s5);
 }
 
-/* On a Windows computer the top keeps to the name, the pitch and the button: the platform line and the installer note
-   are still there for a screen reader (the button is described by the note) and are shown in full at the foot of the
-   page. A phone or another computer keeps them in view, because there they say why the button is not a download. */
-html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
+/* On a Windows computer the top and the foot of the page keep to the button: the platform line and the installer note
+   are still there for a screen reader (the button is described by the note) but are not shown (owner 2026-12-14).
+   A phone or another computer keeps them in view, because there they say why the button is not a download. */
+html:not(.is-other, .is-mobile) :is(.top, .get) :is(.download__platform, .download__note) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1565,12 +1565,6 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 .get .download {
   margin-top: var(--s5);
-}
-
-.get__small {
-  margin-top: var(--s6);
-  font-size: var(--fs-small);
-  color: var(--muted);
 }
 
 /* -- Wider screens ------------------------------------------------------------------------------------------ */

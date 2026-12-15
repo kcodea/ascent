@@ -19,6 +19,7 @@ import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game
 import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
+import { isMobileShell } from './mobileShell';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
 import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/poolLoader';
@@ -285,7 +286,9 @@ export const supabaseAuthProvider: AuthProvider = {
     // redirect. In the packaged exe the origin is `file://` (no server), which isn't a whitelistable redirect,
     // so we omit it there and the player completes sign-in with the CODE instead (`verifyEmailCode`).
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const emailRedirectTo = /^https?:\/\//.test(origin) ? origin : undefined;
+    // The phone app's Android origin IS https (https://ascent), but it is not a web address anyone can open, so the
+    // app signs in with the CODE too (R-MOBILE-SHELL-01).
+    const emailRedirectTo = /^https?:\/\//.test(origin) && !isMobileShell() ? origin : undefined;
     try {
       const cur = await c.auth.getUser();
       const anonymous = cur.data.user?.is_anonymous ?? true;

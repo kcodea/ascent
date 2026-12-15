@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG BUILDS ONLY (never in a store build): plain http is allowed so the CI emulator test can serve a stand-in
+     phone pack from the build machine (http://10.0.2.2). A release build has no such permission. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

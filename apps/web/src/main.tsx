@@ -1,11 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import gsap from 'gsap';
-import { Boot, Game, installEgressMeter, installErrorReporting, installLagLog, installMusic, installStage } from '@game/ui';
+import { Boot, Game, confirmShellBoot, installEgressMeter, installErrorReporting, installLagLog, installMusic, installStage } from '@game/ui';
 
 // Error + crash reports on every client (packages/ui/src/errorReport.ts): the global error / rejection listeners and the
 // crashed-session sentinel go in first, so a boot error is caught too. Nothing is sent until the game has mounted.
 installErrorReporting();
+// In the iOS / Android app (apps/mobile): tell the shell this pack started, before anything slow. A pack that never
+// says so is rolled back to the one before it. A no-op everywhere else.
+confirmShellBoot();
 // Slow frames this session, for bug reports (packages/ui/src/lagLog.ts). No rAF loop and no timer: the browser tells it
 // only about a frame of 50 ms or more.
 installLagLog();

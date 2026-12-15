@@ -1,4 +1,5 @@
 import { isTouchDevice } from './touchInput';
+import { isMobileShell } from './mobileShell';
 
 /**
  * IS THIS A PHONE? (mobile perf pass, 2026-10-18). The one gate for phone-only performance settings (the lighter
@@ -27,7 +28,9 @@ let cached: boolean | null = null;
 export function isPhone(): boolean {
   if (cached !== null) return cached;
   if (typeof window === 'undefined' || typeof screen === 'undefined') return (cached = false);
-  cached = classifyPhone(isTouchDevice(), screen.width || 0, screen.height || 0);
+  // The app shell is a touch app by definition (R-MOBILE-SHELL-01): an emulator or a phone with a mouse attached reports
+  // a fine pointer, and would otherwise be classed as a desktop.
+  cached = classifyPhone(isTouchDevice() || isMobileShell(), screen.width || 0, screen.height || 0);
   return cached;
 }
 

@@ -1,0 +1,23 @@
+{
+  "name": "@game/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The iOS + Android app shell (Capacitor). It holds no game: it downloads the phone pack on first launch and runs it. See apps/mobile/README.md",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
+    "@capgo/capacitor-updater": "9.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

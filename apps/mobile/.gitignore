@@ -1,0 +1,4 @@
+www/
+# Written by `cap sync` on every build (CI always syncs); their paths depend on where npm hoists the packages.
+android/app/capacitor.build.gradle
+android/capacitor.settings.gradle

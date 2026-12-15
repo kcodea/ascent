@@ -14,7 +14,11 @@ const DEFAULT = /^ALLOWED_ORIGINS = "([^"]*)"$/m.exec(toml)?.[1];
 
 describe('Versus Worker origins', () => {
   it('defaults to the Netlify site and local dev only', () => {
-    expect(DEFAULT).toBe('https://ascent-game-web.netlify.app,app://ascent,http://localhost:*,http://127.0.0.1:*');
+    expect(DEFAULT).toBe('https://ascent-game-web.netlify.app,app://ascent,https://ascent,http://localhost:*,http://127.0.0.1:*');
+    // The Android app's page (apps/mobile, R-MOBILE-SHELL-01). Exact: no look-alike host passes.
+    expect(originAllowed('https://ascent', DEFAULT)).toBe(true);
+    expect(originAllowed('http://ascent', DEFAULT)).toBe(false);
+    expect(originAllowed('https://ascent.evil.com', DEFAULT)).toBe(false);
     expect(originAllowed('https://ascent-game-web.netlify.app', DEFAULT)).toBe(true);
     expect(originAllowed('http://localhost:5173', DEFAULT)).toBe(true);
     expect(originAllowed('http://127.0.0.1:5291', DEFAULT)).toBe(true);

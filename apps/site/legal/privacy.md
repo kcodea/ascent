@@ -15,8 +15,8 @@ Questions or requests: **support@projectascent.app**
 - If you choose to sign in, the only personal detail we ask for is your email address.
 - We do not sell your information. We do not show ads. We use no advertising or tracking tools.
 - The game has no real-money purchases.
-- Your player name, rank, match history and the teams you built are visible to other players. That is how the game
-  works: you fight teams other players built.
+- Your player name, rank, match history and the warbands you built are visible to other players. That is how the game
+  works: you fight warbands other players built.
 - You can delete your account from inside the game at any time.
 
 ## What we collect
@@ -32,7 +32,7 @@ Questions or requests: **support@projectascent.app**
 
 ### Gameplay information
 
-- The teams you build, the choices you make during a game, your results, rank, rating and match history.
+- The warbands you build, the choices you make during a game, your results, rank, rating and match history.
 - Recordings of your games (replays), so that games can be watched afterwards.
 - Your progress: level, in-game currency, cosmetics, packs, achievements and settings.
 - A saved copy of a game in progress, so you can continue it on another device. This includes a random id for the
@@ -89,7 +89,7 @@ not use advertising or tracking cookies.
 
 ## How we use information
 
-- To run the game: match you against other players' teams, keep your progress, rank you, and let you play with
+- To run the game: match you against other players' warbands, keep your progress, rank you, and let you play with
   friends.
 - To let you sign in and keep your account across devices.
 - To keep the game fair and safe: enforce name rules and review reported messages and players.
@@ -101,11 +101,11 @@ We do not use your information for advertising, and we do not build profiles of 
 
 ## What other players can see
 
-Because ASCENT is a game where players fight each other's teams, some information is visible to others:
+Because ASCENT is a game where players fight each other's warbands, some information is visible to others:
 
 - Your player name, tag, picture, rank, level and favourite hero.
-- Your match history and the teams you built.
-- Teams you have played can appear as opponents in other players' games, under your player name.
+- Your match history and the warbands you built.
+- Warbands you have played can appear as opponents in other players' games, under your player name.
 - Replays of your games can be watched by other signed-in players.
 - Guides you publish.
 
@@ -149,7 +149,7 @@ too.
 - Nothing is erased for **14 days**. During that time you can change your mind in the same place.
 - After 14 days your account is erased for good: your email, name, rank, progress, in-game currency, cosmetics,
   packs, friends, messages, guides, saved game and replays of your games.
-- **What stays:** teams you already played remain in the game for other players to fight, and games you played
+- **What stays:** warbands you already played remain in the game for other players to fight, and games you played
   remain in other players' match histories. In both places your name is replaced with "Deleted player" and a
   random number that cannot be traced back to you.
 - Crash and bug reports you sent are kept so we can still fix the problem, but your account id and name are

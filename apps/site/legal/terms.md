@@ -12,7 +12,7 @@ Questions: **support@projectascent.app**
 
 - The game is free. No advantage can be bought with real money, and it has no ads.
 - Be decent to other players. No offensive names, no abuse, no cheating.
-- The teams you build are saved and used as opponents for other players, including after you stop playing.
+- The warbands you build are saved and used as opponents for other players, including after you stop playing.
 - You can delete your account at any time in Settings.
 - The game is provided as it is. We can change it, and we can remove accounts that break these rules.
 
@@ -59,17 +59,17 @@ If you find a bug that gives an advantage, report it to us and do not use it.
 
 ## 5. What you create in the game
 
-Things you make while playing include your player name, team names, the teams ("boards") you build in each game,
+Things you make while playing include your player name, team names, the warbands you build in each game,
 your match history and replays, chat messages, and any guides you write.
 
 - **You keep ownership** of what you write.
 - **You give us permission** to store, copy, display and distribute it inside the game and on our website, to
   operate and promote the game. This permission is worldwide, free of charge, and lasts as long as the content is
   kept under these terms and the privacy policy.
-- **Your boards are part of how the game works.** ASCENT matches you against teams other players built earlier.
-  Every board you build may be recorded and served to other players as an opponent. This continues after you stop
-  playing, and after you delete your account: the boards stay, with your name replaced by "Deleted player".
-  Other players' match histories also keep the record of games they played against your boards.
+- **Your warbands are part of how the game works.** ASCENT matches you against warbands other players built earlier.
+  Every warband you build may be recorded and served to other players as an opponent. This continues after you stop
+  playing, and after you delete your account: the warbands stay, with your name replaced by "Deleted player".
+  Other players' match histories also keep the record of games they played against your warbands.
 - **Your name, rank and match history are public** to other players.
 - You confirm that what you write is yours to share and does not break the rules in section 4.
 - We may remove or hide any content, and reset any name, that we believe breaks these terms.
@@ -111,7 +111,7 @@ your match history and replays, chat messages, and any guides you write.
   policy explains what is erased and what stays.
 - We may suspend or close an account that breaks these terms.
 - When an account ends, your permission to play on it ends and its items and progress are gone. Sections 5 (for
-  boards and content already recorded), 7, 10, 11 and 12 continue to apply.
+  warbands and content already recorded), 7, 10, 11 and 12 continue to apply.
 
 ## 10. No warranty
 

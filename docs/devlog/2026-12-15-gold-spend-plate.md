@@ -5,7 +5,7 @@ way." Two rounds of concepts; round 1 (coin badge, frame rim, Gold bar marks) wa
 like the meter and the coins should count down ... the filling plate one".
 
 **What shipped (R-TEXT-GOLD-PLATE-01):** every Gold spend counter under a Shop minion is `GoldPlate`: the `.cplate`
-the Avenge tally and cadence gem use, filling with gold from the left, the Spend medallion art on it, and ONE number,
+the Avenge tally and cadence gem use, filling with gold from the left, and ONE number,
 the Gold still to spend (counting down). It replaces the plain "13/15" text for:
 
 - the `goldSpent` "every N" meters (`goldTick`), and
@@ -22,5 +22,8 @@ it onto the step. `cardViewEqual` compares both new fields. The old "hide a fres
 property. `run.embers` joined the board view memo's deps; the views were already rebuilt on every spend (`live` carries
 the turn's Gold spent), so the only new rebuild is on a Gold gain.
 
-**Not done:** the Spend medallion is busy at this size; a simpler coin painted for this seat would read better. The rune
+**No coin on the plate** (owner, same day: "The spend coin in the bar is redundant"): the Spend medallion on the card
+above already says Gold.
+
+**Not done:** the rune
 rack and hero power counters are unchanged.

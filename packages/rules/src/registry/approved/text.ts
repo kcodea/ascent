@@ -1186,7 +1186,7 @@ export const TEXT_RULES: GameRule[] = [
     statement:
       'A minion whose effect fires on Gold spent (every N Gold, or a repeat per N Gold spent this turn) shows its counter '
       + 'as the Gold plate, never as x/N text: the small dark plate the Avenge tally uses, filling with gold from the left '
-      + 'as Gold is spent, with the Spend coin on it and one number, the Gold still to spend. The number counts down and '
+      + 'as Gold is spent, with one number, the Gold still to spend. It carries no coin: the Spend medallion on the card above already says Gold. The number counts down and '
       + 'the fill counts up. When the Gold in hand is enough to finish it, the rim turns gold with a static glow. The '
       + 'spend that fills it shows the plate full for a moment, then it resets to empty with the whole count to go. It '
       + 'is a Shop readout: no Gold is spent in a fight, so combat shows none. The fill is one layer scaled on X and '
@@ -1196,6 +1196,7 @@ export const TEXT_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'come up with a new way to show gold spent mechanics like we have for tally etc, but it should be its own way' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'i like the meter and the coins should count down - for the gold spend mechanic. the filling plate one' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'The spend coin in the bar is redundant and doesn\'t need to be there since it\'s above it in the minion oval' },
       { kind: 'code', ref: 'packages/ui/src/GoldPlate.tsx; packages/ui/src/cardText.ts stepProgress (gold); packages/ui/src/Card.tsx; packages/ui/src/Recruit.tsx boardViews (goldHeld)' },
     ],
     currentBehaviour: 'Conforms since 2026-12-15 (feat/gold-spend-plate).',

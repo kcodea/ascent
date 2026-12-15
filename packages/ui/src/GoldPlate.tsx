@@ -1,8 +1,9 @@
 /**
  * THE GOLD PLATE (owner pick 2026-12-15, R-TEXT-GOLD-PLATE-01: "i like the meter and the coins should count down ...
  * the filling plate one"). Every "spend Gold" counter under a minion is this one component: the same small dark plate
- * as the Avenge tally and the cadence gem, which FILLS with gold from the left as Gold is spent, with the Spend coin on
- * it and ONE number on the right: the Gold still to spend. The number counts DOWN; the fill counts up.
+ * as the Avenge tally and the cadence gem, which FILLS with gold from the left as Gold is spent, with ONE number on
+ * the right: the Gold still to spend. No coin on the plate: the Spend medallion already sits on the card above it
+ * (owner 2026-12-15). The number counts DOWN; the fill counts up.
  *
  * READY: when the Gold in hand is enough to finish it, the plate's rim turns gold and a static glow shows (no loop).
  * FIRING: the spend that fills it shows the plate full for a moment (a one-shot flash), then it resets to empty with
@@ -63,7 +64,6 @@ export const GoldPlate = memo(function GoldPlate({ have: rawHave, need: rawNeed,
       role="img" aria-label={name ? `${name}: ${m.label}` : m.label} data-left={m.left} data-need={need}
     >
       <span className="gp-clip" aria-hidden="true"><span className="gp-fill" style={{ transform: `scaleX(${fill})` }} /></span>
-      <span className="gp-coin" aria-hidden="true" />
       <span className="gp-num" aria-hidden="true">{flash ? 0 : m.left}</span>
     </span>
   );

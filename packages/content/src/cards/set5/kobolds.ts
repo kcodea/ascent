@@ -9,7 +9,7 @@ export const SET5_KOBOLDS: CardDef[] = [
     // ROOKIE MINER: 10 Rubies landing in your hand while it stands on your board (Rubies won in a fight count when they
     // arrive), then Discover a Tier 3 Kobold (exactly Tier 3). Gilded: two Discovers.
     id: 'k_rookieminer',
-    name: 'Rookie Miner',
+    name: 'Rookie',
     tribe: 'kobold',
     tier: 1,
     attack: 1,

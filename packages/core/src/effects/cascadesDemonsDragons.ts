@@ -13,9 +13,9 @@ const num = (v: unknown, fallback = 0): number => (typeof v === 'number' ? v : f
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /**
- * HELLFIRE TYRANT's loop guard. Its volley is damage, and a Hellfire Tyrant answers damage, so two Tyrant boards
+ * TYRANT's loop guard. Its volley is damage, and a Tyrant answers damage, so two Tyrant boards
  * would answer each other three hits for one, without end. The rule, both sides: while a Tyrant volley's hits are
- * landing, no Hellfire Tyrant reacts to them. Only the hits themselves are covered: a death the volley causes
+ * landing, no Tyrant reacts to them. Only the hits themselves are covered: a death the volley causes
  * resolves after it, so an Echo that then damages a Demon is answered as usual. Module-scoped and synchronous,
  * always unwound in `finally` (the `runVaultPulse` shape).
  */
@@ -24,7 +24,7 @@ export function withRetaliateHits<T>(run: () => T): T {
   retaliateDepth += 1;
   try { return run(); } finally { retaliateDepth -= 1; }
 }
-/** True while a Hellfire Tyrant volley's hits are landing. */
+/** True while a Tyrant volley's hits are landing. */
 export const retaliateHitsLanding = (): boolean => retaliateDepth > 0;
 
 /**

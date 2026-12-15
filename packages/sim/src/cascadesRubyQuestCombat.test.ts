@@ -23,7 +23,7 @@ const foe = (s: RunState, health: number): BoardSnapshot => ({
   minions: [{ cardId: 'sandbag', attack: 0, health, keywords: ['T'] }], seed: 1, origin: 'self',
 } as BoardSnapshot);
 
-describe('Rookie Miner ("get 10 Rubies") counts a Ruby won in a fight on that Ruby\'s beat (R-MINIONQUEST-RUBIES-01)', () => {
+describe('Rookie ("get 10 Rubies") counts a Ruby won in a fight on that Ruby\'s beat (R-MINIONQUEST-RUBIES-01)', () => {
   it('ticks once per Ruby mid-fight, and the settle does not count it again', () => {
     const start = {
       ...createRun(11, 'warden', 'ascent', undefined, 'set5'), phase: 'recruit', hand: [], discover: undefined, discoverQueue: undefined,

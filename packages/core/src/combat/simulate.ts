@@ -706,7 +706,7 @@ export function simulate(
   /** GRIFF (Cascades Beasts, owner 2026-11-29): times each hand card's own `handSummonOnTribeDeath` has summoned it
    *  this fight (keyed `handKey`). 1 is the cap; Griff's Nest makes it 2. */
   const handDeathSummons = new Map<string, number>();
-  /** Bloodmoon Alpha's after-the-swing reactions, one frame per attack in progress (see `resolveAttack`). */
+  /** Bloodmoon's after-the-swing reactions, one frame per attack in progress (see `resolveAttack`). */
   const afterSwingFrames: (() => void)[][] = [];
   /** The two hands' bookkeeping key: a hand uid is only unique within its own side (two captured hands, or the two
    *  sides' mid-fight grants `hg0`, can share one). */
@@ -1798,7 +1798,7 @@ export function simulate(
     playedThisTurnFor: (side, tribe) => (side === 'player' ? playerState : enemyState).tribesPlayed?.[tribe] ?? 0,
     // War Colt (Cascades Beasts, 2026-11-29): the side's run-wide "played this game" tally, frozen at combat start.
     playedThisGameFor: (side, tribes) => stateOf(side).tribeUnionPlays?.[tallyKey(tribes)] ?? 0,
-    // Bloodmoon Alpha: "After a friendly Beast attacks" waits for the swing now resolving (see `resolveAttack`).
+    // Bloodmoon: "After a friendly Beast attacks" waits for the swing now resolving (see `resolveAttack`).
     afterSwing: (fn) => {
       const frame = afterSwingFrames[afterSwingFrames.length - 1];
       if (!frame) { fn(); return; }
@@ -5430,7 +5430,7 @@ export function simulate(
     for (const t of targets) dealDamage(t, b.minion.attack, false, false, b.minion);
   }
 
-  // ── AFTER THE SWING (Bloodmoon Alpha + Pit Lord, Cascades, 2026-11-29) ────────────────────────────────
+  // ── AFTER THE SWING (Bloodmoon + Pit Lord, Cascades, 2026-11-29) ────────────────────────────────
   // "After a friendly Beast attacks" / "After this attacks" resolves once the swing that raised it has landed (damage,
   // deaths, Slaughters and their cascades done), as its own step. The swing settles its frame at its own end (see the
   // Pit Lord block in `performAttack`); `resolveAttack` settles whatever a swing that ended early left behind.
@@ -6128,7 +6128,7 @@ export function simulate(
       // its deaths and Slaughters have resolved; a Pit Lord still standing now deals its volley to every living enemy
       // minion, as its own step. Dealt BY the Pit Lord, so it is Demon damage (the `sourcedVolley` shape: hits, then
       // their reactions, then deaths). A Pit Lord the clash felled deals nothing. Gilded doubles the damage.
-      // It rides the ONE after-the-swing queue (`afterSwingFrames`, Bloodmoon Alpha's): queued behind whatever the
+      // It rides the ONE after-the-swing queue (`afterSwingFrames`, Bloodmoon's): queued behind whatever the
       // swing's own triggers deferred, then the swing's frame is settled here, before an on-kill re-attack or a Bleed
       // (each a new attack) begins.
       if (!attacker.dead && attacker.health > 0) {

@@ -102,7 +102,7 @@ describe('Napkin aims at a friendly Demon and needs a Shop minion (owner 2026-12
     expect(lit(s, ['d', 'e'])).toEqual([false, false]);
     expect(use(s, 'd')).toBe(s);
   });
-  it('Soul Jar opts out (`mayTargetSelf`): Pit Warden may be the eater', () => {
+  it('Soul Jar opts out (`mayTargetSelf`): Jargus may be the eater', () => {
     const s = holding('dm_pitwarden', [card(BEAST, 'b')], { shop: [offer('m1', OTHER)] });
     expect(EQUIPMENT_INDEX['soul_jar']!.mayTargetSelf).toBe(true);
     expect(lit(s, ['e', 'b'])).toEqual([true, false]);

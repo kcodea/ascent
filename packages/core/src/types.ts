@@ -638,12 +638,12 @@ export type EffectFactoryId =
   | 'onFriendlyDemonDamageBuffTribe' // Set 2 — Ruinous Lord (2026-10-10): when a friendly Demon deals damage, give your living `tribe` minions +a/+h for this combat
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   | 'equipmentDemonConsumesShopTarget' // Napkin (Fine Dining): a random friendly Demon Consumes the AIMED Shop minion (`payload.offerUid`; none aimed = a random one). Shop only
-  | 'equipmentTargetConsumesShopAll' // Soul Jar (Pit Warden): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
-  | 'equipmentDiscoverShopSpellOfTier' // Hoard (Hoardkeeper): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
+  | 'equipmentTargetConsumesShopAll' // Soul Jar (Jargus): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
+  | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
   | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
   | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
   | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
-  | 'onTribeDamagedRetaliate' // Hellfire Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
+  | 'onTribeDamagedRetaliate' // Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
   | 'afterAttackDamageAllEnemies' // Pit Lord: passive marker read by `simulate` after one of this body's swings resolves, it deals `amount` to every enemy minion (combat)
   | 'deathrattleCastNamedSpellOnRandomTribe' // Spark: Echo, cast the named spell for real on a random other friendly `tribe` minion (both phases; golden twice)
   | 'rallyCastNamedSpellOnSelf' // Sparkscale: Rally, cast the named spell for real on this minion (both phases; golden twice)
@@ -1147,7 +1147,7 @@ export type EffectFactoryId =
   | 'rallyBuffHandTribePerTribePlayedTurn' // War Colt (2026-12-11): Rally, a random `tribe` minion in hand gains +attack/+health for every `tribe` minion played this turn, permanently (both phases)
   | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
   | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
-  | 'afterTribeAttackBuffTribe' // Bloodmoon Alpha: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
+  | 'afterTribeAttackBuffTribe' // Bloodmoon: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
   | 'handSummonOnTribeDeath' // Griff (passive marker, read at combat's death site): while this is in HAND, a friendly `tribe` death summons a copy of it (the Spirit hand-summon), once per combat
   | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
   | 'equipmentReturnToHandBuff' // Leash: the aimed `tribe` minion returns to hand and gains +attack/+health (recruit)
@@ -4880,7 +4880,7 @@ export interface CombatContext {
   playedThisTurnFor(side: Side, tribe: Tribe): number;
   /** Minions of ANY of `tribes` this side's run has played THIS GAME (War Colt). Optional so a test context reads 0. */
   playedThisGameFor?(side: Side, tribes: readonly string[]): number;
-  /** Run `fn` once the attack now resolving has finished its swing (Bloodmoon Alpha's "After a friendly Beast
+  /** Run `fn` once the attack now resolving has finished its swing (Bloodmoon's "After a friendly Beast
    *  attacks"). With no attack in progress it runs at once. Optional so a test context runs it at once. */
   afterSwing?(fn: () => void): void;
   /** Per-side cards bought this recruit turn (Frenzied Excavator's Start-of-Combat Ruby scaler). */

@@ -128,7 +128,7 @@ describe('Piggy: Sell 6 minions, +1 max Gold (owner balance 2026-12-11, was +2)'
   });
 });
 
-describe('Gold Miner: spend 25 Gold, Discover a Tier 5 Dwarf', () => {
+describe('Pluck: spend 25 Gold, Discover a Tier 5 Dwarf', () => {
   it('opens one Discover of Tier 5 Dwarves; Gilded opens two', () => {
     const s = poke(full('dw_goldminer'));
     expect(discovers(s)).toBe(1);
@@ -220,7 +220,7 @@ describe('Vault Guard: spend 40 Gold, evolve into Vault Lord', () => {
   });
 });
 
-describe('Rookie Miner: get 10 Rubies, Discover a Tier 3 Kobold', () => {
+describe('Rookie: get 10 Rubies, Discover a Tier 3 Kobold', () => {
   it('counts each Ruby that lands in hand (a Prospector played beside it)', () => {
     const s = play(run([armed('k_rookieminer', 'q')], [card('k_chipwick', 'p')]), 'p');
     expect(at(s, 'q').minionQuestProgress).toBe(1);
@@ -315,7 +315,7 @@ describe('Lapidary: Equip Loupe (2), the Rubies in your hand become Special Rubi
     expect(got.slice(0, 2).every((c) => SPECIAL_RUBY_IDS.includes(c.cardId))).toBe(true);
     expect(s.hand.some((c) => c.cardId === 'ruby')).toBe(false);
   });
-  it('is not "getting" a Ruby: a Rookie Miner on the board counts nothing for the change', () => {
+  it('is not "getting" a Ruby: a Rookie on the board counts nothing for the change', () => {
     const before = play(run([armed('k_rookieminer', 'q')], [card('k_lapidary', 'l'), ruby('r1'), ruby('r2')]), 'l');
     const s = act(before, { type: 'activateEquipment' });
     expect(at(s, 'q').minionQuestProgress ?? 0).toBe(0);

@@ -335,13 +335,13 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
   'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
   'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
-  'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Hellfire Tyrant: the damaged Demon's volley is its own wave
+  'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
   'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
   'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
   'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)
   'factory:cardsPlayedImproveSelf:cardsPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Sunscale (the improve)
-  'factory:battlecryGrantRandomSpell:onSell': { policy: 'ownBeat', family: 'economy' }, // Scroll Runt: Sell, get a random Tier 1 spell
-  'factory:battlecryGrantMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Herald (Town Crier evolved): End of Turn, get a Brood Whelp
+  'factory:battlecryGrantRandomSpell:onSell': { policy: 'ownBeat', family: 'economy' }, // Scrollby: Sell, get a random Tier 1 spell
+  'factory:battlecryGrantMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Earwing (Earphones evolved): End of Turn, get a Brood Whelp
   'rune:rune_roost:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Roost: every Dragon played, your board Dragons +1/+2
   // Kobe (owner rework 2026-09-18): "when this takes damage" — the Rubies land through the standard Ruby-landed
   // cue inside the hit that caused them, the Target Dummy / Faultline Scrapper shape (a damage reaction, not a beat).
@@ -1449,7 +1449,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
   'factory:rallyBuffHandTribePerTribePlayedTurn:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt: a Beast in hand, per Beast played this turn
   'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
-  'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon Alpha
+  'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon
   'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat
   'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)
   'rune:rune_gilded_wings:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Transcendant (no Triple Reward)

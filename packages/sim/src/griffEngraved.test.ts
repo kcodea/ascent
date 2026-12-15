@@ -46,7 +46,7 @@ const griff = (over: Partial<Hand[number]> = {}): Hand =>
   [{ uid: 'g', cardId: 'b2_griff', attack: 3, health: 3, keywords: ['EG'], golden: false, ...over }]; // the keyword GRANTED
 const griffSummons = (events: readonly CombatEvent[], side: 'player' | 'enemy' = 'player') =>
   events.filter((e): e is Extract<CombatEvent, { type: 'summon' }> => e.type === 'summon' && e.side === side && e.minion.cardId === 'b2_griff');
-/** A Taunt pup dies first (Griff's trigger); Bloodmoon Alpha then gives every Beast +4/+6 after each Beast attack. */
+/** A Taunt pup dies first (Griff's trigger); Bloodmoon then gives every Beast +4/+6 after each Beast attack. */
 const beasts = (): BoardMinion[] => [bm('pup', 'p1', 1, 1, { keywords: ['T'] }), bm('b2_bloodmoon', 'bm', 1, 5000)];
 const wall = (): BoardMinion[] => [bm('nanobot', 'w', 5, 300)];
 
@@ -77,7 +77,7 @@ describe('a Griff GRANTED Engraved (the engine rule, R-GRIFF-ENGRAVED-01)', () =
     const r = fight([bm('b2_griff', 'gb', 3, 5000, { keywords: ['EG'] }), bm('b2_bloodmoon', 'bm', 1, 5000)], wall());
     const kept = (r.playerPermaBuffs ?? []).filter((b) => b.sourceUid === 'gb');
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.every((b) => b.engraved && b.label === 'Bloodmoon Alpha')).toBe(true);
+    expect(kept.every((b) => b.engraved && b.label === 'Bloodmoon')).toBe(true);
     expect(kept.reduce((n, b) => n + b.attack, 0)).toBeGreaterThan(0);
   });
 
@@ -86,7 +86,7 @@ describe('a Griff GRANTED Engraved (the engine rule, R-GRIFF-ENGRAVED-01)', () =
     expect(griffSummons(r.events)).toHaveLength(1);
     const home = (r.playerHandBuffs ?? []).filter((b) => b.uid === 'g');
     expect(home.length).toBeGreaterThan(0);
-    expect(home.every((b) => b.label === 'Bloodmoon Alpha')).toBe(true);
+    expect(home.every((b) => b.label === 'Bloodmoon')).toBe(true);
     const copy = griffSummons(r.events)[0]!.minion.uid;
     const gained = r.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.target === copy)
       .reduce((n, e) => n + e.attack, 0);
@@ -111,7 +111,7 @@ describe('a Griff GRANTED Engraved (the engine rule, R-GRIFF-ENGRAVED-01)', () =
     expect(griffSummons(s.lastCombat!.events)).toHaveLength(1);
     expect(g.attack).toBeGreaterThan(3);
     expect(g.health).toBeGreaterThan(3);
-    expect(JSON.stringify(g.buffs ?? [])).toContain('Bloodmoon Alpha');
+    expect(JSON.stringify(g.buffs ?? [])).toContain('Bloodmoon');
   });
 });
 

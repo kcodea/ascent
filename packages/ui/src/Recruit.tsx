@@ -4868,14 +4868,14 @@ export function Recruit() {
   const boardViews = useMemo(
     () => perfMonitor.measure('view:board', () => {
       const fresh = new Map(displayBoard.map((m) => {
-        const v = instView(m, run.tier, eotAnimStats?.[m.uid] ?? sotShownStats(sotHeld, m.uid, m.attack, m.health), spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs?.cling, run.fodderConsumedThisTurn, { ...live, onBoard: true, eotTickOverride: eotAnimTick?.[m.uid] });
+        const v = instView(m, run.tier, eotAnimStats?.[m.uid] ?? sotShownStats(sotHeld, m.uid, m.attack, m.health), spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs?.cling, run.fodderConsumedThisTurn, { ...live, onBoard: true, goldHeld: run.embers /* the Gold plate: within reach (R-TEXT-GOLD-PLATE-01) */, eotTickOverride: eotAnimTick?.[m.uid] });
         const tint = ancientRiseTint(run, m); // Ancients × Lord of the Risen (War): the Undying target's Rise is RED
         return [m.uid, tint ? { ...v, riseTint: tint } : v] as const;
       }));
       boardViewCache.current = stabilizeViewMap(fresh, boardViewCache.current);
       return boardViewCache.current;
     }),
-    [displayBoard, run.ancients, run.ancientsEnabled, run.heroId, run.tier, eotAnimStats, sotHeld, eotAnimTick, spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs, run.fodderConsumedThisTurn, live],
+    [displayBoard, run.ancients, run.ancientsEnabled, run.heroId, run.tier, eotAnimStats, sotHeld, eotAnimTick, spellBonus, spellBonusH, run.spellsThisTurn, run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, ftbBonus, run.wave, run.spellsCast, run.cardBuffs, run.fodderConsumedThisTurn, live, run.embers],
   );
   // R-HAND-02 (owner 2026-09-09): a hand card a combat effect buffs grows ON ITS BEAT. The replay's reached
   // deltas ride the same stat-override slot the End-of-Turn animation uses, on top of the run hand's stats;

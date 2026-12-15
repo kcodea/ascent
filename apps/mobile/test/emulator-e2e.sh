@@ -23,7 +23,7 @@ trap 'kill $SERVER 2>/dev/null' EXIT
 
 adb install -r "$APK" >/dev/null || { echo "FAIL: install"; exit 1; }
 
-feed()   { node "$HERE/fakeFeed.mjs" "$FEED" "$1" >>"$OUT/feed.log" 2>&1; }
+feed()   { node "$HERE/fakeFeed.mjs" "$FEED" "$@" >>"$OUT/feed.log" 2>&1; }
 # Start the app and make sure it is really running: a start straight after clearing data is sometimes dropped.
 launch() { local i=0; while [ "$i" -lt 5 ]; do adb shell am start -n "$PKG/.MainActivity" >>"$OUT/am-start.log" 2>&1; sleep 3; [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] && return 0; i=$((i + 1)); done; echo "NOTE: the app did not start"; return 1; }
 stop()   { adb shell am force-stop "$PKG"; }
@@ -84,6 +84,30 @@ else
   note "the silent pack never started (see 6-silent.log)"
 fi
 save 6-silent
+
+# 7-9. THE RUNNING GAME UPDATES ITSELF (R-MOBILE-UPDATE-01). These need the stand-in pack to carry the real game-side
+#      update code (UPDATER_JS); without it they are skipped.
+if [ -n "${UPDATER_JS:-}" ]; then
+  # 7. Up to date: the pack asks the feed and finds nothing newer.
+  feed good 9.9.1; fresh; launch
+  if wait_for 120 "[fake-pack] checked current"; then pass "the running game finds it is up to date"; else fail "the running game did not report 'current'"; fi
+  save 7-update-current
+
+  # 8. A newer pack appears: the running game downloads it, switches to it, and the new one starts.
+  feed good 9.9.2; stop; adb logcat -c; launch
+  if wait_for 60 "[fake-pack] update available 9.9.2"; then pass "the running game sees the newer pack"; else fail "the newer pack was not seen"; fi
+  if wait_for 120 "[fake-pack] ready 9.9.2"; then pass "it downloaded the newer pack and restarted into it"; else fail "the newer pack never started"; fi
+  save 8-update-applied
+
+  # 9. A newer game that needs a newer app: not downloaded, the player is pointed at the store.
+  feed store 9.9.3; stop; adb logcat -c; launch
+  if wait_for 60 "[fake-pack] checked store 9.9.3"; then pass "a newer game for a newer app points at the store"; else fail "the store answer was not given"; fi
+  sleep 6
+  if logs | grep -qF "[fake-pack] ready 9.9.3"; then fail "a pack for a newer app was installed"; else pass "it was not installed"; fi
+  save 9-update-store
+else
+  note "UPDATER_JS not set: the in-game update cases were skipped"
+fi
 
 cat "$OUT/summary.md"
 exit "$FAILED"

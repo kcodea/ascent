@@ -13,8 +13,10 @@ android {
     defaultConfig {
         applicationId "com.kcodea.ascent"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Set by .github/workflows/mobile-release.yml (-PascentVersionCode / -PascentVersionName); a local or CI debug
+        // build keeps the placeholders. Google Play needs versionCode to only ever go up.
+        versionCode((project.findProperty('ascentVersionCode') ?: '1') as int)
+        versionName((project.findProperty('ascentVersionName') ?: '0.0.0') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +24,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // THE UPLOAD KEY comes from the environment in the release workflow and is never in the repository. With no key
+    // (a pull request, a local build) the release bundle is simply left unsigned.
+    signingConfigs {
+        release {
+            def ks = System.getenv('ASCENT_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ASCENT_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ASCENT_KEY_ALIAS')
+                keyPassword System.getenv('ASCENT_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (System.getenv('ASCENT_KEYSTORE_FILE')) signingConfig signingConfigs.release
+            // Not minified: the shell is tiny, and shrinking can strip code the plugins reach by name. The emulator
+            // test runs the debug build, so a release-only breakage would go unseen.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

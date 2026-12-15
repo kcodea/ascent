@@ -123,8 +123,8 @@ and only so they can provide that service:
 |---|---|
 | Supabase | Stores accounts, game data and files; sends sign-in emails through its email provider, Resend |
 | Cloudflare | Runs live matches, friends and chat, and hosts the website |
-| GitHub | Hosts the Windows download; the Windows app checks it for updates |
-| Apple and Google | Distribute the mobile apps and deliver their updates |
+| GitHub | Hosts the game downloads; the Windows app and the mobile apps check it for updates and download the game from it |
+| Apple and Google | Distribute the mobile apps |
 | Discord | Receives automated alerts for our team when the game has problems. These contain counts and error summaries, never account details |
 
 Each of these companies receives your IP address when your device connects to it, as any internet service does.
@@ -169,7 +169,7 @@ it for you.
 - **Get a copy of your information:** email us and we will send it to you.
 - **Delete your information:** use the in-game option above, or email us.
 - **Hide your activity from friends:** Settings.
-- **Block a player:** from the friends list.
+- **Block a player:** from that player's card or page, or the friends list.
 
 Depending on where you live (for example the European Union, the United Kingdom or California), you may have
 additional legal rights over your information, including the right to object to how it is used and to complain to

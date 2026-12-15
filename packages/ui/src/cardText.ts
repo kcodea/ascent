@@ -1567,6 +1567,11 @@ export interface StepProgress {
   /** An AVENGE meter: `Card` draws `current` of `total` as a tally (`AvengeTally`) instead of x/N text
    *  (R-TEXT-AVENGE-TALLY-01). Cyclic like the text was: N of N on the death that fires, then 1. */
   avenge?: true;
+  /** A GOLD SPEND meter: `Card` draws it as the filling plate (`GoldPlate`) instead of x/N text (R-TEXT-GOLD-PLATE-01).
+   *  `current` of `total` is Gold spent toward the next fire, cyclic like the text was. */
+  gold?: true;
+  /** GOLD SPEND: the Gold in hand, set by the Shop caller, so the plate can show it is within reach. */
+  goldHeld?: number;
 }
 
 /**
@@ -1693,7 +1698,7 @@ export function stepProgress(
   // Gold-meter payoffs re-fire every N Gold SPENT while on the board (the `goldTick` meter). SHOP-phase —
   // `goldTick` is a recruit accrual (undefined in combat, where no Gold is spent), so it shows on the shop board.
   const goldSpent = def.effects.find((e) => e.on === 'goldSpent' && (e.params as { every?: number } | undefined)?.every !== undefined);
-  if (goldSpent) return p.goldTick === undefined ? null : cyc(p.goldTick, goldSpentEvery(cardId, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)), !!p.deepBond, !!p.highKing));
+  if (goldSpent) return p.goldTick === undefined ? null : { ...cyc(p.goldTick, goldSpentEvery(cardId, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)), !!p.deepBond, !!p.highKing)), gold: true };
   // Rope Wrangler (any End-of-Turn `castSpell` with a `perGold` repeat): "Repeat for every 10 Gold spent this turn".
   // The readout under the minion is the turn's Gold spent toward the NEXT repeat, N/10, cyclic like the gold
   // meter above (owner ask 2026-10-13: "needs a gold spent counter under him in recruit phase"). Read off the run's
@@ -1703,7 +1708,7 @@ export function stepProgress(
   if (perGold) {
     if (p.goldSpentTurn === undefined) return null; // combat: no Gold is spent mid-fight
     const step = cyc(Math.max(0, p.goldSpentTurn), Math.max(1, n((perGold.params as { perGold?: number }).perGold, 10)));
-    return { ...step, label: `${step.current}/${step.total}` }; // owner 2026-10-13: plain "x/y", no "Gold"
+    return { ...step, label: `${step.current}/${step.total}`, gold: true }; // drawn as the Gold plate (R-TEXT-GOLD-PLATE-01); the label is the text fallback
   }
   // Hot Hands (Cascades, 2026-11-29): "Every 4th Ruby you cast from your hand", counted per copy while it stands
   // on the board (its own `rubyCastTick`), N/4. A Shop accrual: combat passes no tick (no Ruby is cast from hand

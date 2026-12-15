@@ -7,10 +7,10 @@ name: mobile
 # Its own Node: the Capacitor CLI needs Node 24, the rest of the repo's CI is on Node 20.
 on:
   pull_request:
-    paths: ['apps/mobile/**', '.github/workflows/mobile.yml']
+    paths: ['apps/mobile/**', 'packages/ui/src/mobileShell.ts', 'packages/ui/src/mobileUpdate.ts', '.github/workflows/mobile.yml']
   push:
     branches: [main]
-    paths: ['apps/mobile/**', '.github/workflows/mobile.yml']
+    paths: ['apps/mobile/**', 'packages/ui/src/mobileShell.ts', 'packages/ui/src/mobileUpdate.ts', '.github/workflows/mobile.yml']
   workflow_dispatch:
 
 concurrency:
@@ -64,10 +64,14 @@ jobs:
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ASCENT-shell-debug.apk"
           ls -l "$GITHUB_WORKSPACE"/ASCENT-shell-*.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      # The real game-side update code, as one script for the emulator test's stand-in pack (R-MOBILE-UPDATE-01).
+      - run: node apps/mobile/test/bundleUpdater.mjs "$GITHUB_WORKSPACE/updater.js"
       - uses: actions/upload-artifact@v4
         with:
           name: ASCENT-shell-android
-          path: ASCENT-shell-*.apk
+          path: |
+            ASCENT-shell-*.apk
+            updater.js
           retention-days: 14
 
   android-emulator:
@@ -94,7 +98,7 @@ jobs:
           disk-size: 4096M
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash apps/mobile/test/emulator-e2e.sh ASCENT-shell-test.apk
+          script: UPDATER_JS=updater.js bash apps/mobile/test/emulator-e2e.sh ASCENT-shell-test.apk
       - name: Summary
         if: always()
         run: cat e2e-out/summary.md >> "$GITHUB_STEP_SUMMARY" || true

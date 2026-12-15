@@ -603,6 +603,9 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   been played and lost first. Closing the game on hero select is neither a penalty nor a reroll: the next launch
   reopens hero select on the **same heroes**. Backing out costs nothing when the game could not have been rated
   (offline, so the lobby would be all-generated). Source: `packages/ui/src/rank/rankedEntry.ts`.
+- **Ranked needs the newest version** (owner 2026-12-15, R-RANKED-LATEST-01). When a newer release is out, START is
+  disabled on Ranked and Ranked Duos and says which version to update to. A game already under way finishes and is
+  rated as usual; every other mode stays open. The game checks for a release by itself every few minutes.
 - **The opponents are chosen before your heroes** (owner 2026-10-31, R-RANKED-OPPONENTS-FIRST-01: *"i want the players in
   ranked modes to get their options technically after the opponents are chosen, so it forces more variety in hero
   selection"*). "Yes" picks the seven seats first, by the usual rules (your medal's band and its widening, the 4-seat
@@ -3211,6 +3214,13 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
   Aspect, Leeds) keep the furthest copy's meter (R-GILD-PROGRESS-01).
 
 ---
+
+### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
+
+A spell cast from hand is removed from the hand first, then its effect runs. A spell cast as the last card of a full hand
+therefore has room for the card it gives (Mirror Image's copy, Reinforcing Ale's minion). It applies to Shop spells
+(aimed or untargeted), Gifts and Reward spells. A refused cast changes nothing: the spell stays in hand. Before this
+the spell left after its effect, and the given card was lost at 10 cards.
 
 ### "A card buffed in hand keeps the buff" — permanent, every phase (owner rule 2026-09-09, R-HAND-02)
 

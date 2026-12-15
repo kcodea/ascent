@@ -22060,4 +22060,106 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-RANKED-LATEST-01',
+    title: 'A new Ranked game needs the newest published version; a game under way always finishes',
+    statement:
+      'A player on a version older than the newest published release cannot START a new rated game (Ranked, Ranked Duos) until they update. '
+      + 'A game already under way is never interrupted by a release: it plays to its end and is rated as usual. Every unrated mode stays open on an older version. '
+      + 'The running game learns of a release by itself, on every platform, without a restart. '
+      + 'Not knowing never locks: with no answer about the newest version, Ranked stays open; once a newer version has been seen, it stays known. '
+      + 'The lock always says which version is out and how to get it on that platform.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'we need to make sure players are playing on the newest version. can we have it so they cannot play ranked if they are on an older version? any current games can continue until complete, but after that all ranked shoudl be unavailable until updated' },
+      { kind: 'code', ref: 'packages/ui/src/latestVersion.ts (the check and the lock); packages/ui/src/partyHome/PartyHome.tsx (START); packages/ui/src/Title.tsx (partyStart)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-15 (feat/ranked-needs-latest). PARTIAL: the lock is in the game, not on the server. The rating upload still accepts a result from any version, so a modified or offline-at-the-wrong-moment client is not stopped; '
+      + 'Ranked Duos is additionally refused by the Versus Worker when the content revision differs. The newest version is read from the public GitHub release feed every 10 minutes and when the window returns to view; a development server never asks. '
+      + 'A player who never reaches the feed (blocked network) is never locked.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/latestVersion.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-MOBILE-PACK-01',
+    title: 'Every release carries the phone version of the game, built from the same build as the desktop release',
+    statement:
+      'Every release publishes the phone pack (ASCENT-phone.zip) and its manifest (phone.json) beside the desktop files, so the phone apps and the PC app update from one release. '
+      + 'The phone pack is made from the very web build the desktop release uses, with only the full-size images that have a phone-sized copy left out, and with the game\'s start page at the top of the zip. '
+      + 'The manifest names the release version, the app shell version the pack needs, and the zip\'s exact size and checksum, and is written only when the zip is exactly the files that were staged. '
+      + 'A release is not published without both phone files, and is not reported as shipped until the published manifest names the new version and the published zip is the size it names.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, asked "Want me to start on publishing the phone version of the game with each release?"', quote: 'Yes, start it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10, the original ask for the mobile apps', quote: 'we would also need to be able to update it at the same time we update the PC version' },
+      { kind: 'code', ref: 'apps/mobile/pack/phonePackBuild.mjs (stage + manifest); .github/workflows/desktop-release.yml step "Build the phone pack", artifact ascent-phone-<version>, publish job; apps/desktop/ship/shipLib.mjs (RELEASE_ASSETS, phoneFeedProblem, phoneZipProblem); scripts/ship.mjs step 7' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/phone-pack-release). The release workflow stages, zips and checks the phone pack on every run, pull requests included; a publish run attaches both files; ship requires them on the draft and checks the published feed. '
+      + 'A local dry run on a real production build gave 7,048 files, 291 MB staged, a 270 MB zip. '
+      + 'PARTIAL: no real release has carried the pack yet (the first Ship Ascent after this merges is the first), no phone has downloaded one, and nothing checks that the game inside the pack never asks for an image that was left out, beyond the shell forcing the phone art path (R-MOBILE-SHELL-01). '
+      + 'A failure building the phone pack fails the release run, so it also holds the desktop release.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/pack/phonePackBuild.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-MOBILE-UPDATE-01',
+    title: 'In the phone app, a newer game is offered on the main screen, downloaded only when asked, and never restarts a match',
+    statement:
+      'Inside the phone app the running game asks the release feed whether a later version exists, when the main screen appears and when the player returns to the app. '
+      + 'Only a later version made for this app is offered; it is never a downgrade and never the version already running. '
+      + 'The download starts only when the player taps, and carries the feed\'s checksum so a wrong file is refused. '
+      + 'A finished download is used at the next start of the app; the app restarts sooner only when the player taps, and the notice exists only on the main screen, so a match is never interrupted. '
+      + 'A later game that needs a newer app is never downloaded: the player is told to update the app in the store. '
+      + 'With no connection, and outside the app, nothing is said.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, after the plan "the game checking for a newer version while it runs, with the update ready notice"', quote: 'ok start on the update notice' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10, the original ask', quote: 'we would also need to be able to update it at the same time we update the PC version' },
+      { kind: 'code', ref: 'packages/ui/src/mobileUpdate.ts (rules, feed check, download, apply), MobileUpdateNotice.tsx mounted in partyHome/PartyHome.tsx beside UpdateReadyNotice; apps/mobile/capacitor.config.ts (built-in version = runtime), apps/mobile/src/boot.ts (test feed hand-over); apps/mobile/test/emulator-e2e.sh cases 7-9' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/mobile-update-notice). ASKING BEFORE DOWNLOADING is an implementer default, not an owner ruling: a pack is about 270 MB and the app cannot yet tell Wi-Fi from mobile data, so it never downloads by itself; the desktop app, by contrast, downloads without asking. '
+      + 'PARTIAL: nothing forces an update, so a phone can stay on an old game until the player taps (the Versus server refuses a client whose engine is too old, as for any client); each update is the whole pack; nothing has run on a real phone.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/mobileUpdate.test.ts', 'apps/mobile/runtime.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-MOBILE-STORE-01',
+    title: 'The phone apps are built and signed only by a hand-started workflow that reaches the stores\' test tracks and never the public',
+    statement:
+      'The iOS and Android apps are built, signed and uploaded only by a workflow a person starts by hand. '
+      + 'It uploads only when asked, and only to the stores\' test tracks (TestFlight, Google Play internal testing as a draft); making a build public is always a person\'s action in the store. '
+      + 'No signing key, certificate or store credential is ever in the repository: they come from repository secrets, are checked before the build, and are removed from the build machine afterwards. '
+      + 'The version and build number shown in the stores come from the workflow run. '
+      + 'A pull request that touches the apps builds both in their release configuration, unsigned and with no secrets.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, about the list whose item 3 was "Signing and upload pipelines for TestFlight and Google Play\'s test track"', quote: 'do everything you can. dont ask me for input an djust keep going until that list is done' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11, the store accounts decision', quote: 'no i will not be buying a mac' },
+      { kind: 'code', ref: '.github/workflows/mobile-release.yml; apps/mobile/android/app/build.gradle (signingConfigs, version properties); apps/mobile/ios/ExportOptions.plist; apps/mobile/ios/App/App/Info.plist (ITSAppUsesNonExemptEncryption); docs/mobile-release.md' },
+    ],
+    currentBehaviour:
+      'Written 2026-12-15 (feat/mobile-release-pipeline). PARTIAL: iPhone signing is proven (first signed build 2026-12-15; the archive is unsigned and the export signs for the App Store, so no registered device is needed). Android signing and the Google Play upload have never run. '
+      + 'The iOS build is iPhone-only (an implementer default). The Android release build is not minified (an implementer default).',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/release.test.ts', 'apps/mobile/runtime.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

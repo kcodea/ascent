@@ -17,6 +17,8 @@ export const RELEASE_ASSETS: string[];
 export function verifyDraft(release: { isDraft?: boolean; targetCommitish?: string; assets?: { name: string }[] } | null, o: { sha: string }): { ok: boolean; reason: string };
 export function packFeedProblem(text: string | null | undefined, version: string): string | null;
 export function packZipProblem(assets: ReadonlyArray<{ name?: string; size?: number }> | null | undefined, packText: string | null | undefined): string | null;
+export function phoneFeedProblem(text: string | null | undefined, version: string): string | null;
+export function phoneZipProblem(assets: ReadonlyArray<{ name?: string; size?: number }> | null | undefined, phoneText: string | null | undefined): string | null;
 export function parseArgs(argv: string[]): { bump: 'patch' | 'minor' | 'major'; dry: boolean; resume: boolean; rescore: boolean; keepArt: boolean; error: string | null };
 export const COMBAT_DIRS: string[];
 export const COMBAT_FILES: string[];

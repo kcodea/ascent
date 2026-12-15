@@ -10255,6 +10255,24 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
 .avtally .avt-mark.cross.on { animation-name: avtcross; }
 @keyframes avtstroke { 0% { transform: scaleY(0.2); opacity: 0; } 60% { transform: scaleY(1.12); opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
 @keyframes avtcross { 0% { transform: rotate(-28deg) scaleX(0.2); opacity: 0; } 100% { transform: rotate(-28deg) scaleX(1); opacity: 1; } }
+/* THE GOLD PLATE (R-TEXT-GOLD-PLATE-01): a Gold spend meter. The plate fills with gold from the left (one layer scaled
+   on X: transform only, a short one-shot transition), and the number is the Gold LEFT. No coin: the Spend medallion is on the card above. */
+.goldplate { min-width: 3em; padding: 0.16em 0.46em 0.16em 0.26em; justify-content: flex-start; gap: 0.2em; font-weight: 800; line-height: 1; color: #fff; }
+.goldplate .gp-clip { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: 0.34em; pointer-events: none; }
+.goldplate .gp-fill {
+  position: absolute; inset: 0 34% 0 0; transform-origin: 0 50%;
+  background: linear-gradient(180deg, #e2a933 0%, #94600f 100%); box-shadow: inset -0.06em 0 0 #ffe9a8;
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.goldplate .gp-num { margin-left: auto; font-variant-numeric: tabular-nums; text-shadow: 0 0.06em 0.1em #000; }
+/* READY: the Gold in hand finishes it. A gold rim and a STATIC glow (nothing loops). */
+.goldplate.ready, .goldplate.fired { border-color: #ffc94a; }
+.goldplate.ready .gp-num { color: #ffe9a8; }
+.goldplate.ready::before, .goldplate.fired::before {
+  content: ''; position: absolute; inset: -0.12em; z-index: -2; border-radius: 0.55em; pointer-events: none;
+  box-shadow: 0 0 0.35em 0.12em rgba(255, 200, 80, 0.95);
+}
+.goldplate.ready::before { opacity: 0.7; }
 /* FIRED: the full tally flashes once (a one-shot glow on a static layer, opacity only), then the reset shows. */
 .avtally.full { border-color: #ffc94a; }
 .avtally.full::before {

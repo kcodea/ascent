@@ -43,7 +43,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -53,6 +53,7 @@ const WORKFLOW = 'desktop-release.yml';
 const INSTALLER_LINK = `https://github.com/${REPO}/releases/latest/download/ASCENT-Setup.exe`;
 const FEED = `https://github.com/${REPO}/releases/latest/download/latest.yml`;
 const PACK_FEED = `https://github.com/${REPO}/releases/latest/download/pack.json`;
+const PHONE_FEED = `https://github.com/${REPO}/releases/latest/download/phone.json`;
 
 const args = parseArgs(process.argv.slice(2));
 if (args.error) { console.error(`
@@ -287,6 +288,32 @@ try {
 }
 if (zipProblem !== null) die(`published, but the pack zip check failed: ${zipProblem}. The release IS published; check it by hand (the state file is kept).`);
 console.log('  ✓ ASCENT-pack.zip matches pack.json');
+
+// The phone apps find the game through phone.json (R-MOBILE-PACK-01): it must name the new version, and the zip the
+// release serves must be exactly the size it names, or every phone's download fails its check.
+let phoneProblem = 'nothing fetched yet';
+let phoneText = null;
+for (let i = 0; i < 12 && phoneProblem !== null; i++) {
+  try {
+    const res = await fetch(PHONE_FEED, { redirect: 'follow' });
+    phoneText = res.ok ? await res.text() : null;
+    phoneProblem = res.ok ? phoneFeedProblem(phoneText, plan.version) : `HTTP ${res.status}`;
+  } catch (e) {
+    phoneProblem = `not reachable (${e?.message ?? e})`;
+  }
+  if (phoneProblem !== null) await sleep(5000);
+}
+if (phoneProblem !== null) die(`published, but the phone feed check failed: ${PHONE_FEED}: ${phoneProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log(`  ✓ phone.json reports ${plan.version}`);
+let phoneZip;
+try {
+  const released = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'assets']));
+  phoneZip = phoneZipProblem(released?.assets, phoneText);
+} catch (e) {
+  phoneZip = `could not read the release assets (${e?.message ?? e})`;
+}
+if (phoneZip !== null) die(`published, but the phone zip check failed: ${phoneZip}. The release IS published; check it by hand (the state file is kept).`);
+console.log('  ✓ ASCENT-phone.zip matches phone.json');
 
 rmSync(STATE, { force: true });
 console.log(`

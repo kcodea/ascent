@@ -28,7 +28,8 @@
  * PERFORMANCE: static paint; motion is one-shot transform / opacity (the cards rise in, hover lifts). At most four
  * portraits; on a phone they are the 256 px thumbnails (`heroThumb`).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { onLatestVersion, rankedLockReason, watchLatestVersion } from '../latestVersion';
 import { levelProgress } from '@game/progression';
 import { currentTrial, UNRANKED_OPEN, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
 import { heroThumb } from '../art';
@@ -78,6 +79,7 @@ import { usePhLayer } from './shell/usePhLayer';
 import { ChangeNameDialog, selfCardMenu, type CardMenuItem } from './ChangeName';
 import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import { UpdateReadyNotice } from '../UpdateReadyNotice';
+import { MobileUpdateNotice } from '../MobileUpdateNotice';
 import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationReveal/startPractice';
 import './partyHome.css';
 import { CupPanel } from '../aetherCup/CupPanel';
@@ -278,6 +280,9 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   let note: string | null = seatNote;
   let startOk = true;
   let onStart: () => void = () => undefined;
+  // RANKED NEEDS THE NEWEST VERSION (R-RANKED-LATEST-01): the reason a NEW ranked game cannot start, or null.
+  const rankedLock = useSyncExternalStore(onLatestVersion, rankedLockReason);
+  useEffect(() => watchLatestVersion(), []);
   switch (mode.id) {
     case 'ranked': onStart = () => onRankedStart('solo'); break;
     case 'duos':
@@ -319,6 +324,9 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     case 'learn': onStart = () => startTutorial(LEARN_ASCENT); break;
     case 'learnancients': onStart = () => startTutorial(LEARN_ANCIENTS); break;
   }
+
+  // An older version: no NEW Ranked or Ranked Duos game. A Duos game already under way keeps its "In game" START.
+  if (rankedLock && (mode.id === 'ranked' || (mode.id === 'duos' && !inGame))) { startOk = false; startLabel = 'Start'; onStart = () => undefined; note = rankedLock; }
 
   // THE SERVER LINE: its own line under the mode's note, so the mode's hint always shows. Only on the modes that use the
   // Versus server, cleared on a mode change and on recovery (a stale error never follows you to another mode).
@@ -583,6 +591,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       </button>}
       {/* DESKTOP AUTO-UPDATE: "Update vX downloaded", under START while the main screen is up (R-UPDATE-NOTICE-SEEN-01). */}
       <UpdateReadyNotice />
+      {/* THE PHONE APP: a newer game is available / downloading / ready, same plate and spot (R-MOBILE-UPDATE-01). */}
+      <MobileUpdateNotice />
       <div className="ph-side ph-side-r">
         {/* On a phone the side panel is a drawer: the mode's settings are one press from START. */}
         {phone && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={() => { sfx.pulse(); toSettings.current = true; setDrawerIsMode(true); setSideTab('settings'); setFriendsOpen(true); }}>Options</PhButton>}

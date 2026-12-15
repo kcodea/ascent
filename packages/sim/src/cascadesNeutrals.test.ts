@@ -109,8 +109,8 @@ describe('Stopwatch', () => {
 describe('White Belt Walter (owner 2026-12-15): play 5 minions, Discover a spell and a minion', () => {
   const W = 'n2_whitebeltwalter';
   const kinds = (st: RunState): string[] => [...(st.discover ?? [])].length === 0 ? [] : [st.discover!.every((id) => !!CARD_INDEX[id]!.spell) ? 'spell' : 'minion'];
-  it('is a Tier 5 Neutral 5/5 whose Quest is 5 minions of any type', () => {
-    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 5, attack: 5, health: 5 });
+  it('is a Tier 5 Neutral 7/7 whose Quest is 5 minions of any type', () => {
+    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 5, attack: 7, health: 7 });
     expect(CARD_INDEX[W]!.quest).toEqual({ goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } });
   });
   it('counts each minion played, whatever its type', () => {

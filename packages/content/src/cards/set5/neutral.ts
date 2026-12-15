@@ -101,14 +101,13 @@ export const SET5_NEUTRALS: CardDef[] = [
   {
     // WHITE BELT WALTER (owner 2026-12-15): "create new neutral T5 minion: White Belt Walter -> Quest: Play 5 minions.
     // Reward: Discover a Spell and Minion." Any minion played counts. The Reward is two Discovers, the spell first
-    // (`withSpell`), the minion from your Shop tier. Gilded doubles both. 5/5 is the tier's plain line here (the owner
-    // gave no stats). Appended last: pool order seeds the Shop.
+    // (`withSpell`), the minion from your Shop tier. Gilded doubles both. 7/7 (owner 2026-12-15: "make walter a 7/7"). Appended last: pool order seeds the Shop.
     id: 'n2_whitebeltwalter',
     name: 'White Belt Walter',
     tribe: 'neutral',
     tier: 5,
-    attack: 5,
-    health: 5,
+    attack: 7,
+    health: 7,
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } },

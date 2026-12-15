@@ -4,7 +4,7 @@
  *   node scripts/mobile-icons.mjs
  *
  * Draws every size both apps need from the two pictures Mike picked (2026-12-15, the painterly gold A):
- *   apps/mobile/art/icon.png  the A on near-black, square and opaque: the iPhone icon, Android's older square icon and
+ *   apps/mobile/art/icon.png  the A on near-black with its glow, square and opaque: the iPhone icon, Android's older square icon and
  *                             the store icons
  *   apps/mobile/art/mark.png  the same A alone, transparent: Android's round and layered icons, the opening screen
  *

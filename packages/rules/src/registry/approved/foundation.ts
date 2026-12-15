@@ -22047,4 +22047,29 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-RANKED-LATEST-01',
+    title: 'A new Ranked game needs the newest published version; a game under way always finishes',
+    statement:
+      'A player on a version older than the newest published release cannot START a new rated game (Ranked, Ranked Duos) until they update. '
+      + 'A game already under way is never interrupted by a release: it plays to its end and is rated as usual. Every unrated mode stays open on an older version. '
+      + 'The running game learns of a release by itself, on every platform, without a restart. '
+      + 'Not knowing never locks: with no answer about the newest version, Ranked stays open; once a newer version has been seen, it stays known. '
+      + 'The lock always says which version is out and how to get it on that platform.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'we need to make sure players are playing on the newest version. can we have it so they cannot play ranked if they are on an older version? any current games can continue until complete, but after that all ranked shoudl be unavailable until updated' },
+      { kind: 'code', ref: 'packages/ui/src/latestVersion.ts (the check and the lock); packages/ui/src/partyHome/PartyHome.tsx (START); packages/ui/src/Title.tsx (partyStart)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-15 (feat/ranked-needs-latest). PARTIAL: the lock is in the game, not on the server. The rating upload still accepts a result from any version, so a modified or offline-at-the-wrong-moment client is not stopped; '
+      + 'Ranked Duos is additionally refused by the Versus Worker when the content revision differs. The newest version is read from the public GitHub release feed every 10 minutes and when the window returns to view; a development server never asks. '
+      + 'A player who never reaches the feed (blocked network) is never locked.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/latestVersion.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

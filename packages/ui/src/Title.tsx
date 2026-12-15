@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { rankedLockReason } from './latestVersion';
 import { AscentLogo } from './AscentLogo';
 import { LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, isBlockedName } from '@game/sim';
 import { ancientArt, avatarSrc, modeArt } from './art';
@@ -406,6 +407,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
     && (titleView === 'menu' || titleView === 'modes' || titleView === 'versus');
   const partyStart = (kind: 'solo' | 'duos', then?: () => void): void => {
     crumb('party home start pressed');
+    if (rankedLockReason()) return; // R-RANKED-LATEST-01: START is already disabled; this is the second lock
     if (kind === 'solo' && isNewPlayer) { setTutorialPrompt(true); return; }
     openRankedConfirm(kind, then ?? null);
   };

@@ -1220,7 +1220,9 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   padding: var(--s7) var(--gutter);
 }
 
-.page__main > h1 {
+/* A second headline inside the words, in the page heading's own size, weight and centring. */
+.page__main > h1,
+.page__sub {
   font-size: var(--fs-h2);
   font-weight: 800;
   line-height: 1.08;
@@ -1250,6 +1252,10 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
 
 .page__words li > p + p {
   margin-top: var(--s2);
+}
+
+.page__sub {
+  margin-top: var(--s5);
 }
 
 .page__words strong {

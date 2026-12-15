@@ -1936,6 +1936,25 @@ let topPlayersAnswered = false;
  *  Leaderboard reads this to tell "no ranked players yet this season" from "not available right now". */
 export function topPlayersReadAnswered(): boolean { return topPlayersAnswered; }
 
+/** The live season's settled Ranked games of each listed player (`rank_season_games`), or null when the backend cannot say
+ *  (no function yet, an error, a timeout): the caller then keeps what it had. Time-boxed like every board read. */
+async function seasonGamesOf(c: NonNullable<ReturnType<typeof client>>, userIds: readonly string[]): Promise<Map<string, number> | null> {
+  if (userIds.length === 0) return new Map();
+  try {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+    // rows: one row a listed player, and at most 200 ids are sent (the function reads no more).
+    const res = await Promise.race([Promise.resolve(c.rpc('rank_season_games', { p_users: userIds.slice(0, 200) })), timeout]);
+    if (!res || res.error || !Array.isArray(res.data)) return null;
+    const out = new Map<string, number>();
+    for (const row of res.data as Array<{ user_id?: unknown; games?: unknown }>) {
+      if (typeof row.user_id === 'string' && typeof row.games === 'number') out.set(row.user_id, row.games);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 /** Fetch the top `limit` players by rating (the "MMR"), highest first, games-played as a tiebreak. Best-effort
  *  + time-boxed; [] on any failure / no backend / un-migrated table. */
 export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
@@ -1979,10 +1998,15 @@ export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
       ]);
     if (!result || result.error || !result.data) return [];
     topPlayersAnswered = true;
-    return (result.data as Array<Record<string, unknown> & { user_id: string; author: string; discriminator: string | null; rating: number; games_played: number; favorite_hero: string | null }>)
+    const data = result.data as Array<Record<string, unknown> & { user_id: string; author: string; discriminator: string | null; rating: number; games_played: number; favorite_hero: string | null }>;
+    // "PLAYED" IS THIS SEASON'S RANKED GAMES (owner 2026-12-15; R-RANK-SEASON-02): `games_played` is a lifetime count, so
+    // after a reset a Bronze I row would show hundreds. The season's own count comes from the server; a listed player
+    // it does not name has none counted yet. A backend without the function keeps the lifetime number.
+    const season = await seasonGamesOf(c, data.map((r) => r.user_id));
+    return data
       .map((r) => ({
         userId: r.user_id, author: r.author, discriminator: r.discriminator ?? undefined, rating: r.rating,
-        gamesPlayed: r.games_played, favoriteHero: r.favorite_hero ?? undefined,
+        gamesPlayed: season ? season.get(r.user_id) ?? 0 : r.games_played, favoriteHero: r.favorite_hero ?? undefined,
         ...(typeof r.rank_revision === 'number' ? { rank: rankedProfileOfRow(r) } : {}),
         ...(typeof r.equipped_title_id === 'string' && r.equipped_title_id ? { equippedTitleId: r.equipped_title_id } : {}),
         ...(typeof r.avatar === 'string' && r.avatar ? { avatar: r.avatar } : {}),

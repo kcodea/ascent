@@ -16,9 +16,10 @@ export const SET5_KOBOLDS: CardDef[] = [
     health: 3,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'rubies', count: 10 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } },
-    text: '**Quest:** get **10 Rubies**. **Reward:** **Discover** a **Tier 3 Kobold**.',
-    goldenText: '**Quest:** get **10 Rubies**. **Reward:** **Discover 2 Tier 3 Kobolds**.',
+    // Owner balance 2026-12-15: "rookie - quest objective down to 6 rubies" (was 10).
+    quest: { goal: { kind: 'rubies', count: 6 }, reward: { kind: 'discover', tier: 3, tribe: 'kobold' } },
+    text: '**Quest:** get **6 Rubies**. **Reward:** **Discover** a **Tier 3 Kobold**.',
+    goldenText: '**Quest:** get **6 Rubies**. **Reward:** **Discover 2 Tier 3 Kobolds**.',
   },
   {
     // GEM GAMBLER: the Gamble spell's die (one seeded d6 on the run cursor and the same `gambleRoll` stamp, so the same

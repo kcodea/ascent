@@ -3710,6 +3710,10 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
   attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
   counts as its attack, and the buff is permanent like any Shop buff.
+- **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
+  and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
+- **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
+  the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
@@ -3756,7 +3760,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
   tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
 - **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
-  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 3. Silverback's is 8
+  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 1 (2026-12-15; was 3). Silverback's is 8
     Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
     Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
     turn the fight ends, and the gain is kept.
@@ -3788,8 +3792,11 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
 - **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
   tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
-- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
-  keywords) and gains +3/+3 as a hand card.
+- **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
+  Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
+  and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
+  legal aim, so the picker does not light it and nothing is paid.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)

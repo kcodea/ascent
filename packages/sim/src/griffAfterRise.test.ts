@@ -109,7 +109,11 @@ describe('Griff resolves after the dying minion\'s Echo and its return (R-GRIFF-
     const r = fight([bm('pup', 'p1', 1, 1, { keywords: ['T', 'R'] }), bm('nanobot', 'k', 1, 5000)], wall(), { handMinions: [griff('g', { golden: true, attack: 6, health: 6 })] });
     expect(story(r).slice(0, 3)).toEqual(['death p1 (returns)', 'rise p1', 'hand-summon b2_griff from g @1']);
     const ev = (r.events as readonly CombatEvent[]).find((e) => isGriffSummon(e)) as Extract<CombatEvent, { type: 'summon' }>;
-    expect([ev.minion.golden, ev.minion.attack, ev.minion.health]).toEqual([true, 6, 6]);
+    // Owner balance 2026-12-15: a Gilded Griff is summoned "with double stats" (the hand card's 6/6, doubled).
+    expect([ev.minion.golden, ev.minion.attack, ev.minion.health]).toEqual([true, 12, 12]);
+    const plain = fight([bm('pup', 'p1', 1, 1, { keywords: ['T', 'R'] }), bm('nanobot', 'k', 1, 5000)], wall(), { handMinions: [griff('g', { attack: 6, health: 6 })] });
+    const pe = (plain.events as readonly CombatEvent[]).find((e) => isGriffSummon(e)) as Extract<CombatEvent, { type: 'summon' }>;
+    expect([pe.minion.golden, pe.minion.attack, pe.minion.health], 'a plain Griff lands at its hand stats').toEqual([false, 6, 6]);
   });
 
   it('two Griffs in hand: both follow the Rise, in hand order, each landing beside the risen body', () => {

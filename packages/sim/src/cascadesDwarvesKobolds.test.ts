@@ -164,6 +164,24 @@ describe('Recruiter: Equip Enlistment (2), get a random Dwarf', () => {
   });
 });
 
+describe('War Thane: Flurry. Rally: gain +4/+4 permanently (owner balance 2026-12-15)', () => {
+  it('prints Flurry and the Rally, no Ward', () => {
+    const d = CARD_INDEX['dw_warthane']!;
+    expect(d.keywords).toEqual(['W', 'RL']);
+    expect([d.text, d.goldenText]).toEqual(['**Flurry. Rally:** gain **+4/+4** permanently.', '**Flurry. Rally:** gain **+8/+8** permanently.']);
+  });
+  it('keeps +4/+4 after the fight for each Rally; Gilded keeps +8/+8', () => {
+    for (const [golden, per] of [[false, 4], [true, 8]] as const) {
+      let s = run([card('dw_warthane', 'w', { attack: 5, health: 4000, golden })]);
+      s = act(faceOmen(s), { type: 'settleCombat' });
+      const gained = at(s, 'w').attack - 5;
+      expect(gained, `golden=${golden}: it attacked, so it kept a gain`).toBeGreaterThan(0);
+      expect(gained % per, 'whole Rallies only').toBe(0);
+      expect(at(s, 'w').health - 4000, 'Health gains the same').toBe(gained);
+    }
+  });
+});
+
 describe('Young Thane: buff this minion 15 times, evolve into War Thane', () => {
   it('each stat gain on it counts one; the 15th evolves it and it keeps its body', () => {
     let s = run([armed('dw_youngthane', 'q', 13, { attack: 9, health: 12 })]);
@@ -178,7 +196,7 @@ describe('Young Thane: buff this minion 15 times, evolve into War Thane', () => 
     restoreVaultkeeper(prev2);
     s = poke(s);
     expect(at(s, 'q')).toMatchObject({ cardId: 'dw_warthane', attack: 10, health: 15 });
-    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['W', 'DS']));
+    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['W', 'RL']));
   });
   it('a buff in a fight counts, and it evolves mid-fight and comes home as War Thane', () => {
     // Lieutenant Thane's Rally gives its Attack to the only other friendly minion: one stat gain on Young Thane.
@@ -188,7 +206,7 @@ describe('Young Thane: buff this minion 15 times, evolve into War Thane', () => 
     expect(evs.some((e) => e.type === 'ascend' && e.into === 'dw_warthane'), 'evolved on the combat body').toBe(true);
     s = act(s, { type: 'settleCombat' });
     expect(at(s, 'q').cardId).toBe('dw_warthane');
-    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['W', 'DS']));
+    expect(at(s, 'q').keywords).toEqual(expect.arrayContaining(['W', 'RL']));
   });
 });
 
@@ -220,7 +238,12 @@ describe('Vault Guard: spend 40 Gold, evolve into Vault Lord', () => {
   });
 });
 
-describe('Rookie: get 10 Rubies, Discover a Tier 3 Kobold', () => {
+describe('Rookie: get 6 Rubies (owner balance 2026-12-15; was 10), Discover a Tier 3 Kobold', () => {
+  it('the Quest is 6 Rubies, and the card prints it on both variants', () => {
+    const d = CARD_INDEX['k_rookieminer']!;
+    expect(d.quest!.goal).toMatchObject({ kind: 'rubies', count: 6 });
+    expect([d.text, d.goldenText].every((t) => t!.includes('get **6 Rubies**'))).toBe(true);
+  });
   it('counts each Ruby that lands in hand (a Prospector played beside it)', () => {
     const s = play(run([armed('k_rookieminer', 'q')], [card('k_chipwick', 'p')]), 'p');
     expect(at(s, 'q').minionQuestProgress).toBe(1);

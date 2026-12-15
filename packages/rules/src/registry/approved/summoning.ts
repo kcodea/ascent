@@ -433,4 +433,22 @@ export const SUMMONING_RULES: GameRule[] = [
     contentIds: ['rune_dragon_hoard'],
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/grantRightOfBought.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-HAND-COPIED-01',
+    title: 'A card a copy was summoned from is still in your hand',
+    statement:
+      'When a minion is summoned from your hand as a COPY (Griff, a Spirit summon), the card stays in your hand. Hand buffs '
+      + 'and effects that read your hand still reach it for the rest of the fight. The copy on the board does not get those '
+      + 'hand buffs. Only a card a summon CONSUMED has left the hand. A copied card still cannot be summoned a second time.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Discord reply to a player report, 2026-12-15', quote: 'he should get the buff to the hand version, but not receive the buff on board' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts handHeldFor (hand minus consumed cards) beside handMinionsFor (the summon sources); packages/core/src/effects/factories.ts combatArena handMinions' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before, the combat hand list hid a copied card from every hand buff, so War Colt stopped buffing a Griff in hand once Griff was summoned.',
+    example: 'War Colt is on your board and Griff is in your hand. A Beast dies and Griff is summoned. War Colt attacks again: the Griff in your hand still gains the Rally buff.',
+    contentIds: ['b2_griff', 'b2_warcolt'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
 ];

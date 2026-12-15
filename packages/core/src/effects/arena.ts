@@ -2150,6 +2150,8 @@ export const ARENA_EFFECTS = {
     }
     const n = params.perShopSpell === true ? arena.shopSpellsThisTurn() : 1;
     if (n <= 0) return;
+    // `permanent` (War Thane, owner 2026-12-15: "Rally: Gain +4/+4 permanently"): the gain is kept after the fight.
+    if (params.permanent === true) { arena.buffPermanent(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n); return; }
     arena.buff(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n);
   },
 

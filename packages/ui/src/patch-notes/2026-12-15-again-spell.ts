@@ -9,5 +9,6 @@ export default patchNote({
     'Cast it on a Quest minion that has granted its Reward. Its Quest starts over and can be completed again.',
     'It works on Gilded Quest minions. It does not change stats.',
     'Cast on a minion with no Quest, the spell is used and does nothing. It cannot be cast on a Quest still in progress.',
+    'Suulo: the Quest text now says Shop spells. What it counts did not change.',
   ],
 });

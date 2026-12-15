@@ -1,6 +1,7 @@
 import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
+import { GoldPlate } from './GoldPlate';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
 import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
@@ -1233,7 +1234,13 @@ export const Card = memo(function Card({
           <AvengeTally have={liveStep.current} need={liveStep.total} name={card.name} />
         </span>
       )}
-      {liveStep && !liveStep.turns && !liveStep.avenge && (
+      {/* GOLD PLATE (R-TEXT-GOLD-PLATE-01): a Gold spend meter fills a plate and counts the Gold left DOWN. A stable key, so the fill slides. */}
+      {liveStep?.gold && !liveStep.turns && !liveStep.avenge && (
+        <span key="gp" ref={stepCounterRef} className="stepcounter cseat">
+          <GoldPlate have={liveStep.current} need={liveStep.total} held={liveStep.goldHeld} name={card.name} />
+        </span>
+      )}
+      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && (
         <span
           key={liveStep.label ?? liveStep.current}
           ref={stepCounterRef}

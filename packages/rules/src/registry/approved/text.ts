@@ -1181,6 +1181,27 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx'], lastVerifiedAt: '2026-12-03' },
   },
   {
+    id: 'R-TEXT-GOLD-PLATE-01',
+    title: 'A Gold spend counter is a plate that fills with gold and counts the Gold left down',
+    statement:
+      'A minion whose effect fires on Gold spent (every N Gold, or a repeat per N Gold spent this turn) shows its counter '
+      + 'as the Gold plate, never as x/N text: the small dark plate the Avenge tally uses, filling with gold from the left '
+      + 'as Gold is spent, with the Spend coin on it and one number, the Gold still to spend. The number counts down and '
+      + 'the fill counts up. When the Gold in hand is enough to finish it, the rim turns gold with a static glow. The '
+      + 'spend that fills it shows the plate full for a moment, then it resets to empty with the whole count to go. It '
+      + 'is a Shop readout: no Gold is spent in a fight, so combat shows none. The fill is one layer scaled on X and '
+      + 'nothing loops. The counts are the engine\'s own meters (`goldTick`, the turn\'s Gold spent).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'come up with a new way to show gold spent mechanics like we have for tally etc, but it should be its own way' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'i like the meter and the coins should count down - for the gold spend mechanic. the filling plate one' },
+      { kind: 'code', ref: 'packages/ui/src/GoldPlate.tsx; packages/ui/src/cardText.ts stepProgress (gold); packages/ui/src/Card.tsx; packages/ui/src/Recruit.tsx boardViews (goldHeld)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-15 (feat/gold-spend-plate).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/GoldPlate.test.tsx'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
     id: 'R-HUD-POWER-COUNTERS-01',
     title: 'The hero power cluster: the cost on the medallion, no name pill, the power\'s counters, then the Ancient\'s',
     statement:

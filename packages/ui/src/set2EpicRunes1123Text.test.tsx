@@ -69,8 +69,8 @@ describe('Deep Bond: Mountainbond prints the live 5', () => {
       card('b', 'dw_mountainbond', { goldTick: 3 }), 6, undefined, 0, 0, 0, 0, 0, 0, 0, 1, 0, undefined, undefined,
       { ...handLiveOf(s, {}, {} as never), onBoard: true },
     ).stepProgress;
-    expect(view(on)).toEqual({ current: 3, total: 5 });
-    expect(view(run())).toEqual({ current: 3, total: 8 });
+    expect(view(on)).toEqual({ current: 3, total: 5, gold: true });
+    expect(view(run())).toEqual({ current: 3, total: 8, gold: true });
     expect(stepProgress('dw_billings', { goldTick: 3, deepBond: true })?.total, 'only the Mountainbond').toBe(stepProgress('dw_billings', { goldTick: 3 })?.total);
   });
   it('combat prints it too', () => {

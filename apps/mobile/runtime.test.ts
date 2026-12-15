@@ -67,5 +67,9 @@ describe('the mobile runtime lock', () => {
     expect(cfg).toContain('autoUpdate: false');
     for (const key of ['updateUrl', 'channelUrl', 'statsUrl']) expect(cfg, key).toContain(`${key}: ''`);
     expect(cfg).toContain('resetWhenUpdate: false');
+    // https for every download, except in the CI test build, which is switched by an env var no release sets
+    expect(cfg).toContain('httpsOnly: !TEST_BUILD,');
+    expect(cfg).toContain("const TEST_BUILD = process.env.ASCENT_SHELL_TEST === '1';");
+    for (const wf of ['desktop-release.yml', 'ci.yml']) expect(read(`../../.github/workflows/${wf}`), wf).not.toContain('ASCENT_SHELL_TEST');
   });
 });

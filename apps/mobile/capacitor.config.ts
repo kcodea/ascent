@@ -14,6 +14,9 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * THE ORIGIN IS PERMANENT once an app is published: saves and the sign-in session are stored under it, so changing
  * it signs every player out and loses their local save.
  */
+/** CI emulator build only (.github/workflows/mobile.yml): its stand-in feed is plain http on the build machine. */
+const TEST_BUILD = process.env.ASCENT_SHELL_TEST === '1';
+
 const config: CapacitorConfig = {
   appId: 'com.kcodea.ascent',
   appName: 'ASCENT',
@@ -30,6 +33,8 @@ const config: CapacitorConfig = {
       // Self-hosted and manual: the boot page (and later the game) decides what to download and when. Nothing is
       // sent to the plugin vendor: no update checks, no channels, no statistics.
       autoUpdate: false,
+      // Every download is https. Only the CI test build, which is never published, may use http.
+      httpsOnly: !TEST_BUILD,
       updateUrl: '',
       channelUrl: '',
       statsUrl: '',

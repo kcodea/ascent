@@ -24,9 +24,10 @@ trap 'kill $SERVER 2>/dev/null' EXIT
 adb install -r "$APK" >/dev/null || { echo "FAIL: install"; exit 1; }
 
 feed()   { node "$HERE/fakeFeed.mjs" "$FEED" "$1" >>"$OUT/feed.log" 2>&1; }
-launch() { adb shell am start -n "$PKG/.MainActivity" >/dev/null; }
+# Start the app and make sure it is really running: a start straight after clearing data is sometimes dropped.
+launch() { local i=0; while [ "$i" -lt 5 ]; do adb shell am start -n "$PKG/.MainActivity" >>"$OUT/am-start.log" 2>&1; sleep 3; [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] && return 0; i=$((i + 1)); done; echo "NOTE: the app did not start"; return 1; }
 stop()   { adb shell am force-stop "$PKG"; }
-fresh()  { stop; adb shell pm clear "$PKG" >/dev/null; adb logcat -c; }
+fresh()  { stop; adb shell pm clear "$PKG" >/dev/null; sleep 2; adb logcat -c; }
 logs()   { adb logcat -d 2>/dev/null; }
 # wait_for <seconds> <text>: true as soon as the device log contains the text
 wait_for() { local n=0; while [ "$n" -lt "$1" ]; do logs | grep -qF "$2" && return 0; sleep 2; n=$((n + 2)); done; return 1; }

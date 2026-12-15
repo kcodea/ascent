@@ -44,6 +44,8 @@ jobs:
           VITE_BOOT_AUTOSTART: '1'
       - run: npx cap sync android
         working-directory: apps/mobile
+        env:
+          ASCENT_SHELL_TEST: '1' # allows the http stand-in feed; the release-feed build below syncs without it
       - name: Build the test APK
         working-directory: apps/mobile/android
         run: |

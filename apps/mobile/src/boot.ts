@@ -16,6 +16,8 @@ import { MOBILE_RUNTIME } from '../mobileRuntime';
 import { bootDecision, feedUrls, formatSize, nextTries, parseTries, tooManyTries, validPhoneJson, type PhonePack } from './phonePack';
 
 const TRIES_KEY = 'ascent.boot.tries';
+/** Read by the running game's update check (packages/ui/src/mobileUpdate.ts FEED_OVERRIDE_KEY). TEST builds only. */
+const FEED_KEY = 'ascent.shell.feed';
 const urls = feedUrls(import.meta.env.VITE_PHONE_FEED);
 /** Test builds only (the CI emulator has nobody to tap Download). A store build always asks. */
 const AUTOSTART = import.meta.env.VITE_BOOT_AUTOSTART === '1';
@@ -104,5 +106,10 @@ void CapacitorUpdater.addListener('updaterEvent', (ev) => {
 });
 // The boot page itself always "started": never let the shell think the built-in page failed.
 void CapacitorUpdater.notifyAppReady().catch(() => {});
+// The pack shares this page's origin, so a test build hands its feed on; a store build clears any stale one.
+try {
+  if (import.meta.env.VITE_PHONE_FEED) localStorage.setItem(FEED_KEY, import.meta.env.VITE_PHONE_FEED);
+  else localStorage.removeItem(FEED_KEY);
+} catch { /* storage blocked */ }
 log(`boot runtime ${MOBILE_RUNTIME}`);
 void check();

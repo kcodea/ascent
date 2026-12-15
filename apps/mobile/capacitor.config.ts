@@ -1,4 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Read, not imported: the Capacitor CLI compiles this one file and cannot follow an import to another .ts file.
+const MOBILE_RUNTIME = Number(/^export const MOBILE_RUNTIME = (\d+);$/m.exec(readFileSync(join(__dirname, 'mobileRuntime.ts'), 'utf8'))?.[1]);
+if (!Number.isInteger(MOBILE_RUNTIME) || MOBILE_RUNTIME < 1) throw new Error('capacitor.config.ts: could not read MOBILE_RUNTIME');
 
 /**
  * THE iOS + ANDROID APP SHELL (R-MOBILE-SHELL-01). A change here is a NATIVE change: bump MOBILE_RUNTIME
@@ -33,6 +39,9 @@ const config: CapacitorConfig = {
       // Self-hosted and manual: the boot page (and later the game) decides what to download and when. Nothing is
       // sent to the plugin vendor: no update checks, no channels, no statistics.
       autoUpdate: false,
+      // The app's built-in version IS its runtime number. The running game reads it (getBuiltinVersion) to tell a
+      // newer game it can install from one that needs a newer app (packages/ui/src/mobileUpdate.ts).
+      version: `${MOBILE_RUNTIME}.0.0`,
       // Every download is https. Only the CI test build, which is never published, may use http.
       httpsOnly: !TEST_BUILD,
       updateUrl: '',

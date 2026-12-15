@@ -78,6 +78,7 @@ import { usePhLayer } from './shell/usePhLayer';
 import { ChangeNameDialog, selfCardMenu, type CardMenuItem } from './ChangeName';
 import { OWN_CARD_TABS, useOwnCardTabbed } from './OwnCardTabs';
 import { UpdateReadyNotice } from '../UpdateReadyNotice';
+import { MobileUpdateNotice } from '../MobileUpdateNotice';
 import { startPracticeThroughGate, startUnrankedThroughGate } from '../locationReveal/startPractice';
 import './partyHome.css';
 import { CupPanel } from '../aetherCup/CupPanel';
@@ -583,6 +584,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       </button>}
       {/* DESKTOP AUTO-UPDATE: "Update vX downloaded", under START while the main screen is up (R-UPDATE-NOTICE-SEEN-01). */}
       <UpdateReadyNotice />
+      {/* THE PHONE APP: a newer game is available / downloading / ready, same plate and spot (R-MOBILE-UPDATE-01). */}
+      <MobileUpdateNotice />
       <div className="ph-side ph-side-r">
         {/* On a phone the side panel is a drawer: the mode's settings are one press from START. */}
         {phone && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={() => { sfx.pulse(); toSettings.current = true; setDrawerIsMode(true); setSideTab('settings'); setFriendsOpen(true); }}>Options</PhButton>}

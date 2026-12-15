@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ReportPlayerLink } from './report/ReportPlayerDialog';
+import { BlockPlayerLink } from './block/BlockPlayerDialog';
 import { seatOwnerId } from './report/reportPlayer';
 import { createPortal } from 'react-dom';
 import {
@@ -1410,6 +1411,8 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
       {body}
       {/* REPORT A PLAYER (R-PLAYER-REPORT-01): on a pinned card whose seat is a real player's recorded run. */}
       {pinned && ownerId && <ReportPlayerLink userId={ownerId} name={seat.label} source="lobby" />}
+      {/* BLOCK ANY PLAYER (R-PLAYER-BLOCK-01): the same seats can be blocked. */}
+      {pinned && ownerId && <BlockPlayerLink userId={ownerId} name={seat.label} source="lobby" />}
     </div>,
     stageHost(),
   );

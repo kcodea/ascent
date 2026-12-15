@@ -27,6 +27,7 @@ import { hideDragCursorVeil, showDragCursorVeil } from '../dragCursorVeil';
 import { getDragFeel } from '../dragFeel';
 import { addFriend, friendsAccount, relationOf, useFriends } from '../friends/friendsStore';
 import { canReportPlayer, openReportPlayer } from '../report/reportPlayer';
+import { canBlockPlayer, openBlockPlayer } from '../block/blockPlayer';
 import { Icon } from '../Icon';
 import { currentUserId } from '../identity';
 import { pageHidden } from '../net/backoff';
@@ -378,6 +379,8 @@ export function useVersusRoomHome(root: RefObject<HTMLElement>, phone: boolean, 
           ...(canFriend ? [{ label: 'Add friend', run: () => { sfx.pulse(); void addFriend(m.userId); } }] : []),
           // R-PLAYER-REPORT-01: every other player in the room can be reported (the window is the second step).
           ...(canReportPlayer(m.userId, me) ? [{ label: 'Report player', run: () => { sfx.pulse(); openReportPlayer({ userId: m.userId, name: m.displayName, source: 'versus-room' }); } }] : []),
+          // R-PLAYER-BLOCK-01: and blocked.
+          ...(canBlockPlayer(m.userId, me) ? [{ label: 'Block player', run: () => { sfx.pulse(); openBlockPlayer({ userId: m.userId, name: m.displayName, source: 'versus-room' }); } }] : []),
         ];
     return (
       <SeatBanner key={m.userId} side={side} i={i} size={size} mirrored={roomMirrored(mode, side)} menuRight={roomMenuRight(mode, side)} m={m} rival={!mineCard && !!role && role !== 'spectator' && (mode !== 'duos' || teamOf(side) !== teamOf(role as VersusGroupSeat))} rank={mineCard ? myRank : undefined} server={seatData.get(m.userId)} thumb={phone} host={m.userId === room.host_user_id} over={over} hidden={drag?.userId === m.userId}

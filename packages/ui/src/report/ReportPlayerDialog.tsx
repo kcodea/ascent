@@ -14,6 +14,7 @@ import {
   REPORT_NOTE_MAX, REPORT_OUTCOME_TEXT, REPORT_REASONS, canReportPlayer, closeReportPlayer, openReportPlayer, sendPlayerReport,
   useReportPlayer, type ReportOutcome, type ReportReason, type ReportSource, type ReportTarget,
 } from './reportPlayer';
+import { openBlockPlayer } from '../block/blockPlayer';
 
 export function ReportPlayerDialog({ target, guest, send = sendPlayerReport, onClose }: {
   target: ReportTarget; guest: boolean; onClose: () => void;
@@ -35,7 +36,13 @@ export function ReportPlayerDialog({ target, guest, send = sendPlayerReport, onC
   if (done) {
     return (
       <PhDialog label="Report player" eyebrow="Report player" title={outcome === 'sent' ? 'Report sent' : target.name} onClose={onClose}
-        actions={<PhButton variant="primary" size="l" onClick={close}>Close</PhButton>}>
+        actions={<>
+          <PhButton variant="primary" size="l" onClick={close}>Close</PhButton>
+          {/* R-PLAYER-BLOCK-01: a report is the moment a player most wants the block too. */}
+          {(outcome === 'sent' || outcome === 'already') && (
+            <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); openBlockPlayer({ userId: target.userId, name: target.name, source: 'report' }); }}>Block player</PhButton>
+          )}
+        </>}>
         <p role="status">{outcome === 'sent' ? `Thank you. We review every report. ${target.name} is not told who reported them.` : REPORT_OUTCOME_TEXT[outcome]}</p>
       </PhDialog>
     );

@@ -46,6 +46,7 @@ import { friendsAccount, inviteFriend } from '../friends/friendsStore';
 import type { Friend } from '../friends/friendsRemote';
 import { openDm } from '../friends/dock/dockStore';
 import { canReportPlayer, openReportPlayer } from '../report/reportPlayer';
+import { canBlockPlayer, openBlockPlayer } from '../block/blockPlayer';
 import { DuosResultOverlay, TeamNamePanel, partyPair, usePartyTeamName } from '../versus/DuosParty';
 import { defaultPartyName } from '../versus/playParty';
 import { versusEnabled } from '../versus/versusFlag';
@@ -520,6 +521,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
         ...(m.userId ? [{ label: 'View Career', run: () => goTo('career') }] : []),
         // R-PLAYER-REPORT-01: every other player's card can be reported.
         ...(!demo && canReportPlayer(m.userId, userId) ? [{ label: 'Report player', run: () => openReportPlayer({ userId: m.userId!, name: m.name, source: 'party' }) }] : []),
+        // R-PLAYER-BLOCK-01: and blocked (the window is the second step).
+        ...(!demo && canBlockPlayer(m.userId, userId) ? [{ label: 'Block player', run: () => openBlockPlayer({ userId: m.userId!, name: m.name, source: 'party' }) }] : []),
       ].filter((it) => !!it.run));
 
   // PRESS ZONES on a card (owner 2026-11-24): on YOUR card (signed in), the art opens the Avatar picker and the title the Title

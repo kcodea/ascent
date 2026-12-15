@@ -26,6 +26,7 @@ import { refuseInGame } from './gameMenuParts';
 import { AddFriendButton } from './friends/AddFriendButton';
 import { PhAddFriend } from './partyHome/pages/career/PhAddFriend';
 import { PhReportPlayer } from './report/ReportPlayerDialog';
+import { PhBlockPlayer } from './block/BlockPlayerDialog';
 import { loadSocial, peekSocial, putSocial, useSocial } from './socialCache';
 import { useGame, syncProfileFromServer, tempHandle, type CareerFocus } from './store';
 import { CareerDuosTeams } from './versus/DuosBoards';
@@ -911,7 +912,7 @@ export function Career() {
             name={shownName}
             loading={loading}
             title={headerTitle ? <TitleBadge id={accountProgression?.equippedTitleId ?? null} className="phc-nametitle" /> : null}
-            addFriend={viewing ? <><PhReportPlayer userId={viewing.userId} name={shownName} source="career" /><PhAddFriend userId={viewing.userId} /></> : null}
+            addFriend={viewing ? <><PhBlockPlayer userId={viewing.userId} name={shownName} source="career" /><PhReportPlayer userId={viewing.userId} name={shownName} source="career" /><PhAddFriend userId={viewing.userId} /></> : null}
             pageState={pageState}
             profileArt={profileArt}
             favoriteHero={heroId ? heroName : 'None yet'}

@@ -1987,6 +1987,10 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
   abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never
   yourself; a guest is asked to sign in. Bots and generated opponents cannot be reported. Kept 180 days.
+- **Block any player** (R-PLAYER-BLOCK-01): a signed-in player can block another player from their Career page, a party
+  card, a Versus room seat, a lobby opponent's pinned card, the friend menu, or right after reporting them. No messages,
+  invites or friend requests either way, any friendship ends, and the blocker stops seeing their lobby chat in every
+  game. They are not told. Undo it under Friends > Blocked. Their recorded warbands can still appear as opponents.
 - **Terms and privacy** (R-LEGAL-NOTICE-01): once per device, on the main menu, a player is asked to agree to the Terms of
   Service and Privacy Policy, with a link to each. Never over a game. Both are also linked under Settings > Account.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page

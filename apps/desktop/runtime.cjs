@@ -6,7 +6,7 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 
-const RUNTIME = 1;
+const RUNTIME = 2;
 
 /**
  * The installer-only files, in hash order (relative to apps/desktop): the installer config and icon, and boot.cjs with

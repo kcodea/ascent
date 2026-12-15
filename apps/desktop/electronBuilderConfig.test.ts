@@ -8,10 +8,11 @@ describe('electron-builder.json (the CI installer contract)', () => {
     expect(cfg.productName).toBe('ASCENT');
     expect(cfg.appId).toBe('com.kcodea.ascent');
   });
-  it('builds a per-user one-click NSIS installer with a stable file name', () => {
+  it('builds a per-user NSIS wizard that lets the player choose the install folder, with a stable file name', () => {
     expect(cfg.win.target).toEqual(expect.arrayContaining(['nsis']));
     expect(cfg.nsis.artifactName).toBe('ASCENT-Setup.${ext}');
-    expect(cfg.nsis.oneClick).toBe(true);
+    expect(cfg.nsis.oneClick).toBe(false);
+    expect(cfg.nsis.allowToChangeInstallationDirectory).toBe(true);
     expect(cfg.nsis.perMachine).toBe(false);
   });
   it('updates from the permanent latest-release URL', () => {
@@ -26,8 +27,12 @@ describe('electron-builder.json (the CI installer contract)', () => {
     // per-user install (perMachine false): $LOCALAPPDATA is the player's own, the folder packs.cjs packsDir() names.
     // The uninstaller also runs during an installer update; packs are stale then, and nothing else may be removed.
     expect(body).toEqual(['RMDir /r "$LOCALAPPDATA\\ASCENT\\packs"']);
-    // the only macro: no other install / uninstall hook
-    expect(nsh.match(/^!macro /gm)).toHaveLength(1);
+    // the wizard stays per-user with no "just me / all users" page, so $LOCALAPPDATA above is always the player's own
+    const mode = /^!macro customInstallMode\n([\s\S]*?)^!macroend$/m.exec(nsh);
+    expect(mode, 'a customInstallMode macro').not.toBeNull();
+    expect(mode![1]!.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith(';'))).toEqual(['StrCpy $isForceCurrentInstall "1"']);
+    // the only two macros: no other install / uninstall hook
+    expect(nsh.match(/^!macro /gm)).toHaveLength(2);
   });
   it('ships the game build as resources/dist and the bundled shell from build/', () => {
     expect(cfg.extraResources).toEqual([{ from: '../web/dist', to: 'dist' }]);

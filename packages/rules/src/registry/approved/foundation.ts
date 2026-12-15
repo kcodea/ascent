@@ -22005,4 +22005,33 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-MOBILE-SHELL-01',
+    title: 'The phone apps are a shell that downloads the game; a pack installs only when it is verified and made for that shell',
+    statement:
+      'The iOS and Android apps are a thin shell that holds no game. The shell downloads the phone pack named by the release feed and runs it, and from then on starts straight in the game. '
+      + 'A pack is installed only if its checksum matches the feed and it was made for that shell\'s runtime number; a pack for a newer shell sends the player to the store instead. '
+      + 'A pack that does not report it started is rolled back, and the same broken pack is never downloaded in a loop. '
+      + 'A large download asks the player first. The shell reports nothing to the update library\'s vendor. '
+      + 'Anything that changes the native app changes the runtime number. '
+      + 'Inside the shell the game is always on the phone path and signs in with the emailed code. '
+      + 'The app id and the two page addresses (app://ascent on iOS, https://ascent on Android) never change once an app is published.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, asked "Want me to start on the app shell and the download-and-update system now?"', quote: 'Yes, start it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10/11, the mobile plan decisions (docs/superpowers/plans/2026-12-10-mobile-apps.md section 6): over-the-air updates accepted, bundle id and iOS origin recorded', quote: 'yes good with that over the air updates policy' },
+      { kind: 'code', ref: 'apps/mobile/ (src/phonePack.ts the rules, src/boot.ts the boot page, mobileRuntime.ts + runtime.lock.json, capacitor.config.ts, test/emulator-e2e.sh); packages/ui/src/mobileShell.ts (isMobileShell, confirmShellBoot) called from apps/web/src/main.tsx; phoneArt.ts, deviceClass.ts, remoteBoards.ts; workers/versus/wrangler.toml + hub.wrangler.toml + HUB_PAGE_ORIGINS; .github/workflows/mobile.yml' },
+    ],
+    currentBehaviour:
+      'PARTIAL, built 2026-12-15 (feat/mobile-shell). The shell, its boot page and the game\'s side exist; the Android app is built and exercised in an emulator in CI against a stand-in feed, and iOS is compiled for the simulator. '
+      + 'NOT yet true: no release publishes phone.json or ASCENT-phone.zip, so a real install has nothing to download; the running game does not yet check for a newer pack; nothing is signed or in a store; nothing has run on a real phone. '
+      + 'The Android page address https://ascent was chosen in the spike and is recorded here as permanent; the owner approved the iOS one and the app id, not this one by name. '
+      + 'The rollback timing of a pack that never confirms is reported by the emulator test, not enforced, until it is known on a device.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/src/phonePack.test.ts', 'apps/mobile/runtime.test.ts', 'packages/ui/src/mobileShell.test.ts', 'workers/versus/test/origins.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

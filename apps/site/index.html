@@ -45,6 +45,11 @@
   </head>
   <body>
     <header id="top" class="top">
+      <nav class="top__links" aria-label="About ASCENT">
+        <ul role="list">
+          <li><a href="/ai">AI Use: Our Promise</a></li>
+        </ul>
+      </nav>
       <div class="top__scene" aria-hidden="true">
         <img class="top__sky" data-depth="6" src="/hero/sky.webp" alt="" width="2304" height="1536" fetchpriority="high" />
         <span class="top__tint"></span>
@@ -75,6 +80,16 @@
     </header>
 
     <main>
+      <nav class="jump" data-jump aria-label="Sections of this page">
+        <ul class="jump__list" role="list">
+          <li><a class="jump__link" href="#runeforge">The Runeforge</a></li>
+          <li><a class="jump__link" href="#ancients">The Ancients</a></li>
+          <li><a class="jump__link" href="#tracking">Stats and Live Games</a></li>
+          <li><a class="jump__link" href="#earn">The Pack Shop</a></li>
+          <li><a class="jump__link" href="#modes">Game modes</a></li>
+          <li><a class="jump__link jump__link--get" href="#top" data-jump-plain>Download</a></li>
+        </ul>
+      </nav>
       <section id="async" class="section section--async">
         <p class="eyebrow">Play at your own pace</p>
         <h2>Need a second to think?</h2>
@@ -790,7 +805,7 @@
         <button class="download__copy" type="button" data-copy-link aria-live="polite" hidden>Copy link for your PC</button>
         <p data-copy-url class="download__url" hidden></p>
       </div>
-      <p class="get__small">ASCENT is free to play on Windows.</p>
+      <p class="get__legal"><a href="/ai">AI Use: Our Promise</a><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a></p>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

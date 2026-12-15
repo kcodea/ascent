@@ -37,6 +37,9 @@ Cloudflare Web Analytics needs no code. Turn it on with one toggle on the Pages 
 `[square brackets]` is a blank still to fill in: while one remains, that page shows a draft banner and is hidden from
 search engines, and the game must not ask players to agree (`src/legal.test.ts` checks it).
 
+`/support` is a plain page, `support/index.html`. It is the Support URL on the App Store listing, so it must keep
+showing the support address.
+
 ## Before the first production deploy
 
 None of these are done yet. Tick every one before the first `site:deploy`:

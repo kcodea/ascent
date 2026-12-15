@@ -116,6 +116,26 @@ describe('the two documents and their pages', () => {
   });
 });
 
+describe('the support page', () => {
+  it('shows the support address, has its own address, and is a build entry', () => {
+    const page = read('support', 'index.html');
+    const main = /<main[\s\S]*?<\/main>/.exec(page)?.[0] ?? '';
+    expect(main).toContain('<a href="mailto:support@projectascent.app">support@projectascent.app</a>');
+    expect(page).toContain('<link rel="canonical" href="https://projectascent.app/support" />');
+    expect(page).not.toMatch(/\btitle="|googleapis|gstatic|<!--legal:/);
+    expect(read('vite.config.ts')).toContain("support: resolve(ROOT, 'support/index.html')");
+    // The deletion link must land on a real heading of the privacy page.
+    expect(main).toContain('/privacy#deleting-your-account');
+    expect(renderLegal(read('legal', 'privacy.md')).html).toContain('id="deleting-your-account"');
+  });
+
+  it('is linked from every footer', () => {
+    for (const f of ['index.html', 'terms/index.html', 'privacy/index.html', 'support/index.html']) {
+      expect(read(f), f).toContain('<a href="/support">Support</a>');
+    }
+  });
+});
+
 describe('the home page', () => {
   it('links both pages from its footer', () => {
     const footer = /<footer id="get"[\s\S]*?<\/footer>/.exec(read('index.html'))?.[0] ?? '';

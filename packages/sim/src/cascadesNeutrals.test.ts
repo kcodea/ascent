@@ -20,7 +20,7 @@ import { spellFizzles } from './spellFizzle';
 const SET = 'set5';
 const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
 const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect'];
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'];
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'];
 
 // Plain typed bodies for the tests (never drawable).
 const probe = (id: string, over: Partial<CardDef> = {}): CardDef =>
@@ -419,6 +419,40 @@ describe('Dig Site', () => {
       expect(CARD_INDEX[id]!.tier).toBeLessThanOrEqual(6);
     }
     expect(s.hand).toEqual([]);
+  });
+});
+
+describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its Reward', () => {
+  const paid = (over: Partial<BoardCard> = {}): BoardCard =>
+    armed('k_rookieminer', 'q', CARD_INDEX['k_rookieminer']!.quest!.goal.count, { minionQuestDone: true, attack: 9, health: 11, keywords: ['T'], ...over });
+  const again = (): BoardCard => card('sp_again', 'ag');
+
+  it('is a Tier 3 spell that costs 1, in the Cascades pool', () => {
+    expect(CARD_INDEX['sp_again']).toMatchObject({ name: 'Again!', tier: 3, cost: 1, spell: true, target: 'friendly', targetQuestPaid: true });
+    expect(runSpells(run()).some((c) => c.id === 'sp_again')).toBe(true);
+  });
+  it('the Quest counts from 0 again and nothing else on the minion changes', () => {
+    const s = play(run([paid()], [again()]), 'ag', 'q');
+    expect(s.hand).toEqual([]);
+    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 0, minionQuestOwner: 'q', attack: 9, health: 11, keywords: ['T'], golden: false });
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+  });
+  it('works on a Gilded Quest minion, which stays Gilded', () => {
+    const s = play(run([paid({ golden: true })], [again()]), 'ag', 'q');
+    expect(at(s, 'q')).toMatchObject({ golden: true, minionQuestProgress: 0, attack: 9, health: 11 });
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+  });
+  it('the reset minion can pay its Reward a second time', () => {
+    const reset = play(run([paid()], [again()]), 'ag', 'q');
+    const full: RunState = { ...reset, board: reset.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: CARD_INDEX['k_rookieminer']!.quest!.goal.count } : c)) };
+    const after = poke(full);
+    expect(!!after.discover || (after.discoverQueue?.length ?? 0) > 0, 'the Reward opens again').toBe(true);
+    expect(at(after, 'q').minionQuestDone).toBe(true);
+  });
+  it('is refused, kept in hand and unpaid, on a Quest still in progress and on a minion with no Quest', () => {
+    const open = run([armed('k_rookieminer', 'q', 2), card('o32_beast', 'b')], [again()]);
+    expect(play(open, 'ag', 'q')).toBe(open);
+    expect(play(open, 'ag', 'b')).toBe(open);
   });
 });
 

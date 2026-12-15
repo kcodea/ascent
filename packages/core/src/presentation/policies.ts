@@ -623,6 +623,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:armNextAleExtraCast:cast': { policy: 'ownBeat', family: 'spellCast' }, // Last Orders
   'factory:spellTuneUp:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tune-Up
   'factory:spellCopyTargetPlain:cast': { policy: 'ownBeat', family: 'spellCast' }, // Mirror Image
+  'factory:spellResetQuest:cast': { policy: 'ownBeat', family: 'spellCast' }, // Again!
   'factory:summonBuffSelfTribe:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeAsym:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeImprove:onSummon': { policy: 'foldedCue', family: 'summonReact' },

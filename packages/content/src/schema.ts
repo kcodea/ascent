@@ -701,6 +701,7 @@ export const EffectFactoryIdSchema = z.enum([
   'armNextAleExtraCast',      // Last Orders
   'spellTuneUp',              // Tune-Up
   'spellCopyTargetPlain',     // Mirror Image
+  'spellResetQuest',          // Again!
   'equipmentUsesAndDiscount', // Grand Architect (passive marker, never dispatched)
 ]);
 
@@ -791,6 +792,7 @@ export const CardDefSchema = z.object({
   targetMaxTier: z.number().int().positive().optional(),
   targetNoGolden: z.boolean().optional(),
   targetNotCards: z.array(z.string()).optional(),
+  targetQuestPaid: z.boolean().optional(), // Again!: only a Quest minion that has paid its Reward
   targetNotSelf: z.boolean().optional(),
   targetHasEndOfTurn: z.boolean().optional(), // Roomworks: only a minion with an End of Turn effect is a legal pick
   fodderMult: z.number().int().positive().optional(),

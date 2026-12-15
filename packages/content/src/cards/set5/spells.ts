@@ -87,4 +87,23 @@ export const SET5_SPELLS: CardDef[] = [
     effects: [{ on: 'cast', do: 'spellCopyTargetPlain' }],
     text: 'Get a plain copy of a friendly minion. **(Cannot multi-cast)**',
   },
+  {
+    // AGAIN! (owner 2026-12-15): "create a new t3 spell: Again! - 1 cost, reset a Quest minion that has granted a
+    // reward". The Quest counts from 0 again and can pay again; stats do not change; a Gilded Quest minion is a legal
+    // target. `targetQuestPaid` is the aim rule (only a Quest minion whose Reward is paid). Appended last: pool order
+    // seeds the Shop.
+    id: 'sp_again',
+    name: 'Again!',
+    tribe: 'neutral',
+    tier: 3,
+    attack: 0,
+    health: 1,
+    keywords: [],
+    spell: true,
+    cost: 1,
+    target: 'friendly',
+    targetQuestPaid: true,
+    effects: [{ on: 'cast', do: 'spellResetQuest' }],
+    text: 'Reset a **Quest** minion that has granted its **Reward**. It can complete its **Quest** again.',
+  },
 ];

@@ -1157,6 +1157,7 @@ export type EffectFactoryId =
   | 'armNextAleExtraCast' // Last Orders: cast, your next Dwarven Ale cast from hand this turn casts an additional time (Shop only)
   | 'spellTuneUp' // Tune-Up: cast, refresh the selected Equipment's own charges; its next use costs `less` less (Shop only)
   | 'spellCopyTargetPlain' // Mirror Image: cast, get a plain copy of the target friendly minion (Shop only)
+  | 'spellResetQuest' // Again!: cast, the target Quest minion that has paid its Reward counts its Quest from 0 again (Shop only)
   | 'equipmentUsesAndDiscount' // Grand Architect: a PASSIVE marker (never dispatched). While on board every Equipment has `uses` more own charges and costs `less` less (`equipmentAuraOf`)
   | 'deathrattleDamageLowestEnemy'; // Set 2 rune Imp Legion's graft: Echo — deal `amount` to the lowest-Health living enemy, `hits` times (both phases; the Shop has no enemies, so it is inert there by membership)
 
@@ -1408,6 +1409,10 @@ export interface CardDef {
   /** Card ids a `target: 'friendly'` spell may never take (Second Draft can't return Recaller: the copy-and-replay
    *  loop, owner 2026-12-06). Read through `spellRefusesTarget`. Absent = no card is excluded. */
   targetNotCards?: readonly string[];
+  /** Restricts a `target: 'friendly'` pick to a Quest minion that has ALREADY paid its Reward (Again!, owner 2026-12-15:
+   *  "reset a Quest minion that has granted a reward"). Read through `spellRefusesTarget`, so every cast path and the
+   *  aim picker refuse anything else. Absent = no such rule. */
+  targetQuestPaid?: boolean;
   /** Excludes the SOURCE minion from its own `target: 'friendly'` pick (Graverobber can't destroy itself).
    *  `targetTribe` already implies this; use this flag for an otherwise-unrestricted pick. Absent = self is a
    *  legal target. Enforced in the reducer (`battlecryTarget`, authoritative) and mirrored by the aim UI. */

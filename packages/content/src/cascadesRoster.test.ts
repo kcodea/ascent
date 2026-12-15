@@ -36,7 +36,7 @@ const NEW_MINIONS = [
   'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale',
   'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect',
 ] as const;
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'] as const; // + Again! (owner 2026-12-15)
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
 const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board'] as const; // Griff's Nest joined The Outskirts too (owner 2026-12-10)
 const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
@@ -115,9 +115,9 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('193 buyable minions and 71 Shop spells', () => {
+  it('193 buyable minions and 72 Shop spells', () => {
     expect(buyable).toHaveLength(193); // 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
-    expect(cascades.spells).toHaveLength(71); // 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
+    expect(cascades.spells).toHaveLength(72); // 71 → 72: Again! joined (owner 2026-12-15). Before: 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 

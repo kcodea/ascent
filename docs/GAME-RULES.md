@@ -3782,6 +3782,10 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+  goes back to 0 and the Quest can pay again. Only such a minion is a legal aim (a Quest still in progress, or a minion
+  with no Quest, is refused and the spell stays in hand). A Gilded Quest minion is a legal aim. Stats, keywords and
+  Gilding do not change. A minion that Evolved for its Reward is another card and is not a target.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
   keywords) and gains +3/+3 as a hand card.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.

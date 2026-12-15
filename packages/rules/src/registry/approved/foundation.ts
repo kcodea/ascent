@@ -22060,4 +22060,29 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-MOBILE-STORE-01',
+    title: 'The phone apps are built and signed only by a hand-started workflow that reaches the stores\' test tracks and never the public',
+    statement:
+      'The iOS and Android apps are built, signed and uploaded only by a workflow a person starts by hand. '
+      + 'It uploads only when asked, and only to the stores\' test tracks (TestFlight, Google Play internal testing as a draft); making a build public is always a person\'s action in the store. '
+      + 'No signing key, certificate or store credential is ever in the repository: they come from repository secrets, are checked before the build, and are removed from the build machine afterwards. '
+      + 'The version and build number shown in the stores come from the workflow run. '
+      + 'A pull request that touches the apps builds both in their release configuration, unsigned and with no secrets.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, about the list whose item 3 was "Signing and upload pipelines for TestFlight and Google Play\'s test track"', quote: 'do everything you can. dont ask me for input an djust keep going until that list is done' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11, the store accounts decision', quote: 'no i will not be buying a mac' },
+      { kind: 'code', ref: '.github/workflows/mobile-release.yml; apps/mobile/android/app/build.gradle (signingConfigs, version properties); apps/mobile/ios/ExportOptions.plist; apps/mobile/ios/App/App/Info.plist (ITSAppUsesNonExemptEncryption); docs/mobile-release.md' },
+    ],
+    currentBehaviour:
+      'Written 2026-12-15 (feat/mobile-release-pipeline). PARTIAL and UNPROVEN where it matters: the unsigned release builds run in CI, but signing and uploading have never run, because the store accounts are not approved and no secret exists. '
+      + 'The first signed run is expected to need fixes. The iOS build is iPhone-only (an implementer default). The Android release build is not minified (an implementer default).',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/release.test.ts', 'apps/mobile/runtime.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

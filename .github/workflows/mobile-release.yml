@@ -1,0 +1,214 @@
+name: mobile-release
+
+# BUILD, SIGN AND UPLOAD THE PHONE APPS (R-MOBILE-STORE-01). Started by hand only; it uploads to the stores' TEST
+# tracks (TestFlight, Google Play internal testing) and never to production: promoting a build to the public is done
+# by a person in App Store Connect / the Play Console.
+#
+# The app is the SHELL only (apps/mobile): it holds no game, so this runs when the native app changes
+# (MOBILE_RUNTIME), not on every game release. The game reaches phones through the release feed (npm run ship).
+#
+# Secrets (docs/mobile-release.md says how to make each): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, PLAY_SERVICE_ACCOUNT_JSON, APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID,
+# ASC_KEY_P8. A platform whose secrets are missing fails its "Check the secrets" step with the missing names.
+#
+# A pull request that touches the apps or this file runs both builds UNSIGNED, with no secrets and no upload, so a
+# change that breaks the release build is caught before anyone needs it.
+on:
+  workflow_dispatch:
+    inputs:
+      platform: { description: 'Which app', required: true, type: choice, options: [both, android, ios], default: both }
+      appVersion: { description: 'Version shown in the stores (x.y.z)', required: true, type: string, default: '1.0.0' }
+      upload: { description: 'Upload to the test track (TestFlight / Play internal). Off = build and keep as an artifact', required: false, type: boolean, default: false }
+  pull_request:
+    paths: ['apps/mobile/android/**', 'apps/mobile/ios/**', 'apps/mobile/capacitor.config.ts', 'apps/mobile/package.json', '.github/workflows/mobile-release.yml']
+
+run-name: ${{ inputs.appVersion && format('mobile-release {0} ({1}) build {2}', inputs.appVersion, inputs.platform, github.run_number) || format('mobile-release {0}', github.ref_name) }}
+
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_VERSION: ${{ inputs.appVersion || '0.0.0' }}
+  # Both stores need a number that only ever goes up. The run number does; the offset leaves room below it.
+  BUILD_NUMBER: ${{ github.run_number }}
+  SIGNED: ${{ github.event_name == 'workflow_dispatch' && 'yes' || 'no' }}
+
+jobs:
+  android:
+    if: ${{ github.event_name == 'pull_request' || inputs.platform == 'both' || inputs.platform == 'android' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "appVersion must be x.y.z, got '$APP_VERSION'"; exit 1; }
+      - name: Check the secrets
+        if: ${{ env.SIGNED == 'yes' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          WANT_UPLOAD: ${{ inputs.upload }}
+        run: |
+          missing=""
+          for n in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do [ -n "${!n}" ] || missing="$missing $n"; done
+          if [ "$WANT_UPLOAD" = "true" ] && [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then missing="$missing PLAY_SERVICE_ACCOUNT_JSON"; fi
+          [ -z "$missing" ] || { echo "Missing repository secrets:$missing (see docs/mobile-release.md)"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - run: npx vitest run apps/mobile
+      - name: Build the boot page (release feed)
+        run: npm run build -w apps/mobile
+      - run: npx cap sync android
+        working-directory: apps/mobile
+      - name: Write the keystore
+        if: ${{ env.SIGNED == 'yes' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ascent-upload.jks"
+          echo "ASCENT_KEYSTORE_FILE=$RUNNER_TEMP/ascent-upload.jks" >> "$GITHUB_ENV"
+      - name: Build the app bundle
+        working-directory: apps/mobile/android
+        env:
+          ASCENT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ASCENT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ASCENT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon -PascentVersionName="$APP_VERSION" -PascentVersionCode="$BUILD_NUMBER"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ASCENT-$APP_VERSION-$BUILD_NUMBER.aab"
+          ls -l "$GITHUB_WORKSPACE"/*.aab | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check the bundle is signed with the upload key
+        if: ${{ env.SIGNED == 'yes' }}
+        run: |
+          jarsigner -verify "ASCENT-$APP_VERSION-$BUILD_NUMBER.aab" | tee verify.txt
+          grep -q "jar verified" verify.txt || { echo "the app bundle is not signed"; exit 1; }
+      - name: Remove the keystore
+        if: ${{ always() && env.SIGNED == 'yes' }}
+        run: rm -f "$RUNNER_TEMP/ascent-upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascent-android-${{ env.APP_VERSION }}-${{ env.BUILD_NUMBER }}
+          if-no-files-found: error
+          path: ASCENT-*.aab
+          retention-days: 30
+      - name: Upload to Google Play (internal testing)
+        if: ${{ env.SIGNED == 'yes' && inputs.upload }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.kcodea.ascent
+          releaseFiles: ASCENT-${{ env.APP_VERSION }}-${{ env.BUILD_NUMBER }}.aab
+          track: internal
+          status: draft
+
+  ios:
+    if: ${{ github.event_name == 'pull_request' || inputs.platform == 'both' || inputs.platform == 'ios' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "appVersion must be x.y.z, got '$APP_VERSION'"; exit 1; }
+      - name: Check the secrets
+        if: ${{ env.SIGNED == 'yes' }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          for n in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do [ -n "${!n}" ] || missing="$missing $n"; done
+          [ -z "$missing" ] || { echo "Missing repository secrets:$missing (see docs/mobile-release.md)"; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - name: Build the boot page (release feed)
+        run: npm run build -w apps/mobile
+      - run: npx cap sync ios
+        working-directory: apps/mobile
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      # Pull requests: prove the Release configuration compiles, unsigned, for a device.
+      - name: Build (unsigned)
+        if: ${{ env.SIGNED == 'no' }}
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" TARGETED_DEVICE_FAMILY=1 \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+
+      # A real run: Xcode signs with certificates and profiles it manages through the App Store Connect API key, so
+      # no certificate or profile is ever stored in the repository.
+      - name: Write the App Store Connect key
+        if: ${{ env.SIGNED == 'yes' }}
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+      - name: Archive
+        if: ${{ env.SIGNED == 'yes' }}
+        working-directory: apps/mobile/ios/App
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ASCENT.xcarchive" \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" TARGETED_DEVICE_FAMILY=1 \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            archive | tail -40
+      - name: Export${{ inputs.upload && ' and upload to TestFlight' || '' }}
+        if: ${{ env.SIGNED == 'yes' }}
+        working-directory: apps/mobile/ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
+        run: |
+          set -o pipefail
+          sed -e "s/__TEAM_ID__/$APPLE_TEAM_ID/" -e "s/__DESTINATION__/$DESTINATION/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/ASCENT.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/ios-export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -40
+          ls -l "$RUNNER_TEMP/ios-export" | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Remove the key
+        if: ${{ always() && env.SIGNED == 'yes' }}
+        run: rm -rf "$RUNNER_TEMP/asc"
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.SIGNED == 'yes' && !inputs.upload }}
+        with:
+          name: ascent-ios-${{ env.APP_VERSION }}-${{ env.BUILD_NUMBER }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/ios-export/*.ipa
+          retention-days: 30

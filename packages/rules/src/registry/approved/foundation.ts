@@ -18883,6 +18883,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-11" },
   },
   {
+    id: "R-LOCATION-16",
+    title: "The live location shows its place in the shipped game: Cascades is not provisional",
+    statement: "The location a player's games are played at shows its place in every build: the travel from the gate, the living painting with its parallax behind hero select, and its parchments. A place may be marked provisional only while its set is not live. When a set goes live, its place goes live with it.",
+    domain: "foundation",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner, 2026-12-15", quote: "fix the cascades parallax - it isnt working, and i want it to work. please fix immediately" },
+      { kind: "code", ref: "packages/ui/src/locationReveal/locations.ts (CASCADES without `provisional`; locationOfSet)" },
+    ],
+    currentBehaviour: "Fixed 2026-12-15. Before: Cascades went live on 2026-12-14 with its place still marked provisional, so v0.2.32 showed it only in developer builds; players saw the plain gate and the plain hero-select backdrop, with no parallax and no parchments. Now locationOfSet('set5') answers CASCADES in a player build. Its own travel and ambience sounds are still owed; those cues stay silent.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/locationReveal/locationReveal.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
     id: "R-SETGATE-01",
     title: "A set gate is read in one place, and a set can follow another set's rules: Cascades follows The Outskirts",
     statement: "Whether a rune, a run-level quest or the Ancients are offered in a set is answered by one reader. A set may follow another set's set-gated rules: Cascades follows Set 2, so it is offered every rune and run-level quest Set 2 is, and Ancients as Set 2 is, without any of them naming Cascades. Its own corrections are two short lists: it is not offered the Zoo, and it is offered Efficient Tooling and Overcharge (Empty Hands too until it was archived on 2026-12-10, R-AMPLIFIED-SHELVED-01). A rune built for Cascades alone never reaches Set 2. Not inherited: recorded opponents, the set a game is recorded under, guides, achievements tied to a set, the location and its art, the strength reference and the tutorials.",
@@ -21859,6 +21872,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fontsBundled.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
   {
+    id: 'R-RANK-SEASON-02',
+    title: "The Leaderboard's games played is this season's Ranked games",
+    statement: "On the Leaderboard, a player's games played counts only the Ranked games they finished in the live season. It never shows a lifetime total, so after a season reset every player starts again from their first game.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-15', quote: 'The games played should only count games played this season in the leaderboard view' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-08-rank-season-games.sql (rank_season_games); packages/ui/src/remoteBoards.ts (seasonGamesOf, fetchTopPlayers)' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before: the board showed profiles.games_played, a lifetime count the client writes, so after the Season 0 reset a Bronze I player showed hundreds of games. Now the board asks the server for the live season\'s settled Ranked games of the players it lists; a listed player with none counted shows 0; a backend without the function keeps the old number.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/careerView.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
     id: 'R-RANK-SEASON-01',
     title: 'Ranked: a new season starts every player and every Ranked Duos team at Bronze I, 0 MMR, and a build from before it cannot move a rank',
     statement:
@@ -22031,6 +22057,57 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: {
       kind: 'scenario',
       refs: ['apps/mobile/src/phonePack.test.ts', 'apps/mobile/runtime.test.ts', 'packages/ui/src/mobileShell.test.ts', 'workers/versus/test/origins.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-RANKED-LATEST-01',
+    title: 'A new Ranked game needs the newest published version; a game under way always finishes',
+    statement:
+      'A player on a version older than the newest published release cannot START a new rated game (Ranked, Ranked Duos) until they update. '
+      + 'A game already under way is never interrupted by a release: it plays to its end and is rated as usual. Every unrated mode stays open on an older version. '
+      + 'The running game learns of a release by itself, on every platform, without a restart. '
+      + 'Not knowing never locks: with no answer about the newest version, Ranked stays open; once a newer version has been seen, it stays known. '
+      + 'The lock always says which version is out and how to get it on that platform.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'we need to make sure players are playing on the newest version. can we have it so they cannot play ranked if they are on an older version? any current games can continue until complete, but after that all ranked shoudl be unavailable until updated' },
+      { kind: 'code', ref: 'packages/ui/src/latestVersion.ts (the check and the lock); packages/ui/src/partyHome/PartyHome.tsx (START); packages/ui/src/Title.tsx (partyStart)' },
+    ],
+    currentBehaviour:
+      'Since 2026-12-15 (feat/ranked-needs-latest). PARTIAL: the lock is in the game, not on the server. The rating upload still accepts a result from any version, so a modified or offline-at-the-wrong-moment client is not stopped; '
+      + 'Ranked Duos is additionally refused by the Versus Worker when the content revision differs. The newest version is read from the public GitHub release feed every 10 minutes and when the window returns to view; a development server never asks. '
+      + 'A player who never reaches the feed (blocked network) is never locked.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/latestVersion.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-MOBILE-PACK-01',
+    title: 'Every release carries the phone version of the game, built from the same build as the desktop release',
+    statement:
+      'Every release publishes the phone pack (ASCENT-phone.zip) and its manifest (phone.json) beside the desktop files, so the phone apps and the PC app update from one release. '
+      + 'The phone pack is made from the very web build the desktop release uses, with only the full-size images that have a phone-sized copy left out, and with the game\'s start page at the top of the zip. '
+      + 'The manifest names the release version, the app shell version the pack needs, and the zip\'s exact size and checksum, and is written only when the zip is exactly the files that were staged. '
+      + 'A release is not published without both phone files, and is not reported as shipped until the published manifest names the new version and the published zip is the size it names.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, asked "Want me to start on publishing the phone version of the game with each release?"', quote: 'Yes, start it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10, the original ask for the mobile apps', quote: 'we would also need to be able to update it at the same time we update the PC version' },
+      { kind: 'code', ref: 'apps/mobile/pack/phonePackBuild.mjs (stage + manifest); .github/workflows/desktop-release.yml step "Build the phone pack", artifact ascent-phone-<version>, publish job; apps/desktop/ship/shipLib.mjs (RELEASE_ASSETS, phoneFeedProblem, phoneZipProblem); scripts/ship.mjs step 7' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/phone-pack-release). The release workflow stages, zips and checks the phone pack on every run, pull requests included; a publish run attaches both files; ship requires them on the draft and checks the published feed. '
+      + 'A local dry run on a real production build gave 7,048 files, 291 MB staged, a 270 MB zip. '
+      + 'PARTIAL: no real release has carried the pack yet (the first Ship Ascent after this merges is the first), no phone has downloaded one, and nothing checks that the game inside the pack never asks for an image that was left out, beyond the shell forcing the phone art path (R-MOBILE-SHELL-01). '
+      + 'A failure building the phone pack fails the release run, so it also holds the desktop release.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/pack/phonePackBuild.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'],
       lastVerifiedAt: '2026-12-15',
     },
   },

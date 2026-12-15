@@ -8,7 +8,8 @@
   "win": { "target": ["nsis"], "icon": "icon.ico" },
   "nsis": {
     "artifactName": "ASCENT-Setup.${ext}",
-    "oneClick": true,
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
     "perMachine": false,
     "include": "installer.nsh"
   },

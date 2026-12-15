@@ -27,7 +27,7 @@ describe('Griff: a different friendly Beast (R-GRIFF-DIFFERENT-01)', () => {
   it('prints "different" on both variants', () => {
     const g = CARD_INDEX['b2_griff']!;
     const owner = 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
-    expect([g.text, g.goldenText]).toEqual([owner, owner]);
+    expect([g.text, g.goldenText]).toEqual([owner, 'When a different friendly **Beast** dies in combat, summon this from hand with double stats. (Once per combat)']); // Gilded: double stats (owner 2026-12-15)
   });
   it("Griff's Nest: the copy dying does not summon Griff again", () => {
     const r = fight([bm('pup', 'p1', 1, 1)], { handMinions: griffs(1), questMods: NEST });

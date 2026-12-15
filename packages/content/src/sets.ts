@@ -159,7 +159,7 @@ const CASCADES_LEFT_IDS: readonly string[] = [
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
-  'dm_curator',
+  'dm_agent', // owner balance 2026-12-15 ("archive appetite agent from cascades and put in soul defiler"): Soul Defiler (dm_curator) left this list
   'dm_leech', // owner balance 2026-12-11 ("archive leech": Cascades only, it stays in The Outskirts)
 ];
 /**

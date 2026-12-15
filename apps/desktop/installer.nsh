@@ -4,3 +4,10 @@
 !macro customUnInstall
   RMDir /r "$LOCALAPPDATA\ASCENT\packs"
 !macroend
+
+; The installer is a wizard so the player can choose the install folder (nsis.allowToChangeInstallationDirectory).
+; Keep it per-user and skip the "just me / all users" page: an all-users install would need admin for every update,
+; and $LOCALAPPDATA above would stop being the player's own folder.
+!macro customInstallMode
+  StrCpy $isForceCurrentInstall "1"
+!macroend

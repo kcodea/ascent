@@ -19,8 +19,8 @@ import { spellFizzles } from './spellFizzle';
 
 const SET = 'set5';
 const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
-const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect'];
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'];
+const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter', 'n2_gilligan'];
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'];
 
 // Plain typed bodies for the tests (never drawable).
 const probe = (id: string, over: Partial<CardDef> = {}): CardDef =>
@@ -103,6 +103,83 @@ describe('Stopwatch', () => {
   // The Stopwatch form (2026-12-11: Start of Turn, a minion of your most common type) is covered in balance1211.test.ts.
   it('the Quest form gives nothing when sold', () => {
     expect(sell(run([armed('n2_stopwatch', 'q', 3)]), 'q').hand).toEqual([]);
+  });
+});
+
+describe('White Belt Walter (owner 2026-12-15): play 5 minions, Discover a spell and a minion', () => {
+  const W = 'n2_whitebeltwalter';
+  const kinds = (st: RunState): string[] => [...(st.discover ?? [])].length === 0 ? [] : [st.discover!.every((id) => !!CARD_INDEX[id]!.spell) ? 'spell' : 'minion'];
+  it('is a Tier 5 Neutral 7/7 whose Quest is 5 minions of any type', () => {
+    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 5, attack: 7, health: 7 });
+    expect(CARD_INDEX[W]!.quest).toEqual({ goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } });
+  });
+  it('counts each minion played, whatever its type', () => {
+    let s = run([armed(W, 'q')], [card('o32_beast', 'a'), card('nanobot', 'b')]);
+    s = play(s, 'a');
+    expect(at(s, 'q').minionQuestProgress).toBe(1);
+    s = play(s, 'b');
+    expect(at(s, 'q').minionQuestProgress).toBe(2);
+  });
+  it('the fifth minion pays: a spell Discover first, then a minion Discover', () => {
+    const s = play(run([armed(W, 'q', 4)], [card('o32_beast', 'a')]), 'a');
+    expect(at(s, 'q').minionQuestDone).toBe(true);
+    expect(kinds(s)).toEqual(['spell']);
+    expect(s.discoverQueue).toHaveLength(1);
+    expect(s.discoverQueue![0]).toMatchObject({ kind: 'minion' });
+  });
+  it('Gilded: two spells and two minions', () => {
+    const s = play(run([armed(W, 'q', 4, { golden: true })], [card('o32_beast', 'a')]), 'a');
+    const all = ['spell', ...(s.discoverQueue ?? []).map((d) => d.kind)];
+    expect(kinds(s)).toEqual(['spell']);
+    expect(all).toEqual(['spell', 'minion', 'spell', 'minion']);
+    expect(CARD_INDEX[W]!.goldenText).toContain('**Discover 2** spells and **2** minions');
+  });
+});
+
+describe('Gilligan (owner 2026-12-15): activate an Equipment, give your minions +5/+5 and improve this', () => {
+  const G = 'n2_gilligan';
+  /** Frank on the board grants Bloodpot (aimed at the filler x); Gilligan g stands armed beside them. */
+  const staged = (gOver: Partial<BoardCard> = {}, over: Partial<RunState> = {}): RunState => {
+    let s = run([card('o32_filler', 'x'), armed(G, 'g', 0, { attack: 10, health: 9, ...gOver })], [card('e3_frank', 'f')], over);
+    s = play(s, 'f');
+    return act(s, { type: 'selectEquipment', equipmentId: BLOODPOT.id });
+  };
+  const gained = (before: RunState, after: RunState, uid: string): [number, number] => [at(after, uid).attack - at(before, uid).attack, at(after, uid).health - at(before, uid).health];
+
+  it('is a Tier 6 Neutral 10/9 whose Quest is one Equipment activation', () => {
+    expect(CARD_INDEX[G]).toMatchObject({ name: 'Gilligan', tribe: 'neutral', tier: 6, attack: 10, health: 9 });
+    expect(CARD_INDEX[G]!.quest).toEqual({ goal: { kind: 'equipment', count: 1 }, reward: { kind: 'boardBuffImprove', attack: 5, health: 5, improve: 5 } });
+  });
+  it('the first payout gives your minions +5/+5 and improves the next one', () => {
+    const s = staged();
+    const after = activate(s, 'x');
+    expect(after).not.toBe(s);
+    expect(at(after, 'g').minionQuestDone).toBe(true);
+    expect(gained(s, after, 'g')).toEqual([5, 5]);
+    expect(gained(s, after, 'f')).toEqual([5, 5]);
+    expect(after.questBuffImprove).toEqual({ [G]: 1 });
+  });
+  it('a later Gilligan (or a reset one) gives +10/+10, then +15/+15', () => {
+    const second = staged({}, { questBuffImprove: { [G]: 1 } });
+    const a2 = activate(second, 'x');
+    expect(gained(second, a2, 'g')).toEqual([10, 10]);
+    expect(a2.questBuffImprove).toEqual({ [G]: 2 });
+    const third = staged({}, { questBuffImprove: { [G]: 2 } });
+    expect(gained(third, activate(third, 'x'), 'g')).toEqual([15, 15]);
+  });
+  it('Gilded doubles the grant and improves twice', () => {
+    const s = staged({ golden: true });
+    const after = activate(s, 'x');
+    expect(gained(s, after, 'g')).toEqual([10, 10]);
+    expect(after.questBuffImprove).toEqual({ [G]: 2 });
+  });
+  it('pays once: a second activation with the Quest paid gives nothing more', () => {
+    const s = withRune('rune_tool_belt', staged());
+    const once = activate(s, 'x');
+    const twice = activate(once, 'x');
+    expect(twice).not.toBe(once);
+    expect(gained(once, twice, 'g')).toEqual([0, 0]);
+    expect(twice.questBuffImprove).toEqual({ [G]: 1 });
   });
 });
 
@@ -419,6 +496,71 @@ describe('Dig Site', () => {
       expect(CARD_INDEX[id]!.tier).toBeLessThanOrEqual(6);
     }
     expect(s.hand).toEqual([]);
+  });
+});
+
+describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its Reward', () => {
+  const paid = (over: Partial<BoardCard> = {}): BoardCard =>
+    armed('k_rookieminer', 'q', CARD_INDEX['k_rookieminer']!.quest!.goal.count, { minionQuestDone: true, attack: 9, health: 11, keywords: ['T'], ...over });
+  const again = (): BoardCard => card('sp_again', 'ag');
+
+  it('is a Tier 3 spell that costs 1, in the Cascades pool', () => {
+    expect(CARD_INDEX['sp_again']).toMatchObject({ name: 'Again!', tier: 3, cost: 1, spell: true, target: 'friendly', targetNotOpenQuest: true });
+    expect(runSpells(run()).some((c) => c.id === 'sp_again')).toBe(true);
+  });
+  it('the Quest counts from 0 again and nothing else on the minion changes', () => {
+    const s = play(run([paid()], [again()]), 'ag', 'q');
+    expect(s.hand).toEqual([]);
+    expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 0, minionQuestOwner: 'q', attack: 9, health: 11, keywords: ['T'], golden: false });
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+  });
+  it('works on a Gilded Quest minion, which stays Gilded', () => {
+    const s = play(run([paid({ golden: true })], [again()]), 'ag', 'q');
+    expect(at(s, 'q')).toMatchObject({ golden: true, minionQuestProgress: 0, attack: 9, health: 11 });
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+  });
+  it('the reset minion can pay its Reward a second time', () => {
+    const reset = play(run([paid()], [again()]), 'ag', 'q');
+    const full: RunState = { ...reset, board: reset.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: CARD_INDEX['k_rookieminer']!.quest!.goal.count } : c)) };
+    const after = poke(full);
+    expect(!!after.discover || (after.discoverQueue?.length ?? 0) > 0, 'the Reward opens again').toBe(true);
+    expect(at(after, 'q').minionQuestDone).toBe(true);
+  });
+  it('a Quest still in progress refuses the cast: the spell stays in hand and nothing counts', () => {
+    const open = run([armed('k_rookieminer', 'q', 2), card('o32_beast', 'b')], [again()]);
+    expect(play(open, 'ag', 'q')).toBe(open);
+  });
+  it('on a minion with no Quest the spell is spent and counts as a spell cast, and the minion is untouched', () => {
+    const open = run([armed('k_rookieminer', 'q', 2), card('o32_beast', 'b', { attack: 4, health: 6 })], [again()]);
+    const s = play(open, 'ag', 'b');
+    expect(s.hand).toEqual([]);
+    expect(s.spellsCast).toBe((open.spellsCast ?? 0) + 1);
+    expect(at(s, 'b')).toMatchObject({ attack: 4, health: 6 });
+    expect(at(s, 'q').minionQuestProgress, 'another minion\'s open Quest is not touched').toBe(2);
+  });
+});
+
+describe('Questie (owner 2026-12-15): Discover a Quest minion, get an Again! every 2 turns', () => {
+  it('is a Basic rune offered in Cascades', () => {
+    expect(RUNES.find((r) => r.id === 'rune_questie')).toMatchObject({ name: 'Questie', sets: ['set5'] });
+    expect(EPIC_RUNES.some((r) => r.id === 'rune_questie')).toBe(false);
+  });
+  it('opens a Discover of Quest minions on purchase, and gives no Again! yet', () => {
+    const s = withRune('rune_questie', run());
+    expect(s.discover!.length).toBeGreaterThan(0);
+    for (const id of s.discover!) expect(!!CARD_INDEX[id]!.quest && !CARD_INDEX[id]!.spell, id).toBe(true);
+    expect(s.hand.some((c) => c.cardId === 'sp_again')).toBe(false);
+  });
+  it('gives an Again! two turns later, and again two turns after that', () => {
+    let s = withRune('rune_questie', run());
+    s = act(s, { type: 'discover', index: 0 });
+    const agains = (st: RunState): number => st.hand.filter((c) => c.cardId === 'sp_again').length;
+    s = nextShop(s);
+    expect(agains(s)).toBe(0);
+    s = nextShop(s);
+    expect(agains(s)).toBe(1);
+    s = nextShop(nextShop(s));
+    expect(agains(s)).toBe(2);
   });
 });
 

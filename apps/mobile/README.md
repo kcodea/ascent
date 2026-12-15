@@ -32,8 +32,9 @@ ASCENT-phone.zip   the phone build of the game, index.html at the zip's root
 - "Latest" is read from `https://github.com/kcodea/ascent/releases/latest/download/phone.json`.
 - The zip comes from that version's own release: `.../releases/download/v<version>/ASCENT-phone.zip`.
 - The shell checks the zip's SHA-256 and refuses a mismatch.
-- **Not published yet.** The release pipeline does not build these two files; until it does, a real install shows
-  "No connection" on the boot page. That is the next piece of work.
+- Built by `pack/phonePackBuild.mjs` in `.github/workflows/desktop-release.yml`, from the same web build as the desktop
+  release, minus every full-size image that has a phone copy (about 477 MB down to 290 MB). `npm run ship` requires
+  both files on the release and checks them after publishing (R-MOBILE-PACK-01).
 
 ## The rules
 
@@ -76,7 +77,6 @@ bump `MOBILE_RUNTIME`. `runtime.test.ts` fails until you do and prints the new l
 
 ## Not done yet
 
-- The release pipeline building and publishing `phone.json` + `ASCENT-phone.zip` (and ship's checks for them).
 - The game checking for a newer pack while it runs, and the "update ready" notice.
 - Signing, TestFlight and the Play internal track.
 - Native niceties: keep-awake in combat, pausing music in the background, the Android back button, haptics, real

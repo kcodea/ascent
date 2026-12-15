@@ -193,10 +193,11 @@ export const TERYS_GATE: LocationDef = {
 
 /**
  * THE CASCADES (owner 2026-11-29: "slice this and prepare it for a really good parallax effect like our other locations have"), Set 5.
- * PROVISIONAL, and so not in `LOCATIONS`: its layers are cut over the owner's background and proofed; it hangs The Outskirts' parchments
- * (same tribes, same order, the same files: owner 2026-11-30) and the announcer says "The Great Cascades!", but it has no travel or
- * ambience sound yet (docs/locations.md). A developer build shows it; a player build takes the null (`locationOfSet`). To ship it: its
- * two sounds, then move it into `LOCATIONS` with its measured mix.
+ * LIVE in every build since 2026-12-15 (owner: "fix the cascades parallax - it isnt working, and i want it to work"; R-LOCATION-16): it was
+ * provisional, so the shipped game hid its reveal, its parallax and its parchments. Its layers are cut over the owner's background and
+ * proofed; it hangs The Outskirts' parchments (same tribes, same order, the same files: owner 2026-11-30) and the announcer says "The
+ * Great Cascades!". It still has no travel or ambience sound of its own (docs/locations.md): those cues stay silent. It stays its own
+ * const beside `LOCATIONS` (whose keys are the four older places); `locationOfSet` and `locationById` answer it like any other.
  *
  * Rigid pieces over a ground that never bends (`row`): the far mountain, the citadel and the sky are the ground; the aqueduct bridge with
  * its ruin and the rune bluff it lands on are piece 1, a plane receding from its joint; the near hillside with its rune arch, and the right
@@ -207,7 +208,6 @@ export const TERYS_GATE: LocationDef = {
 export const CASCADES: LocationDef & { setId: SetId } = {
   id: 'cascades',
   setId: 'set5',
-  provisional: true,
   vp: [0.56, 0.15],
   focus: [0.5, 0.45],
   deep: [0.045, 0.02, 0.11],
@@ -275,13 +275,13 @@ export const showsProvisional = (): boolean => import.meta.env.DEV === true || i
 /**
  * The location a set is played at, or null for a set that has none here yet.
  *
- * A SET WITH A NAME AND NO FINISHED PLACE FAILS SOFT (Cascades, Set 5: `SetDef.location` is 'Cascades'; its place is `CASCADES`,
- * provisional). In a player build every reader takes the null: the gate opens straight onto hero select with no reveal and no
+ * A SET WITH A NAME AND NO FINISHED PLACE FAILS SOFT (a def marked `provisional`; none today, Cascades was one until 2026-12-15).
+ * In a player build every reader takes the null: the gate opens straight onto hero select with no reveal and no
  * announcer line, hero select stands on its plain backdrop with no parchments, and the quick Compendium opens without a parchment
  * row. It never borrows another location's art. A developer build shows the provisional place so it can be judged.
  */
 export function locationOfSet(setId: SetId, provisional: boolean = showsProvisional()): LocationDef | null {
-  return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? (provisional && CASCADES.setId === setId ? CASCADES : null);
+  return Object.values(LOCATIONS).find((l) => l.setId === setId) ?? (CASCADES.setId === setId && (provisional || !CASCADES.provisional) ? CASCADES : null);
 }
 
 /** Up to four points or boxes as the shaders take them: four vec4s. */

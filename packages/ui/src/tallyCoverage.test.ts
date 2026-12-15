@@ -117,6 +117,7 @@ const armedRun = (): RunState => ({
     { cardId: 'lanternofsouls', everyTurns: 2, tick: 1, sourceId: 'rune_lantern_keeper' }, // Set 3 design pass (2026-09-27)
     { cardId: 'crescendo', everyTurns: 2, tick: 1, sourceId: 'rune_overture' }, // Set 3 design pass tranche 3
     { cardId: 'k_veinbreaker', everyTurns: 2, tick: 1, sourceId: 'rune_unbroken_vein' }, // cadenced by the owner balance 2026-11-06
+    { cardId: 'sp_again', everyTurns: 2, tick: 1, sourceId: 'rune_questie' }, // Questie (owner 2026-12-15)
   ],
   runeSeasonedLedger: { attack: 1, health: 1, per: 5, played: 2 },
   runeEchoedArrival: { per: 5, tick: 2 },

@@ -91,8 +91,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'leash' } }],
-    text: '**Equip Leash (3):** return a friendly **Beast** to your hand. It gains **+3/+3**.',
-    goldenText: '**Equip Leash (3):** return a friendly **Beast** to your hand. It gains **+6/+6**.',
+    text: '**Equip Leash (3):** return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
+    goldenText: '**Equip Leash (3):** return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
   },
   {
     // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Umbra itself takes its stats
@@ -175,9 +175,10 @@ export const SET5_BEASTS: CardDef[] = [
     // neither a board Griff nor a hand copy keeps its combat gains. The engine's Engraved hand-copy carry-back stays.
     keywords: [],
     token: true,
-    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1, different: 1 } }],
+    effects: [{ on: 'passive', do: 'handSummonOnTribeDeath', params: { tribe: 'beast', perCombat: 1, different: 1, goldenStatMult: 2 } }],
     text: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
-    goldenText: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)',
+    // Owner balance 2026-12-15: "when griff is tripled it should say 'summon this from hand with double stats'".
+    goldenText: 'When a different friendly **Beast** dies in combat, summon this from hand with double stats. (Once per combat)',
   },
   {
     // KONG: Silverback's evolved form. Flurry (`W`) and Cleave (`C`) are added to the body by the evolve. The Rally

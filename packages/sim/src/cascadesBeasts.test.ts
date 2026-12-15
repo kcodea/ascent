@@ -82,7 +82,7 @@ describe('the Cascades Beasts as content', () => {
 
   it('the four Equipment: cost, aim and a Gilded form', () => {
     expect(EQUIPMENT_INDEX['treat_bag']).toMatchObject({ name: 'Treat Bag', baseCost: 1, targetMode: 'friendly', targetTribe: 'beast' });
-    expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
+    expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', targetNotGolden: true, needsHandRoom: true });
     expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetNotTribe: 'beast' }); // owner 2026-12-10: a non-Beast
     expect(EQUIPMENT_INDEX['culling_knife']!.targetTribe).toBeUndefined();
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
@@ -195,6 +195,14 @@ describe('Houndmaster: Equip Leash (3)', () => {
     expect(use(s, 'n')).toBe(s);
     const full = staged({ hand: Array.from({ length: CONFIG.handMax }, (_, i) => card('stray', `x${i}`)) });
     expect(use(full, 'b')).toBe(full);
+  });
+
+  it('never takes a Gilded minion: refused before any Gold is spent, and the card says so (owner 2026-12-15)', () => {
+    const base = staged();
+    const s: RunState = { ...base, board: base.board.map((c) => (c.uid === 'b' ? { ...c, golden: true } : c)) };
+    expect(use(s, 'b'), 'a Gilded Beast is not a legal aim').toBe(s);
+    expect(EQUIPMENT_INDEX['leash']!.text).toContain('non-Gilded');
+    expect(CARD_INDEX['b2_houndmaster']!.text).toContain('non-Gilded');
   });
 
   it('the returned Beast can be played again, and that counts as a Beast played', () => {

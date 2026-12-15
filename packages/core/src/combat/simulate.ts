@@ -2133,7 +2133,7 @@ export function simulate(
       // Neither a consumed card (Rope Wrangler) nor one already copied this fight (a Spirit summon) is a candidate.
       return pool.filter((h) => !handSummonedUids.has(handKey(side, h.uid)) && !handCopiedUids.has(handKey(side, h.uid)));
     },
-    summonCopyFromHand: (side, uid, nearUid, ward) => {
+    summonCopyFromHand: (side, uid, nearUid, ward, statMult = 1) => {
       const pool = handPool(side);
       const h = pool.find((x) => x.uid === uid);
       if (!h || h.locked || handSummonedUids.has(handKey(side, uid)) || handCopiedUids.has(handKey(side, uid))) return undefined; // a locked card never reaches the board
@@ -2146,7 +2146,9 @@ export function simulate(
       handCopiedUids.add(handKey(side, uid));
       const logFrom = events.length;
       const copy = summonMinion(side, def, nearUid, kws, h.golden, false,
-        { attack: h.attack, health: h.health, maxHealth: h.health, divineShield: !!ward || h.keywords.includes('DS'), handFold: true });
+        // `statMult` (a Gilded Griff, owner 2026-12-15: "summon this from hand with double stats"): the COPY lands with the
+        // hand card's stats times it. Combat-only, like the copy: the hand card itself is not changed.
+        { attack: h.attack * statMult, health: h.health * statMult, maxHealth: h.health * statMult, divineShield: !!ward || h.keywords.includes('DS'), handFold: true });
       // A FULL board: `placeSummon` overflowed (the overflow payoffs fired) and the copy never landed — so the
       // hand card is NOT spent. It is still summonable by the next summoner once there is room (owner report
       // 2026-09-10: a second Seedling Spirit found room and summoned nothing, because the first attempt had
@@ -4889,7 +4891,9 @@ export function simulate(
       if (used === 0 && handCopiedUids.has(key)) continue; // something else already summoned it this fight
       nextStep();
       const logFrom = events.length;
-      ctx.summonCopyFromHand(side, h.uid, dead.uid, false);
+      // GILDED (owner 2026-12-15): "summon this from hand with double stats" (`goldenStatMult` on the marker).
+      const gildedMult = h.golden && typeof eff.params?.goldenStatMult === 'number' ? eff.params.goldenStatMult : 1;
+      ctx.summonCopyFromHand(side, h.uid, dead.uid, false, gildedMult);
       if (handCopiedUids.has(key)) {
         handDeathSummons.set(key, used + 1);
         // Presentation: how many more times this card can still summon itself this fight (Griff's Nest), stamped on the

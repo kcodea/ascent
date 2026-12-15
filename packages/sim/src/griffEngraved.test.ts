@@ -56,7 +56,8 @@ describe('Griff as content', () => {
     expect(g.keywords).toEqual([]);
     const owner = 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)';
     expect(g.text).toBe(owner);
-    expect(g.goldenText).toBe(owner);
+    expect(g.goldenText).toBe('When a different friendly **Beast** dies in combat, summon this from hand with double stats. (Once per combat)'); // owner 2026-12-15
+    expect(g.goldenText).not.toContain('Engraved');
   });
   it('keeps nothing from a fight: not on the board, and not through a copy summoned from the hand', () => {
     const onBoard = fight([bm('b2_griff', 'gb', 3, 5000), bm('b2_bloodmoon', 'bm', 1, 5000)], wall());

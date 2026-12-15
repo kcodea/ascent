@@ -4969,7 +4969,7 @@ export interface CombatContext {
    * gone, already summoned, consumed by Rope Wrangler, or a spell. `ward` adds Ward to the copy (Dreaming
    * Deep). The emitted `summon` event carries `fromHandUid`, which is what greys the hand card in the replay.
    */
-  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean): Minion | undefined;
+  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean, statMult?: number): Minion | undefined;
   /** Permanently raise the run-wide spell power by +atk/+hp (Skullblade's Deathrattle). Player-only;
    *  accumulated and carried back via `CombatResult.playerSpellPower`, applied in the run loop. `sourceUid`
    *  (the granting minion) telegraphs it mid-combat as an `sc` narration. */

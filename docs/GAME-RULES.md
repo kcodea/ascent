@@ -3710,6 +3710,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
   attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
   counts as its attack, and the buff is permanent like any Shop buff.
+- **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
+  and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
@@ -3782,8 +3784,9 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
-- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
-  keywords) and gains +3/+3 as a hand card.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
+  and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
+  legal aim, so the picker does not light it and nothing is paid.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)

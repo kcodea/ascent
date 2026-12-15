@@ -220,7 +220,12 @@ describe('Vault Guard: spend 40 Gold, evolve into Vault Lord', () => {
   });
 });
 
-describe('Rookie: get 10 Rubies, Discover a Tier 3 Kobold', () => {
+describe('Rookie: get 6 Rubies (owner balance 2026-12-15; was 10), Discover a Tier 3 Kobold', () => {
+  it('the Quest is 6 Rubies, and the card prints it on both variants', () => {
+    const d = CARD_INDEX['k_rookieminer']!;
+    expect(d.quest!.goal).toMatchObject({ kind: 'rubies', count: 6 });
+    expect([d.text, d.goldenText].every((t) => t!.includes('get **6 Rubies**'))).toBe(true);
+  });
   it('counts each Ruby that lands in hand (a Prospector played beside it)', () => {
     const s = play(run([armed('k_rookieminer', 'q')], [card('k_chipwick', 'p')]), 'p');
     expect(at(s, 'q').minionQuestProgress).toBe(1);

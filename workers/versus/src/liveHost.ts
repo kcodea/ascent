@@ -23,7 +23,7 @@ import { LIVE_CF_PROTOCOL, LIVE_MAX_KEY_CHARS, type LiveHello, type LiveHelloAns
 import { VERSUS_CF_CLOSE, VERSUS_CF_PING, VERSUS_CF_PONG, VERSUS_CF_STALE_MS, VERSUS_CF_SUBPROTOCOL, parseClientMessage } from './protocol';
 import { MAX_FRAME_CHARS, takeToken, type Bucket } from './rate';
 import { WatchReporter, type SpectateSink } from './spectate';
-import { GUEST_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LobbyChat, lobbyChatChannelOf, type LobbyChatSender } from './lobbyChat';
+import { GUEST_HEADER, MUTED_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LobbyChat, lobbyChatChannelOf, type LobbyChatSender } from './lobbyChat';
 import { livePingRoom, PING_CLEAR_EVENT, PING_CLEAR_RATE, PING_EVENT, PING_MENTOR_EVENT, PingRateLimiter, routePing, routePingClear, routePingMentor } from './pings';
 
 export const LIVE_GAME_HEADER = 'X-Live-Game';
@@ -45,6 +45,8 @@ export interface Attachment {
   at: number;
   /** A guest account (stamped by the Worker): reads the lobby chat, never posts (R-LOBBY-CHAT-01). */
   guest?: boolean;
+  /** Muted by a moderator (stamped by the Worker): reads the lobby chat, never posts (R-MOD-SANCTION-01). */
+  muted?: boolean;
 }
 
 /** Counters for the DEV metrics route and the measurement test. */
@@ -192,7 +194,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server, [userId]);
     const at = Date.now();
-    server.serializeAttachment({ userId, role: null, at, guest: req.headers.get(GUEST_HEADER) === '1' } satisfies Attachment);
+    server.serializeAttachment({ userId, role: null, at, guest: req.headers.get(GUEST_HEADER) === '1', muted: req.headers.get(MUTED_HEADER) === '1' } satisfies Attachment);
     // One live socket per account per game: an older one (a reload, a second tab) is closed as replaced.
     for (const ws of this.ctx.getWebSockets(userId)) {
       if (ws !== server && this.att(ws).at <= at) { try { ws.close(VERSUS_CF_CLOSE.replaced, 'replaced'); } catch { /* closing */ } }
@@ -227,7 +229,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
       if (msg.event === LOBBY_CHAT_EVENT || msg.event === LOBBY_CHAT_SYNC_EVENT) { await this.lobbyChat(core, ws, a, msg.event, msg.payload); return; }
       // "I am typing" (R-CHAT-BUBBLE-01): stamped here and passed on, never stored. A live game has no team chat.
       if (msg.event === LOBBY_CHAT_TYPING_EVENT) {
-        const notice = lobbyChatTypingNotice({ userId: a.userId, role: a.role === 'publish' ? 'player' : 'spectator', guest: !!a.guest }, msg.payload);
+        const notice = lobbyChatTypingNotice({ userId: a.userId, role: a.role === 'publish' ? 'player' : 'spectator', guest: !!a.guest, muted: !!a.muted }, msg.payload);
         if (!notice || notice.channel) return;
         const typing = JSON.stringify({ t: 'bc', event: msg.event, payload: notice, from: a.userId } satisfies LivePush);
         for (const other of this.liveSockets()) if (other !== ws && this.att(other).role) this.send(other, typing);
@@ -395,7 +397,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     }
     const role = a.role === 'publish' && a.userId === core.meta.owner ? 'player' : a.role === 'watch' && core.watchers.has(a.userId) ? 'spectator' : null;
     const name = role === 'player' ? core.meta.info?.name ?? 'Player' : core.watchers.get(a.userId)?.display_name ?? 'Spectator';
-    const sender: LobbyChatSender = { userId: a.userId, role, name, guest: !!a.guest };
+    const sender: LobbyChatSender = { userId: a.userId, role, name, guest: !!a.guest, muted: !!a.muted };
     // A lobby / Practice game has no teams (R-LOBBY-CHAT-TEAM-01): a team request is never posted to the lobby.
     if (lobbyChatChannelOf(payload) === 'team') {
       const cid = (payload as { cid?: unknown } | null)?.cid;

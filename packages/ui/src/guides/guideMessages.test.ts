@@ -197,7 +197,8 @@ describe('the known refusals of each action, and the sentences, agree', () => {
     const WHO = ['sign_in_required', 'unauthenticated'];
     expect(list('delete')).toEqual([...WHO, 'not_allowed', 'not_found'].sort());
     expect(list('unpublish')).toEqual([...WHO, 'not_allowed', 'not_found'].sort());
-    expect(list('publish')).toEqual([...WHO, 'not_allowed', 'not_found', 'blocked_text', 'reserved_name', 'guide_hidden', 'conflict', 'rate_limited'].sort());
+    // 'muted': the guide-write function refuses a muted player's publish before any write (R-MOD-SANCTION-01).
+    expect(list('publish')).toEqual([...WHO, 'muted', 'not_allowed', 'not_found', 'blocked_text', 'reserved_name', 'guide_hidden', 'conflict', 'rate_limited'].sort());
     expect(list('bookmark')).toEqual([...WHO, 'not_allowed', 'not_found', 'too_many_bookmarks', 'rate_limited'].sort());
     expect(list('import')).toEqual([...WHO, 'not_allowed', 'bad_guides', 'bad_guide', 'blocked_text', 'reserved_name'].sort());
     expect(list('report')).toEqual([...WHO, 'not_allowed', 'not_found', 'already_reported', 'report_limit', 'bad_report'].sort());

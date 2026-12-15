@@ -47,6 +47,7 @@ import {
 } from '@game/versus-cf/lobbyChat';
 import { cleanDmBody } from '@game/versus-cf/hub';
 import { pageSeen } from '../chat/pageSeen';
+import { mutedNotice } from '../moderation/sanctions';
 import { CHAT_TYPING_TTL_MS, clearChatSpeech, markRailAwake, noteChatSaid, noteChatTyping } from './chatSpeech';
 
 export { LOBBY_CHAT_MAX_CHARS } from '@game/versus-cf/lobbyChat';
@@ -60,6 +61,7 @@ export interface ShownChatMsg extends LobbyChatMsg {
 
 export const LOBBY_CHAT_ERROR_TEXT: Record<LobbyChatRefusal | 'offline', string> = {
   guest: 'Sign in to chat.',
+  muted: 'You are muted.',
   link: 'Links are not allowed in chat.',
   rate: 'Slow down a little.',
   malformed: 'That message cannot be sent.',
@@ -397,7 +399,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
     const reason = (typeof p?.reason === 'string' && p.reason in LOBBY_CHAT_ERROR_TEXT ? p.reason : 'malformed') as LobbyChatRefusal;
     const team = p?.channel === 'team';
     const s = useLobbyChat.getState();
-    if (reason === 'guest' && s.canSend) useLobbyChat.setState({ canSend: false, teamCanSend: false });
+    if ((reason === 'guest' || reason === 'muted') && s.canSend) useLobbyChat.setState({ canSend: false, teamCanSend: false });
     if (team && reason === 'not_member') useLobbyChat.setState({ teamCanSend: false });
     if (typeof p?.cid !== 'string') return true;
     const text = team && reason === 'not_member' ? LOBBY_CHAT_TEAM_GONE_TEXT : LOBBY_CHAT_ERROR_TEXT[reason];
@@ -453,7 +455,7 @@ export function sendLobbyChat(raw: string, replyTo: ShownChatMsg | null = null, 
   const c = channel ?? lobbyChatTab(s);
   const ch = chanOf(s, c);
   if (!session || !ch.available || (c === 'team' && !s.team)) return LOBBY_CHAT_ERROR_TEXT.offline;
-  if (!ch.canSend) return c === 'team' && s.canSend ? LOBBY_CHAT_TEAM_GONE_TEXT : LOBBY_CHAT_GUEST_TEXT;
+  if (!ch.canSend) return c === 'team' && s.canSend ? LOBBY_CHAT_TEAM_GONE_TEXT : mutedNotice() ?? LOBBY_CHAT_GUEST_TEXT;
   const now = clock();
   bucket.tokens = Math.min(LOBBY_CHAT_RATE.burst, bucket.tokens + (bucket.at ? Math.max(0, now - bucket.at) / 1000 : 0) * LOBBY_CHAT_RATE.per);
   bucket.at = now;

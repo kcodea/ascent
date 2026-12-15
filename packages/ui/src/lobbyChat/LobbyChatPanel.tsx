@@ -27,6 +27,7 @@
 import { memo, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../sfx';
+import { useMutedNotice } from '../moderation/sanctions';
 import { stageHost } from '../stage';
 import { GameScroll } from '../GameScroll';
 import { useFriendsPrefs } from '../friends/friendsPrefs';
@@ -240,6 +241,7 @@ function ChatView(): JSX.Element {
   const mutedCount = Object.keys(muted).length;
   const canSend = useLobbyChat((s) => (tab === 'team' ? s.teamCanSend : s.canSend));
   const lobbyCanSend = useLobbyChat((s) => s.canSend);
+  const mutedText = useMutedNotice();
   const lobbyUnread = useLobbyChat((s) => s.unread);
   const teamUnread = useLobbyChat((s) => s.teamUnread);
   const filter = useFriendsPrefs((s) => s.filterMessages);
@@ -324,7 +326,7 @@ function ChatView(): JSX.Element {
           ) : <div className="lchat-empty cview-empty">{tab === 'team' ? 'Only your teammate sees this. Say hi.' : 'No messages yet. Say hi.'}</div>}
         </GameScroll>
         <ChatComposer available={canSend} autoFocus resetKey={tab}
-          placeholder={canSend ? (tab === 'team' ? 'Message your team' : 'Message the lobby') : tab === 'team' && lobbyCanSend ? LOBBY_CHAT_TEAM_GONE_TEXT : LOBBY_CHAT_GUEST_TEXT}
+          placeholder={canSend ? (tab === 'team' ? 'Message your team' : 'Message the lobby') : tab === 'team' && lobbyCanSend ? LOBBY_CHAT_TEAM_GONE_TEXT : mutedText ?? LOBBY_CHAT_GUEST_TEXT}
           maxChars={LOBBY_CHAT_MAX_CHARS} input={inputRef} filter={filter}
           reply={replyTo ? { name: me && low(replyTo.from) === me ? 'yourself' : replyTo.name, body: replyTo.body } : null}
           onCancelReply={() => setReplyTo(null)}

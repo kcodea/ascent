@@ -105,7 +105,7 @@ export function fixtureSearch(q: string, now = Date.now()): ModSearch {
   return {
     q,
     accounts: s.accounts.filter((a) => `${a.name}#${a.tag}`.toLowerCase().includes(t) || a.id === t)
-      .map((a) => ({ id: a.id, name: a.name, tag: a.tag, verdict: verdictOf(a.name), openFlag: openFlag('account', a.id) })),
+      .map((a) => ({ id: a.id, name: a.name, tag: a.tag, verdict: verdictOf(a.name), openFlag: openFlag('account', a.id), muted: a.muted ?? null, suspended: a.suspended ?? null })),
     teams: s.teams.filter((x) => (x.name ?? '').toLowerCase().includes(t))
       .map((x) => ({ id: x.id, name: x.name, members: x.members, verdict: verdictOf(x.name), openFlag: openFlag('team', x.id) })),
   };
@@ -140,6 +140,24 @@ export function fixtureAction(a: ModAction, actor = 'you@example.com', now = Dat
     if (f.status !== 'open') return [409, { error: 'not_open' }];
     Object.assign(f, { status: 'cleared', reviewedAt: at, reviewedBy: actor, note: a.note ?? null });
     log({ action: 'clear_flag', kind: f.kind, targetId: f.targetId, before: { status: 'open', name: f.name }, after: { status: 'cleared', name: f.name }, note: a.note ?? null });
+    return [200, { ok: true }];
+  }
+  // MUTE AND SUSPEND (R-MOD-SANCTION-01), like public.moderation_sanction / moderation_lift: one in force per kind.
+  if (a.action === 'sanction' || a.action === 'lift') {
+    const field = a.kind === 'mute' ? 'muted' : 'suspended';
+    const whos: Who[] = [...s.accounts, ...s.reports.flatMap((r) => [r.sender, r.reporter]), ...s.players.flatMap((r) => [r.reported, r.reporter])]
+      .filter((w): w is Who => !!w && w.id === a.userId);
+    if (!whos.length) return [409, { error: 'not_found' }];
+    if (a.action === 'lift') {
+      if (!whos.some((w) => w[field])) return [409, { error: 'not_found' }];
+      for (const w of whos) w[field] = null;
+      log({ action: a.kind === 'mute' ? 'unmute' : 'unsuspend', kind: 'account', targetId: a.userId, before: null, after: null, note: a.note ?? null });
+      return [200, { ok: true }];
+    }
+    const until = a.days == null ? null : new Date(now + a.days * 86_400_000).toISOString();
+    const value = { permanent: a.days == null, until };
+    for (const w of whos) w[field] = value;
+    log({ action: a.kind, kind: 'account', targetId: a.userId, before: null, after: value, note: a.note ?? null });
     return [200, { ok: true }];
   }
   let before: Record<string, unknown>;

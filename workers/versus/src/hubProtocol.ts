@@ -158,7 +158,7 @@ export type HubPush =
  * Errors a `send` can answer (the client maps each to a sentence): bad_body (empty or too long), rate_limited,
  * not_friends, blocked, unavailable (the store could not be reached: the client keeps the message queued and retries).
  */
-export type DmSendError = 'bad_body' | 'bad_target' | 'rate_limited' | 'not_friends' | 'blocked' | 'unavailable';
+export type DmSendError = 'bad_body' | 'bad_target' | 'rate_limited' | 'not_friends' | 'blocked' | 'muted' | 'unavailable';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: unknown): s is string => typeof s === 'string' && UUID.test(s);

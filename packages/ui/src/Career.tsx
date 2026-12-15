@@ -3,7 +3,7 @@ import { GameSplit, type GameListItem } from './GameSplit';
 import { GameRank } from './gameRank';
 import { SeatBoard, SeatRuneRow, useLobbyParts } from './matchDetails/LobbyPicker';
 import { RUNE_INDEX } from '@game/content';
-import { DEFAULT_HERO_ID, getHero, parseMatchAncient, runeLiveStateOfSnapshot, strengthText } from '@game/sim';
+import { DEFAULT_HERO_ID, RANK_SEASON_NAME, getHero, parseMatchAncient, runeLiveStateOfSnapshot, strengthText } from '@game/sim';
 import { SHOW_LOBBY_STRENGTH } from './lobbyStrengthDisplay';
 import type { BoardSnapshot, MatchDetails } from '@game/sim';
 import { finalBoardBuffs } from './runBuffs';
@@ -1136,7 +1136,7 @@ export function Career() {
 
         {/* RIGHT — Seasonal Ranked + Performance Trends */}
         <aside className="cv2-col cv2-right">
-          <div className="cv2-colhead"><div className="cv2-sec"><Icon name="star" />Seasonal Ranked</div></div>
+          <div className="cv2-colhead"><div className="cv2-sec"><Icon name="star" />{RANK_SEASON_NAME}</div></div>
           <RankCard position={rank ?? null}>
             {rankPending ? (
               <div className="cv2-rank-wait" aria-busy="true" aria-label="Loading rank" />

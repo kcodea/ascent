@@ -3,7 +3,7 @@
  * lot of inspiration from valorant's menus"). Rankings.tsx keeps the reads (the ladder, the skins, your rank); while the
  * party home switch is on it hands them here, laid out like Valorant's leaderboard in the shell's language:
  *
- *   HEADER   the shared PhPage head: "Season ranked" eyebrow, LEADERBOARD, Solo | Duos tabs (with Versus on), the count.
+ *   HEADER   the shared PhPage head: the season's name as the eyebrow ("Season 0 - Pre Alpha"), LEADERBOARD, Solo | Duos tabs (with Versus on), the count.
  *   PODIUM   the top three as tall cards (2nd, 1st, 3rd): the player's portrait fading into the navy, the podium metal
  *            place box, name + title + favourite hero, then the rank crest, MMR and games across the foot.
  *   TABLE    the rest as rail rows: place, a portrait slice, name + title + hero, the rank crest + name + bar, MMR, games.
@@ -17,6 +17,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { avatarSrc, heroThumb } from '../../../art';
+import { RANK_SEASON_NAME } from '@game/sim';
 import { MenuSidebar, SidebarHost } from '../../../MenuSidebar';
 import { MenuMedal, type MenuMedalName } from '../../../menuIcons';
 import { RankCrest, RankBar } from '../../../rank/RankBar';
@@ -56,6 +57,9 @@ export interface PhLeaderboardProps {
   onOpen: (r: RankedRow) => void;
   /** Ask the ladder again (the offline panel's Retry). */
   onRetry: () => void;
+  /** The ladder read ANSWERED, so an empty `rows` is a real empty board (a new season nobody has played yet), not a
+   *  failed read. Unset or false: an empty board is treated as a failed read, as before. */
+  readAnswered?: boolean;
 }
 
 /** The art a row shows: the chosen profile picture (yours always, theirs through "Show opponent cosmetics"), else the
@@ -280,8 +284,14 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
   else if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
   else if (duos) body = <DuosBoard myId={p.myId} myAvatar={p.myAvatar} showOpp={p.showOpp} />;
   else if (p.rows === null) body = <PhEmpty title="Loading the ladder" sub="Fetching the top players." />;
-  // An empty answer is a failed or timed-out read (the ladder always holds ranked players; `fetchTopPlayers` answers []
-  // on any failure): the framed "not available" panel with Retry, never a false "no players yet".
+  // A NEW SEASON nobody has finished a Ranked game in yet (R-RANK-SEASON-01): the read answered and the board is empty.
+  else if (p.rows.length === 0 && p.readAnswered) body = (
+    <PhSection className="phl-off">
+      <PhEmpty title="No ranked players yet this season" sub="Finish a Ranked game to take the first spot." />
+    </PhSection>
+  );
+  // Otherwise an empty answer is a failed or timed-out read (`fetchTopPlayers` answers [] on any failure): the framed
+  // "not available" panel with Retry, never a false "no players yet".
   else if (p.rows.length === 0) body = (
     <PhSection className="phl-off">
       <PhEmpty title="The leaderboard is not available right now" sub="Check your connection and try again."
@@ -299,7 +309,7 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
       <PhPage
         wide
         className={cup ? "phl-pg cup" : "phl-pg"}
-        eyebrow={cup ? 'Weekly' : 'Season ranked'}
+        eyebrow={cup ? 'Weekly' : RANK_SEASON_NAME}
         title="Leaderboard"
         tabs={<PhTabs tabs={[{ id: 'ranked', label: 'Ranked' }, { id: 'cup', label: 'Aether Cup' }]} value={cup ? 'cup' : 'ranked'} onChange={(t) => p.onBoard(t === 'cup' ? 'cup' : 'solo')} label="Leaderboard" />}
         actions={(

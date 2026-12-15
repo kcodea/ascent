@@ -81,7 +81,7 @@ describe('rank — the configuration', () => {
     expect(RANK_RULES.divisionPoints).toBe(250);
     expect(RANK_RULES.divisionsPerMedal).toBe(4);
     expect(RANK_RULES.rulesVersion).toBe(2);
-    expect(RANK_SEASON).toBe(3);
+    expect(RANK_SEASON, 'the internal counter: 4 is "Season 0 - Pre Alpha" (owner 2026-12-14)').toBe(4);
     for (const [mmr, label] of [[0, 'Bronze I'], [249, 'Bronze I'], [250, 'Bronze II'], [999, 'Bronze IV'], [1000, 'Silver I'], [2000, 'Gold I'], [3000, 'Platinum I'], [4000, 'Diamond I'], [5000, 'Ascendant I'], [5750, 'Ascendant IV'], [9000, 'Ascendant IV']] as const) {
       expect(rankLabel(positionFromMmr(mmr)), `${mmr}`).toBe(label);
     }

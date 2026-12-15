@@ -17,7 +17,9 @@
  * padding, the only floor is 0; Ascendant IV is uncapped; no lobby-strength bonus (strength is still recorded).
  */
 
-export const RANK_SEASON = 3;
+/** The live ladder season (internal counter; 4 = "Season 0 - Pre Alpha", owner 2026-12-14). Mirrors RANK_SEASON in
+ *  packages/sim/src/rank.ts and `rank_season()` in SQL; lobbyRatingParity.test.ts checks the three agree. */
+export const RANK_SEASON = 4;
 export const RANK_RULES_VERSION = 2;
 export const RANK_DIVISION_POINTS = 250;
 export const RANK_DIVISIONS_PER_MEDAL = 4;

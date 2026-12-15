@@ -177,10 +177,10 @@
   margin-top: var(--s5);
 }
 
-/* On a Windows computer the top keeps to the name, the pitch and the button: the platform line and the installer note
-   are still there for a screen reader (the button is described by the note) and are shown in full at the foot of the
-   page. A phone or another computer keeps them in view, because there they say why the button is not a download. */
-html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
+/* On a Windows computer the top and the foot of the page keep to the button: the platform line and the installer note
+   are still there for a screen reader (the button is described by the note) but are not shown (owner 2026-12-14).
+   A phone or another computer keeps them in view, because there they say why the button is not a download. */
+html:not(.is-other, .is-mobile) :is(.top, .get) :is(.download__platform, .download__note) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1148,6 +1148,124 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   scrollbar-width: none;
 }
 
+/* -- The about links: a quiet row at the top centre of the top scene, for the reading pages ---------------------- */
+
+.top__links {
+  position: absolute;
+  z-index: 2;
+  top: var(--s3);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+:is(.top__links, .page__links) > ul,
+.page__links {
+  display: flex;
+  gap: var(--s4);
+  white-space: nowrap;
+}
+
+:is(.top__links, .page__links) a {
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--white) 82%, transparent);
+  text-shadow: 0 1px 2px var(--shade);
+  transition: color 0.18s ease;
+}
+
+:is(.top__links, .page__links) a:is(:hover, [aria-current]) {
+  color: var(--gold-hi);
+}
+
+:is(.top__links, .page__links) a:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+}
+
+/* -- The reading pages: a slim bar with the logo home link, then one column of words ----------------------------- */
+
+.page__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--gutter);
+  border-bottom: 1px solid var(--ring);
+}
+
+.page__home {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-title);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  color: var(--white);
+}
+
+.page__home > img {
+  width: 2rem;
+  height: auto;
+}
+
+.page__main {
+  max-width: 68ch;
+  margin-inline: auto;
+  padding: var(--s7) var(--gutter);
+}
+
+/* A second headline inside the words, in the page heading's own size, weight and centring. */
+.page__main > h1,
+.page__sub {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.page__words {
+  display: grid;
+  gap: var(--s4);
+  margin-block: var(--s5);
+  font-size: var(--fs-lede);
+  line-height: 1.65;
+}
+
+.page__words > ol {
+  display: grid;
+  gap: var(--s4);
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+
+.page__words > ol > li::marker {
+  font-family: var(--font-title);
+  font-weight: 800;
+  color: var(--gold-light);
+}
+
+.page__words li > p + p {
+  margin-top: var(--s2);
+}
+
+.page__sub {
+  margin-top: var(--s5);
+}
+
+.page__words strong {
+  color: var(--white);
+}
+
+.page__back {
+  color: var(--gold-light);
+}
+
 /* -- The section links: one row under the top scene that stays at the top of the window while the page scrolls ---- */
 
 .jump {
@@ -1449,19 +1567,13 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   margin-top: var(--s5);
 }
 
-.get__small {
-  margin-top: var(--s6);
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
-
-/* Terms and privacy (R-LEGAL-PAGES-01): two quiet links under the last line of the page. */
+/* Terms and privacy (R-LEGAL-PAGES-01): quiet links at the very bottom of the page. */
 .get__legal {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--s2) var(--s5);
-  margin-top: var(--s4);
+  margin-top: var(--s6);
   font-size: var(--fs-small);
 }
 

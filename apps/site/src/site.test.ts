@@ -213,6 +213,21 @@ describe('index.html', () => {
     expect(document.querySelector('#modes')!.textContent).not.toMatch(/Live Games/);
   });
 
+  it('has about links at the top of the top scene, each to a reading page that exists and links home', () => {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('#top > nav.top__links a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/ai']);
+    expect(links.map((a) => a.textContent)).toEqual(['AI Use: Our Promise']);
+    for (const a of links) {
+      const file = resolve(dirname(INDEX), `${a.getAttribute('href')!.slice(1)}.html`);
+      expect(existsSync(file), file).toBe(true);
+      const page = new DOMParser().parseFromString(readFileSync(file, 'utf8'), 'text/html');
+      expect(page.querySelector('h1')!.textContent).toBe(a.textContent);
+      expect(page.querySelector('a.page__home')!.getAttribute('href')).toBe('/');
+      expect(page.querySelector('[aria-current="page"]')!.textContent).toBe(a.textContent);
+      expect(page.querySelector('[data-page-words]')).not.toBeNull();
+    }
+  });
+
   it('has a row of section links under the top scene, one per section, each pointing at a real section', () => {
     const nav = document.querySelector('main > nav[data-jump]')!;
     expect(nav.getAttribute('aria-label')).toBe('Sections of this page');

@@ -11,7 +11,6 @@ import { CARD_INDEX, CardDefSchema, EPIC_RUNES, EQUIPMENT_INDEX, RUNES, RUNE_IND
 import { CONFIG, createRun, equipmentState, reduce, snapshotBoard, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
 import { fireShopRally } from './recruit';
 import { sideFromSnapshot } from './boardSide';
-import { tribeUnionPlaysOf } from './runTally';
 
 const NEW_IDS = ['b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon'];
 
@@ -54,7 +53,7 @@ const buffsOn = (events: readonly CombatEvent[], uid: string): [number, number][
 describe('the Cascades Beasts as content', () => {
   it('ten buyable Cascades Beasts with the planned tier and stats', () => {
     const rows: [string, string, number, number, number][] = [
-      ['b2_cluck', 'Cluck', 1, 1, 2], ['b2_warcolt', 'War Colt', 3, 3, 4], ['b2_fetch', 'Fetch', 3, 3, 3],
+      ['b2_cluck', 'Cluck', 1, 1, 1], ['b2_warcolt', 'War Colt', 3, 3, 4], ['b2_fetch', 'Fetch', 3, 3, 3],
       ['b2_packmother', 'Pack Mother', 3, 3, 4], ['b2_hibernator', 'Hibernator', 4, 3, 3], ['b2_houndmaster', 'Houndmaster', 4, 4, 4],
       ['b2_packelder', 'Pack Elder', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 6, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
       ['b2_bloodmoon', 'Bloodmoon Alpha', 7, 10, 8],
@@ -83,7 +82,7 @@ describe('the Cascades Beasts as content', () => {
 
   it('the four Equipment: cost, aim and a Gilded form', () => {
     expect(EQUIPMENT_INDEX['treat_bag']).toMatchObject({ name: 'Treat Bag', baseCost: 1, targetMode: 'friendly', targetTribe: 'beast' });
-    expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 2, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
+    expect(EQUIPMENT_INDEX['leash']).toMatchObject({ name: 'Leash', baseCost: 3, targetMode: 'friendly', targetTribe: 'beast', needsHandRoom: true });
     expect(EQUIPMENT_INDEX['culling_knife']).toMatchObject({ name: 'Culling Knife', baseCost: 3, targetMode: 'friendly', targetNotTribe: 'beast' }); // owner 2026-12-10: a non-Beast
     expect(EQUIPMENT_INDEX['culling_knife']!.targetTribe).toBeUndefined();
     expect(EQUIPMENT_INDEX['culling_knife']!.secondTarget, 'one aim only (owner 2026-11-30)').toBeUndefined();
@@ -107,18 +106,18 @@ describe('Cluck: when you summon a Beast, gain +1/+1 permanently', () => {
   it('Shop: a Beast played grows it, a non-Beast does not, and its own play does not', () => {
     let s = run([], [card('b2_cluck', 'c'), card('pup', 'b1'), card('nanobot', 'n1')]);
     s = play(s, 'c');
-    expect(stats(s, 'c')).toEqual([1, 2]);
+    expect(stats(s, 'c')).toEqual([1, 1]);
     s = play(s, 'n1');
-    expect(stats(s, 'c'), 'a Mech is not a Beast').toEqual([1, 2]);
+    expect(stats(s, 'c'), 'a Mech is not a Beast').toEqual([1, 1]);
     s = play(s, 'b1');
-    expect(stats(s, 'c')).toEqual([2, 3]);
+    expect(stats(s, 'c')).toEqual([2, 2]);
   });
 
   it('Shop: Gilded gains +2/+2, and a Cluck in hand does not grow', () => {
-    let s = run([card('b2_cluck', 'c', { golden: true, attack: 2, health: 4 })], [card('b2_cluck', 'h'), card('pup', 'b1')]);
+    let s = run([card('b2_cluck', 'c', { golden: true, attack: 2, health: 2 })], [card('b2_cluck', 'h'), card('pup', 'b1')]);
     s = play(s, 'b1');
-    expect(stats(s, 'c')).toEqual([4, 6]);
-    expect(stats(s, 'h'), 'board only').toEqual([1, 2]);
+    expect(stats(s, 'c')).toEqual([4, 4]);
+    expect(stats(s, 'h'), 'board only').toEqual([1, 1]);
   });
 
   it('combat: a Beast summoned mid-fight grows it, and the gain is carried back (permanent)', () => {
@@ -140,54 +139,7 @@ describe('Cluck: when you summon a Beast, gain +1/+1 permanently', () => {
   });
 });
 
-describe('War Colt: Rally, the minion to the right gains +1/+2 per Beast played this game', () => {
-  it('the run counts Beasts played from the start, owned or not, and its own play counts', () => {
-    let s = run([], [card('pup', 'b1'), card('nanobot', 'n1'), card('stray', 'b2'), card('b2_warcolt', 'w')]);
-    for (const uid of ['b1', 'n1', 'b2']) s = play(s, uid);
-    expect(tribeUnionPlaysOf(s.tribeUnionPlays, ['beast'])).toBe(2);
-    s = play(s, 'w');
-    expect(tribeUnionPlaysOf(s.tribeUnionPlays, ['beast'])).toBe(3);
-  });
-
-  it('combat: the right neighbour gains +N/+2N each Rally, read from the side (frozen for the fight)', () => {
-    const r = fight([bm('b2_warcolt', 'w', 3, 5000), bm('nanobot', 'r', 1, 5000)], [bm('nanobot', 'x', 0, 60, { keywords: ['T'] })], { tribeUnionPlays: { beast: 4 } });
-    const right = uidOf(r, 'nanobot');
-    const gains = buffsOn(r.events, right);
-    expect(gains.length).toBeGreaterThan(0);
-    for (const g of gains) expect(g).toEqual([4, 8]);
-  });
-
-  it('combat: Gilded doubles, no Beast played pays nothing, and nothing to the right pays nothing', () => {
-    const g = fight([bm('b2_warcolt', 'w', 3, 5000, { golden: true }), bm('nanobot', 'r', 1, 5000)], [bm('nanobot', 'x', 0, 60, { keywords: ['T'] })], { tribeUnionPlays: { beast: 4 } });
-    expect(buffsOn(g.events, uidOf(g, 'nanobot'))[0]).toEqual([8, 16]);
-    const zero = fight([bm('b2_warcolt', 'w', 3, 5000), bm('nanobot', 'r', 1, 5000)], [bm('nanobot', 'x', 0, 60, { keywords: ['T'] })]);
-    expect(of(zero.events, 'buff')).toEqual([]);
-    const alone = fight([bm('nanobot', 'l', 1, 5000), bm('b2_warcolt', 'w', 3, 5000)], [bm('nanobot', 'x', 0, 60, { keywords: ['T'] })], { tribeUnionPlays: { beast: 4 } });
-    expect(of(alone.events, 'buff')).toEqual([]);
-  });
-
-  it('combat: an enemy War Colt pays ITS run tally, carried by its snapshot', () => {
-    const r = fight([bm('b2_warcolt', 'w', 3, 5000), bm('nanobot', 'r', 1, 5000)], [bm('whelpling', 'x', 0, 60, { keywords: ['T'] })], { tribeUnionPlays: { beast: 2 } }, 'enemy');
-    expect(buffsOn(r.events, uidOf(r, 'nanobot', 'enemy'))[0]).toEqual([2, 4]);
-    const s = run([card('b2_warcolt', 'w')], [], { tribeUnionPlays: { beast: 7 } });
-    const snap = snapshotBoard(s);
-    expect(snap.tribeUnionPlays).toEqual({ beast: 7 });
-    expect(sideFromSnapshot(snap, 6, []).tribeUnionPlays).toEqual({ beast: 7 });
-  });
-
-  it('Shop: a Shop Rally pays the same number, permanently', () => {
-    const s = run([card('b2_warcolt', 'w'), card('nanobot', 'r')], [], { tribeUnionPlays: { beast: 3 } });
-    fireShopRally(s, at(s, 'w'));
-    expect(stats(s, 'r')).toEqual([CARD_INDEX['nanobot']!.attack + 3, CARD_INDEX['nanobot']!.health + 6]);
-  });
-
-  it('through the reducer: the fight reads the run tally', () => {
-    const s = faceOmen(run([card('b2_warcolt', 'w', { health: 5000 }), card('nanobot', 'r', { health: 5000 })], [], { tribeUnionPlays: { beast: 5 } }), 0, 60);
-    const ev = s.lastCombat!.events;
-    const right = s.lastCombat!.initial.player.find((m) => m.cardId === 'nanobot')!.uid;
-    expect(buffsOn(ev, right)[0]).toEqual([5, 10]);
-  });
-});
+// War Colt (reworked 2026-12-11: a Beast in hand, per Beast played this turn) is covered in balance1211.test.ts.
 
 describe('Fetch: Equip Treat Bag (1)', () => {
   const staged = (golden = false): RunState => {
@@ -224,7 +176,7 @@ describe('Fetch: Equip Treat Bag (1)', () => {
   });
 });
 
-describe('Houndmaster: Equip Leash (2)', () => {
+describe('Houndmaster: Equip Leash (3)', () => {
   const staged = (over: Partial<RunState> = {}): RunState =>
     ({ ...play(run([card('pup', 'b', { attack: 5, health: 6, keywords: ['T'] }), card('nanobot', 'n')], [card('b2_houndmaster', 'h')]), 'h'), ...over });
 
@@ -235,7 +187,7 @@ describe('Houndmaster: Equip Leash (2)', () => {
     expect(after.hand.map((c) => c.uid)).toEqual(['b']);
     expect(stats(after, 'b')).toEqual([8, 9]);
     expect(at(after, 'b').keywords).toEqual(['T']);
-    expect(after.embers).toBe(s.embers - 2);
+    expect(after.embers).toBe(s.embers - 3);
   });
 
   it('refused on a non-Beast and with a full hand', () => {
@@ -347,12 +299,12 @@ describe('Pack Mother: Quest, summon 15 Beasts in combat', () => {
   });
 });
 
-describe('Hibernator: Quest, play 6 Beasts, get Griff', () => {
+describe('Hibernator: Quest, play 7 Beasts, get Griff', () => {
   const armed = (progress: number, golden = false): BoardCard =>
     card('b2_hibernator', 'q', { minionQuestOwner: 'q', minionQuestProgress: progress, ...(golden ? { golden: true } : {}) });
 
-  it('the sixth Beast played puts a Griff in your hand, once', () => {
-    let s = play(run([armed(5)], [card('pup', 'b1'), card('stray', 'b2')]), 'b1');
+  it('the seventh Beast played puts a Griff in your hand, once', () => {
+    let s = play(run([armed(6)], [card('pup', 'b1'), card('stray', 'b2')]), 'b1');
     expect(s.hand.filter((c) => c.cardId === 'b2_griff')).toHaveLength(1);
     expect(s.hand.find((c) => c.cardId === 'b2_griff')!.golden).toBe(false);
     expect(at(s, 'q').cardId, 'a new card, not a transformation').toBe('b2_hibernator');
@@ -361,9 +313,9 @@ describe('Hibernator: Quest, play 6 Beasts, get Griff', () => {
   });
 
   it('a non-Beast does not count, and a Gilded Hibernator gives one Gilded Griff', () => {
-    const none = play(run([armed(5)], [card('nanobot', 'n1')]), 'n1');
+    const none = play(run([armed(6)], [card('nanobot', 'n1')]), 'n1');
     expect(none.hand.some((c) => c.cardId === 'b2_griff')).toBe(false);
-    const g = play(run([armed(5, true)], [card('pup', 'b1')]), 'b1');
+    const g = play(run([armed(6, true)], [card('pup', 'b1')]), 'b1');
     const griffs = g.hand.filter((c) => c.cardId === 'b2_griff');
     expect(griffs).toHaveLength(1);
     expect(griffs[0]!.golden).toBe(true);
@@ -482,14 +434,14 @@ describe('Silverback: Quest, trigger 10 Rallies, evolve into Kong', () => {
   });
 });
 
-describe('Bloodmoon Alpha: after a friendly Beast attacks, give your Beasts +4/+6', () => {
+describe('Bloodmoon Alpha: after a friendly Beast attacks, give your Beasts +5/+6', () => {
   const foe = (): BoardMinion[] => [bm('nanobot', 'x', 0, 9000, { keywords: ['T'] })];
 
-  it('every living friendly Beast gains +4/+6 after the swing; a non-Beast gains nothing', () => {
+  it('every living friendly Beast gains +5/+6 after the swing; a non-Beast gains nothing', () => {
     const r = fight([bm('pup', 'p', 2, 5000), bm('b2_bloodmoon', 'a', 10, 5000), bm('nanobot', 'n', 1, 5000)], foe());
     const pup = uidOf(r, 'pup'), alpha = uidOf(r, 'b2_bloodmoon'), mech = uidOf(r, 'nanobot');
-    expect(buffsOn(r.events, pup)[0]).toEqual([4, 6]);
-    expect(buffsOn(r.events, alpha)[0]).toEqual([4, 6]);
+    expect(buffsOn(r.events, pup)[0]).toEqual([5, 6]);
+    expect(buffsOn(r.events, alpha)[0]).toEqual([5, 6]);
     expect(buffsOn(r.events, mech)).toEqual([]);
   });
 
@@ -509,16 +461,16 @@ describe('Bloodmoon Alpha: after a friendly Beast attacks, give your Beasts +4/+
     const none = fight([bm('nanobot', 'n', 1, 5000), bm('b2_bloodmoon', 'a', 0, 5000)], foe());
     expect(of(none.events, 'buff')).toEqual([]);
     const g = fight([bm('pup', 'p', 2, 5000), bm('b2_bloodmoon', 'a', 0, 5000, { golden: true })], foe());
-    expect(buffsOn(g.events, uidOf(g, 'pup'))[0]).toEqual([8, 12]);
+    expect(buffsOn(g.events, uidOf(g, 'pup'))[0]).toEqual([10, 12]);
   });
 
   it('the enemy side works the same way, and a Shop Rally pays it permanently', () => {
     const r = fight([bm('pup', 'p', 2, 5000), bm('b2_bloodmoon', 'a', 0, 5000)], [bm('whelpling', 'x', 0, 9000, { keywords: ['T'] })], {}, 'enemy');
-    expect(buffsOn(r.events, uidOf(r, 'pup', 'enemy'))[0]).toEqual([4, 6]);
+    expect(buffsOn(r.events, uidOf(r, 'pup', 'enemy'))[0]).toEqual([5, 6]);
     const s = run([card('b2_warcolt', 'w'), card('b2_bloodmoon', 'a'), card('nanobot', 'n')]);
     fireShopRally(s, at(s, 'w'));
-    expect(stats(s, 'w')).toEqual([3 + 4, 4 + 6]);
-    expect(stats(s, 'a')).toEqual([10 + 4, 8 + 6]);
+    expect(stats(s, 'w')).toEqual([3 + 5, 4 + 6]);
+    expect(stats(s, 'a')).toEqual([10 + 5, 8 + 6]);
     expect(stats(s, 'n')).toEqual([CARD_INDEX['nanobot']!.attack, CARD_INDEX['nanobot']!.health]);
   });
 });

@@ -14,9 +14,9 @@
  * seeds should still pin to the committed pool only (see docs/board-pool.md).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { activeSet, type SetId } from '@game/content';
+import { activeSet, snapshotFallbackOf, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { NAME_BLOCKED, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
@@ -554,6 +554,10 @@ const currentPoolBand = (): StrengthBand | null => {
   try { return (poolBandProvider ?? bandFallback)(); } catch { return null; }
 };
 
+/** The live set's pool band. A set with a snapshot fallback (`SetDef.snapshotFallback`) has few games of its own, so it
+ *  asks for ALL of them, whatever the player's rank (owner 2026-12-12: "favor all cascades snapshots"). */
+const liveSetPoolBand = (): StrengthBand | null => (snapshotFallbackOf(activeSet().id) ? null : currentPoolBand());
+
 /** What the pool mirror answered this session (R-POOL-MIRROR-01; the measurement probe and the tests read it). */
 export const poolMirrorStats = { keys: 0, boards: 0, fallbacks: 0 };
 
@@ -623,9 +627,13 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
     // The pool answers only a session (sessionReady above): a first boot waits for its sign-in before sampling.
     fetchRuns: async (signal) => {
       await sessionReady();
-      return fetchPoolRuns(api, { setId: activeSet().id, patchPrefix, random: Math.random, band: currentPoolBand() }, signal, session);
+      const got = await fetchPoolRuns(api, { setId: activeSet().id, patchPrefix, random: Math.random, band: liveSetPoolBand() }, signal, session);
+      // SNAPSHOT FALLBACK (R-LOBBY-FALLBACK-01): the live set's fill games arrive with its own sample, so a pool that
+      // reports ready can seat a whole table. Best effort: without them the table fills with generated seats.
+      await ensureSnapshotFallbackPool(activeSet().id, patchPrefix);
+      return got;
     },
-    band: currentPoolBand,
+    band: liveSetPoolBand,
     registerRuns: registerOpponentRuns,
     cache: idbPoolCache(),
     setId: () => activeSet().id,
@@ -660,6 +668,48 @@ export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | 
   });
   return trialPoolSingleton;
 }
+
+let fallbackPoolSingleton: TrialPool | null = null;
+const FALLBACK_LANE_OWN = 'fallback-own';
+const FALLBACK_LANE_FILL = 'fallback-fill';
+
+/**
+ * SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01): the opponents of a table of a set that names a fallback
+ * (`SetDef.snapshotFallback`; Cascades fills with The Outskirts' Bronze games). Two Ranked samples, fetched once per
+ * session and refreshed like a trial's lane: the fallback set's games in the named medal's band, and, when `setId` is
+ * not the live set (the pool loader already holds the live set's), every game of `setId` itself. Seat selection does
+ * the favouring (`seatRunLobby`: own set first). Resolves at once for a set without a fallback or with no backend;
+ * never rejects.
+ */
+export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null, patchPrefix = POOL_PATCH_PREFIX): Promise<void> {
+  const fb = snapshotFallbackOf(setId);
+  if (!fb || !setId) return;
+  const c = client();
+  if (!c) return;
+  if (!fallbackPoolSingleton) {
+    const api = poolApi(c);
+    const session: PoolFetchSession = { rpcMissing: false };
+    fallbackPoolSingleton = createTrialPool({
+      fetchRuns: async (lane, set, signal) => {
+        await sessionReady();
+        const band = lane === FALLBACK_LANE_FILL ? STRENGTH_BANDS[snapshotFallbackOf(setIdOfFill.get(set) ?? null)?.rank ?? 'Bronze'] : null;
+        return fetchPoolRuns(api, { setId: set, patchPrefix, random: Math.random, band }, signal, session);
+      },
+      registerRuns: registerOpponentRuns,
+      now: () => Date.now(),
+      schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+    });
+  }
+  setIdOfFill.set(fb.setId, setId);
+  try {
+    await Promise.all([
+      fallbackPoolSingleton.ensure(FALLBACK_LANE_FILL, fb.setId),
+      setId !== activeSet().id ? fallbackPoolSingleton.ensure(FALLBACK_LANE_OWN, setId) : null,
+    ]);
+  } catch { /* best effort: the table fills with generated seats */ }
+}
+/** Which set asked for a fill set's games last (the fill lane's band is that set's `snapshotFallback.rank`). */
+const setIdOfFill = new Map<SetId, SetId>();
 
 /** Fetch (or reuse) the opponents of an Unranked game of trial `trialId`: EVERY lane of the trial's set, Ranked and
  *  every trial (`ALL_POOLS`; owner 2026-12-03: "it'll just pull snapshots from both unranked and ranked snapshots.",

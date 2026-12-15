@@ -211,7 +211,7 @@ export const GIFTS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/recruit.ts shopSpellBoardExtra (read by spellCastsWithout); packages/core/src/types.ts CardDef.shopSpellExtraCast; packages/content/src/cards/set3/dragons.ts d3_morro' },
     ],
     contentIds: ['d3_morro'],
-    currentBehaviour: 'Conforms from 2026-12-10. Before (owner 2026-10-14) she read "Your spells cast an additional time in combat" and repeated every combat cast (Shop spells, Rubies, Whispers, minion and rune casts); that combat rule is gone and its primitive (combatSpellsCastExtra) stays in the engine unused. Builder reading the owner has not confirmed: the extra cast is added after the multipliers, not multiplied by them. Set 3 and Cascades are not live.',
+    currentBehaviour: 'SUPERSEDED 2026-12-11 by R-BALANCE-1211-01 (owner: "your shop spells cast an additional time in combat"): she repeats Shop spells in combat only and nothing in the Shop; `shopSpellExtraCast` stays in the engine unused. What follows describes 2026-12-10 to 2026-12-11. Conformed from 2026-12-10. Before (owner 2026-10-14) she read "Your spells cast an additional time in combat" and repeated every combat cast (Shop spells, Rubies, Whispers, minion and rune casts); that combat rule is gone and its primitive (combatSpellsCastExtra) stays in the engine unused. Builder reading the owner has not confirmed: the extra cast is added after the multipliers, not multiplied by them. Set 3 and Cascades are not live.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Dragons1014.test.ts', 'packages/sim/src/cascadesNeutrals.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
   {

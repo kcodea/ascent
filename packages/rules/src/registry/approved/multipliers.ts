@@ -232,7 +232,7 @@ export const MULTIPLIERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/recruit.ts equipmentRoyalEdict / nextSpellExtra / spendNextSpellCharge; packages/content/src/equipment.ts ROYAL_EDICT; packages/sim/src/reducer.ts the turn-boundary clear' },
     ],
     contentIds: ['d3_vellum'],
-    currentBehaviour: 'Conforms as of 2026-10-23 (all readings owner-confirmed 2026-10-23: from-hand scope, turn expiry, Gilded, Amplified stacking).',
+    currentBehaviour: 'CHANGED 2026-12-11 by R-BALANCE-1211-01 (owner: "your next shop spell casts twice"): ONE charge, and only a Shop spell reads or spends it (a Ruby or a Whisper does not). The rest holds: from hand, this turn only, Gilded +4/+4 and 2 additional times. Before: conformed as of 2026-10-23 (all readings owner-confirmed 2026-10-23: from-hand scope, turn expiry, Gilded, Amplified stacking).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3T7VellumEnding.test.ts'], lastVerifiedAt: '2026-10-23' },
   },
   {

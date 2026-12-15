@@ -2136,10 +2136,10 @@ export const TRIGGERS_RULES: GameRule[] = [
     status: "approved",
     evidence: [
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
-      { kind: "card-text", ref: "beetle", quote: "**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Echo:** summon a **T-Rex Baby** with **Taunt**." },
+      { kind: "card-text", ref: "beetle", quote: "**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Flurry** and **+3 Attack**." },
       { kind: "code", ref: "packages/content/src/cards/set1/beasts.ts beetle; packages/core/src/effects/arena.ts battlecryGrantSummonEcho" },
     ],
-    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    currentBehaviour: "SUPERSEDED IN PART 2026-12-11 (R-BALANCE-1211-02): the second option is Flurry and +3 Attack again (Gilded +6), so no shipped card grafts the Echo; the grafted-Echo behaviour described here is still the engine rule and is tested through a probe card. The first option (Rise and +2/+1) stands. Before that: conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
     contentIds: ["beetle"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/chooseOneFlow.test.ts"], lastVerifiedAt: "2026-11-29" },
   },

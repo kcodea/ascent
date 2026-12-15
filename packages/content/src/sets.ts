@@ -153,13 +153,14 @@ const SET3_DWARVES_IN_SET2: readonly CardDef[] = SET3_DWARVES.filter((c) => c.id
  * LEAVING: fifteen Set 2 minions are not in Cascades (`excludes`). They stay Set 2 cards.
  */
 /** Spells The Outskirts sells that Cascades does not: Pre-emptive Assault (returned to The Outskirts only, owner 2026-12-02). */
-const CASCADES_LEFT_SPELL_IDS: readonly string[] = ['preemptive'];
+const CASCADES_LEFT_SPELL_IDS: readonly string[] = ['preemptive', 'sp_picnic']; // Picnic left 2026-12-11 (owner: "remove picnic from cascades")
 const CASCADES_LEFT_IDS: readonly string[] = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
   'dm_curator',
+  'dm_leech', // owner balance 2026-12-11 ("archive leech": Cascades only, it stays in The Outskirts)
 ];
 /**
  * JOINING: fifteen existing minions from other sets, SHARED definitions resolved BY ID (a rename breaks loudly here), in
@@ -168,9 +169,10 @@ const CASCADES_LEFT_IDS: readonly string[] = [
  */
 const CASCADES_JOINED_IDS: readonly string[] = [
   'd3_choosey', 'd3_morro', 'd3_matriarch', 'd3_vellum',
-  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', 'dw3_foamguard', 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
+  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', /* dw3_foamguard: left 2026-12-11 (owner: "remove foamguard from cascades") */ 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
   'k3_porkbelly', 'k3_runespark', 'k_gemgorge',
   'e3_sculptor',
+  'dw3_beergutbud', // owner balance 2026-12-11 ("add beer gut bud to cascades"), appended last
 ];
 const CASCADES_JOINED_SOURCES: readonly CardDef[] = [...SET3_DRAGONS, ...SET3_DWARVES, ...SET2_DWARF_RUNE_MINIONS, ...SET3_CARDS];
 const CASCADES_JOINED: readonly CardDef[] = CASCADES_JOINED_IDS.map((id) => {
@@ -410,6 +412,17 @@ export interface SetDef {
   /** This set's own corrections to the rune pool `rulesLike` gives it, by rune id: `include` offers a rune its
    *  `sets` would not, `exclude` withholds one it would. Read only by `runeOfferedIn`. */
   runes?: { include?: readonly string[]; exclude?: readonly string[] };
+  /**
+   * SNAPSHOT FALLBACK (owner 2026-12-12, Cascades): "use the outskirts snapshots from bronze and favor all cascades
+   * snapshots > them so it quickly phases out". A new Location has no recorded games of its own yet. A table of this
+   * set seats its OWN recorded games first: those of the player's rank as any set does, then, while seats are left, its
+   * other games, the closest to that rank first (owner 2026-12-14). Only then does it fill with recorded games of
+   * `setId` that fit the `rank` medal's matchmaking band, then generated seats. So the fill fades out by itself as the
+   * set's own games arrive; the entry can stay. Recorded games are NOT inherited any other way (`rulesLike` does not),
+   * and the other direction never happens: a table of `setId` is never served this set's games. Read by
+   * `snapshotFallbackOf`.
+   */
+  snapshotFallback?: { setId: SetId; rank: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' };
 }
 
 /**
@@ -524,10 +537,16 @@ export const SETS: Record<SetId, SetDef> = {
     // Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards one batch at a time
     // (`cards/set5/`). Append only: pool order seeds the Shop.
     inherits: 'set2',
+    // No recorded Cascades games yet: fill with The Outskirts' Bronze games until there are (owner 2026-12-12).
+    snapshotFallback: { setId: 'set2', rank: 'Bronze' },
     excludes: [...CASCADES_LEFT_IDS, ...CASCADES_LEFT_SPELL_IDS],
     own: [...CASCADES_JOINED, ...SET5_NEW_CARDS],
   },
 };
+
+/** The set whose recorded games fill a table of `setId` after its own (`SetDef.snapshotFallback`), or null. */
+export const snapshotFallbackOf = (setId: SetId | undefined | null): NonNullable<SetDef['snapshotFallback']> | null =>
+  (setId ? SETS[setId]?.snapshotFallback : null) ?? null;
 
 /** The set whose set-gated RULES `setId` follows: itself, unless its def names another (`SetDef.rulesLike`). */
 export const rulesSetOf = (setId: SetId): SetId => SETS[setId]?.rulesLike ?? setId;

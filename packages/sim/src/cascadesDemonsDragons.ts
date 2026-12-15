@@ -64,7 +64,17 @@ export function equipmentDemonConsumesShopTarget(state: RunState, params: Record
 export function equipmentTargetConsumesShopAll(state: RunState, params: Record<string, unknown>, eater: BoardCard | undefined): void {
   if (!eater) return;
   const times = Math.max(1, num(params.times, 1));
-  const meals = edibleShopIndexes(state).map((i) => state.shop[i]!.uid);
+  let meals = edibleShopIndexes(state).map((i) => state.shop[i]!.uid);
+  // NAPKIN (owner 2026-12-11: "target a demon, it consumes a random minion in the shop"): `random` meals, each one
+  // seeded pick off the run cursor (R-TARGET-07), instead of the whole row.
+  const random = num(params.random, 0);
+  if (random > 0 && meals.length > 0) {
+    const rng = makeRng(state.rngCursor);
+    const picked: string[] = [];
+    for (let i = 0; i < random && meals.length > 0; i++) picked.push(meals.splice(rng.int(meals.length), 1)[0]!);
+    state.rngCursor = rng.state();
+    meals = picked;
+  }
   for (const uid of meals) {
     if (!state.board.includes(eater)) return;
     const i = state.shop.findIndex((o) => o.uid === uid);
@@ -85,7 +95,9 @@ export function hoardDiscoverTier(state: RunState): number {
 export function equipmentDiscoverShopSpellOfTier(state: RunState, params: Record<string, unknown>): void {
   const tier = hoardDiscoverTier(state);
   if (tier <= 0) return;
-  const ids = runSpells(state).filter((c) => c.tier === tier).map((c) => c.id);
+  // TEXTBOOK (owner 2026-12-11: "discover a shop spell"): `upTo` offers every Shop spell at or below your Shop tier.
+  const upTo = num(params.upTo, 0) > 0;
+  const ids = runSpells(state).filter((c) => (upTo ? c.tier <= state.tier : c.tier === tier)).map((c) => c.id);
   for (let i = 0; i < Math.max(1, num(params.count, 1)); i++) queueDiscover(state, { kind: 'pool', ids, spells: true });
 }
 

@@ -162,8 +162,8 @@ export const SET2_DRAGONS: CardDef[] = [
     goldenText: 'Whenever you cast a **Shop spell**, give your **Dragons +4/+4**.',
   },
   {
-    // Recursion, on tempo: replay whatever you just cast. Reads `lastSpellCastId` (already tracked for the
-    // Steward of Spells rune), so casting BEFORE playing this is the whole skill.
+    // OWNER BALANCE 2026-12-11, every set: an EQUIP minion (it was "Shout: get a copy of the last Shop spell you cast
+    // this turn"). Equip Recollection (1 Gold): the same copy, once a turn, never Tune-Up. See `RECOLLECTION`.
     id: 'd2_recaller',
     name: 'Recaller',
     tribe: 'dragon',
@@ -171,9 +171,9 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 3,
     health: 4,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryCopyCastSpell', params: { which: 'last', count: 1 } }],
-    text: '**Shout:** get a copy of the last **Shop spell** you cast this turn.',
-    goldenText: '**Shout:** get **2** copies of the last **Shop spell** you cast this turn.',
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'recollection' } }],
+    text: '**Equip Recollection (1):** get a copy of the last **Shop spell** you cast this turn. (Except Tune-Up)',
+    goldenText: '**Equip Recollection (1):** get **2** copies of the last **Shop spell** you cast this turn. (Except Tune-Up)',
   },
   {
     // A Shout that FETCHES another Shout — the tribe's engine piece for a Shout-heavy build. "Shout Dragon"
@@ -205,9 +205,10 @@ export const SET2_DRAGONS: CardDef[] = [
     // permanent `shoutExtraAlways` run mode / the first-spell triple; both factories stay for old saves + replays).
     // `shoutExtraAura` folds into the SAME channel as Rune of the Choir in both phases, so the two ADD. Golden
     // doubles the extra (+4), every copy stacks (owner vocabulary rule 2026-08-28 for "additional times").
-    shoutExtraAura: 2,
-    text: 'Your **Shouts** trigger **2** additional times.',
-    goldenText: 'Your **Shouts** trigger **4** additional times.',
+    // Owner balance 2026-12-11: 1 additional time (was 2); Gilded 2 (was 4).
+    shoutExtraAura: 1,
+    text: 'Your **Shouts** trigger an additional time.',
+    goldenText: 'Your **Shouts** trigger **2** additional times.',
   },
   {
     // Owner add 2026-08-11 (renamed Herzog → Vaultkeeper 2026-08-12; the id stays — saved runs store ids). A

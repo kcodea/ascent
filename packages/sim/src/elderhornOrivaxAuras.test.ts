@@ -224,13 +224,13 @@ describe('Forced Rallies are boosted by every Rally doubler (R-RALLY-FORCED-01)'
 
 // ── Orivax ────────────────────────────────────────────────────────────────────────────────────────────────
 
-describe('Orivax — "Your Shouts trigger 2 additional times" (while on board)', () => {
+describe('Orivax — "Your Shouts trigger an additional time" (while on board; owner 2026-12-11, was 2)', () => {
   it('is renamed and an aura in card data, not a Choose One', () => {
     const d = CARD_INDEX['d2_orivax']!;
     expect(d.name).toBe('Orivax');
     expect(d.chooseOne).toBeUndefined();
     expect(d.chooseBothWhenGolden).toBeUndefined();
-    expect(d.shoutExtraAura).toBe(2);
+    expect(d.shoutExtraAura).toBe(1);
     expect(d.text).not.toMatch(/—|--/);
   });
 
@@ -245,15 +245,15 @@ describe('Orivax — "Your Shouts trigger 2 additional times" (while on board)',
     return s.board.find((c) => c.uid === 'mm')!.attack - before;
   };
 
-  it('SHOP: a played Shout fires 3 times with Orivax on board, 5 with a golden one, 5 with two', () => {
+  it('SHOP: a played Shout fires 2 times with Orivax on board, 3 with a golden one, 3 with two', () => {
     expect(shopShoutFires([])).toBe(1);
-    expect(shopShoutFires([bc('ox', 'd2_orivax')])).toBe(3);
-    expect(shopShoutFires([bc('ox', 'd2_orivax', { golden: true })])).toBe(5);
-    expect(shopShoutFires([bc('o1', 'd2_orivax'), bc('o2', 'd2_orivax')])).toBe(5);
+    expect(shopShoutFires([bc('ox', 'd2_orivax')])).toBe(2);
+    expect(shopShoutFires([bc('ox', 'd2_orivax', { golden: true })])).toBe(3);
+    expect(shopShoutFires([bc('o1', 'd2_orivax'), bc('o2', 'd2_orivax')])).toBe(3);
   });
 
   it('SHOP: ADDS to the run-wide Shout extras (Rune of the Choir / the legacy Orivax Chorus mode)', () => {
-    expect(shopShoutFires([bc('ox', 'd2_orivax')], { shoutExtraAlways: 1 })).toBe(4);
+    expect(shopShoutFires([bc('ox', 'd2_orivax')], { shoutExtraAlways: 1 })).toBe(3);
   });
 
   it('PLAYING it installs no run mode; SELLING it ends the aura', () => {
@@ -273,17 +273,17 @@ describe('Orivax — "Your Shouts trigger 2 additional times" (while on board)',
     return r.playerShoutFires ?? 0;
   };
 
-  it('COMBAT: a Shout triggered mid-fight fires 3 times with Orivax on board, and each fire is its own counted `shout` beat', () => {
+  it('COMBAT: a Shout triggered mid-fight fires 2 times with Orivax on board, and each fire is its own counted `shout` beat', () => {
     expect(combatShoutFires([])).toBe(1);
-    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400)])).toBe(3);
-    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400, { golden: true })])).toBe(5);
+    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400)])).toBe(2);
+    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400, { golden: true })])).toBe(3);
     const r = simulate([bm('alley', 'p0', 1, 30), bm('ryme', 'p1', 1, 1), bm('d2_orivax', 'p2', 0, 400)], [bm('cryptwolf', 'e0', 5, 60)],
       makeRng(0xd0c5), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 3 }));
-    expect(r.events.filter((e) => e.type === 'shout').length).toBe(3);
+    expect(r.events.filter((e) => e.type === 'shout').length).toBe(2);
   });
 
-  it('COMBAT: ADDS to the run-wide Shout extras (1 + Choir 1 + Orivax 2 = 4, never multiplied)', () => {
-    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400)], { shoutExtraAlways: 1 })).toBe(4);
+  it('COMBAT: ADDS to the run-wide Shout extras (1 + Choir 1 + Orivax 1 = 3, never multiplied)', () => {
+    expect(combatShoutFires([bm('d2_orivax', 'p2', 0, 400)], { shoutExtraAlways: 1 })).toBe(3);
   });
 
   it('COMBAT: an enemy Orivax multiplies the enemy\'s Shouts, never yours', () => {

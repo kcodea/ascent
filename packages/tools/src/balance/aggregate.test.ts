@@ -53,17 +53,18 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
     // Regenerated 2026-12-01: +10 Armor on every hero and the per-mode loss cap lift (R-HERO-ARMOR-10-01, R-LOSS-CAP-LIFT-01).
     // Regenerated again 2026-12-10: the Outskirts balance pass (card values, hero Armor, new runes) moves the synthetic runs.
+    // Regenerated 2026-12-11: the Cascades balance pass changed Orivax, Recaller, Queen Morro and Vellum in every set (R-BALANCE-1211-01).
     // Regenerated 2026-12-10: Queen Morro is a Shop card now (Shop spells cast an additional time) and the Amplified content left Set 3 (two minions, three runes).
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:4.90",
-        "fibbsy:30:3.77",
-        "gorr:30:4.60",
-        "harlan:30:4.97",
-        "midas:30:4.73",
-        "nadja:30:4.37",
-        "pete:30:4.40",
-        "warden:30:4.27",
+        "drakko:30:5.00",
+        "fibbsy:30:3.83",
+        "gorr:30:4.43",
+        "harlan:30:4.73",
+        "midas:30:4.40",
+        "nadja:30:4.57",
+        "pete:30:4.43",
+        "warden:30:4.60",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

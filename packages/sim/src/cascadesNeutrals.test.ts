@@ -100,16 +100,7 @@ describe('Stopwatch', () => {
     const s = sell(run([armed('n2_stopwatch', 'q', 4), card('o32_filler', 'a')]), 'a');
     expect(at(s, 'q')).toMatchObject({ cardId: 'n2_stopwatch', minionQuestProgress: 5 });
   });
-  it('the Sell form gives a random minion of EXACTLY your Shop Tier (Gilded: two)', () => {
-    for (const tier of [2, 4]) {
-      const s = sell(run([card('n2_stopwatch_done', 'q')], [], { tier }), 'q');
-      expect(s.hand.length).toBe(1);
-      expect(CARD_INDEX[s.hand[0]!.cardId]!.tier, `Shop Tier ${tier}`).toBe(tier);
-      expect(CARD_INDEX[s.hand[0]!.cardId]!.spell).toBeFalsy();
-    }
-    const g = sell(run([card('n2_stopwatch_done', 'q', { golden: true })], [], { tier: 3 }), 'q');
-    expect(g.hand.map((c) => CARD_INDEX[c.cardId]!.tier)).toEqual([3, 3]);
-  });
+  // The Stopwatch form (2026-12-11: Start of Turn, a minion of your most common type) is covered in balance1211.test.ts.
   it('the Quest form gives nothing when sold', () => {
     expect(sell(run([armed('n2_stopwatch', 'q', 3)]), 'q').hand).toEqual([]);
   });
@@ -327,25 +318,25 @@ describe('Equipment charges and cost: Grand Architect, Tool Belt, Tune-Up and th
 
   describe('Tune-Up', () => {
     const tune = (s: RunState): RunState => play({ ...s, hand: [...s.hand, card('sp_tuneup', 'tu')] }, 'tu');
-    it('refreshes the selected Equipment and takes 1 off its next use only', () => {
+    it('refreshes the selected Equipment and leaves its cost alone (owner 2026-12-11: no discount)', () => {
       let s = act(smiths(), { type: 'selectEquipment', equipmentId: TITAN_HAMMER.id });
       s = activate(s, 'x');
       expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(0);
       s = tune(s);
       expect(equipmentChargesOf(s, TITAN_HAMMER.id), 'refreshed').toBe(1);
-      expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1').toBe(2);
+      expect(equipmentCostOf(s, TITAN_HAMMER), 'no discount').toBe(3);
       expect(equipmentCostOf(s, BLOODPOT), 'the other Equipment is untouched').toBe(1);
       s = activate(s, 'x');
-      expect(equipmentCostOf(s, TITAN_HAMMER), 'the discount was that one use').toBe(3);
+      expect(equipmentCostOf(s, TITAN_HAMMER)).toBe(3);
     });
-    it('gives back every own charge with Tool Belt and Grand Architect, and stacks with their cost cut', () => {
+    it('gives back every own charge with Tool Belt and Grand Architect, whose cost cut still applies', () => {
       let s = withRune('rune_tool_belt', smiths([card('n2_grandarchitect', 'ga')]));
       s = act(s, { type: 'selectEquipment', equipmentId: TITAN_HAMMER.id });
       s = useAll(s).s;
       expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(0);
       s = tune(s);
       expect(equipmentChargesOf(s, TITAN_HAMMER.id)).toBe(3);
-      expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1 (Architect) - 1 (Tune-Up)').toBe(1);
+      expect(equipmentCostOf(s, TITAN_HAMMER), '3 - 1 (Architect)').toBe(2);
     });
     it('its discount is gone at the end of the turn', () => {
       const s = nextShop(tune(smiths()));

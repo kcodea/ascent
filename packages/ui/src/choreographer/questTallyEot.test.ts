@@ -62,12 +62,12 @@ describe('a Quest tally moves on the End of Turn beat that counted it (R-MINIONQ
     expect(walk.prepared.after.board.find((c) => c.uid === 'yt')?.minionQuestProgress, 'the engine agrees with the screen').toBe(7);
   });
 
-  it('Town Crier ("trigger 3 Shouts"): an End of Turn Shout fills it, and the tally reads full on that beat', () => {
-    // Shrieker re-fires Broodfire's Shout at End of Turn: Town Crier's third Shout.
-    const before = shop([armed('tc', 'd2_towncrier', 2), body('bf', 'd2_broodfire'), body('sh', 'd2_shrieker')]);
+  it('Town Crier ("trigger 4 Shouts"): an End of Turn Shout fills it, and the tally reads full on that beat', () => {
+    // Shrieker re-fires Broodfire's Shout at End of Turn: Town Crier's fourth Shout.
+    const before = shop([armed('tc', 'd2_towncrier', 3), body('bf', 'd2_broodfire'), body('sh', 'd2_shrieker')]);
     const walk = tallyWalk(before, 'tc');
-    expect(walk.before).toBe(2);
-    expect(walk.after.at(-1), 'the completed count shows the moment the Shout fires, not after every other beat').toBe(3);
+    expect(walk.before).toBe(3);
+    expect(walk.after.at(-1), 'the completed count shows the moment the Shout fires, not after every other beat').toBe(4);
     // The engine evolves it before the fight is prepared (R-MINIONQUEST-03).
     expect(walk.prepared.after.board.find((c) => c.uid === 'tc')?.cardId).toBe('d2_herald');
   });

@@ -57,7 +57,7 @@ export const SET3_DWARVES: CardDef[] = [
     id: 'dw3_pourman',
     name: 'Pourman',
     tribe: 'dwarf',
-    tier: 3, // owner card notes 2026-11-29, every set (was 2)
+    tier: 2, // owner balance 2026-12-11, every set (back to 2; it was 3 from 2026-11-29)
     attack: 2,
     health: 4,
     keywords: [],

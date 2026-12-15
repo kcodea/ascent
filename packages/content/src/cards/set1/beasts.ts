@@ -269,6 +269,8 @@ export const BEASTS: CardDef[] = [
     // Owner card notes 2026-11-29 (every set): Rise and +2/+1 (was +1/+1), and the Flurry and +3 Attack branch became
     // "Echo: summon a T-Rex Baby with Taunt" (`battlecryGrantSummonEcho`: a grafted Echo, permanent from the Shop).
     // Gilded: +4/+2, or the Echo summons a Gilded T-Rex Baby (T-Rex's own Gilded line).
+    // Owner 2026-12-11 (every set): the second branch is BACK to "Flurry and +3 Attack" (Gilded +6), as it was before
+    // 2026-11-29. The Rise branch keeps +2/+1. `battlecryGrantSummonEcho` stays in the engine, with no card using it.
     id: 'beetle',
     name: 'Runic Beetle',
     tribe: 'beast',
@@ -285,13 +287,14 @@ export const BEASTS: CardDef[] = [
           { on: 'onPlay', do: 'battlecryGrantKeyword', params: { keywords: ['R'] } },
           { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 2, health: 1 } },
         ] },
-      { text: 'Give a friendly Beast **Echo:** summon a **T-Rex Baby** with **Taunt**.', goldenText: 'Give a friendly Beast **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
+      { text: 'Give a friendly Beast **Flurry** and **+3 Attack**.', goldenText: 'Give a friendly Beast **Flurry** and **+6 Attack**.',
         effects: [
-          { on: 'onPlay', do: 'battlecryGrantSummonEcho', params: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' } },
+          { on: 'onPlay', do: 'battlecryGrantKeyword', params: { keywords: ['W'] } },
+          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 3, health: 0 } },
         ] },
     ],
-    text: '**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Echo:** summon a **T-Rex Baby** with **Taunt**.',
-    goldenText: '**Choose One:** give a friendly Beast **Rise** and **+4/+2**, or **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
+    text: '**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Flurry** and **+3 Attack**.',
+    goldenText: '**Choose One:** give a friendly Beast **Rise** and **+4/+2**, or **Flurry** and **+6 Attack**.',
   },
   {
     // Dual-type Beast/Mech finisher. Avenge shields it and sends it in for a bonus swing. The Rally Beast

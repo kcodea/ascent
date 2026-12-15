@@ -227,7 +227,7 @@ export const FIRE_UNOBSERVED: Readonly<Record<string, string>> = {
   rallyGiveTribeAttackOfHighestAttackHand: 'Flamebanner reads the highest-Attack card in HAND; combat sides carry no hand',
   rallyGainAttackPerSpiritsPlayed: 'Kindled scales with spiritsPlayed, which the staged side leaves at 0',
   rallyGrantFirstSpellCopy: 'Conductor copies the first spell cast this turn; the staged side names none',
-  rallyBuffRightPerTribePlayedGame: 'War Colt scales with the run tally "Beasts played this game" (tribeUnionPlays), which the staged side leaves empty',
+  rallyBuffHandTribePerTribePlayedTurn: 'War Colt buffs a Beast in HAND; combat sides carry no hand',
 };
 
 export type RallyClass =

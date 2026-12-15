@@ -391,7 +391,7 @@ export const SUMMONING_RULES: GameRule[] = [
     domain: "summoning",
     status: "approved",
     evidence: [
-      { kind: "card-text", ref: "b2_griff", quote: "When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
+      { kind: "card-text", ref: "b2_griff", quote: "When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
       { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
       { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "griff is summoning ahead of rise which is wrong, the rise should resolve first" },
@@ -400,6 +400,22 @@ export const SUMMONING_RULES: GameRule[] = [
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two. Fixed 2026-11-30: Griff used to resolve between the Echo and the Rise, so it took the freed slot first (on a full board the Rise then overflowed and the Beast stayed dead).",
     contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-GRIFF-DIFFERENT-01',
+    title: 'A dying Griff never summons a Griff',
+    statement: 'Griff reads "When a different friendly Beast dies in combat". A Griff dying does not summon a Griff from your hand: not the copy it summoned, not a copy from another Griff in hand, and not a Griff played to the board. Any other friendly Beast death still does. This supersedes "Any friendly Beast death counts" in R-GRIFF-01. Both sides work the same way.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'card-text', ref: 'b2_griff', quote: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: 'Change griff to "when a different beast" so that griffs don\'t trigger themselves' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts handSummonOnDeath (the `different` param: dead.cardId === the hand card\'s cardId is skipped); packages/content/src/cards/set5/beasts.ts b2_griff' },
+    ],
+    currentBehaviour: 'Built 2026-12-11. Before, with Griff\'s Nest, a Griff copy dying summoned the same Griff again. Builder reading the owner has not confirmed: "different" means any Beast that is not a Griff, so two Griffs in hand do not trigger each other either.',
+    example: 'You have Griff in hand and Griff\'s Nest. Your Pup dies: Griff is summoned. That Griff dies: nothing. Another Pup dies: Griff is summoned a second time.',
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/griffDifferentBeast.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
   {
     id: 'R-HAND-ORDER-01',

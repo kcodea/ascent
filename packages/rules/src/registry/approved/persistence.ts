@@ -1473,7 +1473,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10', quote: "Remove engraved from Griff." },
-      { kind: 'card-text', ref: 'b2_griff', quote: 'When a friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
+      { kind: 'card-text', ref: 'b2_griff', quote: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
       { kind: 'code', ref: 'packages/content/src/cards/set5/beasts.ts b2_griff keywords []; packages/core/src/combat/simulate.ts summonCopyFromHand stamps fromHandUid, carryBacksFor engravedHandCopy; packages/sim/src/reducer.ts playerHandBuffs label' },
     ],
     currentBehaviour: "Conforms since 2026-12-10. From 2026-12-04 Griff carried Engraved natively (owner: \"give Griff the Engraved keyword\"), so a board Griff and a hand copy both kept their combat gains. Griff comes from Griff's Nest (The Outskirts and Cascades) and Hibernator's Quest (Cascades).",

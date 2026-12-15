@@ -2061,18 +2061,18 @@ export function grantedEchoSummonNote(echoes: readonly GrantedEchoSummon[] | und
 }
 
 /**
- * WAR COLT (`rallyBuffRightPerTribePlayedGame`, Cascades Beasts, owner 2026-11-29): "Rally: give the minion to the
- * right +1/+2 for every Beast you played this game". The "for every" LUMP form (R-REPEAT-01), so the printed rate stays
+ * WAR COLT (`rallyBuffHandTribePerTribePlayedTurn`, owner 2026-12-11): "Rally: give a Beast in your hand +2/+2
+ * permanently for every Beast you played this turn". The "for every" LUMP form (R-REPEAT-01), so the printed rate stays
  * and the ONE grant its next Rally lands right now is appended green, Humphry's and Cinderchef's house style:
- * `(+N/+2N)`, N = Beasts played this game (the run tally, resolved by `runTallyFor` into the tally slot on every
- * surface; golden doubles the rate). Printed at zero too ("(+0/+0)"): the card gives nothing until a Beast has been
- * played, and the text says so. Null for every other card.
+ * `(+2N/+2N)`, N = Beasts played this turn (`playedOf`, the count Fetch's Treat Bag reads; golden doubles the rate).
+ * Printed at zero too ("(+0/+0)"): the card gives nothing until a Beast has been played this turn, and the text says
+ * so. Null for every other card. (Until 2026-12-11 it counted Beasts played this game, from the run tally.)
  */
-export function warColtText(cardId: string, golden: boolean, playedThisGame: number): string | null {
+export function warColtText(cardId: string, golden: boolean, playedOf: (tribe: Tribe) => number): string | null {
   const def = CARD_INDEX[cardId];
-  const eff = def?.effects.find((e) => e.do === 'rallyBuffRightPerTribePlayedGame');
+  const eff = def?.effects.find((e) => e.do === 'rallyBuffHandTribePerTribePlayedTurn');
   if (!def || !eff) return null;
-  const grant = warColtGrant(eff.params, golden, playedThisGame);
+  const grant = warColtGrant(eff.params, golden, playedOf((typeof eff.params?.tribe === 'string' ? eff.params.tribe : 'beast') as Tribe));
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   return `${src} {{(+${grant.attack}/+${grant.health})}}`;
 }

@@ -21655,6 +21655,32 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/poolBench.db.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
   {
+    id: 'R-LOBBY-FALLBACK-01',
+    title: 'A location with a snapshot fallback seats its own recorded games first, then another location\'s games at one medal band',
+    statement:
+      'A set may name a snapshot fallback: another set and a medal (SetDef.snapshotFallback; Cascades names The Outskirts at Bronze). '
+      + 'A table of that set seats recorded games of its own set first, with no band exclusions. They are picked the way any set\'s are: '
+      + 'first the games inside the player\'s matchmaking band and its widenings. While seats are still open, its other games follow, the '
+      + 'one that misses the band by the fewest strength points first (bandDistanceOf; an unscored game last; ties keep the seeded shuffle\'s '
+      + 'order). So a set with few games seats all of them, and a set with enough games of the player\'s rank seats only those, with no '
+      + 'switch flipped in between. Seats still '
+      + 'open are filled with recorded games of the fallback set that are inside the named medal\'s band; that band never widens, whatever '
+      + 'the player\'s rank. Seats still open after that are generated seats. The seat caps per player, the strength tier limits, unique '
+      + 'heroes and the queue rule count across both groups. A run seated from the fallback set resolves by key from that table (its '
+      + 'driver, the saved seats, the stand-in report, a spectator). The other direction never happens: a table of the fallback set is '
+      + 'never served the first set\'s games. A set with no fallback is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-12 (Cascades snapshots)', quote: 'We can either use the outskirts snapshots from bronze and favor all cascades snapshots > them so it quickly phases out' },
+      { kind: 'owner-chat', ref: 'Owner, Claude Code session 2026-12-14 (the set\'s own games)', quote: 'it should then start filtering the snapshots the same way outskirts does with rank/strength etc but use "closest snapshot" if it cannot perfectly fit' },
+      { kind: 'code', ref: 'packages/content/src/sets.ts SetDef.snapshotFallback, snapshotFallbackOf; packages/sim/src/lobby/strengthBands.ts bandDistanceOf; packages/sim/src/lobby/runLobby.ts seatRunLobby (the three walks); packages/sim/src/lobby/snapshotSeats.ts heldPlayerRuns, playerRunByKey; packages/ui/src/remoteBoards.ts ensureSnapshotFallbackPool, liveSetPoolBand' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-14 (feat/cascades-balance-1211; the rank filter and closest order for the set\'s own games were added that day, before it merged). PARTIAL by design: the strength tier limits, the seat caps per player and unique heroes still hold for a closest pick, so a table can take a fill or generated seat while an own game is left; the app fetches the set\'s own games as one unbanded sample, so a very large pool may hold in-band games the sample missed. Practice\'s DEV set picker seats recorded games for a set with a fallback (it stays generated seats only for a set without one). A Practice game on a set that is not live records no boards, so Cascades games only build up once Cascades is the live location.',
+    example: 'A Gold player starts a Cascades game while two Cascades games are recorded. Both sit at the table. Five Bronze Outskirts games take the other seats. No Gold Outskirts game is seated. Weeks later a Bronze player starts one while thirty Bronze Cascades games are recorded: all seven seats are Bronze Cascades games.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/snapshotFallback.test.ts', 'packages/sim/src/lobby/snapshotFallbackClosest.test.ts', 'packages/sim/src/lobby/cascadesLobby.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
     id: 'R-PROG-SKINS-35',
     title: 'Skins batch 35: the 32 Bit set, thirteen hero skins and twenty-one Set 2 minion skins at an owner-picked rarity spread',
     statement:

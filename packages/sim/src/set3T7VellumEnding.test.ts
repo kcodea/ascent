@@ -35,7 +35,7 @@ describe('the cards', () => {
   });
 });
 
-describe('R-EQUIP-EDICT-01: Royal Edict improves Shop spells and arms 3 extra-cast charges for this turn', () => {
+describe('R-EQUIP-EDICT-01 / R-BALANCE-1211-01: Royal Edict improves Shop spells and makes the next Shop spell this turn cast twice', () => {
   const armed = (golden = false): RunState => {
     let s = act(run({ hand: [body('v', 'd3_vellum', { golden })] }), { type: 'play', uid: 'v', toIndex: 0 } as Action);
     const gold = s.embers;
@@ -47,12 +47,12 @@ describe('R-EQUIP-EDICT-01: Royal Edict improves Shop spells and arms 3 extra-ca
     return s;
   };
 
-  it('the next 3 spells cast from hand each cast once more; the 4th is back to normal', () => {
+  it('the next Shop spell cast from hand casts once more; the 2nd is back to normal', () => {
     let s = armed();
     s = { ...s, hand: [1, 2, 3, 4].map((i) => body(`c${i}`, 'sharedspirit')) };
     const def = CARD_INDEX['sharedspirit']!;
     for (let i = 1; i <= 4; i++) {
-      const want = i <= 3 ? 2 : 1;
+      const want = i <= 1 ? 2 : 1;
       expect(spellCasts(s, def), `preview for spell ${i}`).toBe(want);
       const before = s.spellsCast;
       s = act(s, { type: 'play', uid: `c${i}` } as Action);
@@ -69,18 +69,18 @@ describe('R-EQUIP-EDICT-01: Royal Edict improves Shop spells and arms 3 extra-ca
     expect(s.edictCharges).toBe(charges);
   });
 
-  it('Gilded: +4/+4 and each of the next 3 spells casts 2 additional times', () => {
+  it('Gilded: +4/+4 and the next Shop spell casts 2 additional times', () => {
     let s = armed(true);
     s = { ...s, hand: [body('c1', 'sharedspirit')] };
     const before = s.spellsCast;
     s = act(s, { type: 'play', uid: 'c1' } as Action);
     expect(s.spellsCast - before).toBe(3);
-    expect(s.edictCharges).toBe(2);
+    expect(s.edictCharges ?? 0).toBe(0);
   });
 
   it('"this turn": unspent charges expire at the turn boundary; the spell power stays', () => {
     let s = armed();
-    expect(s.edictCharges).toBe(3);
+    expect(s.edictCharges).toBe(1);
     const sp = { ...s.spellBonus! };
     s = nextTurn(s);
     expect(s.edictCharges ?? 0).toBe(0);

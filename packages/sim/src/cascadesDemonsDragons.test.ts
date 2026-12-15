@@ -92,7 +92,7 @@ describe('Cascades Demons + Dragons: the roster', () => {
   it('tiers and stats are the owner spec', () => {
     const line = (id: string): number[] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
     expect(Object.fromEntries([...DEMONS, ...DRAGONS].map((id) => [id, line(id)]))).toEqual({
-      dm_smallprint: [1, 1, 2], dm_finedining: [3, 3, 4], dm_soulbroker: [4, 4, 4], dm_moshmellows: [5, 6, 5], dm_pitwarden: [5, 5, 6],
+      dm_smallprint: [1, 1, 2], dm_finedining: [2, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [4, 5, 5], dm_pitwarden: [5, 5, 6],
       dm_sparky: [5, 5, 6], dm_feastmaster: [6, 6, 7], dm_backdraft: [3, 3, 4], dm_hellfiretyrant: [7, 9, 12],
       d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 2, 3], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [5, 5, 6],
       d2_flashover: [6, 7, 7], d2_sunscale: [6, 6, 8],
@@ -100,10 +100,10 @@ describe('Cascades Demons + Dragons: the roster', () => {
   });
   it('the four Equipment: cost, target mode, plain and Gilded form', () => {
     const eq = (id: string): unknown[] => { const e = EQUIPMENT_INDEX[id]!; return [e.name, e.baseCost, e.targetMode, e.targetTribe, !!e.goldenText]; };
-    expect(eq('napkin')).toEqual(['Napkin', 1, 'shop', undefined, true]);
+    expect(eq('napkin')).toEqual(['Napkin', 1, 'friendly', 'demon', true]); // owner 2026-12-11: aimed at a Demon
     expect(eq('summons')).toEqual(['Summons', 2, 'none', undefined, true]);
     expect(eq('soul_jar')).toEqual(['Soul Jar', 4, 'friendly', 'demon', true]); // owner balance 2026-12-10 (was 3)
-    expect(eq('hoard')).toEqual(['Hoard', 2, 'none', undefined, true]);
+    expect(eq('hoard')).toEqual(['Textbook', 2, 'none', undefined, true]); // renamed 2026-12-11, id kept
   });
   it('Roost is a Basic Dragon rune for Cascades', () => {
     const r = RUNES.find((x) => x.id === 'rune_roost')!;
@@ -129,7 +129,7 @@ describe('Small Print: Quest, Consume 4 minions, Discover a Tier 4 Demon', () =>
     expect(by(paid, 'q').minionQuestDone).toBe(true);
     expect(discovers(paid)).toBe(1);
     expect(paid.discover!.length).toBeGreaterThan(0);
-    for (const id of paid.discover!) expect([CARD_INDEX[id]!.tier, CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe], id).toEqual([4, true]);
+    for (const id of paid.discover!) expect([CARD_INDEX[id]!.tier === 3 || CARD_INDEX[id]!.tier === 4, CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe], id).toEqual([true, true]);
   });
   it('three is not enough; a Gilded one Discovers twice', () => {
     const three = run({ board: [armed('q', 'dm_smallprint', 3)] });
@@ -138,34 +138,7 @@ describe('Small Print: Quest, Consume 4 minions, Discover a Tier 4 Demon', () =>
   });
 });
 
-describe('Fine Dining: Equip Napkin (1), aimed at a Shop minion', () => {
-  const shop = (): RunState['shop'] => [offer('m1', 'oq_plain'), offer('sp', 'lanternlight'), offer('m2', 'oq_brute')];
-  it('the chosen Shop minion is consumed by a friendly Demon, for 1 Gold', () => {
-    const s0 = equipped('dm_finedining', { shop: shop() });
-    const s = activate(s0, 'm2');
-    expect(s.embers).toBe(s0.embers - 1);
-    expect(s.shop.map((o) => o.uid), 'only the chosen minion left the Shop').toEqual(['m1', 'sp']);
-    expect(stats(s, 'eq'), 'Fine Dining is the only Demon, so it ate the 3/400').toEqual([3 + 3, 4 + 400]);
-    expect(s.shopEaten?.map((e) => [e.uid, e.eaterUid])).toEqual([['m2', 'eq']]);
-  });
-  it('no target, a spell offer or a board minion is no activation at all (nothing spent)', () => {
-    const s0 = equipped('dm_finedining', { shop: shop(), board: [bc('x', 'oq_imp')] });
-    for (const uid of [undefined, 'sp', 'x', 'nope']) expect(activate(s0, uid), String(uid)).toBe(s0);
-    expect(['m1', 'm2', 'sp', 'x', 'eq'].map((u) => equipmentAimLegal(s0, u)), 'the aim lights up Shop minions only').toEqual([true, true, false, false, false]);
-  });
-  it('the eater is a random friendly Demon, never a non-Demon', () => {
-    const eaters = new Set<string>();
-    for (let seed = 1; seed <= 12; seed++) {
-      const s0 = equipped('dm_finedining', { shop: shop(), board: [bc('d', 'oq_imp'), bc('n', 'oq_plain')], rngCursor: seed * 7919 });
-      eaters.add(activate(s0, 'm1').shopEaten![0]!.eaterUid);
-    }
-    expect([...eaters].sort()).toEqual(['d', 'eq']);
-  });
-  it('Gilded: the eater gains double the stats', () => {
-    const s = activate(equipped('dm_finedining', { shop: shop() }, true), 'm1');
-    expect(stats(s, 'eq'), 'twice the 1/30').toEqual([3 + 2, 4 + 60]);
-  });
-});
+// Fine Dining's Napkin (reworked 2026-12-11: aimed at a friendly Demon, a random Shop meal) is covered in balance1211.test.ts.
 
 describe('Soul Broker: Equip Summons (2), get a random Demon', () => {
   /** The minions in hand (a Gilded Broker's own play also hands over its Triple Reward spell). */
@@ -418,37 +391,36 @@ describe('Spark: Echo, cast Lantern Light on a random friendly Dragon', () => {
   });
 });
 
-describe('Sparkscale: Rally, cast Lantern Light on this', () => {
-  it('combat: each swing casts it on itself (Gilded twice), and the casts count for spells cast in combat', () => {
+describe('Sparkscale: Rally, cast Growth (owner 2026-12-11)', () => {
+  it('combat: each swing casts Growth (Gilded twice), and the casts count for spells cast in combat', () => {
     for (const [golden, casts] of [[false, 1], [true, 2]] as const) {
       const s = fight(run({ tier: 5, board: [bc('k', 'd2_sparkscale', { attack: 1, health: 500, golden }), armed('f', 'd2_flashover', 0, { attack: 0, health: 500 })] }),
         [{ cardId: 'oq_wall', attack: 0, health: 8 }]);
       const me = combatUid(s, 'd2_sparkscale');
       const evs = events(s);
       const swings = evs.filter((e) => e.type === 'attack' && e.attacker === me).length;
-      const lit = evs.filter((e) => e.type === 'buff' && e.spellId === 'lanternlight' && e.target === me);
+      const grown = evs.filter((e) => e.type === 'buff' && e.spellId === 'growth' && e.target === me);
       expect(swings).toBeGreaterThan(0);
-      expect(lit.length).toBe(swings * casts);
-      expect(lit.every((e) => e.type === 'buff' && e.attack === 5 && e.health === 5)).toBe(true);
+      expect(grown.length).toBe(swings * casts);
       expect(swings * casts, 'short of the goal, so the counter is still readable').toBeLessThan(12);
       expect(by(settle(s), 'f').minionQuestProgress, 'every cast counted').toBe(swings * casts);
     }
   });
-  it('Shop: a Shop Rally casts it on itself, permanently', () => {
+  it('Shop: a Shop Rally casts Growth on the whole board, permanently', () => {
     const s = run({ tier: 2, board: [bc('k', 'd2_sparkscale'), bc('n', 'oq_drake')] });
     fireShopRally(s, by(s, 'k'));
     expect(stats(s, 'k')).toEqual([2 + 2, 3 + 2]);
-    expect(stats(s, 'n')).toEqual([1, 30]);
+    expect(stats(s, 'n')).toEqual([1 + 2, 30 + 2]);
   });
 });
 
-describe('Town Crier: Quest, trigger 3 Shouts, evolve into Herald', () => {
-  it('the third Shout evolves it at once; its own play is not a Shout it counts', () => {
+describe('Town Crier: Quest, trigger 4 Shouts, evolve into Herald', () => {
+  it('the fourth Shout evolves it at once; its own play is not a Shout it counts', () => {
     let s = play(run({ hand: [bc('q', 'd2_towncrier')] }), 'q');
     expect(by(s, 'q').minionQuestProgress ?? 0).toBe(0);
     s = play({ ...s, hand: [bc('b1', 'd2_broodfire')] }, 'b1');
     expect(by(s, 'q')).toMatchObject({ cardId: 'd2_towncrier', minionQuestProgress: 1 });
-    s = play({ ...s, board: s.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: 2 } : c)), hand: [bc('b2', 'd2_broodfire', { golden: true })] }, 'b2');
+    s = play({ ...s, board: s.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: 3 } : c)), hand: [bc('b2', 'd2_broodfire', { golden: true })] }, 'b2');
     expect(by(s, 'q').cardId).toBe('d2_herald');
   });
   it('Herald: End of Turn, get a Brood Whelp (Gilded two)', () => {
@@ -459,26 +431,26 @@ describe('Town Crier: Quest, trigger 3 Shouts, evolve into Herald', () => {
   });
 });
 
-describe('Hoardkeeper: Equip Hoard (2), Discover a Shop spell of your Shop Tier', () => {
-  it('the offer is Shop spells of exactly the Shop tier; the pick lands in hand; Gilded Discovers twice', () => {
+describe('Hoardkeeper: Equip Textbook (2), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
+  it('the offer is Shop spells at or below the Shop tier; the pick lands in hand; Gilded Discovers twice', () => {
     const s0 = equipped('d2_hoardkeeper', { tier: 3 });
     const s = activate(s0);
     expect(s.embers).toBe(s0.embers - 2);
     expect(discovers(s)).toBe(1);
     expect(s.discover!.length).toBeGreaterThan(0);
-    for (const id of s.discover!) expect([CARD_INDEX[id]!.spell, CARD_INDEX[id]!.tier], id).toEqual([true, 3]);
+    for (const id of s.discover!) expect([CARD_INDEX[id]!.spell, CARD_INDEX[id]!.tier <= 3], id).toEqual([true, true]);
     const pick = s.discover![0]!;
     const took = act(s, { type: 'discover', index: 0 });
     expect(took.hand.map((c) => c.cardId)).toContain(pick);
     expect(discovers(activate(equipped('d2_hoardkeeper', { tier: 3 }, true)))).toBe(2);
   });
-  it('a tier with no Shop spells falls back to the nearest lower tier that has them', () => {
+  it('the offer never reaches above the Shop tier, and needs some tier at or below it to hold a Shop spell', () => {
     const s = run({ tier: 6 });
     const tiers = new Set<number>(runSpells(s).map((c) => c.tier));
     const want = [6, 5, 4, 3, 2, 1].find((t) => tiers.has(t))!;
     expect(hoardDiscoverTier(s)).toBe(want);
     const open = activate(equipped('d2_hoardkeeper', { tier: 6 }));
-    for (const id of open.discover!) expect(CARD_INDEX[id]!.tier, id).toBe(want);
+    for (const id of open.discover!) expect(CARD_INDEX[id]!.tier, id).toBeLessThanOrEqual(6);
   });
 });
 
@@ -496,9 +468,9 @@ describe('Flashover: Quest, cast 12 spells in combat, then Health gains also giv
         [{ cardId: 'oq_wall', attack: 0, health: 400 }]);
       const me = combatUid(s, 'd2_sparkscale');
       const evs = events(s);
-      const i = evs.findIndex((e) => e.type === 'buff' && e.spellId === 'lanternlight' && e.target === me);
+      const i = evs.findIndex((e) => e.type === 'buff' && e.spellId === 'growth' && e.target === me);
       const extra = evs[i + 1]!;
-      expect(extra.type === 'buff' && [extra.target, extra.attack, extra.health], 'Lantern Light gave +3 Health, so +3 Attack per Flashover').toEqual([me, 3 * rate, 0]);
+      expect(extra.type === 'buff' && [extra.target, extra.attack, extra.health], 'Growth gave +2 Health, so +2 Attack per Flashover').toEqual([me, 2 * rate, 0]);
     }
     const none = fight(run({ tier: 3, board: [bc('p', 'oq_plain', { health: 900 }), bc('f', 'd2_flashover_lit', { attack: 0, health: 900 }), bc('s', 'd2_spark', { attack: 0, health: 1, keywords: ['T'] })] }),
       [{ cardId: 'oq_brute', attack: 3, health: 30 }]);

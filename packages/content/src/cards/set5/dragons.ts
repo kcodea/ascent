@@ -38,7 +38,8 @@ export const SET5_DRAGONS: CardDef[] = [
     goldenText: '**Echo:** cast **Lantern Light** twice on a random friendly Dragon.',
   },
   {
-    // Rally: a real Lantern Light cast on itself, every swing. Gilded casts it twice.
+    // Rally: a real Growth cast, every swing (owner balance 2026-12-11; it was Lantern Light on itself). Flamebeat's
+    // factory: the named spell goes through each phase's cast pipeline. Gilded casts it twice.
     id: 'd2_sparkscale',
     name: 'Sparkscale',
     tribe: 'dragon',
@@ -46,13 +47,13 @@ export const SET5_DRAGONS: CardDef[] = [
     attack: 2,
     health: 3,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyCastNamedSpellOnSelf', params: { spellId: 'lanternlight' } }],
-    text: '**Rally:** cast **Lantern Light** on this.',
-    goldenText: '**Rally:** cast **Lantern Light** on this twice.',
+    effects: [{ on: 'onAttack', do: 'rallyCastNamedSpell', params: { spellId: 'growth' } }],
+    text: '**Rally:** cast **Growth**.',
+    goldenText: '**Rally:** cast **Growth** twice.',
   },
   {
     // QUEST (shout): every Shout fire on your side counts, in the Shop, at End of Turn and in combat. Its own play is
-    // never counted (the Quest rule).
+    // never counted (the Quest rule). 4 Shouts since 2026-12-11 (was 3).
     id: 'd2_towncrier',
     name: 'Town Crier',
     tribe: 'dragon',
@@ -61,9 +62,9 @@ export const SET5_DRAGONS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'shout', count: 3 }, reward: { kind: 'evolve', into: 'd2_herald' } },
-    text: '**Quest:** trigger **3 Shouts**. **Reward:** **Evolve** into **Herald**.',
-    goldenText: '**Quest:** trigger **3 Shouts**. **Reward:** **Evolve** into **Herald**.',
+    quest: { goal: { kind: 'shout', count: 4 }, reward: { kind: 'evolve', into: 'd2_herald' } },
+    text: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Herald**.',
+    goldenText: '**Quest:** trigger **4 Shouts**. **Reward:** **Evolve** into **Herald**.',
   },
   {
     // TOWN CRIER'S EVOLVED FORM. The named-minion grant Warpath's Shout uses, on the End of Turn trigger.
@@ -80,8 +81,8 @@ export const SET5_DRAGONS: CardDef[] = [
     goldenText: '**End of Turn:** get **2 Brood Whelps**.',
   },
   {
-    // EQUIP: a Discover of Shop spells at EXACTLY your Shop tier (the nearest lower tier that has spells when yours has
-    // none). Gilded: two Discovers.
+    // EQUIP TEXTBOOK (owner balance 2026-12-11; it was "Hoard": a Shop spell of exactly your Shop Tier): a Discover of
+    // Shop spells at or below your Shop tier. The Equipment keeps its id (`hoard`). Gilded: two Discovers.
     id: 'd2_hoardkeeper',
     name: 'Hoardkeeper',
     tribe: 'dragon',
@@ -90,8 +91,8 @@ export const SET5_DRAGONS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'hoard' } }],
-    text: '**Equip Hoard (2): Discover** a Shop spell of your Shop Tier.',
-    goldenText: '**Equip Hoard (2): Discover** a Shop spell of your Shop Tier, twice.',
+    text: '**Equip Textbook (2): Discover** a Shop spell.',
+    goldenText: '**Equip Textbook (2): Discover** a Shop spell, twice.',
   },
   {
     // QUEST (spells cast in combat by your side). The "becomes" reward is an evolve into a form with the same name.

@@ -11,24 +11,26 @@ import { CARD_INDEX, EQUIPMENT_INDEX, EPIC_RUNES, QUEST_DEFS, RUNES, SETS, activ
  * minions, the rune pool, and how it follows Set 2's set-gated rules.
  */
 /** Spells The Outskirts sells that Cascades does not (Pre-emptive Assault returned to The Outskirts only, 2026-12-02). */
-const LEFT_SPELLS: readonly string[] = ['preemptive'];
+const LEFT_SPELLS: readonly string[] = ['preemptive', 'sp_picnic']; // Picnic left 2026-12-11
 const LEFT = [
   'b2_beev', 'b2_packstrider', 'b2_beardsley',
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
   'dm_curator',
+  'dm_leech', // owner balance 2026-12-11
 ] as const;
 const JOINED = [
   'd3_choosey', 'd3_morro', 'd3_matriarch', 'd3_vellum',
-  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', 'dw3_foamguard', 'dw3_valyou', 'dw_brill', 'dw3_tankerchief',
+  'dw3_kegrunner', 'dw3_pourman', 'dw3_championinu', 'dw3_valyou', 'dw_brill', 'dw3_tankerchief', // Foamguard left 2026-12-11
   'k3_porkbelly', 'k3_runespark', 'k_gemgorge',
   'e3_sculptor',
+  'dw3_beergutbud', // joined 2026-12-11
 ] as const;
 /** The drawable cards built new for Cascades, in manifest order (batch by batch). */
 const NEW_MINIONS = [
   'dw_piggy', 'dw_goldminer', 'dw_recruiter', 'dw_youngthane', 'dw_vaultguard',
-  'k_rookieminer', 'k_gemgambler', 'k_jewelsmith', 'k_lapidary', 'k_gembastion', 'k_hothands',
+  'k_rookieminer', 'k_gemgambler', 'k_jewelsmith', 'k_lapidary', 'k_littlebatty', 'k_hothands', // Little Batty took Gem Bastion's place 2026-12-11
   'b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon',
   'dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant',
   'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale',
@@ -67,7 +69,7 @@ describe('Cascades is a set of its own, and is not live', () => {
 });
 
 describe('Cascades membership', () => {
-  it("is Set 2's pool, less the fifteen leavers, then the fifteen joiners, then the new cards, in that order", () => {
+  it("is Set 2's pool, less the sixteen leavers, then the fifteen joiners, then the new cards, in that order", () => {
     const left = new Set<string>([...LEFT, ...LEFT_SPELLS]);
     const kept = set2.all.map((c) => c.id).filter((id) => !left.has(id));
     const all = cascades.all.map((c) => c.id);
@@ -77,11 +79,11 @@ describe('Cascades membership', () => {
     expect(rest.filter((c) => !c.token && !c.spell).map((c) => c.id)).toEqual([...NEW_MINIONS]);
     expect(rest.filter((c) => c.spell).map((c) => c.id)).toEqual([...NEW_SPELLS]);
     // What is left are the forms a Quest evolves into and the cards a minion hands out: resolvable, never drawn.
-    expect(rest.filter((c) => c.token && !c.spell).map((c) => c.id)).toEqual(['dw_warthane', 'dw_vaultlord', 'b2_griff', 'b2_kong', 'dm_pitlord', 'd2_herald', 'd2_flashover_lit', 'n2_stopwatch_done']);
+    expect(rest.filter((c) => c.token && !c.spell).map((c) => c.id)).toEqual(['dw_warthane', 'dw_vaultlord', 'k_gembastion', 'b2_griff', 'b2_kong', 'dm_pitlord', 'd2_herald', 'd2_flashover_lit', 'n2_stopwatch_done']);
     expect(all).toHaveLength(new Set(all).size); // no card is in the pool twice
   });
 
-  it('the fifteen leavers are not in Cascades, are still Set 2 cards, and still resolve by id', () => {
+  it('the sixteen leavers are not in Cascades, are still Set 2 cards, and still resolve by id', () => {
     for (const id of LEFT) {
       expect(cascades.all.map((c) => c.id), id).not.toContain(id);
       expect(set2.buyable.map((c) => c.id), `${id} stays in Set 2`).toContain(id);
@@ -113,18 +115,18 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('194 buyable minions and 72 Shop spells', () => {
-    expect(buyable).toHaveLength(194);
-    expect(cascades.spells).toHaveLength(72); // 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
+  it('193 buyable minions and 71 Shop spells', () => {
+    expect(buyable).toHaveLength(193); // 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
+    expect(cascades.spells).toHaveLength(71); // 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
-  it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 33 Demons, 32 Dwarves, 35 Neutrals', () => {
+  it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 32 Demons, 32 Dwarves, 35 Neutrals', () => {
     const count = Object.fromEntries(TRIBES.map((t) => [t, cascades.buyable.filter((c) => inTribe(c, t)).length]));
-    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 33, dwarf: 32, neutral: 35 });
+    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 32, dwarf: 32, neutral: 35 });
     // The two dual types: Mountainbond (Dwarf + Kobold) and Cavern Fiend (Kobold + Demon).
     expect(cascades.buyable.filter((c) => c.tribe2).map((c) => c.id).sort()).toEqual(['dw_mountainbond', 'k_gemgorge']);
-    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(194 + 2);
+    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(193 + 2);
   });
 
   it('per Tier, for every tribe and for the whole pool', () => {
@@ -134,16 +136,16 @@ describe('Cascades census', () => {
       kobold: [3, 3, 6, 7, 6, 5, 2],
       dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [3, 3, 6, 6, 7, 6, 2], // Backdraft T6 → T3 (owner 2026-12-10)
-      dwarf: [3, 2, 6, 6, 7, 6, 2],
+      demon: [2, 4, 5, 7, 6, 6, 2], // 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
+      dwarf: [3, 3, 5, 6, 7, 6, 2], // 2026-12-11: Pourman T3 → T2; Foamguard out and Beer Gut Bud in (both T5)
       neutral: [3, 4, 5, 8, 7, 3, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([16, 19, 34, 38, 41, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([15, 21, 32, 39, 40, 31, 15]);
   });
 
-  it('sixteen Quest minions', () => {
+  it('seventeen Quest minions', () => {
     expect(cascades.buyable.filter((c) => c.quest).map((c) => c.id)).toEqual([
-      'dw_piggy', 'dw_goldminer', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer',
+      'dw_piggy', 'dw_goldminer', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer', 'k_littlebatty',
       'b2_packmother', 'b2_hibernator', 'b2_silverback',
       'dm_smallprint', 'dm_moshmellows', 'dm_sparky',
       'd2_towncrier', 'd2_flashover',
@@ -153,10 +155,10 @@ describe('Cascades census', () => {
     expect(set2.buyable.filter((c) => c.quest)).toEqual([]);
   });
 
-  it('sixteen Equip minions, each naming an Equipment that exists', () => {
+  it('seventeen Equip minions, each naming an Equipment that exists', () => {
     const equip = cascades.buyable.filter((c) => c.effects.some((e) => e.on === 'equip'));
     expect(equip.map((c) => c.id)).toEqual([
-      'e3_frank', 'd3_vellum', 'dw3_pourman', 'e3_sculptor',
+      'd2_recaller', 'e3_frank', 'd3_vellum', 'dw3_pourman', 'e3_sculptor', // Recaller is an Equip minion since 2026-12-11
       'dw_recruiter', 'k_jewelsmith', 'k_lapidary',
       'b2_fetch', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster',
       'dm_finedining', 'dm_soulbroker', 'dm_pitwarden',
@@ -167,7 +169,7 @@ describe('Cascades census', () => {
       expect(EQUIPMENT_INDEX[id], `${c.id} -> ${id}`).toBeDefined();
     }
     // Set 2 keeps the one it has on main.
-    expect(set2.buyable.filter((c) => c.effects.some((e) => e.on === 'equip')).map((c) => c.id)).toEqual(['e3_frank']);
+    expect(set2.buyable.filter((c) => c.effects.some((e) => e.on === 'equip')).map((c) => c.id)).toEqual(['d2_recaller', 'e3_frank']);
   });
 
   it('the joiners need nothing Cascades lacks', () => {

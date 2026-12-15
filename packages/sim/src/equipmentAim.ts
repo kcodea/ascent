@@ -26,10 +26,12 @@ import { handCap, type BoardCard, type RunState, type ShopCard } from './state';
  * is full. An untargeted Equipment has nothing to aim at.
  */
 type AimRun = Pick<RunState, 'board' | 'shop' | 'hand' | 'runeforgeOffer'>;
-type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'mayTargetSelf'>;
+type AimDef = Pick<EquipmentDefinition, 'targetMode' | 'targetTribe' | 'targetNotTribe' | 'secondTarget' | 'randomSecond' | 'needsHandRoom' | 'needsShopMinion' | 'mayTargetSelf'>;
 
 /** A hand-bound Equipment (`needsHandRoom`) cannot be used at all while the hand is full. */
 function handBlocks(run: AimRun, def: AimDef): boolean {
+  // Napkin (`needsShopMinion`): nothing in the Shop to eat, so no use (the same refusal, before anything is paid).
+  if (def.needsShopMinion && !run.shop.some((o) => shopOfferIsMinion(o))) return true;
   return !!def.needsHandRoom && run.hand.length >= handCap(run);
 }
 

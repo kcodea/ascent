@@ -303,7 +303,7 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             rubyCastGainText(c.id, p.golden, p.eotTick ?? 0) ?? // Rosey: the current per-Ruby grant (its countdown is the counter)
             hunterText(c.id, p.summonBonus ?? 0, p.golden) ??
             vaultkeeperText(c.id, p.golden, p.spiritTally ?? 0) ?? // Vaultkeeper: its current per-Dragon gain
-            warColtText(c.id, p.golden, p.spiritTally ?? 0) ?? // War Colt: the current Rally grant (Beasts played this game, the run tally)
+            warColtText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // War Colt: the current Rally grant (Beasts played this turn)
             equipRepeatPerPlayedText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // Fetch: how many times Treat Bag lands right now
             herzogText(c.id, p.golden, p.spellsCast + (p.rubyCasts ?? 0)) ?? // Vaultkeeper (R-VAULT-02): scales with the SPELL umbrella (Shop Spells + Rubies)
             improvingRubyGrantText(c.id, p.golden, p.summonBonus ?? 0) ?? // Alchemist Brisbane: its current Ruby grant

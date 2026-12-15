@@ -6,24 +6,26 @@ import { liveCardText, liveBoardView } from './instView';
 
 /**
  * THE CASCADES BEASTS, live text (the CLAUDE.md hard rule: a card prints the CURRENT value of what it does, on both
- * chains). War Colt's Rally grant is the run tally "Beasts played this game"; Fetch's Treat Bag repeats per Beast
+ * chains). War Colt's Rally grant counts the Beasts played this turn (2026-12-11); Fetch's Treat Bag repeats per Beast
  * played this turn; the three Quest minions print no counter (the Quest tally under the minion shows it).
  */
 const base = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 0, undeadBuyAtk: 0, soulsmanGold: 0 };
 
 describe('War Colt: the printed Rally grant is the current one', () => {
-  it('helper: the lump (+N/+2N) for N Beasts played this game, printed at zero too, Gilded doubled', () => {
-    expect(warColtText('b2_warcolt', false, 0)).toBe('**Rally:** give the minion to the right **+1/+2** for every **Beast** you played this game. {{(+0/+0)}}');
-    expect(warColtText('b2_warcolt', false, 7)).toContain('{{(+7/+14)}}');
-    expect(warColtText('b2_warcolt', true, 7)).toBe('**Rally:** give the minion to the right **+2/+4** for every **Beast** you played this game. {{(+14/+28)}}');
-    expect(warColtText('b2_cluck', false, 7), 'other cards fall through').toBeNull();
+  it('helper: the lump (+2N/+2N) for N Beasts played this turn, printed at zero too, Gilded doubled', () => {
+    const src = '**Rally:** give a **Beast** in your hand **+2/+2** permanently for every **Beast** you played this turn.';
+    expect(warColtText('b2_warcolt', false, () => 0)).toBe(`${src} {{(+0/+0)}}`);
+    expect(warColtText('b2_warcolt', false, (t) => (t === 'beast' ? 3 : 0))).toBe(`${src} {{(+6/+6)}}`);
+    expect(warColtText('b2_warcolt', true, () => 3)).toBe(`${src.replace('+2/+2', '+4/+4')} {{(+12/+12)}}`);
+    expect(warColtText('b2_cluck', false, () => 7), 'other cards fall through').toBeNull();
   });
-  it('both chains read the tally slot: the Shop / board / hand chain from the run, the combat chain from the body', () => {
-    expect(liveCardText('b2_warcolt', { ...base, spiritTally: 4 }).text).toContain('{{(+4/+8)}}');
-    expect(liveCardText('b2_warcolt', { ...base, golden: true, spiritTally: 4 }).goldenText).toContain('{{(+8/+16)}}');
-    const run = { ...createRun(3, 'warden', 'ascent', undefined, 'set5'), tribeUnionPlays: { beast: 6 } } as RunState;
+  it('both chains: the run played ids (a Mech does not count), and a per-side map wins in combat', () => {
+    expect(liveCardText('b2_warcolt', { ...base, playedThisTurn: ['nanobot'] }).text).toContain('{{(+0/+0)}}');
+    expect(liveCardText('b2_warcolt', { ...base, playedThisTurn: ['b2_warcolt', 'pup', 'nanobot'] }).text).toContain('{{(+4/+4)}}');
+    expect(liveCardText('b2_warcolt', { ...base, golden: true, playedThisTurn: 0, tribesPlayed: { beast: 4 } }).goldenText).toContain('{{(+16/+16)}}');
+    const run = { ...createRun(3, 'warden', 'ascent', undefined, 'set5'), playedThisTurn: ['pup', 'pup', 'pup'] } as RunState;
     const view = liveBoardView({ uid: 'w', cardId: 'b2_warcolt', tribe: 'beast', attack: 3, health: 4, keywords: ['RL'], golden: false }, run);
-    expect(view.text).toContain('{{(+6/+12)}}');
+    expect(view.text).toContain('{{(+6/+6)}}');
   });
 });
 

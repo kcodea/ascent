@@ -43,7 +43,7 @@ describe('set 2 — the Dragon tribe is wired into the set', () => {
 });
 
 describe('set 2 — Dragon effects', () => {
-  it('Recaller: Shout copies the LAST spell cast this turn (and no-ops before any cast)', () => {
+  it('Recaller: Recollection copies the LAST spell cast this turn (and no-ops before any cast)', () => {
     const dry: RunState = { ...createRun(1), phase: 'recruit', embers: 20, board: [], hand: [minion('r1', 'd2_recaller', 'dragon', 5, 4)] };
     const afterDry = reduce(dry, { type: 'play', uid: 'r1' });
     expect(afterDry.hand.length).toBe(0); // nothing cast yet → no copy, no crash
@@ -55,7 +55,9 @@ describe('set 2 — Dragon effects', () => {
     };
     s = reduce(s, { type: 'play', uid: 'sp' }); // cast Growth
     expect(s.lastSpellCastId).toBe('growth');
-    s = reduce(s, { type: 'play', uid: 'r1' }); // Shout copies it
+    s = reduce(s, { type: 'play', uid: 'r1' }); // no Shout since 2026-12-11: the copy is its Equipment's
+    expect(s.hand.filter((c) => c.cardId === 'growth').length).toBe(0);
+    s = reduce(s, { type: 'activateEquipment' }); // Recollection (1)
     expect(s.hand.filter((c) => c.cardId === 'growth').length).toBe(1);
   });
 
@@ -68,7 +70,7 @@ describe('set 2 — Dragon effects', () => {
       lastSpellCastId: 'growth', // a PREVIOUS turn's cast — run-lifetime state, present at turn start
       hand: [minion('r1', 'd2_recaller', 'dragon', 5, 4)],
     };
-    s = reduce(s, { type: 'play', uid: 'r1' });
+    s = reduce(reduce(s, { type: 'play', uid: 'r1' }), { type: 'activateEquipment' }); // Recollection (an Equip since 2026-12-11)
     expect(s.hand.filter((c) => c.cardId === 'growth').length, "it copied last turn's spell").toBe(0);
   });
 

@@ -5,11 +5,11 @@
  *
  * A Runic Beetle grafts "Echo: summon a T-Rex Baby with Taunt" onto a friendly Beast (`grantedEffects` in the Shop). The
  * body prints it as a blue note on BOTH text chains (`liveCardText` via `instView`, and the combat `Unit`), and the
- * grafted Echo takes the medallion over the printed badge. Pinned off the REAL Beetle play, not a hand-built graft.
+ * grafted Echo takes the medallion over the printed badge. Pinned off a REAL Choose One play, not a hand-built graft.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { combatSide, makeRng, simulate, type BoardMinion, type MinionSnapshot } from '@game/core';
+import { combatSide, makeRng, simulate, type BoardMinion, type CardDef, type MinionSnapshot } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from '@game/sim';
 import type { CardView } from './Card';
@@ -29,11 +29,23 @@ const step = (s: RunState, a: Action): RunState => reduce(s, a) as RunState;
 const run = (over: Partial<RunState> = {}): RunState =>
   ({ ...createRun(7, 'warden', 'ascent', undefined, 'set5'), phase: 'recruit', embers: 40, tier: 6, hand: [], board: [], shop: [], ...over } as RunState);
 
-/** Play a Runic Beetle (Echo branch) onto `target`, `times` times; returns the target's board card. */
+/** Runic Beetle's second branch is Flurry and +3 Attack again since 2026-12-11, so no shipped card grafts a summon Echo.
+ *  This probe is the Beetle as it was (Echo branch second): the graft is still an engine rule and stays under test. */
+const GRAFTER: CardDef = {
+  ...CARD_INDEX['beetle']!, id: 'dbg_echo_beetle', name: 'Echo Beetle (probe)',
+  chooseOne: [
+    CARD_INDEX['beetle']!.chooseOne![0]!,
+    { text: 'Give a friendly Beast **Echo:** summon a **T-Rex Baby** with **Taunt**.', goldenText: 'Give a friendly Beast **Echo:** summon a **Gilded T-Rex Baby** with **Taunt**.',
+      effects: [{ on: 'onPlay', do: 'battlecryGrantSummonEcho', params: { tokenId: 'b2_trexbaby', count: 1, keyword: 'T' } }] },
+  ],
+};
+CARD_INDEX[GRAFTER.id] = GRAFTER;
+
+/** Play the Echo Beetle probe (Echo branch) onto `target`, `times` times; returns the target's board card. */
 const beetled = (times = 1, golden = false, target = 'seaurchin'): BoardCard => {
   let s = run({ board: [body('t', target)] });
   for (let i = 0; i < times; i++) {
-    s = { ...s, hand: [body(`rb${i}`, 'beetle', { golden })] } as RunState;
+    s = { ...s, hand: [body(`rb${i}`, GRAFTER.id, { golden })] } as RunState;
     s = step(s, { type: 'play', uid: `rb${i}`, toIndex: s.board.length });
     s = step(s, { type: 'chooseOne', index: 1 } as Action);
     s = step(s, { type: 'battlecryTarget', targetUid: 't' } as Action);

@@ -25,8 +25,8 @@ export function tallyTribes(params: Record<string, unknown> | undefined): string
   return Array.isArray(t) ? t.map(String) : [];
 }
 
-/** WAR COLT: what one Rally gives the minion to the right, for `played` Beasts played this game. The ONE formula the
- *  effect and both live-text chains read. */
+/** WAR COLT: what one Rally gives, for `played` Beasts played (this turn since 2026-12-11; this game before). The ONE
+ *  formula the effect and both live-text chains read. */
 export function warColtGrant(params: Record<string, unknown> | undefined, golden: boolean, played: number): { attack: number; health: number } {
   const g = golden ? 2 : 1;
   const n = Math.max(0, played);
@@ -55,6 +55,20 @@ export const CASCADES_BEAST_EFFECTS = {
     const i = line.findIndex((m) => m.uid === arena.self.uid);
     const right = i >= 0 ? line[i + 1] : undefined;
     if (right) arena.buff(right, grant.attack, grant.health);
+  },
+
+  /** WAR COLT since 2026-12-11 (owner: "rally: give a Beast in hand +2/+2 for every Beast you played this turn", "this
+   *  buff is permanent"). One seeded pick among the `tribe` minions in your hand (R-TARGET-07), which gains the whole
+   *  lump (`warColtGrant`, the count being `playedThisTurn`: in a fight, the turn that fight ends). A hand buff, so it
+   *  is permanent in both phases (`buffHand`, R-HAND-02). No such card in hand, or no Beast played this turn = nothing
+   *  happens and no pick is drawn. */
+  rallyBuffHandTribePerTribePlayedTurn(arena: EffectArena, params: Record<string, unknown>): void {
+    const tribe = str(params.tribe);
+    const grant = warColtGrant(params, !!arena.self.golden, Number(arena.playedThisTurn(tribe)) || 0);
+    if (grant.attack <= 0 && grant.health <= 0) return;
+    const pool = arena.handMinions().filter((m) => !tribe || arena.isTribe(m, tribe));
+    if (pool.length === 0) return;
+    arena.buffHand(arena.rng().pick(pool), grant.attack, grant.health);
   },
 
   /** KONG — "Rally: give your right-most Beast +8/+8." The right-most living `tribe` minion in board order, this

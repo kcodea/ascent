@@ -273,13 +273,13 @@ export const CURATED_CONTRACTS: readonly ContentContract[] = [
   {
     contentId: 'd2_recaller',
     contentType: 'minion',
-    revision: 2,
+    revision: 3, // owner 2026-12-11: an Equip minion (Recollection), no longer a Shout
     reviewStatus: 'extracted',
     setIds: ['set2'],
     tribes: ['dragon'],
-    tags: ['trigger:shout', 'effect:copy-spell'],
-    triggers: [{ event: 'onPlay', phase: 'shop', phaseBasis: 'authored' }],
-    effects: [{ kind: 'copy-cast-spell', amount: { kind: 'const', plain: 1, gilded: 2 }, note: 'copies the LAST Shop spell cast THIS TURN (turn-scoped, not run-lifetime)' }],
+    tags: ['trigger:equip', 'effect:copy-spell'],
+    triggers: [{ event: 'equip', phase: 'shop', phaseBasis: 'authored' }],
+    effects: [{ kind: 'copy-cast-spell', amount: { kind: 'const', plain: 1, gilded: 2 }, note: 'its Equipment (Recollection, 1 Gold) copies the LAST Shop spell cast THIS TURN (turn-scoped, not run-lifetime), never Tune-Up' }],
     gildedDelta: { kind: 'multiply', factor: 2, description: 'gilded grants 2 copies' },
     textContract: { source: 'index' },
   },

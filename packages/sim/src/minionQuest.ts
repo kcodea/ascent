@@ -139,6 +139,14 @@ export function tickMinionQuestBuffed(card: BoardCard): void {
   logMinionQuestTick(card, 1);
 }
 
+/** `fireOnRubyPlayed`'s half: `rubies` Rubies were just CAST on `card` (any source; never a bounce hop). Counts them
+ *  toward its own "cast N Rubies on this" Quest (Little Batty). */
+export function tickMinionQuestRubyOnSelf(card: BoardCard, rubies: number): void {
+  if (rubies <= 0 || !minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'rubyOnSelf') return;
+  card.minionQuestProgress = (card.minionQuestProgress ?? 0) + rubies;
+  logMinionQuestTick(card, rubies);
+}
+
 /**
  * EVOLVE a board card into `into`, keeping everything it has earned: stats, buffs, Gilded, keywords. Only the identity
  * changes, and the new form's printed keywords are added (the same rule combat's `ascendMinion` applies). The ONE

@@ -10,12 +10,14 @@ const bm = (uid: string, cardId: string, a = 2, h = 2): BoardCard =>
 describe('Recaller copies Second Draft, but Second Draft cannot take Recaller (owner 2026-12-06)', () => {
   // The old loop: Second Draft picks the Recaller up, the replayed Recaller re-grants Second Draft, forever. It used to be
   // closed by Recaller skipping Second Draft; now Recaller copies it like any spell and Second Draft refuses Recaller.
-  it('a Recaller played after Second Draft grants a copy of it', () => {
+  it('a Recaller played after Second Draft copies it with its Recollection (an Equip since 2026-12-11)', () => {
     let s: RunState = { ...createRun(3), phase: 'recruit', wave: 7, embers: 40,
       board: [bm('v', 'stray', 1, 1)], hand: [bm('sd', 'seconddraft'), bm('r', 'd2_recaller', 3, 3)] };
     s = reduce(s, { type: 'play', uid: 'sd', targetUid: 'v' }) as RunState;
     expect(s.lastSpellThisTurnId).toBe('seconddraft');
     s = reduce(s, { type: 'play', uid: 'r' }) as RunState;
+    expect(s.hand.filter((c) => c.cardId === 'seconddraft'), 'no Shout any more').toHaveLength(0);
+    s = reduce(s, { type: 'activateEquipment' }) as RunState;
     expect(s.hand.filter((c) => c.cardId === 'seconddraft')).toHaveLength(1);
   });
 

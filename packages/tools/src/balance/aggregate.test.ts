@@ -55,16 +55,17 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated again 2026-12-10: the Outskirts balance pass (card values, hero Armor, new runes) moves the synthetic runs.
     // Regenerated 2026-12-11: the Cascades balance pass changed Orivax, Recaller, Queen Morro and Vellum in every set (R-BALANCE-1211-01).
     // Regenerated 2026-12-10: Queen Morro is a Shop card now (Shop spells cast an additional time) and the Amplified content left Set 3 (two minions, three runes).
+    // Regenerated 2026-12-15: owner balance (Growth +1/+1, Sparkscale 1/2, Picky Dragon T4 4/5, Recaller T3 3/3, Keeper Crumb T4 5/5, Vaultkeeper +1/+1).
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:5.00",
-        "fibbsy:30:3.83",
-        "gorr:30:4.43",
-        "harlan:30:4.73",
-        "midas:30:4.40",
-        "nadja:30:4.57",
-        "pete:30:4.43",
-        "warden:30:4.60",
+        "drakko:30:4.93",
+        "fibbsy:30:3.97",
+        "gorr:30:4.50",
+        "harlan:30:4.80",
+        "midas:30:4.17",
+        "nadja:30:4.60",
+        "pete:30:4.30",
+        "warden:30:4.73",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

@@ -225,9 +225,9 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 6,
     health: 10,
     keywords: [],
-    effects: [{ on: 'onSummon', do: 'onTribePlayedBuffSelfPerSpell', params: { tribe: 'dragon', base: 2, per: 4 } }],
-    text: 'Gain **+2/+2** whenever you play a **Dragon**. Improves **+2/+2** for every **4 spells** cast this game.',
-    goldenText: 'Gain **+4/+4** whenever you play a **Dragon**. Improves **+4/+4** for every **4 spells** cast this game.',
+    effects: [{ on: 'onSummon', do: 'onTribePlayedBuffSelfPerSpell', params: { tribe: 'dragon', base: 1, per: 4 } }], // owner balance 2026-12-15: +2/+2 improving +2/+2 down to +1/+1 improving +1/+1
+    text: 'Whenever you play a **Dragon**, gain **+1/+1**. Improves every **4 spells** cast this game.',
+    goldenText: 'Whenever you play a **Dragon**, gain **+2/+2**. Improves every **4 spells** cast this game.',
   },
   {
     // Owner add 2026-08-14, respec 2026-08-17. The Dragon line's PERMANENCE card: a warded T4 whose Start of

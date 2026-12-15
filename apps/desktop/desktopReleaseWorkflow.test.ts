@@ -82,7 +82,10 @@ describe('desktop-release.yml: the game pack', () => {
 
   it('uploads both smoke reports with the installer, and the pack as its own artifact only for a publish or keepPack run', () => {
     const uploads = steps.filter((s) => s.startsWith('uses: actions/upload-artifact@v4'));
-    expect(uploads).toHaveLength(2);
+    expect(uploads).toHaveLength(3); // installer + smoke reports, the game pack, the phone pack (R-MOBILE-PACK-01)
+    expect(uploads[2]).toContain('if: ${{ inputs.publish || inputs.keepPack }}');
+    expect(uploads[2]).toContain('phone-out/ASCENT-phone.zip');
+    expect(uploads[1]).not.toContain('phone-out');
     expect(uploads[0]).toContain('smoke-pack.json');
     expect(uploads[0]).toContain('smoke-broken-pack.json');
     expect(uploads[0]).not.toContain('ASCENT-pack.zip');
@@ -106,7 +109,7 @@ describe('desktop-release.yml: the game pack', () => {
     expect(publish).toContain('name: ascent-installer-${{ inputs.version }}');
     expect(publish).toContain('name: ascent-pack-${{ inputs.version }}');
     const create = publish.slice(publish.indexOf('gh release create'));
-    const files = [...create.matchAll(/^\s+(out\/\S+|pack\/\S+)/gm)].map((m) => path.posix.basename(m[1]!.replace(/\s*\\$/, '')));
+    const files = [...create.matchAll(/^\s+(out\/\S+|pack\/\S+|phone\/\S+)/gm)].map((m) => path.posix.basename(m[1]!.replace(/\s*\\$/, '')));
     expect(files.sort()).toEqual([...RELEASE_ASSETS].sort());
   });
 });

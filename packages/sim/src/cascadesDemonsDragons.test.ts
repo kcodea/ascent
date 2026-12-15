@@ -103,7 +103,7 @@ describe('Cascades Demons + Dragons: the roster', () => {
     expect(eq('napkin')).toEqual(['Napkin', 1, 'friendly', 'demon', true]); // owner 2026-12-11: aimed at a Demon
     expect(eq('summons')).toEqual(['Summons', 2, 'none', undefined, true]);
     expect(eq('soul_jar')).toEqual(['Soul Jar', 4, 'friendly', 'demon', true]); // owner balance 2026-12-10 (was 3)
-    expect(eq('hoard')).toEqual(['Textbook', 2, 'none', undefined, true]); // renamed 2026-12-11, id kept
+    expect(eq('hoard')).toEqual(['Textbook', 1, 'none', undefined, true]); // renamed 2026-12-11, id kept
   });
   it('Roost is a Basic Dragon rune for Cascades', () => {
     const r = RUNES.find((x) => x.id === 'rune_roost')!;
@@ -194,21 +194,21 @@ describe('Jargus: Equip Soul Jar (4), a friendly Demon consumes every Shop minio
   });
 });
 
-describe('Sparky: Quest, this deals 60 damage, evolve into Pit Lord', () => {
-  it('its own damage counts in the fight; at 60 it evolves mid-fight and the board card follows', () => {
-    let s = fight(run({ board: [armed('q', 'dm_sparky', 0, { attack: 20, health: 500 })] }), [{ cardId: 'oq_wall', attack: 0, health: 400 }]);
-    const evs = events(s);
-    expect(evs.some((e) => e.type === 'ascend' && e.into === 'dm_pitlord'), 'evolved on the combat body').toBe(true);
-    s = settle(s);
-    expect(by(s, 'q')).toMatchObject({ cardId: 'dm_pitlord', attack: 20, health: 500 });
-    expect(by(s, 'q').keywords, 'Pit Lord brings Ricochet').toContain('RC');
-    expect(by(s, 'q').keywords, 'and not Cleave (owner 2026-11-30)').not.toContain('C');
+describe('Sparky: Quest, play 10 Demons, evolve into Pit Lord (owner balance 2026-12-15; it was damage dealt)', () => {
+  it('only Demons count, and the tenth evolves it where it stands', () => {
+    const base = run({ board: [armed('q', 'dm_sparky', 0)], hand: [bc('n', 'oq_plain'), bc('h', 'oq_imp')] });
+    const s = play(play(base, 'n'), 'h');
+    expect(by(s, 'q').minionQuestProgress, 'the non-Demon did not count').toBe(1);
+    expect(by(s, 'q').cardId).toBe('dm_sparky');
+    const done = play(run({ board: [armed('q', 'dm_sparky', 9, { attack: 20, health: 50 })], hand: [bc('h', 'oq_imp')] }), 'h');
+    expect(by(done, 'q')).toMatchObject({ cardId: 'dm_pitlord', attack: 20, health: 50 });
+    expect(by(done, 'q').keywords, 'Pit Lord brings Ricochet').toContain('RC');
+    expect(by(done, 'q').keywords, 'and not Cleave (owner 2026-11-30)').not.toContain('C');
   });
-  it('below 60 it stays Sparky and keeps what it counted', () => {
-    const s = settle(fight(run({ board: [armed('q', 'dm_sparky', 0, { attack: 5, health: 500 })] }), [{ cardId: 'oq_wall', attack: 0, health: 8 }]));
+  it('dealing damage in a fight no longer moves it', () => {
+    const s = settle(fight(run({ board: [armed('q', 'dm_sparky', 3, { attack: 20, health: 500 })] }), [{ cardId: 'oq_wall', attack: 0, health: 400 }]));
     expect(by(s, 'q')).toMatchObject({ cardId: 'dm_sparky' });
-    expect(by(s, 'q').minionQuestProgress).toBeGreaterThan(0);
-    expect(by(s, 'q').minionQuestProgress).toBeLessThan(60);
+    expect(by(s, 'q').minionQuestProgress).toBe(3);
   });
 });
 
@@ -431,11 +431,11 @@ describe('Earphones: Quest, trigger 4 Shouts, evolve into Earwing', () => {
   });
 });
 
-describe('Keeper Crumb: Equip Textbook (2), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
+describe('Keeper Crumb: Equip Textbook (1, owner balance 2026-12-15), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
   it('the offer is Shop spells at or below the Shop tier; the pick lands in hand; Gilded Discovers twice', () => {
     const s0 = equipped('d2_hoardkeeper', { tier: 3 });
     const s = activate(s0);
-    expect(s.embers).toBe(s0.embers - 2);
+    expect(s.embers).toBe(s0.embers - 1);
     expect(discovers(s)).toBe(1);
     expect(s.discover!.length).toBeGreaterThan(0);
     for (const id of s.discover!) expect([CARD_INDEX[id]!.spell, CARD_INDEX[id]!.tier <= 3], id).toEqual([true, true]);

@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { CARD_INDEX } from '@game/content';
 import { makeRng } from '@game/core';
 import { createRun, poolOf, reduce, type Action, type BoardCard, type RunState } from '../index';
-import { tierSlots } from '../shop';
+import { shopMadness, tierSlots } from '../shop';
+
+/** The row's capacity. Shop Madness ("Your Shop always has 6 minions") raises it to 6 at every Tier by design; this lane
+ *  first reached that rune on 2026-12-15, when a new spell and rune shifted the fuzz run's draws. */
+const capacity = (s: RunState): number => (shopMadness(s) ? Math.max(6, tierSlots(s.tier)) : tierSlots(s.tier));
 
 /**
  * DOC BOT LANE `shopCapacity` — the Shop row never grows past its slot count.
@@ -85,8 +89,8 @@ describe('Doc Bot — the Shop never overflows its capacity', () => {
           expect(
             minionOffers(next),
             `seed ${seed} step ${step} after ${a.type}: the Shop holds ${minionOffers(next)} minion offers `
-            + `at tier ${next.tier}, which allows ${tierSlots(next.tier)}`,
-          ).toBeLessThanOrEqual(tierSlots(next.tier));
+            + `at tier ${next.tier}, which allows ${capacity(next)}`,
+          ).toBeLessThanOrEqual(capacity(next));
         }
         s = next;
       }

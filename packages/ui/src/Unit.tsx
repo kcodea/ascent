@@ -218,6 +218,8 @@ function UnitInner({ u: live, side, anim, framePulse, holdStep }: UnitProps) {
         // Shredder's Equipment count. Player-only (an enemy snapshot carries no Equipment): in combat the turn's
         // marks have expired, so this reads the Equipment the player holds going into the next turn.
         unusedEquipment: foe ? 0 : unusedEquipmentCount(run),
+        questBuffImprove: foe ? undefined : run.questBuffImprove, // Gilligan. Player-only: an enemy snapshot carries no run tally
+
         goldSpent: foe ? 0 : countedGoldSpentThisTurn(run),
         // Ancient Wanderer's run-lifetime meter. Player-only: an enemy snapshot carries no run, so a served
         // Wanderer reads its printed rate — the same fallback every other run-scoped scaler takes on the foe

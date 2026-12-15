@@ -2845,8 +2845,10 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (def.rewardSpell) {
           const rewardTarget = def.target ? s.board.find((c) => c.uid === action.targetUid) : undefined;
           if (def.target && !rewardTarget) return state; // aimed reward with no valid friendly target → fizzle, kept
-          applyCastEffects(makeContext(s), def, rewardTarget);
+          // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
+          // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
           s.hand.splice(i, 1);
+          applyCastEffects(makeContext(s), def, rewardTarget);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId];
           checkTriples(s); // the copy can complete a triple
           return s;
@@ -2911,6 +2913,9 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // minion." The neighbour is chosen BEFORE the cast (a Gift may remove its target: Parting Gifts) and takes
           // each cast right after the target does. It is the same cast: no second spell is counted.
           const giftAdjacent = giftTarget ? ancientGiftAdjacent(s, def, giftTarget, giftCasts) : undefined;
+          // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
+          // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
+          s.hand.splice(i, 1);
           for (let n = 0; n < giftCasts; n++) {
             applyCastEffects(makeContext(s), def, giftTarget);
             // Rune of Lorekeeping (balance 9/23): a Gift cast ON a minion (a Clue, a Tower Shield) is "a spell cast on
@@ -2922,7 +2927,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
             }
           }
           if (def.giftMulticast && giftTarget) { spendNextSpellCharge(s, false); ancientNoteTargetedCast(s); noteDoubleTapCast(s); } // Comet / Nimbus charge + Hunch × Bonds' double spent (folded into `giftCasts`)
-          s.hand.splice(i, 1);
           s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId];
           withHandCast(def.id, () => noteSpellCast(s, def)); // counts as a spell CAST from hand (but never as a Shop spell — see the flag's doc)
           checkTriples(s);
@@ -2978,6 +2982,11 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // The PLAYER's casts first, then each repeat rune's share under that rune (owner 2026-09-24: "the runes
           // that repeat casts should use the rune-cast visual"). Gameplay-identical to a plain `casts` loop.
           const runeRepeats = runeExtraCasts(s, def, card);
+          if (boardTarget || offer) {
+            // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
+            // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
+            s.hand.splice(i, 1);
+          }
           // THE FROM-HAND GATE (owner ruling 2026-09-24): the player's play runs under `withHandCast`, the one scope in
           // which a cast multiplier applies and spends its charge. Distillation's echo below is the RUNE's cast: outside it.
           if (boardTarget) withHandCast(def.id, () => castWithRuneRepeats(casts, runeRepeats, () => castSpell(s, def, boardTarget)));
@@ -3002,7 +3011,11 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
           // Same rule for an UNTARGETED spell — Deep Delve Writ with no Dwarf in the tavern, Growth on an
           // empty board, Mend at full Resolve. This is where most of the audit's findings landed.
           if (spellFizzles(s, def)) return state;
-          withHandCast(def.id, () => castWithRuneRepeats(casts, runeExtraCasts(s, def, card), () => castSpell(s, def, undefined))); // untargeted run spell (Growth, Ember Pouch), cast from hand
+          const untargetedRepeats = runeExtraCasts(s, def, card);
+          // THE SPELL LEAVES THE HAND BEFORE IT RESOLVES (player report 2026-12-15, R-SPELL-FREES-SLOT-01): a spell cast as
+          // the 10th card frees its own slot, so the card it gives has room. It used to leave after the effect and block it.
+          s.hand.splice(i, 1);
+          withHandCast(def.id, () => castWithRuneRepeats(casts, untargetedRepeats, () => castSpell(s, def, undefined))); // untargeted run spell (Growth, Ember Pouch), cast from hand
         }
         if (!def.singleCast) spendNextSpellCharge(s); // Nimbus charge spent on this cast (already folded into `casts`)
         if (!def.gift) s.nextSpellBonus = undefined; // Starpath Vendor's next-Shop-spell bonus spent
@@ -3012,7 +3025,6 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         if (!def.singleCast && s.runeSharedPour && ALE_IDS.includes(def.id) && !s.sharedPourUsedThisTurn) procRuneId(s, 'rune_shared_pour');
         if (!def.singleCast && s.runeSharedPour && ALE_IDS.includes(def.id)) s.sharedPourUsedThisTurn = true; // Shared Pour freebie spent
         spendLastCall(s, def); // Last Call: the armed Ale repeat spent (already folded into the cast count)
-        s.hand.splice(i, 1);
         s.playedThisTurn = [...(s.playedThisTurn ?? []), card.cardId]; // one card played, even if it multi-cast (Rune of Action)
         noteHandCastPlay(s, def); // Rune of the Wyrm's Hoard: one Shop spell cast from hand (multi-casts are one play)
         // Rune of Contraband: the FIRST Dwarven Ale cast each turn smuggles back a Ruby.
@@ -3757,6 +3769,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // `equipmentActivated` watchers (Rig, set 3 Neutrals 2026-09-18): the player USED an Equipment — once per
       // activation, after its own triggers, before any Counterrotation re-fire (which is not the player pressing).
       fireEquipmentActivated(s, def.id);
+      tickMinionQuests(s, 'equipment', 1); // QUEST (minion keyword): "activate Equipment" (Gilligan), once per activation
       // RUNE OF THE OPENED VAULT (Set 3 Dragon Epic, owner 2026-10-21): activating Jar of Secrets arms the next Whisper
       // cast from hand to cast twice. One charge at most ("your next Whisper"): a second activation before it is spent
       // changes nothing. Only a real activation arms it (a free fire, such as Rune of Dismantling's, is not one).

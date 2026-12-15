@@ -603,6 +603,9 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   been played and lost first. Closing the game on hero select is neither a penalty nor a reroll: the next launch
   reopens hero select on the **same heroes**. Backing out costs nothing when the game could not have been rated
   (offline, so the lobby would be all-generated). Source: `packages/ui/src/rank/rankedEntry.ts`.
+- **Ranked needs the newest version** (owner 2026-12-15, R-RANKED-LATEST-01). When a newer release is out, START is
+  disabled on Ranked and Ranked Duos and says which version to update to. A game already under way finishes and is
+  rated as usual; every other mode stays open. The game checks for a release by itself every few minutes.
 - **The opponents are chosen before your heroes** (owner 2026-10-31, R-RANKED-OPPONENTS-FIRST-01: *"i want the players in
   ranked modes to get their options technically after the opponents are chosen, so it forces more variety in hero
   selection"*). "Yes" picks the seven seats first, by the usual rules (your medal's band and its widening, the 4-seat
@@ -3212,6 +3215,13 @@ best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*.
 
 ---
 
+### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
+
+A spell cast from hand is removed from the hand first, then its effect runs. A spell cast as the last card of a full hand
+therefore has room for the card it gives (Mirror Image's copy, Reinforcing Ale's minion). It applies to Shop spells
+(aimed or untargeted), Gifts and Reward spells. A refused cast changes nothing: the spell stays in hand. Before this
+the spell left after its effect, and the given card was lost at 10 cards.
+
 ### "A card buffed in hand keeps the buff" — permanent, every phase (owner rule 2026-09-09, R-HAND-02)
 
 *"cards buffed in hand are always permanent. so if something buffs a card in hand during combat, that card in
@@ -3541,7 +3551,7 @@ keeps the roster and the rune pool it had.
   takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
 - **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
-  Kringle, the Curator, and Leech since 2026-12-11) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
+  Kringle, Leech since 2026-12-11, and Appetite Agent since 2026-12-15, when Soul Defiler, the Curator, came back in) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
   plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg Runner, Pourman, Champion
   Inu, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend, Titan Sculptor, and Beer Gut Bud, who
   took Foamguard's place on 2026-12-11), plus the new cards. 193 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts,
@@ -3710,6 +3720,10 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
   attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
   counts as its attack, and the buff is permanent like any Shop buff.
+- **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
+  and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
+- **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
+  the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
 - **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
   copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
   in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
@@ -3756,15 +3770,15 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
   tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
 - **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
-  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 3. Silverback's is 8
+  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 1 (2026-12-15; was 3). Silverback's is 8
     Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
     Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
     turn the fight ends, and the gain is kept.
-  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is 250 damage. Moshmellows
+  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is to play 10 Demons (2026-12-15; it was 250 damage). Moshmellows
     is Tier 4, 5/5. Fine Dining is Tier 2, 2/1. **Napkin** is aimed at a friendly Demon (Fine Dining included), who
     Consumes one random Shop minion; with no minion in the Shop it cannot be used. Leech is not in Cascades.
   - *Dragons.* Sparkscale's Rally casts Growth. Earphones's Quest is 4 Shouts. Keeper Crumb's Equipment is **Textbook
-    (2)**: Discover a Shop spell at or below your Shop tier.
+    (1, was 2 until 2026-12-15)**: Discover a Shop spell at or below your Shop tier.
   - *Dwarves.* Piggy's reward is +1 max Gold. Pluck's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
   - *Kobolds.* **Little Batty** (Tier 5, 4/9) takes Gem Bastion's place: "Quest: cast 12 Rubies on this. Reward:
     Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a
@@ -3782,8 +3796,23 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
-- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
-  keywords) and gains +3/+3 as a hand card.
+- **White Belt Walter** (Tier 5 Neutral, 7/7; owner 2026-12-15). Quest: play 5 minions, of any type. Reward: Discover
+  a spell, then Discover a minion from your Shop tier. Gilded: two of each.
+- **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: your
+  board minions get +5/+5, then the Reward improves by +5/+5 for the rest of the run (`questBuffImprove`, by card).
+  The next Gilligan to pay, another copy or the same one reset by Again!, gives +10/+10, then +15/+15. Gilded doubles
+  the grant and improves twice. The card prints the current grant.
+- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+  goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
+  with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
+  cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
+- **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
+  tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
+- **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
+  Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
+  and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
+  legal aim, so the picker does not light it and nothing is paid.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
 
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)

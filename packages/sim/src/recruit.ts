@@ -52,7 +52,7 @@ import { defiantWingsShop, openTreasuryOnBuy, spellFedScalesOnCast, whisperCastS
 import { discoverOptionCount, goldenHandshakeOnGild, piggyBankTick, shieldWallShop } from './set2RunesBasicNeutral';
 import { collectionsOnSale, drunkShopkeeperOnCast, flamekeeperOnCast, impLegionGraft, roughCutShop } from './set2RunesBasicTribal'; // Set 2 rune batch, Basic tribal
 import { pawnTicketGold, rollRubiesShop, rubiesBecomeSpecial } from './cascadesDwarvesKobolds'; // Cascades, Dwarves + Kobolds (2026-11-29)
-import { mirrorImageCast, pocketChangeCast, tuneUpCast } from './cascadesNeutrals'; // Cascades, Neutrals + spells
+import { againCast, mirrorImageCast, pocketChangeCast, tuneUpCast } from './cascadesNeutrals'; // Cascades, Neutrals + spells
 import { deadWeightOnOverflow, rankAndFileGraft, requiemOnAuraRise, secondBurialNoteRise, secondBurialOnShopDeath, set3UndeadSocReplays, shallowGravesOnBuy } from './set3UndeadRunes'; // Set 3 Undead runes (2026-11-23)
 import { sequencingOnCast } from './runeSequencing'; // Set 2 Epic Dragon rune Sequencing (2026-11-14)
 import { wizenedGemsOnCast } from './wizenedGems'; // Set 2 + 3 Basic Kobold rune Wizened Gems (2026-11-23)
@@ -11439,6 +11439,8 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   spellTuneUp: (ctx, _self, params) => { tuneUpCast(ctx.state, num(params.less, 1)); },
   /** Mirror Image: a plain copy of the target friendly minion, to hand. */
   spellCopyTargetPlain: (ctx, self) => { mirrorImageCast(ctx.state, self); },
+  /** Again!: the target Quest minion that has paid its Reward counts its Quest from 0 again. Stats are untouched. */
+  spellResetQuest: (_ctx, self) => { againCast(self); },
   /** Grand Architect: a PASSIVE marker, never dispatched. `equipment.ts` reads it (`equipmentAuraOf`). */
   equipmentUsesAndDiscount: () => {},
 
@@ -11808,10 +11810,11 @@ export function hasDeathrattle(c: CardDef): boolean {
 }
 
 /** Resolve a `DiscoverSpec`'s string filter id back to a card predicate (closures aren't serializable). */
-function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip'): (c: CardDef) => boolean {
+function discoverFilter(id: 'battlecry' | 'deathrattle' | 'equip' | 'quest'): (c: CardDef) => boolean {
   if (id === 'battlecry') return hasBattlecry;
   if (id === 'deathrattle') return hasDeathrattle;
   if (id === 'equip') return hasEquip; // Rune of Empty Hands: an Equip minion
+  if (id === 'quest') return (c) => !c.spell && !!c.quest; // Questie: a Quest minion
   return () => true;
 }
 

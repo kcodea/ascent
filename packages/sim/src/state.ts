@@ -530,7 +530,7 @@ export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
 
 export type DiscoverSpec =
   | { kind: 'spell'; extraCasts?: number; duos?: DiscoverDuos } // `extraCasts` (Rune of the Astral Draft): the pick is stamped to cast that many more times
-  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
+  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
   // A Discover from an EXPLICIT card-id pool (Rune of the Second Path's Greater-Quest reward minions; Rival's Reflection).
   // `spells` (Re-Pete x Ancient of Fortune, owner 2026-10-02: "Offer spells too"): spells in `ids` are offered too.
   // `lockWave`: the pick is locked in hand until that wave (Hourglass Reserve's `lockedUntilWave`).
@@ -962,6 +962,9 @@ export interface RunState {
    *  `maxEmbers` bump — which the per-wave `Math.max(maxEmbers, min(cap, …))` re-levels to the cap when it's
    *  below it — this is added on top of the capped value every turn, so a below-cap grant stays permanent. */
   maxGoldBonus?: number;
+  /** How many times each `boardBuffImprove` Quest Reward has paid this run, by card id (Gilligan, owner 2026-12-15:
+   *  "every future Gilligan (or a reset Gilligan) will improve by 5/5 each time"). A Gilded payout counts 2. Absent = 0. */
+  questBuffImprove?: Record<string, number>;
   /** Total max-Gold Soulsman has earned this run (cumulative across combats) — surfaced on Soulsman's
    *  card as a "gained X Gold" metric. Absent on old saves = 0. */
   soulsmanGold?: number;

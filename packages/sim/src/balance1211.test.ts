@@ -175,15 +175,15 @@ describe('Sparkscale and Keeper Crumb', () => {
   it('Sparkscale: a Shop Rally casts Growth on the whole board', () => {
     const s = run([card('d2_sparkscale', 's'), card('bq_plain', 'n')]);
     fireShopRally(s, at(s, 's'));
-    expect(stats(s, 'n')).toEqual([1 + 2, 30 + 2]);
-    expect(stats(s, 's')).toEqual([2 + 2, 3 + 2]);
+    expect(stats(s, 'n')).toEqual([1 + 1, 30 + 1]);
+    expect(stats(s, 's')).toEqual([1 + 1, 2 + 1]);
   });
   it('Sparkscale: in a fight each Rally is a real Growth cast', () => {
     const r = fight([bm('d2_sparkscale', 's', 2, 5000), bm('bq_plain', 'n', 1, 5000)], [bm('bq_plain', 'x', 0, 40, { keywords: ['T'] })]);
     const n = r.initial.player.find((m) => m.cardId === 'bq_plain')!.uid;
     const gains = of(r.events, 'buff').filter((e) => e.target === n);
     expect(gains.length).toBeGreaterThan(0);
-    for (const g of gains) expect([g.attack, g.health]).toEqual([2, 2]);
+    for (const g of gains) expect([g.attack, g.health]).toEqual([1, 1]);
   });
   it('Textbook (1): a Discover of Shop spells at or below your Shop tier', () => {
     expect(EQUIPMENT_INDEX.hoard).toMatchObject({ name: 'Textbook', baseCost: 1 }); // owner balance 2026-12-15 (was 2)
@@ -206,7 +206,7 @@ describe('Queen Morro: Shop spells cast an additional time in combat, and only t
     const n = r.initial.player.find((m) => m.cardId === 'bq_plain')!.uid;
     const spark = r.initial.player.find((m) => m.cardId === 'd2_sparkscale')!.uid;
     const rallies = of(r.events, 'attack').filter((e) => e.attacker === spark).length;
-    return of(r.events, 'buff').filter((e) => e.target === n && e.attack === 2 && e.health === 2).length / Math.max(1, rallies);
+    return of(r.events, 'buff').filter((e) => e.target === n && e.attack === 1 && e.health === 1).length / Math.max(1, rallies);
   };
   it('a combat Growth lands once more per Morro, twice more for a Gilded one', () => {
     const spark = bm('d2_sparkscale', 's', 30, 5000);
@@ -227,7 +227,7 @@ describe('Queen Morro: Shop spells cast an additional time in combat, and only t
   });
   it('nothing in the Shop: a Shop spell cast from hand lands once', () => {
     const s = play(run([card('d3_morro', 'm'), card('bq_plain', 'n')], [card('growth', 'g')]), 'g');
-    expect(stats(s, 'n')).toEqual([1 + 2, 30 + 2]);
+    expect(stats(s, 'n')).toEqual([1 + 1, 30 + 1]);
     expect(def('d3_morro').text).toBe('Your Shop spells cast an additional time in combat.');
   });
 });
@@ -253,10 +253,10 @@ describe("Vellum's Royal Edict: the next Shop spell this turn casts twice", () =
     expect(s.edictCharges, 'the Ruby did not use the charge').toBe(1);
     const before = stats(s, 'n');
     s = play(s, 'g1');
-    expect(stats(s, 'n')[0] - before[0]).toBe((2 + power) * 2);
+    expect(stats(s, 'n')[0] - before[0]).toBe((1 + power) * 2);
     const mid = stats(s, 'n');
     s = play(s, 'g2');
-    expect(stats(s, 'n')[0] - mid[0]).toBe(2 + power);
+    expect(stats(s, 'n')[0] - mid[0]).toBe(1 + power);
   });
   it('Gilded: +4/+4 and 3 casts', () => {
     expect(EQUIPMENT_INDEX.royal_edict!.gildedParams).toMatchObject({ attack: 4, health: 4, count: 1, extra: 2 });

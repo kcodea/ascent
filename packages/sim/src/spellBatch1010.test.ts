@@ -58,14 +58,14 @@ describe('costs, tiers and numbers', () => {
     expect(CARD_INDEX.spiritfire!.text).toBe('Give a minion **+6/+6**.');
   });
 
-  it('Growth gives your minions +2/+2', () => {
+  it('Growth gives your minions +1/+1 (owner balance 2026-12-15; the 2026-10-10 batch had made it +2/+2)', () => {
     const s = play(recruit({ board: [body('sandbag', 'a'), body('sandbag', 'b')], hand: [spell('sp', 'growth')] }), 'sp');
-    for (const m of s.board) expect([m.attack, m.health]).toEqual([CARD_INDEX.sandbag!.attack + 2, CARD_INDEX.sandbag!.health + 2]);
-    expect(CARD_INDEX.growth!.text).toBe('Give your minions **+2/+2**.');
+    for (const m of s.board) expect([m.attack, m.health]).toEqual([CARD_INDEX.sandbag!.attack + 1, CARD_INDEX.sandbag!.health + 1]);
+    expect(CARD_INDEX.growth!.text).toBe('Give your minions **+1/+1**.');
   });
 
-  it('Growth live text folds Rune of Living Growth onto the NEW +2/+2 base', () => {
-    expect(spellDisplayText('growth', 0, 0, 0, 0, 0, 0, { growthBonus: 3 })).toBe('Give your minions **{{+5/+5}}**.');
+  it('Growth live text folds Rune of Living Growth onto the +1/+1 base', () => {
+    expect(spellDisplayText('growth', 0, 0, 0, 0, 0, 0, { growthBonus: 3 })).toBe('Give your minions **{{+4/+4}}**.');
   });
 
   it('TRIPWIRE: Taragosa\'s "cast Growth" carries exactly the Growth spell\'s numbers', () => {

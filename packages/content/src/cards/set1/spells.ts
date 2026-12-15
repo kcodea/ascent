@@ -81,9 +81,9 @@ export const SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 2,
-    // Owner spell batch 2026-10-10: +1/+1 → +2/+2. Taragosa's "cast Growth" carries the same numbers (tokens.ts).
-    effects: [{ on: 'cast', do: 'spellBuffAll', params: { attack: 2, health: 2 } }],
-    text: 'Give your minions **+2/+2**.',
+    // Owner balance 2026-12-15: back to +1/+1 (it was +2/+2 since the 2026-10-10 spell batch). Taragosa's "cast Growth" carries the same numbers (tokens.ts).
+    effects: [{ on: 'cast', do: 'spellBuffAll', params: { attack: 1, health: 1 } }],
+    text: 'Give your minions **+1/+1**.',
   },
   {
     /**

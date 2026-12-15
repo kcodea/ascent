@@ -122,9 +122,9 @@ describe('set 2 — Dragon spell hooks (first / second spell each turn)', () => 
     s = reduce(s, { type: 'play', uid: 's2' }); // second cast must NOT grant it again
     aw = s.board.find((c) => c.uid === 'aw')!;
     // Growth buffs the whole board too, so compare the DELTA between the two casts: the second adds only
-    // Growth's +2/+2, while the first added Growth's +2/+2 plus Ashscribe's own +2/+2.
-    expect([aw.attack - afterFirst[0]!, aw.health - afterFirst[1]!]).toEqual([2, 2]);
-    expect(afterFirst).toEqual([1 + 2 + 2, 3 + 2 + 2]);
+    // Growth's +1/+1, while the first added Growth's +1/+1 plus Ashscribe's own +2/+2.
+    expect([aw.attack - afterFirst[0]!, aw.health - afterFirst[1]!]).toEqual([1, 1]);
+    expect(afterFirst).toEqual([1 + 1 + 2, 3 + 1 + 2]);
   });
 
   it('Ashscribe Whelp: counts from PLACEMENT too — a spell cast before it does not eat its proc', () => {

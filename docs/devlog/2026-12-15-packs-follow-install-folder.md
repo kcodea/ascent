@@ -7,8 +7,9 @@ the old place.
 
 - **The uninstaller clears `$INSTDIR\packs` first.** electron-builder's update uninstall moves every file left in
   `$INSTDIR` to the temp folder one by one, so packs left there would be copied to C: on every installer update.
-- **RUNTIME 2 -> 3.** `packs.cjs` and `bootChoice.cjs` are boot code, so the first release with this reaches every player
-  as a full installer update. v0.2.34 had already shipped RUNTIME 2, so the two changes could not share one.
+- **RUNTIME 3.** `packs.cjs` and `bootChoice.cjs` are boot code, so this reaches every player as a full installer update.
+  The new logo (#3194) had already moved RUNTIME to 3 and neither has shipped, so the two share that one update. If a
+  release goes out with the logo but without this, this needs RUNTIME 4.
 - **CI now installs the real thing** (`apps/desktop/installerTest.ps1`): v0.2.33 updated in place, a chosen folder, a
   pack run from inside it, an update, an uninstall. It is CI only, because it removes an installed ASCENT.
 

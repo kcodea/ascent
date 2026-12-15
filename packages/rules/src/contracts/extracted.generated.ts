@@ -6513,7 +6513,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "base": 2,
+            "base": 1,
             "per": 4
           }
         }
@@ -6545,12 +6545,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 5,
+    "tier": 4,
     "tribes": [
       "dragon"
     ],
     "tags": [
-      "tier:5"
+      "tier:4"
     ],
     "triggers": [
       {
@@ -7471,7 +7471,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "set3",
       "set5"
     ],
-    "tier": 3,
+    "tier": 4,
     "tribes": [
       "dragon"
     ],
@@ -7479,7 +7479,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "RL"
     ],
     "tags": [
-      "tier:3"
+      "tier:4"
     ],
     "triggers": [
       {
@@ -16323,8 +16323,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
-            "health": 2
+            "attack": 1,
+            "health": 1
           }
         }
       }
@@ -50464,8 +50464,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 2,
-            "health": 2
+            "attack": 1,
+            "health": 1
           }
         },
         "refs": [

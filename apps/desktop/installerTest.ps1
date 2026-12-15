@@ -34,8 +34,19 @@ function Uninstall($dir) {
   Run (Join-Path $dir 'Uninstall ASCENT.exe') '/S'
   # The uninstaller copies itself to temp and returns at once: wait for the copy to finish.
   for ($i = 0; $i -lt 120 -and ((Test-Path $dir) -or (UninstallEntries).Count); $i++) { Start-Sleep 1 }
+  if (Test-Path $dir) { ShowLeftovers $dir }
   Assert (-not (Test-Path $dir)) "uninstalling removed $dir"
   Assert ((UninstallEntries).Count -eq 0) 'uninstalling removed the Installed apps entry'
+}
+# What an uninstall left behind, and which processes run from the folder: printed before the test fails.
+function ShowLeftovers($dir) {
+  $left = @(Get-ChildItem $dir -Recurse -Force)
+  Write-Host "left in ${dir}: $($left.Count); Installed apps entries: $(@(UninstallEntries).Count)"
+  $left | Select-Object -First 40 | ForEach-Object { Write-Host "  $($_.FullName) $($_.LastWriteTime.ToString('HH:mm:ss'))" }
+  Get-CimInstance Win32_Process | Where-Object { ($_.Path -and $_.Path.StartsWith($dir)) -or $_.Name -like 'Un*' -or $_.Name -like 'ASCENT*' } |
+    ForEach-Object { Write-Host "  process $($_.ProcessId) (parent $($_.ParentProcessId)) started $($_.CreationDate): $($_.CommandLine)" }
+  try { Remove-Item $dir -Recurse -Force -ErrorAction Stop; Write-Host '  deleting it by hand worked' } catch { Write-Host "  deleting it by hand failed: $_" }
+  throw "FAILED: uninstalling left $dir behind"
 }
 function FakePack($packs) {
   New-Item -ItemType Directory -Force (Join-Path $packs '9.9.9') | Out-Null

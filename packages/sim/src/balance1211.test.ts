@@ -54,11 +54,11 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect([def('b2_cluck').attack, def('b2_cluck').health]).toEqual([1, 1]);
     expect(quest('b2_packmother').goal).toMatchObject({ kind: 'summonCombat', count: 12 });
     expect(quest('b2_hibernator').goal).toMatchObject({ kind: 'play', count: 7 });
-    expect(EQUIPMENT_INDEX.leash!.baseCost).toBe(3);
+    expect(EQUIPMENT_INDEX.leash!.baseCost).toBe(1); // 3 here on 2026-12-11; 1 since owner balance 2026-12-15
     expect(quest('b2_silverback').goal).toMatchObject({ kind: 'rally', count: 8 });
     expect(def('b2_bloodmoon').effects[0]!.params).toMatchObject({ attack: 5, health: 6 });
     expect(quest('dm_smallprint').reward).toMatchObject({ kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' });
-    expect(quest('dm_sparky').goal).toMatchObject({ kind: 'damageDealt', count: 250 });
+    expect(quest('dm_sparky').goal).toMatchObject({ kind: 'play', count: 10, tribe: 'demon' }); // owner balance 2026-12-15 (was 250 damage)
     expect([def('dm_moshmellows').tier, def('dm_moshmellows').attack, def('dm_moshmellows').health]).toEqual([4, 5, 5]);
     expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([2, 2, 1]);
     expect(quest('d2_towncrier').goal).toMatchObject({ kind: 'shout', count: 4 });
@@ -72,11 +72,11 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect(def('d2_orivax').goldenText).toContain('**2** additional times');
   });
   it('no printed number disagrees with its data', () => {
-    for (const [id, n] of [['b2_packmother', 12], ['b2_hibernator', 7], ['b2_silverback', 8], ['dm_sparky', 250], ['d2_towncrier', 4], ['dw_goldminer', 35], ['k_littlebatty', 12]] as const) {
+    for (const [id, n] of [['b2_packmother', 12], ['b2_hibernator', 7], ['b2_silverback', 8], ['dm_sparky', 10], ['d2_towncrier', 4], ['dw_goldminer', 35], ['k_littlebatty', 12]] as const) {
       expect(def(id).text, id).toContain(`**${n}`);
       expect(def(id).goldenText, id).toContain(`**${n}`);
     }
-    expect(def('b2_houndmaster').text).toContain('Leash (3)');
+    expect(def('b2_houndmaster').text).toContain('Leash (1)'); // (3) on 2026-12-11; (1) since 2026-12-15
     expect(def('b2_bloodmoon').text).toContain('+5/+6');
     expect(def('b2_bloodmoon').goldenText).toContain('+10/+12');
     expect(def('dw_piggy').text).toContain('+1 max Gold');
@@ -116,6 +116,27 @@ describe('War Colt: Rally, a Beast in hand gains +2/+2 for every Beast played th
     expect(swings).toBeGreaterThan(0);
     s = act(s, { type: 'resolveCombat' });
     expect(stats(s, 'h')).toEqual([1 + 4 * swings, 30 + 4 * swings]);
+  });
+});
+
+// R-HAND-COPIED-01 (player report 2026-12-15, owner: "he should get the buff to the hand version, but not receive the
+// buff on board"). Griff is summoned as a COPY, so the card is still in your hand and War Colt still reaches it.
+describe('War Colt still buffs a Griff in hand after Griff was summoned from it', () => {
+  it('every Rally of the fight lands on the hand Griff, the ones after the summon included', () => {
+    let s = run([], [card('bq_pup', 'p1'), card('b2_warcolt', 'w', { health: 5000 }), card('b2_griff', 'g')]);
+    for (const uid of ['p1', 'w']) s = play(s, uid);
+    const base = stats(s, 'g');
+    s = faceOmen(s, 9, 400);
+    const evs = s.lastCombat!.events as CombatEvent[];
+    const colt = s.lastCombat!.initial.player.find((m) => m.cardId === 'b2_warcolt')!.uid;
+    const summonAt = evs.findIndex((e) => e.type === 'summon' && e.minion.cardId === 'b2_griff');
+    expect(summonAt, 'Griff was summoned from hand').toBeGreaterThan(-1);
+    const swings = evs.map((e, i) => ({ e, i })).filter(({ e }) => e.type === 'attack' && e.attacker === colt);
+    expect(swings.some(({ i }) => i > summonAt), 'War Colt attacked after the summon').toBe(true);
+    const copy = (evs[summonAt] as Extract<CombatEvent, { type: 'summon' }>).minion;
+    expect(evs.some((e) => e.type === 'buff' && e.target === copy.uid && e.source === colt), 'the board copy is not buffed by War Colt').toBe(false);
+    s = act(s, { type: 'resolveCombat' });
+    expect(stats(s, 'g')).toEqual([base[0]! + 4 * swings.length, base[1]! + 4 * swings.length]);
   });
 });
 
@@ -164,12 +185,12 @@ describe('Sparkscale and Keeper Crumb', () => {
     expect(gains.length).toBeGreaterThan(0);
     for (const g of gains) expect([g.attack, g.health]).toEqual([2, 2]);
   });
-  it('Textbook (2): a Discover of Shop spells at or below your Shop tier', () => {
-    expect(EQUIPMENT_INDEX.hoard).toMatchObject({ name: 'Textbook', baseCost: 2 });
-    expect(def('d2_hoardkeeper').text).toBe('**Equip Textbook (2): Discover** a Shop spell.');
+  it('Textbook (1): a Discover of Shop spells at or below your Shop tier', () => {
+    expect(EQUIPMENT_INDEX.hoard).toMatchObject({ name: 'Textbook', baseCost: 1 }); // owner balance 2026-12-15 (was 2)
+    expect(def('d2_hoardkeeper').text).toBe('**Equip Textbook (1): Discover** a Shop spell.');
     const s0 = play(run([], [card('d2_hoardkeeper', 'h')], { tier: 5 }), 'h');
     const s = use(s0);
-    expect(s.embers).toBe(s0.embers - 2);
+    expect(s.embers).toBe(s0.embers - 1);
     const want = runSpells(s0).filter((c) => c.tier <= 5);
     expect(want.some((c) => c.tier < 5), 'the run has lower-tier Shop spells').toBe(true);
     const options = (s.discover as string[]).map((id) => CARD_INDEX[id]!);
@@ -277,7 +298,7 @@ describe('Tune-Up: refreshes the charge and nothing else', () => {
     expect(s.equipment?.nextUseDiscount, 'no discount is banked').toBeUndefined();
     const gold = s.embers;
     s = use(s);
-    expect(s.embers, 'the second use costs the full 2').toBe(gold - 2);
+    expect(s.embers, 'the second use costs the full 1').toBe(gold - 1);
     expect(def('sp_tuneup').cost).toBe(1);
   });
 });

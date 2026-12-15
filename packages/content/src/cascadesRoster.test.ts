@@ -17,7 +17,7 @@ const LEFT = [
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
-  'dm_curator',
+  'dm_agent', // owner balance 2026-12-15: Appetite Agent out, Soul Defiler (dm_curator) back in
   'dm_leech', // owner balance 2026-12-11
 ] as const;
 const JOINED = [
@@ -34,11 +34,11 @@ const NEW_MINIONS = [
   'b2_cluck', 'b2_warcolt', 'b2_fetch', 'b2_packmother', 'b2_hibernator', 'b2_houndmaster', 'b2_packelder', 'b2_beastmaster', 'b2_silverback', 'b2_bloodmoon',
   'dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant',
   'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale',
-  'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect',
+  'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter', 'n2_gilligan',
 ] as const;
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'] as const; // + Again! (owner 2026-12-15)
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
-const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board'] as const; // Griff's Nest joined The Outskirts too (owner 2026-12-10)
+const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie'] as const; // + Questie (owner 2026-12-15). // Griff's Nest joined The Outskirts too (owner 2026-12-10)
 const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
 
 const set2 = poolFor('set2');
@@ -115,18 +115,18 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('193 buyable minions and 71 Shop spells', () => {
-    expect(buyable).toHaveLength(193); // 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
-    expect(cascades.spells).toHaveLength(71); // 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
+  it('195 buyable minions and 72 Shop spells', () => {
+    expect(buyable).toHaveLength(195); // 193 → 195: White Belt Walter and Gilligan joined (owner 2026-12-15). Before: 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
+    expect(cascades.spells).toHaveLength(72); // 71 → 72: Again! joined (owner 2026-12-15). Before: 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
   it('per tribe (a dual-type minion counts in both): 32 Kobolds, 32 Dragons, 32 Beasts, 32 Demons, 32 Dwarves, 35 Neutrals', () => {
     const count = Object.fromEntries(TRIBES.map((t) => [t, cascades.buyable.filter((c) => inTribe(c, t)).length]));
-    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 32, dwarf: 32, neutral: 35 });
+    expect(count).toEqual({ kobold: 32, dragon: 32, beast: 32, demon: 32, dwarf: 32, neutral: 37 });
     // The two dual types: Mountainbond (Dwarf + Kobold) and Cavern Fiend (Kobold + Demon).
     expect(cascades.buyable.filter((c) => c.tribe2).map((c) => c.id).sort()).toEqual(['dw_mountainbond', 'k_gemgorge']);
-    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(193 + 2);
+    expect(Object.values(count).reduce((a, b) => a + b, 0)).toBe(195 + 2);
   });
 
   it('per Tier, for every tribe and for the whole pool', () => {
@@ -136,20 +136,20 @@ describe('Cascades census', () => {
       kobold: [3, 3, 6, 7, 6, 5, 2],
       dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [2, 4, 5, 7, 6, 6, 2], // 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
+      demon: [2, 3, 5, 7, 7, 6, 2], // 2026-12-15: Appetite Agent out (T2), Soul Defiler in (T5). 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
       dwarf: [3, 3, 5, 6, 7, 6, 2], // 2026-12-11: Pourman T3 → T2; Foamguard out and Beer Gut Bud in (both T5)
-      neutral: [3, 4, 5, 8, 7, 3, 5],
+      neutral: [3, 4, 5, 8, 8, 4, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([15, 21, 32, 39, 40, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([15, 20, 32, 39, 42, 32, 15]);
   });
 
-  it('seventeen Quest minions', () => {
+  it('nineteen Quest minions', () => {
     expect(cascades.buyable.filter((c) => c.quest).map((c) => c.id)).toEqual([
       'dw_piggy', 'dw_goldminer', 'dw_youngthane', 'dw_vaultguard', 'k_rookieminer', 'k_littlebatty',
       'b2_packmother', 'b2_hibernator', 'b2_silverback',
       'dm_smallprint', 'dm_moshmellows', 'dm_sparky',
       'd2_towncrier', 'd2_flashover',
-      'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker',
+      'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_whitebeltwalter', 'n2_gilligan',
     ]);
     // Set 2 has none: the keyword's cards are all Cascades'.
     expect(set2.buyable.filter((c) => c.quest)).toEqual([]);
@@ -203,12 +203,12 @@ describe('Cascades rune pool', () => {
     expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id)).sort()).toEqual(['rune_sharpened_mugs', 'rune_zoo']);
   });
 
-  it('182 Basic and 149 Epic (Set 2: 174 and 150)', () => {
+  it('183 Basic and 149 Epic (Set 2: 174 and 150)', () => {
     // 2026-12-10: + 4 new Basic and 2 moved to Basic; Epic - those 2, + 3 new and Griff's Nest (R-RUNES-1210-01).
-    expect([s5.basic.length, s5.epic.length]).toEqual([182, 149]);
+    expect([s5.basic.length, s5.epic.length]).toEqual([183, 149]); // 182 -> 183: Questie (owner 2026-12-15)
     expect([s2.basic.length, s2.epic.length]).toEqual([174, 150]);
     // The eight Basic: Efficient Tooling and the seven new Basic runes. The two Epic net: + Overcharge, Empty Hands, Griff's Nest, - the Zoo.
-    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board']);
+    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie']);
     expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge']);
   });
 

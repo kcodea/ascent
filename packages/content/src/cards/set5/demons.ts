@@ -90,9 +90,10 @@ export const SET5_DEMONS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'damageDealt', count: 250 }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
-    text: '**Quest:** this deals **250** damage. **Reward:** **Evolve** into **Pit Lord**.',
-    goldenText: '**Quest:** this deals **250** damage. **Reward:** **Evolve** into **Pit Lord**.',
+    // Owner balance 2026-12-15: "sparky quest -> play 10 demons" (was: this deals 250 damage).
+    quest: { goal: { kind: 'play', count: 10, tribe: 'demon' }, reward: { kind: 'evolve', into: 'dm_pitlord' } },
+    text: '**Quest:** play **10 Demons**. **Reward:** **Evolve** into **Pit Lord**.',
+    goldenText: '**Quest:** play **10 Demons**. **Reward:** **Evolve** into **Pit Lord**.',
   },
   {
     // SPARKY'S EVOLVED FORM: just Ricochet (owner 2026-11-30: "remove the deals 4 dmg to all enemies thing from pit

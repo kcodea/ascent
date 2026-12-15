@@ -1,6 +1,6 @@
 import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX, equipmentOf } from '@game/content';
-import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
+import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
  *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
@@ -672,6 +672,20 @@ export function scTribeBuffPerPlayedText(cardId: string, golden: boolean, played
  * whose charge is still unspent (`unusedEquipmentCount`). The count is what changes as the player presses the slot,
  * so it is always shown; the rate stays in the parenthetical so the card still explains itself.
  */
+/**
+ * Gilligan (owner 2026-12-15): a Quest whose Reward improves each time it pays this run. Prints the grant the NEXT
+ * payout gives: (base + improve x payouts so far) x Gilded, the same formula the payout uses (`boardBuffImproveGrant`).
+ * Null until it has improved, so a fresh card keeps its printed text.
+ */
+export function questBuffImproveText(cardId: string, golden: boolean, steps: number | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const reward = def?.quest?.reward;
+  if (!def || reward?.kind !== 'boardBuffImprove' || !steps) return null;
+  const g = boardBuffImproveGrant(reward, steps, golden ? 2 : 1);
+  const printed = (golden ? def.goldenText : undefined) ?? def.text;
+  return printed.replace(/\*\*\+\d+\/\+\d+\*\*/, `**{{+${g.attack}/+${g.health}}}**`);
+}
+
 export function shredderText(cardId: string, golden: boolean, unusedEquipment: number | undefined): string | null {
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.do === 'endOfTurnBuffEndsPerUnusedEquipment');

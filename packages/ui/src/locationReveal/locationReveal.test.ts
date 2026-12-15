@@ -89,8 +89,7 @@ describe('the locations', () => {
     expect(outroAt(0)).toBeGreaterThan(NAME + 1.5); // long enough to read its name (owner: "Let the gate art parallax play longer")
   });
 
-  // The live location is Cascades since its release (owner 2026-12-14). Its place is still provisional, so it is a developer
-  // build (this one) that shows it; a player build takes the null (the next test).
+  // The live location is Cascades since its release (owner 2026-12-14), and its place shows in every build (2026-12-15).
   it('Ranked is always the live location (Cascades), Practice is its own pick, God Mode the live one, every other mode none', () => {
     const at = (mode: string, d: Partial<PracticeConfig> = {}) => pendingLocation({ pendingMode: mode, pendingSeed: 1, practiceDraft: cfg(d) })?.id ?? null;
     expect(at('lobby', { setId: 'set3' })).toBe('cascades');
@@ -103,17 +102,17 @@ describe('the locations', () => {
     for (const m of ['gauntlet', 'versus', 'rift', 'tutorial']) expect(at(m)).toBeNull();
   });
 
-  it('CASCADES (Set 5) is PROVISIONAL: a player build has a name and no place (no reveal, no parchments); a developer build shows its own, with The Outskirts\' parchments', () => {
+  it('CASCADES (Set 5) is LIVE in every build (R-LOCATION-16): a player build shows its own place, with The Outskirts\' parchments', () => {
     expect(SETS.set5.location).toBe('Cascades');
     expect(Object.values(LOCATIONS).some((l) => l.setId === 'set5'), 'not among the finished places').toBe(false);
-    // A player build: every reader takes the null, and the gate opens straight onto hero select.
-    expect(locationOfSet('set5', false)).toBeNull();
+    // A player build (provisional places hidden) shows it: the reveal, the parallax and the parchments.
+    expect(locationOfSet('set5', false)).toBe(CASCADES);
     for (const s of ['set1', 'set2', 'set3', 'set4'] as const) expect(locationOfSet(s, false)).toBe(locationOfSet(s, true));
     // A developer build (this one): its own place, never another's.
     expect(showsProvisional()).toBe(true);
     expect(locationOfSet('set5', true)).toBe(CASCADES);
     expect(locationById('cascades')).toBe(CASCADES);
-    expect(CASCADES.provisional).toBe(true);
+    expect(CASCADES.provisional, 'not provisional: the shipped game shows it').toBeFalsy();
     expect(locationName(CASCADES)).toBe('Cascades');
     const s = { pendingMode: 'practice', pendingSeed: 7, practiceDraft: cfg({ setId: 'set5' }) };
     expect(pendingLocation(s)).toBe(CASCADES);

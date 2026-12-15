@@ -98,4 +98,38 @@ export const SET5_NEUTRALS: CardDef[] = [
     text: 'Your **Equipment** can be used **twice** per turn and costs **(1)** less.',
     goldenText: 'Your **Equipment** can be used **3 times** per turn and costs **(2)** less.',
   },
+  {
+    // WHITE BELT WALTER (owner 2026-12-15): "create new neutral T5 minion: White Belt Walter -> Quest: Play 5 minions.
+    // Reward: Discover a Spell and Minion." Any minion played counts. The Reward is two Discovers, the spell first
+    // (`withSpell`), the minion from your Shop tier. Gilded doubles both. 7/7 (owner 2026-12-15: "make walter a 7/7"). Appended last: pool order seeds the Shop.
+    id: 'n2_whitebeltwalter',
+    name: 'White Belt Walter',
+    tribe: 'neutral',
+    tier: 5,
+    attack: 7,
+    health: 7,
+    keywords: [],
+    effects: [],
+    quest: { goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } },
+    text: '**Quest:** play **5** minions. **Reward:** **Discover** a spell and a minion.',
+    goldenText: '**Quest:** play **5** minions. **Reward:** **Discover 2** spells and **2** minions.',
+  },
+  {
+    // GILLIGAN (owner 2026-12-15): "Gilligan T6 10/9 - Quest: Activate Equipment. Reward: Give your minions +5/+5 and
+    // improve this. This means every future Gilligan (or a reset Gilligan) will improve by 5/5 each time, so it'd be
+    // 10/10 for the second, and so on." One activation completes it. The tally is the run's (`questBuffImprove`), so
+    // another copy and a copy reset by Again! both pay the improved grant. The text prints the current grant
+    // (`questBuffImproveText`). Gilded doubles the grant and improves twice.
+    id: 'n2_gilligan',
+    name: 'Gilligan',
+    tribe: 'neutral',
+    tier: 6,
+    attack: 10,
+    health: 9,
+    keywords: [],
+    effects: [],
+    quest: { goal: { kind: 'equipment', count: 1 }, reward: { kind: 'boardBuffImprove', attack: 5, health: 5, improve: 5 } },
+    text: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+5/+5** and improve this.',
+    goldenText: '**Quest:** activate an **Equipment**. **Reward:** give your minions **+10/+10** and improve this.',
+  },
 ];

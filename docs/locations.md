@@ -37,9 +37,11 @@ The Outskirts on the owner's word, are part of its place, so a player build show
 | Quick Compendium | opens from a parchment, on its tribe | no parchment to open it from; the full Compendium is unchanged |
 | In the game | nothing differs | nothing differs |
 
-**Cascades is PROVISIONAL (2026-11-29).** Its painting is cut and its place is written (`CASCADES` in `locationReveal/locations.ts`,
-kept out of `LOCATIONS`), so a developer build (`showsProvisional()`: `import.meta.env.DEV`) shows it from Practice's dev-only
-Locations row. What it has, and what it waits for:
+**Cascades is LIVE in every build since 2026-12-15 (R-LOCATION-16; owner: "fix the cascades parallax - it isnt working, and i want it
+to work").** It was PROVISIONAL from 2026-11-29, and stayed so when the set went live on 2026-12-14: the shipped game (v0.2.32) took the
+null and showed no travel, no parallax and no parchments for the live location. The `provisional` mark is off `CASCADES`
+(`locationReveal/locations.ts`; still its own const beside `LOCATIONS`), so `locationOfSet('set5')` answers it in a player build. The
+table above now describes only a def that carries `provisional: true`; none does today. What it has, and what it still waits for:
 
 - **Has:** the pieces (`cascades_specs` in `layers.py`: rigid, the Rune Barriers' way), every cut proofed on magenta, the water map,
   the lights (each overlaid on the painting and corrected), the hovering islands, the wind, and its own idea (below). The three maps and
@@ -63,7 +65,7 @@ Locations row. What it has, and what it waits for:
   (`.local/cascades-location/announcer-takes/` in the main checkout, with their trims). Not heard by the owner yet.
 - **Waits for** its travel and ambience sounds (`ride-cascades`, `ambience-cascades`). Until they exist those two cues fetch nothing and
   stay silent (`loadRevealSound` lets a missing clip go): the travel is heard by the shared clips alone, and hero select has no place
-  sound. Then it moves into `LOCATIONS` with its measured mix, and `locationReveal.test.ts` takes it with the others.
+  sound. It shipped without them on the owner's word (2026-12-15); they are still owed.
 - **Behind the fallen slab (cleaned up 2026-12-11, R-LOCATION-15; owner: "a 6/10, please review it and clean it up").** The slab (piece 3)
   slides up to 150 px across the hillside (piece 2) and stays offset for the whole rest, so what it hides of the hillside is on screen. It
   was a pale patch the slab's shape: the hill's outline had been traced round the slab's top edge, and the mirror fill ran out after 44 px

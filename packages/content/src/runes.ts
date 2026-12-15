@@ -2781,6 +2781,19 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['kennel'] }, { kind: 'combatFlag', flag: 'runeGoodBoy' }] },
     sets: ['set2'],
   },
+  // ── OWNER 2026-12-15: Questie. Append only. ──
+  {
+    // QUESTIE (owner 2026-12-15): "new basic rune: Questie - Discover a Quest minion. Get an Again! every 2 turns."
+    // The Discover opens on purchase (Quest minions up to your Shop tier). The first Again! arrives 2 turns later, then
+    // every 2 turns (the shared `recurringGrant` cadence); none is given on purchase, as the text says.
+    id: 'rune_questie',
+    name: 'Questie',
+    cost: 3,
+    text: '**Discover** a **Quest** minion. Get an **Again!** every **2 turns**.',
+    previewCards: ['sp_again'],
+    reward: { kind: 'multi', rewards: [{ kind: 'discover', filter: 'quest' }, { kind: 'recurringGrant', cards: ['sp_again'], everyTurns: 2 }] },
+    sets: ['set5'], // Cascades only: Quest minions are Cascades cards
+  },
 ];
 
 /**

@@ -30,7 +30,7 @@ describe('Sunscale prints the gain a Shout gives it right now', () => {
 });
 
 describe('the Quest cards print no counter in their text (the tally carries it), and "complete" once paid', () => {
-  const QUESTS: [string, number][] = [['dm_smallprint', 4], ['dm_moshmellows', 5], ['dm_sparky', 60], ['d2_towncrier', 3], ['d2_flashover', 12]];
+  const QUESTS: [string, number][] = [['dm_smallprint', 4], ['dm_moshmellows', 5], ['dm_sparky', 10], ['d2_towncrier', 3], ['d2_flashover', 12]];
   // Owner 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a tracker at the
   // bottom". The text is the printed card text at every count; the Quest tally under the minion shows n/N.
   it.each(QUESTS)('%s prints its own text at any count, and no (n/%i)', (id, goal) => {

@@ -56,8 +56,9 @@ export function equipmentAimStepLegal(run: AimRun, def: AimDef, sourceUids: read
  * friendly board minion except the aimed one and, unless `mayTargetSelf`, the granting body (R-TARGET-03: a random
  * pick never lands on the source). Board order; the caller draws one off the run cursor.
  */
-export function equipmentRandomSecondPool(run: Pick<RunState, 'board'>, def: Pick<EquipmentDefinition, 'mayTargetSelf'>, sourceUids: readonly string[], firstUid: string): BoardCard[] {
-  return run.board.filter((c) => c.uid !== firstUid && (def.mayTargetSelf || !sourceUids.includes(c.uid)));
+export function equipmentRandomSecondPool(run: Pick<RunState, 'board'>, def: Pick<EquipmentDefinition, 'mayTargetSelf' | 'randomSecondTribe'>, sourceUids: readonly string[], firstUid: string): BoardCard[] {
+  // `randomSecondTribe` (Culling Knife, owner 2026-12-15): only that type takes the second half.
+  return run.board.filter((c) => c.uid !== firstUid && (def.mayTargetSelf || !sourceUids.includes(c.uid)) && (!def.randomSecondTribe || isTribe(c, def.randomSecondTribe)));
 }
 
 /** A whole aim, resolved: the bodies an activation will act on. */

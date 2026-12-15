@@ -1244,7 +1244,7 @@ export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
 ]);
 export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
-  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), minTier: z.number().int().min(1).max(7).optional(), tribe: TribeSchema.optional(), count: questCount.optional(), withSpell: z.boolean().optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), minTier: z.number().int().min(1).max(7).optional(), aboveShopTier: z.number().int().min(1).max(6).optional(), tribe: TribeSchema.optional(), count: questCount.optional(), withSpell: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
   z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
   z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),

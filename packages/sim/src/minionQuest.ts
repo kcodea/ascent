@@ -21,6 +21,7 @@ import { minionQuestTribe, makeRng } from '@game/core';
 import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { procRuneId, type BoardCard, type RunState } from './state';
+import { CONFIG, hasTier7Access } from './config';
 import { addBuff, applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
 import { currentCollector } from './activeCollector';
 
@@ -213,13 +214,15 @@ const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: Board
    *  (Pack Mother), optionally one tribe. Gilded: twice as many Discovers. */
   discover: (state, _card, reward, g) => {
     const range = reward.tier !== undefined && reward.minTier !== undefined;
+    // "The tier above you" (Time Capsule): read when it PAYS, capped at the run's top tier (6, or 7 with Tier 7 access).
+    const above = reward.aboveShopTier !== undefined ? Math.min(state.tier + reward.aboveShopTier, hasTier7Access(state) ? 7 : CONFIG.maxTier) : undefined;
     for (let i = 0; i < (reward.count ?? 1) * g; i++) {
       // White Belt Walter (owner 2026-12-15): "Discover a Spell and Minion". The spell first, then the minion.
       if (reward.withSpell) queueDiscover(state, { kind: 'spell' });
       queueDiscover(state, {
         kind: 'minion',
-        tier: reward.tier ?? state.tier,
-        ...(range ? { minTier: reward.minTier, maxTier: reward.tier } : reward.tier !== undefined ? { exactTier: reward.tier } : {}),
+        tier: above ?? reward.tier ?? state.tier,
+        ...(above !== undefined ? { exactTier: above } : range ? { minTier: reward.minTier, maxTier: reward.tier } : reward.tier !== undefined ? { exactTier: reward.tier } : {}),
         ...(reward.tribe ? { tribe: reward.tribe } : {}),
       });
     }

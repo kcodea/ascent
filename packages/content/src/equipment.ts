@@ -69,6 +69,9 @@ export interface EquipmentDefinition {
    *  aimed one and the granting body (R-TARGET-03, unless `mayTargetSelf`). A first aim with an empty pool is not a
    *  legal aim, so nothing lights and nothing is paid. */
   randomSecond?: 'friendly';
+  /** With `randomSecond`: the random second body is of this type only (Culling Knife, owner 2026-12-15: "give its stats
+   *  to a random Beast"). All-types and added types count. */
+  randomSecondTribe?: Tribe;
   /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
    *  hand: the activation is refused before anything is paid. */
   needsHandRoom?: true;
@@ -736,7 +739,11 @@ export const LEASH: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
 };
 
-/** CULLING KNIFE — Umbra's Equipment: "Destroy a friendly non-Beast. Give its stats to Umbra."
+/** CULLING KNIFE — Umbra's Equipment: "Destroy a friendly non-Beast and give its stats to a random Beast."
+ *  OWNER BALANCE 2026-12-15: the heir is a RANDOM friendly Beast (`randomSecond` + `randomSecondTribe`), one seeded pick
+ *  per activation. The pick is never the granting Umbra (R-TARGET-03: a random pick never lands on its source), so it
+ *  needs ANOTHER Beast on your board; with none the aim is not legal and nothing is paid. The notes below are the history.
+ *  Was (2026-12-10): "Destroy a friendly non-Beast. Give its stats to Umbra."
  *  OWNER REWORK 2026-12-10 ("choose a friendly non-beast. give its stats to a pack elder"; it was: destroy a Beast, a
  *  random other minion takes the stats). ONE aim: a friendly minion that is NOT a Beast (`targetNotTribe`; an All-types
  *  minion is a Beast, so it is never a legal aim). The heir is the granting Umbra (`heir: 'source'`); when that
@@ -747,15 +754,17 @@ export const LEASH: EquipmentDefinition = {
 export const CULLING_KNIFE: EquipmentDefinition = {
   id: 'culling_knife',
   name: 'Culling Knife',
-  text: 'Destroy a friendly non-**Beast**. Give its stats to **Umbra**.',
-  goldenText: 'Destroy a friendly non-**Beast**. Give **double** its stats to **Umbra**.',
+  text: 'Destroy a friendly non-**Beast** and give its stats to a random **Beast**.',
+  goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to a random **Beast**.',
   baseCost: 3,
   targetMode: 'friendly',
   targetNotTribe: 'beast',
+  randomSecond: 'friendly',
+  randomSecondTribe: 'beast',
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
-  params: { notTribe: 'beast', heir: 'source', mult: 1 },
-  gildedParams: { notTribe: 'beast', heir: 'source', mult: 2 },
+  params: { notTribe: 'beast', mult: 1 },
+  gildedParams: { notTribe: 'beast', mult: 2 },
 };
 
 /** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Beast." The Coffin Flop shape (the shared

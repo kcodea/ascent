@@ -24345,12 +24345,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 4,
+    "tier": 3,
     "tribes": [
       "neutral"
     ],
     "tags": [
-      "tier:4"
+      "tier:3"
     ],
     "triggers": [
       {

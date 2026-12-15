@@ -80,7 +80,7 @@ describe('Paragon prints what it gives right now', () => {
     expect(summonBuffText('n2_paragon', 0)).toBeNull();
     expect(summonBuffText('n2_paragon', 6)).toContain('{{+9/+9}}');
     expect(summonBuffText('n2_paragon', 6, true), 'Gilded doubles the live grant').toContain('{{+18/+18}}');
-    expect(summonBuffText('n2_paragon', 6)).toContain('Permanently improve this.');
+    expect(summonBuffText('n2_paragon', 6)).toContain('and improve this.'); // owner wording 2026-12-15
   });
 
   it('Standard Bearer shares the effect but never improves, in play or in print', () => {

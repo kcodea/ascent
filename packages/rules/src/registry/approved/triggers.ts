@@ -2187,4 +2187,23 @@ export const TRIGGERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). Before, a combat re-fire paid in the fight right after the turn the minion fired in the Shop, and never in the fight after the turn it armed.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/vossArmed.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/cardText.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
+  {
+    id: 'R-GAIN-CARD-EOT-01',
+    title: 'A card an End of Turn effect adds to your hand fires "card added to hand" reactions in that same step',
+    statement:
+      'When an End of Turn effect puts a card in your hand (Steward of Spells copying your last spell), every "when a '
+      + 'card is added to your hand" reaction (Gangplank, Rune of Heavy Payroll) fires right then, inside that End of '
+      + 'Turn step and under its beat, before the fight is built. The buff is on the board for that fight. It never '
+      + 'waits for the end of the action, where it would land after the fight had started and play with no beat. An '
+      + 'effect that adds a card to hand fires the reaction itself and stamps the arrival, so the end-of-action hand '
+      + 'check does not fire it a second time.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts spellCopyRecent (fireOnGainCard + gainCardFiredUids); packages/sim/src/reducer.ts the hand uid diff' },
+      { kind: 'test', ref: 'packages/sim/src/docbot/beatConservation.test.ts', quote: 'dw_youngthane (b80): changed by +2/+2 with NO beat claiming it' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-15 (feat/balance-1215-neutrals). Before, Steward of Spells pushed its copy straight into the hand; Gangplank then fired from the end-of-action hand check, after the fight was built, with no beat. Found by the beat conservation sweep when a tier change moved its random path.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/gainCardEndOfTurn.test.ts', 'packages/sim/src/docbot/beatConservation.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
 ];

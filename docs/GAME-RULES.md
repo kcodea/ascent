@@ -3788,6 +3788,12 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   board minions get +5/+5, then the Reward improves by +5/+5 for the rest of the run (`questBuffImprove`, by card).
   The next Gilligan to pay, another copy or the same one reset by Again!, gives +10/+10, then +15/+15. Gilded doubles
   the grant and improves twice. The card prints the current grant.
+- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+  goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
+  with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
+  cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
+- **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
+  tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
 - **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, Gilding,
   keywords) and gains +3/+3 as a hand card.
 - **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.

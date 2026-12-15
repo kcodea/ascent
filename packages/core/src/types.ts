@@ -1157,6 +1157,7 @@ export type EffectFactoryId =
   | 'armNextAleExtraCast' // Last Orders: cast, your next Dwarven Ale cast from hand this turn casts an additional time (Shop only)
   | 'spellTuneUp' // Tune-Up: cast, refresh the selected Equipment's own charges; its next use costs `less` less (Shop only)
   | 'spellCopyTargetPlain' // Mirror Image: cast, get a plain copy of the target friendly minion (Shop only)
+  | 'spellResetQuest' // Again!: cast, the target Quest minion that has paid its Reward counts its Quest from 0 again (Shop only)
   | 'equipmentUsesAndDiscount' // Grand Architect: a PASSIVE marker (never dispatched). While on board every Equipment has `uses` more own charges and costs `less` less (`equipmentAuraOf`)
   | 'deathrattleDamageLowestEnemy'; // Set 2 rune Imp Legion's graft: Echo — deal `amount` to the lowest-Health living enemy, `hits` times (both phases; the Shop has no enemies, so it is inert there by membership)
 
@@ -1411,6 +1412,11 @@ export interface CardDef {
   /** Card ids a `target: 'friendly'` spell may never take (Second Draft can't return Recaller: the copy-and-replay
    *  loop, owner 2026-12-06). Read through `spellRefusesTarget`. Absent = no card is excluded. */
   targetNotCards?: readonly string[];
+  /** A `target: 'friendly'` spell that never takes a Quest minion whose Quest is STILL IN PROGRESS (Again!, owner
+   *  2026-12-15: "if it is cast on a QUEST minion that is in progress, it should fail that cast and go back to hand").
+   *  Every other friendly minion is a legal aim, a minion with no Quest included (the cast is spent and does nothing
+   *  to it). Read through `spellRefusesTarget`, so every cast path and the aim picker agree. Absent = no such rule. */
+  targetNotOpenQuest?: boolean;
   /** Excludes the SOURCE minion from its own `target: 'friendly'` pick (Graverobber can't destroy itself).
    *  `targetTribe` already implies this; use this flag for an otherwise-unrestricted pick. Absent = self is a
    *  legal target. Enforced in the reducer (`battlecryTarget`, authoritative) and mirrored by the aim UI. */
@@ -1470,7 +1476,7 @@ export interface DiscoverOnPlay {
   /** Added to the current tavern tier to choose the offer tier, engine-capped (Triple Reward = +1). */
   tierOffset?: number;
   /** Narrow the pool to minions with this trigger (`equip`: a minion that grants Equipment, Dig Site). */
-  filter?: 'battlecry' | 'deathrattle' | 'equip';
+  filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest';
   /** Restrict to one tribe; `'dominant'` resolves to the player's most-common board tribe at play time
    *  (Tribe Portal). A tribe-less board falls back to an unfiltered Discover. */
   tribe?: Tribe | 'dominant';
@@ -2011,7 +2017,7 @@ export type QuestReward =
   | { kind: 'gainMaxGold'; amount: number }
   // `discover` opens a minion Discover — at your current tavern tier, or at `tier` when given (Rune of the Scout →
   // Tier 5, Rune of the Champion → Tier 6).
-  | { kind: 'discover'; tier?: number; /** Rune of the Catacomb: narrow the offer to Echo (Deathrattle) minions; `equip` (Rune of Empty Hands) to Equip minions. */ filter?: 'battlecry' | 'deathrattle' | 'equip'; /** Rune of Rising Echoes: the pick arrives carrying these keywords. */ grantKeywords?: Keyword[] }
+  | { kind: 'discover'; tier?: number; /** Rune of the Catacomb: narrow the offer to Echo (Deathrattle) minions; `equip` (Rune of Empty Hands) to Equip minions. */ filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; /** Rune of Rising Echoes: the pick arrives carrying these keywords. */ grantKeywords?: Keyword[] }
   // Rune of the Second Path: Discover one of the minions that Greater Quests grant as rewards (a fixed pool).
   | { kind: 'discoverGreaterQuest' }
   | { kind: 'dupeFirstBuy' }

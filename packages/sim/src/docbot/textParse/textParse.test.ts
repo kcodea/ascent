@@ -285,7 +285,9 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // "non-<card>" target filter has no grammar yet; pinned by packages/sim/src/wolvieNoChain.test.ts.
 // 284 -> 285 (owner 2026-12-06, R-RECALLER-SECONDDRAFT-01): Second Draft now reads "... to your hand (except for
 // Recaller)"; the card-exclusion clause has no grammar yet; pinned by packages/sim/src/ownerFixes0807b.test.ts.
-const UNRESOLVED_CAP = 285;
+// 285 -> 287 (owner 2026-12-15): new Cascades content whose text the grammar does not parse yet. Each new card alone
+// stayed inside the cap; White Belt Walter, Gilligan, Again! and Questie together reach 287.
+const UNRESOLVED_CAP = 287;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A

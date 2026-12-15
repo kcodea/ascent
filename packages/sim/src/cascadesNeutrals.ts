@@ -13,6 +13,7 @@ import type { BoardCard, RunState } from './state';
  *  - Last Orders    (`armNextAleExtraCast`): the charge lives on the run (`lastOrdersArmed`), read by `spellCasts`.
  *  - Tune-Up        (`spellTuneUp`): refresh the selected Equipment's own charges, its next use costs 1 less.
  *  - Mirror Image   (`spellCopyTargetPlain`): a plain copy of the target to hand.
+ *  - Again!         (`spellResetQuest`): a Quest minion that has paid its Reward counts its Quest from 0 again.
  *
  * The Equipment charge and cost rules themselves stay in `equipment.ts` (`equipmentOwnCapacity`, `equipmentCostOf`):
  * Tool Belt, Grand Architect and Tune-Up are terms of those two functions, never a second rule.
@@ -78,6 +79,21 @@ export function tuneUpCast(state: RunState, less: number): boolean {
 
 /** MIRROR IMAGE: "Get a plain copy of a friendly minion." A fresh copy of the target's CARD (base stats plus the run's
  *  card-wide buffs, never Gilded, none of the target's own buffs), into hand. */
+/**
+ * AGAIN! (owner 2026-12-15): "reset a Quest minion that has granted a reward ... so that its quest can be completed
+ * again. can be cast on gilded quest minions as well. this doesnt change stats". On a board minion whose own Quest is paid
+ * (`minionQuestDone`):
+ * its count goes back to 0 and the paid mark is cleared, so it is armed again exactly as when it first landed. Nothing
+ * else on the body moves: stats, keywords, Gilding and a rolled Quest type all stay. Cast on a minion with no Quest (one that
+ * EVOLVED for its Reward included) the spell is spent and does nothing. A Quest still in progress is refused before the
+ * cast (`targetNotOpenQuest`, `spellRefusesTarget`), so the spell stays in hand.
+ */
+export function againCast(target: BoardCard | undefined): void {
+  if (!target || !target.minionQuestDone || !CARD_INDEX[target.cardId]?.quest) return;
+  target.minionQuestProgress = 0;
+  target.minionQuestDone = undefined;
+}
+
 export function mirrorImageCast(state: RunState, target: BoardCard | undefined): void {
   const def: CardDef | undefined = target ? CARD_INDEX[target.cardId] : undefined;
   if (!def || def.spell || def.ruby) return;

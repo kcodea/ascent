@@ -36,9 +36,9 @@ const NEW_MINIONS = [
   'd2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale',
   'n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter', 'n2_gilligan',
 ] as const;
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage'] as const;
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'] as const; // + Again! (owner 2026-12-15)
 /** The runes built for this roster (gated `sets: ['set5']`), and the three Set 3 Equipment runes Cascades also offers. */
-const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board'] as const; // Griff's Nest joined The Outskirts too (owner 2026-12-10)
+const NEW_RUNES = ['rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie'] as const; // + Questie (owner 2026-12-15). // Griff's Nest joined The Outskirts too (owner 2026-12-10)
 const EQUIPMENT_RUNES = ['rune_efficient_tooling', 'rune_overcharge'] as const; // Empty Hands was archived with the Amplified state (owner 2026-12-10)
 
 const set2 = poolFor('set2');
@@ -115,9 +115,9 @@ describe('Cascades membership', () => {
 });
 
 describe('Cascades census', () => {
-  it('195 buyable minions and 71 Shop spells', () => {
+  it('195 buyable minions and 72 Shop spells', () => {
     expect(buyable).toHaveLength(195); // 193 → 195: White Belt Walter and Gilligan joined (owner 2026-12-15). Before: 194 → 193: Leech and Foamguard out, Beer Gut Bud in (owner balance 2026-12-11)
-    expect(cascades.spells).toHaveLength(71); // 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
+    expect(cascades.spells).toHaveLength(72); // 71 → 72: Again! joined (owner 2026-12-15). Before: 72 → 71: Picnic left (2026-12-11). Before: 74 → 72: Summoning Bulwark + Pre-emptive Assault archived (planner balance 2026-12-01)
     expect(cascades.spells.map((c) => c.id)).toEqual([...set2.spells.map((c) => c.id).filter((id) => !LEFT_SPELLS.includes(id)), ...NEW_SPELLS]);
   });
 
@@ -203,12 +203,12 @@ describe('Cascades rune pool', () => {
     expect([...s2.basic, ...s2.epic].filter((id) => !s5.basic.includes(id) && !s5.epic.includes(id)).sort()).toEqual(['rune_sharpened_mugs', 'rune_zoo']);
   });
 
-  it('182 Basic and 149 Epic (Set 2: 174 and 150)', () => {
+  it('183 Basic and 149 Epic (Set 2: 174 and 150)', () => {
     // 2026-12-10: + 4 new Basic and 2 moved to Basic; Epic - those 2, + 3 new and Griff's Nest (R-RUNES-1210-01).
-    expect([s5.basic.length, s5.epic.length]).toEqual([182, 149]);
+    expect([s5.basic.length, s5.epic.length]).toEqual([183, 149]); // 182 -> 183: Questie (owner 2026-12-15)
     expect([s2.basic.length, s2.epic.length]).toEqual([174, 150]);
     // The eight Basic: Efficient Tooling and the seven new Basic runes. The two Epic net: + Overcharge, Empty Hands, Griff's Nest, - the Zoo.
-    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board']);
+    expect(s5.basic.filter((id) => !s2.basic.includes(id))).toEqual(['rune_efficient_tooling', 'rune_sharpened', 'rune_pawn_ticket', 'rune_sleight_of_hand', 'rune_loose_change', 'rune_roost', 'rune_tool_belt', 'rune_bounty_board', 'rune_questie']);
     expect(s5.epic.filter((id) => !s2.epic.includes(id))).toEqual(['rune_overcharge']);
   });
 

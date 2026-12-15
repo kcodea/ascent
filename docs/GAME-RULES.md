@@ -3639,7 +3639,7 @@ reward a triple gives).
 
 Details as built:
 
-- An **`ownType`** Quest ("play 6 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
+- An **`ownType`** Quest ("play 5 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
   run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
   Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
   (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
@@ -3741,14 +3741,18 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
 - **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
   the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
-- **The Culling Knife destroys a non-Beast and Umbra takes its stats** (owner rework 2026-12-10; it used to
-  destroy a Beast and give the stats to a random other minion). You pick one friendly minion that is NOT a Beast
-  (`targetNotTribe`; an All-types minion or one with Beast added is a Beast, so it is refused). The Umbra that
-  granted the Knife takes its current Attack and Health, doubled when Gilded. If that Umbra is gone when the
-  Knife fires outside the slot, the left-most other Umbra takes them; with none, nothing fires. The stats land
-  first, then the destroy is a real Shop death: its Echo fires, death watchers hear it and a Rise or Rebirth body
-  returns. (The two-pick aim, `secondTarget`, and the random heir, `randomSecond`, stay as general capabilities; no
-  Equipment uses either.)
+- **The Culling Knife destroys a non-Beast and a random Beast takes its stats** (owner balance 2026-12-15; from
+  2026-12-10 the granting Umbra took them). You pick one friendly minion that is NOT a Beast (`targetNotTribe`; an
+  All-types minion or one with Beast added is a Beast, so it is refused). One random friendly Beast takes its current
+  Attack and Health, doubled when Gilded: one seeded pick per use (`randomSecond` + `randomSecondTribe`), never the
+  picked minion and never the Umbra that granted the Knife (R-TARGET-03). With no other Beast on the board the Knife
+  cannot be used and nothing is paid. The stats land first, then the destroy is a real Shop death: its Echo fires,
+  death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim, `secondTarget`, stays as a general
+  capability; no Equipment uses it.)
+- **A card an End of Turn effect adds to your hand fires "card added to hand" reactions in that step**
+  (R-GAIN-CARD-EOT-01, 2026-12-15). Steward of Spells' copy fires Gangplank right then, so the buff is in that fight.
+- **A Quest's Discover can read "the tier above you"** (`aboveShopTier`, Time Capsule, owner 2026-12-15): your Shop
+  tier plus one when the Quest pays, capped at the run's top tier (6, or 7 with Tier 7 access).
 - **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
   in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
   carries its kept gains home to the hand card.

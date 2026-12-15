@@ -354,7 +354,7 @@ describe('Stopwatch: Start of Turn, a random minion of your most common type', (
     }
   });
   it('Pocket Watch keeps its Quest and still evolves into it', () => {
-    expect(def('n2_stopwatch').quest).toEqual({ goal: { kind: 'sell', count: 6 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } });
+    expect(def('n2_stopwatch').quest).toEqual({ goal: { kind: 'sell', count: 4 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } }); // owner balance 2026-12-15 (was 6)
     expect(def('n2_stopwatch_done').text).toBe('**Start of Turn:** get a random minion of your most common type.');
     expect(def('n2_stopwatch_done').effects).toEqual([{ on: 'startOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }]);
   });

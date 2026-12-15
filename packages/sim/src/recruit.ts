@@ -11027,6 +11027,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!spellId || !self) return;
     const def = CARD_INDEX[spellId];
     if (!def) return;
+    let copied = 0;
     for (let i = 0; i < gold(self) && ctx.state.hand.length < handCap(ctx.state); i++) {
       ctx.state.hand.push({
         uid: `b${ctx.state.uidSeq++}`,
@@ -11037,6 +11038,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
         keywords: [...def.keywords],
         golden: false,
       });
+      copied++;
+    }
+    // R-GAIN-CARD-EOT-01: the copy IS a card arriving in hand, so its `onGainCard` round (Gangplank) fires HERE, in
+    // this End of Turn step, under the ledger contract of `mintHandSpells` / `conjureToHand`. Left to `reduce`'s hand
+    // diff it fired after the fight had already been built, so the buff missed that fight and played with no beat.
+    for (let i = 0; i < copied; i++) {
+      const arrived = ctx.state.hand[ctx.state.hand.length - copied + i];
+      if (arrived) (ctx.state.gainCardFiredUids ??= []).push(arrived.uid);
+      fireOnGainCard(ctx.state, spellId);
     }
   },
 

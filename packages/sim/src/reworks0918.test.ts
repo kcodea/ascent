@@ -159,7 +159,7 @@ describe('Livewire — Whenever you cast a Shop spell, cast a Ruby on this and 2
 // ── 6. Paragon ────────────────────────────────────────────────────────────────────────────────────────────
 describe('Paragon — Whenever you trigger a Rally, give a minion of every type +3/+3 permanently, and improve (owner 2026-12-14; was +5/+5)', () => {
   it('prints +3/+3 and the factory pays +3/+3, improving by +3/+3', () => {
-    expect(CARD_INDEX['n2_paragon']!.text).toBe('Whenever you trigger a **Rally**, give a minion of **every type** **+3/+3** permanently. Permanently improve this.');
+    expect(CARD_INDEX['n2_paragon']!.text).toBe('Whenever you trigger a **Rally**, give a friendly minion of each type **+3/+3** permanently and improve this.'); // owner wording 2026-12-15
     expect(CARD_INDEX['n2_paragon']!.effects[0]!.params).toEqual({ attack: 3, health: 3, improve: 3 });
   });
 });

@@ -6,7 +6,7 @@ freely; the character limits are the stores'.
 ## Name
 
 - **ASCENT** (6 of 30 characters).
-- If the bare name is taken on either store: **ASCENT: Auto Battler** (20).
+- The App Store record was created 2026-12-15 as **ASCENT: Auto Battler** (20). Use the same name on Google Play.
 
 ## Apple
 

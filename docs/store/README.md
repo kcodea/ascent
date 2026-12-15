@@ -40,7 +40,8 @@ question on screen does not match, answer the question on screen and fix the dra
    an adaptive icon (foreground + background layers). The apps still carry Capacitor's placeholder icon and splash.
 3. **iPad: yes or no.** The draft assumes iPhone only at launch. Supporting iPad means iPad screenshots and testing
    the layout on a tablet.
-4. **Countries.** Draft assumes all countries. Note: some countries have loot-box rules; the game's packs are bought
+4. **Countries.** Draft assumes all countries except mainland China, where games need a government licence (to be
+   confirmed before launch). Note: some countries have loot-box rules; the game's packs are bought
    only with currency earned in play, which is the usual exemption.
 5. **Google's 12 testers** for the 14-day closed test (personal accounts must run one before going public).
 6. **The declarations**: content rights (you own or licensed everything, including AI-assisted art: see the site's

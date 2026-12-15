@@ -117,7 +117,7 @@ jobs:
 
   ios:
     if: ${{ github.event_name == 'pull_request' || inputs.platform == 'both' || inputs.platform == 'ios' }}
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

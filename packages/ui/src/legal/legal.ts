@@ -5,16 +5,17 @@
  * agree to terms before using chat. One notice on the main menu, once per device per version of the documents, and
  * two links under Settings > Account.
  *
- * NOTHING SHOWS WHILE `version` IS NULL. The documents are drafts (docs/legal/) and the pages do not exist yet; asking
- * a player to agree to a page that 404s would be worse than not asking. To switch it on: publish both pages at the
- * addresses below, then set `version` to that date (YYYY-MM-DD). Changing the date later asks everyone again.
+ * SWITCHED ON 2026-12-14 (owner: "deploy the site to production", then "Yes, open it"): both pages are live at the
+ * addresses below. `version` is the date of the documents players agreed to (apps/site/legal/*.md); change it only
+ * when the documents change in a way players should see again, because a new date asks EVERYONE again. Set to null,
+ * nothing shows: no notice, no Settings links.
  */
 import { create } from 'zustand';
 
 export interface LegalDocs { version: string | null; termsUrl: string; privacyUrl: string }
 
 export const LEGAL: LegalDocs = {
-  version: null,
+  version: '2026-12-14',
   termsUrl: 'https://projectascent.app/terms',
   privacyUrl: 'https://projectascent.app/privacy',
 };

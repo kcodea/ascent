@@ -2,8 +2,7 @@
 /**
  * TERMS AND PRIVACY NOTICE (R-LEGAL-NOTICE-01, owner 2026-12-14: "Yes, build it").
  * Pins:
- *  - nothing shows, in the notice or in Settings, while the documents are unpublished (version null), which is how
- *    this ships;
+ *  - nothing shows, in the notice or in Settings, while the documents are unpublished (version null);
  *  - once published: the notice shows on the main menu until I agree, never over a game, a replay or a Versus match;
  *  - I agree is remembered on the device for THAT version; a newer version asks again;
  *  - the window cannot be dismissed any other way; its two links and the two Settings rows open the right pages;
@@ -44,8 +43,8 @@ beforeEach(() => {
 afterEach(() => { ui?.unmount(); ui = null; vi.restoreAllMocks(); useGame.setState(prev); });
 
 describe('the rules', () => {
-  it('ships switched off, pointing at https pages', () => {
-    expect(LEGAL.version).toBeNull();
+  it('is switched on with a dated version, pointing at https pages', () => {
+    expect(LEGAL.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const u of [LEGAL.termsUrl, LEGAL.privacyUrl]) expect(new URL(u).protocol).toBe('https:');
     expect(LEGAL.termsUrl).not.toBe(LEGAL.privacyUrl);
   });
@@ -74,9 +73,6 @@ describe('the rules', () => {
 describe('the notice', () => {
   it('renders nothing while unpublished', () => {
     ui = mount(<TermsNotice docs={OFF} />);
-    expect(dialog()).toBeNull();
-    ui.unmount();
-    ui = mount(<TermsNotice />); // as shipped
     expect(dialog()).toBeNull();
   });
 

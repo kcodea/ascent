@@ -116,6 +116,16 @@ describe('the two documents and their pages', () => {
   });
 });
 
+describe('the home page', () => {
+  it('links both pages from its footer', () => {
+    const footer = /<footer id="get"[\s\S]*?<\/footer>/.exec(read('index.html'))?.[0] ?? '';
+    expect(footer).toContain('<a href="/terms">Terms of Service</a>');
+    expect(footer).toContain('<a href="/privacy">Privacy Policy</a>');
+    // Owner 2026-12-14: the AI Use page sits in the same footer row (the page itself arrives with kcodea/ascent#3160).
+    expect(footer).toContain('<a href="/ai">AI Use: Our Promise</a>');
+  });
+});
+
 describe('the gate between the site and the game', () => {
   // Read as text: the site never imports game code (boundary.test.ts).
   const gameLegal = resolve(SITE, '..', '..', ['packages', 'ui', 'src', 'legal', 'legal.ts'].join('/'));

@@ -31,6 +31,8 @@ export default defineConfig({
         main: resolve(ROOT, 'index.html'),
         terms: resolve(ROOT, 'terms/index.html'),
         privacy: resolve(ROOT, 'privacy/index.html'),
+        // The AI Use page, served at /ai.
+        ai: resolve(ROOT, 'ai.html'),
       },
     },
   },

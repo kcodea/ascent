@@ -1979,6 +1979,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
   abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never
   yourself; a guest is asked to sign in. Bots and generated opponents cannot be reported. Kept 180 days.
+- **Terms and privacy** (R-LEGAL-NOTICE-01): once per device, on the main menu, a player is asked to agree to the Terms of
+  Service and Privacy Policy, with a link to each. Never over a game. Both are also linked under Settings > Account.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity

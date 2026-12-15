@@ -1455,6 +1455,25 @@ html:not(.is-other, .is-mobile) .top :is(.download__platform, .download__note) {
   color: var(--muted);
 }
 
+/* Terms and privacy (R-LEGAL-PAGES-01): two quiet links under the last line of the page. */
+.get__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s4);
+  font-size: var(--fs-small);
+}
+
+.get__legal a {
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.get__legal a:hover {
+  color: var(--gold-light);
+}
+
 /* -- Wider screens ------------------------------------------------------------------------------------------ */
 
 @media (min-width: 420px) {

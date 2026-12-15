@@ -4366,7 +4366,7 @@ describe('Batch 7a combat runes (Rebirth / Aftershocks / Undertow / Mirror March
 });
 
 describe('Paragon (onRallyBuffOnePerTribe) scales with Rally doublers (owner 2026-08-14)', () => {
-  // Paragon buffs one minion of every tribe (+5/+5, owner 2026-09-18) whenever a friendly Rally fires. It is a
+  // Paragon buffs one minion of every tribe (+3/+3 and improving, owner 2026-12-14) whenever a friendly Rally fires. It is a
   // WATCHER on another minion, so the Rally doubler — which re-runs only the attacker's own effects — used to skip it.
   const board = (): BoardMinion[] => [
     { cardId: 'n2_paragon', attack: 1, health: 40 },
@@ -4374,7 +4374,7 @@ describe('Paragon (onRallyBuffOnePerTribe) scales with Rally doublers (owner 202
   ];
   const enemy = (): BoardMinion[] => [{ cardId: 'sandbag', attack: 0, health: 40 }];
   const paragonFires = (r: { events: CombatEvent[] }): number =>
-    r.events.filter((e) => e.type === 'buff' && e.attack === 5 && e.health === 5).length;
+    r.events.filter((e) => e.type === 'buff' && (e as { source?: string }).source === 'm0').length; // Paragon is slot 0; its grant grows per Rally
 
   it('the doubler makes Paragon fire per rally trigger (twice), not once', () => {
     const without = simulate(board(), enemy(), makeRng(1), CARD_INDEX, combatSide({ tier: 6, tribes: ALL_TRIBES }), combatSide({ tier: 1 }));

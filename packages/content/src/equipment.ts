@@ -838,7 +838,7 @@ export const HOARD: EquipmentDefinition = {
   name: 'Textbook',
   text: '**Discover** a Shop spell.',
   goldenText: '**Discover** a Shop spell, twice.',
-  baseCost: 2,
+  baseCost: 1, // owner balance 2026-12-15 (was 2)
   targetMode: 'none',
   effectId: 'equipmentDiscoverShopSpellOfTier',
   params: { count: 1, upTo: 1 },

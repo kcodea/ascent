@@ -58,7 +58,7 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect(quest('b2_silverback').goal).toMatchObject({ kind: 'rally', count: 8 });
     expect(def('b2_bloodmoon').effects[0]!.params).toMatchObject({ attack: 5, health: 6 });
     expect(quest('dm_smallprint').reward).toMatchObject({ kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' });
-    expect(quest('dm_sparky').goal).toMatchObject({ kind: 'damageDealt', count: 250 });
+    expect(quest('dm_sparky').goal).toMatchObject({ kind: 'play', count: 10, tribe: 'demon' }); // owner balance 2026-12-15 (was 250 damage)
     expect([def('dm_moshmellows').tier, def('dm_moshmellows').attack, def('dm_moshmellows').health]).toEqual([4, 5, 5]);
     expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([2, 2, 1]);
     expect(quest('d2_towncrier').goal).toMatchObject({ kind: 'shout', count: 4 });
@@ -72,7 +72,7 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect(def('d2_orivax').goldenText).toContain('**2** additional times');
   });
   it('no printed number disagrees with its data', () => {
-    for (const [id, n] of [['b2_packmother', 12], ['b2_hibernator', 7], ['b2_silverback', 8], ['dm_sparky', 250], ['d2_towncrier', 4], ['dw_goldminer', 35], ['k_littlebatty', 12]] as const) {
+    for (const [id, n] of [['b2_packmother', 12], ['b2_hibernator', 7], ['b2_silverback', 8], ['dm_sparky', 10], ['d2_towncrier', 4], ['dw_goldminer', 35], ['k_littlebatty', 12]] as const) {
       expect(def(id).text, id).toContain(`**${n}`);
       expect(def(id).goldenText, id).toContain(`**${n}`);
     }
@@ -164,12 +164,12 @@ describe('Sparkscale and Keeper Crumb', () => {
     expect(gains.length).toBeGreaterThan(0);
     for (const g of gains) expect([g.attack, g.health]).toEqual([2, 2]);
   });
-  it('Textbook (2): a Discover of Shop spells at or below your Shop tier', () => {
-    expect(EQUIPMENT_INDEX.hoard).toMatchObject({ name: 'Textbook', baseCost: 2 });
-    expect(def('d2_hoardkeeper').text).toBe('**Equip Textbook (2): Discover** a Shop spell.');
+  it('Textbook (1): a Discover of Shop spells at or below your Shop tier', () => {
+    expect(EQUIPMENT_INDEX.hoard).toMatchObject({ name: 'Textbook', baseCost: 1 }); // owner balance 2026-12-15 (was 2)
+    expect(def('d2_hoardkeeper').text).toBe('**Equip Textbook (1): Discover** a Shop spell.');
     const s0 = play(run([], [card('d2_hoardkeeper', 'h')], { tier: 5 }), 'h');
     const s = use(s0);
-    expect(s.embers).toBe(s0.embers - 2);
+    expect(s.embers).toBe(s0.embers - 1);
     const want = runSpells(s0).filter((c) => c.tier <= 5);
     expect(want.some((c) => c.tier < 5), 'the run has lower-tier Shop spells').toBe(true);
     const options = (s.discover as string[]).map((id) => CARD_INDEX[id]!);
@@ -277,7 +277,7 @@ describe('Tune-Up: refreshes the charge and nothing else', () => {
     expect(s.equipment?.nextUseDiscount, 'no discount is banked').toBeUndefined();
     const gold = s.embers;
     s = use(s);
-    expect(s.embers, 'the second use costs the full 2').toBe(gold - 2);
+    expect(s.embers, 'the second use costs the full 1').toBe(gold - 1);
     expect(def('sp_tuneup').cost).toBe(1);
   });
 });

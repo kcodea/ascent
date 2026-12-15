@@ -91,8 +91,8 @@ export const SET5_DRAGONS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'hoard' } }],
-    text: '**Equip Textbook (2): Discover** a Shop spell.',
-    goldenText: '**Equip Textbook (2): Discover** a Shop spell, twice.',
+    text: '**Equip Textbook (1): Discover** a Shop spell.',
+    goldenText: '**Equip Textbook (1): Discover** a Shop spell, twice.',
   },
   {
     // QUEST (spells cast in combat by your side). The "becomes" reward is an evolve into a form with the same name.

@@ -17,7 +17,7 @@ const LEFT = [
   'd2_cinderchef', 'd2_embermouth', 'd2_riverdrake', 'd2_roarcollector',
   'k_portsmith', 'k_tunnelcharger',
   'dw_bigbrainbilly', 'dw_sharpshooter', 'dw3_striker', 'dw_aleus', 'dw_foreman',
-  'dm_curator',
+  'dm_agent', // owner balance 2026-12-15: Appetite Agent out, Soul Defiler (dm_curator) back in
   'dm_leech', // owner balance 2026-12-11
 ] as const;
 const JOINED = [
@@ -136,11 +136,11 @@ describe('Cascades census', () => {
       kobold: [3, 3, 6, 7, 6, 5, 2],
       dragon: [2, 4, 5, 5, 7, 7, 2], // Roomworks T4 → T6 (owner 2026-12-03)
       beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [2, 4, 5, 7, 6, 6, 2], // 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
+      demon: [2, 3, 5, 7, 7, 6, 2], // 2026-12-15: Appetite Agent out (T2), Soul Defiler in (T5). 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
       dwarf: [3, 3, 5, 6, 7, 6, 2], // 2026-12-11: Pourman T3 → T2; Foamguard out and Beer Gut Bud in (both T5)
       neutral: [3, 4, 5, 8, 7, 3, 5],
     });
-    expect(curve(cascades.buyable)).toEqual([15, 21, 32, 39, 40, 31, 15]);
+    expect(curve(cascades.buyable)).toEqual([15, 20, 32, 39, 41, 31, 15]);
   });
 
   it('seventeen Quest minions', () => {

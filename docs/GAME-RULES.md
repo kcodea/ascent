@@ -3541,7 +3541,7 @@ keeps the roster and the rune pool it had.
   takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
 - **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
-  Kringle, the Curator, and Leech since 2026-12-11) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
+  Kringle, Leech since 2026-12-11, and Appetite Agent since 2026-12-15, when Soul Defiler, the Curator, came back in) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
   plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg Runner, Pourman, Champion
   Inu, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend, Titan Sculptor, and Beer Gut Bud, who
   took Foamguard's place on 2026-12-11), plus the new cards. 193 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts,
@@ -3760,11 +3760,11 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
     Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
     Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
     turn the fight ends, and the gain is kept.
-  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is 250 damage. Moshmellows
+  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is to play 10 Demons (2026-12-15; it was 250 damage). Moshmellows
     is Tier 4, 5/5. Fine Dining is Tier 2, 2/1. **Napkin** is aimed at a friendly Demon (Fine Dining included), who
     Consumes one random Shop minion; with no minion in the Shop it cannot be used. Leech is not in Cascades.
   - *Dragons.* Sparkscale's Rally casts Growth. Earphones's Quest is 4 Shouts. Keeper Crumb's Equipment is **Textbook
-    (2)**: Discover a Shop spell at or below your Shop tier.
+    (1, was 2 until 2026-12-15)**: Discover a Shop spell at or below your Shop tier.
   - *Dwarves.* Piggy's reward is +1 max Gold. Pluck's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
   - *Kobolds.* **Little Batty** (Tier 5, 4/9) takes Gem Bastion's place: "Quest: cast 12 Rubies on this. Reward:
     Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a

@@ -25,6 +25,7 @@ export const NATIVE_INPUTS = [
   'android/app/src/main/java/com/kcodea/ascent/MainActivity.java',
   'ios/App/App/Info.plist',
   'ios/App/App/AppDelegate.swift',
+  'ios/ExportOptions.plist',
 ] as const;
 
 function hashNativeInputs(): string {

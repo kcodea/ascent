@@ -55,7 +55,7 @@ describe('the Cascades Beasts as content', () => {
     const rows: [string, string, number, number, number][] = [
       ['b2_cluck', 'Cluck', 1, 1, 1], ['b2_warcolt', 'War Colt', 3, 3, 4], ['b2_fetch', 'Fetch', 3, 3, 3],
       ['b2_packmother', 'Pack Mother', 3, 3, 4], ['b2_hibernator', 'Hibernator', 4, 3, 3], ['b2_houndmaster', 'Houndmaster', 4, 4, 4],
-      ['b2_packelder', 'Umbra', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 6, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
+      ['b2_packelder', 'Umbra', 5, 5, 6], ['b2_beastmaster', 'Beastmaster', 5, 6, 7], ['b2_silverback', 'Silverback', 6, 7, 9],
       ['b2_bloodmoon', 'Bloodmoon', 7, 10, 8],
     ];
     const buyable = poolFor('set5').buyable.map((c) => c.id);

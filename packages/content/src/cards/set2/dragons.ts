@@ -264,9 +264,9 @@ export const SET2_DRAGONS: CardDef[] = [
     keywords: [],
     // Owner balance batch 2026-10-10: +2/+2 → +3/+2.
     // Owner balance 2026-12-10: "give your other dragons +3/+3" (was +3/+2, itself included).
-    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 3, health: 3, includeSelf: false } }],
-    text: '**Shout:** give your other **Dragons +3/+3**.',
-    goldenText: '**Shout:** give your other **Dragons +6/+6**.',
+    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 2, health: 2, includeSelf: false } }],
+    text: '**Shout:** give your other **Dragons +2/+2**.',
+    goldenText: '**Shout:** give your other **Dragons +4/+4**.',
   },
   {
     // Tier-1 Rally that feeds on Shop spells (owner 2026-11-15): each swing grows it by +1/+1 for every Shop spell

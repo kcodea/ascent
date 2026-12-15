@@ -422,8 +422,8 @@ export const SET2_BEASTS_LATE: CardDef[] = [
     health: 9,
     keywords: [],
     // Owner card notes 2026-11-29 (every set): every 5 minions bought (was 4).
-    effects: [{ on: 'cardsBought', do: 'goldSpentGrantTribeMinion', params: { every: 5, minionsOnly: true, tribe: 'beast', count: 1 } }],
-    text: 'When you buy **5 minions**, get a random **Beast**.',
-    goldenText: 'When you buy **5 minions**, get **2** random **Beasts**.',
+    effects: [{ on: 'cardsPlayed', do: 'goldSpentGrantTribeMinion', params: { every: 5, minionsOnly: true, tribe: 'beast', count: 1 } }],
+    text: 'When you play **5 minions**, get a random **Beast**.',
+    goldenText: 'When you play **5 minions**, get **2** random **Beasts**.',
   },
 ];

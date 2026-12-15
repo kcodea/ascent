@@ -46,7 +46,7 @@ describe('R-AURA-03 texts: "Give all Friendly and summoned Beasts +X/+Y" replace
   const TEXT: Record<string, [string, string | undefined]> = {
     // Kennelmaster left this family on 2026-11-14 (owner rework, R-KENNEL-01): pinned in kennelmasterSummon1114.test.ts.
     // Grim gained "Improves with Spell Power." on 2026-11-29 (owner card notes, every set); the template sentence is unchanged.
-    grim: ['**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.', '**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.'],
+    grim: ['**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.', '**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.'],
     b2_armadiyo: ['**Taunt. Echo:** Give all Friendly and summoned Beasts **+2/+4**.', '**Taunt. Echo:** Give all Friendly and summoned Beasts **+4/+8**.'],
     trophystalker: ['**Rally:** Give all Friendly and summoned Beasts **+5/+5**. Improve this by **+5/+5** whenever Trophy Stalker attacks.', undefined],
   };
@@ -73,35 +73,35 @@ describe('R-AURA-03 texts: "Give all Friendly and summoned Beasts +X/+Y" replace
     expect(RUNE_INDEX['rune_beastial_swarm']!.text).not.toMatch(/this combat/);
   });
 
-  it('Grim keeps its tier and stats, is a +8/+8 Echo that folds spell power (2026-11-29), and is still in both pools', () => {
+  it('Grim is Tier 4 7/1 (owner 2026-12-15; was Tier 5), is a +6/+5 Echo that folds spell power (2026-11-29), and is still in both pools', () => {
     const g = CARD_INDEX['grim']!;
-    expect([g.tier, g.attack, g.health]).toEqual([5, 7, 1]);
-    expect(g.effects).toEqual([{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8, spellPower: true } }]);
+    expect([g.tier, g.attack, g.health]).toEqual([4, 7, 1]);
+    expect(g.effects).toEqual([{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 6, health: 5, spellPower: true } }]);
     expect(poolFor('set1').buyable.some((c) => c.id === 'grim')).toBe(true);
     expect(poolFor('set2').buyable.some((c) => c.id === 'grim')).toBe(true);
   });
 });
 
 // ── combat-only application ──────────────────────────────────────────────────────────────────────────────
-describe('Grim in COMBAT: all your Beasts +8/+8 for the fight, later summons included', () => {
-  it('buffs every living Beast (not the non-Beasts), gilded +16/+16', () => {
+describe('Grim in COMBAT: all your Beasts +6/+5 for the fight, later summons included', () => {
+  it('buffs every living Beast (not the non-Beasts), gilded +12/+10', () => {
     for (const golden of [false, true]) {
       const r = sim([bm('grim', 'G', 1, 1, { golden }), bm('alley', 'A', 1, 900), bm('sandbag', 'N', 0, 900)], wall);
-      const want = golden ? 16 : 8;
-      expect(buffs(r).some((b) => b.target === uidAt(r, 1) && b.attack === want && b.health === want), `Beast +${want}`).toBe(true);
+      const [wa, wh] = golden ? [12, 10] : [6, 5];
+      expect(buffs(r).some((b) => b.target === uidAt(r, 1) && b.attack === wa && b.health === wh), `Beast +${wa}/+${wh}`).toBe(true);
       expect(buffs(r).some((b) => b.target === uidAt(r, 2) && b.source === uidAt(r, 0)), 'the non-Beast is untouched by Grim').toBe(false);
     }
   });
 
   it('a Beast summoned AFTER Grim died still gets it (the rest-of-combat aura)', () => {
-    // Grim dies first; Mama Pup dies later and summons two Pups — both enter with +8/+8.
+    // Grim dies first; Mama Pup dies later and summons two Pups — both enter with +6/+5.
     const r = sim([bm('grim', 'G', 1, 1), bm('pack', 'P', 1, 3)], [{ cardId: 'sandbag', attack: 5, health: 90000 }]);
     const grimDeath = r.events.findIndex((e) => e.type === 'death' && e.target === uidAt(r, 0));
     const pups = r.events.map((e, i) => ({ e, i })).filter(({ e, i }) => i > grimDeath && e.type === 'summon' && e.minion.cardId === 'pup');
     expect(pups.length).toBeGreaterThan(0);
     for (const { e } of pups) {
       const uid = e.type === 'summon' ? e.minion.uid : '';
-      expect(buffs(r).some((b) => b.target === uid && b.attack === 8 && b.health === 8)).toBe(true);
+      expect(buffs(r).some((b) => b.target === uid && b.attack === 6 && b.health === 5)).toBe(true);
     }
   });
 
@@ -117,27 +117,27 @@ describe('Grim in COMBAT: all your Beasts +8/+8 for the fight, later summons inc
     expect(s.beastBuyHp ?? 0).toBe(0);
   });
 
-  it('THE ENGRAVE EXCEPTION: an Engraved Beast keeps the fight\'s +8/+8', () => {
+  it('THE ENGRAVE EXCEPTION: an Engraved Beast keeps the fight\'s +6/+5', () => {
     const r = sim([bm('grim', 'G', 1, 1), bm('alley', 'A', 1, 900, { keywords: ['EG'] })], wall);
     const perma = (r.playerPermaBuffs ?? []).filter((p) => p.sourceUid === 'A');
-    expect(perma.reduce((n, p) => n + p.attack, 0)).toBeGreaterThanOrEqual(8);
+    expect(perma.reduce((n, p) => n + p.attack, 0)).toBeGreaterThanOrEqual(6);
     const s = settleOnto([bc('G', 'grim'), bc('A', 'alley', { keywords: ['EG'] })], r);
     const a = s.board.find((c) => c.uid === 'A')!;
-    expect(a.attack).toBeGreaterThanOrEqual(CARD_INDEX['alley']!.attack + 8);
+    expect(a.attack).toBeGreaterThanOrEqual(CARD_INDEX['alley']!.attack + 6);
     expect(s.beastBuyAtk ?? 0, 'still no run-wide channel').toBe(0);
   });
 });
 
 // ── Grim in the SHOP ─────────────────────────────────────────────────────────────────────────────────────
 describe('Grim in the SHOP: every warband Beast gains it permanently (owner: "any beast in the warband would get the stats")', () => {
-  it('a Shop-fired Echo (Ossuary-class proc) buffs every warband Beast, Grim included, +8/+8 (gilded +16/+16), and no non-Beast', () => {
+  it('a Shop-fired Echo (Ossuary-class proc) buffs every warband Beast, Grim included, +6/+5 (gilded +12/+10), and no non-Beast', () => {
     for (const golden of [false, true]) {
       const s = shopRun([bc('g', 'grim', { golden }), bc('t', 'b2_trex'), bc('n', 'sandbag')], { hand: [bc('h', 'alley')] });
       fireRecruitDeathrattlesForTest(s, s.board.find((c) => c.uid === 'g')!);
-      const want = golden ? 16 : 8;
+      const [want, wantH] = golden ? [12, 10] : [6, 5];
       expect(s.deathrattlesTriggered, 'tallied').toBe(1);
       const t = s.board.find((c) => c.uid === 't')!;
-      expect([t.attack, t.health]).toEqual([CARD_INDEX['b2_trex']!.attack + want, CARD_INDEX['b2_trex']!.health + want]);
+      expect([t.attack, t.health]).toEqual([CARD_INDEX['b2_trex']!.attack + want, CARD_INDEX['b2_trex']!.health + wantH]);
       expect(s.board.find((c) => c.uid === 'g')!.attack, 'the living Grim too').toBe(CARD_INDEX['grim']!.attack + want);
       expect(s.board.find((c) => c.uid === 'n')!.attack, 'non-Beast untouched').toBe(CARD_INDEX['sandbag']!.attack);
       // "your Beasts" in the Shop means the warband (the board) — the convention every Shop tribe grant uses.
@@ -149,19 +149,19 @@ describe('Grim in the SHOP: every warband Beast gains it permanently (owner: "an
   it('the Shop buff is permanent: it survives the next fight and settle', () => {
     const s = shopRun([bc('g', 'grim'), bc('t', 'b2_trex')]);
     fireRecruitDeathrattlesForTest(s, s.board.find((c) => c.uid === 'g')!);
-    const r = sim([bm('b2_trex', 't', CARD_INDEX['b2_trex']!.attack + 8, CARD_INDEX['b2_trex']!.health + 8)], wall);
+    const r = sim([bm('b2_trex', 't', CARD_INDEX['b2_trex']!.attack + 6, CARD_INDEX['b2_trex']!.health + 5)], wall);
     const settled = settleOnto(s.board, r);
-    expect(settled.board.find((c) => c.uid === 't')!.attack).toBe(CARD_INDEX['b2_trex']!.attack + 8);
+    expect(settled.board.find((c) => c.uid === 't')!.attack).toBe(CARD_INDEX['b2_trex']!.attack + 6);
   });
 
   it('SYLUS doubles it in BOTH phases', () => {
-    // Shop: Sylus re-fires the Echo → +8/+8 twice on the warband Beast.
+    // Shop: Sylus re-fires the Echo → +6/+5 twice on the warband Beast.
     const s = shopRun([bc('sy', 'sylus'), bc('g', 'grim'), bc('t', 'b2_trex')]);
     fireRecruitDeathrattlesForTest(s, s.board.find((c) => c.uid === 'g')!);
-    expect(s.board.find((c) => c.uid === 't')!.attack).toBe(CARD_INDEX['b2_trex']!.attack + 16);
-    // Combat: two +8/+8 buff events from Grim on the surviving Beast.
+    expect(s.board.find((c) => c.uid === 't')!.attack).toBe(CARD_INDEX['b2_trex']!.attack + 12);
+    // Combat: two +6/+5 buff events from Grim on the surviving Beast.
     const r = sim([bm('grim', 'G', 1, 1), bm('alley', 'A', 1, 900), bm('sylus', 'S', 1, 900)], wall);
-    const fromGrim = buffs(r).filter((b) => b.target === uidAt(r, 1) && b.source === uidAt(r, 0) && b.attack === 8 && b.health === 8);
+    const fromGrim = buffs(r).filter((b) => b.target === uidAt(r, 1) && b.source === uidAt(r, 0) && b.attack === 6 && b.health === 5);
     expect(fromGrim).toHaveLength(2);
   });
 });

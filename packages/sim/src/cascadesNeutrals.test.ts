@@ -109,8 +109,8 @@ describe('Stopwatch', () => {
 describe('White Belt Walter (owner 2026-12-15): play 5 minions, Discover a spell and a minion', () => {
   const W = 'n2_whitebeltwalter';
   const kinds = (st: RunState): string[] => [...(st.discover ?? [])].length === 0 ? [] : [st.discover!.every((id) => !!CARD_INDEX[id]!.spell) ? 'spell' : 'minion'];
-  it('is a Tier 5 Neutral 7/7 whose Quest is 5 minions of any type', () => {
-    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 5, attack: 7, health: 7 });
+  it('is a Tier 6 Neutral 7/7 (owner 2026-12-15, was Tier 5) whose Quest is 5 minions of any type', () => {
+    expect(CARD_INDEX[W]).toMatchObject({ name: 'White Belt Walter', tribe: 'neutral', tier: 6, attack: 7, health: 7 });
     expect(CARD_INDEX[W]!.quest).toEqual({ goal: { kind: 'play', count: 5 }, reward: { kind: 'discover', withSpell: true } });
   });
   it('counts each minion played, whatever its type', () => {
@@ -136,7 +136,7 @@ describe('White Belt Walter (owner 2026-12-15): play 5 minions, Discover a spell
   });
 });
 
-describe('Gilligan (owner 2026-12-15): activate an Equipment, give your minions +5/+5 and improve this', () => {
+describe('Gilligan (owner 2026-12-15): activate an Equipment, get a Tune-Up', () => {
   const G = 'n2_gilligan';
   /** Frank on the board grants Bloodpot (aimed at the filler x); Gilligan g stands armed beside them. */
   const staged = (gOver: Partial<BoardCard> = {}, over: Partial<RunState> = {}): RunState => {
@@ -144,42 +144,39 @@ describe('Gilligan (owner 2026-12-15): activate an Equipment, give your minions 
     s = play(s, 'f');
     return act(s, { type: 'selectEquipment', equipmentId: BLOODPOT.id });
   };
-  const gained = (before: RunState, after: RunState, uid: string): [number, number] => [at(after, uid).attack - at(before, uid).attack, at(after, uid).health - at(before, uid).health];
+  const tuneUps = (st: RunState): number => st.hand.filter((c) => c.cardId === 'sp_tuneup').length;
 
-  it('is a Tier 6 Neutral 10/9 whose Quest is one Equipment activation', () => {
+  it('is a Tier 6 Neutral 10/9 whose Quest is one Equipment activation and whose Reward is a Tune-Up', () => {
     expect(CARD_INDEX[G]).toMatchObject({ name: 'Gilligan', tribe: 'neutral', tier: 6, attack: 10, health: 9 });
-    expect(CARD_INDEX[G]!.quest).toEqual({ goal: { kind: 'equipment', count: 1 }, reward: { kind: 'boardBuffImprove', attack: 5, health: 5, improve: 5 } });
+    expect(CARD_INDEX[G]!.quest).toEqual({ goal: { kind: 'equipment', count: 1 }, reward: { kind: 'card', cardId: 'sp_tuneup' } });
+    expect(CARD_INDEX[G]!.text).toBe('**Quest:** activate an **Equipment**. **Reward:** get a **Tune-Up**.');
   });
-  it('the first payout gives your minions +5/+5 and improves the next one', () => {
+  it('the activation pays one Tune-Up into your hand, and no stats', () => {
     const s = staged();
     const after = activate(s, 'x');
     expect(after).not.toBe(s);
     expect(at(after, 'g').minionQuestDone).toBe(true);
-    expect(gained(s, after, 'g')).toEqual([5, 5]);
-    expect(gained(s, after, 'f')).toEqual([5, 5]);
-    expect(after.questBuffImprove).toEqual({ [G]: 1 });
+    expect(tuneUps(after) - tuneUps(s)).toBe(1);
+    expect([at(after, 'g').attack, at(after, 'g').health]).toEqual([at(s, 'g').attack, at(s, 'g').health]);
+    expect(after.questBuffImprove).toBeUndefined();
   });
-  it('a later Gilligan (or a reset one) gives +10/+10, then +15/+15', () => {
-    const second = staged({}, { questBuffImprove: { [G]: 1 } });
-    const a2 = activate(second, 'x');
-    expect(gained(second, a2, 'g')).toEqual([10, 10]);
-    expect(a2.questBuffImprove).toEqual({ [G]: 2 });
-    const third = staged({}, { questBuffImprove: { [G]: 2 } });
-    expect(gained(third, activate(third, 'x'), 'g')).toEqual([15, 15]);
-  });
-  it('Gilded doubles the grant and improves twice', () => {
+  it('Gilded: two Tune-Ups', () => {
     const s = staged({ golden: true });
-    const after = activate(s, 'x');
-    expect(gained(s, after, 'g')).toEqual([10, 10]);
-    expect(after.questBuffImprove).toEqual({ [G]: 2 });
+    expect(tuneUps(activate(s, 'x')) - tuneUps(s)).toBe(2);
+  });
+  it('the Tune-Up it gives refreshes the Equipment it was earned with', () => {
+    const once = activate(staged(), 'x');
+    const tu = once.hand.find((c) => c.cardId === 'sp_tuneup')!;
+    const tuned = play(once, tu.uid);
+    expect(tuned).not.toBe(once);
+    expect(activate(tuned, 'x'), 'the charge is back').not.toBe(tuned);
   });
   it('pays once: a second activation with the Quest paid gives nothing more', () => {
     const s = withRune('rune_tool_belt', staged());
     const once = activate(s, 'x');
     const twice = activate(once, 'x');
     expect(twice).not.toBe(once);
-    expect(gained(once, twice, 'g')).toEqual([0, 0]);
-    expect(twice.questBuffImprove).toEqual({ [G]: 1 });
+    expect(tuneUps(twice)).toBe(tuneUps(once));
   });
 });
 

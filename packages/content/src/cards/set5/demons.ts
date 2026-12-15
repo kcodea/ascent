@@ -16,14 +16,14 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_smallprint',
     name: 'Small Print',
     tribe: 'demon',
-    tier: 1,
+    tier: 2, // owner balance 2026-12-15 (was Tier 1, Consume 4)
     attack: 1,
     health: 2,
     keywords: [],
     effects: [],
-    quest: { goal: { kind: 'consume', count: 4 }, reward: { kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' } },
-    text: '**Quest:** **Consume 4** minions. **Reward:** **Discover** a **Demon** from **Tier 3 or 4**.',
-    goldenText: '**Quest:** **Consume 4** minions. **Reward:** **Discover 2 Demons** from **Tier 3 or 4**.',
+    quest: { goal: { kind: 'consume', count: 3 }, reward: { kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' } },
+    text: '**Quest:** **Consume 3** minions. **Reward:** **Discover** a **Demon** from **Tier 3 or 4**.',
+    goldenText: '**Quest:** **Consume 3** minions. **Reward:** **Discover 2 Demons** from **Tier 3 or 4**.',
   },
   {
     // EQUIP, aimed at a friendly DEMON, who Consumes one random Shop minion (owner balance 2026-12-11; it was: aim at a
@@ -31,7 +31,7 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_finedining',
     name: 'Fine Dining',
     tribe: 'demon',
-    tier: 2, // owner balance 2026-12-11 (was Tier 3, 3/4)
+    tier: 1, // owner balance 2026-12-15 (was Tier 2); 2026-12-11 (was Tier 3, 3/4)
     attack: 2,
     health: 1,
     keywords: [],
@@ -57,7 +57,7 @@ export const SET5_DEMONS: CardDef[] = [
     id: 'dm_moshmellows',
     name: 'Moshmellows',
     tribe: 'demon',
-    tier: 4, // owner balance 2026-12-11 (was Tier 5, 6/5)
+    tier: 3, // owner balance 2026-12-15 (was Tier 4); 2026-12-11 (was Tier 5, 6/5)
     attack: 5,
     health: 5,
     keywords: [],

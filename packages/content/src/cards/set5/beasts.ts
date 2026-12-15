@@ -116,7 +116,7 @@ export const SET5_BEASTS: CardDef[] = [
     id: 'b2_beastmaster',
     name: 'Beastmaster',
     tribe: 'beast',
-    tier: 6,
+    tier: 5, // owner balance 2026-12-15 (was Tier 6)
     attack: 6,
     health: 7,
     keywords: [],

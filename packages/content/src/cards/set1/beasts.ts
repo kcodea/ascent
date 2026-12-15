@@ -112,16 +112,16 @@ export const BEASTS: CardDef[] = [
     id: 'grim',
     name: 'Grim',
     tribe: 'beast',
-    tier: 5,
+    tier: 4, // owner balance 2026-12-15 (was Tier 5, +8/+8)
     attack: 7,
     health: 1,
     keywords: [],
     // Owner card notes 2026-11-29 (every set): "Improves with Spell Power." `spellPower: true` adds the run's Shop-spell power
     // to the base grant, per stat, when the Echo fires (Gilded doubles the total). The printed +8/+8 is the live value on
     // both text chains (`spellPowerEchoText`).
-    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8, spellPower: true } }],
-    text: '**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.',
-    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.',
+    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 6, health: 5, spellPower: true } }],
+    text: '**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.',
+    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.',
   },
   {
     id: 'shaper',

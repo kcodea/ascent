@@ -22085,4 +22085,30 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-MOBILE-PACK-01',
+    title: 'Every release carries the phone version of the game, built from the same build as the desktop release',
+    statement:
+      'Every release publishes the phone pack (ASCENT-phone.zip) and its manifest (phone.json) beside the desktop files, so the phone apps and the PC app update from one release. '
+      + 'The phone pack is made from the very web build the desktop release uses, with only the full-size images that have a phone-sized copy left out, and with the game\'s start page at the top of the zip. '
+      + 'The manifest names the release version, the app shell version the pack needs, and the zip\'s exact size and checksum, and is written only when the zip is exactly the files that were staged. '
+      + 'A release is not published without both phone files, and is not reported as shipped until the published manifest names the new version and the published zip is the size it names.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, asked "Want me to start on publishing the phone version of the game with each release?"', quote: 'Yes, start it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10, the original ask for the mobile apps', quote: 'we would also need to be able to update it at the same time we update the PC version' },
+      { kind: 'code', ref: 'apps/mobile/pack/phonePackBuild.mjs (stage + manifest); .github/workflows/desktop-release.yml step "Build the phone pack", artifact ascent-phone-<version>, publish job; apps/desktop/ship/shipLib.mjs (RELEASE_ASSETS, phoneFeedProblem, phoneZipProblem); scripts/ship.mjs step 7' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/phone-pack-release). The release workflow stages, zips and checks the phone pack on every run, pull requests included; a publish run attaches both files; ship requires them on the draft and checks the published feed. '
+      + 'A local dry run on a real production build gave 7,048 files, 291 MB staged, a 270 MB zip. '
+      + 'PARTIAL: no real release has carried the pack yet (the first Ship Ascent after this merges is the first), no phone has downloaded one, and nothing checks that the game inside the pack never asks for an image that was left out, beyond the shell forcing the phone art path (R-MOBILE-SHELL-01). '
+      + 'A failure building the phone pack fails the release run, so it also holds the desktop release.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/mobile/pack/phonePackBuild.test.ts', 'apps/desktop/ship/shipLib.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

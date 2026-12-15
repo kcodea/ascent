@@ -3757,6 +3757,7 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       // `equipmentActivated` watchers (Rig, set 3 Neutrals 2026-09-18): the player USED an Equipment — once per
       // activation, after its own triggers, before any Counterrotation re-fire (which is not the player pressing).
       fireEquipmentActivated(s, def.id);
+      tickMinionQuests(s, 'equipment', 1); // QUEST (minion keyword): "activate Equipment" (Gilligan), once per activation
       // RUNE OF THE OPENED VAULT (Set 3 Dragon Epic, owner 2026-10-21): activating Jar of Secrets arms the next Whisper
       // cast from hand to cast twice. One charge at most ("your next Whisper"): a second activation before it is spent
       // changes nothing. Only a real activation arms it (a free fire, such as Rune of Dismantling's, is not one).

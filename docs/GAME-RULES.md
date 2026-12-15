@@ -3786,6 +3786,12 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **White Belt Walter** (Tier 5 Neutral, 7/7; owner 2026-12-15). Quest: play 5 minions, of any type. Reward: Discover
+  a spell, then Discover a minion from your Shop tier. Gilded: two of each.
+- **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: your
+  board minions get +5/+5, then the Reward improves by +5/+5 for the rest of the run (`questBuffImprove`, by card).
+  The next Gilligan to pay, another copy or the same one reset by Again!, gives +10/+10, then +15/+15. Gilded doubles
+  the grant and improves twice. The card prints the current grant.
 - **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
   goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
   with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the

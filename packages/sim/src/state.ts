@@ -962,6 +962,9 @@ export interface RunState {
    *  `maxEmbers` bump — which the per-wave `Math.max(maxEmbers, min(cap, …))` re-levels to the cap when it's
    *  below it — this is added on top of the capped value every turn, so a below-cap grant stays permanent. */
   maxGoldBonus?: number;
+  /** How many times each `boardBuffImprove` Quest Reward has paid this run, by card id (Gilligan, owner 2026-12-15:
+   *  "every future Gilligan (or a reset Gilligan) will improve by 5/5 each time"). A Gilded payout counts 2. Absent = 0. */
+  questBuffImprove?: Record<string, number>;
   /** Total max-Gold Soulsman has earned this run (cumulative across combats) — surfaced on Soulsman's
    *  card as a "gained X Gold" metric. Absent on old saves = 0. */
   soulsmanGold?: number;

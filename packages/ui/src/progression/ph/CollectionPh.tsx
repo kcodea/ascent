@@ -136,6 +136,15 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
   const compact = useSyncExternalStore(subscribeCompact, readCompact, readCompact);
   const [sheet, setSheet] = useState(false);
   const railRef = useRailEdges(compact);
+  // The picked category stays in the strip's view (a strip that slides could hold it past the edge).
+  useEffect(() => {
+    const rail = railRef.current;
+    const on = compact ? rail?.querySelector<HTMLElement>('.phc-cat.sel') : null;
+    if (!rail || !on || typeof rail.scrollTo !== 'function') return;
+    const r = rail.getBoundingClientRect(), c = on.getBoundingClientRect();
+    const k = r.width > 0 ? rail.clientWidth / r.width : 1; // screen size to layout size
+    rail.scrollTo({ left: rail.scrollLeft + (c.left + c.width / 2 - r.left - r.width / 2) * k, behavior: 'smooth' });
+  }, [compact, v.category]);
   const pageOnPick = v.onPick;
   const pick = useCallback((id: string) => { pageOnPick(id); setSheet(true); }, [pageOnPick]);
   const closeSheet = useCallback(() => { sfx.pulse(); setSheet(false); }, []);

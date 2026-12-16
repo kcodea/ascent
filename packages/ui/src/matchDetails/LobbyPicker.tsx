@@ -12,6 +12,7 @@
  * cosmetics").
  */
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { isPhone } from '../deviceClass';
 import { ANCIENTS, type MatchDetails, type MatchSeat } from '@game/sim';
 import type { BoardMinion } from '@game/core';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -170,7 +171,7 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
             <span className="lp-tile-head">
               <span className="lp-chip-portrait"><SeatPortrait heroId={seat.heroId} skins={seatSkinsOf(seat, own, showOpp)} self={!!seat.self && own} /></span>
               <span className="lp-chip-txt">
-                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{seatFate(seat, details)}</span>}</span>
+                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{isPhone() ? seatFate(seat, details)!.replace('Out on ', '') : seatFate(seat, details)}</span>}</span>
                 <span className="lp-chip-name">{seatName(seat, own)}</span>
               </span>
               {/* The seat's Ancient: its face in the hero power frame, top right, the portrait's size (R-LOBBY-TILE-ANCIENT-01). */}

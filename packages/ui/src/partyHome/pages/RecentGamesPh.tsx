@@ -75,7 +75,7 @@ const TABS = [
 
 /** How many hero options the filter shows on the header line before the rest fold into More ("All heroes" and More count):
  *  one row on every screen (round 5 critic). Read once per render from the window width, never per frame. */
-export const heroFilterMax = (): number => (isPhone() ? 4 : typeof window !== 'undefined' && window.innerWidth < 1600 ? 5 : 7);
+export const heroFilterMax = (): number => (isPhone() ? 2 : typeof window !== 'undefined' && window.innerWidth < 1600 ? 5 : 7);
 
 export function RecentGamesPh(given: RecentGamesPhProps) {
   // A TAB SWITCH NEVER BLANKS THE PAGE (round 11 critic): while the next feed is read, the last one stays up (tabs already

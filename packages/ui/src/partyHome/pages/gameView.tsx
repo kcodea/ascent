@@ -160,7 +160,7 @@ export const GameList = memo(function GameList({ items, selected, onPick, label,
               {it.sub && <span className="phk-rowsub">{it.sub}</span>}
               {/* The date under the hero line; the rank and MMR change are the game's own to show (owner 2026-11-06: "remove the
                   date from the right and place it under the left column, delete the other stuff in that column"). */}
-              {it.when && <span className="rgp-when">{it.when}</span>}
+              {it.when && <span className="rgp-when">{isPhone() ? it.when.replace(/, \d.*$/, '') : it.when}</span>}
             </span>
           </div>
         )}

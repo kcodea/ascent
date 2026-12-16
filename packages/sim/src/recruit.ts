@@ -15262,6 +15262,12 @@ export function landBorrowed(state: RunState, card: BoardCard, at: number): void
     },
     () => { state.board.splice(at, 0, card); },
   );
+  // It dies next, but it WAS played (R-LOAN-PLAY-01): Quest minions, the play meters and the "whenever you play"
+  // watchers hear it like any other play, before the death beat.
+  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(card), card.uid);
+  noteEldersVoicePlay(state, card);
+  countMinionPlay(state, card);
+  fireMinionPlayWatchers(state, card);
   state.pendingDeath = { uid: card.uid, kind: 'loan' };
 }
 
@@ -18516,14 +18522,11 @@ export function fireEquip(ctx: RecruitContext, played: BoardCard): void {
   }
 }
 
-export function playCard(state: RunState, played: BoardCard): void {
-  // QUEST (minion keyword): "play N <type>" on every Quest minion already on the board (never its own play).
-  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
-  noteEldersVoicePlay(state, played); // Elder's Voice: the turn's first PLAYED Shout card is remembered
-  syncRunTribes(state); // Rune of Drakko: the played body (and every other copy) carries the run's type overrides before any trigger reads tribes
-  syncUnity(state); // Rune of Unity: the played body may complete the full house, before any of its triggers read tribes
-  state.karwindFlash = []; // Karwind's battlecry-triggered buff repopulates this for the flame flash
-  const ctx = makeContext(state);
+/**
+ * A minion was PLAYED FROM HAND: every meter that counts plays by type, and the runes that pay on one. Shared by
+ * `playCard` and a Funeral on Loan play (`landBorrowed`, R-LOAN-PLAY-01), which lands by its own route.
+ */
+function countMinionPlay(state: RunState, played: BoardCard): void {
   // ── 2026-08-20 rune batch: the three PLAY-A-MINION runes. All fired here, the single "played from hand"
   // chokepoint, so a summoned token / a welded Magnetic / a Discover pick sitting in hand can't trip them.
   //
@@ -18564,11 +18567,27 @@ export function playCard(state: RunState, played: BoardCard): void {
       for (let k = 0; k < runeStacksOf(state, 'rune_echoed_arrival'); k++) fireRecruitDeathrattles(makeContext(state), played);
     }
   }
-  fire(ctx, 'onSummon', { minion: played });
+}
+
+/** The "whenever you play a <type>" half, fired once the body is on the board. Shared the same way as `countMinionPlay`. */
+function fireMinionPlayWatchers(state: RunState, played: BoardCard): void {
   fireDemonPlayRunes(state, played); // Rune of the Chipper Sticker / Refreshments: "whenever you play a Demon"
   fireOnTribePlayed(state, played); // set 3 Spirits: "whenever you play a Spirit" — board + hand watchers, never the card itself
   countTribeUnionPlay(state, played); // Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tally (after the watchers: grant, then count)
   ancientOnPlay(state, played); // ANCIENT OF BONDS × Albus: the other same-parity-tier minions gain (a no-op unless picked)
+}
+
+export function playCard(state: RunState, played: BoardCard): void {
+  // QUEST (minion keyword): "play N <type>" on every Quest minion already on the board (never its own play).
+  tickMinionQuests(state, 'play', 1, minionQuestTypeOf(played), played.uid);
+  noteEldersVoicePlay(state, played); // Elder's Voice: the turn's first PLAYED Shout card is remembered
+  syncRunTribes(state); // Rune of Drakko: the played body (and every other copy) carries the run's type overrides before any trigger reads tribes
+  syncUnity(state); // Rune of Unity: the played body may complete the full house, before any of its triggers read tribes
+  state.karwindFlash = []; // Karwind's battlecry-triggered buff repopulates this for the flame flash
+  const ctx = makeContext(state);
+  countMinionPlay(state, played);
+  fire(ctx, 'onSummon', { minion: played });
+  fireMinionPlayWatchers(state, played);
   // CELESTIAL ORBIT: the card just played FROM HAND wakes its immediate neighbours' Orbit effects (owner
   // ruling 2026-08-03 — from hand only, so a summoned token or a reorder that slides someone next to you
   // does NOT trigger it). Each orbiting watcher reads its OWN alignment, so the same card pays differently

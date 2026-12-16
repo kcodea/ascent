@@ -112,3 +112,30 @@ describe('a borrowed minion occupies its drop slot while the Echo fires', () => 
     expect(dw2.attack, "the Captain's re-fired Shout must buff its fellow Dwarf").toBeGreaterThan(before);
   });
 });
+
+// Player report 2026-12-16: a Funeral on Loan minion "doesn't count as playing for the purposes of the 'play X minion'
+// quests". It dies at once, but it was played (R-LOAN-PLAY-01).
+describe('a borrowed minion counts as played (R-LOAN-PLAY-01)', () => {
+  const quest = (uid: string, cardId: string): BoardCard => ({ ...body(uid, cardId), minionQuestOwner: uid, minionQuestProgress: 0 } as BoardCard);
+  const base = (hand: BoardCard[], over: Partial<RunState> = {}): RunState =>
+    ({ ...createRun(11), embers: 30, shop: [], board: [quest('q', 'dm_sparky'), body('f', 'sandbag')], hand, ...over });
+  const progress = (s: RunState): number | undefined => s.board.find((c) => c.uid === 'q')?.minionQuestProgress;
+
+  it('a "play N Demons" Quest counts it once, as it lands, exactly like a normal play', () => {
+    const landed = reduce(base([borrowed('d', 'dm_shepherd')]), { type: 'play', uid: 'd', toIndex: 2 });
+    expect(progress(landed), 'counted on landing').toBe(1);
+    expect(progress(reduce(landed, { type: 'resolveShopDeath' })), 'the death does not count it again').toBe(1);
+    expect(progress(reduce(base([body('d', 'dm_shepherd')]), { type: 'play', uid: 'd', toIndex: 2 }))).toBe(1);
+  });
+  it('the type still matters: a borrowed Beast does not advance a Demon Quest', () => {
+    expect(progress(playBorrowed(base([borrowed('m', 'b2_mammoth')]), 'm', 2))).toBe(0);
+  });
+  it('"whenever you play a Demon" runes pay on it too', () => {
+    const s = base([borrowed('d', 'dm_shepherd')], { runeRefreshments: true, freeRolls: 0 } as Partial<RunState>);
+    expect(playBorrowed(s, 'd', 2).freeRolls).toBe(1);
+  });
+  it("it can be the turn's first Shout played (Elder's Voice)", () => {
+    const landed = reduce(base([borrowed('x', 'd2_broodfire')]), { type: 'play', uid: 'x', toIndex: 2 });
+    expect(landed.eldersVoiceShout?.cardId).toBe('d2_broodfire');
+  });
+});

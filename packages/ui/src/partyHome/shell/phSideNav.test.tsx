@@ -3,6 +3,7 @@
  * R-PHONE-SIDENAV-01 (owner 2026-12-15, picked from three mock-ups: "Build A"): a phone's menu is five buttons down the left edge,
  * More holds every other page, and nothing about it reaches a computer.
  */
+import { factColumns, phoneFacts } from '../pages/gameView';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
@@ -84,6 +85,15 @@ describe('R-PHONE-MENUS-05: every menu screen and window on a phone', () => {
     expect(head?.body).toContain('flex-wrap: nowrap');
     expect(here('../pages/career/PhCareer.tsx')).toContain("[{ id: 'overview' as const, label: 'Overview' }, ...tabs]");
     for (const f of ['../../AccountPanel.tsx', '../ChangeName.tsx', '../DeleteAccount.tsx', '../PartyHome.tsx']) expect(here(f), f).not.toMatch(/\bautoFocus(?!=\{!isPhone\(\)\})/);
+  });
+
+  it('a match\'s facts are cards with short names, split over even lines (owner 2026-12-16)', () => {
+    const f = (label: string, value = '1'): { label: string; value: string } => ({ label, value });
+    expect(phoneFacts([f('Played'), f('Length'), f('Gold spent'), f('Mode'), f('Final Health'), f('Mid Game Strength'), f('Final Board Strength')]).map((x) => x.label))
+      .toEqual(['Length', 'Gold', 'Health', 'Mid strength', 'Final strength']);
+    expect(phoneFacts([f('Health', 'Normal HP'), f('Final Health')]).map((x) => x.label)).toEqual(['Health']);
+    expect([0, 3, 5, 6, 7, 8].map(factColumns)).toEqual([1, 3, 5, 3, 4, 4]);
+    expect(rules.find((r) => r.sel.endsWith('.rgp .rgp-facts .phk-stat'))?.body).toContain('background: var(--ph-plate)');
   });
 
   it('a switch is built at its phone size, never scaled over its neighbours, and the knob fits inside it', () => {

@@ -22363,10 +22363,11 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-HERO-SHOWCASE-01',
     title: 'Phones pick a hero from the showcase cards',
-    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients large enough for a thumb. The old banners are not used.",
+    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients large enough for a thumb. The old banners are not used. Spending the re-roll on a phone is a quiet crossfade to the new hero: nothing swells or flashes over the portraits.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16 (on his iPhone)', quote: "When hitting hero select refresh there's this weird quick blip that occurs over the portraits." },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the entire hero select section is all outdated. they should be the hero showcase cards we have on main' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the refresh button larger and more on the corner' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the ancient thumbnails larger so they are easier to tap' },

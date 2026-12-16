@@ -29,3 +29,12 @@ it('phones and tablets get the showcase cards too (owner 2026-12-16: "they shoul
   const { heroShowcaseOn } = await import('./heroShowcaseFlag');
   expect(heroShowcaseOn()).toBe(true);
 });
+
+it('on a phone a re-roll is a quiet crossfade: no swelling buttons, no flare over the portraits (owner 2026-12-16)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync('packages/ui/src/hero-select/heroShowcase.css', 'utf8');
+  const phone = (sel: string): string => css.split('\n').find((l) => l.startsWith('html[data-touch-ui][data-touch-small] .heroselect.hss ') && l.includes(`${sel} {`)) ?? '';
+  expect(phone('.hss-reroll-gone')).toContain('animation: dyingfade');
+  expect(phone('.hcswap-shine')).toContain('display: none');
+  expect(phone('.hcswap-in')).toContain('animation: none');
+});

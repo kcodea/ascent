@@ -240,6 +240,12 @@ html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll
 /* The re-roll is bigger and rides ON the tile's corner (owner 2026-12-16: "make the refresh button larger and more on the corner"). */
 html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) { top: calc(-8 * var(--pt)); right: calc(-11 * var(--pt)); width: calc(42 * var(--pt)); height: calc(42 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) svg { width: calc(23 * var(--pt)); height: calc(23 * var(--pt)); }
+/* A re-roll is quiet on tiles this small (owner 2026-12-16: "there's this weird quick blip that occurs over the portraits"): the
+   spent buttons fade where they are (no swell over all three portraits), and the old hero fades off the new one with no flare. */
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-reroll-gone { animation: dyingfade 0.16s ease-out both; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-tile .hcswap-shine { display: none; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-art.hcswap-in { animation: none; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-art.hcswap-out { animation: dyingfade 0.3s ease-in-out 0.08s both; }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hsb-x)::after { content: ''; position: absolute; inset: calc(-6 * var(--pt)); }
 
 /* The card fills its stage; the words are sized to read at arm's length. */

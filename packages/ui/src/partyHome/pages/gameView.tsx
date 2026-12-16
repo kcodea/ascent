@@ -25,6 +25,7 @@ import { LbRunes } from '../../LadderBits';
 import { bandOf, placeText, type GameBand } from '../../GameCard';
 import { LobbyTiles, MiniBoard, SeatBoard, SeatRuneRow, ShowingLine, useLobbySeat } from '../../matchDetails/LobbyPicker';
 import { SeatPower } from '../../matchDetails/SeatPower';
+import { isPhone } from '../../deviceClass';
 import { PhButton, PhFact, PhSelectList } from '../kit';
 import './gamesPages.css';
 
@@ -307,6 +308,11 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
     if (top < 0) col.scrollTo({ top: col.scrollTop + top, behavior: 'smooth' });
   }, [seat?.id, duosKey]);
   const rp = p.replay;
+  // PHONES (R-PHONE-MENUS-05): the date is already on the game's row in the list, and the Buffs button sits on the board's own
+  // line, so the facts are one line and the final board is on screen without a scroll.
+  const phone = isPhone();
+  const facts = phone ? p.facts.filter((f) => f.label !== 'Played') : p.facts;
+  const buffs = p.buffs && !seat ? <RunBuffsButton rows={p.buffs} who={p.who} /> : null;
   const replayText = rp && (rp.busy ? 'Loading' : rp.unplayable || !rp.watchable ? 'No replay' : 'Replay');
 
   return (
@@ -338,18 +344,20 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
       </header>
 
       <div className="rgp-facts">
-        {p.facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip} muted={f.muted}>{f.value}</Fact>)}
+        {facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip} muted={f.muted}>{f.value}</Fact>)}
         {p.notice}
-        {p.buffs && !seat && <RunBuffsButton rows={p.buffs} who={p.who} />}
+        {!phone && buffs}
       </div>
 
       {p.duos ? (
         <section className="rgp-boardsec rgp-duosboards" aria-label="The team's final boards" ref={boardRef}>
+          {phone && buffs}
           {p.duos.showing}
           <div className="rgp-board"><div className={`rgp-boardin${p.duos.boardKey !== 'own' ? ' swap' : ''}`} key={p.duos.boardKey}>{p.duos.board}</div></div>
         </section>
       ) : (
       <section className="rgp-boardsec" aria-label="Final board" ref={boardRef}>
+        {phone && buffs}
         {p.match
           ? <ShowingLine seat={seat} details={p.match} onBack={() => pick(null)} own={p.own} finalBoard />
           : (

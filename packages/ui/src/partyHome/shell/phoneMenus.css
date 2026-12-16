@@ -217,3 +217,99 @@ html[data-ph-side][data-ph-side] .lvr-watchers.sm { font-size: calc(17 * var(--p
 html[data-ph-side][data-ph-side] .lvr-live { font-size: calc(17 * var(--phu)); }
 html[data-ph-side][data-ph-side] .lvr-feat-who small { font-size: calc(18 * var(--phu)); }
 html[data-ph-side][data-ph-side] .lvr-feat .lvr-watchers { font-size: calc(20 * var(--phu)); }
+
+/* ══ THE THIRD PASS (owner 2026-12-15: "elements still encroaching on each other, taking up too much space"). One header row, then the content. ══ */
+/* The name and the tabs share one row; the tabs slide sideways when they must. */
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead { flex-wrap: nowrap; gap: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetitle { flex: 0 1 auto; min-width: 0; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phk-pagetitle h1 { max-width: calc(210 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetabs { flex: 1 1 0; min-width: 0; width: auto; order: 0; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetabs .phk-tab { padding-inline: calc(14 * var(--phu)); letter-spacing: 0.04em; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phc-pg > .phk-pagebody { overflow: hidden; padding-bottom: calc(10 * var(--phu) + var(--safe-b, 0px) * 0.5); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phc-main { flex: 1 1 0; height: auto; min-height: 0; }
+
+/* OVERVIEW: who and the rank on the left over their art, the numbers as six tiles on the right, what you can do under them. */
+html[data-ph-side][data-ph-side] .phc-ov { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(14 * var(--phu)); min-width: 0; padding: calc(20 * var(--phu)); border-radius: var(--ph-r-l); background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
+html[data-ph-side][data-ph-side] .phc-ovart { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.12) 68%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.12) 68%, transparent 100%); }
+html[data-ph-side][data-ph-side] .phc-ovname { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--phu)) calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovname h2 { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ph-name-font); font-weight: 900; font-size: calc(38 * var(--phu)); line-height: 1.1; color: #fff; text-shadow: var(--ph-shadow); }
+html[data-ph-side][data-ph-side] .phc-ovname .titlebadge { --tb-fs: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--phu)); min-width: 0; padding: calc(14 * var(--phu)) 0 0; box-shadow: inset 0 calc(1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankbody { flex: 1 1 auto; justify-content: space-between; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankcrest-row { --ring: calc(64 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-mmr b { font-size: calc(34 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle { min-width: 0; padding: 0 0 0 calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovside { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-stat { min-width: 0; align-items: center; justify-content: center; gap: calc(8 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); padding: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-statval { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(36 * var(--phu)); line-height: 1; }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-statlbl { font-size: calc(18 * var(--phu)); letter-spacing: 0.03em; }
+html[data-ph-side][data-ph-side] .phc-ovacts { flex: none; display: flex; gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovacts > *, html[data-ph-side][data-ph-side] .phc-ovacts .phk-btn { flex: 1 1 0; }
+
+/* A GAME'S ROW: two lines, so half as many again fit. */
+html[data-ph-side][data-ph-side] .rgp-split { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .rgp .rgp-item { min-height: calc(76 * var(--phu)); height: calc(76 * var(--phu)); padding-block: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowwho { display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; gap: calc(4 * var(--phu)) calc(10 * var(--phu)); min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowtitle { flex: 1 0 100%; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowsub { flex: 0 1 auto; min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .rgp-when { flex: 0 0 auto; }
+html[data-ph-side][data-ph-side] .rgp-item .rgp-ord { flex: none; width: calc(62 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-itemart { opacity: 0.6; }
+
+/* THE OPEN GAME: one line for who and the buttons, one line of facts, then the board. */
+html[data-ph-side][data-ph-side] .rgp-banner { flex-wrap: nowrap; align-items: center; gap: calc(14 * var(--phu)); min-height: 0; padding: calc(10 * var(--phu)) calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerart { opacity: 0.38; }
+html[data-ph-side][data-ph-side] .rgp-banner .rgp-verdict { display: none; }
+html[data-ph-side][data-ph-side] .rgp-banner .rgp-ord.big { flex: none; font-size: calc(36 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerwho { flex: 1 1 0; min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-bannerwho .rgp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(28 * var(--phu)); line-height: 1.15; }
+html[data-ph-side][data-ph-side] .rgp-bannerwho .rgp-line { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; gap: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns { flex: none; gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns > * { flex: none; padding-inline: calc(20 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-facts { flex-wrap: nowrap; justify-content: space-between; gap: calc(8 * var(--phu)); padding: calc(10 * var(--phu)) calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-facts .phk-fact { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--phu)); padding: 0; background: none; box-shadow: none; white-space: nowrap; }
+html[data-ph-side][data-ph-side] .rgp-boardsec { position: relative; }
+html[data-ph-side][data-ph-side] .rgp-boardsec > .rgp-shopbuff { position: absolute; right: calc(14 * var(--phu)); top: 0; z-index: 3; margin: 0; }
+html[data-ph-side][data-ph-side] .rgp-boardsec > .lp-showing { min-height: calc(64 * var(--phu)); align-items: center; padding-right: calc(210 * var(--phu)); margin: 0; }
+
+/* Overview: the rank on its own line, the Duos switch on the next. */
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell { flex-wrap: wrap; gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-rankbody { flex: 1 0 100%; width: 100%; min-width: 0; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankbar { min-width: 0; width: auto; flex: 1 1 auto; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankbar-track { width: calc(150 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle { flex: 1 0 100%; flex-direction: row; justify-content: space-between; padding: calc(12 * var(--phu)) 0 0; box-shadow: inset 0 calc(1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle::before { display: none; }
+html[data-ph-side][data-ph-side] .phc-ovacts .phk-btn { background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
+
+/* A game's art keeps to the right of its words. */
+html[data-ph-side][data-ph-side] .rgp-item .rgp-itemart { left: auto; right: 0; width: 38%; opacity: 0.75; }
+/* The facts: a small word over its number, evenly across one line. */
+html[data-ph-side][data-ph-side] .rgp-facts .phk-stat { flex: 0 1 auto; flex-direction: column; align-items: center; gap: calc(3 * var(--phu)); padding: 0; background: none; box-shadow: none; }
+html[data-ph-side][data-ph-side] .rgp-facts .phk-statlbl { font-size: calc(16 * var(--phu)); white-space: nowrap; }
+html[data-ph-side][data-ph-side] .rgp-facts .phk-statval { font-size: calc(20 * var(--phu)); white-space: nowrap; }
+
+/* A hero's three numbers stand apart. */
+html[data-ph-side][data-ph-side] .phc-heronums { display: flex; justify-content: space-between; gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-heronums > span { align-items: center; letter-spacing: 0; text-transform: none; font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-heroart { height: 70%; }
+html[data-ph-side][data-ph-side] .phc-hero { height: calc(236 * var(--phu)); }
+
+/* TRENDS: the number and how it moved; what it is measured against is said once, beside the window. */
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-trends { padding: 0; background: none; box-shadow: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpis { gap: calc(10 * var(--phu)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi { align-items: center; gap: calc(6 * var(--phu)); padding: calc(12 * var(--phu)) calc(6 * var(--phu)); text-align: center; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-label { letter-spacing: 0; text-transform: none; white-space: nowrap; font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-chg .ctd-vs { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-kd { white-space: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kv { font-size: calc(34 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-main { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-hls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-gwhen { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-vsnote { margin-left: auto; align-self: center; font-family: var(--ph-font); font-weight: 600; font-size: calc(18 * var(--phu)); color: var(--ph-muted); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell > .phc-rankbody { width: 100%; min-width: 0; flex-basis: 100%; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell .rankbar { width: auto; min-width: 0; }
+html[data-ph-side][data-ph-side] .ct-barlabel { font-size: 11px; }

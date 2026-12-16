@@ -214,6 +214,15 @@ describe('Houndmaster: Equip Leash (1)', () => {
     expect(CARD_INDEX['b2_houndmaster']!.text).toContain('non-Gilded');
   });
 
+  it('never takes a minion that granted it: every copy adds a charge, so a replayed Houndmaster would pay for itself (owner 2026-12-15)', () => {
+    const s = staged();
+    expect(use(s, 'h'), 'not itself').toBe(s);
+    const two = play({ ...s, hand: [card('b2_houndmaster', 'h2')] }, 'h2');
+    expect(equipmentState(two).available.find((g) => g.equipmentId === 'leash')!.grants).toBe(2);
+    expect([use(two, 'h'), use(two, 'h2')], 'and two Houndmasters cannot trade').toEqual([two, two]);
+    expect(use(two, 'b'), 'another Beast is fine').not.toBe(two);
+  });
+
   it('the returned Beast can be played again, and that counts as a Beast played', () => {
     const after = play(use(staged(), 'b'), 'b');
     expect(after.board.some((c) => c.uid === 'b')).toBe(true);

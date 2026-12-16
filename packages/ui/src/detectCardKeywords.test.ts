@@ -39,7 +39,7 @@ describe('detectCardKeywords', () => {
     const lens = CARD_INDEX['ce3_lensgrinder']!; // "**Equip Stellar Lens (2):** create a **Starform**, …"
     const found = detectCardKeywords({ keywords: lens.keywords, text: lens.text ?? '' });
     expect(found.map((d) => d.id)).toEqual(['equip', 'starform']); // glossary order: Build & shop before Spells & tokens
-    expect(found.find((d) => d.id === 'equip')!.def).toBe('Can be triggered once per turn, per equipment, for a cost.');
+    expect(found.find((d) => d.id === 'equip')!.def).toBe('Can be triggered once per turn, per equipment, for a cost. Each extra copy you play adds a charge.');
     expect(found.find((d) => d.id === 'starform')!.def).toBe('A minion that occupies a Shop slot and stays in place until purchased or destroyed. Purchasing a Starform grants stats to the left-most Celestial.');
     expect(ids({ keywords: [], text: '**Shout:** Collapse your **Starform**.' })).toEqual(['shout', 'starform', 'collapse']);
     expect(KEYWORD_GLOSSARY.find((d) => d.id === 'collapse')!.def).toBe("Grant 50% of your Starform's stats to 3 Celestials and destroy it.");

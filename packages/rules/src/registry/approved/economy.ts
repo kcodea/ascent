@@ -493,6 +493,21 @@ export const ECONOMY_RULES: GameRule[] = [
   },
   // ── Cascades, 2026-11-29: Equipment charges and cost ──
   {
+    id: "R-EQUIP-COPIES-01",
+    title: "Every copy of an Equip minion adds a charge to its Equipment",
+    statement: "Playing an Equip minion whose Equipment you already hold adds 1 own charge to that Equipment at once, whether or not its other charges are spent. Two Alchemist Franks give 2 Bloodpot charges; a Gilded Frank played after them gives 3, all of a Gilded Bloodpot. A Gilded copy adds 1 like any other. A copy that leaves takes nothing back this turn. At Start of Turn the Equipment has 1 own charge per copy on your board. Tool Belt, Grand Architect and the shared bonus pool add on top, and Tune-Up gives every own charge back. Any effect that fires a minion's Equip counts as a play. The Leash can never be aimed at a minion that granted it, so a Houndmaster cannot return and replay itself, or a second Houndmaster, for endless charges.",
+    domain: "economy",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15", quote: "playing more equipment minions of equipment already equipped adds a charge to it. so if i have a blood pot and play another alchemist frank, i should have 2 charges. if i then gild it and play it, i would have 3 charges of a gilded blood pot" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (the two follow-up choices)", quote: "1 per copy on board; Leash can't pick its own minion" },
+      { kind: "code", ref: "packages/sim/src/equipment.ts grantEquipment (grants), equipmentCapacityOf; packages/sim/src/equipmentAim.ts neverItsGranter; packages/content/src/equipment.ts LEASH" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before, copies collapsed into one entry with one charge. Builder readings the owner has not confirmed: two Houndmasters cannot Leash each other; a body put on the board by a Swap adds a charge, since its Equip fires; the equip animation still does not replay for a plain duplicate (owner 2026-08-28).",
+    contentIds: ["e3_frank", "b2_houndmaster", "sp_tuneup"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipment.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
     id: "R-EQUIP-CHARGES-01",
     title: "An Equipment's own charges each turn: 1, plus Tool Belt, plus Grand Architect",
     statement: "Each Equipment has its own charges each turn: 1, plus 1 for every Tool Belt you hold, plus Grand Architect's aura while it is on your board (1 more, Gilded 2 more; several Architects do not add up, the best one applies). It is read live: an Architect played mid-turn adds its charge at once, and one that leaves takes its unused charge with it. The shared bonus pool and Overcharge's free first activation sit on top, unchanged. Tune-Up gives the selected Equipment all its own charges back. Own charges come back at Start of Turn.",

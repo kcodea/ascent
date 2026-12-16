@@ -80,6 +80,7 @@ function factoriesOf(def: CardDef): string[] {
  */
 type Exclusion = string | { param: string; expect: boolean; why: string };
 const SELF_EXCLUDING: Record<string, Exclusion> = {
+  grantEquipment: 'Houndmaster\'s Leash ("another friendly non-Gilded Beast"): `neverItsGranter` refuses every granting body in `equipmentAimStepLegal` (R-EQUIP-COPIES-01), driven in cascadesBeasts.test.ts and noSelfTarget',
   // ── Always excludes ────────────────────────────────────────────────────────────────────────────────────
   spellGainGoldIfTypes: 'Pocket Change (Cascades) is a SPELL: "3 different types" counts board minions and the spell is never one, so there is no source body to exclude',
   battlecryBuffTribeOthersAttack: 'arena skips `f.uid === arena.self.uid` before buffing',

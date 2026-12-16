@@ -22248,4 +22248,21 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'restores the padding after the rule that strips it; it does not measure a rendered plate.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-12' },
   },
+  {
+    id: 'R-PAGE-WARM-TEARDOWN-01',
+    title: 'The menu page warm-up ends when its page is gone',
+    statement:
+      'The home loads the other menu pages ahead of time, one per idle slot. If the page that started it is gone when a load '
+      + 'settles or an idle slot arrives, the warm-up ends there: it asks for no further slot, loads nothing more and raises no error. '
+      + 'While the page is open, every page is still loaded, one at a time, and a failed load never stops the rest.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, the CI failure on kcodea/ascent#3204', quote: 'Make the warm-up stop safely when `window` is gone (or cancel it on teardown) without changing what it preloads in the real app.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/shell/phWarm.ts warmPhPages' },
+      { kind: 'test', ref: 'CI job test (light 1/3) on kcodea/ascent#3204: ReferenceError window is not defined in phWarm.ts after teardown, from phInfoPages.test.tsx, every test passing' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-15 (fix/ph-warm-teardown). Before it, a load that settled after teardown reached for a missing window and failed CI shards at random.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phWarm.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
 ];

@@ -138,6 +138,7 @@ import { installStage, onStageChange, setStageInRun, setStageMenuZoom, stageFit,
 import { installTouchInput } from './touchInput';
 import { installPointedBoards } from './pointedBoard';
 import { installTouchUi, touchUi } from './touchUi';
+import { PhoneGameMenu } from './PhoneGameMenu';
 import { installTouchSlop } from './touchSlop';
 import { installTouchKeyboard } from './touchKeyboard';
 import { OwnSkins, RunSkins } from './skins/skins';
@@ -747,6 +748,8 @@ export function Game() {
       <button className="gearbtn gtip" data-tip={gearInGame ? 'Menu' : 'Settings'} onPointerDown={() => openMenu()} aria-label={gearInGame ? 'Menu' : 'Settings'}>
         <img decoding="sync" src={settingsArt} alt="" draggable={false} />
       </button>
+      {/* A phone in a game: those corner buttons become one menu button (owner 2026-12-16). */}
+      {gearInGame && !preRun && !heroPicking && touchUi().small && <PhoneGameMenu onCompendium={toggleBook} onSettings={() => openMenu()} />}
       {/* Build badge above the gear — version + short git SHA, so you can tell at a glance which build is live. */}
       <div className="version" aria-description={`ASCENT v${__APP_VERSION__} · build ${__BUILD_SHA__}`}>
         v{__APP_VERSION__} <span>{__BUILD_SHA__}</span>

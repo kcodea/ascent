@@ -115,7 +115,7 @@ html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-in
 html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
 /* The opponent card opened from the lobby rail: about 1.6 times the size, text included (owner 2026-12-16: "Make the opponent
    card when selecting it larger and the text larger"). */
-html[data-touch-ui][data-touch-small] .lobbyscout.lrv-scout { --lr2-card-font: 2.1; --lr2-card-w: 2.75; max-height: calc(96 * var(--vh, 1vh)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+html[data-touch-ui][data-touch-small] .lobbyscout.lrv-scout { --lfont: calc(var(--lu) * var(--lby-font, 0.9) * 1.3 * 2.1); --c: calc(var(--lu) * 1.3 * 2.1); width: calc(825 * var(--lu)); max-height: calc(96 * var(--vh, 1vh)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
 /* The card cost coin and its number, 30% larger round its own centre (owner 2026-12-16). */
 html[data-touch-ui][data-touch-small] .card .cost { scale: 1.3; }
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer) .disc-panel { scale: var(--touch-card); }

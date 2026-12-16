@@ -499,8 +499,8 @@ export function samePageFit(a: PageFitKey | null, b: PageFitKey, slack: number =
 
 /**
  * DEV ONLY: Chrome's device mode set to "Desktop (touch)" looks like a phone but ignores the meta viewport, so the page scale
- * never happens and everything sized in px is about 2.7 times too big (owner 2026-12-15, the Pack Shop). Found once, half a
- * second after the first fit; the stage is then shrunk with the transform. Real phones honour the meta, and never run this.
+ * never happens and everything sized in px is about 2.7 times too big (owner 2026-12-15, the
+ * Pack Shop). Checked half a second after a fit; the stage is then shrunk with the transform. Real phones honour the meta, and never run this.
  */
 let pageScaleIgnored = false;
 let ignoreCheck = 0;
@@ -510,6 +510,7 @@ export function pageScaleWasIgnored(innerW: number, vvScale: number, screenW: nu
 function checkPageScaleTook(screenW: number, layoutW: number): void {
   if (ignoreCheck) return;
   ignoreCheck = window.setTimeout(() => {
+    ignoreCheck = 0;
     if (!pageScaleWasIgnored(realInnerSize().w, window.visualViewport?.scale ?? 1, screenW, layoutW)) return;
     pageScaleIgnored = true;
     applyStage();
@@ -761,6 +762,10 @@ export function setStageInRun(on: boolean): void {
 }
 /** How this device shrinks the stage on the current screen (see `stageModeFor`). Desktop: the transform. */
 function stageMode(): StageMode {
+  // FULL SCREEN (R-PHONE-FULLSCREEN-SCALE-01): Chrome drops a page's own scale while it is full screen, and on Android the first
+  // tap goes full screen to hold landscape (orientationLock.ts). There the transform shrinks the stage. iPhones have no
+  // full screen for pages, so WebKit never takes this path.
+  if (typeof document !== 'undefined' && document.fullscreenElement) return 'transform';
   return PHONE_GPU && !pageScaleIgnored ? stageModeFor(true, menuZoom, PHONE_DIAG) : 'transform';
 }
 /** Game.tsx: a phone is on the menus (title, mode pages, ladder pages; not hero select, not a run). Re-applies the fit
@@ -789,6 +794,7 @@ export function installStage(): void {
   };
   window.addEventListener('resize', applyStage);
   window.addEventListener('orientationchange', settle);
+  if (isPhone()) document.addEventListener('fullscreenchange', settle);
   window.addEventListener('pageshow', settle);
   window.visualViewport?.addEventListener('resize', applyStage);
 }

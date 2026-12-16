@@ -34,6 +34,8 @@ export interface PackPose { x: number; y: number; h: number; rot: number; alpha:
 const ASPECT = PACK_BASE_SIZE.w / PACK_BASE_SIZE.h;
 /** The pedestal pack's height, in canvas heights. */
 const PEDESTAL_H = 0.414; // owner 2026-11-26: the featured (centre) pack is 10% smaller (was 0.46)
+/** On a phone's short, wide screen the packs are drawn larger, so their names and prices read (R-PHONE-MENUS-01). */
+const PHONE_PEDESTAL_H = 0.46;
 const SHELF_SCALE = 0.8;
 /** The line the packs' feet share, in canvas heights. */
 const FLOOR_Y = 0.67; // owner 2026-11-25 / 26 / 30: the shop's display packs stand lower (was 0.585, 0.62, then 0.65)
@@ -57,8 +59,8 @@ export const HAND_RECLINE = 58; // owner 2026-11-27: "58 looks best" (it was 52:
 const HAND_LEAN = 0.035;
 const HAND_SAG = 0; // a row lying on the counter does not sag (it did, as a held fan)
 
-export function shopLayout(w: number, h: number): ShopLayout {
-  const pedestalH = PEDESTAL_H * h;
+export function shopLayout(w: number, h: number, phone = false): ShopLayout {
+  const pedestalH = (phone ? PHONE_PEDESTAL_H : PEDESTAL_H) * h;
   const packH = SHELF_SCALE * pedestalH;
   const handPackH = HAND_SCALE * pedestalH;
   return {

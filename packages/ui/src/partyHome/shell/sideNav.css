@@ -104,7 +104,7 @@ html[data-ph-side] .pks-top { height: 128px; padding: 0 calc(230px + var(--safe-
 html[data-ph-side] .pks-top > :is(.pks-tabs, .pks-refresh) { zoom: 1.4; }
 html[data-ph-side] .pks-refresh { left: calc(26px + var(--safe-l, 0px) / 1.4); }
 html[data-ph-side] .pks-close { top: 24px; right: calc(36px + var(--safe-r, 0px)); height: 80px; font-size: 28px; }
-html[data-ph-side] .pks-guarantee { zoom: 1.3; top: 112px; right: calc(28px + var(--safe-r, 0px) / 1.3); }
+html[data-ph-side] .pks-guarantee { zoom: 1.15; top: 121px; right: calc(31px + var(--safe-r, 0px) / 1.15); padding-top: 3px; padding-bottom: 3px; }
 /* PAGE HEADERS beside the menu: the Compendium's tabs and tools need the row its title took (the Cards tab says where you are). */
 html[data-ph-side] .ph-bookpage .phk-pagehead > .phk-pagetitle { display: none; }
 /* The card's small print holds the phone's reading floor. */

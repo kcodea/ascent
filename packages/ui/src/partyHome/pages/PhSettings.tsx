@@ -23,7 +23,7 @@
  *
  * Static paint. The switch knob slides on `transform` only. No `cursor` here (the gauntlet rule paints it).
  */
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { isDesktop, quitGame, toggleFullscreen } from '../../desktop';
 import { getVolume, isMuted, setVolume, sfx, toggleMute } from '../../sfx';
 import { getMusicVolume, isMusicMuted, setMusicVolume, toggleMusicMute } from '../../music';
@@ -44,6 +44,7 @@ import { setLobbyRevealEnabled, useLobbyRevealEnabled } from '../../lobbyReveal/
 import { reactiveCursorReady, setReactiveCursorEnabled, useReactiveCursorEnabled } from '../../reactiveCursor/reactiveCursor';
 import { setAchievementPopupsOn, useAchievementPopupsOn } from '../../progression/achievementToastPrefs';
 import { isTouchDevice, touchText } from '../../touchInput';
+import { isPhone } from '../../deviceClass';
 import { TOUCH_UI_LABEL, TOUCH_UI_SIZES, setTouchUiSize, touchUi, type TouchUiSize } from '../../touchUi';
 import { PHONE_DIAG_FLAGS, PHONE_GPU, activeDiagLabel, saveDiagFlags, storedDiagFlags, type PhoneDiagFlags } from '../../phoneDiag';
 import { PhButton, PhPage, PhSelect, PhSlider, PhSwitch, PhTabs } from '../kit';
@@ -87,9 +88,14 @@ export function PhSettings({ initialTab }: { initialTab?: SettingsTab } = {}) {
   const pick = (t: SettingsTab): void => {
     sfx.tick(); setTab(t);
   };
+  // A phone has no keys to bind (R-PHONE-MENUS-01).
+  const tabs = isPhone() ? SETTINGS_TABS.filter((t) => t.id !== 'keys') : SETTINGS_TABS;
+  // Each tab opens at its top, never at the last one's scroll.
+  const colRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const body = colRef.current?.parentElement; if (body) body.scrollTop = 0; }, [tab]);
   return (
-    <PhPage className="phs" wide title="Settings" tabs={<PhTabs label="Settings" value={tab} onChange={pick} tabs={SETTINGS_TABS} />}>
-      <div className="phs-col" role="tabpanel" aria-label={SETTINGS_TABS.find((t) => t.id === tab)!.label}>
+    <PhPage className="phs" wide title="Settings" tabs={<PhTabs label="Settings" value={tab} onChange={pick} tabs={tabs} />}>
+      <div className="phs-col" ref={colRef} role="tabpanel" aria-label={SETTINGS_TABS.find((t) => t.id === tab)!.label}>
         {tab === 'game' && <GameTab />}
         {tab === 'audio' && <AudioTab key={syncEpoch} />}
         {tab === 'video' && <VideoTab />}
@@ -196,10 +202,11 @@ function AudioTab() {
         onVolume={(v) => { setAnnouncerVol(v); setAnnouncerVolume(v); }}
         onToggleMute={() => { setAnnouncerMuted(toggleAnnouncerMute()); sfx.pulse(); }} />
     </Section>
-    <Section title="Interface">
+    {/* A finger never hovers. */}
+    {!isPhone() && <Section title="Interface">
       <ToggleRow label="Hover sounds" note="The soft tick when the mouse moves onto a button. Clicks keep their sound." on={hover}
         onToggle={() => { const v = !hover; setHover(v); setHoverSoundsOn(v); sfx.pulse(); }} />
-    </Section>
+    </Section>}
     </>
   );
 }
@@ -281,7 +288,7 @@ function CosmeticsTab() {
         <ToggleRow label="Show opponent cosmetics" note="Off shows other players in their default art and hero attack. Your own cosmetics always show."
           on={showOpponentSkins} onToggle={() => { setShowOpponentSkins(!showOpponentSkins); sfx.pulse(); }} />
       </Section>
-      {reactiveCursorReady() && <Section title="Cursor">
+      {reactiveCursorReady() && !isPhone() && <Section title="Cursor">
         {/* R-CURSOR-REACTIVE-01 (owner 2026-11-27). Saved on this device. */}
         <ToggleRow label="Reactive Cursor" note="Your cursor takes the look of the tribe you have the most of on your board. A tie goes to the leftmost."
           on={reactiveCursorOn} onToggle={() => { setReactiveCursorEnabled(!reactiveCursorOn); sfx.pulse(); }} />

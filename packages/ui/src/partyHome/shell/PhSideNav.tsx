@@ -10,6 +10,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { usePhLayer } from './usePhLayer';
 import './sideNav.css';
+import './phoneMenus.css';
 
 export interface SideItem { id: string; label: string; icon: ReactNode; on?: boolean; dot?: boolean; live?: number; aria?: string; run: () => void }
 

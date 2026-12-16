@@ -3639,7 +3639,7 @@ reward a triple gives).
 
 Details as built:
 
-- An **`ownType`** Quest ("play 6 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
+- An **`ownType`** Quest ("play 5 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
   run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
   Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
   (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
@@ -3740,15 +3740,23 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   grows it; the combat gain carries back to the board card.
 - **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
-  the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
-- **The Culling Knife destroys a non-Beast and Umbra takes its stats** (owner rework 2026-12-10; it used to
-  destroy a Beast and give the stats to a random other minion). You pick one friendly minion that is NOT a Beast
-  (`targetNotTribe`; an All-types minion or one with Beast added is a Beast, so it is refused). The Umbra that
-  granted the Knife takes its current Attack and Health, doubled when Gilded. If that Umbra is gone when the
-  Knife fires outside the slot, the left-most other Umbra takes them; with none, nothing fires. The stats land
-  first, then the destroy is a real Shop death: its Echo fires, death watchers hear it and a Rise or Rebirth body
-  returns. (The two-pick aim, `secondTarget`, and the random heir, `randomSecond`, stay as general capabilities; no
-  Equipment uses either.)
+  the picker does not light it. All-types minions and added types count.
+- **An Equipment may always be aimed at the minion that granted it, when that minion is a viable target**
+  (R-EQUIP-AIM-03, owner 2026-12-15). It is judged like any other minion: Fetch may Treat Bag itself, the Houndmaster
+  may Leash itself. Umbra is a Beast, so its Culling Knife (a non-Beast) still cannot aim at it. Only a random second
+  pick skips the granter.
+- **The Culling Knife destroys a non-Beast and a random Beast takes its stats** (owner balance 2026-12-15; from
+  2026-12-10 the granting Umbra took them). You pick one friendly minion that is NOT a Beast (`targetNotTribe`; an
+  All-types minion or one with Beast added is a Beast, so it is refused). One random friendly Beast takes its current
+  Attack and Health, doubled when Gilded: one seeded pick per use (`randomSecond` + `randomSecondTribe`), never the
+  picked minion and never the Umbra that granted the Knife (R-TARGET-03). With no other Beast on the board the Knife
+  cannot be used and nothing is paid. The stats land first, then the destroy is a real Shop death: its Echo fires,
+  death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim, `secondTarget`, stays as a general
+  capability; no Equipment uses it.)
+- **A card an End of Turn effect adds to your hand fires "card added to hand" reactions in that step**
+  (R-GAIN-CARD-EOT-01, 2026-12-15). Steward of Spells' copy fires Gangplank right then, so the buff is in that fight.
+- **A Quest's Discover can read "the tier above you"** (`aboveShopTier`, Time Capsule, owner 2026-12-15): your Shop
+  tier plus one when the Quest pays, capped at the run's top tier (6, or 7 with Tier 7 access).
 - **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
   in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
   carries its kept gains home to the hand card.
@@ -3756,7 +3764,7 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   gives 3 other random Beasts +2/+2, and the grant improves by +2/+2 for every 3 spells it has seen (a Ruby pays the
   buff but does not count; the buff is paid before the cast is counted). Aleus +4/+4. Demon Horse +4/+4. Coinfire
   +3/+1. Kegheart Dwarf +6/+3. Ruinous Lord +2/+2. Ancient Wanderer +2/+2. Knocked 2/1. Broodfire: Shout, your OTHER
-  Dragons +3/+3. Roarcollector: Rally, get a Help Wanted (Shop and combat). Muckslinger Discovers a Shout minion.
+  Dragons +3/+3 (+2/+2 since 2026-12-15). Roarcollector: Rally, get a Help Wanted (Shop and combat). Muckslinger Discovers a Shout minion.
   Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
   Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
   12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
@@ -3784,8 +3792,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
     Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a
     multi-cast counts; a bounce is not a cast. **Bastion** (the renamed Gem Bastion, reached only by that Quest):
     "Taunt. When a Ruby is cast on this, give it Ward."
-  - *Neutrals and spells.* **Stopwatch** (Pocket Watch's reward): "Start of Turn: get a random minion of your most
-    common type", at or below your Shop tier; a tie between types is a random pick among them. Tune-Up only refreshes
+  - *Neutrals and spells.* **Stopwatch** (Pocket Watch's reward): "End of Turn: get a random minion of your most
+    common type" (End of Turn since 2026-12-15; Start of Turn before), at or below your Shop tier; a tie between types is a random pick among them. Tune-Up only refreshes
     your Equipment's charge. Picnic is not in Cascades.
 - **Changed in every set, 2026-12-11 (owner).** **Orivax**: your Shouts trigger 1 additional time (Gilded 2).
   **Recaller** is an Equip minion: "Equip Recollection (1): get a copy of the last Shop spell you cast this turn.
@@ -3796,12 +3804,14 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-BALANCE-1211-02).
 - **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
   play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
-- **White Belt Walter** (Tier 5 Neutral, 7/7; owner 2026-12-15). Quest: play 5 minions, of any type. Reward: Discover
+- **Third balance list of 2026-12-15** (R-BALANCE-1215-03). Fine Dining Tier 1. Small Print Tier 2, Consume 3.
+  Beastmaster Tier 5. Moshmellows Tier 3. White Belt Walter Tier 6. Fatecarver +7/+7. Broodfire +2/+2. Grim Tier 4,
+  +6/+5. **Derenor**: "When you play 5 minions, get a random Beast." Only minions you play count (not spells or
+  Rubies), buying no longer counts, and Derenor's own play does not count for it.
+- **White Belt Walter** (Tier 6 Neutral, 7/7; owner 2026-12-15, Tier 5 until the third list that day). Quest: play 5 minions, of any type. Reward: Discover
   a spell, then Discover a minion from your Shop tier. Gilded: two of each.
-- **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: your
-  board minions get +5/+5, then the Reward improves by +5/+5 for the rest of the run (`questBuffImprove`, by card).
-  The next Gilligan to pay, another copy or the same one reset by Again!, gives +10/+10, then +15/+15. Gilded doubles
-  the grant and improves twice. The card prints the current grant.
+- **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: get a
+  Tune-Up (Gilded: 2). It pays once. Until the third list of 2026-12-15 the Reward was +5/+5 to your board, improving.
 - **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
   goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
   with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
@@ -4003,8 +4013,9 @@ The cards:
   +1 Attack. Avenge (3): Improve this by +1 Attack.* A Beast played or summoned in the Shop keeps the buff; a Beast summoned
   mid-fight (a Rise or Rebirth return included) gets it for that fight only. Each Avenge raises the grant at once, and that improvement is permanent on that
   Kennelmaster (its `summonBonus`, carried back). Gilded is +2 improving +2. It never buffs itself.
-- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8. Improves with Spell Power.* (gilded +16/+16). Since
-  2026-11-29 the grant is (8 + the side's Spell Power) per stat when the Echo fires, and Gilded doubles that total; an
+- **Grim** (Tier 4 since 2026-12-15): *Echo: Give all Friendly and summoned Beasts +6/+5. Improves with Spell Power.*
+  (gilded +12/+10; +8/+8 and Tier 5 before 2026-12-15). Since
+  2026-11-29 the grant is (the printed stat + the side's Spell Power) per stat when the Echo fires, and Gilded doubles that total; an
   enemy Grim reads the enemy side's Spell Power. The card prints the live number. The 2026-09-24 per-game Echo tally is gone.
 - **Armadiyo**, **Trophy Stalker**, **Beastial Swarm** (a Shop Beast death also pays it; its Avenge level
   persists), **Pack Mentality** (a Start of Combat grant whose level improves and persists) and **The Old Hunt**

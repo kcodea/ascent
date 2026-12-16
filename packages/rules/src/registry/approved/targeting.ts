@@ -66,15 +66,16 @@ export const TARGETING_RULES: GameRule[] = [
     id: 'R-TARGET-03',
     title: 'No card targets itself — every CHOSEN friendly recipient excludes the source',
     statement:
-      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, an aimed Equipment (its granting body), '
+      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, '
       + 'a random-friendly picker, a minion-cast targeted spell, an un-aimed re-fire\'s auto-pick — the source is '
       + 'never in the pool, whether or not the text prints "other". No fallback to self: with no other eligible body '
       + 'the effect finds no recipient and does nothing (an aimed Shout alone on the board plays as a plain body and '
       + 'is never prompted to aim). Positional and identity reads are NOT choices and keep their membership: '
       + '"adjacent", "left-most / right-most", "on this", "your minions", and Paragon\'s "a minion of every type" '
       + '(which it is — the owner\'s worked example has it collecting its own payout).' 
-      + 'OWNER EXEMPTION (2026-09-18): an Equipment definition may opt out with `mayTargetSelf` — Bloodpot is '
-      + 'usable on Alchemist Frank himself.',
+      + ' AIMED EQUIPMENT IS OUTSIDE THIS RULE since 2026-12-15 (R-EQUIP-AIM-03): the player may aim an Equipment at '
+      + 'the minion that granted it whenever that minion is a viable target. An Equipment\'s RANDOM second pick '
+      + '(the Culling Knife\'s Beast) is still a random picker and still skips its granter.',
     domain: 'targeting',
     status: 'approved',
     evidence: [
@@ -388,13 +389,13 @@ export const TARGETING_RULES: GameRule[] = [
   {
     id: "R-EQUIP-AIM-01",
     title: "One rule says what an Equipment may be aimed at, and the picker, the reducer and the bots all ask it",
-    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), never of a type the Equipment rules out (`targetNotTribe`, the Culling Knife's non-Beast), and never the minion that granted the Equipment unless that Equipment says so (Soul Jar). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (`secondTarget`) takes a first pick, then a different friendly minion of any type, and nothing is paid until both are picked; no Equipment uses it since 2026-11-30. The Culling Knife aims only a non-Beast to destroy; the Umbra that granted it takes its stats (R-EQUIP-AIM-02). An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
+    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), never of a type the Equipment rules out (`targetNotTribe`, the Culling Knife's non-Beast), with no exclusion for the minion that granted the Equipment (R-EQUIP-AIM-03). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (`secondTarget`) takes a first pick, then a different friendly minion of any type, and nothing is paid until both are picked; no Equipment uses it since 2026-11-30. The Culling Knife aims only a non-Beast to destroy; the Umbra that granted it takes its stats (R-EQUIP-AIM-02). An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
     domain: "targeting",
     status: "approved",
     evidence: [
       { kind: "card-text", ref: "b2_fetch", quote: "**Equip Treat Bag (1):** give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn." },
       { kind: "card-text", ref: "dm_finedining", quote: "**Equip Napkin (1):** choose a minion in the Shop. A random friendly **Demon Consumes** it." },
-      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give its stats to this." },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
       { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal, resolveEquipmentAim, equipmentAimLegal, equipmentRandomSecondPool; packages/content/src/equipment.ts EquipmentDefinition (targetMode, targetTribe, targetNotTribe, secondTarget, randomSecond, needsHandRoom, mayTargetSelf); packages/sim/src/reducer.ts activateEquipment" },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The Equipment that already existed keep their aims (R-TARGET-03, R-TARGET-EQUIP-GOLDEN-01). Builder readings the owner has not confirmed: Soul Jar may be aimed at Jargus itself; an Amplified second trigger with nothing left to aim at picks a random legal target.",
@@ -402,20 +403,34 @@ export const TARGETING_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
-    id: "R-EQUIP-AIM-02",
-    title: "The Culling Knife aims only a friendly non-Beast; the Umbra that granted it takes the stats",
-    statement: "Using the Culling Knife you pick one friendly minion that is not a Beast, nothing else. A Beast is never a legal aim: that includes an All-types minion, a dual-type Beast and a minion with Beast added, and Umbra itself. The Umbra that granted the Knife takes the picked minion's current Attack and Health (double when Gilded); no random pick is drawn. When the Knife fires outside the slot and its granter is gone, the left-most other Umbra on the board takes the stats, and with none nothing fires. With no non-Beast on the board nothing lights and nothing is paid. The stats land first, then the picked minion dies a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).",
+    id: "R-EQUIP-AIM-03",
+    title: "An Equipment may always be aimed at the minion that granted it, when that minion is a viable target",
+    statement: "The minion that granted an Equipment is judged like any other minion on your board. If it passes the Equipment's own checks (the type it names, the type it rules out, not Gilded for the Leash, a free hand slot, a minion in the Shop) the player may aim at it, the picker lights it, and the bots see it as legal. If it fails one, it is refused like any other minion would be: Umbra is a Beast, so the Culling Knife, which takes a non-Beast, never aims at Umbra. No Equipment needs a flag for this. Fetch may Treat Bag itself, the Houndmaster may Leash itself, EMS may Deathfibrillate itself, Titan Sculptor may hammer itself. This covers the AIM only: a random second pick (the Culling Knife's Beast) still skips the granter (R-TARGET-03).",
     domain: "targeting",
     status: "approved",
     evidence: [
-      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (Cascades balance notes)", quote: "can we change pack elder to - choose a friendly non-beast. give its stats to a pack elder." },
-      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (asked: is the chosen minion destroyed?)", quote: "Destroyed (Recommended)" },
-      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give its stats to this." },
-      { kind: "code", ref: "packages/content/src/equipment.ts CULLING_KNIFE (targetNotTribe, heir: 'source'); packages/sim/src/equipmentAim.ts equipmentAimStepLegal; packages/sim/src/recruit.ts equipmentDestroyGiveStats" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (after player feedback: 'Fetch cannot target himself')", quote: "Equipment should always be able to aim at its own minion if they are a viable target" },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal (no self-exclusion); equipmentRandomSecondPool (still skips the granter)" },
     ],
-    currentBehaviour: "Conforms from 2026-12-10. Before (2026-11-30) the Knife destroyed a friendly Beast and a random other friendly minion, never Umbra, took its stats; with Empty Hands that doubled a Beast's stats onto the board every turn for free. Builder reading the owner has not confirmed: a fire outside the slot with the granter gone pays the left-most other Umbra. Cascades (Set 5) is not live.",
+    currentBehaviour: "Conforms from 2026-12-15. Before, an aim never landed on the granter (R-TARGET-03, owner 2026-09-18) unless the Equipment carried the opt-out (Bloodpot, Napkin, Soul Jar). Builder reading the owner has not confirmed: the random second pick keeps skipping the granter.",
+    contentIds: ["b2_fetch", "b2_houndmaster", "u3_ems", "e3_sculptor", "e3_frank", "dm_finedining", "dm_pitwarden"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/noSelfTarget.test.ts", "packages/sim/src/equipment.test.ts", "packages/sim/src/equipmentAim.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-EQUIP-AIM-02",
+    title: "The Culling Knife aims only a friendly non-Beast; a random other friendly Beast takes the stats",
+    statement: "Using the Culling Knife you pick one friendly minion that is not a Beast, nothing else. A Beast is never a legal aim: that includes an All-types minion, a dual-type Beast and a minion with Beast added, and Umbra itself. One random friendly Beast takes the picked minion's current Attack and Health (double when Gilded): one seeded pick per use, from every Beast on your board except the picked minion and the Umbra that granted the Knife (R-TARGET-03: a random pick never lands on its source). All-types minions and added types count as Beasts. With no such Beast, or no non-Beast, nothing lights and nothing is paid. A fire outside the slot names no granter, so any Beast on the board may be the pick. The stats land first, then the picked minion dies a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (balance / adjustments)", quote: "culling knife - destroy a friendly non-Beast and give its stats to a random Beast." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (asked: is the chosen minion destroyed?)", quote: "Destroyed (Recommended)" },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
+      { kind: "code", ref: "packages/content/src/equipment.ts CULLING_KNIFE (targetNotTribe, randomSecond, randomSecondTribe); packages/sim/src/equipmentAim.ts equipmentAimStepLegal + equipmentRandomSecondPool; packages/sim/src/recruit.ts equipmentDestroyGiveStats" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before (2026-12-10) the granting Umbra took the stats; before that (2026-11-30) a random other friendly minion of any type did. Builder reading the owner has not confirmed: the random Beast is never the granting Umbra (the standing R-TARGET-03), so the Knife needs another Beast on the board. Cascades (Set 5) is not live.",
     contentIds: ["b2_packelder"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-10" },
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
   {
     id: "R-AMPLIFIED-SHELVED-01",

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CardDef, type CombatEvent, type CombatSideState } from '@game/core';
 import { CARD_INDEX, EQUIPMENT_INDEX, SETS, poolFor } from '@game/content';
 import { CONFIG, createRun, equipmentAimLegal, reduce, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
-import { applyStartOfTurn, fireShopRally, nextSpellExtra, spendNextSpellCharge } from './recruit';
+import { applyEndOfTurn, applyStartOfTurn, fireShopRally, nextSpellExtra, spendNextSpellCharge } from './recruit';
 import { runSpells } from './spellPool';
 
 // Test-only bodies with no effects of their own.
@@ -59,8 +59,8 @@ describe('the numbers (R-BALANCE-1211-01)', () => {
     expect(def('b2_bloodmoon').effects[0]!.params).toMatchObject({ attack: 5, health: 6 });
     expect(quest('dm_smallprint').reward).toMatchObject({ kind: 'discover', tier: 4, minTier: 3, tribe: 'demon' });
     expect(quest('dm_sparky').goal).toMatchObject({ kind: 'play', count: 10, tribe: 'demon' }); // owner balance 2026-12-15 (was 250 damage)
-    expect([def('dm_moshmellows').tier, def('dm_moshmellows').attack, def('dm_moshmellows').health]).toEqual([4, 5, 5]);
-    expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([2, 2, 1]);
+    expect([def('dm_moshmellows').tier, def('dm_moshmellows').attack, def('dm_moshmellows').health]).toEqual([3, 5, 5]); // Tier 3 since owner balance 2026-12-15 (Tier 4 here)
+    expect([def('dm_finedining').tier, def('dm_finedining').attack, def('dm_finedining').health]).toEqual([1, 2, 1]); // Tier 1 since owner balance 2026-12-15 (Tier 2 here)
     expect(quest('d2_towncrier').goal).toMatchObject({ kind: 'shout', count: 4 });
     expect(quest('dw_piggy').reward).toEqual({ kind: 'maxGold', amount: 1 });
     expect(quest('dw_goldminer').goal).toMatchObject({ kind: 'goldSpent', count: 35 });
@@ -145,7 +145,7 @@ describe('Fine Dining: Equip Napkin (1), aimed at a friendly Demon', () => {
   const shop = (): RunState['shop'] => [offer('m1', 'bq_plain'), offer('sp', 'lanternlight'), offer('m2', 'bq_plain')];
   it('the Demon eats one random Shop minion, for 1 Gold; a spell offer is never the meal', () => {
     const s0 = equipped({ shop: shop() });
-    expect(EQUIPMENT_INDEX.napkin).toMatchObject({ targetMode: 'friendly', targetTribe: 'demon', mayTargetSelf: true, needsShopMinion: true, baseCost: 1 });
+    expect(EQUIPMENT_INDEX.napkin).toMatchObject({ targetMode: 'friendly', targetTribe: 'demon', needsShopMinion: true, baseCost: 1 });
     const s = use(s0, 'eq');
     expect(s.embers).toBe(s0.embers - 1);
     expect(s.shop).toHaveLength(2);
@@ -343,20 +343,20 @@ describe('Little Batty: Quest, cast 12 Rubies on this; Bastion', () => {
   });
 });
 
-describe('Stopwatch: Start of Turn, a random minion of your most common type', () => {
+describe('Stopwatch: End of Turn (owner 2026-12-15; Start of Turn before), a random minion of your most common type', () => {
   it('the minion is of the type you have most of, at or below your Shop tier; Gilded gets 2', () => {
     for (const golden of [false, true]) {
       const s = run([card('n2_stopwatch_done', 'w', { golden }), card('bq_pup', 'p1'), card('bq_pup', 'p2'), card('bq_imp', 'd')], [], { tier: 4 });
-      applyStartOfTurn(s);
+      applyEndOfTurn(s);
       const got = s.hand.map((c) => CARD_INDEX[c.cardId]!);
       expect(got).toHaveLength(golden ? 2 : 1);
       for (const c of got) expect([c.tribe === 'beast' || c.tribe2 === 'beast' || !!c.universalTribe, c.tier <= 4], c.id).toEqual([true, true]);
     }
   });
   it('Pocket Watch keeps its Quest and still evolves into it', () => {
-    expect(def('n2_stopwatch').quest).toEqual({ goal: { kind: 'sell', count: 6 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } });
-    expect(def('n2_stopwatch_done').text).toBe('**Start of Turn:** get a random minion of your most common type.');
-    expect(def('n2_stopwatch_done').effects).toEqual([{ on: 'startOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }]);
+    expect(def('n2_stopwatch').quest).toEqual({ goal: { kind: 'sell', count: 4 }, reward: { kind: 'evolve', into: 'n2_stopwatch_done' } }); // owner balance 2026-12-15 (was 6)
+    expect(def('n2_stopwatch_done').text).toBe('**End of Turn:** get a random minion of your most common type.');
+    expect(def('n2_stopwatch_done').effects).toEqual([{ on: 'endOfTurn', do: 'battlecryGainRandomMinion', params: { tribe: 'mostCommon', count: 1 } }]);
   });
 });
 

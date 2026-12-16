@@ -396,20 +396,21 @@ describe('no valid target', () => {
     expect(equipmentState(s).available, 'and the Equipment is still held').toHaveLength(1);
   });
 
-  it('Bloodpot MAY target its own source — the owner exempted it from R-TARGET-03 (2026-09-18: "Bloodpot should be usable on Alchemist Frank")', () => {
-    // `mayTargetSelf` on the definition: a lone Frank Bloodpots himself; the aim UI + bot view light him up too.
+  it('Bloodpot MAY target its own source (R-EQUIP-AIM-03, owner 2026-12-15: every Equipment may)', () => {
+    // A lone Frank Bloodpots himself; the aim UI + bot view light him up too.
     let s = run({ hand: [body('f', 'e3_frank')] });
     s = play(s, 'f');
     s = activate(s, 'f');
     expect(statsOf(s, 'f'), 'Frank buffed himself').toEqual([6, 6]);
     expect(equipmentUsesLeft(s)).toBe(0);
   });
-  it('the Deathfibrillator is still refused on its own source (R-TARGET-03 stays the default)', () => {
+  it('the Deathfibrillator lands on its own source: EMS is an Undead, so it is a viable target (R-EQUIP-AIM-03)', () => {
     let s = run({ hand: [body('e', 'u3_ems')] });
     s = play(s, 'e');
     const before = s;
     s = activate(s, 'e');
-    expect(s, 'refused: no `mayTargetSelf` on the definition').toBe(before);
+    expect(s, 'accepted').not.toBe(before);
+    expect(equipmentUsesLeft(s)).toBe(0);
   });
 });
 

@@ -38,9 +38,9 @@ describe('Trophy Stalker prints its grown grant', () => {
 });
 
 describe('Grim is flat: the Echo tally no longer changes its text', () => {
-  it.each([0, 4, 20])('%i Echoes so far → still +8/+8 (gilded +16/+16)', (n) => {
-    expect(liveCardText('grim', { ...bag, deathrattlesTriggered: n } as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**.');
-    expect(liveCardText('grim', { ...bag, golden: true, deathrattlesTriggered: n } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+16/+16**. Improves with **Spell Power**.');
+  it.each([0, 4, 20])('%i Echoes so far → still +6/+5 (gilded +12/+10)', (n) => {
+    expect(liveCardText('grim', { ...bag, deathrattlesTriggered: n } as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.');
+    expect(liveCardText('grim', { ...bag, golden: true, deathrattlesTriggered: n } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.');
   });
 });
 

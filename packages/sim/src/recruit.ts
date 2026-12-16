@@ -7271,6 +7271,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     );
     if (pool.length === 0) return;
     const rng = makeRng(ctx.state.rngCursor);
+    const gained: BoardCard[] = [];
     for (let i = 0; i < reps && ctx.state.hand.length < handCap(ctx.state); i++) {
       const def = pool[rng.int(pool.length)]!;
       const cb = cardBuff(ctx.state, def.id);
@@ -7284,8 +7285,16 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
         golden: false,
       });
       takeFromPool(ctx.state, def.id); // a conjured copy leaves the shared pool
+      gained.push(ctx.state.hand[ctx.state.hand.length - 1]!);
     }
     ctx.state.rngCursor = rng.state();
+    // R-GAIN-CARD-EOT-01: each minion IS a card arriving in hand, so its `onGainCard` round (Gangplank) fires HERE, in
+    // this step, and the uid is stamped so `reduce`'s hand diff does not pay it again. It matters since Stopwatch moved
+    // to End of Turn (owner 2026-12-15): left to the hand diff, the buff landed after the fight was built, with no beat.
+    for (const c of gained) {
+      (ctx.state.gainCardFiredUids ??= []).push(c.uid);
+      fireOnGainCard(ctx.state, c.cardId);
+    }
   },
 
   /** Black Belt Brian: Battlecry — Discover a spell. Queues a spell Discover (3 random spells, drawn from
@@ -11027,6 +11036,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     if (!spellId || !self) return;
     const def = CARD_INDEX[spellId];
     if (!def) return;
+    let copied = 0;
     for (let i = 0; i < gold(self) && ctx.state.hand.length < handCap(ctx.state); i++) {
       ctx.state.hand.push({
         uid: `b${ctx.state.uidSeq++}`,
@@ -11037,6 +11047,15 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
         keywords: [...def.keywords],
         golden: false,
       });
+      copied++;
+    }
+    // R-GAIN-CARD-EOT-01: the copy IS a card arriving in hand, so its `onGainCard` round (Gangplank) fires HERE, in
+    // this End of Turn step, under the ledger contract of `mintHandSpells` / `conjureToHand`. Left to `reduce`'s hand
+    // diff it fired after the fight had already been built, so the buff missed that fight and played with no beat.
+    for (let i = 0; i < copied; i++) {
+      const arrived = ctx.state.hand[ctx.state.hand.length - copied + i];
+      if (arrived) (ctx.state.gainCardFiredUids ??= []).push(arrived.uid);
+      fireOnGainCard(ctx.state, spellId);
     }
   },
 
@@ -11721,7 +11740,8 @@ export function applyChooseOnePlayed(state: RunState, def: CardDef): void {
   }
 }
 
-export function applyCardsPlayed(state: RunState, count: number): void {
+/** `minion`: the card played was a minion. A meter with `minionsOnly` (Derenor, owner 2026-12-15) ignores every other play. */
+export function applyCardsPlayed(state: RunState, count: number, minion = true): void {
   if (count <= 0) return;
   state.cardsPlayedTotal = (state.cardsPlayedTotal ?? 0) + count;
   advanceRuneThresholds(state, 'cardsPlayed', count); // Rune of Mountain Trade: every 6 cards played, Ruby the board
@@ -11744,7 +11764,7 @@ export function applyCardsPlayed(state: RunState, count: number): void {
   for (const card of [...state.board]) {
     const def = CARD_INDEX[card.cardId];
     const effect = def?.effects.find((e) => e.on === 'cardsPlayed');
-    if (!effect) continue;
+    if (!effect || (effect.params?.minionsOnly === true && !minion)) continue;
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
     const every = Math.max(1, num(effect.params?.every, 8));

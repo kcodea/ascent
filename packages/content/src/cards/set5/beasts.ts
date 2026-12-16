@@ -95,6 +95,7 @@ export const SET5_BEASTS: CardDef[] = [
     goldenText: '**Equip Leash (1):** return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
   },
   {
+    // OWNER BALANCE 2026-12-15: a RANDOM other friendly Beast takes the stats (never this Umbra, R-TARGET-03). The lines below are history.
     // Equip minion: Culling Knife (3 Gold), ONE aim: a friendly NON-Beast to destroy. Umbra itself takes its stats
     // (owner balance 2026-12-10; was: destroy a Beast, a random other minion takes the stats). The destroy is a real
     // Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).
@@ -106,8 +107,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'culling_knife' } }],
-    text: '**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give its stats to this.',
-    goldenText: '**Equip Culling Knife (3):** destroy a friendly non-**Beast**. Give **double** its stats to this.',
+    text: '**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**.',
+    goldenText: '**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give **double** its stats to a random **Beast**.',
   },
   {
     // Equip minion: Call of the Wild (2 Gold): a Beast Discover at or below your Shop tier (owner balance 2026-12-10;
@@ -115,7 +116,7 @@ export const SET5_BEASTS: CardDef[] = [
     id: 'b2_beastmaster',
     name: 'Beastmaster',
     tribe: 'beast',
-    tier: 6,
+    tier: 5, // owner balance 2026-12-15 (was Tier 6)
     attack: 6,
     health: 7,
     keywords: [],

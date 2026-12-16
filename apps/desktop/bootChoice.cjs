@@ -24,17 +24,20 @@ const { MAX_STARTS, packsDir, usablePack, countStart, packConfirmed, retirePack,
  * @returns {{ version: string, distDir: string, shellDir: string, runtime: number, builtIn: boolean, packsDir: string | null }}
  */
 function chooseBoot({ fs, env, app, resourcesPath, builtInShellDir, userData, hasLock }) {
-  const dir = packsDir(env);
   const builtIn = {
     version: app.getVersion(),
     distDir: app.isPackaged ? path.join(resourcesPath, 'dist') : path.join(builtInShellDir, '..', 'web', 'dist'),
     shellDir: builtInShellDir,
     runtime: RUNTIME,
     builtIn: true,
-    packsDir: dir,
+    packsDir: null,
   };
   const hasUpdateConfig = !!resourcesPath && fs.existsSync(path.join(resourcesPath, 'app-update.yml'));
-  if (!dir || !updatesAllowed({ isPackaged: app.isPackaged, env, hasUpdateConfig })) return { ...builtIn, packsDir: null };
+  if (!updatesAllowed({ isPackaged: app.isPackaged, env, hasUpdateConfig })) return builtIn;
+  // Only now: looking for the folder may create it, and a launch that cannot use packs must leave nothing behind.
+  const dir = packsDir(env, { fs, installDir: path.dirname(resourcesPath) });
+  if (!dir) return builtIn;
+  builtIn.packsDir = dir;
 
   const pack = usablePack({ fs, dir, builtInVersion: app.getVersion(), runtime: RUNTIME, isNewer, userData });
   if (!pack) return builtIn;

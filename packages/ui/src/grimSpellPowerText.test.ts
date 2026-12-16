@@ -20,18 +20,18 @@ const TAIL = ' Improves with **Spell Power**.';
 describe('Grim live text: the current grant with spell power folded in', () => {
   it('prints the owner text, plain and gilded, with no spell power', () => {
     const d = CARD_INDEX['grim']!;
-    expect(d.text).toBe(`**Echo:** Give all Friendly and summoned Beasts **+8/+8**.${TAIL}`);
-    expect(d.goldenText).toBe(`**Echo:** Give all Friendly and summoned Beasts **+16/+16**.${TAIL}`);
+    expect(d.text).toBe(`**Echo:** Give all Friendly and summoned Beasts **+6/+5**.${TAIL}`);
+    expect(d.goldenText).toBe(`**Echo:** Give all Friendly and summoned Beasts **+12/+10**.${TAIL}`);
     const t = liveCardText('grim', base);
     expect([t.text, t.goldenText]).toEqual([d.text, d.goldenText]);
   });
 
   it('folds the spell power into each stat, and Gilded doubles the total', () => {
     expect(liveCardText('grim', { ...base, spellBonus: 2, spellBonusH: 3 }).text)
-      .toBe(`**Echo:** Give all Friendly and summoned Beasts {{+10/+11}}.${TAIL}`);
+      .toBe(`**Echo:** Give all Friendly and summoned Beasts {{+8/+8}}.${TAIL}`);
     expect(liveCardText('grim', { ...base, spellBonus: 2, spellBonusH: 3, golden: true }).goldenText)
-      .toBe(`**Echo:** Give all Friendly and summoned Beasts {{+20/+22}}.${TAIL}`);
-    expect(liveCardText('grim', { ...base, spellBonus: 0, spellBonusH: 1 }).text).toContain('{{+8/+9}}');
+      .toBe(`**Echo:** Give all Friendly and summoned Beasts {{+16/+16}}.${TAIL}`);
+    expect(liveCardText('grim', { ...base, spellBonus: 0, spellBonusH: 1 }).text).toContain('{{+6/+6}}');
   });
 
   it('no other tribe-buff Echo picks the helper up (Armadiyo has no spell power flag)', () => {

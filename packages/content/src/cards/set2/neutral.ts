@@ -122,8 +122,9 @@ export const SET2_NEUTRAL: CardDef[] = [
     // Owner rework 2026-12-14 (every set): +3/+3, and every Rally improves this copy by +3/+3 for the rest of the game
     // (3/3, 6/6, 9/9...). Owner: the improve step is the base grant, and a fight's improvement carries home.
     effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 3, health: 3, improve: 3 } }],
-    text: 'Whenever you trigger a **Rally**, give a minion of **every type** **+3/+3** permanently. Permanently improve this.',
-    goldenText: 'Whenever you trigger a **Rally**, give a minion of **every type** **+6/+6** permanently. Permanently improve this.',
+    // Owner wording 2026-12-15 (text only).
+    text: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+3/+3** permanently and improve this.',
+    goldenText: 'Whenever you trigger a **Rally**, give a friendly minion of each type **+6/+6** permanently and improve this.',
   },
   {
     // Owner add 2026-08-18: a cheaper, lower-tier Paragon — an all-type Rally payoff that spreads a buff over
@@ -160,10 +161,10 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 9,
     keywords: [],
     effects: [
-      { on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 6, health: 6 } },
+      { on: 'spellCast', do: 'onSpellCastBuffOnePerTribe', params: { attack: 7, health: 7 } },
     ],
-    text: 'When you cast a **Shop Spell**, give a friendly minion of each type **+6/+6**.',
-    goldenText: 'When you cast a **Shop Spell**, give a friendly minion of each type **+12/+12**.',
+    text: 'When you cast a **Shop Spell**, give a friendly minion of each type **+7/+7**.',
+    goldenText: 'When you cast a **Shop Spell**, give a friendly minion of each type **+14/+14**.',
   },
   // ── RUNE-ONLY (Source: Rune), owner batch 2026-08-20 ──────────────────────────────────────────────────
   // Every card in this block is `token: true` for the same reason `dw_baal` is: the roster marks them

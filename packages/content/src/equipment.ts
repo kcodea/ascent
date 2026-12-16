@@ -40,8 +40,9 @@ export interface EquipmentDefinition {
   /** Gold to activate. Cost reductions apply on top; the floor is 0. */
   baseCost: number;
   targetMode: EquipmentTargetMode;
-  /** R-TARGET-03 EXEMPTION (owner 2026-09-18: "Bloodpot should be usable on Alchemist Frank"): a friendly-aimed
-   *  Equipment that MAY land on the body that granted it. Default (absent) = never its own body. */
+  /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
+   *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
+   *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
   mayTargetSelf?: true;
   /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
    *  board minion of this type (All-types, dual-type and added types count, the shared tribe predicate) is a legal
@@ -69,6 +70,9 @@ export interface EquipmentDefinition {
    *  aimed one and the granting body (R-TARGET-03, unless `mayTargetSelf`). A first aim with an empty pool is not a
    *  legal aim, so nothing lights and nothing is paid. */
   randomSecond?: 'friendly';
+  /** With `randomSecond`: the random second body is of this type only (Culling Knife, owner 2026-12-15: "give its stats
+   *  to a random Beast"). All-types and added types count. */
+  randomSecondTribe?: Tribe;
   /** This Equipment puts a card INTO YOUR HAND (Leash returns a minion there), so it cannot be used with a full
    *  hand: the activation is refused before anything is paid. */
   needsHandRoom?: true;
@@ -159,7 +163,6 @@ export const BLOODPOT: EquipmentDefinition = {
   goldenText: 'Give a friendly minion **+6/+6**.',
   baseCost: 1,
   targetMode: 'friendly',
-  mayTargetSelf: true, // owner 2026-09-18: Frank may Bloodpot himself
   effectId: 'equipmentBuffTarget',
   params: { attack: 3, health: 3 },
   gildedParams: { attack: 6, health: 6 },
@@ -736,7 +739,11 @@ export const LEASH: EquipmentDefinition = {
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },
 };
 
-/** CULLING KNIFE — Umbra's Equipment: "Destroy a friendly non-Beast. Give its stats to Umbra."
+/** CULLING KNIFE — Umbra's Equipment: "Destroy a friendly non-Beast and give its stats to a random Beast."
+ *  OWNER BALANCE 2026-12-15: the heir is a RANDOM friendly Beast (`randomSecond` + `randomSecondTribe`), one seeded pick
+ *  per activation. The pick is never the granting Umbra (R-TARGET-03: a random pick never lands on its source), so it
+ *  needs ANOTHER Beast on your board; with none the aim is not legal and nothing is paid. The notes below are the history.
+ *  Was (2026-12-10): "Destroy a friendly non-Beast. Give its stats to Umbra."
  *  OWNER REWORK 2026-12-10 ("choose a friendly non-beast. give its stats to a pack elder"; it was: destroy a Beast, a
  *  random other minion takes the stats). ONE aim: a friendly minion that is NOT a Beast (`targetNotTribe`; an All-types
  *  minion is a Beast, so it is never a legal aim). The heir is the granting Umbra (`heir: 'source'`); when that
@@ -747,15 +754,17 @@ export const LEASH: EquipmentDefinition = {
 export const CULLING_KNIFE: EquipmentDefinition = {
   id: 'culling_knife',
   name: 'Culling Knife',
-  text: 'Destroy a friendly non-**Beast**. Give its stats to **Umbra**.',
-  goldenText: 'Destroy a friendly non-**Beast**. Give **double** its stats to **Umbra**.',
+  text: 'Destroy a friendly non-**Beast** and give its stats to a random **Beast**.',
+  goldenText: 'Destroy a friendly non-**Beast** and give **double** its stats to a random **Beast**.',
   baseCost: 3,
   targetMode: 'friendly',
   targetNotTribe: 'beast',
+  randomSecond: 'friendly',
+  randomSecondTribe: 'beast',
   aimPrompt: ['Select a non-Beast to destroy'],
   effectId: 'equipmentDestroyGiveStats',
-  params: { notTribe: 'beast', heir: 'source', mult: 1 },
-  gildedParams: { notTribe: 'beast', heir: 'source', mult: 2 },
+  params: { notTribe: 'beast', mult: 1 },
+  gildedParams: { notTribe: 'beast', mult: 2 },
 };
 
 /** CALL OF THE WILD — Beastmaster's Equipment: "Discover a Beast." The Coffin Flop shape (the shared
@@ -781,7 +790,7 @@ export const CALL_OF_THE_WILD: EquipmentDefinition = {
 /** NAPKIN — Fine Dining's Equipment: "a friendly Demon Consumes a random minion in the Shop."
  *  OWNER BALANCE 2026-12-11 ("target a demon, it consumes a random minion in the shop"; it was: aim at a Shop minion
  *  (`targetMode: 'shop'`, which stays a general capability with no user), a random friendly Demon eats it). Aimed at a
- *  friendly DEMON (`targetTribe`), Fine Dining included (`mayTargetSelf`: it is a Demon, often your only one). The
+ *  friendly DEMON (`targetTribe`), Fine Dining included (it is a Demon, often your only one; R-EQUIP-AIM-03). The
  *  meal is one seeded pick among the minions standing in the Shop (Soul Jar's body with `random: 1`). With no minion
  *  in the Shop it cannot be used, so nothing is spent (`needsShopMinion`). Gilded: the eater gains double the meal's
  *  stats (`times`, the Demon tribe's Gilded rider). */
@@ -793,7 +802,6 @@ export const NAPKIN: EquipmentDefinition = {
   baseCost: 1,
   targetMode: 'friendly',
   targetTribe: 'demon',
-  mayTargetSelf: true,
   needsShopMinion: true,
   aimPrompt: ['Select a Demon to feed'],
   effectId: 'equipmentTargetConsumesShopAll',
@@ -818,7 +826,7 @@ export const SUMMONS: EquipmentDefinition = {
 
 /** SOUL JAR — Jargus's Equipment: "a friendly Demon Consumes every minion in the Shop." Aimed at a friendly DEMON
  *  (`targetTribe`), who eats every minion standing in the Shop when it fires, left to right (a minion that enters the
- *  row during the feast is not eaten). The Warden may be the eater (`mayTargetSelf`: it is a Demon, and it is often
+ *  row during the feast is not eaten). The Warden may be the eater (R-EQUIP-AIM-03: it is a Demon, and it is often
  *  your only one). Gilded: the eater gains double their stats. */
 export const SOUL_JAR: EquipmentDefinition = {
   id: 'soul_jar',
@@ -828,7 +836,6 @@ export const SOUL_JAR: EquipmentDefinition = {
   baseCost: 4, // owner balance 2026-12-10 (was 3)
   targetMode: 'friendly',
   targetTribe: 'demon',
-  mayTargetSelf: true,
   effectId: 'equipmentTargetConsumesShopAll',
   params: { times: 1 },
   gildedParams: { times: 2 },

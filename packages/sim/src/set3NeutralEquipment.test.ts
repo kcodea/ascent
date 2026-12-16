@@ -82,7 +82,7 @@ describe('Shredder — End of Turn: your minions gain +2/+3 per Equipment UNUSED
   it('using one before End of Turn → +2/+3 (only the unused one counts)', () => {
     let s = armed();
     s = select(s, 'bloodpot');
-    s = activate(s, 'g'); // Frank cannot Bloodpot himself (R-TARGET-03); the Sculptor is a fine target
+    s = activate(s, 'g'); // the Sculptor is the target here
     expect(unusedEquipmentCount(s)).toBe(1);
     const [fa, fh] = statsOf(s, 'f'), [ga, gh] = statsOf(s, 'g');
     applyEndOfTurn(s);

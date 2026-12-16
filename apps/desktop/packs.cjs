@@ -1,5 +1,5 @@
 /**
- * The pack store: versioned game "packs" unpacked on disk, beside the installed shell.
+ * The pack store: versioned game "packs" unpacked on disk (packsDir says where).
  *
  * Layout of the packs folder:
  *   current.json     { version }          the pack to run (written last, when a pack is fully ready)
@@ -23,14 +23,44 @@ const PACK_JSON = 'pack.json';
 const PACK_OK = 'pack-ok.json';
 const PACK_RAN = 'pack-ran.json';
 const PACK_ZIP = 'ASCENT-pack.zip';
+const WRITE_TEST = 'write-test.tmp';
 /** Starts a pack gets without being confirmed healthy; the next start retires it. */
 const MAX_STARTS = 2;
 
-/** The packs folder: ASCENT_PACKS_DIR, else %LOCALAPPDATA%\ASCENT\packs. Null when neither is set. */
-function packsDir(env) {
+/** Whether `child` is `parent` or inside it (on Windows path.relative ignores case). */
+function isWithin(parent, child) {
+  const rel = path.relative(parent, child);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+/** Whether packs can be kept in `dir`: it already holds the current one, or it can be created and written to. */
+function canHoldPacks(fs, dir) {
+  if (readCurrent(fs, dir)) return true;
+  try {
+    const probe = path.join(dir, WRITE_TEST);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(probe, '');
+    fs.rmSync(probe, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The packs folder (R-DESKTOP-PACKS-DIR-01): ASCENT_PACKS_DIR; else `<installDir>\packs` when the player installed
+ * somewhere of their own choosing (outside %LOCALAPPDATA%) that can be written to; else %LOCALAPPDATA%\ASCENT\packs.
+ * Null when neither variable is set. The uninstaller (installer.nsh) removes both folders.
+ * @param {{ fs?: object, installDir?: string | null }} [o] without both, the install folder is not considered
+ */
+function packsDir(env, { fs, installDir } = {}) {
   if (env.ASCENT_PACKS_DIR) return env.ASCENT_PACKS_DIR;
-  if (env.LOCALAPPDATA) return path.join(env.LOCALAPPDATA, 'ASCENT', 'packs');
-  return null;
+  if (!env.LOCALAPPDATA) return null;
+  if (fs && installDir && !isWithin(env.LOCALAPPDATA, installDir)) {
+    const own = path.join(installDir, 'packs');
+    if (canHoldPacks(fs, own)) return own;
+  }
+  return path.join(env.LOCALAPPDATA, 'ASCENT', 'packs');
 }
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);

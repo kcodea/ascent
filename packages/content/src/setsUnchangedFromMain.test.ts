@@ -23,7 +23,8 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   dm_jumbo: 'Enigma: +4/+5 for the turn (owner 2026-12-10)',
   b2_florida: 'Vicious: +3/+4, improving by +3/+4 each Beast',
   b2_tort: 'Tort: Ward, Avenge (5)',
-  b2_derenor: 'Derenor: every 5 minions bought',
+  b2_derenor: 'Derenor: every 5 minions played (owner 2026-12-15; was bought)',
+  n2_fatecarver: 'Fatecarver: +7/+7 (owner 2026-12-15)',
   k3_splitpick: 'Pickles: Tier 3, 3/4',
   k_faultline: 'Scrapper: Tier 3, 5/1, Rubies +2 Attack',
   k_veinbreaker: 'Cave Cutter: the second branch gets 2 Special Rubies',
@@ -32,7 +33,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   d3_matriarch: 'Matriarch: +4 Health',
   // dw3_pourman: Tier 3 from 2026-11-29 to 2026-12-11, then back to the Tier 2 main's fixture has (owner balance 2026-12-11).
   dw3_valyou: 'Valyou: Tier 6',
-  grim: 'Grim: improves with Spell Power',
+  grim: 'Grim: improves with Spell Power; Tier 4, +6/+5 (owner 2026-12-15)',
   beetle: 'Runic Beetle: Rise and +2/+1 (was +1/+1); the second option is Flurry and +3 Attack again since 2026-12-11',
   // The owner's planner balance plan of 2026-12-01 (one design each, every set):
   d2_cinderchef: 'Cinderchef: Rally +1/+1, repeat for each Shop spell',
@@ -61,7 +62,7 @@ const CHANGED_CARDS: Readonly<Record<string, string>> = {
   // The Outskirts balance pass (owner 2026-12-10, R-BALANCE-1210-01):
   b2_petah: 'Petah: 3 Beasts +2/+2, improving every 3 Shop spells',
   d2_ascendant: 'Skybounder: renamed, Tier 3, 2/6',
-  d2_broodfire: 'Broodfire: Shout, other Dragons +3/+3',
+  d2_broodfire: 'Broodfire: Shout, other Dragons +2/+2 (owner 2026-12-15; was +3/+3)',
   d2_roarcollector: 'Roarcollector: Rally, get a Help Wanted',
   dm_hungerling: 'Demon Horse: +4/+4',
   dm_knocked: 'Knocked: 2/1',

@@ -107,20 +107,20 @@ describe('Cave Cutter: the second branch gets 2 Special Rubies', () => {
 });
 
 describe('Grim: the Echo improves with Spell Power', () => {
-  it.each([[false, 1], [true, 2]] as const)('SHOP golden=%s: (8 + spell power) per stat, x%i', (golden, g) => {
+  it.each([[false, 1], [true, 2]] as const)('SHOP golden=%s: (6 + spell power) Attack and (5 + spell power) Health, x%i', (golden, g) => {
     const s = run({ board: [body('g', 'grim', { golden }), body('b', 'seaurchin')], spellBonus: { attack: 2, health: 3 } });
     const [a, h] = [spellAttackBonus(s), spellHealthBonus(s)];
     expect([a, h], 'the run has spell power').toEqual([2, 3]);
     const before = [at(s, 'b').attack, at(s, 'b').health];
     fireRecruitDeathrattlesForTest(s, at(s, 'g'));
-    expect([at(s, 'b').attack - before[0]!, at(s, 'b').health - before[1]!]).toEqual([(8 + 2) * g, (8 + 3) * g]);
+    expect([at(s, 'b').attack - before[0]!, at(s, 'b').health - before[1]!]).toEqual([(6 + 2) * g, (5 + 3) * g]);
   });
 
-  it('SHOP: with no spell power it is the printed +8/+8', () => {
+  it('SHOP: with no spell power it is the printed +6/+5', () => {
     const s = run({ board: [body('g', 'grim'), body('b', 'seaurchin')] });
     const before = [at(s, 'b').attack, at(s, 'b').health];
     fireRecruitDeathrattlesForTest(s, at(s, 'g'));
-    expect([at(s, 'b').attack - before[0]!, at(s, 'b').health - before[1]!]).toEqual([8, 8]);
+    expect([at(s, 'b').attack - before[0]!, at(s, 'b').health - before[1]!]).toEqual([6, 5]);
   });
 
   it.each([[false, 1], [true, 2]] as const)("COMBAT golden=%s: reads the fighting side's spell power", (golden, g) => {
@@ -130,7 +130,7 @@ describe('Grim: the Echo improves with Spell Power', () => {
     const urchin = r.initial.player.find((m) => m.cardId === 'seaurchin')!.uid;
     const grim = r.initial.player.find((m) => m.cardId === 'grim')!.uid;
     const got = r.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.target === urchin && e.source === grim);
-    expect(got.map((e) => [e.attack, e.health])).toEqual([[(8 + 2) * g, (8 + 3) * g]]);
+    expect(got.map((e) => [e.attack, e.health])).toEqual([[(6 + 2) * g, (5 + 3) * g]]);
   });
 
   it("COMBAT: an enemy Grim reads the ENEMY side's spell power, not the player's (R-SYMMETRY-01)", () => {
@@ -139,7 +139,7 @@ describe('Grim: the Echo improves with Spell Power', () => {
       makeRng(3), CARD_INDEX, combatSide({ tier: 1, spellPowerAtk: 40, spellPowerHp: 40 }), combatSide({ tier: 6, spellPowerAtk: 1, spellPowerHp: 0 }));
     const urchin = r.initial.enemy.find((m) => m.cardId === 'seaurchin')!.uid;
     const got = r.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.target === urchin);
-    expect(got.map((e) => [e.attack, e.health])).toEqual([[9, 8]]);
+    expect(got.map((e) => [e.attack, e.health])).toEqual([[7, 5]]);
   });
 });
 

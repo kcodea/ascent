@@ -92,7 +92,8 @@ describe('Cascades Demons + Dragons: the roster', () => {
   it('tiers and stats are the owner spec', () => {
     const line = (id: string): number[] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
     expect(Object.fromEntries([...DEMONS, ...DRAGONS].map((id) => [id, line(id)]))).toEqual({
-      dm_smallprint: [1, 1, 2], dm_finedining: [2, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [4, 5, 5], dm_pitwarden: [5, 5, 6],
+      dm_smallprint: [2, 1, 2], dm_finedining: [1, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [3, 5, 5], // owner balance 2026-12-15: Small Print T1 to T2, Fine Dining T2 to T1, Moshmellows T4 to T3
+       dm_pitwarden: [5, 5, 6],
       dm_sparky: [5, 5, 6], dm_feastmaster: [6, 6, 7], dm_backdraft: [3, 3, 4], dm_hellfiretyrant: [7, 9, 12],
       d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 1, 2], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [4, 5, 5], // owner balance 2026-12-15: Sparkscale 2/3 to 1/2, Keeper Crumb Tier 5 5/6 to Tier 4 5/5
       d2_flashover: [6, 7, 7], d2_sunscale: [6, 6, 8],
@@ -113,27 +114,27 @@ describe('Cascades Demons + Dragons: the roster', () => {
   });
 });
 
-describe('Small Print: Quest, Consume 4 minions, Discover a Tier 4 Demon', () => {
+describe('Small Print: Quest, Consume 3 minions (owner 2026-12-15; 4 before), Discover a Tier 3 or 4 Demon', () => {
   const fed = (golden: boolean): RunState => {
     const s = run({
       board: [armed('q', 'dm_smallprint', 0, { golden }), bc('eater', 'oq_imp')],
-      shop: ['a', 'b', 'c', 'd'].map((u) => offer(u, 'oq_plain')),
+      shop: ['a', 'b', 'c'].map((u) => offer(u, 'oq_plain')),
     });
-    for (let i = 0; i < 4; i++) consumeShopMinion(s, by(s, 'eater'), 0);
+    for (let i = 0; i < 3; i++) consumeShopMinion(s, by(s, 'eater'), 0);
     return s;
   };
-  it('each Shop minion consumed counts one, and four pay the Discover', () => {
+  it('each Shop minion consumed counts one, and three pay the Discover', () => {
     const s = fed(false);
-    expect(by(s, 'q').minionQuestProgress).toBe(4);
+    expect(by(s, 'q').minionQuestProgress).toBe(3);
     const paid = poke(s);
     expect(by(paid, 'q').minionQuestDone).toBe(true);
     expect(discovers(paid)).toBe(1);
     expect(paid.discover!.length).toBeGreaterThan(0);
     for (const id of paid.discover!) expect([CARD_INDEX[id]!.tier === 3 || CARD_INDEX[id]!.tier === 4, CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe], id).toEqual([true, true]);
   });
-  it('three is not enough; a Gilded one Discovers twice', () => {
-    const three = run({ board: [armed('q', 'dm_smallprint', 3)] });
-    expect(discovers(poke(three))).toBe(0);
+  it('two is not enough; a Gilded one Discovers twice', () => {
+    const two = run({ board: [armed('q', 'dm_smallprint', 2)] });
+    expect(discovers(poke(two))).toBe(0);
     expect(discovers(poke(fed(true)))).toBe(2);
   });
 });

@@ -68,11 +68,11 @@ describe('the card changes, as data', () => {
 });
 
 describe('the reworked cards', () => {
-  it('Broodfire buffs your OTHER Dragons +3/+3, never itself', () => {
+  it('Broodfire buffs your OTHER Dragons +2/+2 (owner 2026-12-15; +3/+3 before), never itself', () => {
     const s0 = run([card('d2_scalechanter', 'd')], [card('d2_broodfire', 'b')]);
     const [d0, b0] = [stats(s0, 'd'), stats(s0, 'b')];
     const s = play(s0, 'b');
-    expect(stats(s, 'd')).toEqual([d0[0] + 3, d0[1] + 3]);
+    expect(stats(s, 'd')).toEqual([d0[0] + 2, d0[1] + 2]);
     expect(stats(s, 'b')).toEqual(b0);
   });
   it('Muckslinger Discovers a Shout minion (Gilded: twice), never itself', () => {

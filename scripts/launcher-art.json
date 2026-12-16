@@ -1,21 +1,21 @@
 {
-  "label": "2026-12-15",
+  "label": "2026-12-15-2",
   "patchNotes": {
-    "note": "2026-12-15-white-belt-walter",
+    "note": "2026-12-15-balance-third",
     "layout": "minions",
     "minions": [
-      { "art": "packages/ui/src/art/minions/n2_gilligan.webp", "frame": "silver-neutral" },
-      { "art": "packages/ui/src/art/minions/n2_whitebeltwalter.webp", "frame": "gilded-neutral" },
-      { "art": "packages/ui/src/art/minions/b2_griff.webp", "frame": "silver-beast" }
+      { "art": "packages/ui/src/art/minions/b2_derenor.webp", "frame": "silver-beast" },
+      { "art": "packages/ui/src/art/minions/grim.webp", "frame": "gilded-beast" },
+      { "art": "packages/ui/src/art/minions/n2_stopwatch_done.webp", "frame": "silver-neutral" }
     ]
   },
   "cosmetics": {
     "note": "2026-12-12-32-bit-pack",
     "layout": "panels",
     "panels": [
-      { "art": "packages/ui/src/art/skins/skin_brood_5.webp" },
-      { "art": "packages/ui/src/art/skins/skin_roarcollector_3.webp" },
-      { "art": "packages/ui/src/art/skins/skin_boulderdash_4.webp" }
+      { "art": "packages/ui/src/art/skins/skin_merrin_7.webp" },
+      { "art": "packages/ui/src/art/skins/skin_sylus_5.webp" },
+      { "art": "packages/ui/src/art/skins/skin_quillen_3.webp" }
     ]
   }
 }

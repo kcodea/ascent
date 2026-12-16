@@ -1234,7 +1234,7 @@ export type MinionQuestGoal =
  */
 export type MinionQuestReward =
   | { kind: 'card'; cardId: string; count?: number }
-  | { kind: 'discover'; tier?: number; /** With `tier`: any tier from this one up to `tier` (Pack Mother: 5 or 6). */ minTier?: number; tribe?: Tribe; count?: number; /** White Belt Walter: each Discover is a PAIR, a Shop spell first and then the minion. */ withSpell?: boolean }
+  | { kind: 'discover'; tier?: number; /** With `tier`: any tier from this one up to `tier` (Pack Mother: 5 or 6). */ minTier?: number; /** Time Capsule (owner 2026-12-15): exactly this many tiers ABOVE your Shop tier when it pays, capped at the run's top tier. */ aboveShopTier?: number; tribe?: Tribe; count?: number; /** White Belt Walter: each Discover is a PAIR, a Shop spell first and then the minion. */ withSpell?: boolean }
   | { kind: 'evolve'; into: string }
   | { kind: 'shopBuff'; attack: number; health: number }
   | { kind: 'maxGold'; amount: number }

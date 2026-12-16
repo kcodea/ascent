@@ -22231,4 +22231,29 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-DESKTOP-PACKS-DIR-01',
+    title: 'The whole desktop game lives in the folder the player chose, updates included',
+    statement:
+      'The installer lets the player choose where ASCENT is installed, and the game files an update downloads go into that same folder, never to another drive. '
+      + 'An install in the default location keeps its updates where they always were. '
+      + 'If the chosen folder cannot be written to, updates use the default location instead of failing. '
+      + 'An installer update keeps the folder the player chose, and uninstalling removes the downloaded game files from wherever they are.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, the player complaint', quote: 'one complaint we are getting is that there is no way to determine install location of ascent' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15, after "Want me to build this and open a PR?" on making game updates follow the chosen install folder', quote: 'Yes, build it' },
+      { kind: 'fix-pr', ref: 'kcodea/ascent#3182 (the installer asks for the folder)' },
+      { kind: 'code', ref: 'apps/desktop/packs.cjs packsDir, bootChoice.cjs chooseBoot, installer.nsh customUnInstall, electron-builder.json; CI: installerTest.ps1' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-15 (feat/packs-follow-install-folder). "Default location" means anywhere inside %LOCALAPPDATA%. The fallback and leaving default installs alone are implementer defaults, not owner rulings. '
+      + 'PARTIAL: a full installer update is still downloaded to the updater cache under %LOCALAPPDATA% before it runs, and settings stay in %APPDATA%.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['apps/desktop/packs.test.ts', 'apps/desktop/bootChoice.test.ts', 'apps/desktop/electronBuilderConfig.test.ts', 'apps/desktop/desktopReleaseWorkflow.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

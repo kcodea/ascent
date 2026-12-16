@@ -135,12 +135,12 @@ describe('Cascades census', () => {
       //        T1 T2 T3 T4 T5 T6 T7
       kobold: [3, 3, 6, 7, 6, 5, 2],
       dragon: [2, 4, 5, 6, 6, 7, 2], // 2026-12-15: Picky Dragon T3 → T4, Recaller T4 → T3, Keeper Crumb T5 → T4. Roomworks T4 → T6 (owner 2026-12-03)
-      beast: [2, 3, 6, 6, 7, 6, 2],
-      demon: [2, 3, 5, 7, 7, 6, 2], // 2026-12-15: Appetite Agent out (T2), Soul Defiler in (T5). 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
+      beast: [2, 3, 6, 7, 7, 5, 2], // 2026-12-15: Grim T5 → T4, Beastmaster T6 → T5
+      demon: [2, 3, 6, 6, 7, 6, 2], // 2026-12-15: Moshmellows T4 → T3, Fine Dining T2 → T1, Small Print T1 → T2. 2026-12-15: Appetite Agent out (T2), Soul Defiler in (T5). 2026-12-11: Leech out (T1), Fine Dining T3 → T2, Moshmellows T5 → T4
       dwarf: [3, 3, 5, 6, 7, 6, 2], // 2026-12-11: Pourman T3 → T2; Foamguard out and Beer Gut Bud in (both T5)
-      neutral: [3, 4, 5, 8, 8, 4, 5],
+      neutral: [3, 4, 6, 7, 7, 5, 5], // 2026-12-15: Mercenary T4 → T3, White Belt Walter T5 → T6
     });
-    expect(curve(cascades.buyable)).toEqual([15, 20, 32, 40, 41, 32, 15]);
+    expect(curve(cascades.buyable)).toEqual([15, 20, 34, 39, 40, 32, 15]);
   });
 
   it('nineteen Quest minions', () => {

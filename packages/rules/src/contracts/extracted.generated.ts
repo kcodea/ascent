@@ -831,12 +831,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 6,
+    "tier": 5,
     "tribes": [
       "beast"
     ],
     "tags": [
-      "tier:6"
+      "tier:5"
     ],
     "triggers": [
       {
@@ -1137,7 +1137,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "triggers": [
       {
-        "event": "cardsBought",
+        "event": "cardsPlayed",
         "phase": "shop",
         "phaseBasis": "derived:phaseRegistry"
       }
@@ -5888,8 +5888,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 3,
-            "health": 3
+            "attack": 2,
+            "health": 2
           }
         }
       }
@@ -9092,12 +9092,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 2,
+    "tier": 1,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:2"
+      "tier:1"
     ],
     "triggers": [
       {
@@ -9810,12 +9810,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 4,
+    "tier": 3,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:4"
+      "tier:3"
     ],
     "gildedDelta": {
       "kind": "multiply",
@@ -10149,12 +10149,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 1,
+    "tier": 2,
     "tribes": [
       "demon"
     ],
     "tags": [
-      "tier:1"
+      "tier:2"
     ],
     "gildedDelta": {
       "kind": "reshape",
@@ -16251,12 +16251,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "set1",
       "set2"
     ],
-    "tier": 5,
+    "tier": 4,
     "tribes": [
       "beast"
     ],
     "tags": [
-      "tier:5"
+      "tier:4"
     ],
     "triggers": [
       {
@@ -16271,8 +16271,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 8,
-            "health": 8
+            "attack": 6,
+            "health": 5
           }
         }
       }
@@ -24136,8 +24136,8 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
         "amount": {
           "kind": "const",
           "plain": {
-            "attack": 6,
-            "health": 6
+            "attack": 7,
+            "health": 7
           }
         }
       }
@@ -24173,11 +24173,10 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
       "tier:6"
     ],
     "gildedDelta": {
-      "kind": "multiply",
-      "factor": 2,
+      "kind": "reshape",
       "basis": "derived:golden-text",
       "goldenTextSource": "index:goldenText",
-      "description": "the authored gilded text WRITES OUT the ×2 baseline — same sentence, doubled numbers"
+      "description": "authored goldenText overrides the ×2 number-doubling default — the gilded form is stated by the text (read from CARD_INDEX at check time), not derivable as a factor"
     },
     "textContract": {
       "source": "index"
@@ -24345,12 +24344,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 4,
+    "tier": 3,
     "tribes": [
       "neutral"
     ],
     "tags": [
-      "tier:4"
+      "tier:3"
     ],
     "triggers": [
       {
@@ -24897,7 +24896,7 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     ],
     "triggers": [
       {
-        "event": "startOfTurn",
+        "event": "endOfTurn",
         "phase": "shop",
         "phaseBasis": "derived:phaseRegistry"
       }
@@ -25069,12 +25068,12 @@ export const EXTRACTED_CONTRACTS: ContentContract[] = [
     "setIds": [
       "set5"
     ],
-    "tier": 5,
+    "tier": 6,
     "tribes": [
       "neutral"
     ],
     "tags": [
-      "tier:5"
+      "tier:6"
     ],
     "gildedDelta": {
       "kind": "reshape",

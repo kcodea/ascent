@@ -53,6 +53,13 @@ const foe = (s: RunState): BoardSnapshot => ({
   minions: [{ cardId: 'sandbag', attack: 0, health: 400, keywords: ['T'] }], seed: 1, origin: 'self',
 } as BoardSnapshot);
 const faceOmen = (s: RunState): RunState => act({ ...s, servedBoards: { [s.wave]: foe(s) } }, { type: 'faceOmen' });
+/** A fight your board survives: the foe falls to the first hit (the 400-Health Sandbag gains Attack and wins in the end). */
+const survive = (s: RunState): RunState => {
+  const f = { ...foe(s), minions: [{ cardId: 'sandbag', attack: 0, health: 1, keywords: [] }] } as BoardSnapshot;
+  const n = act(act({ ...s, servedBoards: { [s.wave]: f } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
+  expect(n.phase).toBe('recruit');
+  return n;
+};
 const nextShop = (s: RunState): RunState => {
   const n = act(faceOmen(s), { type: 'resolveCombat' });
   expect(n.phase).toBe('recruit');
@@ -187,20 +194,46 @@ describe('Time Capsule (owner 2026-12-15): survive a turn, Discover a minion fro
   });
   it('pays at the first Start of Turn it stands on the board: every option is one tier above the Shop tier', () => {
     for (const tier of [1, 2, 3, 4, 5]) {
-      const s = nextShop(run([armed('n2_timecapsule', 'q', 0)], [], { tier }));
+      const s = survive(run([armed('n2_timecapsule', 'q', 0)], [], { tier }));
       expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 1, minionQuestDone: true });
       expect(offered(s).length, `tier ${tier}`).toBeGreaterThan(0);
       for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, `${id} at Shop tier ${s.tier}`).toBe(s.tier + 1);
     }
   });
   it('at the top tier there is no tier above: it Discovers from the top tier', () => {
-    const s = nextShop(run([armed('n2_timecapsule', 'q', 0)], [], { tier: 6 }));
+    const s = survive(run([armed('n2_timecapsule', 'q', 0)], [], { tier: 6 }));
     expect(offered(s).length).toBeGreaterThan(0);
     for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, id).toBe(6);
   });
   it('Gilded: two Discovers', () => {
-    const s = nextShop(run([armed('n2_timecapsule', 'q', 0, { golden: true })]));
+    const s = survive(run([armed('n2_timecapsule', 'q', 0, { golden: true })]));
     expect((s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0)).toBe(2);
+  });
+  // Owner 2026-12-15: "it needs to NOT die the combat before. it is currently just triggering next turn no matter what".
+  const killer = (s: RunState): RunState => {
+    const f = { ...foe(s), minions: [{ cardId: 'sandbag', attack: 50, health: 400, keywords: [] }] } as BoardSnapshot;
+    const n = act(act({ ...s, servedBoards: { [s.wave]: f } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
+    expect(n.phase).toBe('recruit');
+    return n;
+  };
+  it('does not pay when it died in the combat before, then pays after one it survives', () => {
+    const dead = killer(run([armed('n2_timecapsule', 'q', 0)]));
+    expect(at(dead, 'q').minionQuestProgress ?? 0).toBe(0);
+    expect(at(dead, 'q').minionQuestDone).toBeUndefined();
+    expect(offered(dead)).toEqual([]);
+    const alive = survive(dead);
+    expect(at(alive, 'q')).toMatchObject({ minionQuestProgress: 1, minionQuestDone: true });
+    expect(offered(alive).length).toBeGreaterThan(0);
+  });
+  it('a Rise still died: it does not count', () => {
+    const s = killer(run([armed('n2_timecapsule', 'q', 0, { keywords: ['R'] })]));
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+  });
+  it('only the one that died misses out', () => {
+    const f = (s: RunState): BoardSnapshot => ({ ...foe(s), minions: [{ cardId: 'sandbag', attack: 50, health: 1, keywords: [] }] } as BoardSnapshot);
+    const s0 = run([armed('n2_timecapsule', 'a', 0, { keywords: ['T'] }), armed('n2_timecapsule', 'b', 0)]);
+    const s = act(act({ ...s0, servedBoards: { [s0.wave]: f(s0) } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
+    expect([at(s, 'a').minionQuestDone, at(s, 'b').minionQuestDone]).toEqual([undefined, true]);
   });
   it('does not count while it is in hand', () => {
     const s = nextShop(run([], [card('n2_timecapsule', 'q')]));
@@ -630,7 +663,7 @@ describe('Bounty Board', () => {
   });
   it('a Quest that waits for the next Shop (a Discover reward) pays its Gold there', () => {
     let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 0)]));
-    s = faceOmen(s);
+    s = act({ ...s, servedBoards: { [s.wave]: { ...foe(s), minions: [{ cardId: 'sandbag', attack: 0, health: 1, keywords: [] }] } as BoardSnapshot } }, { type: 'faceOmen' });
     const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
     const paid = act(s, { type: 'resolveCombat' });
     expect(at(paid, 'q').minionQuestDone).toBe(true);

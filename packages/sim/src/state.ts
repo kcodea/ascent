@@ -423,6 +423,9 @@ export interface BoardCard {
   minionQuestProgress?: number;
   /** QUEST: this copy's Quest has paid. It never pays again (a Gilded combine keeps the mark). */
   minionQuestDone?: boolean;
+  /** QUEST (`turns`, "survive a turn"): this minion died in the last combat, so the coming Start of Turn does not
+   *  count for it. Set by the combat settle, cleared at every Start of Turn (`tickMinionQuestTurns`). */
+  minionQuestDied?: true;
   /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
    *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
   minionQuestTribe?: Tribe;

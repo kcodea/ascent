@@ -8807,10 +8807,11 @@ export function simulate(
       .filter(({ v }) => v.buffCount > 0)
       .map(({ m, v }) => ({ sourceUid: m.sourceUid!, count: v.buffCount }));
     // QUEST (minion keyword): every body that tracked reports its counter (frozen at its death, so never the
-    // returned body's). The run writes it back and pays what is due.
+    // returned body's). The run writes it back and pays what is due. `died`: it is no longer live and did not complete, so it
+    // died this fight, a Rise included ("survive a turn" reads it, R-MINIONQUEST-SURVIVE-01).
     const minionQuests = minionQuestTracked
       .filter((m) => m.side === side && m.sourceUid !== undefined)
-      .map((m) => ({ sourceUid: m.sourceUid!, progress: m.minionQuestProgress ?? 0 }));
+      .map((m) => ({ sourceUid: m.sourceUid!, progress: m.minionQuestProgress ?? 0, ...(minionQuestLive.has(m) || m.minionQuestDone ? {} : { died: true as const }) }));
     // Permanent gains carry back to the run board (only real minions — summoned tokens have no sourceUid
     // and are gone after combat). Two flavors, both recorded as `permaGain`: an Engraved minion keeps the
     // stats it gained this fight (native EG, or EG granted at Start of Combat by Taurus), and Flowing Monk's

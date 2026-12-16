@@ -124,7 +124,7 @@ describe('minion Quest in combat: owner rulings', () => {
     const uid = r.initial.player[0]!.uid;
     expect(of(r.events, 'death').some((e) => e.target === uid)).toBe(true);
     expect(of(r.events, 'minionQuestProgress').filter((e) => e.target === uid).map((e) => e.progress)).toEqual([3]);
-    expect(r.playerMinionQuests).toEqual([{ sourceUid: 'u_qf_dmg', progress: 3 }]);
+    expect(r.playerMinionQuests).toEqual([{ sourceUid: 'u_qf_dmg', progress: 3, died: true }]);
   });
 
   it('a Risen body does not track: its hits after the return add nothing', () => {
@@ -135,7 +135,7 @@ describe('minion Quest in combat: owner rulings', () => {
     const hitsAfter = r.events.slice(reborn).filter((e) => e.type === 'dmg' && e.source === uid).length;
     expect(hitsAfter, 'the risen body really did deal damage afterwards').toBeGreaterThan(0);
     expect(r.events.slice(reborn).some((e) => e.type === 'minionQuestProgress')).toBe(false);
-    expect(r.playerMinionQuests).toEqual([{ sourceUid: 'u_qf_rise', progress: 3 }]);
+    expect(r.playerMinionQuests).toEqual([{ sourceUid: 'u_qf_rise', progress: 3, died: true }]);
   });
 
   it('a reward that cannot resolve mid-fight only reports: the counter comes home full and nothing evolves', () => {

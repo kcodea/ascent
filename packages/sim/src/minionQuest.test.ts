@@ -178,12 +178,12 @@ describe('minion Quest: each goal kind counts at its own chokepoint', () => {
     expect(s.lastRallyFires).toBeGreaterThan(0);
     expect(at(s, 'q').minionQuestProgress).toBe(s.lastRallyFires);
   });
-  it('turns: one per turn it starts on the board, and the reward is a Start of Turn beat', () => {
+  it('turns: one per turn it survives on the board, and the reward is a Start of Turn beat', () => {
     let s = run([armed('sq_turns', 'q')]);
-    s = nextShop(faceOmen(s));
+    s = nextShop(faceOmen(s, 0, 1)); // a foe that falls to the first hit: the minion survives
     expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 1 });
     expect(discovers(s)).toBe(0);
-    s = nextShop(faceOmen({ ...s, sotBeatFx: undefined }));
+    s = nextShop(faceOmen({ ...s, sotBeatFx: undefined }, 0, 1));
     expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 2, minionQuestDone: true });
     expect(discovers(s)).toBe(1);
     expect((s.sotBeatFx ?? []).some((b) => b.source.kind === 'minion' && b.source.uid === 'q'), 'its own Start of Turn beat').toBe(true);

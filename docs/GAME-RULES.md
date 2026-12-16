@@ -3757,6 +3757,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (R-GAIN-CARD-EOT-01, 2026-12-15). Steward of Spells' copy fires Gangplank right then, so the buff is in that fight.
 - **A Quest's Discover can read "the tier above you"** (`aboveShopTier`, Time Capsule, owner 2026-12-15): your Shop
   tier plus one when the Quest pays, capped at the run's top tier (6, or 7 with Tier 7 access).
+- **"Survive a turn" means it did not die in that turn's combat** (R-MINIONQUEST-SURVIVE-01, owner 2026-12-15). A Time
+  Capsule that died, Rise and Rebirth included, counts nothing at that Start of Turn and tries again next turn.
 - **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
   in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
   carries its kept gains home to the hand card.

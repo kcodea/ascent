@@ -585,6 +585,21 @@ export const KEYWORDS_RULES: GameRule[] = [
     enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
   {
+    id: "R-MINIONQUEST-SURVIVE-01",
+    title: "\"Survive a turn\" counts only when the minion did not die in that turn's combat",
+    statement: "A \"survive a turn\" Quest (Time Capsule) counts one at Start of Turn for a minion on your board that did not die in the combat before. If it died, nothing is counted and nothing is paid: it keeps its count and tries again next turn. A minion that died and came back through Rise or Rebirth did die.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15", quote: "time capsule bug -> it needs to NOT die the combat before. it is currently just triggering next turn no matter what" },
+      { kind: "card-text", ref: "n2_timecapsule", quote: "**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts minionQuests (died); packages/sim/src/minionQuest.ts carryBackMinionQuests, tickMinionQuestTurns" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before, it counted every Start of Turn on the board, so it always paid the next turn. Builder reading the owner has not confirmed: a Rise or Rebirth counts as dying.",
+    contentIds: ["n2_timecapsule"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
     id: "R-MINIONQUEST-RUBIES-01",
     title: "A \"get N Rubies\" Quest counts a Ruby won in a fight on that Ruby's beat, once",
     statement: "A Ruby that reaches your hand during a fight (a Rally, an Avenge, a re-fired Shout, a random Ruby, a Gem Sage's copy) counts toward a \"get N Rubies\" Quest the moment it flies to your hand, one count per Ruby, and the tally moves on that beat. The Ruby is still added to your hand when the fight settles, and that does not count it again. Like every combat count, a Quest minion that died earlier in the fight does not count it (R-MINIONQUEST-02).",

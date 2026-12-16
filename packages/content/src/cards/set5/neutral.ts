@@ -39,7 +39,7 @@ export const SET5_NEUTRALS: CardDef[] = [
     goldenText: '**End of Turn:** get **2** random minions of your most common type.',
   },
   {
-    // TIME CAPSULE: counts one per Start of Turn it stands on your board. Gilded: two Discovers (the Quest rule).
+    // TIME CAPSULE: counts one per Start of Turn it stands on your board, unless it died in the combat before. Gilded: two Discovers (the Quest rule).
     // OWNER BALANCE 2026-12-15: "quest: survive a turn. reward: discover a minion from the tier above you" (it was 5
     // turns for a Tier 6 minion). The tier is your Shop tier + 1 when it pays, capped at the run's top tier.
     id: 'n2_timecapsule',

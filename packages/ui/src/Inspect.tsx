@@ -105,7 +105,7 @@ export function Inspect() {
       {action && (
         <button
           type="button"
-          className="disc-toggle disc-peek inspect-act"
+          className={`disc-toggle disc-peek inspect-act${action.kind === 'buy' ? ' inspect-buy' : ''}`}
           onClick={(e) => { e.stopPropagation(); act(); }}
           aria-label={action.kind === 'buy' ? `Buy ${inspect.name}` : `Pick ${inspect.name}`}
         >

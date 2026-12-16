@@ -107,6 +107,8 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 /* ── The card views on a phone (`data-touch-small`): Inspect, Discover, Choose One, the Runeforge ─────────────────
    Enlarged toward ~80% of the screen height so the card text reads; their buttons move to the bottom edge. */
 html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
+/* Phones buy by dragging the card, so the enlarged card has no Buy button (owner 2026-12-16: "Remove this buy button"). */
+html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer) .disc-panel { scale: var(--touch-card); }
 /* The banner keeps its own size (it is already big): the height goes to the cards, where the text is. */
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer):not(.forge-ov) .disc-panel .disc-ornate { zoom: calc(1.1 / var(--touch-card)); }

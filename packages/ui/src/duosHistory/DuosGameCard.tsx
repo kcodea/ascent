@@ -17,6 +17,7 @@
  * A pure renderer over the stored record: nothing is recomputed. Recorded Duos boards carry no cosmetics, so every
  * portrait wears the hero's own art.
  */
+import { isPhone } from '../deviceClass';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import type { DuosHistoryMember, DuosHistoryTeam } from '@game/sim';
 import { RUNE_INDEX } from '@game/content';
@@ -179,10 +180,10 @@ export function useDuosParts(row: DuosGameRow, myId: string | null, opts: { meda
   // hint, or "Showing" the picked team by name, how it went, with Back.
   const teamLine = (
     <div className="lp-showing rgp-teamline" aria-live="polite">
-      {pickedTeam && <span className="lp-showing-l">Showing</span>}
+      {pickedTeam && !isPhone() && <span className="lp-showing-l">Showing</span>}
       <span className="lp-showing-v">{pickedTeam ? `${teamLabel(pickedTeam)}, ${teamFate(pickedTeam).toLowerCase()}` : 'Team'}</span>
       {pickedTeam
-        ? <button type="button" className="cv2-btn lp-back pressable" onClick={() => setPicked(null)}><span aria-hidden="true">‹</span>{spectator ? 'Back to theirs' : 'Back to yours'}</button>
+        ? !isPhone() && <button type="button" className="cv2-btn lp-back pressable" onClick={() => setPicked(null)}><span aria-hidden="true">‹</span>{spectator ? 'Back to theirs' : 'Back to yours'}</button>
         : <span className="lp-hint">Pick a team below to see their boards</span>}
     </div>
   );
@@ -216,7 +217,7 @@ export function useDuosParts(row: DuosGameRow, myId: string | null, opts: { meda
     { key: 'place', label: 'Place', value: shownPlace !== null ? `${placeText(shownPlace)} of ${n}` : `${n} teams` },
     ...(ranked && row.rank && !pickedTeam ? [{ key: 'rank', label: 'Rank', value: rankLabel(row.rank.divisionBefore) }] : []),
   ];
-  const lobby = <DuosLobby teams={row.record.teams} myTeam={v.myTeam} me={v.me} spectator={spectator} picked={picked} onPick={setPicked} />;
+  const lobby = <DuosLobby teams={row.record.teams} myTeam={v.myTeam} me={v.me} spectator={spectator} picked={picked} onPick={(t) => setPicked((was) => (was === t && isPhone() ? null : t))} />;
   return {
     v, n, band, ranked, spectator, title: text.title, place: v.place, record: teamPlaceText(v.place, n),
     rank: ranked && row.rank ? row.rank.divisionBefore : null, picked: pickedTeam ? pickedTeam.team : null, board, teamLine, teamPlayers, placeFacts, facts, lobby,

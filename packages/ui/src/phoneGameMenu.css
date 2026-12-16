@@ -1,0 +1,26 @@
+/* THE PHONE'S IN-GAME MENU (PhoneGameMenu.tsx, owner 2026-12-16). Mounted on a phone in a game only. `--pt` is one screen px. */
+html[data-touch-ui][data-phone-menu] :is(.gearbtn, .bookbtn, .guidesbtn:not(.on), .fdock-btn:not(.on)) { visibility: hidden; pointer-events: none; }
+html[data-touch-ui] :is(.pgm-btn, .pgm) { --pt: calc(1px * var(--touch-inv-s, 1)); font-family: var(--font-ui); }
+html[data-touch-ui] .pgm-btn {
+  position: fixed; z-index: 85; right: calc(var(--edge-r) + 22 * var(--pt)); bottom: calc(10 * var(--pt)); width: calc(46 * var(--pt)); height: calc(42 * var(--pt));
+  display: grid; place-items: center; margin: 0; padding: 0; border: calc(1.5 * var(--pt)) solid var(--pill-edge, #c8953f); border-radius: calc(8 * var(--pt)); background: linear-gradient(180deg, #1a2a55, #0b1430);
+}
+html[data-touch-ui] .pgm-btn:active { filter: brightness(0.85); }
+html[data-touch-ui] .pgm-bars { width: calc(22 * var(--pt)); height: calc(17 * var(--pt)); box-sizing: border-box; border-block: calc(3 * var(--pt)) solid #e5bb5c; border-radius: calc(1.5 * var(--pt));
+  background: linear-gradient(#e5bb5c, #e5bb5c) center / 100% calc(3 * var(--pt)) no-repeat; }
+html[data-touch-ui] .pgm-count { position: absolute; top: calc(-6 * var(--pt)); right: calc(-6 * var(--pt)); min-width: calc(18 * var(--pt)); height: calc(18 * var(--pt)); box-sizing: border-box; padding: 0 calc(4 * var(--pt));
+  display: grid; place-items: center; border-radius: 999px; background: #d8344a; color: #fff; font-size: calc(11 * var(--pt)); font-weight: 800; line-height: 1; }
+html[data-touch-ui] .pgm { position: fixed; inset: 0; z-index: 489; }
+html[data-touch-ui] .pgm-catch { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgba(4, 8, 20, 0.6); animation: pgm-fade 0.14s ease-out backwards; }
+html[data-touch-ui] .pgm-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: calc(290 * var(--pt) + var(--edge-r)); box-sizing: border-box; overflow-y: auto;
+  display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: calc(12 * var(--pt)); padding: calc(16 * var(--pt)) calc(16 * var(--pt) + var(--edge-r)) calc(16 * var(--pt)) calc(16 * var(--pt));
+  border-radius: calc(16 * var(--pt)) 0 0 calc(16 * var(--pt)); background: linear-gradient(180deg, #14224a, #0a1230);
+  box-shadow: inset calc(1.5 * var(--pt)) 0 0 rgba(200, 149, 63, 0.7), calc(-10 * var(--pt)) 0 calc(20 * var(--pt)) rgba(0, 0, 0, 0.5); animation: pgm-in 0.18s cubic-bezier(0, 0, 0.2, 1) backwards; }
+html[data-touch-ui] .pgm-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(8 * var(--pt)); height: calc(112 * var(--pt)); margin: 0; padding: 0; border: 0; border-radius: calc(10 * var(--pt));
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 calc(1 * var(--pt)) rgba(200, 149, 63, 0.35); color: #f4eee2; font-family: inherit; font-size: calc(15 * var(--pt)); font-weight: 700; line-height: 1; }
+html[data-touch-ui] .pgm-tile:active { background: rgba(240, 198, 90, 0.16); color: #ffe9b0; }
+html[data-touch-ui] .pgm-ic { position: relative; width: calc(50 * var(--pt)); height: calc(50 * var(--pt)); }
+html[data-touch-ui] .pgm-ic > :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+@keyframes pgm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pgm-in { from { transform: translateX(6%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-touch-ui] :is(.pgm-catch, .pgm-sheet) { animation: none; } }

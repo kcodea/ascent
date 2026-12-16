@@ -104,7 +104,7 @@ describe('Equipment is inside the planning boundary', () => {
     const s = withBloodpot();
     const cands = candidatesFor(toBotVisibleState(s));
     const uses = cands.filter((c) => c.action.type === 'activateEquipment');
-    // Frank himself IS a target: Bloodpot is `mayTargetSelf` (owner 2026-09-18 exemption from R-TARGET-03); the
+    // Frank himself IS a target: an aim may land on the granter (R-EQUIP-AIM-03, owner 2026-12-15); the
     // bot's legal-action view mirrors the reducer.
     expect(uses.map((c) => (c.action as { targetUid?: string }).targetUid).sort()).toEqual(['f', 't']);
     proveIsolation(s, (cs) => cs.find((c) => c.action.type === 'activateEquipment' && (c.action as { targetUid?: string }).targetUid === 't')!);
@@ -131,7 +131,7 @@ describe('Equipment is inside the planning boundary', () => {
     // After the swap the hammer is what activates.
     const after = applyCandidate(createPlanningRoot(s), swap!.action);
     const uses = candidatesFor(after.visible).filter((c) => c.action.type === 'activateEquipment');
-    expect(uses.length, 'Frank + the Stray — never the Sculptor that granted the hammer (R-TARGET-03)').toBe(2);
+    expect(uses.length, 'Frank, the Stray and the Sculptor that granted the hammer (R-EQUIP-AIM-03)').toBe(3);
     expect(after.visible.equipment.find((e) => e.selected)?.equipmentId).toBe('titan_hammer');
   });
 

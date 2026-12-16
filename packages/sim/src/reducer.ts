@@ -3658,9 +3658,8 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
       //  - a RANDOM second body (`randomSecond`, Culling Knife's heir) needs at least one other friendly minion that
       //    is neither the aim nor the granter; it is drawn below, off the run cursor, once the activation is paid for;
       //  - a hand-bound Equipment (`needsHandRoom`, Leash) needs a free hand slot;
-      //  - R-TARGET-03 (owner 2026-09-18, global): an aimed Equipment never lands on the body that GRANTED it (EMS
-      //    cannot Deathfibrillate itself), neither aim of two. `mayTargetSelf` opts a definition out (Bloodpot: Frank
-      //    may buff himself, owner 2026-09-18).
+      //  - R-EQUIP-AIM-03 (owner 2026-12-15): the body that GRANTED the Equipment is a legal aim whenever it is a
+      //    viable target like any other. Only the RANDOM second pick skips the granter (R-TARGET-03).
       const aim = resolveEquipmentAim(s, def, granted.sourceUids, action);
       if (!aim) return state;
       const { target, shopTarget } = aim;

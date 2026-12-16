@@ -3740,7 +3740,11 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   grows it; the combat gain carries back to the board card.
 - **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
-  the picker does not light it. All-types minions and added types count. The granting minion is never a legal aim.
+  the picker does not light it. All-types minions and added types count.
+- **An Equipment may always be aimed at the minion that granted it, when that minion is a viable target**
+  (R-EQUIP-AIM-03, owner 2026-12-15). It is judged like any other minion: Fetch may Treat Bag itself, the Houndmaster
+  may Leash itself. Umbra is a Beast, so its Culling Knife (a non-Beast) still cannot aim at it. Only a random second
+  pick skips the granter.
 - **The Culling Knife destroys a non-Beast and a random Beast takes its stats** (owner balance 2026-12-15; from
   2026-12-10 the granting Umbra took them). You pick one friendly minion that is NOT a Beast (`targetNotTribe`; an
   All-types minion or one with Beast added is a Beast, so it is refused). One random friendly Beast takes its current

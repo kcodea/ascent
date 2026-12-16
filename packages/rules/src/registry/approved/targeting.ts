@@ -66,15 +66,16 @@ export const TARGETING_RULES: GameRule[] = [
     id: 'R-TARGET-03',
     title: 'No card targets itself — every CHOSEN friendly recipient excludes the source',
     statement:
-      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, an aimed Equipment (its granting body), '
+      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, '
       + 'a random-friendly picker, a minion-cast targeted spell, an un-aimed re-fire\'s auto-pick — the source is '
       + 'never in the pool, whether or not the text prints "other". No fallback to self: with no other eligible body '
       + 'the effect finds no recipient and does nothing (an aimed Shout alone on the board plays as a plain body and '
       + 'is never prompted to aim). Positional and identity reads are NOT choices and keep their membership: '
       + '"adjacent", "left-most / right-most", "on this", "your minions", and Paragon\'s "a minion of every type" '
       + '(which it is — the owner\'s worked example has it collecting its own payout).' 
-      + 'OWNER EXEMPTION (2026-09-18): an Equipment definition may opt out with `mayTargetSelf` — Bloodpot is '
-      + 'usable on Alchemist Frank himself.',
+      + ' AIMED EQUIPMENT IS OUTSIDE THIS RULE since 2026-12-15 (R-EQUIP-AIM-03): the player may aim an Equipment at '
+      + 'the minion that granted it whenever that minion is a viable target. An Equipment\'s RANDOM second pick '
+      + '(the Culling Knife\'s Beast) is still a random picker and still skips its granter.',
     domain: 'targeting',
     status: 'approved',
     evidence: [
@@ -388,7 +389,7 @@ export const TARGETING_RULES: GameRule[] = [
   {
     id: "R-EQUIP-AIM-01",
     title: "One rule says what an Equipment may be aimed at, and the picker, the reducer and the bots all ask it",
-    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), never of a type the Equipment rules out (`targetNotTribe`, the Culling Knife's non-Beast), and never the minion that granted the Equipment unless that Equipment says so (Soul Jar). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (`secondTarget`) takes a first pick, then a different friendly minion of any type, and nothing is paid until both are picked; no Equipment uses it since 2026-11-30. The Culling Knife aims only a non-Beast to destroy; the Umbra that granted it takes its stats (R-EQUIP-AIM-02). An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
+    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), never of a type the Equipment rules out (`targetNotTribe`, the Culling Knife's non-Beast), with no exclusion for the minion that granted the Equipment (R-EQUIP-AIM-03). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (`secondTarget`) takes a first pick, then a different friendly minion of any type, and nothing is paid until both are picked; no Equipment uses it since 2026-11-30. The Culling Knife aims only a non-Beast to destroy; the Umbra that granted it takes its stats (R-EQUIP-AIM-02). An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
     domain: "targeting",
     status: "approved",
     evidence: [
@@ -400,6 +401,20 @@ export const TARGETING_RULES: GameRule[] = [
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The Equipment that already existed keep their aims (R-TARGET-03, R-TARGET-EQUIP-GOLDEN-01). Builder readings the owner has not confirmed: Soul Jar may be aimed at Jargus itself; an Amplified second trigger with nothing left to aim at picks a random legal target.",
     contentIds: ["b2_fetch", "b2_houndmaster", "b2_packelder", "dm_finedining", "dm_pitwarden"],
     enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-EQUIP-AIM-03",
+    title: "An Equipment may always be aimed at the minion that granted it, when that minion is a viable target",
+    statement: "The minion that granted an Equipment is judged like any other minion on your board. If it passes the Equipment's own checks (the type it names, the type it rules out, not Gilded for the Leash, a free hand slot, a minion in the Shop) the player may aim at it, the picker lights it, and the bots see it as legal. If it fails one, it is refused like any other minion would be: Umbra is a Beast, so the Culling Knife, which takes a non-Beast, never aims at Umbra. No Equipment needs a flag for this. Fetch may Treat Bag itself, the Houndmaster may Leash itself, EMS may Deathfibrillate itself, Titan Sculptor may hammer itself. This covers the AIM only: a random second pick (the Culling Knife's Beast) still skips the granter (R-TARGET-03).",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (after player feedback: 'Fetch cannot target himself')", quote: "Equipment should always be able to aim at its own minion if they are a viable target" },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal (no self-exclusion); equipmentRandomSecondPool (still skips the granter)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before, an aim never landed on the granter (R-TARGET-03, owner 2026-09-18) unless the Equipment carried the opt-out (Bloodpot, Napkin, Soul Jar). Builder reading the owner has not confirmed: the random second pick keeps skipping the granter.",
+    contentIds: ["b2_fetch", "b2_houndmaster", "u3_ems", "e3_sculptor", "e3_frank", "dm_finedining", "dm_pitwarden"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/noSelfTarget.test.ts", "packages/sim/src/equipment.test.ts", "packages/sim/src/equipmentAim.test.ts"], lastVerifiedAt: "2026-12-15" },
   },
   {
     id: "R-EQUIP-AIM-02",

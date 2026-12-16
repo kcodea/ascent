@@ -192,11 +192,9 @@ describe('Merrin × BONDS: "Casting a spell gives a minion of each type +3/+4."'
     expect(heroPowerText(s)).toBe(`${BASE} Whenever you cast a spell, give a friendly minion of each type **+3/+4**.`);
     const was = new Map(s.board.map((c) => [c.uid, [c.attack, c.health]]));
     s = cast(s, 'g1');
-    for (const uid of ['a', 'b', 'c']) {
-      expect(at(s, uid).attack).toBe(was.get(uid)![0]! + 3);
-      expect(at(s, uid).health).toBe(was.get(uid)![1]! + 4);
-    }
-    expect(at(s, 'a2').attack).toBe(was.get('a2')![0]);
+    const gain = (uid: string): string => `${at(s, uid).attack - was.get(uid)![0]!}/${at(s, uid).health - was.get(uid)![1]!}`;
+    expect([gain('b'), gain('c')]).toEqual(['3/4', '3/4']);
+    expect([gain('a'), gain('a2')].sort(), 'one random minion of the shared type (R-ONE-PER-TRIBE-RANDOM-01)').toEqual(['0/0', '3/4']);
   });
   it('Shop: without the pairing a cast gives nothing', () => {
     let s = picked('death', { board: board(), hand: [gift('g1')] });

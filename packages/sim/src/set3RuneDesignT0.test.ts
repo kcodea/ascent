@@ -80,7 +80,8 @@ describe('tranche 0: cuts and restores', () => {
     const before = s.board.map((m) => [m.attack, m.health]);
     applyEndOfTurn(s);
     const gain = s.board.map((m, i) => [m.attack - before[i]![0]!, m.health - before[i]![1]!]);
-    expect(gain).toEqual([[5, 4], [5, 4], [0, 0]]);
+    expect(gain[1], 'the only Celestial').toEqual([5, 4]);
+    expect([gain[0]!.join('/'), gain[2]!.join('/')].sort(), 'one random Spirit (R-ONE-PER-TRIBE-RANDOM-01)').toEqual(['0/0', '5/4']);
   });
 });
 

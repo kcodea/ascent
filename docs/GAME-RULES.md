@@ -3063,11 +3063,11 @@ since 2026-09-21 â€” see "Pummel (X)" below), Sell (a keyword since 2026-09-23 â
 
 Source: `packages/ui/src/terms.ts`.
 
-### "A minion of each type" is the left-most one (owner 2026-12-16, R-ONE-PER-TRIBE-LEFTMOST-01)
+### "A minion of each type" is a random one (owner 2026-12-16, R-ONE-PER-TRIBE-RANDOM-01)
 
-Every effect that gives something to "a minion of each type" takes the **left-most** minion of each type, in both
-phases (Standard Bearer, Paragon, Fatecarver, Great Pot, Five Banners, United Front and the rest). It is never random. An
-**All-types** minion always gets its own buff on top.
+Every effect that gives something to "a minion of each type" picks a **random** minion of each type, in both phases
+(Standard Bearer, Paragon, Fatecarver, Great Pot, Five Banners, United Front and the rest). It is never the left-most one,
+and each trigger picks again. An **All-types** minion always gets its own buff on top.
 
 ### All types counts as every tribe, everywhere (owner rules 2026-08-26 and 2026-10-21, R-ALL-TYPES-EVERYWHERE-01)
 

@@ -3834,7 +3834,7 @@ export const RUNES_RULES: GameRule[] = [
   {
     id: 'R-WIZENED-1123-03',
     title: 'Furlboggen: a Ruby cast on it casts a Ruby on another minion of each type',
-    statement: 'Furlboggen (Kobold, Tier 6, 8/6, rune-only, from the Epic rune of the same name, Set 2 and Set 3, Kobold runs): each Ruby cast on it, from any source in any phase, casts one Ruby (Gilded: 2) on one other friendly minion of each type, left to right, the Fatecarver selection: the first minion of a type takes it, a dual-type minion fills both slots, an All-types minion takes its own, a minion with no type takes none. It never picks itself. Rubies cast by a Furlboggen never trigger any Furlboggen. Its combat Rubies last the fight unless the side makes combat Rubies permanent. A bounce is not a cast and does not trigger it.',
+    statement: 'Furlboggen (Kobold, Tier 6, 8/6, rune-only, from the Epic rune of the same name, Set 2 and Set 3, Kobold runs): each Ruby cast on it, from any source in any phase, casts one Ruby (Gilded: 2) on one other random friendly minion of each type, the Fatecarver selection (R-ONE-PER-TRIBE-RANDOM-01): a dual-type minion fills both slots, an All-types minion takes its own, a minion with no type takes none. It never picks itself. Rubies cast by a Furlboggen never trigger any Furlboggen. Its combat Rubies last the fight unless the side makes combat Rubies permanent. A bounce is not a cast and does not trigger it.',
     domain: 'runes',
     status: 'approved',
     evidence: [

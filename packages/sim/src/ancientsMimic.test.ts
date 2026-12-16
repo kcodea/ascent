@@ -147,7 +147,8 @@ describe('Mimic × WAR (ancient pass 2, owner 2026-11-16): "+1/+1 for every 2 Sh
     expect(ancientCombatMods(s).ancientUnitedFront, 'no Start of Combat grant any more').toBeUndefined();
     const f = settle(fightNow(s));
     const atk = (uid: string) => f.board.find((c) => c.uid === uid)!.attack;
-    expect([atk('a'), atk('b'), atk('c'), atk('n')]).toEqual([4, 4, 1, 1]);
+expect([atk('b'), atk('n')]).toEqual([4, 1]);
+    expect([atk('a'), atk('c')].sort(), 'one random minion of the shared type (R-ONE-PER-TRIBE-RANDOM-01)').toEqual([1, 4]);
   });
   it('a Shop spell cast in the Shop counts, from the run start (before the pick too)', () => {
     let s0 = enableAncients(base({ board: board() }, 'nadja'));

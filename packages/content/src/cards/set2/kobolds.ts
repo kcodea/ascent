@@ -392,7 +392,7 @@ export const SET2_KOBOLDS: CardDef[] = [
   {
     // FURLBOGGEN (owner design 2026-11-23, R-WIZENED-1123-03): the Furlboggen rune's token (Set 2 and Set 3). Every Ruby
     // CAST on it, any source and any phase, casts a Ruby on one OTHER friendly minion of each type (Fatecarver's
-    // board-order selection, itself skipped). A Ruby that lands while any Furlboggen is casting never triggers one
+    // random selection, itself skipped). A Ruby that lands while any Furlboggen is casting never triggers one
     // (owner ruling 2026-11-23), so two of them cannot loop. Combat Rubies are combat-only (R-BUFF-PERM). Gilded: 2 each.
     id: 'k_furlboggen',
     name: 'Furlboggen',

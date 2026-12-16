@@ -37,7 +37,7 @@ import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared 
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
 import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
-import { pickAutoTarget } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick
+import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
 import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
@@ -8219,24 +8219,25 @@ export function simulate(
       if (heals.length > 0) emit({ type: 'heal', side, label: hs.label, heals });
     }
   });
-  // UNITED FRONT's grant (Emissary), the one entry point: one living friendly minion of each type gains +n/+n, the Five
-  // Banners rule (an All-types body always collects; every other body claims the first type nobody has claimed yet).
+  // UNITED FRONT's grant (Emissary), the one entry point: one random living friendly minion of each type gains +n/+n, the
+  // Five Banners rule (an All-types body always collects; every other body, in random order, claims the first type nobody
+  // has claimed yet, R-ONE-PER-TRIBE-RANDOM-01). Returned in board order.
   // `all` (Emissary × Ancient of Bonds): every living friendly minion collects instead. Returns false when nobody did.
   function unitedFrontRecipients(side: Side, all?: boolean): Minion[] {
     const alive = boards[side].filter((m) => !m.dead && m.health > 0);
     if (all) return alive;
-    const recipients: Minion[] = alive.filter((m) => !!cards[m.cardId]?.universalTribe);
+    const recipients = new Set<Minion>();
     const taken = new Set<string>();
-    for (const m of alive) {
-      if (cards[m.cardId]?.universalTribe) continue;
+    for (const m of randomClaimOrder(rng, alive)) {
+      if (cards[m.cardId]?.universalTribe) { recipients.add(m); continue; }
       for (const t of [m.tribe, m.tribe2]) {
         if (!t || t === 'neutral' || taken.has(t)) continue;
         taken.add(t);
-        if (!recipients.includes(m)) recipients.push(m);
+        recipients.add(m);
         break;
       }
     }
-    return recipients;
+    return alive.filter((m) => recipients.has(m));
   }
   function fireUnitedFront(side: Side, n: number, all?: boolean): boolean {
     const recipients = n > 0 ? unitedFrontRecipients(side, all) : [];

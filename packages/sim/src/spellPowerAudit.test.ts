@@ -67,37 +67,19 @@ describe('Great Pot folds spell power (regression — bug a17a48ab, Bug Board ro
   // extra in the docbot scan, folded in the factory, and live in the printed text. Pinned here.
   const POWER = { attack: 5, health: 4 }; // base +4/+4 → +9/+8
   const pot = (): RunState['hand'][number] => ({ uid: 'gp', cardId: 'greatpot', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false });
-  /** Which uids claim a tribe slot, in board order — mirrors the factory's one-per-tribe walk. */
-  const claimants = (boardCards: BoardCard[]): Set<string> => {
-    const seen = new Set<string>();
-    const out = new Set<string>();
-    for (const c of boardCards) {
-      const d = CARD_INDEX[c.cardId]!;
-      const tribes = [d.tribe, d.tribe2].filter((t) => !!t && t !== 'neutral') as string[];
-      if (tribes.length === 0 || tribes.every((t) => seen.has(t))) continue;
-      for (const t of tribes) seen.add(t);
-      out.add(c.uid);
-    }
-    return out;
-  };
+  /** The trio is three Beasts, so exactly one random one claims the Beast slot (R-ONE-PER-TRIBE-RANDOM-01). */
+  const gains = (s: RunState): string[] => ['L', 'T', 'R'].map((u) => gainOf(s, u).join('/')).sort();
 
   it('cast from hand: each claimed minion gets the folded value, spell power counted TWICE (planner balance 2026-12-01)', () => {
     let s: RunState = { ...set2(), phase: 'recruit', embers: 40, spellBonus: POWER, board: trio(), hand: [pot()] };
-    const claimed = claimants(s.board);
-    expect(claimed.size, 'the fixture must actually buff someone').toBeGreaterThan(0);
     s = reduce(s, { type: 'play', uid: 'gp' });
-    for (const uid of ['L', 'T', 'R']) {
-      expect(gainOf(s, uid), uid).toEqual(claimed.has(uid) ? [4 + 2 * 5, 4 + 2 * 4] : [0, 0]); // double spell power (R-SPELLPOWER-MULT-01)
-    }
+    expect(gains(s)).toEqual(['0/0', '0/0', `${4 + 2 * 5}/${4 + 2 * 4}`]); // double spell power (R-SPELLPOWER-MULT-01)
   });
 
   it('with no spell power it pays exactly its printed +4/+4', () => {
     let s: RunState = { ...set2(), phase: 'recruit', embers: 40, board: trio(), hand: [pot()] };
-    const claimed = claimants(s.board);
     s = reduce(s, { type: 'play', uid: 'gp' });
-    for (const uid of ['L', 'T', 'R']) {
-      expect(gainOf(s, uid), uid).toEqual(claimed.has(uid) ? [4, 4] : [0, 0]);
-    }
+    expect(gains(s)).toEqual(['0/0', '0/0', '4/4']);
   });
 
   it('the printed card text shows the live value, not the base (live-text rule)', () => {

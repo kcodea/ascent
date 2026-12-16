@@ -17,6 +17,13 @@ describe('shopLayout', () => {
     expect(L.shelfY).toBeLessThan(L.lineY); expect(L.lineY).toBeLessThan(L.handY);
     expect(clampScroll(-2, 6)).toBe(0); expect(clampScroll(9, 6)).toBe(5); expect(clampScroll(3, 0)).toBe(0);
   });
+  it('a phone: the packs are larger, and all five stand between the posts at every phone shape (R-PHONE-MENUS-05)', () => {
+    for (const [w, h] of [[2348, 1080], [1921, 1080], [2160, 1080]] as const) {
+      const L = shopLayout(w, h, true), p = { x: 0, y: 0, h: 0, rot: 0, alpha: 0 };
+      expect(L.pedestalH).toBeGreaterThan(shopLayout(w, h).pedestalH * 0.95);
+      for (const i of [1, 5]) { shelfPoseInto(p, L, i, 3); expect(Math.abs(p.x - w / 2) + (p.h * PACK_BASE_SIZE.w) / PACK_BASE_SIZE.h / 2, `${w}x${h}`).toBeLessThan(w * 0.43); }
+    }
+  });
   it('the hand fans up to seven and piles the rest', () => {
     expect(handPile(0)).toEqual({ shown: 0, piled: 0 });
     expect(handPile(7)).toEqual({ shown: 7, piled: 0 });

@@ -394,7 +394,21 @@ html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.phb .
 html[data-ph-side][data-ph-side] .phb .phb-book.v-guides { row-gap: calc(8 * var(--phu)); }
 html[data-ph-side][data-ph-side] .phk-page.phb:has(.v-guides) .book-zoom { display: none; }
 /* CAREER's bar is one row on every phone: a long name shortens (the Overview has it whole), the tabs close up. */
-html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.phc-page .phk-pagehead:is(:has(.phk-back), :not(:has(.phk-back))) { flex-wrap: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead { flex-wrap: nowrap; gap: calc(8 * var(--phu)); }
 html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead .phk-pagetitle { flex: 0 1 auto; min-width: calc(84 * var(--phu)); max-width: calc(200 * var(--phu)); overflow: hidden; }
 html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead .phk-pagetitle h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead .phk-pagetabs { flex: 1 1 auto !important; min-width: 0; width: auto; }
+html[data-ph-side][data-ph-side] .pks-arrow::after { content: ''; position: absolute; inset: -30px; border-radius: 50%; }
+html[data-ph-side][data-ph-side] .pks-arrow { width: 84px; height: 84px; margin-top: -42px; }
+/* A match's buffs list opens over the board, never behind its frames. */
+html[data-ph-side][data-ph-side] .rgp .rgp-board { position: relative; z-index: 0; isolation: isolate; }
+html[data-ph-side][data-ph-side] .rgp .rgp-boardsec > :not(.rgp-board):has([aria-expanded='true']) { z-index: 6; }
+/* Every small dialog at reading size. */
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgbox > .phk-eyebrow { font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtitle { font-size: calc(28 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtext, html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtext p { font-size: calc(19 * var(--phu)); line-height: 1.4; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead .phk-tab { padding-left: calc(11 * var(--phu)); padding-right: calc(11 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp .rgp-banner .phk-btn { padding-left: calc(14 * var(--phu)); padding-right: calc(14 * var(--phu)); gap: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp .rgp-banner .rgp-record { flex: none; overflow: visible; }
+/* A match banner's line is one row tall: the hero and the record always show, and a rank that does not fit wraps out of sight. */
+html[data-ph-side][data-ph-side] .rgp .rgp-banner:not(:has(.rgp-pairart)) .rgp-bannerwho .rgp-line { flex-wrap: wrap; height: 1.5em; line-height: 1.5; align-content: flex-start; row-gap: 1em; }

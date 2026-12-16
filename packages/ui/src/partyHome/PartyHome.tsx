@@ -904,7 +904,7 @@ function SampleRename({ name, fallback, onSave, onClose }: { name: string | null
         <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); }}>Cancel</PhButton>
       </>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <PhField label="Name" value={v} placeholder="Your two names" maxLength={TEAM_NAME_MAX} showCount autoFocus onChange={(e) => setV(e.target.value)}
+        <PhField label="Name" value={v} placeholder="Your two names" maxLength={TEAM_NAME_MAX} showCount autoFocus={!isPhone()} onChange={(e) => setV(e.target.value)}
           error={problem ? NAME_PROBLEM[problem] : undefined} hint="Leave it empty to use your two names. Either teammate can rename between games." />
       </form>
     </PhDialog>

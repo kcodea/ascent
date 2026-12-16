@@ -1,3 +1,4 @@
+import { isPhone } from './deviceClass';
 import { useState } from 'react';
 import { useGame, formatHandle } from './store';
 
@@ -102,7 +103,7 @@ export function AccountPanel() {
             <input
               className="acctinput acctpanel-input acctpanel-code"
               type="text"
-              autoFocus
+              autoFocus={!isPhone()}
               inputMode="numeric"
               autoComplete="one-time-code"
               // Supabase's email OTP length is configurable (6–10 digits) — don't cap at 6, or a longer code
@@ -135,7 +136,7 @@ export function AccountPanel() {
             <input
               className="acctinput acctpanel-input"
               type="email"
-              autoFocus
+              autoFocus={!isPhone()}
               inputMode="email"
               autoComplete="email"
               placeholder="you@example.com"

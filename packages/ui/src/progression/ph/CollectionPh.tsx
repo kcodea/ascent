@@ -17,7 +17,7 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
@@ -46,6 +46,7 @@ import { InlinePlateCard } from '../SkinCardPreview';
 import { startEmoteDrag } from './emoteDrag';
 import { SkinPicker } from './SkinPickerPh';
 import { usePhLayer } from '../../partyHome/shell/usePhLayer';
+import { useCompactShell, useRailEdges } from './railEdges';
 import './collectionPh.css';
 
 type Count = { owned: number; total: number };
@@ -107,33 +108,9 @@ function kindOf(item: CosmeticDef): string {
   }
 }
 
-/** The shell's compact frame (a phone, or a short window; Title.tsx owns the attribute): the detail is a sheet there. */
-const subscribeCompact = (cb: () => void): (() => void) => {
-  const mo = new MutationObserver(cb);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ph-compact'] });
-  return () => mo.disconnect();
-};
-const readCompact = (): boolean => document.documentElement.hasAttribute('data-ph-compact');
-
-/** COMPACT: the sideways category rail says there is more with an edge fade. Two 1px end markers and an IntersectionObserver
- *  turn each fade on and off, so nothing runs per scroll frame and no layout is read. */
-function useRailEdges(on: boolean): RefObject<HTMLElement> {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const rail = ref.current;
-    if (!on || !rail || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) rail.toggleAttribute((e.target as HTMLElement).dataset.edge === 'end' ? 'data-more-r' : 'data-more-l', !e.isIntersecting);
-    }, { root: rail });
-    rail.querySelectorAll('.phc-railedge').forEach((el) => io.observe(el));
-    return () => { io.disconnect(); rail.removeAttribute('data-more-l'); rail.removeAttribute('data-more-r'); };
-  }, [on]);
-  return ref;
-}
-
 export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Element {
   // COMPACT: the album takes the full width and a tap opens the item in a sheet (round 10: the side column was cramped).
-  const compact = useSyncExternalStore(subscribeCompact, readCompact, readCompact);
+  const compact = useCompactShell();
   const [sheet, setSheet] = useState(false);
   const railRef = useRailEdges(compact);
   // The picked category stays in the strip's view (a strip that slides could hold it past the edge).

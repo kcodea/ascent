@@ -10,6 +10,7 @@
  * A name the filter blocks (a slur, R-NAME-FILTER-01) is refused here with a plain line under the field and the window
  * stays open; the server refuses it too.
  */
+import { isPhone } from '../deviceClass';
 import { useState } from 'react';
 import { NAME_BLOCKED_TEXT, isBlockedName } from '@game/sim';
 import { sfx } from '../sfx';
@@ -50,7 +51,7 @@ export function ChangeNameDialog({ onClose }: { onClose: () => void }): JSX.Elem
         <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); }}>Cancel</PhButton>
       </>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <PhField label="Name" value={v} placeholder="Your name" maxLength={PLAYER_NAME_MAX} showCount autoFocus
+        <PhField label="Name" value={v} placeholder="Your name" maxLength={PLAYER_NAME_MAX} showCount autoFocus={!isPhone()}
           onChange={(e) => { setV(e.target.value); setBlocked(false); }} error={blocked ? NAME_BLOCKED_TEXT : undefined} hint="Other players see this name on your card and the leaderboards." />
       </form>
     </PhDialog>

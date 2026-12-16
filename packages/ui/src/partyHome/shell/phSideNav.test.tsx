@@ -79,6 +79,13 @@ describe('R-PHONE-MENUS-05: every menu screen and window on a phone', () => {
     expect(src).toContain('reactiveCursorReady() && !isPhone() && <Section title="Cursor">');
   });
 
+  it('a page head stays one row, and a box never takes the keyboard before it is tapped', () => {
+    const head = rules.find((r) => r.sel.endsWith('[data-ph-compact] .phc-page .phk-pagehead'));
+    expect(head?.body).toContain('flex-wrap: nowrap');
+    expect(here('../pages/career/PhCareer.tsx')).toContain("[{ id: 'overview' as const, label: 'Overview' }, ...tabs]");
+    for (const f of ['../../AccountPanel.tsx', '../ChangeName.tsx', '../DeleteAccount.tsx', '../PartyHome.tsx']) expect(here(f), f).not.toMatch(/\bautoFocus(?!=\{!isPhone\(\)\})/);
+  });
+
   it('a switch is built at its phone size, never scaled over its neighbours, and the knob fits inside it', () => {
     const kit = here('../kit/kit.css');
     const body = (sel: string): string => kit.slice(kit.indexOf(`[data-ph-compact] ${sel} {`)).split('}')[0]!;

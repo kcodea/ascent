@@ -835,9 +835,9 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .wipevista-layer.canvased:not(.heldart-off) { background-image: none; }
 .heldart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .heldart-off > .heldart { display: none; }
-/* Phones: one flattened picture instead of six full-screen layers (touchUi.css swaps them). */
-/* `--vista-flat` is set only on a phone (applyPhoneCssArt: its 1280 px copy, R-TOUCH-RUN-MEMORY-02); desktop reads the
-   fallback, the 2560 px original. */
+/* The pack shop's door trip keeps ONE flattened picture on a phone (touchUi.css swaps it in); the game's own trip back draws
+   its five held canvases everywhere. `--vista-flat` is set only on a phone (applyPhoneCssArt: its 1280 px copy,
+   R-TOUCH-RUN-MEMORY-02). */
 .wipevista-flat { background-image: var(--vista-flat, url('/vista-flat.webp')); display: none; }
 .wipevista.on .wipevista-masked { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
 /* The door's interior and glow rise WITH the shop (same rise, same moment), then push with it. */

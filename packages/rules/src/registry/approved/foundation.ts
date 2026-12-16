@@ -7929,11 +7929,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'all of the transitions should be the new ones too' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-24 (the #2266 vista held ~28 MB of decoded images on phones from the first shop on)', quote: 'Phone-sized return-trip images: yea send em' },
       { kind: 'code', ref: 'packages/ui/src/phoneArt.ts (phonePublicCap, PHONE_CSS_VARS, applyPhoneCssArt); apps/web/phoneArtPlugin.ts (CSS_OVERRIDDEN); styles.css (.wipevista-flat); Recruit.tsx (the vista decode, through publicArt)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-24 (perf/phone-vista-images). Before, a phone decoded and held both 2560 x 1440 originals '
+      'Amended 2026-12-16 (feat/phone-game-ui): the fight gate trip on a phone is the layered picture, each layer held in a 1280 x 720 canvas (about 18 MB in all); the flat picture remains for the pack shop door. Conforms from 2026-10-24 (perf/phone-vista-images). Before, a phone decoded and held both 2560 x 1440 originals '
       + '(28.1 MB) from the first shop to the end of the run. Since 2026-10-25 (fix/vista-cold-start) the cut-out is gone, '
       + 'so a phone holds the one flat copy.',
     example: 'iPhone landscape 852x393 @3x, prod build (npm run perf:phone-run -- --interact): decoded images at the first shop 126 to 106 MB, as the gate falls 127 to 107 MB; the iOS estimate there 260 to 242 MB.',
@@ -8014,7 +8015,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-24 (baked8b sign-off)', quote: 'Looks solid to me' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (fitStage zoom branch, PHONE_HOUSED_SPAN, PHONE_ART_BOTTOM, phoneZoomApplies); packages/ui/src/touchUi.css (html[data-touch-ui][data-phone-zoom])' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-24 (feat/phone-layout). Before, a phone showed the plain fit with wide empty margins and small pieces.',
+    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16); the rest of the rule stands. Conforms as of 2026-10-24 (feat/phone-layout). Before, a phone showed the plain fit with wide empty margins and small pieces.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-10-24' },
   },
   {
@@ -8103,7 +8104,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'On touch, a tap on a Shop, board, hand or fight card opens Inspect; holding one never does',
     statement:
       'On a touch device a short tap on a card opens its enlarged Inspect view: the Shop, your board and hand, both '
-      + 'sides in a fight, a scouted board, the Compendium. A Shop card\x27s view has Buy. A finger held on one of those '
+      + 'sides in a fight, a scouted board, the Compendium. While it is open, the next tap ANYWHERE closes it, the enlarged card itself included; only its Buy or Pick button does something else. A Shop card\x27s view has Buy. A finger held on one of those '
       + 'cards does nothing: no Inspect, no buy when it lifts without moving, and holding then moving is an ordinary drag '
       + '(buy, play, sell). A choice option (a Discover, Choose One or hero power offer card, a Runeforge rune) is the '
       + 'exception: its tap picks it and its hold inspects it (R-TOUCH-TAPSELECT-01). Long-press stays for everything that is not a card (emotes on your '
@@ -8112,10 +8113,11 @@ export const FOUNDATION_RULES: GameRule[] = [
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'clicking inspects a card, clicking again ANYWHERE should uninspect the card. currently if you click on the card, it expands it even further' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-25 (after testing main on his real iPhone)', quote: 'on mobile -> holding on a minion shouldnt do the inspect, only tapping should.' },
       { kind: 'code', ref: 'packages/ui/src/touchInput.ts (NO_HOLD, isHeldRelease, tapInspectAllowed, clickAsPick); packages/ui/src/Card.tsx (onClick); packages/ui/src/RuneCard.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/runeInspectStore.ts; packages/ui/src/Inspect.tsx (act)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-26 (fix/phone-discover-tap-and-fx-offset). 2026-10-25 (fix/phone-tap-inspect-zoom) made a tap inspect EVERY card, the choice options included, so a Discover could not be picked by a tap (owner report 2026-10-26); choice options moved to R-TOUCH-TAPSELECT-01. Before 2026-10-25, a hold of ~350 ms on any card opened Inspect (and then blocked the drag that finger started).',
+    currentBehaviour: 'Closing by a tap anywhere since 2026-12-16 (tapClosesInspect, feat/phone-game-ui); before, a tap on the enlarged card opened it again. Conforms as of 2026-10-26 (fix/phone-discover-tap-and-fx-offset). 2026-10-25 (fix/phone-tap-inspect-zoom) made a tap inspect EVERY card, the choice options included, so a Discover could not be picked by a tap (owner report 2026-10-26); choice options moved to R-TOUCH-TAPSELECT-01. Before 2026-10-25, a hold of ~350 ms on any card opened Inspect (and then blocked the drag that finger started).',
     example: 'Tap a Shop minion: its big view opens with Buy. Hold a Shop minion and slide it down: it is bought.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tapInspect.test.ts', 'packages/ui/src/touchInput.test.ts'], lastVerifiedAt: '2026-10-26' },
   },
@@ -8171,7 +8173,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-25 (after testing main on his real iPhone)', quote: 'also the mobile version still looks really small. i feel like we can increase the scale of the game / zoom it a bit more since everything looks really small' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (fitStage, PHONE_FOOT_FRAC, PHONE_RAIL_FOOTPRINT, PHONE_REFRESH_RIGHT, PHONE_RAIL_GAP)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-25 (fix/phone-tap-inspect-zoom): +4.6% on the iPhone 15 Pro (0.3683 -> 0.3852) and the Pixel 8 (0.3861 -> 0.4038). Larger needs pieces to leave their painted seats (the vertical span from the foe\x27s name plaque to your Health plate, and the rail right of Refresh, both bind): an owner call.',
+    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16); the rest of the rule stands. Conforms as of 2026-10-25 (fix/phone-tap-inspect-zoom): +4.6% on the iPhone 15 Pro (0.3683 -> 0.3852) and the Pixel 8 (0.3861 -> 0.4038). Larger needs pieces to leave their painted seats (the vertical span from the foe\x27s name plaque to your Health plate, and the rail right of Refresh, both bind): an owner call.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts', 'scripts/phone-webkit.mjs'], lastVerifiedAt: '2026-10-25' },
   },
   {
@@ -15841,7 +15843,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-11-10, on the phone teammate-view screenshot of PR 2647', quote: 'buttons in the corner should go further to the wall' },
       { kind: 'code', ref: 'packages/ui/src/touchUi.css ([data-phone-zoom] .gearbtn / .bookbtn), packages/ui/src/guides/lobbyGuides.css ([data-phone-zoom] .guidesbtn)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 (fix/duos-broken-list). Before, they were anchored to the play box\'s right edge, which on a phone is about 180 layout px in from the screen\'s (Settings at 1964 to 2030 of 2208). Now Settings is at 2127 to 2193 and Compendium at 2053 to 2119. Checked in phone emulation only (no safe-area inset there).',
+    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16); the rest of the rule stands. Conforms from 2026-11-10 (fix/duos-broken-list). Before, they were anchored to the play box\'s right edge, which on a phone is about 180 layout px in from the screen\'s (Settings at 1964 to 2030 of 2208). Now Settings is at 2127 to 2193 and Compendium at 2053 to 2119. Checked in phone emulation only (no safe-area inset there).',
     example: 'On a phone, in a solo shop, the Compendium and Settings squares sit side by side against the right edge of the screen, with Guides above Settings.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-11-10' },
   },
@@ -15857,7 +15859,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Kevin via the coordinator, 2026-11-10, on the phone teammate-view screenshot of PR 2647', quote: 'name + life plates overlap and dont look good' },
       { kind: 'code', ref: 'packages/ui/src/touchUi.css ([data-phone-zoom] .statusbar .hero .heroname)' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-10 (fix/duos-broken-list). Before, the name plate stayed at its desktop seat (layout y 909 to 950) under the raised Health plate (933 to 1003), which hid its lower half. Now it sits at 884 to 925, 8 px above the Health plate. Checked in phone emulation only.',
+    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16); the rest of the rule stands. Conforms from 2026-11-10 (fix/duos-broken-list). Before, the name plate stayed at its desktop seat (layout y 909 to 950) under the raised Health plate (933 to 1003), which hid its lower half. Now it sits at 884 to 925, 8 px above the Health plate. Checked in phone emulation only.',
     example: 'On a phone "Ann" reads in full on its plate at the foot of her portrait, and the Health and Armor plate sits just under it.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-11-10' },
   },
@@ -17811,11 +17813,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'the crystal shatters, its magic carries you there, the name appears as the announcer says it ("Welcome to the '
       + 'Outskirts." / "The Underbelly awaits."), and the parchments of the tribes in that game drop open. It then washes '
       + 'into hero select, which stands over the same painting, blurred. The parchments\' names never move, and the picture never follows the mouse. It fits 16:9 '
-      + 'and 21:9. A phone, or a machine that cannot draw it, gets a simpler version with the same words. With reduced '
+      + 'and 21:9. A phone plays the full version at a lower resolution; a machine that cannot draw it gets a simpler version with the same words. With reduced '
       + 'motion there is no gate and no reveal. Nothing that goes wrong in it may keep the player at the gate.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'all of the transitions should be the new ones too' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'make it so that the gates close and this all plays for practice mode as well' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'the effect that then plays from the gem burst is based on the location selected for practice' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'in the full build dont have the tribe names move cause it looks janky' },
@@ -17826,7 +17829,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/locationReveal (revealTimeline.ts, revealGl.ts, revealPlayer.ts, revealSound.ts, heroArrive.ts); packages/ui/src/rankedGate/RankedGate.tsx (breakThrough)' },
     ],
     currentBehaviour:
-      'Built 2026-11-24 from the owner-approved prototype. The live modes are R-LOCATION-03. The parallax pieces are cut from the owner\'s paintings, '
+      'Amended 2026-12-16 (feat/phone-game-ui): phones play the full version. Checked in phone emulation, not on an iPhone. Built 2026-11-24 from the owner-approved prototype. The live modes are R-LOCATION-03. The parallax pieces are cut from the owner\'s paintings, '
       + 'over his own full backgrounds.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts', 'packages/ui/src/rankedGate/rankedGate.test.tsx'], lastVerifiedAt: '2026-11-24' },
   },
@@ -17855,14 +17858,16 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Behind hero select the blurred location stays alive: its mist drifts, leaves and cloth sway, water runs, lanterns and '
       + 'crystals flicker, motes float, and the whole place leans a few pixels with its own depth, never following the mouse. '
       + 'Falling water runs down its own stream, and a flat surface ripples in perspective and never over what stands in it. '
-      + 'A phone, reduced motion, or a machine that cannot draw it keeps the still picture.',
+      + 'A phone draws it too, at a lower resolution; reduced motion, or a machine that cannot draw it keeps the still picture.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'all of the transitions should be the new ones too' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'can you make it so that during the hero select those atmospheric effects continue so it still feels like the player is really at this location? maybe even keep some very slight movement?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'take a look at the flowing water in underbelly and make sure it maps well' },
       { kind: 'code', ref: 'packages/ui/src/locationReveal/atmosphereGl.ts; packages/ui/src/locationReveal/LocationGround.tsx; packages/ui/src/locationReveal/revealShaders.ts (water); apps/web/public/locations (water.webp)' },
     ],
+    currentBehaviour: 'Amended 2026-12-16 (feat/phone-game-ui): phones play the full version. Checked in phone emulation, not on an iPhone.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-11-24' },
   },
   {
@@ -17871,14 +17876,16 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'Where a game has a location, pressing Select Hero sends the reveal ripple out from the button. What the wave has passed '
       + 'is the finished picture, the hero in their own portrait frame over the living location, just there; what it has not '
-      + 'reached is hero select, untouched. Nothing flies, shrinks or flashes. On a phone, with reduced motion, without WebGL 2 '
+      + 'reached is hero select, untouched. Nothing flies, shrinks or flashes. Phones play it too. With reduced motion, without WebGL 2 '
       + 'or a location, and on a watched hero select, the older ceremony plays.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'all of the transitions should be the new ones too' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24', quote: 'the ripple he refers to is the same ripple animations we have with  the parallax stuff in this, rippling out from the select hero button' },
       { kind: 'code', ref: 'packages/ui/src/locationReveal/heroRipple.ts; packages/ui/src/hero-select/HeroSelectCeremony.tsx' },
     ],
+    currentBehaviour: 'Amended 2026-12-16 (feat/phone-game-ui): phones play the full version. Checked in phone emulation, not on an iPhone.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/locationReveal/locationReveal.test.ts'], lastVerifiedAt: '2026-11-24' },
   },
   {
@@ -22338,5 +22345,47 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms since 2026-12-15 (fix/ph-warm-teardown). Before it, a load that settled after teardown reached for a missing window and failed CI shards at random.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phWarm.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-PHONE-ZOOM-03',
+    title: 'On a phone the board fills the screen, with the lobby rail at the right edge',
+    statement: 'In a run on a phone the painted board is drawn as large as the screen allows. The lobby rail stands at the right edge with a small gap, the board stands against the rail, and any spare width goes to the left, where your hero sits under the hero power and your three runes stand in one straight, evenly spaced column. The camera cut-out keeps its room only at the end of the phone it is on. Nothing you need is off the screen. Desktop is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'for starters, i want the board to take up more of the screen. the red box is probably a bit too large but something closer to this size. i recognize that the lobby rail will need to be modified as well' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the lobby rail should nearly be at the right edge with just a slight bit of padding, then we need to fix the rune slots for the player (which are out of place)' },
+      { kind: 'code', ref: 'packages/ui/src/stage.ts (PHONE_BOARD_SPAN, runInsets, cutoutSide, fitStage); packages/ui/src/touchUi.css (THE BOARD FILLS THE SCREEN, --pz-col)' },
+    ],
+    currentBehaviour: 'Built 2026-12-16 (feat/phone-game-ui): about 14% larger than R-PHONE-ZOOM-02. The framing is pinned by the test; the rune column was checked in photos at 874 x 402 and 667 x 375, in phone emulation only.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
+    id: 'R-PHONE-HERO-SHOWCASE-01',
+    title: 'Phones pick a hero from the showcase cards',
+    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients large enough for a thumb. The old banners are not used.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the entire hero select section is all outdated. they should be the hero showcase cards we have on main' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the refresh button larger and more on the corner' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the ancient thumbnails larger so they are easier to tap' },
+      { kind: 'code', ref: 'packages/ui/src/hero-select/heroShowcaseFlag.ts; packages/ui/src/hero-select/heroShowcase.css (PHONES)' },
+    ],
+    currentBehaviour: "Built 2026-12-16 (feat/phone-game-ui). The test pins the showcase on touch; sizes were checked in photos, and all 63 heroes' text fits the card at 874 x 402 and 667 x 375.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroShowcaseFlag.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
+    id: 'R-LOCATION-LAUNCH-01',
+    title: 'The lights round the hero stay on the portrait while the game loads',
+    statement: "As a game starts, the lights and halo that circle the chosen hero stay centred on the portrait until the frame opens, even when the screen's scale changes underneath (a phone goes from the menu fit to the in-game zoom).",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'there was a slight moment where the spinning effect on the hero portrait when entering the game was off for a moment' },
+      { kind: 'code', ref: 'packages/ui/src/hero-select/launchCharge.ts (LaunchCharge, heart)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-16 (feat/phone-game-ui). Before, the lights were laid out once in the menu scale and jumped off the portrait when the run was built.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/launchCharge.test.ts'], lastVerifiedAt: '2026-12-16' },
   },
 ];

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { RuneCard, runeRewardViews } from './RuneCard';
 import { Card } from './Card';
 import { upgradeImages } from './fullResArt';
+import { tapClosesInspect } from './touchInput';
 import { closeRuneInspect, useRuneInspect } from './runeInspectStore';
 import { useGame } from './store';
 import { usePhLayer } from './partyHome/shell/usePhLayer';
@@ -116,7 +117,7 @@ export function RuneInspect() {
   if (!view) return null;
   const rewards = runeRewardViews(view.rune);
   return (
-    <div className="inspect-ov rune-inspect-ov" ref={ovRef} onClick={closeRuneInspect} onContextMenu={(e) => { e.preventDefault(); closeRuneInspect(); }} role="dialog" aria-label={`${view.rune.name}. Close to dismiss.`}>
+    <div className="inspect-ov rune-inspect-ov" ref={ovRef} onClickCapture={(e) => { tapClosesInspect(e, closeRuneInspect); }} onClick={closeRuneInspect} onContextMenu={(e) => { e.preventDefault(); closeRuneInspect(); }} role="dialog" aria-label={`${view.rune.name}. Close to dismiss.`}>
       <div className="inspect-card rune-inspect" ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="rune-inspect-row" ref={rowRef}>
           <i className="rune-inspect-origin" aria-hidden="true" />

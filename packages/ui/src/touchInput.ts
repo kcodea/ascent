@@ -77,6 +77,15 @@ function markChain(el: Element | null): void {
 }
 
 let pickBypass = false;
+/** ANY TAP CLOSES the enlarged view (owner 2026-12-16, R-TOUCH-TAPINSPECT-01: "clicking again ANYWHERE should uninspect the
+ *  card"): on touch, a tap on the enlarged card itself closes it too (it used to open the card again, larger). Everything in
+ *  the view but its own Buy / Pick button. For the overlay's CAPTURE click; true = handled. A mouse keeps its old behaviour. */
+export function tapClosesInspect(e: { target: EventTarget | null; stopPropagation: () => void }, close: () => void): boolean {
+  if (!lastPointerWasTouch() || (e.target as Element | null)?.closest?.('.inspect-act')) return false;
+  e.stopPropagation();
+  close();
+  return true;
+}
 /**
  * Should this click open the card Inspect overlay (R-TOUCH-TAPINSPECT-01)? For a finger TAP on any card: the shop, your
  * board and hand, combat, a Discover or Choose One option, a scout card, the Compendium. Never while a targeting

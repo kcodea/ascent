@@ -221,11 +221,11 @@
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) { --pt: calc(1px * var(--touch-inv-s, 1)); --hs-zoom: 1; overflow: hidden; }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsbox { margin-top: 0; max-width: none; width: 100%; }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsback-arrow { font-size: 1.5em; line-height: 0.8; }
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsprompt { margin: 0; height: calc(40 * var(--pt)); display: grid; place-items: center; font-size: calc(22 * var(--pt)); }
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-eyebrow { top: calc(8 * var(--pt) + var(--safe-t)); left: calc(104 * var(--pt) + var(--safe-l)); height: calc(38 * var(--pt)); font-size: calc(11 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsprompt { margin: 0; line-height: 1; height: calc(38 * var(--pt)); display: grid; place-items: center; font-size: calc(22 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-eyebrow { top: calc(8 * var(--pt) + var(--safe-t)); left: calc(104 * var(--pt) + var(--safe-l)); display: flex; align-items: center; line-height: 1; margin: 0; padding: 0; translate: none; height: calc(38 * var(--pt)); font-size: calc(11 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsback { scale: none; top: calc(8 * var(--pt) + var(--safe-t)); left: calc(12 * var(--pt) + var(--safe-l)); height: calc(38 * var(--pt)); padding: 0 calc(16 * var(--pt)) 0 calc(12 * var(--pt)); font-size: calc(15 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect.hss .hss-body { align-self: stretch; align-items: stretch; display: grid; grid-template: minmax(0, 1fr) calc(44 * var(--pt)) / calc(118 * var(--pt)) minmax(0, 1fr); gap: calc(8 * var(--pt)) calc(16 * var(--pt));
-  width: auto; max-width: none; height: calc(var(--lvh, 100dvh) - var(--safe-t) - var(--safe-b) - 66 * var(--pt)); margin: 0 calc(78 * var(--pt) + var(--safe-r)) 0 calc(12 * var(--pt) + var(--safe-l)); }
+  width: auto; max-width: none; height: calc(var(--lvh, 100dvh) - var(--safe-t) - var(--safe-b) - 54 * var(--pt)); margin: 0 calc(78 * var(--pt) + var(--safe-r)) 0 calc(12 * var(--pt) + var(--safe-l)); }
 html[data-touch-ui][data-touch-small] .heroselect.hss .hss-tiles { grid-row: 1 / 3; min-height: 0; flex-direction: column; gap: calc(8 * var(--pt)); padding: 0; }
 html[data-touch-ui][data-touch-small] .heroselect.hss .hss-slot { flex: 1 1 0; min-height: 0; width: 100%; height: auto; }
 html[data-touch-ui][data-touch-small] .heroselect.hss .hss-glow { top: 0; }
@@ -237,6 +237,9 @@ html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-taken { to
 /* The re-roll and the window's X: inside the corner, a 34 px plate with a 44 px press. */
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hss-reroll-gone, .hsb-x) { top: calc(4 * var(--pt)); right: calc(4 * var(--pt)); width: calc(32 * var(--pt)); height: calc(32 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hss-reroll-gone, .hsb-x) svg { width: calc(17 * var(--pt)); height: calc(17 * var(--pt)); }
+/* The re-roll is bigger and rides ON the tile's corner (owner 2026-12-16: "make the refresh button larger and more on the corner"). */
+html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) { top: calc(-8 * var(--pt)); right: calc(-11 * var(--pt)); width: calc(42 * var(--pt)); height: calc(42 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) svg { width: calc(23 * var(--pt)); height: calc(23 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hsb-x)::after { content: ''; position: absolute; inset: calc(-6 * var(--pt)); }
 
 /* The card fills its stage; the words are sized to read at arm's length. */
@@ -258,7 +261,7 @@ html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-fact { height: calc(17 * var(--pt)); padding: 0 calc(7 * var(--pt)); border-radius: calc(9 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-pwtext { font-size: calc(13 * var(--pt)); line-height: 1.3; }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc { padding-top: calc(8 * var(--pt)); }
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc { --hm: calc(31 * var(--pt)); gap: calc(4 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc { --hm: min(calc(42 * var(--pt)), calc((64cqw - 78 * var(--pt)) / 6)); gap: calc(3 * var(--pt)); } /* thumb-sized (owner 2026-12-16: "make the ancient thumbnails larger so they are easier to tap") */
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-name { font-size: calc(13 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-body { font-size: calc(12 * var(--pt)); line-height: 1.3; }
 /* The offer is beside the card, a tap away: no arrows there. The "All heroes" window keeps its own. */

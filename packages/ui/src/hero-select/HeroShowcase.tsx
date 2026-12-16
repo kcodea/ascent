@@ -65,10 +65,11 @@ function useTileGlow(rowRef: RefObject<HTMLDivElement>, glowRef: RefObject<HTMLE
     // Shown by class, not an inline opacity, so the ceremony's stylesheet rule can still hide it (heroShowcase.css).
     if (!slot) { glow.classList.remove('placed'); return; }
     glow.classList.toggle('glide', glide);
-    // A row on a desktop, a column on a phone (heroShowcase.css): both axes, from the glow's own resting top.
-    glow.style.transform = `translate(${slot.offsetLeft}px, ${slot.offsetTop - glow.offsetTop}px)`;
+    // A row on a desktop (the stylesheet holds the height), a COLUMN on a phone (heroShowcase.css): it slides down the column.
+    const column = slotEls.current.some((s, i) => i > 0 && !!s && s.offsetTop > (slotEls.current[0]?.offsetTop ?? 0));
+    glow.style.transform = column ? `translate(${slot.offsetLeft}px, ${slot.offsetTop - glow.offsetTop}px)` : `translateX(${slot.offsetLeft}px)`;
     glow.style.width = `${slot.offsetWidth}px`;
-    glow.style.height = `${slot.offsetHeight}px`;
+    glow.style.height = column ? `${slot.offsetHeight}px` : '';
     glow.classList.add('placed');
   }, [glowRef, slotEls, selected]);
 

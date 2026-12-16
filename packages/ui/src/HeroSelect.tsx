@@ -167,7 +167,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const swapping = heroReroll && heroReroll !== animatedReroll && (watch || armedSlot === heroReroll.slot) ? heroReroll : null;
   // The choice cards, by index — the ceremony snapshots + animates them but never owns their DOM.
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  // THE SHOWCASE BODY (live since 2026-11-17; the touch UI and a DEV switch keep the banners): it needs the party home's tokens, and the Practice / Gauntlet browse
+  // THE SHOWCASE BODY (live since 2026-11-17, on phones since 2026-12-16; a DEV switch keeps the banners): it needs the party home's tokens, and the Practice / Gauntlet browse
   // grid (more than six offered, `browse` below) keeps today's cards. Derived up here so the hooks below stay ABOVE the
   // `!choices` early return.
   // `showcaseOn` is the switch alone (no offer needed): the selection tracking below must also see the offer go null at a pick.

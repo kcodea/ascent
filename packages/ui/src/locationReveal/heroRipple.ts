@@ -13,7 +13,7 @@
  * it, the hero's art and the ring together. Made ready while the player is choosing; with nothing ready (a phone, reduced
  * motion, no location) the ceremony and the launch curtain play as they always have.
  */
-import { canRun } from './rippleSupport';
+import { PHONE_PLACE_ROWS, PHONE_RIPPLE_ROWS, PHONE_SCENE, canRun, sceneBitmap } from './rippleSupport';
 import { loseContextSoon } from './glRelease';
 import { audioContext, fxBusTarget, isMuted } from '../sfx';
 import { locationSound, type LocationDef } from './locations';
@@ -235,7 +235,7 @@ export class HeroRipple {
     try {
       const res = await fetch(url);
       const blob = await res.blob();
-      const img = await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+      const img = await sceneBitmap(blob, 'hero', { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
       await nextFrame();
       if (!this.dead) this.pics.set(url, { tex: uploadTexture(this.gl, img), aspect: img.width / Math.max(1, img.height) });
       img.close();
@@ -274,11 +274,11 @@ export class HeroRipple {
   setScene(scene: RippleScene): void {
     this.scene = scene;
     const { w, h } = scene.stage;
-    const H = Math.min(1440, Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
+    const H = Math.min(PHONE_SCENE ? PHONE_RIPPLE_ROWS : 1440, Math.round(window.innerHeight * (window.devicePixelRatio || 1)));
     const W = Math.round((H * w) / h);
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
     this.place.frame(w, h);
-    const ph = Math.min(PLACE_ROWS, H);
+    const ph = Math.min(PHONE_SCENE ? PHONE_PLACE_ROWS : PLACE_ROWS, H);
     const pw = Math.round((ph * w) / h);
     if (pw === this.pw && ph === this.ph) return;
     const { gl } = this;

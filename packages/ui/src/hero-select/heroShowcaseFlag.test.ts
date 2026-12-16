@@ -22,10 +22,10 @@ it('a production build is always on it, whatever this machine remembered', async
   expect(heroShowcaseOn()).toBe(true);
 });
 
-it('the touch UI (phones, small tablets) keeps the older layout, in production too', async () => {
+it('phones and tablets get the showcase cards too (owner 2026-12-16: "they should be the hero showcase cards we have on main")', async () => {
   vi.resetModules();
   vi.stubEnv('DEV', false);
   vi.doMock('../touchUi', () => ({ touchUi: () => ({ on: true }), onTouchUiChange: () => () => undefined }));
   const { heroShowcaseOn } = await import('./heroShowcaseFlag');
-  expect(heroShowcaseOn()).toBe(false);
+  expect(heroShowcaseOn()).toBe(true);
 });

@@ -3,6 +3,7 @@
  * framebuffer is bound. Hero select's ground (atmosphereGl.ts) is one; the hero pick's ripple (heroRipple.ts) draws the same
  * place, on the same clock, into a picture it can bend.
  */
+import { sceneBitmap } from './rippleSupport';
 import { fourOf, locationArt, type LocationDef } from './locations';
 import { showOf, slideFor } from './revealGl';
 import * as SH from './revealShaders';
@@ -155,7 +156,7 @@ export class Place {
     for (const f of ['blur', 'data', 'water']) {
       const res = await fetch(locationArt(this.loc.id, f));
       if (!res.ok) throw new Error(`${f} ${res.status}`);
-      const img = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const img = await sceneBitmap(await res.blob(), f, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       await nextFrame();
       if (dead()) { img.close(); return false; }
       this.tex.push(uploadTexture(gl, img, gl.MIRRORED_REPEAT));

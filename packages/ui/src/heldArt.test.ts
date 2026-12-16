@@ -34,14 +34,15 @@ describe('held art: canvas size', () => {
 });
 
 describe('held art: the return trip', () => {
-  it('every desktop vista layer mounts a held canvas; a phone keeps its one CSS picture', () => {
-    expect(recruit).toContain('| null = PHONE_GPU ? null');
+  it('every vista layer mounts a held canvas, on a phone too, where it is 1280 px wide', () => {
+    expect(recruit).not.toContain('| null = PHONE_GPU ? null');
+    expect(recruit).toContain('if (PHONE_GPU) return { w: 1280, h: 720 };');
     expect(recruit).toContain('mountHeldArt(el, publicArt(`vista-${n}.webp`), vistaDrawnSize)');
     // All five layers carry the class and the ref (sky / far / mid through the map, shop and fore by name).
-    expect(recruit.match(/\$\{VISTA_HELD \? ' canvased' : ''\}/g)?.length).toBe(3);
-    expect(recruit).toContain('ref={VISTA_HELD?.[n]}');
-    expect(recruit).toContain('ref={VISTA_HELD?.shop}');
-    expect(recruit).toContain('ref={VISTA_HELD?.fore}');
+    expect(recruit.match(/wipevista-layer wipevista-\S+ canvased/g)?.length).toBe(3);
+    expect(recruit).toContain('ref={VISTA_HELD[n]}');
+    expect(recruit).toContain('ref={VISTA_HELD.shop}');
+    expect(recruit).toContain('ref={VISTA_HELD.fore}');
   });
 
   it('a canvased layer draws no CSS picture (that one is what the compositor decodes again), unless the canvas failed', () => {

@@ -44,7 +44,7 @@ import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBinding
 import { getLungeConfig } from './lungeConfig';
 import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
-import { hasRuneHit, runeHitsIn, type RuneHitGroup } from './choreo/channels/runeHits';
+import { hasRuneHit, runeHitsIn, throwsThroughHits, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, wardGainAheadOf, wavesAheadOf } from './choreo/channels/windupWaves';
 import { HIT_REACTION_LEAD_MS, chainEligible, chainTendrilPlan, chainTickCount, hitReactionStart, reactionChainMs, reactionTickStrideMs, reactionTicks, type ReactionTick } from './choreo/hitReactions';
 import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
@@ -1732,6 +1732,11 @@ function waveHitReactionTicks(events: CombatEvent[], wave: number, from: number)
   return split > a ? chainTickCount(events, split, b) : 0;
 }
 
+/** The card's `damage` binding for the ECHO-SPRAY launch paths. Null for a minion whose hits launch through the thrown-hit
+ *  channel instead (Backdraft, `runeHits.ts`), so one hit never throws two spikes. */
+const echoSprayBinding = (cardId: string | undefined): ReturnType<typeof bindingFor> =>
+  (throwsThroughHits(cardId) ? null : bindingFor(cardId ?? null, 'damage'));
+
 /**
  * A FORCED Echo spray with NO launch signal (R-ECHO-LAUNCH-01, bug d3a682a6). Rune of the Herald ("Start of Combat:
  * trigger all your Echoes") fires the Echo of a LIVING body straight from the rune: the log carries the rune's
@@ -1757,7 +1762,7 @@ export function unsignalledEchoLaunch(
     if (ev?.type === 'dmg' && ev.wave !== undefined && typeof ev.source === 'string') { src = ev.source; break; }
   }
   if (!src) return null;
-  const binding = bindingFor(cardIds.get(src) ?? null, 'damage');
+  const binding = echoSprayBinding(cardIds.get(src));
   if (!binding?.launchOnDeath) return null;
   const srcWaves = new Set<number>();
   for (const ev of events) if (ev.type === 'dmg' && ev.wave !== undefined && ev.source === src) srcWaves.add(ev.wave);
@@ -1794,7 +1799,7 @@ function echoDeliveryLead(shown: Moment | undefined, next: Moment, events: Comba
     if (ev?.type === 'dmg' && typeof ev.source === 'string') { src = ev.source; break; }
   }
   if (!src) return 0;
-  const binding = bindingFor(cardIds.get(src) ?? null, 'damage');
+  const binding = echoSprayBinding(cardIds.get(src));
   if (!binding?.launchOnDeath) return 0;
   // FIRST volley — the sprayer DIED in `shown`, so its spikes launched from there. Hold until THIS spike
   // connects (launch + beam travel + a read buffer). Each LATER volley lands as ITS OWN spike connects (the
@@ -3910,7 +3915,7 @@ export function useCombatReplay(
       // beat clock holds that beat for the beam's travel, `echoDeliveryLead`). Golden sprays twice as two quick
       // taps. The stock hit-burst on the damage beat is still claimed + suppressed by the fxDef fan-out; only
       // the projectile is relocated here.
-      const echoBinding = bindingFor(cardIds.get(e.target) ?? null, 'damage');
+      const echoBinding = echoSprayBinding(cardIds.get(e.target));
       if (r && echoBinding?.launchOnDeath) {
         // Combat-lifetime registry, NOT `timers`: later volleys fire after the beat advances, so the per-beat
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
@@ -3926,7 +3931,7 @@ export function useCombatReplay(
       for (let i = beat.start; i < beat.end; i++) {
         const e = events[i];
         if (e?.type !== 'rally' || typeof e.target !== 'string') continue;
-        const rallyBinding = bindingFor(cardIds.get(e.target) ?? null, 'damage');
+        const rallyBinding = echoSprayBinding(cardIds.get(e.target));
         if (!rallyBinding?.launchOnDeath || !rectOf(e.target)) continue;
         let endIdx = events.length;
         for (let j = i + 1; j < events.length; j++) {
@@ -4112,7 +4117,7 @@ export function useCombatReplay(
             // shows no spikes (owner report 2026-08-20: a second Fel Spikes didn't fire). Registered in the
             // combat-lifetime registry (like the immediate path) so later volleys survive the beat advance and
             // a seek/reset still cancels them.
-            const echoBinding = bindingFor(cardIds.get(impactAtk) ?? null, 'damage');
+            const echoBinding = echoSprayBinding(cardIds.get(impactAtk));
             if (echoBinding?.launchOnDeath) {
               scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
             }
@@ -4846,7 +4851,7 @@ export function useCombatReplay(
             // its slot-collapse (the card still fades) so the survivors don't slide into the gap and then reverse
             // when its ghost re-holds the slot — they wait, and reflow ONCE when the ghost is finally dropped
             // after the last volley (owner report 2026-08-21).
-            const echoB = bindingFor(cardIds.get(uid) ?? null, 'damage');
+            const echoB = echoSprayBinding(cardIds.get(uid));
             anims[uid] = echoB?.launchOnDeath && echoWaves(events, uid, i).length > 0 ? `${base} holdecho` : base;
           } else if (uid === impactAtk) {
             // A PLAIN attacker (no Rise, no Deathrattle — e.g. a reborn unit's true death) that died mid-lunge:

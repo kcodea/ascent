@@ -23,9 +23,12 @@ import type { CombatEvent } from '@game/core';
 import { RUNE_INDEX } from '@game/content';
 import type { Moment } from '../compile';
 
-/** Effect keys that ARE a rune's hit without a `rune:` stamp: a rune-grafted effect whose factory nothing else uses. */
+/** Effect keys that ARE a thrown hit without a `rune:` stamp: an effect whose factory nothing else uses. The value is the
+ *  `bindings.json` id its spike is read from: a rune, or the minion itself (Backdraft, owner 2026-12-15: "backdraft needs
+ *  the fel spikes effect added to him"; its hit names it as `source`, so the spike leaves Backdraft). */
 const RUNE_HIT_FACTORY_KEYS: Readonly<Record<string, string>> = {
   'factory:deathrattleDamageLowestEnemy:onDeath': 'rune_imp_legion', // Imp Legion's grafted Echo
+  'factory:onTribeDeathDamageRandomEnemy:onDeath': 'dm_backdraft', // Backdraft: a friendly Demon died
 };
 
 /** The rune whose OWN hit this event is, or null. A hit is a `dmg`, or the Ward pop / downgrade that absorbed it. */
@@ -36,6 +39,11 @@ export function runeOfHit(e: CombatEvent | undefined): string | null {
   if (key.startsWith('rune:') && key.endsWith(':hit')) return typeof e.srcCard === 'string' ? e.srcCard : key.slice(5, -4);
   return RUNE_HIT_FACTORY_KEYS[key] ?? null;
 }
+
+/** True for a minion whose own effect throws through this channel (Backdraft). The Echo-spray paths in
+ *  `useCombatReplay` skip it, so its spike is never thrown twice. */
+export const throwsThroughHits = (cardId: string | null | undefined): boolean => !!cardId && THROWN_IDS.has(cardId);
+const THROWN_IDS: ReadonlySet<string> = new Set(Object.values(RUNE_HIT_FACTORY_KEYS));
 
 /** The combat flag a rune's `questTrigger` carries (`rune_hellfire` → `runeHellfire`), or null. */
 function flagOfRune(runeId: string): string | null {
@@ -57,7 +65,7 @@ export interface RuneHitGroup {
 /** The source body of the rune hit at `idx`: its own `source`, else the nearest preceding trigger's `from`. */
 function fromOfHit(events: readonly CombatEvent[], idx: number, runeId: string): string | null {
   const e = events[idx];
-  if (e?.type === 'dmg' && typeof e.source === 'string') return e.source;
+  if ((e?.type === 'dmg' || e?.type === 'shield' || e?.type === 'wardDowngrade') && typeof e.source === 'string') return e.source;
   const flag = flagOfRune(runeId);
   if (!flag) return null;
   for (let j = idx - 1; j >= 0; j--) {

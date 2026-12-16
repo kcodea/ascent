@@ -3863,8 +3863,8 @@ export type CombatEvent = (
   | { type: 'proccrit'; source: string; mult: number }
   | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
   | { type: 'spellcast'; side: Side; count: number } // a Shop Spell resolved mid-fight (Quil/Mammoth/Taragosa/…). `count` = that side's running total. The UI's live counters (Yirin's Attunement, Guel-style tallies) tick off this — carry-backs land at settle, so without it nothing can move in real time. // a chance-to-repeat effect rolled its multiplier (Karwind's 20% double) — the UI floats a crit-style "Nx" above `source`. Presentation only; the repeat itself is already in the buff events.
-  | { type: 'shield'; target: string }
-  | { type: 'wardDowngrade'; target: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
+  | { type: 'shield'; target: string; source?: string } // `source` = the dealer whose WAVE hit (a thrown volley) this Ward absorbed, for the spike's origin; absent otherwise
+  | { type: 'wardDowngrade'; target: string; source?: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
   | { type: 'shieldUp'; target: string }
   /** A HEAL (Rossler's Handsome, owner 2026-12-03): ONE event per fire, so the fire is one beat. Each entry of `heals`
    *  is a body on `side` restored to `health` (its max Health in combat), having regained `amount`. `label` names the

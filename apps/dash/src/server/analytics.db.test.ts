@@ -20,7 +20,7 @@ const C = '00000000-0000-0000-0000-00000000000c';
 const BOT = '00000000-0000-0000-0000-0000000000ff';
 const CLAUDE = '00000000-0000-0000-0000-0000000000ee';
 
-// Everything is relative to now() in UTC, so "today" and "yesterday" are stable whatever day the test runs.
+// Everything is relative to now() in UTC (STUB pins the session zone), so "today" and "yesterday" are stable whatever day the test runs.
 const SEED = `
   insert into auth.users (id, created_at, is_anonymous) values
     ('${A}', now() - interval '40 days', false), ('${B}', now(), true), ('${C}', now(), false),
@@ -117,6 +117,10 @@ describe('analytics RPC grants', () => {
 });
 
 describe('analytics_overview', () => {
+  it('the test session runs in UTC like Supabase, so current_date is the UTC day on any machine at any hour', async () => {
+    expect((await db.query<{ tz: string }>("select current_setting('TimeZone') as tz")).rows[0]!.tz).toBe('UTC');
+  });
+
   it('30 days: by day, with totals and the per-day counts', async () => {
     const o = await overview('current_date - 29');
     expect(o.tz).toBe('UTC');

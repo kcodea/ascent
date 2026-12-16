@@ -27,7 +27,7 @@ import { rectToStage, stageHost, stageViewport } from '../stage';
 const ROSSLER_GOLD = '#e8b23a';
 
 /** One face as a card, in the Ancients card frame: its art, its name, its live text. */
-export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live, tag }: { face: RosslerFace; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive; tag?: string }) {
+export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live }: { face: RosslerFace; run?: Pick<RunState, 'firstShopSpellThisTurnId'>; live?: RosslerLive }) {
   const art = heroPowerArt(rosslerFaceId(face)) ?? heroPowerArt('rossler');
   return (
     <div className="anc-cardx rs-facecard" data-rs-face={face} style={{ '--anc-c': ROSSLER_GOLD } as CSSProperties}>
@@ -35,7 +35,7 @@ export const RosslerFaceCard = memo(function RosslerFaceCard({ face, run, live, 
         {art && <img decoding="sync" className="anc-art" src={art} alt="" aria-hidden="true" draggable={false} />}
         <span className="anc-glint" aria-hidden="true" />
       </div>
-      <div className="anc-cardx-name">{ROSSLER_FACE_NAME[face]}{tag && <span className="anc-cardx-tag">{tag}</span>}</div>
+      <div className="anc-cardx-name">{ROSSLER_FACE_NAME[face]}</div>
       <span className="anc-cardx-rulebar" aria-hidden="true" />
       <div className="anc-cardx-rule"><span dangerouslySetInnerHTML={{ __html: mdBold(rosslerFaceText(face, run, live)) }} /></div>
     </div>
@@ -117,20 +117,17 @@ export function RosslerRuleText({ text, className, run, live, as = 'span', terms
 }
 
 /**
- * THE IN-GAME HOVER on Rossler's power button: before the pick, the Ancients preview's paged card with all three faces
- * (one at a time, three dots, the wheel), headed by the Choose One summary (its face words are hover terms too); after
- * the pick, the picked face alone, no dots. Spectators see the same (it reads the run on screen). It listens on
+ * THE IN-GAME HOVER on Rossler's power button BEFORE the pick (after it he has the standard hero tip, StatusBar): the Ancients preview's paged card with all three faces
+ * (one at a time, three dots, the wheel), headed by the Choose One summary (its face words are hover terms too). Spectators see the same (it reads the run on screen). It listens on
  * `targetRef` (the power button): open on pointer enter / focus, one rect read per open, a short grace to cross to the
  * card, and the wheel pages while the card is open.
  */
 export function RosslerPowerPreview({ run, summary, live, targetRef }: { run: RunState; summary: string; live?: RosslerLive; targetRef: React.RefObject<HTMLElement | null> }): JSX.Element | null {
-  const picked = run.rosslerFace;
-  const faces = useMemo<readonly RosslerFace[]>(() => (picked ? [picked] : ROSSLER_FACES), [picked]);
-  const cycler = usePageCycler(faces.length, 0);
-  const pages = useMemo(() => faces.map((f) => ({
+  const cycler = usePageCycler(ROSSLER_FACES.length, 0);
+  const pages = useMemo(() => ROSSLER_FACES.map((f) => ({
     key: f, label: ROSSLER_FACE_NAME[f], color: ROSSLER_GOLD,
-    node: <RosslerFaceCard face={f} run={run} live={live} tag={picked ? 'yours' : undefined} />,
-  })), [faces, run, live, picked]);
+    node: <RosslerFaceCard face={f} run={run} live={live} />,
+  })), [run, live]);
   const [anchor, setAnchor] = useState<PreviewAnchor | null>(null);
   const [leaving, setLeaving] = useState(false);
   const closeTimer = useRef(0);
@@ -181,10 +178,10 @@ export function RosslerPowerPreview({ run, summary, live, targetRef }: { run: Ru
   if (!anchor) return null;
   const cfg = getAncientsConfig();
   return (
-    <PagedPreview pages={pages} kicker={picked ? 'Your choice' : 'Choose One on turn 4'} hint="scroll to browse"
+    <PagedPreview pages={pages} kicker="Choose One on turn 4" hint="scroll to browse"
       header={<div className="rs-pv-summary"><RosslerRuleText text={summary} run={run} live={live} /></div>}
       ariaLabel="The Light" dotsLabel="Browse the three choices" prevLabel="Previous choice" nextLabel="Next choice"
       anchor={anchor} leaving={leaving} inMs={cfg.pvInMs} outMs={cfg.pvOutMs} index={cycler.index} dir={cycler.dir} step={cycler.step} go={cycler.go}
-      onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} measureKey={picked ?? 'all'} className="rs-pv" />
+      onWheel={cycler.onWheel} onPointerEnter={cancelLeave} onPointerLeave={leave} measureKey="all" className="rs-pv" />
   );
 }

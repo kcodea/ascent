@@ -1113,10 +1113,11 @@ export const TEXT_RULES: GameRule[] = [
       + 'per game) and the live state on the right: the turn pips with their words ("Next turn", "This turn", "Unlocks in 2 '
       + 'turns"), else "Used", "Spent", a price like "3 Gold", or a live tally. Nothing repeats: no "passive" tag beside the '
       + 'title, no floating status pill, and no Ancient pill under the medallion. A surface that only knows the static power '
-      + 'shows the kind alone.',
+      + 'shows the kind alone. Rossler gets this same tip once his face is picked, titled with the face and with its rule printed once; only before the pick does his power open the card that browses the three faces.',
     domain: 'text',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15 (Rossler)', quote: 'fix rossler\'s hero power so it looks normal, like thej rest of the heroes' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'improve the \'passive.\' \'once per turn\' pill. can we bake it into the bottom of the panel?' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'remove the ancient of x pill below the hero powers, it\'s unnecessary. just have the ancient\'s name not in parentheses in the hero power title line on the right in its flavor color.' },
       { kind: 'code', ref: 'packages/ui/src/PowerTipFoot.tsx; packages/ui/src/StatusBar.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/matchDetails/SeatPower.tsx; packages/ui/src/tooltips.css .hptip-foot; packages/ui/src/styles.css .herotip-head' },

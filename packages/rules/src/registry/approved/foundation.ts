@@ -22197,11 +22197,12 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'On a phone every menu page, window, pop-up and notice fits the screen, with text a person can read at arm\'s length (about 11 screen points) and controls a thumb can hit (about 40). '
       + 'A window over the menus is sized by the same unit as the pages under it. What only a mouse or a keyboard uses (key bindings, hover sounds, the cursor) is not offered. '
-      + 'A new menu screen or window is checked at phone size before it ships. A computer never changes.',
+      + 'A new menu screen or window is checked at phone size before it ships. A control takes the space it is drawn in: it is never blown up over its neighbours. A computer never changes.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on the phone menus', quote: 'i need for you to go through every single screen and edit the UI to fit with a mobile scheme. this includes things like inspecting packs, the settings menus, you name it.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on the Duos switch drawn over the MMR in Career', quote: 'this toggle in career and dthe overview screens is wrong' },
       { kind: 'code', ref: 'packages/ui/src/partyHome/shell/phoneMenus.css; packages/ui/src/partyHome/pages/PhSettings.tsx (isPhone); packages/ui/src/progression/packShop/shopLayout.ts (PHONE_PEDESTAL_H)' },
     ],
     currentBehaviour:

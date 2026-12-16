@@ -78,4 +78,14 @@ describe('R-PHONE-MENUS-05: every menu screen and window on a phone', () => {
     expect(src).toContain('{!isPhone() && <Section title="Interface">');
     expect(src).toContain('reactiveCursorReady() && !isPhone() && <Section title="Cursor">');
   });
+
+  it('a switch is built at its phone size, never scaled over its neighbours, and the knob fits inside it', () => {
+    const kit = here('../kit/kit.css');
+    const body = (sel: string): string => kit.slice(kit.indexOf(`[data-ph-compact] ${sel} {`)).split('}')[0]!;
+    const px = (s: string, prop: string): number => Number(s.match(new RegExp(`[ ;{]${prop}: calc\\((\\d+)`))![1]);
+    const box = body('.phk-switch'), knob = body('.phk-switchknob');
+    expect(box).not.toMatch(/transform|padding|background-clip/);
+    expect(px(knob, 'height') + 2 * px(knob, 'top')).toBe(px(box, 'height'));
+    expect(px(body('.phk-switch.is-on .phk-switchknob').replace('translateX(calc', 'x: calc'), 'x') + px(knob, 'width') + 2 * px(knob, 'left')).toBe(px(box, 'width'));
+  });
 });

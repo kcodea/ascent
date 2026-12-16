@@ -79,6 +79,18 @@ describe('which shop the Shop tab opens', () => {
     expect(usePhShell.getState().packShopDoor).toBe(door + 1);
     expect(usePhShell.getState().crates).toBe(false);
   });
+
+  it('while the Pack Shop is open the Shop tab is the lit one, not the page under it (R-PH-NAV-SHOP-01)', () => {
+    usePhShell.setState({ packShopDoor: 0 });
+    ui = mount(<PhTopNav current="collection" />);
+    const lit = (): string[] => [...ui!.container.querySelectorAll<HTMLButtonElement>('.ph-navtab.on')].map((b) => b.textContent ?? '');
+    expect(lit()).toEqual(['Collection']);
+    act(() => { openPackShopDoor(); });
+    expect(lit()).toEqual(['Shop']);
+    expect(ui.container.querySelector('.ph-navtab.on')?.getAttribute('aria-selected')).toBe('true');
+    act(() => { usePhShell.setState({ packShopDoor: 0 }); });
+    expect(lit()).toEqual(['Collection']);
+  });
 });
 
 describe('behind the door', () => {

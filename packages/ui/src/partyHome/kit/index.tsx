@@ -24,6 +24,7 @@ import { rectToStage, stageHost, toStage } from '../../stage';
 import '../shell/shell.css';
 import './kit.css';
 import { useSlideMarker } from './slideMarker';
+import { PhAura } from './PhAura';
 export { useSlideMarker } from './slideMarker';
 
 const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ');
@@ -161,6 +162,7 @@ export function PhTabs<T extends string>({ tabs, value, onChange, label, onLocke
           data-tip={t.reason} className={cx('phk-tab', t.id === value && 'on', t.reason && 'locked gtip')}
           onPointerEnter={t.reason && onLockedHover ? () => onLockedHover(t.reason!) : undefined} onPointerLeave={t.reason && onLockedHover ? () => onLockedHover(null) : undefined}
           onClick={() => { if (t.reason) { onLocked?.(t.id, t.reason); return; } if (t.id !== value) onChange(t.id); }}>
+          {t.id === value && !t.reason && <PhAura />}
           <span className="phk-tablbl">{t.label}</span>
           {t.count ? <span className="phk-count">{t.count}</span> : null}
         </button>

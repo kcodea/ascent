@@ -1858,6 +1858,29 @@ function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, catego
   osc.stop(t0 + dur + 0.03);
 }
 
+/**
+ * A SOFT AIRY SLIDE (the party home's side panel leaving and coming back): the shared brown noise through a band-pass whose
+ * centre glides from `from` to `to` Hz, swelling in and dying away over `dur` seconds. Same guards and routing as `tone`.
+ */
+function softWhoosh({ from, to, dur, vol, delay = 0, category = 'ui' }: { from: number; to: number; dur: number; vol: number; delay?: number; category?: string }): void {
+  if (silentNow() || audioSuspended || heldBack(category)) return;
+  const a = audio();
+  if (!a || muted) return;
+  const t0 = a.currentTime + delay;
+  const src = a.createBufferSource();
+  src.buffer = brownNoise(a);
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+  bp.frequency.setValueAtTime(from, t0);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + dur * 0.4);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp).connect(gain).connect(busInput(a, category));
+  src.start(t0, 0.1);
+  src.stop(t0 + dur + 0.03);
+}
+
 const chord = (freqs: number[], opts: Omit<ToneOpts, 'freq' | 'delay'>, step = 0.06): void =>
   freqs.forEach((f, i) => tone({ ...opts, freq: f, delay: i * step }));
 
@@ -2332,6 +2355,18 @@ export const sfx = {
   achievement: () => {
     if (playSample('achievement', 'achievement')) return;
     chord([784, 988, 1175, 1568], { dur: 0.22, type: 'triangle', vol: 0.08, category: 'achievement' }, 0.07);
+  },
+  // THE SIDE PANEL CLOSES AND OPENS (owner 2026-12-11: "lets add a soft slide and \"lock in\" sound effect for the side bar sliding
+  // out and into place"). The slide: one airy pass falling as the panel leaves (`outSec`), one rising as it comes back (`inSec`).
+  panelSlide: (outSec: number, inSec: number) => {
+    softWhoosh({ from: 1500, to: 480, dur: outSec, vol: 0.5, category: 'pulse' });
+    softWhoosh({ from: 520, to: 1700, dur: inSec, vol: 0.55, delay: outSec, category: 'pulse' });
+  },
+  // The lock-in as it lands: a low soft thunk with a small bright latch on top.
+  panelLock: () => {
+    tone({ freq: 170, dur: 0.14, type: 'sine', vol: 0.05, slideTo: 72, category: 'pulse' });
+    tone({ freq: 1250, dur: 0.05, type: 'triangle', vol: 0.011, slideTo: 820, category: 'pulse' });
+    tone({ freq: 2100, dur: 0.07, type: 'sine', vol: 0.0075, slideTo: 1500, delay: 0.035, category: 'pulse' });
   },
   // Choosing a hero / pressing the hero-power button — the sourced "pulse" clip; synth ping fallback.
   pulse: () => {

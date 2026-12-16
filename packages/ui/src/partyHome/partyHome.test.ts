@@ -40,6 +40,7 @@ describe('party home prototype', () => {
     // A native tooltip is `title=` on an intrinsic (lower-case) element; the kit's own `title` props are fine.
     expect(tsx).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/);
     expect(css).not.toMatch(/cursor:(?!\s*var\(--cursor-)/); // only the shared game-cursor variables (CLAUDE.md)
+    // The one sanctioned loop is the picked nav section's wisps and motes, in its own file (kit/aura.css, owner 2026-12-11).
     expect(css).not.toMatch(/infinite/);
     const strings = [...tsx.matchAll(/'([^'\n]*)'/g), ...PARTY_MODES.flatMap((m) => [[m.desc, m.desc], [m.label, m.label]])].map((x) => x[1] ?? '');
     for (const s of strings) { expect(s).not.toMatch(/—|\s--\s/); expect(s).not.toMatch(/\b(Oath|climb)\b/i); }
@@ -175,3 +176,14 @@ describe('one back rule (owner 2026-11-04)', () => {
   });
 });
 
+
+describe('R-PH-RAIL-05: the mode panel\'s plates keep their top padding (owner 2026-12-11)', () => {
+  it('a field or segment plate that follows another block is padded on top as on its sides', () => {
+    const css = here('./shell/rail.css');
+    const zero = css.indexOf('.ph-settings.phr-mode > * + :is(.phk-seg, .phk-field, .ph-rankplate');
+    const fix = css.indexOf('html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode > * + :is(.phk-seg, .phk-field) { padding-top: calc(12 * var(--phu)); }');
+    expect(zero).toBeGreaterThan(-1);
+    // Same specificity as the rule that zeroes it, so it must come LATER in the file to win.
+    expect(fix).toBeGreaterThan(zero);
+  });
+});

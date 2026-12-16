@@ -1,13 +1,12 @@
 /**
  * The Hero Select SHOWCASE layout switch. LIVE for players since 2026-11-17 (owner: "Yes, go live"): a production build
- * is always on it. Two things keep the older three-banner layout:
- *   - the TOUCH UI (a touch device on a scaled stage: phones and small tablets). The showcase has no phone layout yet.
+ * is always on it, phones and tablets included since 2026-12-16 (owner: "they should be the hero showcase cards we have on
+ * main"; the phone's own sizes are at the end of heroShowcase.css). One thing keeps the older three-banner layout:
  *   - a DEV client that turned it off with the DEV menu's "Hero Select: showcase layout" action (or `?heroshowcase=0`),
  *     remembered on this machine, to compare the two layouts. Production has no way off.
  * The whole-roster grid (more than six heroes offered) is HeroSelect's own rule, not this switch.
  */
 import { useSyncExternalStore } from 'react';
-import { onTouchUiChange, touchUi } from '../touchUi';
 
 const KEY = 'ascent.heroShowcase';
 const listeners = new Set<() => void>();
@@ -24,25 +23,18 @@ function fromUrl(): void {
   } catch { /* no window (tests) */ }
 }
 
-/** The DEV choice alone (always on in a production build), before the touch UI rule. */
-function chosen(): boolean {
+/** Is the showcase layout on? Always in a production build, on every device. */
+export function heroShowcaseOn(): boolean {
   if (!import.meta.env.DEV) return true;
   if (on === null) { fromUrl(); on = readKey(); }
   return on;
-}
-
-/** Is the showcase layout on? Always in a production build, except under the touch UI. */
-export function heroShowcaseOn(): boolean {
-  return !touchUi().on && chosen();
 }
 export function setHeroShowcase(v: boolean): void {
   on = v; writeKey(v);
   for (const l of listeners) l();
 }
-// The touch UI can turn on or off while the screen is up (a rotation, a resize), so its changes notify too.
 const subscribe = (l: () => void): (() => void) => {
   listeners.add(l);
-  const offTouch = onTouchUiChange(l);
-  return () => { listeners.delete(l); offTouch(); };
+  return () => { listeners.delete(l); };
 };
 export const useHeroShowcase = (): boolean => useSyncExternalStore(subscribe, heroShowcaseOn, heroShowcaseOn);

@@ -50,7 +50,7 @@ export interface HeroShowcaseProps {
 }
 
 /**
- * THE SLIDING GLOW. One static gold outline in the tile row, moved by `transform: translateX` and sized by `width` to the
+ * THE SLIDING GLOW. One static gold outline in the tile row, moved by `transform: translate` and sized by `width` / `height` to the
  * selected slot's LAYOUT box (offsetLeft / offsetWidth), so a tile's hover scale never drags it. Measured when the selection
  * or the offer changes and when the row resizes; never per frame. Only a new selection glides (class `glide`); the first
  * placement and any resize snap. Mirrors `partyHome/kit/slideMarker.ts`, minus its `scaleX` (a scaled outline would stretch
@@ -65,8 +65,10 @@ function useTileGlow(rowRef: RefObject<HTMLDivElement>, glowRef: RefObject<HTMLE
     // Shown by class, not an inline opacity, so the ceremony's stylesheet rule can still hide it (heroShowcase.css).
     if (!slot) { glow.classList.remove('placed'); return; }
     glow.classList.toggle('glide', glide);
-    glow.style.transform = `translateX(${slot.offsetLeft}px)`;
+    // A row on a desktop, a column on a phone (heroShowcase.css): both axes, from the glow's own resting top.
+    glow.style.transform = `translate(${slot.offsetLeft}px, ${slot.offsetTop - glow.offsetTop}px)`;
     glow.style.width = `${slot.offsetWidth}px`;
+    glow.style.height = `${slot.offsetHeight}px`;
     glow.classList.add('placed');
   }, [glowRef, slotEls, selected]);
 

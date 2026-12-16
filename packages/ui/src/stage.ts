@@ -497,6 +497,25 @@ export function samePageFit(a: PageFitKey | null, b: PageFitKey, slack: number =
     && near(a.insets.bottom, b.insets.bottom) && near(a.insets.left, b.insets.left);
 }
 
+/**
+ * DEV ONLY: Chrome's device mode set to "Desktop (touch)" looks like a phone but ignores the meta viewport, so the page scale
+ * never happens and everything sized in px is about 2.7 times too big (owner 2026-12-15, the Pack Shop). Found once, half a
+ * second after the first fit; the stage is then shrunk with the transform. Real phones honour the meta, and never run this.
+ */
+let pageScaleIgnored = false;
+let ignoreCheck = 0;
+export function pageScaleWasIgnored(innerW: number, vvScale: number, screenW: number, layoutW: number): boolean {
+  return vvScale === 1 && Math.abs(innerW - screenW) < 2 && Math.abs(layoutW - screenW) > 20;
+}
+function checkPageScaleTook(screenW: number, layoutW: number): void {
+  if (ignoreCheck) return;
+  ignoreCheck = window.setTimeout(() => {
+    if (!pageScaleWasIgnored(realInnerSize().w, window.visualViewport?.scale ?? 1, screenW, layoutW)) return;
+    pageScaleIgnored = true;
+    applyStage();
+  }, 500);
+}
+
 function applyPageStage(): StageFit {
   const de = document.documentElement;
   const cur = window.visualViewport?.scale ?? 1;
@@ -544,6 +563,7 @@ function applyPageStage(): StageFit {
     root.style.removeProperty('zoom');
     if (side) root.style.transform = sidewaysTransform(fit.lh); else root.style.removeProperty('transform');
   }
+  if (import.meta.env.DEV && import.meta.env.MODE !== 'test' && !side) checkPageScaleTook(w, fit.lw);
   return publishFit(fit);
 }
 
@@ -741,7 +761,7 @@ export function setStageInRun(on: boolean): void {
 }
 /** How this device shrinks the stage on the current screen (see `stageModeFor`). Desktop: the transform. */
 function stageMode(): StageMode {
-  return PHONE_GPU ? stageModeFor(true, menuZoom, PHONE_DIAG) : 'transform';
+  return PHONE_GPU && !pageScaleIgnored ? stageModeFor(true, menuZoom, PHONE_DIAG) : 'transform';
 }
 /** Game.tsx: a phone is on the menus (title, mode pages, ladder pages; not hero select, not a run). Re-applies the fit
  *  only when that changes. A no-op on desktop. */

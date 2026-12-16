@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { COSMETIC_RARITIES, RARITY_LABELS, aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackOpenResult, type PackShelf } from '@game/progression';
+import { usePhLayer } from '../../partyHome/shell/usePhLayer';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
@@ -366,6 +367,8 @@ export function PackShop(props: PackShopProps) {
    */
   const navRef = useRef<HTMLElement | null>(null);
   const [navH, setNavH] = useState(0);
+  // A PHONE's shop takes the whole screen (R-PHONE-SIDENAV-01): the side menu stays under it, and it has its own count and Close.
+  const [fullPhone] = useState(() => document.documentElement.hasAttribute('data-ph-side'));
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const tallyRef = useRef<AetherTallyHandle | null>(null);
@@ -1199,10 +1202,14 @@ export function PackShop(props: PackShopProps) {
   // Under the opener the shop is inert: nothing in it can be focused, pressed or read until the opener starts to leave.
   // (from the moment a played pack starts its travel: the bars fade with the room, owner 2026-11-27)
   const away = (!!opening || travel) && !leaving && !showcase;
+  // The phone's Back: what is open over the shop first, then the shop.
+  usePhLayer(fullPhone, () => closeRef.current?.());
+  usePhLayer(fullPhone && sessionOpen, () => setSessionOpen(false));
+  usePhLayer(fullPhone && !!inside, () => closeInside());
   // Under the nav: found and measured once; the nav shows the shop's count; a press on a nav destination closes the shop.
   useEffect(() => {
     const host = document.querySelector<HTMLElement>('.ph-navhost');
-    if (!host) return undefined;
+    if (!host || fullPhone) return undefined;
     navRef.current = host;
     const r = rectToStage(host.querySelector('.ph-top')?.getBoundingClientRect() ?? host.getBoundingClientRect());
     setNavH(Math.round(r.height));

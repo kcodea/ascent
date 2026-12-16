@@ -159,6 +159,8 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       const h = ts?.offsetHeight || (stage?.offsetHeight ? Math.min(stage.offsetHeight, window.innerHeight / (k || 1)) : window.innerHeight);
       html.style.setProperty('--ph-h', `${h}px`);
       html.toggleAttribute('data-ph-compact', shellAttr && (isPhone() || h < 700));
+      // THE PHONE's MENU runs down the left edge (PhSideNav.tsx, R-PHONE-SIDENAV-01). Never on a page opened in a game: that has no menu.
+      html.toggleAttribute('data-ph-side', shellAttr && !pageOverGame && isPhone());
       html.toggleAttribute('data-ph-laptop', shellAttr && window.innerHeight <= 900);
     };
     measure();
@@ -167,7 +169,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
     window.addEventListener('resize', measure);
     return () => {
       ro?.disconnect(); window.removeEventListener('resize', measure);
-      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
+      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-side'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
     };
   }, [shellAttr, pageOverGame]);
   // The portrait-frames tuner's ring for your own avatar corner (null = today's copper ring).

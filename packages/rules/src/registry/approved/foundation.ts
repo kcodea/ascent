@@ -14962,8 +14962,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-04', quote: 'Fix the ui so it works end to end cleanly and then put it on one branch.' },
       { kind: 'fix-pr', ref: 'https://github.com/kcodea/ascent/pull/2552 (packages/ui/src/partyHome/shell/phHistory.ts, usePhLayer.ts)' },
     ],
-    currentBehaviour: 'Conforms on feat/party-home-prototype from 2026-11-04. Off the shell nothing changes: phLayer does nothing until the shell turns it on.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phHistory.test.ts', 'scripts/ph-flows/layers.mjs'], lastVerifiedAt: '2026-11-04' },
+    currentBehaviour: 'Conforms on feat/party-home-prototype from 2026-11-04. From 2026-12-15 (feat/phone-ui-pass) a layer that closes in the same press that opens a page no longer loses a history entry; before, enough of those and Back fell off the app to a blank page. Off the shell nothing changes: phLayer does nothing until the shell turns it on.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phHistory.test.ts', 'scripts/ph-flows/layers.mjs'], lastVerifiedAt: '2026-12-15' },
   },
   {
     id: 'R-POOL-ANY-VERSION-01',
@@ -15076,7 +15076,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-07, with a gold SIGN IN pill', quote: 'put this in the top right of the main navigation bar when someone is not signed in' },
       { kind: 'fix-pr', ref: 'feat/nav-sign-in: packages/ui/src/partyHome/shell/PhTopNav.tsx (.ph-signin), shell.css' },
     ],
-    currentBehaviour: 'Conforms from 2026-11-07 (feat/nav-sign-in). Before, signing in was reachable only from Settings (on the home) and a few empty states.',
+    currentBehaviour: 'Conforms from 2026-11-07 (feat/nav-sign-in). A phone has no top bar from 2026-12-15 (R-PHONE-SIDENAV-01): its Sign in sits top right on the Play screen. Before, signing in was reachable only from Settings (on the home) and a few empty states.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phSignIn.test.tsx'], lastVerifiedAt: '2026-11-07' },
   },
   {
@@ -15265,7 +15265,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       'The Play page shows five mode tabs, in this order: Ranked, Unranked, Versus, Gauntlet, Learn. Practice is not a tab of its '
       + 'own: it is a sub-mode of Learn, beside the Ascent and Ancients lessons, with every Practice setting it had. Unranked holds '
       + 'limited-time modes and Location Trials and never moves your rating; its Start launches the current Location Trial (R-UNRANKED-01). '
-      + 'Ranked shows no description line under the tabs (the Aether Cup panel takes that space, R-CUP-06).',
+      + 'Ranked shows no description line under the tabs (the Aether Cup panel takes that space, R-CUP-06). On a phone the same five, in the same order, are in the Mode panel behind the Play screen\'s one mode button (R-PHONE-SIDENAV-01).',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -22162,6 +22162,32 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: {
       kind: 'scenario',
       refs: ['apps/mobile/release.test.ts', 'apps/mobile/runtime.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-PHONE-SIDENAV-01',
+    title: 'A phone\'s menu runs down the left edge, and its Play screen is built for thumbs',
+    statement:
+      'On a phone the menus have no top bar. Five buttons run down the left edge, clear of the camera cut-out: Play, Shop, Collection, Live (Live Games, with the number playing) and More. '
+      + 'More opens Career, the Leaderboard, Compendium, Recent Games, Patch Notes and Settings (and Friends, away from the Play screen), and is lit while you are on one of them. '
+      + 'The Play screen shows your card large on the left; on the right, under the thumb, one button names the mode and opens its choices and options, with the saved game and START below it. '
+      + 'Aether, level, Sign in (signed out) and Friends sit top right. Your card has no tabs: pressing it offers Customize. '
+      + 'The Pack Shop takes the whole screen, with its own Aether count and Close, and Back leaves it. '
+      + 'A computer, whatever its window size, never shows any of this.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on a screenshot of the phone main menu', quote: 'the main menu nav bar looks terrible' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, choosing the left-side mock-up from three', quote: 'Build A' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on the left menu\'s five buttons', quote: 'replace career with Live' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/shell/PhSideNav.tsx, sideNav.css, PhTopNav.tsx (side); packages/ui/src/partyHome/PartyHome.tsx (sideNav); packages/ui/src/Title.tsx (data-ph-side)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-15 (feat/phone-ui-pass), checked at iPhone size in Chrome, not yet on a real phone. Before, a phone wore the desktop bar shrunk to icons, with the mode tabs in a second row.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/partyHome/shell/phSideNav.test.tsx', 'packages/ui/src/partyHome/changeName.test.tsx'],
       lastVerifiedAt: '2026-12-15',
     },
   },

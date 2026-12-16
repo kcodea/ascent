@@ -30,6 +30,10 @@ html[data-touch-ui] .tkb-lifted {
   box-shadow: 0 0 0 calc(3px * var(--touch-inv-s)) rgba(232, 200, 119, 0.25), 0 calc(10px * var(--touch-inv-s)) calc(36px * var(--touch-inv-s)) rgba(0, 0, 0, 0.8) !important;
   outline: none !important;
 }
+/* A phone lifts the field to the TOP, so the window it belongs to starts right under it, with its button above the keyboard. */
+html[data-touch-ui][data-touch-small][data-touch-kb] :is(.acctpanel, .phk-dialog) { place-items: start center; padding-top: calc(72 * var(--pt, 1px)); }
+html[data-touch-ui][data-touch-small][data-touch-kb] :is(.acctpanel-head, .acctpanel-lead, .acctpanel-note, .acctpanel-warn) { display: none; }
+html[data-touch-ui][data-touch-small][data-touch-kb] .acctpanel-body { padding-top: 14px; padding-bottom: 14px; }
 
 /* The account / sign-in card grows with the pages (its email and code fields lift above the keyboard on focus). */
 html[data-touch-ui] .acctpanel-box { zoom: calc(var(--touch-p) * 1.3); width: min(440px, calc(92 * var(--vw, 1vw) / (var(--touch-p) * 1.3))); }

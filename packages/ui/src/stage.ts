@@ -178,7 +178,7 @@ export function fitStage(vw: number, vh: number, insets: SafeInsets = NO_INSETS,
 }
 
 /** The room a run leaves at the end of a phone that has no camera cut-out, CSS px (clear of the rounded corner). */
-export const PHONE_FAR_EDGE = 10;
+export const PHONE_FAR_EDGE = 4;
 /** The camera cut-out's side, from the device's turn: `-90` / `270` puts the phone's top (the cut-out) on the right. */
 export function cutoutSide(angle: number | undefined): 'left' | 'right' { return angle === -90 || angle === 270 ? 'right' : 'left'; }
 /** Pure: an iPhone on its side reports the same inset at both ends, though the cut-out is at one. In a run the other end is the

@@ -468,7 +468,7 @@ export const vaultPulseActive = (): boolean => vaultPulseDepth > 0;
 /** Furlboggen's latch: a Ruby landing while one is casting its fan never triggers a Furlboggen (owner ruling 2026-11-23). */
 let furlboggenCasting = false;
 
-/** "A minion of each type" out of `pool`, walked in board order (Fatecarver, Furlboggen; the recruit twin is
+/** "A minion of each type" out of `pool`, walked in board order (Fatecarver, Furlboggen, Paragon, Standard Bearer; the recruit twin is
  *  `onePerTribeTargets`): an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
  *  body whose types are all taken (or that has none) is skipped. */
 function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
@@ -1714,7 +1714,8 @@ export const ARENA_EFFECTS = {
 
   /** Paragon — whenever you TRIGGER A RALLY, give a minion of every type +atk/+hp, PERMANENTLY.
    *
-   *  One random member of each tribe actually represented on your board by a real tribe member, plus every
+   *  The LEFT-MOST member of each tribe on your board (`oneOfEachType`, owner 2026-12-16 "change to left most":
+   *  R-ONE-PER-TRIBE-LEFTMOST-01; it was a random member), plus every
    *  all-type body (an all-type minion IS a minion of every type, so Paragon always pays itself). The gate is
    *  the ATTACKER's `RL` keyword — an ordinary ally swing is not a Rally.
    *
@@ -1750,19 +1751,7 @@ export const ARENA_EFFECTS = {
     // NOT `others(arena)`: Paragon is itself "a minion of every type" and the owner's worked example (2 Dragons + a
     // Beast + Paragon → one Dragon, the Beast, Paragon) has it collecting its own payout — a positional/identity
     // membership, not a chosen target, so R-TARGET-03 leaves it alone. Flagged in the 2026-09-18 handoff.
-    const living = arena.friends();
-    const universal = living.filter((m) => arena.isUniversalTribe(m));
-    const real = living.filter((m) => !arena.isUniversalTribe(m));
-    const tribes: string[] = [];
-    for (const m of real) for (const t of arena.tribesOf(m)) if (!tribes.includes(t)) tribes.push(t);
-    const recipients: ArenaBody[] = [...universal];
-    const rng = arena.rng();
-    for (const t of tribes) {
-      const pool = real.filter((m) => arena.tribesOf(m).includes(t));
-      if (pool.length === 0) continue;
-      const pick = rng.pick(pool);
-      if (!recipients.some((r) => r.uid === pick.uid)) recipients.push(pick);
-    }
+    const recipients = oneOfEachType(arena, arena.friends());
     const permanent = params.permanent !== false;
     for (const r of recipients) {
       if (permanent) arena.buffPermanent(r, a, h);

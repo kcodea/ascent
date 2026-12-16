@@ -118,7 +118,7 @@ export const SET2_NEUTRAL: CardDef[] = [
     health: 6,
     keywords: [],
     universalTribe: true,
-    // Owner rework 2026-09-18: +5/+5 (was +4/+4). One RANDOM minion per tribe you field; permanent.
+    // Owner rework 2026-09-18: +5/+5 (was +4/+4). One minion per tribe you field, the LEFT-MOST (owner 2026-12-16; was random); permanent.
     // Owner rework 2026-12-14 (every set): +3/+3, and every Rally improves this copy by +3/+3 for the rest of the game
     // (3/3, 6/6, 9/9...). Owner: the improve step is the base grant, and a fight's improvement carries home.
     effects: [{ on: 'onAttack', do: 'onRallyBuffOnePerTribe', params: { attack: 3, health: 3, improve: 3 } }],

@@ -223,6 +223,27 @@ export const TARGETING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/onePerTribeAllTypes.test.ts'], lastVerifiedAt: '2026-10-18' },
   },
   {
+    id: 'R-ONE-PER-TRIBE-LEFTMOST-01',
+    title: '"A minion of each type" always means the left-most minion of that type',
+    statement:
+      'Every effect that gives something to "a minion of each type" walks the board from left to right and takes the first '
+      + 'minion of each type, in the Shop and in combat: Standard Bearer, Paragon, Brackus with the Ancient of Bonds, '
+      + 'Fatecarver, Furlboggen, Great Pot, Five Banners, Shared Table, United Front and Merrin with the Ancient of Bonds. '
+      + 'It is never a random pick. A minion that has Risen keeps its place in that order. All-types minions still take '
+      + 'their own slot on top (R-ONE-PER-TRIBE-ALL-01).',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16 (player report: Standard Bearer buffed the right-most Dwarf)', quote: 'change to left most for those 3' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts oneOfEachType, onRallyBuffOnePerTribe; packages/sim/src/recruit.ts onePerTribeTargets, bannerRecipientsOf' },
+    ],
+    contentIds: ['n2_standardbearer', 'n2_paragon', 'n2_fatecarver', 'greatpot', 'rune_shared_table', 'rune_five_banners'],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-16: `onRallyBuffOnePerTribe` drew a random member per type; it now shares `oneOfEachType` '
+      + 'with Fatecarver and Furlboggen, and no longer spends a random draw.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/eachTypeLeftMost.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
     id: 'R-WRIT-ALL-TYPES-01',
     title: 'Deep Delve Writ steals an All-types minion as a Dwarf',
     statement:

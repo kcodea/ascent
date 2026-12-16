@@ -90,9 +90,11 @@ describe('the page scale (phone)', () => {
     try {
       applyStage();
       expect(stageScale(), 'the transform holds the whole fit').toBeLessThan(0.5);
+      expect(document.documentElement.getAttribute('data-page-scale'), 'the phone styles are keyed to this marker').toBe('1');
     } finally { Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null }); }
     applyStage();
     expect(stageScale()).toBe(before);
+    expect(Number(document.documentElement.getAttribute('data-page-scale'))).toBeLessThan(0.5);
     expect(src('stage.ts')).toContain("document.addEventListener('fullscreenchange', settle)");
   });
 

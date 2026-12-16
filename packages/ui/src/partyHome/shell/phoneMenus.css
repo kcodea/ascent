@@ -210,3 +210,10 @@ html[data-ph-side][data-ph-side] .pks-session-cue { font-size: 22px; }
 html[data-ph-side][data-ph-side] .pks-session-back { font-size: 27px; padding: 27px 60px; margin-bottom: 0; }
 html[data-ph-side][data-ph-side] .lvend-menu .vspanel { zoom: 1.85; }
 html[data-ph-side][data-ph-side] .lvend-menu .vsplate { min-height: 58px; }
+/* LIVE GAMES: two games to a row with the name whole, and the small print at reading size. */
+html[data-ph-side][data-ph-side] .lvr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .lvr-row { height: calc(72 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-watchers.sm { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-live { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-feat-who small { font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-feat .lvr-watchers { font-size: calc(20 * var(--phu)); }

@@ -24,6 +24,7 @@
  * IntersectionObserver, no layout read, nothing per frame; the browser's own lazy loading fetched every picture at once
  * here). The list is placed from ONE measure, on open. Rows are memoized on primitives. All paint is static.
  */
+import { isPhone } from '../../deviceClass';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PhSearch, PhSegmented, PhToggleChip } from '../../partyHome/kit';
@@ -155,8 +156,8 @@ export const SkinPicker = memo(function SkinPicker({ heroes, targets, picked, on
     setOpen({ left: r.left, top: r.bottom + 4, width: r.width });
   };
 
-  // The search box takes the keyboard as the list opens.
-  useEffect(() => { if (isOpen) searchRef.current?.focus({ preventScroll: true }); }, [isOpen]);
+  // The search box takes the keyboard as the list opens. Not on a phone: the on-screen keyboard would cover the list (R-PHONE-MENUS-05).
+  useEffect(() => { if (isOpen && !isPhone()) searchRef.current?.focus({ preventScroll: true }); }, [isOpen]);
   // The keyboard while it is open: Up / Down move, Enter ticks, Esc closes; every other key is typing in the search box (and
   // never a game hotkey: C opens the Compendium).
   useEffect(() => {

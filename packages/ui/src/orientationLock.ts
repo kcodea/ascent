@@ -46,10 +46,10 @@ export function installLandscapeLock(): void {
       if (p && typeof p.then === 'function') p.then(lock, () => { /* refused: the turned render stays */ });
     } catch { /* no fullscreen here: the turned render stays */ }
   };
-  // `pointerup`, not `pointerdown`: a tap's release is a user activation in every Chrome, and it is the moment the
-  // tap's own action runs, so the screen does not jump under a finger that is still deciding.
-  const arm = (): void => { if (armed) return; armed = true; document.addEventListener('pointerup', onTap, { capture: true, passive: true }); };
-  function disarm(): void { if (!armed) return; armed = false; document.removeEventListener('pointerup', onTap, { capture: true }); }
+  // `click`, not `pointerup` (owner 2026-12-15): full screen relays the page out, and started on the finger's release it could
+  // move the pressed button before its own click landed. The click is a user activation too, and the button acts on it first.
+  const arm = (): void => { if (armed) return; armed = true; document.addEventListener('click', onTap, { capture: true, passive: true }); };
+  function disarm(): void { if (!armed) return; armed = false; document.removeEventListener('click', onTap, { capture: true }); }
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) arm(); });
   arm();
 }

@@ -22215,19 +22215,20 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PHONE-FULLSCREEN-SCALE-01',
-    title: 'Going full screen never changes the size of the game on a phone',
-    statement: 'The game is drawn at the same size on a phone whether or not the browser is full screen, and follows at once when that changes.',
+    title: 'Going full screen never changes the size or layout of the game on a phone',
+    statement: 'The game is drawn at the same size and in the same phone layout whether or not the browser is full screen, and follows at once when that changes. The tap that starts full screen still presses what it was on.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on a screenshot of the Pack Shop drawn far too large after the first tap', quote: 'very wrong' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on Live Games and Settings drawn at twice the size after the first tap', quote: 'the literal first button i clicked the formatting is so way off' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (stageMode, installStage); packages/ui/src/orientationLock.ts (the first tap goes full screen)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-15 (feat/phone-ui-pass). Chrome drops a page\'s scale while full screen, so the game was drawn about 2.7 times too large after the first tap; the stage now scales itself while full screen. iPhones have no full screen for pages.',
+      'Conforms from 2026-12-15 (feat/phone-ui-pass). Chrome drops a page\'s scale while full screen, so the game was drawn about 2.7 times too large after the first tap; the stage now scales itself while full screen, and keeps the data-page-scale marker every phone style is keyed to. Full screen starts on the click, after the pressed button has acted. iPhones have no full screen for pages.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/stagePageScale.test.ts'],
+      refs: ['packages/ui/src/stagePageScale.test.ts', 'packages/ui/src/orientationLock.test.ts'],
       lastVerifiedAt: '2026-12-15',
     },
   },

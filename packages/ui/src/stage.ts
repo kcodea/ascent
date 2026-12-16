@@ -455,7 +455,11 @@ export function applyStage(): StageFit {
   if (sidewaysOn() && isEditing()) { const r = windowSize(screenViewport()); if (r.h > r.w) return fit; }
   const mode = stageMode();
   if (mode === 'page') return applyPageStage();
-  if (pageScaleNow !== 1 || document.documentElement.hasAttribute('data-page-scale')) leavePageScale();
+  if (pageScaleNow !== 1) leavePageScale();
+  // The phone's STYLES are keyed to `data-page-scale` (500+ rules), so a phone whose stage shrinks itself only because the browser
+  // will not scale the page (full screen, or an ignored meta) keeps the marker, at 1: the same layout, drawn another way.
+  document.documentElement.removeAttribute('data-page-scale');
+  if (PHONE_GPU && (pageScaleIgnored || !!document.fullscreenElement) && stageModeFor(true, menuZoom, PHONE_DIAG) === 'page') document.documentElement.setAttribute('data-page-scale', '1');
   return applyScaledStage();
 }
 
@@ -521,7 +525,7 @@ function applyPageStage(): StageFit {
   const de = document.documentElement;
   const cur = window.visualViewport?.scale ?? 1;
   const raw = readSafeInsets();
-  if (cur === 1 && !de.hasAttribute('data-page-scale')) insetsAt1 = raw;
+  if (cur === 1 && pageScaleNow === 1) insetsAt1 = raw;
   learnInsetUnits(raw, cur);
   const upright = windowSize(screenViewport());
   // SIDEWAYS (R-PHONE-SIDEWAYS-01): a phone held upright fits the LANDSCAPE game (the window's sides and safe area
@@ -537,7 +541,7 @@ function applyPageStage(): StageFit {
   const zoom = phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1;
   const key: PageFitKey = { w, h, side, phoneLayout, phoneZoom, menus: phoneLayout && menuZoom, zoom, insets };
   // The browser's rounded answer to the fit just applied: keep that fit (R-PHONE-ZOOM-SETTLE-01).
-  if (pageScaleNow !== 1 && de.hasAttribute('data-page-scale') && samePageFit(pageFitKey, key)) return fit;
+  if (pageScaleNow !== 1 && samePageFit(pageFitKey, key)) return fit;
   const vis = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, zoom, isPhone() && !phoneLayout);
   if (vis.s === 1) { leavePageScale(); return applyScaledStage(); } // at or above the design size: nothing to scale
   pageFitKey = key;

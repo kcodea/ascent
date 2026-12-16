@@ -15,11 +15,13 @@ describe('installLandscapeLock', () => {
     installLandscapeLock();
     expect(fs).not.toHaveBeenCalled();
     document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    expect(fs, 'the release waits: the pressed button acts first (R-PHONE-FULLSCREEN-SCALE-01)').not.toHaveBeenCalled();
+    document.body.dispatchEvent(new Event('click', { bubbles: true }));
     await Promise.resolve(); await Promise.resolve();
     expect(fs).toHaveBeenCalledTimes(1);
     expect(fs).toHaveBeenCalledWith({ navigationUI: 'hide' });
     expect(lock).toHaveBeenCalledWith('landscape');
-    document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    document.body.dispatchEvent(new Event('click', { bubbles: true }));
     expect(fs).toHaveBeenCalledTimes(1); // disarmed until fullscreen is left
   });
 });

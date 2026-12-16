@@ -8,7 +8,10 @@ export const MIGRATION_PATH = fileURLToPath(new URL('../../../../supabase/migrat
 export const EXCLUDE_GUESTS_PATH = fileURLToPath(new URL('../../../../supabase/migrations/2026-11-30-analytics-exclude-test-guests.sql', import.meta.url));
 export const readMigration = (): string => readFileSync(MIGRATION_PATH, 'utf8') + '\n' + readFileSync(EXCLUDE_GUESTS_PATH, 'utf8');
 
+// The session runs in UTC, as on Supabase. PGlite otherwise takes the machine's zone, so `current_date` in a test was the
+// day before the UTC day the RPCs are asked for (every evening in US Eastern, from 7 or 8 pm to midnight).
 export const STUB = `
+  set time zone 'UTC';
   create role anon; create role authenticated; create role service_role;
   create schema auth;
   grant usage on schema public to anon, authenticated, service_role;

@@ -544,3 +544,25 @@ html[data-ph-shell]:not([data-ph-compact]) .phk-pagehead .phk-pagetitle { margin
   html[data-ph-shell] .phk-page > .phk-pagehead .phk-pagetabs .phk-slide { animation: phk-fadein 0.24s ease-out 90ms backwards; }
   html[data-ph-shell] .phk-page > .phk-pagehead .phk-pagetabs .phk-tabs { animation: phk-unclip 0.6s; }
 }
+
+/* ── THE PICKED TAB: BLUE LIFT + GOLD LINE (owner 2026-12-11: "can we try replacing this gold glow with that mote / aura effect you
+   made for the top nav bar?") ── The gliding marker under every tab row drops its gold band for the top nav's picked look: a
+   soft blue light rising from the foot, over a thin gold line brightest at its centre. The wisps and motes are PhAura, inside
+   the picked tab (the marker is stretched by scaleX, which would squash them). Static paint; the marker still moves by
+   transform only. */
+/* The line sits just under the lettering, not at the row's foot (owner 2026-12-11: "can you raise the gold bar up closer to the
+   lettering?"): --phk-line is its lift, and the blue light and the motes start from it. */
+.phk-tabs.phk-slides { --phk-line: calc(9 * var(--phu)); }
+.phk-slides > .phk-tab > .phk-aura { bottom: var(--phk-line); }
+/* The marker is exactly the tab wide (padding-left is its overhang each side, slideMarker.ts): the gold band overhung by 18 units,
+   which the row clips on its first tab (owner 2026-12-11: "the side is getting cut off"). The light fades out inside the tab. */
+.phk-tabs.phk-slides > .phk-slide { padding-left: 0; clip-path: inset(0 0 var(--phk-line) 0); /* nothing glows under the line */
+  background:
+    radial-gradient(70% 70% at 50% calc(100% - var(--phk-line)), rgba(80, 150, 255, 0.42) 0%, rgba(50, 115, 240, 0.2) 48%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgba(45, 100, 220, 0.1) 50%, rgba(60, 125, 245, 0.24) calc(100% - var(--phk-line)), transparent calc(100% - var(--phk-line)));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); }
+.phk-tabs.phk-slides > .phk-slide::after { content: ''; position: absolute; left: 0; right: 0; bottom: var(--phk-line); height: calc(2 * var(--phu)); pointer-events: none;
+  background:
+    radial-gradient(22% 100% at 50% 50%, #fff6d2 0%, rgba(255, 246, 210, 0) 100%),
+    linear-gradient(90deg, transparent 0%, rgba(214, 150, 50, 0.75) 16%, #f5c85e 38%, #ffe39a 50%, #f5c85e 62%, rgba(214, 150, 50, 0.75) 84%, transparent 100%); }
+html[data-ph-shell] .phk-slides > .phk-tab.on { color: #ffffff; text-shadow: var(--ph-shadow), 0 0 calc(12 * var(--phu)) rgba(120, 180, 255, 0.55); }

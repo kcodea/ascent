@@ -11,7 +11,7 @@
  * drawer elsewhere) and Settings. EVERY destination lives here once: the old corner buttons are hidden under the shell.
  * On a phone the tabs are icons only. Static paint; hover is a colour change.
  */
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { levelProgress } from '@game/progression';
 import { TITLE_LOGO_SRC } from '../../AscentLogo';
 import { MenuMedal, type MenuMedalName } from '../../menuIcons';
@@ -29,6 +29,7 @@ import { useLiveCount } from '../../live/liveCount';
 import { clearDevToolsSlot, setDevToolsSlot } from './devToolsSlot';
 import { closeRail, leaveCrates, openCrates, openPackShopDoor, setFriendsOpen as setPhoneFriendsOpen, toggleFriends, usePhShell, pulseFriends } from './shellStore';
 import { usePhCompact } from './useCompact';
+import { PhAura } from '../kit/PhAura';
 import { unreadLabel, useFriendsBadge } from './friendsBadge';
 import { PhSideNav, type SideItem } from './PhSideNav';
 import './shell.css';
@@ -37,6 +38,21 @@ import './shell.css';
 const setFriendsOpen = (open: boolean): void => { setPhoneFriendsOpen(open); if (!open) closeRail(); };
 
 const PhFriends = lazy(() => import('./PhFriends').then((m) => ({ default: m.PhFriends })));
+
+/** PLAY'S AURA (owner 2026-12-11: "can you also do it for play? with glowing god rays and motes?"; kit/aura.css): two slow fans of
+ *  gold rays turning behind the plaque, and gold motes rising across its width. Desktop only, while Play is the picked section. */
+const PLAY_MOTES: readonly { x: number; t: number; d: number; c: 0 | 1 }[] = Array.from({ length: 16 }, (_, i) => {
+  const t = Math.round((3.1 + 0.5 * Math.sin(i * 2.4)) * 100) / 100;
+  return { x: 6 + ((i * 37) % 89), t, d: -Math.round((i / 16) * t * 100) / 100, c: i % 5 === 2 ? 1 : 0 };
+});
+const PlayAura = (): ReactNode => (
+  <span className="ph-playaura" aria-hidden="true">
+    <i className="pa-rays a" /><i className="pa-rays b" />
+    <span className="phk-aura gold">
+      {PLAY_MOTES.map((m, i) => <i key={i} className={`na-mote c${m.c}`} style={{ '--x': `${m.x}%`, '--t': `${m.t}s`, '--d': `${m.d}s` } as CSSProperties} />)}
+    </span>
+  </span>
+);
 
 /** Where the bar is drawn: the party home, one of the pages, or the Compendium. */
 export type PhNavCurrent = 'home' | 'compendium' | Exclude<MenuDest, 'menu' | 'friends'> | null;
@@ -82,6 +98,9 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
   const lv = progressionOn && mirror ? levelProgress(mirror.accountXp) : null;
   const txt = getTitleText();
   const cratesOn = usePhShell((s) => s.crates);
+  // The Pack Shop paints OVER the page it was opened from, so while it is open the Shop tab is the lit one, not that page's
+  // (owner 2026-12-11: "i clicked shop and went to shop, but collection is still highlighted"; R-PH-NAV-SHOP-01).
+  const shopOpen = usePhShell((s) => s.packShopDoor !== 0);
   const current: PhNavCurrent | 'crates' = showBook ? 'compendium' : given === 'collection' && cratesOn ? 'crates' : given;
   // Lit on the home and on a legacy mode view (Versus rooms, ...); only the home itself makes Play a no-op.
   const home = current === 'home' || current === 'modes';
@@ -170,10 +189,12 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
   const splitAt = tabs.findIndex((t) => t.dest === 'career');
   const tab = (t: (typeof tabs)[number]): ReactNode => {
     const live = t.live ?? 0;
+    const lit = shopOpen ? t.dest === 'crates' : current === t.dest;
     return (
-      <button key={t.dest} type="button" role="tab" aria-selected={current === t.dest}
-        className={`ph-navtab${current === t.dest ? ' on' : ''}${live > 0 ? ' ph-live' : ''}`} aria-current={current === t.dest ? 'page' : undefined}
+      <button key={t.dest} type="button" role="tab" aria-selected={lit}
+        className={`ph-navtab${lit ? ' on' : ''}${live > 0 ? ' ph-live' : ''}`} aria-current={lit ? 'page' : undefined}
         aria-label={live > 0 ? `${t.label}, ${live} playing now` : t.label} onClick={() => { if (t.dest === 'compendium') onBook(); else hop(t.dest); }}>
+        {lit && <PhAura />}
         {live > 0 && <i className="ph-livefx" aria-hidden="true" />}
         {live > 0 ? <span className="ph-liveic">{t.icon}<b className="ph-livecount" aria-hidden="true">{live > 99 ? '99+' : live} PLAYING</b></span> : t.icon}
         <span className="ph-navlbl" data-text={t.label}>{t.label}</span>
@@ -239,7 +260,8 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
             split that keeps both sides inside the bar at 1920. The order is set in `tabs` above. */}
         <nav className="ph-nav" aria-label="Pages" role="tablist">
           <div className="ph-navgrp l" role="presentation">{tabs.slice(0, splitAt).map(tab)}</div>
-          <button type="button" role="tab" aria-selected={home} className={`ph-navtab ph-play${home ? ' on' : ''}`} aria-current={home ? 'page' : undefined} aria-label={txt.play} onClick={toHome}>
+          {home && !shopOpen && !compact && <PlayAura />}
+          <button type="button" role="tab" aria-selected={home && !shopOpen} className={`ph-navtab ph-play${home && !shopOpen ? ' on' : ''}`} aria-current={home && !shopOpen ? 'page' : undefined} aria-label={txt.play} onClick={toHome}>
             <MenuMedal name="play" className="menumedal ph-navicon" /><span className="ph-navlbl" data-text={txt.play}>{txt.play}</span>
           </button>
           <div className="ph-navgrp r" role="presentation">{tabs.slice(splitAt).map(tab)}</div>

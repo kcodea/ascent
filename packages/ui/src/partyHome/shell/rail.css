@@ -284,3 +284,22 @@ html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .pho-note { padding: cal
 .phr-rankcard .rankcrest-row { --ring: calc(76 * var(--phu)); }
 .phr-rankcard .rankbar-label { font-family: var(--ph-name-font, var(--ph-font)); font-weight: 900; font-size: calc(20 * var(--phu)); color: #fff; }
 .phr-rankcard .rankbar-points { font-weight: 800; font-size: calc(14 * var(--phu)); color: rgba(255, 246, 234, 0.82); }
+
+/* A PLATE KEEPS ITS TOP PADDING (owner 2026-12-11: "the spacing here looks really bad", on Room rules). The rule above that drops the
+   phone drawer's divider also zeroed the top padding of every plate after the first, so Room name and Modifier had their titles
+   pressed against the plate's top edge. A field's title also carried its bottom margin twice (the head's and the label's). */
+html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode > * + :is(.phk-seg, .phk-field) { padding-top: calc(12 * var(--phu)); }
+html[data-ph-shell][data-ph-rail] .ph-settings.phr-mode .phk-fieldhead > .phk-seglbl { margin-bottom: 0; flex: 1; }
+
+/* SETTINGS SITS IN THE COIN TOO (owner 2026-12-11: "this icon is too large, can you put it in the circle like the other side nav
+   buttons above?"): its painted hammer and wrench, smaller, on the same navy coin as Chat and Alerts. */
+.phr-glyph > .phr-icon.in-coin { width: calc(27 * var(--phu)); height: calc(27 * var(--phu)); filter: drop-shadow(0 calc(1 * var(--phu)) calc(1.5 * var(--phu)) rgba(0, 0, 0, 0.55)); }
+/* Its word is the rail's longest, so it runs 1 unit smaller (owner 2026-12-11: "lower the size of the settings text by 1px"). */
+.phr-btn.b-settings > .phr-lbl { font-size: calc(9.5 * var(--phu)); }
+
+/* THE DOCKED HEADER IS AS TALL AS THE RAIL'S FIRST BUTTON (owner 2026-12-11: "can we also have the top section match up with the
+   \"mode\" height?"): the rail pads 6 units and its button is 84, so the header's gold line meets the foot of MODE, and the title
+   sits on the header's middle. */
+html[data-ph-rail] .ph-sidepanel .ph-sidetabs.phr-dockhead { min-height: calc(90 * var(--phu)); box-sizing: border-box; padding-bottom: 0; align-items: center; }
+/* 12 above: the title rides the middle of the MODE button (which starts 6 under the rail's top), not of the header box. */
+html[data-ph-rail] .ph-sidepanel .phr-dockhead .phr-head { padding-top: calc(12 * var(--phu)); padding-bottom: 0; }

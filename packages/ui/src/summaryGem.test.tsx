@@ -71,6 +71,26 @@ describe('the Summary gem', () => {
     expect(rule('.sumgem .sumgem-aura')).toMatch(/--ta-body:\s*rgb\(255 196 40\)/); // yellow
   });
 
+  // The card medallions' glow went static (R-TIER-AURA-01, 2026-12-16); the gem keeps the moving one.
+  it('its motes stream with no gap, out to both sides and up from the top, and stop for reduced motion', () => {
+    ui = mount(<SummaryGem ready onSummary={() => undefined} />);
+    const motes = [...ui.container.querySelectorAll<HTMLElement>('.ta-mote')];
+    const v = (el: HTMLElement, p: string): number => parseFloat(el.style.getPropertyValue(p));
+    const phases = motes.map((el) => {
+      expect(v(el, '--d')).toBeLessThanOrEqual(0);
+      return ((-v(el, '--d') / v(el, '--t')) % 1 + 1) % 1;
+    }).sort((a, b) => a - b);
+    expect(Math.max(...phases.map((p, i) => (i + 1 < phases.length ? phases[i + 1]! : phases[0]! + 1) - p))).toBeLessThan(0.25);
+    const sides = motes.filter((el) => !el.classList.contains('up')).map((el) => v(el, '--s'));
+    expect(sides.filter((s) => s < 0)).toHaveLength(6);
+    expect(sides.filter((s) => s > 0)).toHaveLength(6);
+    expect(motes.filter((el) => el.classList.contains('up'))).toHaveLength(6);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.sumgem-aura [^}]*animation:\s*none/);
+    for (const [, name, body] of css.matchAll(/@keyframes (tieraura-[\w-]+) \{([\s\S]*?\})\s*\}/g)) {
+      for (const p of body!.matchAll(/([\w-]+)\s*:/g)) expect(['transform', 'opacity'], name).toContain(p[1]);
+    }
+  });
+
   it('the Summary pill is gone, and Recruit mounts the gem with the combat board', () => {
     expect(css).not.toMatch(/\.combatsummary\b/);
     const recruit = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');

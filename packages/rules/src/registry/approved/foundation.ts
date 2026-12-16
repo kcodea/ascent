@@ -19564,25 +19564,26 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-TIER-AURA-01',
-    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, stronger at Tier 6, prismatic Ancient light at Tier 7. The glow never moves',
     statement:
-      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
-      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
-      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
-      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger '
+      + 'glow; a Tier 7 card has a brighter glow in the Ancient colours with a prismatic ring. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It is a still light: no pulse, no spin, no motes. (The '
+      + 'Summary gem keeps its own moving copy.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16, after a before/after speed test of the moving and static glow', quote: 'Go to static' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
     ],
-    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    example: 'A Tier 7 minion in the shop: a white and pink light with a ring of the Ancient colours sits behind its 7, perfectly still.',
     currentBehaviour:
-      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
-      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
-      + 'opacity; how it looks is the owner\x27s eye.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+      'CHANGED 2026-12-16: the glow pulsed, the Tier 7 ring turned and Tiers 6 and 7 sent up motes, which cost about a third of '
+      + 'the Shop\x27s late frames. It is now held at the middle of its old pulse. The test checks which tiers render the glow and '
+      + 'prism, that none render motes or appear on a board, the declared z-index, and that no card rule animates the light.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-16' },
   },
   {
     id: 'R-EQUIP-RAIL-HOVER-01',

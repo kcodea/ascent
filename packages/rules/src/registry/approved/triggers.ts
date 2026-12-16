@@ -1441,8 +1441,9 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'remaining Health already held it, so the gain showed twice for the rest of the fight (Chosen Fiend, Ruinous Lord, '
       + 'Rad Rachel); (4) a grant on a body before it is placed (Solid Ground, an Avenge grant) was slid past its own '
       + 'summon and shown twice; (5) every Ruby outside an attack wind-up (Gemstorm, Blazer, Kobaby Boldies, a Shout '
-      + 'casting Rubies) was withheld with no deliverer and snapped in on the next beat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/realtimeStatsAudit.test.ts'], lastVerifiedAt: '2026-10-14' },
+      + 'casting Rubies) was withheld with no deliverer and snapped in on the next beat. FIXED 2026-12-16: (6) a minion that '
+      + 'gained Health mid-exchange and was then hit to 0 was charged too much overkill, so its next Health gains showed short (Axeman).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/realtimeStatsAudit.test.ts'], lastVerifiedAt: '2026-12-16' },
   },
   {
     id: 'R-DWARF-1021-01',

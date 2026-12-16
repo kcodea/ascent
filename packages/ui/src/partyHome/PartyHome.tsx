@@ -61,7 +61,7 @@ import { OpenRoomsPanel, RoomRulesPanel, useVersusRoomHome } from './versusRoomH
 import { VersusLobbyInspector } from './VersusLobbyInspector';
 import { defaultRoomName, roomModeOf, roomTitleOf } from './pages/versusPh';
 import { PhFriends } from './shell/PhFriends';
-import { addSampleInvite, clearSampleInvites, closeRail, railShown, removeSampleInvite, setDrawerIsMode, setFriendsOpen, setHomeDock, setPhInvite, usePhShell } from './shell/shellStore';
+import { addSampleInvite, clearSampleInvites, closeRail, railShown, removeSampleInvite, setDrawerIsMode, setFriendsOpen, homeDocked, setHomeDock, setPhInvite, usePhShell } from './shell/shellStore';
 import { usePhCompact } from './shell/useCompact';
 import { RailBody } from './shell/PhRail';
 import { ModeCard, RankCard } from './shell/PhModeDrawer';
@@ -69,6 +69,7 @@ import { RailGroup, RailHead } from './shell/PhSocial';
 import { OPEN_CARD_SELECTOR, PhButton, PhDialog, PhField, PhLeaderBadge, PhPlate, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, PhSegmented, PhTabs, phNum } from './kit';
 import type { PhCardSize } from './kit';
 import { GauntletPanel, PracticePanel, UnrankedPanel, stagePlayable, useGauntletStages } from './ModeOptions';
+import { PhAura } from './kit/PhAura';
 import { familyOf, modeHasSettings, partyFamilies, partyModeOf, partyModes, readFamilySub, rememberPartyMode, type ModeFamily, type ModeFamilyId, type PartyMode, type PartyModeId } from './partyModes';
 import { setPartyDemo, usePartyDemo, usePartyRoom } from './partyHomeFlag';
 import { homeMe, homeSetOptions, sampleHost, useSampleRoom } from './sampleRoom';
@@ -418,13 +419,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const [enterKey, setEnterKey] = useState(0);
   // PHONE: a mark at the end of the mode tabs while more wait off the edge.
   const modesRef = useRef<HTMLDivElement>(null);
-  // MODE SLIDE (owner 2026-11-05: "have all of the elements slide left when navigating from ranked to versus and so on, and
-  // slide right going the other way"; chose "slide in only"). The new mode's description, cards and START glide in from the
-  // side you moved toward, fading up. Web Animations on transform + opacity only (compositor), no re-render, so it adds no cost
-  // to the switch itself. A moved-right pick enters from the right (slides left); a moved-left pick enters from the left.
+  // MODE CHANGE: the stage cross-fades (owner 2026-12-12; it slid in from the side from 2026-11-05 until then). Web Animations
+  // on opacity only (compositor), no re-render, so it adds no cost to the switch itself.
   const stageRef = useRef<HTMLElement>(null);
-  // The outgoing view: copies of the stage and the description taken on the click, before the new mode renders. They slide
-  // off the other side and fade, then are removed. Copies only (inert, hidden from screen readers), so nothing in them is live.
+  // The outgoing view: copies of the stage and the description taken on the click, before the new mode renders. They fade
+  // out in place, then are removed. Copies only (inert, hidden from screen readers), so nothing in them is live.
   const ghosts = useRef<{ el: HTMLElement; host: Element }[]>([]);
   const snapStage = (): void => {
     for (const g of ghosts.current) g.el.remove();
@@ -450,25 +449,19 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     ghosts.current = [];
     if (prev === null || prev === familyIdx || familyIdx < 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (typeof Element.prototype.animate !== 'function') return; // (tests run without Web Animations)
-    const dir = familyIdx > prev ? 1 : -1;
+    // FADE, NO SLIDE (owner 2026-12-12: "instead of the player card sliding and fading out, lets just have it fade out and in
+    // when changing modes"; this replaces the 2026-11-05 side slide). The old view's copy fades out in place while the new
+    // one fades in under it. Opacity only (compositor).
     for (const g of out) {
       g.host.appendChild(g.el);
-      const slide = g.el.animate([{ transform: 'none' }, { transform: `translateX(calc(${-dir * 1400} * var(--phu)))` }],
-        { duration: 660, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'forwards' });
-      g.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-in', fill: 'forwards' });
-      slide.onfinish = () => g.el.remove();
+      const fade = g.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+      fade.onfinish = fade.oncancel = () => g.el.remove();
     }
-    // From the side (owner 2026-11-05: "it needs to slide it from the side. its barely moving"): it starts 1400 units out and
-    // glides the whole way in view. The fade is short and separate, so the travel is never spent while still invisible.
-    const from = `translateX(calc(${dir * 1400} * var(--phu)))`;
-    const stage = stageRef.current;
-    stage?.animate([{ transform: from }, { transform: 'none' }], { duration: 660, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)' });
-    stage?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'linear' });
-    // The description does not slide (owner 2026-11-05: "instead of this sliding, have this pop in with a bounce when the slide
-    // animation finishes"): hidden from the switch, it pops up with an overshoot as the stage lands.
+    stageRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140, easing: 'ease-out', fill: 'backwards' });
+    // The description pops in with a bounce as the new view arrives (owner 2026-11-05).
     modesRef.current?.querySelector<HTMLElement>('.ph-desc')?.animate(
       [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }],
-      { duration: 380, delay: 460, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)', fill: 'backwards' });
+      { duration: 380, delay: 300, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)', fill: 'backwards' });
   }, [familyIdx]);
   const [moreTabs, setMoreTabs] = useState(false);
   useEffect(() => {
@@ -647,11 +640,14 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // THE DOCKED DRAWER (desktop, R-PH-RAIL-01): the rail's pick, else the mode's options (Friends where the mode has none).
   // Registered with the shell while the home is on screen, so the rail lights the right button and Escape returns here.
   const hasMode = !!settings;
-  useEffect(() => { setHomeDock(!phone && !pageOpen ? { mode: hasMode } : null); }, [phone, pageOpen, hasMode]);
+  // Covered by a page, the Compendium or the Pack Shop, the panel is not on screen: the rail drops MODE (R-PH-RAIL-04).
+  const shopOpen = usePhShell((s) => s.packShopDoor !== 0);
+  const docked = homeDocked({ phone, pageOpen, bookOpen, shopOpen });
+  useEffect(() => { setHomeDock(docked ? { mode: hasMode } : null); }, [docked, hasMode]);
   useEffect(() => () => setHomeDock(null), []);
   const railPick = usePhShell(railShown);
   const homeDefault = hasMode ? 'mode' as const : 'friends' as const;
-  const deskPanel = phone ? 'mode' as const : pageOpen ? homeDefault : railPick ?? homeDefault;
+  const deskPanel = phone ? 'mode' as const : !docked ? homeDefault : railPick ?? homeDefault;
   // SIDE PANEL SLIDE (owner 2026-11-06: "can we create a slide effect for when this changes too? like the new menu slides over it
   // from the right"; "make the navy solid, no opacity"; "this section [the tabs] wont slide at all, the area underneath will").
   // When the panel's page changes (its tab, the mode family, or the rail's drawer), the page under the header slides as one solid
@@ -661,24 +657,33 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // page slides off to the right. A mode change on the same tab slides in. A rail swap runs quicker (260 ms) than a tab change.
   // The old page is a copy taken in the render that changes it (the live DOM is still the old page then); it is inert and
   // removed when the slide ends. Transform only.
+  // A NEW MODE FAMILY CLOSES THE PANEL AND OPENS IT AGAIN (owner 2026-12-11: "instead of the side bar swapping to the highlighted
+  // subsection, can we have it fully close off to the side and then have the new section slide in? i want more eyes to it"): the WHOLE
+  // panel, header and all, slides off to the right under the rail (a copy of the old panel), then the new one slides back in from
+  // there. Every other change (a panel tab, a rail drawer) keeps the page slide above.
+  // The close and the open are unhurried (owner 2026-12-11: "make the slight out and in slower").
+  const SIDE_OUT_MS = 380, SIDE_IN_MS = 560, SIDE_LOCK_AT = 0.45; // LOCK_AT: how far through the slide-in the lock sounds
   const sideKey = `${deskPanel}:${tab}:${family.id}`;
   const sideBodyRef = useRef<HTMLDivElement>(null);
   const sidePrevKey = useRef(sideKey);
-  const sideGhost = useRef<{ el: HTMLElement; top: number; left: number; width: number; height: number; back: boolean; quick: boolean } | null>(null);
+  const sideGhost = useRef<{ el: HTMLElement; top: number; left: number; width: number; height: number; back: boolean; quick: boolean; fromTabs: boolean } | null>(null);
+  const SIDE_BURST = useMemo(() => Array.from({ length: 22 }, (_, i) => 2 + ((i * 43) % 96)), []);
   const SIDE_ORDER = ['friends', 'settings', 'rooms'] as const;
   const RAIL_ORDER = ['mode', 'friends', 'chat', 'alerts'] as const;
   if (sidePrevKey.current !== sideKey) {
-    const [prevRail, prevTabRaw] = sidePrevKey.current.split(':') as [(typeof RAIL_ORDER)[number], string];
+    const [prevRail, prevTabRaw, prevFamily] = sidePrevKey.current.split(':') as [(typeof RAIL_ORDER)[number], string, string];
     const prevTab = prevTabRaw as (typeof SIDE_ORDER)[number];
     sidePrevKey.current = sideKey;
     const el = sideBodyRef.current;
     if (el && !phone) {
       const quick = prevRail !== deskPanel;
-      const g = el.cloneNode(true) as HTMLElement;
+      const fromTabs = !quick && prevFamily !== family.id;
+      const src = fromTabs ? el.parentElement ?? el : el;
+      const g = src.cloneNode(true) as HTMLElement;
       g.classList.add('ph-ghost');
       g.setAttribute('aria-hidden', 'true');
       g.inert = true;
-      sideGhost.current = { el: g, top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, quick,
+      sideGhost.current = { el: g, top: src.offsetTop, left: src.offsetLeft, width: src.offsetWidth, height: src.offsetHeight, quick, fromTabs,
         back: quick ? RAIL_ORDER.indexOf(deskPanel) < RAIL_ORDER.indexOf(prevRail) : SIDE_ORDER.indexOf(tab) < SIDE_ORDER.indexOf(prevTab) };
     }
   }
@@ -689,6 +694,22 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     const panel = body?.parentElement;
     if (!g || !body || !panel || typeof Element.prototype.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     Object.assign(g.el.style, { position: 'absolute', top: `${g.top}px`, left: `${g.left}px`, width: `${g.width}px`, height: `${g.height}px`, margin: '0', pointerEvents: 'none' });
+    if (g.fromTabs && panel.parentElement) {
+      // CLOSE, THEN OPEN: the old panel (the copy, laid exactly over the live one) leaves to the right; the live panel waits off to
+      // the right and comes back once it has gone. The rail is drawn above both, so they pass under it.
+      const OUT = SIDE_OUT_MS, IN = SIDE_IN_MS;
+      Object.assign(g.el.style, { gridArea: 'auto', zIndex: '3' });
+      panel.parentElement.appendChild(g.el);
+      const out = g.el.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: OUT, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' });
+      const back = panel.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: IN, delay: OUT, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)', fill: 'backwards' });
+      out.onfinish = out.oncancel = () => g.el.remove();
+      sfx.panelSlide(OUT / 1000, IN / 1000);
+      // The lock sounds as the panel LOOKS home, not when its ease-out tail ends: the slide covers nearly all its
+      // distance in its first half (owner 2026-12-12: "have the lock in occur earlier"). A cancelled slide (a second
+      // pick mid-flight) never locks.
+      const lock = window.setTimeout(() => sfx.panelLock(), OUT + IN * SIDE_LOCK_AT + 100);
+      return () => { window.clearTimeout(lock); out.cancel(); back.cancel(); };
+    }
     panel.classList.add('sliding');
     const ease = g.quick ? 'cubic-bezier(0.2, 0.8, 0.2, 1)' : 'cubic-bezier(0.25, 0.8, 0.3, 1)';
     const duration = g.quick ? 260 : 420;
@@ -704,9 +725,46 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       run = body.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration, easing: ease });
     }
     run.onfinish = run.oncancel = () => { g.el.remove(); panel.classList.remove('sliding'); };
+    return undefined;
   }, [sideKey]);
   const rooms = <div className="ph-settings"><OpenRoomsPanel onBrowse={() => setLobbiesOpen(true)} /></div>;
-  const deskTitle = deskPanel === 'mode' ? settingsTitle : deskPanel === 'chat' ? 'Chat' : deskPanel === 'alerts' ? 'Alerts' : 'Friends';
+  // THE PANEL ANSWERS THE TAB (owner 2026-12-11: "what are better ways that we can have players connect these two sections together?",
+  // then "lets do 1, 2, and 3"). 1: the mode panel's header wears the picked tab's emblem, and (owner: "instead of underlining the
+  // title in the side nav, can you have the aura/motes come out from the gold line beneat for that whole section?") the blue light and
+  // the motes rise from the header's own gold line, across its whole width. 2: on a new family the header flares once after the page
+  // has slid in (the glint and the panel's edge glow are both gone: "i dont like the one shot glint", "i dont like the inner glow").
+  // 3: the whole panel closes off to the right and slides back in (the side panel slide above). One-shot, transform and opacity
+  // only; none with reduced motion.
+  const headEmblem = modeEmblemSrc(family.id);
+  const modeHead = (
+    <span className="ph-headlit">
+      <span className="ph-emblem cut" aria-hidden="true">{headEmblem && <img src={headEmblem} alt="" draggable={false} decoding="sync" />}</span>
+      <span>{settingsTitle}</span>
+    </span>
+  );
+  const pulseFamily = useRef(family.id);
+  useLayoutEffect(() => {
+    if (pulseFamily.current === family.id) return undefined;
+    pulseFamily.current = family.id;
+    const root = rootRef.current;
+    if (phone || !root || typeof Element.prototype.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    // THE PULSE: once the panel has closed and slid back in (the side panel slide above), the header's light flares once.
+    const landed = SIDE_OUT_MS + SIDE_IN_MS - 60;
+    const flare = root.querySelector<HTMLElement>('.ph-sidepanel .phr-dockhead > .ph-headflare')?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 800, delay: landed, easing: 'ease-out' });
+    // THE OUTSIDE EDGE (owner: "can we have the edge on the outside here pulse and then glow?"): as the panel lands, the light on its
+    // outer edge swells to full, then settles to its resting glow (partyHome.css `.ph-sideedge`).
+    const total = landed + 900;
+    const edge = root.querySelector<HTMLElement>('.ph-sidepanel:not(.ph-ghost) > .ph-sideedge')?.animate(
+      [{ opacity: 0 }, { opacity: 0, offset: landed / total }, { opacity: 1, offset: (landed + 180) / total }, { opacity: 0.85 }], { duration: total, easing: 'ease-out' });
+    // ...and motes burst out of it, away from the panel (owner: "have motes pulse out when it first slides into place").
+    const motes = [...root.querySelectorAll<HTMLElement>('.ph-sidepanel:not(.ph-ghost) > .ph-sideburst > i')].map((m, i) => {
+      const dx = -(46 + ((i * 53) % 70)), dy = ((i * 37) % 41) - 26;
+      return m.animate([{ opacity: 0, transform: 'translate(0, 0) scale(0.6)' }, { opacity: 1, transform: `translate(${dx * 0.3}px, ${dy * 0.3}px) scale(1)`, offset: 0.2 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.4)` }],
+        { duration: 900 + ((i * 131) % 500), delay: landed - 40 + ((i * 29) % 160), easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)' });
+    });
+    return () => { flare?.cancel(); edge?.cancel(); for (const m of motes) m.cancel(); };
+  }, [family.id, phone]);
+  const deskTitle = deskPanel === 'mode' ? modeHead : deskPanel === 'chat' ? 'Chat' : deskPanel === 'alerts' ? 'Alerts' : 'Friends';
   const side = phone ? (
     <aside className="ph-sidepanel drawer" aria-label="Side panel">
       {(sideTabs.length > 0 || phone) && (
@@ -721,8 +779,11 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     </aside>
   ) : (
     <aside className="ph-sidepanel phr-docked" aria-label="Side panel">
+      <i className="ph-sideedge" aria-hidden="true" />
+      <span className="ph-sideburst" aria-hidden="true">{SIDE_BURST.map((y, i) => <i key={i} className={i % 5 === 2 ? 'g' : undefined} style={{ top: `${y}%` }} />)}</span>
       {/* The header holds still while the page under it slides: the drawer's title, and Back to the mode where it can go back. */}
-      <div className="ph-sidetabs phr-dockhead">
+      <div className={`ph-sidetabs phr-dockhead${deskPanel === 'mode' ? ' lit' : ''}`}>
+        {deskPanel === 'mode' && <><PhAura wide /><i className="ph-headflare" aria-hidden="true" /></>}
         <RailHead title={deskTitle} onClose={deskPanel !== homeDefault ? closeRail : undefined} closeLabel="Back to mode options" />
       </div>
       <div ref={sideBodyRef} className="ph-sidebody">

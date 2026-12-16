@@ -118,7 +118,7 @@ export function PhRail(): JSX.Element {
           counts.alerts > 0 ? <b className="phr-badge b-alert" aria-hidden="true">{count(counts.alerts)}</b> : undefined,
           counts.alerts > 0 ? `Alerts, ${plural(counts.alerts, 'waiting', 'waiting')}` : 'Alerts')}
         <span className="phr-spacer" aria-hidden="true" />
-        {btn('settings', 'Settings', <MenuMedal name="settings" className="menumedal phr-icon" />)}
+        {btn('settings', 'Settings', <span className="phr-glyph"><MenuMedal name="settings" className="menumedal phr-icon in-coin" /></span>)}
       </nav>
     </>
   );

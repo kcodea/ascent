@@ -15,7 +15,7 @@ import { sampleChats, sampleFriends, sampleRequests } from '../sample';
 import { setPartyDemo } from '../partyHomeFlag';
 import { PhRail } from './PhRail';
 import { PhTopNav } from './PhTopNav';
-import { closeRail, pressRail, railShown, setHomeDock, setPhInvite, usePhShell } from './shellStore';
+import { closeRail, homeDocked, pressRail, railShown, setHomeDock, setPhInvite, usePhShell } from './shellStore';
 
 let ui: Mounted | null = null;
 const signIn = (on: boolean): void => {
@@ -118,6 +118,20 @@ describe('R-PH-RAIL-01: docked on the home', () => {
   it('a home with no mode panel docks on Friends', () => {
     act(() => { setHomeDock({ mode: false }); });
     expect(railShown(usePhShell.getState())).toBe('friends');
+  });
+
+  it('R-PH-RAIL-04: MODE shows only while the home\'s panel is on screen: a page, the Compendium or the Pack Shop over it drops it', () => {
+    const home = { phone: false, pageOpen: false, bookOpen: false, shopOpen: false };
+    expect(homeDocked(home)).toBe(true);
+    expect(homeDocked({ ...home, pageOpen: true })).toBe(false);
+    expect(homeDocked({ ...home, bookOpen: true })).toBe(false); // the Compendium is a flag, not a page
+    expect(homeDocked({ ...home, shopOpen: true })).toBe(false);
+    expect(homeDocked({ ...home, phone: true })).toBe(false);
+    act(() => { setHomeDock({ mode: true }); });
+    ui = mount(<PhRail />);
+    expect(q('.phr-btn.b-mode')).not.toBeNull();
+    act(() => { setHomeDock(null); });
+    expect(q('.phr-btn.b-mode')).toBeNull();
   });
 
   it('leaving the home drops a swapped drawer, so the page starts closed', () => {

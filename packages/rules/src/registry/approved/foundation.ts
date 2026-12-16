@@ -22190,4 +22190,62 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-PH-NAV-SHOP-01',
+    title: 'The top nav lights the section the player is looking at, including a shop that opens over a page',
+    statement:
+      'The top nav lights exactly one section: the one the player is looking at. A destination that opens OVER a page '
+      + '(the Pack Shop, behind the Shop tab) lights its own tab for as long as it is open, and the page under it is '
+      + 'not lit. When it closes, the page under it is lit again.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (screenshot: the Pack Shop open, Collection lit)', quote: 'i clicked shoip and went to shop, but collection is still highlighted' },
+      { kind: 'fix-pr', ref: 'feat/menu-navigation (2026-12-11): packages/ui/src/partyHome/shell/PhTopNav.tsx (shopOpen reads shellStore packShopDoor; a tab is lit by it first)' },
+    ],
+    example: 'On the Collection page, press Shop: the Pack Shop opens and Shop is the lit tab, Collection is not. Close the shop: Collection is lit again.',
+    currentBehaviour:
+      'Conforms since 2026-12-11 (feat/menu-navigation). Before it the nav lit the page under the Pack Shop, because the shop is an overlay and the '
+      + 'page never changes. Only the lit state follows the shop: what a press does is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/progression/packShop/PackShopEntry.test.tsx'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-PH-RAIL-04',
+    title: 'The rail shows MODE only while the home\'s mode panel is on screen',
+    statement:
+      'The Command Rail\'s MODE button belongs to the home\'s mode panel. It shows, and is lit, only while that panel is on '
+      + 'screen. Anything that covers the home (a menu page, the Compendium, the Pack Shop) takes MODE off the rail, and '
+      + 'the rail\'s other buttons then open their own drawers over that screen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (screenshot: the Compendium open, MODE lit on the rail)', quote: 'when swapping from play to a different nav bar, the mode button on the far right nav persists' },
+      { kind: 'fix-pr', ref: 'feat/menu-navigation (2026-12-11): packages/ui/src/partyHome/shell/shellStore.ts (homeDocked), packages/ui/src/partyHome/PartyHome.tsx (the dock follows it)' },
+    ],
+    example: 'On the home MODE is lit on the rail. Press Compendium: MODE leaves the rail. Press Play: it is back, lit.',
+    currentBehaviour:
+      'Conforms since 2026-12-11 (feat/menu-navigation). Before it only a menu page undocked the home; the Compendium (its own flag, not a page) '
+      + 'and the Pack Shop (an overlay) left MODE lit. PARTIAL pin: the test pins the rule\'s truth table (homeDocked) and that the rail drops the '
+      + 'button when undocked; that PartyHome feeds the Compendium and Pack Shop flags into it is not mounted in a test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phRail.test.tsx'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-PH-RAIL-05',
+    title: 'A plate in the mode panel is padded on every side',
+    statement:
+      'A titled plate in the home\'s mode panel (a field such as Room Name, a segmented choice such as Modifier) keeps the '
+      + 'same room above its title as it has at its sides, wherever it sits in the panel. A title never touches the plate\'s top edge.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-11 (screenshot: Room Rules, the Room Name and Modifier titles pressed against their plates\' top edges)', quote: 'the spacing here looks really bad' },
+      { kind: 'fix-pr', ref: 'feat/menu-navigation (2026-12-12): packages/ui/src/partyHome/shell/rail.css (the plate keeps its top padding after another block)' },
+    ],
+    example: 'In a Versus room the Modifier plate follows the Room Name plate: both show 12 units above their title, as at the sides.',
+    currentBehaviour:
+      'Conforms since 2026-12-12 (feat/menu-navigation). Before, a rule that strips the top padding of a block following another one '
+      + 'also hit the plates, which carry their own padding, leaving 0 above the title. PARTIAL pin: the test pins that the stylesheet '
+      + 'restores the padding after the rule that strips it; it does not measure a rendered plate.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/partyHome.test.ts'], lastVerifiedAt: '2026-12-12' },
+  },
 ];

@@ -617,3 +617,20 @@ html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin { height: calc(40 * va
 html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin .ph-aether { width: calc(46 * var(--phu)); height: calc(46 * var(--phu)); margin: calc(-6 * var(--phu)) 0;
   filter: drop-shadow(0 0 calc(6 * var(--phu)) rgba(90, 170, 255, 0.75)); }
 html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin b { font-size: calc(26 * var(--phu)); color: #dcf3ff; text-shadow: 0 0 calc(10 * var(--phu)) rgba(110, 190, 255, 0.55), 0 calc(2 * var(--phu)) calc(3 * var(--phu)) rgba(0, 0, 0, 0.7); }
+
+/* ── THE PICKED SECTION: BLUE LIFT + GOLD LINE (owner 2026-12-11: "i want to change the highlight effect to look like this
+   instead") ── The top nav's picked section, and the one under the pointer, drop the gold band for a soft blue light rising from the tab's foot, over a thin
+   gold line that is brightest at its centre and fades out at both ends. The mode tabs keep their gold band. Static paint. */
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover)::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0;
+  background:
+    radial-gradient(70% 78% at 50% 100%, rgba(80, 150, 255, 0.42) 0%, rgba(50, 115, 240, 0.2) 48%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgba(45, 100, 220, 0.1) 55%, rgba(60, 125, 245, 0.24) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); }
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover)::after { content: '' !important; position: absolute; left: 0; right: 0; bottom: 0; height: calc(2 * var(--phu)); pointer-events: none;
+  background:
+    radial-gradient(22% 100% at 50% 50%, #fff6d2 0%, rgba(255, 246, 210, 0) 100%),
+    linear-gradient(90deg, transparent 0%, rgba(214, 150, 50, 0.75) 16%, #f5c85e 38%, #ffe39a 50%, #f5c85e 62%, rgba(214, 150, 50, 0.75) 84%, transparent 100%);
+  box-shadow: 0 0 calc(8 * var(--phu)) rgba(255, 196, 92, 0.65), 0 0 calc(18 * var(--phu)) rgba(255, 176, 70, 0.35); }
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover) { color: #ffffff; text-shadow: var(--ph-shadow), 0 0 calc(12 * var(--phu)) rgba(120, 180, 255, 0.55); }
+/* Under the pointer the blue is dimmer than on the picked section (owner 2026-12-11: "when hovering, can we have the blue glow less bright?"). */
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):hover:not(.on)::before { opacity: 0.45; }

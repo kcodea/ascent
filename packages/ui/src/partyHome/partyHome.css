@@ -398,7 +398,7 @@ html:not([data-ph-compact]) .ph-desc.headed { translate: none; }
 /* The side panel's page sits in one wrapper so it can slide (PartyHome's SIDE PANEL SLIDE): a column that fills the panel like
    the page did, above the outgoing copy. The panel clips only while a slide runs, so its menus are never cut off at rest. */
 .ph-sidebody { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: calc(12 * var(--phu)); }
-.ph-sidepanel.sliding { overflow: clip; }
+.ph-sidepanel.sliding { clip-path: inset(0 0 0 calc(-60 * var(--phu))); /* clips the sliding page; leaves the outside edge glow (.ph-sideedge) */ }
 .ph-sidepanel > .ph-sidebody > .ph-friends.embedded { flex: 1; min-height: 0; }
 
 /* ── THE SIDE PANEL'S TAB HEADER AS A PAGE BREAK (owner 2026-11-06: "instead of the underline, can you make this section resemble the
@@ -654,3 +654,64 @@ html:not([data-ph-compact]) .phs-lineup .phs-card.ph-menuright > .ph-cardmenu { 
   .pho-trialart, .pho-trialrift, .pho-trialplace, .pho-trialrule, .pho-trialnote, .pho-trialart.in .pho-trialsheen { animation: none; }
   .pho-trialimg { transition: none; transform: none; }
 }
+
+/* ── THE PANEL ANSWERS THE TAB (owner 2026-12-11: "what are better ways that we can have players connect these two sections
+   together?", then "lets do 1, 2, and 3") ── The mode panel's header wears the picked tab's emblem beside its word, and the tab's
+   light: a blue lift and the rising motes (PhAura wide) come off the header's own gold line, across the whole header (owner:
+   "instead of underlining the title in the side nav, can you have the aura/motes come out from the gold line beneat for that
+   whole section?"). On a new family the header flares once after the page has slid in (`.ph-headflare`, PartyHome.tsx). The
+   panel has no edge glow (owner: "i dont like the inner glow"). Static paint; the flare is one-shot and moves only opacity. */
+.ph-headlit { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); }
+.ph-headlit > .ph-emblem { width: calc(32 * var(--phu)); height: calc(32 * var(--phu) * 131 / 128); }
+.ph-sidepanel .ph-sidetabs.phr-dockhead.lit { isolation: isolate; }
+.ph-sidepanel .ph-sidetabs.phr-dockhead.lit::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 90% at 50% 100%, rgba(80, 150, 255, 0.34) 0%, rgba(50, 115, 240, 0.16) 50%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgba(45, 100, 220, 0.08) 50%, rgba(60, 125, 245, 0.22) 100%); }
+.ph-headflare { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(70% 100% at 50% 100%, rgba(255, 236, 170, 0.6) 0%, rgba(120, 180, 255, 0.36) 46%, transparent 100%); }
+
+/* ── THE MODE TABS ARE ONE BAR (owner 2026-12-11: "can we try having the sub header nav look more like this? except keep the blue
+   arua instead of the gold") ── At desktop size the mode row is a single rounded bar: a dark navy ground with a thin gold edge,
+   the row's hairline dividers between the options, and the picked option a raised BLUE plate (the reference's gold plate, in the
+   nav's blue) with the motes rising inside it. The plate is painted on the picked tab itself, not on the sliding marker: the
+   marker is stretched with scaleX, which would smear a rounded corner and a border. Static paint; the plate fades in once. */
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tabs { gap: 0; padding: calc(4 * var(--phu)); border-radius: calc(13 * var(--phu));
+  background: linear-gradient(180deg, rgba(16, 28, 62, 0.9) 0%, rgba(9, 17, 42, 0.92) 100%);
+  box-shadow: inset 0 0 0 calc(1 * var(--phu)) rgba(214, 170, 90, 0.5), inset 0 calc(1 * var(--phu)) 0 calc(1 * var(--phu)) rgba(255, 240, 200, 0.08), 0 calc(6 * var(--phu)) calc(18 * var(--phu)) rgba(2, 6, 18, 0.45); }
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tab { min-height: calc(46 * var(--phu)); padding: 0 calc(24 * var(--phu)); border-radius: calc(10 * var(--phu)); }
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-slide { display: none; }
+/* No divider touches the plate. */
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tabs > .phk-tab.on,
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tabs > .phk-tab.on + .phk-tab { background: none; }
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-slides > .phk-tab.on::before { content: '' !important; position: absolute; inset: 0; z-index: -2; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(80% 90% at 50% 100%, rgba(110, 175, 255, 0.5) 0%, rgba(60, 125, 245, 0.2) 55%, transparent 100%),
+    linear-gradient(180deg, rgba(58, 104, 205, 0.55) 0%, rgba(30, 62, 150, 0.6) 100%);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) rgba(150, 200, 255, 0.85), inset 0 calc(1 * var(--phu)) calc(6 * var(--phu)) rgba(200, 228, 255, 0.35), 0 0 calc(14 * var(--phu)) rgba(80, 150, 255, 0.45);
+  animation: ph-modeplate-in 0.22s ease-out backwards; }
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-slides > .phk-tab > .phk-aura { bottom: 0; border-radius: calc(10 * var(--phu)); }
+@keyframes ph-modeplate-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-ph-shell] .ph-modes .phk-slides > .phk-tab.on::before { animation: none; } }
+/* Every option is the same width, the widest one's (owner 2026-12-11: "lets adjust so each section is the same button width"). */
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tab { justify-content: center; }
+/* The emblem and word sit on the bar's middle (owner 2026-12-11: "the text and icons look slightly highi"): as an inline box the
+   label kept the text line's descender room under it, which pushed both 1.5 units up. */
+html[data-ph-shell]:not([data-ph-compact]) .ph-modes .phk-tab > .phk-tablbl { display: flex; align-items: center; }
+
+/* THE PANEL'S OUTSIDE EDGE GLOWS (owner 2026-12-11: "can we have the edge on the outside here pulse and then glow?"): a soft blue
+   light spilling off the panel's left edge onto the stage, with a bright line on the edge itself. It rests at 0.85 (owner: "make the glow brighter"); PartyHome.tsx
+   swells it to full once as the panel lands after a new mode family. Outside the panel, never inside it ("i dont like the inner
+   glow"). Static gradients; only its opacity moves. */
+.ph-sideedge { position: absolute; top: 0; bottom: 0; right: 100%; width: calc(54 * var(--phu)); z-index: 1; pointer-events: none; opacity: 0.85; will-change: opacity;
+  background:
+    linear-gradient(270deg, rgba(215, 238, 255, 1) 0, rgba(215, 238, 255, 1) calc(2 * var(--phu)), transparent calc(2 * var(--phu))),
+    linear-gradient(270deg, rgba(120, 185, 255, 0.85) 0%, rgba(80, 150, 255, 0.45) 22%, rgba(60, 125, 245, 0.16) 58%, transparent 100%); }
+/* The burst's motes wait on the edge, unseen, until PartyHome.tsx throws them outward once. */
+.ph-sideburst { position: absolute; top: 0; bottom: 0; right: 100%; width: 0; z-index: 1; pointer-events: none; }
+.ph-sideburst > i { position: absolute; right: 0; width: calc(7 * var(--phu)); height: calc(7 * var(--phu)); border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, #fff 0%, rgba(170, 210, 255, 0.95) 20%, rgba(170, 210, 255, 0.3) 46%, transparent 100%); }
+.ph-sideburst > i.g { background: radial-gradient(closest-side, #fff 0%, rgba(255, 214, 130, 0.95) 20%, rgba(255, 214, 130, 0.3) 46%, transparent 100%); }
+html[data-ph-compact] .ph-sideburst { display: none; }
+html[data-ph-compact] .ph-sideedge { display: none; }

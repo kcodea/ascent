@@ -34,7 +34,7 @@ export interface PackPose { x: number; y: number; h: number; rot: number; alpha:
 const ASPECT = PACK_BASE_SIZE.w / PACK_BASE_SIZE.h;
 /** The pedestal pack's height, in canvas heights. */
 const PEDESTAL_H = 0.414; // owner 2026-11-26: the featured (centre) pack is 10% smaller (was 0.46)
-/** On a phone's short, wide screen the packs are drawn larger, so their names and prices read (R-PHONE-MENUS-01). */
+/** On a phone's short, wide screen the packs are drawn larger, so their names and prices read (R-PHONE-MENUS-05). */
 const PHONE_PEDESTAL_H = 0.46;
 const SHELF_SCALE = 0.8;
 /** The line the packs' feet share, in canvas heights. */

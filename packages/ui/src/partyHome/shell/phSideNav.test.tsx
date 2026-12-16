@@ -55,3 +55,27 @@ describe('R-PHONE-SIDENAV-01: the phone menu', () => {
     expect(src).toContain('usePhLayer(fullPhone, () => closeRef.current?.());');
   });
 });
+
+/** R-PHONE-MENUS-05 (owner 2026-12-15: "go through every single screen and edit the UI to fit with a mobile scheme"). */
+describe('R-PHONE-MENUS-05: every menu screen and window on a phone', () => {
+  const css = here('./phoneMenus.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
+
+  it('never reaches a computer: every rule is keyed to a phone\'s menus, twice, so no later stylesheet outranks it', () => {
+    expect(rules.length).toBeGreaterThan(80);
+    for (const r of rules) for (const part of r.sel.split(/,(?![^(]*\))/)) expect(part.trim(), r.sel).toMatch(/^html\[data-ph-side\]\[data-ph-side\]/);
+  });
+
+  it('windows over the menus take the pages\' own unit, and each plain-px window is zoomed to reading size', () => {
+    expect(rules.find((r) => / \.ph-tokens$/.test(r.sel))?.body).toContain('--phu: calc(var(--ph-h, var(--lvh, 100vh)) / 620)');
+    for (const w of ['.pkc-panel', '.rankedconfirm', '.nrw-panel', '.bgrpanel', '.frmenu-z', '.dm-toast.vspanel', '.fr-notice.vspanel', '.achtoast', '.pks-session-panel', '.lvend-menu .vspanel'])
+      expect(rules.some((r) => r.sel.endsWith(w) && /zoom:/.test(r.body)), w).toBe(true);
+  });
+
+  it('Settings drops what a phone has no use for (keys, hover sounds, the cursor)', () => {
+    const src = here('../pages/PhSettings.tsx');
+    expect(src).toContain("isPhone() ? SETTINGS_TABS.filter((t) => t.id !== 'keys') : SETTINGS_TABS");
+    expect(src).toContain('{!isPhone() && <Section title="Interface">');
+    expect(src).toContain('reactiveCursorReady() && !isPhone() && <Section title="Cursor">');
+  });
+});

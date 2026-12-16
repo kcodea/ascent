@@ -22191,4 +22191,44 @@ export const FOUNDATION_RULES: GameRule[] = [
       lastVerifiedAt: '2026-12-15',
     },
   },
+  {
+    id: 'R-PHONE-MENUS-05',
+    title: 'Every menu screen and window is laid out for a phone',
+    statement:
+      'On a phone every menu page, window, pop-up and notice fits the screen, with text a person can read at arm\'s length (about 11 screen points) and controls a thumb can hit (about 40). '
+      + 'A window over the menus is sized by the same unit as the pages under it. What only a mouse or a keyboard uses (key bindings, hover sounds, the cursor) is not offered. '
+      + 'A new menu screen or window is checked at phone size before it ships. A computer never changes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on the phone menus', quote: 'i need for you to go through every single screen and edit the UI to fit with a mobile scheme. this includes things like inspecting packs, the settings menus, you name it.' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/shell/phoneMenus.css; packages/ui/src/partyHome/pages/PhSettings.tsx (isPhone); packages/ui/src/progression/packShop/shopLayout.ts (PHONE_PEDESTAL_H)' },
+    ],
+    currentBehaviour:
+      'PARTIAL from 2026-12-15 (feat/phone-ui-pass): every menu page and window was checked at iPhone size in Chrome, not yet on a real phone. The test pins the phone-only keying, the shared unit and the window sizes, not how a screen looks. '
+      + 'The game itself (hero select, the shop phase, combat, the end screen) is not part of this pass.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/partyHome/shell/phSideNav.test.tsx'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
+  {
+    id: 'R-PHONE-FULLSCREEN-SCALE-01',
+    title: 'Going full screen never changes the size of the game on a phone',
+    statement: 'The game is drawn at the same size on a phone whether or not the browser is full screen, and follows at once when that changes.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-15, on a screenshot of the Pack Shop drawn far too large after the first tap', quote: 'very wrong' },
+      { kind: 'code', ref: 'packages/ui/src/stage.ts (stageMode, installStage); packages/ui/src/orientationLock.ts (the first tap goes full screen)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-15 (feat/phone-ui-pass). Chrome drops a page\'s scale while full screen, so the game was drawn about 2.7 times too large after the first tap; the stage now scales itself while full screen. iPhones have no full screen for pages.',
+    enforcement: {
+      kind: 'scenario',
+      refs: ['packages/ui/src/stagePageScale.test.ts'],
+      lastVerifiedAt: '2026-12-15',
+    },
+  },
 ];

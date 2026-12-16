@@ -81,4 +81,25 @@ describe('the page scale (phone)', () => {
     expect(src('touchKeyboard.ts')).toMatch(/const k = pageScale\(\);/);
     expect(src('touchInput.ts')).toMatch(/u: 1 \/ pageScale\(\)/);
   });
+
+  it('full screen drops the page scale, so the stage shrinks itself there and goes back after (R-PHONE-FULLSCREEN-SCALE-01)', async () => {
+    const { applyStage, stageScale } = await import('./stage');
+    applyStage();
+    const before = stageScale();
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: document.documentElement });
+    try {
+      applyStage();
+      expect(stageScale(), 'the transform holds the whole fit').toBeLessThan(0.5);
+    } finally { Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null }); }
+    applyStage();
+    expect(stageScale()).toBe(before);
+    expect(src('stage.ts')).toContain("document.addEventListener('fullscreenchange', settle)");
+  });
+
+  it('the dev check for an ignored page scale reads only an unscaled page whose stage should be scaled', async () => {
+    const { pageScaleWasIgnored } = await import('./stage');
+    expect(pageScaleWasIgnored(874, 1, 874, 2348)).toBe(true);
+    expect(pageScaleWasIgnored(2348, 0.3722, 874, 2348)).toBe(false);
+    expect(pageScaleWasIgnored(1920, 1, 1920, 1920)).toBe(false);
+  });
 });

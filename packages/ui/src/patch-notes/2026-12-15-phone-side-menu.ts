@@ -7,6 +7,8 @@ export default patchNote({
   details: [
     'The buttons are Play, Shop, Collection, Live and More. More opens your Career, the Leaderboard, Compendium, Recent Games, Patch Notes and Settings.',
     'Press Change on the Play screen to pick a mode and its options.',
+    'Every menu, window and pop-up is larger and easier to read and press: packs and what is inside them, Settings, Collection, Career, Customize, chat, friends and Versus lobbies.',
+    'In Chrome on Android, the game keeps its size after your first tap.',
     'Press your card, then Customize, to change your avatar, frame, title or card plate.',
   ],
 });

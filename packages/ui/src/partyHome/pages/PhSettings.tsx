@@ -88,7 +88,7 @@ export function PhSettings({ initialTab }: { initialTab?: SettingsTab } = {}) {
   const pick = (t: SettingsTab): void => {
     sfx.tick(); setTab(t);
   };
-  // A phone has no keys to bind (R-PHONE-MENUS-01).
+  // A phone has no keys to bind (R-PHONE-MENUS-05).
   const tabs = isPhone() ? SETTINGS_TABS.filter((t) => t.id !== 'keys') : SETTINGS_TABS;
   // Each tab opens at its top, never at the last one's scroll.
   const colRef = useRef<HTMLDivElement>(null);

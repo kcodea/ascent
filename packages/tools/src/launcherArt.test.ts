@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SCALE, TILES, specProblems, tileHtml, wiredSource, type LauncherArtSpec } from '../../../scripts/launcher-art.mjs';
 
@@ -59,7 +60,7 @@ describe('launcher-art output', () => {
     for (const tile of Object.values(TILES)) {
       const file = at(`apps/web/public/launcher/${SPEC.label}-${tile.file}.webp`);
       expect(existsSync(file)).toBe(true);
-      const m = await sharp(file.pathname.replace(/^\/([A-Za-z]:)/, '$1')).metadata();
+      const m = await sharp(fileURLToPath(file)).metadata();
       expect([m.format, m.width, m.height]).toEqual(['webp', tile.width * SCALE, tile.height * SCALE]);
     }
   });

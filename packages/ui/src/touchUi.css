@@ -106,7 +106,7 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 
 /* ── The card views on a phone (`data-touch-small`): Inspect, Discover, Choose One, the Runeforge ─────────────────
    Enlarged toward ~80% of the screen height so the card text reads; their buttons move to the bottom edge. */
-html[data-touch-ui][data-touch-small] .inspect-card { scale: var(--touch-inspect); translate: 0 calc(-6 * var(--vh, 1vh)); }
+html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer) .disc-panel { scale: var(--touch-card); }
 /* The banner keeps its own size (it is already big): the height goes to the cards, where the text is. */
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer):not(.forge-ov) .disc-panel .disc-ornate { zoom: calc(1.1 / var(--touch-card)); }
@@ -492,9 +492,6 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top:
   /* Practice is the one mode page that scrolls on a phone: its help / Compendium squares step away there rather than
      float over its options (both stay on the Play page and in a game). */
   html[data-touch-ui][data-touch-small]:not([data-phone-layout]):has(.mpview[data-view='practice']:not(.mpv-out)) .bookbtn { visibility: hidden; }
-  /* A Shop card's Inspect carries a Buy pill at the screen's foot: the card rides higher and a touch smaller so its tribe
-     label clears the pill and the home indicator. */
-  html[data-touch-ui][data-touch-small]:has(.disc-toggle.inspect-act) .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); }
 }
 /* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
    (they read at 4-6 px). */

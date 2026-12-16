@@ -233,3 +233,10 @@ describe('R-PHONE-CRISP-01: the enlarged card loads its full-resolution art on a
     expect(ti).toMatch(/const unpress = \(\): void => \{ if \(pressed\) \{ dropUpgrade\(\);/);
   });
 });
+
+it('R-TOUCH-TAPINSPECT-01: on a phone the enlarged card has one size and place, whatever it was opened from (owner 2026-12-16)', () => {
+  const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
+  const rules = css.split('\n').filter((l) => l.includes('[data-touch-small]') && /\.inspect-card \{/.test(l));
+  expect(rules).toHaveLength(1);
+  expect(rules[0]).not.toContain('inspect-act');
+});

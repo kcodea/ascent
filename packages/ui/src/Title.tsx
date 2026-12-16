@@ -16,7 +16,7 @@ import { abandonWarningOf, withAbandonWarning } from './rank/ratedRun';
 import { DUOS_CONFIRM_TEXT, DUOS_CONFIRM_TITLE, RANKED_CONFIRM_EXIT_MS, RANKED_CONFIRM_NO, RANKED_CONFIRM_TEXT, RANKED_CONFIRM_TITLE, RANKED_CONFIRM_YES } from './rank/rankedEntry';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { warmRankedGate } from './rankedGate/RankedGate';
-import { cancelRankedGate, requestRankedGate } from './rankedGate/rankedGateController';
+import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from './rankedGate/rankedGateController';
 import { revealForPending } from './locationReveal/startPractice';
 import { IconHelm, MenuMedal } from './menuIcons';
 import { cratesVisible, packsVisible, useProgression } from './progression/progressionStore';
@@ -265,7 +265,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       userId: promptUserId,
       onMainMenu: showTitle && titleView === 'menu' && !pageOpen && !gameMenuOpen,
       newPlayer: !learn || learn === 'not_started',
-      otherDialog: tutorialPrompt || !!rankedConfirm || portraitGate || editing || avatarPickerOpen || practiceOpen,
+      otherDialog: tutorialPrompt || !!rankedConfirm || rankedGateInFlight() !== null || portraitGate || editing || avatarPickerOpen || practiceOpen,
       hasSavedRun: !!savedRun,
     })) setAncientsPrompt(true);
   }, [ancientsPrompt, promptUserId, showTitle, titleView, pageOpen, gameMenuOpen, tutorialPrompt, rankedConfirm, portraitGate, editing, avatarPickerOpen, practiceOpen, savedRun]);

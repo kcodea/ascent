@@ -8104,7 +8104,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'On touch, a tap on a Shop, board, hand or fight card opens Inspect; holding one never does',
     statement:
       'On a touch device a short tap on a card opens its enlarged Inspect view: the Shop, your board and hand, both '
-      + 'sides in a fight, a scouted board, the Compendium. While it is open, the next tap ANYWHERE closes it, the enlarged card itself included; only its Buy or Pick button does something else. A Shop card\x27s view has Buy. A finger held on one of those '
+      + 'sides in a fight, a scouted board, the Compendium. While it is open, the next tap ANYWHERE closes it, the enlarged card itself included; only its Buy or Pick button does something else. On a phone the enlarged card has one size and place wherever it was opened from, the Shop\x27s. A Shop card\x27s view has Buy. A finger held on one of those '
       + 'cards does nothing: no Inspect, no buy when it lifts without moving, and holding then moving is an ordinary drag '
       + '(buy, play, sell). A choice option (a Discover, Choose One or hero power offer card, a Runeforge rune) is the '
       + 'exception: its tap picks it and its hold inspects it (R-TOUCH-TAPSELECT-01). Long-press stays for everything that is not a card (emotes on your '
@@ -8113,6 +8113,7 @@ export const FOUNDATION_RULES: GameRule[] = [
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16 (on his iPhone)', quote: "When inspecting a card from shop it looks perfect. When inspecting a card from your warband it's too low. Mimic exactly the shop position" },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'clicking inspects a card, clicking again ANYWHERE should uninspect the card. currently if you click on the card, it expands it even further' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-25 (after testing main on his real iPhone)', quote: 'on mobile -> holding on a minion shouldnt do the inspect, only tapping should.' },
       { kind: 'code', ref: 'packages/ui/src/touchInput.ts (NO_HOLD, isHeldRelease, tapInspectAllowed, clickAsPick); packages/ui/src/Card.tsx (onClick); packages/ui/src/RuneCard.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/runeInspectStore.ts; packages/ui/src/Inspect.tsx (act)' },

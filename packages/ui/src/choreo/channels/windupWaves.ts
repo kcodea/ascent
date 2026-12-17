@@ -1,6 +1,7 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../compile';
 import { struckUidsIn } from '../cardFx';
+import { runeOfHit } from './runeHits';
 import { defenderOf, ownStrikeAt } from './rallyFired';
 import { wardGainSplitEnd } from '../hitReactions';
 
@@ -67,7 +68,7 @@ export function passSettleMs(
   if (!shown || shown.primary.wave === undefined) return 0;
   for (let i = shown.start; i < shown.end; i++) {
     const e = events[i];
-    if (e?.type !== 'dmg' || e.wave === undefined || typeof e.source !== 'string') continue;
+    if (e?.type !== 'dmg' || e.wave === undefined || typeof e.source !== 'string' || runeOfHit(e) !== null) continue;
     const b = resolve(cardIds.get(e.source) ?? null, shown.kind);
     return b?.fanOut === 'pass' ? Math.max(0, b.settleMs ?? 0) : 0;
   }
@@ -88,7 +89,7 @@ export function scenePassOf(
   if (!moment || moment.primary.wave === undefined) return null;
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
-    if ((e?.type !== 'dmg' && e?.type !== 'shield') || e.wave === undefined || typeof e.source !== 'string') continue;
+    if ((e?.type !== 'dmg' && e?.type !== 'shield') || e.wave === undefined || typeof e.source !== 'string' || runeOfHit(e) !== null) continue;
     const b = resolve(cardIds.get(e.source) ?? null, moment.kind);
     if (b?.fanOut !== 'pass' || b.scene === undefined) return null;
     return { source: e.source, struck: struckUidsIn(events, moment.start, moment.end) };

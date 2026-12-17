@@ -3,8 +3,9 @@
  * gasket's attack?"* Two attacks, one drawing surface (`fireMesh.ts`), two pictures (`felFireDraw.ts`). This file owns
  * WHEN they play and everything that has to be given back.
  *
- * - Backdraft (`playBurnthrough`, then `burnLand`): launched a beat early, like every thrown hit. `BURN_IMPACT_MS` after
- *   launch its damage beat shows (`runeSpikeLead` in `useCombatReplay`), and that beat bursts it.
+ * - Thrown scenes (`throwScene`, then `thrownLand`): Burnthrough (Backdraft, Tyrant, Pitchforks, Imp Legion, Wildfire)
+ *   and Hellfire's low roar. Launched a beat early, like every thrown hit; `THROWN_IMPACT_MS` after launch the damage
+ *   beat shows (`runeSpikeLead` in `useCombatReplay`), and that beat lands the hit.
  * - Gasket (`gasketInhale`, then `gasketLand`): the replay says when the next pass's damage will show; the pull, the
  *   quiet and the roar are fitted to that moment, and the pass's own beat lands it. If the beat comes early the roar is
  *   brought to its landing; if it comes late the fire waits on its last frame. Each Gilded pass has its own.
@@ -18,7 +19,7 @@
  */
 import { Container } from 'pixi.js';
 import { pixiFx } from '../pixiFx';
-import { BURN, GASKET_TAIL, burnPose, drawBurnthrough, drawGasket, gasketPlan, type Pt, type Victim } from './felFireDraw';
+import { BURN, GASKET_TAIL, burnPose, drawBurnthrough, drawGasket, drawHellfire, gasketPlan, HELL, type Pt, type Victim } from './felFireDraw';
 import { unitSelector } from '../fx/combatAnchors';
 import { FireLayer } from './fireMesh';
 
@@ -53,9 +54,9 @@ class FireStage {
 }
 
 // ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
-/** A Gilded Gasket has two passes on screen at once; a third covers a Backdraft over them. */
-const POOL_WARM = 3;
-const POOL_MAX = 5;
+/** A Gilded Gasket has two passes on screen at once; several Imps or Demons can throw in one beat. */
+const POOL_WARM = 4;
+const POOL_MAX = 7;
 const pool: FireStage[] = [];
 function release(s: FireStage): void {
   s.unmount();
@@ -106,15 +107,18 @@ function run(stage: FireStage, speed: number, length: number, moves: ReadonlyArr
   live.add(finish);
 }
 
-// ───────────────────────────────────────────── BACKDRAFT ─────────────────────────────────────────────
-/** Backdraft's hit, by uid: `gone` is where it stood if it has already left the board. */
-export function burnThrough(from: string | null, targets: readonly string[], gone: RectLike | undefined, speed: number): void {
+// ───────────────────────────────────────────── THROWN: BURNTHROUGH AND HELLFIRE ─────────────────────────────────────────────
+/** The thrown scenes, and when each one's hit is due, from launch (ms at 1x). */
+export type ThrownScene = 'burnthrough' | 'hellfire';
+export const THROWN_IMPACT_MS: Readonly<Record<ThrownScene, number>> = { burnthrough: BURN.impact, hellfire: HELL.impact };
+const THROWN_END_MS: Readonly<Record<ThrownScene, number>> = { burnthrough: BURN.end, hellfire: HELL.end };
+
+/** One volley, by uid: `gone` is where its source stood if that body has already left the board. */
+export function throwScene(scene: ThrownScene, from: string | null, targets: readonly string[], gone: RectLike | undefined, speed: number): void {
   const src = from ? unitEl(from)?.getBoundingClientRect() : undefined;
-  playBurnthrough(src ?? gone ?? null, targets.map(unitEl).filter((el): el is Element => el !== null), speed);
+  playThrown(scene, src ?? gone ?? null, targets.map(unitEl).filter((el): el is Element => el !== null), speed);
 }
 
-/** When Backdraft's hit is due, from launch (ms at 1x). */
-export const BURN_IMPACT_MS: number = BURN.impact;
 /** The struck card's moves, sampled once: it trembles as it burns, then the burst kicks it. */
 const poses = (from: number, to: number): Keyframe[] => Array.from({ length: 25 }, (_, i) => {
   const q = burnPose(from + ((to - from) * i) / 24);
@@ -122,55 +126,61 @@ const poses = (from: number, to: number): Keyframe[] => Array.from({ length: 25 
 });
 let trembleFrames: Keyframe[] | null = null;
 let burstFrames: Keyframe[] | null = null;
-/** The embers on their way: each lands when its damage shows. */
-const burning = new Set<{ targets: readonly Element[]; land: () => void }>();
+/** Hellfire's hit: one small shove. */
+const NUDGE: Keyframe[] = [{ transform: 'scale(1)' }, { offset: 0.2, transform: 'scale(1.05)' }, { transform: 'scale(1)' }];
+/** The volleys on their way: each lands when its damage shows. */
+const flying = new Set<{ targets: readonly Element[]; land: () => void }>();
 
-/** Burn each target open. `from` is Backdraft's card, or where it stood (null: the ember falls on the target). The burst
- *  waits for `burnLand`, so the hit, the number and the Health change are one moment however late the beat is. */
-export function playBurnthrough(from: RectLike | null, targets: readonly Element[], speed = 1): void {
+/** Throw a scene at each target. `from` is the source's card, or where it stood (null: it falls on the first target).
+ *  The hit waits for `thrownLand`, so it, the number and the Health change are one moment however late the beat is. A
+ *  target two volleys of one beat share burns open ONCE: the later volley only adds its ember. */
+export function playThrown(scene: ThrownScene, from: RectLike | null, targets: readonly Element[], speed = 1): void {
   if (!usable(speed) || targets.length === 0) return;
   const rects = targets.map((el) => el.getBoundingClientRect());
   if (rects.some((r) => r.width <= 0)) return;
+  const impact = THROWN_IMPACT_MS[scene], end = THROWN_END_MS[scene], burn = scene === 'burnthrough';
   const k = rects[0]!.width / CARD_W, hits: Victim[] = rects.map((r) => ({ ...centre(r, k), close: 0 }));
   const S = from && from.width > 0 ? centre(from, k) : { x: hits[0]!.x, y: hits[0]!.y - 260 };
+  const shared = targets.map((el) => { for (const f of flying) if (f.targets.includes(el)) return true; return false; });
   const stage = pool.pop() ?? new FireStage();
   stage.mount(k);
   trembleFrames ??= poses(0, BURN.impact - 0.01);
   burstFrames ??= poses(BURN.impact, BURN.end);
-  const moves: Array<Animation | null> = targets.map((el) => move(cardOf(el), trembleFrames!, BURN.impact, speed, 'forwards'));
-  let t = 0, hit = false, late = 0;
+  const moves: Array<Animation | null> = burn ? targets.map((el, i) => (shared[i] ? null : move(cardOf(el), trembleFrames!, BURN.impact, speed, 'forwards'))) : [];
+  let t = 0, hit = false, drawn = false, late = 0;
   const me = {
     targets,
     land: (): void => {
-      hit = true; t = BURN.impact; burning.delete(me);
+      hit = true; t = impact; flying.delete(me);
       for (const a of moves) a?.cancel();
-      for (const el of targets) if (!leaving(el)) moves.push(move(cardOf(el), burstFrames!, BURN.end - BURN.impact, speed));
+      targets.forEach((el, i) => { if (!shared[i] && !leaving(el)) moves.push(burn ? move(cardOf(el), burstFrames!, end - impact, speed) : move(cardOf(el), NUDGE, 190, speed)); });
     },
   };
-  burning.add(me);
-  let seen = false;
-  run(stage, speed, BURN.end + LATE_MS, moves, (dt) => {
-    if (hit && !seen) { seen = true; benchLanded('backdraft'); } else t += dt; // the burst's first frame is drawn at its brightest
-    if (!hit && t >= BURN.impact) { // the damage is not up yet: the card holds, burnt open
-      late += t - BURN.impact;
-      t = BURN.impact - 0.01;
+  flying.add(me);
+  run(stage, speed, end + LATE_MS, moves, (dt) => {
+    if (hit && !drawn) { drawn = true; benchLanded(scene); } else t += dt; // the hit's first frame is drawn at its brightest
+    if (!hit && t >= impact) { // the damage is not up yet: wait on the frame before it
+      late += t - impact;
+      t = impact - 0.01;
       if (late > LATE_MS) return false;
     }
-    if (t >= BURN.end) return false;
+    if (t >= end) return false;
+    if (!burn) { drawHellfire(stage.under.buf, t, S, hits); return true; }
     for (let i = 0; i < hits.length; i++) {
       const h = hits[i]!;
+      if (shared[i]) { if (t < BURN.lands) drawBurnthrough(stage.over.buf, stage.under.buf, t, S, h, i); continue; }
       if (h.close < 1 && hit && leaving(targets[i]!)) h.close = Math.min(1, h.close + dt / 110); // its minion died: the hole shuts with it
       drawBurnthrough(stage.over.buf, stage.under.buf, t, S, h, i);
     }
     return true;
-  }, () => { burning.delete(me); });
+  }, () => { flying.delete(me); });
 }
 
-/** Backdraft's damage on these minions is on screen now: burst every ember that was flying at one of them. */
-export function burnLand(uids: readonly string[]): void {
-  if (burning.size === 0) return;
+/** The damage on these minions is on screen now: land every volley that was flying at one of them. */
+export function thrownLand(uids: readonly string[]): void {
+  if (flying.size === 0) return;
   const els = new Set(uids.map(unitEl));
-  for (const b of [...burning]) if (b.targets.some((el) => els.has(el))) b.land();
+  for (const f of [...flying]) if (f.targets.some((el) => els.has(el))) f.land();
 }
 
 // ───────────────────────────────────────────── GASKET ─────────────────────────────────────────────
@@ -251,7 +261,7 @@ export function clearFelFire(): void {
   for (const end of [...live]) end();
   live.clear();
   pending.clear();
-  burning.clear();
+  flying.clear();
 }
 
 let warmed = false;

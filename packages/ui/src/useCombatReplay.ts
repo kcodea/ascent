@@ -36,7 +36,7 @@ import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
-import { BURN_IMPACT_MS, burnThrough, clearFelFire, gasketBodies, gasketInhale } from './felFire/felFireFx';
+import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
 import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSummons, subscribeSummonHolds, summonHoldVersion } from './fx/summonHold';
@@ -45,7 +45,7 @@ import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBinding
 import { getLungeConfig } from './lungeConfig';
 import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
-import { hasRuneHit, runeHitsIn, throwsThroughHits, type RuneHitGroup } from './choreo/channels/runeHits';
+import { hasRuneHit, runeHitsIn, runeOfHit, throwsThroughHits, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, scenePassOf, wardGainAheadOf, wavesAheadOf } from './choreo/channels/windupWaves';
 import { HIT_REACTION_LEAD_MS, chainEligible, chainTendrilPlan, chainTickCount, hitReactionStart, reactionChainMs, reactionTickStrideMs, reactionTicks, type ReactionTick } from './choreo/hitReactions';
 import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
@@ -69,7 +69,7 @@ import { cardFxScale } from './fx/cardScale';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { createSettlingPoint, settledSlotCenter } from './fx/settledSlot';
 import { SOURCE_CASCADE_MS, sourceCascadeRanks, steppedRevealPlan, type RevealStep } from './choreo/sourceCascade';
-import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, type FxSceneId, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
+import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
 import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
 import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
@@ -1660,7 +1660,7 @@ export function echoWaves(events: CombatEvent[], dyingUid: string, startIdx: num
   const mine = new Set<number>();
   for (let j = startIdx + 1; j < endIdx; j++) {
     const ev = events[j];
-    if (ev?.wave !== undefined && ev.type === 'dmg' && ev.source === dyingUid) mine.add(ev.wave);
+    if (ev?.wave !== undefined && ev.type === 'dmg' && ev.source === dyingUid && runeOfHit(ev) === null) mine.add(ev.wave); // not its Hellfire or Tyrant hits
   }
   if (mine.size === 0) return [];
   const byWave = new Map<number, { uids: string[]; seen: Set<string> }>();
@@ -1766,7 +1766,7 @@ export function unsignalledEchoLaunch(
   let src: string | null = null;
   for (let i = next.start; i < next.end; i++) {
     const ev = events[i];
-    if (ev?.type === 'dmg' && ev.wave !== undefined && typeof ev.source === 'string') { src = ev.source; break; }
+    if (ev?.type === 'dmg' && ev.wave !== undefined && typeof ev.source === 'string' && runeOfHit(ev) === null) { src = ev.source; break; }
   }
   if (!src) return null;
   const binding = echoSprayBinding(cardIds.get(src));
@@ -1803,7 +1803,7 @@ function echoDeliveryLead(shown: Moment | undefined, next: Moment, events: Comba
   let src: string | null = null;
   for (let i = next.start; i < next.end; i++) {
     const ev = events[i];
-    if (ev?.type === 'dmg' && typeof ev.source === 'string') { src = ev.source; break; }
+    if (ev?.type === 'dmg' && typeof ev.source === 'string' && runeOfHit(ev) === null) { src = ev.source; break; }
   }
   if (!src) return 0;
   const binding = echoSprayBinding(cardIds.get(src));
@@ -1914,9 +1914,9 @@ function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, 
 const RUNE_SPIKE_LAUNCH_DELAY_MS = ECHO_RALLY_LAUNCH_DELAY_MS;
 
 /** One thrown volley: who it strikes and what draws it (a def, or a hand-built scene in its place). */
-type RuneVolley = RuneHitGroup & { def: string; scene?: FxSceneId };
+type RuneVolley = RuneHitGroup & { def: string; scene?: ThrownScene };
 /** When a volley connects, from its launch (ms, 1x speed). */
-const volleyImpactMs = (v: RuneVolley): number => (v.scene === 'burnthrough' ? BURN_IMPACT_MS : projectileImpactMs(v.def));
+const volleyImpactMs = (v: RuneVolley): number => (v.scene ? THROWN_IMPACT_MS[v.scene] : projectileImpactMs(v.def));
 
 /** The rune hits in `next` whose binding launches early (`launchOnDeath`), each with its def. Empty for almost every
  *  moment (the cheap `hasRuneHit` scan first). */
@@ -1925,7 +1925,7 @@ export function boundRuneVolleys(next: Moment, events: CombatEvent[]): RuneVolle
   const out: RuneVolley[] = [];
   for (const g of runeHitsIn(next, events)) {
     const b = bindingFor(g.runeId, 'damage');
-    if (b?.launchOnDeath && g.targets.length > 0) out.push({ ...g, def: b.def, ...(b.scene ? { scene: b.scene } : {}) });
+    if (b?.launchOnDeath && g.targets.length > 0) out.push({ ...g, def: b.def, ...(b.scene && b.scene !== 'gasket' ? { scene: b.scene } : {}) });
   }
   return out;
 }
@@ -1966,17 +1966,18 @@ function rememberRuneSourceRects(beat: Moment, events: CombatEvent[], findEl: (u
 /** Throw each rune volley: one launch cue per volley, one spike per struck unit from the volley's source body (on the
  *  struck unit itself when the source has already left the screen: the spike still bursts where it lands), and one
  *  landing cue timed to the connect when the volley dealt damage. Anchors resolve at FIRE time. */
-function scheduleRuneSpikes(volleys: RuneVolley[], speed: number, register: (id: number) => void): void {
+function scheduleRuneSpikes(volleys: RuneVolley[], speed: number, register: (id: number) => void, windupMs = 0): void {
   if (!canPlayDefs() || volleys.length === 0) return;
   const s = speed > 0 ? speed : 1;
-  const delay = RUNE_SPIKE_LAUNCH_DELAY_MS / s;
   for (const v of volleys) {
+    // On a swing (Hellfire) the hits wait for the whole wind-up, so the volley leaves late enough to land as it ends.
+    const delay = Math.max(RUNE_SPIKE_LAUNCH_DELAY_MS, windupMs - volleyImpactMs(v)) / s;
     const fire = (): void => {
       sfx.felSpikeEcho();
       // A source that already left the board (Wildfire's dead enemy, a dead Demon's Hellfire) throws from where it
       // stood: its rect was remembered as it died (`rememberRuneSourceRects`).
       const gone = v.from ? runeSourceRects.get(v.from) : undefined;
-      if (v.scene === 'burnthrough') { burnThrough(v.from, v.targets, gone, s); return; } // Backdraft (R-FELFIRE-FX-01)
+      if (v.scene) { throwScene(v.scene, v.from, v.targets, gone, s); return; } // R-FELFIRE-FX-01
       v.targets.forEach((uid, k) => {
         const live = v.from ? anchorsForUnits(v.from, uid) : null;
         const a = live ?? (gone ? anchorsFromRectToUnit(gone, uid) : null) ?? anchorsForUnits(uid, uid);
@@ -3971,7 +3972,7 @@ export function useCombatReplay(
       }
       // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
       // names; `runeSpikeLead` holds that beat until they connect.
-      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id)));
+      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), beat.primary.type === 'attack' ? getLungeConfig().windupDur * 1000 : 0));
     }
     // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
     // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat

@@ -27,7 +27,7 @@ import { sfx } from '../sfx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
 import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
-import { burnLand, gasketBodies, gasketLand } from '../felFire/felFireFx';
+import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
 import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
@@ -1037,7 +1037,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         const runeStruck = runeHitsIn(moment, ctx.events)
           .filter((g) => bindingFor(g.runeId, 'damage')?.launchOnDeath)
           .flatMap((g) => g.targets);
-        if (runeStruck.length > 0) claimDamageFx(moment.primary.step, runeStruck);
+        // …and a thrown SCENE (R-FELFIRE-FX-01) is told its damage is up, so it lands on this very frame.
+        if (runeStruck.length > 0) { claimDamageFx(moment.primary.step, runeStruck); at(cue, () => thrownLand(runeStruck)); }
       }
       // The ONE-CHANNEL RULE (the same one the Ruby cue applies to the generic buff channels): a Rally is told
       // by `rallyFx`, which scans every rally event in the moment and plays one per PROC at that proc's own
@@ -1093,6 +1094,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
+      // hurt beside a Tyrant) does not also play its own volley.
+      if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;
       if (binding.fanOut === 'damaged' || binding.fanOut === 'struck') {
         // Claim the stock hit-burst for the units this binding will cover, SYNCHRONOUSLY — before `at()`
         // defers anything. Moments are scheduled in log order and the `damage` moment follows its own cast,
@@ -1135,8 +1139,6 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         // beat, but the projectile itself is NOT played here — it launched a beat earlier from the dying body
         // (see `useCombatReplay`'s death handling), and this beat is held back so the damage lands when it
         // connects. So only SCHEDULE the play for the ordinary same-beat case.
-        // A thrown SCENE (Backdraft, R-FELFIRE-FX-01) is told its damage is up, so it bursts on this very frame.
-        if (binding.scene === 'burnthrough' && claimed.length > 0) at(cue, () => burnLand(claimed));
         if (!binding.launchOnDeath) {
           at(cue, () => {
             // The cast's own event carries no target (Bloodbinder emits one `sc` then a damage event per

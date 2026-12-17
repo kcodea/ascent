@@ -221,14 +221,14 @@ export interface FxBinding {
   settleMs?: number;
   /**
    * A hand-built Pixi SCENE that plays INSTEAD of `def` wherever the fight fires this binding (R-FELFIRE-FX-01:
-   * Backdraft's Burnthrough, Gasket's roar). `def` stays as the authored look it replaced: delete `scene` and it is
+   * Backdraft's Burnthrough, Hellfire's low roar, Gasket's roar). `def` stays as the authored look it replaced: delete `scene` and it is
    * back. `also` (Gasket's sound) still plays beside the scene.
    */
   scene?: FxSceneId;
 }
 
 /** The scenes a binding may name. */
-export const FX_SCENES = ['burnthrough', 'gasket'] as const;
+export const FX_SCENES = ['burnthrough', 'hellfire', 'gasket'] as const;
 export type FxSceneId = (typeof FX_SCENES)[number];
 
 /** Every def a binding still plays when its scene (if it has one) has taken over the picture. */

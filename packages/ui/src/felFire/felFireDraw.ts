@@ -152,6 +152,41 @@ export function drawBurnthrough(over: FireBuf, under: FireBuf, t: number, S: Pt,
   smoke(over, m - 120, x, y - 50, 6, 99 + i, 50, 50, 0.42 * (1 - sst(480, 680, m)));
 }
 
+// ───────────────────────────────────────── HELLFIRE'S LOW ROAR ─────────────────────────────────────────
+/** When it reaches the enemies, and when all of it is gone. Short: it can fire on every swing and every death. */
+export const HELL = { impact: 170, end: 520 } as const;
+
+/** One low rush of fire from the Demon to every enemy, all of it BEHIND the minions: no card, stat or number is ever
+ *  covered, so it can fire again and again. Each enemy is lit from behind as it is hit. */
+export function drawHellfire(under: FireBuf, t: number, S: Pt, victims: readonly Pt[]): void {
+  const f = eOut(clamp(t / HELL.impact)), m = t - HELL.impact, r = eIO(seg(m, 0, 170));
+  under.q(K.GLOW, S.x, S.y, 150, 160, 0, 0.5, 0.7 * sst(0, 50, t) * (1 - sst(90, 260, t)), 0.8);
+  for (let i = 0; i < victims.length; i++) {
+    const V = victims[i]!;
+    let dx = V.x - S.x, dy = V.y - S.y;
+    const L = Math.hypot(dx, dy) || 1;
+    dx /= L; dy /= L;
+    const nx = -dy, ny = dx, bow = (R(i, 371) - 0.5) * 0.16 * L, x0 = S.x + dx * 50, y0 = S.y + dy * 50, LL = L - 50;
+    if (r < 1) {
+      for (let k = 0; k < 11; k++) {
+        const v = k / 10, u = lerp(r, f, v), c = Math.sin(Math.PI * u) * bow + Math.sin(u * 8 - t * 0.03 + i) * 6 * u;
+        const tip = Math.sqrt(Math.max(0, 1 - clamp((v - 0.7) / 0.305) ** 2));
+        put(k, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c, (12 + 24 * u) * tip * (0.25 + 0.75 * v), 0.5 + 0.35 * v, 1, 0.1 + 0.45 * sst(0, 150, m) + 0.3 * (1 - v), u);
+      }
+      under.strip(spine, 11, i * 0.31, 0.5 + L * 0.0005, t * 0.004, 0.1);
+    }
+    if (m < 0) continue;
+    under.q(K.GLOW, V.x, V.y, 170, 190, 0, 0.5, 0.95 * Math.exp(-m * 0.011), 0.85);
+    for (let k = 0; k < 9; k++) { // fire jumps out from behind the card, low and short
+      const s = i * 19 + k, p = (m - R(s, 372) * 30) / (170 + 150 * R(s, 373));
+      if (p <= 0 || p >= 1) continue;
+      const a = ((k + R(s, 374)) / 9) * TAU, rim = 0.92 + 0.32 * eOut(p), z = (24 + 20 * R(s, 375)) * (0.6 + 0.6 * eOut(p));
+      under.q(K.FLAME, V.x + Math.cos(a) * 74 * rim, V.y + Math.sin(a) * 92 * rim - 26 * p * p, z, z, a + p, 1 - p, 1, 0.06, s * 1.3, 0.03 + p * 0.78, 1.4, -p * 0.25);
+    }
+    sparks(under, m, V.x, V.y, 5, 480 + i * 3, 640, 260, Math.atan2(dy, dx), 1.4);
+  }
+}
+
 // ───────────────────────────────────────── ONE PASS OF GASKET ─────────────────────────────────────────
 /** How long after the hit (ms at 1x) the fire is gone. */
 export const GASKET_TAIL = 720;

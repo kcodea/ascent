@@ -18,7 +18,7 @@ vi.mock('pixi.js', async (real) => ({ ...(await real<typeof import('pixi.js')>()
 
 import { FireBuf, MAX_PICTURES } from './fireMesh';
 import { BURN, GASKET_TAIL, burnOpen, burnPose, drawBurnthrough, drawGasket, gasketPlan, type GasketScene } from './felFireDraw';
-import { burnLand, BURN_IMPACT_MS, clearFelFire, felFireLive, FEL_FIRE_MAX_SPEED, gasketInhale, gasketLand, playBurnthrough, type GasketBodies } from './felFireFx';
+import { clearFelFire, felFireLive, FEL_FIRE_MAX_SPEED, gasketInhale, gasketLand, playThrown, THROWN_IMPACT_MS, thrownLand, type GasketBodies } from './felFireFx';
 
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const at = (x: number, y: number): Element => {
@@ -96,10 +96,10 @@ describe('fel fire: when it plays, and giving everything back', () => {
   afterEach(() => { clearFelFire(); vi.useRealTimers(); document.body.innerHTML = ''; });
 
   it('Backdraft runs its length and leaves nothing mounted', () => {
-    expect(BURN_IMPACT_MS).toBe(BURN.impact);
-    playBurnthrough(null, [hit('v')], 1);
+    expect(THROWN_IMPACT_MS.burnthrough).toBe(BURN.impact);
+    playThrown('burnthrough', null, [hit('v')], 1);
     expect([felFireLive(), fx.layers]).toEqual([1, 2]);
-    tick(BURN.impact + 50); burnLand(['v']);
+    tick(BURN.impact + 50); thrownLand(['v']);
     tick(16); // the landing frame
     tick(BURN.end - BURN.impact - 10); expect(felFireLive()).toBe(1);
     tick(20);
@@ -107,12 +107,12 @@ describe('fel fire: when it plays, and giving everything back', () => {
   });
 
   it('two Demons dying: the damage beat bursts every ember flying at what it struck, and only those', () => {
-    playBurnthrough(null, [hit('a')], 1);
-    playBurnthrough(null, [hit('b')], 1);
+    playThrown('burnthrough', null, [hit('a')], 1);
+    playThrown('burnthrough', null, [hit('b')], 1);
     tick(BURN.impact - 30);
-    burnLand(['a']);
+    thrownLand(['a']);
     tick(16); tick(300);
-    burnLand(['b']); // its own beat, later: it was waiting
+    thrownLand(['b']); // its own beat, later: it was waiting
     tick(1); tick(BURN.end - BURN.impact - 299);
     expect(felFireLive()).toBe(1); // the first is over, the second still burns
   });
@@ -142,25 +142,25 @@ describe('fel fire: when it plays, and giving everything back', () => {
   });
 
   it('a Skip draws nothing, and a clear ends everything at once', () => {
-    playBurnthrough(null, [at(0, 0)], FEL_FIRE_MAX_SPEED + 1);
+    playThrown('burnthrough', null, [at(0, 0)], FEL_FIRE_MAX_SPEED + 1);
     gasketInhale('a', () => bodies, 650, FEL_FIRE_MAX_SPEED + 1);
     expect(felFireLive()).toBe(0);
-    playBurnthrough(null, [at(0, 0)], 1);
+    playThrown('burnthrough', null, [at(0, 0)], 1);
     gasketInhale('a', () => bodies, 650);
     clearFelFire();
     expect([felFireLive(), fx.layers, fx.ticks.size]).toEqual([0, 0, 0]);
   });
 
   it('a hidden tab (no frame clock) cannot strand a play', () => {
-    playBurnthrough(null, [at(0, 0)], 1);
+    playThrown('burnthrough', null, [at(0, 0)], 1);
     vi.advanceTimersByTime(BURN.end + 400 + 801);
     expect([felFireLive(), fx.layers]).toEqual([0, 0]);
   });
 
   it('when the clock already races, only the launch speed is added', () => {
     fx.scale = 3;
-    playBurnthrough(null, [hit('v')], 3);
-    tick(BURN.impact); burnLand(['v']); tick(1);
+    playThrown('burnthrough', null, [hit('v')], 3);
+    tick(BURN.impact); thrownLand(['v']); tick(1);
     tick(BURN.end - BURN.impact - 10); expect(felFireLive()).toBe(1);
     tick(20); expect(felFireLive()).toBe(0);
   });

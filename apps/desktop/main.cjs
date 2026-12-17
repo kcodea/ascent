@@ -33,6 +33,7 @@ const { clearStarts } = require('./packs.cjs');
 const { installCrashRecording, promptReload } = require('./crashReports.cjs');
 const { createLauncherShell } = require('./launcher/launcherShell.cjs');
 const { gameWindowOptions } = require('./gameWindowOptions.cjs');
+const { isFullscreen, setFullscreen } = require('./fullscreen.cjs');
 const { guardGameWindow } = require('./navigationGuard.cjs');
 const { createAppHandler } = require('./appProtocol.cjs');
 const { PAK_NAME, openPak, pakKey } = require('./gamePak.cjs');
@@ -135,7 +136,8 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 // No application menu at all. `autoHideMenuBar` still reserves the strip and pops it on Alt — which a game
 // does not want, least of all mid-alt-tab — and the default menu binds Ctrl+W / Ctrl+R, both of which are
 // hostile in a game window. F11/F12 below replace the only two entries worth keeping.
-Menu.setApplicationMenu(null);
+// macOS is the exception: there the menu is also what makes Cmd+Q and copy/paste in text fields work, so it keeps those two.
+Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
 
 /**
  * The game window's options (gameWindowOptions.cjs). `behindLauncher`: identical apart from `--ascent-launcher`; the
@@ -165,7 +167,7 @@ function createWindow({ behindLauncher = false } = {}) {
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') {
-      win.setFullScreen(!win.isFullScreen());
+      setFullscreen(win, !isFullscreen(win));
       event.preventDefault();
     } else if (input.key === 'F12') {
       win.webContents.toggleDevTools();
@@ -173,7 +175,12 @@ function createWindow({ behindLauncher = false } = {}) {
     }
   });
 
-  if (!behindLauncher) win.once('ready-to-show', () => win.show());
+  if (!behindLauncher) {
+    win.once('ready-to-show', () => {
+      if (process.platform === 'darwin' && !ANY_SMOKE) setFullscreen(win, true); // not a creation option there
+      win.show();
+    });
+  }
   // The renderer crashed / ran out of memory / was killed: recorded (above), then the player chooses Reload or Quit
   // instead of staring at a white window. A held window that dies before Enter is the launcher's to handle (its loading
   // row offers Try again), never a dialog over an invisible window.
@@ -321,7 +328,7 @@ ipcMain.handle('ascent:get-update-status', () => getUpdateStatus());
 ipcMain.on('ascent:install-update', () => { restartToInstall(app); });
 ipcMain.on('ascent:toggle-fullscreen', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  win?.setFullScreen(!win.isFullScreen());
+  if (win) setFullscreen(win, !isFullscreen(win));
 });
 
 app.whenReady().then(() => {
@@ -352,7 +359,7 @@ app.whenReady().then(() => {
       now: () => performance.now(),
       setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (t) => clearTimeout(t),
       setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (t) => clearInterval(t),
-      fullscreen: !LAUNCHER_SMOKE,
+      fullscreen: !LAUNCHER_SMOKE || process.env.ASCENT_SMOKE_FULLSCREEN === '1',
       // The player's "reduce motion" setting shortens the Enter Ascent screen fade.
       reducedMotion: () => systemPreferences.getAnimationSettings().prefersReducedMotion === true,
       autoEnter: LAUNCHER_SMOKE,
@@ -389,6 +396,5 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+// On macOS too: a game with no window left has nothing to come back to.
+app.on('window-all-closed', () => app.quit());

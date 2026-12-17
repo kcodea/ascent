@@ -93,6 +93,10 @@ describe('R-PHONE-CHOICES-01: a choice fits the phone screen', () => {
 
 describe('R-PHONE-BOARD-READ-01: the pieces round the board are sized for a phone', () => {
   const css = read('touchUi.css');
+  it('Health stays centred however wide its plate is: the shift is the share of its own width that the growth adds', () => {
+    const m = /\.hpbox \{ translate: ([\d.]+)% [^;]+; scale: ([\d.]+); \}/.exec(css);
+    expect(Number(m?.[1])).toBeCloseTo((Number(m?.[2]) - 1) * 50, 5);
+  });
   it('the cost coin is 30% larger, your runes 15%, and the opponent portrait shrinks while its words do not', () => {
     expect(rulesOf(css, 'html[data-touch-ui][data-touch-small] .card .cost')).toContain('scale: 1.3');
     expect(css).toMatch(/var\(--pz-runex\)[^}]*scale: 1\.15/);

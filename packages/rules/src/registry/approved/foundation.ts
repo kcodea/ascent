@@ -22439,6 +22439,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the rune forge background image is not large enough. it needs to be bigger to fit everything in it excecpt the board inspect button. then it can shift up to give the inspect button more space. make the inspect button larger too" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "if possible, scale up the size of the rune cards a bit, this includes the text." },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the text on the ancient cards is too small. also increase the size of the board peak button and make sure its lower down as its blocking some text" },
+      { kind: 'owner-chat', ref: "Owner, 2026-12-17", quote: "make the runeforge background larger. its okif the inspect button is slightly touching it" },
       { kind: 'code', ref: "packages/ui/src/touchUi.css (AN OFFER OF WHOLE CARDS; --pk; .forge-panel::before; .anc-cardx-rule)" },
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). How it looks was judged in photos at 874 x 402 and 667 x 375, in phone emulation; the test pins the phone-only keying and the sizes.",
@@ -22447,7 +22448,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-BOARD-READ-01',
     title: "What stands round the board is large enough to read on a phone, and never over something else",
-    statement: "On a phone the pieces round the board are sized to be read: the cost coin is 30% larger, your runes 15% and your opponent's 20%, and the Gold count on the shop timer is half as large again. In a fight the round number is large and centred over the Summary gem, and the Summary label stands beside its gem at the size of the Freeze label. Your runes stand on the board's gold trim. Your portrait and your opponent's are alike in size, with Health centred under yours. The lobby list is plain rectangles. The Tier label clears the tier gem, and Freeze stands to the right of its own. Desktop is unchanged.",
+    statement: "On a phone the pieces round the board are sized to be read: the cost coin is 30% larger, your runes 15% and your opponent's 20%, and the Gold count on the shop timer is half as large again. In a fight the round number is large and centred over the Summary gem, and the Summary label stands beside its gem at the size of the Freeze label. Your runes stand on the board's gold trim. Your portrait and your opponent's are alike in size, with Health centred under yours whatever the plate shows (with Armor, without, one digit or two). The lobby list is plain rectangles. The Tier label clears the tier gem, and Freeze stands to the right of its own. Desktop is unchanged.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -22458,6 +22459,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the freeze pill has to move over to the right, i may have said left on accident. lets increase the size of the numbers in the coin fuze" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "The health and armor is off center with the hero portrait." },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the tier callout blocks some of the nodes. move it up slightly" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (the plate once his Armor was gone)', quote: 'the health bar is askew- idk why' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the round text on the combat screen a little bigger and nudge it down. make sure its centered with the summary diamond' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the opponent runes are slightly overlapping. give them some space' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the summary tooltip post combat is far too small. lets also increase the round number size on the combat screen' },

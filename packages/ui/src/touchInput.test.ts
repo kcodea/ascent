@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  aimReleaseResolves, createLongPress, inspectActionFor, installTouchInput, isTap, LONG_PRESS_MS, longPressActive,
+  aimReleaseResolves, createLongPress, inspectActionFor, installTouchInput, isTap, LONG_PRESS_MS, longPressActive, longPressTookFinger,
   TAP_SLOP, touchWording,
 } from './touchInput';
 
@@ -125,10 +125,15 @@ describe('installTouchInput: the long-press is the touch right-click', () => {
     expect(longPressActive()).toBe(true);
     pointer('pointerup', card, 50, 50);
     expect(longPressActive()).toBe(false);
+    // A drag hears this release AFTER the long-press does, so the finger must still count as taken (a held card was dropped, sold).
+    expect(longPressTookFinger()).toBe(true);
     card.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(clicks).not.toHaveBeenCalled(); // the release's click: eaten
     card.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(clicks).toHaveBeenCalledTimes(1); // the NEXT one is a real tap
+    pointer('pointerdown', card, 50, 50);
+    expect(longPressTookFinger()).toBe(false); // a new finger drags as ever
+    pointer('pointerup', card, 50, 50);
   });
 
   it("swallows the browser's own long-press contextmenu from a finger (Android), never a mouse right-click", () => {

@@ -313,7 +313,7 @@ html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate
    of the game board right on the gold trim", then "move the runes left more, so their edge is SLIGHTLY overlapping the edge of the board's gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
 /* 15% larger and further left (owner 2026-12-16), but never past the screen's edge on a narrow phone. */
 html[data-touch-ui][data-phone-zoom] { --pz-runex: max(197px, var(--safe-l) - var(--pz-bx) - 55px, 0px - var(--pz-bx) - 42px); }
-html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
+html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 15px; --qb2-y: -98px; --qb3-y: -211px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
 /* YOUR EQUIPMENT stands left of the runes, level with the middle one, and never moves them (owner 2026-12-16: "move the equip to the left of the rune nodes", "those
    shouldnt ever move", "vertically centered with the middle rune node"). The strip between the camera cut-out and the runes is about 60 screen px on every long phone;
    where there is none (an older 16:9 phone: no data-pz-strip, stage.ts) it stands right of your hero. */
@@ -321,10 +321,24 @@ html[data-touch-ui][data-phone-zoom]:not([data-pz-strip]) .statusbar .heropanel.
 html[data-touch-ui][data-pz-strip] .statusbar .heropanel.equipslot { translate: calc(var(--pz-runex) - 217px) -28px; scale: 0.95; transform-origin: 0 0; }
 /* Its name: a pill as wide as the picture, in larger letters. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname { width: calc(124 * var(--u)); height: calc(27 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(19 * var(--u) * var(--eqn-fit, 1)); }
+/* MORE THAN ONE EQUIPMENT: "1/2" under the name, a tap shows the next (owner 2026-12-17). The computer's slide-out list needs a hover, so it stays away. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equiprail { display: none; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .eqnext {
+  position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; z-index: 8; pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 124px; height: 62px; padding: 0 12px;
+  border: 2.5px solid var(--gold); border-radius: 16px; background: linear-gradient(180deg, #16294f, #0b1530); color: var(--gold-lt); font: 800 32px/1 var(--font-ui); white-space: nowrap;
+}
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .eqnext svg { width: 30px; height: 30px; }
+/* No room under it on a narrow phone (the hand starts there): beside it. */
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .statusbar .eqnext { left: calc(100% + 8px); top: 4px; translate: none; }
+/* The hand's empty strip reaches over the Equipment there: only its cards take a finger. */
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) :is([data-zone="hand"], .row.hand) { pointer-events: none; }
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .row.hand .card { pointer-events: auto; }
+/* A long name takes two lines, growing up over the art so nothing under it moves. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname[data-two] { height: calc(42 * var(--u)); margin-top: calc(-15 * var(--u)); font-size: calc(16 * var(--u)); border-radius: calc(12 * var(--u)); text-align: center; white-space: normal; line-height: 1.05; }
 /* What it does, above it while you hold it or aim it, in words the size of a card's. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 350px; max-width: none; box-sizing: border-box; padding: 12px 16px 14px; font-size: 33px; line-height: 1.14; text-align: left; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 300px; max-width: none; box-sizing: border-box; padding: 10px 14px 12px; font-size: 26px; line-height: 1.14; text-align: left; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip { opacity: 1; transition-delay: 0s; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 36px; line-height: 1.1; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 29px; line-height: 1.1; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > .herotip-rule + .herotip-rule { display: none; } /* the uses are on its corner */
 @media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar:has(.equipslot.armed) { z-index: 43; } } /* over the Tier gem and the runes, as a held one is */
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 21.5% -23px; scale: 1.43; } /* 21.5% = half of 1.43 - 1: centred under the portrait however wide the plate is (with Armor, without, one digit) */

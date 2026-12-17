@@ -237,8 +237,12 @@ export function createLongPress(deps: LongPressDeps): LongPress {
 }
 
 let longPress: LongPress | null = null;
-/** True while a finger is down on a long-press that has fired: the drag path refuses to start (Recruit.tsx). */
+/** True while a finger is down on a long-press that has fired. */
 export function longPressActive(): boolean { return !!longPress?.active(); }
+/** Did the LAST finger's long-press fire? Still true through that finger's own release (this module hears the release before the
+ *  drag does), and cleared by the next press. A drag asks this one, or letting go of an open ping menu would drop the card
+ *  wherever the finger had wandered: sold or reordered with nothing seen to move (owner 2026-12-17). */
+export function longPressTookFinger(): boolean { return !!longPress?.fired(); }
 
 let lastTouchEl: Element | null = null;
 /** The element the most recent finger landed on (the card an Inspect was opened from, for its Buy / Pick button). */

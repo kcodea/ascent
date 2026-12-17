@@ -70,7 +70,7 @@ describe('R-PHONE-EQUIP-01: your Equipment beside your runes', () => {
   it('never moves the runes', () => { expect(rulesOf(css, '.equipslot', '.questbadges')).toBe(''); });
   it('what it does shows while it is aimed, larger than on a computer', () => {
     expect(rulesOf(css, PHONE, '.equipslot.armed > .herotip')).toContain('opacity: 1');
-    expect(rulesOf(css, PHONE, '.equipslot > .herotip')).toContain('font-size: 33px');
+    expect(rulesOf(css, PHONE, '.equipslot > .herotip')).toContain('font-size: 26px');
   });
   it('has a seat on a phone with no room beside the runes', () => { expect(rulesOf(css, ':not([data-pz-strip])', '.heropanel.equipslot')).toContain('translate:'); });
 });
@@ -142,5 +142,17 @@ describe('R-PHONE-PLAY-01 and R-PHONE-COLLECTION-BAR-01: Play and the Collection
   });
   it('the Compendium\'s gold trim is drawn over its cards', () => {
     expect(rulesOf(read('partyHome/pages/phCompendium.css'), 'html[data-ph-compact] .phb .book-main::after')).toMatch(/z-index: 2[^}]*pointer-events: none/);
+  });
+  it('a drag asks whether the hold took this finger, its release included', () => {
+    expect(read('Recruit.tsx')).toMatch(/touch \? \(longPressTookFinger\(\) \? Infinity/);
+  });
+  it('more than one Equipment shows a button that steps to the next', () => {
+    const bar = read('StatusBar.tsx');
+    expect(bar).toMatch(/phone && equipOptions\.length > 1 && !equipArmed && \(\s*<button type="button" className="eqnext"/);
+    expect(bar).toContain('equipOptions[(equipAt + 1) % equipOptions.length].equipmentId');
+    const css = read('touchUi.css');
+    expect(rulesOf(css, PHONE, '.statusbar .eqnext')).toContain('pointer-events: auto');
+    expect(rulesOf(css, PHONE, '.statusbar .equiprail')).toContain('display: none');
+    expect(rulesOf(css, PHONE, '.eqname.eqname[data-two]')).toContain('white-space: normal');
   });
 });

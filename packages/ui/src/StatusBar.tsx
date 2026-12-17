@@ -327,6 +327,7 @@ export function StatusBar() {
   const armEquipment = useGame((s) => s.armEquipment);
   const equipOptions = equipmentState(run).available;
   const selectedEquip = selectedEquipment(run);
+  const equipAt = equipOptions.findIndex((g) => g.equipmentId === selectedEquip?.equipmentId); // which of them the slot shows
   const selectedEquipDef = selectedEquipmentDef(run);
   // The SELECTED Equipment's charges: its own once-per-turn charge + the shared bonus pool (owner ruling
   // 2026-09-11). The pool is what makes the number read GREEN — it is above the Equipment's own baseline.
@@ -1635,6 +1636,18 @@ export function StatusBar() {
                 Reveal is CSS (`:hover`/`:focus-within` on the slot) rather than React state — no re-render on
                 a mouse crossing a button, and the transition is transform + opacity only. The rail is a child
                 of the slot so the pointer never leaves the hover target crossing into it. */}
+            {/* A PHONE has no hover to open the rail with, and a tap uses the Equipment, so the count is a button under it: each
+                tap shows the next one, with its description (owner 2026-12-17, R-PHONE-EQUIP-SWAP-01). */}
+            {phone && equipOptions.length > 1 && !equipArmed && (
+              <button type="button" className="eqnext" aria-label={`Next Equipment. Showing ${equipAt + 1} of ${equipOptions.length}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sfx.equipmentSelect(getEquipSlotConfig().selectVolume);
+                  dispatch({ type: 'selectEquipment', equipmentId: equipOptions[(equipAt + 1) % equipOptions.length].equipmentId });
+                }}>
+                <Icon name="refresh" />{equipAt + 1}/{equipOptions.length}
+              </button>
+            )}
             {equipOptions.length > 1 && !equipArmed && (
               <div className="equiprail">
                 {/* The outer box carries the hoverable GAP as padding; this inner one is the visible panel.

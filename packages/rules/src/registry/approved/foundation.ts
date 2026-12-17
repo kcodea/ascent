@@ -7488,18 +7488,20 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(R-TOUCH-TAPSELECT-01, 2026-10-26). Where there is no right-click (a hero select card) it opens the hover view instead. A short tap keeps '
       + 'its old action. '
       + 'Moving past the slop cancels the hold and the drag starts as before, and once the hold has fired that finger '
-      + 'cannot start a drag. The browser\x27s own long-press menu is swallowed so nothing fires twice, the release does '
+      + 'cannot start a drag: not while the menu it opened is up, and not by letting go, so a card under the ping menu is never moved, bought or sold. The browser\x27s own long-press menu is swallowed so nothing fires twice, the release does '
       + 'not also count as a tap, and iOS shows no text selection or callout. Phones that support it give a short '
       + 'vibration when it fires.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-18 (approving the first mobile touch PR from the read-only mobile audit)', quote: 'I added it to Home Screen and the camera line also lines up with some ui elements' },
-      { kind: 'code', ref: 'packages/ui/src/touchInput.ts (createLongPress, installTouchInput, longPressActive); packages/ui/src/Recruit.tsx (dragThreshold); styles.css (.herocard.big.tt-on)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (a card held until the ping menu opened)', quote: 'you should not be able to then drag the card utnil the ping system is removed. currently you can reorder the card, sell it even, while the ping system is up' },
+      { kind: 'code', ref: 'packages/ui/src/touchInput.ts (createLongPress, installTouchInput, longPressTookFinger); packages/ui/src/Recruit.tsx (dragThreshold); styles.css (.herocard.big.tt-on)' },
     ],
     currentBehaviour:
       'Conforms as of 2026-10-18 (fix/mobile-touch-input). Before, Inspect on a card whose tap commits (Discover, Choose '
-      + 'One, hero select), the emote menu and spectator muting were right-click only, so unreachable on an iPhone.',
+      + 'One, hero select), the emote menu and spectator muting were right-click only, so unreachable on an iPhone. Since '
+      + '2026-12-17 the release of a held finger no longer drops the card it had wandered from.',
     example: 'Hold a Discover option: its big view opens with a Pick button. Hold your portrait: the emote menu opens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/touchInput.test.ts'], lastVerifiedAt: '2026-10-18' },
   },
@@ -22462,6 +22464,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (the plate once his Armor was gone)', quote: 'the health bar is askew- idk why' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the round text on the combat screen a little bigger and nudge it down. make sure its centered with the summary diamond' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the opponent runes are slightly overlapping. give them some space' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'the runes need a little more space between them so the counters arent overlapping' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the summary tooltip post combat is far too small. lets also increase the round number size on the combat screen' },
       { kind: 'code', ref: "packages/ui/src/touchUi.css; packages/ui/src/LobbyPanel.tsx (plain); packages/ui/src/lobbyRailDockedLayout.ts" },
     ],
@@ -22484,7 +22487,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-EQUIP-01',
     title: 'On a phone your Equipment stands beside your runes and says what it does while you use it',
-    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. While you hold it or aim it, what it does is written large above it, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
+    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. While you hold it or aim it, what it does is written above it in readable letters, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -22524,5 +22527,19 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). How it looks was judged in photos at 874 x 402 and 667 x 375, in phone emulation; the test pins the phone-only keying and the sizes.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
+    id: 'R-PHONE-EQUIP-SWAP-01',
+    title: 'On a phone a button under your Equipment says how many you have and shows the next one',
+    statement: "On a phone, with two or more Equipment, a button by the Equipment reads which one is shown and how many you have (1/3). Each tap shows the next one and its description, and never uses it. With one Equipment, or while aiming, there is no button. An Equipment's name is always written in full: a long one takes two lines or smaller letters.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'there is no way to see when you have mutiple equipment, nor is there a way to cycle through your options' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'the text description can be smaller for the equip' },
+      { kind: 'code', ref: 'packages/ui/src/StatusBar.tsx (eqnext); packages/ui/src/EquipNamePlate.tsx; packages/ui/src/touchUi.css (.eqnext)' },
+    ],
+    currentBehaviour: "Conforms from 2026-12-17 (feat/phone-game-ui). Checked with real touches in phone emulation at 874 x 402 and 667 x 375: four Equipment cycle and wrap. The tests pin the button's wiring and styles. The computer keeps its slide-out list.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-17' },
   },
 ];

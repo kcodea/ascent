@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { nameFitScale, type EqLook } from './equipLookConfig';
+import { NAME_FIT_MIN, nameFitScale, type EqLook } from './equipLookConfig';
+import { touchUi } from './touchUi';
 
 /**
  * The Equipment's NAME PLATE (owner ask 2026-10-03: "it needs to be able to fit all names etc for the equipment").
@@ -20,9 +21,19 @@ export function EquipNamePlate({ name, look }: { name: string; look: EqLook }): 
       const text = textRef.current;
       if (!plate || !text) return;
       plate.style.setProperty('--eqn-fit', '1');
+      plate.removeAttribute('data-two');
       if (look === 'classic') return; // the Classic pill grows with its text, so there is nothing to fit
       const cs = getComputedStyle(plate);
       const avail = plate.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      if (touchUi().small) {
+        // A PHONE's pill is narrow and its name large: a long name takes two lines, a long single word shrinks further.
+        // (scrollWidth: the text is a flex item that shrinks to the pill, so its offsetWidth never reads as too wide.)
+        const fitAt = nameFitScale(text.scrollWidth, avail, 0.5);
+        const two = fitAt < NAME_FIT_MIN && name.includes(' ');
+        plate.toggleAttribute('data-two', two);
+        plate.style.setProperty('--eqn-fit', String(two ? 1 : fitAt));
+        return;
+      }
       plate.style.setProperty('--eqn-fit', String(nameFitScale(text.offsetWidth, avail)));
     };
     fit();

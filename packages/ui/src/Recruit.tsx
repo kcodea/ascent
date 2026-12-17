@@ -354,7 +354,7 @@ import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, vistaClass
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
-import { aimReleaseResolves, longPressActive, tapSlopPx } from './touchInput';
+import { aimReleaseResolves, longPressTookFinger, tapSlopPx } from './touchInput';
 import { heroAimRefusesGolden } from './aimTargetRules';
 import { touchBuyLine, touchUi } from './touchUi';
 import { GOD_ROUND_KEY, GodRoundPrompt, loadGodRound } from './godMode/GodRoundPrompt';
@@ -5150,7 +5150,7 @@ export function Recruit() {
     // A finger always wobbles: below TAP_SLOP a touch stays a TAP (inspect / pick), never a micro-drag. Mouse keeps
     // the DEV-tuned threshold (0 = engage at once). Screen px on purpose: the slop is a physical distance.
     // A fired LONG-PRESS (Inspect / emotes, R-TOUCH-LONGPRESS-01) owns the rest of that finger: no drag starts under it.
-    const dragThreshold = (): number => (touch ? (longPressActive() ? Infinity : Math.max(tapSlopPx(), getDragFeel().threshold)) : getDragFeel().threshold);
+    const dragThreshold = (): number => (touch ? (longPressTookFinger() ? Infinity : Math.max(tapSlopPx(), getDragFeel().threshold)) : getDragFeel().threshold);
     endSessionRef.current?.(); // never two sessions at once
     const token = ++dragSessionSeq.current;
     dragStore.pos = null;

@@ -12,7 +12,9 @@ Mike gave live feedback on a phone test build and each round shipped to the same
 - **The mode panel dims the side menu by itself**: the menu is in another stacking context, so the page's dimmer cannot cover it.
 - Only phones change. Every rule is keyed to `data-touch-small`, `data-phone-zoom` or the side menu.
 
+A card held until the ping menu opened could still be dropped (moved, sold) by letting go: the long press reset itself on the release before the drag read it. The drag now asks `longPressTookFinger()`, which stays true through that release.
+
 Not reviewed on a phone yet: the fight summary and the end-of-game results. A full ten-card hand covers the hero on the smallest iPhone.
 
-Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01, R-PHONE-EQUIP-01,
+Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01, R-PHONE-EQUIP-01, R-PHONE-EQUIP-SWAP-01,
 R-PHONE-BOARD-READ-01, R-PHONE-PLAY-01, R-PHONE-COLLECTION-BAR-01.

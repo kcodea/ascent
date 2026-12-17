@@ -296,6 +296,7 @@ html[data-ph-compact] .phh-name { font-size: calc(24 * var(--phu)); }
 
 /* ── IN A GAME: the same page, over the match. It paints its own full screen; there is no nav above it. ── */
 .ph-bookpage.phb-ov { padding-top: 0; }
+html[data-ph-side] .ph-bookpage.phb-ov { --ph-side-w: var(--safe-l, 0px); padding-left: var(--safe-l, 0px); }
 /* The shell's backdrop paints under everything and pages are transparent over it, so whatever the book opened on steps aside. */
 html[data-ph-book] :is(.ph, .lbpage, .modepick) { visibility: hidden; }
 .phb-ov .ph-steady { position: absolute !important; z-index: 0 !important; }

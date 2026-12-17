@@ -30,6 +30,24 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/loanDeathWatchers.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
 
+  {
+    id: 'R-LOAN-PLAY-01',
+    title: 'Funeral on Loan: the borrowed minion counts as played',
+    statement:
+      'Playing the minion Discovered by Funeral on Loan is a real play, even though it dies at once. Quest minions '
+      + '("play 5 Demons"), the runes and meters that count the minions you play by type, and every "whenever you play '
+      + 'a <type>" effect count it once, when it lands and before it dies.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16 (player bug report the owner forwarded)', quote: 'Playing a minion from the spell that gives an echo but dies on play doesn\'t count as playing for the purposes of the "play X minion" quests.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts landBorrowed, countMinionPlay, fireMinionPlayWatchers (shared with playCard)' },
+    ],
+    contentIds: ['funeralonloan'],
+    currentBehaviour: 'Conforms since 2026-12-16 (fix/borrowed-counts-as-played). Before, only the all-cards meter and playedThisTurn counted it. The report names Quests; the runes and watchers are a builder reading of the same rule. Orbit and "when you summon" effects still ignore the borrowed body.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/borrowedEcho.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+
   // ── Per-instance temporal windows (Docbot handoff §5.0, owner rulings 2026-08-26) ──────────────────────
   {
     id: 'R-AVWIN-01',

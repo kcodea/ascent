@@ -105,11 +105,16 @@ interface Particle {
   peakAlpha: number; // opacity at birth; fades to 0 over life (smoke is semi-transparent)
   gravity: number;   // downward accel px/sec² (coins arc up then fall); 0 = none
   stretchX: number;  // X-axis scale multiplier (1 = uniform) — elongates streak wisps along their heading
+  ride: Ride | null; // the sliding slot this particle belongs to (an Echo's poof), or null = it stays where it was born
 }
+
+/** How far a sliding slot has moved since an effect was born on it (`slotFollow.ts`), read at most once per frame and shared
+ *  by everything that rides it. */
+interface Ride { read: () => number; dx: number; frame: number }
 
 /** A live Echo (Deathrattle) skull "pop" — the purple glowing ☠ scaling in with an elastic overshoot over an
  *  additive glow sprite; when its pop+hold elapses it POOFS into smoke + embers (see `burstSkull`). */
-interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; }
+interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; ride: Ride | null; }
 
 /** One live CRITICAL-STRIKE flourish (Commander Impala's CR). The one-shot burst (core flash / shockwave /
  *  sparks) fires as fire-and-forget particles at birth; the three PERSISTENT-for-a-beat elements — the bold
@@ -2207,8 +2212,10 @@ class FxController {
 
   /** Echo (Deathrattle) death FX: a purple glowing ☠ pops up over the dying unit, holds, then POOFS — the
    *  skull dissolves outward as a purple flash pulses, a smoke plume blasts out, and glowing embers scatter.
-   *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built. */
-  deathrattle(x: number, y: number, size: number): void {
+   *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built.
+   *  `slide` (combat) = how far the unit's slot has moved since: the skull and its whole poof ride it
+   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). */
+  deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null): void {
     if (!this.ready || !this.skullTex || !this.glowTex || !this.layer) return;
     const scale = (size * DR_SKULL_SCALE) / this.skullSrcW; // maps the padded skull texture → display px
     const sprite = this.pool.pop() ?? new Sprite();
@@ -2234,7 +2241,7 @@ class FxController {
     glow.visible = true;
     this.layer.addChild(glow); // behind…
     this.layer.addChild(sprite); // …the skull
-    this.skullPops.push({ sprite, glow, x, y, scale, age: 0 });
+    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, ride: slide ? { read: slide, dx: 0, frame: -1 } : null });
     this.wake();
   }
 
@@ -2242,14 +2249,14 @@ class FxController {
    *  a purple smoke plume blasts outward, and glowing embers scatter — all fire-and-forget particles. No
    *  fragments, no splinters, no gravity: this is a magical poof, not a shatter. */
   private burstSkull(s: SkullPop): void {
-    const { x, y, scale } = s, disp = scale * this.skullSrcW;
+    const { x, y, scale, ride } = s, disp = scale * this.skullSrcW;
     const g = this.glowTex!;
     sfx.skullBurst(); // fired exactly as the skull goes
 
     // 1) the skull itself dissolves — scales up and fades. Without this it would simply vanish; THIS is the poof.
     this.spawn(this.skullTex!, {
       x, y, vx: 0, vy: -14, drag: DR_DRAG_DISSOLVE, life: DR_DISSOLVE_MS,
-      fromScale: scale, toScale: scale * DR_DISSOLVE_GROW, spin: 0, tint: 0xffffff, blend: 'normal', peakAlpha: 1,
+      fromScale: scale, toScale: scale * DR_DISSOLVE_GROW, spin: 0, tint: 0xffffff, blend: 'normal', peakAlpha: 1, ride,
     });
 
     // 2) the flash at the moment it goes
@@ -2257,7 +2264,7 @@ class FxController {
       this.spawn(g, {
         x, y, vx: 0, vy: 0, drag: 1, life: DR_FLASH_MS,
         fromScale: disp * 0.006 * DR_FLASH_SIZE * DR_GLOW_K, toScale: disp * 0.016 * DR_FLASH_SIZE * DR_GLOW_K,
-        spin: 0, tint: DR_GLOW, blend: 'add', peakAlpha: 0.75,
+        spin: 0, tint: DR_GLOW, blend: 'add', peakAlpha: 0.75, ride,
       });
     }
 
@@ -2272,7 +2279,7 @@ class FxController {
         fromScale: disp * 0.004 * (0.7 + Math.random() * 0.5) * DR_GLOW_K,
         toScale: disp * 0.012 * (0.7 + Math.random() * 0.6) * DR_GLOW_K,
         spin: (Math.random() - 0.5) * 1.2, tint: Math.random() < 0.5 ? DR_SMOKE_A : DR_SMOKE_B,
-        blend: 'normal', peakAlpha: 0.34 * (0.8 + Math.random() * 0.4),
+        blend: 'normal', peakAlpha: 0.34 * (0.8 + Math.random() * 0.4), ride,
       });
     }
 
@@ -2284,7 +2291,7 @@ class FxController {
         x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         drag: DR_DRAG_EMBER, gravity: 0, life: DR_EMBER_LIFE * (0.7 + Math.random() * 0.6),
         fromScale: disp * 0.0045 * (0.6 + Math.random() * 0.8) * DR_GLOW_K, toScale: 0.001,
-        spin: 0, tint: Math.random() < 0.5 ? DR_EMBER_A : DR_EMBER_B, blend: 'add', peakAlpha: 1,
+        spin: 0, tint: Math.random() < 0.5 ? DR_EMBER_A : DR_EMBER_B, blend: 'add', peakAlpha: 1, ride,
       });
     }
   }
@@ -3086,8 +3093,8 @@ class FxController {
   private spawn(
     tex: Texture,
     // `maxLife` is derived (spawn sets it to cfg.life) — omitting it here is what lets every call site skip it.
-    cfg: Omit<Particle, 'sprite' | 'peakAlpha' | 'gravity' | 'stretchX' | 'maxLife'> &
-      { tint: number; blend?: BLEND_MODES; peakAlpha?: number; rotation?: number; gravity?: number; stretchX?: number },
+    cfg: Omit<Particle, 'sprite' | 'peakAlpha' | 'gravity' | 'stretchX' | 'maxLife' | 'ride'> &
+      { tint: number; blend?: BLEND_MODES; peakAlpha?: number; rotation?: number; gravity?: number; stretchX?: number; ride?: Ride | null },
   ): void {
     const layer = this.layer;
     if (!layer) return;
@@ -3104,7 +3111,7 @@ class FxController {
     sprite.blendMode = cfg.blend ?? 'add';
     sprite.tint = cfg.tint;
     sprite.alpha = peakAlpha;
-    sprite.x = cfg.x;
+    sprite.x = cfg.x + (cfg.ride?.dx ?? 0);
     sprite.y = cfg.y;
     sprite.scale.set(fromScale * (cfg.stretchX ?? 1), fromScale);
     sprite.rotation = cfg.rotation ?? 0;
@@ -3115,6 +3122,7 @@ class FxController {
       life: cfg.life, maxLife: cfg.life, fromScale, toScale, spin: cfg.spin, peakAlpha,
       gravity: (cfg.gravity ?? 0) * fx,
       stretchX: cfg.stretchX ?? 1,
+      ride: cfg.ride ?? null,
     });
   }
 
@@ -3146,7 +3154,14 @@ class FxController {
     try { this.updateInner(ticker); } catch (e) { reportFxFault(this.simLabel, e); } finally { perfMonitor.end(); }
   };
 
+  private frame = 0;
+  private rideX(r: Ride): number {
+    if (r.frame !== this.frame) { r.frame = this.frame; r.dx = r.read(); }
+    return r.dx;
+  }
+
   private updateInner(ticker: Ticker): void {
+    this.frame++;
     const dtMs = ticker.deltaMS * this.timeScale;
     this.runExtraUpdaters(dtMs); // a def applies the slow rate itself (playDef): some updaters read the fight's speed
     const dt = (dtMs * fxSlowRate()) / 1000;
@@ -3181,7 +3196,7 @@ class FxController {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       const s = p.sprite;
-      s.x = p.x;
+      s.x = p.ride ? p.x + this.rideX(p.ride) : p.x;
       s.y = p.y;
       s.rotation += p.spin * dt;
       const sc = p.fromScale + (p.toScale - p.fromScale) * t;
@@ -3194,6 +3209,7 @@ class FxController {
     for (let i = this.skullPops.length - 1; i >= 0; i--) {
       const sp = this.skullPops[i]!;
       sp.age += dtMs;
+      if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.rideX(sp.ride);
       if (sp.age < DR_POP_MS + DR_HOLD_MS) {
         const k = Math.min(1, sp.age / DR_POP_MS);
         const e = k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k - 0.075) * (2 * Math.PI / 0.32)) + 1; // elastic-out

@@ -292,15 +292,22 @@ html[data-touch-ui][data-phone-zoom] .zone[data-zone='hand'] { --bar-y: calc(var
    the hand resting lower (a finger still pops a card up whole), and the corner squares in one row under the rail. */
 html[data-touch-ui][data-phone-zoom] .statusbar .hero { translate: calc(92px + max(0px, -54px - var(--pz-bx))) calc(-134px + max(0px, var(--lvh, 100dvh) - 883px)); scale: var(--pz-hero-s, 0.7); }
 html[data-touch-ui][data-phone-zoom] .combatopp { --hd-opp-y: 84px; }
+/* The foe's portrait steps down with yours, and their runes stand clear of it (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop { scale: 0.8; transform-origin: 50% 12%; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop > :is(.combatopp-name, .combatopp-hp, .combatopp-tier) { scale: 1.25; } /* the words keep their size */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop > .combatopp-tier { translate: 0 calc(5 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp { --orunes-y: -26px; }
 /* THE LEFT COLUMN: your three runes, evenly spaced, with an equipped Rune's button under them, on one line above the hero:
    beside the board where there is room, else as near the screen's edge as the cut-out allows. `--pz-col` is that line, box px. */
 html[data-touch-ui][data-phone-zoom] { --pz-col: max(var(--safe-l) + 72px - var(--pz-bx), 221px); }
-html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 160px) 10px; }
+html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 160px) 36px; }
 /* The runes stand just outside the board's left gold trim, their edge on it, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
    of the game board right on the gold trim", then "move the runes left more, so their edge is SLIGHTLY overlapping the edge of the board's gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
-html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: 246px -74px; }
+/* 15% larger and further left (owner 2026-12-16), but never past the screen's edge on a narrow phone. */
+html[data-touch-ui][data-phone-zoom] { --pz-runex: max(217px, var(--safe-l) - var(--pz-bx) - 35px); }
+html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
 /* ...closer together and higher while an equipped Rune's button stands under them. */
-@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: 246px -228px; } }
+@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: var(--pz-runex) -158px; scale: 1.15; transform-origin: 0 0; } }
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 28.6px -23px; scale: 1.43; }
 /* The run's game-wide buffs (a tap on your portrait), at reading size beside the portrait. */
 html[data-touch-ui][data-phone-zoom] .statusbar .herobuffs-body { scale: 1.3; min-width: calc(190 * var(--u)); }
@@ -319,15 +326,22 @@ html[data-touch-ui] .combatround { margin-top: calc(-22 * var(--u) * (var(--touc
 html[data-touch-ui][data-touch-small] .hcreroll-slot { margin-top: 10px; }
 /* The Discover's Peek stays centred under the cards on a zoomed phone (the plain touch layout moves it to the edge). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act) { top: 79%; left: 50%; }
+/* The Discover on a phone (owner 2026-12-16: "the peek at board button is too small for mobile. also move it down and the discover title up"). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 2.5; top: 87%; white-space: nowrap; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.dce:not(.disc-full) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.07); }
+/* The Tier pill clears the tier gem's socket, and Freeze sits a little nearer its gem (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .tvbwrap .tvb-tierpill { translate: 0 -20px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: -16px 0; }
 /* AN OFFER OF WHOLE CARDS (a Choose One, a hero power Discover): the title and its notes at the top, the cards whole under them (owner
    2026-12-16: "move choose one up and reduce the size of the cards so they fit"). Shares of the screen's height, so every phone agrees. */
 @media (hover: none) and (pointer: coarse) {
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 1.05); translate: 0 calc(var(--lvh, 100dvh) * -0.1); }
-  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.03); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.03); }
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-sub { translate: 0 calc(var(--lvh, 100dvh) * -0.05); }
   /* The hero power Discover lifts its own panel already (`disc-full`), so it comes back down by that much. */
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.disc-full:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { translate: 0 calc(var(--lvh, 100dvh) * 0.206); }
-  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act) { top: 50%; left: calc(100% - 6% - var(--safe-r, 0px)); white-space: nowrap; }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 1.45; top: 50%; left: calc(100% - 8% - var(--safe-r, 0px)); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) .disc-peek-label { max-width: 4.6em; white-space: normal; line-height: 1.15; text-align: center; }
 }
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
 html[data-touch-ui][data-phone-zoom] .fr-btn { padding: calc(14 * var(--u)) calc(28 * var(--u)); }

@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
 import type { Moment } from '../compile';
+import { struckUidsIn } from '../cardFx';
 import { defenderOf, ownStrikeAt } from './rallyFired';
 import { wardGainSplitEnd } from '../hitReactions';
 
@@ -71,4 +72,26 @@ export function passSettleMs(
     return b?.fanOut === 'pass' ? Math.max(0, b.settleMs ?? 0) : 0;
   }
   return 0;
+}
+
+/**
+ * The PASS a moment is, when its dealer's `pass` binding draws it with a scene (Gasket, R-FELFIRE-FX-01): who throws it
+ * and who it strikes (a Ward-blocked minion included). Null for everything else, after one field read. The beat clock
+ * asks this of the beat that is COMING, so the scene can draw in before the damage shows.
+ */
+export function scenePassOf(
+  moment: Moment | undefined,
+  events: CombatEvent[],
+  cardIds: ReadonlyMap<string, string>,
+  resolve: (cardId: string | null, kind: Moment['kind']) => { fanOut?: string; scene?: string } | null,
+): { source: string; struck: string[] } | null {
+  if (!moment || moment.primary.wave === undefined) return null;
+  for (let i = moment.start; i < moment.end; i++) {
+    const e = events[i];
+    if ((e?.type !== 'dmg' && e?.type !== 'shield') || e.wave === undefined || typeof e.source !== 'string') continue;
+    const b = resolve(cardIds.get(e.source) ?? null, moment.kind);
+    if (b?.fanOut !== 'pass' || b.scene === undefined) return null;
+    return { source: e.source, struck: struckUidsIn(events, moment.start, moment.end) };
+  }
+  return null;
 }

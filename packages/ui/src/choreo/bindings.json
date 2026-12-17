@@ -207,7 +207,8 @@
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "dm_felspikes": {
@@ -2017,17 +2018,20 @@
         "also": [
           "sfx-gasket-rally"
         ],
-        "holdMs": 210
+        "holdMs": 210,
+        "scene": "gasket"
       },
       "damage": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
+        "settleMs": 200,
+        "scene": "gasket"
       },
       "shieldPop": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
+        "settleMs": 200,
+        "scene": "gasket"
       }
     },
     "b4_hawg": {

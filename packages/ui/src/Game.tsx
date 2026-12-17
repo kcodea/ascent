@@ -1,6 +1,7 @@
 import { warmHitClatter } from './hitClatter/playMoment';
 import { warmQuestFx } from './questFx/questFx';
 import { warmHandSummonFx } from './handSummonFx';
+import { warmFelFire } from './felFire/felFireFx';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
@@ -277,6 +278,7 @@ export function Game() {
     void ensureDefsReady();
     warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
+    warmFelFire(); // Backdraft and Gasket: the fire's noise painted and its shader compiled before the first one plays
     warmHitClatter(); // a massive hit's thud
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

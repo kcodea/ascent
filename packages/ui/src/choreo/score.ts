@@ -26,7 +26,8 @@ import { fanIntensityFor } from '../fx/fanBudget';
 import { sfx } from '../sfx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
-import { bindingDefIds, bindingFor, sourceBuffDefFor } from './bindings';
+import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
+import { gasketBodies, gasketLand } from '../felFire/felFireFx';
 import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
@@ -1198,9 +1199,12 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         if (moment.primary.wave === undefined || !source) continue;
         const src = source;
         at(cue, () => {
+          // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01): it has been drawing in since before this beat; the
+          // damage is up now, so it lands now.
+          if (binding.scene === 'gasket') gasketLand(String(moment.start), () => gasketBodies(src, struckUidsIn(ctx.events, moment.start, moment.end)), ctx.combatSpeed);
           const anchors = anchorsForUnits(src, src);
           // `also` rides along: the pass's own sound (Gasket's sizzle) lands with the damage, at any combat speed.
-          if (anchors) for (const id of bindingDefIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });
+          if (anchors) for (const id of bindingPlayedIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });
         });
       } else {
         // `primary` (the default, and what an absent `fanOut` means): once, at the moment's own pair.

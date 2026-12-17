@@ -202,7 +202,7 @@ const BINDINGS: Record<string, { def: string }> = {
  * and the easier one to add without telling anyone, and it SHADOWS the kind beneath it — so an unnoticed
  * entry here silences a global effect for one card rather than merely adding to it.
  */
-const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number }>> = {
+const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
   b2_echohorn: { rally: { def: 'echohorn-target-sparkle' }, minionPlayed: { def: 'sfx-vo-b2-echohorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-echohorn-death', gain: 0.3 } },
   // Florida growls when played from hand, at half level (owner, FX Library By-card save 2026-09-25).
   b2_florida: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-dragon-growl-2', gain: 0.5 }, death: { def: 'sfx-vo-b2-florida-death', gain: 0.3 } },
@@ -251,15 +251,16 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   // Gasket (owner 2026-11-12): the `gasket` def is now the effect ON Gasket himself, played once at the Rally medallion
   // pulse ("its the effect on gasket himself, bind it to on rally"), with its sound as a second def. The board-wide
   // `gasket-burst` plays once per damage pass (`shieldPop` too: a pass led by a Ward pop compiles to that kind).
+  // Since 2026-12-16 (R-FELFIRE-FX-01) the `gasket` scene draws both, in place of the two defs; the sound still plays.
   dm_gasket: {
-    rally: { def: 'gasket', also: ['sfx-gasket-rally'], holdMs: 210 }, // the damage waits for the clip's sizzle (650 ms in)
-    damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200 }, // a breath after the damage, before reactions
-    shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200 },
+    rally: { def: 'gasket', also: ['sfx-gasket-rally'], holdMs: 210, scene: 'gasket' }, // the damage waits for the clip's sizzle (650 ms in)
+    damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' }, // a breath after the damage, before reactions
+    shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' },
   },
   // Set 4 Beasts (owner Workbench exports 2026-10-13): Hawg's self-hit burst; Eatah's Echo ribbon on every Beast it hits.
   b4_hawg: { damage: { def: 'beast-self-damage' } },
   b4_eatah: { damage: { def: 'beast-damage-dealt', fanOut: 'struck', launchOnDeath: true } }, // the Fel Spikes delivery: the ribbon leaves the dying body
-  dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
+  dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
   dm_felspikes: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
   dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)

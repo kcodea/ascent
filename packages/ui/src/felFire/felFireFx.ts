@@ -1,0 +1,255 @@
+/**
+ * FEL FIRE (R-FELFIRE-FX-01, owner 2026-12-16): *"can we use burnthrough for the backdraft minion, and backdraft for
+ * gasket's attack?"* Two attacks, one drawing surface (`fireMesh.ts`), two pictures (`felFireDraw.ts`). This file owns
+ * WHEN they play and everything that has to be given back.
+ *
+ * - Backdraft (`playBurnthrough`): launched a beat early, like every thrown hit. `BURN_IMPACT_MS` after launch its
+ *   damage beat shows (`runeSpikeLead` in `useCombatReplay`).
+ * - Gasket (`gasketInhale`, then `gasketLand`): the replay says when the next pass's damage will show; the pull, the
+ *   quiet and the roar are fitted to that moment, and the pass's own beat lands it. If the beat comes early the roar is
+ *   brought to its landing; if it comes late the fire waits on its last frame. Each Gilded pass has its own.
+ *
+ * A binding asks for one of these with `scene` (`choreo/bindings.json`).
+ *
+ * PERF: plays are POOLED and built at boot (`warmFelFire`); a frame fills two arrays and makes at most two draw calls.
+ * Rects are read once, when a play starts. The FX clock drives everything, so a Skip races it, and a wall-clock end
+ * means a hidden tab cannot strand it. The card moves are transform-only Web Animations added on top of whatever else
+ * moves the card, always cancelled at the end.
+ */
+import { Container } from 'pixi.js';
+import { pixiFx } from '../pixiFx';
+import { BURN, GASKET_TAIL, burnPose, drawBurnthrough, drawGasket, gasketPlan, type Pt, type Victim } from './felFireDraw';
+import { unitSelector } from '../fx/combatAnchors';
+import { FireLayer } from './fireMesh';
+
+/** Above this playback speed (a Skip) nothing is drawn: a whole play would last a frame or two. */
+export const FEL_FIRE_MAX_SPEED = 8;
+/** A minion's width in the units the pictures are drawn in. */
+const CARD_W = 150;
+/** How long (ms at 1x) a roar waits on its last frame for a late damage beat before it gives up. */
+const LATE_MS = 400;
+
+interface RectLike { left: number; top: number; width: number; height: number }
+
+/** A play's two layers: in front of the minions and behind them. */
+class FireStage {
+  readonly over = new FireLayer();
+  readonly under = new FireLayer();
+  private readonly overBox = new Container();
+  private readonly underBox = new Container();
+  private offs: Array<() => void> = [];
+  constructor() { this.overBox.addChild(this.over.mesh); this.underBox.addChild(this.under.mesh); }
+  mount(scale: number): void {
+    this.overBox.scale.set(scale);
+    this.underBox.scale.set(scale);
+    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+  }
+  unmount(): void {
+    for (const off of this.offs) off();
+    this.offs = [];
+    this.over.clear(); this.under.clear();
+  }
+  destroy(): void { this.over.destroy(); this.under.destroy(); this.overBox.destroy(); this.underBox.destroy(); }
+}
+
+// ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
+/** A Gilded Gasket has two passes on screen at once; a third covers a Backdraft over them. */
+const POOL_WARM = 3;
+const POOL_MAX = 5;
+const pool: FireStage[] = [];
+function release(s: FireStage): void {
+  s.unmount();
+  if (pool.length < POOL_MAX) pool.push(s); else s.destroy();
+}
+/** How many stages wait in the pool, and how many plays are running (tests, the bench). */
+export const felFirePooled = (): number => pool.length;
+const live = new Set<() => void>();
+export const felFireLive = (): number => live.size;
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const usable = (speed: number): boolean => typeof document !== 'undefined' && pixiFx.renderer !== null && speed <= FEL_FIRE_MAX_SPEED;
+const centre = (r: RectLike, k: number): Pt => ({ x: (r.left + r.width / 2) / k, y: (r.top + r.height / 2) / k });
+/** Is the minion on its way off the board? (class and tree checks only: no layout is read) */
+const leaving = (el: Element): boolean => !el.isConnected || el.classList.contains('dying') || el.querySelector(':scope > .dying') !== null;
+
+/** A transform the fire adds to a card, on top of whatever else moves it. It runs by itself, off the main thread. */
+function move(el: Element | null, frames: Keyframe[], ms: number, speed: number): Animation | null {
+  if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
+  try { return (el as HTMLElement).animate(frames, { duration: ms / speed, composite: 'add', easing: 'linear' }); } catch { return null; }
+}
+const unitEl = (uid: string): Element | null => document.querySelector(unitSelector(uid));
+const cardOf = (el: Element): Element => el.querySelector('.card') ?? el;
+
+/** Run one play on the FX clock. `step` draws the next `dt` ms (1x) and returns false when it is over. */
+function run(stage: FireStage, speed: number, length: number, moves: ReadonlyArray<Animation | null>, step: (dt: number) => boolean, onEnd?: () => void): void {
+  // The FX clock already carries a Skip's extra speed: what is added here is the fight's own speed at launch.
+  const rate = speed / Math.max(0.01, pixiFx.getTimeScale());
+  let done = false;
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    clearTimeout(wall);
+    stop();
+    for (const a of moves) { try { a?.cancel(); } catch { /* gone with its card */ } }
+    release(stage);
+    live.delete(finish);
+    onEnd?.();
+  };
+  const stop = pixiFx.addUpdater((dtMs) => {
+    if (done) return;
+    stage.over.buf.reset(); stage.under.buf.reset();
+    if (!step(dtMs * rate)) { finish(); return; }
+    stage.over.commit(); stage.under.commit();
+  });
+  const wall = setTimeout(finish, length / speed + 800); // a hidden tab stops the frame clock
+  live.add(finish);
+}
+
+// ───────────────────────────────────────────── BACKDRAFT ─────────────────────────────────────────────
+/** Backdraft's hit, by uid: `gone` is where it stood if it has already left the board. */
+export function burnThrough(from: string | null, targets: readonly string[], gone: RectLike | undefined, speed: number): void {
+  const src = from ? unitEl(from)?.getBoundingClientRect() : undefined;
+  playBurnthrough(src ?? gone ?? null, targets.map(unitEl).filter((el): el is Element => el !== null), speed);
+}
+
+/** When Backdraft's hit lands, from launch (ms at 1x). */
+export const BURN_IMPACT_MS: number = BURN.impact;
+/** The struck card's moves, sampled once. */
+let burnFrames: Keyframe[] | null = null;
+
+/** Burn each target open. `from` is Backdraft's card, or where it stood (null: the ember falls on the target). */
+export function playBurnthrough(from: RectLike | null, targets: readonly Element[], speed = 1): void {
+  if (!usable(speed) || targets.length === 0) return;
+  const rects = targets.map((el) => el.getBoundingClientRect());
+  if (rects.some((r) => r.width <= 0)) return;
+  const k = rects[0]!.width / CARD_W, hits: Victim[] = rects.map((r) => ({ ...centre(r, k), close: 0 }));
+  const S = from && from.width > 0 ? centre(from, k) : { x: hits[0]!.x, y: hits[0]!.y - 260 };
+  const stage = pool.pop() ?? new FireStage();
+  stage.mount(k);
+  burnFrames ??= Array.from({ length: 49 }, (_, i) => {
+    const q = burnPose((i / 48) * BURN.end);
+    return { transform: i === 48 ? 'translate(0px, 0px) scale(1)' : `translate(${q.x.toFixed(2)}px, ${q.y.toFixed(2)}px) scale(${q.s.toFixed(4)})` };
+  });
+  const moves = targets.map((el) => move(cardOf(el), burnFrames!, BURN.end, speed));
+  let t = 0;
+  run(stage, speed, BURN.end, moves, (dt) => {
+    t += dt;
+    if (t >= BURN.end) return false;
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i]!;
+      if (h.close < 1 && t > BURN.impact && leaving(targets[i]!)) h.close = Math.min(1, h.close + dt / 110); // its minion died: the hole shuts with it
+      drawBurnthrough(stage.over.buf, stage.under.buf, t, S, h, i);
+    }
+    return true;
+  });
+}
+
+// ───────────────────────────────────────────── GASKET ─────────────────────────────────────────────
+/** The passes drawing in but not landed yet, by key (one key per pass). */
+const pending = new Map<string, { retime: (landIn: number) => void; land: () => void }>();
+
+/** Everything a pass touches: Gasket, the minions it hits and the ones it spares. */
+export interface GasketBodies { source: Element; victims: readonly Element[]; spared: readonly Element[] }
+
+/** The bodies of a pass, by uid, off the live board: the struck, and everyone else on either side as spared. */
+export function gasketBodies(source: string, struck: readonly string[]): GasketBodies | null {
+  const src = unitEl(source);
+  if (!src) return null;
+  const hit = new Set(struck), victims = struck.filter((uid) => uid !== source).map(unitEl).filter((el): el is Element => el !== null);
+  const spared = [...document.querySelectorAll<HTMLElement>('[data-zone="warband"] .unit[data-uid], [data-zone="tavern"] .unit[data-uid]')]
+    .filter((el) => el.dataset.uid !== source && !hit.has(el.dataset.uid!) && !leaving(el));
+  return { source: src, victims, spared };
+}
+
+/** Start drawing in for a pass whose damage will show `landIn` real ms from now. The same key again re-times it. */
+export function gasketInhale(key: string, bodies: () => GasketBodies | null, landIn: number, speed = 1): void {
+  const was = pending.get(key);
+  if (was) { was.retime(landIn * speed); return; }
+  const b = bodies();
+  if (b) startPass(key, b, Math.max(1, landIn * speed), speed, false);
+}
+
+/** The pass's damage is on screen now: land its roar. A pass nobody drew in for (a seek, an odd trigger) just lands. */
+export function gasketLand(key: string, bodies: () => GasketBodies | null, speed = 1): void {
+  const was = pending.get(key);
+  if (was) { was.land(); return; }
+  const b = bodies();
+  if (b) startPass(key, b, 100, speed, true);
+}
+
+function startPass(key: string, b: GasketBodies, landIn: number, speed: number, landed: boolean): void {
+  if (!usable(speed) || b.victims.length === 0) return;
+  const sr = b.source.getBoundingClientRect(), vr = b.victims.map((el) => el.getBoundingClientRect());
+  const k = vr[0]!.width / CARD_W;
+  if (sr.width <= 0 || k <= 0) return;
+  const scene = { S: centre(sr, k), victims: vr.map((r) => centre(r, k)), spared: b.spared.map((el) => centre(el.getBoundingClientRect(), k)) };
+  const stage = pool.pop() ?? new FireStage();
+  stage.mount(k);
+  let plan = gasketPlan(landIn), t = landed ? plan.land : 0, hit = landed, late = 0;
+  const moves: Array<Animation | null> = [];
+  if (!landed) {
+    // Gasket swells as it fills, holds through the quiet, then kicks out with the roar.
+    const len = plan.land + 320, at = (ms: number): number => Math.min(1, Math.max(0, ms / len));
+    moves.push(move(cardOf(b.source), [
+      { offset: 0, transform: 'scale(1)' }, { offset: at(plan.pullFrom), transform: 'scale(1)', easing: 'ease-in' },
+      { offset: at(plan.quietFrom), transform: 'scale(1.09)' }, { offset: at(plan.roarFrom), transform: 'scale(1.07)', easing: 'ease-out' },
+      { offset: at(plan.roarFrom + 50), transform: 'scale(1.17)', easing: 'ease-in-out' }, { offset: at(plan.land + 130), transform: 'scale(0.98)', easing: 'ease-in-out' },
+      { offset: 1, transform: 'scale(1)' },
+    ], len, speed));
+  }
+  const me = {
+    retime: (ms: number): void => { if (!hit) { plan = gasketPlan(ms); t = 0; late = 0; } },
+    land: (): void => { hit = true; t = plan.land; pending.delete(key); },
+  };
+  if (!landed) pending.set(key, me);
+  run(stage, speed, landIn + LATE_MS + GASKET_TAIL, moves, (dt) => {
+    t += dt;
+    if (!hit && t >= plan.land) { // the damage is not up yet: wait on the last frame before it
+      late += dt;
+      t = plan.land - 0.01;
+      if (late > LATE_MS) return false;
+    }
+    if (t >= plan.land + GASKET_TAIL) return false;
+    drawGasket(stage.over.buf, stage.under.buf, t, scene, plan);
+    return true;
+  }, () => { if (pending.get(key) === me) pending.delete(key); });
+}
+
+// ───────────────────────────────────────────── boot and teardown ─────────────────────────────────────────────
+/** End every play now and give everything back: a seek, a reset, the hard stop, an unmount. */
+export function clearFelFire(): void {
+  for (const end of [...live]) end();
+  live.clear();
+  pending.clear();
+}
+
+let warmed = false;
+/**
+ * WARM-UP, once at boot (`Game.tsx`), so the first play has no long frame: paint the noise, build the pool, and compile
+ * the shader on both canvases. Each step is its own task.
+ */
+export function warmFelFire(): void {
+  if (warmed || typeof document === 'undefined') return;
+  warmed = true;
+  const build = (): void => {
+    if (pool.length < POOL_WARM) pool.push(new FireStage());
+    if (pool.length < POOL_WARM) setTimeout(build, 0);
+  };
+  setTimeout(build, 0);
+  pixiFx.onRendererReady((renderer, slot) => {
+    if (slot === 'above') return;
+    setTimeout(() => {
+      if (pool.length === 0) pool.push(new FireStage());
+      pool[0]![slot === 'under' ? 'under' : 'over'].link(renderer);
+    }, 0);
+  });
+  void pixiFx.ensureUnderSlot();
+  // Loaded lazily, like `handSummonFx`: a static import would pull the hard stop's sfx into every importer.
+  void import('../combatHardStop').then((m) => { m.onCombatHardStop(clearFelFire); });
+}
+
+// DEV / perf bench: how many plays are on screen. Stripped from player builds.
+if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') {
+  (window as unknown as { __ffLive?: () => number }).__ffLive = felFireLive;
+}

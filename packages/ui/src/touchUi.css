@@ -304,7 +304,7 @@ html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate
 /* The runes stand just outside the board's left gold trim, their edge on it, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
    of the game board right on the gold trim", then "move the runes left more, so their edge is SLIGHTLY overlapping the edge of the board's gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
 /* 15% larger and further left (owner 2026-12-16), but never past the screen's edge on a narrow phone. */
-html[data-touch-ui][data-phone-zoom] { --pz-runex: max(217px, var(--safe-l) - var(--pz-bx) - 35px); }
+html[data-touch-ui][data-phone-zoom] { --pz-runex: max(197px, var(--safe-l) - var(--pz-bx) - 55px, 0px - var(--pz-bx) - 42px); }
 html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
 /* ...closer together and higher while an equipped Rune's button stands under them. */
 @media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: var(--pz-runex) -158px; scale: 1.15; transform-origin: 0 0; } }
@@ -329,9 +329,9 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:no
 /* The Discover on a phone (owner 2026-12-16: "the peek at board button is too small for mobile. also move it down and the discover title up"). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 2.5; top: 87%; white-space: nowrap; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.dce:not(.disc-full) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.07); }
-/* The Tier pill clears the tier gem's socket, and Freeze sits a little nearer its gem (owner 2026-12-16). */
+/* The Tier pill clears the tier gem's socket, and Freeze stands clear of its gem, to the right (owner 2026-12-16). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .tvbwrap .tvb-tierpill { translate: 0 -20px; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: -16px 0; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: 36px 0; }
 /* AN OFFER OF WHOLE CARDS (a Choose One, a hero power Discover): the title and its notes at the top, the cards whole under them (owner
    2026-12-16: "move choose one up and reduce the size of the cards so they fit"). Shares of the screen's height, so every phone agrees. */
 @media (hover: none) and (pointer: coarse) {
@@ -375,7 +375,7 @@ html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='
 html[data-touch-ui][data-phone-zoom] .combathud-skip { transform: translate(-50%, -50%) scale(1.3); }
 html[data-touch-ui][data-phone-zoom] .etbwrap .etb-tip { display: none; }
 /* Zoomed phone: the round summary a size up (its labels were 6-7 pt). */
-html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.3; }
+html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.45; }
 
 /* Zoomed phone: the Runeforge keeps its desktop composition (the touch UI's extra forge scale overflowed its frame). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { --vh: 10.8px; scale: calc(var(--pz-vfit, 1) * var(--pz-forge-s, 1.16)); transform-origin: 50% 53%; }
@@ -546,11 +546,11 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top:
 /* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
    (they read at 4-6 px). */
 html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
-html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
-html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbymax { font-size: calc(13px * var(--dk-s, 1)); letter-spacing: 0.02em; }
-html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-hpnum { translate: 9px -50%; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbymax { font-size: calc(13px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-hpnum { translate: 9px -50%; }
 /* Hero names on the rail, larger (owner 2026-12-16: "increase the size of the opponent hero name text on the lobby rail"). */
-html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(45px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(45px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
 html[data-touch-ui][data-phone-zoom] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 
 /* ── THE PAGE SCALE (R-PHONE-PAGESCALE-01, owner report 2026-10-25, a real iPhone: "Mobile looks like this"). A phone
@@ -609,3 +609,15 @@ html[data-touch-ui] :is(.pks-buy, .pks-open) { min-height: 56px; padding: 12px 2
 
 /* The shop's browse tip names right click and the scroll wheel: a finger has neither (it swipes the shelf). */
 html[data-touch-ui] .pks-hint { display: none; }
+/* The opponent's runes larger, each round its own centre (owner 2026-12-16); a slot ring keeps its 1.65 over its rune. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] { --orunes-k: 1.2; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] :is(.combatopp-rune, .combatopp-sheen) { scale: var(--orunes-k); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-runeslots .combatopp-slot { scale: calc(1.65 * var(--orunes-k)); }
+/* The Gold count on the shop timer before its clock starts: large enough to read on a phone (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-n { font-size: calc(20 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-coin { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+/* The fight's round number, and the Summary label once it is over (owner 2026-12-16): the label stands right of its gem, where
+   the Shop has Freeze, and the number has the room above to itself. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatround { font-size: calc(38 * var(--u)); translate: 0 44px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem .sumgem-tip { left: 88%; bottom: auto; top: 50%; translate: 0 -78%; transform: translateX(-12px); font-size: calc(24 * var(--u)); padding: calc(5 * var(--u)) calc(20 * var(--u)); border-radius: 999px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip { transform: none; }

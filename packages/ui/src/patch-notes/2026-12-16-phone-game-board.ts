@@ -8,5 +8,9 @@ export default patchNote({
     'The board fills more of the screen, with the lobby list at the right edge.',
     'Hero Select uses the same hero cards as on a computer.',
     'With a card enlarged, a tap anywhere closes it.',
+    'One menu button at the bottom right holds Friends, the Compendium, Guides and Options.',
+    'Choices fit the screen, and runes, costs, Health and the shop timer are easier to read.',
+    'Tap your portrait to see your game-wide buffs.',
+    'The mode choice has a Confirm button, and the Collection has its own side bar.',
   ],
 });

@@ -26,3 +26,7 @@ pictures as pure functions of time), `felFireFx.ts` (when they play, the pool, c
 - A pass whose hits are told in pieces (a Tyrant cuts in between) is keyed by its wave, so it roars once.
 
 Rule: R-FELFIRE-FX-01.
+
+**Perf trap.** The fire first moved cards with additive `transform` animations (`composite: 'add'`). Chrome runs those on
+the main thread and paints the card again at every size, which queued enough GPU work to stall the next 250 ms. The fire
+now animates `scale` and `translate`, and marks the card `will-change` for the length of the move.

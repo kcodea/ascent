@@ -14,7 +14,7 @@
  *
  * PERF: plays are POOLED and built at boot (`warmFelFire`); a frame fills two arrays and makes at most two draw calls.
  * Rects are read once, when a play starts. The FX clock drives everything, so a Skip races it, and a wall-clock end
- * means a hidden tab cannot strand it. The card moves are transform-only Web Animations added on top of whatever else
+ * means a hidden tab cannot strand it. The card moves are `scale` and `translate` Web Animations added on top of whatever else
  * moves the card, always cancelled at the end.
  */
 import { Container } from 'pixi.js';
@@ -76,10 +76,25 @@ const cardScale = (rects: readonly RectLike[]): number => Math.min(...rects.map(
 /** Is the minion on its way off the board? (class and tree checks only: no layout is read) */
 const leaving = (el: Element): boolean => !el.isConnected || el.classList.contains('dying') || el.querySelector(':scope > .dying') !== null;
 
-/** A transform the fire adds to a card, on top of whatever else moves it. It runs by itself, off the main thread. */
+/** The cards a move holds, with how many. A held card keeps the picture it has while it changes size; the last move to end
+ *  lets go, and it is painted sharp again once. */
+const held = new Map<HTMLElement, number>();
+function hold(el: HTMLElement, by: 1 | -1): void {
+  const n = (held.get(el) ?? 0) + by;
+  if (n > 0) { held.set(el, n); el.style.willChange = 'transform'; } else { held.delete(el); el.style.willChange = ''; }
+}
+/** A move the fire adds to a card, on top of whatever else moves it. It uses `scale` and `translate`, never `transform`: the
+ *  compositor runs those alone, so the card is not painted again at every size (an additive `transform` was, and it stalled). */
 function move(el: Element | null, frames: Keyframe[], ms: number, speed: number, fill: FillMode = 'none'): Animation | null {
   if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
-  try { return (el as HTMLElement).animate(frames, { duration: ms / speed, composite: 'add', easing: 'linear', fill }); } catch { return null; }
+  try {
+    const a = (el as HTMLElement).animate(frames, { duration: ms / speed, easing: 'linear', fill });
+    hold(el as HTMLElement, 1);
+    const off = (): void => { a.onfinish = a.oncancel = null; hold(el as HTMLElement, -1); };
+    a.oncancel = off;
+    if (fill === 'none') a.onfinish = off;
+    return a;
+  } catch { return null; }
 }
 const unitEl = (uid: string): Element | null => document.querySelector(unitSelector(uid));
 const cardOf = (el: Element): Element => el.querySelector('.card') ?? el;
@@ -124,12 +139,12 @@ export function throwScene(scene: ThrownScene, from: string | null, targets: rea
 /** The struck card's moves, sampled once: it trembles as it burns, then the burst kicks it. */
 const poses = (from: number, to: number): Keyframe[] => Array.from({ length: 25 }, (_, i) => {
   const q = burnPose(from + ((to - from) * i) / 24);
-  return { transform: i === 24 && to === BURN.end ? 'translate(0px, 0px) scale(1)' : `translate(${q.x.toFixed(2)}px, ${q.y.toFixed(2)}px) scale(${q.s.toFixed(4)})` };
+  return i === 24 && to === BURN.end ? { translate: '0px 0px', scale: '1' } : { translate: `${q.x.toFixed(2)}px ${q.y.toFixed(2)}px`, scale: q.s.toFixed(4) };
 });
 let trembleFrames: Keyframe[] | null = null;
 let burstFrames: Keyframe[] | null = null;
 /** Hellfire's hit: one small shove. */
-const NUDGE: Keyframe[] = [{ transform: 'scale(1)' }, { offset: 0.2, transform: 'scale(1.05)' }, { transform: 'scale(1)' }];
+const NUDGE: Keyframe[] = [{ scale: '1' }, { offset: 0.2, scale: '1.05' }, { scale: '1' }];
 /** The volleys on their way: each lands when its damage shows. */
 const flying = new Set<{ targets: readonly Element[]; land: () => void }>();
 
@@ -239,10 +254,10 @@ function startPass(key: number, b: GasketBodies, landIn: number, speed: number, 
     // still again before the breath after the pass ends (200 ms): its own strike moves the whole minion then.
     const len = plan.land + 170, at = (ms: number): number => Math.min(1, Math.max(0, ms / len));
     moves.push(move(cardOf(b.source), [
-      { offset: 0, transform: 'scale(1)' }, { offset: at(plan.pullFrom), transform: 'scale(1)', easing: 'ease-in' },
-      { offset: at(plan.quietFrom), transform: 'scale(1.09)' }, { offset: at(plan.roarFrom), transform: 'scale(1.07)', easing: 'ease-out' },
-      { offset: at(plan.roarFrom + 50), transform: 'scale(1.17)', easing: 'ease-in-out' }, { offset: at(plan.land + 70), transform: 'scale(0.985)', easing: 'ease-in-out' },
-      { offset: 1, transform: 'scale(1)' },
+      { offset: 0, scale: '1' }, { offset: at(plan.pullFrom), scale: '1', easing: 'ease-in' },
+      { offset: at(plan.quietFrom), scale: '1.09' }, { offset: at(plan.roarFrom), scale: '1.07', easing: 'ease-out' },
+      { offset: at(plan.roarFrom + 50), scale: '1.17', easing: 'ease-in-out' }, { offset: at(plan.land + 70), scale: '0.985', easing: 'ease-in-out' },
+      { offset: 1, scale: '1' },
     ], len, speed));
   }
   const me = {

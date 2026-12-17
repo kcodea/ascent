@@ -325,7 +325,9 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:no
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 1.05); translate: 0 calc(var(--lvh, 100dvh) * -0.1); }
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.03); }
   html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-sub { translate: 0 calc(var(--lvh, 100dvh) * -0.05); }
-  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act) { top: 50%; left: calc(100% - 6% - var(--safe-r, 0px)); }
+  /* The hero power Discover lifts its own panel already (`disc-full`), so it comes back down by that much. */
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.disc-full:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { translate: 0 calc(var(--lvh, 100dvh) * 0.206); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act) { top: 50%; left: calc(100% - 6% - var(--safe-r, 0px)); white-space: nowrap; }
 }
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
 html[data-touch-ui][data-phone-zoom] .fr-btn { padding: calc(14 * var(--u)) calc(28 * var(--u)); }

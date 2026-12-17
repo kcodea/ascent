@@ -911,7 +911,7 @@ describe('rallyFx channel', () => {
     vi.advanceTimersByTime(LEAD());
     expect(mockAnchors).toHaveBeenCalledWith('ech', 'ally');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
     vi.useRealTimers();
   });
 
@@ -1001,7 +1001,7 @@ describe('rallyFx channel', () => {
     const c = baseCtx(events, withCard('ech', 'b2_echohorn'));
     runMomentCues(moment('rally', events), c);
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
   });
 
   /** Guarded before anything is allocated, exactly like `fxDef`/`rubyFx`: headless and pre-`ensureDefsReady`

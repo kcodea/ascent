@@ -642,6 +642,46 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/critBeam.test.ts', 'packages/ui/src/fx/keywordOrigin.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {
+    id: 'R-FEL-SKEWER-01',
+    title: 'Fel Spikes throws a crystal that goes through the minion, and the damage lands with it',
+    statement:
+      'Fel Spikes throws one fel crystal at each minion it hits. The crystal goes through the minion, its tip shows behind the card on the far side, and it shatters. The '
+      + 'struck card is pushed along the shot and held until then. The damage number lands with the hit, also when the '
+      + 'thrower died on its own attack. Both sides look the same, turned over.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the concept sheet', quote: 'i like skewer, branch off and build that too' },
+      { kind: 'owner-chat', ref: 'Owner scope change, 2026-12-17: Skewer is only for the Fel Spikes minion; the five runes get their own look' },
+      { kind: 'code', ref: 'packages/ui/src/fx/skewerDraw.ts; packages/ui/src/fx/primitives/skewer.ts; packages/ui/src/fx/primitives/knock.ts; packages/ui/src/fx/defs/fel-skewer.json; packages/ui/src/useCombatReplay.ts (impactReadMs, echoDeliveryLead)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer), combat only, as before. The runes, Backdraft and Gasket do not use it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-ECHO-LAUNCH-02',
+    title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
+    statement:
+      'When an attacker triggers another minion\'s Echo as it winds up (Echohorn on Fel Spikes), the attacker holds still, '
+      + 'one announcement shows on the Echo\'s minion (the attacker\'s own Rally effect, or the stock skull when it has none), '
+      + 'and that minion throws one volley per trigger. A volley it throws later, as it dies, is thrown once, by its death. Every trigger of a swing looks the same: the signal, then the volley '
+      + '360 ms later, and the attacker does not flash again. The hit, the shake, '
+      + 'the number and the health change happen together, once, when the volley lands. The same on both sides and at '
+      + 'every combat speed.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report, 2026-12-17, Echohorn beside two Fel Spikes', quote: 'the damage instance like seems to come after with a second shake from fel spikes as well, something about it isnt super clean' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, after the first fix', quote: 'im still seeing the double trigger from echohorn, but the second shake is gone' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the same board with Sylus', quote: 'the first trigger of it is perfect, then the second double fires quickly' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (parkedVolleys, onWindupHeld, echoContactsRef, rallyLaunchDelayMs, midSwingRally); packages/ui/src/choreo/channels/float.ts (announcesItself); packages/ui/src/fx/defs/echohorn-target-sparkle.json' },
+    ],
+    contentIds: ['b2_echohorn', 'dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer). Before, the held swing went straight on to the damage and the volley landed about 330 ms after its own numbers, and the trigger showed a purple skull plus three rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echohornVolley.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-RUNE-SPIKE-FX-01',
     title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw their hits from the right body, and each lands as it connects',
     statement:

@@ -24,12 +24,14 @@ import {
 import { activeFilterCount, FilterStack } from '../filterStack';
 import { FILTERS } from '../filterRegistry';
 import { resetShaderPools } from '../shaderPool';
+import { pixiFx } from '../../pixiFx';
 import { prewarmShapeTextures } from '../shapeTextures';
 import { filterPrewarmSteps } from '../filterPrewarm';
 import { linkRibbonShaderOn, prewarmRibbonShaders } from './ribbon';
 import { linkLightningShaderOn, prewarmLightningShaders } from './lightning';
 import { linkBeamShaderOn, prewarmBeamShaders } from './beam';
 import { linkShockwaveShaderOn, prewarmShockwaveShaders } from './shockwave';
+import { prewarmSkewer, resetSkewerPools } from './skewer';
 import './ribbon';
 import './lightning';
 import './beam';
@@ -43,6 +45,7 @@ import './lens';
 import './custom';
 import './targeting';
 import './sound';
+import './knock';
 
 /**
  * GL-link every FX shader source NOW, off the combat path.
@@ -75,6 +78,7 @@ export function fxPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     () => prewarmLightningShaders(renderer),
     () => prewarmBeamShaders(renderer),
     () => prewarmShockwaveShaders(renderer),
+    () => prewarmSkewer(renderer, 'over'),
     ...filterPrewarmSteps(renderer), // the defs' Bloom / Glow / … programs (perf 2026-10-09, `filterPrewarm.ts`)
   ];
 }
@@ -110,6 +114,7 @@ export function slotPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     keep(linkLightningShaderOn),
     keep(linkBeamShaderOn),
     keep(linkShockwaveShaderOn),
+    ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmSkewer(renderer, 'under')] : []), // the fel skewer's tip is drawn there
     ...filterPrewarmSteps(renderer), // a slot canvas is its own context: its filters link cold too
   ];
 }
@@ -128,6 +133,7 @@ registerFxRuntimeHooks({
   resetPools: (): void => {
     resetParticleLayerPool();
     resetShaderPools();
+    resetSkewerPools();
   },
   poolSize: particleLayerPoolSize,
   liveParticles: liveParticleCount,

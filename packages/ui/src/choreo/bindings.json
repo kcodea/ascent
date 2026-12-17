@@ -221,7 +221,7 @@
     },
     "dm_felspikes": {
       "damage": {
-        "def": "fel-spike",
+        "def": "fel-skewer",
         "fanOut": "struck",
         "launchOnDeath": true
       },

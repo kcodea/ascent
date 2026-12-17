@@ -2,7 +2,8 @@
  * The app's board-strength wiring (R-LOBBY-09, 2026-09-30): one background scorer for the session, the rank band
  * the player draws opponents from, and the frozen numbers a finished game records.
  */
-import { STRENGTH_REF_LAST_ROUND, STRENGTH_REF_VERSION, loadStrengthReference, runLongEnough, type RunState, normalizePracticeRank, practiceStrengthBand, strengthBandForDivision, type LobbySeatOptions, type PlayerProfile, type PracticeConfig, type PracticeRank, type RunMode, type StrengthBand } from '@game/sim';
+import type { SetId } from '@game/content';
+import { STRENGTH_REF_LAST_ROUND, strengthRefVersionOf, loadStrengthReference, runLongEnough, type RunState, normalizePracticeRank, practiceStrengthBand, strengthBandForDivision, type LobbySeatOptions, type PlayerProfile, type PracticeConfig, type PracticeRank, type RunMode, type StrengthBand } from '@game/sim';
 import {
   MID_GAME_ROUNDS, ROUND_SETS_LAST_ROUND, finalBoardRoundOf, finalBoardSeatBoards, isMidGameRound, knockedOutSeatBoards, loadRoundSets, midGameSeatBoards, midGameWinsOf, roundWinsOf, winsOfRaw,
   type BoardSnapshot, type MatchRoundStrength, type RunLobby,
@@ -41,14 +42,14 @@ export function finalBoardOf<T extends { wave: number }>(boards: readonly T[] | 
 /** What rides on the final board's row: its carried scores, ONLY when every round from its own + 1 to the last
  *  reference round is there (an incomplete map would make the run look complete to nobody: the SQL treats a run with
  *  a missing round as unscored either way, so send nothing). */
-export function carriedUploadOf(lastWave: number, carried: ReadonlyMap<number, number>): { ref: string; rounds: Record<string, number> } | null {
+export function carriedUploadOf(lastWave: number, carried: ReadonlyMap<number, number>, setId?: SetId): { ref: string; rounds: Record<string, number> } | null {
   const rounds: Record<string, number> = {};
   for (let round = lastWave + 1; round <= STRENGTH_REF_LAST_ROUND; round++) {
     const raw = carried.get(round);
     if (typeof raw !== 'number') return null;
     rounds[String(round)] = raw;
   }
-  return { ref: STRENGTH_REF_VERSION, rounds };
+  return { ref: strengthRefVersionOf(setId), rounds };
 }
 
 /**

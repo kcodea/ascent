@@ -1,4 +1,5 @@
 import type { BoardMinion, Keyword, MinionBuff, Tribe } from '@game/core';
+import type { SetId } from '@game/content';
 import { parseCosmeticSnapshot, type RunCosmeticSnapshot } from '@game/progression';
 import type { BoardSnapshot } from '../snapshot';
 import { driverFor, type LobbySeatState, type RunLobby } from './runLobby';
@@ -189,7 +190,7 @@ export interface MatchDetailsInput {
   selfStrength?: { value: number | null; rounds: readonly MatchRoundStrength[] } | null;
   /** The reference histogram recorded opponents' boards are ranked in, for their per-round strip. Without it (or on
    *  a ref mismatch) an opponent has no strip. */
-  strengthHistogram?: StrengthHistogram | null;
+  strengthHistogram?: StrengthHistogram | null | ((setId: SetId | undefined) => StrengthHistogram | null);
   /** MID GAME round scores by seat id (yours included): the fights won or tied out of 100 on rounds 7, 8 and 9, as
    *  the app's background scorer has them when the record is built (`midGameSeatBoards` names the boards to score).
    *  A seat missing here, or missing a round, gets no Mid Game Strength. */
@@ -285,12 +286,13 @@ function fieldedBoard(lobby: RunLobby, seat: LobbySeatState, round: number): Pre
  * driven by a real recording is read (a generated seat has no scored boards, and rebuilding its driver per round is
  * costly); a round with no scored board is simply absent. Read-only: `prepare` on a recording is a pure lookup.
  */
-function opponentRoundStrength(lobby: RunLobby, seat: LobbySeatState, round: number, hist: StrengthHistogram): MatchRoundStrength[] {
+function opponentRoundStrength(lobby: RunLobby, seat: LobbySeatState, round: number, hist: NonNullable<MatchDetailsInput['strengthHistogram']>): MatchRoundStrength[] {
   if (seat.kind !== 'snapshot' || !driverFor(seat, lobby.setId)?.realPlayer) return [];
   const out: MatchRoundStrength[] = [];
   for (let r = 1; r <= round; r++) {
     const snap = fieldedBoard(lobby, seat, r)?.snapshot;
-    const pct = snap ? pctOf(boardPctAtRound(snap, r, hist)) : undefined;
+    const h = snap ? (typeof hist === 'function' ? hist(snap.setId) : hist) : null;
+    const pct = snap && h ? pctOf(boardPctAtRound(snap, r, h)) : undefined;
     if (pct !== undefined) out.push({ round: r, value: pct });
   }
   return out;

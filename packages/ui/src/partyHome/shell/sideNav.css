@@ -75,7 +75,9 @@ html[data-ph-side] .ph-actions { grid-area: 1 / 2; align-self: stretch; width: 1
 /* One card: START's foot sits level with the card's (owner 2026-12-16: "shift this up a little so the button is even with the player card").
    The card is 1.6 wide to 1 tall, centred in its column, so this is the room left under it. */
 html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions {
-  padding-block: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); }
+  --ph-cardfoot: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); padding-block: var(--ph-cardfoot); }
+/* A note under START hangs below it, so START stays level with the card (owner 2026-12-16). */
+html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions > .ph-side-r { position: absolute; left: 0; right: 0; bottom: var(--ph-cardfoot); width: 100%; translate: 0 calc(100% + 4 * var(--phu)); }
 html[data-ph-side] .ph-actions > .ph-side { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: stretch; align-items: stretch; gap: calc(12 * var(--phu)); padding: 0; }
 html[data-ph-side] .ph-actions > .ph-side:empty { display: none; }
 html[data-ph-side] .ph-actions > .ph-side > .phk-btn { flex: 1 1 auto; margin: 0; height: calc(64 * var(--phu)); }

@@ -1,7 +1,8 @@
 /**
  * THE PHONE'S IN-GAME MENU (owner 2026-12-16: "change this to a hamburger menu that when you click has all the various options
  * in it like friends settings guides etc. take what you did from the main menu 'more' menu as inspiration. Put it in the
- * bottom right"). One button in the bottom right corner opens a sheet with Friends, Guides, the Compendium and Settings.
+ * bottom right"). One button in the bottom right corner opens a sheet with Friends, Guides, the Compendium and Options
+ * (the in-game sheet, whose own tile is Settings, so this one is not called that: owner 2026-12-16).
  *
  * The four corner buttons it stands for stay mounted and own what they do; on a phone they are hidden (phoneGameMenu.css,
  * while `data-phone-menu` is up) and a tile presses its button. Desktop and tablets never mount this.
@@ -10,7 +11,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import compendiumArt from './compendium-book.png';
-import settingsArt from './settings-medallion.png';
 import { totalUnread, useDm } from './friends/dm/dmStore';
 import { useFriends } from './friends/friendsStore';
 import { MenuMedal } from './menuIcons';
@@ -19,6 +19,21 @@ import { stageHost } from './stage';
 import './phoneGameMenu.css';
 
 const press = (sel: string): void => document.querySelector<HTMLElement>(sel)?.click();
+
+/** Three gold sliders: this menu's own sign, so it is not the Settings medallion the next sheet wears. */
+function OptionsIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <defs><linearGradient id="pgm-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a3" /><stop offset="0.5" stopColor="#eab53f" /><stop offset="1" stopColor="#a86a17" /></linearGradient></defs>
+      {[[11, 32], [24, 16], [37, 28]].map(([y, x]) => (
+        <g key={y} stroke="#5d380c" strokeWidth="1.2">
+          <rect x="4" y={y! - 2.6} width="40" height="5.2" rx="2.6" fill="url(#pgm-gold)" />
+          <circle cx={x} cy={y} r="6.2" fill="url(#pgm-gold)" /><circle cx={x} cy={y} r="2.4" fill="#7a4c12" stroke="none" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export function PhoneGameMenu({ onCompendium, onSettings }: { onCompendium: () => void; onSettings: () => void }): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -51,7 +66,7 @@ export function PhoneGameMenu({ onCompendium, onSettings }: { onCompendium: () =
             {tile('Friends', <MenuMedal name="friends" />, () => press('.fdock-btn'), count)}
             {guides && tile('Guides', <MenuMedal name="guides" />, () => press('.guidesbtn'))}
             {tile('Compendium', <img decoding="sync" src={compendiumArt} alt="" draggable={false} />, onCompendium)}
-            {tile('Settings', <img decoding="sync" src={settingsArt} alt="" draggable={false} />, onSettings)}
+            {tile('Options', <OptionsIcon />, onSettings)}
           </div>
         </div>
       )}

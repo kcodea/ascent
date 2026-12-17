@@ -419,3 +419,24 @@ html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.rgp .
 html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.rgp .phk-pagehead .phk-tab { padding-left: calc(11 * var(--phu)); padding-right: calc(11 * var(--phu)); }
 html[data-ph-side][data-ph-side][data-ph-shell] .phk-page.rgp .phk-pagehead .phk-pageactions { gap: calc(6 * var(--phu)); }
 html[data-ph-side][data-ph-side][data-ph-shell] .phk-page.rgp .phk-pagehead .phk-pageactions :is(button, .phk-segbtn) { padding-left: calc(13 * var(--phu)); padding-right: calc(13 * var(--phu)); }
+/* THE COLLECTION's OWN BAR (owner 2026-12-16: "simplify these and put them in a nav bar to the right of the main nav and remove one
+   column of the cosmetic card view"): the categories stand beside the menu, full height, with the two filters as dropdowns at its head. */
+html[data-ph-side] .lbpage:has(.phc-navbar) { --phc-bar-w: calc(236 * var(--phu)); padding-left: calc(var(--ph-side-w) + var(--phc-bar-w)) !important; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-rail.phc-navbar { position: fixed; z-index: 5; left: var(--ph-side-w); top: 0; bottom: 0; width: var(--phc-bar-w, calc(236 * var(--phu))); box-sizing: border-box; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: calc(8 * var(--phu));
+  padding: calc(12 * var(--phu)) 0 calc(14 * var(--phu)); overflow: hidden; touch-action: pan-y; -webkit-mask-image: none; mask-image: none; background: rgba(7, 14, 36, 0.9); box-shadow: inset calc(-1.5 * var(--phu)) 0 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar > .phc-cats { flex: 1 1 0; min-height: 0; flex-direction: column; gap: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row { flex: 1 0 auto; min-height: calc(54 * var(--phu)); max-height: calc(76 * var(--phu)); width: 100%; margin: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row.sel { background: linear-gradient(90deg, rgba(240, 198, 90, 0.26), rgba(240, 198, 90, 0.03)); box-shadow: inset calc(5 * var(--phu)) 0 0 var(--pill-gold, #f6cf5a); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row::before, html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row::after, html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowbar { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowmain { gap: calc(10 * var(--phu)); padding-left: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowtitle { font-size: calc(18 * var(--phu)); letter-spacing: 0; text-transform: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.sel .phk-rowtitle { color: #ffe9b0; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar > .phc-navfilters { flex: none; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); padding: 0 calc(12 * var(--phu)) calc(12 * var(--phu)); box-shadow: inset 0 calc(-1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters .phc-picklbl { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters :is(.phk-select, .phc-pickwrap, .phc-pickbox) { width: 100%; min-width: 0; max-width: none; margin: 0; box-sizing: border-box; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters .phk-select { height: calc(52 * var(--phu)); min-height: 0; font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .phk-page.phc:has(.phc-navbar) > .phk-pagehead .phk-pagetitle { display: none; } /* the menu says where you are; the four tabs need the row */
+.phc-navrar { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc:has(.phc-navbar) .phc-tile-name { font-size: calc(19 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc:has(.phc-navbar) .phc-tile-rar { letter-spacing: 0.06em; }

@@ -21,7 +21,8 @@ import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from '
 import {
   ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
-import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSwitch, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSelect, PhSwitch, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { isPhone } from '../../deviceClass';
 import { SkinFinishFor } from '../../skinFinish/SkinFinish';
 import { ALL_HOLOS, HoloContext } from '../../skinFinish/holoScope';
 import { takeCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
@@ -112,16 +113,20 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
   // COMPACT: the album takes the full width and a tap opens the item in a sheet (round 10: the side column was cramped).
   const compact = useCompactShell();
   const [sheet, setSheet] = useState(false);
-  const railRef = useRailEdges(compact);
+  // A PHONE (owner 2026-12-16: "simplify these and put them in a nav bar to the right of the main nav"): the categories stand in a
+  // second bar beside the menu, with the hero / minion and rarity filters as two dropdowns at its head.
+  const bar = compact && isPhone();
+  const railRef = useRailEdges(compact && !bar);
   // The picked category stays in the strip's view (a strip that slides could hold it past the edge).
   useEffect(() => {
     const rail = railRef.current;
     const on = compact ? rail?.querySelector<HTMLElement>('.phc-cat.sel') : null;
+    if (bar) { on?.scrollIntoView?.({ block: 'nearest' }); return; }
     if (!rail || !on || typeof rail.scrollTo !== 'function') return;
     const r = rail.getBoundingClientRect(), c = on.getBoundingClientRect();
     const k = r.width > 0 ? rail.clientWidth / r.width : 1; // screen size to layout size
     rail.scrollTo({ left: rail.scrollLeft + (c.left + c.width / 2 - r.left - r.width / 2) * k, behavior: 'smooth' });
-  }, [compact, v.category]);
+  }, [compact, bar, v.category]);
   const pageOnPick = v.onPick;
   const pick = useCallback((id: string) => { pageOnPick(id); setSheet(true); }, [pageOnPick]);
   const closeSheet = useCallback(() => { sfx.pulse(); setSheet(false); }, []);
@@ -183,25 +188,35 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
       )}
     >
       <div className={`phc-body${compact ? ' sheeted' : ''}`}>
-        <aside ref={railRef} className="phc-rail" aria-label={bayShowsChests(v) ? 'Categories and chests' : 'Categories'}>
-          {compact && <span className="phc-railedge start" data-edge="start" aria-hidden />}
+        <aside ref={railRef} className={`phc-rail${bar ? ' phc-navbar' : ''}`} aria-label={bayShowsChests(v) ? 'Categories and chests' : 'Categories'}>
+          {compact && !bar && <span className="phc-railedge start" data-edge="start" aria-hidden />}
           {/* Top to bottom (owner 2026-11-06): sealed chests, the categories, then this category by rarity. */}
-          <ChestBay v={v} />
+          {bar && v.live && (
+            <div className="phc-navfilters">
+              {v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
+              <PhSelect label="Rarity" value={v.rarity} onChange={(x) => { sfx.pulse(); v.setRarity(x); }} options={[
+                { value: 'all' as typeof v.rarity, label: 'Any rarity' },
+                ...ALL_COSMETIC_RARITIES.filter((x) => v.byRarity[x].total > 0).map((x) => ({ value: x as typeof v.rarity, label: <span className={`phc-navrar r-${x}`}><span className="phc-gem" aria-hidden />{RARITY_LABELS[x]}</span>, text: RARITY_LABELS[x] })),
+                ...(v.category === 'minion_skin' ? [{ value: 'holo' as typeof v.rarity, label: 'Holographic' }] : []),
+              ]} />
+            </div>
+          )}
+          {(!bar || (v.sealed.length > 0 && !v.chestsFrozen)) && <ChestBay v={v} />}
           <CategoryList v={v} />
           {v.live && <RarityProgress v={v} />}
-          {v.guest && (
+          {v.guest && !bar && (
             <div className="phc-guest">
               <span>Guest account. Save it to keep your collection.</span>
               <PhButton variant="plate" size="s" onClick={v.openAccount}>Create account</PhButton>
             </div>
           )}
-          {compact && <span className="phc-railedge end" data-edge="end" aria-hidden />}
+          {compact && !bar && <span className="phc-railedge end" data-edge="end" aria-hidden />}
         </aside>
 
         <main className="phc-main">
           {v.live ? (
             <>
-              <div className="phc-filters">
+              {!bar && <div className="phc-filters">
                 {/* COMPACT: the title row has no room, so the picker takes its own row above the rarity chips. */}
                 {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
@@ -221,7 +236,7 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                     </PhToggleChip>
                   )}
                 </div>
-              </div>
+              </div>}
 
               <div className="phc-gridwrap" onScroll={v.hover ? v.clearHover : undefined}>
                 {v.shown.length === 0 ? (

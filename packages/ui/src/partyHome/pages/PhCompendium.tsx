@@ -16,7 +16,7 @@
  * shell's stylesheet keys off `html[data-ph-shell]`, which a run drops; the overlay is opaque and full screen, so it wears
  * that attribute only while it is open. Nothing about the game underneath can show, and it comes off on close.
  */
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { keyLabelOf } from '../../keybinds/keybinds';
 import { MinionBook, type CompendiumView } from '../../MinionBook';
 import { isPhone } from '../../deviceClass';
@@ -67,23 +67,34 @@ export function PhCompendium() {
 export function PhCompendiumOverlay() {
   const closeBook = useGame((s) => s.closeBook);
   usePhLayer(true, closeBook);
+  const box = useRef<HTMLDivElement>(null);
   const back = useMemo(() => ({ label: 'Back', onClick: (): void => { if (!phBack()) closeBook(); } }), [closeBook]);
   useLayoutEffect(() => {
     const html = document.documentElement;
     html.setAttribute('data-ph-shell', '');
-    const h = window.innerHeight;
-    html.style.setProperty('--ph-h', `${h}px`);
-    html.toggleAttribute('data-ph-compact', isPhone() || h < 700);
-    html.toggleAttribute('data-ph-laptop', h <= 900);
+    const phone = isPhone();
+    const measure = (): void => {
+      // A phone's game is laid out larger than its window and shrunk to fit, so the unit comes off the box this page fills
+      // (owner 2026-12-16: "fix the compendium. make it mobile friendly"; off the window it drew at half size).
+      const h = (phone && box.current?.offsetHeight) || window.innerHeight;
+      html.style.setProperty('--ph-h', `${h}px`);
+      html.toggleAttribute('data-ph-compact', phone || h < 700);
+      html.toggleAttribute('data-ph-laptop', h <= 900);
+    };
+    measure();
+    html.toggleAttribute('data-ph-side', phone); // the phone menus' own layout, with no menu down the side (phCompendium.css)
+    const ro = phone && typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (box.current) ro?.observe(box.current);
     return () => {
+      ro?.disconnect();
       // Back on the menus: the title owns these now. Hero select is pre-run but wears no shell, so it gets them taken off.
       const st = useGame.getState();
       if (isPreRun(st) && st.heroChoices === null) return;
-      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
+      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-side'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
     };
   }, []);
   return (
-    <div className="ph-bookpage phb-ov" role="dialog" aria-label={`Compendium. Press Esc${keyLabelOf('compendium') ? ` or ${keyLabelOf('compendium')}` : ''} to close.`}>
+    <div ref={box} className="ph-bookpage phb-ov" role="dialog" aria-label={`Compendium. Press Esc${keyLabelOf('compendium') ? ` or ${keyLabelOf('compendium')}` : ''} to close.`}>
       <div className="ph-pagebd" aria-hidden="true"><PhBackdrop /></div>
       <PhBackContext.Provider value={back}><PhCompendium /></PhBackContext.Provider>
     </div>

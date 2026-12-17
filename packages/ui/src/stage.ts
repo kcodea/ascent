@@ -40,8 +40,8 @@ export const DESIGN_H = 1080;
  * the way a desktop ~21:9 window does (the 1920 x 1080 box centred, the board art filling the sides, nothing
  * repositioned) and shows it `PHONE_ZOOM_VARIANTS[v]` times larger than the plain fit phones had before. The box and the
  * board are centred and their outer edges (empty board frame, background) are cropped. On a phone the visible part of the
- * box is about x 125..1795, y 150..930, and every HUD piece has ONE fixed seat in box coordinates, baked in place beside
- * or on its painted socket (touchUi.css, "Phones: the desktop game, zoomed, with the HUD BAKED IN PLACE"). Menus and
+ * box is the painted board (`PHONE_BOARD_SPAN`), and every HUD piece has ONE fixed seat in box coordinates, baked in place
+ * beside or on its painted socket (touchUi.css, "Phones: the desktop game, zoomed, with the HUD BAKED IN PLACE"). Menus and
  * hero select keep the plain fit (they reflow to the window; a zoom would cut them).
  * Desktop, laptops and tablets never zoom (`phoneZoomApplies` needs `isPhone()`, a landscape window and a run).
  * Phone diagnostics: `pz125` / `pz135` / `pz145` pick the variant (1.35 by default), `nophonezoom` turns it off. The
@@ -55,15 +55,15 @@ export function phoneZoomOf(flags: Partial<Record<string, 1>>): number {
   for (const k of Object.keys(PHONE_ZOOM_VARIANTS) as PhoneZoomVariant[]) if (flags[k]) return PHONE_ZOOM_VARIANTS[k];
   return PHONE_ZOOM_VARIANTS[PHONE_ZOOM_DEFAULT];
 }
-/** The HOUSED span of the 1920 x 1080 box (layout px): the union of every HUD piece that sits in a painted housing of the
- *  board art, at its exact desktop seat (the hero ring + Health plate + rune sockets, the hero power, Tier, Freeze,
- *  Refresh, End Turn, Gold, and in combat the foe's corner socket with its name plaque, Health, Shop tier, power and
- *  rune sockets), measured off the desktop layout, plus a 10 px breath. The phone zoom keeps all of it on screen. */
-export const PHONE_HOUSED_SPAN = { left: 55, top: 18, right: 1887, bottom: 1055 }; // top 18 = a 6 px breath above the foe's name plaque (y 24)
-/** The breathing gap kept either side of the housed span, layout px. */
-export const PHONE_SIDE_GAP = 20;
-/** The lowest housed piece (your Health / Armor plate under the hero ring, at its desktop seat): inside the safe area. */
-export const PHONE_ART_BOTTOM = 1028; // the Health plate's foot (1044, raised 20 onto the ring's rim on a phone) + a breath
+/**
+ * THE BOARD SPAN (owner 2026-12-16, R-PHONE-ZOOM-03: "i want the board to take up more of the screen ... the lobby rail
+ * will need to be modified as well"): the part of the 1920 x 1080 box a phone's run frames, layout px. It is the painted
+ * board itself, from the Tier / hero power sockets' left edge to the rail, and from a breath above the turn timer to the
+ * hand's resting line. The heroes, the hand and the corner buttons no longer bound the zoom: they sit around the board
+ * at their own phone seats (touchUi.css, "THE BOARD FILLS THE SCREEN"). The housed pieces (Tier, Freeze, Refresh, End
+ * Turn, Gold, the hero power and the foe's power) stay exactly in their painted sockets.
+ */
+export const PHONE_BOARD_SPAN = { left: 262, top: 38, bottom: 917 };
 /**
  * THE GESTURE STRIP every phone keeps clear at its bottom edge (owner 2026-10-24, R-PHONE-PARITY-01: "Pixel and iPhone
  * should be 1:1 experience"), as a share of the screen height: the iPhone 15 Pro's home indicator inset (21 of 393 pt).
@@ -76,17 +76,11 @@ export const PHONE_GESTURE_FRAC = 21 / 393;
 export function phoneBottomStrip(vh: number, insetBottom: number): number {
   return Math.max(0, insetBottom, PHONE_GESTURE_FRAC * vh);
 }
-/**
- * THE RUN'S FOOT ON A PHONE (owner 2026-10-25, R-PHONE-ZOOM-02: "the mobile version still looks really small ... increase
- * the scale of the game / zoom it a bit more"): the lowest housed piece (your Health plate, display only, at the bottom
- * LEFT) frames down to this share of the screen height above the bottom edge, not above the whole gesture strip: the
- * home indicator / gesture bar is a short bar at the bottom CENTRE, nowhere near it. The strip still holds the hand's
- * resting line, the corner buttons and the pop's foot (`phoneBottomStrip`). A share, so every phone keeps one proportion.
- */
+/** THE POP'S FOOT: a popped hand card never goes below this share of the screen height above the bottom edge. */
 export const PHONE_FOOT_FRAC = 4 / 393;
-/** The lobby rail's footprint at the right safe edge on a phone, layout px: its width (222) plus its margin (56), as
- *  touchUi.css places it (`--lr-w`, `--lr-right`). It sits outside the housed span, right of Refresh. */
-export const PHONE_RAIL_FOOTPRINT = 222 + 56;
+/** The lobby rail's footprint at the right safe edge on a phone, layout px: its width (222) plus its margin (8), as
+ *  touchUi.css places it (`--lr-w`, `--lr-right`). It sits outside the board span, right of Refresh. */
+export const PHONE_RAIL_FOOTPRINT = 222 + 8;
 /** Refresh's right edge in the box (layout px): the housed piece the rail must stay clear of. */
 export const PHONE_REFRESH_RIGHT = 1666;
 /** The clear gap kept between Refresh and the rail, SCREEN px. */
@@ -164,44 +158,38 @@ export function fitStage(vw: number, vh: number, insets: SafeInsets = NO_INSETS,
   const s = Math.min(1, aw / designW, ah / DESIGN_H);
   const safe = { top: Math.max(0, insets.top) / s, right: Math.max(0, insets.right) / s, bottom: Math.max(0, insets.bottom) / s, left: Math.max(0, insets.left) / s };
   if (zoom > 1 && designW === DESIGN_W) {
-    // THE PHONE ZOOM (R-PHONE-ZOOM-01): as large as the HOUSED span allows (every piece that sits in a painted housing
-    // stays exactly in it and inside the safe area), capped at the plain fit times `zoom`; the box is placed so that
-    // span is centred in the safe area, and everything outside it (empty frame, background) is cropped.
-    // Width: the housed span plus a breathing gap fills the safe width. Height: the span (a breath above the foe's name
-    // plaque down to the hero ring's foot) inside the safe area, top and bottom insets both. Whichever binds wins; the
-    // span is centred in the safe area.
-    const e = PHONE_HOUSED_SPAN;
+    // THE PHONE ZOOM (R-PHONE-ZOOM-01/03): as large as the BOARD span allows, capped at the plain fit times `zoom`.
+    // Width: the board's left sockets to Refresh, then the rail's footprint, fill the safe width with `PHONE_RAIL_GAP`
+    // between Refresh and the rail. Height: the span fills the screen under the top inset. Whichever binds wins. ONE
+    // framing for the shop and combat, top-pinned: any slack goes to the bottom (the hand). Everything outside is cropped.
+    const e = PHONE_BOARD_SPAN;
     const iL = Math.max(0, insets.left), iR = Math.max(0, insets.right), iT = Math.max(0, insets.top), iB = Math.max(0, insets.bottom);
     const sw = w - iL - iR;
-    const spanW = e.right - e.left + 2 * PHONE_SIDE_GAP;
-    // ONE framing for the shop and combat (a blind critic 2026-10-24: the hero ring and the help row must not move
-    // between phases), so the span's top is always a breath above the foe's name plaque, the highest housed piece.
-    const top = e.top;
-    const spanH = PHONE_ART_BOTTOM - top;
-    // The bottom bound: the safe bottom; on a phone (R-PHONE-PARITY-01) the shared gesture strip instead, the same share of
-    // the screen on every phone (an iPhone's 21 pt home indicator inset, the same share on a Pixel that reports none), so
-    // every phone shows the game at the same share of its height. (Framing an iPhone against its full height instead does
-    // not fit: its Dynamic Island insets leave the lobby rail no room right of Refresh, R-PHONE-ZOOM-01.)
-    // R-PHONE-ZOOM-02: on a phone the Health plate frames down to a thin foot above the bottom edge (`PHONE_FOOT_FRAC`),
-    // and the lobby rail joins the width: the housed span from its left edge to Refresh, then the rail's footprint,
-    // must fit the safe width with `PHONE_RAIL_GAP` between Refresh and the rail.
-    // Whatever bottom inset the browser reports (iOS: the home indicator, 21 pt in the app and in Safari; Chrome on a
-    // Pixel: 0) it is a bar at the bottom centre, never under the Health plate at the bottom left.
-    const foot = phone ? PHONE_FOOT_FRAC * h : iB;
-    const railW = phone ? (sw - PHONE_RAIL_GAP) / (PHONE_REFRESH_RIGHT - e.left + PHONE_RAIL_FOOTPRINT) : Infinity;
-    const sz = Math.min(1, s * zoom, sw / spanW, railW, (h - iT - foot) / spanH);
+    const spanW = PHONE_REFRESH_RIGHT - e.left + PHONE_RAIL_FOOTPRINT;
+    const sz = Math.min(1, s * zoom, (sw - PHONE_RAIL_GAP) / spanW, (h - iT) / (e.bottom - e.top));
     const sf = { top: iT / sz, right: iR / sz, bottom: iB / sz, left: iL / sz };
-    let barX = iL / sz + (sw / sz - (e.right - e.left)) / 2 - e.left;
-    if (phone) {
-      // Centred, unless that would bring the rail within the gap of Refresh: then the span slides left (never past the
-      // left safe edge), the same rule on every phone (a wide Pixel never needs it).
-      const railMax = (w - iR - PHONE_RAIL_GAP) / sz - PHONE_RAIL_FOOTPRINT - PHONE_REFRESH_RIGHT;
-      barX = Math.max(iL / sz - e.left, Math.min(barX, railMax));
-    }
-    const barY = iT / sz - top; // top-pinned: any slack goes to the bottom (the hand, the hero cluster)
+    // The rail stands at the right edge and the board against it (owner 2026-12-16: "the lobby rail should nearly be at the
+    // right edge with just a slight bit of padding"). Width to spare goes to the left, where your hero and runes sit.
+    const barX = (w - iR - PHONE_RAIL_GAP) / sz - PHONE_RAIL_FOOTPRINT - PHONE_REFRESH_RIGHT;
+    const barY = iT / sz - e.top;
     return { s: sz, lw: w / sz, lh: h / sz, safe: sf, zoom: sz / s, barX, barY };
   }
   return designW === DESIGN_W ? { s, lw: w / s, lh: h / s, safe } : { s, lw: w / s, lh: h / s, safe, aspect: designW / DESIGN_H };
+}
+
+/** The room a run leaves at the end of a phone that has no camera cut-out, CSS px (clear of the rounded corner). */
+export const PHONE_FAR_EDGE = 4;
+/** The camera cut-out's side, from the device's turn: `-90` / `270` puts the phone's top (the cut-out) on the right. */
+export function cutoutSide(angle: number | undefined): 'left' | 'right' { return angle === -90 || angle === 270 ? 'right' : 'left'; }
+/** Pure: an iPhone on its side reports the same inset at both ends, though the cut-out is at one. In a run the other end is the
+ *  screen's edge (R-PHONE-ZOOM-03). Phones that report each end truthfully (Android) pass through. */
+export function runInsets(i: SafeInsets, side: 'left' | 'right'): SafeInsets {
+  if (i.left <= PHONE_FAR_EDGE || Math.abs(i.left - i.right) > 1) return i;
+  return side === 'left' ? { ...i, right: PHONE_FAR_EDGE } : { ...i, left: PHONE_FAR_EDGE };
+}
+function deviceAngle(): number | undefined {
+  const a = (window as unknown as { orientation?: number }).orientation;
+  return typeof a === 'number' ? a : window.screen?.orientation?.angle;
 }
 
 /** The shorter window side from which a touch device counts as a TABLET (it may play portrait, letterboxed). */
@@ -455,7 +443,11 @@ export function applyStage(): StageFit {
   if (sidewaysOn() && isEditing()) { const r = windowSize(screenViewport()); if (r.h > r.w) return fit; }
   const mode = stageMode();
   if (mode === 'page') return applyPageStage();
-  if (pageScaleNow !== 1 || document.documentElement.hasAttribute('data-page-scale')) leavePageScale();
+  if (pageScaleNow !== 1) leavePageScale();
+  // The phone's STYLES are keyed to `data-page-scale` (500+ rules), so a phone whose stage shrinks itself only because the browser
+  // will not scale the page (full screen, or an ignored meta) keeps the marker, at 1: the same layout, drawn another way.
+  document.documentElement.removeAttribute('data-page-scale');
+  if (PHONE_GPU && (pageScaleIgnored || !!document.fullscreenElement) && stageModeFor(true, menuZoom, PHONE_DIAG) === 'page') document.documentElement.setAttribute('data-page-scale', '1');
   return applyScaledStage();
 }
 
@@ -497,27 +489,48 @@ export function samePageFit(a: PageFitKey | null, b: PageFitKey, slack: number =
     && near(a.insets.bottom, b.insets.bottom) && near(a.insets.left, b.insets.left);
 }
 
+/**
+ * DEV ONLY: Chrome's device mode set to "Desktop (touch)" looks like a phone but ignores the meta viewport, so the page scale
+ * never happens and everything sized in px is about 2.7 times too big (owner 2026-12-15, the
+ * Pack Shop). Checked half a second after a fit; the stage is then shrunk with the transform. Real phones honour the meta, and never run this.
+ */
+let pageScaleIgnored = false;
+let ignoreCheck = 0;
+export function pageScaleWasIgnored(innerW: number, vvScale: number, screenW: number, layoutW: number): boolean {
+  return vvScale === 1 && Math.abs(innerW - screenW) < 2 && Math.abs(layoutW - screenW) > 20;
+}
+function checkPageScaleTook(screenW: number, layoutW: number): void {
+  if (ignoreCheck) return;
+  ignoreCheck = window.setTimeout(() => {
+    ignoreCheck = 0;
+    if (!pageScaleWasIgnored(realInnerSize().w, window.visualViewport?.scale ?? 1, screenW, layoutW)) return;
+    pageScaleIgnored = true;
+    applyStage();
+  }, 500);
+}
+
 function applyPageStage(): StageFit {
   const de = document.documentElement;
   const cur = window.visualViewport?.scale ?? 1;
   const raw = readSafeInsets();
-  if (cur === 1 && !de.hasAttribute('data-page-scale')) insetsAt1 = raw;
+  if (cur === 1 && pageScaleNow === 1) insetsAt1 = raw;
   learnInsetUnits(raw, cur);
   const upright = windowSize(screenViewport());
   // SIDEWAYS (R-PHONE-SIDEWAYS-01): a phone held upright fits the LANDSCAPE game (the window's sides and safe area
   // turned), and the stage is turned onto the screen below.
   const side = sidewaysApplies(isPhone(), upright.w, upright.h);
-  const insets = side ? sidewaysInsets(screenInsets(raw, cur)) : screenInsets(raw, cur);
+  const all = side ? sidewaysInsets(screenInsets(raw, cur)) : screenInsets(raw, cur);
   const { w, h } = side ? { w: upright.h, h: upright.w } : upright;
   const phoneLayout = phoneLayoutApplies(isPhone(), w, h, !!PHONE_DIAG.phonelayout);
   de.toggleAttribute('data-phone-layout', phoneLayout);
   const phoneZoom = !phoneLayout && phoneZoomApplies(isPhone(), w, h, !!PHONE_DIAG.nophonezoom, inRun);
+  const insets = phoneZoom && !side ? runInsets(all, cutoutSide(deviceAngle())) : all;
   de.toggleAttribute('data-phone-zoom', phoneZoom);
   de.toggleAttribute('data-phone-menus', phoneLayout && menuZoom);
   const zoom = phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1;
   const key: PageFitKey = { w, h, side, phoneLayout, phoneZoom, menus: phoneLayout && menuZoom, zoom, insets };
   // The browser's rounded answer to the fit just applied: keep that fit (R-PHONE-ZOOM-SETTLE-01).
-  if (pageScaleNow !== 1 && de.hasAttribute('data-page-scale') && samePageFit(pageFitKey, key)) return fit;
+  if (pageScaleNow !== 1 && samePageFit(pageFitKey, key)) return fit;
   const vis = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, zoom, isPhone() && !phoneLayout);
   if (vis.s === 1) { leavePageScale(); return applyScaledStage(); } // at or above the design size: nothing to scale
   pageFitKey = key;
@@ -544,7 +557,16 @@ function applyPageStage(): StageFit {
     root.style.removeProperty('zoom');
     if (side) root.style.transform = sidewaysTransform(fit.lh); else root.style.removeProperty('transform');
   }
+  if (import.meta.env.DEV && import.meta.env.MODE !== 'test' && !side) checkPageScaleTook(w, fit.lw);
   return publishFit(fit);
+}
+
+/** Is there room left of a phone's runes, clear of the cut-out, for the Equipment (R-PHONE-EQUIP-01)? The runes' ring starts 84 px right of
+ *  `--pz-runex` (touchUi.css, the same three terms). Every long phone: yes. An older 16:9 one: no. */
+export function hasLeftStrip(fit: Pick<StageFit, 'barX' | 'safe'>): boolean {
+  if (fit.barX === undefined) return false;
+  const runeLeft = Math.max(197 + fit.barX, fit.safe.left - 55, -42) + 84;
+  return runeLeft - fit.safe.left >= 125;
 }
 
 /** The layout vars every scaled path writes (safe area, breakpoints, the phone zoom's box, the gesture strip). */
@@ -557,6 +579,7 @@ function writeFitVars(next: StageFit, w: number, h: number, insets: SafeInsets, 
     de.setProperty('--pz-bx', `${next.barX}px`); de.setProperty('--pz-by', `${next.barY}px`);
     de.setProperty('--pz-vfit', String(Math.min(1, next.lh / DESIGN_H)));
   } else { de.removeProperty('--pz-bx'); de.removeProperty('--pz-by'); de.removeProperty('--pz-vfit'); }
+  document.documentElement.toggleAttribute('data-pz-strip', hasLeftStrip(next));
   // The gesture strip in layout px: screen px over the SCREEN scale (h / lh), whatever path shrinks the stage.
   if (isPhone() && w > h && !phoneLayout) de.setProperty('--pz-safe-b', `${phoneBottomStrip(h, insets.bottom) * (next.lh / h)}px`);
   else de.removeProperty('--pz-safe-b');
@@ -582,7 +605,8 @@ function applyScaledStage(): StageFit {
   // …and whether it is on the MENUS (title, mode pages) rather than hero select or a run: the in-game composition's
   // corner-button seats do not apply there (phoneLayout.css).
   document.documentElement.toggleAttribute('data-phone-menus', phoneLayout && menuZoom);
-  const insets = side ? sidewaysInsets(readSafeInsets()) : readSafeInsets();
+  const all = side ? sidewaysInsets(readSafeInsets()) : readSafeInsets();
+  const insets = phoneZoom && !side ? runInsets(all, cutoutSide(deviceAngle())) : all;
   const next = fitStage(w, h, insets, phoneLayout ? PHONE_DESIGN_W : DESIGN_W, phoneZoom ? phoneZoomOf(PHONE_DIAG) : 1, isPhone() && !phoneLayout);
   baseFit = next;
   const de = document.documentElement.style;
@@ -600,6 +624,7 @@ function applyScaledStage(): StageFit {
     // keep their desktop proportions at the design height and scale by this to fit.
     de.setProperty('--pz-vfit', String(Math.min(1, next.lh / DESIGN_H)));
   } else { de.removeProperty('--pz-bx'); de.removeProperty('--pz-by'); de.removeProperty('--pz-vfit'); }
+  document.documentElement.toggleAttribute('data-pz-strip', hasLeftStrip(next));
   // THE GESTURE STRIP (R-PHONE-PARITY-01): on a phone in landscape, the bottom strip its bottom-edge pieces keep clear (the
   // hand, the corner buttons, the menu pages' foot, the Compendium and Settings), in layout px: the same share of the
   // screen on every phone, whatever bottom inset its browser reports. Never written off a phone (they fall back to --safe-b).
@@ -741,7 +766,11 @@ export function setStageInRun(on: boolean): void {
 }
 /** How this device shrinks the stage on the current screen (see `stageModeFor`). Desktop: the transform. */
 function stageMode(): StageMode {
-  return PHONE_GPU ? stageModeFor(true, menuZoom, PHONE_DIAG) : 'transform';
+  // FULL SCREEN (R-PHONE-FULLSCREEN-SCALE-01): Chrome drops a page's own scale while it is full screen, and on Android the first
+  // tap goes full screen to hold landscape (orientationLock.ts). There the transform shrinks the stage. iPhones have no
+  // full screen for pages, so WebKit never takes this path.
+  if (typeof document !== 'undefined' && document.fullscreenElement) return 'transform';
+  return PHONE_GPU && !pageScaleIgnored ? stageModeFor(true, menuZoom, PHONE_DIAG) : 'transform';
 }
 /** Game.tsx: a phone is on the menus (title, mode pages, ladder pages; not hero select, not a run). Re-applies the fit
  *  only when that changes. A no-op on desktop. */
@@ -769,6 +798,7 @@ export function installStage(): void {
   };
   window.addEventListener('resize', applyStage);
   window.addEventListener('orientationchange', settle);
+  if (isPhone()) document.addEventListener('fullscreenchange', settle);
   window.addEventListener('pageshow', settle);
   window.visualViewport?.addEventListener('resize', applyStage);
 }

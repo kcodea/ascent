@@ -16,7 +16,7 @@ import { abandonWarningOf, withAbandonWarning } from './rank/ratedRun';
 import { DUOS_CONFIRM_TEXT, DUOS_CONFIRM_TITLE, RANKED_CONFIRM_EXIT_MS, RANKED_CONFIRM_NO, RANKED_CONFIRM_TEXT, RANKED_CONFIRM_TITLE, RANKED_CONFIRM_YES } from './rank/rankedEntry';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { warmRankedGate } from './rankedGate/RankedGate';
-import { cancelRankedGate, requestRankedGate } from './rankedGate/rankedGateController';
+import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from './rankedGate/rankedGateController';
 import { revealForPending } from './locationReveal/startPractice';
 import { IconHelm, MenuMedal } from './menuIcons';
 import { cratesVisible, packsVisible, useProgression } from './progression/progressionStore';
@@ -159,15 +159,19 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       const h = ts?.offsetHeight || (stage?.offsetHeight ? Math.min(stage.offsetHeight, window.innerHeight / (k || 1)) : window.innerHeight);
       html.style.setProperty('--ph-h', `${h}px`);
       html.toggleAttribute('data-ph-compact', shellAttr && (isPhone() || h < 700));
+      // THE PHONE's MENU runs down the left edge (PhSideNav.tsx, R-PHONE-SIDENAV-01). Never on a page opened in a game: that has no menu.
+      html.toggleAttribute('data-ph-side', shellAttr && !pageOverGame && isPhone());
       html.toggleAttribute('data-ph-laptop', shellAttr && window.innerHeight <= 900);
     };
     measure();
+    // A page opened over a phone's zoomed game: the stage takes the menus' scale just after this, so measure once more.
+    const again = pageOverGame ? requestAnimationFrame(measure) : 0;
     const ro = typeof ResizeObserver === 'function' && ts ? new ResizeObserver(measure) : null;
     ro?.observe(ts!);
     window.addEventListener('resize', measure);
     return () => {
-      ro?.disconnect(); window.removeEventListener('resize', measure);
-      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
+      cancelAnimationFrame(again); ro?.disconnect(); window.removeEventListener('resize', measure);
+      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-side'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
     };
   }, [shellAttr, pageOverGame]);
   // The portrait-frames tuner's ring for your own avatar corner (null = today's copper ring).
@@ -263,7 +267,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       userId: promptUserId,
       onMainMenu: showTitle && titleView === 'menu' && !pageOpen && !gameMenuOpen,
       newPlayer: !learn || learn === 'not_started',
-      otherDialog: tutorialPrompt || !!rankedConfirm || portraitGate || editing || avatarPickerOpen || practiceOpen,
+      otherDialog: tutorialPrompt || !!rankedConfirm || rankedGateInFlight() !== null || portraitGate || editing || avatarPickerOpen || practiceOpen,
       hasSavedRun: !!savedRun,
     })) setAncientsPrompt(true);
   }, [ancientsPrompt, promptUserId, showTitle, titleView, pageOpen, gameMenuOpen, tutorialPrompt, rankedConfirm, portraitGate, editing, avatarPickerOpen, practiceOpen, savedRun]);

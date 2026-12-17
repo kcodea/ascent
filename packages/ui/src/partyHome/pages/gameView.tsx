@@ -13,7 +13,7 @@
  *
  * PERFORMANCE: static paint; only the open game's board mounts; its card FX stay still until pointed at.
  */
-import { memo, useMemo, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { memo, useMemo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import type { BoardSnapshot, BuffRow, MatchAncient, MatchDetails, RuneLiveState } from '@game/sim';
 import { usePhLayer } from '../shell/usePhLayer';
 import { sfx } from '../../sfx';
@@ -25,6 +25,7 @@ import { LbRunes } from '../../LadderBits';
 import { bandOf, placeText, type GameBand } from '../../GameCard';
 import { LobbyTiles, MiniBoard, SeatBoard, SeatRuneRow, ShowingLine, useLobbySeat } from '../../matchDetails/LobbyPicker';
 import { SeatPower } from '../../matchDetails/SeatPower';
+import { isPhone } from '../../deviceClass';
 import { PhButton, PhFact, PhSelectList } from '../kit';
 import './gamesPages.css';
 
@@ -159,7 +160,7 @@ export const GameList = memo(function GameList({ items, selected, onPick, label,
               {it.sub && <span className="phk-rowsub">{it.sub}</span>}
               {/* The date under the hero line; the rank and MMR change are the game's own to show (owner 2026-11-06: "remove the
                   date from the right and place it under the left column, delete the other stuff in that column"). */}
-              {it.when && <span className="rgp-when">{it.when}</span>}
+              {it.when && <span className="rgp-when">{isPhone() ? it.when.replace(/, \d.*$/, '') : it.when}</span>}
             </span>
           </div>
         )}
@@ -169,6 +170,13 @@ export const GameList = memo(function GameList({ items, selected, onPick, label,
 });
 
 /** `muted` greys the tile out: a fact the game does not have (a run that ended before round 9 has no Mid Game Strength). */
+/** PHONES (owner 2026-12-16: "look more like the metric cards"): each fact is a card, so its name is one or two words. */
+const PHONE_FACT_LABEL: Readonly<Record<string, string>> = { 'Gold spent': 'Gold', 'Final Health': 'Health', Health: 'Setting', Opponents: 'Versus', 'Mid Game Strength': 'Mid strength', 'Final Board Strength': 'Final strength' };
+/** The date and the mode are already on the game's row and tab, and a Practice game's normal Health setting says nothing. */
+export const phoneFacts = (facts: readonly GameFact[]): GameFact[] => facts.filter((f) => f.label !== 'Played' && f.label !== 'Mode' && !(f.label === 'Health' && String(f.value).startsWith('Normal'))).map((f) => ({ ...f, label: PHONE_FACT_LABEL[f.label] ?? f.label }));
+/** Cards a row: up to five on one line, more split over two even lines (a last short line stretches to fill). */
+export const factColumns = (n: number): number => (n <= 5 ? Math.max(1, n) : Math.ceil(n / 2));
+
 export interface GameFact { label: string; value: ReactNode; tip?: string; muted?: boolean }
 
 export interface GameDetailProps {
@@ -307,6 +315,10 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
     if (top < 0) col.scrollTo({ top: col.scrollTop + top, behavior: 'smooth' });
   }, [seat?.id, duosKey]);
   const rp = p.replay;
+  // PHONES (R-PHONE-MENUS-05): the facts are cards, and the Buffs button sits on the board's own line.
+  const phone = isPhone();
+  const facts = phone ? phoneFacts(p.facts) : p.facts;
+  const buffs = p.buffs && !seat ? <RunBuffsButton rows={p.buffs} who={p.who} /> : null;
   const replayText = rp && (rp.busy ? 'Loading' : rp.unplayable || !rp.watchable ? 'No replay' : 'Replay');
 
   return (
@@ -337,19 +349,21 @@ export const GameDetail = memo(function GameDetail(p: GameDetailProps) {
         </div>
       </header>
 
-      <div className="rgp-facts">
-        {p.facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip} muted={f.muted}>{f.value}</Fact>)}
+      <div className="rgp-facts" style={phone ? { '--fact-cols': factColumns(facts.length) } as CSSProperties : undefined}>
+        {facts.map((f) => <Fact key={f.label} label={f.label} tip={f.tip} muted={f.muted}>{f.value}</Fact>)}
         {p.notice}
-        {p.buffs && !seat && <RunBuffsButton rows={p.buffs} who={p.who} />}
+        {!phone && buffs}
       </div>
 
       {p.duos ? (
         <section className="rgp-boardsec rgp-duosboards" aria-label="The team's final boards" ref={boardRef}>
+          {phone && buffs}
           {p.duos.showing}
           <div className="rgp-board"><div className={`rgp-boardin${p.duos.boardKey !== 'own' ? ' swap' : ''}`} key={p.duos.boardKey}>{p.duos.board}</div></div>
         </section>
       ) : (
       <section className="rgp-boardsec" aria-label="Final board" ref={boardRef}>
+        {phone && buffs}
         {p.match
           ? <ShowingLine seat={seat} details={p.match} onBack={() => pick(null)} own={p.own} finalBoard />
           : (

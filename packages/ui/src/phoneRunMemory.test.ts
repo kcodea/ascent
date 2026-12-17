@@ -37,7 +37,7 @@ describe('the stage in games (phone only)', () => {
     expect(stageModeFor(true, true, { nozoom: 1 })).toBe('transform');
   });
   it('stage.ts asks for the mode only on a phone', () => {
-    expect(src('stage.ts')).toMatch(/return PHONE_GPU \? stageModeFor\(true, menuZoom, PHONE_DIAG\) : 'transform';/);
+    expect(src('stage.ts')).toMatch(/return PHONE_GPU && !pageScaleIgnored \? stageModeFor\(true, menuZoom, PHONE_DIAG\) : 'transform';/);
   });
 });
 

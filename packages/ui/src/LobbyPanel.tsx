@@ -1,5 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { touchUi } from './touchUi';
 import { ReportPlayerLink } from './report/ReportPlayerDialog';
 import { BlockPlayerLink } from './block/BlockPlayerDialog';
 import { seatOwnerId } from './report/reportPlayer';
@@ -661,7 +662,10 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // team slots on the Gem rail.
   const dockWanted = !railGuides;
   const teamOf = useMemo(() => (duosTeams ? [...liveIds, ...deadIds].map(duosRailTeamOf) : undefined), [duosTeams, liveIds, deadIds]);
-  const dock = useDockedRail(dockWanted, railRef, liveIds, deadIds, dockCfg, staged, teamOf, !!teamLabels);
+  // Phones draw plain rectangles beside the board (owner 2026-12-16); the desktop keeps its cut slices.
+  const phone = touchUi().small;
+  const railCfg = useMemo(() => (phone ? { ...dockCfg, plain: true } : dockCfg), [phone, dockCfg]);
+  const dock = useDockedRail(dockWanted, railRef, liveIds, deadIds, railCfg, staged, teamOf, !!teamLabels);
   const rv = !!dock;
   // Docked's class on the rail, its header and its tab (lobbyRailDocked.css keys off it).
   const vMod = rv ? ' lrv-docked' : '';

@@ -1,5 +1,9 @@
 import { useRef, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import { Card, type CardView } from '../Card';
+import { Card, inspectViewOf, type CardView } from '../Card';
+import { Icon } from '../Icon';
+import { useMinionSkinMap } from '../skins/skinArt';
+import { useGame } from '../store';
+import { touchUi } from '../touchUi';
 import { useOfferEntrance, type OfferEntrance } from './useOfferEntrance';
 import { OfferBanner } from './OfferBanner';
 import { discKey, powKey } from '../pings/pingKeys';
@@ -66,12 +70,25 @@ export function DiscoverDialog({ cards, ids, onPick, occasion, speed, burstRef, 
               {/* The entrance owns the arrival, so the card's own mount-pop is off (it would compound the flight). */}
               <Card card={card} suppressPop forceFull={full} plated={full} onClick={() => { if (entrance.canPick(i)) onPick(i); }} />
               <OfferSheen />
+              {!full && touchUi().small && <OfferEye card={card} />}
             </div>
           ))}
         </div>
         <span className="disc-gem disc-gem-bot" aria-hidden="true" />
       </div>
     </div>
+  );
+}
+
+/** A phone's way to read an option before picking it (owner 2026-12-16, R-PHONE-DISCOVER-EYE-01): an eye on the card's top-left corner opens its Inspect view.
+ *  Only on an option drawn as its picture: a whole card already says what it does. */
+function OfferEye({ card }: { card: CardView }): JSX.Element {
+  const skin = useMinionSkinMap().get(card.cardId);
+  return (
+    <button type="button" className="disc-eye" aria-label={`Inspect ${card.name}`}
+      onClick={(e) => { e.stopPropagation(); useGame.getState().inspectCard(inspectViewOf(card, skin)); }}>
+      <Icon name="eye" />
+    </button>
   );
 }
 

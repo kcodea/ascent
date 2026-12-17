@@ -20,6 +20,11 @@ describe('which fields lift', () => {
 });
 
 describe('the lifted box', () => {
+  it('on a phone it sits at the top, where the keyboard can never cover it (owner 2026-12-16)', () => {
+    const b = liftBox({ left: 0, top: 40, width: 844, height: 200 }, 59, 59, 21, true);
+    expect(b.top).toBe(40 + 12);
+    expect(b.left).toBeGreaterThanOrEqual(59);
+  });
   it('sits along the bottom of the visible viewport (on top of the keyboard), clear of the safe area, LIFT_H tall', () => {
     const b = liftBox({ left: 0, top: 0, width: 844, height: 200 }, 59, 0, 0);
     expect(b.top).toBe(200 - LIFT_H - 12);

@@ -1,6 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { COSMETIC_RARITIES, RARITY_LABELS, aetherShort, saleOff, type BuyPackOutcome, type ClaimRewardOutcome, type CosmeticCategory, type CrateRarity, type OwnedPack, type PackLook, type PackOffer, type PackOpenResult, type PackShelf } from '@game/progression';
+import { usePhLayer } from '../../partyHome/shell/usePhLayer';
+import { isPhone } from '../../deviceClass';
 import { rectToStage, stageHost, stageViewport, type StageRect } from '../../stage';
 import { prefersReducedMotion } from '../CrateOpener';
 import { PackOpener, type PackOpenOutcome, type PackQueueItem } from '../packOpening/PackOpener';
@@ -220,7 +222,7 @@ function tagStyle(r: StageRect | null, kind: 'shelf' | 'hand'): CSSProperties | 
   const left = Math.max(TAG_W / 2 + TAG_GAP, Math.min(vp.w - TAG_W / 2 - TAG_GAP, r.left + r.width / 2));
   if (kind === 'hand') return { left, bottom: vp.h - r.top + TAG_GAP, translate: '-50% 0' };
   // never lower than just under the line the shelf packs stand on (a selected pack's box can be reported from lower down)
-  const foot = shopLayout(vp.w, vp.h).floorY + TAG_GAP;
+  const foot = shopLayout(vp.w, vp.h, isPhone()).floorY + TAG_GAP;
   return { left, top: Math.min(r.top + r.height + TAG_GAP, foot), translate: '-50% 0' };
 }
 
@@ -366,6 +368,8 @@ export function PackShop(props: PackShopProps) {
    */
   const navRef = useRef<HTMLElement | null>(null);
   const [navH, setNavH] = useState(0);
+  // A PHONE's shop takes the whole screen (R-PHONE-SIDENAV-01): the side menu stays under it, and it has its own count and Close.
+  const [fullPhone] = useState(() => document.documentElement.hasAttribute('data-ph-side'));
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const tallyRef = useRef<AetherTallyHandle | null>(null);
@@ -1063,7 +1067,7 @@ export function PackShop(props: PackShopProps) {
   // (such a shelf is a ring, so both arrows always have somewhere to go)
   const ring = isLoopRack(shelf.length);
   const arrows = { left: ring, right: ring };
-  const arrowTop = shopLayout(stageViewport().w, stageViewport().h).shelfY;
+  const arrowTop = shopLayout(stageViewport().w, stageViewport().h, isPhone()).shelfY;
 
   const heldOffer = held ? offers.find((o) => o.offerId === held) : undefined;
   const lineWords = heldOffer ? (() => {
@@ -1199,10 +1203,14 @@ export function PackShop(props: PackShopProps) {
   // Under the opener the shop is inert: nothing in it can be focused, pressed or read until the opener starts to leave.
   // (from the moment a played pack starts its travel: the bars fade with the room, owner 2026-11-27)
   const away = (!!opening || travel) && !leaving && !showcase;
+  // The phone's Back: what is open over the shop first, then the shop.
+  usePhLayer(fullPhone, () => closeRef.current?.());
+  usePhLayer(fullPhone && sessionOpen, () => setSessionOpen(false));
+  usePhLayer(fullPhone && !!inside, () => closeInside());
   // Under the nav: found and measured once; the nav shows the shop's count; a press on a nav destination closes the shop.
   useEffect(() => {
     const host = document.querySelector<HTMLElement>('.ph-navhost');
-    if (!host) return undefined;
+    if (!host || fullPhone) return undefined;
     navRef.current = host;
     const r = rectToStage(host.querySelector('.ph-top')?.getBoundingClientRect() ?? host.getBoundingClientRect());
     setNavH(Math.round(r.height));

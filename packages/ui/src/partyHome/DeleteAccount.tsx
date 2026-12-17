@@ -9,6 +9,7 @@
  * The row is left out when the server side is not there yet, or cannot be reached: the game never shows a delete
  * button it cannot honour.
  */
+import { isPhone } from '../deviceClass';
 import { useEffect, useId, useState } from 'react';
 import { sfx } from '../sfx';
 import { useGame } from '../store';
@@ -48,7 +49,7 @@ export function DeleteAccountDialog({ playerName, busy, failed, onConfirm, onClo
         <p>Until then you can change your mind here in Settings.</p>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); go(); }}>
-        <PhField label={`Type ${phrase} to confirm`} value={typed} autoFocus maxLength={40}
+        <PhField label={`Type ${phrase} to confirm`} value={typed} autoFocus={!isPhone()} maxLength={40}
           onChange={(e) => setTyped(e.target.value)}
           error={failed ? 'That did not go through. Check your connection and try again.' : undefined} />
       </form>

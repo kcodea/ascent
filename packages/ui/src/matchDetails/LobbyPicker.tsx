@@ -12,6 +12,7 @@
  * cosmetics").
  */
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { isPhone } from '../deviceClass';
 import { ANCIENTS, type MatchDetails, type MatchSeat } from '@game/sim';
 import type { BoardMinion } from '@game/core';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -116,9 +117,10 @@ export function ShowingLine({ seat, details, onBack, own = true, finalBoard = fa
   }
   return (
     <div className="lp-showing" aria-live="polite">
-      {!(finalBoard && !seat) && <span className="lp-showing-l">Showing</span>}
+      {!(finalBoard && !seat) && !isPhone() && <span className="lp-showing-l">Showing</span>}
       <span className="lp-showing-v">{what}</span>
-      {seat && <button type="button" className="cv2-btn lp-back pressable" onClick={onBack}><span aria-hidden="true">‹</span>{own ? 'Back to yours' : `Back to ${owner}'s`}</button>}
+      {/* A phone has no Back button (owner 2026-12-16): the lit tile, or the player's own, goes back. */}
+      {seat && !isPhone() && <button type="button" className="cv2-btn lp-back pressable" onClick={onBack}><span aria-hidden="true">‹</span>{own ? 'Back to yours' : `Back to ${owner}'s`}</button>}
       {!seat && <span className="lp-hint">Pick a player in the lobby below to see their board</span>}
     </div>
   );
@@ -160,7 +162,7 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
             className={`lp-tile lp-${bandOfPlace(seat, details)}${on ? ' on' : ''}${seat.self && own ? ' self' : ''}`}
             aria-label={`${seatPlace(seat, details)}, ${seat.self && own ? 'you' : seat.name}.${seatFate(seat, details) === null ? seatTip(seat, details, own).replace(/^Still in\./, '') : ` ${seatTip(seat, details, own)}`}`}
             onClick={(e) => {
-              onPick(seat.self ? null : seat.id);
+              onPick(seat.self || (on && isPhone()) ? null : seat.id);
               // The board is above the lobby: bring it into view when the pick happens below the fold (nothing moves
               // when it is already on screen).
               const head = e.currentTarget.closest('.gc')?.querySelector<HTMLElement>('.gc-lobby');
@@ -170,7 +172,7 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
             <span className="lp-tile-head">
               <span className="lp-chip-portrait"><SeatPortrait heroId={seat.heroId} skins={seatSkinsOf(seat, own, showOpp)} self={!!seat.self && own} /></span>
               <span className="lp-chip-txt">
-                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{seatFate(seat, details)}</span>}</span>
+                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{isPhone() ? seatFate(seat, details)!.replace('Out on ', '') : seatFate(seat, details)}</span>}</span>
                 <span className="lp-chip-name">{seatName(seat, own)}</span>
               </span>
               {/* The seat's Ancient: its face in the hero power frame, top right, the portrait's size (R-LOBBY-TILE-ANCIENT-01). */}

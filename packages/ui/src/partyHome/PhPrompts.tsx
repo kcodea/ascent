@@ -4,6 +4,7 @@
  *  - the first-time nudge to the tutorial (owner 2026-08-17), the same two choices;
  *  - the ranked confirmation (R-RANK-06), the owner's words, "Yes" on the press (pointer down) like the old one.
  */
+import { isPhone } from '../deviceClass';
 import { PhButton, PhDialog } from './kit';
 
 export function PhTutorialPrompt({ onTutorial, onSkip, onClose }: { onTutorial: () => void; onSkip: () => void; onClose: () => void }) {
@@ -22,7 +23,7 @@ export function PhRankedPrompt({ title, text, warning, yes, no, closing, onYes, 
   title: string; text: string; warning: string | null; yes: string; no: string; closing: boolean; onYes: () => void; onNo: () => void;
 }) {
   return (
-    <PhDialog label="Ranked lobby" eyebrow="Ranked" title={title} onClose={onNo} closing={closing} alignTo=".ph-start"
+    <PhDialog label="Ranked lobby" eyebrow="Ranked" title={title} onClose={onNo} closing={closing} alignTo={isPhone() ? undefined : '.ph-start'}
       actions={<>
         <PhButton variant="primary" size="l" disabled={closing} onPointerDown={(e) => { if (e.button === 0) onYes(); }} onClick={onYes}>{yes}</PhButton>
         <PhButton size="l" onClick={onNo}>{no}</PhButton>

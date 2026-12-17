@@ -94,7 +94,7 @@ export const LR2_DEFAULTS: LobbyRailTuner2Config = {
 };
 
 /** The docked layout dials and the `DockCfg` field each feeds. */
-export const LR2_LAYOUT: Readonly<Partial<Record<NumKey, Exclude<keyof DockCfg, 'topMode'>>>> = {
+export const LR2_LAYOUT: Readonly<Partial<Record<NumKey, Exclude<keyof DockCfg, 'topMode' | 'plain'>>>> = {
   dkEclipse: 'eclipse', dkPanelMax: 'panelMax', dkGap: 'gap', dkOffset: 'offset', dkTopShift: 'topShift', dkEdge: 'edge', dkNotch: 'notch', dkCoinPad: 'coinPad', dkRefreshPad: 'refreshPad', dkGemPad: 'gemPad', dkBottom: 'bottomShift', dkHeadH: 'headH', dkMaxW: 'maxW',
 };
 
@@ -197,7 +197,7 @@ export const getLobbyRailTuner2 = (): LobbyRailTuner2Config => cfg;
 /** The docked layout's dials out of the tuner's values. */
 export function dockCfgOf(c: LobbyRailTuner2Config): DockCfg {
   const out: DockCfg = { ...DOCK_DEFAULTS, topMode: c.dkTop };
-  for (const [k, f] of Object.entries(LR2_LAYOUT) as [NumKey, Exclude<keyof DockCfg, 'topMode'>][]) out[f] = c[k];
+  for (const [k, f] of Object.entries(LR2_LAYOUT) as [NumKey, Exclude<keyof DockCfg, 'topMode' | 'plain'>][]) out[f] = c[k];
   return out;
 }
 

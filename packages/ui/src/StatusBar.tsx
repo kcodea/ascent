@@ -69,6 +69,7 @@ import { openEmoteMenu } from './emotes/emoteRuntime';
 import { useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { publicArt } from './phoneArt';
+import { touchUi } from './touchUi';
 import { PING_EQUIP, PING_HERO, PING_HEROPOWER2 } from './pings/pingKeys';
 
 
@@ -326,6 +327,7 @@ export function StatusBar() {
   const armEquipment = useGame((s) => s.armEquipment);
   const equipOptions = equipmentState(run).available;
   const selectedEquip = selectedEquipment(run);
+  const equipAt = equipOptions.findIndex((g) => g.equipmentId === selectedEquip?.equipmentId); // which of them the slot shows
   const selectedEquipDef = selectedEquipmentDef(run);
   // The SELECTED Equipment's charges: its own once-per-turn charge + the shared bonus pool (owner ruling
   // 2026-09-11). The pool is what makes the number read GREEN — it is above the Equipment's own baseline.
@@ -1031,6 +1033,16 @@ export function StatusBar() {
   const combatBuffs = useGame((s) => s.combatBuffs);
   const buffRows = gatherRunBuffs(run, combatBuffs);
   const [buffsOpen, setBuffsOpen] = useState(false);
+  // A PHONE (owner 2026-12-16: "Where can the player see the game wide buffs"): a tap on the portrait always opens the panel,
+  // saying so when there are none yet, and a tap anywhere else closes it.
+  const phone = touchUi().small;
+  const buffsTap = buffRows.length > 0 || phone;
+  useEffect(() => {
+    if (!buffsOpen || !phone) return undefined;
+    const away = (e: PointerEvent): void => { if (!(e.target as Element | null)?.closest?.('.statusbar .hero .f')) setBuffsOpen(false); };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, [buffsOpen, phone]);
   useEffect(() => {
     if (buffMag > prevBuffMag.current) setBuffFlash((n) => n + 1);
     prevBuffMag.current = buffMag;
@@ -1052,7 +1064,7 @@ export function StatusBar() {
           {/* Run buffs pop-out — expands UPWARD out of the portrait's top edge into the empty top-left board
               space when the portrait is clicked, anchored at the bottom so it grows up (owner rework 2026-08-14;
               it used to be a side drawer with a tab). */}
-          <BuffsFrame open={buffsOpen} rows={buffRows} />
+          <BuffsFrame open={buffsOpen} rows={buffRows} empty={phone ? 'No game-wide buffs yet' : undefined} />
           {/* The portrait holds the hero art; the PLAYER name rides the bottom pill, and CLICKING it toggles the
               run-buffs pop-out (the up-arrow at its top + the dark hover overlay are the cues). */}
           <div
@@ -1060,7 +1072,7 @@ export function StatusBar() {
             className={`f${buffRows.length ? ' hasbuffs' : ''}${buffsOpen ? ' buffsopen' : ''}`}
             // LIVE PINGS (R-PING-08): a teammate or mentor pings the hero; the player's own right-click stays the emotes.
             data-ping={PING_HERO} data-ping-own="" data-ping-at="tiny"
-            onClick={() => { if (buffRows.length) setBuffsOpen((o) => !o); }}
+            onClick={() => { if (buffsTap) setBuffsOpen((o) => !o); }}
             // EMOTES (owner 2026-10-13): right-click YOUR portrait for the emote menu. The browser menu is suppressed
             // here only; the left click (Buffs) and the hero power button are untouched. One rect read per open.
             onContextMenu={(e) => {
@@ -1068,9 +1080,9 @@ export function StatusBar() {
               const r = e.currentTarget.getBoundingClientRect();
               openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.top) });
             }}
-            role={buffRows.length ? 'button' : undefined}
-            aria-expanded={buffRows.length ? buffsOpen : undefined}
-            aria-label={buffRows.length ? (buffsOpen ? 'Hide run buffs' : 'Show run buffs') : undefined}
+            role={buffsTap ? 'button' : undefined}
+            aria-expanded={buffsTap ? buffsOpen : undefined}
+            aria-label={buffsTap ? (buffsOpen ? 'Hide run buffs' : 'Show run buffs') : undefined}
           >
             {/* THE LUNGE TARGET (owner ask 2026-08-25): a transform-clean wrapper GSAP owns for the post-combat
                 hero strike. `.f` itself carries a base `transform: scale(1.2)`, and GSAP animating scale on it
@@ -1624,6 +1636,18 @@ export function StatusBar() {
                 Reveal is CSS (`:hover`/`:focus-within` on the slot) rather than React state — no re-render on
                 a mouse crossing a button, and the transition is transform + opacity only. The rail is a child
                 of the slot so the pointer never leaves the hover target crossing into it. */}
+            {/* A PHONE has no hover to open the rail with, and a tap uses the Equipment, so the count is a button under it: each
+                tap shows the next one, with its description (owner 2026-12-17, R-PHONE-EQUIP-SWAP-01). */}
+            {phone && equipOptions.length > 1 && !equipArmed && (
+              <button type="button" className="eqnext" aria-label={`Next Equipment. Showing ${equipAt + 1} of ${equipOptions.length}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sfx.equipmentSelect(getEquipSlotConfig().selectVolume);
+                  dispatch({ type: 'selectEquipment', equipmentId: equipOptions[(equipAt + 1) % equipOptions.length].equipmentId });
+                }}>
+                <Icon name="refresh" />{equipAt + 1}/{equipOptions.length}
+              </button>
+            )}
             {equipOptions.length > 1 && !equipArmed && (
               <div className="equiprail">
                 {/* The outer box carries the hoverable GAP as padding; this inner one is the visible panel.

@@ -42,6 +42,7 @@
  *    moves only when there is no stage shader (a lit stage never stops: its dust keeps drifting), and always once the
  *    scene has faded out under the opener with no Aether in flight (`hiddenAsleep`); `setVisible(true)` wakes it.
  */
+import { isPhone } from '../../deviceClass';
 import { Application, CanvasSource, Container, Graphics, Sprite, Text, Texture, type Ticker } from 'pixi.js';
 import { ownedEveryNotice, ownsEveryCosmetic, saleOff, type OwnedPack, type PackOffer } from '@game/progression';
 import { stageScale } from '../../stage';
@@ -966,7 +967,7 @@ class ShopSceneImpl implements ShopScene {
     if (!app) return;
     const w = app.screen.width, h = app.screen.height;
     const resized = w !== this.L.w || h !== this.L.h;
-    this.L = shopLayout(w, h);
+    this.L = shopLayout(w, h, isPhone());
     const sc = sealedPackCentre(w, h);
     this.sealed.x = sc.x; this.sealed.y = sc.y; this.sealed.h = sealedPackHeight(w, h);
     if (this.stage) {

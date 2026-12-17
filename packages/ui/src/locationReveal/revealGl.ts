@@ -11,6 +11,7 @@ import { TRIBE_COLOR_DEFAULTS } from '../tribeColorConfig';
 import { RANKED_GATE_ART } from '../rankedGate/rankedGateTiming';
 import { fourOf, GUARDIAN_COLOR, isTribePoster, locationArt, posterArt, type LocationDef, type Poster } from './locations';
 import * as SH from './revealShaders';
+import { PHONE_SCENE, sceneBitmap } from './rippleSupport';
 import { loseContextSoon } from './glRelease';
 import {
   A, clamp, distAt, GEM_SIZE, GEM_Y, heartAt, inCubic, inOut, kick, L, mix, NAME, outCubic, outroAt, POST, POSTER_H, POSTER_W, posterPose, seg, simEnd,
@@ -20,6 +21,8 @@ import {
 /** The canvas's pixel rows, most to fewest: the window's own, up to the paintings' (1440). A machine that cannot draw a
  *  heavy frame in `REVEAL_STEP_MS` steps down until it can. */
 export const REVEAL_ROWS = [1440, 1260, 1080, 900] as const;
+/** ...and on a phone (the lighter build, rippleSupport.ts). */
+export const PHONE_REVEAL_ROWS = [640, 540, 450] as const;
 export const REVEAL_STEP_MS = 9;
 const ART_ROWS = 1440;
 /** A machine that takes longer than this for one heavy frame gets the light version instead (ms). */
@@ -326,7 +329,7 @@ export class RevealGl {
     this.bloom = [2, 4, 8].map((k) => [this.target((W / k) | 0, (H / k) | 0, half), this.target((W / k) | 0, (H / k) | 0, half)]);
     this.ms = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms);
-    const samples = Math.min(rows > 1080 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) as number); // finer rows need fewer samples
+    const samples = Math.min(PHONE_SCENE || rows > 1080 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) as number); // finer rows need fewer samples
     this.msBufs = [];
     for (const [fmt, at] of [[half ? gl.RGBA16F : gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
       const rb = gl.createRenderbuffer()!;
@@ -721,22 +724,24 @@ export function prepareReveal(loc: LocationDef): PreparedReveal {
     setTimeout(go, 120); // a hidden tab runs no frames
   });
   const build = async (): Promise<RevealGl | null> => {
+    const rows: readonly number[] = PHONE_SCENE ? PHONE_REVEAL_ROWS : REVEAL_ROWS;
     const canvas = document.createElement('canvas');
     const { width: w, height: h, px } = stageWindow();
     // The fewest rows that still cover the window's own pixels.
-    const need = Math.min(REVEAL_ROWS[0], stageHeight(w, h) * px * 0.95);
-    let step = REVEAL_ROWS.filter((n) => n >= need).length - 1;
+    const need = Math.min(rows[0]!, stageHeight(w, h) * px * 0.95);
+    let step = Math.max(0, rows.filter((n) => n >= need).length - 1);
     const r = new RevealGl(canvas, loc, w, h);
     made = r;
-    const pics = r.pictures().map(async (p) => {
+    const load = async (p: { name: string; url: string }): Promise<{ name: string; image: ImageBitmap }> => {
       const res = await fetch(p.url);
       if (!res.ok) throw new Error(`${p.url} ${res.status}`);
-      return { name: p.name, image: await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) };
-    });
-    pics.forEach((p) => p.catch(() => undefined)); // awaited below, in order
-    for (const run of r.steps(REVEAL_ROWS[step]!)) { await frame(); if (dropped) return null; run(); }
+      return { name: p.name, image: await sceneBitmap(await res.blob(), p.name, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) };
+    };
+    // All at once on a desktop, awaited below in order; on a phone each only when its turn comes (one decoded picture at a time).
+    const pics = r.pictures().map((p) => { if (PHONE_SCENE) return () => load(p); const going = load(p); going.catch(() => undefined); return () => going; });
+    for (const run of r.steps(rows[step]!)) { await frame(); if (dropped) return null; run(); }
     for (const p of pics) {
-      const { name, image } = await p;
+      const { name, image } = await p();
       await frame();
       if (dropped) { image.close(); return null; }
       r.addPicture(name, image);
@@ -744,16 +749,16 @@ export function prepareReveal(loc: LocationDef): PreparedReveal {
     }
     let ms: number | null = null;
     for (const run of r.warmSteps()) { await frame(); if (dropped) return null; ms = run() ?? ms; }
-    while (ms !== null && ms > REVEAL_STEP_MS && step < REVEAL_ROWS.length - 1) {
+    while (ms !== null && ms > REVEAL_STEP_MS && step < rows.length - 1) {
       step++;
       await frame();
       if (dropped) return null;
-      r.setRows(REVEAL_ROWS[step]!);
+      r.setRows(rows[step]!);
       await frame();
       if (dropped) return null;
       ms = r.measure();
     }
-    console.info(`[locationReveal] ${REVEAL_ROWS[step]} rows, a heavy frame ${ms?.toFixed(1)} ms`);
+    console.info(`[locationReveal] ${rows[step]} rows, a heavy frame ${ms?.toFixed(1)} ms`);
     if (ms !== null && ms > REVEAL_SLOW_MS) { console.info(`[locationReveal] light version: a heavy frame took ${clamp(ms, 0, 9999).toFixed(0)} ms`); return null; }
     return r.lost ? null : r;
   };

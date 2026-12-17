@@ -73,6 +73,9 @@ export interface DockCfg {
   headH: number;
   /** Widest a slice may be, board px. */
   maxW: number;
+  /** SIMPLE RECTANGLES, no cuts (phones, owner 2026-12-16: "change the lobby rail to simple rectangles instead of trying
+   *  to match the side of the board"): the column starts clear of the gem and the coin, the round slice clear of the pill. */
+  plain?: boolean;
 }
 
 // The owner's pick (2026-10-31, "i like these values").
@@ -236,13 +239,15 @@ export function dockedLayout(a: DockAnchors, live: readonly string[], dead: read
   const s = gemH / GEM_REF_H;
   const gap = cfg.gap * s, clr = cfg.notch * s, edge = cfg.edge * s;
   const railX = (a.gem.left + a.gem.right) / 2;
-  const L = railX + cfg.offset * s;
-  const R = Math.min(a.view.right - edge, L + cfg.maxW * s);
+  const L0 = railX + cfg.offset * s;
+  const R = Math.min(a.view.right - edge, L0 + cfg.maxW * s);
+  const coinEdge = (a.gold.left + a.gold.right) / 2 + ((a.gold.right - a.gold.left) / 2) * 1.21;
+  const L = cfg.plain ? Math.max(L0, a.gem.right + clr, coinEdge + clr) : L0;
   const T = a.view.top + edge;
   // The stack's foot: the Gold coin's visible ring (the bronze ring, 1.21 x the coin's radius, below), plus Tuner 2 "Stack bottom".
   const ringFoot = (a.gold.top + a.gold.bottom) / 2 + ((a.gold.right - a.gold.left) / 2) * 1.21;
   const B = Math.min(a.view.bottom - edge, Math.max(ringFoot, a.gem.bottom) + cfg.bottomShift * s);
-  if (R - L < 110 * s || B - T < 260 * s) return null;
+  if (R - L < (cfg.plain ? 70 : 110) * s || B - T < 260 * s) return null;
   const W = R - L;
 
   // The board pieces' VISIBLE outlines (owner 2026-10-31: "Make the cutouts really really clean around gold and refresh"),
@@ -256,11 +261,13 @@ export function dockedLayout(a: DockAnchors, live: readonly string[], dead: read
   const ph = a.refresh.bottom - a.refresh.top;
   const pillR = 0.523 * ph;
   const coinR = ((a.gold.right - a.gold.left) / 2) * 1.21;
-  const shapes: Shape[] = [
+  const cuts: Shape[] = [
     { kind: 'circle', cx: a.refresh.right - 0.387 * ph, cy: (a.refresh.top + a.refresh.bottom) / 2 + 0.018 * ph, rx: pillR + clr + cfg.refreshPad * s, ry: pillR + clr + cfg.refreshPad * s },
     { kind: 'diamond', cx: railX, cy: (a.gem.top + a.gem.bottom) / 2, rx: (a.gem.right - a.gem.left) / 2 + (clr + cfg.gemPad * s) * Math.SQRT2, ry: gemH / 2 + (clr + cfg.gemPad * s) * Math.SQRT2 },
     { kind: 'circle', cx: (a.gold.left + a.gold.right) / 2, cy: (a.gold.top + a.gold.bottom) / 2, rx: coinR + clr + cfg.coinPad * s, ry: coinR + clr + cfg.coinPad * s },
   ];
+
+  const shapes = cfg.plain ? [] : cuts;
 
   // EVERY SEAT KEEPS ITS SLICE (owner 2026-10-31: "Ghosts should stay in the rail now as they are without changing the
   // look of the rail since it's clean"): one slice per seat, the living in standing order then the fallen in place
@@ -281,7 +288,7 @@ export function dockedLayout(a: DockAnchors, live: readonly string[], dead: read
   // The pill's cut belongs to the first player alone: the second slice starts below the pill's foot (+ clearance), so the
   // pill never clips a corner off it. (Solved by a few fixed-point steps: the height depends on where the stack starts.)
   const hAt = (top: number): number => Math.min(cfg.panelMax * s, (B - top - (n - 1) * gap - breaks * teamGap) / n);
-  const pillShape = shapes[0]!;
+  const pillShape = cuts[0]!;
   const pillFoot = pillShape.cy + pillShape.ry + 0.5 * s; // the pill's visible foot + the clearance
   let y1: number;
   // Below: the round slice is the pill's own height beside it, and the first player starts one gap under it (and clear
@@ -324,7 +331,8 @@ export function dockedLayout(a: DockAnchors, live: readonly string[], dead: read
     // rounded end in one clean concave arc (the even clearance, the gold edge), like a connector.
     const top = Math.max(T, a.refresh.top);
     const hh = Math.max(20 * s, Math.min(a.refresh.bottom, y1 - gap) - top);
-    head = slice('__head', false, L, top, W, hh, L, shapes, 3 * s);
+    const hx = cfg.plain ? Math.max(L, pillShape.cx + pillShape.rx) : L;
+    head = slice('__head', false, hx, top, R - hx, hh, hx, shapes, 3 * s);
     let band = 0;
     for (let i = 0; i <= 24; i++) band = Math.max(band, leftAt(top + (hh * i) / 24, L, shapes) - L);
     wrap = { topH: 0, bandX: Math.min(head.w * 0.72, band) };

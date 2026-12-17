@@ -15,6 +15,7 @@
 import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { getHero } from '@game/sim';
 import type { Tribe } from '@game/core';
+import { isPhone } from './deviceClass';
 import { BigChart, gamesGeo, mmrGeo, top4Geo, trendRuns, type Dims } from './careerTrends';
 import { apmOf, ordinalOf, playedOnText, TRIBE_LABEL, type CareerRun, type TrendWindow } from './careerData';
 import { POINTS_PER_DIVISION, rankLabel } from './rank/types';
@@ -25,6 +26,9 @@ const DAY = 86_400_000;
 /** The hero chart and the two small charts, in viewBox units sized to how they are drawn (text stays its designed size). */
 export const HERO_D: Dims = { W: 760, H: 300, L: 8, R: 98, T: 24, B: 26 };
 export const SMALL_D: Dims = { W: 660, H: 230, L: 6, R: 74, T: 18, B: 26 };
+/** A phone draws the charts at about half the width: a smaller drawing, so their words keep a readable size (R-PHONE-MENUS-05). */
+export const PHONE_HERO_D: Dims = { W: 410, H: 205, L: 6, R: 98, T: 22, B: 24 };
+export const PHONE_SMALL_D: Dims = { W: 330, H: 130, L: 4, R: 52, T: 16, B: 24 };
 const RECENT = 10;
 
 interface Group { id: string; games: number; avg: number; top4: number }
@@ -229,11 +233,11 @@ export function TrendsDashboard({ runs, window_, nowMs, live, own, art, onOpenRu
 }) {
   const s = useMemo(() => trendsSummary(runs, window_, nowMs), [runs, window_, nowMs]);
   const { cur } = useMemo(() => trendRuns(runs, window_, nowMs), [runs, window_, nowMs]);
-  const mmr = useMemo(() => mmrGeo(cur, live, nowMs, HERO_D), [cur, live, nowMs]);
+  const mmr = useMemo(() => mmrGeo(cur, live, nowMs, (isPhone() ? PHONE_HERO_D : HERO_D)), [cur, live, nowMs]);
   // Smoothing that suits the window: 10 games, longer over a long run so the line reads as form, not noise.
   const roll = Math.max(10, Math.round(cur.length / 7));
-  const form = useMemo(() => top4Geo(cur, SMALL_D, false, roll), [cur, roll]);
-  const activity = useMemo(() => gamesGeo(cur, window_, nowMs, SMALL_D), [cur, window_, nowMs]);
+  const form = useMemo(() => top4Geo(cur, (isPhone() ? PHONE_SMALL_D : SMALL_D), false, roll), [cur, roll]);
+  const activity = useMemo(() => gamesGeo(cur, window_, nowMs, (isPhone() ? PHONE_SMALL_D : SMALL_D)), [cur, window_, nowMs]);
   const vs = window_ === 'all' ? '' : `vs the ${window_} days before`;
   const d = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a - b);
   const mmrNow = live ?? s.mmrNow;
@@ -263,11 +267,11 @@ export function TrendsDashboard({ runs, window_, nowMs, live, own, art, onOpenRu
     <div className="ctd" key={String(window_)}>
       <div className="ctd-kpis">
         <Kpi i={0} label="Rating" value={s.mmrChange === null ? '-' : <CountUp value={s.mmrChange} fmt={signed} />} change={<span className="ctd-vs">{mmrNow === null ? 'Unrated' : `${mmrNow} now${rankNow ? `, ${rankNow}` : ''}`}</span>} />
-        <Kpi i={1} label="Average place" value={s.avg === null ? '-' : <CountUp value={s.avg} fmt={oneDp} />} change={<Change v={d(s.avg, s.prevAvg)} better="down" fmt={oneDp} vs={vs} />} />
+        <Kpi i={1} label={isPhone() ? 'Avg place' : 'Average place'} value={s.avg === null ? '-' : <CountUp value={s.avg} fmt={oneDp} />} change={<Change v={d(s.avg, s.prevAvg)} better="down" fmt={oneDp} vs={vs} />} />
         <Kpi i={2} label="Top 4" value={s.top4 === null ? '-' : <CountUp value={s.top4} fmt={pct} />} change={<Change v={d(s.top4, s.prevTop4)} better="up" fmt={pct} vs={vs} />} />
         <Kpi i={3} label="1st place" value={<CountUp value={s.firsts} fmt={int} />} change={<Change v={d(s.firsts, s.prevFirsts)} better="up" fmt={int} vs={vs} />} />
         <Kpi i={4} label="Games" value={<CountUp value={s.games} fmt={int} />} change={<Change v={d(s.games, s.prevGames)} better="up" fmt={int} vs={vs} />} />
-        <Kpi i={5} label="Actions per minute" value={s.apm === null ? '-' : <CountUp value={s.apm} fmt={oneDp} />} change={<Change v={d(s.apm, s.prevApm)} better="up" fmt={oneDp} vs={vs} />} />
+        <Kpi i={5} label={isPhone() ? 'Actions / min' : 'Actions per minute'} value={s.apm === null ? '-' : <CountUp value={s.apm} fmt={oneDp} />} change={<Change v={d(s.apm, s.prevApm)} better="up" fmt={oneDp} vs={vs} />} />
       </div>
 
       <div className="ctd-main">
@@ -296,7 +300,7 @@ export function TrendsDashboard({ runs, window_, nowMs, live, own, art, onOpenRu
       </div>
 
       <section className="ctd-card ctd-rise" style={{ '--i': 6 } as React.CSSProperties} aria-label="Recent games">
-        <header className="ctd-head"><span className="ctd-title">Recent games</span>{onOpenRun && <span className="ctd-headsub">Click a game to open it</span>}</header>
+        <header className="ctd-head"><span className="ctd-title">Recent games</span>{onOpenRun && <span className="ctd-headsub">{isPhone() ? 'Tap' : 'Click'} a game to open it</span>}</header>
         <RecentGames games={s.recent} art={art} onOpen={onOpenRun} />
       </section>
 

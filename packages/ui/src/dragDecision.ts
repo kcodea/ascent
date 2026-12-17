@@ -277,6 +277,9 @@ export function dragDecisionEqual(a: DragDecision, b: DragDecision): boolean {
 /** A measured zone box (screen px), the subset of a DOMRect the play lines read. */
 export interface LineRect { top: number; bottom: number; height: number }
 
+/** PHONE: how far above the resting hand cards a finger must be for a release to play a minion (screen px). */
+export const PHONE_PLAY_LIFT = 6;
+
 /** The three hand-drag lines, as screen y (smaller = higher up): where the warband REACTS to a hand minion, where a
  *  release COMMITS it (already clamped, see `effectiveCommitFloor`), and where a spell ARMS. ONE function feeds both
  *  the drag (`Recruit`) and the Drag Feel tuner's guide lines, so what the guides show is what the drag does. */
@@ -285,11 +288,15 @@ export function handDragLines(
   hand: LineRect | undefined,
   tavern: LineRect | undefined,
   feel: { playLine: number; playCommitLine: number; spellLine: number },
+  /** A finger drag on a PHONE passes the resting hand cards' top edge: the commit line comes down to just above them. The tuned
+   *  line is for a mouse and sits most of a card higher, a long way for a thumb (owner 2026-12-17, R-PHONE-PLAYLINE-01). */
+  phoneCardTop?: number,
 ): { react: number; commit: number; spell: number; minionReorder: number } {
   if (wb && hand) {
     const gap = hand.top - wb.bottom;
     const react = wb.bottom + feel.playLine * gap;
-    const commit = effectiveCommitFloor(react, wb.bottom + feel.playCommitLine * gap);
+    const tuned = wb.bottom + feel.playCommitLine * gap;
+    const commit = effectiveCommitFloor(react, phoneCardTop === undefined ? tuned : Math.max(tuned, phoneCardTop - PHONE_PLAY_LIFT));
     return {
       react,
       commit,

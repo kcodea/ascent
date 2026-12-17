@@ -63,6 +63,7 @@ import { defaultRoomName, roomModeOf, roomTitleOf } from './pages/versusPh';
 import { PhFriends } from './shell/PhFriends';
 import { addSampleInvite, clearSampleInvites, closeRail, railShown, removeSampleInvite, setDrawerIsMode, setFriendsOpen, homeDocked, setHomeDock, setPhInvite, usePhShell } from './shell/shellStore';
 import { usePhCompact } from './shell/useCompact';
+import { isPhone } from '../deviceClass';
 import { RailBody } from './shell/PhRail';
 import { ModeCard, RankCard } from './shell/PhModeDrawer';
 import { RailGroup, RailHead } from './shell/PhSocial';
@@ -156,6 +157,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const lv = progressionOn && mirror ? levelProgress(mirror.accountXp) : null;
   const demo = usePartyDemo();
   const phone = useCompact();
+  // A REAL PHONE (not a short desktop window): the side menu's Play screen, with one mode button in place of the tab row (R-PHONE-SIDENAV-01).
+  const sideNav = isPhone();
 
   // THE PARTY: a Ranked Duos room is the only server-side party today; the DEV sample party stands in for one.
   // (The DEV sample room stands in for a Versus room: sampleRoom.ts, no backend.)
@@ -233,7 +236,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     const last = readFamilySub(id);
     const to = open.find((x) => x.id === last) ?? open[0];
     if (!to) return;
-    if (f.id !== family.id) snapStage(); // the old view slides out as the new one slides in
+    if (f.id !== family.id && !sideNav) snapStage(); // the old view slides out as the new one slides in
     pick(to.id);
   };
   const [lockNote, setLockNote] = useState<string | null>(null);
@@ -447,6 +450,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     prevFamilyIdx.current = familyIdx;
     const out = ghosts.current;
     ghosts.current = [];
+    if (sideNav) return; // the mode changes under its own drawer: the stage (and the button just pressed) holds still
     if (prev === null || prev === familyIdx || familyIdx < 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (typeof Element.prototype.animate !== 'function') return; // (tests run without Web Animations)
     // FADE, NO SLIDE (owner 2026-12-12: "instead of the player card sliding and fading out, lets just have it fade out and in
@@ -516,7 +520,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const teamLabel = pair ? teamName ?? defaultTeamName(pair[0].name, pair[1].name) : demo && mode.id === 'duos' ? demoTeam ?? defaultTeamName(members[0]!.name, 'Mike') : null;
 
   const cardMenu = (m: Member): CardMenuItem[] => (m.self
-    ? selfCardMenu({ changeName: () => setRenameOpen(true), viewCareer: () => goTo('career') })
+    ? selfCardMenu({ changeName: () => setRenameOpen(true), viewCareer: () => goTo('career'), customize: sideNav && tabbed ? () => openCosmetics('avatar') : undefined })
     : [
         { label: 'Message', run: demo || !m.userId ? undefined : () => openDm(m.userId!) },
         ...(m.userId ? [{ label: 'View Career', run: () => goTo('career') }] : []),
@@ -541,6 +545,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       rival={mode.party === 'rivals' && !m.self && (mode.id !== 'vduos' || i >= 2)} mirrored={mirroredAt(mode.id, i)} menuRight={menuRightAt(mode.id, i)}
       menuOpen={menuFor === m.key} onToggleMenu={() => { sfx.pulse(); setMenuFor((k) => (k === m.key ? null : m.key)); }}
       menu={cardMenu(m)} onPick={(run) => { sfx.pulse(); setMenuFor(null); run(); }}
+      tabs={!sideNav}
       onArt={ownZone(m, 'avatar')} onTitle={ownZone(m, 'title')} onRank={careerZone(m)} />
   ));
   const pending = demo ? sampleInvites.map((id) => sampleFriends().find((f) => f.userId === id)).filter((f): f is Friend => !!f) : [];
@@ -556,7 +561,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // THE ROW: Versus 1v1 is a duel (VS between), Group a 2 x 2 grid, Versus Duos two team columns split by the VS mark.
   // Your card's tabs (Avatar / Frame / Title / Card plate) hang below it; the row reserves their height (`phs-tabbed`).
   const rowClass = (mode.id === 'versus' ? 'phs-lineup duel' : mode.id === 'group' ? 'phs-lineup grid' : mode.id === 'vduos' ? 'phs-lineup teams' : 'phs-lineup')
-    + (tabbed && members.some((m) => m.self) ? ' phs-tabbed' : '');
+    + (tabbed && !sideNav && members.some((m) => m.self) ? ' phs-tabbed' : '');
   const row: JSX.Element[] = mode.id === 'versus' && cards.length === 2
     ? [cards[0]!, <span key="vs" className="phs-vs" aria-hidden="true">VS</span>, cards[1]!]
     : mode.id === 'vduos' && cards.length === 4
@@ -567,10 +572,18 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       ]
     : cards;
 
+  const openModeDrawer = (): void => { sfx.pulse(); toSettings.current = true; setDrawerIsMode(true); setSideTab('settings'); setFriendsOpen(true); };
   const rule = versusRoom ? (versusRoom.options?.modifiers ?? [])[0] ?? null : modifier;
   const actions = (
     <div className="ph-actions">
       {!phone && vh.stands}
+      {sideNav && (
+        <button type="button" className="ph-modepick" aria-label={`Mode: ${mode.label}. Change`} onClick={openModeDrawer}>
+          <img src={modeEmblemSrc(family.id)} alt="" draggable={false} decoding="sync" />
+          <span><b>{family.label}</b>{family.subs.length > 1 && <small>{phNum(family.subs.find((x) => x.id === modeId)?.label ?? '')}</small>}</span>
+          <i>Change</i>
+        </button>
+      )}
       <div className="ph-side">
         {vh.side}
         {/* PHONE: the saved game is one plain button in this clear row; the head row stays for the team and rules. */}
@@ -588,7 +601,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       <MobileUpdateNotice />
       <div className="ph-side ph-side-r">
         {/* On a phone the side panel is a drawer: the mode's settings are one press from START. */}
-        {phone && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={() => { sfx.pulse(); toSettings.current = true; setDrawerIsMode(true); setSideTab('settings'); setFriendsOpen(true); }}>Options</PhButton>}
+        {phone && !sideNav && !friendsOpen && modeHasSettings(modeId) && <PhButton size="s" onClick={openModeDrawer}>Options</PhButton>}
         {(note || issue) && !(phone && friendsOpen) && (
           <span className="ph-notes" role="status">
             {note && <span className="ph-note">{note}</span>}
@@ -609,6 +622,20 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const group = (label: string): JSX.Element | null => (desk ? <RailGroup label={label} /> : null);
   const settings = modeHasSettings(modeId) ? (
     <div className={`ph-settings${desk ? ' phr-mode' : ''}`} key={modeId}>
+      {sideNav && (
+        <div className="ph-fams" role="tablist" aria-label="Mode">
+          {families.map((f) => {
+            const reason = familyReason(f);
+            return (
+              <button key={f.id} type="button" role="tab" aria-selected={f.id === family.id} aria-disabled={reason ? true : undefined} className={`ph-fam${f.id === family.id ? ' on' : ''}`}
+                onClick={() => { if (reason) { sfx.deny(); setLockNote(reason); } else if (f.id !== family.id) pickFamily(f.id); }}>
+                <img src={modeEmblemSrc(f.id)} alt="" draggable={false} decoding="sync" />{f.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {sideNav && lockNote && <div className="ph-famnote" role="status">{lockNote}</div>}
       {desk && family.subs.length > 1 && group('Mode')}
       {family.subs.length > 1 && (
         <div className="ph-submode">
@@ -635,7 +662,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   // NO FRIENDS TAB ON DESKTOP: the panel shows the mode's own tabs; Friends, Chat and Alerts come from the Command Rail
   // (R-PH-RAIL-01), which swaps what this docked drawer shows. A phone keeps the Friends tab: its panel is the friends drawer.
   const tab = settings ? (!phone && sideTab === 'friends' ? 'settings' : sideTab) : 'friends';
-  const sideTabs = [...(phone ? [{ id: 'friends' as const, label: 'Friends' }] : []), ...(settings ? [{ id: 'settings' as const, label: <span className="ph-settab">{phone ? settingsTitle : 'Options'}</span> }] : []),
+  const sideTabs = [...(phone ? [{ id: 'friends' as const, label: 'Friends' }] : []), ...(settings ? [{ id: 'settings' as const, label: <span className="ph-settab">{sideNav ? 'Mode' : phone ? settingsTitle : 'Options'}</span> }] : []),
     ...(mode.party === 'rivals' ? [{ id: 'rooms' as const, label: 'Open rooms' }] : [])];
   // THE DOCKED DRAWER (desktop, R-PH-RAIL-01): the rail's pick, else the mode's options (Friends where the mode has none).
   // Registered with the shell while the home is on screen, so the rail lights the right button and Escape returns here.
@@ -766,7 +793,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   }, [family.id, phone]);
   const deskTitle = deskPanel === 'mode' ? modeHead : deskPanel === 'chat' ? 'Chat' : deskPanel === 'alerts' ? 'Alerts' : 'Friends';
   const side = phone ? (
-    <aside className="ph-sidepanel drawer" aria-label="Side panel">
+    <aside className={`ph-sidepanel drawer${sideNav && tab === 'settings' ? ' wide' : ''}`} aria-label="Side panel">
       {(sideTabs.length > 0 || phone) && (
         <div className="ph-sidetabs">
           <PhTabs label="Panel" value={tab} onChange={(t) => { sfx.pulse(); setSideTab(t); if (t === 'rooms') setLobbiesOpen(true); }} tabs={sideTabs} />
@@ -776,6 +803,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       <div ref={sideBodyRef} className="ph-sidebody">
         {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? rooms : settings}
       </div>
+      {sideNav && tab === 'settings' && <PhButton variant="primary" size="l" className="ph-sideconfirm" onClick={() => { sfx.pulse(); setFriendsOpen(false); }}>Confirm</PhButton>}
     </aside>
   ) : (
     <aside className="ph-sidepanel phr-docked" aria-label="Side panel">
@@ -802,8 +830,8 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       <PhTopNav current="home" ownDrawer />
 
       <div ref={modesRef} className={`ph-modes${moreTabs ? ' more' : ''}`}>
-        <PhTabs label="Mode" value={family.id} onChange={pickFamily} onLockedHover={versusRoom ? undefined : setHoverNote} onLocked={(_id, reason) => { sfx.deny(); if (phone) setLockNote(reason); }}
-          tabs={families.map((f) => ({ id: f.id, label: <ModeLabel id={f.id} label={f.label} />, reason: familyReason(f) ?? undefined }))} />
+        {!sideNav && <PhTabs label="Mode" value={family.id} onChange={pickFamily} onLockedHover={versusRoom ? undefined : setHoverNote} onLocked={(_id, reason) => { sfx.deny(); if (phone) setLockNote(reason); }}
+          tabs={families.map((f) => ({ id: f.id, label: <ModeLabel id={f.id} label={f.label} />, reason: familyReason(f) ?? undefined }))} />}
         {/* A locked tab's reason takes the description's own line for a moment: it never covers the stage. */}
         {/* `headed`: the stage's head slot holds a plate (the team's name, a room's rule), so the line keeps its own row
             under the tabs and is never drawn on top of that plate (R-PARTY-CAPTION-01). */}
@@ -938,7 +966,7 @@ function SampleRename({ name, fallback, onSave, onClose }: { name: string | null
         <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); }}>Cancel</PhButton>
       </>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <PhField label="Name" value={v} placeholder="Your two names" maxLength={TEAM_NAME_MAX} showCount autoFocus onChange={(e) => setV(e.target.value)}
+        <PhField label="Name" value={v} placeholder="Your two names" maxLength={TEAM_NAME_MAX} showCount autoFocus={!isPhone()} onChange={(e) => setV(e.target.value)}
           error={problem ? NAME_PROBLEM[problem] : undefined} hint="Leave it empty to use your two names. Either teammate can rename between games." />
       </form>
     </PhDialog>
@@ -987,8 +1015,8 @@ export function mirroredAt(modeId: string, i: number): boolean {
 
 /** A member's showcase card: the portrait, then the mode, name, title (or level) and rank; Ready / In game on the others'
  *  cards. Pressing it opens its small menu. Your own card carries its cosmetics tabs underneath (OWN_CARD_TABS). */
-function LineupCard({ m, i, size, eyebrow, phone, leader, showState, youLabel, rival, mirrored, menuRight, menuOpen, onToggleMenu, menu, onPick, onArt, onTitle, onRank }: {
-  m: Member; i: number; size: PhCardSize; eyebrow: string; phone: boolean; leader: boolean; showState: boolean; youLabel: boolean; rival?: boolean; mirrored: boolean; menuRight: boolean;
+function LineupCard({ m, i, size, eyebrow, phone, tabs, leader, showState, youLabel, rival, mirrored, menuRight, menuOpen, onToggleMenu, menu, onPick, onArt, onTitle, onRank }: {
+  m: Member; i: number; size: PhCardSize; eyebrow: string; phone: boolean; /** Your card carries its cosmetics tabs (not on a phone: too small to press there). */ tabs: boolean; leader: boolean; showState: boolean; youLabel: boolean; rival?: boolean; mirrored: boolean; menuRight: boolean;
   menuOpen: boolean; onToggleMenu: () => void; menu: { label: string; run?: () => void; soon?: boolean }[]; onPick: (run: () => void) => void;
   /** Press zones (kit PhShowcaseCard): the art, the title and the rank box each run their own action. */
   onArt?: () => void; onTitle?: () => void; onRank?: () => void;
@@ -1009,7 +1037,7 @@ function LineupCard({ m, i, size, eyebrow, phone, leader, showState, youLabel, r
       titleId={m.titleId} fallbackLine={m.level != null ? `Level ${m.level}` : null} rank={m.rank} mine={m.self} rival={rival} mirrored={mirrored}
       badge={leader ? <PhLeaderBadge /> : undefined} youLabel={youLabel}
       band={showState ? <PhShowcaseBand tone={m.state}>{m.state === 'in_game' ? 'In game' : 'Ready'}</PhShowcaseBand> : undefined}
-      onClick={onToggleMenu} onArt={onArt} onTitle={onTitle} onRank={onRank} haspopup expanded={menuOpen} overlay={overlay} under={m.self ? OWN_CARD_TABS : undefined}
+      onClick={onToggleMenu} onArt={onArt} onTitle={onTitle} onRank={onRank} haspopup expanded={menuOpen} overlay={overlay} under={m.self && tabs ? OWN_CARD_TABS : undefined}
       className={menuRight ? 'ph-menuright' : undefined} />
   );
 }

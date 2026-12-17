@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   deriveDragDecision,
@@ -355,6 +357,26 @@ describe('commit line (R-PLAYLINE-01)', () => {
   });
   it('a change in willCommit alone is a visible change (the move flush must re-render for the glow)', () => {
     expect(dragDecisionEqual(hand(350), hand(250))).toBe(false);
+  });
+});
+
+describe('R-PHONE-PLAYLINE-01: a finger on a phone plays a minion from just above the hand', () => {
+  // The boxes measured at 874 x 402, with the owner's tuned feel.
+  const board = { top: 173, bottom: 341, height: 168 }, row = { top: 302, bottom: 428, height: 126 };
+  const feel = { playLine: -4, playCommitLine: 2.6, spellLine: -1 };
+  it('the commit line comes down to the hand cards, and at or below it the hand still reorders', () => {
+    const pc = handDragLines(board, row, undefined, feel), phone = handDragLines(board, row, undefined, feel, 320);
+    expect(pc.commit).toBeCloseTo(239.6);
+    expect(phone.commit).toBe(314);
+    expect({ react: phone.react, spell: phone.spell }).toEqual({ react: pc.react, spell: pc.spell });
+    const floors = { play: phone.react, commit: phone.commit, spell: phone.spell, minionReorder: phone.minionReorder };
+    expect(handReleaseKind(313, false, floors)).toBe('up');
+    expect(handReleaseKind(315, false, floors)).toBe('reorder');
+  });
+  it('a computer, and a board drag, pass no card edge, so the tuned line stands', () => {
+    const src = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');
+    expect(src).toMatch(/const handTops = touch && touchUi\(\)\.small && drag\.source === 'hand'/);
+    expect(src).toContain('handTops.length ? Math.min(...handTops) : undefined');
   });
 });
 

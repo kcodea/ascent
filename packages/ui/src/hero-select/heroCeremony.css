@@ -321,6 +321,8 @@
   color: var(--ink); text-align: center;
   font-family: var(--font-ui);
 }
+/* A phone: the card grows to a size that reads and takes a thumb. */
+html[data-touch-ui][data-touch-small] .pool-wait-card { zoom: 1.75; }
 .pool-wait-delay { opacity: 0; animation: hscFadeIn 220ms ease 350ms forwards; }
 .pool-wait-title { font-family: var(--font-title); font-weight: 900; font-size: calc(26 * var(--u, 1px)); letter-spacing: 0.03em; }
 .pool-wait-body { margin-top: calc(8 * var(--u, 1px)); font-size: calc(15 * var(--u, 1px)); color: var(--ink2); line-height: 1.4; }

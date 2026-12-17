@@ -27,6 +27,7 @@ import {
   ACHIEVEMENT_FILTERS, completedDateText, passesFilter, rewardText,
   type AchievementCategoryView, type AchievementFilter, type AchievementTile, type AchievementView,
 } from '../achievementsModel';
+import { useCompactShell, useRailEdges } from './railEdges';
 import './collectionPh.css';
 import './achievementsPh.css';
 
@@ -60,6 +61,8 @@ export interface AchievementsPhProps {
 
 export function AchievementsPh({ view, own, ownerName, category, pickCategory, filter, setFilter, fadeIn }: AchievementsPhProps): JSX.Element {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const compact = useCompactShell();
+  const railRef = useRailEdges(compact);
   const counts = Object.fromEntries(ACHIEVEMENT_FILTERS.map((f) => [f.id, category.groups.reduce((n, g) => n + g.tiles.filter((t) => passesFilter(t, f.id)).length, 0)])) as Record<AchievementFilter, number>;
   const groups = category.groups.map((g) => ({ ...g, tiles: g.tiles.filter((t) => passesFilter(t, filter)) })).filter((g) => g.tiles.length > 0);
   // The picked tile, or the first one shown when the pick is not in this category / filter.
@@ -68,7 +71,8 @@ export function AchievementsPh({ view, own, ownerName, category, pickCategory, f
 
   return (
     <div className={`pha phc-body${fadeIn ? ' fadein' : ''}`}>
-      <aside className="phc-rail" aria-label="Achievement categories">
+      <aside className="phc-rail" aria-label="Achievement categories" ref={railRef}>
+        {compact && <span className="phc-railedge start" data-edge="start" aria-hidden />}
         <div className="phc-cats" role="list" aria-label="Categories">
           {view.categories.map((c) => (
             <PhRow
@@ -82,6 +86,7 @@ export function AchievementsPh({ view, own, ownerName, category, pickCategory, f
             />
           ))}
         </div>
+        {compact && <span className="phc-railedge end" data-edge="end" aria-hidden />}
       </aside>
 
       <main className="pha-main">

@@ -30,6 +30,10 @@ html[data-touch-ui] .tkb-lifted {
   box-shadow: 0 0 0 calc(3px * var(--touch-inv-s)) rgba(232, 200, 119, 0.25), 0 calc(10px * var(--touch-inv-s)) calc(36px * var(--touch-inv-s)) rgba(0, 0, 0, 0.8) !important;
   outline: none !important;
 }
+/* A phone lifts the field to the TOP, so the window it belongs to starts right under it, with its button above the keyboard. */
+html[data-touch-ui][data-touch-small][data-touch-kb] :is(.acctpanel, .phk-dialog) { place-items: start center; padding-top: calc(72 * var(--pt, 1px)); }
+html[data-touch-ui][data-touch-small][data-touch-kb] :is(.acctpanel-head, .acctpanel-lead, .acctpanel-note, .acctpanel-warn) { display: none; }
+html[data-touch-ui][data-touch-small][data-touch-kb] .acctpanel-body { padding-top: 14px; padding-bottom: 14px; }
 
 /* The account / sign-in card grows with the pages (its email and code fields lift above the keyboard on focus). */
 html[data-touch-ui] .acctpanel-box { zoom: calc(var(--touch-p) * 1.3); width: min(440px, calc(92 * var(--vw, 1vw) / (var(--touch-p) * 1.3))); }
@@ -106,7 +110,31 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 
 /* ── The card views on a phone (`data-touch-small`): Inspect, Discover, Choose One, the Runeforge ─────────────────
    Enlarged toward ~80% of the screen height so the card text reads; their buttons move to the bottom edge. */
-html[data-touch-ui][data-touch-small] .inspect-card { scale: var(--touch-inspect); translate: 0 calc(-6 * var(--vh, 1vh)); }
+html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
+/* Phones buy by dragging the card, so the enlarged card has no Buy button (owner 2026-12-16: "Remove this buy button"). */
+html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
+/* Nor Pick on a choice's card: tapping the option picks it, its eye button reads it (owner 2026-12-16). A rune keeps its Pick. */
+html[data-touch-ui][data-touch-small] .inspect-ov:not(.rune-inspect-ov) .inspect-act { display: none; }
+html[data-touch-ui][data-touch-small] .disc-eye {
+  position: absolute; left: -4%; top: -6%; z-index: 6; width: 25%; aspect-ratio: 1; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: calc(2.5 * var(--u)) solid var(--gold); background: linear-gradient(180deg, #16294f, #0b1530); color: var(--gold-lt); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+  animation: fadein 0.25s ease 0.5s both;
+}
+html[data-touch-ui][data-touch-small] .disc-eye svg { width: 62%; height: 62%; }
+/* The text's darkening sits on the PLATE's own box, like a layered plate's interior (styles.css). Hung off the text panel it rode up on any card
+   bigger than the one it was tuned on (owner 2026-12-16: "the card plate darkening on the default card plate art is slightly too high"). */
+html[data-touch-ui][data-touch-small] .card.plated.compact.showtext .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - var(--ctx-top, 1.085) + var(--ctx-box-y, -1.235) + 1.235)); }
+html[data-touch-ui][data-touch-small] .card.plated.compact.showtext.spellcard .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - var(--ctx-top, 1.085) + var(--spell-txt-lift, 0.05) + var(--ctx-box-y, -1.235) + 1.235)); }
+/* (The Compendium's text panel is in flow, 1.15 card widths down: compendium.css.) */
+html[data-touch-ui][data-touch-small] .book-grid .card.plated.compact.showtext:not(.spellcard) .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - 1.15 + var(--book-minion-txt-lift, 0.04) + var(--ctx-box-y, -1.235) + 1.235)); }
+html[data-touch-ui][data-touch-small] .book-grid .card.plated.compact.showtext.spellcard .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - 1.15 + var(--spell-txt-lift, 0.05) + var(--ctx-box-y, -1.235) + 1.235)); }
+/* The tribe under the enlarged card: larger, and lifted clear of the screen's bottom edge (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small] .inspect-card .card.plated .plate-tribe { font-size: calc(var(--ccw) * 0.1); translate: 0 calc(var(--ccw) * -0.055); }
+/* The opponent card opened from the lobby rail: about 1.6 times the size, text included (owner 2026-12-16: "Make the opponent
+   card when selecting it larger and the text larger"). */
+html[data-touch-ui][data-touch-small] .lobbyscout.lrv-scout { --lfont: calc(var(--lu) * var(--lby-font, 0.9) * 1.3 * 2.1); --c: calc(var(--lu) * 1.3 * 2.1); width: calc(825 * var(--lu)); max-height: calc(96 * var(--vh, 1vh)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+/* The card cost coin and its number, 30% larger round its own centre (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small] .card .cost { scale: 1.3; }
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer) .disc-panel { scale: var(--touch-card); }
 /* The banner keeps its own size (it is already big): the height goes to the cards, where the text is. */
 html[data-touch-ui][data-touch-small] .discover-ov:not(.anc-offer):not(.forge-ov) .disc-panel .disc-ornate { zoom: calc(1.1 / var(--touch-card)); }
@@ -199,15 +227,12 @@ html[data-touch-ui][data-phone-gpu] .hsc-flash { animation-fill-mode: backwards;
 html[data-touch-ui][data-phone-gpu] :is(.hsc-plate, .hsc-name, .hsc-power, .hsc-start) { opacity: 1; animation-fill-mode: backwards; }
 html[data-touch-ui][data-phone-gpu][data-launch-covered] .heroselect { visibility: hidden; }
 
-/* THE RETURN TRIP'S VISTA on phones (2026-10-23): one flattened picture instead of six full-screen parallax layers (six
-   composited layers at stage size are too much GPU memory for a phone). It still fades in, pushes in and dives. */
-html[data-touch-ui][data-phone-gpu] .wipevista-layer:not(.wipevista-flat) { display: none; }
-html[data-touch-ui][data-phone-gpu] .wipevista-flat { display: block; }
-/* …and on phones the one flattened picture (sky and land in one) gets the flash and the pull back out of the sky, but no
-   rise (styles.css, "THE ARRIVAL"): its door's interior and glow just push with it. */
-html[data-touch-ui][data-phone-gpu] .wipevista.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
-/* Phones draw the vista as ONE flattened picture (the shop baked in), so the title stays in FRONT of it there. */
-html[data-touch-ui][data-phone-gpu] .wipevista-dive-title { z-index: 1; }
+/* THE PACK SHOP'S DOOR on phones (2026-10-23): one flattened picture instead of the CSS layers, with the title in front of it.
+   The game's own trip back to the Shop has the full layers everywhere (Recruit.tsx `VISTA_HELD`, owner 2026-12-16). */
+html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-layer:not(.wipevista-flat) { display: none; }
+html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-flat { display: block; }
+html[data-touch-ui][data-phone-gpu] .shoptrip.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
+html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-dive-title { z-index: 1; }
 
 /* ── Phones: the desktop game, zoomed, every HUD piece in its housing (owner 2026-10-23/24, R-PHONE-ZOOM-01: "all of the ui
    elements are out of their housing areas ... fix those to their spots"). stage.ts zooms a run as far as the HOUSED span
@@ -241,34 +266,88 @@ html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --bar-x: 
    - the hand: resting low, its plates running off the bottom edge, a finger pops a card up whole (below). */
 /* The lobby rail at the right, vertically centred in the shop view like desktop (below Refresh, right of End Turn), its
    Guides tab attached on its RIGHT side (owner 2026-10-24). */
-html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lby-top: 214px; --lby-y: 0; --lby-scale: 0.72; }
+html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lby-top: 176px; --lby-y: 0; --lby-scale: 0.685; }
 /* …at the SAME distance from the right safe edge on every phone (R-PHONE-PARITY-01: a clamp to the box's edge left it 95
    layout px in on a Pixel, whose wider safe width leaves more room, and 56 on an iPhone). */
-html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lr-right: calc(56px + var(--edge-r) - var(--bar-x)); --lr-w: 222px; }
+html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lr-right: calc(8px + var(--edge-r) - var(--bar-x)); --lr-w: 222px; }
 /* help / Compendium / Settings: the BOTTOM-RIGHT corner like desktop (owner 2026-10-24), on the safe bottom and edge. */
-html[data-touch-ui][data-phone-zoom] :is(.gearbtn, .bookbtn) { --touch-cb: 66px; left: auto; top: auto; bottom: calc(var(--pz-safe-b, var(--safe-b)) + 15px); }
+html[data-touch-ui][data-phone-zoom] :is(.gearbtn, .bookbtn) { --touch-cb: 74px; left: auto; top: auto; bottom: calc(var(--pz-safe-b, var(--safe-b)) + 2px); }
 /* OUT TO THE WALL (owner 2026-11-10, R-PHONE-CORNER-WALL-01: "buttons in the corner should go further to the wall"). They sat
    on the play box's right edge (`--pz-bxr` + 23), which on a phone is well in from the screen's (the box is cropped and
    centred on the housed span): about 180 layout px of empty ground stood between them and the edge. They now stand off the
    screen's own right SAFE edge (`--edge-r`: clear of a notch or rounded corner) by the same 15 px they keep above the
    bottom strip; Compendium one square (66) and its 8 px gap further in. The Guides square above the gear follows
    (lobbyGuides.css). Every phone game shares these seats. */
-html[data-touch-ui][data-phone-zoom] .gearbtn { right: calc(var(--edge-r) + 15px); }
-html[data-touch-ui][data-phone-zoom] .bookbtn { right: calc(var(--edge-r) + 15px + 66px + 8px); }
-/* Your Health / Armor plate rides 20 px up onto the ring's lower rim (the phone framing's bottom bound, PHONE_ART_BOTTOM). */
-html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 0 -6.5px; } /* the hero is drawn at 3.1x, so 6.5 local px = 20 box px */
+html[data-touch-ui][data-phone-zoom] .gearbtn { right: calc(var(--edge-r) + 8px); }
+html[data-touch-ui][data-phone-zoom] .bookbtn { right: calc(var(--edge-r) + 8px + 74px + 8px); }
+/* Your Health / Armor plate rides up onto the ring's lower rim (its seat is with the hero's, below). */
 /* ...and the NAME plate rides up with it (owner 2026-11-10, R-PHONE-HERO-PLATES-01: "name + life plates overlap and dont
    look good"). The raised Health plate covered the lower half of the name plate, which stayed at its desktop seat. The
    name plate now sits just above the Health plate, whole, on the lower part of the portrait (the face is higher up):
    stacked name over Health, as on a desktop. A static offset in the portrait's own px (drawn 3.1 x 1.17 = 3.63x, so
    7 local px = 25 box px). */
-html[data-touch-ui][data-phone-zoom] .statusbar .hero .heroname { translate: 0 -7px; }
+html[data-touch-ui][data-phone-zoom] .statusbar .hero .heroname { translate: 0 -17px; }
 /* THE HAND (owner 2026-10-24: "they can sit lower and pop up cleanly when highlighted"). The real cards, full plates and
    all, rest LOW: art, cost and Attack / Health on screen at the same bottom margin as the hero ring, every name plate
    running off the bottom edge on one clean line. A finger on a card (`.tt-press`, touchInput.ts) POPS it: straightened,
    lifted and scaled so the whole card, plate and text, is on screen above the rest of the fan; it drops back on
    release. Transform only (compositor), one short transition. Centred under the felt. */
-html[data-touch-ui][data-phone-zoom] .zone[data-zone='hand'] { --bar-y: calc(var(--pz-safe-b, var(--safe-b)) - 115px + 49px); left: calc(var(--pz-bx) + 1006px); }
+html[data-touch-ui][data-phone-zoom] .zone[data-zone='hand'] { --bar-y: calc(var(--pz-safe-b, var(--safe-b)) - 115px + 49px - 92px); left: calc(var(--pz-bx) + 1006px); }
+
+/* ── THE BOARD FILLS THE SCREEN (owner 2026-12-16, R-PHONE-ZOOM-03: "i want the board to take up more of the screen") ──
+   stage.ts frames the painted board and the rail (`PHONE_BOARD_SPAN`); what used to sit OUTSIDE the board and set the zoom
+   takes a seat around it here: your hero under the hero power socket in the bottom left corner, the foe a little lower,
+   the hand resting lower (a finger still pops a card up whole), and the corner squares in one row under the rail. */
+html[data-touch-ui][data-phone-zoom] .statusbar .hero { translate: calc(92px + max(0px, -54px - var(--pz-bx))) calc(-134px + max(0px, var(--lvh, 100dvh) - 883px)); scale: var(--pz-hero-s, 0.7); }
+html[data-touch-ui][data-phone-zoom] .combatopp { --hd-opp-y: 84px; }
+/* The foe's portrait steps down with yours, and their runes stand clear of it (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop { scale: 0.8; transform-origin: 50% 12%; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop > :is(.combatopp-name, .combatopp-hp, .combatopp-tier) { scale: 1.25; } /* the words keep their size */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-drop > .combatopp-tier { translate: 0 calc(5 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp { --orunes-y: -26px; }
+/* THE LEFT COLUMN: your three runes, evenly spaced, with an equipped Rune's button under them, on one line above the hero:
+   beside the board where there is room, else as near the screen's edge as the cut-out allows. `--pz-col` is that line, box px. */
+html[data-touch-ui][data-phone-zoom] { --pz-col: max(var(--safe-l) + 72px - var(--pz-bx), 221px); }
+html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 160px) 36px; }
+/* The runes stand just outside the board's left gold trim, their edge on it, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
+   of the game board right on the gold trim", then "move the runes left more, so their edge is SLIGHTLY overlapping the edge of the board's gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
+/* 15% larger and further left (owner 2026-12-16), but never past the screen's edge on a narrow phone. */
+html[data-touch-ui][data-phone-zoom] { --pz-runex: max(197px, var(--safe-l) - var(--pz-bx) - 55px, 0px - var(--pz-bx) - 42px); }
+html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 15px; --qb2-y: -98px; --qb3-y: -211px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
+/* YOUR EQUIPMENT stands left of the runes, level with the middle one, and never moves them (owner 2026-12-16: "move the equip to the left of the rune nodes", "those
+   shouldnt ever move", "vertically centered with the middle rune node"). The strip between the camera cut-out and the runes is about 60 screen px on every long phone;
+   where there is none (an older 16:9 phone: no data-pz-strip, stage.ts) it stands right of your hero. */
+html[data-touch-ui][data-phone-zoom]:not([data-pz-strip]) .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) + 22px) 290px; scale: 0.9; }
+html[data-touch-ui][data-pz-strip] .statusbar .heropanel.equipslot { translate: calc(var(--pz-runex) - 217px) -28px; scale: 0.95; transform-origin: 0 0; }
+/* Its name: a pill as wide as the picture, in larger letters. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname { width: calc(124 * var(--u)); height: calc(27 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(19 * var(--u) * var(--eqn-fit, 1)); }
+/* MORE THAN ONE EQUIPMENT: "1/2" under the name, a tap shows the next (owner 2026-12-17). The computer's slide-out list needs a hover, so it stays away. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equiprail { display: none; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .eqnext {
+  position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; z-index: 8; pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 124px; height: 62px; padding: 0 12px;
+  border: 2.5px solid var(--gold); border-radius: 16px; background: linear-gradient(180deg, #16294f, #0b1530); color: var(--gold-lt); font: 800 32px/1 var(--font-ui); white-space: nowrap;
+}
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .eqnext svg { width: 30px; height: 30px; }
+/* No room under it on a narrow phone (the hand starts there): beside it. */
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .statusbar .eqnext { left: calc(100% + 8px); top: 4px; translate: none; }
+/* The hand's empty strip reaches over the Equipment there: only its cards take a finger. */
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) :is([data-zone="hand"], .row.hand) { pointer-events: none; }
+html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .row.hand .card { pointer-events: auto; }
+/* A long name takes two lines, growing up over the art so nothing under it moves. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname[data-two] { height: calc(42 * var(--u)); margin-top: calc(-15 * var(--u)); font-size: calc(16 * var(--u)); border-radius: calc(12 * var(--u)); text-align: center; white-space: normal; line-height: 1.05; }
+/* What it does, above it while you hold it or aim it, in words the size of a card's. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 300px; max-width: none; box-sizing: border-box; padding: 0.38em 0.54em 0.46em; font-size: calc(var(--atip-z-body) * 1.514); line-height: 1.14; text-align: left; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip { opacity: 1; transition-delay: 0s; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 1.12em; line-height: 1.1; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > .herotip-rule + .herotip-rule { display: none; } /* the uses are on its corner */
+@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar:has(.equipslot.armed) { z-index: 43; } } /* over the Tier gem and the runes, as a held one is */
+html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 21.5% -23px; scale: 1.43; } /* 21.5% = half of 1.43 - 1: centred under the portrait however wide the plate is (with Armor, without, one digit) */
+/* The run's game-wide buffs (a tap on your portrait), at reading size beside the portrait. */
+html[data-touch-ui][data-phone-zoom] .statusbar .herobuffs-body { scale: 1.3; min-width: calc(190 * var(--u)); }
+html[data-touch-ui][data-phone-zoom] .statusbar .herohover { display: none; }
+html[data-touch-ui][data-phone-zoom] .combatround { translate: 0 34px; }
+html[data-touch-ui][data-phone-zoom] .anc-chip { scale: 1.35; transform-origin: 0 0; }
+html[data-touch-ui][data-phone-zoom] .lobbyrail .lobbyarmor { font-size: 0.86em; }
 
 /* The hand's tribe labels hang below the box (a desktop window clips them at its bottom edge); on a zoomed phone they
    would sit under the home indicator, so they stay hidden as on desktop. The card's tribe is on its Inspect. */
@@ -280,6 +359,23 @@ html[data-touch-ui] .combatround { margin-top: calc(-22 * var(--u) * (var(--touc
 html[data-touch-ui][data-touch-small] .hcreroll-slot { margin-top: 10px; }
 /* The Discover's Peek stays centred under the cards on a zoomed phone (the plain touch layout moves it to the edge). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act) { top: 79%; left: 50%; }
+/* The Discover on a phone (owner 2026-12-16: "the peek at board button is too small for mobile. also move it down and the discover title up"). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 2.5; top: 85%; white-space: nowrap; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.dce:not(.disc-full) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.07); }
+/* The Tier pill clears the tier gem's socket, and Freeze stands clear of its gem, to the right (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .tvbwrap .tvb-tierpill { translate: 0 -20px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: 28px 12px; }
+/* AN OFFER OF WHOLE CARDS (a Choose One, a hero power Discover): the title and its notes at the top, the cards whole under them (owner
+   2026-12-16: "move choose one up and reduce the size of the cards so they fit"). Shares of the screen's height, so every phone agrees. */
+@media (hover: none) and (pointer: coarse) {
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 1.05); translate: 0 calc(var(--lvh, 100dvh) * -0.1); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.03); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-sub { translate: 0 calc(var(--lvh, 100dvh) * -0.05); }
+  /* The hero power Discover lifts its own panel already (`disc-full`), so it comes back down by that much. */
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.disc-full:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { translate: 0 calc(var(--lvh, 100dvh) * 0.206); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 1.45; top: 50%; left: calc(100% - 8% - var(--safe-r, 0px)); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) .disc-peek-label { max-width: 4.6em; white-space: normal; line-height: 1.15; text-align: center; }
+}
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
 html[data-touch-ui][data-phone-zoom] .fr-btn { padding: calc(14 * var(--u)) calc(28 * var(--u)); }
 html[data-touch-ui][data-phone-zoom] .fr-details-toggle { padding: calc(14 * var(--u)) calc(10 * var(--u)); }
@@ -312,15 +408,25 @@ html[data-touch-ui][data-phone-zoom] .zone:is([data-zone='tavern'], [data-zone='
 html[data-touch-ui][data-phone-zoom] .combathud-skip { transform: translate(-50%, -50%) scale(1.3); }
 html[data-touch-ui][data-phone-zoom] .etbwrap .etb-tip { display: none; }
 /* Zoomed phone: the round summary a size up (its labels were 6-7 pt). */
-html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.3; }
+html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.45; }
+
+/* The Ancients' offer on a phone (owner 2026-12-16: "the text on the ancient cards is too small. also increase the size of the board peak button and make sure its lower
+   down as its blocking some text"): each card takes a third of the screen so the words can be ~14 pt, the square art stays its size over them, and Peek sits at the foot. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cards { gap: calc(20 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-card { width: min(calc(460 * var(--u)), calc(30 * var(--lvw, 1vw))); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-art-frame { width: calc(280 * var(--u)); align-self: center; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-name { font-size: calc(30 * var(--u)); margin-top: calc(12 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-rulebar { margin: calc(6 * var(--u)) 0; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-rule { font-size: calc(28 * var(--u)); line-height: 1.25; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek.anc-peek.anc-peek { --pk: 2.5; top: 92.5%; translate: 0 -50%; white-space: nowrap; }
 
 /* Zoomed phone: the Runeforge keeps its desktop composition (the touch UI's extra forge scale overflowed its frame). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { --vh: 10.8px; scale: calc(var(--pz-vfit, 1) * var(--pz-forge-s, 1.16)); transform-origin: 50% 53%; }
 /* …and its rune cards read on a phone (a blind critic 2026-10-24: the rules text must read at least at the Shop's
    Tier / Freeze label size): wider cards with less gap fill the frame's interior, the square art is cropped to a band
    around the emblem, and the name and rules text grow into the room that frees. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.42; --rfl-card-gap: 12; margin-top: calc(26 * var(--u)); }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.6); --runecard-text-scale: 1.92; min-height: calc(var(--cw) * 1.5); padding: 0 10px 14px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.56; --rfl-card-gap: 12; margin-top: calc(26 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.6); --runecard-text-scale: 2.1; min-height: calc(var(--cw) * 1.5); padding: 0 10px 14px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-window { height: calc(var(--rc-art-h) - 20px); }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-txt { line-height: 1.18; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-divider { margin-top: 4px; }
@@ -332,7 +438,11 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-actions 
    edge to edge exactly as on desktop. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { background: none; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::before { content: ''; position: absolute; inset: -60%; z-index: -1; background: var(--forge-scrim); }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 500px); height: 1000px; z-index: -1; pointer-events: none; background: url('/runeforgebg2.webp') 50% 55% / auto 72% no-repeat; }
+/* The illustrated frame is sized by what it holds, so nothing can stick out of it at any window size (owner 2026-12-16: "it needs to be bigger to fit everything in it"). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel { position: relative; translate: 0 -82px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel::before { content: ''; position: absolute; inset: -52px -140px -158px; z-index: -1; pointer-events: none; background: url('/runeforgebg2.webp') 0 0 / 100% 100% no-repeat; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-banner { position: relative; top: auto; bottom: auto; left: auto; right: auto; inset: auto; transform: none; translate: none; margin: 0 0 8px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.forge-toggle { top: 92.5%; translate: 0 -50%; --rfl-toggle-scale: 1.85; }
 
 /* Zoomed phone: the hero power's name plate a size up (it read at ~6 pt). */
 html[data-touch-ui][data-phone-zoom] .statusbar .heropanel .hplabel { scale: 1.2; transform-origin: 50% 0%; }
@@ -479,13 +589,15 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top:
   /* Practice is the one mode page that scrolls on a phone: its help / Compendium squares step away there rather than
      float over its options (both stay on the Play page and in a game). */
   html[data-touch-ui][data-touch-small]:not([data-phone-layout]):has(.mpview[data-view='practice']:not(.mpv-out)) .bookbtn { visibility: hidden; }
-  /* A Shop card's Inspect carries a Buy pill at the screen's foot: the card rides higher and a touch smaller so its tribe
-     label clears the pill and the home indicator. */
-  html[data-touch-ui][data-touch-small]:has(.disc-toggle.inspect-act) .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); }
 }
 /* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
    (they read at 4-6 px). */
-html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 1.5; }
+html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbymax { font-size: calc(13px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-hpnum { translate: 9px -50%; }
+/* Hero names on the rail, larger (owner 2026-12-16: "increase the size of the opponent hero name text on the lobby rail"). */
+html[data-touch-ui]:root[data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(45px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
 html[data-touch-ui][data-phone-zoom] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 
 /* ── THE PAGE SCALE (R-PHONE-PAGESCALE-01, owner report 2026-10-25, a real iPhone: "Mobile looks like this"). A phone
@@ -544,3 +656,17 @@ html[data-touch-ui] :is(.pks-buy, .pks-open) { min-height: 56px; padding: 12px 2
 
 /* The shop's browse tip names right click and the scroll wheel: a finger has neither (it swipes the shelf). */
 html[data-touch-ui] .pks-hint { display: none; }
+/* The opponent's runes larger, each round its own centre (owner 2026-12-16); a slot ring keeps its 1.65 over its rune. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] { --orunes-k: 1.2; }
+/* ...and spread to match, the outer two away from the middle one, so no ring touches the next. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp { --hd-slot1-x: 462px; --hd-rune1-x: 462px; --hd-slot1-y: 83px; --hd-rune1-y: 83px; --hd-slot3-x: 269px; --hd-rune3-x: 269px; --hd-slot3-y: -67px; --hd-rune3-y: -67px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] :is(.combatopp-rune, .combatopp-sheen) { scale: var(--orunes-k); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-runeslots .combatopp-slot { scale: calc(1.65 * var(--orunes-k)); }
+/* The Gold count on the shop timer before its clock starts: large enough to read on a phone (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-n { font-size: calc(20 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-coin { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+/* The fight's round number, and the Summary label once it is over (owner 2026-12-16): the label stands right of its gem, where
+   the Shop has Freeze, and the number has the room above to itself. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatround { font-size: calc(45 * var(--u)); translate: 15.5px 60px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem .sumgem-tip { left: 88%; bottom: auto; top: 50%; translate: 0 -78%; transform: translateX(-12px); font-size: calc(24 * var(--u)); padding: calc(5 * var(--u)) calc(20 * var(--u)); border-radius: 999px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip { transform: none; }

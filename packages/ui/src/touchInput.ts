@@ -77,6 +77,15 @@ function markChain(el: Element | null): void {
 }
 
 let pickBypass = false;
+/** ANY TAP CLOSES the enlarged view (owner 2026-12-16, R-TOUCH-TAPINSPECT-01: "clicking again ANYWHERE should uninspect the
+ *  card"): on touch, a tap on the enlarged card itself closes it too (it used to open the card again, larger). Everything in
+ *  the view but its own Buy / Pick button. For the overlay's CAPTURE click; true = handled. A mouse keeps its old behaviour. */
+export function tapClosesInspect(e: { target: EventTarget | null; stopPropagation: () => void }, close: () => void): boolean {
+  if (!lastPointerWasTouch() || (e.target as Element | null)?.closest?.('.inspect-act')) return false;
+  e.stopPropagation();
+  close();
+  return true;
+}
 /**
  * Should this click open the card Inspect overlay (R-TOUCH-TAPINSPECT-01)? For a finger TAP on any card: the shop, your
  * board and hand, combat, a Discover or Choose One option, a scout card, the Compendium. Never while a targeting
@@ -228,8 +237,12 @@ export function createLongPress(deps: LongPressDeps): LongPress {
 }
 
 let longPress: LongPress | null = null;
-/** True while a finger is down on a long-press that has fired: the drag path refuses to start (Recruit.tsx). */
+/** True while a finger is down on a long-press that has fired. */
 export function longPressActive(): boolean { return !!longPress?.active(); }
+/** Did the LAST finger's long-press fire? Still true through that finger's own release (this module hears the release before the
+ *  drag does), and cleared by the next press. A drag asks this one, or letting go of an open ping menu would drop the card
+ *  wherever the finger had wandered: sold or reordered with nothing seen to move (owner 2026-12-17). */
+export function longPressTookFinger(): boolean { return !!longPress?.fired(); }
 
 let lastTouchEl: Element | null = null;
 /** The element the most recent finger landed on (the card an Inspect was opened from, for its Buy / Pick button). */

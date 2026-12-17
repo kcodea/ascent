@@ -9,6 +9,9 @@
  *    (`visualViewport`), i.e. sitting right on top of the keyboard like a chat composer, in either rotation, clear of
  *    the safe area. The bottom (not the top) keeps whatever the field drives in view: a search's result list drops
  *    below its field near the top of the screen, and the panel a sign-in field belongs to stays readable above it;
+ *    ON A PHONE (`data-touch-small`) it goes to the TOP instead (owner 2026-12-16): iOS scrolls the whole page to reach
+ *    a field it thinks the keyboard covers, which pushed the field off screen. At the top it is never covered, so the
+ *    page stays put; any scroll that still happens is undone;
  *  - its text is 17 SCREEN px (computed font size 17 / scale, so iOS never zooms) in a 52 px tall box;
  *  - it reads as the focused thing: a gold edge and a deep shadow (touchUi.css, `.tkb-lifted`).
  *
@@ -40,14 +43,15 @@ export function isTextField(el: Element | null): el is HTMLInputElement | HTMLTe
 /**
  * Pure: the lifted field's box in SCREEN px: centred along the bottom of the visible viewport `vv` (the keyboard's top
  * edge when it is up), clear of the safe area (`safeL` / `safeR` / `safeB` screen px), `LIFT_H` tall, at most
- * `LIFT_MAX_W` wide.
+ * `LIFT_MAX_W` wide. `atTop` (phones) puts it along the top edge instead.
  */
-export function liftBox(vv: ViewportBox, safeL = 0, safeR = 0, safeB = 0): ViewportBox {
+export function liftBox(vv: ViewportBox, safeL = 0, safeR = 0, safeB = 0, atTop = false): ViewportBox {
   const left0 = vv.left + Math.max(LIFT_MARGIN, safeL);
   const right0 = vv.left + vv.width - Math.max(LIFT_MARGIN, safeR);
   const avail = Math.max(120, right0 - left0);
   const width = Math.min(LIFT_MAX_W, avail);
   const left = left0 + (avail - width) / 2;
+  if (atTop) return { left, top: vv.top + LIFT_MARGIN, width, height: LIFT_H };
   return { left, top: vv.top + vv.height - LIFT_H - Math.max(LIFT_MARGIN, safeB), width, height: LIFT_H };
 }
 
@@ -67,9 +71,27 @@ export function installTouchKeyboard(enabled: () => boolean): () => void {
   let lifted: HTMLInputElement | HTMLTextAreaElement | null = null;
   let savedStyle = '';
 
+  const onPhone = (): boolean => document.documentElement.hasAttribute('data-touch-small');
+  /** The game never scrolls as a page; iOS may still do it to reach a field. Put it back. */
+  const unscroll = (): void => { if (onPhone() && (window.scrollY > 0 || (window.visualViewport?.offsetTop ?? 0) > 0)) window.scrollTo(0, 0); };
+  let settle: number[] = [];
+  /** The tap that focused the field: the window moves under the finger, so its click can land on the backdrop and
+   *  close the window. That one click is dropped. */
+  let liftedAt = -Infinity;
+  /** Pressing the window's button must not blur the field first: that moves the button out from under the finger. */
+  const onMouseDown = (e: MouseEvent): void => {
+    if (lifted && onPhone() && (e.target as Element | null)?.closest?.('button')) e.preventDefault();
+  };
+  /** A field removed while focused (the email step turning into the code step) fires no blur on iOS. */
+  const gone = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => { if (lifted && !lifted.isConnected) drop(); });
+  const onClick = (e: MouseEvent): void => {
+    if (!lifted || e.target === lifted || !onPhone() || performance.now() - liftedAt > 400) return;
+    e.stopPropagation(); e.preventDefault();
+  };
   const place = (): void => {
     const el = lifted;
     if (!el) return;
+    unscroll();
     // Everything below is SCREEN px. On the page scale (R-PHONE-PAGESCALE-01) the viewport and rects are layout px,
     // `k` screen px each; everywhere else `k` is 1.
     const k = pageScale();
@@ -82,7 +104,7 @@ export function installTouchKeyboard(enabled: () => boolean): () => void {
       ? { left: vg.left * k, top: vg.top * k, width: vg.width * k, height: vg.height * k }
       : { left: 0, top: 0, width: window.innerWidth * k, height: window.innerHeight * k };
     const ins = cssSafeInsets();
-    const target = liftBox(view, ins.left * k, ins.right * k, ins.bottom * k);
+    const target = liftBox(view, ins.left * k, ins.right * k, ins.bottom * k, onPhone());
     // Where does the fixed element's containing block sit, and at what scale? Two probes (focus / resize only).
     const st = el.style;
     st.left = '0px'; st.top = '0px';
@@ -102,18 +124,25 @@ export function installTouchKeyboard(enabled: () => boolean): () => void {
     if (lifted === el) return;
     drop();
     lifted = el;
+    liftedAt = performance.now();
     savedStyle = el.getAttribute('style') ?? '';
     const st = el.style;
     st.position = 'fixed'; st.margin = '0'; st.boxSizing = 'border-box'; st.zIndex = '2147483000';
     st.maxWidth = 'none'; st.minWidth = '0'; st.transform = 'none'; st.right = 'auto'; st.bottom = 'auto';
     el.classList.add('tkb-lifted');
+    gone?.observe(document.body, { childList: true, subtree: true });
     document.documentElement.setAttribute('data-touch-kb', '');
     place();
+    // iOS finishes raising the keyboard without a last event, so look again once it has settled.
+    if (onPhone()) settle = [350, 800].map((ms) => window.setTimeout(place, ms));
   };
   function drop(): void {
     const el = lifted;
     if (!el) return;
     lifted = null;
+    settle.forEach((id) => window.clearTimeout(id)); settle = [];
+    unscroll();
+    gone?.disconnect();
     el.classList.remove('tkb-lifted');
     if (savedStyle) el.setAttribute('style', savedStyle); else el.removeAttribute('style');
     document.documentElement.removeAttribute('data-touch-kb');
@@ -129,6 +158,8 @@ export function installTouchKeyboard(enabled: () => boolean): () => void {
 
   document.addEventListener('focusin', onFocusIn, true);
   document.addEventListener('focusout', onFocusOut, true);
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('mousedown', onMouseDown, true);
   window.visualViewport?.addEventListener('resize', onViewport);
   window.visualViewport?.addEventListener('scroll', onViewport);
   window.addEventListener('resize', onViewport);
@@ -137,6 +168,8 @@ export function installTouchKeyboard(enabled: () => boolean): () => void {
   return () => {
     document.removeEventListener('focusin', onFocusIn, true);
     document.removeEventListener('focusout', onFocusOut, true);
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('mousedown', onMouseDown, true);
     window.visualViewport?.removeEventListener('resize', onViewport);
     window.visualViewport?.removeEventListener('scroll', onViewport);
     window.removeEventListener('resize', onViewport);

@@ -354,7 +354,7 @@ import { afterBeat, afterSweep, combatBackdropShown, curtainClassFor, vistaClass
 import { VISTA_DOOR_CLIP, VISTA_DOOR_CLIP_ID } from './vistaDoor';
 import { getScreenWipeConfig, wipeCssVars } from './screenWipeConfig';
 import { stageHost, toStage, toScreen, rectToStage, stageScale, phoneLayoutOn, pageScale, yToStage, xToStage } from './stage';
-import { aimReleaseResolves, longPressActive, tapSlopPx } from './touchInput';
+import { aimReleaseResolves, longPressTookFinger, tapSlopPx } from './touchInput';
 import { heroAimRefusesGolden } from './aimTargetRules';
 import { touchBuyLine, touchUi } from './touchUi';
 import { GOD_ROUND_KEY, GodRoundPrompt, loadGodRound } from './godMode/GodRoundPrompt';
@@ -387,13 +387,16 @@ const GOLDEN_RUBY_COIN_GAP_MS = 220;
 const VISTA_LAYERS = ['sky', 'far', 'mid', 'shop', 'fore'] as const;
 /** The vista's drawn size in device px: its stage is the window, cover-fit to 16:9 (`.wipevista-stage`). No layout read. */
 const vistaDrawnSize = (): { w: number; h: number } => {
+  // A phone holds the five layers 1280 px wide (~18 MB in all, not ~75): they move fast and its screen is small.
+  if (PHONE_GPU) return { w: 1280, h: 720 };
   const dpr = window.devicePixelRatio || 1;
   return { w: Math.max(window.innerWidth, window.innerHeight * 1.7778) * dpr, h: Math.max(window.innerHeight, window.innerWidth / 1.7778) * dpr };
 };
-/** DESKTOP: each vista layer is a HELD canvas (heldArt.ts, R-PERF-PHASE-ART-HELD-01), mounted by these stable refs, so
- *  the trip back never waits on a decode. Phones keep their one flattened CSS picture (null here). */
-const VISTA_HELD: Record<(typeof VISTA_LAYERS)[number], (el: HTMLDivElement | null) => void> | null = PHONE_GPU ? null
-  : Object.fromEntries(VISTA_LAYERS.map((n) => [n, (el: HTMLDivElement | null): void => {
+/** Each vista layer is a HELD canvas (heldArt.ts, R-PERF-PHASE-ART-HELD-01), mounted by these stable refs, so
+ *  the trip back never waits on a decode. Phones too since 2026-12-16 (owner: "all of the transitions should be the new ones
+ *  too"), in smaller canvases (`vistaDrawnSize`). */
+const VISTA_HELD: Record<(typeof VISTA_LAYERS)[number], (el: HTMLDivElement | null) => void>
+  = Object.fromEntries(VISTA_LAYERS.map((n) => [n, (el: HTMLDivElement | null): void => {
     if (el) mountHeldArt(el, publicArt(`vista-${n}.webp`), vistaDrawnSize);
   }])) as Record<(typeof VISTA_LAYERS)[number], (el: HTMLDivElement | null) => void>;
 /** The return trip's arrival, ms: the land finishes rising 0.15 + 0.7 s in (styles.css, "THE ARRIVAL"); its sweep backstop. */
@@ -2874,12 +2877,9 @@ export function Recruit() {
     // The falling gate's own art and sounds (2026-10-21), so the first End Turn never drops a bare colour.
     new Image().src = `${import.meta.env.BASE_URL}transition-gate.webp`;
     new Image().src = `${import.meta.env.BASE_URL}transition-poster.webp`;
-    // …and the return trip's vista: its six layers, or (phones) its one flattened picture.
-    // Fetched and decoded up front and kept referenced. Through `publicArt`: on a phone the flat picture is its 1280 px
-    // copy (the same URL the stylesheet's `--vista-flat` points at, R-TOUCH-RUN-MEMORY-02); desktop, the originals.
-    // (Desktop's five big layers are held canvases, painted by their own refs: `VISTA_HELD`. Only the door's two small
-    // pictures are CSS backgrounds there.)
-    const art = (PHONE_GPU ? ['flat', 'doorfill', 'doorglow'] : ['doorfill', 'doorglow']).map((n) => `vista-${n}.webp`);
+    // …and the return trip's vista: the door's two small pictures, fetched and decoded up front and kept referenced.
+    // (Its five big layers are held canvases, painted by their own refs: `VISTA_HELD`.)
+    const art = ['doorfill', 'doorglow'].map((n) => `vista-${n}.webp`);
     vistaArtRef.current = art.map((f) => {
       const img = new Image();
       img.src = publicArt(f);
@@ -2900,10 +2900,9 @@ export function Recruit() {
   // groan as it is winched back up.
   // THE PORTAL (owner 2026-10-23): just before the return trip dives through the shop's door, the doorway charges and
   // bursts with sparks and energy (gateFx.portal, on the ranked gate's particle layer, lifted over the curtain while it is
-  // up). Timed off the hold so the burst lands right as the dive starts. Desktop only, like the gate's dust.
+  // up). Timed off the hold so the burst lands right as the dive starts. Phones too (2026-12-16).
   // Its SOUNDS (owner 2026-10-23, bank clips; sfx.vistaTrip): a whoosh and a shimmer as it fades in, the energy burst and a
-  // rising whoosh with the portal, a glittering trail through the door. Phones get the sounds (only the particles are
-  // desktop-only). Its OWN effect: it once sat nested inside the gate's sound effect below, an invalid hook call that
+  // rising whoosh with the portal, a glittering trail through the door. Its OWN effect: it once sat nested inside the gate's sound effect below, an invalid hook call that
   // crashed the shop screen (owner report 2026-10-23).
   // THE TITLE'S WOOSH (owner 2026-10-23: "add a subtle woosh sound to the return to shop text springing out", then
   // "start the woosh sound for the title text .3 seconds earlier", then "delay the woosh by .1 seconds and it should be
@@ -2921,9 +2920,16 @@ export function Recruit() {
   // fluttery sparks bloom out from all four sides of the player screen"): once the dive has the doorway filling the
   // screen (82% of it, just before the vista fades off the shop), the portal's sparks bloom in off every edge.
   useEffect(() => {
-    if (wipe !== 'revealOut' || PHONE_GPU) return undefined;
+    if (wipe !== 'revealOut') return undefined;
     const t = window.setTimeout(() => gateFx.edgeBloom(), getScreenWipeConfig().revealMs * 0.82);
     return () => window.clearTimeout(t);
+  }, [wipe]);
+  // A PHONE'S PARTICLE LAYER lives only for the trip: built as the gate starts or the vista arrives, freed once its last
+  // spark has faded (`release`), so a phone never holds the extra WebGL context through a fight or a Shop turn.
+  useEffect(() => {
+    if (!PHONE_GPU) return;
+    if (wipe === 'chargeIn' || wipe === 'coverIn' || wipe === 'coverOut') gateFx.warm();
+    else if (wipe === 'idle' || wipe === 'combat') gateFx.release();
   }, [wipe]);
   useEffect(() => {
     if (wipe === 'coverOut') sfx.vistaTrip('arrive');
@@ -2932,8 +2938,7 @@ export function Recruit() {
     const charge = 160;
     const t = window.setTimeout(() => {
       sfx.vistaTrip('portal');
-      if (!PHONE_GPU) gateFx.portal(vistaGemOnScreen(), charge);
-      else fxNote('gate:portal', 'phone-gate');
+      gateFx.portal(vistaGemOnScreen(), charge);
     // 0.3 s earlier than it first fired (owner 2026-10-23: "have the gem flash ... .3 seconds earlier, so it has a bit more time to flair").
     }, Math.max(0, getScreenWipeConfig().holdOutMs - charge - 420));
     return () => window.clearTimeout(t);
@@ -2948,9 +2953,8 @@ export function Recruit() {
     else if (wipe === 'coveredIn') {
       sfx.wipeGate('impact');
       // …and the dust it knocks up from the floor (owner 2026-10-21: "create the dust from the bottom"), on the ranked
-      // gate's particle layer (lifted over the curtain while it is up). Desktop only: phones keep no extra FX context.
-      if (!PHONE_GPU) gateFx.land({ left: 0, right: window.innerWidth, bottom: window.innerHeight });
-      else fxNote('gate:land', 'phone-gate'); // the FX ledger: skipped on a phone on purpose (no extra FX context)
+      // gate's particle layer (lifted over the curtain while it is up). Phones too since 2026-12-16: their layer is built as a trip starts and freed when it ends (below).
+      gateFx.land({ left: 0, right: window.innerWidth, bottom: window.innerHeight });
     }
     else if (wipe === 'revealIn') sfx.wipeGate('crank');
   }, [wipe]);
@@ -5146,7 +5150,7 @@ export function Recruit() {
     // A finger always wobbles: below TAP_SLOP a touch stays a TAP (inspect / pick), never a micro-drag. Mouse keeps
     // the DEV-tuned threshold (0 = engage at once). Screen px on purpose: the slop is a physical distance.
     // A fired LONG-PRESS (Inspect / emotes, R-TOUCH-LONGPRESS-01) owns the rest of that finger: no drag starts under it.
-    const dragThreshold = (): number => (touch ? (longPressActive() ? Infinity : Math.max(tapSlopPx(), getDragFeel().threshold)) : getDragFeel().threshold);
+    const dragThreshold = (): number => (touch ? (longPressTookFinger() ? Infinity : Math.max(tapSlopPx(), getDragFeel().threshold)) : getDragFeel().threshold);
     endSessionRef.current?.(); // never two sessions at once
     const token = ++dragSessionSeq.current;
     dragStore.pos = null;
@@ -5182,7 +5186,9 @@ export function Recruit() {
     // The three lines come from ONE helper (`handDragLines`), the same one the Drag Feel tuner draws its guides with.
     // LOWER playLine = the warband reacts sooner; `playCommitLine` is where a release actually plays (R-PLAYLINE-01);
     // `spellLine` is where a spell arms (higher = less drag to cast).
-    const lines = handDragLines(wbRect, handRect, tvRect, getDragFeel());
+    const handTops = touch && touchUi().small && drag.source === 'hand'
+      ? [...document.querySelectorAll<HTMLElement>('.row.hand .card[data-uid]')].map((el) => el.getBoundingClientRect().top) : [];
+    const lines = handDragLines(wbRect, handRect, tvRect, getDragFeel(), handTops.length ? Math.min(...handTops) : undefined);
     playFloorRef.current = lines.react;
     commitFloorRef.current = lines.commit;
     spellFloorRef.current = lines.spell;
@@ -9645,13 +9651,12 @@ export function Recruit() {
                 <div className="wipevista-dive wipevista-dive-title"><div className="wipevista-titlebox">
                   <div className="wipevista-title wipevs-label"><span>Returning</span><span>To Shop</span></div>
                 </div></div>
-                <div className={`wipevista-layer wipevista-shop${VISTA_HELD ? ' canvased' : ''}`} ref={VISTA_HELD?.shop} />
+                <div className={`wipevista-layer wipevista-shop canvased`} ref={VISTA_HELD.shop} />
               </Fragment>
-              : <div key={n} className={`wipevista-dive wipevista-dive-${n}`}><div className={`wipevista-layer wipevista-${n}${VISTA_HELD ? ' canvased' : ''}`} ref={VISTA_HELD?.[n]} /></div>)}
-            <div className="wipevista-layer wipevista-flat" />
+              : <div key={n} className={`wipevista-dive wipevista-dive-${n}`}><div className={`wipevista-layer wipevista-${n} canvased`} ref={VISTA_HELD[n]} /></div>)}
           </div>
           <div className="wipevista-doorwrap"><div className="wipevista-doorfill"><div className="wipevista-doordark" /></div><div className="wipevista-doorglow" /></div>
-          <div className="wipevista-dive wipevista-dive-fore"><div className={`wipevista-layer wipevista-fore${VISTA_HELD ? ' canvased' : ''}`} ref={VISTA_HELD?.fore} /></div>
+          <div className="wipevista-dive wipevista-dive-fore"><div className={`wipevista-layer wipevista-fore canvased`} ref={VISTA_HELD.fore} /></div>
         </div>
         {/* The flash that hides the cut from the fight into the sky (`.wipevista-flash`). */}
         <div className="wipevista-flash" />

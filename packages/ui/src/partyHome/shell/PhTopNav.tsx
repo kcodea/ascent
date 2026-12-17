@@ -31,6 +31,7 @@ import { closeRail, leaveCrates, openCrates, openPackShopDoor, setFriendsOpen as
 import { usePhCompact } from './useCompact';
 import { PhAura } from '../kit/PhAura';
 import { unreadLabel, useFriendsBadge } from './friendsBadge';
+import { PhSideNav, type SideItem } from './PhSideNav';
 import './shell.css';
 
 /** Every page switch closes the open drawer: the phone's friends drawer and the desktop rail's (R-PH-RAIL-01). */
@@ -64,10 +65,12 @@ function NavAether({ value }: { value: number }) {
   return <b>{shown ?? value}</b>;
 }
 
-export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = false, extra }: {
+export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = false, side = false, extra }: {
   current: PhNavCurrent; friendsDocked?: boolean;
   /** The screen draws its own drawer (the party home's side panel): the Friends button toggles it, the nav draws none. */
-  ownDrawer?: boolean; extra?: ReactNode;
+  ownDrawer?: boolean;
+  /** A PHONE draws the same destinations down the left edge instead (PhSideNav.tsx, R-PHONE-SIDENAV-01). */
+  side?: boolean; extra?: ReactNode;
 }) {
   const goTo = useGame((s) => s.goTo);
   const showBook = useGame((s) => s.showBook);
@@ -166,13 +169,22 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
     return () => window.clearTimeout(t);
   }, [friendsOpen]);
   const devSlotRef = useRef<HTMLSpanElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   useLayoutEffect(() => {
     const el = devSlotRef.current;
     // Only the bar that paints takes the slot: a page's own bar under the shell is a hidden place-holder (shell.css, THE ONE NAV).
     if (!el || el.closest('.lbpage, .modepick, .ph, .ph-booknav')) return undefined;
     setDevToolsSlot(el);
-    return () => clearDevToolsSlot(el);
-  }, []);
+    // On a phone the slot is inside More: opening the tuner list puts the sheet away.
+    const closeMore = (): void => setMoreOpen(false);
+    el.addEventListener('click', closeMore);
+    return () => { el.removeEventListener('click', closeMore); clearDevToolsSlot(el); };
+  }, [side, moreOpen]);
+  // The DEV menu's own route; the page you are on comes back when the game ends.
+  const openScene = (): void => {
+    sfx.pulse(); phRememberPage(useGame.getState().savedRun); setFriendsOpen(false); if (showBook) closeBook(); leaveCrates();
+    useGame.setState(PAGES_CLOSED); openSceneBuilderPanel(); useGame.getState().startSceneBuilder();
+  };
   // Everything before Career goes left of Play; Career and after go right.
   const splitAt = tabs.findIndex((t) => t.dest === 'career');
   const tab = (t: (typeof tabs)[number]): ReactNode => {
@@ -190,6 +202,51 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
       </button>
     );
   };
+
+  if (side) {
+    const item = (t: (typeof tabs)[number]): SideItem => ({ id: t.dest, label: t.label, icon: t.icon, on: current === t.dest, dot: t.dot, live: t.live || undefined,
+      aria: t.live ? `${t.label}, ${t.live} playing now` : undefined, run: () => { setMoreOpen(false); if (t.dest === 'compendium') onBook(); else hop(t.dest); } });
+    const pick = (dests: readonly string[]): SideItem[] => dests.map((d) => tabs.find((t) => t.dest === d)).filter((t): t is (typeof tabs)[number] => !!t).map(item);
+    const friends: SideItem = { id: 'friends', label: 'Friends', icon: medal('friends'), dot: friendsBadge.unread > 0, aria: friendsBadge.unread ? `Friends, ${friendsBadge.unread} unread` : undefined,
+      run: () => { setMoreOpen(false); sfx.pulse(); toggleFriends(); } };
+    const shop = current === 'crates';
+    const coin = aether !== null && (
+      <button type="button" className={`ph-coin ph-coinbtn${aetherOn ? '' : ' offline'}`} onClick={() => { if (collectionOn) hop('crates'); }} aria-label={aetherOn ? `${aether} Aether. Open the shop` : 'Aether, offline. Open the shop'}>
+        <AetherIcon className="ph-aether" /><NavAether value={aether} />
+      </button>
+    );
+    return (
+      <>
+        <PhSideNav moreOpen={moreOpen} onMore={() => { sfx.pulse(); setFriendsOpen(false); setMoreOpen((o) => !o); }} onCloseMore={() => setMoreOpen(false)}
+          items={[{ id: 'home', label: txt.play, icon: medal('play'), on: home, run: () => { setMoreOpen(false); toHome(); } }, ...pick(['crates', 'collection', 'live']).map((i) => (i.id === 'live' ? { ...i, label: 'Live', aria: i.aria ?? 'Live Games' } : i))]}
+          more={[...pick(['career', 'rankings', 'compendium', 'recent', 'patchnotes']),
+            { id: 'settings', label: txt.settings, icon: medal('settings'), on: current === 'settings', run: () => { setMoreOpen(false); if (current !== 'settings') hop('settings'); } },
+            ...(atHome ? [] : [friends])]}
+          wallet={friendsOpen || moreOpen ? null : shop ? coin : atHome ? (
+            <>
+              {coin}
+              {lv && <span className="ph-lv" aria-label={`Level ${lv.level}, ${lv.xpIntoLevel} of ${lv.xpForNextLevel} XP`}><span className="ph-lvnum"><small>Lv</small>{lv.level}</span></span>}
+              {!signedIn && <button type="button" className="ph-signin" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Sign in</button>}
+              <button type="button" className={`ph-iconbtn ph-friendsbtn${friendsBadge.online ? ' f-online' : ''}`} aria-label={friendsBadge.unread ? `Friends, ${friendsBadge.unread} unread` : 'Friends'}
+                aria-expanded={friendsOpen} onClick={friends.run}>
+                <MenuMedal name="friends" className="menumedal ph-navicon" />
+                {friendsBadge.unread > 0 && <span className="ph-funread" aria-hidden="true">{unreadLabel(friendsBadge.unread)}</span>}
+              </button>
+            </>
+          ) : null}
+          tools={import.meta.env.DEV ? (
+            <div className="phsn-tools">
+              <button type="button" className="ph-iconbtn ph-scenebtn" onClick={() => { setMoreOpen(false); sfx.pulse(); useGame.getState().openBalance(); }}>Balance</button>
+              <button type="button" className="ph-iconbtn ph-scenebtn" onClick={() => { setMoreOpen(false); openScene(); }}>Scene</button>
+              <span ref={devSlotRef} className="ph-devslot" />
+            </div>
+          ) : undefined} />
+        {drawerUp && !friendsDocked && !ownDrawer && (
+          <div className={`ph-fslot${drawerClosing ? ' ph-fclosing' : ''}`}><Suspense fallback={null}><PhFriends docked={false} /></Suspense></div>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -248,11 +305,7 @@ export function PhTopNav({ current: given, friendsDocked = false, ownDrawer = fa
                   <button type="button" className="ph-iconbtn ph-scenebtn ph-balbtn" aria-label="Balance Report" onClick={() => {
                     sfx.pulse(); setFriendsOpen(false); useGame.getState().openBalance();
                   }}>Balance</button>
-                  <button type="button" className="ph-iconbtn ph-scenebtn" aria-label="Scene Builder" onClick={() => {
-                    // The DEV menu's own route; the page you are on comes back when the game ends.
-                    sfx.pulse(); phRememberPage(useGame.getState().savedRun); setFriendsOpen(false); if (showBook) closeBook(); leaveCrates();
-                    useGame.setState(PAGES_CLOSED); openSceneBuilderPanel(); useGame.getState().startSceneBuilder();
-                  }}>Scene</button>
+                  <button type="button" className="ph-iconbtn ph-scenebtn" aria-label="Scene Builder" onClick={openScene}>Scene</button>
                   <span ref={devSlotRef} className="ph-devslot" />
                 </div>
               </div>

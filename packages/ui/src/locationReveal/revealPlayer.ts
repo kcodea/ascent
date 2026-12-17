@@ -9,7 +9,6 @@
  *    then the name, the line and the parchments fade in. Same words, same sound from the name on.
  * Plain DOM, one rAF loop, no React state: nothing here re-renders the game.
  */
-import { PHONE_GPU } from '../phoneDiag';
 import { locationArt, locationName, POSTER_NAME, posterArt, type LocationDef, type Poster } from './locations';
 import { prepareReveal, stageHeight, type PreparedReveal, type RevealGl } from './revealGl';
 import { lightCues, loadRevealSound, type RevealSound } from './revealSound';
@@ -43,7 +42,7 @@ export function warmLocationReveal(loc: LocationDef): void {
   if (typeof window === 'undefined') return;
   if (warm?.loc === loc) return; // the def itself: Terys Gate's result colours share one id
   dropLocationReveal();
-  const light = PHONE_GPU || typeof createImageBitmap !== 'function';
+  const light = typeof createImageBitmap !== 'function';
   // The light version's pictures; the full one needs only the blur hero select shows.
   const files = light ? ['flat', 'blur', ...loc.posters.map((t) => `poster-${t}`)] : ['blur'];
   const art = files.map((f) => { const i = new Image(); i.decoding = 'async'; i.src = f.startsWith('poster-') ? posterArt(loc, f) : locationArt(loc.id, f); return i; });

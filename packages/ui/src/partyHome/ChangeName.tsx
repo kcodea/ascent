@@ -10,6 +10,7 @@
  * A name the filter blocks (a slur, R-NAME-FILTER-01) is refused here with a plain line under the field and the window
  * stays open; the server refuses it too.
  */
+import { isPhone } from '../deviceClass';
 import { useState } from 'react';
 import { NAME_BLOCKED_TEXT, isBlockedName } from '@game/sim';
 import { sfx } from '../sfx';
@@ -22,9 +23,10 @@ export const PLAYER_NAME_MAX = 24;
 export interface CardMenuItem { label: string; run?: () => void; soon?: boolean }
 
 /** Your own card's menu, in order: Change name, View Career. (No Change portrait: only the tabs under your card open the
- *  cosmetics window, spec "Only the tabs open the window".) */
-export function selfCardMenu(a: { changeName: () => void; viewCareer: () => void }): CardMenuItem[] {
+ *  cosmetics window, spec "Only the tabs open the window".) A phone's card has no tabs, so there Customize leads the menu (R-PHONE-SIDENAV-01). */
+export function selfCardMenu(a: { changeName: () => void; viewCareer: () => void; customize?: () => void }): CardMenuItem[] {
   return [
+    ...(a.customize ? [{ label: 'Customize', run: a.customize }] : []),
     { label: 'Change name', run: a.changeName },
     { label: 'View Career', run: a.viewCareer },
   ];
@@ -49,7 +51,7 @@ export function ChangeNameDialog({ onClose }: { onClose: () => void }): JSX.Elem
         <PhButton size="l" onClick={() => { sfx.pulse(); onClose(); }}>Cancel</PhButton>
       </>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <PhField label="Name" value={v} placeholder="Your name" maxLength={PLAYER_NAME_MAX} showCount autoFocus
+        <PhField label="Name" value={v} placeholder="Your name" maxLength={PLAYER_NAME_MAX} showCount autoFocus={!isPhone()}
           onChange={(e) => { setV(e.target.value); setBlocked(false); }} error={blocked ? NAME_BLOCKED_TEXT : undefined} hint="Other players see this name on your card and the leaderboards." />
       </form>
     </PhDialog>

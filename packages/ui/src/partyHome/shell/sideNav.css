@@ -1,0 +1,148 @@
+/* THE PHONE's MENU (R-PHONE-SIDENAV-01, PhSideNav.tsx). Phones only: every layout rule here is keyed to `html[data-ph-side]`, which
+   Title.tsx writes for a phone's menus and nothing else, so desktop never changes. Sizes are the shell's unit (about 0.65 px). */
+html[data-ph-side] { --ph-nav-h: 0px !important; --ph-side-w: calc(120 * var(--phu) + var(--safe-l, 0px)); }
+/* Every page starts beside the menu. The camera cut-out is the menu's to clear, so nothing inside a page adds it again. */
+html[data-ph-side] :is(.lbpage, .modepick.sb-host) { padding-left: var(--ph-side-w) !important; }
+html[data-ph-side] :is(.lbpage, .modepick.sb-host) > *, html[data-ph-side] .ph-bookpage > *, html[data-ph-side] .ph { --safe-l: 0px; }
+html[data-ph-side] .ph-bookpage { padding-left: var(--ph-side-w); }
+html[data-ph-side] .book-ov { left: var(--ph-side-w); }
+html[data-ph-side] .ph { left: var(--ph-side-w); }
+html[data-ph-side] :is(.lbpage, .modepick, .ph, .ph-booknav) .ph-top { display: none; }
+html[data-ph-side] .ph-navhost { right: auto; }
+
+html[data-ph-side] .phsn { position: fixed; top: 0; bottom: 0; left: 0; width: var(--ph-side-w); box-sizing: border-box; display: flex; flex-direction: column; font-family: var(--ph-font);
+  padding: calc(8 * var(--phu) + var(--safe-t, 0px)) 0 calc(14 * var(--phu)) var(--safe-l, 0px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ph-navy) 96%, #000), color-mix(in srgb, var(--ph-navy) 78%, #000));
+  box-shadow: inset calc(-1.5 * var(--phu)) 0 0 color-mix(in srgb, var(--pill-edge, #c8953f) 70%, transparent), calc(8 * var(--phu)) 0 calc(24 * var(--phu)) rgba(0, 0, 0, 0.35); }
+html[data-ph-side] .phsn-tab { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--phu)); margin: 0; padding: 0; border: 0; background: none;
+  color: var(--ph-muted); font: inherit; }
+html[data-ph-side] .phsn-tab.on { color: #ffe9b0; background: linear-gradient(90deg, rgba(240, 198, 90, 0.3), rgba(240, 198, 90, 0.04)); box-shadow: inset calc(5 * var(--phu)) 0 0 var(--pill-gold, #f6cf5a); }
+html[data-ph-side] .phsn-lbl { font-weight: 700; font-size: calc(19 * var(--phu)); line-height: 1; white-space: nowrap; text-shadow: var(--ph-shadow); }
+html[data-ph-side] .on > .phsn-lbl { font-weight: 800; }
+html[data-ph-side] .phsn-ic { position: relative; display: grid; place-items: center; width: calc(44 * var(--phu)); height: calc(44 * var(--phu)); }
+html[data-ph-side] .phsn-ic .ph-navicon { width: 100%; height: 100%; object-fit: contain; }
+html[data-ph-side] .phsn-bars { width: calc(34 * var(--phu)); height: calc(26 * var(--phu)); border-block: calc(5 * var(--phu)) solid #e5bb5c; border-radius: calc(2 * var(--phu)); box-sizing: border-box;
+  background: linear-gradient(#e5bb5c, #e5bb5c) center / 100% calc(5 * var(--phu)) no-repeat; }
+html[data-ph-side] .phsn-dot { position: absolute; top: 0; right: calc(-6 * var(--phu)); width: calc(12 * var(--phu)); height: calc(12 * var(--phu)); border-radius: 50%; background: var(--pill-red, #ff7a66); }
+html[data-ph-side] .phsn-live { position: absolute; top: calc(-4 * var(--phu)); left: 72%; min-width: calc(26 * var(--phu)); height: calc(26 * var(--phu)); padding: 0 calc(6 * var(--phu)); box-sizing: border-box; border-radius: 999px; display: grid; place-items: center;
+  background: #2f8f4a; color: #fff; font-family: var(--ph-font); font-weight: 900; font-size: calc(17 * var(--phu)); line-height: 1; }
+
+/* THE PILLS, top right. */
+html[data-ph-side] .phsn-wallet { position: fixed; top: calc(14 * var(--phu) + var(--safe-t, 0px)); right: calc(24 * var(--phu) + var(--safe-r, 0px)); display: flex; align-items: center; gap: calc(12 * var(--phu)); font-family: var(--ph-font); }
+html[data-ph-side] .phsn-wallet > :is(.ph-coin, .ph-lv, .ph-signin, .ph-iconbtn) { height: calc(56 * var(--phu)); box-sizing: border-box; }
+html[data-ph-side] .phsn-wallet > :is(.ph-coin, .ph-lv) { margin: 0; border: 0; padding: 0 calc(20 * var(--phu)); background: rgba(8, 17, 42, 0.86); }
+html[data-ph-side] .phsn-wallet > .ph-coin .ph-aether { width: calc(30 * var(--phu)); height: calc(30 * var(--phu)); }
+html[data-ph-side] .phsn-wallet :is(.ph-coin b, .ph-lvnum) { font-size: calc(24 * var(--phu)); }
+html[data-ph-side] .phsn-wallet > .ph-iconbtn { width: calc(64 * var(--phu)); height: calc(64 * var(--phu)); border-radius: 50%; background: rgba(8, 17, 42, 0.86); box-shadow: var(--ph-gild-s); }
+html[data-ph-side] .phsn-wallet > .ph-iconbtn .ph-navicon { width: calc(38 * var(--phu)); height: calc(38 * var(--phu)); }
+
+/* MORE: a sheet beside the menu, over a dimmed page. */
+html[data-ph-side] .phsn-more { position: fixed; inset: 0 0 0 var(--ph-side-w); z-index: 489; font-family: var(--ph-font); }
+html[data-ph-side] .phsn-catch { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgba(4, 8, 20, 0.6); animation: phsn-fade 0.14s ease-out backwards; }
+html[data-ph-side] .phsn-sheet { position: absolute; left: 0; top: 0; bottom: 0; width: min(calc(660 * var(--phu)), 92%); box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: calc(16 * var(--phu));
+  padding: calc(24 * var(--phu)) calc(28 * var(--phu)) calc(28 * var(--phu)); border-radius: 0 var(--ph-r-l) var(--ph-r-l) 0;
+  background: linear-gradient(180deg, var(--ph-navy), color-mix(in srgb, var(--ph-navy) 80%, #000)); box-shadow: inset calc(-1.5 * var(--phu)) 0 0 color-mix(in srgb, var(--pill-edge, #c8953f) 70%, transparent), calc(16 * var(--phu)) 0 calc(32 * var(--phu)) rgba(0, 0, 0, 0.5);
+  animation: phsn-in 0.18s cubic-bezier(0, 0, 0.2, 1) backwards; }
+html[data-ph-side] .phsn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(16 * var(--phu)); }
+html[data-ph-side] .phsn-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12 * var(--phu)); height: calc(150 * var(--phu)); margin: 0; padding: 0; border: 0; border-radius: var(--ph-r);
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-hair); color: var(--ph-ink); font: inherit; }
+html[data-ph-side] .phsn-tile.on { background: rgba(240, 198, 90, 0.16); box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--pill-gold, #f6cf5a); color: #ffe9b0; }
+html[data-ph-side] .phsn-tile .phsn-ic { width: calc(60 * var(--phu)); height: calc(60 * var(--phu)); }
+html[data-ph-side] .phsn-tile .phsn-lbl { font-size: calc(21 * var(--phu)); }
+html[data-ph-side] .phsn-tools { display: flex; align-items: center; justify-content: center; gap: calc(16 * var(--phu)); }
+html[data-ph-side] .phsn-tools .ph-iconbtn { height: calc(48 * var(--phu)); font-size: calc(17 * var(--phu)); color: var(--ph-muted); }
+@keyframes phsn-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes phsn-in { from { transform: translateX(-6%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-ph-side] :is(.phsn-catch, .phsn-sheet) { animation: none; } }
+
+/* ── THE PLAY SCREEN: your card on the left, the mode, the saved game and START under the right thumb ── */
+html[data-ph-side] .ph { display: block; }
+html[data-ph-side] .ph-modes { position: absolute; z-index: 3; left: 0; top: calc(14 * var(--phu)); height: calc(56 * var(--phu)); padding: 0 0 0 calc(28 * var(--phu)); display: flex; flex-direction: row; align-items: center; }
+html[data-ph-side] .ph-modes .cup-panel { margin: 0; height: calc(56 * var(--phu)); box-sizing: border-box; padding: 0 calc(22 * var(--phu)) 0 calc(18 * var(--phu)); border-radius: 999px; background: rgba(8, 17, 42, 0.86); box-shadow: var(--ph-gild-s); }
+/* DEV: the tuner cog lives in More's foot, never on top of the menu. */
+html[data-ph-side] .devmenu-btn:not(.phsn-tools *) { display: none; }
+html[data-ph-side] .ph-stage { position: absolute; inset: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) calc(400 * var(--phu)); grid-template-rows: minmax(0, 1fr); gap: calc(28 * var(--phu));
+  padding: calc(84 * var(--phu)) calc(28 * var(--phu) + var(--safe-r, 0px)) calc(24 * var(--phu)) calc(28 * var(--phu)); }
+html[data-ph-side] .ph-stage > .phs-lineup { grid-area: 1 / 1; width: 100%; height: 100%; padding: 0; translate: none; }
+html[data-ph-side] .ph-stage > .phs-lineup > .phs-full { --phs-w: min(100cqw, 160cqh); }
+/* Two seats stack, so each card stays readable in the left half. */
+html[data-ph-side] .ph-stage > .phs-lineup:not(.grid):not(.teams) { flex-direction: column; --phs-gap: calc(16 * var(--phu)); }
+html[data-ph-side] .ph-stage > .phs-lineup .phs-half { --phs-w: min(100cqw, calc((100cqh - 60 * var(--phu)) / 2 * 1.6)); }
+html[data-ph-side] .ph-stage > .phs-lineup:is(.grid, .teams) { --phs-gap: calc(16 * var(--phu)); --phs-rgap: calc(16 * var(--phu)); --phs-lbl: 0px; }
+html[data-ph-side] .ph-stage > .phs-lineup:is(.grid, .teams) .phs-compact { --phs-w: min(46cqw, calc((100cqh - 16 * var(--phu)) / 2 * 1.6)); }
+html[data-ph-side] .ph-stage > .phs-lineup.teams .phs-compact { --phs-w: min(43cqw, calc((100cqh - 16 * var(--phu)) / 2 * 1.6)); }
+html[data-ph-side] .ph-actions { grid-area: 1 / 2; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: calc(14 * var(--phu)); translate: none; }
+/* One card: START's foot sits level with the card's (owner 2026-12-16: "shift this up a little so the button is even with the player card").
+   The card is 1.6 wide to 1 tall, centred in its column, so this is the room left under it. */
+html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions {
+  --ph-cardfoot: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); padding-block: var(--ph-cardfoot); }
+/* A note under START hangs below it, so START stays level with the card (owner 2026-12-16). */
+html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions > .ph-side-r { position: absolute; left: 0; right: 0; bottom: var(--ph-cardfoot); width: 100%; translate: 0 calc(100% + 4 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-side { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: stretch; align-items: stretch; gap: calc(12 * var(--phu)); padding: 0; }
+html[data-ph-side] .ph-actions > .ph-side:empty { display: none; }
+html[data-ph-side] .ph-actions > .ph-side > .phk-btn { flex: 1 1 auto; margin: 0; height: calc(64 * var(--phu)); }
+html[data-ph-side] .ph-actions .ph-notes { width: 100%; max-width: none; text-align: center; align-items: center; }
+html[data-ph-side] .ph-actions > .ph-start { align-self: center; width: calc(400 * var(--phu)); height: calc(400 * var(--phu) * 197 / 800); margin: 0; }
+html[data-ph-side] .ph-modepick { display: flex; align-items: center; gap: calc(16 * var(--phu)); width: 100%; height: calc(84 * var(--phu)); box-sizing: border-box; margin: 0; padding: 0 calc(20 * var(--phu)); border: 0; border-radius: var(--ph-r);
+  background: rgba(8, 17, 42, 0.88); box-shadow: var(--ph-gild-s); color: var(--ph-ink); font-family: var(--ph-font); text-align: left; }
+html[data-ph-side] .ph-modepick > img { width: calc(48 * var(--phu)); height: calc(48 * var(--phu)); object-fit: contain; flex: none; }
+html[data-ph-side] .ph-modepick > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(6 * var(--phu)); }
+html[data-ph-side] .ph-modepick b { font-weight: 800; font-size: calc(26 * var(--phu)); line-height: 1; }
+html[data-ph-side] .ph-modepick small { font-weight: 600; font-size: calc(18 * var(--phu)); line-height: 1; color: var(--ph-muted); }
+html[data-ph-side] .ph-modepick i { font-style: normal; font-weight: 800; font-size: calc(20 * var(--phu)); color: #ffdf90; }
+
+/* A tall box, near square (owner 2026-12-16: "make the mode select box a lot taller so its closer to square"): the emblem over the mode's name. Its top
+   meets the card's where there is room; with a saved game under it, it keeps its height and rises instead. */
+html[data-ph-side] .ph-actions > .ph-modepick { flex: 1 0 auto; height: auto; min-height: calc(236 * var(--phu)); max-height: calc(330 * var(--phu)); flex-direction: column; justify-content: center; gap: calc(12 * var(--phu)); padding: calc(14 * var(--phu)); text-align: center; }
+html[data-ph-side] .ph-actions > :is(.ph-start, .ph-side) { flex: none; overflow: visible; }
+html[data-ph-side] .ph-actions > .ph-modepick > img { width: calc(92 * var(--phu)); height: calc(92 * var(--phu)); }
+/* With a saved game under it, a touch shorter, so it clears the top bar on the smallest phone. */
+html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick { min-height: calc(196 * var(--phu)); padding-block: calc(8 * var(--phu)); gap: calc(10 * var(--phu)); }
+html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick > img { width: calc(70 * var(--phu)); height: calc(70 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-modepick > span { flex: none; align-items: center; }
+html[data-ph-side] .ph-actions > .ph-modepick b { font-size: calc(34 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-modepick small { font-size: calc(20 * var(--phu)); }
+
+/* CHANGE MODE: the drawer opens wider, with the five modes across its top and the picked one's options under them. */
+html[data-ph-side] .ph-sidepanel.drawer { top: 0; border-radius: var(--ph-r-l) 0 0 var(--ph-r-l); }
+html[data-ph-side] .ph-sidepanel.drawer.wide { width: calc(600 * var(--phu) + var(--safe-r, 0px)); }
+html[data-ph-side] .ph-fams { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(8 * var(--phu)); }
+html[data-ph-side] .ph-fam { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(8 * var(--phu)); height: calc(104 * var(--phu)); margin: 0; padding: 0; border: 0; border-radius: var(--ph-r-s);
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) var(--ph-hair); color: var(--ph-muted); font-family: var(--ph-font); font-weight: 700; font-size: calc(19 * var(--phu)); line-height: 1; }
+html[data-ph-side] .ph-fam img { width: calc(46 * var(--phu)); height: calc(46 * var(--phu)); object-fit: contain; }
+html[data-ph-side] .ph-fam.on { background: rgba(240, 198, 90, 0.16); box-shadow: inset 0 0 0 calc(2 * var(--phu)) var(--pill-gold, #f6cf5a); color: #ffe9b0; }
+html[data-ph-side] .ph-fam[aria-disabled] { opacity: 0.45; }
+html[data-ph-side] .ph-famnote { flex: none; font-size: calc(19 * var(--phu)); color: #fbe6a6; text-align: center; }
+
+/* The Friends drawer's outside-tap catcher never covers the menu; a page that already clears the right cut-out does not add it twice. */
+html[data-ph-side][data-ph-side] .ph-fcatch { left: 0; top: 0; background: rgba(4, 8, 22, 0.66); -webkit-backdrop-filter: blur(calc(9 * var(--phu))); backdrop-filter: blur(calc(9 * var(--phu))); animation: phsn-fade 0.18s ease both; }
+/* CONFIRM closes the mode panel; the pick itself is already made (owner 2026-12-16). */
+html[data-ph-side] .ph-sideconfirm { flex: none; margin: 0 0 calc(6 * var(--phu)); width: 100%; height: calc(76 * var(--phu)); font-size: calc(26 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm, html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm > span { font-size: calc(26 * var(--phu)); }
+/* The side menu sits above the home's layers, so it dims and blurs itself; a tap on it falls through and closes the panel. */
+html[data-ph-side]:has(.ph-fcatch) .phsn { pointer-events: none; }
+html[data-ph-side]:has(.ph-fcatch) .phsn > .phsn-tab { filter: blur(calc(6 * var(--phu))); opacity: 0.4; }
+html[data-ph-side] :is(.lbpage, .modepick.sb-host) > * { --safe-r: 0px; }
+/* THE PACK SHOP takes the whole screen, clear of the cut-outs, with its bar at thumb size and its own count and Close. */
+html[data-ph-side] .pks-top { height: 128px; padding: 0 calc(230px + var(--safe-r, 0px)) 0 calc(36px + var(--safe-l, 0px)); }
+html[data-ph-side] .pks-top > :is(.pks-tabs, .pks-refresh) { zoom: 1.4; }
+html[data-ph-side] .pks-refresh { left: calc(26px + var(--safe-l, 0px) / 1.4); }
+html[data-ph-side] .pks-close { top: 24px; right: calc(36px + var(--safe-r, 0px)); height: 80px; font-size: 28px; }
+html[data-ph-side] .pks-guarantee { zoom: 1.15; top: 121px; right: calc(31px + var(--safe-r, 0px) / 1.15); padding-top: 3px; padding-bottom: 3px; }
+/* PAGE HEADERS beside the menu: the Compendium's tabs and tools need the row its title took (the Cards tab says where you are). */
+html[data-ph-side] .ph-bookpage .phk-pagehead > .phk-pagetitle { display: none; }
+/* The card's small print holds the phone's reading floor. */
+html[data-ph-side] .ph-stage .phs-full :is(.phs-eyebrow, .phs-rk small) { font-size: calc(18 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-side > .ph-phonecontinue { min-width: 100%; }
+/* Two and four seats: the mode is on its own button, so a small card drops what it cannot show at a readable size. */
+html[data-ph-side] .ph-stage .phs-half :is(.phs-eyebrow, .phs-rk small) { font-size: calc(17 * var(--phu)); }
+html[data-ph-side] .ph-stage :is(.phs-half, .phs-compact) .phs-eyebrow, html[data-ph-side] .ph-stage .phs-compact .phs-rk small { display: none; }
+html[data-ph-side] .ph-sidepanel .ph-submode .phk-seglbl { display: none; }
+html[data-ph-side] .ph-fclose svg { width: calc(34 * var(--phu)); height: calc(34 * var(--phu)); }
+/* Settings' own Close: beside a menu that is always there it only sat on the last tab. In a game (no side menu) it stays. */
+html[data-ph-side] .phs .phk-pagehead > .phk-back { display: none; }
+html[data-ph-side] .ph-actions > .ph-side:has(> .ph-phonecontinue) { width: 100%; }
+/* A four-seat card is too narrow for YOU beside the name; the other seats say Invite or wear their own names. */
+html[data-ph-side] .ph-stage .phs-compact .phs-you { display: none; }
+html[data-ph-side] .ph-sidepanel :is(.pho-hint, .pho-note, .pho-note span) { font-size: calc(18 * var(--phu)) !important; }
+html[data-ph-side] .ph-sidepanel .rankbar-points { font-size: calc(11 * var(--phu)) !important; }

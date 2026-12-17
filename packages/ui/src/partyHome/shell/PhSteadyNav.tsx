@@ -5,6 +5,7 @@
  */
 import { lazy, Suspense, useEffect } from 'react';
 import { anyPageOpen, useGame } from '../../store';
+import { isPhone } from '../../deviceClass';
 import { usePhCompact } from './useCompact';
 import { phAttach, phPagePushed, phTakeReloadPage, phTakeReturn } from './phHistory';
 import { closeSceneBuilderPanel } from '../../sceneBuilderPanel';
@@ -70,7 +71,7 @@ export default function PhSteadyNav() {
   // on a phone the home's side panel is the drawer.
   return (
     <>
-      <div className="ph-navhost"><PhTopNav current={current} ownDrawer={home && compact} /></div>
+      <div className="ph-navhost"><PhTopNav current={current} ownDrawer={home && compact} side={isPhone()} /></div>
       {!compact && <PhRail />}
       {(import.meta.env.DEV || packsOn) && <Suspense fallback={null}><PackShopEntry /></Suspense>}
     </>

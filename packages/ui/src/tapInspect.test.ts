@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  clickAsPick, holdFiresOn, installTouchInput, isHeldRelease, isSelectOption, LONG_PRESS_MS, longPressActive, NO_HOLD, tapInspectAllowed,
+  clickAsPick, holdFiresOn, installTouchInput, isHeldRelease, isSelectOption, LONG_PRESS_MS, longPressActive, NO_HOLD, tapClosesInspect, tapInspectAllowed,
 } from './touchInput';
 import { fullResUrl } from './phoneArt';
 import { upgradeImages } from './fullResArt';
@@ -30,6 +30,19 @@ describe('R-TOUCH-TAPINSPECT-01: a tap on a card inspects it, a hold never does'
     uninstall = installTouchInput();
   });
   afterEach(() => { uninstall(); vi.restoreAllMocks(); vi.useRealTimers(); });
+  it('with the Inspect view open, the next tap anywhere closes it, the card included; Buy still buys (owner 2026-12-16)', () => {
+    document.body.innerHTML = '<div class="inspect-ov"><div class="card"></div><button class="inspect-act"></button></div>';
+    const close = vi.fn(), stop = vi.fn();
+    const at = (q: string): boolean => tapClosesInspect({ target: document.querySelector(q), stopPropagation: stop }, close);
+    pointer('pointerdown', document.querySelector('.card')!, 5, 5);
+    expect(at('.card')).toBe(true);
+    expect(at('.inspect-ov')).toBe(true);
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(at('.inspect-act')).toBe(false);
+    pointer('pointerdown', document.querySelector('.card')!, 5, 5, 'mouse');
+    expect(at('.card')).toBe(false); // a mouse keeps its own rules
+    expect(close).toHaveBeenCalledTimes(2);
+  });
   const card = (html = '<div class="card" id="c"><span id="art"></span></div>'): HTMLElement => {
     document.body.insertAdjacentHTML('beforeend', html);
     return document.getElementById('c')!;
@@ -219,4 +232,11 @@ describe('R-PHONE-CRISP-01: the enlarged card loads its full-resolution art on a
     expect(ti).toContain('restorePop = upgradeImages(card)');
     expect(ti).toMatch(/const unpress = \(\): void => \{ if \(pressed\) \{ dropUpgrade\(\);/);
   });
+});
+
+it('R-TOUCH-TAPINSPECT-01: on a phone the enlarged card has one size and place, whatever it was opened from (owner 2026-12-16)', () => {
+  const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
+  const rules = css.split('\n').filter((l) => l.includes('[data-touch-small]') && /\.inspect-card \{/.test(l));
+  expect(rules).toHaveLength(1);
+  expect(rules[0]).not.toContain('inspect-act');
 });

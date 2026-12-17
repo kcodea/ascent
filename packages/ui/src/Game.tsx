@@ -139,6 +139,7 @@ import { installStage, onStageChange, setStageInRun, setStageMenuZoom, stageFit,
 import { installTouchInput } from './touchInput';
 import { installPointedBoards } from './pointedBoard';
 import { installTouchUi, touchUi } from './touchUi';
+import { PhoneGameMenu } from './PhoneGameMenu';
 import { installTouchSlop } from './touchSlop';
 import { installTouchKeyboard } from './touchKeyboard';
 import { OwnSkins, RunSkins } from './skins/skins';
@@ -546,6 +547,8 @@ export function Game() {
   // THE IN-GAME MENU (R-ESC-SIDEBAR-01) is a menu too: while it is open a phone fits the stage as on the menus, so the
   // sidebar and its pages get the phone page layout instead of being cropped by the in-run zoom. Once per open / close.
   const gameMenuOpen = useGame((s) => s.gameMenuOpen);
+  // A phone's menu sheet lies OVER the zoomed game; only a page opened from it takes the menus' own scale (the board shrank behind it).
+  const menuScale = useGame((s) => s.gameMenuOpen && (!touchUi().small || anyPageOpen(s)));
   // The party home shell's menus: the same test Title.tsx uses for `html[data-ph-shell]`.
   const partyHomeOn = usePartyHome();
   const titleUp = useGame((s) => s.showTitle || s.practiceSetupOpen);
@@ -574,9 +577,9 @@ export function Game() {
       ? <PhGuard onBack={() => useGame.getState().goTo('menu')} nav={<Suspense fallback={null}><PhChrome current={null} /></Suspense>}>{el}</PhGuard>
       : el;
   };
-  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the phone zoom (R-PHONE-ZOOM-01) only once a run is on screen: hero select keeps the plain fit.
-  useEffect(() => { setStageInRun(!preRun && !heroPicking && !gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageInRun(!preRun && !heroPicking && !menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the screen-wipe's Pixi canvas the same way (perf 2026-10-10). Recruit warms it on mount, which put its
   // WebGL context creation (~200-450 ms, `getContext`) in the FIRST SHOP of the session as an unlabelled long task.
   // On idle at the title it is paid before any run; Recruit's own `warm()` then finds it ready (idempotent).
@@ -750,6 +753,8 @@ export function Game() {
       <button className="gearbtn gtip" data-tip={gearInGame ? 'Menu' : 'Settings'} onPointerDown={() => openMenu()} aria-label={gearInGame ? 'Menu' : 'Settings'}>
         <img decoding="sync" src={settingsArt} alt="" draggable={false} />
       </button>
+      {/* A phone in a game: those corner buttons become one menu button (owner 2026-12-16). */}
+      {gearInGame && !preRun && !heroPicking && touchUi().small && <PhoneGameMenu onCompendium={toggleBook} onSettings={() => openMenu()} />}
       {/* Build badge above the gear — version + short git SHA, so you can tell at a glance which build is live. */}
       <div className="version" aria-description={`ASCENT v${__APP_VERSION__} · build ${__BUILD_SHA__}`}>
         v{__APP_VERSION__} <span>{__BUILD_SHA__}</span>

@@ -49,6 +49,11 @@ describe('your card menu', () => {
     expect(calls).toEqual(['name', 'career']);
   });
 
+  it('R-PHONE-SIDENAV-01: on a phone Customize leads, since the card has no tabs', () => {
+    const customize = (): void => undefined;
+    expect(selfCardMenu({ changeName: customize, viewCareer: customize, customize }).map((m) => m.label)).toEqual(['Customize', 'Change name', 'View Career']);
+  });
+
   it('PartyHome builds your menu from selfCardMenu and mounts the Change name window', () => {
     const src = here('./PartyHome.tsx');
     expect(src).toMatch(/m\.self\s*\?\s*selfCardMenu\(\{\s*changeName: \(\) => setRenameOpen\(true\)/);

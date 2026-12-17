@@ -1,0 +1,54 @@
+/* THE PHONE'S IN-GAME MENU (PhoneGameMenu.tsx, owner 2026-12-16). Mounted on a phone in a game only. `--pt` is one screen px. */
+html[data-touch-ui][data-phone-menu] :is(.gearbtn, .bookbtn, .guidesbtn:not(.on), .fdock-btn:not(.on)) { visibility: hidden; pointer-events: none; }
+html[data-touch-ui] :is(.pgm-btn, .pgm) { --pt: calc(1px * var(--touch-inv-s, 1)); font-family: var(--font-ui); }
+html[data-touch-ui] .pgm-btn {
+  position: fixed; z-index: 85; right: calc(var(--edge-r) + 22 * var(--pt)); bottom: calc(10 * var(--pt)); width: calc(46 * var(--pt)); height: calc(42 * var(--pt));
+  display: grid; place-items: center; margin: 0; padding: 0; border: calc(1.5 * var(--pt)) solid var(--pill-edge, #c8953f); border-radius: calc(8 * var(--pt)); background: linear-gradient(180deg, #1a2a55, #0b1430);
+}
+html[data-touch-ui] .pgm-btn:active { filter: brightness(0.85); }
+html[data-touch-ui] .pgm-bars { width: calc(22 * var(--pt)); height: calc(17 * var(--pt)); box-sizing: border-box; border-block: calc(3 * var(--pt)) solid #e5bb5c; border-radius: calc(1.5 * var(--pt));
+  background: linear-gradient(#e5bb5c, #e5bb5c) center / 100% calc(3 * var(--pt)) no-repeat; }
+html[data-touch-ui] .pgm-count { position: absolute; top: calc(-6 * var(--pt)); right: calc(-6 * var(--pt)); min-width: calc(18 * var(--pt)); height: calc(18 * var(--pt)); box-sizing: border-box; padding: 0 calc(4 * var(--pt));
+  display: grid; place-items: center; border-radius: 999px; background: #d8344a; color: #fff; font-size: calc(11 * var(--pt)); font-weight: 800; line-height: 1; }
+html[data-touch-ui] .pgm { position: fixed; inset: 0; z-index: 489; }
+html[data-touch-ui] .pgm-catch { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgba(4, 8, 20, 0.6); animation: pgm-fade 0.14s ease-out backwards; }
+html[data-touch-ui] .pgm-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: calc(290 * var(--pt) + var(--edge-r)); box-sizing: border-box; overflow-y: auto;
+  display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: calc(12 * var(--pt)); padding: calc(16 * var(--pt)) calc(16 * var(--pt) + var(--edge-r)) calc(16 * var(--pt)) calc(16 * var(--pt));
+  border-radius: calc(16 * var(--pt)) 0 0 calc(16 * var(--pt)); background: linear-gradient(180deg, #14224a, #0a1230);
+  box-shadow: inset calc(1.5 * var(--pt)) 0 0 rgba(200, 149, 63, 0.7), calc(-10 * var(--pt)) 0 calc(20 * var(--pt)) rgba(0, 0, 0, 0.5); animation: pgm-in 0.18s cubic-bezier(0, 0, 0.2, 1) backwards; }
+html[data-touch-ui] .pgm-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(8 * var(--pt)); height: calc(112 * var(--pt)); margin: 0; padding: 0; border: 0; border-radius: calc(10 * var(--pt));
+  background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 calc(1 * var(--pt)) rgba(200, 149, 63, 0.35); color: #f4eee2; font-family: inherit; font-size: calc(15 * var(--pt)); font-weight: 700; line-height: 1; }
+html[data-touch-ui] .pgm-tile:active { background: rgba(240, 198, 90, 0.16); color: #ffe9b0; }
+html[data-touch-ui] .pgm-ic { position: relative; width: calc(50 * var(--pt)); height: calc(50 * var(--pt)); }
+html[data-touch-ui] .pgm-ic > :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+@keyframes pgm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pgm-in { from { transform: translateX(6%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-touch-ui] :is(.pgm-catch, .pgm-sheet) { animation: none; } }
+
+/* THE SETTINGS STEP of it (owner 2026-12-16: "make sure its full height. allow the buttons to be larger. this can also emulate the more menu"):
+   the in-game rail (GameMenu.tsx) as the same right-hand sheet, three tiles across, Save & Quit the wide red one at the end.
+   The rows share the height whatever their number, so the last one (the way out) is never cut off. */
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail { --pt: calc(1px * var(--touch-inv-s, 1)); left: auto; right: 0; width: calc(400 * var(--pt) + var(--edge-r, var(--safe-r, 0px))); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail > .msb { width: 100%; box-sizing: border-box; overflow: hidden; border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(12 * var(--pt));
+  padding: calc(16 * var(--pt)) calc(16 * var(--pt) + var(--edge-r, var(--safe-r, 0px))) calc(max(16 * var(--pt), var(--safe-b, 0px))) calc(16 * var(--pt)); border-radius: calc(16 * var(--pt)) 0 0 calc(16 * var(--pt)); background: linear-gradient(180deg, #14224a, #0a1230);
+  box-shadow: inset calc(1.5 * var(--pt)) 0 0 rgba(200, 149, 63, 0.7), calc(-10 * var(--pt)) 0 calc(20 * var(--pt)) rgba(0, 0, 0, 0.5); animation-name: pgm-in; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail :is(.msb-home, .msb-clock, .msb-gh, .msb-ind, .sbbtn.sbbtn.sb-play) { display: none; } /* Resume: a tap on the game closes the sheet */
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail :is(.msb-nav, .msb-group) { display: contents; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.sbbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(8 * var(--pt)); width: 100%; height: 100% !important; min-height: 0 !important; margin: 0;
+  padding: 0 calc(4 * var(--pt)) !important; border: 0; border-radius: calc(10 * var(--pt)); background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 calc(1 * var(--pt)) rgba(200, 149, 63, 0.35); color: #f4eee2; text-align: center; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.sbbtn:active { background: rgba(240, 198, 90, 0.16); color: #ffe9b0; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-settings { order: -1; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn .mbicon { width: calc(46 * var(--pt)); height: calc(46 * var(--pt)); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn .mbicon :is(.crest, .menumedal) { font-size: calc(46 * var(--pt)); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn .mblabel { font-family: var(--font-ui); font-size: calc(15 * var(--pt)); font-weight: 700; letter-spacing: 0; line-height: 1.1; text-transform: none; white-space: normal; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-leavewrap { order: 9; grid-column: span 2; display: flex; flex-direction: column; gap: calc(6 * var(--pt)); min-height: 0; margin: 0; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave { flex: 1 1 0; background: linear-gradient(180deg, #a52f41, #74202c); box-shadow: inset 0 0 0 calc(1 * var(--pt)) rgba(255, 158, 164, 0.55); color: #fff; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.armed { background: linear-gradient(180deg, #d8344a, #9a2434); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave .mbicon { color: #ffd9dc; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave .mbicon svg { width: calc(32 * var(--pt)); height: calc(32 * var(--pt)); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail :is(.msb-leavenote, .msb-ingamenote) { margin: 0; font-size: calc(12 * var(--pt)); text-align: center; }
+/* Asked once, the button keeps its size and its note sits inside it (owner 2026-12-16). */
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-leavenote { position: absolute; z-index: 2; left: calc(12 * var(--pt)); right: calc(12 * var(--pt)); bottom: calc(11 * var(--pt)); pointer-events: none; color: #ffe3e5; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.armed { justify-content: flex-start; gap: calc(4 * var(--pt)); padding-top: calc(9 * var(--pt)) !important; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.armed .mbicon { width: calc(28 * var(--pt)); height: calc(28 * var(--pt)); }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-ingamenote { order: 10; grid-column: 1 / -1; position: absolute; left: calc(16 * var(--pt)); right: calc(16 * var(--pt) + var(--edge-r, 0px)); bottom: calc(16 * var(--pt)); }

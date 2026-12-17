@@ -9,6 +9,7 @@
  */
 import type { Point, RippleScene } from '../locationReveal/heroRipple';
 import type { LocationDef } from '../locationReveal/locations';
+import { onStageChange, stageViewport } from '../stage';
 
 /** How long the lights take to reach full speed; they keep it for as long as the game needs. */
 export const CHARGE_MS = 900;
@@ -46,12 +47,18 @@ export class LaunchCharge {
   private c: Point;
   private r: number;
   private bits: { e: HTMLElement; frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = [];
+  private unpin: () => void;
   /** The launch has it: whoever made it leaves it alone. */
   started = false;
 
   constructor(host: HTMLElement, sc: RippleScene, loc: LocationDef) {
     this.root.className = 'hsc-charge';
     this.cam = this.add(this.root, 'hsc-charge-cam', {});
+    // PINNED TO THE SCREEN: a phone changes its scale as the game is built under this (menus fit, a run is zoomed), while the
+    // picture of the hero fills the screen and does not move. Laid out in this scale, then carried over to the new one, so the
+    // lights stay round the portrait (owner 2026-12-16: "the spinning effect on the hero portrait ... was off for a moment").
+    Object.assign(this.root.style, { inset: 'auto', left: '0', top: '0', width: `${sc.stage.w}px`, height: `${sc.stage.h}px`, transformOrigin: '0 0' });
+    this.unpin = onStageChange(() => { this.root.style.transform = `scale(${stageViewport().w / sc.stage.w})`; });
     this.c = { x: sc.clip.x, y: sc.clip.y };
     this.r = sc.clip.r;
     const { x, y } = this.c;
@@ -126,6 +133,12 @@ export class LaunchCharge {
     }
   }
 
+  /** The hero's middle on the screen as it is now (one read). */
+  heart(): Point {
+    const r = this.root.getBoundingClientRect();
+    const k = r.width / (this.root.offsetWidth || 1);
+    return { x: r.left + this.c.x * k, y: r.top + this.c.y * k };
+  }
   /** The frame opens: everything that was going in goes out. */
   release(): void {
     // The halo goes out from wherever its beat is (one style read, once): the beat is cancelled first, so the going-out is the
@@ -139,7 +152,7 @@ export class LaunchCharge {
     this.root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
     window.setTimeout(() => this.destroy(), 320);
   }
-  destroy(): void { this.root.remove(); }
+  destroy(): void { this.unpin(); this.root.remove(); }
 }
 
 /** The board as the ring goes past: its painting eases back into place, and the shop's cards spring up one after another. */

@@ -213,3 +213,86 @@
    Compendium's pop-in (`phi-in`) is off here. The contents still rise in. */
 .heroselect:is(.hss, .hsb) .hss-card { animation: none; }
 @keyframes hss-power-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(-3 * var(--phu)); } }
+
+/* ── PHONES (owner 2026-12-16: "they should be the hero showcase cards we have on main"; R-PHONE-HERO-SHOWCASE-01) ──
+   The same tiles, card and button, set out for a short wide screen: the offer is a COLUMN on the left, the card takes the
+   middle with Select Hero under it, and the tribe parchments keep the right edge. `--pt` is one screen pixel, so sizes
+   here read as on-screen sizes whatever the phone. The page zoom the old banners needed is off. Static. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) { --pt: calc(1px * var(--touch-inv-s, 1)); --hs-zoom: 1; overflow: hidden; padding: 0; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsbox { align-self: flex-start; margin: calc(13 * var(--pt)) 0 0; padding: var(--safe-t) 0 0; max-width: none; width: 100%; } /* the header's row: 13 over it, 10 under it (owner 2026-12-16: "The top section needs more padding") */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsback-arrow { font-size: 1.5em; line-height: 0.8; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsprompt { margin: 0; line-height: 1; height: calc(38 * var(--pt)); display: grid; place-items: center; font-size: calc(22 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-eyebrow { top: calc(13 * var(--pt) + var(--safe-t)); left: calc(104 * var(--pt) + var(--safe-l)); display: flex; align-items: center; line-height: 1; margin: 0; padding: 0; translate: none; height: calc(38 * var(--pt)); font-size: calc(11 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hsback { scale: none; top: calc(13 * var(--pt) + var(--safe-t)); left: calc(12 * var(--pt) + var(--safe-l)); height: calc(38 * var(--pt)); padding: 0 calc(16 * var(--pt)) 0 calc(12 * var(--pt)); font-size: calc(15 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-body { align-self: stretch; align-items: stretch; display: grid; grid-template: minmax(0, 1fr) calc(44 * var(--pt)) / calc(118 * var(--pt)) minmax(0, 1fr); gap: calc(8 * var(--pt)) calc(16 * var(--pt));
+  width: auto; max-width: none; height: calc(var(--lvh, 100dvh) - var(--safe-t) - 61 * var(--pt) - max(8 * var(--pt), var(--safe-b) - 6 * var(--pt))); margin: 0 calc(78 * var(--pt) + var(--safe-r)) 0 calc(12 * var(--pt) + var(--safe-l)); }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-tiles { grid-row: 1 / 3; min-height: 0; flex-direction: column; gap: calc(8 * var(--pt)); padding: 0; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-slot { flex: 1 1 0; min-height: 0; width: 100%; height: auto; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-glow { top: 0; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-portrait { bottom: calc(14 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-name { left: calc(4 * var(--pt)); right: calc(4 * var(--pt)); bottom: calc(21 * var(--pt)); font-size: calc(13 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-vitals { bottom: calc(5 * var(--pt)); gap: calc(8 * var(--pt)); font-size: calc(12 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-vitals :is(.healthmedal, .armormedal, svg) { width: calc(14 * var(--pt)); height: calc(14 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-taken { top: calc(5 * var(--pt)); font-size: calc(10 * var(--pt)); }
+/* The re-roll and the window's X: inside the corner, a 34 px plate with a 44 px press. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hss-reroll-gone, .hsb-x) { top: calc(4 * var(--pt)); right: calc(4 * var(--pt)); width: calc(32 * var(--pt)); height: calc(32 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hss-reroll-gone, .hsb-x) svg { width: calc(17 * var(--pt)); height: calc(17 * var(--pt)); }
+/* The re-roll is bigger and rides ON the tile's corner (owner 2026-12-16: "make the refresh button larger and more on the corner"). */
+html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) { top: calc(-8 * var(--pt)); right: calc(-11 * var(--pt)); width: calc(42 * var(--pt)); height: calc(42 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hss :is(.hss-reroll, .hss-reroll-gone) svg { width: calc(23 * var(--pt)); height: calc(23 * var(--pt)); }
+/* A re-roll is quiet on tiles this small (owner 2026-12-16: "there's this weird quick blip that occurs over the portraits"): the
+   spent buttons fade where they are (no swell over all three portraits), and the old hero fades off the new one with no flare. */
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-reroll-gone { animation: dyingfade 0.16s ease-out both; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-tile .hcswap-shine { display: none; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-art.hcswap-in { animation: none; }
+html[data-touch-ui][data-touch-small] .heroselect.hss .hss-art.hcswap-out { animation: dyingfade 0.3s ease-in-out 0.08s both; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) :is(.hss-reroll, .hsb-x)::after { content: ''; position: absolute; inset: calc(-6 * var(--pt)); }
+
+/* The card fills its stage; the words are sized to read at arm's length. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) { --hss-card-w: 100cqw; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card { --phi-h: 100cqh; height: 100cqh; min-height: 0; max-height: none; margin: 0; grid-template-columns: min(calc(214 * var(--pt)), 36cqw) minmax(0, 1fr); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-info { --pw: calc(72 * var(--pt)); --col: calc(46 * var(--pt)); gap: calc(8 * var(--pt)); padding: calc(8 * var(--pt)) calc(14 * var(--pt)) calc(8 * var(--pt)) var(--col); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--pt)) calc(12 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-name { font-size: calc(22 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-vitals { gap: calc(6 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-stat { height: calc(22 * var(--pt)); gap: calc(4 * var(--pt)); padding: 0 calc(9 * var(--pt)) 0 calc(6 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-stat b { font-size: calc(14 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-stat i { display: none; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-stat svg { width: calc(14 * var(--pt)); height: calc(14 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-power { gap: calc(5 * var(--pt)); padding-top: calc(9 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-power.has-art { min-height: calc(78 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-pwwho { flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--pt)) calc(8 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-pwname { font-size: calc(16 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-facts { gap: calc(4 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-fact { height: calc(17 * var(--pt)); padding: 0 calc(7 * var(--pt)); border-radius: calc(9 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-pwtext { font-size: calc(13 * var(--pt)); line-height: 1.3; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc { padding-top: calc(8 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc { --hm: min(calc(50 * var(--pt)), calc((64cqw - 72 * var(--pt)) / 6)); gap: calc(3 * var(--pt)); } /* thumb-sized (owner 2026-12-16: "make the ancient thumbnails larger so they are easier to tap") */
+/* The largest that lets all six stand apart (owner 2026-12-16: 20% larger, then "the ancients are now overlapping"); the lit one grows only into its gaps. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-row { gap: calc(3 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-med.is-on { transform: scale(1.06); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-name { font-size: calc(13 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-body { font-size: calc(12 * var(--pt)); line-height: 1.3; }
+/* The offer is beside the card, a tap away: no arrows there. The "All heroes" window keeps its own. */
+html[data-touch-ui][data-touch-small] .heroselect.hss .phi-nav { display: none; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-confirm { align-self: center; justify-self: center; height: calc(44 * var(--pt)); min-width: calc(220 * var(--pt)); margin: 0; font-size: calc(17 * var(--pt)); }
+
+/* The whole roster: big tiles in a scroll box that stops short of the parchments, and the card's window over it. */
+html[data-touch-ui][data-touch-small] .heroselect.hsb { --hss-tile-w: calc(118 * var(--pt)); --hss-tile-h: calc(104 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .hsb-grid { --hsb-edge: linear-gradient(180deg, transparent 0, #000 calc(10 * var(--pt)), #000 calc(100% - 18 * var(--pt)), transparent 100%);
+  justify-content: flex-start; gap: calc(9 * var(--pt)); width: auto; max-width: none; max-height: none; height: calc(var(--lvh, 100dvh) - var(--safe-t) - 56 * var(--pt));
+  margin: 0 calc(76 * var(--pt) + var(--safe-r)) 0 calc(4 * var(--pt) + var(--safe-l)); padding: calc(10 * var(--pt)) calc(8 * var(--pt)) calc(20 * var(--pt) + var(--safe-b)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .hsb-panel { gap: calc(8 * var(--pt)); width: calc(100% - var(--safe-l) - var(--safe-r) - 24 * var(--pt)); height: calc(100% - var(--safe-t) - var(--safe-b) - 24 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb { --hss-card-w: min(calc(100cqw - 112 * var(--pt)), calc(640 * var(--pt))); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .hss-cardbox { height: 100cqh; }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .hss-cardbox .hsb-x { top: calc(8 * var(--pt)); right: calc(8 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .hsb-note { left: calc(8 * var(--pt)); bottom: calc(8 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .phi-nav { width: calc(44 * var(--pt)); height: calc(44 * var(--pt)); margin-top: calc(-22 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .phi-nav svg { width: calc(22 * var(--pt)); height: calc(22 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .phi-nav.is-prev { left: 0; }
+html[data-touch-ui][data-touch-small] .heroselect.hsb .phi-nav.is-next { right: 0; }
+
+/* The parchments: one slim column on the right edge, under the header, spread over the height. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-posters { right: calc(10 * var(--pt) + var(--safe-r)); top: calc(61 * var(--pt) + var(--safe-t)); bottom: calc(8 * var(--pt) + var(--safe-b)); translate: none; display: flex; flex-direction: column; justify-content: space-between; gap: 0; }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-poster { width: calc(52 * var(--pt)); height: calc((100% - 8 * var(--pt)) / var(--n)); max-height: calc(66 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hs-poster-name { font-size: calc(11 * var(--pt)); }

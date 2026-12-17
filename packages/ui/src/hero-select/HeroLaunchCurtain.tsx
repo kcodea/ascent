@@ -16,7 +16,7 @@ import { usePartyHome } from '../partyHome/partyHomeFlag';
 import { crumbLight, crumbTrail } from '../crashLog';
 import { claimRipple, OPEN_S, PUSH, releaseRipple } from '../locationReveal/heroRipple';
 import { boardArrives, LaunchCharge } from './launchCharge';
-import { stageHost, toScreen } from '../stage';
+import { stageHost } from '../stage';
 import { quietFrames } from './launchQuiet';
 import { REVEAL_FLIGHT_WHOOSH, REVEAL_LOCK_SHIMMER } from '../lobbyReveal/lobbyRevealConfig';
 import { playTailedClip } from '../sfx';
@@ -204,8 +204,8 @@ export function HeroLaunchCurtain() {
         await quietFrames();
         if (dead) return;
         playTailedClip(REVEAL_FLIGHT_WHOOSH.clip, 'ceremony', { gain: 0.6, tail: { fadeOutMs: 200, reverbMix: 0, reverbSec: 0.5 } });
+        if (charge) boardArrives(charge.heart(), OPEN_S * 1000);
         charge?.release();
-        if (req.scene) boardArrives({ x: toScreen(req.scene.clip.x), y: toScreen(req.scene.clip.y) }, OPEN_S * 1000);
         await place.open(() => {
           if (el) el.style.pointerEvents = 'none'; // the motes drift on over a board that is already the player's
           lobbyReveal.release();

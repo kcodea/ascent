@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { DESIGN_H, DESIGN_W, DESK_BOX_ASPECT, PHONE_BOX_ASPECT, PHONE_DESIGN_W, PHONE_ART_BOTTOM, PHONE_GESTURE_FRAC, PHONE_HOUSED_SPAN, PHONE_ZOOM_VARIANTS, PHONE_FOOT_FRAC, PHONE_RAIL_FOOTPRINT, PHONE_RAIL_GAP, PHONE_REFRESH_RIGHT, fitStage, gameBoxOf, phoneBottomStrip, phoneLayoutApplies, phoneZoomApplies, phoneZoomOf } from './stage';
+import { DESIGN_H, DESIGN_W, DESK_BOX_ASPECT, PHONE_BOX_ASPECT, PHONE_DESIGN_W, PHONE_GESTURE_FRAC, PHONE_BOARD_SPAN, PHONE_FAR_EDGE, hasLeftStrip, cutoutSide, runInsets, PHONE_ZOOM_VARIANTS, PHONE_FOOT_FRAC, PHONE_RAIL_FOOTPRINT, PHONE_RAIL_GAP, PHONE_REFRESH_RIGHT, fitStage, gameBoxOf, phoneBottomStrip, phoneLayoutApplies, phoneZoomApplies, phoneZoomOf } from './stage';
 import { classifyPhone } from './deviceClass';
 import { PHONE_DIAG_FLAGS, parseDiagQuery } from './phoneDiag';
 import { POP_HEIGHT_FRAC, PRESS_CLASS, handCardOf, popGeometry, popSafe } from './touchInput';
@@ -31,23 +31,6 @@ describe('R-PHONE-ZOOM-01: phones get the desktop game, slightly zoomed', () => 
     expect(PHONE_ZOOM_VARIANTS).toEqual({ pz125: 1.25, pz135: 1.35, pz145: 1.45 });
     expect(phoneZoomOf({})).toBe(1.35);
     expect(phoneZoomOf({ pz145: 1 })).toBe(1.45);
-  });
-  it('iPhone 15 Pro and Pixel 8: ONE framing for shop and combat, the housed span inside the safe area, top-pinned', () => {
-    const e = PHONE_HOUSED_SPAN;
-    for (const [w, h, ins] of [[852, 393, { top: 0, right: 59, bottom: 21, left: 59 }], [915, 412, { top: 0, right: 0, bottom: 0, left: 24 }]] as const) {
-      const plain = fitStage(w, h, ins);
-      {
-        const top = e.top;
-        const f = fitStage(w, h, ins, DESIGN_W, 1.45);
-        expect(f.s).toBeGreaterThan(plain.s);
-        const box = gameBoxOf(f);
-        expect(box.w / box.h).toBeCloseTo(16 / 9, 6);
-        expect(box.left + e.left * f.s).toBeGreaterThanOrEqual(ins.left - 1e-6);
-        expect(box.left + e.right * f.s).toBeLessThanOrEqual(w - ins.right + 1e-6);
-        expect(box.top + top * f.s).toBeCloseTo(ins.top, 6); // top-pinned
-        expect(box.top + PHONE_ART_BOTTOM * f.s).toBeLessThanOrEqual(h - ins.bottom + 1e-6);
-      }
-    }
   });
   it("a desktop window of a phone's aspect never zooms (the plain fit)", () => {
     expect(fitStage(2560, 1080).zoom).toBeUndefined();
@@ -155,31 +138,45 @@ describe('R-PHONE-PARITY-01: Pixel and iPhone are one experience', () => {
     { name: 'iPhone 13 mini', w: 812, h: 375, ins: { top: 0, right: 50, bottom: 21, left: 50 } },
     { name: 'Galaxy S23', w: 780, h: 360, ins: { top: 0, right: 0, bottom: 0, left: 30 } },
   ] as const;
-  it('a run shows the game at the same share of the screen height on every phone (was 101% vs 107% of the box)', () => {
-    const shares = PHONES.filter((q) => q.h >= 393 || q.ins.bottom === 0).map((p) => { const f = fitStage(p.w, p.h, p.ins, DESIGN_W, 1.35, true); return (DESIGN_H * f.s) / p.h; });
-    for (const v of shares) expect(v).toBeCloseTo(shares[0], 6);
-  });
-  it('every housed piece stays on screen and clear of the side cut-outs, top-pinned, one framing', () => {
-    const e = PHONE_HOUSED_SPAN;
+  it('R-PHONE-ZOOM-03 (owner 2026-12-16: "i want the board to take up more of the screen"): the painted board and the rail fill the safe width, or the height when that binds first', () => {
+    const e = PHONE_BOARD_SPAN;
     for (const p of PHONES) {
       const f = fitStage(p.w, p.h, p.ins, DESIGN_W, 1.35, true);
       const box = gameBoxOf(f);
-      expect(box.left + e.left * f.s).toBeGreaterThanOrEqual(p.ins.left - 1e-6);
-      expect(box.left + e.right * f.s).toBeLessThanOrEqual(p.w - p.ins.right + 1e-6);
-      expect(box.top + e.top * f.s).toBeCloseTo(p.ins.top, 6);
-      // R-PHONE-ZOOM-02: the Health plate frames down to a thin foot above the bottom edge (not above the whole strip).
-      expect(box.top + PHONE_ART_BOTTOM * f.s).toBeLessThanOrEqual(p.h - PHONE_FOOT_FRAC * p.h + 1e-6);
-      // ...and the lobby rail (outside the box, at the right safe edge) stays clear of Refresh.
+      expect(box.left + e.left * f.s).toBeGreaterThanOrEqual(p.ins.left - 1e-6); // the Tier and hero power sockets clear the notch
+      expect(box.top + e.top * f.s).toBeCloseTo(p.ins.top, 6); // top-pinned, one framing for the shop and combat
+      expect(box.top + e.bottom * f.s).toBeLessThanOrEqual(p.h + 1e-6);
+      // the lobby rail (outside the box, at the right safe edge) stays clear of Refresh
       const railLeft = p.w - p.ins.right - PHONE_RAIL_FOOTPRINT * f.s;
       expect(railLeft - (box.left + PHONE_REFRESH_RIGHT * f.s)).toBeGreaterThanOrEqual(PHONE_RAIL_GAP - 1e-6);
+      // full one way or the other
+      const wide = (PHONE_REFRESH_RIGHT - e.left + PHONE_RAIL_FOOTPRINT) * f.s + PHONE_RAIL_GAP, tall = (e.bottom - e.top) * f.s;
+      expect(Math.min(p.w - p.ins.left - p.ins.right - wide, p.h - p.ins.top - tall)).toBeLessThan(1e-6);
     }
   });
-  it('R-PHONE-ZOOM-02: the run is ~4.6% larger on the reference phones than the 2026-10-24 framing, and the same share on both', () => {
-    const iphone = fitStage(852, 393, { top: 0, right: 59, bottom: 21, left: 59 }, DESIGN_W, 1.35, true);
-    const pixel = fitStage(915, 412, { top: 0, right: 0, bottom: 0, left: 24 }, DESIGN_W, 1.35, true);
-    expect(iphone.s / 0.36832).toBeGreaterThan(1.04);
-    expect(pixel.s / 0.38614).toBeGreaterThan(1.04);
-    expect((DESIGN_H * iphone.s) / 393).toBeCloseTo((DESIGN_H * pixel.s) / 412, 6);
+  it('the rail stands at the right edge, the board against it, and the cut-out keeps its room only at its own end (owner 2026-12-16: "the lobby rail should nearly be at the right edge with just a slight bit of padding")', () => {
+    const both = { top: 0, right: 59, bottom: 21, left: 59 };
+    expect(runInsets(both, cutoutSide(90))).toEqual({ ...both, right: PHONE_FAR_EDGE });
+    expect(runInsets(both, cutoutSide(-90))).toEqual({ ...both, left: PHONE_FAR_EDGE });
+    expect(cutoutSide(270)).toBe('right');
+    const pixel = { top: 0, right: 0, bottom: 0, left: 24 };
+    expect(runInsets(pixel, 'left')).toBe(pixel); // a phone that reports each end truthfully
+    for (const p of PHONES) {
+      const f = fitStage(p.w, p.h, p.ins, DESIGN_W, 1.35, true);
+      const railLeft = p.w - p.ins.right - PHONE_RAIL_FOOTPRINT * f.s;
+      expect(railLeft - (gameBoxOf(f).left + PHONE_REFRESH_RIGHT * f.s)).toBeCloseTo(PHONE_RAIL_GAP, 6); // spare width goes left
+    }
+  });
+  it('R-PHONE-EQUIP-01: a long iPhone has room left of the runes for the Equipment with the cut-out at either end; an older 16:9 phone has not', () => {
+    const strip = (w: number, h: number, ins: { top: number; right: number; bottom: number; left: number }): boolean => hasLeftStrip(fitStage(w, h, ins, DESIGN_W, 1.35, true));
+    const both = { top: 0, right: 59, bottom: 21, left: 59 };
+    expect(strip(874, 402, runInsets(both, 'left'))).toBe(true);
+    expect(strip(874, 402, runInsets(both, 'right'))).toBe(true);
+    expect(strip(667, 375, { top: 0, right: 0, bottom: 0, left: 0 })).toBe(false);
+  });
+  it('the run is over 10% larger than the framing it replaced (R-PHONE-ZOOM-02)', () => {
+    expect(fitStage(852, 393, { top: 0, right: 59, bottom: 21, left: 59 }, DESIGN_W, 1.35, true).s / 0.3854).toBeGreaterThan(1.1);
+    expect(fitStage(915, 412, { top: 0, right: 0, bottom: 0, left: 24 }, DESIGN_W, 1.35, true).s / 0.404).toBeGreaterThan(1.1);
   });
   it('the menus and hero select (the plain fit) are the same share of the screen on every phone (was 12% apart)', () => {
     const shares = PHONES.map((p) => fitStage(p.w, p.h, p.ins, DESIGN_W, 1, true).s / p.h);
@@ -206,37 +203,35 @@ describe('R-PHONE-PARITY-01: Pixel and iPhone are one experience', () => {
   it('R-PHONE-CORNER-WALL-01 (owner 2026-11-10: "buttons in the corner should go further to the wall"): the corner squares stand off the screen\'s right SAFE edge, not the play box\'s', () => {
     const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
     const guides = readFileSync(join(__dirname, 'guides/lobbyGuides.css'), 'utf8');
-    // Settings 15 px off the safe edge (the margin they keep above the bottom strip); Compendium one 66 px square and its 8 px gap further in.
-    expect(css).toContain('html[data-touch-ui][data-phone-zoom] .gearbtn { right: calc(var(--edge-r) + 15px); }');
-    expect(css).toContain('html[data-touch-ui][data-phone-zoom] .bookbtn { right: calc(var(--edge-r) + 15px + 66px + 8px); }');
+    // Settings 8 px off the safe edge; Compendium one 74 px square and its 8 px gap further in, Guides one more.
+    expect(css).toContain('html[data-touch-ui][data-phone-zoom] .gearbtn { right: calc(var(--edge-r) + 8px); }');
+    expect(css).toContain('html[data-touch-ui][data-phone-zoom] .bookbtn { right: calc(var(--edge-r) + 8px + 74px + 8px); }');
     // `--edge-r` IS the right safe inset in the zoomed game (a notch or rounded corner is cleared).
     expect(css).toMatch(/\[data-phone-zoom\] \{[^}]*--edge-r: var\(--safe-r\);/);
     // Neither square is anchored to the box edge any more.
     expect(css).not.toMatch(/\[data-phone-zoom\] \.(gearbtn|bookbtn) \{[^}]*--pz-bxr/);
-    // The Guides square follows the gear; its panel keeps its place over the rail column.
-    expect(guides).toContain('html[data-touch-ui][data-phone-zoom] .guidesbtn { --gb-r: calc(var(--edge-r) + 15px); }');
-    expect(guides).toMatch(/\[data-phone-zoom\] :is\(\.guidesbtn, \.guidesdock\) \{[^}]*--gb-r: calc\(var\(--pz-bxr\) \+ 1920px - 1897px\);/);
+    expect(guides).toContain('html[data-touch-ui][data-phone-zoom] .guidesbtn { --gb-r: calc(var(--edge-r) + 8px + 2 * (74px + 8px)); }');
   });
   it('R-PHONE-HERO-PLATES-01 (owner 2026-11-10: "name + life plates overlap and dont look good"): the name plate rides up clear of the raised Health plate', () => {
     const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
-    const lift = (sel: string): number => Number(new RegExp(`\\[data-phone-zoom\\] \\.statusbar \\.hero \\.${sel} \\{ translate: 0 -([\\d.]+)px; \\}`).exec(css)?.[1] ?? NaN);
-    const hp = lift('hpbox'); // local px inside the hero tray (drawn 3.1x)
-    const name = lift('heroname'); // local px inside the portrait (drawn 3.1 x 1.17)
-    expect(hp).toBe(6.5);
-    expect(name).toBeGreaterThan(0);
-    // In box px the name plate rises at least as far as the Health plate did (20), plus a few px of air between them.
-    expect(name * 3.1 * 1.17).toBeGreaterThanOrEqual(hp * 3.1 + 4);
-    expect(name * 3.1 * 1.17).toBeLessThanOrEqual(30); // ...and no further: it stays on the lower part of the portrait
+    const lift = (sel: string): number => Number(new RegExp(`\\[data-phone-zoom\\] \\.statusbar \\.hero \\.${sel} \\{ translate: \\S+ -([\\d.]+)px;`).exec(css)?.[1] ?? NaN);
+    const grow = Number(/\.hpbox \{ translate: [^;]+; scale: ([\d.]+); \}/.exec(css)?.[1] ?? NaN);
+    // Health stands centred under the portrait since 2026-12-16 (owner: "lift the player health and armor a little off the bottom
+    // edge and increase the size"), 1.43x. MEASURED at 874 x 402: Health's top edge is at 362, and a name lifted 15.5 ends at 362.
+    expect(grow).toBe(1.43);
+    expect(lift('hpbox')).toBe(23);
+    expect(lift('heroname')).toBeGreaterThan(15.5); // a change to either number above needs a fresh measurement
+    expect(lift('heroname')).toBeLessThan(22); // ...and no further: it stays on the lower part of the portrait
     // Static offsets only.
     expect(css).not.toMatch(/\[data-phone-zoom\] \.statusbar \.hero \.heroname \{[^}]*(animation|transition)/);
   });
   it('the bottom-edge pieces ride the shared strip in layout px, never the raw inset or screen px', () => {
     const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
-    expect(css).toMatch(/\[data-phone-zoom\] \.zone\[data-zone='hand'\] \{ --bar-y: calc\(var\(--pz-safe-b, var\(--safe-b\)\) - 115px \+ 49px\);/);
-    expect(css).toMatch(/\[data-phone-zoom\] :is\(\.gearbtn, \.bookbtn\) \{[^}]*bottom: calc\(var\(--pz-safe-b, var\(--safe-b\)\) \+ 15px\);/);
+    expect(css).toMatch(/\[data-phone-zoom\] \.zone\[data-zone='hand'\] \{ --bar-y: calc\(var\(--pz-safe-b, var\(--safe-b\)\) - 115px \+ 49px - 92px\);/);
+    expect(css).toMatch(/\[data-phone-zoom\] :is\(\.gearbtn, \.bookbtn\) \{[^}]*bottom: calc\(var\(--pz-safe-b, var\(--safe-b\)\) \+ 2px\);/);
     expect(css).toContain('--edge-b: var(--pz-safe-b, var(--safe-b));');
     // the lobby rail: the same distance from the right safe edge on every phone (no clamp to the box edge)
-    expect(css).toContain("html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lr-right: calc(56px + var(--edge-r) - var(--bar-x));");
+    expect(css).toContain("html[data-touch-ui][data-phone-zoom] :is(.lobbyrail, .lobbyrailhead) { --lr-right: calc(8px + var(--edge-r) - var(--bar-x));");
     expect(css).not.toMatch(/data-phone-zoom\][^{]*lobbyrail[^{]*\{[^}]*max\(-110px/);
     const zoomRules = css.split('\n').filter((l) => l.includes('[data-phone-zoom]'));
     for (const l of zoomRules) expect(l).not.toMatch(/var\(--safe-b\)\s*[+-]/);

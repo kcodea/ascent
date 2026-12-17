@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Imp Buff Concepts</title>
+<meta name="claude:search" content="Five moving concepts for the moment Imps get buffed in a card battler: Kindle, Hellmouth, Pass It On, Big Self and Wicked Grin.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10131f;--panel:#1a2036;--line:#36416a;--fg:#edf2ff;--mut:#a6b1d0;--hot:#c58bff;--ink:#081226}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 'Nunito Sans',system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding-block:22px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:900 clamp(24px,3.4vw,34px)/1.1 Outfit,sans-serif;margin:0 0 14px;text-wrap:balance}
+button{font:700 15px Outfit,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--hot)}button:focus-visible,input:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+button[aria-pressed=true]{background:var(--hot);color:var(--ink);border-color:var(--hot)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}.tabs button{display:flex;gap:10px;align-items:center;justify-content:center;font-size:17px}.tabs b{font-weight:900;opacity:.75}
+.stage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#2a1f25}canvas{display:block;width:100%;aspect-ratio:1600/760;cursor:pointer}
+.cap{margin:14px 0 4px;font-size:18px;max-width:70ch}.beats{color:var(--mut);margin:0 0 14px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}[hidden]{display:none!important}.grp span{color:var(--mut);font-size:14px;margin-right:2px}
+#play{background:#ffd27a;color:var(--ink);border-color:#ffd27a;min-width:104px}
+.scrub{display:flex;gap:12px;align-items:center;margin:12px 0}.scrub input{flex:1;min-width:0;accent-color:var(--hot);height:30px}output{font:700 15px Outfit,sans-serif;min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:14px;max-width:75ch;margin-top:18px}
+@media(max-width:560px){.tabs{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<h1>Your Imps get stronger</h1>
+<div class="tabs" id="tabs" role="group" aria-label="Concept"></div>
+<div class="stage"><canvas id="cv" width="1600" height="760" role="img" aria-label="Combat board. Press to replay."></canvas></div>
+<p class="cap" id="cap"></p><p class="beats" id="beats"></p>
+<div class="scrub"><button id="play">Replay</button><input id="pos" type="range" min="-230" max="1300" value="-230" aria-label="Step through time"><output id="ms">0 ms</output></div>
+<div class="row">
+<div class="grp" data-k="speed"><span>Speed</span><button data-v="1">Full</button><button data-v="0.5">Half</button><button data-v="0.2">Slow</button></div>
+<div class="grp" data-k="imps"><span>Imps out</span><button data-v="3">Three</button><button data-v="6">Six</button><button data-v="0">None</button></div>
+<div class="grp" data-k="times"><span>Buffs</span><button data-v="1">One</button><button data-v="3">Three in a row</button></div>
+<div class="grp" data-k="pal"><span>Color</span><button data-v="vio">Demon purple</button><button data-v="fel">Fel green</button><button data-v="fire">Fire</button></div>
+<div class="grp" data-k="side"><span>Side</span><button data-v="me">Yours</button><button data-v="foe">Enemy</button></div>
+<button id="tour" aria-pressed="false">Play them all</button>
+</div>
+<p class="note">Minions lie flat on the table. Height means closer to you, and every flame and ring pushes out from the card.</p><p class="note">Brood Matron gives your Imps +1/+1. With no Imp out, a small one appears by the Demon, takes the buff and fades, so you still see your Imps got stronger. Time 0 is the moment the buff triggers.</p><p class="note">Sketches for choosing the idea. No sound yet, and nothing in the game has changed.</p>
+</main>
+<script src="engine.js"></script><script src="fx.js"></script><script src="app.js"></script></body></html>

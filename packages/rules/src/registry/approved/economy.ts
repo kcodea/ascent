@@ -526,7 +526,7 @@ export const ECONOMY_RULES: GameRule[] = [
   {
     id: "R-EQUIP-COST-01",
     title: "What an Equipment costs: the flat cuts add up, then a \"costs 0\" rule wins, never below 0",
-    statement: "One rule prices an Equipment use. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
+    statement: "One rule prices an Equipment use. The printed cost is the one on the version you hold: a Gilded Loupe costs 1, a plain one 2. The flat cuts add: the printed cost, less Grand Architect's aura (1, Gilded 2), less Tune-Up's 1 on that Equipment's next use only (gone at the end of the turn), less Efficient Tooling (2 for each copy, on the first activation each turn). Then a rule that makes the use cost 0 wins (Quick Release, Overcharge's free first activation, Empty Hands, the Last Tool). The cost is never below 0. Efficient Tooling is not used up on a use that was already free.",
     domain: "economy",
     status: "approved",
     evidence: [
@@ -534,10 +534,11 @@ export const ECONOMY_RULES: GameRule[] = [
       { kind: "card-text", ref: "sp_tuneup", quote: "Refresh your **Equipment** charge. Its next use costs **1** less." },
       { kind: "card-text", ref: "rune_efficient_tooling", quote: "Your first **Equipment** activation each turn costs **2** less." },
       { kind: "code", ref: "packages/sim/src/equipment.ts equipmentCostOf (the one cost rule)" },
+      { kind: "card-text", ref: "k_lapidary", quote: "**Equip Loupe (1):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**." },
     ],
     currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Efficient Tooling, Overcharge and Empty Hands already priced Set 3 Equipment this way; the Architect and Tune-Up terms are new. Builder reading the owner has not confirmed: the order (flat cuts first, then the costs-0 rules).",
-    contentIds: ["n2_grandarchitect", "sp_tuneup", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
-    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
+    contentIds: ["n2_grandarchitect", "sp_tuneup", "k_lapidary", "rune_efficient_tooling", "rune_overcharge", "rune_empty_hands"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/cascadesDwarvesKobolds.test.ts"], lastVerifiedAt: "2026-12-17" },
   },
   {
     id: 'R-SHOP-FREEZE-SLOT-01',

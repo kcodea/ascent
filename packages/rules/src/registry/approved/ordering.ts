@@ -141,7 +141,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'budget when the pass is wide; a board-wide effect plays ONCE per pass, never on the card\x27s own melee strike, and '
       + 'leaves each victim its ordinary hit. Gasket: his own effect and its sound play on him at the Rally medallion '
       + 'pulse, he holds the wind-up a little longer so the damage lands on the sizzle in that sound, the board-wide burst '
-      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it.',
+      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it. '
+      + 'Since 2026-12-16 Gasket\x27s effect and burst are one fel fire roar per pass (R-FELFIRE-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -642,12 +643,12 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-RUNE-SPIKE-FX-01',
-    title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw fel spikes, and each hit lands as its spike connects',
+    title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw their hits from the right body, and each lands as it connects',
     statement:
-      'The hits of these runes play the Fel Spikes effect. Each spike leaves the body the rune names: the summoned Imp '
+      'Mirror Sheen plays the Fel Spikes effect; the other four play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
       + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire), the enemy that died '
       + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy) and the minion that lost its Ward (Mirror Sheen). A body that already left '
-      + 'the board throws from where it stood. The spikes launch as the rune fires and the damage numbers land as they '
+      + 'the board throws from where it stood. The throws launch as the rune fires and the damage numbers land as they '
       + 'connect. A Hellfire volley that hits every enemy is one spray on one beat; a Hellfire attack waits '
       + 'with the Demon reared back until its volley lands, then the Demon strikes.',
     domain: 'ordering',
@@ -658,8 +659,33 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen'],
     currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of the five deals damage in the Shop). '
-      + 'Pitchforks hits split apart by a reaction each get their own spike and beat. Seen in game headless for all five.',
+      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17 on all but Mirror Sheen. Seen in game headless for all five.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FELFIRE-FX-01',
+    title: 'Demon fire attacks burn the target open, Gasket roars once per pass and Hellfire roars low, each landing with its damage',
+    statement:
+      'Backdraft throws one ember at each enemy it hits (two when Gilded): the card catches fire, burns open, and the fire '
+      + 'bursts out as its damage number shows. Tyrant (from the damaged Demon), Pitchforks, Imp Legion and Wildfire use the '
+      + 'same attack, from the body R-RUNE-SPIKE-FX-01 names. Hellfire sends one short, low roar from the Demon that attacked '
+      + 'or died to every enemy, behind the cards, with nothing drawn in first. Gasket\x27s Rally is ONE attack per pass: air and embers are drawn out of every '
+      + 'minion the pass will hit, on both sides, into Gasket, it goes quiet for a moment, then one roar goes out and reaches '
+      + 'every victim as the damage shows. Each Gilded pass has its own roar. A spared Demon has nothing drawn in from it and '
+      + 'no fire lands on it: the fire passes behind it. A pass told in pieces still roars once. Damage numbers stay on top of the fire. Gasket keeps its sound, its '
+      + 'hold and the breath after each pass. All look the same on either side of the board, follow the combat speed, and '
+      + 'leave nothing behind after a Skip, a seek or the end of the fight. Presentation only.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, pick from the four fel fire concepts', quote: 'fel green fits demon. can we use burnthrough for the backdraft minion, and backdraft for gasket\x27s attack?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, approving the same fire for the other Demon attacks', quote: 'pitchforks gets backdraft, make a new effect for mirror sheen' },
+      { kind: 'code', ref: 'packages/ui/src/felFire (fireMesh, felFireDraw, felFireFx); packages/ui/src/choreo/bindings.ts (scene); packages/ui/src/choreo/channels/windupWaves.ts scenePassOf; packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/useCombatReplay.ts (runeSpikeLead, scheduleRuneSpikes, the beat clock, onRallyPulse)' },
+    ],
+    contentIds: ['dm_backdraft', 'dm_gasket', 'dm_hellfiretyrant', 'rune_pitchforks', 'rune_imp_legion', 'rune_wildfire', 'rune_hellfire'],
+    currentBehaviour: 'Conforms as of 2026-12-17. Replaces the fel spike on Backdraft and the four runes, and the `gasket` and `gasket-burst` pictures on Gasket. '
+      + 'Tyrant had no attack effect before. Combat only. Above 8x speed nothing is drawn.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/felFire/felFire.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-FX-TAUNT-GIVEN-01',

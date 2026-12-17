@@ -9,7 +9,8 @@ import { CARD_INDEX, SETS } from '@game/content';
 import { compileMoments } from '../compile';
 import { bindingFor } from '../bindings';
 import { runeHitsIn, runeOfHit, throwsThroughHits, type RuneHitGroup } from './runeHits';
-import { boundRuneVolleys, runeSpikeLead, unsignalledEchoLaunch } from '../../useCombatReplay';
+import { boundRuneVolleys, runeSpikeLead, echoWaves, unsignalledEchoLaunch } from '../../useCombatReplay';
+import { scenePassOf } from './windupWaves';
 
 const bm = (uid: string, cardId: string, over: Partial<BoardMinion> = {}): BoardMinion => {
   const d = CARD_INDEX[cardId]!;
@@ -38,6 +39,30 @@ describe('rune hits resolve to the fel spike', () => {
   it('all five runes bind fel-spike at `damage`, launched early (the Fel Spikes contract)', () => {
     for (const id of ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen']) {
       expect(bindingFor(id, 'damage'), id).toMatchObject({ def: 'fel-spike', fanOut: 'struck', launchOnDeath: true });
+    }
+  });
+
+  it('four runes, Backdraft and Tyrant draw their throw with a fel fire scene (R-FELFIRE-FX-01)', () => {
+    for (const id of ['rune_pitchforks', 'rune_imp_legion', 'rune_wildfire', 'dm_backdraft', 'dm_hellfiretyrant']) expect(bindingFor(id, 'damage')?.scene, id).toBe('burnthrough');
+    expect(bindingFor('rune_hellfire', 'damage')?.scene).toBe('hellfire');
+  });
+
+  it('Tyrant: the DAMAGED Demon throws at the 3 enemies, on a beat of its own', () => {
+    const r = fight([bm('d', 'dm_knocked', { attack: 0, health: 900, keywords: ['T'] }), bm('t', 'dm_hellfiretyrant', { attack: 0, health: 900 })], [wall('w1', 5), wall('w2'), wall('w3'), wall('w4')], {});
+    const v = volleys(r.events).filter((g) => g.runeId === 'dm_hellfiretyrant');
+    expect(v.length).toBeGreaterThan(0);
+    for (const g of v) expect([g.from, g.targets.length]).toEqual([uidOf(r, 'player', 0), 3]);
+    const hit = compileMoments(r.events)[v[0]!.moment]!;
+    expect(runeSpikeLead(hit, r.events)).toBeGreaterThan(0);
+  });
+
+  it('a Fel Spikes or a Gasket hurt beside a Tyrant does not ALSO play its own volley for that hit', () => {
+    for (const id of ['dm_felspikes', 'dm_gasket']) {
+      const r = fight([bm('d', id, { attack: 0, health: 900, keywords: ['T'] }), bm('t', 'dm_hellfiretyrant', { attack: 0, health: 900 })], [wall('w1', 5), wall('w2'), wall('w3')], {});
+      const d = uidOf(r, 'player', 0), ids = new Map([...r.initial.player, ...r.initial.enemy].map((m) => [m.uid, m.cardId]));
+      expect(volleys(r.events).some((g) => g.runeId === 'dm_hellfiretyrant' && g.from === d), id).toBe(true);
+      expect(echoWaves(r.events, d, -1), id).toEqual([]);
+      for (const m of compileMoments(r.events)) expect(scenePassOf(m, r.events, ids, bindingFor), id).toBeNull();
     }
   });
 

@@ -39,6 +39,8 @@ export interface DragState {
    *  opening at the recorded destination). The floating `.dragcard` overlay skips it — the ghost layer is the
    *  moving card — and no pointer session exists behind it. Never set by a live drag. */
   ghost?: true;
+  /** Pressed too soon after another card was let go to be a real grab (`strayPress.ts`): it can move, never sell. */
+  strayPress?: true;
 }
 
 export interface DragSnapshot {

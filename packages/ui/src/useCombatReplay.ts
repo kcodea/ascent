@@ -3240,7 +3240,7 @@ export function useCombatReplay(
       return () => { window.clearTimeout(id); if (fallback !== null) window.clearTimeout(fallback); };
     }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => { window.clearTimeout(id); };
+    return () => window.clearTimeout(id);
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the

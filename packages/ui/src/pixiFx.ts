@@ -37,6 +37,7 @@ import { checkScenePipes } from './pixiScenePipes';
 import { crumb } from './crashLog';
 import { onPixiPageScale, phonePixiOptions, pixiAllowed } from './phoneDiag';
 import { followStage } from './pixiStageFollow';
+import { fxSlowRate } from './replay/replayRate';
 
 // THE PAGE SCALE (R-PHONE-PAGESCALE-01): a filter renders each pass into a pooled texture sized by its bounds (layout px
 // on the page scale) times its own resolution, 1 by default, so a full-screen filter took four 4096 x 2048 textures
@@ -3147,8 +3148,8 @@ class FxController {
 
   private updateInner(ticker: Ticker): void {
     const dtMs = ticker.deltaMS * this.timeScale;
-    this.runExtraUpdaters(dtMs);
-    const dt = dtMs / 1000;
+    this.runExtraUpdaters(dtMs); // a def applies the slow rate itself (playDef): some updaters read the fight's speed
+    const dt = (dtMs * fxSlowRate()) / 1000;
     // THE SPRITE-PARTICLE CAP (2026-09-30): the oldest particles past `MAX_SPRITE_PARTICLES` are recycled before
     // they are simulated or drawn. `live` is in spawn order, so the head is the oldest (the most faded) and the
     // burst that just landed is never the one cut. Batched, once per tick, so a 300-mote burst costs one pass.

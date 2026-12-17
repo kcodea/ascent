@@ -8879,6 +8879,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/streamPlayback.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
+    id: 'R-REPLAY-SPEED-01',
+    title: 'A replay plays from 0.25x to 5x, and the speed applies to the fight and its effects too',
+    statement:
+      'The replay speed menu offers 0.25, 0.5, 1, 1.5, 2, 3 and 5. The chosen speed applies to the Shop and to the fight: a replayed fight runs at the viewer own combat speed times the menu speed, never past 5x. Below 1x the card and hit effects slow by the same amount, and the fight speed-up setting is off, so slow motion stays slow. Above 1x effects keep their authored pace. Closing the replay puts everything back to normal.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-17 (replay speed)', quote: 'can we add .25x speed to replays?' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayRate.ts; replay/replayPlayer.ts setReplaySpeed; Recruit.tsx combatSpeed; fx/playDef.ts; pixiFx.ts' },
+    ],
+    currentBehaviour: 'Since 2026-12-17. Before, the slowest speed was 0.5x, and a replayed fight ignored the menu: it ran at the viewer own combat speed with effects at normal speed.',
+    example: 'At 0.25x with a combat speed of 1, an attack that takes one second takes four, and its hit effect takes four times as long too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayRate.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-SPECTATE-EMOTE-02',
     title: 'Spectators see the watched player\'s emotes, live, where the player sees them',
     statement:

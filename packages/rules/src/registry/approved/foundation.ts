@@ -22367,7 +22367,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-HERO-SHOWCASE-01',
     title: 'Phones pick a hero from the showcase cards',
-    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients large enough for a thumb. The old banners are not used. Spending the re-roll on a phone is a quiet crossfade to the new hero: nothing swells or flashes over the portraits.",
+    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients as large as the card allows with none overlapping. The old banners are not used. Spending the re-roll on a phone is a quiet crossfade to the new hero: nothing swells or flashes over the portraits.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -22376,6 +22376,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the refresh button larger and more on the corner' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the ancient thumbnails larger so they are easier to tap' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'increase the size of the ancients in the hero select showcase screen by 20%' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the ancients are now overlapping on the hero select showcase card' },
       { kind: 'code', ref: 'packages/ui/src/hero-select/heroShowcaseFlag.ts; packages/ui/src/hero-select/heroShowcase.css (PHONES)' },
     ],
     currentBehaviour: "Built 2026-12-16 (feat/phone-game-ui). The test pins the showcase on touch; sizes were checked in photos, and all 63 heroes' text fits the card at 874 x 402 and 667 x 375.",

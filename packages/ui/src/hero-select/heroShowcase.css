@@ -267,9 +267,10 @@ html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-fact { height: calc(17 * var(--pt)); padding: 0 calc(7 * var(--pt)); border-radius: calc(9 * var(--pt)); font-size: calc(10.5 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-pwtext { font-size: calc(13 * var(--pt)); line-height: 1.3; }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc { padding-top: calc(8 * var(--pt)); }
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc { --hm: calc(1.2 * min(calc(42 * var(--pt)), calc((64cqw - 78 * var(--pt)) / 6))); gap: calc(3 * var(--pt)); } /* thumb-sized (owner 2026-12-16: "make the ancient thumbnails larger so they are easier to tap") */
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-row { gap: 0; } /* 20% larger (owner 2026-12-16): the six overlap by a sliver so all fit */
-html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-med + .hanc-med { margin-left: calc(-4 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc { --hm: min(calc(50 * var(--pt)), calc((64cqw - 72 * var(--pt)) / 6)); gap: calc(3 * var(--pt)); } /* thumb-sized (owner 2026-12-16: "make the ancient thumbnails larger so they are easier to tap") */
+/* The largest that lets all six stand apart (owner 2026-12-16: 20% larger, then "the ancients are now overlapping"); the lit one grows only into its gaps. */
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-row { gap: calc(3 * var(--pt)); }
+html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-med.is-on { transform: scale(1.06); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-name { font-size: calc(13 * var(--pt)); }
 html[data-touch-ui][data-touch-small] .heroselect:is(.hss, .hsb) .hss-card .phi-anc .hanc-body { font-size: calc(12 * var(--pt)); line-height: 1.3; }
 /* The offer is beside the card, a tap away: no arrows there. The "All heroes" window keeps its own. */

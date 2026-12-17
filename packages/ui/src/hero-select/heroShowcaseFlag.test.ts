@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock('../touchUi'); vi.resetModules(); localStorage.clear(); });
@@ -37,4 +39,10 @@ it('on a phone a re-roll is a quiet crossfade: no swelling buttons, no flare ove
   expect(phone('.hss-reroll-gone')).toContain('animation: dyingfade');
   expect(phone('.hcswap-shine')).toContain('display: none');
   expect(phone('.hcswap-in')).toContain('animation: none');
+});
+
+it('R-PHONE-HERO-SHOWCASE-01: a phone never overlaps the Ancients to make them larger', () => {
+  const phone = readFileSync(join(__dirname, 'heroShowcase.css'), 'utf8').split('\n').filter((l) => l.startsWith('html[data-touch-ui][data-touch-small]') && l.includes('.hanc-'));
+  expect(phone.join('\n')).toMatch(/\.hanc-row \{ gap: calc\([1-9]/);
+  expect(phone.join('\n')).not.toMatch(/\.hanc-med[^{]*\{[^}]*margin-left: calc\(-/);
 });

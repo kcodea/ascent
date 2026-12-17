@@ -660,6 +660,24 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-IMP-GRIN-01',
+    title: 'An Imp buff shows a burning purple grin on each Imp, and the stats go up as it sinks in',
+    statement:
+      'When something gives your Imps stats, a burning purple grin opens on each Imp on the board and sinks into the card, and the '
+      + 'number goes up at that moment. It replaces the ribbon. It plays in the Shop, at End of Turn and in combat, the same on '
+      + 'both sides. Another buff while the grin is up joins it and lands after the one before. A buff for all minions that '
+      + 'lands on an Imp keeps its ribbon. With no Imp on the board, the grin shows beside the giver.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the second concept sheet (Wicked Grin, purple)', quote: 'We like the grin, go ahead and build that' },
+      { kind: 'code', ref: 'packages/ui/src/impGrin/grinDraw.ts; packages/ui/src/impGrin/grinFx.ts; packages/ui/src/choreo/impBuffs.ts; packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireBuffChain); packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['impscrap'],
+    currentBehaviour: 'From 2026-12-17 (feat/imp-wicked-grin). Cards in the hand keep the ribbon. The build without Imps and the joined landings are my reading, not the owner\'s words.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/impGrin/grin.test.ts', 'packages/ui/src/choreo/impBuffs.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-ECHO-LAUNCH-02',
     title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
     statement:

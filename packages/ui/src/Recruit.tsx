@@ -268,6 +268,9 @@ import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPla
 import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
 import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
+import { grinsInShop, isImpCard } from './choreo/impBuffs';
+import { grin, grinAlone } from './impGrin/grinFx';
+import { GRIN } from './impGrin/grinDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
@@ -6338,7 +6341,8 @@ export function Recruit() {
   // per-z reward (Blueprint Cache's +2/+2 per Attachment) reads as N hits landing one after another,
   // not one simultaneous burst. Rects are measured at fire time (inside the timeout) so a late strike
   // still lands on the card's current position.
-  const replayBuffFxEvents = useCallback((events: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0): void => {
+  // `impWave`: these events come with an Imp buff, so each Imp on the board shows the grin (R-IMP-GRIN-01).
+  const replayBuffFxEvents = useCallback((events: RunState['recruitBuffFx'], staggerMs = 0, leadMs = 0, impWave = false): void => {
     // Pinned NOW: the departure cache is rebuilt every render, and a staggered wave fires from a timeout after
     // later renders have already replaced it.
     const departedAtReplay = departedCentreRef.current;
@@ -6435,6 +6439,8 @@ export function Recruit() {
         live: () => { const el = ev.sourceUid ? findEl(ev.sourceUid) : null; return el ? restingCenterOf(el as HTMLElement) : null; },
         lastSlot: () => { const d = ev.sourceUid ? departedAtReplay.get(ev.sourceUid) : undefined; return d ? { x: d.x, y: d.y } : null; },
       });
+      // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17) instead of drawing the ribbon.
+      if (impWave && grinsInShop(runRef.current.board, ev)) { grin(ev.targetUid, tEl, src.center ?? null); return; }
       fireBuffFx({
         source: src.center,
         target,
@@ -6528,7 +6534,11 @@ export function Recruit() {
     if (run.recruitFxSeq === prevDestroyHoldSeq.current) return;
     prevDestroyHoldSeq.current = run.recruitFxSeq;
     const lead = shopDestroyBeatRemainingMs();
-    if (lead <= 0 || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    // …and an Imp's number waits for its grin to sink in (R-IMP-GRIN-01). A Shout chain's Imps wait for their own link.
+    const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
+    if ((lead <= 0 && !impWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const links = impWave && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
+    const grinAt = new Map<string, number>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
@@ -6538,9 +6548,13 @@ export function Recruit() {
       g.attack += Math.max(0, e.attack);
       g.health += Math.max(0, e.health);
       gains.set(e.targetUid, g);
+      if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
     }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
-    for (const [uid, g] of gains) if (shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt: lead });
+    for (const [uid, g] of gains) {
+      const startAt = lead + (grinAt.get(uid) ?? 0);
+      if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
+    }
   }, [run.recruitFxSeq]);
 
   // Shop-phase buff FX: when the sim captured buff-others this action (recruitFxSeq bumped), replay them.
@@ -6590,12 +6604,13 @@ export function Recruit() {
     const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx) : null;
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
+    const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     const rest = chain ? events.filter((e) => !chain.claimed.has(e)) : events;
     if (chain) {
       const playing = new Set(events);
       for (const p of chain.links) {
         const mine = p.buffs.filter((b) => playing.has(b));
-        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine), p.buffAtMs + destroyLead));
+        if (mine.length) shoutChainTimersRef.current.push(shopFxLater(() => replayBuffFxEvents(mine, 0, 0, impWave), p.buffAtMs + destroyLead));
       }
     }
     if (rest.length === 0) return;
@@ -6603,7 +6618,7 @@ export function Recruit() {
     // Set 4 self-damage waves (a HIT record present) pace on the shared reaction-tick stride (#2074: 160 ms, the chain
     // capped at 1.6 s), so a Shop Hawg / Eatah reads at the same rhythm as every combat damage reaction.
     const selfDamage = rest.some((e) => e.damage);
-    replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0, destroyLead);
+    replayBuffFxEvents(rest, taggedWaves > 1 ? (selfDamage ? reactionTickStrideMs(taggedWaves) : waveGapFor(Math.min(taggedWaves, getBuffFxConfig().waveMaxCount))) : 0, destroyLead, impWave);
   }, [run.recruitFxSeq]);
   // …and the chain's LINKS: the trigger-er's tribe tendril (Dawnclaw's beast ribbon, Mykel's dwarf ribbon) to each
   // Shout's owner, one per fire, `SHOP_CHAIN_SLOT_MS` apart, left neighbour first. Skipped under the arena or the
@@ -6848,7 +6863,17 @@ export function Recruit() {
   // over the board region regardless of which cards match (the old per-card wash showed nothing when no matching
   // card was on screen). Full board width from the zone, vertical band hugging the card row. Colors come from the
   // tribe's tendril palette so the aura language matches the tribe's buff language.
-  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe']): void => {
+  // AN IMP BUFF WITH NO IMP ON THE BOARD (R-IMP-GRIN-01): the grin shows alone beside its giver. With no giver known (a rune, a
+  // spell) it is the minion just played, else the middle of the row.
+  const grinWithoutImps = useCallback((giverUid?: string): void => {
+    const board = runRef.current.board;
+    if (board.some((c) => isImpCard(c.cardId))) return;
+    const seen = prevBoardUidsRef.current, uid = giverUid ?? board.find((c) => seen && !seen.has(c.uid))?.uid ?? board[Math.floor(board.length / 2)]?.uid;
+    const el = uid ? findEl(uid) as HTMLElement | null : null, at = el && restingCenterOf(el);
+    if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }); }
+  }, [findEl]);
+  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string): void => {
+    if (tribe === 'demon') grinWithoutImps(giverUid);
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura channel (`auraFxSeq` / `auraFx`) still bumps and fires this on the
     // action it rose — so the moment + its tribe are preserved and a replacement effect anchored to the board
@@ -6860,7 +6885,7 @@ export function Recruit() {
       sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
       if (canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
     }
-  }, []);
+  }, [grinWithoutImps]);
   useEffect(() => {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
@@ -8151,6 +8176,9 @@ export function Recruit() {
     };
     // R-REPEAT-05: the particle quantity of the consequence being presented (`repeatTickFxIntensity`), set per delivery.
     let tickFxIntensity = 1;
+    // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
+    let impBeat = false;
+    const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     const presenterCtx: PresenterContext = {
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
       // beat. A hero / quest / spell-sourced beat has no badge or body to hang it on and is skipped.
@@ -8199,7 +8227,7 @@ export function Recruit() {
         if (!target) return false;
         return playCastFanOutBuffFx({ spellId, from: casterUid ? restingOf(casterUid) : null, target, targetUid: uid, index });
       },
-      statGain: (uid, _zone, _attack, _health, from) => {
+      statGain: (uid, _zone, attack, health, from) => {
         if (!from || from.uid === uid) return;
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a
@@ -8218,6 +8246,12 @@ export function Recruit() {
           return;
         }
         const source = restingOf(from.uid);
+        // AN IMP BUFF GRINS (R-IMP-GRIN-01), and the number waits for it.
+        const impEl = impBeat && isImpCard(runRef.current.board.find((c) => c.uid === uid)?.cardId) ? findEl(uid) : null;
+        if (impEl) {
+          holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: grin(uid, impEl, source) });
+          return;
+        }
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },
@@ -8269,7 +8303,7 @@ export function Recruit() {
         }
         fireHandBuffOnHandSpells(runRef.current.hand); // the held spells whose printed values just rose
       },
-      impAura: () => fireAuraWave('demon'),
+      impAura: (giverUid) => fireAuraWave('demon', giverUid),
       rubyAura: (sourceUid, attack, health) => {
         // "Your Rubies gain +X" landing on its beat — the ruby twin of `spellPower` above, reusing the exact
         // FX the legacy `rubyPowerFxSeq` watcher plays. Anchor over the source card, else a held Ruby, else the
@@ -8471,6 +8505,7 @@ export function Recruit() {
         if (beat.pace && !beat.pace.accent && QUIET_TICK_SKIPS.has(consequence.type)) return;
         // A sped-up accent tick draws its ribbons lighter (R-REPEAT-05); the chain's first tick plays as authored.
         tickFxIntensity = repeatTickFxIntensity(beat.pace);
+        impBeat = impBeats.has(delivery.beatId);
         try { presentConsequence({ consequence, beat, ctx: presenterCtx }); } finally { tickFxIntensity = 1; }
       },
       onBeatActivate: (beat) => {
@@ -8829,7 +8864,7 @@ export function Recruit() {
         // IMP AURA washed on this beat (Void Curator). The action-level wash watcher is gated on the run still
         // being in recruit AFTER the action, and End of Turn flips to combat — so an End-of-Turn imp buff never
         // washed. The board is still on screen during the beats, so it plays here.
-        if (beatFx[i]?.impAura) fireAuraWave('demon');
+        if (beatFx[i]?.impAura) fireAuraWave('demon', b.uid);
         // RUBY strength raised at End of Turn — same beat-driven treatment, so it's already wired for whenever
         // a card grants it on an End of Turn (no shipped card does today; `rubyStatGain` is Shout/cast-only).
         for (const eff of bd?.effects ?? []) {
@@ -8889,7 +8924,7 @@ export function Recruit() {
           const evts = rubied.size > 0 ? bfx.buffFx.filter((e) => !rubied.has(e.targetUid)) : bfx.buffFx;
           if (evts.length > 0) {
             const waveCount = new Set(evts.map((e, k) => e.fxWave ?? -1 - k)).size;
-            replayBuffFxEvents(evts, waveGapFor(Math.min(waveCount, getBuffFxConfig().waveMaxCount)));
+            replayBuffFxEvents(evts, waveGapFor(Math.min(waveCount, getBuffFxConfig().waveMaxCount)), 0, !!bfx?.impAura);
           }
         }
         if (bfx.eaten.length > 0) playFodderEat(bfx.eaten, ++eotEatKey.current);

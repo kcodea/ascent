@@ -37,6 +37,9 @@ import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
+import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
+import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
+import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
@@ -126,6 +129,8 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
+const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
  *  (a backstop — the play's own `onDone` normally stops it). See `settleTarget`. */
 const SETTLE_REMEASURE_MS = 100;
@@ -2747,6 +2752,7 @@ export function useCombatReplay(
     releaseAllSummons();
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
+    clearGrins(); // …and the Imps' grins
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
     ricochetLaunchRef.current.clear();
@@ -2913,6 +2919,13 @@ export function useCombatReplay(
         lastSlot: () => { const r = lastRectRef.current.get(c.source); return r ? { x: r.cx, y: r.cy } : null; },
       });
       const sourceless = src.sourceless;
+      // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17): the Wicked Grin replaces the ribbon on every Imp it lands on,
+      // for either side. The number goes up as the face sinks in, also when the Imp took another buff in this moment.
+      if (c.imp && isImpCard(cardIds.get(c.target))) {
+        const landMs = grin(c.target, tEl, src.center ?? null, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs));
+        continue;
+      }
       // AUTHORED REPLACES STOCK, for a LABEL grant (owner 2026-09-01, Gorun's Blade Mastery). A hero power has
       // no body to travel from, so its def rides the DESCEND convention the sourceless path already sets: the
       // pair is a point above the card → the card itself, which is what `fireBuffFx` draws generically and what
@@ -3058,12 +3071,16 @@ export function useCombatReplay(
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
     const castsPerTick = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
-    const plan = chainTendrilPlan(castsPerTick.map((c) => c.length), strideMs);
+    const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
+    const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
+    /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
+    const faces = new Map<string, { from: number; last: number }>();
     const intensity = plan.intensity;
     ticks.forEach((tk, k) => {
       const at = (k * strideMs) / speed;
-      const casts = castsPerTick[k]!;
-      if (casts.length && (k === 0 || plan.everyTick)) {
+      const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(grins);
+      const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
+      if (casts.length) {
         const fire = (): void => fireBuffCasts(casts, false, intensity);
         if (at <= 0) fire();
         else srcCascadeTimersRef.current.push(window.setTimeout(fire, at));
@@ -3077,7 +3094,14 @@ export function useCombatReplay(
       }
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
-        list.push({ gain: g, atMs: at + TENDRIL_LAND_MS / speed });
+        let landMs = k * strideMs + TENDRIL_LAND_MS;
+        if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
+          const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
+          const start = f && !step.fresh ? f.from : k * strideMs;
+          faces.set(uid, { from: start, last: step.land });
+          landMs = start + step.land;
+        }
+        list.push({ gain: g, atMs: landMs / speed });
         steps.set(uid, list);
       }
     });
@@ -3087,7 +3111,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, fireBuffCasts, scheduleSteppedRoll]);
+  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3231,6 +3255,8 @@ export function useCombatReplay(
       );
       if (lead) d += lead / combatSpeedRef.current;
     }
+    // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
+    if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
@@ -3548,6 +3574,14 @@ export function useCombatReplay(
       if (washedTribes.has(e.tribe)) continue;
       washedTribes.add(e.tribe);
       fireCombatAuraWave(e.tribe);
+    }
+    // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
+    // that only helps the next Imps is still seen. Either side.
+    for (const e of lonelyImpAuras(events, beat.start, beat.end, cardIds)) {
+      const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
+      const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
+      const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
+      if (at) grinAlone(`grin:${e.side}`, at, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
     }
     // A SPELL CAST MID-COMBAT plays the SPELL's own clip, not just the caster's (owner ask 2026-09-01:
     // Dragonflame's sound must follow the spell "from cards that cast it in combat"). `spellId` is stamped on

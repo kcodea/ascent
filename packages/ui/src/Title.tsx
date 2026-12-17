@@ -164,11 +164,13 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       html.toggleAttribute('data-ph-laptop', shellAttr && window.innerHeight <= 900);
     };
     measure();
+    // A page opened over a phone's zoomed game: the stage takes the menus' scale just after this, so measure once more.
+    const again = pageOverGame ? requestAnimationFrame(measure) : 0;
     const ro = typeof ResizeObserver === 'function' && ts ? new ResizeObserver(measure) : null;
     ro?.observe(ts!);
     window.addEventListener('resize', measure);
     return () => {
-      ro?.disconnect(); window.removeEventListener('resize', measure);
+      cancelAnimationFrame(again); ro?.disconnect(); window.removeEventListener('resize', measure);
       html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-side'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
     };
   }, [shellAttr, pageOverGame]);

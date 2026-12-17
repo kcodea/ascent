@@ -113,6 +113,8 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
 /* Phones buy by dragging the card, so the enlarged card has no Buy button (owner 2026-12-16: "Remove this buy button"). */
 html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
+/* The tribe under the enlarged card: larger, and lifted clear of the screen's bottom edge (owner 2026-12-16). */
+html[data-touch-ui][data-touch-small] .inspect-card .card.plated .plate-tribe { font-size: calc(var(--ccw) * 0.1); translate: 0 calc(var(--ccw) * -0.055); }
 /* The opponent card opened from the lobby rail: about 1.6 times the size, text included (owner 2026-12-16: "Make the opponent
    card when selecting it larger and the text larger"). */
 html[data-touch-ui][data-touch-small] .lobbyscout.lrv-scout { --lfont: calc(var(--lu) * var(--lby-font, 0.9) * 1.3 * 2.1); --c: calc(var(--lu) * 1.3 * 2.1); width: calc(825 * var(--lu)); max-height: calc(96 * var(--vh, 1vh)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
@@ -281,15 +283,16 @@ html[data-touch-ui][data-phone-zoom] .zone[data-zone='hand'] { --bar-y: calc(var
    stage.ts frames the painted board and the rail (`PHONE_BOARD_SPAN`); what used to sit OUTSIDE the board and set the zoom
    takes a seat around it here: your hero under the hero power socket in the bottom left corner, the foe a little lower,
    the hand resting lower (a finger still pops a card up whole), and the corner squares in one row under the rail. */
-html[data-touch-ui][data-phone-zoom] .statusbar .hero { translate: calc(116px + max(0px, -126px - var(--pz-bx))) calc(-108px + max(0px, var(--lvh, 100dvh) - 883px)); scale: var(--pz-hero-s, 0.64); }
+html[data-touch-ui][data-phone-zoom] .statusbar .hero { translate: calc(92px + max(0px, -54px - var(--pz-bx))) calc(-122px + max(0px, var(--lvh, 100dvh) - 883px)); scale: var(--pz-hero-s, 0.75); }
 html[data-touch-ui][data-phone-zoom] .combatopp { --hd-opp-y: 84px; }
 /* THE LEFT COLUMN: your three runes, evenly spaced, with an equipped Rune's button under them, on one line above the hero:
    beside the board where there is room, else as near the screen's edge as the cut-out allows. `--pz-col` is that line, box px. */
 html[data-touch-ui][data-phone-zoom] { --pz-col: max(var(--safe-l) + 72px - var(--pz-bx), 221px); }
-html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 160px) 10px; }
-html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -92px; --qb3-y: -184px; translate: calc(var(--pz-col) - 74px) -55px; }
-@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: calc(var(--pz-col) - 74px) -228px; } }
-html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 7px -19px; scale: 1.18; }
+html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 176px + clamp(0px, (var(--pz-col) - 221px) * 100, 130px)) 10px; }
+/* The runes sit ON the board's left gold trim, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
+   of the game board right on the gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
+html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: 283px -74px; }
+html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 7px -23px; scale: 1.34; }
 html[data-touch-ui][data-phone-zoom] .combatround { translate: 0 34px; }
 html[data-touch-ui][data-phone-zoom] .anc-chip { scale: 1.35; transform-origin: 0 0; }
 html[data-touch-ui][data-phone-zoom] .lobbyrail .lobbyarmor { font-size: 0.86em; }
@@ -507,6 +510,10 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top:
 /* Zoomed phone: the rail's header ("Round N", the max-damage chip) and the round summary's odds captions a size up
    (they read at 4-6 px). */
 html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
+html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbymax { font-size: calc(13px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+/* Hero names on the rail, larger (owner 2026-12-16: "increase the size of the opponent hero name text on the lobby rail"). */
+html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(37px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
 html[data-touch-ui][data-phone-zoom] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 
 /* ── THE PAGE SCALE (R-PHONE-PAGESCALE-01, owner report 2026-10-25, a real iPhone: "Mobile looks like this"). A phone

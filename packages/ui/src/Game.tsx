@@ -546,6 +546,8 @@ export function Game() {
   // THE IN-GAME MENU (R-ESC-SIDEBAR-01) is a menu too: while it is open a phone fits the stage as on the menus, so the
   // sidebar and its pages get the phone page layout instead of being cropped by the in-run zoom. Once per open / close.
   const gameMenuOpen = useGame((s) => s.gameMenuOpen);
+  // A phone's menu sheet lies OVER the zoomed game; only a page opened from it takes the menus' own scale (the board shrank behind it).
+  const menuScale = useGame((s) => s.gameMenuOpen && (!touchUi().small || anyPageOpen(s)));
   // The party home shell's menus: the same test Title.tsx uses for `html[data-ph-shell]`.
   const partyHomeOn = usePartyHome();
   const titleUp = useGame((s) => s.showTitle || s.practiceSetupOpen);
@@ -574,9 +576,9 @@ export function Game() {
       ? <PhGuard onBack={() => useGame.getState().goTo('menu')} nav={<Suspense fallback={null}><PhChrome current={null} /></Suspense>}>{el}</PhGuard>
       : el;
   };
-  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the phone zoom (R-PHONE-ZOOM-01) only once a run is on screen: hero select keeps the plain fit.
-  useEffect(() => { setStageInRun(!preRun && !heroPicking && !gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageInRun(!preRun && !heroPicking && !menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the screen-wipe's Pixi canvas the same way (perf 2026-10-10). Recruit warms it on mount, which put its
   // WebGL context creation (~200-450 ms, `getContext`) in the FIRST SHOP of the session as an unlabelled long task.
   // On idle at the title it is paid before any run; Recruit's own `warm()` then finds it ready (idempotent).

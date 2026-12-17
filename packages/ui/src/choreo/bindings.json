@@ -203,6 +203,13 @@
         "gain": 0.3
       }
     },
+    "dm_backdraft": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true
+      }
+    },
     "dm_felspikes": {
       "damage": {
         "def": "fel-spike",

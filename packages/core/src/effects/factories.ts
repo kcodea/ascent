@@ -1957,7 +1957,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (pool.length === 0 || amount <= 0) return;
     const targets: Minion[] = [];
     for (let i = 0; i < num(params.targets, 1) * mul(self) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
-    for (const t of targets) if (!t.dead && t.health > 0) ctx.damage(t, amount, false, false, self);
+    // Its hits are one wave, so the shot is its own beat after the death (the fel spike needs a beat to fly in,
+    // R-BACKDRAFT-01); a Gilded pair lands together, then each felled body dies.
+    ctx.wave(() => { for (const t of targets) ctx.damageDeferred(t, amount, self); });
+    for (const t of targets) ctx.resolveEchoDeath(t, self);
   },
 
   /** Set 2 — Warflame (combat): whenever a friendly minion of `tribe` attacks, cast a NAMED spell (Dragonflame).

@@ -5318,6 +5318,8 @@ export function simulate(
     // watchers — and it would bloat the replay with `dmg 0` beats. Load-bearing since 0-Attack
     // retaliators exist (Manasaber's 0/2 cubs): trading into one must not spend the attacker's shield.
     if (amount <= 0) return;
+    // A thrown hit (a wave) a Ward absorbs names its dealer, so its spike leaves the right body. Presentation only.
+    const wardHitBy = poisoner && waveN !== undefined ? { source: poisoner.uid } : {};
     // RESILIENT WARD (owner 2026-09-26: "takes 2 hits to break"): the FIRST hit on a Resilient Ward is absorbed
     // exactly like a Ward's (it blocks Execute/Venomous too, and the venom is not spent) but only strips the
     // Resilient layer — the minion keeps a plain Ward, so the SECOND hit breaks it below as usual. Not a break:
@@ -5326,7 +5328,7 @@ export function simulate(
     if (!bypassShield && target.divineShield && target.keywords.includes('RW')) {
       target.keywords = target.keywords.filter((k) => k !== 'RW');
       resilientBroken.add(target.uid); // Rebirth restores it (see `killOrReborn`)
-      emit({ type: 'wardDowngrade', target: target.uid });
+      emit({ type: 'wardDowngrade', target: target.uid, ...wardHitBy });
       return;
     }
     // Divine Shield absorbs the first instance — and still blocks Venomous (A.3).
@@ -5335,7 +5337,7 @@ export function simulate(
       target.divineShield = false;
       target.keywords = target.keywords.filter((k) => k !== 'DS');
       wardBroken.add(target.uid); // Rebirth restores it (see `killOrReborn`)
-      emit({ type: 'shield', target: target.uid });
+      emit({ type: 'shield', target: target.uid, ...wardHitBy });
       // ANCIENT OF FORTUNE × Warden: the break banks Gold for next turn (paid at settle); the Ancient's proc plays NOW.
       if (modsFor(target.side).ancientProcOn?.wardBreak) ancientProc(target.side);
       // R-COMBAT-GOLD-EVENT-01: that Gold, logged now (report only; settle pays off `wardBreaks`).

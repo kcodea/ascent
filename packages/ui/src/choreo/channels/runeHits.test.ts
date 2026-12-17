@@ -8,8 +8,8 @@ import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent, type
 import { CARD_INDEX, SETS } from '@game/content';
 import { compileMoments } from '../compile';
 import { bindingFor } from '../bindings';
-import { runeHitsIn, runeOfHit, type RuneHitGroup } from './runeHits';
-import { boundRuneVolleys, runeSpikeLead } from '../../useCombatReplay';
+import { runeHitsIn, runeOfHit, throwsThroughHits, type RuneHitGroup } from './runeHits';
+import { boundRuneVolleys, runeSpikeLead, unsignalledEchoLaunch } from '../../useCombatReplay';
 
 const bm = (uid: string, cardId: string, over: Partial<BoardMinion> = {}): BoardMinion => {
   const d = CARD_INDEX[cardId]!;
@@ -140,5 +140,46 @@ describe('rune hits resolve to the fel spike', () => {
       expect(boundRuneVolleys(m, r.events)).toEqual([]);
       expect(runeSpikeLead(m, r.events)).toBe(0);
     }
+  });
+});
+
+// Owner 2026-12-15: "backdraft needs the fel spikes effect added to him".
+describe('Backdraft throws a fel spike at each enemy it hits', () => {
+  const back = (over: Partial<BoardMinion> = {}): BoardMinion => bm('b', 'dm_backdraft', { attack: 0, health: 5000, ...over });
+  const fodder = (uid = 'd'): BoardMinion => bm(uid, 'impscrap', { attack: 0, health: 1, keywords: ['T'] });
+  const spikes = (r: Fight) => volleys(r.events).filter((g) => g.runeId === 'dm_backdraft');
+
+  it('the spike leaves Backdraft, on a beat of its own after the Demon died', () => {
+    const r = fight([fodder(), back()], [wall('w', 5), wall('e')], {});
+    const v = spikes(r);
+    expect(v).toHaveLength(1);
+    expect(v[0]).toMatchObject({ from: uidOf(r, 'player', 1), damaged: 1 });
+    expect(v[0]!.targets).toEqual(rawHits(r.events, 'dm_backdraft'));
+    const m = compileMoments(r.events)[v[0]!.moment]!;
+    const beat = r.events.slice(m.start, m.end);
+    expect(beat.some((e) => e.type === 'death' && e.side === 'player'), 'the death is the beat before').toBe(false);
+    expect(beat.every((e) => runeOfHit(e) === 'dm_backdraft')).toBe(true);
+    expect(boundRuneVolleys(m, r.events)[0]!.def).toBe('fel-spike');
+    expect(runeSpikeLead(m, r.events)).toBeGreaterThan(0);
+  });
+  it('Gilded: two spikes thrown together at two enemies', () => {
+    const v = spikes(fight([fodder(), back({ golden: true })], [wall('w', 5), wall('e')], {}));
+    expect(v).toHaveLength(1);
+    expect(new Set(v[0]!.targets).size).toBe(2);
+  });
+  it('a Ward that absorbs it still shows the spike leaving Backdraft', () => {
+    const ward = (uid: string, attack = 0): BoardMinion => ({ ...wall(uid, attack), keywords: ['DS'] });
+    const r = fight([fodder(), back()], [ward('w', 5), ward('e')], {});
+    const absorbed = spikes(r).find((g) => g.damaged === 0);
+    expect(absorbed?.from).toBe(uidOf(r, 'player', 1));
+  });
+  it('the Echo-spray paths leave it alone, so no hit throws twice', () => {
+    expect(throwsThroughHits('dm_backdraft')).toBe(true);
+    expect(throwsThroughHits('dm_felspikes')).toBe(false);
+    const r = fight([fodder(), back()], [wall('w', 5), wall('e')], {});
+    const ms = compileMoments(r.events);
+    const i = spikes(r)[0]!.moment;
+    const ids = new Map([...r.initial.player, ...r.initial.enemy].map((m) => [m.uid, m.cardId]));
+    expect(unsignalledEchoLaunch(ms[i - 1], ms[i]!, r.events, ids)).toBeNull();
   });
 });

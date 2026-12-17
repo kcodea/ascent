@@ -2167,17 +2167,19 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'dealer, so it is its damage (kill credit, Pummel and Leech read it). A non-Demon dying does nothing, Backdraft '
       + 'does not answer its own death, and All-types and added Demon types count as Demons. Each Backdraft answers each '
       + 'death. It works the same on both combat sides. It does nothing in the Shop: a Demon destroyed there has no '
-      + 'enemy to hit. Presentation: each shot is its own reaction beat after the death (ownBeat).',
+      + 'enemy to hit. Presentation: after the death, each shot is its own beat and throws the Fel Spikes spike from '
+      + 'Backdraft at every enemy it hits; the damage lands as the spike connects. A Gilded Backdraft throws both together.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Cascades balance notes)', quote: 'backdraft -> change to: T3 - when a friendly demon dies, deal 3 damage to a random enemy.' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (asked: body and Gilded value)', quote: '3/4, Gilded twice' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'backdraft needs the fel spikes effect added to him' },
       { kind: 'code', ref: 'packages/core/src/effects/factories.ts onTribeDeathDamageRandomEnemy; packages/sim/src/docbot/phaseRegistry.ts (recruit: no-surface); packages/content/src/cards/set5/demons.ts dm_backdraft' },
     ],
     contentIds: ['dm_backdraft'],
     currentBehaviour: 'Conforms from 2026-12-10 (Cascades is not live). Before (rework 2026-11-30) Backdraft was a Tier 6 5/8 that gave any friendly minion +4/+4 permanently on each landed hit (onFriendlyDamagedBuffVictim, kept in the engine unused). Builder readings the owner has not confirmed: it never answers its own death; the target is an enemy minion, never the enemy hero.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts'], lastVerifiedAt: '2026-12-10' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
   {
     id: 'R-VOSS-ARMED-01',

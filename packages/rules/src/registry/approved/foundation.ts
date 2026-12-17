@@ -7987,16 +7987,18 @@ export const FOUNDATION_RULES: GameRule[] = [
     title: 'Hover glows and lifts never stick after a tap',
     statement:
       'Hover-only looks (glows, lifts, brightening) apply only on a device that can hover, so a phone never leaves a '
-      + 'tapped button glowing. Hover tips keep working on touch through tap = hover. A mouse sees every hover look '
+      + 'tapped button glowing. Hover tips keep working on touch through tap = hover, and an open tip '
+      + 'stands in front of the minions there as it does under a mouse. A mouse sees every hover look '
       + 'exactly as before.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-18 (mobile UI scale ask; desktop must stay pixel-identical)', quote: 'I want to make sure it\x27s a AAA experience, seamless 1:1 from mobile to desktop' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (a phone: a rune\x27s tip cut off by the minions)', quote: 'this should go over minions' },
       { kind: 'code', ref: 'apps/web/hoverGuardPlugin.ts (build-time PostCSS: hover rules into @media (hover: hover)); apps/web/vite.config.ts' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-18 (feat/mobile-touch-ui-scale). Before, 432 :hover rules were unguarded and stuck on after a tap.',
-    enforcement: { kind: 'scenario', refs: ['apps/web/hoverGuardPlugin.test.ts'], lastVerifiedAt: '2026-10-18' },
+    currentBehaviour: 'Conforms as of 2026-10-18 (feat/mobile-touch-ui-scale). Before, 432 :hover rules were unguarded and stuck on after a tap. Until 2026-12-17 (feat/phone-game-ui) the guard also dropped the tap half of a selector holding both (:has(.a:hover, .a.tt-on)), so a tapped rune or hero power tip opened under the minions.',
+    enforcement: { kind: 'scenario', refs: ['apps/web/hoverGuardPlugin.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-PHONE-ZOOM-01',

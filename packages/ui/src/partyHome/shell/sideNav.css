@@ -72,6 +72,10 @@ html[data-ph-side] .ph-stage > .phs-lineup:is(.grid, .teams) { --phs-gap: calc(1
 html[data-ph-side] .ph-stage > .phs-lineup:is(.grid, .teams) .phs-compact { --phs-w: min(46cqw, calc((100cqh - 16 * var(--phu)) / 2 * 1.6)); }
 html[data-ph-side] .ph-stage > .phs-lineup.teams .phs-compact { --phs-w: min(43cqw, calc((100cqh - 16 * var(--phu)) / 2 * 1.6)); }
 html[data-ph-side] .ph-actions { grid-area: 1 / 2; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: calc(14 * var(--phu)); translate: none; }
+/* One card: START's foot sits level with the card's (owner 2026-12-16: "shift this up a little so the button is even with the player card").
+   The card is 1.6 wide to 1 tall, centred in its column, so this is the room left under it. */
+html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions {
+  padding-bottom: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); }
 html[data-ph-side] .ph-actions > .ph-side { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: stretch; align-items: stretch; gap: calc(12 * var(--phu)); padding: 0; }
 html[data-ph-side] .ph-actions > .ph-side:empty { display: none; }
 html[data-ph-side] .ph-actions > .ph-side > .phk-btn { flex: 1 1 auto; margin: 0; height: calc(64 * var(--phu)); }
@@ -97,7 +101,13 @@ html[data-ph-side] .ph-fam[aria-disabled] { opacity: 0.45; }
 html[data-ph-side] .ph-famnote { flex: none; font-size: calc(19 * var(--phu)); color: #fbe6a6; text-align: center; }
 
 /* The Friends drawer's outside-tap catcher never covers the menu; a page that already clears the right cut-out does not add it twice. */
-html[data-ph-side] .ph-fcatch { left: var(--ph-side-w); }
+html[data-ph-side][data-ph-side] .ph-fcatch { left: 0; top: 0; background: rgba(4, 8, 22, 0.66); -webkit-backdrop-filter: blur(calc(9 * var(--phu))); backdrop-filter: blur(calc(9 * var(--phu))); animation: phsn-fade 0.18s ease both; }
+/* CONFIRM closes the mode panel; the pick itself is already made (owner 2026-12-16). */
+html[data-ph-side] .ph-sideconfirm { flex: none; margin: 0 0 calc(6 * var(--phu)); width: 100%; height: calc(76 * var(--phu)); font-size: calc(26 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm, html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm > span { font-size: calc(26 * var(--phu)); }
+/* The side menu sits above the home's layers, so it dims and blurs itself; a tap on it falls through and closes the panel. */
+html[data-ph-side]:has(.ph-fcatch) .phsn { pointer-events: none; }
+html[data-ph-side]:has(.ph-fcatch) .phsn > * { filter: blur(calc(6 * var(--phu))); opacity: 0.4; }
 html[data-ph-side] :is(.lbpage, .modepick.sb-host) > * { --safe-r: 0px; }
 /* THE PACK SHOP takes the whole screen, clear of the cut-outs, with its bar at thumb size and its own count and Close. */
 html[data-ph-side] .pks-top { height: 128px; padding: 0 calc(230px + var(--safe-r, 0px)) 0 calc(36px + var(--safe-l, 0px)); }

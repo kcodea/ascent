@@ -803,6 +803,7 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
       <div ref={sideBodyRef} className="ph-sidebody">
         {tab === 'friends' ? <PhFriends docked embedded /> : tab === 'rooms' ? rooms : settings}
       </div>
+      {sideNav && tab === 'settings' && <PhButton variant="primary" size="l" className="ph-sideconfirm" onClick={() => { sfx.pulse(); setFriendsOpen(false); }}>Confirm</PhButton>}
     </aside>
   ) : (
     <aside className="ph-sidepanel phr-docked" aria-label="Side panel">

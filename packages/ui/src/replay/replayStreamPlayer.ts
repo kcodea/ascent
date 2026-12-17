@@ -35,6 +35,7 @@ import {
 import { deliverEmote } from '../emotes/emoteTransport';
 import { cursorFeed, ingestCursor, resetCursorFeed, setCursorFeedClock } from '../versus/spectate';
 import { watchLocalHover } from '../versus/spectatorHover';
+import { MIN_REPLAY_SPEED } from './replayRate';
 
 /** The feed tick (ms of real time). */
 export const FEED_MS = 30;
@@ -217,7 +218,7 @@ export function streamFightShown(wave: number, fromMs: number, toMs: number): vo
   if (skipTimer) { clearTimeout(skipTimer); skipTimer = null; }
   const ev = events.find((e) => e.code === EV_SKIP && e.t >= fromMs && e.t < toMs);
   if (!ev) return;
-  const wait = Math.max(0, ev.t - fromMs) / Math.max(0.5, speedOf());
+  const wait = Math.max(0, ev.t - fromMs) / Math.max(MIN_REPLAY_SPEED, speedOf());
   skipTimer = setTimeout(() => {
     skipTimer = null;
     skipSeq += 1;

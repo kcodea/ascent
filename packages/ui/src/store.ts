@@ -389,7 +389,7 @@ export interface ReplaySession {
   total: number;
   /** Playing vs paused. */
   playing: boolean;
-  /** Playback speed multiplier (0.5–10×). */
+  /** Playback speed multiplier (0.25–5×). */
   speed: number;
   /** The run round (`wave`) currently shown — for the progress label + the round rail's highlight. */
   round: number;

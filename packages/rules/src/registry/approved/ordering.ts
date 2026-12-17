@@ -141,7 +141,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'budget when the pass is wide; a board-wide effect plays ONCE per pass, never on the card\x27s own melee strike, and '
       + 'leaves each victim its ordinary hit. Gasket: his own effect and its sound play on him at the Rally medallion '
       + 'pulse, he holds the wind-up a little longer so the damage lands on the sizzle in that sound, the board-wide burst '
-      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it.',
+      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it. '
+      + 'Since 2026-12-16 Gasket\x27s effect and burst are one fel fire roar per pass (R-FELFIRE-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -660,6 +661,28 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of the five deals damage in the Shop). '
       + 'Pitchforks hits split apart by a reaction each get their own spike and beat. Seen in game headless for all five.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FELFIRE-FX-01',
+    title: 'Backdraft burns its target open and Gasket roars once per pass, in fel green, each landing with its damage',
+    statement:
+      'Backdraft throws one ember at each enemy it hits (two when Gilded): the card catches fire, burns open, and the fire '
+      + 'bursts out as its damage number shows. Gasket\x27s Rally is ONE attack per pass: air and embers are drawn out of every '
+      + 'minion the pass will hit, on both sides, into Gasket, it goes quiet for a moment, then one roar goes out and reaches '
+      + 'every victim as the damage shows. Each Gilded pass has its own roar. A spared Demon has nothing drawn in from it and '
+      + 'no fire lands on it: the fire passes behind it. Damage numbers stay on top of the fire. Gasket keeps its sound, its '
+      + 'hold and the breath after each pass. Both look the same on either side of the board, follow the combat speed, and '
+      + 'leave nothing behind after a Skip, a seek or the end of the fight. Presentation only.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, pick from the four fel fire concepts', quote: 'fel green fits demon. can we use burnthrough for the backdraft minion, and backdraft for gasket\x27s attack?' },
+      { kind: 'code', ref: 'packages/ui/src/felFire (fireMesh, felFireDraw, felFireFx); packages/ui/src/choreo/bindings.ts (scene); packages/ui/src/choreo/channels/windupWaves.ts scenePassOf; packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/useCombatReplay.ts (runeSpikeLead, scheduleRuneSpikes, the beat clock, onRallyPulse)' },
+    ],
+    contentIds: ['dm_backdraft', 'dm_gasket'],
+    currentBehaviour: 'Conforms as of 2026-12-17. Replaces the fel spike on Backdraft, and the `gasket` and `gasket-burst` pictures on Gasket. '
+      + 'Combat only: neither card deals this damage with its scene in the Shop. Above 8x speed nothing is drawn.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/felFire/felFire.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-FX-TAUNT-GIVEN-01',

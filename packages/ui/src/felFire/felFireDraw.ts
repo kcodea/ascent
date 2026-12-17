@@ -8,7 +8,7 @@
  *   quiet, and one roar goes out to all of them at once. The roar runs BEHIND the minions and only licks over the ones
  *   it hits, so a spared Demon stands clean in front of it.
  *
- * Units: a play works in "card units" (a minion's frame is 230 tall); the layer is scaled to the real size on screen.
+ * Units: a play works in "card units" (a minion is 150 wide); the layer is scaled to the real size on screen.
  */
 import { type FireBuf, K, R, type StripPoint } from './fireMesh';
 
@@ -170,29 +170,35 @@ export function onSpared(x: number, y: number, spared: readonly Pt[]): boolean {
   return false;
 }
 
+/** Is a spared minion right beside this one? Its loose sparks then fly behind the row. */
+function nearSpared(v: Pt, spared: readonly Pt[]): boolean {
+  for (const s of spared) if (Math.abs(v.x - s.x) < 260 && Math.abs(v.y - s.y) < 260) return true;
+  return false;
+}
+
 function drawPull(over: FireBuf, under: FireBuf, t: number, sc: GasketScene, plan: GasketPlan): void {
   const { S, victims, spared } = sc, pull = seg(t, plan.pullFrom, plan.quietFrom);
   for (let i = 0; i < victims.length; i++) {
     const V = victims[i]!, dx = S.x - V.x, dy = S.y - V.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, bow = (R(i, 301) - 0.5) * 0.34 * L;
     // The light leaves the card.
-    over.q(K.DARK, V.x, V.y, 92, 116, 0, 0, 0.42 * sst(0.1, 1, pull), 0);
+    over.q(K.DARK, V.x, V.y, 92, 116, 0, 0, 0.6 * sst(0.1, 1, pull), 0);
     // A thin draught of fel light runs from the card to Gasket, behind the row.
     const head = eIn(clamp(pull * 1.25)), tail = eIn(clamp(pull * 1.25 - 0.28));
     if (head > tail + 0.01) {
       for (let k = 0; k <= 10; k++) {
         const u = lerp(tail, head, k / 10), c = Math.sin(Math.PI * u) * bow;
-        put(k, V.x + dx * u + nx * c, V.y + dy * u + ny * c, lerp(26, 9, u) * Math.sin(Math.PI * (0.12 + k * 0.08)), 0.5, 0.8 * sst(0, 0.15, pull), 0.18, u);
+        put(k, V.x + dx * u + nx * c, V.y + dy * u + ny * c, lerp(44, 14, u) * Math.sin(Math.PI * (0.12 + k * 0.08)), 0.55, sst(0, 0.12, pull), 0.1, u);
       }
-      under.strip(spine, 11, i * 0.37, 1.2, -t * 0.003, 0.5);
+      under.strip(spine, 11, i * 0.37, 1.2, -t * 0.003, 0.3);
     }
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 11; k++) {
       const s = i * 31 + k, p = (pull - R(s, 302) * 0.55) / (0.3 + 0.15 * R(s, 303));
       if (p <= 0 || p >= 1) continue;
       const a = R(s, 304) * TAU, ox = V.x + Math.cos(a) * 74, oy = V.y + Math.sin(a) * 94, sd = (R(s, 305) - 0.5) * 90 + bow;
       const pz = Math.max(0, p - 0.09), z = eIn(p) * 0.9 + p * 0.1, z0 = eIn(pz) * 0.9 + pz * 0.1, c1 = Math.sin(Math.PI * z) * sd, c0 = Math.sin(Math.PI * z0) * sd;
       const x1 = lerp(ox, S.x, z) + nx * c1, y1 = lerp(oy, S.y, z) + ny * c1, x0 = lerp(ox, S.x, z0) + nx * c0, y0 = lerp(oy, S.y, z0) + ny * c0;
-      const w = 2.6 + 3 * R(s, 306), layer = onSpared(x1, y1, spared) ? under : over;
-      layer.q(K.SPARK, (x1 + x0) / 2, (y1 + y0) / 2, w * 1.9 + Math.hypot(x1 - x0, y1 - y0) * 0.55, w, Math.atan2(y1 - y0, x1 - x0), 0.6 + 0.4 * p, sst(0, 0.2, p), 0.6, s);
+      const w = 3.6 + 5 * R(s, 306), layer = onSpared(x1, y1, spared) ? under : over;
+      layer.q(K.SPARK, (x1 + x0) / 2, (y1 + y0) / 2, w * 1.9 + Math.hypot(x1 - x0, y1 - y0) * 0.55, w, Math.atan2(y1 - y0, x1 - x0), 0.42 + 0.4 * p, sst(0, 0.2, p), 0.4, s);
     }
   }
   // Gasket fills: a glow behind it, a ring closing on it, and one hot point that shrinks in the quiet.
@@ -229,30 +235,38 @@ function drawRoar(over: FireBuf, under: FireBuf, t: number, sc: GasketScene, pla
         for (let k = 0; k < 13; k++) {
           const v = k / 12, u = lerp(r, f, v), c = Math.sin(Math.PI * u) * bow + Math.sin(u * 9 - j * 0.03 + i) * 8 * u;
           const tip = Math.sqrt(Math.max(0, 1 - clamp((v - 0.72) / 0.285) ** 2)), root = r > 0 ? Math.sqrt(sst(0, 0.3, v)) + 0.02 : 1;
-          put(k, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c, (pass ? 26 : 66) * (0.35 + 0.85 * u ** 0.7) * tip * root, (pass ? 1.05 : 0.5) - u * 0.1, 1, eaten + (r > 0 ? 0.35 * sst(0.25, 0, v) : 0), u);
+          put(k, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c, (pass ? 24 : 74) * (0.35 + 0.85 * u ** 0.7) * tip * root, (pass ? 1.05 : 0.5) - u * 0.1, 1, eaten + (r > 0 ? 0.35 * sst(0.25, 0, v) : 0), u);
         }
         under.strip(spine, 13, i * 0.31 + pass * 0.4, 0.5 + L * 0.0005, hot, pass ? 0.25 : 0);
       }
     }
-    for (let k = 0; k < 7; k++) { // the fire it leaves hanging on its way
-      const s = i * 17 + k, g = j - R(s, 321) * 130, p = g / (260 + 240 * R(s, 322));
+    for (let k = 0; k < 11; k++) { // the fire it leaves hanging on its way
+      const s = i * 17 + k, g = j - R(s, 321) * 130, p = g / (320 + 320 * R(s, 322));
       if (p <= 0 || p >= 1) continue;
-      const u = clamp((1 - Math.exp(-g * 0.016)) * (0.5 + 0.55 * R(s, 323))), c = Math.sin(Math.PI * u) * bow + (R(s, 324) * 2 - 1) * (14 + 60 * u), z = (26 + 34 * R(s, 325)) * (0.55 + 0.5 * u + 0.5 * p);
+      const u = clamp((1 - Math.exp(-g * 0.016)) * (0.5 + 0.55 * R(s, 323))), c = Math.sin(Math.PI * u) * bow + (R(s, 324) * 2 - 1) * (14 + 60 * u), z = (34 + 44 * R(s, 325)) * (0.55 + 0.5 * u + 0.5 * p);
       under.q(K.FLAME, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c - 50 * p * p, z, z, R(s, 326) * 6 + p, 1 - p, 1, 0.06, s * 1.3, 0.05 + p * 0.78, 1.5, -p * 0.22);
     }
     if (m < 0) continue;
     // It lands: fire wraps the card's edge, thickest where the roar came from. The middle stays open for the number.
     const ang = Math.atan2(dy, dx);
-    for (let k = 0; k < 9; k++) {
-      const s = i * 23 + k, p = (m - R(s, 332) * 55) / (220 + 220 * R(s, 333));
+    for (let k = 0; k < 14; k++) { // a ring of fire round the card, most of it behind
+      const s = i * 29 + k, p = (m - R(s, 352) * 70) / (300 + 320 * R(s, 353));
+      if (p <= 0 || p >= 1) continue;
+      const a = ((k + R(s, 351)) / 14) * TAU, rim = 0.9 + 0.35 * eOut(p), z = (26 + 26 * R(s, 354)) * (0.55 + 0.75 * eOut(p));
+      const X = V.x + Math.cos(a) * 74 * rim, Y = V.y + Math.sin(a) * 94 * rim - 44 * p * p;
+      (k % 3 === 0 && !onSpared(X, Y, spared) ? over : under).q(K.FLAME, X, Y, z, z, a + p, 1 - p, 1, 0.06, s * 1.1, 0.03 + p * 0.76, 1.4, -p * 0.25);
+    }
+    for (let k = 0; k < 6; k++) {
+      const s = i * 23 + k, p = (m - R(s, 332) * 70) / (320 + 280 * R(s, 333));
       if (p <= 0 || p >= 1) continue;
       const a = ang + Math.PI + (R(s, 331) * 2 - 1) * 2.6, rim = 0.95 + 0.2 * eOut(p), X = V.x + Math.cos(a) * 80 * rim, Y = V.y + Math.sin(a) * 102 * rim;
-      const len = (34 + 46 * R(s, 334)) * (0.5 + 0.8 * eOut(p)) * (1 - 0.25 * p), o0 = Math.atan2(Y - V.y, X - V.x), aa = lerp(o0 > Math.PI / 2 ? o0 - TAU : o0, -Math.PI / 2, 0.3 + 0.5 * p);
-      over.q(K.TONGUE, X + Math.cos(aa) * len * 0.45, Y + Math.sin(aa) * len * 0.45 - 18 * p, len * 0.5, len, aa + Math.PI / 2, 1 - p * 0.75, 1, 0.1, s, 0.02 + p * 0.7, 1, m * 0.0016);
+      const len = (44 + 46 * R(s, 334)) * (0.5 + 0.8 * eOut(p)) * (1 - 0.25 * p), o0 = Math.atan2(Y - V.y, X - V.x), aa = lerp(o0 > Math.PI / 2 ? o0 - TAU : o0, -Math.PI / 2, 0.3 + 0.5 * p);
+      const tipped = onSpared(X + Math.cos(aa) * len, Y + Math.sin(aa) * len - 18 * p, spared) || onSpared(X, Y, spared);
+      (tipped ? under : over).q(K.TONGUE, X + Math.cos(aa) * len * 0.45, Y + Math.sin(aa) * len * 0.45 - 18 * p, len * 0.72, len, aa + Math.PI / 2, 1 - p * 0.75, 1, 0.1, s, 0.02 + p * 0.7, 1, m * 0.0016);
     }
-    over.q(K.GLOW, V.x, V.y, 150, 170, 0, 0.5, 0.75 * Math.exp(-m * 0.009), 0.9);
-    over.q(K.STAR, V.x - dx * 60, V.y - dy * 70, 120, 120, i, 1, 1 - sst(0, 120, m), 0.65, i + 9);
-    sparks(over, m, V.x, V.y, 8, 400 + i * 5, 620, 420, ang, 1.5);
+    over.q(K.GLOW, V.x, V.y, 130, 150, 0, 0.42, 0.45 * Math.exp(-m * 0.009), 0.9);
+    over.q(K.STAR, V.x - dx * 66, V.y - dy * 84, 84, 84, i, 0.9, 1 - sst(0, 110, m), 0.5, i + 9);
+    sparks(nearSpared(V, spared) ? under : over, m, V.x, V.y, 8, 400 + i * 5, 620, 420, ang, 1.5);
     smoke(under, m - 60, V.x, V.y - 30, 2, 460 + i * 7, 60, 54, 0.4 * (1 - sst(480, 700, m)));
   }
   // The mouth of the blast: flames thrown outward round Gasket's rim.
@@ -264,8 +278,8 @@ function drawRoar(over: FireBuf, under: FireBuf, t: number, sc: GasketScene, pla
   }
   over.q(K.STAR, S.x, S.y, 200, 200, j * 0.001, 1, 1 - sst(20, 170, j), 0.6, 2);
   over.q(K.GLOW, S.x, S.y, 150, 150, 0, 0.6, 0.8 * (1 - sst(50, 260, j)), 0.8);
-  const wave = 110 + 780 * eOut(clamp(j / 420));
-  under.q(K.RING, S.x, S.y, wave, wave, 0, 0.8, 0.6 * (1 - sst(120, 400, j)), 0.6, 5, 0.06, 0.25, j * 0.0004);
+  const wave = 110 + 620 * eOut(clamp(j / 420));
+  under.q(K.RING, S.x, S.y, wave, wave, 0, 0.62, 0.4 * (1 - sst(60, 320, j)), 0.6, 5, 0.03, 0.3, j * 0.0004);
   sparks(under, j, S.x, S.y, 22, 350, 1100, 520);
 }
 

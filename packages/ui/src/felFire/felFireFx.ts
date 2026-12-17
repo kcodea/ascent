@@ -206,7 +206,7 @@ function startPass(key: string, b: GasketBodies, landIn: number, speed: number, 
   run(stage, speed, landIn + LATE_MS + GASKET_TAIL, moves, (dt) => {
     t += dt;
     if (!hit && t >= plan.land) { // the damage is not up yet: wait on the last frame before it
-      late += dt;
+      late += t - plan.land;
       t = plan.land - 0.01;
       if (late > LATE_MS) return false;
     }

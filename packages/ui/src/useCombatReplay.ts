@@ -3199,7 +3199,7 @@ export function useCombatReplay(
     }
     // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01) shows in `d` ms: it starts drawing in now, to land with it.
     const pass = scenePassOf(next, events, cardIds, bindingFor);
-    if (pass) gasketInhale(String(next.start), () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
+    if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
     return () => window.clearTimeout(id);
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
@@ -4328,7 +4328,7 @@ export function useCombatReplay(
             firePulse(atkUid);
             // The swing parks here and the next beat is a pass drawn by a SCENE (Gasket): it draws in through the hold.
             const pass = heldWindup ? scenePassOf(beats[beatIdx], events, cardIds, bindingFor) : null;
-            if (pass) gasketInhale(String(beats[beatIdx]!.start), () => gasketBodies(pass.source, pass.struck), holdMs, combatSpeedRef.current);
+            if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), holdMs, combatSpeedRef.current);
             // An ORDINARY Rally (no ally proc) plays the card's own "On Rally" binding on itself, with the pulse.
             // Ally procs (Echohorn) keep the `rallyFx` cue's source→target path; see `ownRallyBindingFor`.
             if (ownRally && canPlayDefs()) {

@@ -1205,7 +1205,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         at(cue, () => {
           // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01): it has been drawing in since before this beat; the
           // damage is up now, so it lands now.
-          if (binding.scene === 'gasket') gasketLand(String(moment.start), () => gasketBodies(src, struckUidsIn(ctx.events, moment.start, moment.end)), ctx.combatSpeed);
+          if (binding.scene === 'gasket') gasketLand(moment.primary.wave ?? 0, () => gasketBodies(src, struckUidsIn(ctx.events, moment.start, moment.end)), ctx.combatSpeed);
           const anchors = anchorsForUnits(src, src);
           // `also` rides along: the pass's own sound (Gasket's sizzle) lands with the damage, at any combat speed.
           if (anchors) for (const id of bindingPlayedIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });

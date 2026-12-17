@@ -85,14 +85,14 @@ export function scenePassOf(
   events: CombatEvent[],
   cardIds: ReadonlyMap<string, string>,
   resolve: (cardId: string | null, kind: Moment['kind']) => { fanOut?: string; scene?: string } | null,
-): { source: string; struck: string[] } | null {
+): { source: string; struck: string[]; wave: number } | null {
   if (!moment || moment.primary.wave === undefined) return null;
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if ((e?.type !== 'dmg' && e?.type !== 'shield') || e.wave === undefined || typeof e.source !== 'string' || runeOfHit(e) !== null) continue;
     const b = resolve(cardIds.get(e.source) ?? null, moment.kind);
     if (b?.fanOut !== 'pass' || b.scene === undefined) return null;
-    return { source: e.source, struck: struckUidsIn(events, moment.start, moment.end) };
+    return { source: e.source, struck: struckUidsIn(events, moment.start, moment.end), wave: moment.primary.wave };
   }
   return null;
 }

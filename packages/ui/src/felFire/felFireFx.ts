@@ -71,6 +71,8 @@ const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const usable = (speed: number): boolean => typeof document !== 'undefined' && pixiFx.renderer !== null && speed <= FEL_FIRE_MAX_SPEED;
 const centre = (r: RectLike, k: number): Pt => ({ x: (r.left + r.width / 2) / k, y: (r.top + r.height / 2) / k });
+/** The size of a resting card: the smallest one here, since a minion winding up to attack is drawn bigger. */
+const cardScale = (rects: readonly RectLike[]): number => Math.min(...rects.map((r) => r.width)) / CARD_W;
 /** Is the minion on its way off the board? (class and tree checks only: no layout is read) */
 const leaving = (el: Element): boolean => !el.isConnected || el.classList.contains('dying') || el.querySelector(':scope > .dying') !== null;
 
@@ -139,7 +141,7 @@ export function playThrown(scene: ThrownScene, from: RectLike | null, targets: r
   const rects = targets.map((el) => el.getBoundingClientRect());
   if (rects.some((r) => r.width <= 0)) return;
   const impact = THROWN_IMPACT_MS[scene], end = THROWN_END_MS[scene], burn = scene === 'burnthrough';
-  const k = rects[0]!.width / CARD_W, hits: Victim[] = rects.map((r) => ({ ...centre(r, k), close: 0 }));
+  const k = cardScale(rects), hits: Victim[] = rects.map((r) => ({ ...centre(r, k), close: 0, size: r.width / CARD_W / k }));
   const S = from && from.width > 0 ? centre(from, k) : { x: hits[0]!.x, y: hits[0]!.y - 260 };
   const shared = targets.map((el) => { for (const f of flying) if (f.targets.includes(el)) return true; return false; });
   const stage = pool.pop() ?? new FireStage();
@@ -184,8 +186,11 @@ export function thrownLand(uids: readonly string[]): void {
 }
 
 // ───────────────────────────────────────────── GASKET ─────────────────────────────────────────────
-/** The passes drawing in but not landed yet, by key (one key per pass). */
-const pending = new Map<string, { retime: (landIn: number) => void; land: () => void }>();
+/** The passes drawing in but not landed yet, by key (one key per pass: its wave). */
+const pending = new Map<number, { retime: (landIn: number) => void; land: () => void }>();
+
+/** The passes already landed. A pass whose hits are told in pieces (a reaction cuts in between) roars once, not per piece. */
+const landed = new Set<number>();
 
 /** Everything a pass touches: Gasket, the minions it hits and the ones it spares. */
 export interface GasketBodies { source: Element; victims: readonly Element[]; spared: readonly Element[] }
@@ -201,32 +206,35 @@ export function gasketBodies(source: string, struck: readonly string[]): GasketB
 }
 
 /** Start drawing in for a pass whose damage will show `landIn` real ms from now. The same key again re-times it. */
-export function gasketInhale(key: string, bodies: () => GasketBodies | null, landIn: number, speed = 1): void {
+export function gasketInhale(key: number, bodies: () => GasketBodies | null, landIn: number, speed = 1): void {
   const was = pending.get(key);
   if (was) { was.retime(landIn * speed); return; }
+  if (landed.has(key)) return;
   const b = bodies();
   if (b) startPass(key, b, Math.max(1, landIn * speed), speed, false);
 }
 
 /** The pass's damage is on screen now: land its roar. A pass nobody drew in for (a seek, an odd trigger) just lands. */
-export function gasketLand(key: string, bodies: () => GasketBodies | null, speed = 1): void {
+export function gasketLand(key: number, bodies: () => GasketBodies | null, speed = 1): void {
+  if (landed.has(key)) return;
+  landed.add(key);
   const was = pending.get(key);
   if (was) { was.land(); return; }
   const b = bodies();
   if (b) startPass(key, b, 100, speed, true);
 }
 
-function startPass(key: string, b: GasketBodies, landIn: number, speed: number, landed: boolean): void {
+function startPass(key: number, b: GasketBodies, landIn: number, speed: number, cold: boolean): void {
   if (!usable(speed) || b.victims.length === 0) return;
   const sr = b.source.getBoundingClientRect(), vr = b.victims.map((el) => el.getBoundingClientRect());
-  const k = vr[0]!.width / CARD_W;
+  const k = cardScale(vr);
   if (sr.width <= 0 || k <= 0) return;
   const scene = { S: centre(sr, k), victims: vr.map((r) => centre(r, k)), spared: b.spared.map((el) => centre(el.getBoundingClientRect(), k)) };
   const stage = pool.pop() ?? new FireStage();
   stage.mount(k);
-  let plan = gasketPlan(landIn), t = landed ? plan.land : 0, hit = landed, late = 0, drawn = !landed;
+  let plan = gasketPlan(landIn), t = cold ? plan.land : 0, hit = cold, late = 0, drawn = !cold;
   const moves: Array<Animation | null> = [];
-  if (!landed) {
+  if (!cold) {
     // One motion: Gasket swells as it fills, holds through the quiet, kicks out with the roar and settles. It must be
     // still again before the breath after the pass ends (200 ms): its own strike moves the whole minion then.
     const len = plan.land + 170, at = (ms: number): number => Math.min(1, Math.max(0, ms / len));
@@ -241,7 +249,7 @@ function startPass(key: string, b: GasketBodies, landIn: number, speed: number, 
     retime: (ms: number): void => { if (!hit) { plan = gasketPlan(ms); t = 0; late = 0; } },
     land: (): void => { hit = true; t = plan.land; drawn = false; pending.delete(key); },
   };
-  if (!landed) pending.set(key, me);
+  if (!cold) pending.set(key, me);
   run(stage, speed, landIn + LATE_MS + GASKET_TAIL, moves, (dt) => {
     if (hit && !drawn) { drawn = true; benchLanded('gasket'); } else t += dt; // the landing frame itself is drawn
     if (!hit && t >= plan.land) { // the damage is not up yet: wait on the last frame before it
@@ -262,6 +270,7 @@ export function clearFelFire(): void {
   live.clear();
   pending.clear();
   flying.clear();
+  landed.clear();
 }
 
 let warmed = false;

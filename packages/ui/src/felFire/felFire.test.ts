@@ -118,35 +118,41 @@ describe('fel fire: when it plays, and giving everything back', () => {
   });
 
   it('each Gilded pass has its own roar, and a landed pass is not landed twice', () => {
-    gasketInhale('a', () => bodies, 650);
+    gasketInhale(1, () => bodies, 650);
     tick(650);
-    gasketLand('a', () => bodies);
-    gasketInhale('b', () => bodies, 700);
+    gasketLand(1, () => bodies);
+    gasketInhale(2, () => bodies, 700);
     expect(felFireLive()).toBe(2);
     tick(1); tick(GASKET_TAIL); expect(felFireLive()).toBe(1);
-    gasketLand('b', () => bodies);
+    gasketLand(2, () => bodies);
     tick(1); tick(GASKET_TAIL + 1); expect(felFireLive()).toBe(0);
   });
 
   it('a late damage beat is waited for, then given up on; the same key re-times instead of stacking', () => {
-    gasketInhale('a', () => bodies, 300);
-    gasketInhale('a', () => bodies, 300);
+    gasketInhale(1, () => bodies, 300);
+    gasketInhale(1, () => bodies, 300);
     expect(felFireLive()).toBe(1);
     tick(310); tick(300); expect(felFireLive()).toBe(1);
     tick(200); expect(felFireLive()).toBe(0);
   });
 
+  it('a pass told in pieces roars once', () => {
+    gasketInhale(1, () => bodies, 650); tick(650); gasketLand(1, () => bodies);
+    gasketInhale(1, () => bodies, 400); gasketLand(1, () => bodies);
+    expect(felFireLive()).toBe(1);
+  });
+
   it('a pass nobody drew in for still lands', () => {
-    gasketLand('x', () => bodies);
+    gasketLand(9, () => bodies);
     expect(felFireLive()).toBe(1);
   });
 
   it('a Skip draws nothing, and a clear ends everything at once', () => {
     playThrown('burnthrough', null, [at(0, 0)], FEL_FIRE_MAX_SPEED + 1);
-    gasketInhale('a', () => bodies, 650, FEL_FIRE_MAX_SPEED + 1);
+    gasketInhale(1, () => bodies, 650, FEL_FIRE_MAX_SPEED + 1);
     expect(felFireLive()).toBe(0);
     playThrown('burnthrough', null, [at(0, 0)], 1);
-    gasketInhale('a', () => bodies, 650);
+    gasketInhale(1, () => bodies, 650);
     clearFelFire();
     expect([felFireLive(), fx.layers, fx.ticks.size]).toEqual([0, 0, 0]);
   });

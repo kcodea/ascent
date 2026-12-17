@@ -24,7 +24,8 @@ const eIO = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) *
 
 export interface Pt { x: number; y: number }
 /** A card burning open. `close` (0..1) shuts its hole early: the minion is leaving the board. */
-export interface Victim extends Pt { close: number }
+/** `size` is how big its card is now (1 = at rest, more while it is wound up to attack). */
+export interface Victim extends Pt { close: number; size?: number }
 
 /** The spine every strip is built in: reused, so a frame allocates nothing. */
 const spine: StripPoint[] = Array.from({ length: 16 }, () => [0, 0, 0, 0, 0, 0, 0] as StripPoint);
@@ -117,9 +118,9 @@ export function drawBurnthrough(over: FireBuf, under: FireBuf, t: number, S: Pt,
     }
   }
   if (t < BURN.lands) return;
-  const g = t - BURN.lands, m = t - BURN.impact, pose = burnPose(t), x = T.x + pose.x, y = T.y + pose.y, o = burnOpen(t, T.close);
+  const g = t - BURN.lands, m = t - BURN.impact, pose = burnPose(t), z0 = T.size ?? 1, x = T.x + pose.x, y = T.y + pose.y, o = burnOpen(t, T.close);
   under.q(K.GLOW, T.x, T.y, 360, 290, 0, 0.45, 0.65 * sst(0, 170, g) * (1 - sst(300, 700, g)), 0.8);
-  over.q(K.HOLE, x, y - 2, 74 * pose.s, 97 * pose.s, 0, 1, 1, 0, 0.37 + i * 0.21, o, 1, -g * 0.0011);
+  over.q(K.HOLE, x, y - 2, 74 * pose.s * z0, 97 * pose.s * z0, 0, 1, 1, 0, 0.37 + i * 0.21, o, 1, -g * 0.0011);
   if (g < 130) over.q(K.STAR, x, y, 120, 120, 0, 1, (1 - g / 130) * 0.9, 0.6, 4);
   if (o > 0.05) over.q(K.GLOW, x, y, 208 * o, 240 * o, 0, 0.5, 0.45 * sst(0, 0.5, o), 1);
   if (o > 0.02) {
@@ -171,16 +172,22 @@ export function drawHellfire(under: FireBuf, t: number, S: Pt, victims: readonly
       for (let k = 0; k < 11; k++) {
         const v = k / 10, u = lerp(r, f, v), c = Math.sin(Math.PI * u) * bow + Math.sin(u * 8 - t * 0.03 + i) * 6 * u;
         const tip = Math.sqrt(Math.max(0, 1 - clamp((v - 0.7) / 0.305) ** 2));
-        put(k, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c, (12 + 24 * u) * tip * (0.25 + 0.75 * v), 0.5 + 0.35 * v, 1, 0.1 + 0.45 * sst(0, 150, m) + 0.3 * (1 - v), u);
+        put(k, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c, (26 + 52 * u) * tip * (0.3 + 0.7 * v), 0.48 + 0.34 * v, 1, 0.16 + 0.4 * sst(0, 150, m) + 0.28 * (1 - v), u);
       }
       under.strip(spine, 11, i * 0.31, 0.5 + L * 0.0005, t * 0.004, 0.1);
+    }
+    for (let k = 0; k < 7; k++) { // loose flame tumbling along with it
+      const s = i * 13 + k, g = t - 20 - R(s, 381) * 110, p = g / (190 + 170 * R(s, 382));
+      if (p <= 0 || p >= 1) continue;
+      const u = clamp((1 - Math.exp(-g * 0.014)) * (0.45 + 0.6 * R(s, 383))), c = Math.sin(Math.PI * u) * bow + (R(s, 384) * 2 - 1) * (10 + 46 * u), z = (24 + 30 * R(s, 385)) * (0.55 + 0.5 * u + 0.4 * p);
+      under.q(K.FLAME, x0 + dx * LL * u + nx * c, y0 + dy * LL * u + ny * c - 26 * p * p, z, z, R(s, 386) * 6 + p, 1 - p, 1, 0.06, s * 1.3, 0.05 + p * 0.78, 1.5, -p * 0.22);
     }
     if (m < 0) continue;
     under.q(K.GLOW, V.x, V.y, 170, 190, 0, 0.5, 0.95 * Math.exp(-m * 0.011), 0.85);
     for (let k = 0; k < 9; k++) { // fire jumps out from behind the card, low and short
       const s = i * 19 + k, p = (m - R(s, 372) * 30) / (170 + 150 * R(s, 373));
       if (p <= 0 || p >= 1) continue;
-      const a = ((k + R(s, 374)) / 9) * TAU, rim = 0.92 + 0.32 * eOut(p), z = (24 + 20 * R(s, 375)) * (0.6 + 0.6 * eOut(p));
+      const a = ((k + R(s, 374)) / 9) * TAU, rim = 0.92 + 0.32 * eOut(p), z = (32 + 26 * R(s, 375)) * (0.6 + 0.6 * eOut(p));
       under.q(K.FLAME, V.x + Math.cos(a) * 74 * rim, V.y + Math.sin(a) * 92 * rim - 26 * p * p, z, z, a + p, 1 - p, 1, 0.06, s * 1.3, 0.03 + p * 0.78, 1.4, -p * 0.25);
     }
     sparks(under, m, V.x, V.y, 5, 480 + i * 3, 640, 260, Math.atan2(dy, dx), 1.4);

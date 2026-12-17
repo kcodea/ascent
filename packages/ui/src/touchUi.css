@@ -113,6 +113,13 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
 /* Phones buy by dragging the card, so the enlarged card has no Buy button (owner 2026-12-16: "Remove this buy button"). */
 html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
+/* The text's darkening sits on the PLATE's own box, like a layered plate's interior (styles.css). Hung off the text panel it rode up on any card
+   bigger than the one it was tuned on (owner 2026-12-16: "the card plate darkening on the default card plate art is slightly too high"). */
+html[data-touch-ui][data-touch-small] .card.plated.compact.showtext .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - var(--ctx-top, 1.085) + var(--ctx-box-y, -1.235) + 1.235)); }
+html[data-touch-ui][data-touch-small] .card.plated.compact.showtext.spellcard .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - var(--ctx-top, 1.085) + var(--spell-txt-lift, 0.05) + var(--ctx-box-y, -1.235) + 1.235)); }
+/* (The Compendium's text panel is in flow, 1.15 card widths down: compendium.css.) */
+html[data-touch-ui][data-touch-small] .book-grid .card.plated.compact.showtext:not(.spellcard) .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - 1.15 + var(--book-minion-txt-lift, 0.04) + var(--ctx-box-y, -1.235) + 1.235)); }
+html[data-touch-ui][data-touch-small] .book-grid .card.plated.compact.showtext.spellcard .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - 1.15 + var(--spell-txt-lift, 0.05) + var(--ctx-box-y, -1.235) + 1.235)); }
 /* The tribe under the enlarged card: larger, and lifted clear of the screen's bottom edge (owner 2026-12-16). */
 html[data-touch-ui][data-touch-small] .inspect-card .card.plated .plate-tribe { font-size: calc(var(--ccw) * 0.1); translate: 0 calc(var(--ccw) * -0.055); }
 /* The opponent card opened from the lobby rail: about 1.6 times the size, text included (owner 2026-12-16: "Make the opponent
@@ -288,10 +295,12 @@ html[data-touch-ui][data-phone-zoom] .combatopp { --hd-opp-y: 84px; }
 /* THE LEFT COLUMN: your three runes, evenly spaced, with an equipped Rune's button under them, on one line above the hero:
    beside the board where there is room, else as near the screen's edge as the cut-out allows. `--pz-col` is that line, box px. */
 html[data-touch-ui][data-phone-zoom] { --pz-col: max(var(--safe-l) + 72px - var(--pz-bx), 221px); }
-html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 176px + clamp(0px, (var(--pz-col) - 221px) * 100, 130px)) 10px; }
-/* The runes sit ON the board's left gold trim, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
-   of the game board right on the gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
-html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: 283px -74px; }
+html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) - 160px) 10px; }
+/* The runes stand just outside the board's left gold trim, their edge on it, between the Tier gem and the hero power (owner 2026-12-16: "move the rune slots over to the side
+   of the game board right on the gold trim", then "move the runes left more, so their edge is SLIGHTLY overlapping the edge of the board's gold trim"): box px, so they stay on it on every phone. An equipped Rune's button keeps the left column. */
+html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: 246px -74px; }
+/* ...closer together and higher while an equipped Rune's button stands under them. */
+@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: 246px -228px; } }
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 7px -23px; scale: 1.34; }
 html[data-touch-ui][data-phone-zoom] .combatround { translate: 0 34px; }
 html[data-touch-ui][data-phone-zoom] .anc-chip { scale: 1.35; transform-origin: 0 0; }
@@ -512,8 +521,9 @@ html[data-touch-ui][data-touch-small]:not([data-phone-layout]) .titlemenu { top:
 html[data-touch-ui][data-phone-zoom] .lobbyrailhead { --lby-font: 2.1; }
 html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbyround { font-size: calc(21px * var(--dk-s, 1)); letter-spacing: 0.02em; }
 html:root[data-touch-ui][data-phone-zoom] .lobbyrailhead.lrv-docked.lrv-wrap:not(.guidesview) > .lobbymax { font-size: calc(13px * var(--dk-s, 1)); letter-spacing: 0.02em; }
+html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-hpnum { translate: 9px -50%; }
 /* Hero names on the rail, larger (owner 2026-12-16: "increase the size of the opponent hero name text on the lobby rail"). */
-html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(37px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
+html:root[data-touch-ui][data-phone-zoom] .lobbyrail.lrv-docked .lrv-name { font-size: calc(17.5px * var(--dk-s, 1)); left: calc(45px * var(--dk-s, 1)); translate: 2.5px calc(-50% + 25px); }
 html[data-touch-ui][data-phone-zoom] .fr-odds-dmg-label { font-size: calc(16 * var(--u)); }
 
 /* ── THE PAGE SCALE (R-PHONE-PAGESCALE-01, owner report 2026-10-25, a real iPhone: "Mobile looks like this"). A phone

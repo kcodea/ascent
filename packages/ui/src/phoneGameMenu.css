@@ -46,4 +46,8 @@ html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.a
 html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave .mbicon { color: #ffd9dc; }
 html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave .mbicon svg { width: calc(32 * var(--pt)); height: calc(32 * var(--pt)); }
 html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail :is(.msb-leavenote, .msb-ingamenote) { margin: 0; font-size: calc(12 * var(--pt)); text-align: center; }
+/* Asked once, the button keeps its size and its note sits inside it (owner 2026-12-16). */
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-leavenote { position: absolute; z-index: 2; left: calc(12 * var(--pt)); right: calc(12 * var(--pt)); bottom: calc(11 * var(--pt)); pointer-events: none; color: #ffe3e5; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.armed { justify-content: flex-start; gap: calc(4 * var(--pt)); padding-top: calc(9 * var(--pt)) !important; }
+html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .sbbtn.msb-leave.armed .mbicon { width: calc(28 * var(--pt)); height: calc(28 * var(--pt)); }
 html[data-ph-gm][data-touch-ui][data-touch-small] .gmenu-rail .msb-ingamenote { order: 10; grid-column: 1 / -1; position: absolute; left: calc(16 * var(--pt)); right: calc(16 * var(--pt) + var(--edge-r, 0px)); bottom: calc(16 * var(--pt)); }

@@ -11,7 +11,7 @@
  * Echo whose effect key is its own (`factory:deathrattleDamageLowestEnemy:onDeath`, used by nothing else), so it is
  * read off that key.
  *
- * `bindings.json` binds these by RUNE id under `cards` (`rune_hellfire.damage` → `fel-spike`), resolved with the
+ * `bindings.json` binds these by RUNE id under `cards` (`rune_hellfire.damage` → `fel-skewer`), resolved with the
  * same `bindingFor(runeId, 'damage')` every card uses. A `launchOnDeath` binding means what it means for Fel Spikes:
  * the projectile launches a beat EARLY (here: as the rune's trigger beat plays) and the hit beat is held for its
  * travel, so the number lands as the spike connects.

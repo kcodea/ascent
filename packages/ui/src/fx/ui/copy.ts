@@ -42,6 +42,14 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'React',
     blurb: 'The card itself moves — a swell, a flinch, a nudge. Target the whole card or one stat badge.',
   },
+  skewer: {
+    label: 'Skewer',
+    blurb: 'A fel crystal that forms at the source, flies clean through the target card and shatters. The tip shows behind the card.',
+  },
+  knock: {
+    label: 'Knock',
+    blurb: 'Draws nothing: shoves the real card along the shot and holds it, or kicks the thrower back.',
+  },
   screen: {
     label: 'Screen',
     blurb: 'Draws nothing — fires SCREEN juice: a camera shake, a full-screen flash, and/or a sound. Impacts, gilds, big moments.',

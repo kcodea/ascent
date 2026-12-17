@@ -260,7 +260,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   b4_hawg: { damage: { def: 'beast-self-damage' } },
   b4_eatah: { damage: { def: 'beast-damage-dealt', fanOut: 'struck', launchOnDeath: true } }, // the Fel Spikes delivery: the ribbon leaves the dying body
   dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  dm_felspikes: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
+  dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
   dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)
   // Golden Ale — the proof-of-path binding for the shop spell-cast site (Task 2): a placeholder def so the
@@ -422,11 +422,11 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   gravewarden: { riseGiven: { def: 'rise-beam' } },
   // RUNE HITS (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel spikes
   // animation"): keyed by RUNE id, launched a beat early like Fel Spikes' own Echo.
-  rune_pitchforks: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_imp_legion: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_hellfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_wildfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_mirror_sheen: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
+  rune_pitchforks: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true } },
+  rune_imp_legion: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true } },
+  rune_hellfire: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true } },
+  rune_wildfire: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true } },
+  rune_mirror_sheen: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true } },
   b2_armadiyo: { minionPlayed: { def: 'sfx-vo-b2-armadiyo', gain: 0.3 }, death: { def: 'sfx-vo-b2-armadiyo-death', gain: 0.3 } },
   b2_voidmother: { minionPlayed: { def: 'sfx-vo-b2-voidmother', gain: 0.3 }, death: { def: 'sfx-vo-b2-voidmother-death', gain: 0.3 } },
   b2_hawkus: { minionPlayed: { def: 'sfx-vo-b2-hawkus', gain: 0.3 }, death: { def: 'sfx-vo-b2-hawkus-death', gain: 0.3 } },

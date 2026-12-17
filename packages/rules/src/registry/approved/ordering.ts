@@ -641,6 +641,25 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/critBeam.test.ts', 'packages/ui/src/fx/keywordOrigin.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {
+    id: 'R-FEL-SKEWER-01',
+    title: 'Fel Spikes and the fel spike runes throw a crystal that goes through the minion, and the damage lands with it',
+    statement:
+      'Fel Spikes, Hellfire, Wildfire, Pitchforks, Imp Legion and Mirror Sheen throw one fel crystal at each minion they '
+      + 'hit. The crystal goes through the minion, its tip shows behind the card on the far side, and it shatters. The '
+      + 'struck card is pushed along the shot and held until then. The damage number lands with the hit, also when the '
+      + 'thrower died on its own attack. Both sides look the same, turned over.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the concept sheet', quote: 'i like skewer, branch off and build that too' },
+      { kind: 'code', ref: 'packages/ui/src/fx/skewerDraw.ts; packages/ui/src/fx/primitives/skewer.ts; packages/ui/src/fx/primitives/knock.ts; packages/ui/src/fx/defs/fel-skewer.json; packages/ui/src/useCombatReplay.ts (impactReadMs, echoDeliveryLead, runeLaunchDelayMs)' },
+    ],
+    contentIds: ['dm_felspikes', 'rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer), combat only, as before. Backdraft and Gasket do not use it. '
+      + 'A swing that also plays a Rally or a buff in its wind-up holds longer, so a Hellfire number can trail its crystal there.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-RUNE-SPIKE-FX-01',
     title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw fel spikes, and each hit lands as its spike connects',
     statement:

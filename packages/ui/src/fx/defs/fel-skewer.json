@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "fel-skewer",
+  "label": "Fel skewer",
+  "tags": ["projectile", "impact", "crystal", "fel", "green"],
+  "duration": 780,
+  "layers": [
+    { "primitive": "skewer", "name": "crystal", "anchor": "travel", "bow": 0, "at": 0, "params": { "card": 150, "bulk": 1 } },
+    { "primitive": "knock", "name": "thrower kick", "anchor": "source", "at": 0, "params": { "kind": "recoil", "card": 150 } },
+    { "primitive": "knock", "name": "struck card", "anchor": "target", "at": 230, "params": { "kind": "hit", "card": 150 } }
+  ]
+}

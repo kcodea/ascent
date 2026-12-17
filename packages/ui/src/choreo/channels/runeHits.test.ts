@@ -1,6 +1,6 @@
 /**
  * R-RUNE-SPIKE-FX-01 (owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel spikes
- * animation"). Each Set 2 effect-damage rune's hits, driven through the REAL engine, resolve to the `fel-spike` def,
+ * animation"). Each Set 2 effect-damage rune's hits, driven through the REAL engine, resolve to the `fel-skewer` def,
  * from the right body, at exactly the units the rune struck, on a beat of their own.
  */
 import { describe, it, expect } from 'vitest';
@@ -35,9 +35,9 @@ const rawHits = (events: CombatEvent[], runeId: string): string[] =>
   events.filter((e) => runeOfHit(e) === runeId).map((e) => (e as { target: string }).target);
 
 describe('rune hits resolve to the fel spike', () => {
-  it('all five runes bind fel-spike at `damage`, launched early (the Fel Spikes contract)', () => {
+  it('all five runes bind fel-skewer at `damage`, launched early (the Fel Spikes contract)', () => {
     for (const id of ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen']) {
-      expect(bindingFor(id, 'damage'), id).toMatchObject({ def: 'fel-spike', fanOut: 'struck', launchOnDeath: true });
+      expect(bindingFor(id, 'damage'), id).toMatchObject({ def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true });
     }
   });
 

@@ -1027,7 +1027,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // first) and this allocates no closure and schedules no timer.
     else if (cue.ch === 'fxDef') {
       if (!canPlayDefs()) continue;
-      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen → `fel-spike`).
+      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen → `fel-skewer`).
       // Their projectile launched a beat early, from the body the rune's trigger names (`useCombatReplay`'s rune-spike
       // launch, held by `runeSpikeLead`), exactly like Fel Spikes' own `launchOnDeath` volley, so all this row does is
       // CLAIM the stock hit burst on the struck units (synchronously, before the `damageFx` cue is scheduled): the

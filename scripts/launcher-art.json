@@ -1,21 +1,36 @@
 {
-  "label": "2026-12-15-2",
+  "label": "2026-12-17",
   "patchNotes": {
-    "note": "2026-12-15-balance-third",
+    "note": "2026-12-16-shop-keys",
     "layout": "minions",
     "minions": [
-      { "art": "packages/ui/src/art/minions/b2_derenor.webp", "frame": "silver-beast" },
-      { "art": "packages/ui/src/art/minions/grim.webp", "frame": "gilded-beast" },
-      { "art": "packages/ui/src/art/minions/n2_stopwatch_done.webp", "frame": "silver-neutral" }
+      {
+        "art": "packages/ui/src/art/minions/d2_chorus.webp",
+        "frame": "silver-dragon"
+      },
+      {
+        "art": "packages/ui/src/art/minions/dm_captain.webp",
+        "frame": "silver-demon"
+      },
+      {
+        "art": "packages/ui/src/art/minions/b2_voidmother.webp",
+        "frame": "silver-beast"
+      }
     ]
   },
   "cosmetics": {
     "note": "2026-12-12-32-bit-pack",
     "layout": "panels",
     "panels": [
-      { "art": "packages/ui/src/art/skins/skin_merrin_7.webp" },
-      { "art": "packages/ui/src/art/skins/skin_sylus_5.webp" },
-      { "art": "packages/ui/src/art/skins/skin_quillen_3.webp" }
+      {
+        "art": "packages/ui/src/art/skins/skin_wolvie_5.webp"
+      },
+      {
+        "art": "packages/ui/src/art/skins/skin_bigbrainbilly_7.webp"
+      },
+      {
+        "art": "packages/ui/src/art/skins/skin_nimbus_8.webp"
+      }
     ]
   }
 }

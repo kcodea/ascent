@@ -22265,4 +22265,25 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms since 2026-12-15 (fix/ph-warm-teardown). Before it, a load that settled after teardown reached for a missing window and failed CI shards at random.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/shell/phWarm.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
+  {
+    id: 'R-SHOP-KEYS-01',
+    title: 'One key refreshes the Shop and one upgrades it, and a key press is a press of the button',
+    statement:
+      'Refreshing the Shop and upgrading the Shop each have a key, listed in Settings under In a game and rebindable like every other key '
+      + '(R-SETTINGS-KEYBINDS-01). Pressing it does exactly what pressing that button does, and does nothing whenever a click on the button would not '
+      + 'land: too little Gold, the turn over, the Refresh cooldown, a window or choice over the Shop, a card being dragged, a screen that is only being '
+      + 'watched. It also does nothing while the player is typing, aiming or binding a key, or with Ctrl, Cmd or Alt held, and a held key acts once. '
+      + 'A new key action never takes a key the player already bound to something else: it starts with no key instead.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-16', quote: 'lets add a hotkey that players can bind whatever key to to refresh the shop at th epress of a button. lets have another hotkey for upgrading the tavern' },
+      { kind: 'code', ref: 'packages/ui/src/shopHotkeys.ts (onShopKey); packages/ui/src/keybinds/keybinds.ts (shopRefresh, shopUpgrade, read)' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-16 (feat/shop-hotkeys). Defaults R and T, chosen by the implementer, not the owner. The key clicks the board button after a '
+      + 'hit test across its face; the test stubs that hit test, since jsdom has no layout.',
+    example: 'Mid-shop with 3 Gold, press R: the Shop refreshes for 1 Gold. Open Settings and press R: nothing happens.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHotkeys.test.tsx'], lastVerifiedAt: '2026-12-16' },
+  },
 ];

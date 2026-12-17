@@ -12,48 +12,65 @@ freely; the character limits are the stores'.
 
 **Subtitle** (30 max)
 
-> Build a warband. Outlast seven (30)
-
-Alternates: `Eight players. One warband.` (27) · `The auto-battler that waits.` (28)
+> Card-based async auto battler (29)
 
 **Promotional text** (170 max, can change without review)
 
-> Recruit, combine and climb. Eight players enter each lobby and fights resolve themselves, so every game runs at your pace. No ads. Nothing to buy. (146)
+> Take all the time you need. Build your warband, pick a game-changing rune, summon an Ancient and outlast a lobby of eight. Free to play, with no ads and nothing to buy. (168)
 
 **Keywords** (100 max, comma separated, no spaces, do not repeat the name)
 
-> auto battler,autobattler,strategy,card,tavern,warband,tactics,roguelike,pvp,deckbuilder,minions (95)
+> autobattler,warband,tactics,pvp,minion,fantasy,deckbuilder,dragon,ranked,duos,async,rune,hero,tribe (99)
 
 **Description** (4,000 max)
 
-> ASCENT is a fantasy auto-battler for eight players.
+> ASCENT is a free card-based auto-battler: a game of wit and decision making, played at the pace you enjoy most.
 >
-> Each round you visit the shop, recruit minions and arrange a warband of up to seven. Then the fight plays out on its own, and the damage you deal knocks your opponent closer to elimination. Last warband standing wins the lobby. Your placement moves your Rating up or down the ladder.
+> Recruit minions in the shop, arrange your board, then watch the fight play out. Outlast the other seven players in your lobby and climb the ranks from Bronze to Ascendant.
 >
-> PLAYS AT YOUR PACE
-> The other seven seats are warbands real players built in their own games. Nobody has to be online with you, so there is no waiting on a slow opponent and no penalty for putting the phone down mid-game. Pick it back up on any device.
+> PLAY AT YOUR OWN PACE
+> Need a second to think? No problem! In a standard lobby you face snapshots of other players, so nobody is waiting on you.
+> • The clock stops at big thinking moments, like a Discover, the Runeforge or choosing an Ancient.
+> • The Gold Fuse holds your turn timer until you have spent a set amount of Gold. The fuse shortens as you climb the ranks.
+> • Out of time? You can still rearrange your board before the fight starts.
+> • Life getting in the way? Save and quit, then continue where you left off.
 >
-> BUILD SOMETHING BROKEN
-> • Tribes that reward going all in: Dragons, Kobolds, Dwarves, Undead and more
-> • Three of a kind fuse into a golden minion
-> • Runes that bend the rules of a whole game
-> • Quests that pay off if you can change your plan to finish them
-> • Heroes with their own powers, each asking for a different warband
+> THE RUNEFORGE
+> Powerful effects that transform your run. The forge opens twice a game with four game-changing (and sometimes breaking) runes. Don't like what you see? Spend your one refresh wisely.
 >
-> PLAY WITH FRIENDS
-> • Versus: live one-on-one and group games with a room code
-> • Duos: share a lobby with a teammate
-> • Watch friends' live games and replays of your own
+> THE ANCIENTS
+> Summon an Ancient to supercharge your hero power. There are six: Bonds, Death, Fortune, Genesis, Time and War. You choose from three, and each one changes how your hero plays.
 >
-> FAIR
-> • Free to play
-> • No ads
-> • No purchases. No advantage can be bought with real money
-> • The same game, account and ladder on phone and PC
+> MORE WAYS TO PLAY
+> • Versus: play your friends (or foes) head to head.
+> • Duos Versus: a 2v2 tag team faceoff. When one player falls, the other is tagged in to finish the combat.
+> • Ranked Duos: find a friend, share a rank and climb the ladder as a team.
+> • Learn: practice your way. Want unlimited Gold? Go for it!
 >
-> You can play as a guest straight away. Sign in with an email address if you want your progress on more than one device.
+> EVERYTHING IS TRACKED
+> Chart your rating over time, see your success with each hero, and open past games to study every board, including your opponents'.
 >
-> Questions or problems: support@projectascent.app
+> LIVE GAMES
+> Cheer on a friend or watch the hottest game as it happens, and earn Aether just by watching.
+>
+> FREE TO EARN AND UNLOCK
+> Every game earns you Aether, no matter how you place. Spend it in the Pack Shop on skins for your minions and heroes, hero attacks, card plates, portrait frames, emotes and titles. Aether cannot be bought with real money.
+>
+> No ads. No purchases. Your lobby is waiting.
+>
+> Questions or problems? support@projectascent.app
+
+**Screenshots** (1320 x 2868, in upload order, in `iphone-portrait/`; headlines by Mike, 2026-12-17)
+
+| File | Headline |
+|---|---|
+| `1-fight.jpg` | Build a dream board to outscale your opponents. |
+| `2-recruit.jpg` | Fast-paced recruiting. Async opponents. |
+| `3-packs.jpg` | Earn packs. Unlock skins. Just by playing. |
+| `4-ancients.jpg` | Summon Ancients to change your powers. |
+| `5-runes.jpg` | Select powerful runes that change everything. |
+| `6-discover.jpg` | Discover your game winner. |
+| `7-hits.jpg` | Watch combat at your preferred pace. |
 
 **Categories:** Primary Games > Strategy. Secondary Games > Card.
 
@@ -87,11 +104,8 @@ Alternates: `Eight players. One warband.` (27) · `The auto-battler that waits.`
 
 ## Checks to make before pasting
 
-- "Seven" in the subtitle and "up to seven" in the description are the warband size and the number of opponents;
-  confirm against `docs/GAME-RULES.md` if either changes.
-- The tribe list names tribes in the Cascades set (`packages/content/src/sets.ts`). The playable tribes change with the live set, so re-check at submission time.
-- "Watch friends' live games" and "Duos" must be reachable in the phone layout. If either is hidden on phones at
-  launch, delete its line.
-- "The same game, account and ladder on phone and PC" depends on signing in with the same email on both.
+- The description says a lobby has seven opponents, the Runeforge opens twice with four runes, and there are six Ancients with a choice of three: confirm against `docs/GAME-RULES.md` if any changes.
+- Versus, Duos Versus, Ranked Duos, Learn and Live Games must be reachable in the phone layout. If one is hidden on phones at launch, delete its line.
+- "No purchases" stops being true when paid cosmetics arrive (terms, section 3): update the promotional text, description and screenshots then.
 - Apple rejects descriptions that mention other platforms by brand. "PC" is normally fine; "Windows" and "Android"
   are not, in the Apple copy.

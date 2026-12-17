@@ -121,7 +121,7 @@ html[data-ph-side] .ph-sideconfirm { flex: none; margin: 0 0 calc(6 * var(--phu)
 html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm, html[data-ph-side][data-ph-side] .phk-btn.ph-sideconfirm > span { font-size: calc(26 * var(--phu)); }
 /* The side menu sits above the home's layers, so it dims and blurs itself; a tap on it falls through and closes the panel. */
 html[data-ph-side]:has(.ph-fcatch) .phsn { pointer-events: none; }
-html[data-ph-side]:has(.ph-fcatch) .phsn > * { filter: blur(calc(6 * var(--phu))); opacity: 0.4; }
+html[data-ph-side]:has(.ph-fcatch) .phsn > .phsn-tab { filter: blur(calc(6 * var(--phu))); opacity: 0.4; }
 html[data-ph-side] :is(.lbpage, .modepick.sb-host) > * { --safe-r: 0px; }
 /* THE PACK SHOP takes the whole screen, clear of the cut-outs, with its bar at thumb size and its own count and Close. */
 html[data-ph-side] .pks-top { height: 128px; padding: 0 calc(230px + var(--safe-r, 0px)) 0 calc(36px + var(--safe-l, 0px)); }

@@ -21,7 +21,7 @@ import '../fx/primitives';
 // so these tests prove the SCORE's dispatch/guard/timing wiring without depending on how the fx layer renders.
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => true) }));
 vi.mock('../fx/combatAnchors', () => ({ anchorsForUnits: vi.fn(() => ({ target: { x: 5, y: 7 } })) }));
-vi.mock('../felFire/felFireFx', () => ({ gasketLand: vi.fn(), gasketBodies: vi.fn(() => null) }));
+vi.mock('../felFire/felFireFx', () => ({ burnLand: vi.fn(), gasketLand: vi.fn(), gasketBodies: vi.fn(() => null) }));
 const mockGasketLand = vi.mocked(gasketLand);
 const mockGasketBodies = vi.mocked(gasketBodies);
 const mockPlayDef = vi.mocked(playDef);

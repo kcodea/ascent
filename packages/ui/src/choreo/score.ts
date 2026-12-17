@@ -27,7 +27,7 @@ import { sfx } from '../sfx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
 import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
-import { gasketBodies, gasketLand } from '../felFire/felFireFx';
+import { burnLand, gasketBodies, gasketLand } from '../felFire/felFireFx';
 import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
@@ -1135,6 +1135,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         // beat, but the projectile itself is NOT played here — it launched a beat earlier from the dying body
         // (see `useCombatReplay`'s death handling), and this beat is held back so the damage lands when it
         // connects. So only SCHEDULE the play for the ordinary same-beat case.
+        // A thrown SCENE (Backdraft, R-FELFIRE-FX-01) is told its damage is up, so it bursts on this very frame.
+        if (binding.scene === 'burnthrough' && claimed.length > 0) at(cue, () => burnLand(claimed));
         if (!binding.launchOnDeath) {
           at(cue, () => {
             // The cast's own event carries no target (Bloodbinder emits one `sc` then a damage event per

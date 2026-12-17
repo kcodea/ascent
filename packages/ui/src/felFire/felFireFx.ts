@@ -3,8 +3,8 @@
  * gasket's attack?"* Two attacks, one drawing surface (`fireMesh.ts`), two pictures (`felFireDraw.ts`). This file owns
  * WHEN they play and everything that has to be given back.
  *
- * - Backdraft (`playBurnthrough`): launched a beat early, like every thrown hit. `BURN_IMPACT_MS` after launch its
- *   damage beat shows (`runeSpikeLead` in `useCombatReplay`).
+ * - Backdraft (`playBurnthrough`, then `burnLand`): launched a beat early, like every thrown hit. `BURN_IMPACT_MS` after
+ *   launch its damage beat shows (`runeSpikeLead` in `useCombatReplay`), and that beat bursts it.
  * - Gasket (`gasketInhale`, then `gasketLand`): the replay says when the next pass's damage will show; the pull, the
  *   quiet and the roar are fitted to that moment, and the pass's own beat lands it. If the beat comes early the roar is
  *   brought to its landing; if it comes late the fire waits on its last frame. Each Gilded pass has its own.
@@ -74,9 +74,9 @@ const centre = (r: RectLike, k: number): Pt => ({ x: (r.left + r.width / 2) / k,
 const leaving = (el: Element): boolean => !el.isConnected || el.classList.contains('dying') || el.querySelector(':scope > .dying') !== null;
 
 /** A transform the fire adds to a card, on top of whatever else moves it. It runs by itself, off the main thread. */
-function move(el: Element | null, frames: Keyframe[], ms: number, speed: number): Animation | null {
+function move(el: Element | null, frames: Keyframe[], ms: number, speed: number, fill: FillMode = 'none'): Animation | null {
   if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
-  try { return (el as HTMLElement).animate(frames, { duration: ms / speed, composite: 'add', easing: 'linear' }); } catch { return null; }
+  try { return (el as HTMLElement).animate(frames, { duration: ms / speed, composite: 'add', easing: 'linear', fill }); } catch { return null; }
 }
 const unitEl = (uid: string): Element | null => document.querySelector(unitSelector(uid));
 const cardOf = (el: Element): Element => el.querySelector('.card') ?? el;
@@ -113,12 +113,20 @@ export function burnThrough(from: string | null, targets: readonly string[], gon
   playBurnthrough(src ?? gone ?? null, targets.map(unitEl).filter((el): el is Element => el !== null), speed);
 }
 
-/** When Backdraft's hit lands, from launch (ms at 1x). */
+/** When Backdraft's hit is due, from launch (ms at 1x). */
 export const BURN_IMPACT_MS: number = BURN.impact;
-/** The struck card's moves, sampled once. */
-let burnFrames: Keyframe[] | null = null;
+/** The struck card's moves, sampled once: it trembles as it burns, then the burst kicks it. */
+const poses = (from: number, to: number): Keyframe[] => Array.from({ length: 25 }, (_, i) => {
+  const q = burnPose(from + ((to - from) * i) / 24);
+  return { transform: i === 24 && to === BURN.end ? 'translate(0px, 0px) scale(1)' : `translate(${q.x.toFixed(2)}px, ${q.y.toFixed(2)}px) scale(${q.s.toFixed(4)})` };
+});
+let trembleFrames: Keyframe[] | null = null;
+let burstFrames: Keyframe[] | null = null;
+/** The embers on their way: each lands when its damage shows. */
+const burning = new Set<{ targets: readonly Element[]; land: () => void }>();
 
-/** Burn each target open. `from` is Backdraft's card, or where it stood (null: the ember falls on the target). */
+/** Burn each target open. `from` is Backdraft's card, or where it stood (null: the ember falls on the target). The burst
+ *  waits for `burnLand`, so the hit, the number and the Health change are one moment however late the beat is. */
 export function playBurnthrough(from: RectLike | null, targets: readonly Element[], speed = 1): void {
   if (!usable(speed) || targets.length === 0) return;
   const rects = targets.map((el) => el.getBoundingClientRect());
@@ -127,22 +135,42 @@ export function playBurnthrough(from: RectLike | null, targets: readonly Element
   const S = from && from.width > 0 ? centre(from, k) : { x: hits[0]!.x, y: hits[0]!.y - 260 };
   const stage = pool.pop() ?? new FireStage();
   stage.mount(k);
-  burnFrames ??= Array.from({ length: 49 }, (_, i) => {
-    const q = burnPose((i / 48) * BURN.end);
-    return { transform: i === 48 ? 'translate(0px, 0px) scale(1)' : `translate(${q.x.toFixed(2)}px, ${q.y.toFixed(2)}px) scale(${q.s.toFixed(4)})` };
-  });
-  const moves = targets.map((el) => move(cardOf(el), burnFrames!, BURN.end, speed));
-  let t = 0;
-  run(stage, speed, BURN.end, moves, (dt) => {
-    t += dt;
+  trembleFrames ??= poses(0, BURN.impact - 0.01);
+  burstFrames ??= poses(BURN.impact, BURN.end);
+  const moves: Array<Animation | null> = targets.map((el) => move(cardOf(el), trembleFrames!, BURN.impact, speed, 'forwards'));
+  let t = 0, hit = false, late = 0;
+  const me = {
+    targets,
+    land: (): void => {
+      hit = true; t = BURN.impact; burning.delete(me);
+      for (const a of moves) a?.cancel();
+      for (const el of targets) if (!leaving(el)) moves.push(move(cardOf(el), burstFrames!, BURN.end - BURN.impact, speed));
+    },
+  };
+  burning.add(me);
+  let seen = false;
+  run(stage, speed, BURN.end + LATE_MS, moves, (dt) => {
+    if (hit && !seen) { seen = true; benchLanded('backdraft'); } else t += dt; // the burst's first frame is drawn at its brightest
+    if (!hit && t >= BURN.impact) { // the damage is not up yet: the card holds, burnt open
+      late += t - BURN.impact;
+      t = BURN.impact - 0.01;
+      if (late > LATE_MS) return false;
+    }
     if (t >= BURN.end) return false;
     for (let i = 0; i < hits.length; i++) {
       const h = hits[i]!;
-      if (h.close < 1 && t > BURN.impact && leaving(targets[i]!)) h.close = Math.min(1, h.close + dt / 110); // its minion died: the hole shuts with it
+      if (h.close < 1 && hit && leaving(targets[i]!)) h.close = Math.min(1, h.close + dt / 110); // its minion died: the hole shuts with it
       drawBurnthrough(stage.over.buf, stage.under.buf, t, S, h, i);
     }
     return true;
-  });
+  }, () => { burning.delete(me); });
+}
+
+/** Backdraft's damage on these minions is on screen now: burst every ember that was flying at one of them. */
+export function burnLand(uids: readonly string[]): void {
+  if (burning.size === 0) return;
+  const els = new Set(uids.map(unitEl));
+  for (const b of [...burning]) if (b.targets.some((el) => els.has(el))) b.land();
 }
 
 // ───────────────────────────────────────────── GASKET ─────────────────────────────────────────────
@@ -186,25 +214,26 @@ function startPass(key: string, b: GasketBodies, landIn: number, speed: number, 
   const scene = { S: centre(sr, k), victims: vr.map((r) => centre(r, k)), spared: b.spared.map((el) => centre(el.getBoundingClientRect(), k)) };
   const stage = pool.pop() ?? new FireStage();
   stage.mount(k);
-  let plan = gasketPlan(landIn), t = landed ? plan.land : 0, hit = landed, late = 0;
+  let plan = gasketPlan(landIn), t = landed ? plan.land : 0, hit = landed, late = 0, drawn = !landed;
   const moves: Array<Animation | null> = [];
   if (!landed) {
-    // Gasket swells as it fills, holds through the quiet, then kicks out with the roar.
-    const len = plan.land + 320, at = (ms: number): number => Math.min(1, Math.max(0, ms / len));
+    // One motion: Gasket swells as it fills, holds through the quiet, kicks out with the roar and settles. It must be
+    // still again before the breath after the pass ends (200 ms): its own strike moves the whole minion then.
+    const len = plan.land + 170, at = (ms: number): number => Math.min(1, Math.max(0, ms / len));
     moves.push(move(cardOf(b.source), [
       { offset: 0, transform: 'scale(1)' }, { offset: at(plan.pullFrom), transform: 'scale(1)', easing: 'ease-in' },
       { offset: at(plan.quietFrom), transform: 'scale(1.09)' }, { offset: at(plan.roarFrom), transform: 'scale(1.07)', easing: 'ease-out' },
-      { offset: at(plan.roarFrom + 50), transform: 'scale(1.17)', easing: 'ease-in-out' }, { offset: at(plan.land + 130), transform: 'scale(0.98)', easing: 'ease-in-out' },
+      { offset: at(plan.roarFrom + 50), transform: 'scale(1.17)', easing: 'ease-in-out' }, { offset: at(plan.land + 70), transform: 'scale(0.985)', easing: 'ease-in-out' },
       { offset: 1, transform: 'scale(1)' },
     ], len, speed));
   }
   const me = {
     retime: (ms: number): void => { if (!hit) { plan = gasketPlan(ms); t = 0; late = 0; } },
-    land: (): void => { hit = true; t = plan.land; pending.delete(key); },
+    land: (): void => { hit = true; t = plan.land; drawn = false; pending.delete(key); },
   };
   if (!landed) pending.set(key, me);
   run(stage, speed, landIn + LATE_MS + GASKET_TAIL, moves, (dt) => {
-    t += dt;
+    if (hit && !drawn) { drawn = true; benchLanded('gasket'); } else t += dt; // the landing frame itself is drawn
     if (!hit && t >= plan.land) { // the damage is not up yet: wait on the last frame before it
       late += t - plan.land;
       t = plan.land - 0.01;
@@ -222,6 +251,7 @@ export function clearFelFire(): void {
   for (const end of [...live]) end();
   live.clear();
   pending.clear();
+  burning.clear();
 }
 
 let warmed = false;
@@ -252,4 +282,9 @@ export function warmFelFire(): void {
 // DEV / perf bench: how many plays are on screen. Stripped from player builds.
 if ((import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') && typeof window !== 'undefined') {
   (window as unknown as { __ffLive?: () => number }).__ffLive = felFireLive;
+}
+/** Bench only: when a fire's landing frame was drawn, to hold against the number's own frame. */
+function benchLanded(what: string): void {
+  if (import.meta.env.VITE_PERF_BENCH !== '1') return;
+  ((window as unknown as { __ffLands?: Array<[string, number]> }).__ffLands ??= []).push([what, performance.now()]);
 }

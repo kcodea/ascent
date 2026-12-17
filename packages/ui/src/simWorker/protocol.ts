@@ -5,14 +5,15 @@
  * reference are NOT posted: the worker imports them itself, from the same modules the main thread uses.
  */
 import type { BoardSnapshot, CombatOdds, CombatOddsInput, StrengthScore } from '@game/sim';
+import type { SetId } from '@game/content';
 
 /** One odds probe: `createOddsProbe(input, seed, wave, sims, cap)`, run to the end. */
 export interface OddsRequest { input: CombatOddsInput; seed: number; wave: number; sims: number; cap: number }
 
 export type SimWorkerRequest =
   | { t: 'hello' }
-  /** Load the strength reference now (its own chunk), so the first board is scored without waiting on it. */
-  | { t: 'warm' }
+  /** Load the strength reference of `setId` now (its own chunk; absent = Set 2's), so the first board is scored without waiting on it. */
+  | { t: 'warm'; setId?: SetId }
   | ({ t: 'odds'; id: number } & OddsRequest)
   /** `ref: 'rounds'` scores against the Mid Game set (100 boards of the board's round, fought once each) instead of
    *  the v2 reference. Absent = the v2 reference, exactly as before. */

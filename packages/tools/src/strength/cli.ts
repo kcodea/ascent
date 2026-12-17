@@ -16,13 +16,15 @@
  *
  *  ref --v2      build the CANDIDATE v2 reference from the live window (strength v2 design 2026-11-16) into
  *                packages/tools/.cache (never committed, never read by the game).
+ *  refs --set    both references of a young Location (Cascades: set5), from its own recorded games only, written where
+ *                the game reads them (R-STRENGTH-SET-01). `rescore` then covers every set in STRENGTH_SETS.
  *  measure --v2  the live window under the v2 rules: carry-forward ranking, the drift alarm, the peak-cap table.
  *  validate      v2 board percentiles against real lobby fights (who actually won).
  *  roundscores   fight every recorded board of rounds 1 to 15 against the 100 random boards of its round and write
  *                the SQL an OWNER applies (the round score migration with the backfill inside); then what each medal
  *                can seat under the Mid Game and Final Board caps (R-LOBBY-23). `--all` scores every game.
  *  rescore       after a release: fetch, score every LIVE board with the checked-out rules and write an UPDATE for
- *                only the rows whose stored score moved (default supabase/backfill/rescore.sql; `--out <file>`,
+ *                only the rows whose stored score moved, every set unless `--set <id>` (default supabase/backfill/rescore.sql; `--out <file>`,
  *                `--label <text>`). No file when nothing changed. Ship Ascent runs it (R-STRENGTH-RESCORE-01).
  *
  * Nothing here writes to the backend.
@@ -30,7 +32,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
-  loadStrengthReference, createStrengthProbe, percentileOf,
+  STRENGTH_SETS, type StrengthSetId, loadStrengthReference, createStrengthProbe, percentileOf,
   OPPONENT_POOL, registerOpponentRuns, createRunLobby, resetLobbyDrivers, playableHeroes, strengthBandForDivision,
   runAverageOf, runWeightedAverageOf, runPercentileOf, runFinalStrengthOf, type RunStrengthHistogramEntry, type StrengthReference, type StrengthHistogramEntry, STRENGTH_BANDS,
   bandSteps, inStrengthBand, type StrengthBand, MAX_SEATS_PER_PLAYER, RANK_MEDALS, type RankMedal,
@@ -38,7 +40,7 @@ import {
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET } from './refBuild';
-import { backfillV2, buildReferenceV2, measureV2, rescore, validate, buildRoundSets } from './cliV2';
+import { backfillV2, buildReferenceV2, measureV2, rescore, validate, buildRoundSets, buildSetReferences } from './cliV2';
 import { roundScores } from './roundScoresCli';
 
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
@@ -311,6 +313,10 @@ if (cmd === 'fetch') {
   // The v1 reference is frozen history; only a v2 CANDIDATE can be built (strength v2, 2026-11-16).
   if (!v2) { console.error('`ref` needs --v2: it builds a candidate reference in the tool cache'); process.exit(1); }
   await buildReferenceV2();
+} else if (cmd === 'refs') {
+  const set = process.argv[process.argv.indexOf('--set') + 1];
+  if (!process.argv.includes('--set') || !set || !(set in STRENGTH_SETS)) { console.error('`refs` needs --set <id>, a set listed in STRENGTH_SETS'); process.exit(1); }
+  await buildSetReferences(set as StrengthSetId);
 } else if (cmd === 'roundsets') await buildRoundSets();
 else if (cmd === 'roundscores') await roundScores(process.argv.includes('--all'));
 else if (cmd === 'backfill') await backfillV2();
@@ -318,5 +324,7 @@ else if (cmd === 'measure') await (v2 ? measureV2() : measure());
 else if (cmd === 'validate') await validate();
 else if (cmd === 'rescore') {
   const opt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
-  await rescore(opt('--out'), opt('--label') ?? '');
-} else { console.error('usage: npm run strength -- <fetch|ref --v2|roundsets|roundscores [--all]|backfill|measure [--v2]|validate|rescore [--out <file>] [--label <text>]>'); process.exit(1); }
+  const set = opt('--set');
+  if (set && !(set in STRENGTH_SETS)) { console.error(`--set ${set} is not listed in STRENGTH_SETS`); process.exit(1); }
+  await rescore(opt('--out'), opt('--label') ?? '', set as StrengthSetId | undefined);
+} else { console.error('usage: npm run strength -- <fetch|ref --v2|refs --set <id>|roundsets|roundscores [--all]|backfill|measure [--v2]|validate|rescore [--set <id>] [--out <file>] [--label <text>]>'); process.exit(1); }

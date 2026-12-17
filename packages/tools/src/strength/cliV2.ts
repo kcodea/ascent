@@ -8,16 +8,16 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname } from 'node:path';
 import {
   createStrengthProbe, runLongEnough, STRENGTH_BANDS, RANK_MEDALS, bandVersionLabel, lastReferenceRound, loadStrengthReference, scoreBoard,
-  ROUND_SET_BOARDS, ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, MID_GAME_ROUNDS, finalBoardRoundOf, midGameStrengthOf, roundWinsOf, loadRoundSets,
+  STRENGTH_SETS, STRENGTH_REF_LAST_ROUND, type StrengthSetId, ROUND_SET_BOARDS, ROUND_SETS_LAST_ROUND, ROUND_SETS_VERSION, MID_GAME_ROUNDS, finalBoardRoundOf, midGameStrengthOf, roundWinsOf, loadRoundSets,
   type BoardSnapshot, type StrengthReference,
 } from '@game/sim';
 import { ROUND_SETS_WINDOW, drawRandomKeys, newestRuns, roundSetSeed, shareOfTopOwner } from './roundSets.lib';
-import { getAll, liveRunsOf, loadLivePool, type LiveRun } from './livePool';
+import { getAll, liveRunsOf, loadLivePool, type LivePool, type LiveRun } from './livePool';
 import { SET, roundRobin, trimForReference } from './refBuild';
 import { pickReferenceIndices, referenceBuckets, REF_PICK_V2 } from './refPick.lib';
 import { driftOf, inBandV2, peakCapRows, rateRunsV2, rawRoundsOfRun, seatsOf, type RawRound, type RunV2 } from './measureV2.lib';
 import { gapCalibration, rateFights, runRecords, type FightRow } from './validate.lib';
-import { applyV2Sql, backfillRowsOfRun, backfillV2Sql, rescoreSql, rescoreSummary, rowsThatChanged, type BackfillRow, type StoredScore } from './backfillV2.lib';
+import { applyV2Sql, backfillRowsOfRun, backfillV2Sql, rescoreSql, rescoreSummary, rowsThatChanged, type BackfillRow, type RescorePart, type StoredScore } from './backfillV2.lib';
 import { roundRowsThatChanged, roundScoreRowsOfRun, type RoundScoreRow, type StoredRoundScore } from './roundScores.lib';
 
 export const REF_V2_VERSION = 'set2-v2';
@@ -152,6 +152,59 @@ export async function buildRoundSets(): Promise<void> {
   for (const end of [...finalsByEnd.keys()].sort((a, b) => a - b)) {
     const xs = finalsByEnd.get(end)!;
     console.log(`  ended on round ${end === 16 ? '16+ (scored at 15)' : String(end)}: ${xs.length} games, median ${q(xs, 0.5)}`);
+  }
+}
+
+/** Where a Location's own two reference files live (Set 2's predate this and keep their names). */
+export const setReferenceFiles = (set: StrengthSetId): { ref: string; rounds: string } => ({
+  ref: `packages/sim/src/lobby/strengthReference.${STRENGTH_SETS[set].version.replace('-', '.')}.json`,
+  rounds: `packages/sim/src/lobby/strengthReference.rounds.${set}.v1.json`,
+});
+
+/**
+ * `refs --set <id>`: BOTH references of a young Location, from its own recorded games only (owner 2026-12-17: "only
+ * score cascades boards against cascades boards"; R-STRENGTH-SET-01). Every round 1 to 15 keeps its own boards:
+ *  - the board reference: up to 40 a round, 4 fights each, picked as Set 2's are; round 15 also takes later rounds' boards;
+ *  - the round sets: up to 100 random boards of the round, one a game, one fight each.
+ * A round with fewer boards fights them again with new dice (`repeatTo`), so a score is always out of 160 and 100.
+ * Build again, with new version names, once the Location has the games for full sets. Reads only; writes the two files.
+ */
+export async function buildSetReferences(set: StrengthSetId): Promise<void> {
+  if (set === SET) throw new Error('Set 2 has its own commands: ref --v2 and roundsets');
+  const body = newestRuns((await loadLivePool()).runs.filter((r) => r.eligible && r.setId === set && runLongEnough(lastRoundOf(r))), ROUND_SETS_WINDOW);
+  const { version, rounds: roundsVersion } = STRENGTH_SETS[set];
+  const ref: StrengthReference = { version, setId: set, fightsPerRef: 4, repeatTo: REF_PICK_V2.total, waves: {} };
+  const sets: StrengthReference = { version: roundsVersion, setId: set, fightsPerRef: 1, drawPoints: 1, repeatTo: ROUND_SET_BOARDS, waves: {} };
+  console.log(`${set}: ${body.length} games, ${shareOfTopOwner(body.map(ownerOf)).distinct} players`);
+  for (let round = 1; round <= STRENGTH_REF_LAST_ROUND; round++) {
+    const byKey = new Map<string, { snap: BoardSnapshot; owner: string | null }>();
+    const list: { key: string; snap: BoardSnapshot; owner: string | null }[] = [];
+    for (const r of body) {
+      const seen = new Set<number>();
+      for (const b of r.boards) {
+        if (seen.has(b.wave) || (round === STRENGTH_REF_LAST_ROUND ? b.wave < round : b.wave !== round)) continue;
+        seen.add(b.wave);
+        if (minionsOf(b.snapshot) === 0) continue;
+        const key = `${r.key}|${b.wave}`;
+        list.push({ key, snap: b.snapshot, owner: ownerOf(r) });
+        if (b.wave === round) byKey.set(key, { snap: b.snapshot, owner: ownerOf(r) });
+      }
+    }
+    if (!byKey.size) throw new Error(`round ${round}: ${set} has no recorded board yet`);
+    list.sort((a, b) => a.key.localeCompare(b.key));
+    const rr = roundRobin(list.map((x) => x.snap), round, set);
+    const order = list.map((x, k) => ({ ...x, s: rr[k]! })).sort((x, y) => x.s - y.s || x.key.localeCompare(y.key));
+    ref.waves[String(round)] = pickReferenceIndices(order.map((x) => x.owner), REF_PICK_V2).map((k) => trimForReference(order[k]!.snap));
+    const picked = drawRandomKeys([...byKey.keys()], ROUND_SET_BOARDS, roundSetSeed(roundsVersion, round));
+    sets.waves[String(round)] = picked.map((k) => trimForReference(byKey.get(k)!.snap));
+    const share = shareOfTopOwner(picked.map((k) => byKey.get(k)!.owner));
+    console.log(`round ${String(round).padStart(2)}: ${ref.waves[String(round)]!.length} reference boards, ${picked.length} in the round set (the largest player holds ${Math.round(share.top * 100)}%)`);
+  }
+  const files = setReferenceFiles(set);
+  for (const [file, data] of [[files.ref, ref], [files.rounds, sets]] as const) {
+    const text = JSON.stringify(data);
+    writeFileSync(file, text);
+    console.log(`wrote ${file} (${Math.round(text.length / 1024)} KB)`);
   }
 }
 
@@ -296,11 +349,26 @@ export const RESCORE_OUT = 'supabase/backfill/rescore.sql';
  * writes no file (and removes a stale one, so an old file is never applied by mistake). Never writes to the backend.
  * Runs outside the window are left alone: they are never seated or ranked (`backfill` covers the whole pool).
  */
-export async function rescore(out: string = RESCORE_OUT, label = ''): Promise<void> {
+export async function rescore(out: string = RESCORE_OUT, label = '', only?: StrengthSetId): Promise<void> {
   const pool = await loadLivePool(true);
-  const ref = await loadStrengthReference();
+  if (existsSync(out)) rmSync(out);
+  const parts: { strength: RescorePart<BackfillRow>; round: RescorePart<RoundScoreRow> }[] = [];
+  for (const set of only ? [only] : Object.keys(STRENGTH_SETS) as StrengthSetId[]) parts.push(await rescoreSet(pool, set));
+  const changed = parts.filter((p) => p.strength.rows.length || p.round.rows.length);
+  if (!changed.length) {
+    console.log('RESCORE: every stored score already matches the current rules. Nothing to apply.');
+    return;
+  }
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, rescoreSql(changed.map((p) => p.strength), changed.map((p) => p.round), label));
+  console.log(`RESCORE: wrote ${out}. An OWNER applies it (nothing was written to the backend).`);
+}
+
+/** One Location's part of the re-score: its live boards against its own references (R-STRENGTH-SET-01). */
+async function rescoreSet(pool: LivePool, set: StrengthSetId): Promise<{ strength: RescorePart<BackfillRow>; round: RescorePart<RoundScoreRow> }> {
+  const ref = await loadStrengthReference(set);
   const lastRef = lastReferenceRound(ref);
-  const runs = liveRunsOf(pool, SET);
+  const runs = liveRunsOf(pool, set);
   const rows: BackfillRow[] = [];
   const stored = new Map<string, StoredScore>();
   let fights = 0;
@@ -309,17 +377,17 @@ export async function rescore(out: string = RESCORE_OUT, label = ''): Promise<vo
     const first = new Map<number, BoardSnapshot>();
     for (const b of run.boards) { if (!first.has(b.wave)) first.set(b.wave, b.snapshot); if (b.stored) stored.set(b.rowId, b.stored); }
     rows.push(...backfillRowsOfRun(run.boards.map((b) => ({ rowId: b.rowId, wave: b.wave, minions: minionsOf(b.snapshot) })), lastRef, ref.version, (boardWave, atRound) => {
-      const s = scoreBoard({ ...first.get(boardWave)!, wave: boardWave, setId: SET }, ref, atRound);
+      const s = scoreBoard({ ...first.get(boardWave)!, wave: boardWave, setId: set }, ref, atRound);
       if (s) fights += s.fights;
       return s ? { raw: s.raw, refWave: s.wave } : null;
     }));
   }
-  console.log(`re-scored ${runs.length} live runs, ${rows.length} boards, ${fights} fights in ${Math.round((performance.now() - t0) / 1000)} s`);
+  console.log(`${set}: re-scored ${runs.length} live runs, ${rows.length} boards, ${fights} fights in ${Math.round((performance.now() - t0) / 1000)} s`);
   const changed = rowsThatChanged(rows, stored, ref.version);
 
   // THE ROUND SCORES (R-LOBBY-23): each board of rounds 1 to 15 against the 100 boards of its round. The medal limits
   // read the Mid Game and Final Board Strength made from these, so they go stale after a balance change the same way.
-  const sets = await loadRoundSets();
+  const sets = await loadRoundSets(set);
   const roundRows: RoundScoreRow[] = [];
   const storedRound = new Map<string, StoredRoundScore>();
   let roundFights = 0;
@@ -328,7 +396,7 @@ export async function rescore(out: string = RESCORE_OUT, label = ''): Promise<vo
     const first = new Map<number, BoardSnapshot>();
     for (const b of run.boards) { if (!first.has(b.wave)) first.set(b.wave, b.snapshot); if (b.storedRound) storedRound.set(b.rowId, b.storedRound); }
     roundRows.push(...roundScoreRowsOfRun(run.boards.map((b) => ({ rowId: b.rowId, wave: b.wave, minions: minionsOf(b.snapshot) })), ROUND_SETS_LAST_ROUND, (round) => {
-      const s = scoreBoard({ ...first.get(round)!, wave: round, setId: SET }, sets);
+      const s = scoreBoard({ ...first.get(round)!, wave: round, setId: set }, sets);
       if (s) roundFights += s.fights;
       return roundWinsOf(s, round, sets.version);
     }));
@@ -336,19 +404,12 @@ export async function rescore(out: string = RESCORE_OUT, label = ''): Promise<vo
   console.log(`round scores: ${roundRows.filter((r) => r.wins !== null).length} boards, ${roundFights} fights in ${Math.round((performance.now() - t1) / 1000)} s`);
   const roundChanged = roundRowsThatChanged(roundRows, storedRound, sets.version);
 
-  if (existsSync(out)) rmSync(out);
-  if (!changed.length && !roundChanged.length) {
-    console.log('RESCORE: every stored score already matches the current rules. Nothing to apply.');
-    return;
-  }
   const sum = rescoreSummary(changed, stored, ref.version);
   let roundLargest = 0;
   for (const r of roundChanged) { const s = storedRound.get(r.rowId); if (r.wins !== null && s?.wins != null && s.ref === sets.version) roundLargest = Math.max(roundLargest, Math.abs(r.wins - s.wins)); }
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, rescoreSql({ version: ref.version, rows: changed }, { version: sets.version, rows: roundChanged }, label));
-  console.log(`RESCORE: strength: ${changed.length} of ${rows.length} board rows changed: ${sum.moved} moved (the largest by ${(sum.largest * 100).toFixed(1)} points of win rate), ${sum.newlyScored} had no current score, ${sum.carriedOnly} differ only in a carried score.`);
-  console.log(`RESCORE: round scores: ${roundChanged.length} of ${roundRows.length} board rows changed (the largest by ${roundLargest} fights of 100).`);
-  console.log(`RESCORE: wrote ${out}. An OWNER applies it (nothing was written to the backend).`);
+  console.log(`RESCORE ${set}: strength: ${changed.length} of ${rows.length} board rows changed: ${sum.moved} moved (the largest by ${(sum.largest * 100).toFixed(1)} points of win rate), ${sum.newlyScored} had no current score, ${sum.carriedOnly} differ only in a carried score.`);
+  console.log(`RESCORE ${set}: round scores: ${roundChanged.length} of ${roundRows.length} board rows changed (the largest by ${roundLargest} fights of 100).`);
+  return { strength: { version: ref.version, rows: changed }, round: { version: sets.version, rows: roundChanged } };
 }
 
 export async function validate(): Promise<void> {

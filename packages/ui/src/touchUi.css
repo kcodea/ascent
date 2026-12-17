@@ -336,9 +336,9 @@ html[data-touch-ui][data-touch-small][data-phone-zoom]:not([data-pz-strip]) .row
 /* A long name takes two lines, growing up over the art so nothing under it moves. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname[data-two] { height: calc(42 * var(--u)); margin-top: calc(-15 * var(--u)); font-size: calc(16 * var(--u)); border-radius: calc(12 * var(--u)); text-align: center; white-space: normal; line-height: 1.05; }
 /* What it does, above it while you hold it or aim it, in words the size of a card's. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 300px; max-width: none; box-sizing: border-box; padding: 10px 14px 12px; font-size: 26px; line-height: 1.14; text-align: left; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 300px; max-width: none; box-sizing: border-box; padding: 0.38em 0.54em 0.46em; font-size: calc(var(--atip-z-body) * 1.514); line-height: 1.14; text-align: left; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip { opacity: 1; transition-delay: 0s; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 29px; line-height: 1.1; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 1.12em; line-height: 1.1; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > .herotip-rule + .herotip-rule { display: none; } /* the uses are on its corner */
 @media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar:has(.equipslot.armed) { z-index: 43; } } /* over the Tier gem and the runes, as a held one is */
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 21.5% -23px; scale: 1.43; } /* 21.5% = half of 1.43 - 1: centred under the portrait however wide the plate is (with Armor, without, one digit) */

@@ -70,7 +70,7 @@ describe('R-PHONE-EQUIP-01: your Equipment beside your runes', () => {
   it('never moves the runes', () => { expect(rulesOf(css, '.equipslot', '.questbadges')).toBe(''); });
   it('what it does shows while it is aimed, larger than on a computer', () => {
     expect(rulesOf(css, PHONE, '.equipslot.armed > .herotip')).toContain('opacity: 1');
-    expect(rulesOf(css, PHONE, '.equipslot > .herotip')).toContain('font-size: 26px');
+    expect(rulesOf(css, PHONE, '.equipslot > .herotip')).toContain('font-size: calc(var(--atip-z-body)');
   });
   it('has a seat on a phone with no room beside the runes', () => { expect(rulesOf(css, ':not([data-pz-strip])', '.heropanel.equipslot')).toContain('translate:'); });
 });

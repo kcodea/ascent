@@ -1342,6 +1342,15 @@ R-PERF-HOVER-SUBJECT-01).
 - **Split one action before optimising it**: `npm run perf:apm -- --per-action --per-action-trace` gives each action's
   script / style / layout / paint, elements restyled and renders.
 
+## 3t. The Tier badge glow, 2026-12-16: an effect on every high Tier card has to hold still
+
+Numbers: `docs/devlog/2026-12-16-static-tier-glow.md` (R-TIER-AURA-01).
+
+- **"Only opacity and transform" did not make it free.** Up to 24 motes per card, two animations and one layer each, plus
+  two breathing glows, took the late-game Shop from 12.2% late frames to 18.9%. Holding the light still gave nearly all of it back.
+- **Count animations times cards on screen.** One moving copy (the Summary gem) is fine; a copy per card is not (§3p).
+- `tierAura.test.tsx` fails if a card's glow rule gets an `animation` or `will-change`.
+
 ## 4. Established anti-patterns (don't reintroduce these)
 
 These are the rules the audits surfaced; the codebase already follows them — keep it that way.

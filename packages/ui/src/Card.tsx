@@ -507,37 +507,10 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
 
 /**
  * THE TIER AURA (owner 2026-12-02, R-TIER-AURA-01): light behind the tier shield from Tier 5 up, after the pack
- * opening's rip glow and its motes. Tier 5 is a faint breathing glow; Tier 6 glows more and sends a few faint motes
- * up; Tier 7 is brighter, prismatic in the Ancient colours, with more motes. Static markup: every mote's lane, delay
- * and pace is fixed here (not random), and the stylesheet animates transform / opacity only (styles.css "TIER AURA").
+ * opening's rip glow. Tier 5 is faint, Tier 6 stronger, Tier 7 brighter with a prismatic ring in the Ancient colours.
+ * STATIC since 2026-12-16 (owner: "Go to static"): no breathing, no spin, no motes. The moving version cost about a
+ * third of the Shop's late frames. Never give it an animation or its own layer back (docs/performance.md 3t).
  */
-/** A constant stream (owner 2026-12-02: "i want the motes from t6 to be constantly streaming", "i want more motes"):
- *  `n` motes whose starts are spread evenly through the cycle (mote i is already i/n of the way through it when the card
- *  appears, via a NEGATIVE delay), each in its own lane, at a pace within `t` ± 0.4 s. Deterministic, so every card of a
- *  tier streams the same way. */
-/** Start lanes across the middle of the shield (they emerge from BEHIND it), alternating sides, each pushing out its own
- *  distance `o` (card widths) before it rises (owner 2026-12-02: "billow out to the left and right of the shield and then
- *  travel upwards"). */
-const LANES = [44, 56, 40, 60, 48, 52, 36, 64, 46, 54, 42, 58, 38, 62, 50, 50];
-const REACH = [0.12, 0.15, 0.1, 0.17, 0.13, 0.11, 0.16, 0.12, 0.14, 0.1, 0.15, 0.13, 0.11, 0.16, 0.12, 0.14];
-const streamMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number; s: number; o: number }[] =>
-  Array.from({ length: n }, (_, i) => {
-    const pace = Math.round((t + 0.4 * Math.sin(i * 2.4)) * 100) / 100;
-    return { x: LANES[i % LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: i % colours, s: i % 2 ? 1 : -1, o: REACH[i % REACH.length]! };
-  });
-/** The TOP stream (owner 2026-12-02: "now include motes that stream from the top like before"): straight up from the
- *  shield's crest with a sway, alongside the side billow, its starts spread evenly through its own cycle. */
-const TOP_LANES = [34, 62, 46, 26, 74, 54, 40, 68];
-const topMotes = (n: number, t: number, colours: number): { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[] =>
-  Array.from({ length: n }, (_, i) => {
-    const pace = Math.round((t + 0.35 * Math.sin(i * 1.9 + 1)) * 100) / 100;
-    return { x: TOP_LANES[i % TOP_LANES.length]!, d: -Math.round((i / n) * pace * 100) / 100, t: pace, c: (i + 1) % colours, s: 0, o: 0, up: true };
-  });
-/** Exported for the Summary gem's aura (R-SUMMARY-GEM-01), which wears the Tier 6 aura in yellow. */
-export const TIER_MOTES: Record<number, readonly { x: number; d: number; t: number; c: number; s: number; o: number; up?: boolean }[]> = {
-  6: [...streamMotes(12, 3.0, 1), ...topMotes(6, 3.0, 1)],
-  7: [...streamMotes(16, 2.8, 3), ...topMotes(8, 2.8, 3)],
-};
 const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number; golden: boolean; tstyle: string }) {
   return (
     <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} data-tstyle={tstyle} aria-hidden="true">
@@ -545,9 +518,6 @@ const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number
       {/* the same glow again, ADDED on top: twice the light (owner 2026-12-02: "amplify the glow effects by 100%") */}
       <i className="ta-boost" />
       {tier >= 7 && <i className="ta-prism" />}
-      {(TIER_MOTES[tier] ?? []).map((m, i) => (
-        <i key={i} className={`ta-mote c${m.c}${m.up ? ' up' : ''}`} style={{ '--x': `${m.x}%`, '--d': `${m.d}s`, '--t': `${m.t}s`, '--s': m.s, '--o': m.o } as React.CSSProperties} />
-      ))}
     </span>
   );
 });

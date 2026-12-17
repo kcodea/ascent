@@ -30,10 +30,11 @@ describe('Ward break at the lunge contact', () => {
   });
 
   it('the lunge claims the result beat’s Ward breaks, and the result moment skips what was claimed', () => {
+    // `thrownWard`: Mirror Sheen draws that Ward's break itself, so no stock burst plays (R-MIRROR-TENDRIL-FX-01).
     const replay = readFileSync(join(__dirname, 'useCombatReplay.ts'), 'utf8');
     expect(replay).toContain('const hitIsThisSwing = !!hit && hit.start === cur.end && RESULT_TYPES.has(hit.primary.type);');
-    expect(replay).toContain("if (e?.type === 'shield') { wardTargets.push(e.target); contactWardIdxRef.current.add(i); }");
-    expect(replay).toContain('onShieldBreak: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return;');
+    expect(replay).toContain("if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }");
+    expect(replay).toContain('onShieldBreak: (uid, i) => { if (i !== undefined && (contactWardIdxRef.current.delete(i) || thrownWard(i))) return;');
     const score = readFileSync(join(__dirname, 'choreo', 'score.ts'), 'utf8');
     expect(score).toContain("if (e?.type === 'shield') ctx.onShieldBreak(e.target, i);");
   });

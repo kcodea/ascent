@@ -136,7 +136,7 @@ void main() {
 // white rim), so a flying piece is recognisably a piece of the Ward that was just on the card.
 const TEX_W = 390;
 const TEX_H = 465;
-const HEX_URL = '/fx/ward-hexsphere.svg';
+const HEX_URL = `${import.meta.env.BASE_URL}fx/ward-hexsphere.svg`;
 let shellCanvas: HTMLCanvasElement | null = null;
 
 function paintShell(canvas: HTMLCanvasElement, hex: HTMLImageElement | null): void {

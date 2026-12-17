@@ -8879,6 +8879,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/streamPlayback.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
+    id: 'R-REPLAY-SPEED-01',
+    title: 'A replay plays from 0.25x to 5x, and the speed applies to the fight and its effects too',
+    statement:
+      'The replay speed menu offers 0.25, 0.5, 1, 1.5, 2, 3 and 5. The chosen speed applies to the Shop and to the fight: a replayed fight runs at the viewer own combat speed times the menu speed, never past 5x. Below 1x the card and hit effects slow by the same amount, and the fight speed-up setting is off, so slow motion stays slow. Above 1x effects keep their authored pace. Closing the replay puts everything back to normal.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-17 (replay speed)', quote: 'can we add .25x speed to replays?' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayRate.ts; replay/replayPlayer.ts setReplaySpeed; Recruit.tsx combatSpeed; fx/playDef.ts; pixiFx.ts' },
+    ],
+    currentBehaviour: 'Since 2026-12-17. Before, the slowest speed was 0.5x, and a replayed fight ignored the menu: it ran at the viewer own combat speed with effects at normal speed.',
+    example: 'At 0.25x with a combat speed of 1, an attack that takes one second takes four, and its hit effect takes four times as long too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayRate.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-SPECTATE-EMOTE-02',
     title: 'Spectators see the watched player\'s emotes, live, where the player sees them',
     statement:
@@ -19867,6 +19882,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'has not been run in a real ship.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-STRENGTH-SET-01',
+    title: 'A recorded board is scored only against boards of its own Location',
+    statement:
+      'A recorded board\x27s strength score and round score are fought against frozen groups of real boards from the same '
+      + 'Location, and it is ranked only with that Location\x27s boards. A Cascades board is never scored against a board from '
+      + 'The Outskirts, or the other way round. A Location that has no groups of its own leaves its boards unscored.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-17', quote: 'our snapshot scoring seems to not be working for cascades, why is that?' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-17', quote: 'fix cascades scoring, only score cascades boards against cascades boards, though.' },
+      { kind: 'code', ref: 'fix/cascades-strength: boardStrength.ts (STRENGTH_SETS), strengthReference.set5.v1.json, strengthReference.rounds.set5.v1.json, supabase/migrations/2027-01-09-strength-per-set.sql' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-17. Until then the only groups were The Outskirts\x27, so no Cascades board had a score and no Cascades game fitted a medal. '
+      + 'The Cascades groups come from the 74 games recorded by that day, from 7 players, and one player made about half of the boards; the last rounds are thin '
+      + '(round 15 has 19 boards), so those boards are fought more than once with new dice. Draw them again under new version names when there are more games. '
+      + 'The stored scores need the migration and then the score file, both applied by an owner.',
+    example: 'A Cascades board from round 7 is fought 100 times against Cascades boards from round 7. An Outskirts board handed to the Cascades group gets no score.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/strengthSets.test.ts', 'packages/sim/src/lobby/strengthSets.db.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-TIER-BADGE-STYLE-01',

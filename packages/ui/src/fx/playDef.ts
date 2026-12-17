@@ -2,6 +2,7 @@
 import { Container, type Renderer } from 'pixi.js';
 import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
+import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
 import { partsUsedByLayers, readUnitPartPoints, withUnitParts, type UnitElementLike } from './anchorParts';
@@ -854,7 +855,7 @@ function playDefInner(
   const frameLabel = `fx:def:${def.id}`;
   removeUpdater = pixiFx.addUpdater((scaledMs) => {
     if (retired()) return; // same-frame snapshot re-entry — see `FxRetire.retired`
-    const dtMs = opts.realTime ? scaledMs / pixiFx.getTimeScale() : scaledMs;
+    const dtMs = opts.realTime ? scaledMs / pixiFx.getTimeScale() : scaledMs * fxSlowRate();
     wallMs += dtMs;
     perfMonitor.begin(frameLabel);
     try { player.update(dtMs); } finally { perfMonitor.end(); }

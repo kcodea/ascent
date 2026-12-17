@@ -20,8 +20,9 @@ export interface AttackCueCtx {
   advance: () => void;
   /** Set when a RALLY fires as this unit attacks → the lunge holds a beat at the top of the wind-up and calls
    *  this (flash the attacker's yellow Rally trigger pulse) before the strike. Absent = a normal swing.
-   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. */
-  onRallyPulse?: () => void;
+   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. It is told how long (real ms)
+   *  the wound-up pose is held from here, so an effect can be fitted to the beat that follows (Gasket's roar). */
+  onRallyPulse?: (holdMs: number) => void;
   /** How many times this attacker's Rally procced in this exchange (1 for the ordinary case, 2 for a gilded
    *  Echohorn). Each proc past the first needs its own pulse → sparkle pair, and they do not fit in the
    *  single-proc hold — so the wind-up stretches by one `RALLY_PROC_STRIDE_MS` per extra proc, keeping the
@@ -84,7 +85,7 @@ function defenderCounter(defender: Element | null): number {
 
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
-const RALLY_PAUSE_MS = 440;
+export const RALLY_PAUSE_MS = 440;
 
 /** The milestone tier the attacker's Attack badge SHOWS at contact (0..6, its `data-milestone`; see
  *  `choreo/statMilestones.ts`). Read from the DOM at impact time on purpose: the hit escalates with the badge

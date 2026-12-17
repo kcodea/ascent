@@ -10,7 +10,7 @@
  * that is what lets a `cancel` (a new fight began, the run ended) get in. The odds go first (the player reads them);
  * boards are scored in the order they were asked for.
  */
-import { createOddsProbe, createStrengthProbe, type OddsProbe, type StrengthProbe, type StrengthReference } from '@game/sim';
+import { createOddsProbe, createStrengthProbe, strengthSetOf, type StrengthSetId, type OddsProbe, type StrengthProbe, type StrengthReference } from '@game/sim';
 import type { SimWorkerReply, SimWorkerRequest } from './protocol';
 
 /** The longest one chunk computes before it yields to the message queue (ms). */
@@ -23,9 +23,10 @@ export interface SimWorkerHandlerDeps {
   /** Run `fn` as a later task, after any message already waiting. */
   defer(fn: () => void): void;
   now(): number;
-  loadReference(): Promise<StrengthReference>;
+  /** One Location's reference (R-STRENGTH-SET-01: a board is scored only against boards of its own set). */
+  loadReference(setId: StrengthSetId): Promise<StrengthReference>;
   /** The Mid Game set (`ref: 'rounds'` jobs). Without it such a job fails, and its caller scores it on the main thread. */
-  loadRoundSets?(): Promise<StrengthReference>;
+  loadRoundSets?(setId: StrengthSetId): Promise<StrengthReference>;
   chunkMs?: number;
 }
 
@@ -55,15 +56,25 @@ export function isCarriedV2(req: { atRound?: number; ref?: 'rounds' }): boolean 
 export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHandler {
   const jobs: Job[] = [];
   const chunkMs = deps.chunkMs ?? SIM_WORKER_CHUNK_MS;
-  /** One reference file: loaded once, on first need. Two exist: the v2 reference and the Mid Game set. */
+  /** One reference file: loaded once, on first need. Each Location has two: its reference and its round sets. */
   interface RefSlot { ref: StrengthReference | null; failed: string | null; loading: boolean; load: (() => Promise<StrengthReference>) | undefined }
-  const v2: RefSlot = { ref: null, failed: null, loading: false, load: deps.loadReference };
-  const mid: RefSlot = { ref: null, failed: deps.loadRoundSets ? null : 'no mid game reference in this worker', loading: false, load: deps.loadRoundSets };
+  const slots = new Map<string, RefSlot>();
+  const slotFor = (set: StrengthSetId, rounds: boolean): RefSlot => {
+    const key = `${set}|${rounds ? 'rounds' : 'v2'}`;
+    let slot = slots.get(key);
+    if (!slot) {
+      slot = rounds
+        ? { ref: null, failed: deps.loadRoundSets ? null : 'no mid game reference in this worker', loading: false, load: deps.loadRoundSets && ((): Promise<StrengthReference> => deps.loadRoundSets!(set)) }
+        : { ref: null, failed: null, loading: false, load: () => deps.loadReference(set) };
+      slots.set(key, slot);
+    }
+    return slot;
+  };
   let scheduled = false;
 
   type StrengthJob = Extract<Job, { kind: 'strength' }>;
-  const slotOf = (job: StrengthJob): RefSlot => (job.req.ref === 'rounds' ? mid : v2);
-  const loadRef = (slot: RefSlot = v2): void => {
+  const slotOf = (job: StrengthJob): RefSlot => slotFor(strengthSetOf(job.req.board.setId), job.req.ref === 'rounds');
+  const loadRef = (slot: RefSlot): void => {
     if (slot.ref || slot.failed !== null || slot.loading || !slot.load) return;
     slot.loading = true;
     slot.load().then((r) => { slot.ref = r; }, (e) => { slot.failed = messageOf(e); }).finally(() => { slot.loading = false; schedule(); });
@@ -121,7 +132,7 @@ export function createSimWorkerHandler(deps: SimWorkerHandlerDeps): SimWorkerHan
     onMessage(msg) {
       switch (msg.t) {
         case 'hello': deps.post({ t: 'ready' }); return;
-        case 'warm': loadRef(); return;
+        case 'warm': loadRef(slotFor(strengthSetOf(msg.setId), false)); return;
         case 'cancel': { const job = jobs.find((j) => j.id === msg.id); if (job) drop(job); return; }
         case 'odds':
           try { jobs.push({ kind: 'odds', id: msg.id, probe: createOddsProbe(msg.input, msg.seed, msg.wave, msg.sims, msg.cap) }); }

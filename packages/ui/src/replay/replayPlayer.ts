@@ -29,6 +29,7 @@ import { runBackgroundOdds } from '../simWorker/backgroundOdds';
 import { presentHeldDrop } from '../versus/spectate';
 import { noteReplayAuthor } from '../friends/friendsPrefs';
 import { currentUserId } from '../identity';
+import { clampReplaySpeed, setFxSlowRate } from './replayRate';
 import { seekStream, startStreamPlayback, stopStreamPlayback, streamFightShown } from './replayStreamPlayer';
 
 /** Shop-frame pacing bounds (before the speed divisor) — salvaged from the killed v1 driver. A FLOOR so a
@@ -771,7 +772,7 @@ function scheduleNext(myToken: number): void {
     };
     if (useGame.getState().combatReplayDone) { onDone(); return; }
     unsubCombat = useGame.subscribe((st) => { if (st.combatReplayDone && myToken === token) onDone(); });
-    timer = setTimeout(() => { if (myToken === token) { clearPending(); advance(myToken); } }, COMBAT_SAFETY_MS);
+    timer = setTimeout(() => { if (myToken === token) { clearPending(); advance(myToken); } }, COMBAT_SAFETY_MS / Math.min(1, speed)); // a slowed fight honestly takes longer
   } else {
     const next = frames[idx + 1];
     if (!next) {
@@ -830,7 +831,7 @@ function awaitEot(myToken: number): void {
   };
   if (eotPhase === 'done' || useGame.getState().replayEotDone === key) { onDone(); return; }
   unsubEot = useGame.subscribe((st) => { if (st.replayEotDone === key && myToken === token) onDone(); });
-  timer = setTimeout(() => { if (myToken === token) onDone(); }, EOT_SAFETY_MS);
+  timer = setTimeout(() => { if (myToken === token) onDone(); }, EOT_SAFETY_MS / Math.min(1, speed));
 }
 
 /**
@@ -858,6 +859,7 @@ export function startReplay(replay: ReplayV2, meta?: { authorName?: string; auth
   roundInfo = roundInfoOf(expanded, marks);
   idx = 0;
   speed = 1;
+  setFxSlowRate(1);
   playing = true;
   token += 1;
   // The recorded spectator stream (2026-10-22): played through the watch screen's pipeline on this replay's clock.
@@ -928,8 +930,9 @@ export function setReplaySpeed(v: number): void {
   if (!snapshot) return;
   markStepProgress(); // bank at the OLD speed first - the ledger converts real elapsed to source elapsed
   const combatAt = frames[idx]?.kind === 'combat' && playing ? replayClockMs() : null;
-  speed = Math.max(0.5, Math.min(5, v));
-  if (combatAt !== null) rebaseCombatClock(combatAt, speed); // a fight keeps its place on the clock // owner ruling 2026-08-19: the replay speed range is 0.5–5×
+  speed = clampReplaySpeed(v); // owner 2026-12-17: 0.25 to 5x (was 0.5)
+  setFxSlowRate(speed);
+  if (combatAt !== null) rebaseCombatClock(combatAt, speed); // a fight keeps its place on the clock
   patchSession({ speed });
   // Re-arm the current step at the new speed (a full step, not the remainder — a simplification that costs
   // at most one step of drift, invisible against the clamped pacing). A speed change mid-ghost lands the
@@ -1030,6 +1033,7 @@ export function endReplay(): void {
   if (!snapshot) return;
   token += 1;
   clearPending();
+  setFxSlowRate(1);
   const restore = snapshot;
   snapshot = null;
   frames = [];

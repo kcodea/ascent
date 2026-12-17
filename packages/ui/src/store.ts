@@ -134,7 +134,7 @@ import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced,
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
 import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
-import { ROUND_SETS_VERSION, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
+import { roundSetsVersionOf, strengthRefVersionOf, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
@@ -389,7 +389,7 @@ export interface ReplaySession {
   total: number;
   /** Playing vs paused. */
   playing: boolean;
-  /** Playback speed multiplier (0.5–10×). */
+  /** Playback speed multiplier (0.25–5×). */
   speed: number;
   /** The run round (`wave`) currently shown — for the progress label + the round rail's highlight. */
   round: number;
@@ -1821,7 +1821,7 @@ function matchDetailsOf(
       name: author, placement, selfBoard: finalBoard, selfCosmetics: finalBoard?.cosmetics ?? run.cosmetics ?? null, titleId, selfRunKey,
       selfAncient: ancientSnapshotOf(run) ?? null, // R-ANCIENTS-RELEASE-04: the picked Ancient rides the match record
       ...(selfStrength ? { selfStrength } : {}),
-      strengthHistogram: strengthHistogram(), // opponents' round strip: the same v2 board histogram the run-end strength reads
+      strengthHistogram: (setId) => strengthHistogram(setId ?? run.setId), // opponents' round strip: each board ranked among its own Location's
       // MID GAME STRENGTH and FINAL BOARD STRENGTH (R-RESULTS-STRENGTH-MID-01, -FINAL-01): what the background scorer has.
       midRounds: midGameRoundsOf(run.seed),
       finalWins: finalWinsOf(run.seed),
@@ -2113,7 +2113,7 @@ function commitResolvedAction(
         // The frozen numbers: each round's percentile against the pool's boards as it stands now, and the run's
         // strength (their round-weighted average ranked among the pool's runs; R-LOBBY-12, restored 2026-10-06, the
         // number the Career and Recent Games lists show; the medals themselves match on the two round scores, R-LOBBY-23).
-        const boardStrength = lobbyBoards ? runStrengthFromScores(strengthScores, strengthHistogram(), runStrengthHistogram()) : null;
+        const boardStrength = lobbyBoards ? runStrengthFromScores(strengthScores, strengthHistogram(setId), runStrengthHistogram(setId), strengthRefVersionOf(setId)) : null;
         // AN UNRANKED GAME RECORDS NO BOARDS (owner 2026-12-11, R-UNRANKED-08): nothing saved to the library, nothing uploaded.
         const recording = recordsBoards(next);
         const fresh = !recording ? [] : lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);
@@ -2121,11 +2121,11 @@ function commitResolvedAction(
         // `scores` and the scorer's carried map are read when the boards are SENT (they fill in while a late game is
         // still being scored). The carried scores go up only when every round is there.
         const sendBoards = (scores: ReadonlyMap<number, StrengthScore>, carried: ReadonlyMap<number, number>): void => {
-          const carriedUpload = scoreInFull && lastCaptured ? carriedUploadOf(lastCaptured.wave, carried) : null;
+          const carriedUpload = scoreInFull && lastCaptured ? carriedUploadOf(lastCaptured.wave, carried, setId) : null;
           void uploadBoards(fresh.map((b) => {
             const score = scores.get(b.wave);
             const wins = b.minions.length > 0 ? roundWins.get(b.wave) : undefined;
-            const scored = { ...b, ...(score ? { strengthScore: score } : {}), ...(wins !== undefined ? { roundScore: { ref: ROUND_SETS_VERSION, wins } } : {}) };
+            const scored = { ...b, ...(score ? { strengthScore: score } : {}), ...(wins !== undefined ? { roundScore: { ref: roundSetsVersionOf(setId), wins } } : {}) };
             return carriedUpload && lastCaptured && b.wave === lastCaptured.wave ? { ...scored, strengthCarried: carriedUpload } : scored;
           }), unratedLobby || queue ? { ...(unratedLobby ? { unrated: true } : {}), ...(queue ? { queue } : {}) } : undefined);
         };

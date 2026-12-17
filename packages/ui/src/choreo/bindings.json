@@ -203,16 +203,25 @@
         "gain": 0.3
       }
     },
+    "dm_hellfiretyrant": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
     "dm_backdraft": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "dm_felspikes": {
       "damage": {
-        "def": "fel-spike",
+        "def": "fel-skewer",
         "fanOut": "struck",
         "launchOnDeath": true
       },
@@ -2017,17 +2026,20 @@
         "also": [
           "sfx-gasket-rally"
         ],
-        "holdMs": 210
+        "holdMs": 210,
+        "scene": "gasket"
       },
       "damage": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
+        "settleMs": 200,
+        "scene": "gasket"
       },
       "shieldPop": {
         "def": "gasket-burst",
         "fanOut": "pass",
-        "settleMs": 200
+        "settleMs": 200,
+        "scene": "gasket"
       }
     },
     "b4_hawg": {
@@ -2121,28 +2133,32 @@
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_imp_legion": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_hellfire": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "hellfire"
       }
     },
     "rune_wildfire": {
       "damage": {
         "def": "fel-spike",
         "fanOut": "struck",
-        "launchOnDeath": true
+        "launchOnDeath": true,
+        "scene": "burnthrough"
       }
     },
     "rune_mirror_sheen": {

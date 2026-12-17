@@ -1,6 +1,7 @@
 import { WARD_BURST_MS, wardEndMs } from './wardClock';
 import type { FxDef } from './def';
 import { getPrimitive } from './registry';
+import { SKEWER_END_MS, SKEWER_IMPACT_MS } from './skewerDraw';
 
 /**
  * The HONEST END of one `playDef` play — the per-def wall-clock ceiling that replaces a flat 15 s cap.
@@ -97,6 +98,8 @@ export function layerNaturalSpanMs(layer: LayerLike): number | null {
     case 'screen': return Math.max(d('shakeMs', 300), d('flashMs', 250), 1);
     case 'lens': return Math.max(1, d('lifeMs', 500));
     case 'beam': return d('travelMs', 200) + d('dwellMs', 520) + d('releaseMs', 200);
+    case 'skewer': return SKEWER_END_MS;
+    case 'knock': return SKEWER_END_MS - SKEWER_IMPACT_MS;
     case 'lightning': return d('travelMs', 300) + d('dwellMs', 620) + d('releaseMs', 180);
     case 'wardGlass': return wardEndMs(WARD_BURST_MS);
     default: return null;

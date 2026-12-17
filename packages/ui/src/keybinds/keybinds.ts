@@ -25,6 +25,8 @@ import { create } from 'zustand';
 export type KeyActionId =
   | 'compendium'
   | 'guides'
+  | 'shopRefresh'
+  | 'shopUpgrade'
   | 'duosPeek'
   | 'lobbyChat'
   | 'spectateNext'
@@ -63,6 +65,8 @@ export interface KeyAction {
 export const KEY_ACTIONS: readonly KeyAction[] = [
   { id: 'compendium', label: 'Compendium', note: 'Opens and closes the Compendium.', group: 'game', defaults: ['c'] },
   { id: 'guides', label: 'Guides', note: 'Opens and closes the build guides.', group: 'game', defaults: ['g'] },
+  { id: 'shopRefresh', label: 'Refresh the Shop', note: 'Same as pressing the Refresh button.', group: 'game', defaults: ['r'] },
+  { id: 'shopUpgrade', label: 'Upgrade the Shop', note: 'Same as pressing the Upgrade button.', group: 'game', defaults: ['t'] },
   { id: 'duosPeek', label: 'Peek at teammate', note: 'Duos: hold to watch your teammate\'s board, let go to come back.', group: 'game', defaults: ['Tab'] },
   { id: 'lobbyChat', label: 'Open lobby chat', note: 'Opens the chat for everyone in the game.', group: 'game', defaults: ['Enter', 'y'] },
   { id: 'spectateNext', label: 'Next player', note: 'Watch the next player still in.', group: 'spectate', defaults: ['e'] },
@@ -130,15 +134,18 @@ function read(): Binds {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
     if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    const saved = new Set<KeyActionId>();
     for (const a of KEY_ACTIONS) {
       const keys = (v as Record<string, unknown>)[a.id];
       if (!Array.isArray(keys)) continue;
       const clean = keys.filter((k): k is string => typeof k === 'string' && bindableKey(k)).slice(0, 2);
       out[a.id] = clean;
+      saved.add(a.id);
     }
-    // A hand-edited or older save that doubles a key: drop it from the later action, never fire two actions.
+    // A save that doubles a key: never fire two actions. The player's own choices keep their keys first, so a NEW
+    // action whose default they already use elsewhere arrives unbound instead of taking it; then the later one yields.
     const seen = new Set<string>();
-    for (const a of KEY_ACTIONS) {
+    for (const a of [...KEY_ACTIONS.filter((x) => saved.has(x.id)), ...KEY_ACTIONS.filter((x) => !saved.has(x.id))]) {
       out[a.id] = out[a.id].filter((k) => (seen.has(k) ? false : (seen.add(k), true)));
     }
   } catch { /* storage unavailable or corrupt: the defaults */ }

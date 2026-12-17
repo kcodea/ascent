@@ -79,6 +79,7 @@ import { installNoNativeTooltips } from './noNativeTooltips';
 import { BugReportModal } from './bug-report/BugReportModal';
 import { installBugReportHotkey } from './bug-report/bugReportHotkey';
 import { installCompendiumHotkey } from './compendiumHotkey';
+import { installShopHotkeys } from './shopHotkeys';
 import { PerfHud } from './PerfHud';
 import { phaseStartBetween } from './perfWarmup';
 import { uploadRun } from './perfCloud';
@@ -670,6 +671,8 @@ export function Game() {
 
   // C toggles the Compendium, on the menus, in a run and on my own Hero Select (R-COMPENDIUM-TAB-01).
   useEffect(() => installCompendiumHotkey(), []);
+  // R refreshes the Shop, T upgrades it (R-SHOP-KEYS-01): the key presses the board's own button.
+  useEffect(() => installShopHotkeys(), []);
 
   return (
     <ErrorBoundary>

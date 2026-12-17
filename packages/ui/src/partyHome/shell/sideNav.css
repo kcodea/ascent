@@ -75,7 +75,7 @@ html[data-ph-side] .ph-actions { grid-area: 1 / 2; align-self: stretch; width: 1
 /* One card: START's foot sits level with the card's (owner 2026-12-16: "shift this up a little so the button is even with the player card").
    The card is 1.6 wide to 1 tall, centred in its column, so this is the room left under it. */
 html[data-ph-side] .ph-stage:has(> .phs-lineup > .phs-full) > .ph-actions {
-  padding-bottom: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); }
+  padding-block: max(0px, calc((var(--lvh, 100vh) - 108 * var(--phu) - (var(--lvw, 100vw) - var(--ph-side-w) - var(--safe-r, 0px) - 484 * var(--phu)) / 1.6) / 2)); }
 html[data-ph-side] .ph-actions > .ph-side { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; justify-content: stretch; align-items: stretch; gap: calc(12 * var(--phu)); padding: 0; }
 html[data-ph-side] .ph-actions > .ph-side:empty { display: none; }
 html[data-ph-side] .ph-actions > .ph-side > .phk-btn { flex: 1 1 auto; margin: 0; height: calc(64 * var(--phu)); }
@@ -88,6 +88,18 @@ html[data-ph-side] .ph-modepick > span { flex: 1; min-width: 0; display: flex; f
 html[data-ph-side] .ph-modepick b { font-weight: 800; font-size: calc(26 * var(--phu)); line-height: 1; }
 html[data-ph-side] .ph-modepick small { font-weight: 600; font-size: calc(18 * var(--phu)); line-height: 1; color: var(--ph-muted); }
 html[data-ph-side] .ph-modepick i { font-style: normal; font-weight: 800; font-size: calc(20 * var(--phu)); color: #ffdf90; }
+
+/* A tall box, near square (owner 2026-12-16: "make the mode select box a lot taller so its closer to square"): the emblem over the mode's name. Its top
+   meets the card's where there is room; with a saved game under it, it keeps its height and rises instead. */
+html[data-ph-side] .ph-actions > .ph-modepick { flex: 1 0 auto; height: auto; min-height: calc(236 * var(--phu)); max-height: calc(330 * var(--phu)); flex-direction: column; justify-content: center; gap: calc(12 * var(--phu)); padding: calc(14 * var(--phu)); text-align: center; }
+html[data-ph-side] .ph-actions > :is(.ph-start, .ph-side) { flex: none; overflow: visible; }
+html[data-ph-side] .ph-actions > .ph-modepick > img { width: calc(92 * var(--phu)); height: calc(92 * var(--phu)); }
+/* With a saved game under it, a touch shorter, so it clears the top bar on the smallest phone. */
+html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick { min-height: calc(196 * var(--phu)); padding-block: calc(8 * var(--phu)); gap: calc(10 * var(--phu)); }
+html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick > img { width: calc(70 * var(--phu)); height: calc(70 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-modepick > span { flex: none; align-items: center; }
+html[data-ph-side] .ph-actions > .ph-modepick b { font-size: calc(34 * var(--phu)); }
+html[data-ph-side] .ph-actions > .ph-modepick small { font-size: calc(20 * var(--phu)); }
 
 /* CHANGE MODE: the drawer opens wider, with the five modes across its top and the picked one's options under them. */
 html[data-ph-side] .ph-sidepanel.drawer { top: 0; border-radius: var(--ph-r-l) 0 0 var(--ph-r-l); }

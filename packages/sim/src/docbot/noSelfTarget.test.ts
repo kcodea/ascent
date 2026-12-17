@@ -167,7 +167,8 @@ describe('R-EQUIP-AIM-03 — an aimed Equipment may land on its granting body wh
   for (const eq of friendly) {
     const granter = ALL_CARDS.find((c) => c.effects.some((e) => e.on === 'equip' && e.params?.equipmentId === eq.id));
     if (!granter) continue; // a rune-only / starform Equipment has no minion granter
-    const viable = (!eq.targetTribe || isType(granter, eq.targetTribe)) && (!eq.targetNotTribe || !isType(granter, eq.targetNotTribe));
+    // The Leash is the one exception (`neverItsGranter`, R-EQUIP-COPIES-01): a replayed granter would pay its charge back.
+    const viable = !eq.neverItsGranter && (!eq.targetTribe || isType(granter, eq.targetTribe)) && (!eq.targetNotTribe || !isType(granter, eq.targetNotTribe));
     it(`${eq.id} (${eq.name}, from ${granter.name}): aiming at the granter ${viable ? 'lands' : 'is refused, it is not a viable target'}`, () => {
       // A random-Beast heir (Culling Knife) needs a Beast to give to; a tribe-gated aim needs nothing extra here.
       const s = run({ board: [body('src', granter.id), body('t', 'knit'), body('h', eq.randomSecondTribe === 'beast' ? 'pup' : 'knit')] });

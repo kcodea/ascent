@@ -86,7 +86,8 @@ export function equipmentAuraOf(run: Partial<Pick<RunState, 'board'>>): { uses: 
 }
 
 /**
- * THE ONE CHARGE RULE: how many OWN charges every held Equipment has each turn.
+ * THE ONE CHARGE RULE, the part every held Equipment shares. One Equipment's own total is `equipmentCapacityOf`, which
+ * adds its extra COPIES on top (R-EQUIP-COPIES-01).
  *   1 (the baseline) + 1 per Tool Belt held (the rune, additive per copy) + Grand Architect's aura (+1, Gilded +2).
  * Read live, so an Architect played mid-turn adds its charge at once and one that leaves takes its unused charge with
  * it. The shared bonus pool (Equipment Charger) and Overcharge's free activations sit ON TOP of this and are untouched.
@@ -96,14 +97,24 @@ export function equipmentOwnCapacity(run: EquipmentChargeRun): number {
   return BASE_EQUIPMENT_ACTIVATIONS + toolBelt + equipmentAuraOf(run).uses;
 }
 
+/**
+ * One entry's own charges this turn: the shared rule above, plus one for every grant beyond the first (owner 2026-12-15:
+ * "playing more equipment minions of equipment already equipped adds a charge to it"). Two Alchemist Franks = 2; a Gilded
+ * Frank played after them = 3, all Gilded. `grants` is counted by `grantEquipment`, the one write path, so a play adds one
+ * at once and the Start-of-Turn rebuild lands on one per copy on the board.
+ */
+export function equipmentCapacityOf(run: EquipmentChargeRun, g: Pick<GrantedEquipment, 'grants'>): number {
+  return equipmentOwnCapacity(run) + Math.max(0, (g.grants ?? 1) - 1);
+}
+
 /** Own charges this entry has used this turn: the first (`ownChargeSpent`) plus any beyond it (`ownExtraUses`). */
 const ownUsesOf = (g: GrantedEquipment): number => (g.ownChargeSpent ? 1 : 0) + (g.ownExtraUses ?? 0);
 
-/** One Equipment's OWN remaining charges this turn (`equipmentOwnCapacity` minus what it has used). An Equipment the
+/** One Equipment's OWN remaining charges this turn (`equipmentCapacityOf` minus what it has used). An Equipment the
  *  player does not hold has none. */
 export function equipmentOwnChargeOf(run: EquipmentChargeRun, equipmentId: string): number {
   const g = equipmentState(run).available.find((x) => x.equipmentId === equipmentId);
-  return g ? Math.max(0, equipmentOwnCapacity(run) - ownUsesOf(g)) : 0;
+  return g ? Math.max(0, equipmentCapacityOf(run, g) - ownUsesOf(g)) : 0;
 }
 
 /** What one Equipment can fire RIGHT NOW — and the number its slot prints: its own remaining charge + the
@@ -130,7 +141,7 @@ export function spendEquipmentCharge(run: RunState, equipmentId: string): boolea
   const e = ensure(run);
   const g = e.available.find((x) => x.equipmentId === equipmentId);
   if (e.bonusActivations - e.bonusSpent > 0) { e.bonusSpent += 1; if (g) g.usedThisTurn = true; return true; }
-  if (!g || equipmentOwnCapacity(run) - ownUsesOf(g) <= 0) return false;
+  if (!g || equipmentCapacityOf(run, g) - ownUsesOf(g) <= 0) return false;
   // The first own charge is the `ownChargeSpent` mark; every one beyond it (Tool Belt, Grand Architect) is counted.
   if (!g.ownChargeSpent) g.ownChargeSpent = true; else g.ownExtraUses = (g.ownExtraUses ?? 0) + 1;
   g.usedThisTurn = true; // Rune of Amplification: this Equipment WAS activated this turn
@@ -401,7 +412,8 @@ export function syncStarDestroyer(run: RunState): void {
  * `equip` and the Start-of-Turn rebuild, so the duplicate/Gilded precedence rules can only be implemented
  * once:
  *
- *  · duplicates COLLAPSE into one entry, each source recorded separately,
+ *  · duplicates COLLAPSE into one entry, each source recorded separately, and each grant adds ONE own charge
+ *    (R-EQUIP-COPIES-01): a play adds it at once, the rebuild counts one per copy on the board,
  *  · any Gilded source upgrades the entry for everyone,
  *  · losing the Gilded source downgrades it — which falls out of the rebuild starting from an empty list.
  */
@@ -410,6 +422,7 @@ export function grantEquipment(run: RunState, source: BoardCard, def: EquipmentD
   const version: 'plain' | 'gilded' = source.golden ? 'gilded' : 'plain';
   const existing = e.available.find((g) => g.equipmentId === def.id);
   if (existing) {
+    existing.grants = (existing.grants ?? 1) + 1;
     if (!existing.sourceUids.includes(source.uid)) existing.sourceUids.push(source.uid);
     if (!(existing.sourceCardIds ??= []).includes(source.cardId)) existing.sourceCardIds.push(source.cardId);
     // A single Gilded source upgrades the shared entry; a plain one never downgrades it mid-turn.

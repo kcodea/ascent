@@ -2307,7 +2307,8 @@ Sculptor → Titan Hammer, …) and owned by the **player**, shown in a second s
 Playing the minion grants it at once, and so does a Swap that puts it on the board (Darah's Swap, Displacement;
 owner 2026-11-30, R-EQUIP-SWAP-01: only the Equip fires, never the Shout); selling (or swapping it back out) the minion does **not** revoke it for the rest of the turn; at
 every Start of Turn the collection is rebuilt from the surviving board, so keeping it means keeping an Equip
-minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone.
+minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone, and every copy adds a
+charge (below).
 
 **Rune-owned Equipment (owner batch 2026-10-07).** A rune can grant Equipment too (Dragon's Egg →
 Dragon's Egg, Wise Armory → Spell Generator). It arrives the moment the rune is bought, with its own
@@ -2328,6 +2329,11 @@ Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) p
 **Charges (2026-09-11):**
 - **Every Equipment has its OWN charge, once per turn.** Holding Bloodpot and Titan Hammer, you may activate
   each once per turn. Own charges reset at Start of Turn; nothing carries across turns.
+- **Every copy adds a charge (owner 2026-12-15, R-EQUIP-COPIES-01).** Playing an Equip minion whose Equipment you
+  already hold adds 1 own charge to it at once: two Alchemist Franks = 2 Bloodpot charges, and a Gilded Frank played
+  after them = 3, all Gilded. Selling a copy takes nothing back this turn. At Start of Turn the Equipment has 1 charge
+  per copy on your board, so a lone Gilded Frank gives 1. The **Leash** can't pick a minion that granted it, so a
+  replayed Houndmaster never pays for itself. Engine: `GrantedEquipment.grants`, `equipmentCapacityOf`.
 - **Bonus charges are ONE shared pool.** Jumpstart Jules's Start of Turn grant (gilded = 2; archived 2026-10-22, so
   only old saves still hold it) and any future source add to it; two grants = a pool of 2. Per-turn only — it expires at End of Turn / the next rebuild.
 - **The number shown on an Equipment = its own remaining charge + the shared pool.** With one bonus every
@@ -3744,8 +3750,8 @@ Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Ko
   (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
   the picker does not light it. All-types minions and added types count.
 - **An Equipment may always be aimed at the minion that granted it, when that minion is a viable target**
-  (R-EQUIP-AIM-03, owner 2026-12-15). It is judged like any other minion: Fetch may Treat Bag itself, the Houndmaster
-  may Leash itself. Umbra is a Beast, so its Culling Knife (a non-Beast) still cannot aim at it. Only a random second
+  (R-EQUIP-AIM-03, owner 2026-12-15). It is judged like any other minion: Fetch may Treat Bag itself. The one
+  exception is the Leash, which never takes a minion that granted it (R-EQUIP-COPIES-01). Umbra is a Beast, so its Culling Knife (a non-Beast) still cannot aim at it. Only a random second
   pick skips the granter.
 - **The Culling Knife destroys a non-Beast and a random Beast takes its stats** (owner balance 2026-12-15; from
   2026-12-10 the granting Umbra took them). You pick one friendly minion that is NOT a Beast (`targetNotTribe`; an

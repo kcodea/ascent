@@ -3016,6 +3016,10 @@ export interface GrantedEquipment {
    *  own charge a turn). Own charges used = (`ownChargeSpent` ? 1 : 0) + this; what is left is
    *  `equipmentOwnCapacity` minus that. Absent = 0. Reset with `ownChargeSpent`. */
   ownExtraUses?: number;
+  /** How many times an Equip granted this entry: every Equip minion PLAYED adds one this turn, and the Start-of-Turn
+   *  rebuild counts one per copy on the board (owner 2026-12-15, R-EQUIP-COPIES-01). Each grant is one own charge.
+   *  Absent = 1 (a rune's or the Starform's Equipment, and an older save). */
+  grants?: number;
   /** Was this Equipment ACTIVATED this turn (through the pool OR its own charge)? Rune of Amplification reads it
    *  at End of Turn — "Equipment you do not activate" — and the End-of-Turn expiry clears it. */
   usedThisTurn?: boolean;

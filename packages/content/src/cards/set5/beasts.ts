@@ -91,8 +91,8 @@ export const SET5_BEASTS: CardDef[] = [
     health: 4,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'leash' } }],
-    text: '**Equip Leash (1):** return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
-    goldenText: '**Equip Leash (1):** return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
+    text: '**Equip Leash (1):** return another friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
+    goldenText: '**Equip Leash (1):** return another friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
   },
   {
     // OWNER BALANCE 2026-12-15: a RANDOM other friendly Beast takes the stats (never this Umbra, R-TARGET-03). The lines below are history.

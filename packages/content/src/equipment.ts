@@ -44,6 +44,10 @@ export interface EquipmentDefinition {
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
    *  always land on the granter when it is a viable target (R-EQUIP-AIM-03). No Equipment sets it today. */
   mayTargetSelf?: true;
+  /** An AIM may never land on a body that granted this Equipment: the one exception to R-EQUIP-AIM-03. Only the Leash sets
+   *  it (owner 2026-12-15): every Equip minion played adds a charge, so a Houndmaster that Leashed itself and was replayed
+   *  would pay its own charge back without end. Every granting body counts, so two Houndmasters cannot trade either. */
+  neverItsGranter?: true;
   /** THE AIM IS TRIBE-GATED (Cascades, owner 2026-11-29: "a friendly Beast", "a friendly Demon"): only a
    *  board minion of this type (All-types, dual-type and added types count, the shared tribe predicate) is a legal
    *  FIRST aim. An aim at anything else is REFUSED before any Gold or charge is spent, and the aim picker does not
@@ -726,14 +730,15 @@ export const TREAT_BAG: EquipmentDefinition = {
 export const LEASH: EquipmentDefinition = {
   id: 'leash',
   name: 'Leash',
-  text: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
-  goldenText: 'Return a friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
+  text: 'Return another friendly non-Gilded **Beast** to your hand. It gains **+3/+3**.',
+  goldenText: 'Return another friendly non-Gilded **Beast** to your hand. It gains **+6/+6**.',
   baseCost: 1, // owner balance 2026-12-15 (was 3 since 2026-12-11, 2 before)
   targetMode: 'friendly',
   targetTribe: 'beast',
   targetNotGolden: true, // owner 2026-12-15
+  neverItsGranter: true, // owner 2026-12-15: "Leash can't pick its own minion"
   needsHandRoom: true,
-  aimPrompt: ['Select a non-Gilded Beast to return to your hand'],
+  aimPrompt: ['Select another non-Gilded Beast to return to your hand'],
   effectId: 'equipmentReturnToHandBuff',
   params: { tribe: 'beast', attack: 3, health: 3 },
   gildedParams: { tribe: 'beast', attack: 6, health: 6 },

@@ -113,6 +113,14 @@ html[data-touch-ui] .cv2-left .cv2-tiles .cv2-stat { flex: 1 1 200px; }
 html[data-touch-ui][data-touch-small] .inspect-card { scale: calc(var(--touch-inspect) * 0.9); translate: 0 calc(-11 * var(--vh, 1vh)); } /* one size and place from everywhere, the Shop's, which clears its Buy pill (owner 2026-12-16: "Mimic exactly the shop position") */
 /* Phones buy by dragging the card, so the enlarged card has no Buy button (owner 2026-12-16: "Remove this buy button"). */
 html[data-touch-ui][data-touch-small] .inspect-buy { display: none; }
+/* Nor Pick on a choice's card: tapping the option picks it, its eye button reads it (owner 2026-12-16). A rune keeps its Pick. */
+html[data-touch-ui][data-touch-small] .inspect-ov:not(.rune-inspect-ov) .inspect-act { display: none; }
+html[data-touch-ui][data-touch-small] .disc-eye {
+  position: absolute; left: -4%; top: -6%; z-index: 6; width: 25%; aspect-ratio: 1; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: calc(2.5 * var(--u)) solid var(--gold); background: linear-gradient(180deg, #16294f, #0b1530); color: var(--gold-lt); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+  animation: fadein 0.25s ease 0.5s both;
+}
+html[data-touch-ui][data-touch-small] .disc-eye svg { width: 62%; height: 62%; }
 /* The text's darkening sits on the PLATE's own box, like a layered plate's interior (styles.css). Hung off the text panel it rode up on any card
    bigger than the one it was tuned on (owner 2026-12-16: "the card plate darkening on the default card plate art is slightly too high"). */
 html[data-touch-ui][data-touch-small] .card.plated.compact.showtext .drawer .descbox { top: calc(var(--plate-top, -37px) * var(--plate-k, 1) + var(--ccw) * (var(--plate-scale, 1.5) * 1.5550 * 0.054463 - var(--ctx-top, 1.085) + var(--ctx-box-y, -1.235) + 1.235)); }
@@ -338,7 +346,7 @@ html[data-touch-ui][data-touch-small] .hcreroll-slot { margin-top: 10px; }
 /* The Discover's Peek stays centred under the cards on a zoomed phone (the plain touch layout moves it to the edge). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act) { top: 79%; left: 50%; }
 /* The Discover on a phone (owner 2026-12-16: "the peek at board button is too small for mobile. also move it down and the discover title up"). */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 2.5; top: 87%; white-space: nowrap; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek) { --pk: 2.5; top: 85%; white-space: nowrap; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.dce:not(.disc-full) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.07); }
 /* The Tier pill clears the tier gem's socket, and Freeze stands clear of its gem, to the right (owner 2026-12-16). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .tvbwrap .tvb-tierpill { translate: 0 -20px; }
@@ -388,13 +396,23 @@ html[data-touch-ui][data-phone-zoom] .etbwrap .etb-tip { display: none; }
 /* Zoomed phone: the round summary a size up (its labels were 6-7 pt). */
 html[data-touch-ui][data-phone-zoom] .fr-panel { zoom: 1.45; }
 
+/* The Ancients' offer on a phone (owner 2026-12-16: "the text on the ancient cards is too small. also increase the size of the board peak button and make sure its lower
+   down as its blocking some text"): each card takes a third of the screen so the words can be ~14 pt, the square art stays its size over them, and Peek sits at the foot. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cards { gap: calc(20 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-card { width: min(calc(460 * var(--u)), calc(30 * var(--lvw, 1vw))); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-art-frame { width: calc(280 * var(--u)); align-self: center; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-name { font-size: calc(30 * var(--u)); margin-top: calc(12 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-rulebar { margin: calc(6 * var(--u)) 0; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .anc-offer .anc-cardx-rule { font-size: calc(28 * var(--u)); line-height: 1.25; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek.anc-peek.anc-peek { --pk: 2.5; top: 92.5%; translate: 0 -50%; white-space: nowrap; }
+
 /* Zoomed phone: the Runeforge keeps its desktop composition (the touch UI's extra forge scale overflowed its frame). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { --vh: 10.8px; scale: calc(var(--pz-vfit, 1) * var(--pz-forge-s, 1.16)); transform-origin: 50% 53%; }
 /* …and its rune cards read on a phone (a blind critic 2026-10-24: the rules text must read at least at the Shop's
    Tier / Freeze label size): wider cards with less gap fill the frame's interior, the square art is cropped to a band
    around the emblem, and the name and rules text grow into the room that frees. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.42; --rfl-card-gap: 12; margin-top: calc(26 * var(--u)); }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.6); --runecard-text-scale: 1.92; min-height: calc(var(--cw) * 1.5); padding: 0 10px 14px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-cards { --rfl-card-scale: 1.56; --rfl-card-gap: 12; margin-top: calc(26 * var(--u)); }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard { --rc-art-h: calc(var(--cw) * 0.6); --runecard-text-scale: 2.1; min-height: calc(var(--cw) * 1.5); padding: 0 10px 14px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-window { height: calc(var(--rc-art-h) - 20px); }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-txt { line-height: 1.18; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .runecard-divider { margin-top: 4px; }
@@ -406,7 +424,11 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-actions 
    edge to edge exactly as on desktop. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov { background: none; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::before { content: ''; position: absolute; inset: -60%; z-index: -1; background: var(--forge-scrim); }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.forge-ov::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 500px); height: 1000px; z-index: -1; pointer-events: none; background: url('/runeforgebg2.webp') 50% 55% / auto 72% no-repeat; }
+/* The illustrated frame is sized by what it holds, so nothing can stick out of it at any window size (owner 2026-12-16: "it needs to be bigger to fit everything in it"). */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel { position: relative; translate: 0 -92px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-panel::before { content: ''; position: absolute; inset: -34px -74px -124px; z-index: -1; pointer-events: none; background: url('/runeforgebg2.webp') 0 0 / 100% 100% no-repeat; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .forge-ov .forge-banner { position: relative; top: auto; bottom: auto; left: auto; right: auto; inset: auto; transform: none; translate: none; margin: 0 0 8px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.forge-toggle { top: 92.5%; translate: 0 -50%; --rfl-toggle-scale: 1.85; }
 
 /* Zoomed phone: the hero power's name plate a size up (it read at ~6 pt). */
 html[data-touch-ui][data-phone-zoom] .statusbar .heropanel .hplabel { scale: 1.2; transform-origin: 50% 0%; }

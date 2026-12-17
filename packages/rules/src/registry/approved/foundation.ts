@@ -7509,16 +7509,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     statement:
       'When a finger opens the enlarged Inspect view of a shop offer, a Buy button under the card buys it (the same '
       + 'buy a drag into your half does, still refused without the Gold or a hand slot). Opened on a Discover, Choose '
-      + 'One or quest option, a Pick button takes that option. Your own board, hand and combat cards get no button, and '
+      + 'One or quest option, a Pick button takes that option (on a phone there is none: a tap on the option picks it). Your own board, hand and combat cards get no button, and '
       + 'a replay viewer or spectator never gets one. On a phone there is no Buy button: you drag a card to buy it. The mouse Inspect view is unchanged.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16 (on his iPhone)', quote: 'Remove this buy button' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'remove the pick button from inspecting discover cards.' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-18 (approving the first mobile touch PR from the read-only mobile audit)', quote: 'I added it to Home Screen and the camera line also lines up with some ui elements' },
       { kind: 'code', ref: 'packages/ui/src/touchInput.ts (inspectActionFor, lastTouchTarget); packages/ui/src/Inspect.tsx (the .inspect-act button)' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-18 (fix/mobile-touch-input). Before, the Inspect view had no actions. Phones lost the Buy button on 2026-12-16 (feat/phone-game-ui); tablets keep it.',
+    currentBehaviour: 'Conforms as of 2026-10-18 (fix/mobile-touch-input). Before, the Inspect view had no actions. Phones lost the Buy button, and Pick on a card, on 2026-12-16 (feat/phone-game-ui); tablets keep both, and a rune\x27s enlarged view keeps its Pick.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/touchInput.test.ts', 'packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
   },
   {
@@ -22427,13 +22428,16 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-CHOICES-01',
     title: "A choice fits the phone screen, with a thumb-sized Peek",
-    statement: "On a phone every choice (a Discover, a Choose One, a hero power offer, the Ancients, the Runeforge) is whole on the screen: title at the top, the options under it, nothing cut off. Whole cards shrink to fit the height. Peek at Board is large enough for a thumb and covers nothing.",
+    statement: "On a phone every choice (a Discover, a Choose One, a hero power offer, the Ancients, the Runeforge) is whole on the screen: title at the top, the options under it, nothing cut off. Whole cards shrink to fit the height. The Runeforge's frame is sized by what it holds, so the title, the Gold, the runes and Re-roll are all inside it at any screen size, with Inspect the board below it. A rune's and an Ancient's words are as large as the screen allows. Peek at Board and Inspect the board are large enough for a thumb and cover nothing.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the discover view is off. move choose one up and reduce the size of the cards so they fit" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the peek at board button is too small for mobile. also move it down and th ediscover title up" },
-      { kind: 'code', ref: "packages/ui/src/touchUi.css (AN OFFER OF WHOLE CARDS; --pk)" },
+      { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the rune forge background image is not large enough. it needs to be bigger to fit everything in it excecpt the board inspect button. then it can shift up to give the inspect button more space. make the inspect button larger too" },
+      { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "if possible, scale up the size of the rune cards a bit, this includes the text." },
+      { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the text on the ancient cards is too small. also increase the size of the board peak button and make sure its lower down as its blocking some text" },
+      { kind: 'code', ref: "packages/ui/src/touchUi.css (AN OFFER OF WHOLE CARDS; --pk; .forge-panel::before; .anc-cardx-rule)" },
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). How it looks was judged in photos at 874 x 402 and 667 x 375, in phone emulation; the test pins the phone-only keying and the sizes.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
@@ -22458,6 +22462,19 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/ui/src/touchUi.css; packages/ui/src/LobbyPanel.tsx (plain); packages/ui/src/lobbyRailDockedLayout.ts" },
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). How it looks was judged in photos at 874 x 402 and 667 x 375, in phone emulation; the test pins the phone-only keying and the sizes.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
+    id: 'R-PHONE-DISCOVER-EYE-01',
+    title: 'On a phone each Discover option has an eye that opens its enlarged view',
+    statement: "On a phone every Discover option shown as its picture has a button with an eye on its top-left corner. A tap on the eye opens that card's enlarged view and picks nothing; a tap anywhere closes it, back at the Discover. A tap on the option itself picks it, and holding it still opens the same view. An option drawn as a whole card needs no eye: its words are already on it.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'add a button with an Eye in the top left corner of each card to go to the inspect view, as clicking and holding isnt that user firendly.' },
+      { kind: 'code', ref: 'packages/ui/src/discoverEntrance/DiscoverDialog.tsx (OfferEye); packages/ui/src/touchUi.css (.disc-eye)' },
+    ],
+    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). Checked with real touches in phone emulation at 874 x 402: eye opens, tap closes, tap on the card picks. Leaving the eye off whole-card options is the implementer's reading, not a separate owner ruling.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
   },
   {

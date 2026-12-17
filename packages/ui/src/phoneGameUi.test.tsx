@@ -56,6 +56,15 @@ describe('R-PHONE-BUFFS-TAP-01: a tap on your portrait always answers', () => {
   });
 });
 
+describe('R-PHONE-DISCOVER-EYE-01 and R-TOUCH-INSPECTACT-01: an eye reads a Discover option', () => {
+  it('the eye inspects without picking, on picture options only, and a phone has no Pick button on a card', () => {
+    const src = read('discoverEntrance/DiscoverDialog.tsx');
+    expect(src).toContain('{!full && touchUi().small && <OfferEye card={card} />}');
+    expect(src).toMatch(/className="disc-eye"[^]*?e\.stopPropagation\(\);[^;]*inspectCard\(/);
+    expect(rulesOf(read('touchUi.css'), '[data-touch-small]', '.inspect-ov:not(.rune-inspect-ov) .inspect-act')).toContain('display: none');
+  });
+});
+
 describe('R-PHONE-EQUIP-01: your Equipment beside your runes', () => {
   const css = read('touchUi.css');
   it('never moves the runes', () => { expect(rulesOf(css, '.equipslot', '.questbadges')).toBe(''); });
@@ -71,6 +80,10 @@ describe('R-PHONE-CHOICES-01: a choice fits the phone screen', () => {
   it('whole-card offers shrink with the screen height and stay clear of the forge and the Ancients', () => {
     const plated = rulesOf(css, PHONE, ':not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel');
     expect(plated).toMatch(/scale: calc\([^;]*--pz-vfit/);
+  });
+  it('the forge frame is sized by the panel it holds, and the Ancients read larger than on a computer', () => {
+    expect(rulesOf(css, PHONE, '.forge-panel::before')).toMatch(/inset: -\d+px -\d+px -\d+px[\s\S]*runeforgebg2/);
+    expect(rulesOf(css, PHONE, '.anc-cardx-rule {') || rulesOf(css, PHONE, '.anc-cardx-rule')).toMatch(/font-size: calc\(28 \* var\(--u\)\)/);
   });
   it('Peek at Board is a thumb-sized button', () => {
     const pk = /--pk: ([\d.]+)/.exec(rulesOf(css, PHONE, '.disc-peek:not(.inspect-act):not(.anc-peek):not(.forge-peek)'));

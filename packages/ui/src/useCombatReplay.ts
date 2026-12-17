@@ -40,7 +40,7 @@ import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
 import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSummons, subscribeSummonHolds, summonHoldVersion } from './fx/summonHold';
 import { notifyTutorialPresented } from './tutorial/presentationBus';
-import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
+import { RALLY_PULSE_READ_MS, RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
 import { getLungeConfig } from './lungeConfig';
 import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
@@ -51,7 +51,7 @@ import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
 import { ancientOfLabel, ancientTendrilDef, pickedAncientOf } from './fx/ancientTendrils';
 import type { AncientId } from '@game/sim';
 import { groupSelfBuffs, type SelfBuff } from './choreo/channels/buffSelf';
-import { runAttackExchangeCues, runRiseReturn } from './choreo/engine';
+import { RALLY_PAUSE_MS, runAttackExchangeCues, runRiseReturn } from './choreo/engine';
 import { killLiveLunges, setTransition } from './choreo/channels/lunge';
 import { burstDeathAuras, breakShieldAura, crackResilientWard, reformReborn, reformRebirth } from './choreo/channels/aura';
 import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
@@ -1211,6 +1211,19 @@ function emptyQuestDelta() {
 // next beat, and welds the `attack` (wind-up) beat to the lunge connection time (from lungeConfig.ts) so the
 // damage float always lands ON contact, independent of pacing.
 
+/** Is this `rally` beat a LATER trigger of a swing still under way (Echohorn with Sylus, Gilded Echohorn)? Its attacker
+ *  already pulsed as the swing opened and pulses once per swing (owner 2026-08-24), so it must not flash again: the flash
+ *  showed on every trigger but the first (R-ECHO-LAUNCH-02). */
+export function midSwingRally(beat: Moment, events: CombatEvent[], at: number): boolean {
+  const e = events[at];
+  if (e?.type !== 'rally' || beat.primary.type !== 'rally') return false;
+  for (let i = beat.start - 1; i >= 0; i--) {
+    const p = events[i];
+    if (p?.type === 'attack') return p.attacker === e.source;
+  }
+  return false;
+}
+
 /** The transient animation class for the unit the active event acts on. */
 export function animFor(e: CombatEvent | undefined): Record<string, string> {
   if (!e) return {};
@@ -1641,7 +1654,7 @@ function pulledHomeAttackerHold(
 /** The ms into `defId` at which its impact reaches the TARGET — the largest `at` among its target-anchored
  *  layers. Drives the damage beat's travel lead, derived from the def so retuning the beam keeps them in sync.
  *  0 if the def has no target layers (nothing to wait for). */
-function projectileImpactMs(defId: string): number {
+export function projectileImpactMs(defId: string): number {
   const def = getDef(defId);
   if (!def) return 0;
   let at = 0;
@@ -1820,7 +1833,7 @@ export function echoDeliveryLead(shown: Moment | undefined, next: Moment, events
     // beat, so hold until it connects; the number climbs per wave exactly like a death-fired spray per pass.
     // A sprayer that died on its own swing is pulled home first and launches from there, so its hold covers that too.
     if (e?.type === 'death' && e.target === src) return (src === atkUid ? PULL_HOME_MS : 0) + ECHO_LAUNCH_DELAY_MS + impactReadMs(binding.def);
-    if (e?.type === 'rally' && e.target === src) return ECHO_RALLY_LAUNCH_DELAY_MS + impactReadMs(binding.def);
+    if (e?.type === 'rally' && e.target === src) return rallyLaunchDelayMs(shown) + impactReadMs(binding.def);
   }
   // A forced Echo with no launch signal (Rune of the Herald): the volley launches from the living body as `shown`
   // plays (see the cue effect), exactly like a rally-forced one, so hold for the same launch + travel.
@@ -1842,12 +1855,11 @@ const ECHO_LAUNCH_DELAY_MS = 400;
  *  Echo several times, so each rally-fired wave launches sooner and the waves come faster one after another
  *  (owner ask 2026-08-21: speed up the gap between each wave). */
 const ECHO_RALLY_LAUNCH_DELAY_MS = 120;
-/** Extra hold (ms, 1× speed) before the FIRST forced-spray wave when the rally is absorbed into the attacker's
- *  wind-up (Echohorn's held windup): the spikes must not fly while the attacker is still rearing back, so wait
- *  out the rear-back + rally pause and launch as it finishes settling into the held pose (owner ask 2026-08-22:
- *  rear back, pause, THEN the volleys). Matches `windupDur` (540) + the rally pause (440); the wave-beat hold
- *  (`echoDeliveryLead`, measured from the wave beat that plays AFTER the rear-back) is unchanged. */
-const ECHO_WINDUP_HOLD_MS = 980;
+/** From a beat's rally to the volley it throws. The swing's own beat has already shown the signal during its wind-up, so the
+ *  volley follows the park. A LATER trigger of the same swing (Sylus, Gilded) is its own `rally` beat whose signal starts
+ *  with it, so it waits as long as the first one did: every trigger reads the same, the last included (R-ECHO-LAUNCH-02). */
+export const rallyLaunchDelayMs = (beat: Moment): number =>
+  ECHO_RALLY_LAUNCH_DELAY_MS + (beat.primary.type === 'rally' ? RALLY_PAUSE_MS - RALLY_PULSE_READ_MS : 0);
 /** Gap (ms, 1× speed) between a GOLDEN Fel Spikes' two sprays, so the volley reads as two quick taps rather
  *  than one merged cascade (owner report 2026-08-20). */
 const ECHO_PASS_GAP_MS = 240;
@@ -1869,12 +1881,46 @@ export const volleyScale = (defId: string, targets: number): number => (defId ==
 /** The fel skewer plays at the combat speed, because its number's wait is divided by it: they still land together at 3x. */
 export const volleySpeed = (defId: string, combatSpeed: number): number => (defId === 'fel-skewer' ? combatSpeed : 1);
 
+/** Where the burst a rally at `at` triggers on `src` ends (exclusive): the next rally to it, its death, or the next attack.
+ *  Whatever `src` sprays after that has its own launch. The LAST rally used to run to the end of the fight, so it also
+ *  threw the volley Fel Spikes throws when it dies later (owner 2026-12-17: "the second double fires quickly"). */
+function rallyBurstEnd(events: CombatEvent[], at: number, src: string): number {
+  for (let j = at + 1; j < events.length; j++) {
+    const n = events[j];
+    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death') && n.target === src)) return j;
+  }
+  return events.length;
+}
+
+/** The forced Echo volleys a beat's rallies throw (Echohorn's Rally, Hawkus), one per rally to a sprayer, each bounded to
+ *  its own burst so no volley is ever thrown twice (R-ECHO-LAUNCH-02). */
+export function ralliedVolleys(beat: Moment, events: CombatEvent[], cardIds: Map<string, string>): Array<{ def: string; src: string; at: number; endIdx: number }> {
+  const out: Array<{ def: string; src: string; at: number; endIdx: number }> = [];
+  for (let i = beat.start; i < beat.end; i++) {
+    const e = events[i];
+    if (e?.type !== 'rally' || typeof e.target !== 'string') continue;
+    const binding = echoSprayBinding(cardIds.get(e.target));
+    if (!binding?.launchOnDeath) continue;
+    out.push({ def: binding.def, src: e.target, at: i, endIdx: rallyBurstEnd(events, i, e.target) });
+  }
+  return out;
+}
+
+/** What a PARKED swing throws as it parks, and how long the next beat waits for it (R-ECHO-LAUNCH-02). The wait is the
+ *  volley's own launch + flight, so the number lands with the hit. No volley = no wait. */
+export function parkedVolleys(cur: Moment, next: Moment | undefined, events: CombatEvent[], cardIds: Map<string, string>): { volleys: Array<{ def: string; src: string; at: number; endIdx: number }>; lead: number } {
+  const volleys = ralliedVolleys(cur, events, cardIds);
+  const forced = next ? unsignalledEchoLaunch(cur, next, events, cardIds) : null;
+  if (next && forced) volleys.push({ def: forced.def, src: forced.src, at: next.start - 1, endIdx: forced.endIdx });
+  return { volleys, lead: next && volleys.length > 0 ? echoDeliveryLead(cur, next, events, cardIds) : 0 };
+}
+
 /** Schedule the spike volley(s) a dying `launchOnDeath` unit throws: one per `echoWaves` wave, each launched a
  *  breath after the skull (`ECHO_LAUNCH_DELAY_MS`), and each golden pass a `ECHO_PASS_GAP_MS` after the last so
  *  two sprays read as two taps. Anchors resolve at FIRE time (inside the timer) so a pulled-home attacker's
  *  moved rect is honoured and the still-visible body is the launch point. `register` receives each timer id for
  *  the caller's cleanup. */
-function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, events: CombatEvent[], speed: number, register: (id: number) => void, endIdx?: number, launchDelayMs: number = ECHO_LAUNCH_DELAY_MS): void {
+function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, events: CombatEvent[], speed: number, register: (id: number) => void, endIdx?: number, launchDelayMs: number = ECHO_LAUNCH_DELAY_MS, contacts?: Map<number, number>): void {
   if (!canPlayDefs()) return;
   const s = speed > 0 ? speed : 1;
   const impactMs = projectileImpactMs(defId);
@@ -1892,6 +1938,7 @@ function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, 
     // Did THIS wave deal any actual damage (a number fires)? Gates the land cue — a fully ward-absorbed volley
     // (only `shield` pops, no number) stays silent (see `echoWaveDamagedCount`).
     const dealtDamage = echoWaveDamagedCount(events, dyingUid, wv.wave, startIdx, endIdx) > 0;
+    contacts?.set(wv.wave, performance.now() + (launchDelayMs + w * ECHO_PASS_GAP_MS + shiftNow + impactReadMs(defId)) / s);
     const fire = (): void => {
       // ONE launch cue per volley, fired the instant the projectile pixi launches — not per target.
       sfx.felSpikeEcho();
@@ -1941,8 +1988,8 @@ export function boundRuneVolleys(next: Moment, events: CombatEvent[]): Array<Run
  *  same read buffer Fel Spikes uses. 0 when it carries none. */
 export function runeSpikeLead(next: Moment, events: CombatEvent[]): number {
   let impact = -1;
-  for (const v of boundRuneVolleys(next, events)) impact = Math.max(impact, impactReadMs(v.def));
-  return impact < 0 ? 0 : RUNE_SPIKE_LAUNCH_DELAY_MS + impact;
+  for (const v of boundRuneVolleys(next, events)) impact = Math.max(impact, projectileImpactMs(v.def));
+  return impact < 0 ? 0 : RUNE_SPIKE_LAUNCH_DELAY_MS + impact + ECHO_IMPACT_BUFFER_MS;
 }
 
 /** Where each rune-effect SOURCE stood as it died (a viewport rect), for a volley that launches after its body has
@@ -1969,18 +2016,14 @@ function rememberRuneSourceRects(beat: Moment, events: CombatEvent[], findEl: (u
   }
 }
 
-/** When a rune volley launches (ms, 1x speed) into its trigger beat. On a swing (Hellfire) the hits wait for the whole
- *  wind-up (`windupMs`), so the volley leaves late enough to connect as the wind-up ends. */
-export const runeLaunchDelayMs = (defId: string, windupMs: number): number => Math.max(RUNE_SPIKE_LAUNCH_DELAY_MS, windupMs - impactReadMs(defId));
-
 /** Throw each rune volley: one launch cue per volley, one spike per struck unit from the volley's source body (on the
  *  struck unit itself when the source has already left the screen: the spike still bursts where it lands), and one
  *  landing cue timed to the connect when the volley dealt damage. Anchors resolve at FIRE time. */
-function scheduleRuneSpikes(volleys: Array<RuneHitGroup & { def: string }>, speed: number, register: (id: number) => void, windupMs = 0): void {
+function scheduleRuneSpikes(volleys: Array<RuneHitGroup & { def: string }>, speed: number, register: (id: number) => void): void {
   if (!canPlayDefs() || volleys.length === 0) return;
   const s = speed > 0 ? speed : 1;
+  const delay = RUNE_SPIKE_LAUNCH_DELAY_MS / s;
   for (const v of volleys) {
-    const delay = runeLaunchDelayMs(v.def, windupMs) / s;
     const fire = (): void => {
       sfx.felSpikeEcho();
       // A source that already left the board (Wildfire's dead enemy, a dead Demon's Hellfire) throws from where it
@@ -1989,7 +2032,7 @@ function scheduleRuneSpikes(volleys: Array<RuneHitGroup & { def: string }>, spee
       v.targets.forEach((uid, k) => {
         const live = v.from ? anchorsForUnits(v.from, uid) : null;
         const a = live ?? (gone ? anchorsFromRectToUnit(gone, uid) : null) ?? anchorsForUnits(uid, uid);
-        if (a) playDef(v.def, a, { uids: { source: v.from ?? uid, target: uid }, index: k, scale: volleyScale(v.def, v.targets.length), speed: volleySpeed(v.def, s) });
+        if (a) playDef(v.def, a, { uids: { source: v.from ?? uid, target: uid }, index: k });
       });
     };
     register(window.setTimeout(fire, delay));
@@ -2287,6 +2330,8 @@ export function useCombatReplay(
   // here instead, cleared ONLY on reset/seek (`cancelPendingRolls`), so every volley fires but a scrub cancels
   // the ones still pending.
   const echoVolleyTimersRef = useRef<number[]>([]);
+  /** When each scheduled volley connects (wave → `performance.now()`): a Gilded spray's second wave waits for its own hit. */
+  const echoContactsRef = useRef<Map<number, number>>(new Map());
   /** RICOCHET (R-RICOCHET-01): when each splash beat's bounce launched (`performance.now()`), keyed by the beat's start. */
   const ricochetLaunchRef = useRef(new Map<number, number>());
   // Combat-lifetime timers for the LATER sources of a source cascade (`sourceCascadeRanks`: the second Oona's
@@ -2429,6 +2474,7 @@ export function useCombatReplay(
     // or a re-seek supersedes them (they'd otherwise fire a stale spray onto the new frame).
     for (const id of echoVolleyTimersRef.current) window.clearTimeout(id);
     echoVolleyTimersRef.current = [];
+    echoContactsRef.current.clear();
     for (const id of srcCascadeTimersRef.current) window.clearTimeout(id);
     srcCascadeTimersRef.current = [];
     for (const id of floatTimersRef.current) window.clearTimeout(id);
@@ -3149,7 +3195,10 @@ export function useCombatReplay(
     const ricoHold = ricoLead > 0 ? Math.max(1, ricoT0 !== undefined ? ricoLead - (performance.now() - ricoT0) * combatSpeedRef.current : ricoLead) : 0;
     const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds, atkUid), shown ? runeSpikeLead(next, events) : 0, ricoHold);
     if (echoHold > 0) {
-      d = echoHold / combatSpeedRef.current;
+      // A later wave of a volley already in flight waits for its real contact: counted from the last beat, each beat's
+      // commit time would add up and the number would trail the crystal.
+      const due = next.primary.wave !== undefined ? echoContactsRef.current.get(next.primary.wave) : undefined;
+      d = due !== undefined ? Math.max(1, due - performance.now()) : echoHold / combatSpeedRef.current;
     } else {
       // Hold for the death cascade's consequence (DR summon / Rise return), OR — with no consequence — for a
       // plain attacker being pulled home to die in its slot. Max: a Rise/DR lead already covers its pull.
@@ -3942,7 +3991,7 @@ export function useCombatReplay(
       if (r && echoBinding?.launchOnDeath) {
         // Combat-lifetime registry, NOT `timers`: later volleys fire after the beat advances, so the per-beat
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
-        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
       }
     } });
     // FORCED Echo trigger (Echohorn's Rally / Hawkus / Spots): the sprayer is ALIVE — there is no death to hang
@@ -3951,32 +4000,24 @@ export function useCombatReplay(
     // identically. Each rally claims only ITS OWN waves (bounded by the NEXT rally to the same sprayer), so a
     // golden Echohorn's two rallies throw two sprays instead of one launch double-counting the other's waves.
     if (canPlayDefs()) {
-      for (let i = beat.start; i < beat.end; i++) {
-        const e = events[i];
-        if (e?.type !== 'rally' || typeof e.target !== 'string') continue;
-        const rallyBinding = echoSprayBinding(cardIds.get(e.target));
-        if (!rallyBinding?.launchOnDeath || !rectOf(e.target)) continue;
-        let endIdx = events.length;
-        for (let j = i + 1; j < events.length; j++) {
-          const n = events[j];
-          if (n?.type === 'rally' && n.target === e.target) { endIdx = j; break; }
+      // A PARKED swing (Echohorn's own) throws its volleys when it parks, from `onWindupHeld` (R-ECHO-LAUNCH-02).
+      const parked = beat.primary.type === 'attack' && heldLungeRef.current?.uid === beat.primary.attacker;
+      if (!parked) {
+        for (const v of ralliedVolleys(beat, events, cardIds)) {
+          if (rectOf(v.src)) onDeaths(() => scheduleEchoVolleys(v.def, v.src, v.at, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), v.endIdx, rallyLaunchDelayMs(beat), echoContactsRef.current));
         }
-        // If this rally is absorbed into the attacker's wind-up (held windup), delay the first launch past the
-        // rear-back so the spikes fly only once the attacker has fully reared back + paused.
-        const windupLead = beat.primary.type === 'attack' ? ECHO_WINDUP_HOLD_MS : 0;
-        onDeaths(() => scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead));
       }
       // FORCED Echo with NO signal (Rune of the Herald, R-ECHO-LAUNCH-01): no death and no rally to hang the volley
       // on, so it launches from the living body as the beat BEFORE its first wave plays (the rune's pulse), on the
       // rally timing. `echoDeliveryLead` holds that wave for the same launch + travel.
       const upcoming = beats[beatIdx];
-      const forced = upcoming ? unsignalledEchoLaunch(beat, upcoming, events, cardIds) : null;
+      const forced = upcoming && !parked ? unsignalledEchoLaunch(beat, upcoming, events, cardIds) : null;
       if (forced && rectOf(forced.src)) {
-        onDeaths(() => scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS));
+        onDeaths(() => scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS, echoContactsRef.current));
       }
       // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
       // names; `runeSpikeLead` holds that beat until they connect.
-      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), beat.primary.type === 'attack' ? getLungeConfig().windupDur * 1000 : 0));
+      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id)));
     }
     // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
     // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat
@@ -4142,7 +4183,7 @@ export function useCombatReplay(
             // a seek/reset still cancels them.
             const echoBinding = echoSprayBinding(cardIds.get(impactAtk));
             if (echoBinding?.launchOnDeath) {
-              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
             }
           });
         }
@@ -4323,7 +4364,16 @@ export function useCombatReplay(
         const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
           holdAfterWindup: heldWindup,
-          onWindupHeld: heldWindup ? advance : undefined,
+          // The spray's first wave is the next beat, and the clock's own hold never runs for a parked swing (the engine
+          // advances it). So the park launches the volley AND waits for it: the number lands with the hit.
+          onWindupHeld: heldWindup ? () => {
+            const next = beats[beatIdx];
+            const { volleys, lead } = parkedVolleys(cur, next, events, cardIds);
+            if (!lead) { advance(); return; }
+            const keep = (id: number): void => { echoVolleyTimersRef.current.push(id); };
+            for (const v of volleys) scheduleEchoVolleys(v.def, v.src, v.at, events, combatSpeedRef.current, keep, v.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS, echoContactsRef.current);
+            keep(window.setTimeout(advance, lead / combatSpeedRef.current));
+          } : undefined,
           // Bound at RESUME time by the beat clock (see `parkedContactRef`): the strike's contact advances into
           // the attacker's own damage beat. Read through the ref so the timeline built now can fire the release
           // decided many beats later.
@@ -4841,6 +4891,7 @@ export function useCombatReplay(
     const held = slotSummonsOf(events).size > 0 ? heldSlots(events, cleaver) : null;
     for (let i = currentBeat.start; i < currentBeat.end; i++) {
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
+        if (cls === 'sccast' && midSwingRally(currentBeat, events, i)) continue;
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
         // retaliation `struck` clobber it. A death still wins (the demise reads over the flourish).
         if (anims[uid] === 'venomspent' && cls.startsWith('struck')) continue;

@@ -137,6 +137,9 @@ export function spawnFloats(
   events: CombatEvent[],
   rectOf: (uid: string) => { cx: number; cy: number; w: number; h: number } | null,
   attackerUid: string | null,
+  /** Does this rallier play its own effect on the ally it triggers? Then that effect is the announcement, and the stock ☠
+   *  stays off: one announcement per Echo trigger (R-ECHO-LAUNCH-02). */
+  announcesItself: (rallier: string) => boolean = () => false,
 ): { floats: Float[]; deathFloats: DeathFloat[] } {
   const dying = new Set<string>();
   for (let i = moment.start; i < moment.end; i++) { const e = events[i]; if (e?.type === 'death') dying.add(e.target); }
@@ -147,6 +150,7 @@ export function spawnFloats(
     // Every combat buff is now a directed FX, not a float: buff-OTHER (source !== target) → tendril,
     // self-buff (source === target) → pulse. Both flash the badge to the new value. So suppress ALL buff floats.
     if (e?.type === 'buff') continue;
+    if (e?.type === 'rally' && announcesItself(e.source)) continue;
     const f = floatFor(e);
     if (!f) continue;
     if (f.kind === 'dmg' && f.uid === attackerUid) continue;

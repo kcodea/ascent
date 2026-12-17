@@ -84,7 +84,7 @@ function defenderCounter(defender: Element | null): number {
 
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
-const RALLY_PAUSE_MS = 440;
+export const RALLY_PAUSE_MS = 440;
 
 /** The milestone tier the attacker's Attack badge SHOWS at contact (0..6, its `data-milestone`; see
  *  `choreo/statMilestones.ts`). Read from the DOM at impact time on purpose: the hit escalates with the badge

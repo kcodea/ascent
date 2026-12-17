@@ -607,7 +607,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       });
     });
     else if (cue.ch === 'float') at(cue, () => {
-      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid);
+      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid,
+        (uid) => canPlayDefs() && bindingFor(ctx.cardIds?.get(uid) ?? null, 'rally') !== null);
       // An ordinary Rally with its own "On Rally" effect: hold the rallier's own number until just after that
       // effect goes off (R-FX-RALLY-FLOAT-01). Only when the effect will actually play, so an unbound Rally or
       // a no-FX playback keeps its number on time.
@@ -873,7 +874,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           // own Echo can kill it), and a dead unit should be skipped rather than played over an empty slot.
           const fire = (): void => {
             const rallyAnchors = anchorsForUnits(r.source, r.target);
-            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain });
+            // At the fight's speed, like the waits around it: at 1x the signal would still be up when a faster volley leaves.
+            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
             // Released whether or not the def could anchor. The hold is a PRESENTATION debt: if the effect
             // can't play there is nothing left to deliver the unit, and leaving it withheld to time out would
             // hide a live minion for the sake of an effect that never happened.
@@ -1027,7 +1029,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // first) and this allocates no closure and schedules no timer.
     else if (cue.ch === 'fxDef') {
       if (!canPlayDefs()) continue;
-      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen → `fel-skewer`).
+      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen → `fel-spike`).
       // Their projectile launched a beat early, from the body the rune's trigger names (`useCombatReplay`'s rune-spike
       // launch, held by `runeSpikeLead`), exactly like Fel Spikes' own `launchOnDeath` volley, so all this row does is
       // CLAIM the stock hit burst on the struck units (synchronously, before the `damageFx` cue is scheduled): the

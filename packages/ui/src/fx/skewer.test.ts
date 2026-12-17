@@ -8,7 +8,7 @@ import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent } fro
 import { CARD_INDEX } from '@game/content';
 import { replayBeats, replayOrder } from '../choreo/replayOrder';
 import { refreshDefs } from './fxDefs';
-import { echoDeliveryLead, runeLaunchDelayMs, volleyScale, volleySpeed } from '../useCombatReplay';
+import { echoDeliveryLead, volleyScale, volleySpeed } from '../useCombatReplay';
 import './primitives';
 
 const MID = 540;
@@ -28,10 +28,10 @@ function points(half: 'over' | 'under', t: number, shot: SkewerShot, kind = CRYS
 }
 
 describe('the fel skewer', () => {
-  it('Fel Spikes and the five runes throw it; Backdraft does not', () => {
+  it('only Fel Spikes throws it', () => {
     const rows = (bindings as { cards: Record<string, { damage?: { def: string } }> }).cards;
     const users = Object.keys(rows).filter((id) => rows[id]!.damage?.def === 'fel-skewer').sort();
-    expect(users).toEqual(['dm_felspikes', 'rune_hellfire', 'rune_imp_legion', 'rune_mirror_sheen', 'rune_pitchforks', 'rune_wildfire']);
+    expect(users).toEqual(['dm_felspikes']);
   });
 
   it('the damage is held to the moment the crystal connects', () => {
@@ -114,9 +114,6 @@ describe('the fel skewer', () => {
     expect(echoDeliveryLead(dead, moments[k]!, events, ids)).toBe(400 + SKEWER_IMPACT_MS);
     // Killed on its own swing: it is pulled home (340 ms) before its Echo launches.
     expect(echoDeliveryLead(dead, moments[k]!, events, ids, src)).toBe(340 + 400 + SKEWER_IMPACT_MS);
-    // A Hellfire swing holds for its 540 ms wind-up: the crystal leaves late enough to connect as it ends.
-    expect(runeLaunchDelayMs('fel-skewer', 540) + SKEWER_IMPACT_MS).toBe(540);
-    expect(runeLaunchDelayMs('fel-skewer', 0)).toBe(120);
     // The wait is divided by the combat speed, so the crystal plays at that speed too.
     expect(volleySpeed('fel-skewer', 3)).toBe(3);
     expect(volleySpeed('fel-spike', 3)).toBe(1);

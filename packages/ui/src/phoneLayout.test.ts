@@ -208,15 +208,13 @@ describe('R-PHONE-PARITY-01: Pixel and iPhone are one experience', () => {
   it('R-PHONE-HERO-PLATES-01 (owner 2026-11-10: "name + life plates overlap and dont look good"): the name plate rides up clear of the raised Health plate', () => {
     const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
     const lift = (sel: string): number => Number(new RegExp(`\\[data-phone-zoom\\] \\.statusbar \\.hero \\.${sel} \\{ translate: \\S+ -([\\d.]+)px;`).exec(css)?.[1] ?? NaN);
-    const hp = lift('hpbox'); // local px inside the hero tray (drawn 3.1x)
-    const name = lift('heroname'); // local px inside the portrait (drawn 3.1 x 1.17)
     const grow = Number(/\.hpbox \{ translate: [^;]+; scale: ([\d.]+); \}/.exec(css)?.[1] ?? NaN);
-    const rise = hp - 53 * (grow - 1); // its seat is 53 local px below the centre, which its growth pushes down
-    expect(rise).toBeGreaterThan(6.5);
-    expect(name).toBeGreaterThan(0);
-    // In box px the name plate rises at least as far as the Health plate did, plus a few px of air between them.
-    expect(name * 3.1 * 1.17).toBeGreaterThanOrEqual(rise * 3.1 + 4);
-    expect(name * 3.1 * 1.17).toBeLessThanOrEqual(45); // ...and no further: it stays on the lower part of the portrait
+    // Health stands centred under the portrait since 2026-12-16 (owner: "lift the player health and armor a little off the bottom
+    // edge and increase the size"), 1.43x. MEASURED at 874 x 402: Health's top edge is at 362, and a name lifted 15.5 ends at 362.
+    expect(grow).toBe(1.43);
+    expect(lift('hpbox')).toBe(23);
+    expect(lift('heroname')).toBeGreaterThan(15.5); // a change to either number above needs a fresh measurement
+    expect(lift('heroname')).toBeLessThan(22); // ...and no further: it stays on the lower part of the portrait
     // Static offsets only.
     expect(css).not.toMatch(/\[data-phone-zoom\] \.statusbar \.hero \.heroname \{[^}]*(animation|transition)/);
   });

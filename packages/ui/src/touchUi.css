@@ -278,7 +278,7 @@ html[data-touch-ui][data-phone-zoom] .bookbtn { right: calc(var(--edge-r) + 8px 
    name plate now sits just above the Health plate, whole, on the lower part of the portrait (the face is higher up):
    stacked name over Health, as on a desktop. A static offset in the portrait's own px (drawn 3.1 x 1.17 = 3.63x, so
    7 local px = 25 box px). */
-html[data-touch-ui][data-phone-zoom] .statusbar .hero .heroname { translate: 0 -11px; }
+html[data-touch-ui][data-phone-zoom] .statusbar .hero .heroname { translate: 0 -17px; }
 /* THE HAND (owner 2026-10-24: "they can sit lower and pop up cleanly when highlighted"). The real cards, full plates and
    all, rest LOW: art, cost and Attack / Health on screen at the same bottom margin as the hero ring, every name plate
    running off the bottom edge on one clean line. A finger on a card (`.tt-press`, touchInput.ts) POPS it: straightened,

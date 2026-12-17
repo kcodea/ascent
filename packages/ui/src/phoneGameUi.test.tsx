@@ -37,6 +37,16 @@ describe('R-PHONE-GAME-MENU-01: one menu button in a phone game', () => {
   });
 });
 
+describe('R-PHONE-GAME-MENU-01: the Options sheet always shows the way out', () => {
+  const css = read('phoneGameMenu.css');
+  it('its rows share the height however many tiles there are, and Resume steps aside for Quit', () => {
+    const sheet = rulesOf(css, '.gmenu-rail > .msb');
+    expect(sheet).toContain('grid-auto-rows: minmax(0, 1fr)');
+    expect(sheet).not.toMatch(/grid-template(-rows)?:/); // three fixed rows cut the fourth, the one with Quit, off the screen
+    expect(rulesOf(css, '.sbbtn.sbbtn.sb-play')).toContain('display: none'); // must beat .sbbtn.sbbtn { display: flex }
+  });
+});
+
 describe('R-PHONE-BUFFS-TAP-01: a tap on your portrait always answers', () => {
   it('the panel says so in words when there is nothing to list, and only where asked', () => {
     mount(<BuffsFrame open rows={[]} empty="No game-wide buffs yet" />);

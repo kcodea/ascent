@@ -8016,7 +8016,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-24 (baked8b sign-off)', quote: 'Looks solid to me' },
       { kind: 'code', ref: 'packages/ui/src/stage.ts (fitStage zoom branch, PHONE_HOUSED_SPAN, PHONE_ART_BOTTOM, phoneZoomApplies); packages/ui/src/touchUi.css (html[data-touch-ui][data-phone-zoom])' },
     ],
-    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16); the rest of the rule stands. Conforms as of 2026-10-24 (feat/phone-layout). Before, a phone showed the plain fit with wide empty margins and small pieces.',
+    currentBehaviour: 'The framing and seats are superseded by R-PHONE-ZOOM-03 (2026-12-16): Health stands under the portrait, larger, and the name was lifted to clear it again; the rest of the rule stands. Conforms as of 2026-10-24 (feat/phone-layout). Before, a phone showed the plain fit with wide empty margins and small pieces.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-10-24' },
   },
   {
@@ -22397,13 +22397,14 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-GAME-MENU-01',
     title: "A phone game has one menu button, bottom right",
-    statement: "In a game on a phone the corner buttons are one menu button at the bottom right. It opens a full-height sheet of large tiles: Friends, Compendium, Guides where the game has them, and Options. No tile shares its name with the screen it leads to. Options is a full-height sheet of the same tiles, and a button that asks you to press again keeps its size and carries the note inside it.",
+    statement: "In a game on a phone the corner buttons are one menu button at the bottom right. It opens a full-height sheet of large tiles: Friends, Compendium, Guides where the game has them, and Options. No tile shares its name with the screen it leads to. Options is a full-height sheet of the same tiles that always shows the way out of the game (Save & Quit, Concede, Leave), however many tiles there are; a tap on the game closes it. A button that asks you to press again keeps its size and carries the note inside it.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "Let's change this to a hamburger menu that when you click has all the various options in it like friends settings guides etc. take what you did from the main menu \"more\" menu as inspiration. Put it in the bottom right" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the tap again button should remain the same original size an dhave the descrriptive text inside it, rather than shrinking once tapped" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "this is confusing because the next screen it leads to ALSO says settings. lets do a More Options icon and text instead" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, on the empty corner of the Options sheet', quote: 'isnt there supposed to be a quit button right here?' },
       { kind: 'code', ref: "packages/ui/src/PhoneGameMenu.tsx; packages/ui/src/phoneGameMenu.css" },
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The test opens the menu and reads its tiles; the armed button's size was checked in photos only.",

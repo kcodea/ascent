@@ -319,6 +319,14 @@ html[data-touch-ui] .combatround { margin-top: calc(-22 * var(--u) * (var(--touc
 html[data-touch-ui][data-touch-small] .hcreroll-slot { margin-top: 10px; }
 /* The Discover's Peek stays centred under the cards on a zoomed phone (the plain touch layout moves it to the edge). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:not(.inspect-act) { top: 79%; left: 50%; }
+/* AN OFFER OF WHOLE CARDS (a Choose One, a hero power Discover): the title and its notes at the top, the cards whole under them (owner
+   2026-12-16: "move choose one up and reduce the size of the cards so they fit"). Shares of the screen's height, so every phone agrees. */
+@media (hover: none) and (pointer: coarse) {
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-panel { scale: calc(var(--touch-card) * var(--pz-vfit, 1) * 1.05); translate: 0 calc(var(--lvh, 100dvh) * -0.1); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.03); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov:not(.anc-offer):not(.forge-ov):has(.disc-slot .card.plated) .disc-sub { translate: 0 calc(var(--lvh, 100dvh) * -0.05); }
+  html[data-touch-ui][data-touch-small][data-phone-zoom]:has(.discover-ov:not(.anc-offer):not(.forge-ov) .disc-slot .card.plated) .disc-toggle.disc-peek:not(.inspect-act) { top: 50%; left: calc(100% - 6% - var(--safe-r, 0px)); }
+}
 /* The round summary's buttons: finger-sized hit areas on a zoomed phone. */
 html[data-touch-ui][data-phone-zoom] .fr-btn { padding: calc(14 * var(--u)) calc(28 * var(--u)); }
 html[data-touch-ui][data-phone-zoom] .fr-details-toggle { padding: calc(14 * var(--u)) calc(10 * var(--u)); }

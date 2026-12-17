@@ -22563,4 +22563,17 @@ export const FOUNDATION_RULES: GameRule[] = [
     example: 'Mid-shop with 3 Gold, press R: the Shop refreshes for 1 Gold. Open Settings and press R: nothing happens.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/shopHotkeys.test.tsx'], lastVerifiedAt: '2026-12-16' },
   },
+  {
+    id: 'R-PHONE-PLAYLINE-01',
+    title: 'On a phone a minion plays as soon as your finger is above the hand',
+    statement: "On a phone, dragging a minion up out of your hand plays it once your finger is just above the resting hand cards, about level with the board's lower rim. The card glows blue from there, and a release below that line still moves it within the hand. A mouse keeps its own, higher line.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (two pictures: the wanted and the current height)', quote: 'you have to drag cards too high to place them currently. first image is where i want them placeable at.' },
+      { kind: 'code', ref: 'packages/ui/src/dragDecision.ts (handDragLines, PHONE_PLAY_LIFT); packages/ui/src/Recruit.tsx (startDragSession)' },
+    ],
+    currentBehaviour: "Conforms from 2026-12-17 (feat/phone-game-ui). Before, a phone used the line tuned for a mouse (R-PLAYLINE-01), about 75 screen px higher at 874 x 402.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
 ];

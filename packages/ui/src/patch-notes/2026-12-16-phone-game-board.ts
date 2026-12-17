@@ -12,6 +12,7 @@ export default patchNote({
     'Choices fit the screen, and runes, costs, Health and the shop timer are easier to read.',
     'Your Equipment stands beside your runes and shows what it does while you aim it.',
     'With more than one Equipment, the button by it shows the next.',
+    'A minion plays with a shorter drag out of your hand.',
     'A card held for a ping no longer moves or sells.',
     'Tap the eye on a Discover card to read it.',
     'Tap your portrait to see your game-wide buffs.',

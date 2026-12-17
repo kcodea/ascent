@@ -5186,7 +5186,9 @@ export function Recruit() {
     // The three lines come from ONE helper (`handDragLines`), the same one the Drag Feel tuner draws its guides with.
     // LOWER playLine = the warband reacts sooner; `playCommitLine` is where a release actually plays (R-PLAYLINE-01);
     // `spellLine` is where a spell arms (higher = less drag to cast).
-    const lines = handDragLines(wbRect, handRect, tvRect, getDragFeel());
+    const handTops = touch && touchUi().small && drag.source === 'hand'
+      ? [...document.querySelectorAll<HTMLElement>('.row.hand .card[data-uid]')].map((el) => el.getBoundingClientRect().top) : [];
+    const lines = handDragLines(wbRect, handRect, tvRect, getDragFeel(), handTops.length ? Math.min(...handTops) : undefined);
     playFloorRef.current = lines.react;
     commitFloorRef.current = lines.commit;
     spellFloorRef.current = lines.spell;

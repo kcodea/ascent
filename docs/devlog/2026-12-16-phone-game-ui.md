@@ -16,5 +16,5 @@ A card held until the ping menu opened could still be dropped (moved, sold) by l
 
 Not reviewed on a phone yet: the fight summary and the end-of-game results. A full ten-card hand covers the hero on the smallest iPhone.
 
-Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01, R-PHONE-EQUIP-01, R-PHONE-EQUIP-SWAP-01,
+Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01, R-PHONE-EQUIP-01, R-PHONE-EQUIP-SWAP-01, R-PHONE-PLAYLINE-01,
 R-PHONE-BOARD-READ-01, R-PHONE-PLAY-01, R-PHONE-COLLECTION-BAR-01.

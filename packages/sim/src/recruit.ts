@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
 import { CASCADES_BEAST_EFFECTS } from '@game/core'; // Cascades Beasts (owner 2026-11-29)
@@ -303,7 +303,8 @@ export function fireShopDamaged(state: RunState, victim: BoardCard, amount: numb
   }
 }
 
-function shopArena(state: RunState, self: BoardCard): EffectArena {
+/** The run's seeded cursor as an `Rng`, written back on every draw. */
+function cursorRngOf(state: RunState): Rng {
   const cursorRng: Rng = {
     next: () => { const r = makeRng(state.rngCursor); const v = r.next(); state.rngCursor = r.state(); return v; },
     int: (maxExclusive) => { const r = makeRng(state.rngCursor); const v = r.int(maxExclusive); state.rngCursor = r.state(); return v; },
@@ -311,6 +312,11 @@ function shopArena(state: RunState, self: BoardCard): EffectArena {
     fork: () => makeRng((cursorRng.next() * 4294967296) >>> 0),
     state: () => state.rngCursor,
   };
+  return cursorRng;
+}
+
+function shopArena(state: RunState, self: BoardCard): EffectArena {
+  const cursorRng = cursorRngOf(state);
   return {
     phase: 'shop',
     self,
@@ -1180,24 +1186,25 @@ export function syncRunTribes(state: RunState): void {
   for (const c of state.hand) stampRunTribes(state, c);
 }
 
-/** The "ONE friendly minion of EACH type" spread (Great Pot, Rune of the Shared Table), walked in board order. An
+/** The "ONE friendly minion of EACH type" spread (Great Pot, Rune of the Shared Table), picked at random
+ *  (R-ONE-PER-TRIBE-RANDOM-01) and returned in board order. An
  *  All-types body (`universalTribe`, or the Anomaly Reactor's `allTribes` mark) always takes its OWN slot, the
  *  Fatecarver / Paragon convention in `arena.ts`. A dual-tribe body fills both its slots and is never counted
  *  twice; a spell-added tribe counts. Neutral bodies have no type and are skipped. R-ONE-PER-TRIBE-ALL-01: the
  *  raw `def.tribe`/`tribe2` read this replaced saw an All-types minion as neutral and skipped it (owner 2026-10-18). */
-export function onePerTribeTargets(board: readonly BoardCard[]): BoardCard[] {
-  const out: BoardCard[] = [];
+export function onePerTribeTargets(board: readonly BoardCard[], rng: Rng): BoardCard[] {
+  const out = new Set<BoardCard>();
   const seen = new Set<string>();
-  for (const c of board) {
+  for (const c of randomClaimOrder(rng, board)) {
     const def = CARD_INDEX[c.cardId];
     if (!def) continue;
-    if (def.universalTribe || c.allTribes) { out.push(c); continue; }
+    if (def.universalTribe || c.allTribes) { out.add(c); continue; }
     const tribes = [...new Set([def.tribe, def.tribe2, ...(c.addedTribes ?? [])])].filter((t): t is Tribe => !!t && t !== 'neutral');
     if (tribes.length === 0 || tribes.every((t) => seen.has(t))) continue;
     for (const t of tribes) seen.add(t);
-    out.push(c);
+    out.add(c);
   }
-  return out;
+  return board.filter((c) => out.has(c));
 }
 
 /** The SHOP-OFFER twin of `isTribe`: does this tavern offer count as `tribe`? A displaced body (`held`) answers as
@@ -4834,7 +4841,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
   // ══ GREAT POT + THE GIFTS (owner design 2026-08-26) ═══════════════════════════════════════════════════
 
   /** GREAT POT: +A/+H to ONE friendly minion of EACH type. The same "one per tribe" spread Rune of the Shared
-   *  Table uses — a dual-tribe body fills BOTH its slots (so it is never counted twice), and the first minion
+   *  Table uses — a dual-tribe body fills BOTH its slots (so it is never counted twice), and a random minion
    *  of a tribe claims it. Neutral bodies have no type and are skipped. Spell power folds into each grant,
    *  like every stat-granting cast (bug a17a48ab, Bug Board round 1 — the owner's intent: it SHOULD scale;
    *  it shipped flat because its name slips the `spellBuff*` tripwire prefix, now covered as an extra). */
@@ -4842,7 +4849,7 @@ const RECRUIT_FACTORIES: Partial<Record<string, RecruitFn>> = {
     // `spellPowerMult` (planner balance 2026-12-01, R-SPELLPOWER-MULT-01): spell power counts that many times on each grant.
     const sm = Math.max(1, num(params.spellPowerMult, 1));
     const a = num(params.attack, 4) + sm * spellAttackBonus(ctx.state), h = num(params.health, 4) + sm * spellHealthBonus(ctx.state);
-    for (const c of onePerTribeTargets(ctx.state.board)) captureCastBuffFx(ctx.state, () => addBuff(c, 'Great Pot', a, h));
+    for (const c of onePerTribeTargets(ctx.state.board, cursorRngOf(ctx.state))) captureCastBuffFx(ctx.state, () => addBuff(c, 'Great Pot', a, h));
   },
 
   /** DEMAND AN ENCORE: your Shouts trigger an extra time this turn (turn-scoped; see `shoutExtraTurn`). */
@@ -15709,7 +15716,7 @@ export function noteSpellCast(state: RunState, spellDef: CardDef): void {
     if (st) {
       procRuneId(state, 'rune_shared_table');
       // accumulated per copy at the dispatcher (owner 2026-08-27)
-      for (const c of onePerTribeTargets(state.board)) addBuff(c, 'Shared Table', st.attack, st.health);
+      for (const c of onePerTribeTargets(state.board, cursorRngOf(state))) addBuff(c, 'Shared Table', st.attack, st.health);
     }
   }
   // Mushy: the FIRST spell cast on/after the armed wave copies itself to hand. Fired here so it
@@ -16287,20 +16294,23 @@ export function fireShopUnitedFront(st: RunState): boolean {
   return hit;
 }
 
+/** The banner pick (Five Banners, United Front, Merrin x Bonds, Mimic x War): one RANDOM friendly minion of each type
+ *  (R-ONE-PER-TRIBE-RANDOM-01), one banner per body, every All-types body on top. Draws off the run cursor, so call it once
+ *  per grant. Returned in board order. */
 export function bannerRecipientsOf(st: RunState): BoardCard[] {
-  const recipients = st.board.filter((m) => !!CARD_INDEX[m.cardId]?.universalTribe);
+  const recipients = new Set<BoardCard>();
   const taken = new Set<string>();
-  for (const m of st.board) {
+  for (const m of randomClaimOrder(cursorRngOf(st), st.board)) {
     const def = CARD_INDEX[m.cardId];
-    if (def?.universalTribe) continue;
+    if (def?.universalTribe) { recipients.add(m); continue; }
     for (const t of [def?.tribe, def?.tribe2]) {
       if (!t || t === 'neutral' || taken.has(t)) continue;
       taken.add(t);
-      if (!recipients.includes(m)) recipients.push(m);
+      recipients.add(m);
       break;
     }
   }
-  return recipients;
+  return st.board.filter((m) => recipients.has(m));
 }
 /** Rune of the Five Banners' End-of-Turn grant (owner 2026-09-23): +5/+4 to one friendly minion of each type. */
 export const FIVE_BANNERS_GRANT = { attack: 5, health: 4 } as const;

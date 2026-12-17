@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { makeRng } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 import { ALE_IDS, noteSpellCast, onePerTribeTargets } from './recruit';
@@ -43,13 +44,13 @@ describe('R-ONE-PER-TRIBE-ALL-01: an All-types minion takes its own one-per-type
 
   it('the Anomaly Reactor mark counts as All types', () => {
     const marked = { ...body('pack', 'M'), allTribes: true } as BoardCard;
-    const targets = onePerTribeTargets([body('pack', 'B'), marked]).map((c) => c.uid);
+    const targets = onePerTribeTargets([body('pack', 'B'), marked], makeRng(1)).map((c) => c.uid);
     expect(targets).toEqual(['B', 'M']);
   });
 
   it('still one per type for ordinary minions, and neutrals stay skipped', () => {
-    const targets = onePerTribeTargets([body('pack', 'B1'), body('stray', 'B2'), body('n2_paragon', 'P')]).map((c) => c.uid);
-    expect(targets).toContain('B1');
+    const targets = onePerTribeTargets([body('pack', 'B1'), body('stray', 'B2'), body('n2_paragon', 'P')], makeRng(1)).map((c) => c.uid);
+    expect(targets.some((u) => u.startsWith('B')), 'a Beast collects').toBe(true);
     expect(targets).toContain('P');
     const beasts = targets.filter((u) => u.startsWith('B'));
     expect(beasts.length, 'two Beasts both claimed the Beast slot').toBe(CARD_INDEX['stray']!.tribe === CARD_INDEX['pack']!.tribe ? 1 : 2);

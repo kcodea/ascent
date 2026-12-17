@@ -359,7 +359,9 @@ describe('FURLBOGGEN: "When a Ruby is cast on this, cast a Ruby on another minio
   });
   it('once per Ruby: a Yazzus Ruby that lands 2 times fans out 2 times; an All-types body takes its own slot', () => {
     const s = playRuby(base({ board: [...board().slice(0, 4), body('y', 'yazzus')], hand: [ruby('r')] }), 'r', 'f');
-    expect(landed(s)).toEqual(['2/2', '2/2', '0/0', '2/2', '0/0']);
+    const got = landed(s);
+    expect([got[0], got[3]]).toEqual(['2/2', '2/2']);
+    expect([1, 2, 4].reduce((n, i) => n + Number(got[i]!.split('/')[0]), 0), 'one random other Kobold per fan (R-ONE-PER-TRIBE-RANDOM-01)').toBe(2);
     const all = Object.values(CARD_INDEX).find((c) => c.universalTribe && !c.spell)!.id;
     const u = playRuby(base({ board: [body('f', 'k_furlboggen'), body('u', all), body('k', 'k_beggy')], hand: [ruby('r')] }), 'r', 'f');
     expect(landed(u)).toEqual(['1/1', '1/1', '1/1']);

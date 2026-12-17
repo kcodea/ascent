@@ -223,6 +223,27 @@ export const TARGETING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/onePerTribeAllTypes.test.ts'], lastVerifiedAt: '2026-10-18' },
   },
   {
+    id: 'R-ONE-PER-TRIBE-RANDOM-01',
+    title: '"A minion of each type" always means a random minion of that type',
+    statement:
+      'Every effect that gives something to "a minion of each type" picks a random minion of each type, in the Shop and in '
+      + 'combat: Standard Bearer, Paragon, Brackus with the Ancient of Bonds, Fatecarver, Furlboggen, Great Pot, Five '
+      + 'Banners, Shared Table, United Front, Merrin with the Ancient of Bonds and Mimic with the Ancient of War. It is never '
+      + 'the left-most minion. Each trigger picks again. The pick is seeded, so a replay picks the same minions. All-types '
+      + 'minions still take their own slot on top (R-ONE-PER-TRIBE-ALL-01).',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16 (replaces the same-day "change to left most for those 3")', quote: 'we want the "a minion of each type" mechanic to be random, not left most' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts randomClaimOrder / oneOfEachType; packages/core/src/combat/simulate.ts unitedFrontRecipients; packages/sim/src/recruit.ts onePerTribeTargets, bannerRecipientsOf' },
+    ],
+    contentIds: ['n2_standardbearer', 'n2_paragon', 'n2_fatecarver', 'greatpot', 'rune_shared_table', 'rune_five_banners'],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-16: only Standard Bearer, Paragon and the Brackus grant were random; every other effect took '
+      + 'the left-most minion of each type. All four pickers now claim types in one seeded random order (`randomClaimOrder`).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/eachTypeRandom.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
     id: 'R-WRIT-ALL-TYPES-01',
     title: 'Deep Delve Writ steals an All-types minion as a Dwarf',
     statement:

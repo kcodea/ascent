@@ -18,7 +18,7 @@ const card = (uid: string, cardId: string, extra: Partial<BoardCard> = {}): Boar
   const d = CARD_INDEX[cardId]!;
   return { uid, cardId, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false, ...extra };
 };
-/** A Mech, a Dwarf, a second Mech and a typeless body: "one of each type" is the first Mech and the Dwarf. */
+/** A Mech, a Dwarf, a second Mech and a typeless body: "one of each type" is one random Mech (R-ONE-PER-TRIBE-RANDOM-01) and the Dwarf. */
 const board = (): BoardCard[] => [
   card('m1', 'beatboxer', { attack: 1, health: 5000 }), card('dw', 'dw_brakka', { attack: 1, health: 5000 }),
   card('m2', 'beatboxer', { attack: 1, health: 5000 }), card('n', 'sandbag', { attack: 1, health: 5000 }),
@@ -38,6 +38,7 @@ const foes = (wave: number, attack: number, health: number): BoardSnapshot => ({
 });
 const fightNow = (s: RunState, attack = 0, health = 400): RunState => reduce({ ...s, servedBoards: { [s.wave]: foes(s.wave, attack, health) } }, { type: 'faceOmen' });
 const at = (s: RunState, uid: string): BoardCard => s.board.find((c) => c.uid === uid)!;
+const mechs = (s: RunState): number[] => [at(s, 'm1').attack, at(s, 'm2').attack].sort((a, b) => a - b);
 /** How many United Front buffs each run uid took in the fight (by `sourceUid` on the combat bodies' start snapshot). */
 const frontBuffs = (s: RunState): number => (s.lastCombat!.events ?? []).filter((e) => e.type === 'buff' && e.source === 'United Front').length;
 const frontTriggers = (s: RunState): number => (s.lastCombat!.events ?? []).filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === 'unitedFront').length;
@@ -66,9 +67,8 @@ describe('Emissary × DEATH: "Avenge (4): Trigger United Front."', () => {
     expect(ancientAvengeCountdown(s)).toBe(1);
     destroyMinionInShop(makeContext(s), at(s, 'd'));
     expect(s.ancients!.batchBDeaths).toBe(0);
-    expect(at(s, 'm1').attack).toBe(1 + SPELLS);
+    expect(mechs(s), 'exactly one Mech').toEqual([1, 1 + SPELLS]);
     expect(at(s, 'dw').health).toBe(5000 + SPELLS);
-    expect(at(s, 'm2').attack).toBe(1);
     expect(at(s, 'n').attack).toBe(1);
   });
   it('Shop: a death short of the 4th fires nothing', () => {
@@ -131,8 +131,8 @@ describe('Emissary × WAR: "United Front triggers twice."', () => {
   it('Shop: a Shop United Front fires twice too', () => {
     const s = structuredClone(picked('war', { board: board() }));
     fireShopUnitedFront(s);
-    expect(at(s, 'm1').attack).toBe(1 + 2 * SPELLS);
-    expect(at(s, 'm2').attack).toBe(1);
+    expect(at(s, 'dw').attack, 'the only Dwarf collects both').toBe(1 + 2 * SPELLS);
+    expect(mechs(s).reduce((a, b) => a + b, 0), 'one Mech per fire').toBe(2 + 2 * SPELLS);
   });
 });
 
@@ -186,9 +186,8 @@ describe('Emissary × TIME: "United Front triggers at End of Turn instead."', ()
     expect(frontTriggers(s)).toBe(0);
     expect(frontBuffs(s)).toBe(0);
     s = reduce(s, { type: 'resolveCombat' });
-    expect(at(s, 'm1').attack).toBe(1 + SPELLS);
+    expect(mechs(s), 'exactly one Mech').toEqual([1, 1 + SPELLS]);
     expect(at(s, 'dw').attack).toBe(1 + SPELLS);
-    expect(at(s, 'm2').attack).toBe(1);
   });
   it('without the pairing the Shop bodies are unchanged after the fight', () => {
     const s = reduce(fightNow(picked('fortune', { board: board() })), { type: 'resolveCombat' });

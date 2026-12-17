@@ -468,20 +468,33 @@ export const vaultPulseActive = (): boolean => vaultPulseDepth > 0;
 /** Furlboggen's latch: a Ruby landing while one is casting its fan never triggers a Furlboggen (owner ruling 2026-11-23). */
 let furlboggenCasting = false;
 
-/** "A minion of each type" out of `pool`, walked in board order (Fatecarver, Furlboggen; the recruit twin is
- *  `onePerTribeTargets`): an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
+/** R-ONE-PER-TRIBE-RANDOM-01 (owner 2026-12-16): "a minion of each type" is a RANDOM one, never the left-most. Every
+ *  each-type picker (`oneOfEachType` here, `onePerTribeTargets` / `bannerRecipientsOf` in recruit, `unitedFrontRecipients`
+ *  in combat) claims its type slots in THIS order: a seeded shuffle off the phase's own stream, so a replay picks the
+ *  same bodies. A pool of one has nothing to choose and draws nothing. */
+export function randomClaimOrder<T>(rng: Rng, pool: readonly T[]): T[] {
+  const out = [...pool];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** "A minion of each type" out of `pool`, picked at random (Fatecarver, Furlboggen, Paragon, Standard Bearer; the recruit
+ *  twin is `onePerTribeTargets`) and returned in board order, so the grants still land left to right: an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
  *  body whose types are all taken (or that has none) is skipped. */
 function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
-  const out: ArenaBody[] = [];
+  const out = new Set<ArenaBody>();
   const seen = new Set<string>();
-  for (const f of pool) {
-    if (arena.isUniversalTribe(f)) { out.push(f); continue; }
+  for (const f of randomClaimOrder(arena.rng(), pool)) {
+    if (arena.isUniversalTribe(f)) { out.add(f); continue; }
     const tribes = arena.tribesOf(f);
     if (tribes.length === 0 || tribes.every((t) => seen.has(t))) continue;
     for (const t of tribes) seen.add(t);
-    out.push(f);
+    out.add(f);
   }
-  return out;
+  return pool.filter((f) => out.has(f));
 }
 
 export const ARENA_EFFECTS = {
@@ -854,8 +867,7 @@ export const ARENA_EFFECTS = {
     }
   },
 
-  /** Fatecarver — each Shop spell buffs ONE minion of each type, walking the board in order (seating steers
-   *  who benefits). A Paragon takes its own slot, not every tribe's. Golden doubles. */
+  /** Fatecarver — each Shop spell buffs ONE random minion of each type (`oneOfEachType`). A Paragon takes its own slot, not every tribe's. Golden doubles. */
   onSpellCastBuffOnePerTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
@@ -866,7 +878,7 @@ export const ARENA_EFFECTS = {
 
   /** Furlboggen (owner design 2026-11-23) — "When a Ruby is cast on this, cast a Ruby on another minion of each type."
    *  Once PER RUBY cast on it (`params.rubies`, the Trouble ruling: 2 Rubies are 2), it casts `count` Rubies (golden x2),
-   *  each a separate real Ruby, on one OTHER friend of each type, left to right (Fatecarver's selection; itself never
+   *  each a separate real Ruby, on one random OTHER friend of each type (Fatecarver's selection, re-rolled per Ruby; itself never
    *  picked, so another Kobold can take the Kobold slot). OWNER RULING 2026-11-23: Rubies cast by a Furlboggen never
    *  trigger any Furlboggen. Held as a latch for the whole fan (a Ruby some OTHER effect casts in answer to one of
    *  these Rubies does not trigger one either), which is what bounds every Ruby chain through it. */
@@ -1714,7 +1726,7 @@ export const ARENA_EFFECTS = {
 
   /** Paragon — whenever you TRIGGER A RALLY, give a minion of every type +atk/+hp, PERMANENTLY.
    *
-   *  One random member of each tribe actually represented on your board by a real tribe member, plus every
+   *  One RANDOM member of each tribe on your board (`oneOfEachType`, R-ONE-PER-TRIBE-RANDOM-01), plus every
    *  all-type body (an all-type minion IS a minion of every type, so Paragon always pays itself). The gate is
    *  the ATTACKER's `RL` keyword — an ordinary ally swing is not a Rally.
    *
@@ -1750,19 +1762,7 @@ export const ARENA_EFFECTS = {
     // NOT `others(arena)`: Paragon is itself "a minion of every type" and the owner's worked example (2 Dragons + a
     // Beast + Paragon → one Dragon, the Beast, Paragon) has it collecting its own payout — a positional/identity
     // membership, not a chosen target, so R-TARGET-03 leaves it alone. Flagged in the 2026-09-18 handoff.
-    const living = arena.friends();
-    const universal = living.filter((m) => arena.isUniversalTribe(m));
-    const real = living.filter((m) => !arena.isUniversalTribe(m));
-    const tribes: string[] = [];
-    for (const m of real) for (const t of arena.tribesOf(m)) if (!tribes.includes(t)) tribes.push(t);
-    const recipients: ArenaBody[] = [...universal];
-    const rng = arena.rng();
-    for (const t of tribes) {
-      const pool = real.filter((m) => arena.tribesOf(m).includes(t));
-      if (pool.length === 0) continue;
-      const pick = rng.pick(pool);
-      if (!recipients.some((r) => r.uid === pick.uid)) recipients.push(pick);
-    }
+    const recipients = oneOfEachType(arena, arena.friends());
     const permanent = params.permanent !== false;
     for (const r of recipients) {
       if (permanent) arena.buffPermanent(r, a, h);

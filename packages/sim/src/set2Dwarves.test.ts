@@ -549,8 +549,8 @@ describe('Fatecarver (owner roster 2026-07-29; reworked 2026-10-10)', () => {
   });
 
   it('buffs ONE minion of each type +6/+6 on a spell cast, not every minion', () => {
-    // Two Beasts + one Demon: only the FIRST Beast and the Demon should gain. Board order decides, so the
-    // player steers it by arranging the line. Played straight from hand: no Choose One opens.
+    // Two Beasts + one Demon: only ONE random Beast and the Demon should gain (R-ONE-PER-TRIBE-RANDOM-01).
+    // Played straight from hand: no Choose One opens.
     let s = set2();
     const beast1 = { ...body('dw_brakka', 'b1'), cardId: 'pack', tribe: 'beast' as const };
     const beast2 = { ...body('dw_brakka', 'b2'), cardId: 'pack', tribe: 'beast' as const };
@@ -564,8 +564,7 @@ describe('Fatecarver (owner roster 2026-07-29; reworked 2026-10-10)', () => {
     s = reduce(s, { type: 'play', uid: 'sp' });
     // Growth itself buffs the whole board +1/+1, so compare the DELTA above that baseline.
     const after = [atk('b1', s), atk('b2', s), atk('d1', s)];
-    expect(after[0]! - before[0]!, 'the first Beast should get Growth +1 AND Fatecarver +7').toBe(8);
-    expect(after[1]! - before[1]!, 'the second Beast should get Growth only').toBe(1);
+    expect([after[0]! - before[0]!, after[1]! - before[1]!].sort(), 'one Beast gets Growth +1 AND Fatecarver +7, the other Growth only').toEqual([1, 8]);
     expect(after[2]! - before[2]!, 'the Demon should get Growth +1 AND Fatecarver +7').toBe(8);
   });
 

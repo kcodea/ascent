@@ -707,6 +707,12 @@ function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<strin
         if (debt - paid > 0) overkill.set(u.uid, debt - paid); else overkill.delete(u.uid);
         u.health += gainHp - paid;
       } else u.health += gainHp;
+      // The held gain was already on the body when the later hit landed, so that hit's overkill debt was measured against
+      // a Health that was short by it. Take it off the debt, or the next gains pay for damage that never happened.
+      if (pre === 'health' && e.health > 0) {
+        const over = (overkill.get(u.uid) ?? 0) - e.health;
+        if (over > 0) overkill.set(u.uid, over); else overkill.delete(u.uid);
+      }
       if (e.health > 0) maxHp.set(u.uid, (maxHp.get(u.uid) ?? u.health) + e.health); // Ashen Heir's max-Health track
       // Itemize the buff under its source for the inspect panel (combat buffs merge alongside recruit ones).
       if (e.attack !== 0 || e.health !== 0) {

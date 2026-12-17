@@ -175,6 +175,7 @@ function boardCardExemplar(): Required<BoardCard> {
     ascendProgress: 3,
     minionQuestProgress: 4, // QUEST (minion keyword): the counter
     minionQuestDone: true,
+    minionQuestDied: true, // QUEST ("survive a turn"): died in the last combat
     minionQuestTribe: 'beast',
     minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it
   };

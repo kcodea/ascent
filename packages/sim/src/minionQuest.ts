@@ -130,7 +130,7 @@ export function tickMinionQuests(
   for (const card of state.board) {
     if (card.uid === exceptUid || !minionQuestArmed(card)) continue;
     const q = minionQuestOf(card)!;
-    if (q.goal.kind !== kind) continue;
+    if (q.goal.kind !== kind || (kind === 'turns' && card.minionQuestDied)) continue;
     const want = minionQuestTribe(q.goal, card.minionQuestTribe);
     if (want === false || (want !== undefined && isType && !isType(want))) continue;
     card.minionQuestProgress = (card.minionQuestProgress ?? 0) + n;
@@ -282,17 +282,20 @@ export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts)
 
 /** A fight's counters land on the board cards that fought (`CombatResult.playerMinionQuests`). The counter only ever
  *  moves forward, and a card that left the board, was copied over, or already paid is skipped. */
-export function carryBackMinionQuests(state: RunState, carried: readonly { sourceUid: string; progress: number }[] | undefined): void {
-  for (const { sourceUid, progress } of carried ?? []) {
+export function carryBackMinionQuests(state: RunState, carried: readonly { sourceUid: string; progress: number; died?: true }[] | undefined): void {
+  for (const { sourceUid, progress, died } of carried ?? []) {
     const card = state.board.find((c) => c.uid === sourceUid);
     if (!card || !minionQuestArmed(card)) continue;
     card.minionQuestProgress = Math.max(card.minionQuestProgress ?? 0, progress);
+    if (died) card.minionQuestDied = true;
   }
 }
 
-/** Start of Turn: every armed Quest minion on the board has stood there one more turn (`turns` goals). */
+/** Start of Turn: every armed Quest minion on the board that did not die in the last combat has survived one more turn
+ *  (`turns` goals; owner 2026-12-15, R-MINIONQUEST-SURVIVE-01). One that died keeps its count and tries again next turn. */
 export function tickMinionQuestTurns(state: RunState): void {
   tickMinionQuests(state, 'turns', 1);
+  for (const card of state.board) if (card.minionQuestDied) card.minionQuestDied = undefined;
 }
 
 /**

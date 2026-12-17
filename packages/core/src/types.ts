@@ -4508,8 +4508,9 @@ export interface CombatResult {
    *  threshold, transformed to its ascend form in settleCombat. */
   playerAscendCount?: { sourceUid: string; count: number }[];
   /** QUEST (minion keyword): each tracking body's counter after this combat, per board card uid (seeded value plus
-   *  this fight's ticks; a body that died reports what it counted before dying). The settle writes it back and pays. */
-  playerMinionQuests?: { sourceUid: string; progress: number }[];
+   *  this fight's ticks; a body that died reports what it counted before dying, with `died` set, a Rise or Rebirth included). The settle
+   *  writes it back and pays. */
+  playerMinionQuests?: { sourceUid: string; progress: number; died?: true }[];
   /** The Pummel bodies' (Han Gover, Goldvein) LIFETIME "damage this minion has dealt" tally after this combat,
    *  per board card uid: the seeded run-card value plus this fight's landed hits (a dead body reports too — it
    *  is still on the run board). The settle writes it back whole, so the shop reads `total mod X` and the next

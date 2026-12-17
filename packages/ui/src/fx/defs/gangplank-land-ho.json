@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "gangplank-land-ho",
+  "label": "Land Ho",
+  "tags": [
+    "buff",
+    "light",
+    "lens",
+    "impact",
+    "dwarf",
+    "gold"
+  ],
+  "duration": 1020,
+  "layers": [
+    {
+      "primitive": "landHo",
+      "name": "light, lens and hit",
+      "anchor": "travel",
+      "bow": 0,
+      "at": 0,
+      "params": {
+        "card": 150
+      }
+    },
+    {
+      "primitive": "react",
+      "name": "brace",
+      "anchor": "target",
+      "at": 300,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "hold": 100,
+        "peak": 0.9,
+        "scale": 0.93,
+        "ease": "out"
+      }
+    },
+    {
+      "primitive": "react",
+      "name": "white hot punch",
+      "anchor": "target",
+      "at": 400,
+      "params": {
+        "part": "card",
+        "reach": "self",
+        "hold": 520,
+        "peak": 0.06,
+        "scale": 1.2,
+        "shakes": 1,
+        "ease": "out"
+      }
+    }
+  ]
+}

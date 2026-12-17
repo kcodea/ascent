@@ -958,4 +958,29 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
+  {
+    id: 'R-GANGPLANK-LANDHO-01',
+    title: 'Gangplank\'s buff is Land Ho: light from his spyglass finds the Dwarf, and the card goes white hot on the hit',
+    statement:
+      'Each time Gangplank buffs a Dwarf, a wink of light shows on his spyglass, a pool of gold light slides along the row to that Dwarf, '
+      + 'and a lens closes on the card\'s rim. On the hit the whole card goes white hot for a moment, with no sparks or star on its art, '
+      + 'while two rings, a crown of shards and a few flecks push out across the table from under it. The rings, arcs and shards are '
+      + 'drawn under the cards, so no stat badge is covered. The number changes on the hit. It plays in place of the stock Dwarf tendril, '
+      + 'once per Dwarf buffed, in the Shop, at Start of Turn, at End of Turn and in combat, the same on both sides, and it is gone '
+      + 'within about a second. With no other Dwarf to buff, nothing plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Gangplank concept sheet', quote: 'land ho is the best. can you add a bit more oomph to the landing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, same message', quote: 'i dont like the inner sparks. id rather the subject light up like white hot for a moment' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, picking from the five Land Ho variations', quote: 'lets do A in dwarf gold' },
+      { kind: 'code', ref: 'packages/ui/src/fx/landHoDraw.ts; packages/ui/src/fx/primitives/landHo.ts; packages/ui/src/fx/defs/gangplank-land-ho.json; packages/ui/src/choreo/bindings.ts (inShop, shopSourceBuffDefFor); packages/ui/src/buffFxRender.ts (fireBuffFx)' },
+    ],
+    contentIds: ['dw_gangplank'],
+    currentBehaviour:
+      'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
+      + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
+      + 'watched it in the game. It has no sound of its own yet. Gilded Gangplank plays the same effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
 ];

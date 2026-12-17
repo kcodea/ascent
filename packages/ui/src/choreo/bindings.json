@@ -654,6 +654,11 @@
       }
     },
     "dw_gangplank": {
+      "buffWave": {
+        "def": "gangplank-land-ho",
+        "fanOut": "buffed",
+        "inShop": true
+      },
       "minionPlayed": {
         "def": "sfx-vo-dw-gangplank",
         "gain": 0.3

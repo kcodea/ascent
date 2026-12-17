@@ -202,7 +202,7 @@ const BINDINGS: Record<string, { def: string }> = {
  * and the easier one to add without telling anyone, and it SHADOWS the kind beneath it — so an unnoticed
  * entry here silences a global effect for one card rather than merely adding to it.
  */
-const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
+const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; inShop?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
   b2_echohorn: { rally: { def: 'echohorn-target-sparkle' }, minionPlayed: { def: 'sfx-vo-b2-echohorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-echohorn-death', gain: 0.3 } },
   // Florida growls when played from hand, at half level (owner, FX Library By-card save 2026-09-25).
   b2_florida: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-dragon-growl-2', gain: 0.5 }, death: { def: 'sfx-vo-b2-florida-death', gain: 0.3 } },
@@ -296,7 +296,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   dw_bucky: { minionPlayed: { def: 'sfx-vo-dw-bucky', gain: 0.3 }, death: { def: 'sfx-vo-dw-bucky-death', gain: 0.3 } },
   dw_chef: { minionPlayed: { def: 'sfx-vo-dw-chef', gain: 0.3 }, death: { def: 'sfx-vo-dw-chef-death', gain: 0.3 } },
   dw_foreman: { minionPlayed: { def: 'sfx-vo-dw-foreman', gain: 0.3 }, death: { def: 'sfx-vo-dw-foreman-death', gain: 0.3 } },
-  dw_gangplank: { minionPlayed: { def: 'sfx-vo-dw-gangplank', gain: 0.3 }, death: { def: 'sfx-vo-dw-gangplank-death', gain: 0.3 } },
+  dw_gangplank: { buffWave: { def: 'gangplank-land-ho', fanOut: 'buffed', inShop: true }, minionPlayed: { def: 'sfx-vo-dw-gangplank', gain: 0.3 }, death: { def: 'sfx-vo-dw-gangplank-death', gain: 0.3 } },
   dw_mountainbond: { minionPlayed: { def: 'sfx-vo-dw-mountainbond', gain: 0.3 }, death: { def: 'sfx-vo-dw-mountainbond-death', gain: 0.3 } },
   dw_sharpshooter: { minionPlayed: { def: 'sfx-vo-dw-sharpshooter', gain: 0.3 }, death: { def: 'sfx-vo-dw-sharpshooter-death', gain: 0.3 } },
   dw_tapkeeper: { minionPlayed: { def: 'sfx-vo-dw-tapkeeper', gain: 0.3 }, death: { def: 'sfx-vo-dw-tapkeeper-death', gain: 0.3 } },

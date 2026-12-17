@@ -24,7 +24,9 @@ seconds. Nothing in the game changes until one of them picks.
 5. **One clean hit.** Anticipation, hold, release. The number changes ON the hit, once, and stays readable: no
    flash or star over the stat badges. Everything is gone within about a second.
 6. **Both sides look the same**, turned over where direction matters.
-7. The bar is the Griff summon, the quest complete and the evolve effects.
+7. **No sparks or stars on the art.** On a hit the card itself goes white hot for a moment, then cools through the
+   effect's own color. Everything else leaves the rim on the table, under the card.
+8. The bar is the Griff summon, the quest complete and the evolve effects.
 
 ## Steps
 

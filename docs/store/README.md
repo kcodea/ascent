@@ -33,9 +33,8 @@ question on screen does not match, answer the question on screen and fix the dra
 ## What only Mike can supply
 
 1. **Screenshots.** Apple needs iPhone 6.9" (1320 x 2868 or landscape 2868 x 1320) and, if iPad is supported, 13" iPad.
-   Google needs at least 2 phone screenshots, plus a 1024 x 500 feature graphic. Landscape for both, taken from the
-   real app once TestFlight works. Suggested five: the shop with a full warband, a fight mid-swing, hero select, the
-   eight-player lobby, the rune choice.
+   **Apple iPhone set done 2026-12-17:** seven portrait pictures in `iphone-portrait/`, numbered in upload order (headlines in
+   `listing-copy.md`). Google still needs at least 2 phone screenshots, plus a 1024 x 500 feature graphic.
 2. **App icon.** 1024 x 1024 PNG, no transparency, no rounded corners (Apple rounds it). Google wants 512 x 512 and
    an adaptive icon (foreground + background layers). **Done 2026-12-15:** both apps use
    the painterly gold A Mike picked (source pictures in `apps/mobile/art`; `node scripts/mobile-icons.mjs` redraws every size); the store copies are `icon-apple-1024.png` and

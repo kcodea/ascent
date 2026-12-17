@@ -1,3 +1,4 @@
+import { WARD_BURST_MS, wardEndMs } from './wardClock';
 import type { FxDef } from './def';
 import { getPrimitive } from './registry';
 
@@ -97,6 +98,7 @@ export function layerNaturalSpanMs(layer: LayerLike): number | null {
     case 'lens': return Math.max(1, d('lifeMs', 500));
     case 'beam': return d('travelMs', 200) + d('dwellMs', 520) + d('releaseMs', 200);
     case 'lightning': return d('travelMs', 300) + d('dwellMs', 620) + d('releaseMs', 180);
+    case 'wardGlass': return wardEndMs(WARD_BURST_MS);
     default: return null;
   }
 }

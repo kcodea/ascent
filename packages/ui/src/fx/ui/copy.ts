@@ -42,6 +42,10 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'React',
     blurb: 'The card itself moves — a swell, a flinch, a nudge. Target the whole card or one stat badge.',
   },
+  wardGlass: {
+    label: 'Ward glass',
+    blurb: 'A Ward breaks at the source and charges a rune, whose tendril carries the glass into the target.',
+  },
   screen: {
     label: 'Screen',
     blurb: 'Draws nothing — fires SCREEN juice: a camera shake, a full-screen flash, and/or a sound. Impacts, gilds, big moments.',

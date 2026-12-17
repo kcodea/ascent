@@ -27,7 +27,7 @@ question on screen does not match, answer the question on screen and fix the dra
 | Price | Free. No in-app purchases, no ads |
 | Orientation | Landscape only |
 | Minimum OS | Android 8.0 (API 26). iOS: whatever Capacitor 9 requires; confirm in Xcode's build log |
-| Sign-in | Optional. Guest play works with no account, so the reviewer needs no login |
+| Sign-in | Needed for every mode except Practice and Learn, which a guest can play. Sign-in is an emailed code, so the reviewer needs a way in: see "Before submitting" |
 | Encryption (Apple export compliance) | Only standard HTTPS. Answer "uses encryption: yes, exempt" (`ITSAppUsesNonExemptEncryption = NO`) |
 
 ## What only Mike can supply
@@ -51,6 +51,9 @@ question on screen does not match, answer the question on screen and fix the dra
 
 ## Before submitting
 
+- **Reviewer access.** Ranked, Versus, Duos and the Gauntlet need an account, and the reviewer cannot read our email to get
+  a sign-in code. Decide how they get in (a review-only account, or a demo video if the store accepts one) and fill in the
+  sign-in details in App Store Connect and in Play Console's App access. **Not built yet (2026-12-17).**
 - The privacy policy must be live with the two small corrections in this PR (phone apps download the game from
   GitHub; blocking works from a player's card, not only the friends list).
 - A release that carries the phone pack must exist (kcodea/ascent#3172, then a Ship Ascent).

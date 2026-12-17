@@ -68,6 +68,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const { data: userData, error: userErr } = await userClient.auth.getUser();
   const user = userData?.user;
   if (userErr || !user) return json(401, { error: 'unauthenticated' });
+  // GUESTS PLAY PRACTICE AND LEARN ONLY (R-GUEST-MODES-01): a guest is never rated. 403 keeps the result in the client's
+  // queue, so a ranked game a guest had under way settles once they sign in (the upgrade keeps the same user id).
+  if (user.is_anonymous === true) return json(403, { error: 'sign_in_required' });
 
   // INPUT — strict. A season / rules-version mismatch is a definite rejection (the client shows the truth
   // and keeps its request; an updated client can resubmit the same run id under the right version).

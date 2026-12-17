@@ -355,6 +355,8 @@ export class GameSession extends LiveGameHost<SessionEnv> {
         return { status: 200, body: { status: 'ok' } };
       }
       case 'rate': {
+        // A guest is never rated (R-GUEST-MODES-01), as in `submit-rating`: the client keeps the result until they sign in.
+        if (this.guest) return { status: 403, body: { error: 'sign_in_required' } };
         this.counters.rates += 1;
         const r = s.rate(userId, (body as unknown as SessionRateBody).req, now);
         await this.saveSession();

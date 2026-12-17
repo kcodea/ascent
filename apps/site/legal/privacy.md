@@ -11,8 +11,9 @@ Questions or requests: **support@projectascent.app**
 
 ## The short version
 
-- You can play without giving us any personal details. The game creates a guest account automatically.
-- If you choose to sign in, the only personal detail we ask for is your email address.
+- You can play Practice and Learn without giving us any personal details. The game creates a guest account
+  automatically. Every other mode needs you to sign in.
+- If you sign in, the only personal detail we ask for is your email address.
 - We do not sell your information. We do not show ads. We use no advertising or tracking tools.
 - The game has no real-money purchases.
 - Your player name, rank, match history and the warbands you built are visible to other players. That is how the game
@@ -24,8 +25,8 @@ Questions or requests: **support@projectascent.app**
 ### Account information
 
 - **Guest accounts.** When you first open the game it creates a guest account with a random id. No name, email or
-  password is needed.
-- **Email address**, only if you choose to sign in. We use it to send you a sign-in link or code and to let you
+  password is needed. A guest can play Practice and Learn.
+- **Email address**, only if you sign in, which every mode except Practice and Learn needs. We use it to send you a sign-in link or code and to let you
   reach your account from another device. There are no passwords.
 - **Player name and tag** that you choose, and the picture you pick from the game's own set. You cannot upload a
   picture.

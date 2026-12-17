@@ -15,6 +15,7 @@ import { gauntletStage } from '@game/content';
 import { Icon } from '../Icon';
 import { MenuMedal } from '../menuIcons';
 import { sfx } from '../sfx';
+import { guestLimited } from '../guestModes';
 import { useGame } from '../store';
 import {
   clearedStages, GAUNTLET_STAGE_COUNT, gauntletAccountMode, gauntletProgressVersion, stageSlotState, subscribeGauntletProgress,
@@ -38,6 +39,8 @@ export function StageSelect() {
   const version = useSyncExternalStore(subscribeGauntletProgress, gauntletProgressVersion);
   // Re-render on sign-in / sign-out; the mode itself is read from the identity, as progress is.
   const accountKey = useGame((s) => `${s.account.userId ?? ''}:${s.account.anonymous}`);
+  const account = useGame((s) => s.account);
+  const guest = useMemo(() => guestLimited(account), [account]); // R-GUEST-MODES-01
   const local = gauntletAccountMode() === 'local';
   const slots = useMemo(() => {
     const cleared = clearedStages();
@@ -51,7 +54,7 @@ export function StageSelect() {
     <>
       {local && (
         <div className="gstage-guest" role="note">
-          <span>You're not signed in. Progress is saved on this device only, and clears won't grant chests.</span>
+          <span>{guest ? 'Sign in to play the Gauntlet.' : "You're not signed in. Progress is saved on this device only, and clears won't grant chests."}</span>
           <button type="button" className="gstage-signin crate-btn pressable" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Sign in</button>
         </div>
       )}

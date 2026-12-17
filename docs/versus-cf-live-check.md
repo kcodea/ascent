@@ -25,7 +25,7 @@ window and a private / InPrivate window, or two browser profiles).
 
 - **Tab A** (your normal profile, signed in to your account):
   <http://localhost:5299/?versusHost=cf-live>
-- **Tab B** (a private window, a second account: sign in, or let the game create a fresh guest):
+- **Tab B** (a private window, a second account: sign in, a guest can only watch):
   <http://localhost:5299/?versusHost=cf-live>
 
 The flag is remembered for that tab only. To go back to Supabase in a tab: `?versusHost=supabase`.

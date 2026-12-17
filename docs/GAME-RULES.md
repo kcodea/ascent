@@ -502,9 +502,8 @@ Single-player stages, each a 10-round duel against one hand-built opponent whose
 - **The first clear of each stage earns a chest** (signed in only). You can replay a cleared stage any time, but
   clearing it again never earns another chest.
   (Once Aether is on, the first clear pays **1,000 Aether** instead of a chest, R-PROG-AETHER-01.)
-- **Not signed in (or playing as a guest)?** You can still play: your progress is saved on this device only, your
-  clears don't earn chests, and the stage select tells you so. Signing in later starts your account's own
-  progress and doesn't grant chests for stages you cleared before signing in.
+- **The Gauntlet needs an account** (guests play Practice and Learn only, R-GUEST-MODES-01). Stages a guest cleared before
+  2026-12-17 stay on that device: signing in starts the account's own progress and grants no chests for them.
 
 Source: `packages/sim/src/lobby/gauntlet.ts`, `packages/sim/src/lobby/gauntlet.test.ts`; account progress:
 `packages/ui/src/gauntlet/gauntletProgress.ts`, `supabase/migrations/2026-09-29-gauntlet-progress.sql`.
@@ -1190,6 +1189,9 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   50 mechanic feats join Mechanics, Economy and Build, Runes, Heroes, Combat and Career (a "final 2 in Ranked" ladder).
   Lifetime ones add up across games; the rest keep the best turn, combat or game. A **Start of Combat kill** is an
   enemy destroyed before the first attack of the fight.
+- **What a guest can play (owner 2026-12-17, R-GUEST-MODES-01).** Practice and Learn only. Ranked, Ranked Duos, Unranked,
+  Versus and the Gauntlet need a signed-in account: START reads **Sign in** there. A guest can still watch games and browse
+  the menus. A guest's Ranked game already under way can be finished; its result settles once they sign in.
 - **Guests.** An anonymous session is a real account id and the email upgrade keeps it, so guests earn XP from
   their first game. Reaching Level 2 as a guest shows a gentle "Save your progress" prompt (never a gate). With
   no session at all, a game earns nothing.

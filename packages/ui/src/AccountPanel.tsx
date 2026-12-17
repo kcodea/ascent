@@ -128,10 +128,10 @@ export function AccountPanel() {
           </div>
         ) : (
           <div className="acctpanel-body">
-            <p className="acctpanel-lead">Save your progress.</p>
+            <p className="acctpanel-lead">Sign in to ASCENT.</p>
             <p className="acctpanel-note">
-              Right now your run history and rating live only on this device. Clearing data or switching
-              machines loses them. Add your email and we’ll send a one-time code; no password needed.
+              Guests can play Practice and Learn. Sign in to play every mode and keep your progress on any device.
+              Add your email and we’ll send a one-time code; no password needed.
             </p>
             <input
               className="acctinput acctpanel-input"

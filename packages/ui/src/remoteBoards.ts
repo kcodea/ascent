@@ -21,6 +21,7 @@ import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, p
 import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
 import { isMobileShell } from './mobileShell';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
+import { storedAccountToken } from './storedAccount';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
 import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/poolLoader';
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
@@ -182,18 +183,6 @@ function noteSession(session: SbSession): void {
     setMutedFromToken(null);
   }
 }
-/** The refresh token of an ACCOUNT session Supabase stored on this device, read before the client tries to renew it. */
-function storedAccountToken(): string | null {
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !/^sb-.+-auth-token$/.test(k)) continue;
-      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as { refresh_token?: unknown; user?: { is_anonymous?: unknown } } | null;
-      if (v && typeof v.refresh_token === 'string' && v.user && v.user.is_anonymous !== true) return v.refresh_token;
-    }
-  } catch { /* no storage, or not JSON: nothing to ask about */ }
-  return null;
-}
 async function checkSuspension(c: SupabaseClient, token: string): Promise<void> {
   try {
     // rows: suspension_notice returns ONE jsonb value ({ suspended, permanent, until }), never a table (R-NET-01).
@@ -290,6 +279,13 @@ export const supabaseAuthProvider: AuthProvider = {
     // app signs in with the CODE too (R-MOBILE-SHELL-01).
     const emailRedirectTo = /^https?:\/\//.test(origin) && !isMobileShell() ? origin : undefined;
     try {
+      // SIGNED OUT on this device (no session at all): there is no guest to upgrade, so this is a plain sign-in that
+      // also creates the account when the email is new. Asked of the stored session, not `getUser`: a guest whose
+      // `getUser` merely failed must still be upgraded in place, or their progress would be left behind.
+      if (!(await c.auth.getSession()).data.session) {
+        const otp = await c.auth.signInWithOtp({ email: trimmed, options: { emailRedirectTo } });
+        return otp.error ? { ok: false, error: friendlyAuthError(otp.error.message) } : { ok: true };
+      }
       const cur = await c.auth.getUser();
       const anonymous = cur.data.user?.is_anonymous ?? true;
       if (anonymous) {

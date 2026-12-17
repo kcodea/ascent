@@ -28,6 +28,7 @@ import { versusRunId } from '@game/progression';
 import { createDeferredWriter } from '../idleWork';
 import { keyedBackoff, pageHidden } from '../net/backoff';
 import { beginRunProgression } from '../progression/progressionStore';
+import { guestLimited } from '../guestModes';
 import { currentUserId } from '../identity';
 import { currentRunCosmetics, tempHandle, useGame } from '../store';
 import { ServerClock, shopClockAt } from './versusClock';
@@ -302,6 +303,7 @@ export async function refreshRooms(): Promise<void> {
  * still opens, with the creator seated, rather than not at all.
  */
 export async function createRoom(name: string): Promise<void> {
+  if (guestRefused()) return;
   try {
     let room = await timed(() => versusRemote.createRoom(name, myIdentity()), (r) => r.serverNow);
     try { room = await versusRemote.takeSeat(room.id, 'spectator'); } catch { /* opens seated (above) */ }
@@ -311,9 +313,19 @@ export async function createRoom(name: string): Promise<void> {
   }
 }
 
+/** GUESTS WATCH, THEY DO NOT PLAY (R-GUEST-MODES-01): opening a room or a party, joining to play and taking a seat ask a
+ *  guest to sign in. The stands, and a match already under way, are untouched. */
+function guestRefused(): boolean {
+  if (!guestLimited(useGame.getState().account)) return false;
+  set({ error: ERROR_TEXT.not_signed_in! });
+  useGame.getState().openAccountPanel();
+  return true;
+}
+
 /** Join a room into the hand (R-VERSUS-ROOM-HAND-01); a seat is then one drag (or Join) away. Only when the stands
  *  are full does a `player` join take an open seat instead, so a full stand never locks a player out of a free seat. */
 export async function joinRoom(roomId: string, as: 'player' | 'spectator'): Promise<void> {
+  if (as === 'player' && guestRefused()) return;
   try {
     const room = await timed(() => versusRemote.joinRoom(roomId, 'spectator', myIdentity()), (r) => r.serverNow)
       .catch((e: unknown) => {
@@ -353,6 +365,7 @@ export async function takeSeat(role: VersusRole): Promise<boolean> {
   if (!room || st.seatMove) return false;
   const me = currentUserId();
   if (myRole(room) === role) return true;
+  if (role !== 'spectator' && guestRefused()) return false;
   // A seat I can already see is taken: refuse here (the server would), no round trip.
   if (role !== 'spectator' && room.members.some((m) => m.role === role && m.userId !== me)) { flashError(ERROR_TEXT.seat_taken!); return false; }
   set({ seatMove: { role }, error: null });
@@ -2092,6 +2105,7 @@ export const RANKED_DUOS_OPTIONS: VersusRoomOptions = Object.freeze({ v: 1, mode
 
 /** Open a party: a Ranked Duos room with me in the first seat (a party is two players; nobody needs the hand). */
 export async function createDuosParty(name: string): Promise<void> {
+  if (guestRefused()) return;
   try {
     const room = await timed(() => versusRemote.createRoom(name, myIdentity(), RANKED_DUOS_OPTIONS), (r) => r.serverNow);
     enterRoom(room);

@@ -26,7 +26,8 @@ Questions: **support@projectascent.app**
 
 - The game creates a guest account for you automatically. A guest account lives only on that device: if you clear
   the game's data or lose the device, the account and everything on it is gone and we cannot recover it.
-- You can sign in with an email address to keep your account and use it on other devices.
+- A guest account can play Practice and Learn. To play any other mode, sign in with an email address. Signing in also
+  keeps your account and lets you use it on other devices.
 - You are responsible for what happens on your account. Do not share it, sell it or trade it.
 - Keep access to your email. We sign you in by emailing you, so whoever controls that mailbox controls the account.
 

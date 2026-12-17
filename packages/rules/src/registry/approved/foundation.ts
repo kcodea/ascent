@@ -22576,4 +22576,24 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: "Conforms from 2026-12-17 (feat/phone-game-ui). Before, a phone used the line tuned for a mouse (R-PLAYLINE-01), about 75 screen px higher at 874 x 402.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
+  {
+    id: 'R-GUEST-MODES-01',
+    title: 'A guest plays Practice and Learn only; every other mode needs a signed-in account',
+    statement:
+      'A player who has not signed in can start Practice and Learn. Ranked, Ranked Duos, Unranked, Versus and the Gauntlet ask them to sign in: the home screen still shows those modes, '
+      + 'with START reading Sign in and a line saying why, and no other button, invite or rematch can start one. A guest is never rated. '
+      + 'Watching games and browsing the menus stay open to guests, and a game already under way can be finished. '
+      + 'A signed-in player whose device is offline is not a guest, and a build with no account service limits nobody. Any new mode needs an account unless the owner says otherwise.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-17, on "Do you want to remove guest play completely, or keep it for Practice and Learn only?"', quote: 'Practice and Learn only' },
+      { kind: 'code', ref: 'packages/ui/src/guestModes.ts; store.ts (startLobby, startGauntlet, startUnranked); versus/versusStore.ts (guestRefused); partyHome/PartyHome.tsx (START); supabase/functions/submit-rating/index.ts; workers/versus/src/session.ts (rate)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-17 (feat/guest-practice-learn-only). The rating refusal is live once submit-rating is deployed and the hub Worker ships. '
+      + 'PARTIAL: the Versus Worker itself does not refuse a guest (the dev test bots are anonymous accounts), so Versus and Ranked Duos rely on the client. '
+      + 'Ranks guests earned before this date were left in place.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/guestModes.test.tsx', 'packages/ui/src/signInAfterSignOut.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
 ];

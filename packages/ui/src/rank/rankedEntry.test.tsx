@@ -90,7 +90,7 @@ beforeEach(() => {
   vi.mocked(enqueuePendingRank).mockClear();
   vi.mocked(flushPendingRanks).mockClear();
   localStorage.clear();
-  useGame.setState({ showTitle: true, titleView: 'modes', heroChoices: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
+  useGame.setState({ account: { userId: 'u-1', email: 'm@example.com', anonymous: false, discriminator: null }, showTitle: true, titleView: 'modes', heroChoices: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
 });
 
 describe('the Play card asks before it starts a ranked lobby', () => {

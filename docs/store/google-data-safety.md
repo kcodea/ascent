@@ -12,7 +12,7 @@ Source: `apps/site/legal/privacy.md`.
 |---|---|
 | Does your app collect or share any of the required user data types? | Yes |
 | Is all of the user data collected by your app encrypted in transit? | Yes (HTTPS and secure WebSockets only) |
-| Which account creation methods does the app support? | "Username and other authentication" (an emailed code; no password) and guest play. If the form offers "My app does not allow users to create an account", do NOT pick it: guest accounts are accounts |
+| Which account creation methods does the app support? | "Username and other authentication" (an emailed code; no password) and guest play (Practice and Learn only). If the form offers "My app does not allow users to create an account", do NOT pick it: guest accounts are accounts |
 | Do you provide a way for users to request that their data is deleted? | Yes |
 | Delete account URL | https://projectascent.app/privacy (section "Deleting your account": in-game steps, and email as the route for someone who cannot open the game) |
 | Can users request deletion of some data without deleting the account? | No (optional question; leave unticked) |
@@ -46,7 +46,7 @@ history, Installed apps, Other actions, Web browsing history, Other app performa
 |---|---|
 | Privacy policy | https://projectascent.app/privacy |
 | Ads | No, the app does not contain ads |
-| App access | All functionality is available without special access (guest play) |
+| App access | **Some functionality is restricted.** Guests can play Practice and Learn; every other mode needs an emailed-code sign-in. Give the reviewer's way in here (README.md, "Before submitting") |
 | Target audience and content | 13 and over. Do not tick any age band under 13: that brings the Families policy and children's privacy law into play, and the terms set 13 as the minimum |
 | News app | No |
 | Government app | No |
@@ -56,7 +56,7 @@ history, Installed apps, Other actions, Web browsing history, Other app performa
 
 ## Judgement calls worth a second look
 
-- **"Required" or "optional"** is about whether the player can use the app without it. Email is optional (guest play).
+- **"Required" or "optional"** is about whether the player can use the app without it. Email is optional (a guest can play Practice and Learn), but every other mode needs it.
   Messages are optional (you can play without chatting). Everything a normal game produces is required.
 - **Sharing: none.** Other players seeing your name, rank and warbands is not "sharing" in Google's sense when it is a
   user-initiated, clearly disclosed part of the app; the policy's "What other players can see" section is that

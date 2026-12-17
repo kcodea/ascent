@@ -141,6 +141,7 @@ import { takeShopEmotes } from './emotes/emoteRecording';
 import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, ensureTrialPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { practiceGameOf } from './practiceGames';
+import { guestLimited } from './guestModes';
 import { initIdentity, currentIdentity, currentUserId as currentProgressionUserId, type Identity } from './identity';
 import { createAccountStartupGate } from './identityGate';
 import { createCloudSave, deviceId, loadLease, noteLocalClear, noteLocalSave, runKeyOf, saveProgress, type CloudRow, type CloudRowMeta } from './cloudSave';
@@ -3129,6 +3130,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   // the entry (ranked id + seed + hero offer, persisted) and opens its picker. An entry still live (a session
   // closed on hero select, or the opponent wait cancelled) is RESUMED, never re-rolled: same id, same heroes.
   startLobby: () => {
+    if (guestLimited(get().account)) { set({ accountPanelOpen: true }); return Promise.resolve(false); } // R-GUEST-MODES-01
     const open = (entry: RankedEntry): void => {
       set({ showTitle: false, pendingMode: 'lobby', pendingTrial: undefined, pendingSeed: entry.seed, heroChoices: entry.heroChoices, heroReroll: entry.heroReroll ?? null, rankedEntry: entry, avatarPickerOpen: false });
     };
@@ -3166,6 +3168,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   // GAUNTLET: any hero (spec §1), so the picker gets Practice's full-roster list, not the 3-hero roll.
   startGauntlet: (stage) => {
     if (!isStagePlayable(stage, import.meta.env.DEV)) return;
+    if (guestLimited(get().account)) { set({ accountPanelOpen: true }); return; } // R-GUEST-MODES-01
     const seed = randomSeed();
     set({ showTitle: false, pendingMode: 'gauntlet', pendingGauntletStage: stage, pendingSeed: seed, heroChoices: practiceHeroChoiceIds('all', tribesForSeed(seed)), heroReroll: null, avatarPickerOpen: false });
   },
@@ -3174,6 +3177,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   startUnranked: (trialId) => {
     const trial = trialById(trialId);
     if (!trial || !UNRANKED_OPEN) return; // Unranked is not open yet (owner 2026-12-02): no door starts one
+    if (guestLimited(get().account)) { set({ accountPanelOpen: true }); return; } // R-GUEST-MODES-01
     const seed = randomSeed();
     const { offer } = rankedHeroOffer(runTribesForSeed(seed, trial.setId), new Set(), Math.random);
     set({ showTitle: false, pendingMode: 'lobby', pendingTrial: trial.id, pendingSeed: seed, heroChoices: offer, heroReroll: null, avatarPickerOpen: false });

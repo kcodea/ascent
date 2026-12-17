@@ -29,6 +29,7 @@
  * portraits; on a phone they are the 256 px thumbnails (`heroThumb`).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { guestLimited, guestMayPlay, signInToPlay } from '../guestModes';
 import { onLatestVersion, rankedLockReason, watchLatestVersion } from '../latestVersion';
 import { levelProgress } from '@game/progression';
 import { currentTrial, UNRANKED_OPEN, defaultTeamName, isBlockedName, LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, TEAM_NAME_MAX, teamNameProblem, type RankPosition, type VersusModifierId, type VersusRoomOptions } from '@game/sim';
@@ -146,6 +147,9 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
   const playerAvatar = useGame((s) => s.playerAvatar);
   const showOpp = useShowOpponentCosmetics();
   const userId = useGame((s) => s.account.userId);
+  const accountState = useGame((s) => s.account);
+  const guest = useMemo(() => guestLimited(accountState), [accountState]); // R-GUEST-MODES-01
+  const openAccountPanel = useGame((s) => s.openAccountPanel);
   const tabbed = useOwnCardTabbed();
   const pageOpen = useGame(anyPageOpen);
   const savedRun = useGame((s) => s.savedRun);
@@ -351,6 +355,10 @@ export default function PartyHome({ onRankedStart }: PartyHomeProps) {
     const go = onStart;
     onStart = () => setConfirmOverwrite(() => go);
   }
+  // GUESTS PLAY PRACTICE AND LEARN ONLY (R-GUEST-MODES-01): on every other mode START is the sign-in. Not inside a room or
+  // party already held, and not on a mode nobody can play yet.
+  const guestLock = guest && !guestMayPlay(mode.id) && !versusRoom && !duosRoom && !demo && !sampleOn && !(mode.id === 'unranked' && !UNRANKED_OPEN);
+  if (guestLock) { startOk = true; startLabel = 'Sign in'; note = signInToPlay(mode.label); onStart = openAccountPanel; }
 
   // ── THE ONE FRIENDS LIST's Invite for this mode (shell/shellStore) ──
   const account = friendsAccount();

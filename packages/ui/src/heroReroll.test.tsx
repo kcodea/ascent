@@ -39,7 +39,7 @@ let ui: Mounted | null = null;
 afterEach(() => { ui?.unmount(); ui = null; });
 beforeEach(() => {
   localStorage.clear();
-  useGame.setState({ showTitle: true, titleView: 'modes', heroChoices: null, heroReroll: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
+  useGame.setState({ account: { userId: 'u-1', email: 'm@example.com', anonymous: false, discriminator: null }, showTitle: true, titleView: 'modes', heroChoices: null, heroReroll: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
 });
 
 const rerollButtons = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('.hcreroll')];

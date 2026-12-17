@@ -57,7 +57,7 @@ beforeEach(() => {
   localStorage.clear();
   loaderCtl.on.value = false;
   loaderCtl.set('ready');
-  useGame.setState({ showTitle: true, titleView: 'modes', heroChoices: null, heroReroll: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
+  useGame.setState({ account: { userId: 'u-1', email: 'm@example.com', anonymous: false, discriminator: null }, showTitle: true, titleView: 'modes', heroChoices: null, heroReroll: null, pendingMode: 'lobby', pendingSeed: undefined, rankedEntry: null, savedRun: null, replaying: false, playerName: 'Mike' });
 });
 afterEach(() => { const r = useGame.getState().run; if (r.lobby) resetLobbyDrivers(r.lobby.seats); });
 

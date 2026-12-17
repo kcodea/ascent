@@ -80,7 +80,7 @@ freely; the character limits are the stores'.
 
 **Notes for the App Review team**
 
-> ASCENT needs no account to review: on first launch it creates a guest profile and opens the main menu. Tap START to play.
+> On first launch the app creates a guest profile and opens the main menu. A guest can play Practice and Learn with no account: pick Learn, then tap START. The other modes (Ranked, Ranked Duos, Versus and the Gauntlet) need an account, because they use a saved rank, other players or rewards kept on the account. Sign-in is an emailed code with no password. [ADD THE REVIEWER'S WAY IN HERE before submitting.]
 >
 > The app downloads its game content (about 270 MB) on first launch, after showing the size and asking. Later content updates arrive the same way. The content is the web build of the same game we ship on Windows; it adds no new features or purposes beyond the reviewed app, and nothing can be purchased.
 >

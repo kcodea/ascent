@@ -57,7 +57,7 @@ beforeEach(() => {
   stages.set(1, stage(1, 'ready', 10));
   stages.set(2, stage(2, 'draft', 1)); // DEV-playable draft
   stages.set(3, stage(3, 'draft', 0)); // never playable
-  useGame.setState({ showTitle: true, heroChoices: null, pendingMode: 'ascent', pendingSeed: undefined, pendingGauntletStage: undefined, gauntletResult: null });
+  useGame.setState({ account: { userId: 'u-1', email: 'm@example.com', anonymous: false, discriminator: null }, showTitle: true, heroChoices: null, pendingMode: 'ascent', pendingSeed: undefined, pendingGauntletStage: undefined, gauntletResult: null });
 });
 afterEach(() => { vi.unstubAllEnvs(); remote.on = true; resetIdentityForTests(); clearGauntletClearQueue(); });
 

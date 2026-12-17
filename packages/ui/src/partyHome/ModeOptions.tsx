@@ -18,6 +18,7 @@ import {
 } from '@game/sim';
 import { locationArt, locationName, locationOfSet } from '../locationReveal/locations';
 import { sfx } from '../sfx';
+import { guestLimited } from '../guestModes';
 import { useGame } from '../store';
 import { fuseGoldOf } from '../goldClock';
 import { warmRankedGate } from '../rankedGate/RankedGate';
@@ -155,11 +156,13 @@ export function useGauntletStages() {
 
 export function GauntletPanel({ selected, onSelect }: { selected: number | null; onSelect: (n: number) => void }) {
   const stages = useGauntletStages();
+  const account = useGame((s) => s.account);
+  const guest = useMemo(() => guestLimited(account), [account]); // START already asks a guest to sign in (R-GUEST-MODES-01)
   const soon = stages.filter((x) => x.state === 'soon');
   const shown = stages.filter((x) => x.state !== 'soon');
   return (
     <>
-      {gauntletAccountMode() === 'local' && (
+      {!guest && gauntletAccountMode() === 'local' && (
         <div className="pho-note">
           <span>Not signed in. Progress stays on this device and clears grant no chests.</span>
         </div>

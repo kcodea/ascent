@@ -412,7 +412,7 @@ export function SettingsPanel() {
         ) : onTitle ? (
           <ActionButton
             label="Sign in"
-            note="Save your progress. Email only, no password."
+            note="Play every mode and keep your progress. Email only, no password."
             // The account panel paints over the page (z 540 vs 470); the page stays under it.
             onPress={() => { sfx.pulse(); openAccountPanel(); }}
           />

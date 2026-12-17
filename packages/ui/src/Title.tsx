@@ -16,6 +16,7 @@ import { abandonWarningOf, withAbandonWarning } from './rank/ratedRun';
 import { DUOS_CONFIRM_TEXT, DUOS_CONFIRM_TITLE, RANKED_CONFIRM_EXIT_MS, RANKED_CONFIRM_NO, RANKED_CONFIRM_TEXT, RANKED_CONFIRM_TITLE, RANKED_CONFIRM_YES } from './rank/rankedEntry';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { warmRankedGate } from './rankedGate/RankedGate';
+import { guestLimited } from './guestModes';
 import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from './rankedGate/rankedGateController';
 import { revealForPending } from './locationReveal/startPractice';
 import { IconHelm, MenuMedal } from './menuIcons';
@@ -284,6 +285,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
     if (rankedCloseTimer.current != null) { window.clearTimeout(rankedCloseTimer.current); rankedCloseTimer.current = null; }
     confirmThen.current = then;
     setConfirmKind(kind);
+    if (guestLimited(useGame.getState().account)) { useGame.getState().openAccountPanel(); return; } // R-GUEST-MODES-01
     setRankedConfirm('open');
     warmRankedGate(); // the gate "Yes" plays: its art, cues and FX layer are ready before the answer
     // OPPONENTS FIRST (R-RANKED-OPPONENTS-FIRST-01): the table is dealt in idle time while the card is read, so "Yes"

@@ -409,7 +409,7 @@ function AccountTab() {
         <ButtonRow label="Signed in" note={account.email ?? undefined}
           button={<PhButton size="s" onClick={() => { sfx.pulse(); void signOutAccount(); }}>Sign out</PhButton>} />
       ) : onTitle ? (
-        <ButtonRow label="Not signed in" note="Save your progress. Email only, no password."
+        <ButtonRow label="Not signed in" note="Play every mode and keep your progress. Email only, no password."
           // The account panel paints over the page (z 540 vs 470); the page stays under it.
           button={<PhButton variant="primary" size="s" onClick={() => { sfx.pulse(); openAccountPanel(); }}>Sign in</PhButton>} />
       ) : (

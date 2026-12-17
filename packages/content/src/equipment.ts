@@ -39,6 +39,9 @@ export interface EquipmentDefinition {
   goldenText?: string;
   /** Gold to activate. Cost reductions apply on top; the floor is 0. */
   baseCost: number;
+  /** The printed cost while the held Equipment is the GILDED version. Absent = `baseCost` for both. Read through the one
+   *  helper `equipmentPrintedCost` (`packages/sim/src/equipment.ts`); reductions apply on top of it. */
+  gildedCost?: number;
   targetMode: EquipmentTargetMode;
   /** A RANDOM second pick (`randomSecond`) may land on the body that granted the Equipment. Default (absent) = the
    *  random pick skips the granter (R-TARGET-03). It has nothing to do with the AIM: since 2026-12-15 an aim may
@@ -686,13 +689,15 @@ export const CHISEL: EquipmentDefinition = {
 };
 
 /** LOUPE: Lapidary's Equipment. Every PLAIN Ruby in your hand becomes a Special Ruby, each drawn separately on the run
- *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies. */
+ *  cursor, keeping the strength it had. Gilded (a "become" cannot double): the same, then `bonus` more Special Rubies, and it
+ *  costs 1 instead of 2 (owner 2026-12-17). */
 export const LOUPE: EquipmentDefinition = {
   id: 'loupe',
   name: 'Loupe',
   text: 'The **Rubies** in your hand become **Special Rubies**.',
   goldenText: 'The **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
   baseCost: 2,
+  gildedCost: 1, // owner 2026-12-17
   targetMode: 'none',
   effectId: 'equipmentRubiesBecomeSpecial',
   params: { bonus: 0 },

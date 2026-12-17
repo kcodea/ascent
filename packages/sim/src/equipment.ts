@@ -310,12 +310,19 @@ export function overchargeFree(run: Pick<RunState, 'runeOvercharge' | 'equipment
   return (run.runeOvercharge ?? 0) > (run.equipmentActivationsThisTurn ?? 0);
 }
 
-/** The price before Efficient Tooling and the "costs 0" runes: base, minus the temporary reduction, minus Grand
+/** The cost PRINTED on the version you hold: `gildedCost` while it is Gilded (Loupe: 1, plain 2), else `baseCost`. Every
+ *  reduction starts from it, and the rail calls a price discounted only when it is below it. */
+export function equipmentPrintedCost(run: Pick<RunState, 'equipment'>, def: EquipmentDefinition): number {
+  const held = equipmentState(run).available.find((g) => g.equipmentId === def.id);
+  return held?.version === 'gilded' ? def.gildedCost ?? def.baseCost : def.baseCost;
+}
+
+/** The price before Efficient Tooling and the "costs 0" runes: the printed cost, minus the temporary reduction, minus Grand
  *  Architect's aura, minus Tune-Up's banked next-use discount for THIS Equipment. May be below 0 (the caller floors).
  *  The activation reads it to credit Efficient Tooling only when it still had Gold to cut. */
 export function equipmentStandingCost(run: EquipmentCostRun, def: EquipmentDefinition): number {
   const e = equipmentState(run);
-  return def.baseCost - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
+  return equipmentPrintedCost(run, def) - e.temporaryCostReduction - equipmentAuraOf(run).less - (e.nextUseDiscount?.[def.id] ?? 0);
 }
 
 /**

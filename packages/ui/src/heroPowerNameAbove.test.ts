@@ -55,7 +55,7 @@ describe('R-HUD-HEROPOWER-NAME-01: the hero power counters sit above the art', (
 
   it('the hover tip opens just above the column, and still names the power', () => {
     expect(body(styles, `${MAIN} > .hphead > .herotip`)).toMatch(/bottom:\s*calc\(100% \+ 10 \* var\(--u\)\)/);
-    expect(src()).toMatch(/<div className="herotip-head">\s*<b>\{grantQuestDef\?\.name \?\? grantRuneDef\?\.name \?\? power\.name\}<\/b>/);
+    expect(src()).toMatch(/<div className="herotip-head">\s*<b>\{grantQuestDef\?\.name \?\? grantRuneDef\?\.name \?\? \(rosslerFace \? ROSSLER_FACE_NAME\[rosslerFace\] : power\.name\)\}<\/b>/);
   });
 
   it('the cost coin is on the medallion', () => {

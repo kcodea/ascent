@@ -12,7 +12,7 @@ import { activePowerPayout, passivePowerReady } from './powerArmedUi';
 import { Card, mdBold } from './Card';
 import { instView } from './instView';
 import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, heroPowerParts, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
-import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_HANDSOME } from '@game/sim';
+import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_FACE_NAME, ROSSLER_HANDSOME } from '@game/sim';
 import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
 import { RosslerPowerPreview } from './rossler/RosslerFaces'; // Rossler's paged face card on his power (owner 2026-12-03)
 import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
@@ -581,6 +581,13 @@ export function StatusBar() {
   // power's own rule, then the Ancient in its own tinted section, and the live readouts only in the footer. The same
   // words as `powerRule`, cut by the engine (`heroPowerParts`); undefined with no written pairing (one block, as before).
   const powerParts = !grantQuestDef && !grantRuneDef ? heroPowerParts(run, heroPowerLive) : undefined;
+  // ROSSLER (owner 2026-12-15: his power "looks normal, like the rest of the heroes"): once a face is picked his hover is the
+  // standard tip, titled with that face, so the rule drops the face name the live text starts with. Before the pick it is
+  // the paged card that browses the three faces.
+  const rosslerFace = power.kind === 'rosslerCharm' ? run.rosslerFace : undefined;
+  const rosslerBrowse = power.kind === 'rosslerCharm' && !rosslerFace;
+  const tipRule = powerParts ? renameTerms(powerParts.power) : powerRule;
+  const tipRuleShown = rosslerFace ? tipRule.replace(`**${ROSSLER_FACE_NAME[rosslerFace]}.** `, '') : tipRule;
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
@@ -1339,16 +1346,16 @@ export function StatusBar() {
                 ))}
               </div>
             )}
-            {power.kind !== 'rosslerCharm' && <div className="herotip" role="tooltip">
+            {!rosslerBrowse && <div className="herotip" role="tooltip">
               <div className="herotip-head">
-                <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? power.name}</b>
+                <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? (rosslerFace ? ROSSLER_FACE_NAME[rosslerFace] : power.name)}</b>
                 {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
                 {powerParts
                   ? <span className="hptip-kind">{powerKindLabel(power)}</span>
                   : pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
               </div>
               {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
-              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(powerParts ? renameTerms(powerParts.power) : powerRule) }} />
+              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
               {powerReward && (
                 <span className="herotip-reward">
                   <b>Reward</b>
@@ -1414,9 +1421,9 @@ export function StatusBar() {
               {henchmanDef.name} · {henchman.cost === 0 ? 'FREE' : `${henchman.cost}g`}
             </button>
           )}
-          {/* ROSSLER (owner 2026-12-03): his power's hover is the Ancients-style paged card (the three faces before the
-              pick, the picked one after) in place of the plain tip. */}
-          {power.kind === 'rosslerCharm' && <RosslerPowerPreview run={run} summary={powerRule} live={rosslerLive} targetRef={powerBtnRef} />}
+          {/* ROSSLER (owner 2026-12-03): before the pick, his power's hover is the Ancients-style paged card (the three
+              faces) in place of the plain tip. After it, he has the plain tip above like every hero (owner 2026-12-15). */}
+          {rosslerBrowse && <RosslerPowerPreview run={run} summary={powerRule} live={rosslerLive} targetRef={powerBtnRef} />}
         </div>
         {/* VOID'S SECOND POWER (owner spec 2026-08-22): the slot-1 wielded power, seated to the right of the
             hero under the main power button. Position/scale are the owner's to place — the 👥 Second Power

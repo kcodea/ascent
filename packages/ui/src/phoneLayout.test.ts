@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { DESIGN_H, DESIGN_W, DESK_BOX_ASPECT, PHONE_BOX_ASPECT, PHONE_DESIGN_W, PHONE_GESTURE_FRAC, PHONE_BOARD_SPAN, PHONE_FAR_EDGE, cutoutSide, runInsets, PHONE_ZOOM_VARIANTS, PHONE_FOOT_FRAC, PHONE_RAIL_FOOTPRINT, PHONE_RAIL_GAP, PHONE_REFRESH_RIGHT, fitStage, gameBoxOf, phoneBottomStrip, phoneLayoutApplies, phoneZoomApplies, phoneZoomOf } from './stage';
+import { DESIGN_H, DESIGN_W, DESK_BOX_ASPECT, PHONE_BOX_ASPECT, PHONE_DESIGN_W, PHONE_GESTURE_FRAC, PHONE_BOARD_SPAN, PHONE_FAR_EDGE, hasLeftStrip, cutoutSide, runInsets, PHONE_ZOOM_VARIANTS, PHONE_FOOT_FRAC, PHONE_RAIL_FOOTPRINT, PHONE_RAIL_GAP, PHONE_REFRESH_RIGHT, fitStage, gameBoxOf, phoneBottomStrip, phoneLayoutApplies, phoneZoomApplies, phoneZoomOf } from './stage';
 import { classifyPhone } from './deviceClass';
 import { PHONE_DIAG_FLAGS, parseDiagQuery } from './phoneDiag';
 import { POP_HEIGHT_FRAC, PRESS_CLASS, handCardOf, popGeometry, popSafe } from './touchInput';
@@ -166,6 +166,13 @@ describe('R-PHONE-PARITY-01: Pixel and iPhone are one experience', () => {
       const railLeft = p.w - p.ins.right - PHONE_RAIL_FOOTPRINT * f.s;
       expect(railLeft - (gameBoxOf(f).left + PHONE_REFRESH_RIGHT * f.s)).toBeCloseTo(PHONE_RAIL_GAP, 6); // spare width goes left
     }
+  });
+  it('R-PHONE-EQUIP-01: a long iPhone has room left of the runes for the Equipment with the cut-out at either end; an older 16:9 phone has not', () => {
+    const strip = (w: number, h: number, ins: { top: number; right: number; bottom: number; left: number }): boolean => hasLeftStrip(fitStage(w, h, ins, DESIGN_W, 1.35, true));
+    const both = { top: 0, right: 59, bottom: 21, left: 59 };
+    expect(strip(874, 402, runInsets(both, 'left'))).toBe(true);
+    expect(strip(874, 402, runInsets(both, 'right'))).toBe(true);
+    expect(strip(667, 375, { top: 0, right: 0, bottom: 0, left: 0 })).toBe(false);
   });
   it('the run is over 10% larger than the framing it replaced (R-PHONE-ZOOM-02)', () => {
     expect(fitStage(852, 393, { top: 0, right: 59, bottom: 21, left: 59 }, DESIGN_W, 1.35, true).s / 0.3854).toBeGreaterThan(1.1);

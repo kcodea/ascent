@@ -22441,7 +22441,7 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-BOARD-READ-01',
     title: "What stands round the board is large enough to read on a phone, and never over something else",
-    statement: "On a phone the pieces round the board are sized to be read: the cost coin is 30% larger, your runes 15% and your opponent's 20%, and the Gold count on the shop timer is half as large again. In a fight the round number is large, and the Summary label stands beside its gem at the size of the Freeze label. Your runes stand on the board's gold trim. Your portrait and your opponent's are alike in size, with Health centred under yours. The lobby list is plain rectangles. The Tier label clears the tier gem, and Freeze stands to the right of its own. Desktop is unchanged.",
+    statement: "On a phone the pieces round the board are sized to be read: the cost coin is 30% larger, your runes 15% and your opponent's 20%, and the Gold count on the shop timer is half as large again. In a fight the round number is large and centred over the Summary gem, and the Summary label stands beside its gem at the size of the Freeze label. Your runes stand on the board's gold trim. Your portrait and your opponent's are alike in size, with Health centred under yours. The lobby list is plain rectangles. The Tier label clears the tier gem, and Freeze stands to the right of its own. Desktop is unchanged.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -22452,11 +22452,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the freeze pill has to move over to the right, i may have said left on accident. lets increase the size of the numbers in the coin fuze" },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "The health and armor is off center with the hero portrait." },
       { kind: 'owner-chat', ref: "Owner, 2026-12-16", quote: "the tier callout blocks some of the nodes. move it up slightly" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the round text on the combat screen a little bigger and nudge it down. make sure its centered with the summary diamond' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the opponent runes are slightly overlapping. give them some space' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the summary tooltip post combat is far too small. lets also increase the round number size on the combat screen' },
       { kind: 'code', ref: "packages/ui/src/touchUi.css; packages/ui/src/LobbyPanel.tsx (plain); packages/ui/src/lobbyRailDockedLayout.ts" },
     ],
     currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). How it looks was judged in photos at 874 x 402 and 667 x 375, in phone emulation; the test pins the phone-only keying and the sizes.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
+    id: 'R-PHONE-EQUIP-01',
+    title: 'On a phone your Equipment stands beside your runes and says what it does while you use it',
+    statement: "On a phone your Equipment stands left of your runes, level with the middle one, with its name under it. Your runes never move, with or without an Equipment. While you hold it or aim it, what it does is written large above it, with its current values, in front of everything. An older, shorter phone has no room beside the runes, so there it stands right of your hero.",
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'move the equip to the left of the rune nodesand make it large and the text of what it does easy to see' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, on a first try with a text box under raised runes', quote: 'this looks terrible. plus its changing the layout of the players rune slots. those shouldnt ever move' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'when clicking and dragging, the description should also show above it. slide it down also so that the item is vertically centered with the middle rune node.' },
+      { kind: 'code', ref: 'packages/ui/src/stage.ts (hasLeftStrip); packages/ui/src/touchUi.css (data-pz-strip)' },
+    ],
+    currentBehaviour: "Conforms from 2026-12-16 (feat/phone-game-ui). The room beside the runes, clear of the cut-out, is about 60 screen px, so the picture is no larger than it was; its name and its words are. Checked in photos at 874 x 402 and 667 x 375, in phone emulation.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameUi.test.tsx', 'packages/ui/src/phoneLayout.test.ts'], lastVerifiedAt: '2026-12-16' },
   },
   {
     id: 'R-PHONE-PLAY-01',

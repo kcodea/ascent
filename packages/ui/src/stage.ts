@@ -561,6 +561,14 @@ function applyPageStage(): StageFit {
   return publishFit(fit);
 }
 
+/** Is there room left of a phone's runes, clear of the cut-out, for the Equipment (R-PHONE-EQUIP-01)? The runes' ring starts 84 px right of
+ *  `--pz-runex` (touchUi.css, the same three terms). Every long phone: yes. An older 16:9 one: no. */
+export function hasLeftStrip(fit: Pick<StageFit, 'barX' | 'safe'>): boolean {
+  if (fit.barX === undefined) return false;
+  const runeLeft = Math.max(197 + fit.barX, fit.safe.left - 55, -42) + 84;
+  return runeLeft - fit.safe.left >= 125;
+}
+
 /** The layout vars every scaled path writes (safe area, breakpoints, the phone zoom's box, the gesture strip). */
 function writeFitVars(next: StageFit, w: number, h: number, insets: SafeInsets, phoneLayout: boolean): void {
   const de = document.documentElement.style;
@@ -571,6 +579,7 @@ function writeFitVars(next: StageFit, w: number, h: number, insets: SafeInsets, 
     de.setProperty('--pz-bx', `${next.barX}px`); de.setProperty('--pz-by', `${next.barY}px`);
     de.setProperty('--pz-vfit', String(Math.min(1, next.lh / DESIGN_H)));
   } else { de.removeProperty('--pz-bx'); de.removeProperty('--pz-by'); de.removeProperty('--pz-vfit'); }
+  document.documentElement.toggleAttribute('data-pz-strip', hasLeftStrip(next));
   // The gesture strip in layout px: screen px over the SCREEN scale (h / lh), whatever path shrinks the stage.
   if (isPhone() && w > h && !phoneLayout) de.setProperty('--pz-safe-b', `${phoneBottomStrip(h, insets.bottom) * (next.lh / h)}px`);
   else de.removeProperty('--pz-safe-b');
@@ -615,6 +624,7 @@ function applyScaledStage(): StageFit {
     // keep their desktop proportions at the design height and scale by this to fit.
     de.setProperty('--pz-vfit', String(Math.min(1, next.lh / DESIGN_H)));
   } else { de.removeProperty('--pz-bx'); de.removeProperty('--pz-by'); de.removeProperty('--pz-vfit'); }
+  document.documentElement.toggleAttribute('data-pz-strip', hasLeftStrip(next));
   // THE GESTURE STRIP (R-PHONE-PARITY-01): on a phone in landscape, the bottom strip its bottom-edge pieces keep clear (the
   // hand, the corner buttons, the menu pages' foot, the Compendium and Settings), in layout px: the same share of the
   // screen on every phone, whatever bottom inset its browser reports. Never written off a phone (they fall back to --safe-b).

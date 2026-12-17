@@ -56,6 +56,16 @@ describe('R-PHONE-BUFFS-TAP-01: a tap on your portrait always answers', () => {
   });
 });
 
+describe('R-PHONE-EQUIP-01: your Equipment beside your runes', () => {
+  const css = read('touchUi.css');
+  it('never moves the runes', () => { expect(rulesOf(css, '.equipslot', '.questbadges')).toBe(''); });
+  it('what it does shows while it is aimed, larger than on a computer', () => {
+    expect(rulesOf(css, PHONE, '.equipslot.armed > .herotip')).toContain('opacity: 1');
+    expect(rulesOf(css, PHONE, '.equipslot > .herotip')).toContain('font-size: 33px');
+  });
+  it('has a seat on a phone with no room beside the runes', () => { expect(rulesOf(css, ':not([data-pz-strip])', '.heropanel.equipslot')).toContain('translate:'); });
+});
+
 describe('R-PHONE-CHOICES-01: a choice fits the phone screen', () => {
   const css = read('touchUi.css');
   it('whole-card offers shrink with the screen height and stay clear of the forge and the Ancients', () => {

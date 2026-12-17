@@ -8,10 +8,11 @@ Mike gave live feedback on a phone test build and each round shipped to the same
 - **One menu button** (`PhoneGameMenu.tsx`) replaces the corner squares in a game. Its last tile is Options, because the sheet it opens is titled Settings.
 - **Whole-card offers have two lifts**: Choose One and the hero power Discover (`.disc-full`) are placed separately in `touchUi.css`.
 - **A scale on an opponent's rune slot must keep the ring's own 1.65** (`--hd-slotN-s`), or the rings shrink instead of growing.
+- **The player's rune slots never move.** An Equipment stands left of them (`data-pz-strip`), with its description above it while held or aimed.
 - **The mode panel dims the side menu by itself**: the menu is in another stacking context, so the page's dimmer cannot cover it.
 - Only phones change. Every rule is keyed to `data-touch-small`, `data-phone-zoom` or the side menu.
 
 Not reviewed on a phone yet: the fight summary and the end-of-game results. A full ten-card hand covers the hero on the smallest iPhone.
 
-Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01,
+Rules: R-PHONE-ZOOM-03, R-PHONE-HERO-SHOWCASE-01, R-PHONE-GAME-MENU-01, R-PHONE-BUFFS-TAP-01, R-PHONE-CHOICES-01, R-PHONE-EQUIP-01,
 R-PHONE-BOARD-READ-01, R-PHONE-PLAY-01, R-PHONE-COLLECTION-BAR-01.

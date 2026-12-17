@@ -306,8 +306,19 @@ html[data-touch-ui][data-phone-zoom] .statusbar .heropanel.equipslot { translate
 /* 15% larger and further left (owner 2026-12-16), but never past the screen's edge on a narrow phone. */
 html[data-touch-ui][data-phone-zoom] { --pz-runex: max(197px, var(--safe-l) - var(--pz-bx) - 55px, 0px - var(--pz-bx) - 42px); }
 html[data-touch-ui][data-phone-zoom] .questbadges { --qb1-x: 0px; --qb2-x: -83px; --qb3-x: -166px; --qb1-y: 0px; --qb2-y: -98px; --qb3-y: -196px; translate: var(--pz-runex) -30px; scale: 1.15; transform-origin: 0 0; }
-/* ...closer together and higher while an equipped Rune's button stands under them. */
-@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-phone-zoom] .statusbar:has(.equipslot) .questbadges { --qb2-y: -74px; --qb3-y: -148px; translate: var(--pz-runex) -158px; scale: 1.15; transform-origin: 0 0; } }
+/* YOUR EQUIPMENT stands left of the runes, level with the middle one, and never moves them (owner 2026-12-16: "move the equip to the left of the rune nodes", "those
+   shouldnt ever move", "vertically centered with the middle rune node"). The strip between the camera cut-out and the runes is about 60 screen px on every long phone;
+   where there is none (an older 16:9 phone: no data-pz-strip, stage.ts) it stands right of your hero. */
+html[data-touch-ui][data-phone-zoom]:not([data-pz-strip]) .statusbar .heropanel.equipslot { translate: calc(var(--pz-col) + 22px) 290px; scale: 0.9; }
+html[data-touch-ui][data-pz-strip] .statusbar .heropanel.equipslot { translate: calc(var(--pz-runex) - 217px) -28px; scale: 0.95; transform-origin: 0 0; }
+/* Its name: a pill as wide as the picture, in larger letters. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot .hplabel.eqname.eqname { width: calc(124 * var(--u)); height: calc(27 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(19 * var(--u) * var(--eqn-fit, 1)); }
+/* What it does, above it while you hold it or aim it, in words the size of a card's. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip { left: 0; right: auto; translate: none; transform: none; width: 350px; max-width: none; box-sizing: border-box; padding: 12px 16px 14px; font-size: 33px; line-height: 1.14; text-align: left; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip { opacity: 1; transition-delay: 0s; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot > .herotip > b { font-size: 36px; line-height: 1.1; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar .equipslot.armed > .herotip > .herotip-rule + .herotip-rule { display: none; } /* the uses are on its corner */
+@media (hover: none) and (pointer: coarse) { html[data-touch-ui][data-touch-small][data-phone-zoom] .statusbar:has(.equipslot.armed) { z-index: 43; } } /* over the Tier gem and the runes, as a held one is */
 html[data-touch-ui][data-phone-zoom] .statusbar .hero .hpbox { translate: 28.6px -23px; scale: 1.43; }
 /* The run's game-wide buffs (a tap on your portrait), at reading size beside the portrait. */
 html[data-touch-ui][data-phone-zoom] .statusbar .herobuffs-body { scale: 1.3; min-width: calc(190 * var(--u)); }
@@ -331,7 +342,7 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .disc-toggle.disc-peek:no
 html[data-touch-ui][data-touch-small][data-phone-zoom] .discover-ov.dce:not(.disc-full) .disc-ornate { translate: 0 calc(var(--lvh, 100dvh) * -0.07); }
 /* The Tier pill clears the tier gem's socket, and Freeze stands clear of its gem, to the right (owner 2026-12-16). */
 html[data-touch-ui][data-touch-small][data-phone-zoom] .tvbwrap .tvb-tierpill { translate: 0 -20px; }
-html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: 36px 0; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .frzwrap .frz-pill { translate: 28px 12px; }
 /* AN OFFER OF WHOLE CARDS (a Choose One, a hero power Discover): the title and its notes at the top, the cards whole under them (owner
    2026-12-16: "move choose one up and reduce the size of the cards so they fit"). Shares of the screen's height, so every phone agrees. */
 @media (hover: none) and (pointer: coarse) {
@@ -611,6 +622,8 @@ html[data-touch-ui] :is(.pks-buy, .pks-open) { min-height: 56px; padding: 12px 2
 html[data-touch-ui] .pks-hint { display: none; }
 /* The opponent's runes larger, each round its own centre (owner 2026-12-16); a slot ring keeps its 1.65 over its rune. */
 html[data-touch-ui][data-touch-small][data-phone-zoom] { --orunes-k: 1.2; }
+/* ...and spread to match, the outer two away from the middle one, so no ring touches the next. */
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp { --hd-slot1-x: 462px; --hd-rune1-x: 462px; --hd-slot1-y: 83px; --hd-rune1-y: 83px; --hd-slot3-x: 269px; --hd-rune3-x: 269px; --hd-slot3-y: -67px; --hd-rune3-y: -67px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] :is(.combatopp-rune, .combatopp-sheen) { scale: var(--orunes-k); }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .combatopp-runeslots .combatopp-slot { scale: calc(1.65 * var(--orunes-k)); }
 /* The Gold count on the shop timer before its clock starts: large enough to read on a phone (owner 2026-12-16). */
@@ -618,6 +631,6 @@ html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-n 
 html[data-touch-ui][data-touch-small][data-phone-zoom] .statcell.time .gclock-coin { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
 /* The fight's round number, and the Summary label once it is over (owner 2026-12-16): the label stands right of its gem, where
    the Shop has Freeze, and the number has the room above to itself. */
-html[data-touch-ui][data-touch-small][data-phone-zoom] .combatround { font-size: calc(38 * var(--u)); translate: 0 44px; }
+html[data-touch-ui][data-touch-small][data-phone-zoom] .combatround { font-size: calc(45 * var(--u)); translate: 15.5px 60px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem .sumgem-tip { left: 88%; bottom: auto; top: 50%; translate: 0 -78%; transform: translateX(-12px); font-size: calc(24 * var(--u)); padding: calc(5 * var(--u)) calc(20 * var(--u)); border-radius: 999px; }
 html[data-touch-ui][data-touch-small][data-phone-zoom] .sumgem.ready .sumgem-tip { transform: none; }

@@ -16,7 +16,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { activeSet, snapshotFallbackOf, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, STRENGTH_SETS, strengthRefVersionOf, strengthSetOf, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
 import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
 import { isMobileShell } from './mobileShell';
@@ -2732,13 +2732,15 @@ export function refreshOpponentPoolAndRecords(patchPrefix?: string): void {
 // between runs, like the pool; a backend without the SQL answers "not found" and the cache stays null, so nothing
 // is shown (never a guess). Read WHOLE through `fetchAllRows` (R-NET-01): the table passed PostgREST's 1,000-row cap
 // on 2026-10-03 and every client lost the top of wave 14 and all of wave 15+.
-let strengthHistogramCache: StrengthHistogram | null = null;
-export const strengthHistogram = (): StrengthHistogram | null => strengthHistogramCache;
+// One per Location (R-STRENGTH-SET-01), by reference version: a Cascades game's own boards rank among Cascades boards,
+// and a recorded Outskirts game seated beside it ranks among The Outskirts'.
+const strengthHistograms = new Map<string, StrengthHistogram>();
+export const strengthHistogram = (setId: SetId | null | undefined = activeSet().id): StrengthHistogram | null => strengthHistograms.get(strengthRefVersionOf(setId)) ?? null;
 // …and the pool's run AVERAGES (`run_strength_histogram`), which a finished game's average is ranked against: a run's
 // strength is a percentile among runs (owner-approved 2026-09-30; restored 2026-10-06 after the final-board formula,
 // R-LOBBY-12). Read whole through `fetchAllRows` too (R-NET-01), although it is at most one row per average 1..100.
-let runStrengthHistogramCache: RunStrengthHistogramEntry[] | null = null;
-export const runStrengthHistogram = (): RunStrengthHistogramEntry[] | null => runStrengthHistogramCache;
+const runStrengthHistograms = new Map<string, RunStrengthHistogramEntry[]>();
+export const runStrengthHistogram = (setId: SetId | null | undefined = activeSet().id): RunStrengthHistogramEntry[] | null => runStrengthHistograms.get(strengthSetOf(setId)) ?? null;
 
 /** Rows of `run_strength_histogram` into entries (exported for the tests); null when empty. */
 export function runHistogramOf(rows: ReadonlyArray<{ avg: unknown; n: unknown }>): RunStrengthHistogramEntry[] | null {
@@ -2767,8 +2769,9 @@ export function histogramOf(rows: ReadonlyArray<{ wave: unknown; raw: unknown; n
  *  by (wave, raw), so the pages are stable. */
 export async function fetchStrengthHistogramRows(
   rpc: (fn: string, args: Record<string, unknown>) => { range(from: number, to: number): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> },
+  ref: string = STRENGTH_REF_VERSION,
 ): Promise<Array<{ wave: unknown; raw: unknown; n: unknown }> | null> {
-  const res = await fetchAllRows<{ wave: unknown; raw: unknown; n: unknown }>((from, to) => rpc('board_strength_histogram', { p_ref: STRENGTH_REF_VERSION }).range(from, to));
+  const res = await fetchAllRows<{ wave: unknown; raw: unknown; n: unknown }>((from, to) => rpc('board_strength_histogram', { p_ref: ref }).range(from, to));
   return res.error ? null : res.data;
 }
 
@@ -2782,21 +2785,24 @@ export async function fetchRunStrengthHistogramRows(
   return res.error ? null : res.data;
 }
 
+/** Fetch every scored Location's histograms, so a saved game of an older one is still ranked among its own. A set that
+ *  fails or times out keeps what it had. Resolves with the live set's board histogram. */
 export async function refreshStrengthHistogram(): Promise<StrengthHistogram | null> {
   const c = await sessionClient();
   if (!c) return null;
-  try {
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
-    // rows: paged to the end inside fetchStrengthHistogramRows / fetchRunStrengthHistogramRows (fetchAllRows).
-    const [rows, runs] = await Promise.all([
-      Promise.race([fetchStrengthHistogramRows((fn, args) => c.rpc(fn, args)), timeout]),
-      Promise.race([fetchRunStrengthHistogramRows((fn, args) => c.rpc(fn, args), activeSet().id), timeout]),
-    ]);
-    if (runs) runStrengthHistogramCache = runHistogramOf(runs) ?? runStrengthHistogramCache;
-    if (!rows) return strengthHistogramCache;
-    strengthHistogramCache = histogramOf(rows) ?? strengthHistogramCache;
-    return strengthHistogramCache;
-  } catch {
-    return strengthHistogramCache;
-  }
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+  await Promise.all((Object.keys(STRENGTH_SETS) as (keyof typeof STRENGTH_SETS)[]).map(async (set) => {
+    try {
+      // rows: paged to the end inside fetchStrengthHistogramRows / fetchRunStrengthHistogramRows (fetchAllRows).
+      const [rows, runs] = await Promise.all([
+        Promise.race([fetchStrengthHistogramRows((fn, args) => c.rpc(fn, args), STRENGTH_SETS[set].version), timeout]),
+        Promise.race([fetchRunStrengthHistogramRows((fn, args) => c.rpc(fn, args), set), timeout]),
+      ]);
+      const board = rows && histogramOf(rows);
+      const run = runs && runHistogramOf(runs);
+      if (board) strengthHistograms.set(STRENGTH_SETS[set].version, board);
+      if (run) runStrengthHistograms.set(set, run);
+    } catch { /* keep what it had */ }
+  }));
+  return strengthHistogram();
 }

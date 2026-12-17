@@ -49,8 +49,9 @@ export interface LungeCtx {
   /** A RALLY fired as this unit attacks → hold this many ms at the top of the wind-up (a brief pause before
    *  the strike) and fire `onRallyPulse` at its start, so the yellow trigger pulse reads before the swing. */
   rallyPauseMs?: number;
-  /** Fired at the wind-up pause (see `rallyPauseMs`) — the caller flashes the attacker's yellow Rally pulse. */
-  onRallyPulse?: () => void;
+  /** Fired at the wind-up pause (see `rallyPauseMs`) — the caller flashes the attacker's yellow Rally pulse. It is told how
+   *  long the pause is in real ms, so an effect can be fitted to the beat that follows it (Gasket's roar). */
+  onRallyPulse?: (holdMs: number) => void;
   /** Fired at the wind-up pause AFTER `onRallyPulse` — the caller launches this attack's absorbed buff-other
    *  tendrils (on-attack / Rally buffers), so the sequence reads pulse → tendril → lunge. Its presence (like a
    *  rally) triggers the wind-up hold, so the tendril has time to land before the strike. */
@@ -134,7 +135,8 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   const onContact = once(ctx.onContact);
   const onImpact = once(ctx.onImpact);
   const onImpactAuras = once(ctx.onImpactAuras);
-  const onRallyPulse = once(ctx.onRallyPulse);
+  const rallyPulse = ctx.onRallyPulse;
+  const onRallyPulse = once(rallyPulse ? () => rallyPulse(rallyPauseMs / (speed > 0 ? speed : 1)) : undefined);
   const onWindupBuffs = once(ctx.onWindupBuffs);
   const onWindupHeld = once(ctx.onWindupHeld);
   const onWindupStart = once(ctx.onWindupStart);

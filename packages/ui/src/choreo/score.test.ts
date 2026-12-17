@@ -10,6 +10,7 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons } from '../f
 import { momentKind, type MomentKind } from './kinds';
 import { holdMsForKind } from './choreoConfig';
 import { canPlayDefs, playDef } from '../fx/playDef';
+import { gasketBodies, gasketLand } from '../felFire/felFireFx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { bindingFor, setBinding, resetBindings } from './bindings';
 // Side-effect: register the built-in primitives, so the def registry (`getDef`) keeps the real layers the fan budget
@@ -20,6 +21,9 @@ import '../fx/primitives';
 // so these tests prove the SCORE's dispatch/guard/timing wiring without depending on how the fx layer renders.
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => true) }));
 vi.mock('../fx/combatAnchors', () => ({ anchorsForUnits: vi.fn(() => ({ target: { x: 5, y: 7 } })) }));
+vi.mock('../felFire/felFireFx', () => ({ thrownLand: vi.fn(), gasketLand: vi.fn(), gasketBodies: vi.fn(() => null) }));
+const mockGasketLand = vi.mocked(gasketLand);
+const mockGasketBodies = vi.mocked(gasketBodies);
 const mockPlayDef = vi.mocked(playDef);
 const mockCanPlayDefs = vi.mocked(canPlayDefs);
 const mockAnchors = vi.mocked(anchorsForUnits);
@@ -753,22 +757,24 @@ describe('fxDef channel — an authored effect replaces the stock damageFx burst
       return c;
     };
 
-    // Owner 2026-11-12: the `gasket` def moved to Gasket himself (On Rally); the pass plays the board-wide
-    // `gasket-burst` ONCE, however many units it struck, and the victims keep their stock hit-burst.
-    const bursts = () => mockPlayDef.mock.calls.filter(([id]) => id === 'gasket-burst');
+    // Owner 2026-11-12: the pass plays ONE board-wide effect, however many units it struck, and the victims keep their
+    // stock hit-burst. Since 2026-12-16 that effect is the fel fire scene's roar (R-FELFIRE-FX-01), not `gasket-burst`.
+    const bursts = () => mockGasketLand.mock.calls;
+    beforeEach(() => mockGasketLand.mockClear());
 
     it('one board-wide burst per pass, on Gasket, however many units the pass struck', () => {
       run(wave(3));
-      expect(bursts().map(([, , o]) => o?.uids)).toEqual([{ source: 'g', target: 'g' }]);
-      mockPlayDef.mockClear();
+      expect(bursts()).toHaveLength(1);
+      (bursts()[0]![1] as () => unknown)(); // who it is for is asked only when it is needed
+      expect(mockGasketBodies).toHaveBeenCalledWith('g', ['v0', 'v1', 'v2']);
+      mockGasketLand.mockClear();
       run(wave(13));
       expect(bursts()).toHaveLength(1);
-      expect(bursts()[0]![2]?.intensity).toBeUndefined();
     });
 
     it('the per-victim def no longer plays on the pass, and the stock hit-burst is NOT claimed', () => {
       const c = run(wave(3));
-      expect(mockPlayDef.mock.calls.filter(([id]) => id === 'gasket')).toHaveLength(0);
+      expect(mockPlayDef.mock.calls.filter(([id]) => id === 'gasket' || id === 'gasket-burst')).toHaveLength(0);
       expect(c.onDamageFx).toHaveBeenCalled();
     });
 

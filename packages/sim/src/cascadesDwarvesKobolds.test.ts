@@ -330,6 +330,21 @@ describe('Lapidary: Equip Loupe (2), the Rubies in your hand become Special Rubi
     expect(at(s, 'm')).toMatchObject({ cardId: 'dw_piggy' });
     expect(s.hand.some((c) => c.cardId === 'ruby')).toBe(false);
   });
+  it('Gilded costs 1, not 2, on the card, in the price and at the till (owner 2026-12-17)', () => {
+    const before = equipped(true, hand());
+    expect(equipmentCostOf(before, EQUIPMENT_INDEX.loupe!)).toBe(1);
+    expect(before.embers - act(before, { type: 'activateEquipment' }).embers).toBe(1);
+    expect(equipmentCostOf(equipped(false, hand()), EQUIPMENT_INDEX.loupe!)).toBe(2);
+    expect(CARD_INDEX.k_lapidary!.goldenText).toContain('Equip Loupe (1)');
+    expect(CARD_INDEX.k_lapidary!.text).toContain('Equip Loupe (2)');
+    const one = { ...before, embers: 1 };
+    expect(act(one, { type: 'activateEquipment' }).embers, '1 Gold is enough').toBe(0);
+  });
+  it('a Gilded Lapidary played after a plain one brings the cost down to 1; a cut still applies on top', () => {
+    const s = play(play(run([], [card('k_lapidary', 'l'), card('k_lapidary', 'g', { golden: true })]), 'l'), 'g');
+    expect(equipmentCostOf(s, EQUIPMENT_INDEX.loupe!)).toBe(1);
+    expect(equipmentCostOf({ ...s, equipment: { ...equipmentState(s), temporaryCostReduction: 3 } }, EQUIPMENT_INDEX.loupe!)).toBe(0);
+  });
   it('Gilded: the same, then one more Special Ruby', () => {
     const s = act(equipped(true, hand()), { type: 'activateEquipment' });
     const got = s.hand.filter((c) => c.cardId !== 'discoverspell'); // a Gilded minion's Triple Reward is not the Loupe's

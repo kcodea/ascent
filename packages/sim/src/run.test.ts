@@ -2216,7 +2216,7 @@ describe('run loop (@game/sim)', () => {
     expect(s.hand.some((c) => c.cardId === 'displacement')).toBe(true); // spell NOT consumed
   });
 
-  it('Darah Displace cannot target a golden minion — no swap, charge not spent', () => {
+  it('Darah Swap CAN take a golden minion (owner 2026-12-18, R-SWAP-GILDED-01): it goes to the Shop marked, charge spent', () => {
     let s: RunState = {
       ...createRun(1, 'darah'),
       heroReady: true,
@@ -2224,9 +2224,11 @@ describe('run loop (@game/sim)', () => {
       shop: [{ uid: 's1', cardId: 'gnash' }],
     };
     s = reduce(s, { type: 'heroPower', uid: 'm' });
-    expect(s.board[0]!.cardId).toBe('sandbag'); // unchanged — golden can't be displaced
-    expect(s.shop.some((o) => o.cardId === 'gnash')).toBe(true); // tavern minion stayed
-    expect(s.heroReady).toBe(true); // no-op → charge NOT spent
+    expect(s.board[0]!.cardId).toBe('gnash'); // swapped in
+    const held = s.shop.find((o) => o.held);
+    expect(held?.held?.golden).toBe(true); // the Gilded minion waits in the Shop, still Gilded
+    expect(held?.held?.noTripleReward).toBe(true); // and pays no second Triple Reward
+    expect(s.heroReady).toBe(false); // charge spent
   });
 
   it('Spell Cart fills the tavern with (distinct) spells; the next roll restocks minions', () => {

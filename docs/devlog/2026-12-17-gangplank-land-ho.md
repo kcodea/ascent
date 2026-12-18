@@ -30,7 +30,8 @@ Binding, which is the part that is easy to get wrong:
 After the owner's first look ("looks geat but i dont hear any sound effects", and it must stay on the cards as they move):
 
 - The def sets `followSource`, so each frame both ends are re-read from where their cards are drawn.
-- Two sound layers, the stock gold buff trail's cast and impact clips at 0 and 400 ms. They are a starting point for the
+- Two sound layers at 0 and 400 ms: the stock gold buff trail's cast clip, and a light impact (`ancient-tendril-fortune-hit`; the owner
+  asked for a different one than the stock trail's impact). They are a starting point for the
   owner to swap in the workbench. In the Shop a burst rings once (`runeBuffTrailSoundAllowed`), as the stock trail does.
 
 Not done: the tests cover the drawing and the Shop swap, not the combat replay.

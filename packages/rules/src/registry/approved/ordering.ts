@@ -980,7 +980,7 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour:
       'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
       + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
-      + 'watched combat in the game. Its two sounds are the stock gold buff trail\'s, as a starting point. Gilded Gangplank plays the same effect.',
+      + 'watched combat in the game. Its sweep sound is the stock gold buff trail\'s and its hit is the Ancient of Fortune hit clip. Gilded Gangplank plays the same effect.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
 ];

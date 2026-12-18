@@ -7,6 +7,6 @@ export default patchNote({
   details: [
     'Pummel shows red hit marks and the damage left.',
     'A Quest shows a parchment plate that fills up.',
-    'Other counters show gold diamonds and the number left.',
+    'Other counters show gold diamonds that light up as you go.',
   ],
 });

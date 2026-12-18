@@ -1190,7 +1190,7 @@ export const TEXT_RULES: GameRule[] = [
       + 'bottom as damage is dealt, then the damage left. Red is Pummel\'s alone. A QUEST is the parchment plate: it '
       + 'fills from the left and reads have / need, and the done flare is the same plate, full. EVERY OTHER count (the '
       + 'Shop action counters and the other every N meters) is diamonds: the gold diamonds of the turn countdown, five '
-      + 'at most and lit in proportion, then the number left; the rim turns gold with a static glow when the next one '
+      + 'at most and lit in proportion, with no number; the rim turns gold with a static glow when the next one '
       + 'finishes it, and a count that fires flashes full once and then shows the reset. All three sit on the same small '
       + 'dark plate, in the same seat, in the Shop and in combat on both sides. Fills are one layer scaled on one axis '
       + 'and nothing loops. A counter with a text override keeps its text.',
@@ -1200,10 +1200,11 @@ export const TEXT_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16', quote: 'the pummel hit marks is great though' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I like the pummel hit marks concept' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I think the diamonds for the general shop ones are ok' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'the new counter here should not have the number, only the diamond nodes' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'just go back to the parchment option I think, that\'s simple and makes sense' },
       { kind: 'code', ref: 'packages/ui/src/StepCounters.tsx; packages/ui/src/cardText.ts stepProgress (pummel); packages/ui/src/Card.tsx' },
     ],
-    currentBehaviour: 'Conforms since 2026-12-18 (feat/counter-looks). Not yet seen in the game by the builder.',
+    currentBehaviour: 'Conforms since 2026-12-18 (feat/counter-looks; the diamonds lost their number in fix/step-diamonds-no-number). Not yet seen in the game by the builder.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/StepCounters.test.tsx'], lastVerifiedAt: '2026-12-18' },
   },
   {

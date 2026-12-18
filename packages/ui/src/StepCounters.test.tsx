@@ -32,7 +32,7 @@ describe('the counter looks (R-TEXT-COUNTER-LOOKS-01)', () => {
     expect(done).toContain('scaleX(1)');
   });
 
-  it('diamonds: five at most, lit in proportion, with the number left', () => {
+  it('diamonds: five at most, lit in proportion', () => {
     expect(stepDiamondsModel(3, 5)).toMatchObject({ pips: 5, lit: 3, left: 2, near: false });
     expect(stepDiamondsModel(1, 3)).toMatchObject({ pips: 3, lit: 1, left: 2 });
     expect(stepDiamondsModel(18, 40)).toMatchObject({ pips: 5, lit: 2, left: 22 });
@@ -48,7 +48,7 @@ describe('the counter looks (R-TEXT-COUNTER-LOOKS-01)', () => {
     expect(html).toContain('cplate stepdia ready');
     expect(html).toContain('Derenor: 1 to go, 4 of 5');
     expect(html.match(/sd-pip on/g)).toHaveLength(4);
-    expect(html).toMatch(/sd-num[^>]*>1</);
+    expect(html.replace(/<[^>]*>/g, '')).toBe(''); // the nodes only, never a printed number (owner 2026-12-18)
   });
 
   it('every Pummel card is flagged for hit marks, and nothing else is', () => {

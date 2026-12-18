@@ -8,7 +8,7 @@
  *  - `QuestPlate`: a QUEST tally. The plate fills with parchment from the left and reads have / need ("just go back
  *    to the parchment option I think, that's simple and makes sense").
  *  - `StepDiamonds`: everything else (the Shop action counters and the other every-N meters). The gold diamonds of the
- *    turn countdown, five at most, then the number LEFT ("I think the diamonds for the general shop ones are ok").
+ *    turn countdown, five at most, and NO number ("should not have the number, only the diamond nodes").
  *    The rim turns gold with a static glow when the next one finishes it.
  *
  * Perf: fills are one layer scaled on one axis (transform only, a short one-shot transition). The glow is a static
@@ -111,7 +111,6 @@ export const StepDiamonds = memo(function StepDiamonds({ have: rawHave, need: ra
       role="img" aria-label={name ? `${name}: ${m.label}` : m.label} data-left={m.left} data-need={need}
     >
       {Array.from({ length: m.pips }, (_, i) => <span key={i} className={`sd-pip${i < lit ? ' on' : ''}`} aria-hidden="true" />)}
-      <span className="sd-num" aria-hidden="true">{flash ? 0 : m.left}</span>
     </span>
   );
 });

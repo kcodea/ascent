@@ -42,7 +42,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -2419,11 +2419,13 @@ export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardC
  * 2026-09-24). `extras` must be read BEFORE the loop (the same moment `casts` was), since a cast can spend a
  * freebie a share depends on. Gameplay is identical to `for (n < casts) one()`: only the actor stack differs.
  */
-export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void): void {
+export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void, again?: () => void): void {
   let runeCasts = 0;
   for (const e of extras) runeCasts += e.count;
   const own = Math.max(0, casts - runeCasts);
-  for (let n = 0; n < own; n++) one();
+  // `again` (R-FX-MULTICAST-DROP-01): told once per resolution of the PLAYER's share after the first, before it
+  // resolves, so the cast-again channel counts each one at the signal. A rune's share is that rune's cast, not this.
+  for (let n = 0; n < own; n++) { if (n > 0) again?.(); one(); }
   let left = casts - own;
   for (const e of extras) {
     const k = Math.min(e.count, left);
@@ -15929,8 +15931,11 @@ const OFFER_CAST_TEMPS = new WeakMap<BoardCard, ShopCard>();
  *  carrying the counters the reaction just set so the re-entry sees the first-per-turn latch spent. */
 function recastOn(state: RunState, spellDef: CardDef, self: BoardCard): void {
   const offer = OFFER_CAST_TEMPS.get(self);
-  if (!offer) { castSpell(state, spellDef, self); return; }
+  const phase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
+  // One record per extra cast, before it resolves (R-FX-MULTICAST-DROP-01): the cast-again drop plays once per record.
+  if (!offer) { recordRecastFx(state, spellDef.id, self.uid, phase, true); castSpell(state, spellDef, self); return; }
   if (!state.shop.includes(offer)) return; // the offer left the Shop mid-cast: nothing left to re-cast on
+  recordRecastFx(state, spellDef.id, offer.uid, phase, true);
   const counters = offer.held ?? offer;
   counters.spellsOnThisTurn = self.spellsOnThisTurn;
   counters.namedSpreadUsedThisTurn = self.namedSpreadUsedThisTurn || undefined;

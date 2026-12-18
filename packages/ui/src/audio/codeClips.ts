@@ -40,6 +40,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/quest-arrive',
   'fx/quest-shimmer',
   'fx/sonic-thump',
+  'fx/reveal-shimmer',
   'fx/soumages-magic-spell-333896',
   'fx/stars-boom',
   'fx/stereogenicstudio-swish-swoosh-woosh-sfx-27-357164-3',

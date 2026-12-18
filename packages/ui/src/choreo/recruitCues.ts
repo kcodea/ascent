@@ -7,6 +7,8 @@ import { triggerFxFor } from './stockTriggerFx';
 import { RUBY_BEAT_MS, RUBY_GAP_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './channels/rubyLanded';
 import { getConsumeFxConfig } from '../consumeFxConfig';
 import type { RecruitMoment } from './recruitMoments';
+import { CARD_INDEX } from '@game/content';
+import { recastLandMs } from '../multicast/dropDraw';
 
 /**
  * The SHOP cue runner — the recruit-phase counterpart to `runMomentCues`.
@@ -213,10 +215,13 @@ function runShopBuffAllFire(moment: RecruitMoment, ctx: RecruitCueContext): () =
  *  offers and syncs with the badge roll rather than flashing before the row settles. Owner-set 2026-08-11. */
 const SHOP_SPAN_REFRESH_DELAY_MS = 150;
 
-/** The stagger between one authored cast play and the next when a spell resolves several times. 200ms is the
- *  generic spark's own gap (`castSparks` in `Recruit.tsx`), kept identical so a bound spell and an unbound one
- *  read as the same beat — the count is what changes, not the rhythm. */
-export const SPELL_RECAST_GAP_MS = 200;
+/** When repeat `i` of a spell's cast effect plays. A Shop spell cast again brings a copy of itself down first
+ *  (R-FX-MULTICAST-DROP-01), so its repeat waits for that copy to land; a Ruby or a Gift has no copy and keeps the
+ *  quick 200 ms stagger. */
+const spellRecastAt = (spellId: string | null | undefined, i: number): number => {
+  const def = spellId ? CARD_INDEX[spellId] : undefined;
+  return recastLandMs(i, !!def && !def.ruby && !def.gift);
+};
 
 /**
  * A `spellCast` moment: with no recipients (Golden/Reinforcing) this is ONE fire at the release point, no DOM
@@ -266,7 +271,7 @@ function runSpellCastFire(moment: RecruitMoment, ctx: RecruitCueContext): () => 
     };
     fire();
     const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, i * SPELL_RECAST_GAP_MS));
+    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, spellRecastAt(src, i)));
     return () => { for (const t of timers) clearTimeout(t); };
   }
   // Targets (buff ales) → one fire per buffed minion, ALL AT ONCE, each travelling cursor→minion. The buffed
@@ -324,7 +329,7 @@ function runBuffedOnFire(
         if (binding.sfx !== undefined) sfx[binding.sfx]?.();
       };
       if (wave === 0) fire();
-      else timers.push(setTimeout(fire, wave * SPELL_RECAST_GAP_MS));
+      else timers.push(setTimeout(fire, spellRecastAt(src, wave)));
     }
   });
   return () => { cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); };

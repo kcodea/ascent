@@ -741,6 +741,24 @@ export type CastFxSource =
   | { kind: 'rune'; id: string };
 export interface CastFx { source: CastFxSource; spellId: string; phase: 'recruit' | 'endOfTurn' }
 
+/**
+ * THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01, owner 2026-12-18): one record per EXTRA resolution of a spell the
+ * player sees cast again on the spot it just landed. Two producers: the player's own multiplied play (Yazzus, Nimbus,
+ * Spell Thesis: every resolution after the first, `castWithRuneRepeats`), and a "casts again on this" body
+ * (Mirrorwing, Crash Course: `recastOn`). One record per fire, so the count is told at the signal.
+ * `targetUid`: the board minion or Shop offer it landed on; absent = the spell has no target. `self`: the body it landed
+ * on is the one casting it again (Mirrorwing, Crash Course), so that body rings as it gives the spell back.
+ * NOT recorded: a repeat RUNE's share (it plays the rune-cast visual from its node), a cross-target spread (the
+ * bounce ribbon, `bounceFx`), Rubies and Gifts (their own cast sites). Presentation only; never read by the sim.
+ */
+export interface RecastFx { spellId: string; targetUid?: string; self?: true; phase: 'recruit' | 'endOfTurn' }
+
+/** Record one extra resolution on the per-action `recastFx` channel. */
+export function recordRecastFx(s: RunState, spellId: string, targetUid: string | undefined, phase: RecastFx['phase'], self = false): void {
+  s.recastFx = [...(s.recastFx ?? []), { spellId, ...(targetUid ? { targetUid } : {}), ...(self ? { self: true as const } : {}), phase }];
+  s.recastFxSeq = (s.recastFxSeq ?? 0) + 1;
+}
+
 /** Record one rune-/minion-cast spell on the per-action `castFx` channel. */
 export function recordCastFx(s: RunState, source: CastFxSource, spellId: string, phase: CastFx['phase']): void {
   s.castFx = [...(s.castFx ?? []), { source, spellId, phase }];
@@ -1865,6 +1883,12 @@ export interface RunState {
   /** Bumps once per recorded cast — the UI keys the cast preview off this. Optional: a save from before the
    *  field existed restores without it (`?? 0` at every read). */
   castFxSeq?: number;
+  /** THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01): every EXTRA resolution of a spell cast again where it just
+   *  landed, in resolution order (see `RecastFx`). Presentation only; cleared per action at the top of `reduce`.
+   *  Optional and only ever written when a spell casts again, so a run with no multicast never carries it. */
+  recastFx?: RecastFx[];
+  /** Bumps once per recorded extra cast: the UI keys the drop off this (`?? 0` at every read). */
+  recastFxSeq?: number;
   /** Wolvie's borrowed Echo (`deathrattleBuffNextSummon`): buff the NEXT minion summoned in the shop of this
    *  tribe, then clear. One-shot; also cleared at End of Turn so it never leaks into the next shop. */
   pendingSummonBuff?: { tribe: Tribe; attack: number; health: number; source: string };

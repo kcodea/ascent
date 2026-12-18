@@ -318,16 +318,18 @@ export const MULTIPLIERS_RULES: GameRule[] = [
       + 'a little higher each time. The first extra cast lands 440 ms after the '
       + 'first cast and each further one 300 ms later; the spell\x27s own cast effect repeats on those landings. The sim '
       + 'records one entry per extra cast (RunState.recastFx), so the count is never guessed. A repeat rune\x27s share '
-      + 'keeps the rune cast visual, a cross-target spread keeps its ribbon, and Rubies and Gifts are unchanged.',
+      + 'keeps the rune cast visual, a cross-target spread keeps its ribbon, and Rubies and Gifts are unchanged. '
+      + 'Everything it draws with is made while the game loads, so its first play of a session is as smooth as the rest.',
     domain: 'multipliers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (Multicast Drop In concept: "Drop in, light", Mostly solid, sound E Reveal, Mirror blue)', quote: 'lock this in and build it' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (relayed from Mike on the concept)', quote: 'i just dont like it having the minion frame on it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the report that its boot warm-up threw on every load and never finished', quote: 'Fix it' },
       { kind: 'code', ref: 'packages/sim/src/state.ts recordRecastFx; packages/sim/src/recruit.ts castWithRuneRepeats / recastOn; packages/ui/src/multicast/dropDraw.ts; packages/ui/src/multicast/dropFx.ts; packages/ui/src/Recruit.tsx (recastFxSeq watcher)' },
     ],
     contentIds: ['yazzus', 'd2_mirrorwing'],
     currentBehaviour: 'Conforms in the Shop as of 2026-12-18 (feat/multicast-drop-in). PARTIAL: an extra cast recorded during End of Turn is stamped endOfTurn and is not shown yet (the default End of Turn player reads spellResolved consequences, which carry no cast-again target); combat has no cast-again signal (a repeated combat cast is a plain spellcast counter event); at most 6 copies show per spot. The Pixi layer sits above the card, so the copy is cut around the Attack and Health badges to keep the numbers readable, as the concept drew them on top.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recastFx.test.ts', 'packages/ui/src/multicast/drop.test.ts'], lastVerifiedAt: '2026-12-18' },
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recastFx.test.ts', 'packages/ui/src/multicast/drop.test.ts', 'packages/ui/src/multicast/dropWarm.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
 ];

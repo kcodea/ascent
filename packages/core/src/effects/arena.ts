@@ -1,5 +1,5 @@
 import type { Rng } from '../rng';
-import { ALE_IDS, type CardDef, type EffectDef, type TeamEffect } from '../types';
+import { ALE_IDS, type BuffRider, type CardDef, type EffectDef, type TeamEffect } from '../types';
 import { inRunTribes } from '../tribeGate';
 import { defIsTribe } from '../combat/tribe';
 
@@ -52,6 +52,9 @@ export interface ArenaBody {
   /** RALLY FAMILY — Sunmane Herald's per-instance accrued rally Attack (what this body passes on when it
    *  rallies). The escalation IS this number; it carries with the body in both phases. */
   rallySpreadAtk?: number;
+  /** RALLY FAMILY — how many times this body has been given Sunmane's spreading Rally this fight (combat only; the
+   *  presentation's "x2" plate, R-FX-SUNMANE-WAVE-01). Never read by resolution. */
+  rallySpreadStacks?: number;
   /** SC FAMILY — combat's live Ward flag (Mirrorhide's copy inherits it). Shop bodies carry the `DS`
    *  keyword instead and leave this undefined; adapters that can't express it simply ignore it. */
   divineShield?: boolean;
@@ -73,7 +76,7 @@ export interface EffectArena {
   grantShield(t: ArenaBody): void;
   /** Buff a body. The SOURCE label is the adapter's job — combat attributes by uid (the event log's format),
    *  the shop by display name (the inspect-breakdown's format) — so one body serves both ledgers unchanged. */
-  buff(t: ArenaBody, attack: number, health: number): void;
+  buff(t: ArenaBody, attack: number, health: number, rider?: BuffRider): void;
   /** Raise the run's Ruby power (+atk/+hp per future Ruby). Adapters own the ledger: combat routes through
    *  its carry-back channel (`gainRubyBonus`), the shop raises `rubyBonus` AND buffs Rubies already in hand —
    *  each phase's legacy bookkeeping, unchanged. The body passes GOLDEN-MULTIPLIED amounts; adapters add none. */
@@ -1862,7 +1865,11 @@ export const ARENA_EFFECTS = {
     const includeSelf = params.includeSelf === true;
     for (const m of arena.friends()) {
       if ((!includeSelf && m.uid === arena.self.uid) || !arena.isTribe(m, tribe)) continue; // never the attacker — see above (the rune excepted)
-      arena.buff(m, value, 0);
+      // THE STACK (R-FX-SUNMANE-WAVE-01): one more receive of the spreading Rally, stamped on this buff's event for the
+      // presentation's "x2" plate. Counted in combat only (the Shop never runs this body: `combatOnly`).
+      const stack = arena.phase === 'combat' ? (m.rallySpreadStacks ?? 0) + 1 : undefined;
+      if (stack !== undefined) m.rallySpreadStacks = stack;
+      arena.buff(m, value, 0, stack !== undefined ? { rallyStack: stack } : undefined);
       // Clamped: the growth is exponential in a long fight and would otherwise reach Infinity and poison
       // every downstream stat as NaN. The ceiling is far past any reachable board strength.
       m.rallySpreadAtk = Math.min((m.rallySpreadAtk ?? 0) + value, RALLY_SPREAD_CAP);

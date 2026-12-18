@@ -3581,7 +3581,17 @@ export function useCombatReplay(
       const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
       const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
       const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
-      if (at) grinAlone(`grin:${e.side}`, at, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+      // The Imp that fades in shows an Imp's numbers before and after. Yours are known here: the run's Imp buff already
+      // holds this fight's whole gain, so take that off and add back what has landed so far. A foe's total is not in the
+      // log, so its Imp shows no numbers rather than wrong ones.
+      let stats: { before: { attack: number; health: number }; after: { attack: number; health: number } } | undefined;
+      if (e.side === 'player') {
+        const run = useGame.getState().run, all = run.impBuff ?? { attack: 0, health: 0 }, gain = run.lastCombat?.playerImpBuffGain ?? { attack: 0, health: 0 };
+        let a = 1 + Math.max(0, all.attack - gain.attack), h = 1 + Math.max(0, all.health - gain.health);
+        for (let j = 0; j < events.length && events[j] !== e; j++) { const p = events[j]!; if (p.type === 'tribeAura' && p.aura === 'imp' && p.side === 'player') { a += p.attack ?? 0; h += p.health ?? 0; } }
+        stats = { before: { attack: a, health: h }, after: { attack: a + (e.attack ?? 0), health: h + (e.health ?? 0) } };
+      }
+      if (at) grinAlone(`grin:${e.side}`, at, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, stats);
     }
     // A SPELL CAST MID-COMBAT plays the SPELL's own clip, not just the caster's (owner ask 2026-09-01:
     // Dragonflame's sound must follow the spell "from cards that cast it in combat"). `spellId` is stamped on

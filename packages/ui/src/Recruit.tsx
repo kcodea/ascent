@@ -6870,7 +6870,10 @@ export function Recruit() {
     if (board.some((c) => isImpCard(c.cardId))) return;
     const seen = prevBoardUidsRef.current, uid = giverUid ?? board.find((c) => seen && !seen.has(c.uid))?.uid ?? board[Math.floor(board.length / 2)]?.uid;
     const el = uid ? findEl(uid) as HTMLElement | null : null, at = el && restingCenterOf(el);
-    if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }); }
+    // The Imp that fades in shows an Imp's numbers before and after this buff (the run's Imp buff is already raised).
+    const now = runRef.current.impBuff ?? { attack: 0, health: 0 }, d = runRef.current.auraFx?.find((x) => x.tribe === 'demon');
+    const after = { attack: 1 + now.attack, health: 1 + now.health }, before = { attack: after.attack - (d?.attack ?? 0), health: after.health - (d?.health ?? 0) };
+    if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
   }, [findEl]);
   const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string): void => {
     if (tribe === 'demon') grinWithoutImps(giverUid);

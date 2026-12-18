@@ -110,6 +110,19 @@ describe('the wicked grin: playing it', () => {
     expect(grinsLive()).toBe(0);
   });
 
+  it('with no Imp on the board an Imp card fades in beside the giver for the grin to land on, and is gone after', async () => {
+    vi.useFakeTimers();
+    try {
+      const giver = card(0).el.getBoundingClientRect();
+      grinAlone('ghost', giver, 1, { before: { attack: 1, health: 1 }, after: { attack: 3, health: 2 } });
+      expect(document.querySelectorAll('.grinimp').length).toBe(1);
+      expect(grinsLive()).toBe(1);
+      clearGrins();
+      await vi.runAllTimersAsync();
+      expect(document.querySelectorAll('.grinimp').length).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('with no Imp on the board the grin shows beside the giver, one at a time for each side', async () => {
     const giver = card(0).el.getBoundingClientRect();
     grinAlone('player', giver);

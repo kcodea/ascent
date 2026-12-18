@@ -16518,3 +16518,6 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
+/* THE IMP THAT IS NOT THERE YET (R-IMP-GRIN-01, impGrin/grinImp.tsx): a foe's Imp buff total is not in the combat log, so
+   its Imp shows without numbers rather than with wrong ones. */
+.grinimp-nostats .badge.atk, .grinimp-nostats .badge.hp { visibility: hidden; }

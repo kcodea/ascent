@@ -68,10 +68,10 @@ describe('the minion frame style setting', () => {
       expect(rule, part).toContain('left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));');
       expect(rule, part).toContain('top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));');
     }
-    expect(css).toContain(".card.compact.stdframe.classicframe .cglow-rim { -webkit-mask-image: url('/frames/minion-classic/outline.webp?mask')");
+    expect(css).toContain(".card.compact.stdframe.classicframe .cglow-rim { -webkit-mask-image: var(--pa-minion-classic-outline-mask, url('/frames/minion-classic/outline.webp?mask'))");
     expect(css).toContain(".card.compact.stdframe.classicframe .cinner {");
-    expect(css).toContain("background-image: url('/frames/minion-classic/shadow-silver.webp');");
-    expect(css).toContain(".card.compact.stdframe.classicframe.golden .cinner { background-image: url('/frames/minion-classic/shadow-gilded.webp'); }");
+    expect(css).toContain("background-image: var(--pa-minion-classic-shadow-silver, url('/frames/minion-classic/shadow-silver.webp'));");
+    expect(css).toContain(".card.compact.stdframe.classicframe.golden .cinner { background-image: var(--pa-minion-classic-shadow-gilded, url('/frames/minion-classic/shadow-gilded.webp')); }");
   });
 
   it('Taunt shields are the same in both styles', () => {

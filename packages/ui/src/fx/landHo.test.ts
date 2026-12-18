@@ -192,6 +192,30 @@ describe('Land Ho, bound to Gangplank', () => {
     expect(opts.uids).toEqual({ source: 'gp', target: 'd1' });
   });
 
+  it('rides both cards while it plays, so it stays on them as they move', () => {
+    expect((landHoDef as { followSource?: boolean }).followSource).toBe(true);
+  });
+
+  it('has a sound for the light and a sound for the hit, and the hit sound is on the hit', () => {
+    const sounds = landHoDef.layers.filter((l) => l.primitive === 'sound');
+    expect(sounds.map((l) => [l.anchor, l.at])).toEqual([['source', 0], ['target', LAND_HO_HIT_MS]]);
+    for (const l of sounds) expect((l.params as { clip?: string }).clip).toMatch(/^fx\//);
+  });
+
+  it('three Dwarves buffed at once ring once', () => {
+    const fire = (uid: string): void => { fireBuffFx({ source: { x: 100, y: 500 }, target: { x: 400, y: 500 }, cardId: 'dw_gangplank', tribe: 'dwarf', sourceless: false, uids: { source: 'gp', target: uid } }); };
+    const real = performance.now;
+    let t = 1e9;
+    performance.now = () => t;
+    try {
+      fire('a'); fire('b'); fire('c');
+      t += 60_000;
+      fire('d');
+    } finally { performance.now = real; }
+    const muted = playDef.mock.calls.map((c) => (c as unknown as [string, unknown, { muteSound?: boolean }])[2].muteSound === true);
+    expect(muted).toEqual([false, true, true, false]);
+  });
+
   it('in the Shop the withheld number waits for the hit', () => {
     holdStat('d1', { attack: 2, health: 2 }, { origin: 'intrinsic' });
     expect(scheduleFor('d1')!.startAt).toBe(0);

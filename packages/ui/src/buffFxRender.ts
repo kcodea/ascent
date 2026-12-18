@@ -150,8 +150,11 @@ export function fireBuffFx(o: {
   const own = shopSourceBuffDefFor(o.cardId);
   if (own) {
     const landMs = defImpactMs(own);
+    // One sound per burst, the stock trail's rule: Walk the Plank buffs three Dwarves at once and rings once.
+    const sound = runeBuffTrailSoundAllowed();
     playDef(own, { source: o.source, target: o.target, cursor: o.target }, {
       uids: o.uids,
+      ...(sound ? {} : { muteSound: true }),
       ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
     });
     const uid = o.uids?.target;

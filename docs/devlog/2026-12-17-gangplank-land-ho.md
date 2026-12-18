@@ -27,5 +27,10 @@ Binding, which is the part that is easy to get wrong:
 - In the Shop a buff's number normally rolls at once. When Land Ho plays, `fireBuffFx` re-places whatever is withholding
   that number to land at the hit, unless an effect already owns it.
 
-Not done: it has no sound of its own, and nobody has watched it in the game yet. The tests cover the drawing and the Shop
-swap, not the combat replay.
+After the owner's first look ("looks geat but i dont hear any sound effects", and it must stay on the cards as they move):
+
+- The def sets `followSource`, so each frame both ends are re-read from where their cards are drawn.
+- Two sound layers, the stock gold buff trail's cast and impact clips at 0 and 400 ms. They are a starting point for the
+  owner to swap in the workbench. In the Shop a burst rings once (`runeBuffTrailSoundAllowed`), as the stock trail does.
+
+Not done: the tests cover the drawing and the Shop swap, not the combat replay.

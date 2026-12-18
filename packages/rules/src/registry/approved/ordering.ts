@@ -967,7 +967,7 @@ export const ORDERING_RULES: GameRule[] = [
       + 'while two rings, a crown of shards and a few flecks push out across the table from under it. The rings, arcs and shards are '
       + 'drawn under the cards, so no stat badge is covered. The number changes on the hit. It plays in place of the stock Dwarf tendril, '
       + 'once per Dwarf buffed, in the Shop, at Start of Turn, at End of Turn and in combat, the same on both sides, and it is gone '
-      + 'within about a second. With no other Dwarf to buff, nothing plays.',
+      + 'within about a second. Both ends ride their cards, so it stays on them as they move. It has a sound for the light and one on the hit, and several Dwarves buffed at once ring once. With no other Dwarf to buff, nothing plays.',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -980,7 +980,7 @@ export const ORDERING_RULES: GameRule[] = [
     currentBehaviour:
       'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
       + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
-      + 'watched it in the game. It has no sound of its own yet. Gilded Gangplank plays the same effect.',
+      + 'watched combat in the game. Its two sounds are the stock gold buff trail\'s, as a starting point. Gilded Gangplank plays the same effect.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
 ];

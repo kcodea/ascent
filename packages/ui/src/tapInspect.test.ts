@@ -91,6 +91,24 @@ describe('R-TOUCH-TAPINSPECT-01: a tap on a card inspects it, a hold never does'
     pointer('pointerdown', d, 1, 1, 'mouse'); pointer('pointerup', d, 1, 1, 'mouse');
     expect(tapInspectAllowed(d)).toBe(false);
   });
+  it('the tap that picks a target never opens the card, though its aim is over before the click; the next tap does', () => {
+    const c = card();
+    const aim = (on: boolean) => document.body.classList.toggle('aiming', on);
+    // A targeted Shout resolves as the finger lands.
+    const shout = () => aim(false);
+    window.addEventListener('pointerdown', shout);
+    aim(true); tap(c);
+    expect(document.body.classList.contains('aiming')).toBe(false);
+    expect(tapInspectAllowed(c)).toBe(false);
+    window.removeEventListener('pointerdown', shout);
+    // A hero power or an Equipment resolves as it lifts.
+    window.addEventListener('pointerup', shout);
+    aim(true); tap(c);
+    expect(tapInspectAllowed(c)).toBe(false);
+    window.removeEventListener('pointerup', shout);
+    tap(c);
+    expect(tapInspectAllowed(c)).toBe(true);
+  });
   it('the Pick button on the Inspect view clicks the option as the commit, past tap-to-inspect', () => {
     const c = card('<div data-zone="tavern"><div class="row"><div class="card" data-uid="u" id="c"></div></div></div>');
     tap(c);

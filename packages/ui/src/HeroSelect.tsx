@@ -32,6 +32,7 @@ import { heroShowcaseOn, useHeroShowcase } from './hero-select/heroShowcaseFlag'
 import { heroSelectEyebrow } from './hero-select/heroSelectEyebrow';
 import { HeroPowerLine } from './hero-select/HeroPowerLine';
 import { LocationGround } from './locationReveal/LocationGround';
+import { touchUi } from './touchUi';
 import { LocationPosters } from './locationReveal/LocationPosters';
 import { postersFor } from './locationReveal/locations';
 import { runTribesForSeed, versusModeIsDuos, normalizeVersusOptions } from '@game/sim';
@@ -449,7 +450,9 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
           wears, top-left. Hidden once a pick's ceremony is running: the launch is committing, and yanking
           the screen out from under the machine mid-choreography is not a state it handles. */}
       {/* VERSUS (owner 2026-10-14): no Back here; leaving a match is the Esc menu's Concede. */}
-      {!active && !watch && mode !== 'versus' && (ranked ? (
+      {/* A PHONE has no Back either (owner 2026-12-17: "Let's remove the back button from the hero select screen"): a game is
+          left from its own menu, once a hero is picked. */}
+      {!active && !watch && mode !== 'versus' && !(ph && touchUi().small) && (ranked ? (
         <button
           className={`hsback${abandonArmed ? ' armed' : ''}`}
           onPointerDown={() => { sfx.pulse(); if (abandonArmed) abandonRankedEntry(); else setAbandonArmed(true); }}

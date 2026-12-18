@@ -363,6 +363,8 @@ html[data-ph-side][data-ph-side] .phc-detail .phc-sublbl, html[data-ph-side][dat
 html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage { height: auto; min-height: calc(176 * var(--phu)); flex: 1 1 auto; }
 html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage .colls-heroring { --ring: calc(220 * var(--phu)); }
 html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage .colls-skinart.colls-framelocked { width: calc(220 * var(--phu)); height: calc(220 * var(--phu)); }
+/* The Preview toggle takes the picture's other corner: the close button has the right one. */
+html[data-ph-side][data-ph-side] .phc-sheet .phc-plateview { right: auto; left: calc(12 * var(--phu)); }
 /* A menu opened from a page's header sits over the page under it. */
 html[data-ph-side][data-ph-side] .phk-page > .phk-pagehead { position: relative; z-index: 6; }
 html[data-ph-side][data-ph-side] .phk-page > .phk-pagebody { z-index: auto; }

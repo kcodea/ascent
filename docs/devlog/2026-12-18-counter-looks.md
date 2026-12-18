@@ -5,7 +5,8 @@ Owner picks after four mockup rounds (`mockups/counter-concepts*.html` in the `s
 - **Pummel = hit marks.** Red rim, five slanted slashes that fill from the bottom, then the damage left.
 - **Quest = the parchment plate.** Round 1's option. Rounds 2 to 4 of Quest ideas (rings, bars, stars, checks, a
   pennant, a filling mark) were all rejected: "just go back to the parchment option I think, that's simple".
-- **Everything else = diamonds.** The turn countdown's diamonds, five at most, plus the number left.
+- **Everything else = diamonds.** The turn countdown's diamonds, five at most. They shipped with the number left beside
+  them; the owner cut it the same day ("should not have the number, only the diamond nodes").
 
 ## How
 

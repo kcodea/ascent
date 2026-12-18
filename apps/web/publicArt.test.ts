@@ -40,6 +40,9 @@ describe('the real public folder', () => {
     for (const dead of ['board.jpg', 'board169.webp', 'icon-512.png']) expect(list, dead).not.toContain(dead);
     expect(list.every((p) => !p.includes('\\'))).toBe(true);
   });
+  it('leaves the equippable card plates out: this list is the loading screen, and there are about 250 of them', () => {
+    expect(list.filter((p) => p.startsWith('frames/plates/plate_'))).toEqual([]);
+  });
 });
 
 describe('Netlify _headers', () => {

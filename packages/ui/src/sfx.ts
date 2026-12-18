@@ -1036,7 +1036,8 @@ function playTailedSample(name: string, category: string, vol: number, delay: nu
   const reverbSec = Math.max(0, tail.reverbSec);
   // The reverb send: this play's own (post-envelope) level into the ONE shared convolver for its bus and tail length.
   let send: GainNode | null = null;
-  if (tail.reverbMix > 0 && reverbSec > 0) {
+  // A phone plays the clip dry (R-MOBILE-GAME-MEMORY-01): every tail length keeps its own 30 to 60 MB convolver.
+  if (!LITE_ART && tail.reverbMix > 0 && reverbSec > 0) {
     send = a.createGain();
     send.gain.value = tail.reverbMix;
     env.connect(send).connect(sharedTailReverb(a, busTarget(a, category), reverbSec, dest));
@@ -2241,6 +2242,7 @@ export const sfx = {
     for (const ls of [...Object.values(WIPE_GATE_LAYERS), ...Object.values(VISTA_TRIP_LAYERS)]) for (const l of ls) loadSample(l.clip);
     // The crank's tail: its impulse AND its shared convolver(s), one per bus the crank layers play on, built once now
     // (R-PERF-SHARED-TAIL-REVERB-01) so no fight ever builds one as the gate lifts.
+    if (LITE_ART) return; // no reverb on a phone (R-MOBILE-GAME-MEMORY-01)
     onAudioContextReady((a) => {
       reverbImpulse(a, WIPE_CRANK_REVERB_SEC, 0.55);
       for (const l of WIPE_GATE_LAYERS.crank) if (l.reverb) sharedTailReverb(a, busTarget(a, l.category ?? l.clip), WIPE_CRANK_REVERB_SEC, busInput(a, l.category ?? l.clip));

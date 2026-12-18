@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { FACTORIES, SPECIAL_RUBY_IDS, makeRng, type CombatEvent, type Minion } from '@game/core';
 import { CARD_INDEX, CardDefSchema, EQUIPMENT_INDEX, RUNES, SETS, equipmentOf, validateRunes } from '@game/content';
 import { createRun, reduce, sellValueOf, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
-import { equipmentCostOf, equipmentState } from './equipment';
+import { equipmentChargesOf, equipmentCostOf, equipmentState } from './equipment';
 import { addBuff, restoreVaultkeeper, stampVaultkeeper } from './recruit';
 import { handRubyCastCascades } from './cascadesDwarvesKobolds';
 
@@ -344,6 +344,18 @@ describe('Lapidary: Equip Loupe (2), the Rubies in your hand become Special Rubi
     const s = play(play(run([], [card('k_lapidary', 'l'), card('k_lapidary', 'g', { golden: true })]), 'l'), 'g');
     expect(equipmentCostOf(s, EQUIPMENT_INDEX.loupe!)).toBe(1);
     expect(equipmentCostOf({ ...s, equipment: { ...equipmentState(s), temporaryCostReduction: 3 } }, EQUIPMENT_INDEX.loupe!)).toBe(0);
+  });
+  it('Gilded has 2 charges each turn, a plain one has 1 (owner 2026-12-17)', () => {
+    let s = { ...equipped(true, hand()), embers: 5 };
+    expect(equipmentChargesOf(s, 'loupe')).toBe(2);
+    s = act(act(s, { type: 'activateEquipment' }), { type: 'activateEquipment' });
+    expect([s.embers, equipmentChargesOf(s, 'loupe')], 'two uses, 1 Gold each').toEqual([3, 0]);
+    expect(act(s, { type: 'activateEquipment' }).embers, 'a third use is refused').toBe(3);
+    expect(equipmentChargesOf(equipped(false, hand()), 'loupe')).toBe(1);
+  });
+  it('a Gilded Lapidary played after a plain one: 2 charges, plus 1 for the extra copy', () => {
+    const s = play(play(run([], [card('k_lapidary', 'l'), card('k_lapidary', 'g', { golden: true })]), 'l'), 'g');
+    expect(equipmentChargesOf(s, 'loupe')).toBe(3);
   });
   it('Gilded: the same, then one more Special Ruby', () => {
     const s = act(equipped(true, hand()), { type: 'activateEquipment' });

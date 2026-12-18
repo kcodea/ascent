@@ -18,6 +18,7 @@ import { CHEST_ART, CHEST_TIER_ART, loadChestImages, type ChestArt } from './che
 import type { ChestTier } from './chestTiers';
 import { cutKeyholeMask } from './crateTextures';
 import { pixiAllowed } from '../../phoneDiag';
+import { isMobileShell } from '../../mobileShell';
 import { publicArt } from '../../phoneArt';
 
 /** One chest's pictures, decoded, and its keyhole's light mask (null when it could not be cut: a round glow only). */
@@ -29,8 +30,9 @@ export type ChestImageLoader = (url: string) => Promise<HTMLImageElement>;
 export const chestArtFor = (tier: ChestTier): ChestArt => (tier === 'standard' ? CHEST_ART : CHEST_TIER_ART[tier]);
 
 /** A chest layer's URL for the opening theatre: public-folder art carries BASE_URL (itch serves from a CDN sub-path).
- *  Always the ORIGINAL file: the theatre's anchors are pixels of the master. */
-export const chestArtUrl = (rel: string): string => `${import.meta.env.BASE_URL}${rel}`;
+ *  The ORIGINAL, for sharpness, except in the phone app, which ships only the phone copy (R-MOBILE-ART-01). The model
+ *  scales its anchors by the picture's own width, so the copy composes the same. */
+export const chestArtUrl = (rel: string): string => (isMobileShell() ? publicArt(rel) : `${import.meta.env.BASE_URL}${rel}`);
 
 /** A chest layer's URL for the screens' plain-DOM picture (`ChestPicture`): the phone copy on a lite-art phone
  *  (`phonePublicCap`, R-TOUCH-GPU-MEMORY-01), else the original. The picture lays out in percents of the body's width,
@@ -63,7 +65,7 @@ const cache = new Map<ChestTier, Promise<ChestArtImages | null>>();
 
 async function fetchChestArt(tier: ChestTier, load: ChestImageLoader): Promise<ChestArtImages | null> {
   const art = chestArtFor(tier);
-  const imgs = await loadChestImages(chestArtUrl(''), load, art);
+  const imgs = await loadChestImages('', (rel) => load(chestArtUrl(rel)), art);
   if (!imgs) return null;
   let mask: HTMLCanvasElement | null = null;
   try { mask = cutKeyholeMask(imgs.body, art.bodySrcW, art.keyhole); } catch { mask = null; }

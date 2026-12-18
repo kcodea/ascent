@@ -229,7 +229,7 @@ describe('the stylesheet follows the measured frame', () => {
       expect(v).toContain(`--sfT: ${m.frameTop};`);
       expect(v).toContain(`--sfCy: ${m.winCy};`);
       expect(v).toContain(`--tier: ${m.tierSeat};`);
-      expect(v).toContain("--sfMask: url('/frames/spell/window.webp?mask');");
+      expect(v).toContain("--sfMask: var(--pa-spell-window-mask, url('/frames/spell/window.webp?mask'));");
       expect(v).toContain(`--sfAspect: ${m.aspect};`);
       const fill = Number(/--fill:\s*([\d.]+)/.exec(v)![1]);
       expect(Number(/--artW:\s*([\d.]+)/.exec(v)![1])).toBeCloseTo((m.winW as number) / fill, 3);
@@ -240,7 +240,7 @@ describe('the stylesheet follows the measured frame', () => {
     });
     it('the Whisper arch keeps the old numbers', () => {
       const w = body('.card.compact.spellframe.whisperframe');
-      for (const line of ['--sfW: 1.239;', '--sfL: 0.6194;', '--sfT: 0.8517;', '--tier: 0.68;', "--sfMask: url('/frames/spell-art-window-arch.webp?mask');", '--sfAspect: 705 / 862;']) expect(w).toContain(line);
+      for (const line of ['--sfW: 1.239;', '--sfL: 0.6194;', '--sfT: 0.8517;', '--tier: 0.68;', "--sfMask: var(--pa-spell-art-window-arch-mask, url('/frames/spell-art-window-arch.webp?mask'));", '--sfAspect: 705 / 862;']) expect(w).toContain(line);
       expect(body('.card.compact.spellframe.whisperframe .cinner')).toMatch(/display:\s*none;/);
       expect(body('.card.compact.spellframe.whisperframe .cglow-rim')).toContain("url('/frames/spell-frame-arch.webp?mask')");
     });

@@ -101,10 +101,12 @@ export function equipmentOwnCapacity(run: EquipmentChargeRun): number {
  * One entry's own charges this turn: the shared rule above, plus one for every grant beyond the first (owner 2026-12-15:
  * "playing more equipment minions of equipment already equipped adds a charge to it"). Two Alchemist Franks = 2; a Gilded
  * Frank played after them = 3, all Gilded. `grants` is counted by `grantEquipment`, the one write path, so a play adds one
- * at once and the Start-of-Turn rebuild lands on one per copy on the board.
+ * at once and the Start-of-Turn rebuild lands on one per copy on the board. A Gilded version may start from more than one
+ * (`gildedCharges`: the Gilded Loupe has 2).
  */
-export function equipmentCapacityOf(run: EquipmentChargeRun, g: Pick<GrantedEquipment, 'grants'>): number {
-  return equipmentOwnCapacity(run) + Math.max(0, (g.grants ?? 1) - 1);
+export function equipmentCapacityOf(run: EquipmentChargeRun, g: Pick<GrantedEquipment, 'equipmentId' | 'version' | 'grants'>): number {
+  const gilded = g.version === 'gilded' ? (EQUIPMENT_INDEX[g.equipmentId]?.gildedCharges ?? BASE_EQUIPMENT_ACTIVATIONS) - BASE_EQUIPMENT_ACTIVATIONS : 0;
+  return equipmentOwnCapacity(run) + gilded + Math.max(0, (g.grants ?? 1) - 1);
 }
 
 /** Own charges this entry has used this turn: the first (`ownChargeSpent`) plus any beyond it (`ownExtraUses`). */

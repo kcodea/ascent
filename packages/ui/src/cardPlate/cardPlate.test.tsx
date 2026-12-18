@@ -71,6 +71,17 @@ describe('the card plate a card wears', () => {
     for (const [, sel, body] of rules) expect(body, sel!.trim()).not.toMatch(/filter\s*:/);
   });
 
+  it('a plate that will not load costs only itself: that card wears the standard plate, every other card keeps its own', async () => {
+    const { act } = await import('react');
+    const el = render('k_pouchpincher', 'beast', { snapshot: AQUARIUM });
+    act(() => { el.querySelector('img.cardplate')!.dispatchEvent(new Event('error')); });
+    expect(plateOf(m.container.querySelector('.card')!)).toContain('frames/cardplate-standard.webp');
+    const other = { cardPlate: 'plate_magma' } as unknown as typeof AQUARIUM;
+    expect(plateOf(render('k_pouchpincher', 'beast', { snapshot: other }))).toContain('interiors/magma.webp');
+    m.render(<div />);
+    expect(plateOf(render('k_pouchpincher', 'beast', { snapshot: AQUARIUM }))).toContain('plate_aquarium_rocks.webp');
+  });
+
   it('a LAYERED plate paints interior, then darkening, then frame, then the text (owner 2026-10-15)', () => {
     // Magma: a layered plate that keeps a darkening, so all three layers are there to order.
     const el = render('k_pouchpincher', 'neutral', { snapshot: { cardPlate: 'plate_magma' } as unknown as typeof AQUARIUM });

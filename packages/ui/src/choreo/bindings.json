@@ -654,6 +654,11 @@
       }
     },
     "dw_gangplank": {
+      "buffWave": {
+        "def": "gangplank-land-ho",
+        "fanOut": "buffed",
+        "inShop": true
+      },
       "minionPlayed": {
         "def": "sfx-vo-dw-gangplank",
         "gain": 0.3
@@ -2163,7 +2168,7 @@
     },
     "rune_mirror_sheen": {
       "damage": {
-        "def": "fel-spike",
+        "def": "ward-tendril",
         "fanOut": "struck",
         "launchOnDeath": true
       }

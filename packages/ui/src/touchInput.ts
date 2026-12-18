@@ -58,6 +58,7 @@ let downY = 0;
 let moved = false;
 let tapTarget: Element | null = null;   // the element the last tap left "hovered"
 let lastTapWasTap = false;
+let pressedWhileAiming = false;   // the finger landed while a target was being picked (see `tapInspectAllowed`)
 const SYNTHETIC = '__ttSynthetic';
 
 /** Was the most recent pointer a finger? */
@@ -89,12 +90,14 @@ export function tapClosesInspect(e: { target: EventTarget | null; stopPropagatio
 /**
  * Should this click open the card Inspect overlay (R-TOUCH-TAPINSPECT-01)? For a finger TAP on any card: the shop, your
  * board and hand, combat, a Discover or Choose One option, a scout card, the Compendium. Never while a targeting
- * gesture (hero power, Equipment, targeted Battlecry, spell cast) or a drag is live (there a tap is the pick), never
+ * gesture (hero power, Equipment, targeted Battlecry, spell cast) or a drag is live (there a tap is the pick), nor for
+ * the tap that ENDED one: a Shout's aim resolves as the finger lands and a hero power's or Equipment's as it lifts, so
+ * by the click the aim is gone and only what was true at the press tells (owner 2026-12-17), never
  * for a card inside another control (that control's tap wins), and never for the Inspect view's own Pick
  * (`clickAsPick`). Mouse users keep left-click, right-click Inspect and the hover reveal.
  */
 export function tapInspectAllowed(el: Element): boolean {
-  if (pickBypass || !lastTouchWasTap()) return false;
+  if (pickBypass || pressedWhileAiming || !lastTouchWasTap()) return false;
   const b = document.body.classList;
   if (b.contains('aiming') || b.contains('dragging')) return false;
   const card = el.closest('.card, .runecard');
@@ -437,6 +440,8 @@ export function installTouchInput(): () => void {
     unpress();
     if (e.pointerType !== 'touch') { lp.cancel(); clearChain(); return; }
     downX = e.clientX; downY = e.clientY; moved = false; lastTapWasTap = false; downAt = performance.now();
+    // Read in the capture phase, before the aim's own pointerdown resolves it.
+    pressedWhileAiming = document.body.classList.contains('aiming');
     const t = e.target as Element | null;
     lastTouchEl = t;
     if (e.isPrimary !== false) { pressed = handCardOf(t); if (pressed) { writePop(pressed as HTMLElement); pressed.classList.add(PRESS_CLASS); document.body.classList.add(BODY_PRESS_CLASS); if (document.documentElement.hasAttribute('data-phone-zoom')) { const card = pressed; upgradeTimer = window.setTimeout(() => { upgradeTimer = 0; if (pressed === card && !moved) restorePop = upgradeImages(card); }, POP_UPGRADE_DELAY_MS); } } }

@@ -12,6 +12,8 @@ import { duckForAwakening, playCue, playOmenRise, warmAncientCues } from './anci
 import { pickTimeline, warmPickBurst } from './ancientPickSlam';
 import { ancientEruptionBlast, ancientLandDust } from './ancientsSmoke';
 import { heroMotePalette, resolveAncientHeroTheme } from './ancientHeroThemes';
+import { crumbTick } from '../crashLog';
+import { LITE_ART } from '../phoneArt';
 import { stageHost, toStage, yToStage, xToStage } from '../stage';
 import { awakeningWaits } from './awakeningLeadsForge';
 
@@ -114,7 +116,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   const hpFx = useRef<(() => void)[]>([]);
   const retireHpFx = (): void => { for (const r of hpFx.current) r(); hpFx.current = []; };
   const clearTimers = (): void => { for (const t of timers.current) window.clearTimeout(t); timers.current = []; };
-  const go = useCallback((p: Phase, seq: number) => { setPhase(p); setAwakenStage(p, seq); }, []);
+  const go = useCallback((p: Phase, seq: number) => { crumbTick(`ancient ${p}`); setPhase(p); setAwakenStage(p, seq); }, []);
   useEffect(() => { wipeFx.warm(); warmAncientCues(); }, []);
   useEffect(() => () => {
     clearTimers(); rumble.current?.stop(200); hum.current?.stop(200); duckForAwakening(false); retireHpFx();
@@ -308,7 +310,10 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
       });
     } else if (phase === 'eruption') {
       // The omen's layer (vignette, glyphs) gives way under the explosion: nothing of it rides over the panels.
-      omenRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+      const om = omenRef.current;
+      const gone = om?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+      // A phone lets go of its layers once it has faded (R-ANCIENT-PHONE-MEMORY-01).
+      if (LITE_ART && om && gone) gone.onfinish = () => { om.style.display = 'none'; };
       flashRef.current?.animate([{ opacity: 0, transform: 'translate(-50%, -50%) scale(0.3)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.18 }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.6)' }],
         { duration: 520, easing: 'ease-out', fill: 'forwards' });
       // The Shop darkens under the explosion (the backdrop fades in whole).

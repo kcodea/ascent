@@ -148,14 +148,14 @@ function promoteAll(): void {
   }
 }
 
-function claimPop(el: HTMLElement): void {
+export function claimPop(el: HTMLElement): void {
   let c = popping.get(el);
   if (!c) { c = { refs: 0, prev: '', promoted: false }; popping.set(el, c); }
   c.refs++;
   if (popping.size >= PROMOTE_AT) promoteAll();
 }
 
-function releasePop(el: HTMLElement): void {
+export function releasePop(el: HTMLElement): void {
   const c = popping.get(el);
   if (!c || --c.refs > 0) return;
   popping.delete(el);

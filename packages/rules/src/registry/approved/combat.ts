@@ -353,6 +353,22 @@ export const COMBAT_RULES: GameRule[] = [
     },
   },
   {
+    id: 'R-FX-ECHO-FOLLOW-01',
+    title: 'The Echo skull follows the dying minion as its row slides',
+    statement:
+      'When a minion with an Echo dies in combat, the skull and the whole burst it ends in move with that minion\'s slot as '
+      + 'the row closes up or makes room for a summon. Once the minion has left the board they stay at its last place, with '
+      + 'no jump. The same on both sides, for several deaths at once, and for a minion that returns.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike (LEMON), 2026-12-17, relayed by the owner as something to try', quote: 'can you try having the echo effect follow the unit as it travels?' },
+      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/pixiFx.ts (deathrattle, Ride)' },
+    ],
+    currentBehaviour: 'From 2026-12-17 (feat/echo-follows-unit). Before, the skull stayed where the minion stood when it died. The Shop skull is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-COMBAT-SLOT-HOLD-01',
     title: 'A death that ends in a summon never closes its slot (Cleave aside), and dying cards stay where they stood',
     statement:

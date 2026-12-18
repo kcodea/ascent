@@ -7,6 +7,9 @@ import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
 import type { AncientId } from '@game/sim';
 import { ancientTendrilDef, ancientTendrilLandingMs } from './fx/ancientTendrils';
+import { shopSourceBuffDefFor } from './choreo/bindings';
+import { getDef } from './fx/fxDefs';
+import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -95,6 +98,14 @@ const TENDRIL_TRIBES =new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', '
  * `sourceless` (a spell, a fallen Echo, or a missing source rect) has no replacement authored yet: it draws
  * nothing and returns the descend preset's drop time, so the roll stays on the clock the old rain-down used.
  */
+/** The ms into `defId` at which it reaches its TARGET: the largest `at` among its target-anchored layers (the same
+ *  reading combat's `projectileImpactMs` takes). 0 when the def is unknown or has no target layer. */
+export function defImpactMs(defId: string): number {
+  let at = 0;
+  for (const l of getDef(defId)?.layers ?? []) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
+  return at;
+}
+
 export function fireBuffFx(o: {
   source?: { x: number; y: number };
   target: { x: number; y: number };
@@ -130,6 +141,28 @@ export function fireBuffFx(o: {
       ...(sound ? {} : { muteSound: true }),
     });
     return ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
+  }
+  // THE BUFFER'S OWN EFFECT, OUTSIDE COMBAT (R-GANGPLANK-LANDHO-01). Combat plays a source card's `buffWave` def in
+  // place of the tendril before it ever gets here (`fireBuffCasts`); every Shop path (a Shop action, Start of Turn,
+  // End of Turn) comes through this function, so a binding that opted in (`inShop`) is swapped here, once, for all of
+  // them. The number waits for the def's hit: whatever is withholding it now is re-placed to land then, unless an
+  // effect already owns that number.
+  const own = shopSourceBuffDefFor(o.cardId);
+  if (own) {
+    const landMs = defImpactMs(own);
+    // One sound per burst, the stock trail's rule: Walk the Plank buffs three Dwarves at once and rings once.
+    const sound = runeBuffTrailSoundAllowed();
+    playDef(own, { source: o.source, target: o.target, cursor: o.target }, {
+      uids: o.uids,
+      ...(sound ? {} : { muteSound: true }),
+      ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
+    });
+    const uid = o.uids?.target;
+    if (uid && landMs > 0 && holdOrigin(uid) !== 'effect') {
+      const held = heldFor(uid);
+      if (held) replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+    }
+    return landMs;
   }
   // PER-TRIBE RIBBON: the BUFFER's tribe picks its variant (Warhorn Captain = dwarf → `tendril-trail-dwarf`).
   // Each variant is a palette-swap of the generic, so its ribbon travelMs is unchanged and the roll still lands

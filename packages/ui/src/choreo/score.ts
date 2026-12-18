@@ -26,7 +26,8 @@ import { fanIntensityFor } from '../fx/fanBudget';
 import { sfx } from '../sfx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
-import { bindingDefIds, bindingFor, sourceBuffDefFor } from './bindings';
+import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
+import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
 import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
@@ -607,7 +608,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       });
     });
     else if (cue.ch === 'float') at(cue, () => {
-      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid);
+      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid,
+        (uid) => canPlayDefs() && bindingFor(ctx.cardIds?.get(uid) ?? null, 'rally') !== null);
       // An ordinary Rally with its own "On Rally" effect: hold the rallier's own number until just after that
       // effect goes off (R-FX-RALLY-FLOAT-01). Only when the effect will actually play, so an unbound Rally or
       // a no-FX playback keeps its number on time.
@@ -873,7 +875,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           // own Echo can kill it), and a dead unit should be skipped rather than played over an empty slot.
           const fire = (): void => {
             const rallyAnchors = anchorsForUnits(r.source, r.target);
-            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain });
+            // At the fight's speed, like the waits around it: at 1x the signal would still be up when a faster volley leaves.
+            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
             // Released whether or not the def could anchor. The hold is a PRESENTATION debt: if the effect
             // can't play there is nothing left to deliver the unit, and leaving it withheld to time out would
             // hide a live minion for the sake of an effect that never happened.
@@ -1027,7 +1030,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // first) and this allocates no closure and schedules no timer.
     else if (cue.ch === 'fxDef') {
       if (!canPlayDefs()) continue;
-      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen → `fel-spike`).
+      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire → `fel-spike`;
+      // R-MIRROR-TENDRIL-FX-01: Mirror Sheen → `ward-tendril`).
       // Their projectile launched a beat early, from the body the rune's trigger names (`useCombatReplay`'s rune-spike
       // launch, held by `runeSpikeLead`), exactly like Fel Spikes' own `launchOnDeath` volley, so all this row does is
       // CLAIM the stock hit burst on the struck units (synchronously, before the `damageFx` cue is scheduled): the
@@ -1036,7 +1040,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         const runeStruck = runeHitsIn(moment, ctx.events)
           .filter((g) => bindingFor(g.runeId, 'damage')?.launchOnDeath)
           .flatMap((g) => g.targets);
-        if (runeStruck.length > 0) claimDamageFx(moment.primary.step, runeStruck);
+        // …and a thrown SCENE (R-FELFIRE-FX-01) is told its damage is up, so it lands on this very frame.
+        if (runeStruck.length > 0) { claimDamageFx(moment.primary.step, runeStruck); at(cue, () => thrownLand(runeStruck)); }
       }
       // The ONE-CHANNEL RULE (the same one the Ruby cue applies to the generic buff channels): a Rally is told
       // by `rallyFx`, which scans every rally event in the moment and plays one per PROC at that proc's own
@@ -1092,6 +1097,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
+      // hurt beside a Tyrant) does not also play its own volley.
+      if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;
       if (binding.fanOut === 'damaged' || binding.fanOut === 'struck') {
         // Claim the stock hit-burst for the units this binding will cover, SYNCHRONOUSLY — before `at()`
         // defers anything. Moments are scheduled in log order and the `damage` moment follows its own cast,
@@ -1198,9 +1206,12 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         if (moment.primary.wave === undefined || !source) continue;
         const src = source;
         at(cue, () => {
+          // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01): it has been drawing in since before this beat; the
+          // damage is up now, so it lands now.
+          if (binding.scene === 'gasket') gasketLand(moment.primary.wave ?? 0, () => gasketBodies(src, struckUidsIn(ctx.events, moment.start, moment.end)), ctx.combatSpeed);
           const anchors = anchorsForUnits(src, src);
           // `also` rides along: the pass's own sound (Gasket's sizzle) lands with the damage, at any combat speed.
-          if (anchors) for (const id of bindingDefIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });
+          if (anchors) for (const id of bindingPlayedIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });
         });
       } else {
         // `primary` (the default, and what an absent `fanOut` means): once, at the moment's own pair.

@@ -38,7 +38,7 @@ describe('a Herald-forced Fel Spikes launches its volley (R-ECHO-LAUNCH-01)', ()
     const l = launches[0]!;
     expect(moments[l.k - 1]!.primary.type, 'launched as the Herald pulse plays').toBe('questTrigger');
     expect(l.src).toBe('m0');
-    expect(l.def).toBe('fel-spike');
+    expect(l.def).toBe('fel-skewer');
     const waves = echoWaves(events, l.src, moments[l.k]!.start - 1, l.endIdx);
     expect(waves).toHaveLength(1);
     expect(waves[0]!.uids.length, 'every minion but the Demon itself is struck').toBe(5);

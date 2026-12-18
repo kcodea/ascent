@@ -13,6 +13,7 @@
  * CANCELLATION is by job id: `cancel()` drops the page-side entry at once (a late reply for that id is ignored)
  * and tells the worker to drop the job between two of its chunks.
  */
+import { activeSet, type SetId } from '@game/content';
 import type { BoardSnapshot, CombatOdds, StrengthScore } from '@game/sim';
 import type { OddsRequest, SimWorkerReply, SimWorkerRequest } from './protocol';
 
@@ -32,7 +33,7 @@ export interface SimWorkerClient {
   /** Is the worker usable (not failed, and creatable here)? Creates nothing. */
   available(): boolean;
   /** Create the worker now and have it load the strength reference. False when there is no worker. */
-  prewarm(): boolean;
+  prewarm(setId?: SetId): boolean;
   odds(req: OddsRequest): SimJob<CombatOdds> | null;
   /** `ref: 'rounds'` scores against the Mid Game set instead of the v2 reference. */
   strength(board: BoardSnapshot, atRound: number | undefined, onProgress?: (done: number, total: number) => void, ref?: 'rounds'): SimJob<StrengthResult> | null;
@@ -122,10 +123,10 @@ export function createSimWorkerClient(spawn: () => SimWorkerLike | null, opts: S
 
   return {
     available: () => !failed,
-    prewarm() {
+    prewarm(setId) {
       const w = ensure();
       if (!w) return false;
-      try { w.postMessage({ t: 'warm' }); } catch { fail('could not post'); }
+      try { w.postMessage({ t: 'warm', ...(setId ? { setId } : {}) }); } catch { fail('could not post'); }
       return !failed;
     },
     odds: (req) => submit<CombatOdds>((id) => ({ t: 'odds', id, ...req })),
@@ -152,5 +153,5 @@ export function simWorker(): SimWorkerClient {
 
 /** Start the worker ahead of the first fight (boot warm-up on desktop, the first shop everywhere). */
 export function prewarmSimWorker(): boolean {
-  return simWorker().prewarm();
+  return simWorker().prewarm(activeSet().id);
 }

@@ -141,7 +141,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'budget when the pass is wide; a board-wide effect plays ONCE per pass, never on the card\x27s own melee strike, and '
       + 'leaves each victim its ordinary hit. Gasket: his own effect and its sound play on him at the Rally medallion '
       + 'pulse, he holds the wind-up a little longer so the damage lands on the sizzle in that sound, the board-wide burst '
-      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it.',
+      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it. '
+      + 'Since 2026-12-16 Gasket\x27s effect and burst are one fel fire roar per pass (R-FELFIRE-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
@@ -641,13 +642,53 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/critBeam.test.ts', 'packages/ui/src/fx/keywordOrigin.test.ts'], lastVerifiedAt: '2026-11-13' },
   },
   {
-    id: 'R-RUNE-SPIKE-FX-01',
-    title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw fel spikes, and each hit lands as its spike connects',
+    id: 'R-FEL-SKEWER-01',
+    title: 'Fel Spikes throws a crystal that goes through the minion, and the damage lands with it',
     statement:
-      'The hits of these runes play the Fel Spikes effect. Each spike leaves the body the rune names: the summoned Imp '
-      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire), the enemy that died '
-      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy) and the minion that lost its Ward (Mirror Sheen). A body that already left '
-      + 'the board throws from where it stood. The spikes launch as the rune fires and the damage numbers land as they '
+      'Fel Spikes throws one fel crystal at each minion it hits. The crystal goes through the minion, its tip shows behind the card on the far side, and it shatters. The '
+      + 'struck card is pushed along the shot and held until then. The damage number lands with the hit, also when the '
+      + 'thrower died on its own attack. Both sides look the same, turned over.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the concept sheet', quote: 'i like skewer, branch off and build that too' },
+      { kind: 'owner-chat', ref: 'Owner scope change, 2026-12-17: Skewer is only for the Fel Spikes minion; the five runes get their own look' },
+      { kind: 'code', ref: 'packages/ui/src/fx/skewerDraw.ts; packages/ui/src/fx/primitives/skewer.ts; packages/ui/src/fx/primitives/knock.ts; packages/ui/src/fx/defs/fel-skewer.json; packages/ui/src/useCombatReplay.ts (impactReadMs, echoDeliveryLead)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer), combat only, as before. The runes, Backdraft and Gasket do not use it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-ECHO-LAUNCH-02',
+    title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
+    statement:
+      'When an attacker triggers another minion\'s Echo as it winds up (Echohorn on Fel Spikes), the attacker holds still, '
+      + 'one announcement shows on the Echo\'s minion (the attacker\'s own Rally effect, or the stock skull when it has none), '
+      + 'and that minion throws one volley per trigger. A volley it throws later, as it dies, is thrown once, by its death. Every trigger of a swing looks the same: the signal, then the volley '
+      + '360 ms later, and the attacker does not flash again. The hit, the shake, '
+      + 'the number and the health change happen together, once, when the volley lands. The same on both sides and at '
+      + 'every combat speed.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report, 2026-12-17, Echohorn beside two Fel Spikes', quote: 'the damage instance like seems to come after with a second shake from fel spikes as well, something about it isnt super clean' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, after the first fix', quote: 'im still seeing the double trigger from echohorn, but the second shake is gone' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the same board with Sylus', quote: 'the first trigger of it is perfect, then the second double fires quickly' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (parkedVolleys, onWindupHeld, echoContactsRef, rallyLaunchDelayMs, midSwingRally); packages/ui/src/choreo/channels/float.ts (announcesItself); packages/ui/src/fx/defs/echohorn-target-sparkle.json' },
+    ],
+    contentIds: ['b2_echohorn', 'dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer). Before, the held swing went straight on to the damage and the volley landed about 330 ms after its own numbers, and the trigger showed a purple skull plus three rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echohornVolley.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-RUNE-SPIKE-FX-01',
+    title: 'Pitchforks, Imp Legion, Hellfire and Wildfire throw their hits from the right body, and each lands as it connects',
+    statement:
+      'These four runes play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
+      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire) and the enemy that died '
+      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy). A body that already left '
+      + 'the board throws from where it stood. The throws launch as the rune fires and the damage numbers land as they '
       + 'connect. A Hellfire volley that hits every enemy is one spray on one beat; a Hellfire attack waits '
       + 'with the Demon reared back until its volley lands, then the Demon strikes.',
     domain: 'ordering',
@@ -656,10 +697,60 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'for pitchforks and other similar runes/effects, use the fel spikes animation' },
       { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (tagRuneHit, runeVolley wave tag, trigger `from`); packages/core/src/effects/factories.ts (Imp Legion trigger); packages/ui/src/choreo/channels/runeHits.ts; packages/ui/src/useCombatReplay.ts (scheduleRuneSpikes, runeSpikeLead); packages/ui/src/choreo/score.ts (stock burst claim); packages/ui/src/choreo/bindings.json (rune_* damage)' },
     ],
-    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen'],
-    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of the five deals damage in the Shop). '
-      + 'Pitchforks hits split apart by a reaction each get their own spike and beat. Seen in game headless for all five.',
+    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire'],
+    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of them deals damage in the Shop). '
+      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17. Mirror Sheen was the fifth until then, when it got its own effect (R-MIRROR-TENDRIL-FX-01). Seen in game headless for all of them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-MIRROR-TENDRIL-FX-01',
+    title: 'Mirror Sheen: the broken Ward charges the rune, and the rune throws the glass at the enemy',
+    statement:
+      'When a minion loses its Ward under Rune of Mirror Sheen, the Ward breaks into its own glass, which floats in front '
+      + 'of that minion. The energy of the Ward flows into the rune, the rune holds it for a moment, then a tendril bursts '
+      + 'out of the slot of the rune, catches the glass and carries it into the enemy the rune picked. The damage number, '
+      + 'the Health, the shove and the flash all land together, 770 ms after the Ward breaks. The next beat waits for that '
+      + 'hit. Wards broken by one blow break together, share one charge and land together. A Ward that breaks while the '
+      + 'rune is charging joins that charge. It looks the same from either side. Only the timing changes, never a result.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the length of the charge', quote: 'm6 long is perfect' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-17, on where the glass waits', quote: 'i wanted the same shards from before floating on the layer IN FRONT' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, passing on feedback', quote: 'can we have some energy flow like into the rune first before the tendril bursts out? it needs a bit more time before it goes off' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardFlights.ts; packages/ui/src/choreo/mirrorOrder.ts; packages/ui/src/fx/wardClock.ts; packages/ui/src/fx/wardGlassDraw.ts; packages/ui/src/fx/primitives/wardGlass.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_mirror_sheen'],
+    currentBehaviour: 'From 2026-12-17, combat only (the rune does nothing in the Shop). One addition is NOT approved yet: for '
+      + 'one second after a burst the rune stays hot, and the next Ward skips the charge and lands in 320 ms. '
+      + 'HOT_RUNE_MS in wardClock.ts sets it, and 0 turns it off. A hit off a Ward broken by another hit of the rune starts '
+      + 'as that hit lands. There is no sound of its own yet, only the Ward break.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardGlass.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-FELFIRE-FX-01',
+    title: 'Demon fire attacks burn the target open, Gasket roars once per pass and Hellfire roars low, each landing with its damage',
+    statement:
+      'Backdraft throws one ember at each enemy it hits (two when Gilded): the card catches fire, burns open, and the fire '
+      + 'bursts out as its damage number shows. Tyrant (from the damaged Demon), Pitchforks, Imp Legion and Wildfire use the '
+      + 'same attack, from the body R-RUNE-SPIKE-FX-01 names. Hellfire sends one short, low roar from the Demon that attacked '
+      + 'or died to every enemy, behind the cards, with nothing drawn in first. Gasket\x27s Rally is ONE attack per pass: air and embers are drawn out of every '
+      + 'minion the pass will hit, on both sides, into Gasket, it goes quiet for a moment, then one roar goes out and reaches '
+      + 'every victim as the damage shows. Each Gilded pass has its own roar. A spared Demon has nothing drawn in from it and '
+      + 'no fire lands on it: the fire passes behind it. A pass told in pieces still roars once. Damage numbers stay on top of the fire. Gasket keeps its sound, its '
+      + 'hold and the breath after each pass. All look the same on either side of the board, follow the combat speed, and '
+      + 'leave nothing behind after a Skip, a seek or the end of the fight. Presentation only.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, pick from the four fel fire concepts', quote: 'fel green fits demon. can we use burnthrough for the backdraft minion, and backdraft for gasket\x27s attack?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, approving the same fire for the other Demon attacks', quote: 'pitchforks gets backdraft, make a new effect for mirror sheen' },
+      { kind: 'code', ref: 'packages/ui/src/felFire (fireMesh, felFireDraw, felFireFx); packages/ui/src/choreo/bindings.ts (scene); packages/ui/src/choreo/channels/windupWaves.ts scenePassOf; packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/useCombatReplay.ts (runeSpikeLead, scheduleRuneSpikes, the beat clock, onRallyPulse)' },
+    ],
+    contentIds: ['dm_backdraft', 'dm_gasket', 'dm_hellfiretyrant', 'rune_pitchforks', 'rune_imp_legion', 'rune_wildfire', 'rune_hellfire'],
+    currentBehaviour: 'Conforms as of 2026-12-17. Replaces the fel spike on Backdraft and the four runes, and the `gasket` and `gasket-burst` pictures on Gasket. '
+      + 'Tyrant had no attack effect before. Combat only. Above 8x speed nothing is drawn.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/felFire/felFire.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-FX-TAUNT-GIVEN-01',
@@ -891,5 +982,30 @@ export const ORDERING_RULES: GameRule[] = [
     ],
     currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
     enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-GANGPLANK-LANDHO-01',
+    title: 'Gangplank\'s buff is Land Ho: light from his spyglass finds the Dwarf, and the card goes white hot on the hit',
+    statement:
+      'Each time Gangplank buffs a Dwarf, a wink of light shows on his spyglass, a pool of gold light slides along the row to that Dwarf, '
+      + 'and a lens closes on the card\'s rim. On the hit the whole card goes white hot for a moment, with no sparks or star on its art, '
+      + 'while two rings, a crown of shards and a few flecks push out across the table from under it. The rings, arcs and shards are '
+      + 'drawn under the cards, so no stat badge is covered. The number changes on the hit. It plays in place of the stock Dwarf tendril, '
+      + 'once per Dwarf buffed, in the Shop, at Start of Turn, at End of Turn and in combat, the same on both sides, and it is gone '
+      + 'within about a second. Both ends ride their cards, so it stays on them as they move. It has a sound for the light and one on the hit, and several Dwarves buffed at once ring once. With no other Dwarf to buff, nothing plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Gangplank concept sheet', quote: 'land ho is the best. can you add a bit more oomph to the landing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, same message', quote: 'i dont like the inner sparks. id rather the subject light up like white hot for a moment' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, picking from the five Land Ho variations', quote: 'lets do A in dwarf gold' },
+      { kind: 'code', ref: 'packages/ui/src/fx/landHoDraw.ts; packages/ui/src/fx/primitives/landHo.ts; packages/ui/src/fx/defs/gangplank-land-ho.json; packages/ui/src/choreo/bindings.ts (inShop, shopSourceBuffDefFor); packages/ui/src/buffFxRender.ts (fireBuffFx)' },
+    ],
+    contentIds: ['dw_gangplank'],
+    currentBehaviour:
+      'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
+      + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
+      + 'watched combat in the game. Its sweep sound is the stock gold buff trail\'s and its hit is the Ancient of Fortune hit clip. Gilded Gangplank plays the same effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
 ];

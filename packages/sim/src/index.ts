@@ -128,7 +128,7 @@ export * from './heroSurface';
 // nothing about Equipment lives in a visual component, so moving it to a dedicated button later is a UI
 // change only.
 export {
-  BASE_EQUIPMENT_ACTIVATIONS, equipmentCostOf, equipmentParams, equipmentSourceAlive, equipmentState,
+  BASE_EQUIPMENT_ACTIVATIONS, equipmentCostOf, equipmentPrintedCost, equipmentParams, equipmentSourceAlive, equipmentState,
   equipIsNews, equipmentText, equipmentChargesOf, equipmentOwnChargeOf, equipmentPool, equipmentUsesLeft, holdsEquipment,
   rebuildEquipment, selectEquipment, selectedEquipment, selectedEquipmentDef, spendEquipmentCharge, syncStarDestroyer,
   // RUNE-OWNED Equipment (owner batch 2026-10-07): the rune path's grant + its rebuild sync.

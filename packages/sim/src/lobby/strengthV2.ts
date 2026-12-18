@@ -151,10 +151,10 @@ export function rateRunsV2(raws: readonly RawRound[], owners: ReadonlyMap<string
  */
 export function runCompleteV2(
   run: { realRounds: readonly { round: number; minions: number; ref: string | null }[]; carried: readonly number[] },
-  lastRefRound: number,
+  lastRefRound: number, version: string = STRENGTH_REF_VERSION,
 ): boolean {
   if (!run.realRounds.length) return false;
-  if (run.realRounds.some((r) => r.minions > 0 && r.ref !== STRENGTH_REF_VERSION)) return false;
+  if (run.realRounds.some((r) => r.minions > 0 && r.ref !== version)) return false;
   const last = run.realRounds.reduce((m, r) => Math.max(m, r.round), 0);
   const have = new Set(run.carried);
   for (let round = last + 1; round <= lastRefRound; round++) if (!have.has(round)) return false;

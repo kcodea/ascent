@@ -120,6 +120,13 @@ medal + division — see *Ranked ladder* below).
     Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
     every recorded game is rated again, so the run strengths, medal limits and caps follow at once. A release that
     changes no combat file (nor the round sets) re-scores nothing. Numbers already frozen in match history keep the value they were frozen with.
+  - **Each Location scores against its own boards** (owner 2026-12-17, R-STRENGTH-SET-01: *"only score cascades boards
+    against cascades boards, though."*). The Outskirts and Cascades each have a frozen strength reference and frozen
+    round sets (`STRENGTH_SETS` in `boardStrength.ts`: `set2-v2` / `set2-rounds-v1`, `set5-v1` / `set5-rounds-v1`), and a
+    board is never fought against, or ranked with, the other Location's. The Cascades files were drawn on 2026-12-17
+    from the 74 games recorded by then; a round with too few different boards repeats them with new dice and the
+    sides swapped, so every score is still out of 160 and out of 100 fights. Redraw them (with a new version name) once
+    Cascades has more games. A Location with no files of its own leaves its boards unscored.
   - Its **percentile** (1-100) is its place among every scored board at the same reference wave: the share it is
     stronger than, ties counted half, rounded. Derived, so it follows the pool as it grows; never stored on a board.
   - A **run's strength** is a **percentile among runs** (owner-approved 2026-09-30, R-LOBBY-12): the **round-weighted**
@@ -3563,6 +3570,7 @@ keeps the roster and the rune pool it had.
   Locations row (bots only, nothing is saved).
 - **Its tables fill from The Outskirts while it has few games of its own** (R-LOBBY-FALLBACK-01): a Cascades table
   takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
+- **Its boards are scored only against Cascades boards** (R-STRENGTH-SET-01), so its games have a strength and fit medals.
 - **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
   Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
   Kringle, Leech since 2026-12-11, and Appetite Agent since 2026-12-15, when Soul Defiler, the Curator, came back in) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),

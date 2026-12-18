@@ -8881,6 +8881,21 @@ export const FOUNDATION_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/streamPlayback.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
+    id: 'R-REPLAY-SPEED-01',
+    title: 'A replay plays from 0.25x to 5x, and the speed applies to the fight and its effects too',
+    statement:
+      'The replay speed menu offers 0.25, 0.5, 1, 1.5, 2, 3 and 5. The chosen speed applies to the Shop and to the fight: a replayed fight runs at the viewer own combat speed times the menu speed, never past 5x. Below 1x the card and hit effects slow by the same amount, and the fight speed-up setting is off, so slow motion stays slow. Above 1x effects keep their authored pace. Closing the replay puts everything back to normal.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-17 (replay speed)', quote: 'can we add .25x speed to replays?' },
+      { kind: 'code', ref: 'packages/ui/src/replay/replayRate.ts; replay/replayPlayer.ts setReplaySpeed; Recruit.tsx combatSpeed; fx/playDef.ts; pixiFx.ts' },
+    ],
+    currentBehaviour: 'Since 2026-12-17. Before, the slowest speed was 0.5x, and a replayed fight ignored the menu: it ran at the viewer own combat speed with effects at normal speed.',
+    example: 'At 0.25x with a combat speed of 1, an attack that takes one second takes four, and its hit effect takes four times as long too.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/replay/replayRate.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-SPECTATE-EMOTE-02',
     title: 'Spectators see the watched player\'s emotes, live, where the player sees them',
     statement:
@@ -19586,25 +19601,26 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-TIER-AURA-01',
-    title: 'High tiers glow behind the tier medallion: faint at Tier 5, motes at Tier 6, prismatic Ancient light at Tier 7',
+    title: 'High tiers glow behind the tier medallion: faint at Tier 5, stronger at Tier 6, prismatic Ancient light at Tier 7. The glow never moves',
     statement:
-      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger glow with a '
-      + 'few faint motes floating up; a Tier 7 card has a brighter glow in the Ancient colours, a turning prismatic ring and more '
-      + 'motes. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
-      + 'medallion and, in a frozen shop, under the ice. It moves only by fading and moving, never by repainting.',
+      'Wherever a card shows its tier medallion, a Tier 5 card has a faint glow behind it; a Tier 6 card has a stronger '
+      + 'glow; a Tier 7 card has a brighter glow in the Ancient colours with a prismatic ring. Tiers 1 to 4 have none, and a card on a board (which shows no medallion) has none. The glow sits behind the '
+      + 'medallion and, in a frozen shop, under the ice. It is a still light: no pulse, no spin, no motes. (The '
+      + 'Summary gem keeps its own moving copy.)',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16, after a before/after speed test of the moving and static glow', quote: 'Go to static' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'i want to put a faint glow behind the level medallion at level 5, that increases at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors) at tier 7' },
       { kind: 'owner-chat', ref: 'Mike, Claude Code session 2026-12-02', quote: 'lets amplify the glow effects by 100% on tiers 5 6 7' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/Card.tsx TierAura; packages/ui/src/styles.css "TIER AURA"' },
     ],
-    example: 'A Tier 7 minion in the shop: a cyan, lilac and pink light turns slowly behind its 7 while small specks drift up past it.',
+    example: 'A Tier 7 minion in the shop: a white and pink light with a ring of the Ancient colours sits behind its 7, perfectly still.',
     currentBehaviour:
-      'Conforms in code as of 2026-12-02 (feat/card-frames-tier-shields), not yet shipped. The test checks which tiers render the '
-      + 'glow, motes and prism, that none render on a board, the declared z-index, and that the loops animate only transform and '
-      + 'opacity; how it looks is the owner\x27s eye.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-02' },
+      'CHANGED 2026-12-16: the glow pulsed, the Tier 7 ring turned and Tiers 6 and 7 sent up motes, which cost about a third of '
+      + 'the Shop\x27s late frames. It is now held at the middle of its old pulse. The test checks which tiers render the glow and '
+      + 'prism, that none render motes or appear on a board, the declared z-index, and that no card rule animates the light.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tierAura.test.tsx'], lastVerifiedAt: '2026-12-16' },
   },
   {
     id: 'R-EQUIP-RAIL-HOVER-01',
@@ -19870,6 +19886,28 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'has not been run in a real ship.',
     example: 'v0.2.22 changed Blade Mastery. A ship with this step fights the 250 live recordings again, finds the Gorun boards (and any board they are ranked against) scoring differently, and writes those rows to one file. A release that only changes UI files re-scores nothing.',
     enforcement: { kind: 'scenario', refs: ['apps/desktop/ship/shipLib.test.ts', 'packages/tools/src/strength/backfillV2.lib.test.ts', 'packages/tools/src/strength/livePool.test.ts', 'packages/tools/src/strength/roundScores.lib.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-STRENGTH-SET-01',
+    title: 'A recorded board is scored only against boards of its own Location',
+    statement:
+      'A recorded board\x27s strength score and round score are fought against frozen groups of real boards from the same '
+      + 'Location, and it is ranked only with that Location\x27s boards. A Cascades board is never scored against a board from '
+      + 'The Outskirts, or the other way round. A Location that has no groups of its own leaves its boards unscored.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-17', quote: 'our snapshot scoring seems to not be working for cascades, why is that?' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-17', quote: 'fix cascades scoring, only score cascades boards against cascades boards, though.' },
+      { kind: 'code', ref: 'fix/cascades-strength: boardStrength.ts (STRENGTH_SETS), strengthReference.set5.v1.json, strengthReference.rounds.set5.v1.json, supabase/migrations/2027-01-09-strength-per-set.sql' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-17. Until then the only groups were The Outskirts\x27, so no Cascades board had a score and no Cascades game fitted a medal. '
+      + 'The Cascades groups come from the 74 games recorded by that day, from 7 players, and one player made about half of the boards; the last rounds are thin '
+      + '(round 15 has 19 boards), so those boards are fought more than once with new dice. Draw them again under new version names when there are more games. '
+      + 'The stored scores need the migration and then the score file, both applied by an owner.',
+    example: 'A Cascades board from round 7 is fought 100 times against Cascades boards from round 7. An Outskirts board handed to the Cascades group gets no score.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/lobby/strengthSets.test.ts', 'packages/sim/src/lobby/strengthSets.db.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-TIER-BADGE-STYLE-01',

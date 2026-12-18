@@ -42,6 +42,22 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'React',
     blurb: 'The card itself moves — a swell, a flinch, a nudge. Target the whole card or one stat badge.',
   },
+  wardGlass: {
+    label: 'Ward glass',
+    blurb: 'A Ward breaks at the source and charges a rune, whose tendril carries the glass into the target.',
+  },
+  skewer: {
+    label: 'Skewer',
+    blurb: 'A fel crystal that forms at the source, flies clean through the target card and shatters. The tip shows behind the card.',
+  },
+  landHo: {
+    label: 'Land Ho',
+    blurb: 'Gangplank\'s buff: light from the source card finds the target, a lens closes on its rim and the card goes white hot while rings and shards push out under it.',
+  },
+  knock: {
+    label: 'Knock',
+    blurb: 'Draws nothing: shoves the real card along the shot and holds it, or kicks the thrower back.',
+  },
   screen: {
     label: 'Screen',
     blurb: 'Draws nothing — fires SCREEN juice: a camera shake, a full-screen flash, and/or a sound. Impacts, gilds, big moments.',

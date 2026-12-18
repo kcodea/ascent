@@ -202,7 +202,7 @@ const BINDINGS: Record<string, { def: string }> = {
  * and the easier one to add without telling anyone, and it SHADOWS the kind beneath it — so an unnoticed
  * entry here silences a global effect for one card rather than merely adding to it.
  */
-const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number }>> = {
+const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: string; sfx?: string; critDef?: string; launchOnDeath?: boolean; inShop?: boolean; gain?: number; also?: string[]; holdMs?: number; settleMs?: number; scene?: string }>> = {
   b2_echohorn: { rally: { def: 'echohorn-target-sparkle' }, minionPlayed: { def: 'sfx-vo-b2-echohorn', gain: 0.3 }, death: { def: 'sfx-vo-b2-echohorn-death', gain: 0.3 } },
   // Florida growls when played from hand, at half level (owner, FX Library By-card save 2026-09-25).
   b2_florida: { minionBuffed: { def: 'beast-buff-bite' }, watcher: { def: 'beast-buff-bite-watcher' }, buffWave: { def: 'beast-buff-bite', fanOut: 'buffed' }, minionPlayed: { def: 'sfx-dragon-growl-2', gain: 0.5 }, death: { def: 'sfx-vo-b2-florida-death', gain: 0.3 } },
@@ -251,16 +251,18 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   // Gasket (owner 2026-11-12): the `gasket` def is now the effect ON Gasket himself, played once at the Rally medallion
   // pulse ("its the effect on gasket himself, bind it to on rally"), with its sound as a second def. The board-wide
   // `gasket-burst` plays once per damage pass (`shieldPop` too: a pass led by a Ward pop compiles to that kind).
+  // Since 2026-12-16 (R-FELFIRE-FX-01) the `gasket` scene draws both, in place of the two defs; the sound still plays.
   dm_gasket: {
-    rally: { def: 'gasket', also: ['sfx-gasket-rally'], holdMs: 210 }, // the damage waits for the clip's sizzle (650 ms in)
-    damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200 }, // a breath after the damage, before reactions
-    shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200 },
+    rally: { def: 'gasket', also: ['sfx-gasket-rally'], holdMs: 210, scene: 'gasket' }, // the damage waits for the clip's sizzle (650 ms in)
+    damage: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' }, // a breath after the damage, before reactions
+    shieldPop: { def: 'gasket-burst', fanOut: 'pass', settleMs: 200, scene: 'gasket' },
   },
   // Set 4 Beasts (owner Workbench exports 2026-10-13): Hawg's self-hit burst; Eatah's Echo ribbon on every Beast it hits.
   b4_hawg: { damage: { def: 'beast-self-damage' } },
   b4_eatah: { damage: { def: 'beast-damage-dealt', fanOut: 'struck', launchOnDeath: true } }, // the Fel Spikes delivery: the ribbon leaves the dying body
-  dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  dm_felspikes: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
+  dm_hellfiretyrant: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // Tyrant, owner 2026-12-17
+  dm_backdraft: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } }, // R-FELFIRE-FX-01
+  dm_felspikes: { damage: { def: 'fel-skewer', fanOut: 'struck', launchOnDeath: true }, minionPlayed: { def: 'sfx-vo-dm-felspikes', gain: 0.3 }, death: { def: 'sfx-vo-dm-felspikes-death', gain: 0.3 } },
   dm_tormentor: { shout: { def: 'shop-buff-shout' }, scNarrate: { def: 'shop-buff-shout' }, minionPlayed: { def: 'sfx-vo-dm-tormentor', gain: 0.3 }, death: { def: 'sfx-vo-dm-tormentor-death', gain: 0.3 } },
   dw_pimm: { shout: { def: 'coin-shout', sfx: 'maxGold' }, death: { def: 'sfx-vo-dw-pimm-death', gain: 0.3 } }, // On Play is the coin Shout, so no line (owner 2026-09-27)
   // Golden Ale — the proof-of-path binding for the shop spell-cast site (Task 2): a placeholder def so the
@@ -294,7 +296,7 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   dw_bucky: { minionPlayed: { def: 'sfx-vo-dw-bucky', gain: 0.3 }, death: { def: 'sfx-vo-dw-bucky-death', gain: 0.3 } },
   dw_chef: { minionPlayed: { def: 'sfx-vo-dw-chef', gain: 0.3 }, death: { def: 'sfx-vo-dw-chef-death', gain: 0.3 } },
   dw_foreman: { minionPlayed: { def: 'sfx-vo-dw-foreman', gain: 0.3 }, death: { def: 'sfx-vo-dw-foreman-death', gain: 0.3 } },
-  dw_gangplank: { minionPlayed: { def: 'sfx-vo-dw-gangplank', gain: 0.3 }, death: { def: 'sfx-vo-dw-gangplank-death', gain: 0.3 } },
+  dw_gangplank: { buffWave: { def: 'gangplank-land-ho', fanOut: 'buffed', inShop: true }, minionPlayed: { def: 'sfx-vo-dw-gangplank', gain: 0.3 }, death: { def: 'sfx-vo-dw-gangplank-death', gain: 0.3 } },
   dw_mountainbond: { minionPlayed: { def: 'sfx-vo-dw-mountainbond', gain: 0.3 }, death: { def: 'sfx-vo-dw-mountainbond-death', gain: 0.3 } },
   dw_sharpshooter: { minionPlayed: { def: 'sfx-vo-dw-sharpshooter', gain: 0.3 }, death: { def: 'sfx-vo-dw-sharpshooter-death', gain: 0.3 } },
   dw_tapkeeper: { minionPlayed: { def: 'sfx-vo-dw-tapkeeper', gain: 0.3 }, death: { def: 'sfx-vo-dw-tapkeeper-death', gain: 0.3 } },
@@ -422,11 +424,11 @@ const CARD_BINDINGS: Record<string, Record<string, { def: string; fanOut?: strin
   gravewarden: { riseGiven: { def: 'rise-beam' } },
   // RUNE HITS (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel spikes
   // animation"): keyed by RUNE id, launched a beat early like Fel Spikes' own Echo.
-  rune_pitchforks: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_imp_legion: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_hellfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_wildfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
-  rune_mirror_sheen: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true } },
+  rune_pitchforks: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } },
+  rune_imp_legion: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } },
+  rune_hellfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'hellfire' } },
+  rune_wildfire: { damage: { def: 'fel-spike', fanOut: 'struck', launchOnDeath: true, scene: 'burnthrough' } },
+  rune_mirror_sheen: { damage: { def: 'ward-tendril', fanOut: 'struck', launchOnDeath: true } },
   b2_armadiyo: { minionPlayed: { def: 'sfx-vo-b2-armadiyo', gain: 0.3 }, death: { def: 'sfx-vo-b2-armadiyo-death', gain: 0.3 } },
   b2_voidmother: { minionPlayed: { def: 'sfx-vo-b2-voidmother', gain: 0.3 }, death: { def: 'sfx-vo-b2-voidmother-death', gain: 0.3 } },
   b2_hawkus: { minionPlayed: { def: 'sfx-vo-b2-hawkus', gain: 0.3 }, death: { def: 'sfx-vo-b2-hawkus-death', gain: 0.3 } },

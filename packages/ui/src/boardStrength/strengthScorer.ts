@@ -34,7 +34,7 @@
  * than `STRENGTH_SLICE_FIGHTS` fights), and a slice the browser had to force while a fight is playing
  * (`deps.hold`) runs nothing.
  */
-import { createStrengthProbe, type BoardSnapshot, type StrengthProbe, type StrengthReference, type StrengthScore } from '@game/sim';
+import { createStrengthProbe, strengthSetOf, type BoardSnapshot, type StrengthSetId, type StrengthProbe, type StrengthReference, type StrengthScore } from '@game/sim';
 import { createOddsStepper, type OddsStepper } from '../oddsStepper';
 
 /** The most fights one uninterruptible step runs (it runs fewer when a fight is slow: about `STRENGTH_STEP_TARGET_MS`). */
@@ -53,7 +53,9 @@ const ASSUMED_JOB_FIGHTS = 160;
 export interface IdleDeadlineLike { didTimeout: boolean; timeRemaining(): number }
 
 export interface StrengthScorerDeps {
-  loadReference(): Promise<StrengthReference>;
+  /** The reference of one Location (R-STRENGTH-SET-01): a game can hold boards of two (Cascades tables seat recorded
+   *  games of The Outskirts too), and each board is scored only against its own. */
+  loadReference(setId: StrengthSetId): Promise<StrengthReference>;
   /** Schedule one idle slice (rIC in the app, a fake in tests). Returns a cancel function. */
   requestSlice(fn: (deadline?: IdleDeadlineLike) => void): () => void;
   /** Schedule one RUSHED slice: as soon as the browser has had a turn (a zero timer in the app). Without it a
@@ -125,9 +127,10 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
   const fightsDone = new Map<number, number>(); // fights of FINISHED jobs, per run
   const rushed = new Set<number>();
   const waiters = new Set<{ seed: number; boardsOnly?: boolean; resolve: () => void }>();
-  let ref: StrengthReference | null = null;
-  let refFailed = false;
-  let refLoading: Promise<void> | null = null;
+  const refs = new Map<StrengthSetId, StrengthReference>();
+  const refsFailed = new Set<StrengthSetId>();
+  const refsLoading = new Set<StrengthSetId>();
+  const refOf = (job: Job): StrengthReference | undefined => refs.get(strengthSetOf(job.board.setId));
   let scheduled = false;
   let scheduledRush = false;
   let cancelScheduled: (() => void) | null = null;
@@ -149,7 +152,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
   };
   /** The job to step next among `jobs`: a board before any carried round (the record waits only for boards). */
   const firstOf = (jobs: Job[]): Job | undefined => jobs.find((j) => j.atRound === undefined) ?? jobs[0];
-  const probeOf = (job: Job): StrengthProbe => (job.probe ??= createStrengthProbe(job.board, ref!, job.atRound));
+  const probeOf = (job: Job): StrengthProbe => (job.probe ??= createStrengthProbe(job.board, refOf(job)!, job.atRound));
   const rushing = (): boolean => !!deps.requestRush && queue.some((j) => rushed.has(j.seed));
 
   /** Take a finished job off the queue and record what it scored (null = unscorable). */
@@ -222,17 +225,21 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     return true;
   };
 
-  /** The reference, or false while it loads (the load reschedules). Null jobs when it cannot load. */
+  /** Is there a job that can run now? Starts loading every reference the queue needs (a load reschedules), and gives up
+   *  on the jobs of one that cannot load. */
   const ready = (): boolean => {
-    if (ref) return true;
-    if (refFailed) {
-      for (const j of queue.splice(0)) markDone(j.seed, keyOf(j.wave, j.atRound));
-      wake();
-      return false;
+    let dropped = false;
+    for (const j of [...queue]) {
+      const set = strengthSetOf(j.board.setId);
+      if (refs.has(set) || refsLoading.has(set)) continue;
+      if (refsFailed.has(set)) { queue.splice(queue.indexOf(j), 1); markDone(j.seed, keyOf(j.wave, j.atRound)); dropped = true; continue; }
+      refsLoading.add(set);
+      deps.loadReference(set).then((r) => { refs.set(set, r); }, () => { refsFailed.add(set); }).finally(() => { refsLoading.delete(set); schedule(); });
     }
-    refLoading ??= deps.loadReference().then((r) => { ref = r; }, () => { refFailed = true; }).finally(() => { refLoading = null; schedule(); });
-    return false;
+    if (dropped) wake();
+    return queue.some(refOf);
   };
+  const runnable = (): Job[] => queue.filter(refOf);
 
   const slice = (deadline?: IdleDeadlineLike): void => {
     scheduled = false;
@@ -243,8 +250,9 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     if ((!deadline || deadline.didTimeout) && deps.hold?.()) { schedule(); return; }
     const run = (): void => {
       let budget = true;
-      while (queue.length > 0 && budget) {
-        const job = firstOf(queue)!;
+      while (budget) {
+        const job = firstOf(runnable());
+        if (!job) break;
         let finished = stepJob(job);
         while (!finished && deadline && !deadline.didTimeout && deadline.timeRemaining() > STRENGTH_YIELD_MS) finished = stepJob(job);
         // One step per timed-out (or deadline-less) slice; otherwise continue into the next board while idle lasts.
@@ -263,7 +271,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
     const run = (): void => {
       const start = now();
       for (;;) {
-        const job = firstOf(queue.filter((j) => rushed.has(j.seed)));
+        const job = firstOf(runnable().filter((j) => rushed.has(j.seed)));
         if (!job) break;
         stepJob(job);
         if (now() - start >= STRENGTH_RUSH_BUDGET_MS) break;
@@ -276,7 +284,9 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
 
   function schedule(): void {
     if (!remoteOff && dispatchRemote()) return; // every job is out with the worker: nothing to run here
-    if (scheduled || queue.length === 0 || refLoading) return;
+    if (scheduled || queue.length === 0) return;
+    // Every job is waiting on a reference that is already loading: its load asks again.
+    if (queue.every((j) => refsLoading.has(strengthSetOf(j.board.setId)))) return;
     scheduled = true;
     scheduledRush = rushing();
     cancelScheduled = scheduledRush ? deps.requestRush!(rushSlice) : deps.requestSlice(slice);
@@ -336,7 +346,7 @@ export function createStrengthScorer(deps: StrengthScorerDeps): StrengthScorer {
       for (const j of queue) {
         if (j.seed !== seed) continue;
         if (j.remote) { doneFights += j.rDone ?? 0; total += j.rTotal ?? ASSUMED_JOB_FIGHTS; continue; }
-        const probe = ref ? probeOf(j) : null;
+        const probe = refOf(j) ? probeOf(j) : null;
         doneFights += probe ? probe.progress() : 0;
         total += probe ? probe.total() : ASSUMED_JOB_FIGHTS;
       }

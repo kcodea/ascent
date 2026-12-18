@@ -1637,7 +1637,7 @@ body.etb-glow-preview .etbwrap:not(.pressed):not(:disabled) .etb-gem {
     drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 236, 120, 1)) drop-shadow(0 0 calc(38 * var(--u)) rgba(255, 210, 70, 1));
 }
 /* THE AURA (owner 2026-12-02: "have it glow with yellow motes floating out (like the glow behind the new tier
-   medallions)"): the Tier 6 medallion aura (`.tieraura`, its glow, additive boost and motes; R-TIER-AURA-01) in yellow,
+   medallions)"): the Tier 6 medallion aura (`.tieraura`, R-TIER-AURA-01) in yellow, still breathing and with its motes,
    seated on the gem cut-out's box behind it. Its sizes are in `--ccw`, so `--ccw` is set to the width that makes the gem
    box the shield's 0.26 card widths. Mounted only while lit; it fades in once. Loops move opacity and transform only. */
 .sumgem .sumgem-aura {
@@ -3508,25 +3508,25 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 .card.compact img.tierbadge.tiershield[data-tstyle="pip"] { width: calc(var(--ccw) * var(--tier-pip-w, 0.26)); aspect-ratio: 320 / 360; }
 /* TIER AURA (owner 2026-12-02, R-TIER-AURA-01): "a faint glow behind the level medallion at level 5, that increases
    at level six with some faint motes that float up, and is amplified and more prismatic (our ancient rarity colors)
-   at tier 7". Modelled on the pack opening: the rip SPILL (an exp falloff of the pack colour around a white-hot core),
-   the sealed pack's breath (Tier 5 / 6 ~3.5 s / 3 s; Ancient 2.3 s) and the rip FLECKS (a soft white-cored speck
-   that fades in, twinkles, drifts as it rises, shrinks to 45% and fades out). The box is the shield's own seat (it
+   at tier 7". Modelled on the pack opening's rip SPILL (an exp falloff of the pack colour around a white-hot core). The box is the shield's own seat (it
    wears the `.tierbadge` seat rules and nudges) behind the shield (z 6 < 7) and, when the shop is frozen, under the
-   ice. PERFORMANCE: every gradient is static; the loops move only opacity and transform. */
+   ice. STATIC (owner 2026-12-16: "Go to static"): held at the middle of the breath it used to have (`--ta-still`), with no
+   motes, no spin and no layer of its own. Moving, it cost about a third of the Shop's late frames (docs/performance.md 3t).
+   Only the Summary gem's copy of this light still breathes and sends motes up (`.sumgem-aura`, below). */
 .card.compact .tierbadge.tieraura {
   background: none; border: none; box-shadow: none; padding: 0; border-radius: 0;
   width: calc(var(--ccw) * 0.26); aspect-ratio: 1010 / 1138; height: auto;
   pointer-events: none; z-index: 6;
-  --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255); --ta-mote: rgb(214 228 255);
-  --ta-lo: 0.5; --ta-hi: 0.78; --ta-breath: 3.5s; --ta-reach: -40%; --ta-mo: 0.5;
+  --ta-body: rgb(153 168 199); --ta-core: rgb(240 247 255);
+  --ta-still: 0.64; --ta-reach: -40%;
 }
-.card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); --ta-mote: rgb(255 226 160); }
-.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-lo: 0.64; --ta-hi: 0.92; --ta-breath: 3s; --ta-reach: -47%; --ta-mo: 0.6; }
+.card.compact .tierbadge.tieraura.gilded { --ta-body: rgb(255 163 41); --ta-core: rgb(255 242 184); }
+.card.compact .tierbadge.tieraura[data-tier="6"] { --ta-still: 0.78; --ta-reach: -47%; }
 .card.compact .tierbadge.tieraura[data-tier="7"] {
   /* white core, PINK body (owner 2026-12-02: "still too bright and lets get more white and pink involved in the glow",
-     "only for tier 7"); the Ancient cyan stays in the ring and the motes */
-  --ta-body: rgb(255 138 222); --ta-core: rgb(255 255 255); --ta-mote: rgb(138 245 255);
-  --ta-lo: 0.42; --ta-hi: 0.62; --ta-breath: 2.3s; --ta-reach: -60%; --ta-mo: 0.9;
+     "only for tier 7"); the Ancient cyan stays in the ring */
+  --ta-body: rgb(255 138 222); --ta-core: rgb(255 255 255);
+  --ta-still: 0.52; --ta-reach: -60%;
 }
 [data-zone="tavern"].frozen .card .tierbadge.tieraura { z-index: 8; }
 .tieraura > i { position: absolute; display: block; pointer-events: none; }
@@ -3536,24 +3536,26 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
     color-mix(in srgb, var(--ta-body) 48%, transparent) 54%, color-mix(in srgb, var(--ta-body) 16%, transparent) 76%, transparent 100%);
   /* the shield covers the inner ~55% of the radius, so the light that SHOWS is the 55-100% band: bright at the shield's
      edge, gone a little past it (owner 2026-12-02: "fade earlier", then "now i cant see the glow around the shield") */
+  opacity: var(--ta-still);
+}
+/* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
+   the light doubles even where the glow's opacity is already 1. */
+.tieraura .ta-boost { mix-blend-mode: plus-lighter; }
+/* THE SUMMARY GEM's copy breathes (one element, only on a finished fight). */
+.sumgem-aura .ta-glow, .sumgem-aura .ta-boost {
   opacity: var(--ta-lo); will-change: opacity;
   animation: tieraura-breathe var(--ta-breath) ease-in-out infinite;
 }
-/* x2 (owner 2026-12-02: "amplify the glow effects by 100% on tiers 5 6 7"): a second, ADDITIVE copy of the glow, so
-   the light doubles even where the glow's opacity is already 1. Static gradient; only its opacity breathes. */
-.tieraura .ta-boost { mix-blend-mode: plus-lighter; }
 @keyframes tieraura-breathe { 0%, 100% { opacity: var(--ta-lo); } 50% { opacity: var(--ta-hi); } }
-/* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a slow-turning prismatic ring of light. */
+/* Tier 7: the Ancient colours (cyan / lilac / pink, `.r-ancient`) as a prismatic ring of light. */
 .tieraura .ta-prism {
   inset: -44%; border-radius: 50%;
   background: conic-gradient(from 0deg, #ffffff, #ff9be6, #ff7ae0, #c9b8ff, #ffffff, #ff9be6, #8af5ff, #ffffff);
   -webkit-mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
   mask-image: radial-gradient(closest-side, transparent 22%, #000 38%, rgb(0 0 0 / 0.3) 56%, transparent 74%);
-  opacity: 0.5; will-change: transform; /* 0.55 -> 1 (x2 pass) -> 0.7 -> 0.5 (owner 2026-12-02: "too bright", twice) */
-  animation: tieraura-spin 11s linear infinite;
+  opacity: 0.5; /* 0.55 -> 1 (x2 pass) -> 0.7 -> 0.5 (owner 2026-12-02: "too bright", twice) */
 }
-@keyframes tieraura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-/* A MOTE: the pack's fleck (white core, soft falloff), rising out of the shield's lower half over ~1.2 shield heights. */
+/* A MOTE (the Summary gem only): the pack's fleck (white core, soft falloff), rising out of the shield's lower half over ~1.2 shield heights. */
 .tieraura .ta-mote {
   left: var(--x); top: 46%; width: calc(var(--ccw) * 0.044); aspect-ratio: 1; margin-left: calc(var(--ccw) * -0.022);
   border-radius: 50%; opacity: 0;
@@ -3562,8 +3564,6 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   will-change: transform, opacity;
   animation: tieraura-rise var(--t) linear var(--d) infinite, tieraura-twinkle var(--t) linear var(--d) infinite;
 }
-.tieraura .ta-mote.c1 { --ta-mote: #c9b8ff; }
-.tieraura .ta-mote.c2 { --ta-mote: #ff7ae0; }
 @keyframes tieraura-rise {
   /* BILLOW then RISE (owner 2026-12-02): out from behind the shield to its side (--s -1 left / +1 right, --o card
      widths), fast at first and easing as it reaches, then up with a sway that keeps it beside the shield. */
@@ -3603,8 +3603,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 /* THE PLATE'S AURA (owner 2026-12-03: "the tier 5 6 and 7 glows are not the right shape to support them"): the box is
    the plate's own box, and the glow is a WIDE ellipse hugging it. Each axis gets its own reach, chosen so the plate
    covers about the same share of the glow's radius (~55%) as the shield does, so the visible band is as even around
-   the plate as it is around the shield. Tier 7's prismatic ring does not spin here (a spinning ellipse would swing);
-   it breathes on opacity instead. Same rule as the shield: static gradients, only opacity / transform move. */
+   the plate as it is around the shield. Static, like the shield's. */
 .card.compact .tierbadge.tieraura[data-tstyle="plate"] {
   width: calc(var(--ccw) * var(--tier-plate-w, 0.76)); aspect-ratio: 600 / 182;
   --ta-reach-v: -0.07; --ta-reach-h: -22%;
@@ -3616,12 +3615,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
 }
 .tieraura[data-tstyle="plate"] .ta-prism {
   inset: calc(var(--ccw) * (var(--ta-reach-v) - 0.02)) calc(var(--ta-reach-h) - 6%);
-  animation: tieraura-breathe var(--ta-breath) ease-in-out infinite; will-change: opacity;
+  opacity: var(--ta-still);
 }
-/* motes leave from the plate's top edge rather than the shield's lower half */
-.tieraura[data-tstyle="plate"] .ta-mote { top: 20%; }
-.tieraura[data-tstyle="plate"] .ta-mote.up { top: 0%; }
-@media (prefers-reduced-motion: reduce) { .tieraura .ta-glow, .tieraura .ta-boost, .tieraura .ta-prism, .tieraura .ta-mote { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sumgem-aura .ta-glow, .sumgem-aura .ta-boost, .sumgem-aura .ta-mote { animation: none; } }
 /* ON A BOARD THERE IS NO TIER BADGE (R-TIER-BADGE-BOARD-01, owner 2026-12-01: "these tier badges do not need to show
    when the unit is played on the board, for both shop and combat phase"). A board minion renders this instead: an
    empty, unpainted box with the shield's size on the shield's seat. Nothing is drawn, but it still has a place on
@@ -4740,6 +4736,10 @@ body.modalup .app { z-index: auto; }
    a repaint every frame of every bounce; the brightness flash is now a STATIC white wash on `::after` whose OPACITY
    animates, and the coloured glow is the `.questbadge-pulse` ring above (also opacity/transform on a static shadow). */
 .questbadge-inner { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 2; }
+/* Mirror Sheen's badge is moved by its own effect (the charge and the kick, R-MIRROR-TENDRIL-FX-01), not the bounce. */
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-inner[data-pulse] { animation: none !important; }
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-inner[data-pulse]::after { animation: none !important; }
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-pulse { display: none; }
 .questbadge-inner[data-pulse]:not([data-pulse="0"]) { animation: questbounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .questbadge-inner[data-pulse]:not([data-pulse="0"])::after {
   content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;

@@ -47,11 +47,34 @@ export interface StrengthReference {
   /** What a drawn fight is worth, 0..1. Absent = 0.5 (the v2 reference: draws count half). The round sets
    *  set 1: a tie counts like a win (owner 2026-12-01: "how many wins or ties"). */
   drawPoints?: number;
+  /** A round with fewer boards than this fights them again, with new dice and the sides swapped, until it has had this
+   *  many (a young Location: Cascades' round 15 has 19 boards). Absent = each board once per `fightsPerRef`. */
+  repeatTo?: number;
   /** Reference boards by wave (keys are wave numbers as strings, JSON-shaped). */
   waves: Record<string, BoardSnapshot[]>;
 }
 
-/** Scores against this reference version are comparable; bump the file (and this) to re-baseline. */
+/**
+ * ONE REFERENCE PER LOCATION (owner 2026-12-17: "only score cascades boards against cascades boards"; R-STRENGTH-SET-01).
+ * A board is only ever fought against boards of its own set, so each set that is scored has its own two files and its
+ * own two versions. A set that is not listed has no reference: its boards are never scored. The SQL names the same
+ * versions per set in `strength_ref_current(set)` / `rounds_ref_current(set)`. A new live Location needs an entry here,
+ * its files (`npm run strength -- refs --set <id>`) and those two functions: `strengthSets.test.ts` fails without them.
+ */
+export const STRENGTH_SETS = {
+  set2: { version: 'set2-v2', rounds: 'set2-rounds-v1' },
+  set5: { version: 'set5-v1', rounds: 'set5-rounds-v1' },
+} as const;
+export type StrengthSetId = keyof typeof STRENGTH_SETS;
+/** The set whose files a board of `setId` is handed. A set with no reference gets Set 2's, which then refuses the board
+ *  (`createStrengthProbe` checks the set), so it scores nothing. */
+export const strengthSetOf = (setId: SetId | null | undefined): StrengthSetId => (setId && setId in STRENGTH_SETS ? setId as StrengthSetId : 'set2');
+/** The reference version a board of `setId` is scored against. */
+export const strengthRefVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].version;
+/** The version of the round sets a board of `setId` is scored against. */
+export const roundSetsVersionOf = (setId: SetId | null | undefined): string => STRENGTH_SETS[strengthSetOf(setId)].rounds;
+
+/** The Outskirts' reference (`STRENGTH_SETS.set2`). Scores against one version are comparable; bump the file (and this) to re-baseline. */
 export const STRENGTH_REF_VERSION = 'set2-v2';
 
 /** The last round reference set2-v2 has boards for. A run's final board is scored against every round after its own
@@ -60,9 +83,9 @@ export const STRENGTH_REF_VERSION = 'set2-v2';
  *  `strength_ref_last_round()`. */
 export const STRENGTH_REF_LAST_ROUND = 15;
 
-/** Lazy: the JSON is its own chunk in the web build. */
-export async function loadStrengthReference(): Promise<StrengthReference> {
-  const mod = await import('./strengthReference.v2.json');
+/** Lazy: each set's JSON is its own chunk in the web build. */
+export async function loadStrengthReference(setId: SetId = 'set2'): Promise<StrengthReference> {
+  const mod = strengthSetOf(setId) === 'set5' ? await import('./strengthReference.set5.v1.json') : await import('./strengthReference.v2.json');
   return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
 }
 
@@ -130,7 +153,7 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
   const scorable = wave !== null && refs.length > 0 && (board.setId ?? 'set1') === ref.setId && (board.minions?.length ?? 0) > 0;
   const perRef = Math.max(1, ref.fightsPerRef);
   const drawPts = typeof ref.drawPoints === 'number' ? ref.drawPoints : 0.5;
-  const total = scorable ? refs.length * perRef : 0;
+  const total = scorable ? Math.max(refs.length, ref.repeatTo ?? 0) * perRef : 0;
   const poolIds = scorable ? poolFor(ref.setId).all.map((c) => c.id) : [];
   const mySide = scorable ? sideFromSnapshot(board, board.tier, poolIds, carriedTo) : null;
   let i = 0;
@@ -140,12 +163,15 @@ export function createStrengthProbe(board: BoardSnapshot, ref: StrengthReference
     for (; i < end; i++) {
       const refIndex = Math.floor(i / perRef);
       const fight = i % perRef;
-      const other = refs[refIndex]!;
+      const lap = Math.floor(refIndex / refs.length); // past the last board: the same boards again (`repeatTo`)
+      const at = refIndex % refs.length;
+      const other = refs[at]!;
       const rng = makeRng(strengthFightSeed(ref.version, wave!, refIndex, fight));
       const otherSide = sideFromSnapshot(other, other.tier, poolIds);
       // Even fights: the scored board on the player side; odd fights: on the enemy side. A reference fought ONCE per
-      // board (the round sets) alternates by reference board instead, so the first-attack edge still evens out.
-      if ((perRef === 1 ? refIndex : fight) % 2 === 0) {
+      // board (the round sets) alternates by reference board instead, so the first-attack edge still evens out;
+      // a repeated board swaps sides each time round.
+      if ((perRef === 1 ? at + lap : fight) % 2 === 0) {
         const r = simulate(opponentBoard(board), opponentBoard(other), rng, CARD_INDEX, mySide!, otherSide);
         points += r.result === 'win' ? 1 : r.result === 'draw' ? drawPts : 0;
       } else {
@@ -219,7 +245,7 @@ export const clampPct = (x: number): number => Math.min(100, Math.max(1, Math.ro
 /** A board's percentile at a reference round, ranked in the matching histogram bucket: its own `poolScore` at its wave,
  *  or its final board's `poolCarried` score at a later round (capped at the last reference round). Null when the
  *  reference version differs, the score is missing, or the bucket is empty. */
-export function boardPctAtRound(board: BoardSnapshot, round: number, hist: StrengthHistogram, ref: string = STRENGTH_REF_VERSION): number | null {
+export function boardPctAtRound(board: BoardSnapshot, round: number, hist: StrengthHistogram, ref: string = strengthRefVersionOf(board.setId)): number | null {
   let raw: number | undefined;
   let bucket: number;
   if (board.wave === round) {
@@ -275,14 +301,16 @@ export const MID_GAME_LAST_ROUND = 9;
 export const ROUND_SET_BOARDS = 100;
 /** The last round that has a set. A final board from a later round is scored as the run's round 15 board. */
 export const ROUND_SETS_LAST_ROUND = 15;
-/** The round sets a score was fought against (bump with the file when the boards are drawn again). */
+/** The Outskirts' round sets (`STRENGTH_SETS.set2.rounds`; bump with the file when the boards are drawn again). */
 export const ROUND_SETS_VERSION = 'set2-rounds-v1';
 
-/** Lazy: the JSON is its own chunk in the web build. */
-export async function loadRoundSets(): Promise<StrengthReference> {
-  const mod = await import('./strengthReference.rounds.v1.json');
+/** Lazy: each set's JSON is its own chunk in the web build. */
+export async function loadRoundSets(setId: SetId = 'set2'): Promise<StrengthReference> {
+  const mod = strengthSetOf(setId) === 'set5' ? await import('./strengthReference.rounds.set5.v1.json') : await import('./strengthReference.rounds.v1.json');
   return ((mod as { default?: unknown }).default ?? mod) as StrengthReference;
 }
+
+const ROUND_VERSIONS: ReadonlySet<string> = new Set(Object.values(STRENGTH_SETS).map((s) => s.rounds));
 
 /** Is `wave` a round Mid Game Strength reads? */
 export const isMidGameRound = (wave: number): boolean => MID_GAME_ROUNDS.includes(wave);
@@ -296,16 +324,16 @@ export const winsOfRaw = (raw: number): number | null => (Number.isFinite(raw) ?
 
 /**
  * One round's score: the fights a board won or tied against the set of round `wave`, out of 100. Null when the
- * score is from another version of the sets, was fought against another round's set than `wave`, or `wave` has no
+ * score is from another version of the sets (`version`; absent = any set's current one), was fought against another round's set than `wave`, or `wave` has no
  * set (a board is never read against another round's 100).
  */
-export function roundWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = ROUND_SETS_VERSION): number | null {
-  if (!score || score.ref !== version || score.wave !== wave || !(wave >= 1 && wave <= ROUND_SETS_LAST_ROUND)) return null;
+export function roundWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version?: string): number | null {
+  if (!score || (version === undefined ? !ROUND_VERSIONS.has(score.ref) : score.ref !== version) || score.wave !== wave || !(wave >= 1 && wave <= ROUND_SETS_LAST_ROUND)) return null;
   return winsOfRaw(score.raw);
 }
 
 /** A Mid Game round score: `roundWinsOf` for a round Mid Game Strength reads (7, 8 or 9), else null. */
-export function midGameWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version: string = ROUND_SETS_VERSION): number | null {
+export function midGameWinsOf(score: Pick<StrengthScore, 'raw' | 'ref' | 'wave'> | null | undefined, wave: number, version?: string): number | null {
   return isMidGameRound(wave) ? roundWinsOf(score, wave, version) : null;
 }
 

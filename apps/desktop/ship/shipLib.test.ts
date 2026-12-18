@@ -264,6 +264,8 @@ describe('the pool re-score decision', () => {
     expect(combatFilesChanged(null)).toEqual([]);
   });
   it('new round sets count: the round scores the medal limits read are fought against them (R-LOBBY-23)', () => {
+    const cascades = ['packages/sim/src/lobby/strengthReference.set5.v1.json', 'packages/sim/src/lobby/strengthReference.rounds.set5.v1.json'];
+    expect(combatFilesChanged(cascades)).toEqual(cascades);
     expect(combatFilesChanged(['packages/sim/src/lobby/strengthReference.rounds.v1.json'])).toEqual(['packages/sim/src/lobby/strengthReference.rounds.v1.json']);
   });
   it('every listed sim file exists (a rename must update the list, or the re-score silently stops covering it)', () => {

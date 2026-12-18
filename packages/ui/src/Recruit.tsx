@@ -367,6 +367,7 @@ import { useDuosViewingClass } from './duosViewing';
 import { finishVersusMatch, useVersusPaused, versusEndCombatPressed, versusMatchEndsAtPress } from './versus/versusStore';
 import { noteSpectatorBeat, overlayMinOf, spectatorFightCovered, spectatorResumePending, spectatorStrikeLanded, spectatorStrikeStarted, takeSpectatorResume, useSpectate } from './versus/spectate';
 import { useReplayStream } from './replay/replayStreamPlayer';
+import { replayFightSpeed } from './replay/replayRate';
 import { notePlayerBeat, tapOdds, tapOverlay, tapSkipCombat } from './versus/spectateTap';
 import { WatchersBadge } from './versus/WatchersBadge';
 import { mateTripleIds } from './versus/mateTriples';
@@ -1616,10 +1617,13 @@ export function Recruit() {
   // Tutorial always plays combat at 1× — a first-time player should watch each effect at its authored pace,
   // never a sped-up blur (and the coaching's Predict/Confirm beats are timed to normal speed).
   const rawCombatSpeed = useGame((s) => s.combatSpeed);
-  const combatSpeed = run.mode === 'tutorial' ? 1 : rawCombatSpeed;
+  // A replayed fight follows the replay's speed menu on top of the viewer's own setting (R-REPLAY-SPEED-01).
+  const replayRate = useGame((s) => s.replaySession?.speed ?? 1);
+  const combatSpeed = replayFightSpeed(run.mode === 'tutorial' ? 1 : rawCombatSpeed, replayRate);
   const combatRampUp = useGame((s) => s.combatRampUp);
   // Tutorial always plays at a flat 1× (see above), so it never ramps either.
-  const rampEnabled = run.mode !== 'tutorial' && combatRampUp;
+  // Nor does a slowed replay: the speed-up would undo the slow motion.
+  const rampEnabled = run.mode !== 'tutorial' && combatRampUp && replayRate >= 1;
   // Keep the combat CSS animations in step with the speed slider. Beat holds divide by combatSpeed but CSS
   // durations are fixed seconds, so at higher speeds an animation outlived the beat that gates it:
   //  - floats were yanked while still fully bright (`floatup` holds opacity 1 until 80%) above ~1.07×;

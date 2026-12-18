@@ -304,4 +304,30 @@ export const MULTIPLIERS_RULES: GameRule[] = [
     currentBehaviour: 'Conforms as of 2026-12-02 (fix/repete-time-ancient). Before, four End of Turn effects fired once whatever Chronos said: Aevor\'s Tempest, Rune of the Coffers, Rune of Shopkeep and Re-Pete\'s Second Hand.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/chronosAllEot.test.ts', 'packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
+  {
+    id: 'R-FX-MULTICAST-DROP-01',
+    title: 'A spell cast again shows a copy of itself come down, once per extra cast',
+    statement:
+      'When a Shop spell you play is cast again where it just landed (Yazzus, a Nimbus charge, Spell Thesis, Mirrorwing, '
+      + 'Crash Course), each extra cast shows a frameless copy of that spell\x27s art, a soft oval the size of the minion, '
+      + 'come down onto the minion or Shop offer it landed on: 1.4 times minion size and lightly blurred at first, minion '
+      + 'sized and sharp as it touches. Then the spell lands again: a soft halo, and the Attack and Health numbers ring. '
+      + 'The minion that casts it again (Mirrorwing, Crash Course) rings as the copy starts down. A spell with no target '
+      + 'drops its copy in the middle of your board, a wide ring rolls out over the row, and it lands again on each minion '
+      + 'it changed, the far ones a little later. Sound: a shimmer as each copy starts down, a glass pop at each landing, '
+      + 'a little higher each time. The first extra cast lands 440 ms after the '
+      + 'first cast and each further one 300 ms later; the spell\x27s own cast effect repeats on those landings. The sim '
+      + 'records one entry per extra cast (RunState.recastFx), so the count is never guessed. A repeat rune\x27s share '
+      + 'keeps the rune cast visual, a cross-target spread keeps its ribbon, and Rubies and Gifts are unchanged.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (Multicast Drop In concept: "Drop in, light", Mostly solid, sound E Reveal, Mirror blue)', quote: 'lock this in and build it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (relayed from Mike on the concept)', quote: 'i just dont like it having the minion frame on it' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts recordRecastFx; packages/sim/src/recruit.ts castWithRuneRepeats / recastOn; packages/ui/src/multicast/dropDraw.ts; packages/ui/src/multicast/dropFx.ts; packages/ui/src/Recruit.tsx (recastFxSeq watcher)' },
+    ],
+    contentIds: ['yazzus', 'd2_mirrorwing'],
+    currentBehaviour: 'Conforms in the Shop as of 2026-12-18 (feat/multicast-drop-in). PARTIAL: an extra cast recorded during End of Turn is stamped endOfTurn and is not shown yet (the default End of Turn player reads spellResolved consequences, which carry no cast-again target); combat has no cast-again signal (a repeated combat cast is a plain spellcast counter event); at most 6 copies show per spot. The Pixi layer sits above the card, so the copy is cut around the Attack and Health badges to keep the numbers readable, as the concept drew them on top.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recastFx.test.ts', 'packages/ui/src/multicast/drop.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

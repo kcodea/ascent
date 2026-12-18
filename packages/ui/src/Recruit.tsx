@@ -301,7 +301,7 @@ import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } 
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shieldGainMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
-import { runRecruitMomentCues, SPELL_RECAST_GAP_MS } from './choreo/recruitCues';
+import { runRecruitMomentCues } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
 import { triggerFxFor } from './choreo/stockTriggerFx';
@@ -384,6 +384,8 @@ import { mateTripleIds } from './versus/mateTriples';
 import { useMateTripleKey } from './versus/useMateTriples';
 import { onPressCue } from './pressCue';
 import { COMBAT_GOLD_FOLD, goldForecastOf, liveCombatGold } from './goldForecast';
+import { playShopRecasts, primeMulticastArt } from './multicast/dropFx';
+import { recastLandMs } from './multicast/dropDraw';
 import { makePrefixFold } from './choreo/prefixFold';
 import { TierGoldControls } from './TierGoldControls';
 
@@ -7673,6 +7675,42 @@ export function Recruit() {
     // Keyed on the seq ONLY (see the fodder watcher above): the array ref changes every action.
   }, [run.starformFxSeq]);
 
+  // A SPELL CAST AGAIN (R-FX-MULTICAST-DROP-01, owner 2026-12-18): each extra resolution the sim recorded this action
+  // (`RunState.recastFx`: the player's own multiplied play, Mirrorwing, Crash Course) brings a copy of the spell's art
+  // down onto the spot it landed. SHOP PHASE ONLY, like the cast preview below. One rAF so the boxes are read after
+  // this commit's layout, once.
+  // A spell with no target lands again on each minion whose numbers it moved: the board's numbers as of the last
+  // action, kept by the small effect after this one (declared after it, so this one reads them first).
+  const prevRecastFxSeq = useSwapRef(run.recastFxSeq ?? 0, swapped);
+  const recastStatsRef = useRef<ReadonlyMap<string, number>>(new Map());
+  useEffect(() => {
+    const seq = run.recastFxSeq ?? 0;
+    if (seq === prevRecastFxSeq.current) return;
+    prevRecastFxSeq.current = seq;
+    if (run.phase !== 'recruit') return;
+    const records = run.recastFx ?? [];
+    const changed = new Set<string>();
+    if (records.some((r) => !r.targetUid)) {
+      for (const c of run.board) if (recastStatsRef.current.get(c.uid) !== c.attack * 65536 + c.health) changed.add(c.uid);
+    }
+    const raf = requestAnimationFrame(() => { playShopRecasts(records, changed); });
+    return () => cancelAnimationFrame(raf);
+    // Keyed on the seq ONLY (see the fodder watcher above): the array ref changes every action.
+  }, [run.recastFxSeq]);
+  useEffect(() => {
+    recastStatsRef.current = new Map(run.board.map((c) => [c.uid, c.attack * 65536 + c.health]));
+  }, [run.board]);
+  // A Shop spell in hand that will cast more than once gets its copy cut ahead (off the frame), so its first drop never
+  // waits on the picture. Most hands have none: then this reads a count or two and does nothing.
+  useEffect(() => {
+    if (run.phase !== 'recruit') return;
+    for (const c of run.hand) {
+      const def = CARD_INDEX[c.cardId];
+      if (def?.spell && !def.ruby && !def.gift && ownCastCount(run, def, c) > 1) primeMulticastArt(def.id);
+    }
+    // Keyed on the hand: the multipliers that decide the count move with it (a play, a buy, a rune).
+  }, [run.hand, run.phase]);
+
   // THE CAST PREVIEW (owner ask 2026-09-23): a spell a RUNE or a MINION cast this action floats its own card
   // preview above the caster for ~2 s (see `castPreview.ts`). Keyed on `run.castFxSeq`, the sim's per-action
   // channel (`RunState.castFx`, stamped by `castSpell` off the recruit cast-actor stack). SHOP PHASE ONLY: an
@@ -9199,7 +9237,9 @@ export function Recruit() {
     // Rounded Spellbook copy that casts twice, Ancient of Time × Hunch) gets one burst per cast.
     const n = def ? ownCastCount(useGame.getState().run, def, card) : 1;
     fn();
-    for (let i = 1; i < n; i++) window.setTimeout(fn, i * 200);
+    // A Shop spell's repeats land as its copies touch down (`multicast/dropDraw`); a Ruby or a Gift has no copy.
+    const dropped = !!def && !def.ruby && !def.gift;
+    for (let i = 1; i < n; i++) window.setTimeout(fn, recastLandMs(i, dropped));
   };
 
   // EDWARD KEG-HANDS watching an Ale: his card plays its "On Watcher" binding (`keghands-watcher-pulse`) as the
@@ -9262,7 +9302,7 @@ export function Recruit() {
       for (const r of recipients) {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
-          { origin: 'cue', startAt: BREATH.land, ...(r.count > 1 ? { rollMs: r.count * SPELL_RECAST_GAP_MS } : {}) });
+          { origin: 'cue', startAt: BREATH.land, ...(r.count > 1 ? { rollMs: recastLandMs(r.count - 1, true) } : {}) /* the last cast lands with its drop (R-FX-MULTICAST-DROP-01) */ });
       }
     }
     // WAKING RIFT: each number starts up as its blue star lands and reaches the full value with the gold one.
@@ -9278,7 +9318,7 @@ export function Recruit() {
       for (const r of recipients) {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
-          { origin: 'cue', startAt: SEED_HOLD_MS, ...(r.count > 1 ? { rollMs: r.count * SPELL_RECAST_GAP_MS } : {}) });
+          { origin: 'cue', startAt: SEED_HOLD_MS, ...(r.count > 1 ? { rollMs: recastLandMs(r.count - 1, true) } : {}) /* the last cast lands with its drop (R-FX-MULTICAST-DROP-01) */ });
       }
     }
     const ctx = {

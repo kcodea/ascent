@@ -498,7 +498,7 @@ let warmed = false;
 export function warmMulticastDrop(): void {
   if (warmed || typeof document === 'undefined') return;
   warmed = true;
-  sfx.warmClips(['fx/reveal-shimmer', 'fx/glass-pop']);
+  sfx.warmClips(['fx/multicast-shimmer', 'fx/glass-pop']);
   setTimeout(() => {
     textures();
     setTimeout(() => {

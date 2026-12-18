@@ -10,6 +10,7 @@
 import { pixiFx } from '../pixiFx';
 import { FireStage, moveCard, type RectLike } from '../felFire/fireStage';
 import { IMP } from '../felFire/fireMesh';
+import { mountGhostImp, type GhostImp, type ImpStats } from './grinImp';
 import { drawFlare, drawGrin, GRIN, GRIN_CARD_W, grinEnd, grinPose, grinStep, type Grinner, type Pt } from './grinDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn; the number still lands on time. */
@@ -144,20 +145,58 @@ export function grin(uid: string, el: Element, from: Pt | null, speed = 1): numb
   return GRIN.hit;
 }
 
-/** An Imp buff with no Imp on the board: the grin alone, on the table beside the giver, toward the middle of the board. One
- *  at a time for each `key` (a side), since nothing on it needs a second one. */
-export function grinAlone(key: string, giver: RectLike, speed = 1): void {
-  if (faces.has(key) || pixiFx.renderer === null || speed > MAX_SPEED || giver.width <= 0) return;
+/** How long the Imp that is not there takes to fade in, how long after the last landing it stays, and to fade out. */
+export const GHOST = { in: 150, stay: 250, out: 200, width: 0.66, off: 0.8 } as const;
+const ghosts = new Map<string, { imp: GhostImp; timers: Array<ReturnType<typeof setTimeout>> }>();
+function dropGhost(key: string): void {
+  const g = ghosts.get(key);
+  if (!g) return;
+  for (const t of g.timers) clearTimeout(t);
+  g.imp.drop();
+  ghosts.delete(key);
+}
+
+/**
+ * An Imp buff with no Imp on the board: a small Imp fades in beside the giver, toward the middle of the board, takes the
+ * grin and the buff, and fades away (the buff is for the next ones). `stats` are an Imp's numbers before and after this
+ * buff; without them the Imp shows no numbers. One at a time for each `key` (a side): another buff while it is up joins it.
+ * If the Imp card cannot be mounted the grin still shows, alone.
+ */
+export function grinAlone(key: string, giver: RectLike, speed = 1, stats?: { before: ImpStats; after: ImpStats }): void {
+  if (pixiFx.renderer === null || speed > MAX_SPEED || giver.width <= 0) return;
+  const up = ghosts.get(key);
+  if (up) {
+    // Joined: the next landing, the new numbers, and the Imp stays for it.
+    const wait = grin(key, up.imp.card, null, speed);
+    for (const t of up.timers) clearTimeout(t);
+    up.timers = [setTimeout(() => stats && up.imp.set(stats.after), wait / speed), setTimeout(() => { up.imp.leave(GHOST.out / speed); ghosts.delete(key); }, (wait + GHOST.stay) / speed)];
+    return;
+  }
+  if (faces.has(key)) return;
   const dir = giver.top + giver.height / 2 > window.innerHeight / 2 ? -1 : 1;
-  const S = mid(giver), play = open(giver.width / GRIN_CARD_W, speed);
-  const imp = add(play, { x: S.x, y: S.y + dir * giver.height * 0.88 }, giver.width * 0.72, S);
-  imp.alone = true;
+  const S = mid(giver), at = { x: S.x, y: S.y + dir * giver.height * GHOST.off };
+  const ghost = mountGhostImp(key, at, giver.width * GHOST.width, giver.height * GHOST.width, stats?.before ?? null, GHOST.in / speed);
+  const play = open(giver.width / GRIN_CARD_W, speed);
+  if (!ghost) {
+    const imp = add(play, { x: S.x, y: S.y + dir * giver.height * 0.88 }, giver.width * 0.72, S);
+    imp.alone = true;
+    faces.set(key, { play, imp });
+    return;
+  }
+  const imp = add(play, at, giver.width * GHOST.width, S);
+  play.cards.push({ el: ghost.card, imp });
   faces.set(key, { play, imp });
+  moveCard(ghost.card, cardFrames(), CARD_MS, speed);
+  ghosts.set(key, { imp: ghost, timers: [
+    setTimeout(() => stats && ghost.set(stats.after), GRIN.hit / speed),
+    setTimeout(() => { ghost.leave(GHOST.out / speed); ghosts.delete(key); }, (GRIN.hit + GHOST.stay) / speed),
+  ] });
 }
 
 /** End every grin now: a seek, a reset, the hard stop. */
 export function clearGrins(): void {
   for (const p of [...live]) p.end();
+  for (const k of [...ghosts.keys()]) dropGhost(k);
   faces.clear();
 }
 

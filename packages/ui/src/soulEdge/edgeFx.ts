@@ -8,6 +8,7 @@
 import { pixiFx } from '../pixiFx';
 import { SOUL } from '../felFire/fireMesh';
 import { FireStage, moveCard } from '../felFire/fireStage';
+import { toScreen } from '../stage';
 import { EDGE, EDGE_CARD_W, type Edged, drawEdge, edgeKick } from './edgeDraw';
 
 /** Above this playback speed (a Skip) nothing is drawn; the numbers still land. */
@@ -69,13 +70,32 @@ function open(scale: number, speed: number): Play {
 }
 
 /**
+ * Where the card RESTS, in screen px, read once as the blades start. A minion just played is still sliding in from where
+ * it was let go (a translate) and may be hover-enlarged (a scale), so its drawn box is not its slot: the blades went up
+ * where the card had been dropped and the minion itself got none (owner 2026-12-18). The slot comes from layout
+ * (`offset*`, which a transform does not move), and the card's own box is carried over by its place INSIDE the unit, which
+ * a translate and a scale leave unchanged. With no transform (combat, a card at rest) this is the plain rect.
+ */
+export function settledRect(unit: Element, card: Element): { left: number; top: number; width: number; height: number } {
+  const c = card.getBoundingClientRect(), u = unit as HTMLElement, parent = u.offsetParent as HTMLElement | null;
+  if (typeof getComputedStyle !== 'function' || !parent) return c;
+  const t = getComputedStyle(u).transform;
+  if (t === 'none' || t === '') return c;
+  const live = u.getBoundingClientRect(), p = parent.getBoundingClientRect();
+  if (live.width <= 0 || live.height <= 0) return c;
+  const w = toScreen(u.offsetWidth), h = toScreen(u.offsetHeight), left = p.left + toScreen(u.offsetLeft), top = p.top + toScreen(u.offsetTop);
+  const kx = w / live.width, ky = h / live.height;
+  return { left: left + (c.left - live.left) * kx, top: top + (c.top - live.top) * ky, width: c.width * kx, height: c.height * ky };
+}
+
+/**
  * Draw the blades on one Undead. `el` = its card on screen. Returns how long from now its number goes up (ms, at this
  * speed), or -1 when nothing is drawn.
  */
 export function soulEdge(el: Element, speed = 1): number {
   const rate = Number.isFinite(speed) && speed > 0 ? speed : 1;
   if (pixiFx.renderer === null || rate > MAX_SPEED) return -1;
-  const card = el.querySelector('.card') ?? el, r = card.getBoundingClientRect();
+  const card = el.querySelector('.card') ?? el, r = settledRect(el, card);
   if (r.width <= 0) return -1;
   const play = open(r.width / EDGE_CARD_W, rate), x = (r.left + r.width / 2) / play.scale, y = (r.top + r.height / 2) / play.scale;
   let from = play.t;

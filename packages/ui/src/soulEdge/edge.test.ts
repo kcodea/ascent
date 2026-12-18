@@ -20,7 +20,7 @@ import { CARD_INDEX } from '@game/content';
 import { FireBuf, MAX_PICTURES } from '../felFire/fireMesh';
 import { isSoulBuff, isUndeadCard, raisesUndeadAura, soulsInShop } from '../choreo/undeadAura';
 import { EDGE, type Edged, drawEdge, edgeKick } from './edgeDraw';
-import { clearEdges, edgesLive, soulEdge, soulEdges } from './edgeFx';
+import { clearEdges, edgesLive, settledRect, soulEdge, soulEdges } from './edgeFx';
 
 const tick = (dt: number): void => { for (const fn of [...fx.ticks]) fn(dt); };
 const run = (ms: number): void => { for (let t = 0; t < ms; t += 16) tick(16); };
@@ -106,6 +106,33 @@ describe('playing the Soul Edge', () => {
     clearEdges();
     expect(edgesLive()).toBe(0);
     expect(fx.layers).toBe(0);
+  });
+});
+
+describe('a minion just played (owner 2026-12-18)', () => {
+  const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+  const played = (transform: string): { unit: HTMLElement; card: HTMLElement } => {
+    const row = document.createElement('div'), unit = document.createElement('div'), card = document.createElement('div');
+    row.append(unit); unit.append(card); document.body.append(row);
+    // The slot: 100x120 at (300,400) in the row. The unit is drawn where it was let go, 260 right and 190 up, at 1.25x.
+    row.getBoundingClientRect = () => rect(0, 0, 1000, 600);
+    Object.defineProperties(unit, { offsetParent: { value: row }, offsetLeft: { value: 300 }, offsetTop: { value: 400 }, offsetWidth: { value: 100 }, offsetHeight: { value: 120 } });
+    unit.style.transform = transform;
+    const k = transform ? 1.25 : 1, dx = transform ? 260 : 0, dy = transform ? -190 : 0;
+    unit.getBoundingClientRect = () => rect(300 + dx - 50 * (k - 1), 400 + dy - 60 * (k - 1), 100 * k, 120 * k);
+    // The card is the middle 80x100 of the unit.
+    card.getBoundingClientRect = () => { const u = unit.getBoundingClientRect(); return rect(u.left + 10 * k, u.top + 10 * k, 80 * k, 100 * k); };
+    return { unit, card };
+  };
+  it('the blades go on its slot, not where the card was let go', () => {
+    const { unit, card } = played('translate(260px, -190px) scale(1.25)');
+    const r = settledRect(unit, card);
+    expect(r.left).toBeCloseTo(310, 3); expect(r.top).toBeCloseTo(410, 3);
+    expect(r.width).toBeCloseTo(80, 3); expect(r.height).toBeCloseTo(100, 3);
+  });
+  it('a card at rest is read as drawn', () => {
+    const { unit, card } = played('');
+    expect(settledRect(unit, card)).toMatchObject({ left: 310, top: 410, width: 80, height: 100 });
   });
 });
 

@@ -467,15 +467,15 @@ const FANOUT_BINDINGS: Record<string, { def: string; fanOut: string }> = {
 };
 
 /** Kind bindings that carry an `sfx`. Stat-milestone tiers 1-5 (a badge crossing a fixed Attack/Health value)
- *  all reuse the rune-arrival beat — the same `rune-select-implosion` def and `runeSelectImplosion` sound — so a
+ *  play Lock In (`milestone-lock-in`, owner 2026-12-18, R-MILESTONE-LOCKIN-01) with the rune-arrival sound, so a
  *  milestone celebration reads like a rune landing in its slot (owner ask 2026-09-15). The per-tier FRAME art is
  *  separate (public/frames/milestone-*.webp); the def here is the burst, not the frame. */
 const SFX_BINDINGS: Record<string, { def: string; sfx: string }> = {
-  statMilestone1: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
-  statMilestone2: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
-  statMilestone3: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
-  statMilestone4: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
-  statMilestone5: { def: 'rune-select-implosion', sfx: 'runeSelectImplosion' },
+  statMilestone1: { def: 'milestone-lock-in', sfx: 'runeSelectImplosion' },
+  statMilestone2: { def: 'milestone-lock-in', sfx: 'runeSelectImplosion' },
+  statMilestone3: { def: 'milestone-lock-in', sfx: 'runeSelectImplosion' },
+  statMilestone4: { def: 'milestone-lock-in', sfx: 'runeSelectImplosion' },
+  statMilestone5: { def: 'milestone-lock-in', sfx: 'runeSelectImplosion' },
 };
 
 /** Melee hits by the attacker's Attack badge tier — pink / purple / blue (owner 2026-09-24; kept on with the hit clatter,

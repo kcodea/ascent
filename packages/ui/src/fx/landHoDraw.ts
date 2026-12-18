@@ -77,11 +77,13 @@ export class LandHoQuads {
   quads = 0;
   private drawn = 0;
   private k = 1;
+  private palette = 0;
   private readonly px = new Float32Array(MAX_ARC_POINTS + 1);
   private readonly py = new Float32Array(MAX_ARC_POINTS + 1);
   private readonly pw = new Float32Array(MAX_ARC_POINTS + 1);
 
-  reset(k: number): void { this.quads = 0; this.k = k; }
+  /** `palette` picks the colours from the shader's table (`primitives/landHo.ts`): 0 is Dwarf gold. */
+  reset(k: number, palette = 0): void { this.quads = 0; this.k = k; this.palette = palette; }
 
   /** Collapse whatever the previous frame drew past this one's end. Returns how many floats changed. */
   finish(): number {
@@ -96,7 +98,7 @@ export class LandHoQuads {
     const d = this.data;
     const o = (this.quads * 4 + i) * FLOATS_PER_VERTEX;
     d[o] = x * this.k; d[o + 1] = y * this.k; d[o + 2] = u; d[o + 3] = v;
-    d[o + 4] = kind; d[o + 5] = heat; d[o + 6] = alpha; d[o + 7] = add;
+    d[o + 4] = kind + this.palette * 8; d[o + 5] = heat; d[o + 6] = alpha; d[o + 7] = add;
     d[o + 8] = seed; d[o + 9] = a; d[o + 10] = b; d[o + 11] = c;
   }
 
@@ -134,8 +136,9 @@ export class LandHoQuads {
     this.shape(LEAF, x + (Math.cos(ang) * len) / 2, y + (Math.sin(ang) * len) / 2, len / 2, w, ang, heat, alpha, 0.05, seed, bend);
   }
 
-  /** A brush stroke that follows the card's own oval, centred on (cx, cy), `r` rims out, from angle a0 to a1. */
-  arc(cx: number, cy: number, r: number, a0: number, a1: number, w: number, heat: number, alpha: number, erode: number, seed: number, flow: number): void {
+  /** A brush stroke that follows the card's own oval (or the `rx` by `ry` one given), centred on (cx, cy), `r` rims out,
+   *  from angle a0 to a1. */
+  arc(cx: number, cy: number, r: number, a0: number, a1: number, w: number, heat: number, alpha: number, erode: number, seed: number, flow: number, rx = RX, ry = RY): void {
     if (alpha <= 0.003 || w <= 0.05) return;
     const sweep = Math.abs(a1 - a0);
     const n = Math.max(6, Math.min(MAX_ARC_POINTS, Math.ceil(sweep * 5)));
@@ -143,8 +146,8 @@ export class LandHoQuads {
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       const a = lerp(a0, a1, u);
-      px[i] = cx + Math.cos(a) * RX * r;
-      py[i] = cy + Math.sin(a) * RY * r;
+      px[i] = cx + Math.cos(a) * rx * r;
+      py[i] = cy + Math.sin(a) * ry * r;
       pw[i] = w * Math.pow(Math.sin(Math.PI * Math.min(0.985, 0.02 + u * 0.96)), 0.7) + 0.6;
     }
     let lnx = 0;

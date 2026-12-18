@@ -27,7 +27,7 @@ import { resolveMech } from './mechIcon';
 import type { GrantedTrigger } from './grantedTriggers';
 import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionSrc } from './mechMedallion';
 import { epicMedallionSrc, isEpicUnit } from './epicMedallion';
-import { crossedUp, tierOf } from './choreo/statMilestones';
+import { tierOf, wornTier } from './choreo/statMilestones';
 import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
 import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
@@ -460,6 +460,51 @@ export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): Ca
   card.artUrl !== undefined || card.skinArt !== undefined ? card : { ...card, skinArt: scopeSkin ?? '' };
 
 /**
+ * The milestone frame a badge WEARS, and the medallion's flight when it reaches a new one (R-MILESTONE-LOCKIN-01).
+ *
+ * The frame follows the number the player can SEE, not the settled stat: while a roll or an effect still withholds a
+ * buff, the badge keeps its old frame, and it reaches the milestone on the same beat as the number, in every phase. A
+ * jump over several milestones flies once, straight to the last. Each milestone flies once per badge on screen: a stat
+ * that is knocked down and buffed back over the same line mid-fight only swaps its frame.
+ *
+ * It decides in a MICROTASK, after React has settled the commit: a Shop buff first commits its final number and only
+ * then is the hold placed (`Card`'s own layout effect runs after this child's), so deciding in the layout effect would
+ * fly on a number nobody has seen. A microtask still runs before the browser paints.
+ */
+function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, screen, fight }: {
+  popRef: RefObject<HTMLSpanElement>;
+  stat: 'attack' | 'health';
+  uid?: string;
+  cardId: string | null;
+  shown: number;
+  settled: number;
+  text: string;
+  screen: string;
+  fight: boolean;
+}): number {
+  const key = `${uid ?? ''}|${screen}`;
+  const was = useRef({ key, tier: settled, best: settled, text });
+  // A component taken over by another unit (or another screen's card) wears that unit's frame with no ceremony.
+  const worn = uid === undefined || was.current.key !== key ? settled : wornTier(stat, shown, settled, was.current.tier);
+  const now = useRef({ key, worn, text });
+  useLayoutEffect(() => {
+    now.current = { key, worn, text };
+    queueMicrotask(() => {
+      const w = was.current;
+      const n = now.current;
+      if (w.key !== n.key) { was.current = { key: n.key, tier: n.worn, best: n.worn, text: n.text }; return; }
+      const from = { tier: w.tier, text: w.text };
+      const up = n.worn > w.best;
+      was.current = { key: n.key, tier: n.worn, best: Math.max(w.best, n.worn), text: n.text };
+      const badge = popRef.current;
+      if (!up || uid === undefined || !badge || settledQuietly(uid)) return;
+      fireStatMilestone({ cardId, stat, badge, tier: n.worn, from: from.tier, fromText: from.text, speed: fight ? useGame.getState().combatSpeed : 1 });
+    });
+  }, [key, worn, text, popRef, stat, uid, cardId, fight]);
+  return worn;
+}
+
+/**
  * ONE STAT BADGE (plate + number), and the only thing that re-renders while a number rolls (R-PERF-STAT-ROLL-01).
  *
  * A stat change can be WITHHELD from the badge until an effect delivers it (see `fx/statHold.ts`): the cue holds the
@@ -474,9 +519,10 @@ export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): Ca
  * an AUTHORED `react` layer sets `reel` by hand in a def, and a mid-roll frame may overshoot, but it may not print a
  * negative stat.
  */
-const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, screen, popRef }: {
+const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floor, ms, screen, fight, popRef }: {
   stat: 'attack' | 'health';
   uid?: string;
+  cardId: string | null;
   /** The unit's TRUE current value (`card.attack` / `card.health`). */
   value: number;
   base?: number;
@@ -484,7 +530,9 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
   /** Milestone tier of the SETTLED stat (0 = no frame disc). */
   ms: number;
   screen: string;
-  /** Owned by `Card`: the milestone FX and the crossing burst measure this element. */
+  /** In a fight: a milestone plays at the fight's speed. */
+  fight: boolean;
+  /** Owned by `Card`: the milestone FX measures this element. */
   popRef: RefObject<HTMLSpanElement>;
 }) {
   const heldNow = useSyncExternalStore(subscribeStatHolds, () => (uid ? heldFor(uid)?.[stat] ?? 0 : 0), () => 0);
@@ -494,12 +542,13 @@ const StatBadge = memo(function StatBadge({ stat, uid, value, base, floor, ms, s
   const text = formatStat(shown);
   // Each badge pops independently, so a buff that only moves attack leaves the health badge alone.
   useBadgePop(popRef, shown, screen, uid);
+  const worn = useWornMilestone({ popRef, stat, uid, cardId, shown, settled: ms, text, screen, fight });
   const short = stat === 'attack' ? 'atk' : 'hp';
   return (
-    <span ref={popRef} data-milestone={ms} className={`badge ${short}${statCls(shown, base, floor)}`}>
-      {ms >= 1 && <span className="msglow" aria-hidden="true" />}
-      {ms >= 1 && <span className="mstint" aria-hidden="true" />}
-      {ms >= 1 && <FadeImg className="msframe" src={msFrameSrc(short, ms)} alt="" aria-hidden="true" />}
+    <span ref={popRef} data-milestone={worn} data-ms-wait={worn < ms ? '' : undefined} className={`badge ${short}${statCls(shown, base, floor)}`}>
+      {worn >= 1 && <span className="msglow" aria-hidden="true" />}
+      {worn >= 1 && <span className="mstint" aria-hidden="true" />}
+      {worn >= 1 && <FadeImg className="msframe" src={msFrameSrc(short, worn)} alt="" aria-hidden="true" />}
       <span className="plate" aria-hidden="true" />
       <span className="value" data-fit={statFit(text)}>{text}</span>
     </span>
@@ -741,21 +790,7 @@ export const Card = memo(function Card({
     // NO local loop and no failsafe timer. `fx/statHold.ts` owns the clock for every hold no effect claimed
     // — one rAF for the whole board instead of one per card, and it survives this card unmounting mid-roll.
     // Its schedule-aware TTL is what force-delivers a hold nobody finished.
-
-    // Milestone celebration: fire the per-tier def when a badge crosses a fixed value tier UPWARD. Guarded by
-    // the same conditions as the roll above — a real stat change on a uid-bearing (recruit) surface, never on
-    // spawn (prev.uid !== uid returned already) — so it is shop/hand-only for free and combat-ready via Unit.
-    const atkTier = crossedUp('attack', prev.attack, card.attack);
-    const hpTier = crossedUp('health', prev.health, card.health);
-    if (atkTier !== null) {
-      const r = atkPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'attack', atkTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-    if (hpTier !== null) {
-      const r = hpPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'health', hpTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-  }, [uid, screen, card.attack, card.health, autoRoll, card.cardId]);
+  }, [uid, screen, card.attack, card.health, autoRoll]);
 
   // Milestone tier of each SETTLED stat (0 = below the first threshold → no frame; 1..5 → a frame disc). Drives
   // the badge frame art AND the data-milestone attribute below.
@@ -1470,8 +1505,8 @@ export const Card = memo(function Card({
             {/* Stat badges — three nodes each so FX can target them separately (docs/fx-vocabulary.md):
                 the `.badge` wrapper seats the pair, `.plate` is the shape, `.value` is the digit. Plate and
                 value are SIBLINGS, not nested, so the plate can scale without dragging the number. */}
-            <StatBadge stat="attack" uid={uid} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
-            <StatBadge stat="health" uid={uid} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
+            <StatBadge stat="attack" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
+            <StatBadge stat="health" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
             {/* mechanic medallion — the card's primary mechanic glyph, eclipsing the arch's base centre. Rendered
                 ONLY when a mechanic resolves: no icon → no gem at all (owner ask 2026-09-22), never an empty circle.
                 Epic units wear the epic badge INSTEAD of a mechanic gem, so suppress the gem for them (owner ask

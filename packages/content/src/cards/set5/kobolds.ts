@@ -53,7 +53,7 @@ export const SET5_KOBOLDS: CardDef[] = [
   {
     // LAPIDARY: Equip Loupe (2 Gold): every PLAIN Ruby in your hand becomes a Special Ruby (each drawn separately, its
     // strength kept). Gilded: the same, then one more Special Ruby (doubling a "become" makes no sense),
-    // and it costs 1 Gold, not 2 (`gildedCost`, owner 2026-12-17).
+    // it costs 1 Gold, not 2 (`gildedCost`), and it has 2 charges each turn (`gildedCharges`; both owner 2026-12-17).
     id: 'k_lapidary',
     name: 'Lapidary',
     tribe: 'kobold',
@@ -63,7 +63,7 @@ export const SET5_KOBOLDS: CardDef[] = [
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'loupe' } }],
     text: '**Equip Loupe (2):** the **Rubies** in your hand become **Special Rubies**.',
-    goldenText: '**Equip Loupe (1):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**.',
+    goldenText: '**Equip Loupe (1):** the **Rubies** in your hand become **Special Rubies**. Get a **Special Ruby**. Can be used **twice** per turn.',
   },
   {
     // LITTLE BATTY (owner balance 2026-12-11): the Tier 5 4/9 that takes Gem Bastion's place in the Shop. Quest: 12

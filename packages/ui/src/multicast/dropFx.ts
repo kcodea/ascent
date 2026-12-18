@@ -160,7 +160,7 @@ class Run {
   end(): void {
     if (this.at > this.most) this.most = this.at;
     for (let i = this.at; i < this.shown; i++) this.list[i]!.visible = false;
-    this.shown = this.at;
+    this.shown = Math.min(this.at, this.list.length); // the warm-up's dry run counts sprites that are not made yet
     this.at = 0;
   }
   /** Grow to `n` sprites now, so a play never grows mid-flight. */

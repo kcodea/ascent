@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import { combatSide, makeRng, simulate, type CombatEvent } from '@game/core';
 import { canPlayDefs, playDef } from './playDef';
-import { playCombatSpellCastFx, playRecordedCastFx, playSpellCastFx, sideCameraFromRows } from './spellCastFx';
+import { castFxTravels, clearWaitingCastFx, playCombatSpellCastFx, playRecordedCastFx, playSpellCastFx, releaseCastFx, sideCameraFromRows } from './spellCastFx';
 import { castFxReplacesTendril, spellCastFxFor } from '../choreo/bindings';
 import { groupBuffCasts } from '../choreo/channels/buffCast';
 import { runRecruitMomentCues } from '../choreo/recruitCues';
@@ -50,12 +50,12 @@ function runScore(events: CombatEvent[], player: readonly { uid: string; cardId:
     cardIds: new Map(player.map((m) => [m.uid, m.cardId] as [string, string])) } as Record<string, unknown>, {
     get: (t, k: string) => (k in t ? t[k] : noop),
   });
-  for (const m of compileMoments(events)) runMomentCues(m, ctx as never);
+  for (const m of compileMoments(events)) { runMomentCues(m, ctx as never); releaseCastFx('growth'); } // …and its buffs land
   vi.runAllTimers();
   return events.filter((e) => e.type === 'sc' && typeof e.spellId === 'string').length;
 }
 
-beforeEach(() => { mockPlayDef.mockClear(); vi.mocked(canPlayDefs).mockReturnValue(true); });
+beforeEach(() => { mockPlayDef.mockClear(); vi.mocked(canPlayDefs).mockReturnValue(true); clearWaitingCastFx(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the per-spell cast binding', () => {
@@ -147,6 +147,26 @@ describe('combat Growth from its dedicated casters (the arena castRepeat path)',
       { type: 'sc', source: 'X', text: 'narration' },
     ] as CombatEvent[]);
     expect(playCombatSpellCastFx(casts)).toBe(2);
+  });
+
+  it('a cast effect that travels (Growth\'s seeds) waits for its buffs, then every waiting cast starts at once (R-GROWTH-SEEDS-01)', () => {
+    expect(castFxTravels('growth')).toBe(true);
+    expect(castFxTravels('sparkplug')).toBe(false);
+    const two = [{ source: 'FC', spellId: 'growth' }, { source: 'FC', spellId: 'growth' }];
+    playCombatSpellCastFx(two);
+    expect(plays('growth-effect'), 'announced at the start of the wind-up: nothing yet').toHaveLength(0);
+    expect(releaseCastFx('growth')).toBe(2);
+    expect(plays('growth-effect')).toHaveLength(2);
+    expect(releaseCastFx('growth'), 'each cast starts once').toBe(0);
+    // The buffs came first in the same moment (the cues ran in the other order): the cast starts as it is announced.
+    playCombatSpellCastFx(two.slice(0, 1));
+    expect(plays('growth-effect')).toHaveLength(3);
+    // A seek or the end of the fight forgets a cast still waiting.
+    clearWaitingCastFx();
+    playCombatSpellCastFx(two);
+    clearWaitingCastFx();
+    expect(releaseCastFx('growth')).toBe(0);
+    expect(plays('growth-effect')).toHaveLength(3);
   });
 });
 
@@ -247,7 +267,7 @@ describe('an ENEMY caster\'s board-wide cast effect plays on the enemy\'s board'
       cardIds: new Map<string, string>(), sideOf: (uid: string) => sides.get(uid) ?? null } as Record<string, unknown>, {
       get: (t, k: string) => (k in t ? t[k] : noop),
     });
-    for (const m of compileMoments(events)) runMomentCues(m, ctx as never);
+    for (const m of compileMoments(events)) { runMomentCues(m, ctx as never); releaseCastFx('growth'); }
     vi.runAllTimers();
   }
   const fight = (fatecarverSide: 'player' | 'enemy') => {
@@ -294,6 +314,7 @@ describe('an ENEMY caster\'s board-wide cast effect plays on the enemy\'s board'
     body.setAttribute('data-uid', 'e-fc');
     rows[1]!.firstElementChild!.appendChild(body);
     expect(playCombatSpellCastFx([{ source: 'e-fc', spellId: 'growth' }])).toBe(1);
+    releaseCastFx('growth');
     expect((plays('growth-effect')[0]![1] as { camera: unknown }).camera).toEqual({ x: camera().x, y: camera().y - 450 });
   });
 });

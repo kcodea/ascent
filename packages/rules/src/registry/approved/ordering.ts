@@ -697,6 +697,26 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragonBreath/breath.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-GROWTH-SEEDS-01',
+    title: 'Growth throws seeds from whatever cast it into the Attack and Health of every minion it buffs, and the stats go up as they land',
+    statement:
+      'Each time Growth is cast, glowing seeds leave whatever cast it: the spot where the player let go of the spell, the minion '
+      + 'that cast it, or the rune that cast it. Two seeds fly to every minion on the caster\'s side, one into its Attack and one '
+      + 'into its Health, and the stats go up as they land. It plays for every cast, in the Shop, at End of Turn and in combat, '
+      + 'the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Growth concept page (Seeds)', quote: 'Seeds is cool for growth' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on where the seeds start', quote: 'for a hand cast make it come from the players mouse when they release the spell? If it\'s like a Tara in combat, have it come from the Tara etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'Build the growth animation' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts; packages/ui/src/growthSeeds/seedFx.ts; packages/ui/src/fx/playDef.ts (playSeeds)' },
+    ],
+    contentIds: ['growth'],
+    currentBehaviour: 'From 2026-12-17 (feat/growth-seeds). The numbers start at 330 ms at 1x. Other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-ECHO-LAUNCH-02',
     title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
     statement:

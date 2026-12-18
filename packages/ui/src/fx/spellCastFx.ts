@@ -197,7 +197,9 @@ function unitCentre(uid: string | null | undefined): Point | null {
 
 /** A MINION'S cast, the spell's own effect: the single play (`playSpellCastFx`), or a no-buff row at its body. */
 export function playMinionSpellCastFx(spellId: string, uid: string | null | undefined): boolean {
-  if (playSpellCastFx(spellId)) return true;
+  // Growth's seeds leave the minion that cast them (R-GROWTH-SEEDS-01); every other single effect keeps the board's middle.
+  const body = spellCastFxFor(spellId)?.def === 'growth-effect' ? unitCentre(uid) : null;
+  if (playSpellCastFx(spellId, body ? { anchors: { source: body, target: body, cursor: body }, uid: uid ?? null } : {})) return true;
   return playCastAtSource(spellId, unitCentre(uid), uid ?? null);
 }
 
@@ -289,6 +291,41 @@ function domSideOf(uid: string): CastSide | null {
   return null;
 }
 
+/** A cast effect that TRAVELS to the minions it buffs (Growth's seeds) leaves when the buffs do, so its numbers can go
+ *  up as it lands (R-GROWTH-SEEDS-01). Every other single effect plays the moment the cast is announced. */
+export const castFxTravels = (spellId: string | null | undefined): boolean => spellCastFxFor(spellId)?.def === 'growth-effect';
+
+/** Combat's travelling casts, waiting for their buffs: the announcement comes at the start of a wind-up, the buffs at its top. */
+const waiting = new Map<string, Array<{ play: () => void; timer: ReturnType<typeof setTimeout> }>>();
+const releasedAt = new Map<string, number>();
+/** A cast whose buffs never came (nothing on screen to buff, a seek) is dropped after this long. */
+const WAIT_MS = 4000;
+/** A buff that arrives this soon before its cast's announcement (same moment, cues in the other order) still starts it. */
+const SAME_MOMENT_MS = 40;
+
+function holdForBuffs(spellId: string, play: () => void): void {
+  if (performance.now() - (releasedAt.get(spellId) ?? -Infinity) < SAME_MOMENT_MS) { play(); return; }
+  const list = waiting.get(spellId) ?? [];
+  waiting.set(spellId, list);
+  const entry = { play, timer: setTimeout(() => { const at = list.indexOf(entry); if (at >= 0) list.splice(at, 1); }, WAIT_MS) };
+  list.push(entry);
+}
+
+/** The buffs of a travelling cast are landing NOW: start every cast of that spell that was waiting. Returns how many. */
+export function releaseCastFx(spellId: string | null | undefined): number {
+  if (!spellId || !castFxTravels(spellId)) return 0;
+  releasedAt.set(spellId, performance.now());
+  const list = waiting.get(spellId)?.splice(0) ?? [];
+  for (const e of list) { clearTimeout(e.timer); e.play(); }
+  return list.length;
+}
+
+/** Forget every waiting cast: a seek, a reset, the end of a fight. */
+export function clearWaitingCastFx(): void {
+  for (const list of waiting.values()) for (const e of list.splice(0)) clearTimeout(e.timer);
+  releasedAt.clear();
+}
+
 /** The camera for a combat cast by `side` (`sideCameraFromRows` on the live rows). */
 export function combatCastCamera(side: CastSide): Point {
   const camera = viewportCentre();
@@ -310,7 +347,8 @@ export function playCombatSpellCastFx(casts: readonly CombatSpellCast[], sideOf?
       const k = perRune.get(runeId) ?? 0;
       perRune.set(runeId, k + 1);
       const bound = spellCastFxFor(c.spellId) !== null;
-      if (playRuneSpellCastFx(c.spellId, runeId, bound ? { anchors: anchorsForUnits(c.source, c.source), uid: c.source } : {}, k * gap)) played++;
+      const go = (): boolean => playRuneSpellCastFx(c.spellId, runeId, bound ? { anchors: anchorsForUnits(c.source, c.source), uid: c.source } : {}, k * gap);
+      if (castFxTravels(c.spellId)) { holdForBuffs(c.spellId, go); played++; } else if (go()) played++;
       continue;
     }
     if (spellCastFxFor(c.spellId) === null) {
@@ -320,6 +358,7 @@ export function playCombatSpellCastFx(casts: readonly CombatSpellCast[], sideOf?
     }
     const side = c.side ?? sideOf?.(c.source) ?? domSideOf(c.source) ?? 'player';
     const camera = side === 'enemy' ? combatCastCamera('enemy') : null;
+    if (castFxTravels(c.spellId)) { holdForBuffs(c.spellId, () => { playSpellCastFx(c.spellId, { anchors: anchorsForUnits(c.source, c.source), uid: c.source, camera }); }); played++; continue; }
     if (playSpellCastFx(c.spellId, { anchors: anchorsForUnits(c.source, c.source), uid: c.source, camera })) played++;
   }
   return played;

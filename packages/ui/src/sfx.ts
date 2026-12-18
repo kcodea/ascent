@@ -2045,6 +2045,17 @@ export const sfx = {
       g.linearRampToValueAtTime(to, now + 0.02);
     }, { offset: 0.13, duration: 2 });
   },
+  // GROWTH's seeds (R-GROWTH-SEEDS-01): the throw, a shimmer in flight, and two rising pops as they land. The mix the owner
+  // heard on the concept page. One per burst, like every spell cast (`spellCastSoundAllowed` decides at the call).
+  growthSeeds: () => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', delay, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0.04, 0.7, 1.5);
+    at('fx/quest-shimmer', 0.1, 0.5, 1.3);
+    at('fx/glass-pop', 0.315, 0.5, 0.85);
+    at('fx/glass-pop', 0.36, 0.45, 1.06);
+  },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic

@@ -1,7 +1,7 @@
 import { playRosslerHealFx } from './rosslerHeal/rosslerHealFx'; // Rossler's Handsome restoration
 import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { playCastFanOutBuffFx, playGenericCastSound, runeNodeCentre } from './fx/spellCastFx';
+import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
 import { perfMonitor } from './perfMonitor';
 import { toScreen, toStage } from './stage';
@@ -42,6 +42,8 @@ import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
 import { clearBreaths } from './dragonBreath/breathFx';
 import { BREATH } from './dragonBreath/breathDraw';
+import { clearSeeds } from './growthSeeds/seedFx';
+import { SEED } from './growthSeeds/seedDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
@@ -132,7 +134,9 @@ function notifyPresented(e: CombatEvent): void {
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
 /** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
-const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : AUTHORED_BUFF_ROLL_MS);
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : spellId === 'growth' ? SEED_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+/** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
+const SEED_ROLL_MS = SEED.land - 210;
 /** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
 const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
@@ -2758,6 +2762,8 @@ export function useCombatReplay(
     clearHandSummonFx();
     clearGrins(); // …and the Imps' grins
     clearBreaths(); // …and Dragonflame's breath
+    clearSeeds(); // …and Growth's seeds
+    clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
     ricochetLaunchRef.current.clear();
@@ -2890,7 +2896,8 @@ export function useCombatReplay(
       // produced (`spellId`, stamped by `withCastingSpell`) draws no ribbon. The badge still rolls to the new value
       // on the authored clock. Unbound spells fall through to the tendril.
       if (!heroGrant && castFxReplacesTendril(c.spellId)) {
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        releaseCastFx(c.spellId); // Growth's seeds leave now, and the number goes up as they land (R-GROWTH-SEEDS-01)
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       const cardId = cardIds.get(c.source) ?? '';
@@ -3151,6 +3158,12 @@ export function useCombatReplay(
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
         if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        continue;
+      }
+      // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
+      if (castFxTravels(s.spellId)) {
+        releaseCastFx(s.spellId);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       const cardId = cardIds.get(s.uid) ?? '';

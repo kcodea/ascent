@@ -33,6 +33,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/djartmusic-christmas-sparkle-whoosh-1-275404',
   'fx/duos-drop-whoosh',
   'fx/duos-land',
+  'fx/glass-pop',
   'fx/heavy-rock-impact',
   'fx/metal-woosh',
   'fx/quest-arrive',

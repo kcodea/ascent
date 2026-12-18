@@ -273,6 +273,7 @@ import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
 import { NO_EVOLVE_KW, NO_QUEST_REWARD_HOLD, NO_QUEST_STAMPS, QUEST_REWARD_AT_MS, evolveKeywordHold, heldEvolveKeywords, mergeQuestRewardHolds, questRewardHold, type QuestStamp } from './questFx/questRewardHold';
 import { getDragFeel } from './dragFeel';
+import { isStrayPress, type LastDrop } from './strayPress';
 import { getLayout } from './layoutConfig';
 import { getFlipConfig } from './flipConfig';
 import { commitFlipDeltas, type CommitSweep } from './commitFlip';
@@ -4493,6 +4494,8 @@ export function Recruit() {
   const startDragSessionRef = useRef<(drag: DragState, touch: boolean) => void>(() => {});
   const endSessionRef = useRef<(() => void) | null>(null);
   const dragSessionSeq = useRef(0);
+  /** The last card let go, for the stray-press check on the next press (R-STRAY-PRESS-SELL-01). */
+  const lastDropRef = useRef<LastDrop | null>(null);
   /** The latest `applyDrop` (a per-render closure) for the session's drop handler — the `runRef` pattern. */
   const applyDropRef = useRef<(d: DragState, zone: Zone | null, x: number, y: number) => boolean>(() => false);
   // Cached board/shop card rects for spell targeting — populated at drag-start (the board is static
@@ -5127,6 +5130,7 @@ export function Recruit() {
       // this handler's `input:pointerdown` span and be tallied as `layout:read-in-move` — the counter that must
       // read 0 for reads on the MOVE path. The microtask runs in this same task, before any further event.
       const touch = e.pointerType !== 'mouse';
+      const stray = isStrayPress(lastDropRef.current, uid, e.timeStamp);
       queueMicrotask(() => startDragSessionRef.current({
         uid, source, view,
         ox: w / 2, oy: h / 2,                        // anchor = centre → the card rides centred on the cursor
@@ -5135,6 +5139,7 @@ export function Recruit() {
         startX: e.clientX, startY: e.clientY,
         x: e.clientX, y: e.clientY,
         active: false,
+        ...(stray ? { strayPress: true as const } : {}),
       }, touch));
     }),
     [timeUp, inCombat],
@@ -5405,6 +5410,7 @@ export function Recruit() {
         endSession();
         return;
       }
+      lastDropRef.current = { uid: d.uid, at: e.timeStamp };
       // REPLAY V2 drag-path capture: close the trace at the release point, BEFORE the drop resolves — the
       // drop's dispatch (same tick, or the magnetic-merge slide ~260 ms later) takes it; a drop that
       // dispatches nothing just leaves it to go stale (takeDragTrace discards it).
@@ -5468,7 +5474,7 @@ export function Recruit() {
       // drop-time FLIP as a reorder. The commit then glides each survivor from where it visually sits (already
       // re-centred) → its final slot ≈ zero motion — instead of the commit-branch FLIP snapping them back to
       // the full-row layout and re-sliding (the reported "replay the sliding motion after a sell/buy").
-      const sellDrop = d.source === 'board' && zone === 'tavern' && !d.view.spell && !timeUp;
+      const sellDrop = d.source === 'board' && zone === 'tavern' && !d.view.spell && !timeUp && !d.strayPress;
       const buyDrop = d.source === 'shop' && zone === 'hand';
       const flipZoneSel =
         handMinionDrop || boardReorderDrop || sellDrop
@@ -9372,6 +9378,8 @@ export function Recruit() {
       presentAction({ kind: 'shopRepositioned', uid: d.uid }); // dust around the offer at its landed slot, as on the warband
       return true;
     }
+    // A minion grabbed by a stray press is never sold: it springs back to its slot (R-STRAY-PRESS-SELL-01).
+    if (d.strayPress && d.source === 'board' && zone === 'tavern') return false;
     // Sell a *board* minion by dropping it on the tavern. A minion must be played to the board first
     // before it can be sold — a hand minion flung up to the tavern just snaps back to the hand (it
     // falls through to the invalid-drop snap-back below). Spells are never sold (cast/play gesture).

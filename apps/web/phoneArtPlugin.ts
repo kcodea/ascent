@@ -47,7 +47,7 @@ export function planPhoneArt(
   const a: PhoneArtCandidate[] = [];
   const t: PhoneArtCandidate[] = [];
   for (const f of assets) {
-    const dir = /^art\/([^/]+)\/[^/]+\.(?:webp|png)$/i.exec(f.key)?.[1];
+    const dir = /^art\/(.+)\/[^/]+\.(?:webp|png)$/i.exec(f.key)?.[1];
     const cap = dir ? PHONE_ASSET_CAPS[dir] : undefined;
     if (cap && Math.max(f.width, f.height) > cap) a.push({ ...f, cap });
     const tcap = dir ? PHONE_THUMB_CAPS[dir] : undefined;

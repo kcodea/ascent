@@ -227,12 +227,13 @@ html[data-touch-ui][data-phone-gpu] .hsc-flash { animation-fill-mode: backwards;
 html[data-touch-ui][data-phone-gpu] :is(.hsc-plate, .hsc-name, .hsc-power, .hsc-start) { opacity: 1; animation-fill-mode: backwards; }
 html[data-touch-ui][data-phone-gpu][data-launch-covered] .heroselect { visibility: hidden; }
 
-/* THE PACK SHOP'S DOOR on phones (2026-10-23): one flattened picture instead of the CSS layers, with the title in front of it.
-   The game's own trip back to the Shop has the full layers everywhere (Recruit.tsx `VISTA_HELD`, owner 2026-12-16). */
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-layer:not(.wipevista-flat) { display: none; }
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-flat { display: block; }
-html[data-touch-ui][data-phone-gpu] .shoptrip.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
-html[data-touch-ui][data-phone-gpu] .shoptrip .wipevista-dive-title { z-index: 1; }
+/* THE TRIP THROUGH THE SHOP'S DOOR on phones: one flattened picture instead of the layers, with the title in front of it,
+   for the pack shop and for the game's own trip back (R-MOBILE-GAME-MEMORY-01: the five full-screen layers, there for one
+   release, were the largest memory spike of every round). */
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-layer:not(.wipevista-flat) { display: none; }
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-flat { display: block; }
+html[data-touch-ui][data-phone-gpu] .wipevista.on .wipevista-doorwrap { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
+html[data-touch-ui][data-phone-gpu] .wipevista .wipevista-dive-title { z-index: 1; }
 
 /* ── Phones: the desktop game, zoomed, every HUD piece in its housing (owner 2026-10-23/24, R-PHONE-ZOOM-01: "all of the ui
    elements are out of their housing areas ... fix those to their spots"). stage.ts zooms a run as far as the HOUSED span

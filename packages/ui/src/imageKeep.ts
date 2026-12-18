@@ -14,6 +14,8 @@ export interface ImageKeep<T> {
   /** The held item, refreshed to newest. */
   get(key: string): T | undefined;
   has(key: string): boolean;
+  /** Let go of every item whose key matches (its screen is gone), and say how many bytes that freed. */
+  drop(match: (key: string) => boolean): number;
   stats(): { count: number; bytes: number; evicted: number; budgetBytes: number };
 }
 
@@ -47,6 +49,11 @@ export function createImageKeep<T>(budgetBytes: number): ImageKeep<T> {
       return v.item;
     },
     has: (key) => held.has(key),
+    drop(match) {
+      const before = total;
+      for (const [k, v] of held) if (match(k)) { held.delete(k); total -= v.bytes; }
+      return before - total;
+    },
     stats: () => ({ count: held.size, bytes: total, evicted, budgetBytes }),
   };
 }

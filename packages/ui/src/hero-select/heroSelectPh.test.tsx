@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from '../renderedText.mount';
+import { touchUi } from '../touchUi';
 import { HeroSelect } from '../HeroSelect';
 import { useGame } from '../store';
 import { setPartyHome } from '../partyHome/partyHomeFlag';
@@ -52,6 +53,21 @@ describe('Hero Select, party home look', () => {
     expect(el.querySelectorAll('.herocard.big')).toHaveLength(3);
     expect(el.querySelectorAll('.herocard .hcrod')).toHaveLength(3);
     expect(el.querySelectorAll('.herocard .hcfoot')).toHaveLength(3);
+  });
+
+  it('R-PHONE-HERO-SHOWCASE-01: a phone has no Back, and its tiles are as tall together as the hero card', () => {
+    const state = touchUi() as { small: boolean };
+    const was = state.small;
+    state.small = true;
+    try {
+      const el = open(true);
+      expect(el.querySelector('.hsprompt')!.textContent).toBe('Select Your Hero');
+      expect(el.querySelector('.hsback')).toBeNull();
+    } finally { state.small = was; }
+    const css = here('./heroShowcase.css');
+    const rule = (sel: string) => css.split('\n').find((l) => l.startsWith(`html[data-touch-ui][data-touch-small] .heroselect${sel} {`)) ?? '';
+    expect(rule('.hss .hss-tiles')).toContain('grid-row: 1;'); // the card's row alone
+    expect(rule(':is(.hss, .hsb) .hss-confirm')).toContain('grid-area: 2 / 2'); // Select Hero under the card, not under the tiles
   });
 
   it('the Back pill still goes home', () => {

@@ -7938,7 +7938,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/phoneArt.ts (phonePublicCap, PHONE_CSS_VARS, applyPhoneCssArt); apps/web/phoneArtPlugin.ts (CSS_OVERRIDDEN); styles.css (.wipevista-flat); Recruit.tsx (the vista decode, through publicArt)' },
     ],
     currentBehaviour:
-      'Amended 2026-12-16 (feat/phone-game-ui): the fight gate trip on a phone is the layered picture, each layer held in a 1280 x 720 canvas (about 18 MB in all); the flat picture remains for the pack shop door. Conforms from 2026-10-24 (perf/phone-vista-images). Before, a phone decoded and held both 2560 x 1440 originals '
+      'Since 2026-12-17 (R-MOBILE-GAME-MEMORY-01) the fight gate trip is the flat picture again, held in one 1280 x 720 canvas; v0.2.36 drew the five layers on phones. Conforms from 2026-10-24 (perf/phone-vista-images). Before, a phone decoded and held both 2560 x 1440 originals '
       + '(28.1 MB) from the first shop to the end of the run. Since 2026-10-25 (fix/vista-cold-start) the cut-out is gone, '
       + 'so a phone holds the one flat copy.',
     example: 'iPhone landscape 852x393 @3x, prod build (npm run perf:phone-run -- --interact): decoded images at the first shop 126 to 106 MB, as the gate falls 127 to 107 MB; the iOS estimate there 260 to 242 MB.',
@@ -8115,16 +8115,18 @@ export const FOUNDATION_RULES: GameRule[] = [
       + '(buy, play, sell). A choice option (a Discover, Choose One or hero power offer card, a Runeforge rune) is the '
       + 'exception: its tap picks it and its hold inspects it (R-TOUCH-TAPSELECT-01). Long-press stays for everything that is not a card (emotes on your '
       + 'portrait, muting a spectator, pinning a lobby seat, a hero select card\x27s hover view). Never while a hero power, '
-      + 'Equipment, targeted Battlecry or spell aim is live (there the tap is the target). Mouse play is unchanged.',
+      + 'Equipment, targeted Battlecry or spell aim is live: there the tap is the target, and that same tap never also opens '
+      + 'the card it picked. Mouse play is unchanged.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (on his iPhone)', quote: 'Targeting a unit by tapping on them causes the inspect view to open. For example. Targeting earwing with a brood whelps shout caused this view to open' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16 (on his iPhone)', quote: "When inspecting a card from shop it looks perfect. When inspecting a card from your warband it's too low. Mimic exactly the shop position" },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'clicking inspects a card, clicking again ANYWHERE should uninspect the card. currently if you click on the card, it expands it even further' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-25 (after testing main on his real iPhone)', quote: 'on mobile -> holding on a minion shouldnt do the inspect, only tapping should.' },
       { kind: 'code', ref: 'packages/ui/src/touchInput.ts (NO_HOLD, isHeldRelease, tapInspectAllowed, clickAsPick); packages/ui/src/Card.tsx (onClick); packages/ui/src/RuneCard.tsx; packages/ui/src/RuneInspect.tsx; packages/ui/src/runeInspectStore.ts; packages/ui/src/Inspect.tsx (act)' },
     ],
-    currentBehaviour: 'Closing by a tap anywhere since 2026-12-16 (tapClosesInspect, feat/phone-game-ui); before, a tap on the enlarged card opened it again. Conforms as of 2026-10-26 (fix/phone-discover-tap-and-fx-offset). 2026-10-25 (fix/phone-tap-inspect-zoom) made a tap inspect EVERY card, the choice options included, so a Discover could not be picked by a tap (owner report 2026-10-26); choice options moved to R-TOUCH-TAPSELECT-01. Before 2026-10-25, a hold of ~350 ms on any card opened Inspect (and then blocked the drag that finger started).',
+    currentBehaviour: 'Since 2026-12-17 (fix/phone-app-card-plates) a tap is judged by whether an aim was live when the finger LANDED; before, an aim ended by that very tap was gone by the click, so targeting a minion also opened it. Closing by a tap anywhere since 2026-12-16 (tapClosesInspect, feat/phone-game-ui); before, a tap on the enlarged card opened it again. Conforms as of 2026-10-26 (fix/phone-discover-tap-and-fx-offset). 2026-10-25 (fix/phone-tap-inspect-zoom) made a tap inspect EVERY card, the choice options included, so a Discover could not be picked by a tap (owner report 2026-10-26); choice options moved to R-TOUCH-TAPSELECT-01. Before 2026-10-25, a hold of ~350 ms on any card opened Inspect (and then blocked the drag that finger started).',
     example: 'Tap a Shop minion: its big view opens with Buy. Hold a Shop minion and slide it down: it is bought.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/tapInspect.test.ts', 'packages/ui/src/touchInput.test.ts'], lastVerifiedAt: '2026-10-26' },
   },
@@ -17954,14 +17956,16 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'of that game, in the order the reveal hung them. Pressing one opens the quick Compendium (R-COMPENDIUM-QUICK-01) on the minions of that tribe, of the '
       + 'set that game is played with; closing it lands back on the same offer, and where the book opens next time is not '
       + 'changed. The View Compendium button is not shown there (it stays where there are no parchments: a touch screen, a mode '
-      + 'with no location). They leave with the pick, and a watched hero select has none.',
+      + 'with no location). They leave with the pick, and a watched hero select has none. On a phone each one is a navy card with the '
+      + 'name of the tribe in its colour, no picture; it opens the same list.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (on his iPhone)', quote: 'The side menu should just show the tribe name in a navy card with their associated tribe color instead of the flags' },
       { kind: 'owner-chat', ref: 'Owner, 2026-11-24, with a sketch', quote: 'Can you put the tribe parchments along the right side during hero select as well? And have clicking them open the compendium to that tribes list. Remove the compendium button at the bottom' },
       { kind: 'code', ref: 'packages/ui/src/locationReveal/LocationPosters.tsx; packages/ui/src/HeroSelect.tsx; packages/ui/src/store.ts (openBookTribe)' },
     ],
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectCompendium.test.tsx'], lastVerifiedAt: '2026-11-24' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectCompendium.test.tsx', 'packages/ui/src/phoneGameUi.test.tsx'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-COMPENDIUM-QUICK-01',
@@ -22410,10 +22414,11 @@ export const FOUNDATION_RULES: GameRule[] = [
   {
     id: 'R-PHONE-HERO-SHOWCASE-01',
     title: 'Phones pick a hero from the showcase cards',
-    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, with the re-roll on each tile's corner and the Ancients as large as the card allows with none overlapping. The old banners are not used. Spending the re-roll on a phone is a quiet crossfade to the new hero: nothing swells or flashes over the portraits.",
+    statement: "Hero Select on a phone or tablet uses the same showcase cards as the desktop: the offered heroes as tiles, the big hero card, and Select Hero. On a phone the tiles stand in a column on the left, its top and bottom level with the hero card's, with the re-roll on each tile's corner and the Ancients as large as the card allows with none overlapping. The old banners are not used. Spending the re-roll on a phone is a quiet crossfade to the new hero: nothing swells or flashes over the portraits. A phone's Hero Select has no Back button: a game is left from its own menu once a hero is picked.",
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (on his iPhone)', quote: "Let's remove the back button from the hero select screen. Then let's make the hero thumbnails line up vertically with the hero showcase card" },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16 (on his iPhone)', quote: "When hitting hero select refresh there's this weird quick blip that occurs over the portraits." },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'the entire hero select section is all outdated. they should be the hero showcase cards we have on main' },
       { kind: 'owner-chat', ref: 'Owner, 2026-12-16', quote: 'make the refresh button larger and more on the corner' },
@@ -22423,7 +22428,7 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/ui/src/hero-select/heroShowcaseFlag.ts; packages/ui/src/hero-select/heroShowcase.css (PHONES)' },
     ],
     currentBehaviour: "Built 2026-12-16 (feat/phone-game-ui). The test pins the showcase on touch; sizes were checked in photos, and all 63 heroes' text fits the card at 874 x 402 and 667 x 375.",
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroShowcaseFlag.test.ts'], lastVerifiedAt: '2026-12-16' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroShowcaseFlag.test.ts', 'packages/ui/src/hero-select/heroSelectPh.test.tsx'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-LOCATION-LAUNCH-01',
@@ -22613,5 +22618,60 @@ export const FOUNDATION_RULES: GameRule[] = [
     ],
     currentBehaviour: "Conforms from 2026-12-17 (feat/phone-game-ui). Before, a phone used the line tuned for a mouse (R-PLAYLINE-01), about 75 screen px higher at 874 x 402.",
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-MOBILE-ART-01',
+    title: 'The phone app never asks for a picture it does not carry, and one missing picture never hides others',
+    statement:
+      'The phone app carries only the phone-sized copy of any picture that has one, so the game must ask for that copy everywhere the app can show the picture. '
+      + 'A card plate that cannot be loaded costs only itself: that card wears the standard plate, and every other card keeps its own. '
+      + 'Adding a picture to the phone sizes never adds it to the loading screen.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (a picture of the Collection on the iPhone app)', quote: "Card plates aren't showing. Why" },
+      { kind: 'code', ref: 'packages/ui/src/cardPlate/cardPlateLook.ts (plateFile); packages/ui/src/Card.tsx (badPlates); packages/ui/src/progression/crateFx/chestArt.ts (chestArtUrl); packages/ui/src/versus/VersusRoom.tsx (PLATE_WIRE)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-17 (fix/phone-app-card-plates). In v0.2.36 the app lacked the water and frosted plate interiors, the chest opening art and the open Versus seat outline, and one failed plate switched plates off on every card until a restart. '
+      + 'Checked by running the staged phone pack in an emulated phone: Beach, Simple Glass and Ironwood all load with no missing file. '
+      + 'PARTIAL: the tests catch an address written straight into the source, not one assembled from separate parts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneArt.test.ts', 'packages/ui/src/cardPlate/cardPlate.test.tsx', 'apps/web/publicArt.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-ANCIENT-PHONE-MEMORY-01',
+    title: 'The Ancient awakening stays light enough for a phone',
+    statement:
+      'On a phone the Ancient awakening plays the same beats as on a PC, but holds only the picture layers a player can see: no hidden glow copies, '
+      + 'nothing painted larger than it is drawn, nothing kept after it has left the screen, and the game behind it is not drawn while it is fully covered. '
+      + 'A big one-off moment must never hold so much memory that the phone closes the game. The PC version is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (the iPhone app, v0.2.36)', quote: "the game suddenly blips and returns to the main menu. ... This time it happened when the ancient summon  animation occurred" },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientPanels.tsx (LITE_ART); AncientGate.tsx; ancients.css (data-lite, anc-covered); packages/ui/src/phoneArt.ts (ancients/panels)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-17 (fix/phone-app-card-plates). Modelled at 874 x 402 @3x, layers alone: 262 MB before and 111 MB after with all six Ancients up, 276 MB before and 187 MB after at the peak. '
+      + 'PARTIAL: the cause is inferred. The app reloads to the main menu only when iOS closes its page, and that cannot be reproduced without the phone; the crash log now names each beat of the awakening.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientPhoneMemory.test.tsx', 'apps/web/phoneArtPlugin.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-MOBILE-GAME-MEMORY-01',
+    title: 'A phone game uses no more memory in the last round than it can hold',
+    statement:
+      'On a phone a whole game must stay light enough that the phone never closes it. Anything the game builds during a run is either small, shared, or let go again: '
+      + 'sounds play without reverb, the trip between the Shop and a fight is one picture with no spark layer of its own, every big picture a run draws is the phone-sized copy, '
+      + 'and the pictures of the menus are let go when a run starts. A heavier effect goes on a phone only after a whole game has been measured with it. The PC version keeps all of it.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (the iPhone app, v0.2.36)', quote: "It crashed again in a late round. ... If its effects then we must turn some off etc / If it's the size of images and whatnot then let's work to reduce that asap" },
+      { kind: 'code', ref: 'packages/ui/src/fx/audioFilters.ts and sfx.ts (no convolver when LITE_ART); Recruit.tsx (VISTA_FLAT_HELD, gateFx desktop only); phoneArt.ts (phonePublicCap, PHONE_CSS_VARS); artPreload.ts (releaseMenuArt)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-17 (fix/phone-app-card-plates). Same emulated 15-round phone game before and after: the peak of a normal round 567 to 600 MB before, 471 to 518 MB after, flat to the last round, with no reverb built (four by round 5 before; 8 to 57 MB each). '
+      + 'PARTIAL: modelled in desktop Chrome, not measured on an iPhone, and iOS gives no reason when it closes a page. The effect library still keeps its off-screen buffers (24 to 43 MB over the game).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameMemory.test.ts', 'packages/ui/src/heldArt.test.ts', 'packages/ui/src/phoneVistaArt.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
 ];

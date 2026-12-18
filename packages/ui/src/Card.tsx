@@ -263,8 +263,8 @@ const WHISPER_PLATE_SRC = publicArt(`frames/cardplate-whisper.webp`);
 // the same painted plate (951x1478 master, overlay-checked identical to whisperFrame.png). `cardplate-whisper-*` keeps
 // it off the preload chrome lane ("whisper" is not a live tribe) while Set 4 is disabled.
 const WHISPER_GILDED_PLATE_SRC = publicArt(`frames/cardplate-whisper-gilded.webp`);
+const NO_BAD_PLATES: readonly string[] = [];
 const isTribePlated = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_PLATED.has(tribe));
-let cardPlateAvailable = true;
 
 const TRIBE_LABEL: Record<Tribe, string> = {
   beast: 'Beast', dragon: 'Dragon', mech: 'Mech', undead: 'Undead', demon: 'Demon', neutral: 'Neutral', kobold: 'Kobold', dwarf: 'Dwarf',
@@ -991,8 +991,6 @@ export const Card = memo(function Card({
   // exactly like a shop spell card ... the frame, the pill location, everything" (2026-09-25).
   const [sframeOk, setSframeOk] = useState(stdFrameAvailable);
   const [pframeOk, setPframeOk] = useState(spellFrameAvailable);
-  const [plateOk, setPlateOk] = useState(cardPlateAvailable);
-  const usePlate = !!plated && plateOk;
   // Size the rules text from the LIVE text string (values already folded in), never by measuring the DOM.
   const txtBucket = plateTextBucket(shownText);
   const isTaunt = tauntShown;
@@ -1014,7 +1012,6 @@ export const Card = memo(function Card({
   // exclusion existed only because the gem printed `TRIBE_LABEL[card.tribe]`, which reads NEUTRAL for these
   // cards — the gem now prints ALL instead, so the exclusion is obsolete and the label sits where the eye
   // already looks for it.
-  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
   // A spell's KIND prints where a minion's tribe does (owner ask 2026-10-09): a Ruby is not a Shop Spell, and a
   // Gift (a rune/hero hand-out, never in the shop) is neither. Every other spell — token spells like Ruby Blast
   // and the Triple Reward included — reads Shop Spell. Gift is read off the DEF, like `universalTribe`, so no
@@ -1026,6 +1023,18 @@ export const Card = memo(function Card({
   // The Whisper LOOK is read off the def, like `universalTribe`, so every surface (hand, Compendium, Scene Builder,
   // cast preview) wears the Whisper plate, not only a hand instance that carries `whisperKey`.
   const whisperLook = !!card.whisperKey || isWhisper;
+  // A plate that will not load costs only ITSELF (R-MOBILE-ART-01): an equipped one gives way to the standard plate, and
+  // only a missing standard plate leaves this card bare. It used to switch every plate off for the rest of the session.
+  const [badPlates, setBadPlates] = useState<readonly string[]>(NO_BAD_PLATES);
+  const plateLookCtx = useCardPlateLook();
+  const plateLook = plateLookCtx && !card.golden && !whisperLook && !badPlates.includes(plateLookCtx.plate) ? plateLookCtx : null;
+  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
+    : card.golden ? GILDED_PLATE_SRC
+    : plateLook ? plateLook.plate
+    : STANDARD_PLATE_SRC;
+  const usePlate = !!plated && !badPlates.includes(plateSrc);
+  // The tribe name goes on the plate's bottom gem (the rule is above).
+  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
   // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
   // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
   const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
@@ -1047,13 +1056,7 @@ export const Card = memo(function Card({
   // CARD PLATE cosmetic (owner 2026-10-14): the nearest skin scope's equipped plate replaces every standard plate,
   // whatever the tribe ("replace all plates"), and brings its own rules-text darkening. NEVER on a gilded card
   // ("nothing should ever changed for gilded cards") and never on a Whisper, whose plate is its Set 4 identity.
-  const plateLookCtx = useCardPlateLook();
-  const plateLook = plateLookCtx && !card.golden && !whisperLook ? plateLookCtx : null;
   if (plateLook?.frosted) startGlassPlate(); // Simple Glass: bend the board behind the plate (glassPlate.ts); one boolean check after the first card
-  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
-    : card.golden ? GILDED_PLATE_SRC
-    : plateLook ? plateLook.plate
-    : STANDARD_PLATE_SRC;
   const plateFade = useArtFade(usePlate ? plateSrc : undefined);
   // (BOTH) MARKER (remade 2026-10-22, owner: "it's really sloppy right now"). A card whose Choose One will resolve as
   // BOTH branches wears a glow that traces its OWN silhouette (the plate in hand / Discover / Inspect, the frame in
@@ -1166,7 +1169,7 @@ export const Card = memo(function Card({
             draggable={false}
             ref={plateFade.ref}
             onLoad={plateFade.onLoad}
-            onError={() => { plateFade.onError(); cardPlateAvailable = false; setPlateOk(false); }}
+            onError={() => { plateFade.onError(); setBadPlates((b) => [...b, plateSrc]); }}
           />
           {/* Tribe NAME on the plate's bottom gem — the tribe-plated card's tribe label lives here (no icon)
               instead of in the drawer (owner 2026-07-25). Positioned over the plate's bottom diamond. */}

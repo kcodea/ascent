@@ -34,14 +34,14 @@ describe('held art: canvas size', () => {
 });
 
 describe('held art: the return trip', () => {
-  it('every vista layer mounts a held canvas, on a phone too, where it is 1280 px wide', () => {
+  it('every vista layer mounts a held canvas; a phone mounts one, the flattened picture, 1280 px wide', () => {
     expect(recruit).not.toContain('| null = PHONE_GPU ? null');
     expect(recruit).toContain('if (PHONE_GPU) return { w: 1280, h: 720 };');
     expect(recruit).toContain('mountHeldArt(el, publicArt(`vista-${n}.webp`), vistaDrawnSize)');
     // All five layers carry the class and the ref (sky / far / mid through the map, shop and fore by name).
-    expect(recruit.match(/wipevista-layer wipevista-\S+ canvased/g)?.length).toBe(3);
+    expect(recruit.match(/wipevista-layer [^`]*canvased/g)?.length).toBe(3);
     expect(recruit).toContain('ref={VISTA_HELD[n]}');
-    expect(recruit).toContain('ref={VISTA_HELD.shop}');
+    expect(recruit).toContain('ref={PHONE_GPU ? VISTA_FLAT_HELD : VISTA_HELD.shop}');
     expect(recruit).toContain('ref={VISTA_HELD.fore}');
   });
 

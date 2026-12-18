@@ -107,7 +107,7 @@
      `npm run board:export` onto the identical canvas/framing as --board. Painted by a second
      `.boardbg` layer (`.boardbg--combat`) that snaps in while the `.wipecurtain` covers the scene. */
   --board-combat: url('/playingboard-combat.webp');
-  --board-shadow: url('/playingboard-shadow.webp');
+  --board-shadow: var(--board-shadow-shop, url('/playingboard-shadow.webp'));
   /* The board art's own aspect (3840x2143). `.boardbg` needs it to compute the art's WIDTH from the stage
      height. Update it if the art changes — swapping in art of a different shape without this gets sized off
      the old proportions and stretched off the stage. */
@@ -517,7 +517,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
    shared background stack reads (`--board` is re-pointed at `--board-combat`), so the two layers can never
    drift in size or position. No clip animation of its own: the SWAP happens while the `.wipecurtain` below
    fully hides the scene (see Recruit's wipe state machine), so the layer just snaps via `.shown`. */
-.boardbg--combat { --board: var(--board-combat); --board-shadow: url('/playingboard-combat-shadow.webp'); display: none; }
+.boardbg--combat { --board: var(--board-combat); --board-shadow: var(--board-shadow-combat, url('/playingboard-combat-shadow.webp')); display: none; }
 .boardbg--combat.shown { display: block; }
 /* THE WIPE CURTAIN — the two-stage combat transition (owner ask 2026-08-28). The boot splash's dark-blue
    gradient covers the ENTIRE scene (cards, lobby rail, hero panels, banners — a BODY portal at z105:
@@ -559,14 +559,14 @@ canvas.spr { image-rendering: pixelated; display: block; }
      combat (`gone parked`)       parked above again (no crank: a run resumed mid-combat starts here)
    Every hop between parked states is between identical positions, so nothing ever jumps on screen. */
 .wipecurtain { position: fixed; inset: 0; z-index: 3000; pointer-events: none;
-  background: #5a3a22 url('/transition-gate.webp') 50% 50% / cover no-repeat;
+  background: #5a3a22 var(--gate-art, url('/transition-gate.webp')) 50% 50% / cover no-repeat;
   transform: translateY(-100%); will-change: transform; transform-origin: 50% 0;
   transition: transform var(--wipe-dur, 450ms) cubic-bezier(.62, 0, 1, .4); }
 /* The gate's FOOT: a strip below its bottom edge (its bottom beam, mirrored), so the slam's rebound lifts the gate
    without ever opening a gap at the floor while the scene swaps behind it. Shown only while it falls and holds, so a
    parked gate never hangs a sliver into the top of the screen. */
 .wipecurtain::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6%; display: none; pointer-events: none;
-  background: url('/transition-gate.webp') 50% calc(0.06 * var(--lvh, 100dvh) - (var(--lvh, 100dvh) + var(--gate-hi)) / 2) / max(var(--lvw, 100vw), calc(var(--lvh, 100dvh) * 1.7777)) auto no-repeat;
+  background: var(--gate-art, url('/transition-gate.webp')) 50% calc(0.06 * var(--lvh, 100dvh) - (var(--lvh, 100dvh) + var(--gate-hi)) / 2) / max(var(--lvw, 100vw), calc(var(--lvh, 100dvh) * 1.7777)) auto no-repeat;
   transform: scaleY(-1); transform-origin: 50% 50%; }
 /* (Two fixes, 2026-10-23, found rendering the gate at the owner's ask, "can you verify that the wood door transition works
    on ultrawide too?": the strip was flipped about its TOP edge, which folded it up INSIDE the gate, so at the bounce's
@@ -623,7 +623,7 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .wipecurtain { --gate-hi: max(var(--lvh, 100dvh), calc(var(--lvw, 100vw) / 1.7777)); }
 .wipeposter { position: absolute; left: 50%; top: calc(50% - 0.016 * var(--gate-hi));
   width: calc(0.6 * 1.8012 * var(--gate-hi)); height: calc(0.6 * var(--gate-hi)); translate: -50% -50%;
-  background: url('/transition-poster.webp') 50% 50% / 100% 100% no-repeat; pointer-events: none;
+  background: var(--poster-art, url('/transition-poster.webp')) 50% 50% / 100% 100% no-repeat; pointer-events: none;
   transform-origin: 48.4% 9.8%; transform: rotate(0deg); will-change: transform; }
 .wipeposter .wipevs { rotate: -3.3deg; }
 /* ONE PIECE (owner 2026-10-23: "lock the text and portrait to the poster so they scale as one piece"). Everything on the
@@ -835,8 +835,8 @@ canvas.spr { image-rendering: pixelated; display: block; }
 .wipevista-layer.canvased:not(.heldart-off) { background-image: none; }
 .heldart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .heldart-off > .heldart { display: none; }
-/* The pack shop's door trip keeps ONE flattened picture on a phone (touchUi.css swaps it in); the game's own trip back draws
-   its five held canvases everywhere. `--vista-flat` is set only on a phone (applyPhoneCssArt: its 1280 px copy,
+/* ONE flattened picture on a phone, for the pack shop's door trip and the game's own trip back (touchUi.css shows it);
+   desktop draws the five held canvases (R-MOBILE-GAME-MEMORY-01). `--vista-flat` is set only on a phone (applyPhoneCssArt: its 1280 px copy,
    R-TOUCH-RUN-MEMORY-02). */
 .wipevista-flat { background-image: var(--vista-flat, url('/vista-flat.webp')); display: none; }
 .wipevista.on .wipevista-masked { animation: vistapushshop 1.7s cubic-bezier(.25, .6, .35, 1) both; }
@@ -2944,9 +2944,9 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
   left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
-  background: url('/frames/taunt/shadow-silver.webp') center / 100% 100% no-repeat;
+  background: var(--taunt-shadow-silver, url('/frames/taunt/shadow-silver.webp')) center / 100% 100% no-repeat;
 }
-.card.compact.taunt.golden .cinner { background-image: url('/frames/taunt/shadow-gilded.webp'); }
+.card.compact.taunt.golden .cinner { background-image: var(--taunt-shadow-gilded, url('/frames/taunt/shadow-gilded.webp')); }
 /* DATA — badges seated onto the shield: tier into the top banner, atk/hp on the lower body, tribe above the
    point. Starting positions measured from the art; expect a quick nudge pass over HMR. */
 /* the badge is centred on the shield's top band (`--tier`, measured), nudged down 0.03 card widths (owner 2026-12-01: "can we nudge
@@ -3434,7 +3434,7 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   z-index: 9;
   /* The art fills the box and the BOX is scaled (a background can never paint past its own box, so sizing the
      background instead would crop the ring at the frame's edges). */
-  background: url('/frames/freeze-ice.webp') center / 100% 100% no-repeat;
+  background: var(--pa-freeze-ice, url('/frames/freeze-ice.webp')) center / 100% 100% no-repeat;
   translate: var(--frz-ice-x, 0.25%) var(--frz-ice-y, 6.75%);
   scale: var(--frz-ice-w, 1.16) var(--frz-ice-h, 1.095);
   /* A tall mask: solid at the top, a soft fade band, clear below. Sliding it from 100% to 0% drags the band
@@ -5653,7 +5653,7 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.stdframe .cglow-rim { -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask'); }
+.card.compact.stdframe .cglow-rim { -webkit-mask-image: var(--pa-minion-outline-mask, url('/frames/minion/outline.webp?mask')); mask-image: var(--pa-minion-outline-mask, url('/frames/minion/outline.webp?mask')); }
 /* Spell cards have their OWN glow dials (🔆 Hover Glow tuner → "Spell …" groups, owner ask 2026-10-27):
    re-pointing the shared --hg-* vars here lets the base .cglow / .cglow-rim rules pick the spell values up
    unchanged. The fallbacks mirror glowConfig.ts DEFAULTS (spell*). */
@@ -5671,14 +5671,14 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
   top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.spellframe .cglow-rim { -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask'); }
-.card.compact.spellframe.whisperframe .cglow-rim { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
+.card.compact.spellframe .cglow-rim { -webkit-mask-image: var(--pa-spell-silver-mask, url('/frames/spell/silver.webp?mask')); mask-image: var(--pa-spell-silver-mask, url('/frames/spell/silver.webp?mask')); }
+.card.compact.spellframe.whisperframe .cglow-rim { -webkit-mask-image: var(--pa-spell-frame-arch-mask, url('/frames/spell-frame-arch.webp?mask')); mask-image: var(--pa-spell-frame-arch-mask, url('/frames/spell-frame-arch.webp?mask')); }
 .card.compact.taunt .cglow {
   width: calc(var(--ccw) * 1.682 * var(--sh)); aspect-ratio: 1120 / 1536;
   left: calc(var(--ccw) * (0.5 - 0.841 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1753 * var(--sh)));
 }
-.card.compact.taunt .cglow-rim { -webkit-mask-image: url('/frames/taunt/outline.webp?mask'); mask-image: url('/frames/taunt/outline.webp?mask'); }
+.card.compact.taunt .cglow-rim { -webkit-mask-image: var(--pa-taunt-outline-mask, url('/frames/taunt/outline.webp?mask')); mask-image: var(--pa-taunt-outline-mask, url('/frames/taunt/outline.webp?mask')); }
 /* COLOR OVERLAY layer (🖼️ Card Frames tuner): a solid tint masked to the frame's own PNG silhouette, laid
    directly OVER the frame img (same geometry as .cglow, later sibling at the same z). `--fovl` (colour) +
    `--fovl-a` (opacity) are per-frame-class knobs from the tuner; the opacity-0 default makes this a no-op in
@@ -5698,16 +5698,16 @@ body.dsh-preview .card.compact.taunt .tframe.cshadow {
   width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
   left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/minion/outline.webp?mask'); mask-image: url('/frames/minion/outline.webp?mask');
+  -webkit-mask-image: var(--pa-minion-outline-mask, url('/frames/minion/outline.webp?mask')); mask-image: var(--pa-minion-outline-mask, url('/frames/minion/outline.webp?mask'));
 }
 .card.compact.spellframe .cframe-tint {
   /* Same box as the spell .cframe-img (the arch's --sf* numbers), as the glow above (R-SPELL-GLOW-FIT-01). */
   width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
   left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
   top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/spell/silver.webp?mask'); mask-image: url('/frames/spell/silver.webp?mask');
+  -webkit-mask-image: var(--pa-spell-silver-mask, url('/frames/spell/silver.webp?mask')); mask-image: var(--pa-spell-silver-mask, url('/frames/spell/silver.webp?mask'));
 }
-.card.compact.spellframe.whisperframe .cframe-tint { -webkit-mask-image: url('/frames/spell-frame-arch.webp?mask'); mask-image: url('/frames/spell-frame-arch.webp?mask'); }
+.card.compact.spellframe.whisperframe .cframe-tint { -webkit-mask-image: var(--pa-spell-frame-arch-mask, url('/frames/spell-frame-arch.webp?mask')); mask-image: var(--pa-spell-frame-arch-mask, url('/frames/spell-frame-arch.webp?mask')); }
 /* Light on hover — or when the tuner pins `body.hglow-preview`. Scoped to the frame class so they out-specify
    the scoped `opacity:0` default above (an unscoped `.card:hover .cglow` would LOSE to it). */
 .card.compact.stdframe:hover .cglow,
@@ -5851,9 +5851,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
   /* --glass-paint: the DEV Glass Edge tuner's live repaint of this image (glassEdge.ts); unset in play */
-  background: var(--glass-paint, url('/frames/minion/shadow-silver.webp')) center / 100% 100% no-repeat;
+  background: var(--glass-paint, var(--minion-shadow-silver, url('/frames/minion/shadow-silver.webp'))) center / 100% 100% no-repeat;
 }
-.card.compact.stdframe.golden .cinner { background-image: var(--glass-paint, url('/frames/minion/shadow-gilded.webp')); }
+.card.compact.stdframe.golden .cinner { background-image: var(--glass-paint, var(--minion-shadow-gilded, url('/frames/minion/shadow-gilded.webp'))); }
 /* CLASSIC MINION FRAME (owner 2026-12-09, R-MINION-FRAME-STYLE-01; minionFrameStyle.ts): the heavy oval of 0.2.30, a
    player setting. Card.tsx adds `classicframe` and points the frame image at frames/minion-classic/ (the 0.2.30 files,
    byte for byte). ONLY the frame changes: these rules put back the 0.2.30 frame box (1.6931 / 0.8465 / 1.1191), its
@@ -5866,12 +5866,12 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
 }
-.card.compact.stdframe.classicframe .cglow-rim { -webkit-mask-image: url('/frames/minion-classic/outline.webp?mask'); mask-image: url('/frames/minion-classic/outline.webp?mask'); }
+.card.compact.stdframe.classicframe .cglow-rim { -webkit-mask-image: var(--pa-minion-classic-outline-mask, url('/frames/minion-classic/outline.webp?mask')); mask-image: var(--pa-minion-classic-outline-mask, url('/frames/minion-classic/outline.webp?mask')); }
 .card.compact.stdframe.classicframe .cframe-tint {
   width: calc(var(--ccw) * 1.6931 * var(--sh));
   left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
-  -webkit-mask-image: url('/frames/minion-classic/outline.webp?mask'); mask-image: url('/frames/minion-classic/outline.webp?mask');
+  -webkit-mask-image: var(--pa-minion-classic-outline-mask, url('/frames/minion-classic/outline.webp?mask')); mask-image: var(--pa-minion-classic-outline-mask, url('/frames/minion-classic/outline.webp?mask'));
 }
 .card.compact.stdframe.classicframe .cframe-img {
   width: calc(var(--ccw) * 1.6931 * var(--sh));
@@ -5882,9 +5882,9 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   width: calc(var(--ccw) * 1.6931 * var(--sh));
   left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
   top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
-  background-image: url('/frames/minion-classic/shadow-silver.webp');
+  background-image: var(--pa-minion-classic-shadow-silver, url('/frames/minion-classic/shadow-silver.webp'));
 }
-.card.compact.stdframe.classicframe.golden .cinner { background-image: url('/frames/minion-classic/shadow-gilded.webp'); }
+.card.compact.stdframe.classicframe.golden .cinner { background-image: var(--pa-minion-classic-shadow-gilded, url('/frames/minion-classic/shadow-gilded.webp')); }
 /* The oval stays neutral GOLD on every minion (no per-tribe tint) — tribe is read from the medallion. */
 /* the tier badge is centred on the ring's top band (`--tier`, measured by `npm run frames:build`); the atk/hp/tribe
    cluster is NEVER moved. */
@@ -5903,10 +5903,10 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
    The metal is as wide as the old arch's and its bottom sits on the old bottom line, so --dy, --frameY and the Spell
    medallion keep their values. The Set 4 WHISPER arch is the old painted art and keeps the old numbers
    (`.whisperframe` below). Shape the ART with --artZoom + --artY, never by resizing the window past the opening. */
-.card.compact.spellframe { --sh: 0.7885; --fill: 1.22; --dy: -0.025; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: url('/frames/spell/window.webp?mask'); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
+.card.compact.spellframe { --sh: 0.7885; --fill: 1.22; --dy: -0.025; --frameY: 0.02; --tier: 0.7432; --artY: 48%; --artZoom: 1.01; --artRound: 13%; --artAR: 1.0376; --artW: 0.8585; --sfW: 1.3894; --sfL: 0.6947; --sfT: 1.1068; --sfCy: -0.0641; --sfAspect: 1024 / 1536; --sfMask: var(--pa-spell-window-mask, url('/frames/spell/window.webp?mask')); --fovl-a: 0; --fovl: #ffffff; --fovl-blend: multiply; }
 /* SET 4 WHISPER arch: the old arch's numbers, its window mask and its badge seat (the middle of the old arch's top
    band, rows 1 to 193 of 862 on the centre line: 0.8517 - (97 / 705) x 1.239 = 0.68). */
-.card.compact.spellframe.whisperframe { --tier: 0.68; --artAR: 1.03; --artW: 0.89; --sfW: 1.239; --sfL: 0.6194; --sfT: 0.8517; --sfCy: 0; --sfAspect: 705 / 862; --sfMask: url('/frames/spell-art-window-arch.webp?mask'); }
+.card.compact.spellframe.whisperframe { --tier: 0.68; --artAR: 1.03; --artW: 0.89; --sfW: 1.239; --sfL: 0.6194; --sfT: 0.8517; --sfCy: 0; --sfAspect: 705 / 862; --sfMask: var(--pa-spell-art-window-arch-mask, url('/frames/spell-art-window-arch.webp?mask')); }
 .card.compact.spellframe .art {
   /* ARCH window mask: the illustration is clipped to the frame's real arched opening. */
   -webkit-mask-image: var(--sfMask); mask-image: var(--sfMask);
@@ -5939,7 +5939,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   width: calc(var(--ccw) * var(--sfW) * var(--sh)); aspect-ratio: var(--sfAspect);
   left: calc(var(--ccw) * (0.5 - var(--sfL) * var(--sh)));
   top: calc(var(--ccw) * (0.5 - var(--sfT) * var(--sh) + var(--dy) + var(--frameY)));
-  background: url('/frames/spell/shadow-silver.webp') center / 100% 100% no-repeat;
+  background: var(--spell-shadow-silver, url('/frames/spell/shadow-silver.webp')) center / 100% 100% no-repeat;
   /* 20% lighter than the oval / shield shadow (owner 2026-12-02). Static; the art fade still lands on this value. */
   opacity: 0.8;
 }
@@ -6145,7 +6145,7 @@ body.dragging .zone[data-zone='tavern'] .card:hover .cglow { opacity: 0; }
   aspect-ratio: 705 / 862;
   /* SPELL ice: its own art and its own dials (DevMenu → Freeze → "Spell ice"). Re-pointing the shared
      --frz-ice-* vars here means the base rule and the frostin keyframes pick the spell values up unchanged. */
-  background-image: url('/frames/freeze-ice-spell.webp');
+  background-image: var(--pa-freeze-ice-spell, url('/frames/freeze-ice-spell.webp'));
   scale: var(--frz-ice-sw, 1.165) var(--frz-ice-sh, 1.165);
   --frz-ice-x: var(--frz-ice-s-x, 0.75%);
   --frz-ice-y: var(--frz-ice-s-y, 4.75%);

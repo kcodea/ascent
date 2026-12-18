@@ -334,6 +334,13 @@ body.ancgate .app { z-index: auto; }
    follows each file's own shape. */
 .anc-pn-front { position: absolute; left: -25%; bottom: 0; width: 150%; pointer-events: none; will-change: transform, opacity; }
 .anc-pn-front-img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; will-change: transform; -webkit-user-drag: none; }
+/* A phone (R-ANCIENT-PHONE-MEMORY-01): the sheets do not move on their own, so they are painted into the layer that carries them. */
+.anc-pn-host[data-lite] :is(.anc-pn-back, .anc-pn-cut, .anc-pn-front-img) { will-change: auto; }
+.anc-pn-host[data-lite] .anc-pn-back { transform: scale(1.04); }
+.anc-pn-host[data-lite] .anc-pn-fill { overflow: hidden; }
+.anc-pn-host[data-lite]:not([data-lit]) :is(.anc-pn-lit, .anc-pn-over > .anc-pn-edges) { display: none; }
+/* While the six strips hide the whole game, the phone does not draw it. */
+body.anc-covered .app { visibility: hidden !important; content-visibility: hidden; }
 .anc-pn-face { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .anc-pn-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .anc-pn-edges line { vector-effect: non-scaling-stroke; stroke-linecap: round; }

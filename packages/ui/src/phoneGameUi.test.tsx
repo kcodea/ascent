@@ -156,3 +156,15 @@ describe('R-PHONE-PLAY-01 and R-PHONE-COLLECTION-BAR-01: Play and the Collection
     expect(rulesOf(css, PHONE, '.eqname.eqname[data-two]')).toContain('white-space: normal');
   });
 });
+
+describe('R-LOCATION-08: on a phone the tribes at hero select are navy name cards', () => {
+  it('drops the picture, colours the edge by tribe, and only on a phone', () => {
+    const css = read('hero-select/heroShowcase.css');
+    const small = 'html[data-touch-ui][data-touch-small]';
+    expect(rulesOf(css, small, '.hs-poster-hang > img')).toContain('display: none');
+    const card = rulesOf(css, small, '.hs-poster {') || rulesOf(css, small, '.hs-poster ');
+    expect(card).toContain('background: #0c1733');
+    expect(card).toContain('var(--c)');
+    expect(rulesOf(css, '.hs-poster')).toBe(rulesOf(css, small, '.hs-poster')); // the desktop parchments are untouched here
+  });
+});

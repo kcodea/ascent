@@ -2,6 +2,7 @@ import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
 import { CadenceGem } from './TurnPips';
 import { AvengeTally } from './AvengeTally';
 import { GoldPlate } from './GoldPlate';
+import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
 import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
 import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
 import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
@@ -824,6 +825,8 @@ export const Card = memo(function Card({
   // LIVE counter only. `stepQuest` marks a Quest tally: it has its own completion (the done flare below and the
   // exclamation point over the minion, `questFx.ts`), so the every-N step burst stands down for it.
   const liveStep = card.stepProgress && !card.stepProgress.done ? card.stepProgress : undefined;
+  // A plain count (no pips, tally, Gold plate or text override): it wears one of the three counter looks.
+  const plainStep = !!liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !liveStep.label;
   const stepCur = liveStep?.current;
   const stepTotal = liveStep?.total;
   const stepQuest = !!card.stepProgress?.quest;
@@ -1213,7 +1216,21 @@ export const Card = memo(function Card({
           <GoldPlate have={liveStep.current} need={liveStep.total} held={liveStep.goldHeld} name={card.name} />
         </span>
       )}
-      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && (
+      {/* THE COUNTER LOOKS (R-TEXT-COUNTER-LOOKS-01): a Quest is the parchment plate, Pummel is hit marks, and every other
+          count is diamonds. In combat the seat is keyed on the value, so each tick replays the fade in (`.ephemeral`);
+          in the Shop the key is stable, so the fill slides. */}
+      {plainStep && liveStep && (
+        <span
+          key={card.stepEphemeral ? `cl${liveStep.current}` : 'cl'}
+          ref={stepCounterRef}
+          className={`stepcounter cseat${card.stepEphemeral ? ' ephemeral' : ''}`}
+        >
+          {liveStep.quest ? <QuestPlate have={liveStep.current} need={liveStep.total} name={card.name} />
+            : liveStep.pummel ? <HitMarks have={liveStep.current} need={liveStep.total} name={card.name} />
+            : <StepDiamonds have={liveStep.current} need={liveStep.total} name={card.name} />}
+        </span>
+      )}
+      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !plainStep && (
         <span
           key={liveStep.label ?? liveStep.current}
           ref={stepCounterRef}
@@ -1225,7 +1242,7 @@ export const Card = memo(function Card({
       )}
       {/* QUEST: the done flare (see `questFlare` above). The same counter element, full, for one short one-shot. */}
       {!liveStep && questFlare !== null && (
-        <span className="stepcounter questdone" aria-hidden="true">{questFlare}/{questFlare}</span>
+        <span className="stepcounter cseat questdone" aria-hidden="true"><QuestPlate have={questFlare} need={questFlare} done /></span>
       )}
       {/* Hover hit-pad — sits ahead of every real element so they all paint over it. (The decorative
           backplate is the only thing before it; that's inert — same z-index 0, but `pointer-events: none`,

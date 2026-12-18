@@ -10,6 +10,7 @@
 import { pixiFx } from '../pixiFx';
 import { FireStage, moveCard, type RectLike } from '../felFire/fireStage';
 import { IMP } from '../felFire/fireMesh';
+import { sfx } from '../sfx';
 import { mountGhostImp, type GhostImp, type ImpStats } from './grinImp';
 import { drawFlare, drawGrin, GRIN, GRIN_CARD_W, grinEnd, grinPose, grinStep, type Grinner, type Pt } from './grinDraw';
 
@@ -30,6 +31,9 @@ interface Play {
   end: () => void;
 }
 
+/** No second snicker inside this long (1x). */
+const SNICKER_GAP_MS = 400;
+let snickeredAt = -1e9;
 const pool: FireStage[] = [];
 const live = new Set<Play>();
 /** The play taking requests right now: closed as soon as the task that opened it is over. */
@@ -112,6 +116,10 @@ function open(scale: number, speed: number): Play {
   });
   live.add(play);
   opening = play;
+  // One snicker for a burst of grins: every Imp buffed in the same moment shares this play, and plays opened right after
+  // each other (a row of givers) stay quiet.
+  const now = performance.now();
+  if (now - snickeredAt > SNICKER_GAP_MS / speed) { snickeredAt = now; sfx.impSnicker(); }
   queueMicrotask(() => { if (opening === play) opening = null; });
   return play;
 }

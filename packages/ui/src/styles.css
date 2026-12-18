@@ -16521,3 +16521,7 @@ body.playline-preview .playline-guides { display: block; }
 /* THE IMP THAT IS NOT THERE YET (R-IMP-GRIN-01, impGrin/grinImp.tsx): a foe's Imp buff total is not in the combat log, so
    its Imp shows without numbers rather than with wrong ones. */
 .grinimp-nostats .badge.atk, .grinimp-nostats .badge.hp { visibility: hidden; }
+/* It is a picture of the next Imp, not a card to read: no tier medallion (owner 2026-12-18), and no mount pop, so it can be
+   measured once and put exactly under the grin. */
+.grinimp .tierbadge { display: none; }
+.grinimp .card { animation: none !important; }

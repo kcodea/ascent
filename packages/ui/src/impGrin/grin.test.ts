@@ -2,6 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fx = vi.hoisted(() => ({ ticks: new Set<(dt: number) => void>(), layers: 0 }));
+const snickers = vi.hoisted(() => ({ n: 0 }));
+vi.mock('../sfx', async (real) => {
+  const m = await real<typeof import('../sfx')>();
+  return { ...m, sfx: { ...m.sfx, impSnicker: () => { snickers.n++; } } };
+});
 vi.mock('../pixiFx', () => ({
   pixiFx: {
     renderer: {}, getTimeScale: () => 1, ensureUnderSlot: async () => null, onRendererReady: () => {},
@@ -108,6 +113,13 @@ describe('the wicked grin: playing it', () => {
   it('above the top playback speed nothing is drawn, and the number still lands on time', () => {
     expect(grin('i', card(0).el, null, 20)).toBe(GRIN.hit);
     expect(grinsLive()).toBe(0);
+  });
+
+  it('a burst of grins is one snicker', () => {
+    const before = snickers.n;
+    grin('s1', card(0).el, null);
+    grin('s2', card(1).el, null);
+    expect(snickers.n - before).toBeLessThanOrEqual(1);
   });
 
   it('with no Imp on the board an Imp card fades in beside the giver for the grin to land on, and is gone after', async () => {

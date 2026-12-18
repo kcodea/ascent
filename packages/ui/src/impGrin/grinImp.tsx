@@ -40,7 +40,7 @@ export function mountGhostImp(key: string, at: { x: number; y: number }, width: 
     host.className = stats ? 'grinimp' : 'grinimp grinimp-nostats';
     host.style.cssText = `position:fixed;left:${p.left}px;top:${p.top}px;width:0;height:0;z-index:60;pointer-events:none;`;
     box.className = 'grinimp-box';
-    box.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;`;
+    box.style.cssText = `position:absolute;left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;visibility:hidden;`;
     host.appendChild(box);
     stageHost().appendChild(host);
     root = createRoot(box);
@@ -50,11 +50,21 @@ export function mountGhostImp(key: string, at: { x: number; y: number }, width: 
     const fit = (tries: number): void => {
       if (gone) return;
       const unit = box.firstElementChild as HTMLElement | null, card = unit?.querySelector<HTMLElement>('.card') ?? null;
-      const now = card?.getBoundingClientRect().width ?? 0; // as drawn, before any transform of ours (the fade is opacity only)
-      if (!unit || !card || now <= 0) { if (tries > 0) setTimeout(() => fit(tries - 1), 16); return; }
-      unit.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(${(width / now).toFixed(4)});transform-origin:50% 50%;`;
+      if (unit) unit.style.cssText = 'position:absolute;left:50%;top:50%;transform-origin:0 0;transition:none;';
+      if (!unit || !card || card.offsetWidth <= 0) { if (tries > 0) setTimeout(() => fit(tries - 1), 16); return; }
+      // LAYOUT sizes, never the drawn box: the box this sits in is already moving (the grin's own card pop is a transform on
+      // it), and a drawn-box read mid-move is wrong. Layout sizes do not see transforms. And the PICTURE, not the card: out
+      // here (no board around it) the card's own box is taller than its picture, so the card's middle sat above the grin
+      // and the picture came out small. Size the picture to the box and put its middle on the box's middle, where the grin
+      // is drawn. That is what a board Imp's card box is: its picture.
+      const pic = card.querySelector<HTMLElement>('.archbox') ?? card;
+      let cx = pic.offsetWidth / 2, cy = pic.offsetHeight / 2;
+      for (let n: HTMLElement | null = pic; n && n !== unit; n = n.offsetParent as HTMLElement | null) { cx += n.offsetLeft; cy += n.offsetTop; }
+      const k = w / Math.max(1, pic.offsetWidth);
+      unit.style.transform = `translate(${(-k * cx).toFixed(2)}px,${(-k * cy).toFixed(2)}px) scale(${k.toFixed(4)})`;
+      box.style.visibility = ''; // shown only once it is the right size, in the right place
     };
-    queueMicrotask(() => fit(6));
+    queueMicrotask(() => fit(20));
     host.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: fadeMs, easing: 'ease-out' });
     const drop = (): void => { if (gone) return; gone = true; const r = root; root = null; queueMicrotask(() => { r?.unmount(); host.remove(); }); };
     return {

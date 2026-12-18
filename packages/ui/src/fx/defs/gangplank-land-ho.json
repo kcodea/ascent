@@ -60,7 +60,7 @@
       "at": 0,
       "params": {
         "clip": "fx/rune-buff-trail-cast",
-        "gain": 0.0525,
+        "gain": 0.042,
         "gainCurve": [
           [
             0,
@@ -193,7 +193,7 @@
       "at": 400,
       "params": {
         "clip": "fx/ancient-tendril-fortune-hit",
-        "gain": 0.75,
+        "gain": 0.6,
         "pitchVar": 0.06,
         "bus": "combat"
       }

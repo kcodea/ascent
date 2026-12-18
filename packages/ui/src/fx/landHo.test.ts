@@ -211,11 +211,11 @@ describe('Land Ho, bound to Gangplank', () => {
     expect(opts.uids).toEqual({ source: 'gp', target: 'd1' });
   });
 
-  it('plays at three quarters of its drawn reach and volume (owner 2026-12-17)', () => {
+  it('plays at three quarters of its drawn reach, and at 60% of its first volume (owner 2026-12-17: 25% down, then 20% more)', () => {
     const layer = landHoDef.layers.find((l) => l.primitive === 'landHo');
     expect((layer?.params as { reach?: number }).reach).toBe(0.75);
     const gains = landHoDef.layers.filter((l) => l.primitive === 'sound').map((l) => (l.params as { gain?: number }).gain);
-    expect(gains).toEqual([0.0525, 0.75]);
+    expect(gains).toEqual([0.042, 0.6]);
   });
 
   it('rides both cards while it plays, so it stays on them as they move', () => {

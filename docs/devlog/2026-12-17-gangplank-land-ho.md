@@ -38,7 +38,7 @@ Not done: the tests cover the drawing and the Shop swap, not the combat replay.
 
 After the owner's second look ("lower the volume by 25% on the sound", and the effect 25% smaller):
 
-- Both sound layers are at 75% of their level.
+- Both sound layers are at 60% of their first level (25% down, then 20% more on the owner's next listen).
 - The `landHo` primitive has a `reach` setting, and the def plays at 0.75. It scales what pushes out from the card (rings,
   shards, flecks, glows, the fan of light, the lens's open size, the card's punch). The white-hot card stays the card's
   size, because a card-shaped flash smaller than the card would look wrong.

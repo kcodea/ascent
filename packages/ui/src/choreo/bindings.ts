@@ -196,6 +196,13 @@ export interface FxBinding {
    * beat clock, and the `fxDef` fan-out). Requires `fanOut: 'struck'`/`'damaged'`. */
   launchOnDeath?: boolean;
   /**
+   * A `buffWave` / `buffed` binding only. When true, the def ALSO replaces the stock tendril for this card's buffs in
+   * the Shop (a Shop action, Start of Turn and End of Turn), flying source to target exactly as it does in combat, and
+   * the number waits for its hit (`shopSourceBuffDefFor`, R-GANGPLANK-LANDHO-01). Opt-in, so a card bound before this
+   * existed keeps the Shop look it has.
+   */
+  inShop?: boolean;
+  /**
    * A per-binding VOLUME for this card's assigned sound, as a multiplier on the def's own authored gain:
    * `1` (the default, omitted) plays it exactly as authored, `0.5` at half, `0` silent. Set from the By-card
    * binder's 0–100 box (100 → `1`). Applied in `playDef` by scaling every Sound layer's `gain`, so the same
@@ -338,6 +345,10 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.critDef must be a non-empty string — dropped.`);
     return null;
   }
+  if (v.inShop !== undefined && typeof v.inShop !== 'boolean') {
+    devError(`[fx] bindings.json: ${where}.inShop must be a boolean, dropped.`);
+    return null;
+  }
   if (v.launchOnDeath !== undefined && typeof v.launchOnDeath !== 'boolean') {
     devError(`[fx] bindings.json: ${where}.launchOnDeath must be a boolean — dropped.`);
     return null;
@@ -369,6 +380,7 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
   if (v.sfx !== undefined) out.sfx = v.sfx as BindingSfx;
   if (v.critDef !== undefined) out.critDef = v.critDef;
   if (v.launchOnDeath === true) out.launchOnDeath = true;
+  if (v.inShop === true) out.inShop = true;
   if (typeof v.gain === 'number' && Number.isFinite(v.gain) && v.gain >= 0 && v.gain !== 1) out.gain = v.gain;
   if (Array.isArray(v.also) && v.also.length > 0) out.also = [...(v.also as string[])];
   if (typeof v.holdMs === 'number' && v.holdMs > 0) out.holdMs = v.holdMs;
@@ -767,6 +779,17 @@ export function sourceBuffDefFor(cardId: string | null): string | null {
   if (cardId === null) return null;
   const b = bindingFor(cardId, 'buffWave');
   return b?.fanOut === 'buffed' ? b.def : null;
+}
+
+/**
+ * The Shop half of `sourceBuffDefFor`: the def that replaces the stock tendril when this card buffs another minion
+ * OUTSIDE combat, or null. Only a binding that opted in (`inShop`) answers, so the cards bound before the Shop could
+ * play a source's def keep the tendril they have there.
+ */
+export function shopSourceBuffDefFor(cardId: string | null): string | null {
+  if (cardId === null || cardId === '') return null;
+  const b = bindingFor(cardId, 'buffWave');
+  return b?.fanOut === 'buffed' && b.inShop === true ? b.def : null;
 }
 
 export function bindingFor(cardId: string | null, kind: BindingKind): FxBinding | null {

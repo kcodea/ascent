@@ -50,6 +50,10 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'Skewer',
     blurb: 'A fel crystal that forms at the source, flies clean through the target card and shatters. The tip shows behind the card.',
   },
+  landHo: {
+    label: 'Land Ho',
+    blurb: 'Gangplank\'s buff: light from the source card finds the target, a lens closes on its rim and the card goes white hot while rings and shards push out under it.',
+  },
   knock: {
     label: 'Knock',
     blurb: 'Draws nothing: shoves the real card along the shot and holds it, or kicks the thrower back.',

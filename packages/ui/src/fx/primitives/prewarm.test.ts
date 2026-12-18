@@ -21,6 +21,7 @@ vi.mock('./lightning', () => ({ prewarmLightningShaders: vi.fn(), linkLightningS
 vi.mock('./beam', () => ({ prewarmBeamShaders: vi.fn(), linkBeamShaderOn: vi.fn(() => ({ id: 'beam' })) }));
 vi.mock('./shockwave', () => ({ prewarmShockwaveShaders: vi.fn(), linkShockwaveShaderOn: vi.fn(() => ({ id: 'shockwave' })) }));
 vi.mock('./skewer', () => ({ prewarmSkewer: vi.fn(), resetSkewerPools: vi.fn() }));
+vi.mock('./landHo', () => ({ prewarmLandHo: vi.fn(), resetLandHoPools: vi.fn() }));
 vi.mock('./knock', () => ({}));
 // The defs' filter programs (perf 2026-10-09): one step per filter kind, appended AFTER the primitive links.
 const filterStep = vi.fn();

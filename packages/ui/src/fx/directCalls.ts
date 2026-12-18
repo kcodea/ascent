@@ -276,7 +276,9 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // `rune-buff-trail` fallback in the sibling branch stays a literal and remains in `DIRECT_CALL_SITES`.
   // TWO since 2026-11-21: `playDef(ancientDef.id, …)`, each ANCIENT's own `ancient-tendril-<id>` once it is saved
   // (R-FX-ANCIENT-TENDRIL-02, `fx/ancientTendrils.ts`), keyed on the grant's Ancient instead of the buffer's tribe.
-  'buffFxRender.ts': 2,
+  // THREE since 2026-12-17: `playDef(own, …)`, a source card's own `buffWave` def in the Shop when its binding opted in
+  // (`inShop`, Gangplank's `gangplank-land-ho`, R-GANGPLANK-LANDHO-01), resolved through `shopSourceBuffDefFor`.
+  'buffFxRender.ts': 3,
   // STAT MILESTONE (2026-09-14). One `playDef(binding.def, …)` in `fireStatMilestone`: which def plays for a
   // badge crossing a tier is resolved via `bindingFor(cardId, statMilestoneKind(tier))`, the same binding path
   // as score.ts/recruitCues.ts/runeTriggerFx.ts — a fourth resolver, keyed on the `statMilestoneN` family

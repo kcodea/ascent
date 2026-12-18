@@ -14248,10 +14248,12 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
-  if (boardMinion.golden) return false; // can't trade away a golden (triple) — no RNG consumed on the no-op
+  // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
+  // 2026-12-18, R-SWAP-GILDED-01): the Gilded minion she sends to the Shop is stamped `noTripleReward` below.
+  if (boardMinion.golden && !opts.allowGolden) return false;
   // Only swap with a tavern MINION — spells can never be displaced onto the board. With no minion in the
   // tavern the swap can't happen (no RNG consumed on the no-op); callers keep the spell / hero charge.
   const minionIdx = state.shop.flatMap((o, i) => (CARD_INDEX[o.cardId]?.spell || o.starform ? [] : [i])); // never the Starform (rule 5)
@@ -14298,6 +14300,10 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
   // it ACCRUES while it sits in the Shop (Veinstorm, Fortify, …), which `restoreHeldOffer` adds on top of the
   // held body. Seeding them from the body here would pay its stats twice on the way back.
   state.shop[si] = { uid: `s${state.uidSeq++}`, cardId: boardMinion.cardId, held: { ...boardMinion, keywords: [...boardMinion.keywords], buffs: boardMinion.buffs ? boardMinion.buffs.map((b) => ({ ...b })) : undefined } };
+  // DARAH × A GILDED MINION (owner 2026-12-18, R-SWAP-GILDED-01): it already paid its Triple Reward when it was played, so
+  // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
+  // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
+  if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
   // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;

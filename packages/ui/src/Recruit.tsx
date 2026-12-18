@@ -1487,7 +1487,8 @@ export function shopView(card: ShopCard, opts: ShopViewOpts = {}): CardView { //
     const h = card.held;
     const { buffs: heldBuffs, golden, gild } = heldOfferLedger(card);
     const heldKeywords = [...h.keywords, ...(card.keywords ?? []).filter((k) => !h.keywords.includes(k))];
-    const lt = liveCardText(c.id, { ...offerLiveTextParams(golden, opts, c.id), keywords: heldKeywords });
+    // A Gilded minion Darah swapped away prints that it pays no Triple Reward when played (R-SWAP-GILDED-01).
+    const lt = liveCardText(c.id, { ...offerLiveTextParams(golden, opts, c.id), keywords: heldKeywords, noTripleReward: h.noTripleReward, noTripleRewardInShop: true });
     return {
       name: c.name, cardId: c.id, ...tribeFace(c, undefined, opts.cardTribes), universalTribe: !!c.universalTribe,
       attack: Math.max(0, h.attack + (card.atk ?? 0)) + gild.attack, health: h.health + (card.hp ?? 0) + gild.health,
@@ -1696,8 +1697,8 @@ export function Recruit() {
   // Albus's Empowerment targets a Shop offer ONLY (it upgrades what's for sale, never your board).
   const heroTargetsTavern = heroPowerKind === 'fortify' || heroPowerKind === 'archive' || heroPowerKind === 'empowerment' || heroPowerKind === 'passaria';
   const heroTargetsTavernOnly = heroPowerKind === 'empowerment';
-  // Darah's Displace can't target a golden minion (you can't trade away a triple) — excluded as a valid pick.
-  const heroTargetsNoGolden = heroPowerKind === 'displace';
+  // Darah's Swap CAN take a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01); no hero power refuses one today.
+  const heroTargetsNoGolden = false;
   // Priestess's Passaria (R-DUOS-PRIESTESS-01): the engine's own answer, so a Gilded minion or a spell offer never lights.
   const heroAimLegal = useCallback((uid: string): boolean => heroPowerKind !== 'passaria' || !!passariaTarget(useGame.getState().run, uid), [heroPowerKind]);
   // The active +X/+X bonus to stat-granting spells (Spellbinder, etc.) — so spell cards show their

@@ -42,7 +42,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -2419,11 +2419,13 @@ export function runeExtraCasts(state: RunState, def: CardDef, card?: Pick<BoardC
  * 2026-09-24). `extras` must be read BEFORE the loop (the same moment `casts` was), since a cast can spend a
  * freebie a share depends on. Gameplay is identical to `for (n < casts) one()`: only the actor stack differs.
  */
-export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void): void {
+export function castWithRuneRepeats(casts: number, extras: readonly { runeId: string; count: number }[], one: () => void, again?: () => void): void {
   let runeCasts = 0;
   for (const e of extras) runeCasts += e.count;
   const own = Math.max(0, casts - runeCasts);
-  for (let n = 0; n < own; n++) one();
+  // `again` (R-FX-MULTICAST-DROP-01): told once per resolution of the PLAYER's share after the first, before it
+  // resolves, so the cast-again channel counts each one at the signal. A rune's share is that rune's cast, not this.
+  for (let n = 0; n < own; n++) { if (n > 0) again?.(); one(); }
   let left = casts - own;
   for (const e of extras) {
     const k = Math.min(e.count, left);
@@ -14248,10 +14250,12 @@ export function buildBoughtBody(s: RunState, offer: ShopCard, card: CardDef, cle
  * minion returns intact, a normal offer instantiates fresh (base + offer buff + golden, doubled). Returns false
  * (no-op, no charge spent) when the board minion isn't on the board or the tavern is empty.
  */
-export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean {
+export function swapWithTavern(state: RunState, boardMinion: BoardCard, opts: { allowGolden?: boolean } = {}): boolean {
   const bi = state.board.indexOf(boardMinion);
   if (bi < 0 || state.shop.length === 0) return false;
-  if (boardMinion.golden) return false; // can't trade away a golden (triple) — no RNG consumed on the no-op
+  // The Displacement spell can't trade away a golden (triple): no RNG consumed on the no-op. Darah's Swap CAN (owner
+  // 2026-12-18, R-SWAP-GILDED-01): the Gilded minion she sends to the Shop is stamped `noTripleReward` below.
+  if (boardMinion.golden && !opts.allowGolden) return false;
   // Only swap with a tavern MINION — spells can never be displaced onto the board. With no minion in the
   // tavern the swap can't happen (no RNG consumed on the no-op); callers keep the spell / hero charge.
   const minionIdx = state.shop.flatMap((o, i) => (CARD_INDEX[o.cardId]?.spell || o.starform ? [] : [i])); // never the Starform (rule 5)
@@ -14298,6 +14302,10 @@ export function swapWithTavern(state: RunState, boardMinion: BoardCard): boolean
   // it ACCRUES while it sits in the Shop (Veinstorm, Fortify, …), which `restoreHeldOffer` adds on top of the
   // held body. Seeding them from the body here would pay its stats twice on the way back.
   state.shop[si] = { uid: `s${state.uidSeq++}`, cardId: boardMinion.cardId, held: { ...boardMinion, keywords: [...boardMinion.keywords], buffs: boardMinion.buffs ? boardMinion.buffs.map((b) => ({ ...b })) : undefined } };
+  // DARAH × A GILDED MINION (owner 2026-12-18, R-SWAP-GILDED-01): it already paid its Triple Reward when it was played, so
+  // buying it back and playing it again pays none. The Golden Bell mark, read at the one Gilded-play chokepoint
+  // (`grantGildedPlayRewards`); the held body carries it through `restoreHeldOffer` onto the bought card.
+  if (boardMinion.golden) state.shop[si]!.held!.noTripleReward = true;
   // Signal the UI to fire the circular swap-arrows FX between the two new cards (one-shot, like chaosGrantSeq).
   state.swapFxSeq = (state.swapFxSeq ?? 0) + 1;
   state.swapFxBoardUid = incoming.uid;
@@ -15929,8 +15937,11 @@ const OFFER_CAST_TEMPS = new WeakMap<BoardCard, ShopCard>();
  *  carrying the counters the reaction just set so the re-entry sees the first-per-turn latch spent. */
 function recastOn(state: RunState, spellDef: CardDef, self: BoardCard): void {
   const offer = OFFER_CAST_TEMPS.get(self);
-  if (!offer) { castSpell(state, spellDef, self); return; }
+  const phase = endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit';
+  // One record per extra cast, before it resolves (R-FX-MULTICAST-DROP-01): the cast-again drop plays once per record.
+  if (!offer) { recordRecastFx(state, spellDef.id, self.uid, phase, true); castSpell(state, spellDef, self); return; }
   if (!state.shop.includes(offer)) return; // the offer left the Shop mid-cast: nothing left to re-cast on
+  recordRecastFx(state, spellDef.id, offer.uid, phase, true);
   const counters = offer.held ?? offer;
   counters.spellsOnThisTurn = self.spellsOnThisTurn;
   counters.namedSpreadUsedThisTurn = self.namedSpreadUsedThisTurn || undefined;
@@ -18262,6 +18273,7 @@ function withRecruitTrigger(
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
+    const undeadBefore = { a: state.undeadAttackBonus + (state.undeadBuyAtk ?? 0), h: state.undeadHealthBonus };
     const eatenBefore = (state.fodderEaten ?? []).length;
     const shopEatenBefore = (state.shopEaten ?? []).length;
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
@@ -18376,6 +18388,9 @@ function withRecruitTrigger(
         if (spA !== 0 || spH !== 0) collector.emit({ type: 'auraChanged', aura: 'spellPower', amount: spA + spH, attack: spA, health: spH });
         const impA = (state.impBuff?.attack ?? 0) - impBefore.a, impH = (state.impBuff?.health ?? 0) - impBefore.h;
         if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH });
+        // The Undead Aura rose (both of its channels): the beat's buffs on Undead show the Soul Edge (R-UNDEAD-SOUL-EDGE-01).
+        const undA = state.undeadAttackBonus + (state.undeadBuyAtk ?? 0) - undeadBefore.a, undH = state.undeadHealthBonus - undeadBefore.h;
+        if (undA > 0 || undH > 0) collector.emit({ type: 'auraChanged', aura: 'undeadAura', amount: undA + undH, attack: undA, health: undH });
         // BEAT SYSTEM: ruby-STRENGTH rises (Deepvein Tender's "Your Rubies gain +1 Health", Facetwright, quest
         // rewards) — the run-wide `rubyBonus`, its own `auraChanged` aura. Without this a proc that only raises
         // ruby strength (no Ruby held to bump) emitted NOTHING, so re-triggered by Moira it showed no beat at all

@@ -95,7 +95,7 @@ describe('the combat damage-meter badge ticks per landed hit, including the blow
     const readings = badgePerBeat(r, uid);
     expect(readings[readings.length - 1]).toBe('7/40');
     expect(r.playerDamageMeters).toEqual([{ sourceUid: 'me', total: 47 }]);
-    expect(stepProgress('dw3_hangover', { damageDealt: 47 })).toEqual({ current: 7, total: 40 });
+    expect(stepProgress('dw3_hangover', { damageDealt: 47 })).toEqual({ current: 7, total: 40, pummel: true });
   });
 
   it('a hit that never lands (a popped Ward) does not tick the badge', () => {

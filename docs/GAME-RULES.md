@@ -3898,6 +3898,12 @@ a tier, Shout minions, an armed Cadence or Trade-In). A one-time discount is use
 sets a price only counts if it is lower. Discounts that were put on a particular Shop card when it appeared (a set
 price on that card, an Enchanted mark, an End of Quarter cut) never apply to it. The Shop shows its real price.
 
+### Darah can Swap a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01)
+
+Darah's Swap may take a Gilded minion. It goes to the Shop whole, still Gilded. It already paid its Triple Reward when
+it was played, so if you buy it back and play it again it gives no Triple Reward; its card says so in the Shop and in
+hand. The Displacement spell still can't target a Gilded minion.
+
 ### A named-spell caster prints the spell, not its value (owner rule 2026-09-09, R-TEXT-01)
 
 A minion whose effect **casts a named spell** — Watcher, Wick Mortis, Anubis — reads "cast

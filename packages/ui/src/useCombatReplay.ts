@@ -1,7 +1,7 @@
 import { playRosslerHealFx } from './rosslerHeal/rosslerHealFx'; // Rossler's Handsome restoration
 import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { playCastFanOutBuffFx, playGenericCastSound, runeNodeCentre } from './fx/spellCastFx';
+import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
 import { runeIdForBuffLabel } from './fx/runeBuffLabel';
 import { perfMonitor } from './perfMonitor';
 import { toScreen, toStage } from './stage';
@@ -37,6 +37,17 @@ import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
 import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
+import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
+import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
+import { GRIN, grinStep } from './impGrin/grinDraw';
+import { clearBreaths } from './dragonBreath/breathFx';
+import { BREATH } from './dragonBreath/breathDraw';
+import { clearSeeds } from './growthSeeds/seedFx';
+import { SEED } from './growthSeeds/seedDraw';
+import { clearStars } from './riftStars/starFx';
+import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
+import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
+import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
@@ -127,6 +138,18 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : spellId === 'growth' ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+/** Waking Rift's number starts rolling a little before its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
+const STAR_ROLL_MS = STAR.land - 30;
+/** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
+const SEED_ROLL_MS = SEED.land - 210;
+/** The same for a STEPPED roll (one step per throw, when Growth is cast more than once in a moment): a step shows sooner. */
+const SEED_STEP_MS = SEED.land - 150;
+/** When throw `k`'s step starts (1x). A later step's roll is cut to the gap, so it shows sooner: it starts a little later. */
+const seedStepAt = (k: number): number => SEED_STEP_MS + k * SEED.again + (k > 0 ? 50 : 0);
+/** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
+const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
  *  (a backstop — the play's own `onDone` normally stops it). See `settleTarget`. */
 const SETTLE_REMEASURE_MS = 100;
@@ -2086,16 +2109,23 @@ export function useCombatReplay(
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
-  const fireCombatAuraWave = (tribe: string): void => {
+  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player'): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
     // loop below) with the tribe in hand — so a replacement effect anchored to the board region drops straight
     // in here.
     // UNDEAD AURA (owner-authored `undead-aura-buff`, wired 2026-09-16): the same surge the recruit phase plays
     // off `auraFxSeq`, so an Undead Aura rising mid-combat (Ryme-style replays, Lantern of Souls) reads identically.
+    // SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades of soul light down the rim of every Undead on the
+    // side whose Aura rose, meeting at the Attack number. Either side. With no Undead of that side on screen the old
+    // surge still plays for you (it is anchored to the screen, so it was never a foe's cue).
     if (tribe === 'undead') {
       sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
-      if (canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      const units = (side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
+      const els = units.filter((u) => isUndeadCard(cardIds.get(u.uid))).map((u) => findEl(u.uid));
+      const drawn = soulEdges(els, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+      const yours = side === 'player';
+      if (drawn === 0 && yours && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
     }
   };
   // User-controlled replay speed (in-combat slider). 1 = the tuned default; >1 faster, <1 slower. Every
@@ -2752,6 +2782,12 @@ export function useCombatReplay(
     releaseAllSummons();
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
+    clearGrins(); // …and the Imps' grins
+    clearBreaths(); // …and Dragonflame's breath
+    clearSeeds(); // …and Growth's seeds
+    clearStars(); // …and Waking Rift's stars
+    clearEdges(); // …and the Undead Aura's blades
+    clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
     ricochetLaunchRef.current.clear();
@@ -2832,6 +2868,7 @@ export function useCombatReplay(
     // their On Watcher effect. Only for buffers with a watcher (King Oona's bananas still play per buffer). Checked AT FIRE TIME, so "first" is the left-most buffer (the cascade order).
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2864,7 +2901,7 @@ export function useCombatReplay(
         // The tendril's flight time is what normally releases the withheld stats; with no tendril, the roll
         // rides the def's own arrival instead. Kept SHORT on purpose — the number should reconcile while the
         // attacker is still held in its pre-strike pose, which is the whole point of absorbing the cast.
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       // A SPELL'S PER-BUFF ROW, cast in combat (an Ale a minion pours, a rune's re-cast): the row the player's own cast
@@ -2884,7 +2921,15 @@ export function useCombatReplay(
       // produced (`spellId`, stamped by `withCastingSpell`) draws no ribbon. The badge still rolls to the new value
       // on the authored clock. Unbound spells fall through to the tendril.
       if (!heroGrant && castFxReplacesTendril(c.spellId)) {
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        releaseCastFx(c.spellId, c.source); // Growth's seeds leave now, and the number goes up as they land (R-GROWTH-SEEDS-01)
+        if (c.spellId === 'growth') {
+          // Cast more than once in one moment (Queen Morro, a Gilded caster): each throw leaves `SEED.again` after the one
+          // before, and each one's gain rolls in as its own seeds land. One cast keeps the plain roll below.
+          const list = seedStrikes.get(c.target) ?? [], n = c.count ?? 1, each = (Math.max(0, c.attack) + Math.max(0, c.health)) / n;
+          for (let k = 0; k < n; k++) list.push({ gain: each, atMs: seedStepAt(list.length) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) });
+          seedStrikes.set(c.target, list);
+        }
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       const cardId = cardIds.get(c.source) ?? '';
@@ -2918,6 +2963,19 @@ export function useCombatReplay(
         lastSlot: () => { const r = lastRectRef.current.get(c.source); return r ? { x: r.cx, y: r.cy } : null; },
       });
       const sourceless = src.sourceless;
+      // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17): the Wicked Grin replaces the ribbon on every Imp it lands on,
+      // for either side. The number goes up as the face sinks in, also when the Imp took another buff in this moment.
+      if (c.imp && isImpCard(cardIds.get(c.target))) {
+        const landMs = grin(c.target, tEl, src.center ?? null, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs));
+        continue;
+      }
+      // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades down the card's rim
+      // replace the ribbon on every Undead it lands on, for either side. The number goes up as the blades meet.
+      if (isSoulBuff(c, cardIds)) {
+        const landMs = soulEdge(tEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs)); continue; }
+      }
       // AUTHORED REPLACES STOCK, for a LABEL grant (owner 2026-09-01, Gorun's Blade Mastery). A hero power has
       // no body to travel from, so its def rides the DESCEND convention the sourceless path already sets: the
       // pair is a point above the card → the card itself, which is what `fireBuffFx` draws generically and what
@@ -3024,6 +3082,7 @@ export function useCombatReplay(
     if (!rolls) return;
     const unitOf = (uid: string) =>
       frameRef.current?.player.find((u) => u.uid === uid) ?? frameRef.current?.enemy.find((u) => u.uid === uid);
+    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
@@ -3063,12 +3122,19 @@ export function useCombatReplay(
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
     const castsPerTick = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
-    const plan = chainTendrilPlan(castsPerTick.map((c) => c.length), strideMs);
+    const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
+    const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
+    /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
+    const faces = new Map<string, { from: number; last: number }>();
     const intensity = plan.intensity;
     ticks.forEach((tk, k) => {
-      const at = (k * strideMs) / speed;
-      const casts = castsPerTick[k]!;
-      if (casts.length && (k === 0 || plan.everyTick)) {
+      // A tick that is one more cast of Growth is one more throw of seeds: those leave `SEED.again` apart, and each tick's
+      // number lands with its own seeds (R-GROWTH-SEEDS-01).
+      const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => c.spellId === 'growth');
+      const at = seeded ? (k * SEED.again) / speed : (k * strideMs) / speed;
+      const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(grins);
+      const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
+      if (casts.length) {
         const fire = (): void => fireBuffCasts(casts, false, intensity);
         if (at <= 0) fire();
         else srcCascadeTimersRef.current.push(window.setTimeout(fire, at));
@@ -3082,7 +3148,14 @@ export function useCombatReplay(
       }
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
-        list.push({ gain: g, atMs: at + TENDRIL_LAND_MS / speed });
+        let landMs = seeded ? seedStepAt(k) : k * strideMs + TENDRIL_LAND_MS;
+        if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
+          const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
+          const start = f && !step.fresh ? f.from : k * strideMs;
+          faces.set(uid, { from: start, last: step.land });
+          landMs = start + step.land;
+        }
+        list.push({ gain: g, atMs: landMs / speed });
         steps.set(uid, list);
       }
     });
@@ -3092,7 +3165,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, fireBuffCasts, scheduleSteppedRoll]);
+  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3121,12 +3194,27 @@ export function useCombatReplay(
         const at = { x: cx, y: cy };
         playDef(authored, { source: at, target: at, cursor: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
           { uids: { source: s.uid, target: s.uid } });
-        if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
         if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        continue;
+      }
+      // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
+      if (isSoulBuff({ source: s.uid, target: s.uid, ...(s.spellId !== undefined ? { spellId: s.spellId } : {}) }, cardIds)) {
+        const landMs = soulEdge(el, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); if (unitOf(s.uid)) scheduleRoll(s.uid, landMs); continue; }
+      }
+      // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
+      if (castFxTravels(s.spellId)) {
+        const n = s.spellId === 'growth' ? s.count ?? 1 : 1, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+        for (let k = 0; k < n; k++) releaseCastFx(s.spellId, s.uid);
+        if (!unitOf(s.uid)) continue;
+        // Its own number goes up once per throw too, with everyone else's.
+        if (n > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(Array.from({ length: n }, () => (Math.max(0, s.attack) + Math.max(0, s.health)) / n), Array.from({ length: n }, (_, k) => seedStepAt(k) / speed)));
+        else scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       const cardId = cardIds.get(s.uid) ?? '';
@@ -3273,6 +3361,8 @@ export function useCombatReplay(
       );
       if (lead) d += lead / combatSpeedRef.current;
     }
+    // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
+    if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
@@ -3596,10 +3686,30 @@ export function useCombatReplay(
     const washedTribes = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
-      if (!e || e.type !== 'tribeAura' || e.side !== 'player') continue;
-      if (washedTribes.has(e.tribe)) continue;
-      washedTribes.add(e.tribe);
-      fireCombatAuraWave(e.tribe);
+      // The Undead Aura's blades play for either side (R-UNDEAD-SOUL-EDGE-01, R-SYMMETRY-01); the other tribes' cue is yours only.
+      if (!e || e.type !== 'tribeAura' || (e.side !== 'player' && e.tribe !== 'undead')) continue;
+      const key = `${e.side}:${e.tribe}`;
+      if (washedTribes.has(key)) continue;
+      washedTribes.add(key);
+      fireCombatAuraWave(e.tribe, e.side);
+    }
+    // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
+    // that only helps the next Imps is still seen. Either side.
+    for (const e of lonelyImpAuras(events, beat.start, beat.end, cardIds)) {
+      const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
+      const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
+      const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
+      // The Imp that fades in shows an Imp's numbers before and after. Yours are known here: the run's Imp buff already
+      // holds this fight's whole gain, so take that off and add back what has landed so far. A foe's total is not in the
+      // log, so its Imp shows no numbers rather than wrong ones.
+      let stats: { before: { attack: number; health: number }; after: { attack: number; health: number } } | undefined;
+      if (e.side === 'player') {
+        const run = useGame.getState().run, all = run.impBuff ?? { attack: 0, health: 0 }, gain = run.lastCombat?.playerImpBuffGain ?? { attack: 0, health: 0 };
+        let a = 1 + Math.max(0, all.attack - gain.attack), h = 1 + Math.max(0, all.health - gain.health);
+        for (let j = 0; j < events.length && events[j] !== e; j++) { const p = events[j]!; if (p.type === 'tribeAura' && p.aura === 'imp' && p.side === 'player') { a += p.attack ?? 0; h += p.health ?? 0; } }
+        stats = { before: { attack: a, health: h }, after: { attack: a + (e.attack ?? 0), health: h + (e.health ?? 0) } };
+      }
+      if (at) grinAlone(`grin:${e.side}`, at, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, stats);
     }
     // A SPELL CAST MID-COMBAT plays the SPELL's own clip, not just the caster's (owner ask 2026-09-01:
     // Dragonflame's sound must follow the spell "from cards that cast it in combat"). `spellId` is stamped on

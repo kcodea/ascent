@@ -122,7 +122,8 @@ function heroPowerAction(state: RunState, w: BotWeights, pkg?: BotPackage): Acti
   }
   const ranked = candidates
     .map((c) => { const d = CARD_INDEX[c.cardId]; return { c, v: d ? cardScore(d, state, w, pkg) : 0 }; })
-    .sort((a, z) => (worstFirst ? a.v - z.v : z.v - a.v));
+    // Swap can take a Gilded minion now (R-SWAP-GILDED-01), but trading one away is never a bot's worst body: last.
+    .sort((a, z) => (worstFirst ? Number(!!a.c.golden) - Number(!!z.c.golden) || a.v - z.v : z.v - a.v));
   for (const { c } of ranked) {
     const a: Action = { type: 'heroPower', uid: c.uid };
     if (reduce(state, a) !== state) return a;

@@ -1570,6 +1570,8 @@ export interface StepProgress {
   /** A GOLD SPEND meter: `Card` draws it as the filling plate (`GoldPlate`) instead of x/N text (R-TEXT-GOLD-PLATE-01).
    *  `current` of `total` is Gold spent toward the next fire, cyclic like the text was. */
   gold?: true;
+  /** A PUMMEL damage meter: `Card` draws it as hit marks (`HitMarks`) instead of x/N text (R-TEXT-COUNTER-LOOKS-01). */
+  pummel?: true;
   /** GOLD SPEND: the Gold in hand, set by the Shop caller, so the plate can show it is within reach. */
   goldHeld?: number;
 }
@@ -1635,7 +1637,7 @@ export function stepProgress(
   // gets its badge on every surface with no edit here. The rendered-text lane mirrors this gate structurally
   // (`renderedText.test.tsx`'s `structuralSubject`), and `pummelBadge.test.ts` guards every printed Pummel.
   const dmgMeter = damageMeterOf(def);
-  if (dmgMeter) return damageMeterReading(p.damageDealt ?? 0, dmgMeter);
+  if (dmgMeter) return { ...damageMeterReading(p.damageDealt ?? 0, dmgMeter), pummel: true }; // drawn as hit marks
   // Astral Spellcore: every N Shop spells cast while on the board — the same per-copy `spellProgress` meter as
   // Guel, counting up; Avenge-style N/3 (owner 2026-09-11: the counter, never the text). Keyed on the effect's
   // SHAPE (a `spellCast` watcher with an `every` cadence and a `tribe` payout) rather than its factory id on

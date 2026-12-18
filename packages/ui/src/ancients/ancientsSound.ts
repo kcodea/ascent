@@ -1,5 +1,6 @@
 import { duckSfxBuses, playFxSound, type FxSoundHandle } from '../sfx';
 import { setMusicDuck } from '../music';
+import { LITE_ART } from '../phoneArt';
 import { ANCIENT_CUES, getAncientsConfig, type AncientCue } from './ancientsConfig';
 
 /**
@@ -35,9 +36,11 @@ export function warmAncientCues(): void {
   const c = getAncientsConfig() as unknown as Record<string, string>;
   for (const cue of ANCIENT_CUES) {
     const clip = c[`${cue}Clip`];
+    if (LITE_ART && cue.startsWith('panel')) continue;
     if (clip) playFxSound(clip, { gain: 0, bus: BUS })?.stop(0);
   }
-  for (const clip of PANEL_SLIDE_CLIPS) playFxSound(clip, { gain: 0, bus: BUS })?.stop(0);
+  // A phone plays no panels (R-ANCIENT-PHONE-MEMORY-01), so it holds none of their sounds.
+  if (!LITE_ART) for (const clip of PANEL_SLIDE_CLIPS) playFxSound(clip, { gain: 0, bus: BUS })?.stop(0);
 }
 
 /** Play `cue` at its tuner offset (+ `extraDelayMs`). Retries once if the clip is still decoding. */

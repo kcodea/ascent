@@ -43,6 +43,10 @@ import { awakeningWaits } from './awakeningLeadsForge';
  * The hero-power button and its art NEVER change; every layer here is separate and only emanates from its position.
  * All one-shot WAAPI (transform / opacity). Never under a wipe, in combat or over another decision overlay. Reduced
  * motion: the backdrop and offer fade, the sounds still play.
+ *
+ * A PHONE (`LITE_ART`, owner 2026-12-18: "game is still crashing at ancients") plays the short version: the edges darken,
+ * the hero power erupts, and the three cards are next. No panels, glyph ring, embers or gathering motes: the panels were
+ * the heaviest moment of the whole game and iOS closed the page over it (R-ANCIENT-PHONE-MEMORY-01).
  */
 /** A fallback offer before any sequence has started (a tuner demo brings its own random three, `ancientsFx.ts`). */
 const DEMO_OFFER: readonly AncientId[] = ['death', 'fortune', 'war'];
@@ -63,6 +67,8 @@ const GLYPHS = [
   'M6 22 L12 2 L18 22 M8 15 H16',
   'M12 2 V22 M4 9 L20 15 M20 9 L4 15',
 ];
+/** How long a phone holds the explosion before the three cards (its flash is 520 ms; R-ANCIENT-PHONE-MEMORY-01). */
+export const PHONE_ERUPTION_MS = 700;
 const N_GLYPHS = 12;
 const N_EMBERS = 18;
 
@@ -165,10 +171,10 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
     // task, and here it lands on the meter flash's peak, before any omen frame has drawn, where a held frame reads as
     // nothing. Warmed at the settled offer it hitched the last slam's dust; not warmed it hitched the pick (measured
     // 2026-09-27, headless Chrome).
-    warmPickBurst();
+    if (!LITE_ART) warmPickBurst();
     go('omen', seq);
     rumble.current = playOmenRise(c.omenMs);
-    wipeFx.charge(x, y, c.omenMs, pal);
+    if (!LITE_ART) wipeFx.charge(x, y, c.omenMs, pal);
     timers.current.push(window.setTimeout(() => {
       go('eruption', seq);
       rumble.current?.stop(900); rumble.current = null;
@@ -180,6 +186,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
       const burst = ancientLandDust(theme.seamColor, { x, y }, c.hpDustLife);
       if (burst) hpFx.current.push(burst);
     }, c.omenMs));
+    if (LITE_ART) { timers.current.push(window.setTimeout(() => { toReveal(seq); }, c.omenMs + PHONE_ERUPTION_MS)); return; }
     // The panels' own clock (`panelTimeline`). They carry no title: "An Ancient Awakens" (and its sting) arrive with
     // the select screen (owner 2026-11-18). The `title` beat is the moment all six are in.
     const tl = panelTimeline(c);
@@ -302,7 +309,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
         document.querySelectorAll<HTMLElement>('.boardbg').forEach((el) => { if (typeof el.animate === 'function') el.animate(frames, { duration: c.omenMs, easing: 'linear' }); });
       }
       // Motes pulled INTO the hero power from across the scene.
-      wipeFx.inhale(geo.x, geo.y, Math.max(360, geo.r * 0.5), c.omenMs, geo.pal);
+      if (!LITE_ART) wipeFx.inhale(geo.x, geo.y, Math.max(360, geo.r * 0.5), c.omenMs, geo.pal);
       om?.querySelectorAll<HTMLElement>('.anc-omen-ember').forEach((e) => {
         const d = rnd(0, c.omenMs * 0.6);
         e.animate([{ opacity: 0, transform: 'translate(-50%, -50%)' }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: `translate(calc(-50% + ${rnd(-30, 30)}px), calc(-50% - ${rnd(110, 240)}px))` }],
@@ -332,7 +339,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
   if (!geo || phase === 'idle') return null;
   const sg = stageGeo(geo); // DOM writes below are stage px; `geo` stays screen px for wipeFx
   const reduced = prefersReducedMotion();
-  const centreOn = !reduced && (phase === 'eruption' || phase === 'title' || phase === 'reveal');
+  const centreOn = !reduced && !LITE_ART && (phase === 'eruption' || phase === 'title' || phase === 'reveal');
   const ring = sg.hp * 0.95;
   return createPortal(
     <div className="anc-gate" aria-hidden="true" style={{
@@ -348,7 +355,7 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
         <div ref={omenRef} className="anc-omen">
           <div className="anc-omen-vignette" style={{ transformOrigin: `${sg.x}px ${sg.y}px` }} />
           <div className="anc-omen-halo" style={{ left: sg.x, top: sg.y, width: sg.hp * 3.4, height: sg.hp * 3.4 }} />
-          <div className="anc-omen-ring" style={{ left: sg.x, top: sg.y }}>
+          {!LITE_ART && <div className="anc-omen-ring" style={{ left: sg.x, top: sg.y }}>
             {Array.from({ length: N_GLYPHS }, (_, i) => {
               const a = (i / N_GLYPHS) * Math.PI * 2 - Math.PI / 2;
               return (
@@ -357,8 +364,8 @@ export const AncientGate = memo(function AncientGate({ run }: { run: RunState })
                 </svg>
               );
             })}
-          </div>
-          {embers.map((e, i) => <span key={`e${i}`} className="anc-omen-ember" style={{ left: e.left, top: e.top }} />)}
+          </div>}
+          {!LITE_ART && embers.map((e, i) => <span key={`e${i}`} className="anc-omen-ember" style={{ left: e.left, top: e.top }} />)}
         </div>
       )}
       {/* ERUPTION: the flash from the hero power. */}

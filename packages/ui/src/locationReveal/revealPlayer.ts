@@ -37,12 +37,12 @@ let warm: Warm | null = null;
 
 const loadLight = (id: LocationDef['id']): RevealSound => loadRevealSound(id, (n) => lightCues(id, n, { name: LIGHT.name, posters: LIGHT.posters, step: LIGHT.step, leave: lightSeconds(n) - LIGHT.fade }));
 
-/** Get a reveal ready (idempotent). Called as the gate's doors meet, so it is whole before the crystal can be pressed. */
-export function warmLocationReveal(loc: LocationDef): void {
+/** Get a reveal ready (idempotent). `lightOnly`: this one plays the light version whatever the machine can do. Called as the gate's doors meet, so it is whole before the crystal can be pressed. */
+export function warmLocationReveal(loc: LocationDef, lightOnly = false): void {
   if (typeof window === 'undefined') return;
   if (warm?.loc === loc) return; // the def itself: Terys Gate's result colours share one id
   dropLocationReveal();
-  const light = typeof createImageBitmap !== 'function';
+  const light = lightOnly || typeof createImageBitmap !== 'function';
   // The light version's pictures; the full one needs only the blur hero select shows.
   const files = light ? ['flat', 'blur', ...loc.posters.map((t) => `poster-${t}`)] : ['blur'];
   const art = files.map((f) => { const i = new Image(); i.decoding = 'async'; i.src = f.startsWith('poster-') ? posterArt(loc, f) : locationArt(loc.id, f); return i; });
@@ -71,8 +71,8 @@ export function dropLocationReveal(): void {
 }
 
 /** The full version once it is ready, or null (the light one) when it is not going to be, or not within `waitMs`. */
-export async function readyReveal(loc: LocationDef, waitMs = 900): Promise<RevealGl | null> {
-  warmLocationReveal(loc);
+export async function readyReveal(loc: LocationDef, lightOnly = false, waitMs = 900): Promise<RevealGl | null> {
+  warmLocationReveal(loc, lightOnly);
   const gl = warm?.gl;
   if (!gl) return null;
   return Promise.race([gl.ready, new Promise<null>((res) => { window.setTimeout(() => res(null), waitMs); })]);

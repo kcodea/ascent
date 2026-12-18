@@ -38,6 +38,7 @@ import { internSnapshot, opponentSkins, useSkinEpoch } from '../skins/skins';
 import { heroPortrait } from '../skins/skinArt';
 import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 import { Icon } from '../Icon';
+import { LITE_ART } from '../phoneArt';
 import { sfx } from '../sfx';
 import '../partyHome/shell/shell.css';
 import '../partyHome/partyHome.css';
@@ -45,6 +46,10 @@ import '../partyHome/kit/kit.css';
 import '../matchDetails/matchDetails.css';
 import '../partyHome/pages/gamesPages.css';
 import './postGame.css';
+
+/** The painting the results stand on. A phone's is the 1886 px one its journey just showed, not the 3394 px master
+ *  (19 MB decoded, R-POSTGAME-PHONE-MEMORY-01). */
+const SHARP = LITE_ART ? 'flat' : 'full';
 
 /** The result's word, by band (the same three colours as the journey). */
 export const BAND_WORD: Readonly<Record<ResultBand, string>> = { won: 'Victory', top4: 'Top Four', lost: 'Eliminated' };
@@ -150,7 +155,7 @@ export function PostGameScreen(p: PostGameScreenProps): JSX.Element {
     if (!at) return;
     const img = new Image();
     img.decoding = 'async';
-    img.src = locationArt(at.id, 'full');
+    img.src = locationArt(at.id, SHARP);
     img.decode?.().catch(() => { /* it paints when it arrives */ });
   }, [at]);
   // The scoreboard mounts behind the result, a seat a frame, once the journey has arrived (nothing competes with the wave).
@@ -192,7 +197,7 @@ export function PostGameScreen(p: PostGameScreenProps): JSX.Element {
           journey left it. The lobby steps back onto the blurred ground. */}
       {at && (journey
         ? <JourneyFrame frame={journey} />
-        : <div className="pg2-sharp" aria-hidden="true" style={{ backgroundImage: `url(${locationArt(at.id, 'full')})`, backgroundSize: frame.size, backgroundPosition: frame.pos }} />)}
+        : <div className="pg2-sharp" aria-hidden="true" style={{ backgroundImage: `url(${locationArt(at.id, SHARP)})`, backgroundSize: frame.size, backgroundPosition: frame.pos }} />)}
       <div className="pg2-vignette" aria-hidden="true" />
       <div className="pg2-result" aria-hidden={beat === 'lobby'} {...inertIf(beat === 'lobby')}>
         <div className="pg2-band" aria-hidden="true"><b className="pg2-rays" /><i className="pg2-bloom" /><em className="pg2-flare" /></div>

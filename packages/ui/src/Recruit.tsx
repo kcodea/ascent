@@ -273,6 +273,7 @@ import { grin, grinAlone } from './impGrin/grinFx';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SEED } from './growthSeeds/seedDraw';
+import { STAR } from './riftStars/starDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
@@ -466,6 +467,8 @@ function playsRubyAim(def: (typeof CARD_INDEX)[string] | undefined): boolean {
 // Shop offers + warband minions are the cards that slide during a drag/reorder (GSAP Flip targets).
 /** Growth's number starts a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
 const SEED_HOLD_MS = SEED.land - 130;
+/** Waking Rift's number starts as its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
+const STAR_HOLD_MS = STAR.land - 10;
 const FLIP_SEL_TAVERN = '[data-zone="tavern"] .row .card[data-uid]';
 const FLIP_SEL_WARBAND = '[data-zone="warband"] .row .card[data-uid]';
 const FLIP_SELECTOR = `${FLIP_SEL_TAVERN}, ${FLIP_SEL_WARBAND}`;
@@ -6542,7 +6545,7 @@ export function Recruit() {
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
-    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth');
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
     if ((lead <= 0 && !impWave && !breathed) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
     const links = impWave && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
     const grinAt = new Map<string, number>();
@@ -6559,6 +6562,8 @@ export function Recruit() {
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
       if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
+      // …and a Waking Rift: the number waits for its first star (R-WAKING-RIFT-STARFALL-01).
+      if (breathed && e.spellId === 'sparkplug' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, STAR_HOLD_MS);
     }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const [uid, g] of gains) {
@@ -9218,6 +9223,14 @@ export function Recruit() {
         const mine = spellHits.filter((e) => e.targetUid === r.uid);
         holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
           { origin: 'cue', startAt: BREATH.land, ...(r.count > 1 ? { rollMs: r.count * SPELL_RECAST_GAP_MS } : {}) });
+      }
+    }
+    // WAKING RIFT: each number starts up as its blue star lands and reaches the full value with the gold one.
+    if (cardId === 'sparkplug') {
+      for (const r of recipients) {
+        const mine = spellHits.filter((e) => e.targetUid === r.uid);
+        holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
+          { origin: 'cue', startAt: STAR_HOLD_MS, rollMs: STAR.again + 40 });
       }
     }
     // GROWTH: each number goes up as its seeds land, and keeps climbing while more casts follow (R-GROWTH-SEEDS-01).

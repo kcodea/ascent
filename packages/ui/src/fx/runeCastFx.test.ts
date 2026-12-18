@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playDef } from './playDef';
 import {
   playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playSpellCastFx, resetSpellCastSoundGate,
-  runeNodeCentre, spellCastSoundAllowed, releaseCastFx,
+  runeNodeCentre, spellCastSoundAllowed, releaseCastFx, waitingCastFx,
 } from './spellCastFx';
 import { castFxReplacesTendril, spellCastFanOutFor } from '../choreo/bindings';
 import { presentConsequence } from '../choreographer/consequencePresenters';

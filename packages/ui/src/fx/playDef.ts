@@ -4,6 +4,7 @@ import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
 import { breathe } from '../dragonBreath/breathFx';
 import { throwSeeds } from '../growthSeeds/seedFx';
+import { dropStars } from '../riftStars/starFx';
 import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
@@ -612,7 +613,30 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   if (id === 'dragonflame') return perfMonitor.measure(`fx:${id}`, () => playBreath(anchors, opts));
   // GROWTH is drawn by its own code too (R-GROWTH-SEEDS-01): seeds from whatever cast it to every minion on that side.
   if (id === 'growth-effect') return perfMonitor.measure(`fx:${id}`, () => playSeeds(anchors, opts));
+  // …and WAKING RIFT (R-WAKING-RIFT-STARFALL-01): a blue star, then a gold one, drops on every minion of the caster's side.
+  if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** The row a cast lands on: the enemy's when the caster stands in it, or when the cast's camera was moved onto it. */
+function castRow(anchors: FxAnchors, opts: PlayDefOptions): { row: Element | null; theirs: boolean; minions: Element[] } {
+  const uid = opts.uids?.source;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : (anchors.camera?.y ?? Infinity) < window.innerHeight / 2 - 24;
+  const row = document.querySelector(`[data-zone="${theirs ? 'tavern' : 'warband'}"] .row`);
+  const minions = row ? Array.from(row.querySelectorAll('[data-uid]')).filter((m) => m.parentElement?.closest('[data-uid]') == null) : [];
+  return { row, theirs, minions };
+}
+
+/** Waking Rift's stars: one cast drops a blue star, then a gold one, on every minion of the caster's side, down the row. */
+function playStarfall(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  if (typeof document === 'undefined') return null;
+  const { minions } = castRow(anchors, opts);
+  const cancel = dropStars(minions, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  // The sound: Waking Rift's own clip (the def's Sound layer, as authored) with the stars' mix over it.
+  if (cancel && !opts.muteSound) { playDefInner('waking-rift-fx', anchors, { ...opts, soundOnly: true }); sfx.riftStars(minions.length); }
+  if (FX_LEDGER_ON) fxOutcome('def:waking-rift-fx', cancel ? 'started' : 'no-renderer');
+  return cancel;
 }
 
 /** Growth's seeds. They leave the cast's `source` (the release point, the caster's body, the rune's node) and land on every
@@ -620,11 +644,7 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
 function playSeeds(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
   const at = anchors.source ?? anchors.cursor ?? anchors.camera;
   if (!at || typeof document === 'undefined') return null;
-  const uid = opts.uids?.source;
-  const el = uid ? document.querySelector(unitSelector(uid)) : null;
-  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : (anchors.camera?.y ?? Infinity) < window.innerHeight / 2 - 24;
-  const row = document.querySelector(`[data-zone="${theirs ? 'tavern' : 'warband'}"] .row`);
-  const minions = row ? Array.from(row.querySelectorAll('[data-uid]')).filter((m) => m.parentElement?.closest('[data-uid]') == null) : [];
+  const { row, theirs, minions } = castRow(anchors, opts);
   // A source standing on the row throws its seeds out over the middle of the table, so they do not run through its neighbours.
   const r = row?.getBoundingClientRect();
   const onRow = r ? at.y > r.top + r.height * 0.15 && at.y < r.bottom - r.height * 0.15 : false;

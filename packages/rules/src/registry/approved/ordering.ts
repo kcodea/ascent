@@ -717,6 +717,24 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-WAKING-RIFT-STARFALL-01',
+    title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
+    statement:
+      'Each time Waking Rift is cast, a blue rift star drops onto every minion on the caster\'s side and slams into the card, '
+      + 'one after another down the row. Then a bigger gold star drops on each for the second +5/+5. The stats start to go up as '
+      + 'the blue star lands and reach the full value with the gold one. It plays for every cast, in the Shop, at End of Turn '
+      + 'and in combat, the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Waking Rift concept page (Starfall)', quote: 'Startfall looks good, build that' },
+      { kind: 'code', ref: 'packages/ui/src/riftStars/starDraw.ts; packages/ui/src/riftStars/starFx.ts; packages/ui/src/fx/playDef.ts (playStarfall); packages/ui/src/fx/spellCastFx.ts (releaseCastFx)' },
+    ],
+    contentIds: ['sparkplug'],
+    currentBehaviour: 'From 2026-12-17 (feat/waking-rift-starfall). First landing at 180 ms at 1x, 40 ms per minion down the row, gold 300 ms after blue. In combat the effect starts with the buffs whichever the log puts first, the cast or its buffs.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riftStars/stars.test.ts', 'packages/ui/src/fx/spellCastFx.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-ECHO-LAUNCH-02',
     title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
     statement:

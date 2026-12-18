@@ -2056,6 +2056,21 @@ export const sfx = {
     at('fx/glass-pop', 0.315, 0.5, 0.85);
     at('fx/glass-pop', 0.36, 0.45, 1.06);
   },
+  // WAKING RIFT's stars (R-WAKING-RIFT-STARFALL-01): a rise, one high thump per blue star down the row, one low thump per gold star, a
+  // boom under the gold. The mix the owner heard on the concept page. `n` = how many minions the stars land on.
+  riftStars: (n: number) => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', Math.max(0, delay), ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0, 0.5, 1.6); // the page's `stars-rise`, swapped for a clip already held (same budget reason as below)
+    for (let j = 0; j < Math.min(7, n); j++) {
+      // The concept page used `blue-impact-hit` here. It is a long clip, and holding it for every game put a phone's audio
+      // working set over its budget (phoneAudioQuality.test.ts), so the blue hit is the gold star's thump played higher.
+      at('fx/sonic-thump', 0.165 + j * 0.04, 0.45, 1.5 + 0.05 * j);
+      at('fx/sonic-thump', 0.465 + j * 0.04, 0.6, 0.85 + 0.04 * j);
+    }
+    at('fx/stars-boom', 0.47, 0.6, 1);
+  },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic

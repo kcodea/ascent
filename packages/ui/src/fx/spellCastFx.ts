@@ -198,7 +198,7 @@ function unitCentre(uid: string | null | undefined): Point | null {
 /** A MINION'S cast, the spell's own effect: the single play (`playSpellCastFx`), or a no-buff row at its body. */
 export function playMinionSpellCastFx(spellId: string, uid: string | null | undefined): boolean {
   // Growth's seeds leave the minion that cast them (R-GROWTH-SEEDS-01); every other single effect keeps the board's middle.
-  const body = spellCastFxFor(spellId)?.def === 'growth-effect' ? unitCentre(uid) : null;
+  const body = castFxTravels(spellId) ? unitCentre(uid) : null;
   if (playSpellCastFx(spellId, body ? { anchors: { source: body, target: body, cursor: body }, uid: uid ?? null } : {})) return true;
   return playCastAtSource(spellId, unitCentre(uid), uid ?? null);
 }
@@ -293,37 +293,59 @@ function domSideOf(uid: string): CastSide | null {
 
 /** A cast effect that TRAVELS to the minions it buffs (Growth's seeds) leaves when the buffs do, so its numbers can go
  *  up as it lands (R-GROWTH-SEEDS-01). Every other single effect plays the moment the cast is announced. */
-export const castFxTravels = (spellId: string | null | undefined): boolean => spellCastFxFor(spellId)?.def === 'growth-effect';
+export const castFxTravels = (spellId: string | null | undefined): boolean => TRAVELLING.has(spellCastFxFor(spellId)?.def ?? '');
+/** Growth's seeds (R-GROWTH-SEEDS-01) and Waking Rift's stars (R-WAKING-RIFT-STARFALL-01). */
+const TRAVELLING: ReadonlySet<string> = new Set(['growth-effect', 'waking-rift-fx']);
 
-/** Combat's travelling casts, waiting for their buffs: the announcement comes at the start of a wind-up, the buffs at its top. */
+/**
+ * Combat's travelling casts and their buffs, matched up. The log puts them in either order: a cast on attack (Sparkscale's
+ * Growth) is announced when the wind-up starts and its buffs fire at the top of it; an Avenge's cast (Riftwalker's Waking
+ * Rift) logs its buffs first and the announcement after. Either way the effect starts WITH THE BUFFS:
+ *   - announced first: the cast waits here, and its buffs start it (`releaseCastFx`);
+ *   - buffs first: the buffs start it from the caster themselves, and the announcement that follows is already shown.
+ */
 const waiting = new Map<string, Array<{ play: () => void; timer: ReturnType<typeof setTimeout> }>>();
-const releasedAt = new Map<string, number>();
-/** A cast whose buffs never came (nothing on screen to buff, a seek) is dropped after this long. */
+/** Casts the buffs already started, per spell: how many announcements are still to come for them, and when they started. */
+const shown = new Map<string, { owed: number; at: number }>();
+/** A cast whose buffs never came (nothing on screen to buff, a seek) is dropped after this long, and so is a debt. */
 const WAIT_MS = 4000;
-/** A buff that arrives this soon before its cast's announcement (same moment, cues in the other order) still starts it. */
-const SAME_MOMENT_MS = 40;
+/** Buffs this close together are one cast's. */
+const SAME_CAST_MS = 60;
 
 function holdForBuffs(spellId: string, play: () => void): void {
-  if (performance.now() - (releasedAt.get(spellId) ?? -Infinity) < SAME_MOMENT_MS) { play(); return; }
+  const paid = shown.get(spellId);
+  if (paid && paid.owed > 0 && performance.now() - paid.at < WAIT_MS) { paid.owed--; return; } // its buffs already started it
   const list = waiting.get(spellId) ?? [];
   waiting.set(spellId, list);
   const entry = { play, timer: setTimeout(() => { const at = list.indexOf(entry); if (at >= 0) list.splice(at, 1); }, WAIT_MS) };
   list.push(entry);
 }
 
-/** The buffs of a travelling cast are landing NOW: start every cast of that spell that was waiting. Returns how many. */
-export function releaseCastFx(spellId: string | null | undefined): number {
+/** The buffs of a travelling cast are landing NOW. Every cast of that spell that was waiting starts; with none waiting, the
+ *  cast starts from `caster` (the buff's own source) and its announcement, still to come, is counted as shown. Returns how
+ *  many started. */
+export function releaseCastFx(spellId: string | null | undefined, caster?: string | null): number {
   if (!spellId || !castFxTravels(spellId)) return 0;
-  releasedAt.set(spellId, performance.now());
-  const list = waiting.get(spellId)?.splice(0) ?? [];
-  for (const e of list) { clearTimeout(e.timer); e.play(); }
-  return list.length;
+  const now = performance.now(), list = waiting.get(spellId)?.splice(0) ?? [], paid = shown.get(spellId);
+  if (list.length) {
+    for (const e of list) { clearTimeout(e.timer); e.play(); }
+    shown.set(spellId, { owed: 0, at: now });
+    return list.length;
+  }
+  if (paid && now - paid.at < SAME_CAST_MS) return 0; // another buff of the cast just started
+  shown.set(spellId, { owed: 1, at: now });
+  const uid = caster ?? null;
+  const camera = uid && domSideOf(uid) === 'enemy' ? combatCastCamera('enemy') : null;
+  return playSpellCastFx(spellId, { anchors: uid ? anchorsForUnits(uid, uid) : null, uid, camera }) ? 1 : 0;
 }
+
+/** How many casts of `spellId` are waiting for their buffs. */
+export const waitingCastFx = (spellId: string): number => waiting.get(spellId)?.length ?? 0;
 
 /** Forget every waiting cast: a seek, a reset, the end of a fight. */
 export function clearWaitingCastFx(): void {
   for (const list of waiting.values()) for (const e of list.splice(0)) clearTimeout(e.timer);
-  releasedAt.clear();
+  shown.clear();
 }
 
 /** The camera for a combat cast by `side` (`sideCameraFromRows` on the live rows). */

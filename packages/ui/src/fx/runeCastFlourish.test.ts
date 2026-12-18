@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playDef } from './playDef';
-import { playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playRuneSpellCastFx, releaseCastFx, resetSpellCastSoundGate } from './spellCastFx';
+import { playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playRuneSpellCastFx, releaseCastFx, waitingCastFx, resetSpellCastSoundGate } from './spellCastFx';
 import { playRuneCastFlourish, pulseRuneBadge, RUNE_CAST_MOTE_AUTHORED_MS } from './runeCastFlourish';
 import { resetCastPreviewConfig, runeCastFlourishLook, setCastPreviewValue } from '../castPreviewConfig';
 import { resetBuffFxConfig } from '../buffFxConfig';

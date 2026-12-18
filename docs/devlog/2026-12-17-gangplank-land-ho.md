@@ -35,3 +35,12 @@ After the owner's first look ("looks geat but i dont hear any sound effects", an
   owner to swap in the workbench. In the Shop a burst rings once (`runeBuffTrailSoundAllowed`), as the stock trail does.
 
 Not done: the tests cover the drawing and the Shop swap, not the combat replay.
+
+After the owner's second look ("lower the volume by 25% on the sound", and the effect 25% smaller):
+
+- Both sound layers are at 75% of their level.
+- The `landHo` primitive has a `reach` setting, and the def plays at 0.75. It scales what pushes out from the card (rings,
+  shards, flecks, glows, the fan of light, the lens's open size, the card's punch). The white-hot card stays the card's
+  size, because a card-shaped flash smaller than the card would look wrong.
+- `prewarm.test.ts` expected 9 prewarm steps; `main` has 10 since this effect and Mirror Sheen (#3226) each added one and
+  merged side by side. Fixed here.

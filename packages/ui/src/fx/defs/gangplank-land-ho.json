@@ -20,7 +20,8 @@
       "bow": 0,
       "at": 0,
       "params": {
-        "card": 150
+        "card": 150,
+        "reach": 0.75
       }
     },
     {
@@ -47,7 +48,7 @@
         "reach": "self",
         "hold": 520,
         "peak": 0.06,
-        "scale": 1.2,
+        "scale": 1.15,
         "shakes": 1,
         "ease": "out"
       }
@@ -59,7 +60,7 @@
       "at": 0,
       "params": {
         "clip": "fx/rune-buff-trail-cast",
-        "gain": 0.07,
+        "gain": 0.0525,
         "gainCurve": [
           [
             0,
@@ -192,7 +193,7 @@
       "at": 400,
       "params": {
         "clip": "fx/ancient-tendril-fortune-hit",
-        "gain": 1,
+        "gain": 0.75,
         "pitchVar": 0.06,
         "bus": "combat"
       }

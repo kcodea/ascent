@@ -185,6 +185,10 @@ const SPECS = {
     kind: 'slider', label: 'Card width', group: 'Shape', min: 60, max: 300, step: 1, default: 150, essential: true,
     help: 'The card\'s width in px. The lens, the rings and the white-hot flash are sized to a card this wide.',
   },
+  reach: {
+    kind: 'slider', label: 'Reach', group: 'Shape', min: 0.3, max: 1.5, step: 0.05, default: 1, essential: true,
+    help: 'How far the effect reaches past the card. The white-hot card stays the card\'s size; the rings, shards, glows and the fan of light scale.',
+  },
 } satisfies FxParamSpecs;
 
 type LandHoParams = ParamsOf<typeof SPECS>;
@@ -229,7 +233,7 @@ class LandHoInstance implements FxInstance<LandHoParams> {
   private readonly midY: number;
 
   constructor(ctx: FxContext, params: LandHoParams) {
-    this.shot = { sx: 0, sy: 0, tx: 0, ty: 0, card: params.card };
+    this.shot = { sx: 0, sy: 0, tx: 0, ty: 0, card: params.card, reach: params.reach };
     const k = stageScale();
     this.midY = (typeof window === 'undefined' ? 1080 : window.innerHeight) / 2 / k;
     if (pixiFx.rendererFor('under')) {
@@ -258,6 +262,7 @@ class LandHoInstance implements FxInstance<LandHoParams> {
 
   setParams(next: LandHoParams): void {
     this.shot.card = next.card;
+    this.shot.reach = next.reach;
   }
 
   isComplete(): boolean { return this.t >= LAND_HO_END_MS; }

@@ -144,6 +144,25 @@ describe('Land Ho, the drawing', () => {
     expect(pool(theirs).y).toBeGreaterThan(theirs.sy);
   });
 
+  it('a smaller reach pulls everything in toward the card, and the white-hot card stays the card\'s size', () => {
+    const small: LandHoShot = { ...mine, reach: 0.75 };
+    const past = (shot: LandHoShot, t: number): number => Math.max(...quads('under', t, shot).filter((q) => q.kind === LEAF).map((q) => Math.hypot(q.x - shot.tx, q.y - shot.ty)));
+    expect(past(small, LAND_HO_HIT_MS + 200)).toBeLessThan(past(mine, LAND_HO_HIT_MS + 200) * 0.9);
+    // The card shape is drawn the card's size either way (same four corners); only its punch on the hit is smaller.
+    const corners = (shot: LandHoShot): number[] => {
+      const q = new LandHoQuads();
+      writeLandHo(q, 'over', LAND_HO_HIT_MS - 1, shot, MID);
+      const out: number[] = [];
+      for (let i = 0; i < q.quads; i++) {
+        if (q.data[i * 4 * FLOATS_PER_VERTEX + 4] !== HOT) continue;
+        for (let v = 0; v < 4; v++) out.push(q.data[(i * 4 + v) * FLOATS_PER_VERTEX]!, q.data[(i * 4 + v) * FLOATS_PER_VERTEX + 1]!);
+      }
+      return out;
+    };
+    expect(corners(small)).toEqual(corners(mine));
+    expect(corners(mine)).toHaveLength(8);
+  });
+
   it('scales with the card', () => {
     const big: LandHoShot = { ...mine, card: 300 };
     const r = (shot: LandHoShot): number => Math.max(...quads('under', LAND_HO_HIT_MS + 200, shot).filter((q) => q.kind === LEAF).map((q) => Math.hypot(q.x - shot.tx, q.y - shot.ty)));
@@ -190,6 +209,13 @@ describe('Land Ho, bound to Gangplank', () => {
     expect(anchors.source).toEqual({ x: 100, y: 500 });
     expect(anchors.target).toEqual({ x: 400, y: 500 });
     expect(opts.uids).toEqual({ source: 'gp', target: 'd1' });
+  });
+
+  it('plays at three quarters of its drawn reach and volume (owner 2026-12-17)', () => {
+    const layer = landHoDef.layers.find((l) => l.primitive === 'landHo');
+    expect((layer?.params as { reach?: number }).reach).toBe(0.75);
+    const gains = landHoDef.layers.filter((l) => l.primitive === 'sound').map((l) => (l.params as { gain?: number }).gain);
+    expect(gains).toEqual([0.0525, 0.75]);
   });
 
   it('rides both cards while it plays, so it stays on them as they move', () => {

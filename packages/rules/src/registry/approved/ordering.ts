@@ -666,7 +666,8 @@ export const ORDERING_RULES: GameRule[] = [
       'When something gives your Imps stats, a burning purple grin opens on each Imp on the board and sinks into the card, and the '
       + 'number goes up at that moment. It replaces the ribbon. It plays in the Shop, at End of Turn and in combat, the same on '
       + 'both sides. Another buff while the grin is up joins it and lands after the one before. A buff for all minions that '
-      + 'lands on an Imp keeps its ribbon. With no Imp on the board, the grin shows beside the giver.',
+      + 'lands on an Imp keeps its ribbon. With no Imp on the board, a small Imp fades in beside the giver, takes the grin and the buff, and fades away. '
+      + 'It shows an Imp\'s numbers before and after the buff; a foe\'s Imp in combat shows no numbers.',
     domain: 'ordering',
     status: 'approved',
     evidence: [

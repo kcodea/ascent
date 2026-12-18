@@ -735,6 +735,24 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts', 'packages/ui/src/choreo/channels/buffCast.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
+    id: 'R-UNDEAD-SOUL-EDGE-01',
+    title: 'The Undead Aura rising draws the Soul Edge on every Undead it reaches, and the Attack goes up as the blades meet',
+    statement:
+      'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
+      + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
+      + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Undead Aura concept page (Soul Edge II)', quote: 'Soul edge 2 is cool build that' },
+      { kind: 'code', ref: 'packages/ui/src/soulEdge/edgeDraw.ts; packages/ui/src/soulEdge/edgeFx.ts; packages/ui/src/choreo/undeadAura.ts; packages/ui/src/Recruit.tsx (fireAuraWave, replayBuffFxEvents, the End-of-Turn presenter); packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireSelfBuffs, fireCombatAuraWave); packages/sim/src/recruit.ts (auraChanged undeadAura)' },
+    ],
+    contentIds: ['deathswarmer', 'karthus', 'forsakenweaver', 'watcher', 'u3_hierophant', 'u3_ending', 'lanternofsouls'],
+    currentBehaviour: 'From 2026-12-18 (feat/undead-soul-edge). The blades meet 260 ms after they start at 1x and the last light is gone at 660 ms. Combat logs no Aura event for most rises, so a rise is known by its source (choreo/undeadAura.ts: four minion effects, four rune names, Lantern of Souls); a new source of the Undead Aura must be added there. With no Undead on screen the old screen surge still plays for the player. At End of Turn the minion that raised the Aura keeps its own pulse and the Shop offers show no blades.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
     id: 'R-WAKING-RIFT-STARFALL-01',
     title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
     statement:

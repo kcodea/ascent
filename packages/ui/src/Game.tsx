@@ -6,6 +6,7 @@ import { warmGrin } from './impGrin/grinFx';
 import { warmBreath } from './dragonBreath/breathFx';
 import { warmSeeds } from './growthSeeds/seedFx';
 import { warmStars } from './riftStars/starFx';
+import { warmEdge } from './soulEdge/edgeFx';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
@@ -287,6 +288,7 @@ export function Game() {
     warmBreath(); // Dragonflame: the same fire in white gold
     warmSeeds(); // Growth: the same surface in leaf green
     warmStars(); // Waking Rift: the same surface, rift blue to gold
+    warmEdge(); // the Undead Aura: the same surface, soul teal
     warmHitClatter(); // a massive hit's thud
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

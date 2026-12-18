@@ -58,6 +58,8 @@ export interface PresenterContext {
   spellPower: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** Imp aura washed (Void Curator). */
   impAura: (giverUid?: string) => void;
+  /** The Undead Aura rose: its sound. The blades are drawn by the buffs it lands as (R-UNDEAD-SOUL-EDGE-01). */
+  undeadAura?: () => void;
   /** Ruby strength rose ("Your Rubies gain +X" — Deepvein Tender, Facetwright): float + glow on held Rubies. */
   rubyAura: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** A spell the beat's source CAST (owner ask 2026-09-23) — a rune's or a minion's, never the player's: the
@@ -181,6 +183,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // Driven by the emitted aura NAME, not by matching a factory id — the fix for the Void Curator gap.
     if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'impAura') ctx.impAura(beat.source.uid);
+    else if (c.aura === 'undeadAura') ctx.undeadAura?.();
     else if (c.aura === 'ruby') ctx.rubyAura(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'shopBuff') ctx.shopBuffAll?.(c.attack ?? c.amount, c.health ?? 0, c.sourceCardId);
   },

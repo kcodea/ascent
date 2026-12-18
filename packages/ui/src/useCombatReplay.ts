@@ -45,6 +45,8 @@ import { BREATH } from './dragonBreath/breathDraw';
 import { clearSeeds } from './growthSeeds/seedFx';
 import { SEED } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
+import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
+import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2105,16 +2107,23 @@ export function useCombatReplay(
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
-  const fireCombatAuraWave = (tribe: string): void => {
+  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player'): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
     // loop below) with the tribe in hand — so a replacement effect anchored to the board region drops straight
     // in here.
     // UNDEAD AURA (owner-authored `undead-aura-buff`, wired 2026-09-16): the same surge the recruit phase plays
     // off `auraFxSeq`, so an Undead Aura rising mid-combat (Ryme-style replays, Lantern of Souls) reads identically.
+    // SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades of soul light down the rim of every Undead on the
+    // side whose Aura rose, meeting at the Attack number. Either side. With no Undead of that side on screen the old
+    // surge still plays for you (it is anchored to the screen, so it was never a foe's cue).
     if (tribe === 'undead') {
       sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
-      if (canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      const units = (side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
+      const els = units.filter((u) => isUndeadCard(cardIds.get(u.uid))).map((u) => findEl(u.uid));
+      const drawn = soulEdges(els, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+      const yours = side === 'player';
+      if (drawn === 0 && yours && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
     }
   };
   // User-controlled replay speed (in-combat slider). 1 = the tuned default; >1 faster, <1 slower. Every
@@ -2772,6 +2781,7 @@ export function useCombatReplay(
     clearBreaths(); // …and Dragonflame's breath
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
+    clearEdges(); // …and the Undead Aura's blades
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -2954,6 +2964,12 @@ export function useCombatReplay(
         const landMs = grin(c.target, tEl, src.center ?? null, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs));
         continue;
+      }
+      // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades down the card's rim
+      // replace the ribbon on every Undead it lands on, for either side. The number goes up as the blades meet.
+      if (isSoulBuff(c, cardIds)) {
+        const landMs = soulEdge(tEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs)); continue; }
       }
       // AUTHORED REPLACES STOCK, for a LABEL grant (owner 2026-09-01, Gorun's Blade Mastery). A hero power has
       // no body to travel from, so its def rides the DESCEND convention the sourceless path already sets: the
@@ -3180,6 +3196,11 @@ export function useCombatReplay(
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
         if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
         continue;
+      }
+      // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
+      if (isSoulBuff({ source: s.uid, target: s.uid, ...(s.spellId !== undefined ? { spellId: s.spellId } : {}) }, cardIds)) {
+        const landMs = soulEdge(el, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); if (unitOf(s.uid)) scheduleRoll(s.uid, landMs); continue; }
       }
       // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
       if (castFxTravels(s.spellId)) {
@@ -3613,10 +3634,12 @@ export function useCombatReplay(
     const washedTribes = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
-      if (!e || e.type !== 'tribeAura' || e.side !== 'player') continue;
-      if (washedTribes.has(e.tribe)) continue;
-      washedTribes.add(e.tribe);
-      fireCombatAuraWave(e.tribe);
+      // The Undead Aura's blades play for either side (R-UNDEAD-SOUL-EDGE-01, R-SYMMETRY-01); the other tribes' cue is yours only.
+      if (!e || e.type !== 'tribeAura' || (e.side !== 'player' && e.tribe !== 'undead')) continue;
+      const key = `${e.side}:${e.tribe}`;
+      if (washedTribes.has(key)) continue;
+      washedTribes.add(key);
+      fireCombatAuraWave(e.tribe, e.side);
     }
     // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
     // that only helps the next Imps is still seen. Either side.

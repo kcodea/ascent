@@ -18262,6 +18262,7 @@ function withRecruitTrigger(
     const attachBefore = new Map(state.board.map((c) => [c.uid, c.attachments ?? 0]));
     const spBefore = { a: spellAttackBonus(state), h: spellHealthBonus(state) };
     const impBefore = { a: state.impBuff?.attack ?? 0, h: state.impBuff?.health ?? 0 };
+    const undeadBefore = { a: state.undeadAttackBonus + (state.undeadBuyAtk ?? 0), h: state.undeadHealthBonus };
     const eatenBefore = (state.fodderEaten ?? []).length;
     const shopEatenBefore = (state.shopEaten ?? []).length;
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
@@ -18376,6 +18377,9 @@ function withRecruitTrigger(
         if (spA !== 0 || spH !== 0) collector.emit({ type: 'auraChanged', aura: 'spellPower', amount: spA + spH, attack: spA, health: spH });
         const impA = (state.impBuff?.attack ?? 0) - impBefore.a, impH = (state.impBuff?.health ?? 0) - impBefore.h;
         if (impA !== 0 || impH !== 0) collector.emit({ type: 'auraChanged', aura: 'impAura', amount: impA + impH, attack: impA, health: impH });
+        // The Undead Aura rose (both of its channels): the beat's buffs on Undead show the Soul Edge (R-UNDEAD-SOUL-EDGE-01).
+        const undA = state.undeadAttackBonus + (state.undeadBuyAtk ?? 0) - undeadBefore.a, undH = state.undeadHealthBonus - undeadBefore.h;
+        if (undA > 0 || undH > 0) collector.emit({ type: 'auraChanged', aura: 'undeadAura', amount: undA + undH, attack: undA, health: undH });
         // BEAT SYSTEM: ruby-STRENGTH rises (Deepvein Tender's "Your Rubies gain +1 Health", Facetwright, quest
         // rewards) — the run-wide `rubyBonus`, its own `auraChanged` aura. Without this a proc that only raises
         // ruby strength (no Ruby held to bump) emitted NOTHING, so re-triggered by Moira it showed no beat at all

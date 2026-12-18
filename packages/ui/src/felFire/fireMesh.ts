@@ -112,6 +112,8 @@ export const WHITE_GOLD: Fuel = { ramp: ['#2a1505', '#a3601a', '#f0b04a', '#ffe7
 /** Leaf green: Growth's seeds (owner 2026-12-17). */
 export const LEAF: Fuel = { ramp: ['#07210a', '#1f7a1c', '#5fd42a', '#c9f76a', '#fbffe6'], dark: 'vec3(.02, .035, .02)' };
 /** Rift blue to gold: Waking Rift's stars (owner 2026-12-17). */
+/** Soul light: the Undead Aura's blades (R-UNDEAD-SOUL-EDGE-01). Deep teal to white. */
+export const SOUL: Fuel = { ramp: ['#021a1c', '#0a6b70', '#22c4b0', '#93f7e4', '#f4fffc'], dark: 'vec3(.01, .04, .045)' };
 export const RIFT: Fuel = { ramp: ['#04103a', '#1b5cff', '#7fd0ff', '#ffd774', '#fffbe8'], dark: 'vec3(.015, .02, .06)' };
 const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
 

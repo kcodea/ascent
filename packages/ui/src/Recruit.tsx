@@ -270,6 +270,9 @@ import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
+import { soulEdge, soulEdges } from './soulEdge/edgeFx';
+import { EDGE } from './soulEdge/edgeDraw';
+import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
 import { GRIN } from './impGrin/grinDraw';
 import { BREATH } from './dragonBreath/breathDraw';
 import { SEED } from './growthSeeds/seedDraw';
@@ -6448,6 +6451,8 @@ export function Recruit() {
       });
       // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17) instead of drawing the ribbon.
       if (impWave && grinsInShop(runRef.current.board, ev)) { grin(ev.targetUid, tEl, src.center ?? null); return; }
+      // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17) instead of the ribbon.
+      if (soulsInShop(runRef.current.auraFx, ev) && soulEdge(tEl) >= 0) return;
       fireBuffFx({
         source: src.center,
         target,
@@ -6546,8 +6551,10 @@ export function Recruit() {
     // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
     // cast carries no tag and holds its numbers in `fireSpellCastFx`.
     const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
-    if ((lead <= 0 && !impWave && !breathed) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
-    const links = impWave && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
+    // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
+    const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
+    if ((lead <= 0 && !impWave && !breathed && !soulWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
     const grinAt = new Map<string, number>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
@@ -6559,6 +6566,7 @@ export function Recruit() {
       g.health += Math.max(0, e.health);
       gains.set(e.targetUid, g);
       if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (soulWave && !grinAt.has(e.targetUid) && soulsInShop(run.auraFx, e)) grinAt.set(e.targetUid, EDGE.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
       if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
       // …and a Growth a minion or a rune cast: the number waits for its seeds (R-GROWTH-SEEDS-01).
       if (breathed && e.spellId === 'growth' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, SEED_HOLD_MS);
@@ -6890,7 +6898,7 @@ export function Recruit() {
     const after = { attack: 1 + now.attack, health: 1 + now.health }, before = { attack: after.attack - (d?.attack ?? 0), health: after.health - (d?.health ?? 0) };
     if (el && at) { const w = el.offsetWidth ? el.getBoundingClientRect() : null; if (w) grinAlone('grin:shop', { left: at.x - w.width / 2, top: at.y - w.height / 2, width: w.width, height: w.height }, 1, { before, after }); }
   }, [findEl]);
-  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string): void => {
+  const fireAuraWave = useCallback((tribe: NonNullable<RunState['auraFx']>[number]['tribe'], giverUid?: string, targets?: readonly string[]): void => {
     if (tribe === 'demon') grinWithoutImps(giverUid);
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura channel (`auraFxSeq` / `auraFx`) still bumps and fires this on the
@@ -6899,16 +6907,24 @@ export function Recruit() {
     // UNDEAD AURA (owner-authored `undead-aura-buff`, wired 2026-09-16): every rise of the run-wide Undead Aura —
     // Deathswarmer's Shout, Forsaken Weaver, Karthus, Anubis's Lantern, a Soul Script bake — plays the
     // camera-anchored surge over the board. Per-card tendrils on the bodies it buffs stay as they are.
+    // SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): the surge is now two blades of soul light down the rim of every
+    // Undead the Aura reaches (your board and the Shop's offers), meeting at the Attack number. With no Undead on screen
+    // the old surge still plays, so the rise is never silent to the eye.
     if (tribe === 'undead') {
       sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
-      if (canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      const run = runRef.current, uids = targets ?? run.auraFx?.find((x) => x.tribe === 'undead')?.targets ?? [];
+      // A card this action also buffed gets its blades with that buff, on its own beat (`replayBuffFxEvents`). The rest
+      // (the Shop's offers, a rise that only folds into the printed numbers) get theirs here.
+      const buffed = new Set(run.recruitBuffFx.filter((e) => soulsInShop(run.auraFx, e)).map((e) => e.targetUid));
+      const drawn = soulEdges(uids.filter((uid) => !buffed.has(uid)).map((uid) => findEl(uid)));
+      if (drawn === 0 && buffed.size === 0 && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
     }
-  }, [grinWithoutImps]);
+  }, [grinWithoutImps, findEl]);
   useEffect(() => {
     if ((run.auraFxSeq ?? 0) === prevAuraSeq.current) return;
     prevAuraSeq.current = run.auraFxSeq ?? 0;
     if (inCombat) return;
-    for (const entry of run.auraFx ?? []) fireAuraWave(entry.tribe);
+    for (const entry of run.auraFx ?? []) fireAuraWave(entry.tribe, undefined, entry.targets);
   }, [run.auraFxSeq]);
 
   // A freshly-played minion with a Battlecry gets a one-shot flourish beneath it. Diff the
@@ -8197,6 +8213,9 @@ export function Recruit() {
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
+    // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
+    let soulBeat = false;
+    const soulBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'undeadAura'; }).map((d) => d.beatId));
     const presenterCtx: PresenterContext = {
       // A spell the beat's RUNE or MINION cast (owner ask 2026-09-23): its card preview above the caster, on the
       // beat. A hero / quest / spell-sourced beat has no badge or body to hang it on and is skipped.
@@ -8271,6 +8290,13 @@ export function Recruit() {
           holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: grin(uid, impEl, source) });
           return;
         }
+        // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01), and the number waits for the blades to meet.
+        const soulEl = soulBeat && isUndeadCard(runRef.current.board.find((c) => c.uid === uid)?.cardId) ? findEl(uid) : null;
+        const soulAt = soulEl ? soulEdge(soulEl) : -1;
+        if (soulAt >= 0) {
+          holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: soulAt });
+          return;
+        }
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },
@@ -8323,6 +8349,7 @@ export function Recruit() {
         fireHandBuffOnHandSpells(runRef.current.hand); // the held spells whose printed values just rose
       },
       impAura: (giverUid) => fireAuraWave('demon', giverUid),
+      undeadAura: () => sfx.undeadAura(),
       rubyAura: (sourceUid, attack, health) => {
         // "Your Rubies gain +X" landing on its beat — the ruby twin of `spellPower` above, reusing the exact
         // FX the legacy `rubyPowerFxSeq` watcher plays. Anchor over the source card, else a held Ruby, else the
@@ -8525,6 +8552,7 @@ export function Recruit() {
         // A sped-up accent tick draws its ribbons lighter (R-REPEAT-05); the chain's first tick plays as authored.
         tickFxIntensity = repeatTickFxIntensity(beat.pace);
         impBeat = impBeats.has(delivery.beatId);
+        soulBeat = soulBeats.has(delivery.beatId);
         try { presentConsequence({ consequence, beat, ctx: presenterCtx }); } finally { tickFxIntensity = 1; }
       },
       onBeatActivate: (beat) => {

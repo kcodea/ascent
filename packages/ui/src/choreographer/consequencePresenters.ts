@@ -45,7 +45,7 @@ export interface PresenterContext {
    *  the row plays exactly as the player's cast plays it (owner 2026-09-24: "all spell animations and sfx should be
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
    *  the ordinary path. Optional. */
-  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number) => boolean;
+  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
@@ -140,7 +140,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
       return;
     }
     // A MINION'S cast of a spell with a per-buff row (Dragonflame's column, an Ale's volley from the caster).
-    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index)) return;
+    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index, { attack: c.attack, health: c.health })) return;
     // A rune/quest reward that lands on a unit draws its ribbon from the rail to that unit.
     if ((beat.source.kind === 'rune' || beat.source.kind === 'quest') && c.target.zone === 'board') {
       ctx.questTendril(beat.source.kind, beat.source.id, c.target.uid, index);

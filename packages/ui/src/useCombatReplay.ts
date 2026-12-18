@@ -40,6 +40,8 @@ import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channel
 import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
 import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
 import { GRIN, grinStep } from './impGrin/grinDraw';
+import { clearBreaths } from './dragonBreath/breathFx';
+import { BREATH } from './dragonBreath/breathDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
@@ -129,6 +131,8 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : AUTHORED_BUFF_ROLL_MS);
 /** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
 const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
@@ -2753,6 +2757,7 @@ export function useCombatReplay(
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
     clearGrins(); // …and the Imps' grins
+    clearBreaths(); // …and Dragonflame's breath
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
     ricochetLaunchRef.current.clear();
@@ -2865,7 +2870,7 @@ export function useCombatReplay(
         // The tendril's flight time is what normally releases the withheld stats; with no tendril, the roll
         // rides the def's own arrival instead. Kept SHORT on purpose — the number should reconcile while the
         // attacker is still held in its pre-strike pose, which is the whole point of absorbing the cast.
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       // A SPELL'S PER-BUFF ROW, cast in combat (an Ale a minion pours, a rune's re-cast): the row the player's own cast
@@ -3140,7 +3145,7 @@ export function useCombatReplay(
         const at = { x: cx, y: cy };
         playDef(authored, { source: at, target: at, cursor: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
           { uids: { source: s.uid, target: s.uid } });
-        if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).

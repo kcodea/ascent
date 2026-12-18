@@ -3,6 +3,7 @@ import { warmQuestFx } from './questFx/questFx';
 import { warmHandSummonFx } from './handSummonFx';
 import { warmFelFire } from './felFire/felFireFx';
 import { warmGrin } from './impGrin/grinFx';
+import { warmBreath } from './dragonBreath/breathFx';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
@@ -281,6 +282,7 @@ export function Game() {
     warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
     warmFelFire(); // Backdraft and Gasket: the fire's noise painted and its shader compiled before the first one plays
     warmGrin(); // an Imp buff: the same fire in purple, ready before the first one plays
+    warmBreath(); // Dragonflame: the same fire in white gold
     warmHitClatter(); // a massive hit's thud
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

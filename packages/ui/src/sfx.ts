@@ -2027,7 +2027,7 @@ export const sfx = {
   // A specific card's EFFECT proc SFX — drop `audio/cards/<cardId>.effect.mp3` and it plays when that card's
   // signature effect fires (its Battlecry landing in the shop today; combat procs later), LAYERED over the
   // action. Silent (no fallback) if the card has no effect clip.
-  cardEffect: (cardId: string) => { playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(`cards/${cardId}.effect`, 'cardEffect'); },
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },
@@ -2035,7 +2035,16 @@ export const sfx = {
   // in `useCombatReplay`). Named in `BINDING_SFX` so the binding fires it WITH the def and the two cannot
   // drift apart — a spell has no `onPlay` effect, so `store.ts`'s per-card effect hook (minions only) never
   // reaches it. It plays the same `cards/sp_dragonflame.effect.mp3` clip both phases use, on the same fader.
-  dragonflame: () => { playSample('cards/sp_dragonflame.effect', 'cardEffect'); },
+  // The clip swells in over its first 130 ms; the breath is on the card by then, so it starts past that, faded in, and
+  // plays a touch faster, as the owner heard it on the concept page (R-DRAGONFLAME-BREATH-01).
+  dragonflame: () => {
+    playSample('cards/sp_dragonflame.effect', 'cardEffect', 0, ({ src, gain }) => {
+      const g = gain.gain, now = src.context.currentTime, to = g.value;
+      src.playbackRate.value = 1.1;
+      g.setValueAtTime(0, now);
+      g.linearRampToValueAtTime(to, now + 0.02);
+    }, { offset: 0.13, duration: 2 });
+  },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic

@@ -678,6 +678,25 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/impGrin/grin.test.ts', 'packages/ui/src/choreo/impBuffs.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-DRAGONFLAME-BREATH-01',
+    title: 'Dragonflame is one breath of white gold fire over each minion it buffs, and the stats go up as it passes',
+    statement:
+      'Each time Dragonflame buffs a minion, one short breath of white gold fire washes over that minion, from its own side of the '
+      + 'table toward the far side, and its stats go up as the fire passes. It plays for every cast, whoever cast it (you, a rune '
+      + 'or a minion), in the Shop, at End of Turn and in combat, the same on both sides. Two breaths on one minion in the same '
+      + 'moment follow each other.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Dragonflame concept page (concept L, Breath)', quote: 'Use breath for dragon flame, go ahead and build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the first ten concepts', quote: 'definitely the white gold color for this' },
+      { kind: 'code', ref: 'packages/ui/src/dragonBreath/breathDraw.ts; packages/ui/src/dragonBreath/breathFx.ts; packages/ui/src/fx/playDef.ts (playBreath)' },
+    ],
+    contentIds: ['sp_dragonflame'],
+    currentBehaviour: 'From 2026-12-17 (feat/dragonflame-breath). The numbers start at 200 ms at 1x. Hoardflame and other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragonBreath/breath.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-ECHO-LAUNCH-02',
     title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
     statement:

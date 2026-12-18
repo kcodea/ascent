@@ -271,6 +271,7 @@ import { reactionTickStrideMs } from './choreo/hitReactions';
 import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { GRIN } from './impGrin/grinDraw';
+import { BREATH } from './dragonBreath/breathDraw';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
 import { QUEST_FX, questEvolveSource } from './questFx/questFxConfig';
 import { evolveCardElement, playEvolve, playQuestComplete, type QuestFxBox } from './questFx/questFx';
@@ -294,7 +295,7 @@ import { rubyLandHolds, RUBY_BEAT_MS, RUBY_GAP_MS, DARK_RUBY_CONSUME_DELAY_MS } 
 import { chooseOneHeldSlot } from './chooseOneHold';
 import { chooseKey, questOfferKey } from './pings/pingKeys';
 import { captureRecruitSeqs, chooseOneMoment, endOfTurnMoment, minionPlayedMoment, recruitMomentsSince, recruitSeqsOf, selfBuffMoment, shieldGainMoment, shoutMoment, spellCastMoment } from './choreo/recruitMoments';
-import { runRecruitMomentCues } from './choreo/recruitCues';
+import { runRecruitMomentCues, SPELL_RECAST_GAP_MS } from './choreo/recruitCues';
 import { bindingDefIds, bindingFor, castFxReplacesTendril } from './choreo/bindings';
 import { ancientOfLabel, pickedAncientOf } from './fx/ancientTendrils';
 import { triggerFxFor } from './choreo/stockTriggerFx';
@@ -6536,7 +6537,10 @@ export function Recruit() {
     const lead = shopDestroyBeatRemainingMs();
     // …and an Imp's number waits for its grin to sink in (R-IMP-GRIN-01). A Shout chain's Imps wait for their own link.
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
-    if ((lead <= 0 && !impWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    // …and a Dragonflame a minion or a rune cast: the number waits for the breath (R-DRAGONFLAME-BREATH-01). The player's own
+    // cast carries no tag and holds its numbers in `fireSpellCastFx`.
+    const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame');
+    if ((lead <= 0 && !impWave && !breathed) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
     const links = impWave && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
     const grinAt = new Map<string, number>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
@@ -6549,6 +6553,7 @@ export function Recruit() {
       g.health += Math.max(0, e.health);
       gains.set(e.targetUid, g);
       if (impWave && !grinAt.has(e.targetUid) && grinsInShop(run.board, e)) grinAt.set(e.targetUid, GRIN.hit + (links.find((l) => l.buffs.includes(e))?.buffAtMs ?? 0));
+      if (breathed && e.spellId === 'sp_dragonflame' && !grinAt.has(e.targetUid)) grinAt.set(e.targetUid, BREATH.land);
     }
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const [uid, g] of gains) {
@@ -8222,9 +8227,10 @@ export function Recruit() {
           },
         );
       },
-      castFanOutGain: (spellId, casterUid, uid, index) => {
+      castFanOutGain: (spellId, casterUid, uid, index, gain) => {
         const target = restingOf(uid);
         if (!target) return false;
+        if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
         return playCastFanOutBuffFx({ spellId, from: casterUid ? restingOf(casterUid) : null, target, targetUid: uid, index });
       },
       statGain: (uid, _zone, attack, health, from) => {
@@ -9201,6 +9207,14 @@ export function Recruit() {
     const hits = new Map<string, number>();
     for (const e of spellHits) hits.set(e.targetUid, (hits.get(e.targetUid) ?? 0) + 1);
     const recipients = targets.map((uid) => ({ uid, count: hits.get(uid) ?? 1 }));
+    // DRAGONFLAME: each number starts up as the first breath passes and keeps climbing while more follow.
+    if (cardId === 'sp_dragonflame') {
+      for (const r of recipients) {
+        const mine = spellHits.filter((e) => e.targetUid === r.uid);
+        holdStat(r.uid, { attack: mine.reduce((n, e) => n + Math.max(0, e.attack), 0), health: mine.reduce((n, e) => n + Math.max(0, e.health), 0) },
+          { origin: 'cue', startAt: BREATH.land, ...(r.count > 1 ? { rollMs: r.count * SPELL_RECAST_GAP_MS } : {}) });
+      }
+    }
     const ctx = {
       cardIdOf: (uid: string) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
       measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; },

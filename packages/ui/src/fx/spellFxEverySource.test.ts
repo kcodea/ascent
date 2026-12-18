@@ -137,7 +137,7 @@ describe('every phase reaches the per-buff play', () => {
       attack: 4, health: 4, permanent: true, channel: 'ordinary', spellId, castByUid: 'fb' });
     presentConsequence({ consequence: gain('sp_dragonflame'), beat, ctx, index: 0 } as never);
     presentConsequence({ consequence: gain('greatpot'), beat, ctx, index: 1 } as never);
-    expect(castFanOutGain.mock.calls).toEqual([['sp_dragonflame', 'fb', 'a', 0], ['greatpot', 'fb', 'a', 1]]);
+    expect(castFanOutGain.mock.calls).toEqual([['sp_dragonflame', 'fb', 'a', 0, expect.anything()], ['greatpot', 'fb', 'a', 1, expect.anything()]]);
     expect(statGain).not.toHaveBeenCalled();
   });
 
@@ -147,7 +147,7 @@ describe('every phase reaches the per-buff play', () => {
     const replay = recruit.slice(recruit.indexOf('const replayBuffFxEvents = useCallback('));
     expect(replay.indexOf('playCastFanOutBuffFx(')).toBeGreaterThan(0);
     expect(replay.indexOf('playCastFanOutBuffFx(')).toBeLessThan(replay.indexOf('fireBuffFx('));
-    expect(recruit).toContain('castFanOutGain: (spellId, casterUid, uid, index)');
+    expect(recruit).toContain('castFanOutGain: (spellId, casterUid, uid, index, gain)');
     // The player's own volley never claims a minion's cast in the same action.
     expect(recruit).toContain("e.kind === 'spell' && !e.sourceRuneId && !e.castByUid");
     const combat = readFileSync(join(here, '../useCombatReplay.ts'), 'utf8');

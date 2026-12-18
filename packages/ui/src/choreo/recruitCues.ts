@@ -216,7 +216,7 @@ const SHOP_SPAN_REFRESH_DELAY_MS = 150;
 /** The stagger between one authored cast play and the next when a spell resolves several times. 200ms is the
  *  generic spark's own gap (`castSparks` in `Recruit.tsx`), kept identical so a bound spell and an unbound one
  *  read as the same beat — the count is what changes, not the rhythm. */
-const SPELL_RECAST_GAP_MS = 200;
+export const SPELL_RECAST_GAP_MS = 200;
 
 /**
  * A `spellCast` moment: with no recipients (Golden/Reinforcing) this is ONE fire at the release point, no DOM

@@ -107,6 +107,8 @@ export interface Fuel { ramp: readonly [string, string, string, string, string];
 export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
 /** Imp purple: an Imp buff (owner + Mike 2026-12-17: green reads as the Beast buff). */
 export const IMP: Fuel = { ramp: ['#14042b', '#5a17bd', '#9a45ff', '#cf9bff', '#f6ecff'], dark: 'vec3(.028, .008, .06)' };
+/** White gold: Dragonflame (owner 2026-12-17). */
+export const WHITE_GOLD: Fuel = { ramp: ['#2a1505', '#a3601a', '#f0b04a', '#ffe7ae', '#ffffff'], dark: 'vec3(.05, .025, .03)' };
 const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
 
 const frag = (fuel: Fuel, C = fuel.ramp.map(glslColour)): string => /* glsl */ `#version 300 es

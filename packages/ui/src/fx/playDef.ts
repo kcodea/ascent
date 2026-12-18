@@ -2,6 +2,7 @@
 import { Container, type Renderer } from 'pixi.js';
 import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
+import { breathe } from '../dragonBreath/breathFx';
 import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
@@ -603,7 +604,21 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // THE COMBAT HARD STOP (R-COMBAT-HARDSTOP-01): after End Combat / Return to Shop is pressed, nothing from the fight
   // may draw, so a late combat timer finds no effect to start (released before the shop is shown, combatHold.ts).
   if (combatHeld()) return null;
+  // DRAGONFLAME is drawn by its own code (R-DRAGONFLAME-BREATH-01), whoever cast it and in whatever phase.
+  if (id === 'dragonflame') return perfMonitor.measure(`fx:${id}`, () => playBreath(anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** Dragonflame's breath on the buffed minion. The fire runs from that minion's own side of the table to the far side. */
+function playBreath(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.target ?? anchors.source;
+  if (!at || typeof document === 'undefined') return null;
+  const uid = opts.uids?.target;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : at.y < window.innerHeight / 2;
+  const cancel = breathe(at, el, theirs ? 1 : -1, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  if (FX_LEDGER_ON) fxOutcome('def:dragonflame', cancel ? 'started' : 'no-renderer');
+  return cancel;
 }
 
 /** Pure: every given source / target anchor lies off the screen (by more than `margin` px), so the play draws nothing

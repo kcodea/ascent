@@ -2072,6 +2072,9 @@ export const sfx = {
     at('fx/stars-boom', 0.47, 0.6, 1);
   },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
+  /** WICKED GRIN (R-IMP-GRIN-01): just a snicker, as the face comes up (owner 2026-12-18: "can you make one thats just a
+   *  snicker", then "snicker 3 is good"). Made for this, not a reused clip. One for each burst of grins (`grinFx.ts`). */
+  impSnicker: () => { playSample('fx/imp-snicker', 'cardEffect', 0.11, ({ gain }) => { gain.gain.value *= 0.7; }); },
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic
   // pulse. Silent (no fallback) if the hero has no clip.

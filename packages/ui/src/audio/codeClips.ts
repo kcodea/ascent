@@ -35,6 +35,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/duos-land',
   'fx/glass-pop',
   'fx/heavy-rock-impact',
+  'fx/imp-snicker',
   'fx/metal-woosh',
   'fx/quest-arrive',
   'fx/quest-shimmer',

@@ -45,7 +45,7 @@ export interface PresenterContext {
    *  the row plays exactly as the player's cast plays it (owner 2026-09-24: "all spell animations and sfx should be
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
    *  the ordinary path. Optional. */
-  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number) => boolean;
+  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
@@ -57,7 +57,9 @@ export interface PresenterContext {
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
   spellPower: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** Imp aura washed (Void Curator). */
-  impAura: () => void;
+  impAura: (giverUid?: string) => void;
+  /** The Undead Aura rose: its sound. The blades are drawn by the buffs it lands as (R-UNDEAD-SOUL-EDGE-01). */
+  undeadAura?: () => void;
   /** Ruby strength rose ("Your Rubies gain +X" — Deepvein Tender, Facetwright): float + glow on held Rubies. */
   rubyAura: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** A spell the beat's source CAST (owner ask 2026-09-23) — a rune's or a minion's, never the player's: the
@@ -140,7 +142,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
       return;
     }
     // A MINION'S cast of a spell with a per-buff row (Dragonflame's column, an Ale's volley from the caster).
-    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index)) return;
+    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index, { attack: c.attack, health: c.health })) return;
     // A rune/quest reward that lands on a unit draws its ribbon from the rail to that unit.
     if ((beat.source.kind === 'rune' || beat.source.kind === 'quest') && c.target.zone === 'board') {
       ctx.questTendril(beat.source.kind, beat.source.id, c.target.uid, index);
@@ -180,7 +182,8 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     if (c.type !== 'auraChanged') return;
     // Driven by the emitted aura NAME, not by matching a factory id — the fix for the Void Curator gap.
     if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
-    else if (c.aura === 'impAura') ctx.impAura();
+    else if (c.aura === 'impAura') ctx.impAura(beat.source.uid);
+    else if (c.aura === 'undeadAura') ctx.undeadAura?.();
     else if (c.aura === 'ruby') ctx.rubyAura(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'shopBuff') ctx.shopBuffAll?.(c.attack ?? c.amount, c.health ?? 0, c.sourceCardId);
   },

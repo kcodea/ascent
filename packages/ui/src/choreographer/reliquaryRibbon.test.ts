@@ -31,9 +31,9 @@ describe('the commit after the beats replays nothing', () => {
   });
 
   it('a buff FROM another minion draws on its beat what the commit replay used to draw (bound def, else the tendril)', () => {
-    const i = REPLAY.indexOf('statGain: (uid, _zone, _attack, _health, from) => {');
+    const i = REPLAY.indexOf('statGain: (uid, _zone, attack, health, from) => {');
     expect(i, 'statGain is no longer a no-op for a minion-sourced buff').toBeGreaterThan(-1);
-    const block = REPLAY.slice(i, i + 1400);
+    const block = REPLAY.slice(i, i + 2600);
     expect(block.includes("bindingFor(from.cardId, 'minionBuffed')"), 'the authored def wins').toBe(true);
     expect(block.includes('fireBuffFx({'), 'else the stock tendril').toBe(true);
   });

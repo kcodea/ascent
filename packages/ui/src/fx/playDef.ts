@@ -2,6 +2,10 @@
 import { Container, type Renderer } from 'pixi.js';
 import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
+import { breathe } from '../dragonBreath/breathFx';
+import { throwSeeds } from '../growthSeeds/seedFx';
+import { dropStars } from '../riftStars/starFx';
+import { sfx } from '../sfx';
 import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
@@ -205,6 +209,8 @@ export interface PlayDefOptions extends FxScaleAxes {
    * so a burst of identical casts reads as several effects under ONE sound. Omitted/false = an exact no-op.
    */
   muteSound?: boolean;
+  /** Play ONLY the def's Sound layers: its picture is drawn by other code (Growth's seeds, R-GROWTH-SEEDS-01). */
+  soundOnly?: boolean;
   /**
    * Force this play into a specific canvas SLOT, overriding the def's own `slot`. The library's preview uses
    * `'above'` so any def renders in the above-modal canvas and shows over the browser window.
@@ -603,7 +609,62 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // THE COMBAT HARD STOP (R-COMBAT-HARDSTOP-01): after End Combat / Return to Shop is pressed, nothing from the fight
   // may draw, so a late combat timer finds no effect to start (released before the shop is shown, combatHold.ts).
   if (combatHeld()) return null;
+  // DRAGONFLAME is drawn by its own code (R-DRAGONFLAME-BREATH-01), whoever cast it and in whatever phase.
+  if (id === 'dragonflame') return perfMonitor.measure(`fx:${id}`, () => playBreath(anchors, opts));
+  // GROWTH is drawn by its own code too (R-GROWTH-SEEDS-01): seeds from whatever cast it to every minion on that side.
+  if (id === 'growth-effect') return perfMonitor.measure(`fx:${id}`, () => playSeeds(anchors, opts));
+  // …and WAKING RIFT (R-WAKING-RIFT-STARFALL-01): a blue star, then a gold one, drops on every minion of the caster's side.
+  if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** The row a cast lands on: the enemy's when the caster stands in it, or when the cast's camera was moved onto it. */
+function castRow(anchors: FxAnchors, opts: PlayDefOptions): { row: Element | null; theirs: boolean; minions: Element[] } {
+  const uid = opts.uids?.source;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : (anchors.camera?.y ?? Infinity) < window.innerHeight / 2 - 24;
+  const row = document.querySelector(`[data-zone="${theirs ? 'tavern' : 'warband'}"] .row`);
+  const minions = row ? Array.from(row.querySelectorAll('[data-uid]')).filter((m) => m.parentElement?.closest('[data-uid]') == null) : [];
+  return { row, theirs, minions };
+}
+
+/** Waking Rift's stars: one cast drops a blue star, then a gold one, on every minion of the caster's side, down the row. */
+function playStarfall(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  if (typeof document === 'undefined') return null;
+  const { minions } = castRow(anchors, opts);
+  const cancel = dropStars(minions, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  // The sound: Waking Rift's own clip (the def's Sound layer, as authored) with the stars' mix over it.
+  if (cancel && !opts.muteSound) { playDefInner('waking-rift-fx', anchors, { ...opts, soundOnly: true }); sfx.riftStars(minions.length); }
+  if (FX_LEDGER_ON) fxOutcome('def:waking-rift-fx', cancel ? 'started' : 'no-renderer');
+  return cancel;
+}
+
+/** Growth's seeds. They leave the cast's `source` (the release point, the caster's body, the rune's node) and land on every
+ *  minion of the caster's side: the enemy's row when the caster stands in it, or when the cast's camera was moved onto it. */
+function playSeeds(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.source ?? anchors.cursor ?? anchors.camera;
+  if (!at || typeof document === 'undefined') return null;
+  const { row, theirs, minions } = castRow(anchors, opts);
+  // A source standing on the row throws its seeds out over the middle of the table, so they do not run through its neighbours.
+  const r = row?.getBoundingClientRect();
+  const onRow = r ? at.y > r.top + r.height * 0.15 && at.y < r.bottom - r.height * 0.15 : false;
+  const cancel = throwSeeds(at, minions, onRow ? (theirs ? 1 : -1) : 0, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  // The sound: Growth's own clip (the def's Sound layer, as authored) with the seeds' mix over it.
+  if (cancel && !opts.muteSound) { playDefInner('growth-effect', anchors, { ...opts, soundOnly: true }); sfx.growthSeeds(); }
+  if (FX_LEDGER_ON) fxOutcome('def:growth-effect', cancel ? 'started' : 'no-renderer');
+  return cancel;
+}
+
+/** Dragonflame's breath on the buffed minion. The fire runs from that minion's own side of the table to the far side. */
+function playBreath(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.target ?? anchors.source;
+  if (!at || typeof document === 'undefined') return null;
+  const uid = opts.uids?.target;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : at.y < window.innerHeight / 2;
+  const cancel = breathe(at, el, theirs ? 1 : -1, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  if (FX_LEDGER_ON) fxOutcome('def:dragonflame', cancel ? 'started' : 'no-renderer');
+  return cancel;
 }
 
 /** Pure: every given source / target anchor lies off the screen (by more than `margin` px), so the play draws nothing
@@ -722,7 +783,8 @@ function playDefInner(
   // Per-call sizing, applied AFTER `getDef` — `scaleDef` reads the primitive registry, and nothing may do
   // that before `playDef`'s own `canPlayDefs()`-gated path (see `fxDefs.ts`'s ORDER MATTERS note). With both
   // axes at their default 1 this returns `playableDef`'s object by identity: an exact no-op.
-  const sized = gainScaledDef(staggerLayers(recolorDef(scaleDef(playableDef(stored), opts), opts.recolor, { glow: opts.recolorGlow }), opts.index ?? 0), opts.gain, opts.muteSound);
+  const whole = gainScaledDef(staggerLayers(recolorDef(scaleDef(playableDef(stored), opts), opts.recolor, { glow: opts.recolorGlow }), opts.index ?? 0), opts.gain, opts.muteSound);
+  const sized = opts.soundOnly ? { ...whole, layers: whole.layers.filter((l) => l.primitive === 'sound') } : whole;
   // Every layer muted = an effect that renders nothing. Declining is cheaper and more honest than mounting
   // a container and running an updater for a guaranteed-empty play.
   if (sized.layers.length === 0) {

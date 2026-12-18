@@ -1,0 +1,59 @@
+/**
+ * What every fire effect shares (fel fire attacks, the Imp's grin): a play's two layers, and a card move that the browser's
+ * compositor runs alone. Both are given back by whoever took them.
+ */
+import { Container } from 'pixi.js';
+import { pixiFx } from '../pixiFx';
+import { FEL, FireLayer, type Fuel } from './fireMesh';
+
+export interface RectLike { left: number; top: number; width: number; height: number }
+
+/** A play's two layers: in front of the minions and behind them. */
+export class FireStage {
+  readonly over: FireLayer;
+  readonly under: FireLayer;
+  private readonly overBox = new Container();
+  private readonly underBox = new Container();
+  private offs: Array<() => void> = [];
+  constructor(fuel: Fuel = FEL) {
+    this.over = new FireLayer(fuel);
+    this.under = new FireLayer(fuel);
+    this.overBox.addChild(this.over.mesh);
+    this.underBox.addChild(this.under.mesh);
+  }
+  mount(scale: number): void {
+    this.overBox.scale.set(scale);
+    this.underBox.scale.set(scale);
+    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
+  }
+  unmount(): void {
+    for (const off of this.offs) off();
+    this.offs = [];
+    this.over.clear(); this.under.clear();
+  }
+  destroy(): void { this.over.destroy(); this.under.destroy(); this.overBox.destroy(); this.underBox.destroy(); }
+}
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The cards a move holds, with how many. A held card keeps the picture it has while it changes size; the last move to end
+ *  lets go, and it is painted sharp again once. */
+const held = new Map<HTMLElement, number>();
+function hold(el: HTMLElement, by: 1 | -1): void {
+  const n = (held.get(el) ?? 0) + by;
+  if (n > 0) { held.set(el, n); el.style.willChange = 'transform'; } else { held.delete(el); el.style.willChange = ''; }
+}
+/** A move the fire adds to a card, on top of whatever else moves it. It uses `scale` and `translate`, never `transform`: the
+ *  compositor runs those alone, so the card is not painted again at every size (an additive `transform` was, and it stalled). */
+export function moveCard(el: Element | null, frames: Keyframe[], ms: number, speed: number, fill: FillMode = 'none'): Animation | null {
+  if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
+  try {
+    const a = (el as HTMLElement).animate(frames, { duration: ms / speed, easing: 'linear', fill });
+    hold(el as HTMLElement, 1);
+    const off = (): void => { a.onfinish = a.oncancel = null; hold(el as HTMLElement, -1); };
+    a.oncancel = off;
+    if (fill === 'none') a.onfinish = off;
+    return a;
+  } catch { return null; }
+}

@@ -2028,7 +2028,7 @@ export const sfx = {
   // A specific card's EFFECT proc SFX — drop `audio/cards/<cardId>.effect.mp3` and it plays when that card's
   // signature effect fires (its Battlecry landing in the shop today; combat procs later), LAYERED over the
   // action. Silent (no fallback) if the card has no effect clip.
-  cardEffect: (cardId: string) => { playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(`cards/${cardId}.effect`, 'cardEffect'); },
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },
@@ -2036,8 +2036,46 @@ export const sfx = {
   // in `useCombatReplay`). Named in `BINDING_SFX` so the binding fires it WITH the def and the two cannot
   // drift apart — a spell has no `onPlay` effect, so `store.ts`'s per-card effect hook (minions only) never
   // reaches it. It plays the same `cards/sp_dragonflame.effect.mp3` clip both phases use, on the same fader.
-  dragonflame: () => { playSample('cards/sp_dragonflame.effect', 'cardEffect'); },
+  // The clip swells in over its first 130 ms; the breath is on the card by then, so it starts past that, faded in, and
+  // plays a touch faster, as the owner heard it on the concept page (R-DRAGONFLAME-BREATH-01).
+  dragonflame: () => {
+    playSample('cards/sp_dragonflame.effect', 'cardEffect', 0, ({ src, gain }) => {
+      const g = gain.gain, now = src.context.currentTime, to = g.value;
+      src.playbackRate.value = 1.1;
+      g.setValueAtTime(0, now);
+      g.linearRampToValueAtTime(to, now + 0.02);
+    }, { offset: 0.13, duration: 2 });
+  },
+  // GROWTH's seeds (R-GROWTH-SEEDS-01): the throw, a shimmer in flight, and two rising pops as they land. The mix the owner
+  // heard on the concept page. One per burst, like every spell cast (`spellCastSoundAllowed` decides at the call).
+  growthSeeds: () => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', delay, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0.04, 0.7, 1.5);
+    at('fx/quest-shimmer', 0.1, 0.5, 1.3);
+    at('fx/glass-pop', 0.315, 0.5, 0.85);
+    at('fx/glass-pop', 0.36, 0.45, 1.06);
+  },
+  // WAKING RIFT's stars (R-WAKING-RIFT-STARFALL-01): a rise, one high thump per blue star down the row, one low thump per gold star, a
+  // boom under the gold. The mix the owner heard on the concept page. `n` = how many minions the stars land on.
+  riftStars: (n: number) => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', Math.max(0, delay), ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0, 0.5, 1.6); // the page's `stars-rise`, swapped for a clip already held (same budget reason as below)
+    for (let j = 0; j < Math.min(7, n); j++) {
+      // The concept page used `blue-impact-hit` here. It is a long clip, and holding it for every game put a phone's audio
+      // working set over its budget (phoneAudioQuality.test.ts), so the blue hit is the gold star's thump played higher.
+      at('fx/sonic-thump', 0.165 + j * 0.04, 0.45, 1.5 + 0.05 * j);
+      at('fx/sonic-thump', 0.465 + j * 0.04, 0.6, 0.85 + 0.04 * j);
+    }
+    at('fx/stars-boom', 0.47, 0.6, 1);
+  },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
+  /** WICKED GRIN (R-IMP-GRIN-01): just a snicker, as the face comes up (owner 2026-12-18: "can you make one thats just a
+   *  snicker", then "snicker 3 is good"). Made for this, not a reused clip. One for each burst of grins (`grinFx.ts`). */
+  impSnicker: () => { playSample('fx/imp-snicker', 'cardEffect', 0.11, ({ gain }) => { gain.gain.value *= 0.7; }); },
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic
   // pulse. Silent (no fallback) if the hero has no clip.

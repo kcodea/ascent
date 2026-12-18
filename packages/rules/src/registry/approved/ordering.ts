@@ -660,6 +660,120 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-IMP-GRIN-01',
+    title: 'An Imp buff shows a burning purple grin on each Imp, and the stats go up as it sinks in',
+    statement:
+      'When something gives your Imps stats, a burning purple grin opens on each Imp on the board and sinks into the card, and the '
+      + 'number goes up at that moment. It replaces the ribbon. It plays in the Shop, at End of Turn and in combat, the same on '
+      + 'both sides. Another buff while the grin is up joins it and lands after the one before. A buff for all minions that '
+      + 'lands on an Imp keeps its ribbon. With no Imp on the board, a small Imp fades in beside the giver, takes the grin and the buff, and fades away. '
+      + 'It shows an Imp\'s numbers before and after the buff; a foe\'s Imp in combat shows no numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the second concept sheet (Wicked Grin, purple)', quote: 'We like the grin, go ahead and build that' },
+      { kind: 'code', ref: 'packages/ui/src/impGrin/grinDraw.ts; packages/ui/src/impGrin/grinFx.ts; packages/ui/src/choreo/impBuffs.ts; packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireBuffChain); packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['impscrap'],
+    currentBehaviour: 'From 2026-12-17 (feat/imp-wicked-grin). Cards in the hand keep the ribbon. The build without Imps and the joined landings are my reading, not the owner\'s words.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/impGrin/grin.test.ts', 'packages/ui/src/choreo/impBuffs.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-DRAGONFLAME-BREATH-01',
+    title: 'Dragonflame is one breath of white gold fire over each minion it buffs, and the stats go up as it passes',
+    statement:
+      'Each time Dragonflame buffs a minion, one short breath of white gold fire washes over that minion, from its own side of the '
+      + 'table toward the far side, and its stats go up as the fire passes. It plays for every cast, whoever cast it (you, a rune '
+      + 'or a minion), in the Shop, at End of Turn and in combat, the same on both sides. Two breaths on one minion in the same '
+      + 'moment follow each other.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Dragonflame concept page (concept L, Breath)', quote: 'Use breath for dragon flame, go ahead and build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the first ten concepts', quote: 'definitely the white gold color for this' },
+      { kind: 'code', ref: 'packages/ui/src/dragonBreath/breathDraw.ts; packages/ui/src/dragonBreath/breathFx.ts; packages/ui/src/fx/playDef.ts (playBreath)' },
+    ],
+    contentIds: ['sp_dragonflame'],
+    currentBehaviour: 'From 2026-12-17 (feat/dragonflame-breath). The numbers start at 200 ms at 1x. Hoardflame and other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragonBreath/breath.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-01',
+    title: 'Growth throws seeds from whatever cast it into the Attack and Health of every minion it buffs, and the stats go up as they land',
+    statement:
+      'Each time Growth is cast, glowing seeds leave whatever cast it: the spot where the player let go of the spell, the minion '
+      + 'that cast it, or the rune that cast it. Two seeds fly to every minion on the caster\'s side, one into its Attack and one '
+      + 'into its Health, and the stats go up as they land. It plays for every cast, in the Shop, at End of Turn and in combat, '
+      + 'the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Growth concept page (Seeds)', quote: 'Seeds is cool for growth' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on where the seeds start', quote: 'for a hand cast make it come from the players mouse when they release the spell? If it\'s like a Tara in combat, have it come from the Tara etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'Build the growth animation' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts; packages/ui/src/growthSeeds/seedFx.ts; packages/ui/src/fx/playDef.ts (playSeeds)' },
+    ],
+    contentIds: ['growth'],
+    currentBehaviour: 'From 2026-12-17 (feat/growth-seeds). The numbers start at 330 ms at 1x. Other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-02',
+    title: 'Growth cast more than once in one moment throws its seeds one cast after another, each with its own number',
+    statement:
+      'When one source casts Growth more than once in the same moment (Sparkscale beside Queen Morro, a Gilded caster), each '
+      + 'cast is its own throw of seeds, 300 ms after the one before at 1x, and every minion\'s stats go up once per throw, as '
+      + 'that throw lands. It is not shown as a multicast.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, after playing the Seeds branch', quote: 'sparkscale with morro probably needs a slight beat timing adjustment. they both fire immediately where id rather it be slightly separated' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts (SEED.again); packages/ui/src/useCombatReplay.ts (seedStepAt, seedStrikes); packages/ui/src/choreo/channels/buffCast.ts (count)' },
+    ],
+    contentIds: ['growth', 'd3_morro', 'd2_sparkscale'],
+    currentBehaviour: 'From 2026-12-18 (feat/waking-rift-starfall). Measured in combat at 1x, Sparkscale beside Queen Morro: numbers step at 350 ms and 648 ms; the seeds land at 330 ms and 630 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts', 'packages/ui/src/choreo/channels/buffCast.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-UNDEAD-SOUL-EDGE-01',
+    title: 'The Undead Aura rising draws the Soul Edge on every Undead it reaches, and the Attack goes up as the blades meet',
+    statement:
+      'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
+      + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
+      + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. '
+      + 'An Undead that was just played gets its blades too, on its own card in its slot, even while it is still sliding in. '
+      + 'Blades are never drawn where there is no card.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Undead Aura concept page (Soul Edge II)', quote: 'Soul edge 2 is cool build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, with a Shop screenshot of a just-played Deathswarmer', quote: 'the soul edge buff isnt on the minion played and it should be, please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/soulEdge/edgeDraw.ts; packages/ui/src/soulEdge/edgeFx.ts; packages/ui/src/choreo/undeadAura.ts; packages/ui/src/Recruit.tsx (fireAuraWave, replayBuffFxEvents, the End-of-Turn presenter); packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireSelfBuffs, fireCombatAuraWave); packages/sim/src/recruit.ts (auraChanged undeadAura)' },
+    ],
+    contentIds: ['deathswarmer', 'karthus', 'forsakenweaver', 'watcher', 'u3_hierophant', 'u3_ending', 'lanternofsouls'],
+    currentBehaviour: 'From 2026-12-18 (feat/undead-soul-edge). The blades meet 260 ms after they start at 1x and the last light is gone at 660 ms. Combat logs no Aura event for most rises, so a rise is known by its source (choreo/undeadAura.ts: four minion effects, four rune names, Lantern of Souls); a new source of the Undead Aura must be added there. With no Undead on screen the old screen surge still plays for the player. At End of Turn the minion that raised the Aura keeps its own pulse and the Shop offers show no blades.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-WAKING-RIFT-STARFALL-01',
+    title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
+    statement:
+      'Each time Waking Rift is cast, a blue rift star drops onto every minion on the caster\'s side and slams into the card, '
+      + 'one after another down the row. Then a bigger gold star drops on each for the second +5/+5. The stats start to go up as '
+      + 'the blue star lands and reach the full value with the gold one. It plays for every cast, in the Shop, at End of Turn '
+      + 'and in combat, the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Waking Rift concept page (Starfall)', quote: 'Startfall looks good, build that' },
+      { kind: 'code', ref: 'packages/ui/src/riftStars/starDraw.ts; packages/ui/src/riftStars/starFx.ts; packages/ui/src/fx/playDef.ts (playStarfall); packages/ui/src/fx/spellCastFx.ts (releaseCastFx)' },
+    ],
+    contentIds: ['sparkplug'],
+    currentBehaviour: 'From 2026-12-17 (feat/waking-rift-starfall). First landing at 180 ms at 1x, 40 ms per minion down the row, gold 300 ms after blue. In combat the effect starts with the buffs whichever the log puts first, the cast or its buffs.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riftStars/stars.test.ts', 'packages/ui/src/fx/spellCastFx.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
     id: 'R-ECHO-LAUNCH-02',
     title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
     statement:

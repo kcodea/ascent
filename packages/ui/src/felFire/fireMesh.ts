@@ -101,10 +101,23 @@ void main() {
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(q, 1.)).xy, 0., 1.);
 }`;
 
-/** The fel palette, dark to white hot, baked in: both cards are Demons. */
-const FEL = ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'].map((c) => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`);
+/** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. */
+export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string }
+/** Fel green: a Demon's attack. */
+export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
+/** Imp purple: an Imp buff (owner + Mike 2026-12-17: green reads as the Beast buff). */
+export const IMP: Fuel = { ramp: ['#14042b', '#5a17bd', '#9a45ff', '#cf9bff', '#f6ecff'], dark: 'vec3(.028, .008, .06)' };
+/** White gold: Dragonflame (owner 2026-12-17). */
+export const WHITE_GOLD: Fuel = { ramp: ['#2a1505', '#a3601a', '#f0b04a', '#ffe7ae', '#ffffff'], dark: 'vec3(.05, .025, .03)' };
+/** Leaf green: Growth's seeds (owner 2026-12-17). */
+export const LEAF: Fuel = { ramp: ['#07210a', '#1f7a1c', '#5fd42a', '#c9f76a', '#fbffe6'], dark: 'vec3(.02, .035, .02)' };
+/** Rift blue to gold: Waking Rift's stars (owner 2026-12-17). */
+/** Soul light: the Undead Aura's blades (R-UNDEAD-SOUL-EDGE-01). Deep teal to white. */
+export const SOUL: Fuel = { ramp: ['#021a1c', '#0a6b70', '#22c4b0', '#93f7e4', '#f4fffc'], dark: 'vec3(.01, .04, .045)' };
+export const RIFT: Fuel = { ramp: ['#04103a', '#1b5cff', '#7fd0ff', '#ffd774', '#fffbe8'], dark: 'vec3(.015, .02, .06)' };
+const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
 
-const FRAG = /* glsl */ `#version 300 es
+const frag = (fuel: Fuel, C = fuel.ramp.map(glslColour)): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; in float heat; in float alpha; in vec3 p;
 flat in float kind; flat in float add; flat in float seed;
@@ -112,9 +125,9 @@ uniform sampler2D uNz;
 out vec4 finalColor;
 vec3 ramp(float h) {
   h = clamp(h, 0., 1.) * 4.;
-  vec3 c = mix(${FEL[0]}, ${FEL[1]}, smoothstep(0., 1., h));
-  c = mix(c, ${FEL[2]}, smoothstep(1., 2., h)); c = mix(c, ${FEL[3]}, smoothstep(2., 3., h));
-  return mix(c, ${FEL[4]}, smoothstep(3., 4., h));
+  vec3 c = mix(${C[0]}, ${C[1]}, smoothstep(0., 1., h));
+  c = mix(c, ${C[2]}, smoothstep(1., 2., h)); c = mix(c, ${C[3]}, smoothstep(2., 3., h));
+  return mix(c, ${C[4]}, smoothstep(3., 4., h));
 }
 vec4 N(vec2 q) { return texture(uNz, q); }
 void main() {
@@ -135,7 +148,7 @@ void main() {
   else if (k == 6) { float t = uv.x, y = uv.y; vec2 q = vec2(t * p.y - p.z, y * .2) + s; float n = N(q + (N(q * 1.9).rg - .5) * .12).r, f = N(vec2(t * p.y * 2.3 - p.z * 1.7, y * .5) + s * 1.7).g, v = (1. - abs(y)) * 1.1 + (n - .5) * 1.3 * (.35 + abs(y)) + (f - .5) * .4 - p.x * 1.5; a = smoothstep(0., .16, v) * smoothstep(1., .86, abs(y)); c = ramp(clamp(v * .8, 0., .6) + h * .55 - .16); }
   else if (k == 7) { float t = .5 - uv.y * .5, n = N(vec2(uv.x * .18, t * .32 * p.y - p.z) + s).r, f = N(vec2(uv.x * .4, t * .8 - p.z * 1.9) + s * 1.3).g, x = uv.x + (n - .5) * 1.5 * t * t + (f - .5) * .5 * t, w = .62 * pow(max(0., 1. - t), .75) * sqrt(smoothstep(-.02, .2, t)) + .02, v = (1. - abs(x) / w) * (1. - t * .35) + (n - .5) * .6 - p.x * 1.4; a = smoothstep(0., .32, v) * (1. - smoothstep(.42, .78, p.x)) * smoothstep(1., .9, abs(uv.x)) * smoothstep(1., .93, t) * smoothstep(0., .2, t); c = ramp(clamp(v * .62, 0., .6) + h * .54 - .06 - .2 * t); }
   else if (k == 8) { float an = atan(uv.y, uv.x), n = N(vec2(an * .6366 + s.x, s.y)).g, r = pow(max(0., 1. - d / (.25 + n * .95)), 1.7); a = clamp(r * 1.5 + exp(-d * d * 22.), 0., 1.) * smoothstep(1., .8, d); c = ramp(h - .25 * d); }
-  else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = vec3(.02, .03, .025); }
+  else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = ${fuel.dark}; }
   a *= alpha;
   finalColor = vec4(c * a, a * (1. - add));
 }`;
@@ -179,7 +192,7 @@ export class FireLayer {
   private readonly inst: Buffer;
   private readonly geometry: Geometry;
   private readonly shader: Shader;
-  constructor() {
+  constructor(fuel: Fuel = FEL) {
     this.inst = new Buffer({ data: this.buf.v, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST, shrinkToFit: false });
     const at = (i: number): { buffer: Buffer; format: 'float32x4'; stride: number; offset: number; instance: true } =>
       ({ buffer: this.inst, format: 'float32x4', stride: STRIDE * 4, offset: i * 16, instance: true });
@@ -187,7 +200,7 @@ export class FireLayer {
       attributes: { aPosition: { buffer: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), format: 'float32x2' }, aA: at(0), aB: at(1), aC: at(2), aD: at(3), aE: at(4) },
       indexBuffer: new Uint16Array([0, 1, 2, 1, 3, 2]), instanceCount: 0,
     });
-    this.shader = Shader.from({ gl: { vertex: VERT, fragment: FRAG }, resources: { uNz: noiseSource() } });
+    this.shader = Shader.from({ gl: { vertex: VERT, fragment: frag(fuel) }, resources: { uNz: noiseSource() } });
     this.mesh = new Mesh({ geometry: this.geometry, shader: this.shader });
     this.mesh.visible = false;
   }

@@ -17,11 +17,10 @@
  * means a hidden tab cannot strand it. The card moves are `scale` and `translate` Web Animations added on top of whatever else
  * moves the card, always cancelled at the end.
  */
-import { Container } from 'pixi.js';
 import { pixiFx } from '../pixiFx';
 import { BURN, GASKET_TAIL, burnPose, drawBurnthrough, drawGasket, drawHellfire, gasketPlan, HELL, type Pt, type Victim } from './felFireDraw';
 import { unitSelector } from '../fx/combatAnchors';
-import { FireLayer } from './fireMesh';
+import { FireStage, moveCard as move, type RectLike } from './fireStage';
 
 /** Above this playback speed (a Skip) nothing is drawn: a whole play would last a frame or two. */
 export const FEL_FIRE_MAX_SPEED = 8;
@@ -29,29 +28,6 @@ export const FEL_FIRE_MAX_SPEED = 8;
 const CARD_W = 150;
 /** How long (ms at 1x) a roar waits on its last frame for a late damage beat before it gives up. */
 const LATE_MS = 400;
-
-interface RectLike { left: number; top: number; width: number; height: number }
-
-/** A play's two layers: in front of the minions and behind them. */
-class FireStage {
-  readonly over = new FireLayer();
-  readonly under = new FireLayer();
-  private readonly overBox = new Container();
-  private readonly underBox = new Container();
-  private offs: Array<() => void> = [];
-  constructor() { this.overBox.addChild(this.over.mesh); this.underBox.addChild(this.under.mesh); }
-  mount(scale: number): void {
-    this.overBox.scale.set(scale);
-    this.underBox.scale.set(scale);
-    this.offs = [pixiFx.mountLayer(this.overBox), pixiFx.mountLayer(this.underBox, 'under')];
-  }
-  unmount(): void {
-    for (const off of this.offs) off();
-    this.offs = [];
-    this.over.clear(); this.under.clear();
-  }
-  destroy(): void { this.over.destroy(); this.under.destroy(); this.overBox.destroy(); this.underBox.destroy(); }
-}
 
 // ───────────────────────────────────────────── the pool ─────────────────────────────────────────────
 /** A Gilded Gasket has two passes on screen at once; several Imps or Demons can throw in one beat. */
@@ -67,8 +43,6 @@ export const felFirePooled = (): number => pool.length;
 const live = new Set<() => void>();
 export const felFireLive = (): number => live.size;
 
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const usable = (speed: number): boolean => typeof document !== 'undefined' && pixiFx.renderer !== null && speed <= FEL_FIRE_MAX_SPEED;
 const centre = (r: RectLike, k: number): Pt => ({ x: (r.left + r.width / 2) / k, y: (r.top + r.height / 2) / k });
 /** The size of a resting card: the smallest one here, since a minion winding up to attack is drawn bigger. */
@@ -76,26 +50,6 @@ const cardScale = (rects: readonly RectLike[]): number => Math.min(...rects.map(
 /** Is the minion on its way off the board? (class and tree checks only: no layout is read) */
 const leaving = (el: Element): boolean => !el.isConnected || el.classList.contains('dying') || el.querySelector(':scope > .dying') !== null;
 
-/** The cards a move holds, with how many. A held card keeps the picture it has while it changes size; the last move to end
- *  lets go, and it is painted sharp again once. */
-const held = new Map<HTMLElement, number>();
-function hold(el: HTMLElement, by: 1 | -1): void {
-  const n = (held.get(el) ?? 0) + by;
-  if (n > 0) { held.set(el, n); el.style.willChange = 'transform'; } else { held.delete(el); el.style.willChange = ''; }
-}
-/** A move the fire adds to a card, on top of whatever else moves it. It uses `scale` and `translate`, never `transform`: the
- *  compositor runs those alone, so the card is not painted again at every size (an additive `transform` was, and it stalled). */
-function move(el: Element | null, frames: Keyframe[], ms: number, speed: number, fill: FillMode = 'none'): Animation | null {
-  if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== 'function') return null;
-  try {
-    const a = (el as HTMLElement).animate(frames, { duration: ms / speed, easing: 'linear', fill });
-    hold(el as HTMLElement, 1);
-    const off = (): void => { a.onfinish = a.oncancel = null; hold(el as HTMLElement, -1); };
-    a.oncancel = off;
-    if (fill === 'none') a.onfinish = off;
-    return a;
-  } catch { return null; }
-}
 const unitEl = (uid: string): Element | null => document.querySelector(unitSelector(uid));
 const cardOf = (el: Element): Element => el.querySelector('.card') ?? el;
 

@@ -13,7 +13,7 @@ describe('groupSelfBuffs', () => {
       { type: 'buff', target: 'b', source: 'b', attack: 4, health: 0 },
     ];
     expect(groupSelfBuffs(moment(0, 3), events)).toEqual([
-      { uid: 'a', attack: 3, health: 4 },
+      { uid: 'a', attack: 3, health: 4, count: 2 },
       { uid: 'b', attack: 4, health: 0 },
     ]);
   });

@@ -10266,6 +10266,31 @@ body:has(.lb-ladder) .cardref { z-index: 490; }
   box-shadow: 0 0 0.35em 0.12em rgba(255, 200, 80, 0.95);
 }
 .goldplate.ready::before { opacity: 0.7; }
+/* THE COUNTER LOOKS (R-TEXT-COUNTER-LOOKS-01, owner picks 2026-12-18). Three plates for the counts that were plain text.
+   Fills are one layer scaled on one axis (transform only, a short one-shot transition); glows are static shadows. */
+.hitmarks, .questplate, .stepdia { font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.hitmarks .hm-num, .questplate .qp-num, .stepdia .sd-num { text-shadow: 0 0.06em 0.1em #000, 0 0 0.12em #000; }
+/* PUMMEL: hit marks. Red is Pummel's alone. Five slashes fill from the bottom, then the damage left. */
+.hitmarks { border-color: #d9534a; gap: 0.1em; padding: 0.2em 0.42em; }
+.hitmarks .hm-mark { position: relative; display: block; flex: none; width: 0.3em; height: 0.78em; border-radius: 0.05em; overflow: hidden; transform: skewX(-18deg); background: rgba(255, 255, 255, 0.14); }
+.hitmarks .hm-fill { position: absolute; inset: 0; transform-origin: 50% 100%; background: linear-gradient(180deg, #ff7a5c 0%, #c01f17 100%); transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.hitmarks .hm-num { margin-left: 0.28em; }
+/* QUEST: the parchment plate. It fills from the left and reads have / need. */
+.questplate { border-color: #cbbd98; min-width: 3.1em; padding: 0.16em 0.44em; }
+.questplate .qp-clip { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: 0.34em; pointer-events: none; }
+.questplate .qp-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(180deg, #b9a878 0%, #6f6040 100%); transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.questplate .qp-num small { font-size: 0.72em; font-weight: 800; opacity: 0.85; }
+.questplate.fired { border-color: #ffe7a6; }
+.questplate.fired::before { content: ''; position: absolute; inset: -0.12em; z-index: -2; border-radius: 0.55em; pointer-events: none; box-shadow: 0 0 0.35em 0.12em rgba(255, 231, 166, 0.95); }
+/* EVERYTHING ELSE: the turn countdown's gold diamonds, five at most, then the number left. */
+.stepdia { gap: 0.3em; padding: 0.2em 0.44em; }
+.stepdia .sd-pip { display: block; flex: none; box-sizing: border-box; width: 0.52em; height: 0.52em; border-radius: 0.08em; transform: rotate(45deg); background: rgba(12, 16, 30, 0.88); border: max(1px, 0.09em) solid rgba(255, 226, 160, 0.62); box-shadow: 0 0 0 max(1px, 0.05em) rgba(0, 0, 0, 0.55); }
+.stepdia .sd-pip.on { background: linear-gradient(135deg, #fff6d0 0%, #ffd45e 42%, #d98d1e 100%); border-color: #fff3c8; }
+.stepdia .sd-num { margin-left: 0.06em; }
+/* READY: the next one finishes it. A gold rim and a STATIC glow. FIRED: the same glow, once (opacity only). */
+.stepdia.ready, .stepdia.fired { border-color: #ffc94a; }
+.stepdia.ready::before, .stepdia.fired::before { content: ''; position: absolute; inset: -0.12em; z-index: -1; border-radius: 0.55em; pointer-events: none; box-shadow: 0 0 0.35em 0.12em rgba(255, 200, 80, 0.95); opacity: 0.6; }
+.stepdia.fired::before { opacity: 0; animation: avtfire 420ms ease-out both; }
 /* FIRED: the full tally flashes once (a one-shot glow on a static layer, opacity only), then the reset shows. */
 .avtally.full { border-color: #ffc94a; }
 .avtally.full::before {

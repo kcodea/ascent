@@ -134,6 +134,7 @@ describe('the primitives ship (gates 2 and 3: ensureDefsReady + its caller)', ()
       'smoke',
       'sound',
       'targeting',
+      'wardGlass',
     ]);
   });
 

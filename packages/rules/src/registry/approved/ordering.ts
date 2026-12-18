@@ -683,11 +683,11 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-RUNE-SPIKE-FX-01',
-    title: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen throw their hits from the right body, and each lands as it connects',
+    title: 'Pitchforks, Imp Legion, Hellfire and Wildfire throw their hits from the right body, and each lands as it connects',
     statement:
-      'Mirror Sheen plays the Fel Spikes effect; the other four play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
-      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire), the enemy that died '
-      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy) and the minion that lost its Ward (Mirror Sheen). A body that already left '
+      'These four runes play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
+      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire) and the enemy that died '
+      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy). A body that already left '
       + 'the board throws from where it stood. The throws launch as the rune fires and the damage numbers land as they '
       + 'connect. A Hellfire volley that hits every enemy is one spray on one beat; a Hellfire attack waits '
       + 'with the Demon reared back until its volley lands, then the Demon strikes.',
@@ -697,10 +697,35 @@ export const ORDERING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'for pitchforks and other similar runes/effects, use the fel spikes animation' },
       { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (tagRuneHit, runeVolley wave tag, trigger `from`); packages/core/src/effects/factories.ts (Imp Legion trigger); packages/ui/src/choreo/channels/runeHits.ts; packages/ui/src/useCombatReplay.ts (scheduleRuneSpikes, runeSpikeLead); packages/ui/src/choreo/score.ts (stock burst claim); packages/ui/src/choreo/bindings.json (rune_* damage)' },
     ],
-    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire', 'rune_mirror_sheen'],
-    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of the five deals damage in the Shop). '
-      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17 on all but Mirror Sheen. Seen in game headless for all five.',
+    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire'],
+    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of them deals damage in the Shop). '
+      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17. Mirror Sheen was the fifth until then, when it got its own effect (R-MIRROR-TENDRIL-FX-01). Seen in game headless for all of them.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-MIRROR-TENDRIL-FX-01',
+    title: 'Mirror Sheen: the broken Ward charges the rune, and the rune throws the glass at the enemy',
+    statement:
+      'When a minion loses its Ward under Rune of Mirror Sheen, the Ward breaks into its own glass, which floats in front '
+      + 'of that minion. The energy of the Ward flows into the rune, the rune holds it for a moment, then a tendril bursts '
+      + 'out of the slot of the rune, catches the glass and carries it into the enemy the rune picked. The damage number, '
+      + 'the Health, the shove and the flash all land together, 770 ms after the Ward breaks. The next beat waits for that '
+      + 'hit. Wards broken by one blow break together, share one charge and land together. A Ward that breaks while the '
+      + 'rune is charging joins that charge. It looks the same from either side. Only the timing changes, never a result.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the length of the charge', quote: 'm6 long is perfect' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-17, on where the glass waits', quote: 'i wanted the same shards from before floating on the layer IN FRONT' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, passing on feedback', quote: 'can we have some energy flow like into the rune first before the tendril bursts out? it needs a bit more time before it goes off' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardFlights.ts; packages/ui/src/choreo/mirrorOrder.ts; packages/ui/src/fx/wardClock.ts; packages/ui/src/fx/wardGlassDraw.ts; packages/ui/src/fx/primitives/wardGlass.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_mirror_sheen'],
+    currentBehaviour: 'From 2026-12-17, combat only (the rune does nothing in the Shop). One addition is NOT approved yet: for '
+      + 'one second after a burst the rune stays hot, and the next Ward skips the charge and lands in 320 ms. '
+      + 'HOT_RUNE_MS in wardClock.ts sets it, and 0 turns it off. A hit off a Ward broken by another hit of the rune starts '
+      + 'as that hit lands. There is no sound of its own yet, only the Ward break.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardGlass.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
     id: 'R-FELFIRE-FX-01',

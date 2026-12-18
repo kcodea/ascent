@@ -55,6 +55,7 @@ import type { AncientId } from '@game/sim';
 import { groupSelfBuffs, type SelfBuff } from './choreo/channels/buffSelf';
 import { RALLY_PAUSE_MS, runAttackExchangeCues, runRiseReturn } from './choreo/engine';
 import { killLiveLunges, setTransition } from './choreo/channels/lunge';
+import { WARD_FLIGHT_RUNE, WardLauncher, isWardPulse, planWardFlights, wardFlightHold, type WardFlight } from './choreo/channels/wardFlights';
 import { burstDeathAuras, breakShieldAura, crackResilientWard, reformReborn, reformRebirth } from './choreo/channels/aura';
 import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
@@ -1964,8 +1965,8 @@ function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, 
 
 // ── RUNE SPIKES (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel
 // spikes animation") ──────────────────────────────────────────────────────────────────────────────────────────────
-// A rune's own hits (Pitchforks, Imp Legion, Hellfire, Wildfire, Mirror Sheen; `choreo/channels/runeHits.ts`) play
-// their `launchOnDeath` binding the way Fel Spikes' forced Echo does: the volley LAUNCHES as the beat before the
+// A rune's own hits (Pitchforks, Imp Legion, Hellfire, Wildfire: `choreo/channels/runeHits.ts`; Mirror Sheen has
+// its own, `choreo/channels/wardFlights.ts`) play their `launchOnDeath` binding the way Fel Spikes' forced Echo does: the volley LAUNCHES as the beat before the
 // hits plays (the rune's trigger beat, or the swing that carries it) from the body the rune names, and the hit beat
 // is held for the spike's travel (`runeSpikeLead`, which REPLACES the base hold the way `echoDeliveryLead` does), so
 // each number lands as its spike connects. A whole volley (Hellfire / Wildfire hit every enemy) is ONE spray: one
@@ -1985,6 +1986,7 @@ export function boundRuneVolleys(next: Moment, events: CombatEvent[]): RuneVolle
   if (!hasRuneHit(next, events)) return [];
   const out: RuneVolley[] = [];
   for (const g of runeHitsIn(next, events)) {
+    if (g.runeId === WARD_FLIGHT_RUNE) continue; // its tendril starts on the Ward's break (`wardFlights.ts`)
     const b = bindingFor(g.runeId, 'damage');
     if (b?.launchOnDeath && g.targets.length > 0) out.push({ ...g, def: b.def, ...(b.scene && b.scene !== 'gasket' ? { scene: b.scene } : {}) });
   }
@@ -2390,6 +2392,8 @@ export function useCombatReplay(
    *  the swing's result moment does not play them a second time through its `auraBreak` cue (owner report
    *  2026-09-26: "the ward lost isnt playing when a normal ward breaks"). */
   const contactWardIdxRef = useRef<Set<number>>(new Set());
+  /** Mirror Sheen's tendrils in the air. */
+  const wardLauncherRef = useRef(new WardLauncher());
 
   // Schedule a buff's strike-delay timer in the combat-lifetime registry above (not the caller's per-beat
   // `timers`), so an ordinary beat advance cannot cancel it. When the delay elapses, hand off to `driveRoll`
@@ -2492,6 +2496,7 @@ export function useCombatReplay(
     // A parked held-windup lunge from a swing this instance already replayed must not survive a fresh combat or
     // a re-seek — kill it and drop the frozen pose.
     if (heldLungeRef.current) { heldLungeRef.current.tl.kill(); heldLungeRef.current = null; }
+    wardLauncherRef.current.clear();
     contactWardIdxRef.current.clear(); // indices belong to the previous combat's event log
     parkedCommitRef.uid = null; // a reset/re-seek drops the park, so it must drop its commit hold too
     parkedContactRef.current = null;
@@ -3171,6 +3176,43 @@ export function useCombatReplay(
     return () => window.clearTimeout(t);
   }, [critShake]);
 
+  // MIRROR SHEEN (R-MIRROR-TENDRIL-FX-01, `choreo/channels/wardFlights.ts`): the broken Ward charges the rune, and the
+  // rune's tendril carries its glass into the enemy.
+  const wardFlights = useMemo(() => planWardFlights(beats, events), [beats, events]);
+  const wardBreaks = useMemo(() => new Set(wardFlights.filter((f) => f.parts > 0).map((f) => f.breakIdx)), [wardFlights]);
+  /** This Ward break is told by its own glass, so the stock pop stands down (only when the effect can really play). */
+  const thrownWard = useCallback((i: number): boolean => wardBreaks.has(i) && canPlayDefs(), [wardBreaks]);
+  // Launch on the beat the Ward breaks. A LAYOUT effect, so the glass is up in the paint that drops the dome, and so the
+  // clock effect below already knows the tendril is on its way.
+  useLayoutEffect(() => {
+    const def = bindingFor(WARD_FLIGHT_RUNE, 'damage')?.def;
+    if (!active || wardFlights.length === 0 || !def || !canPlayDefs()) return;
+    const shownBeat = beatIdx - 1;
+    const launcher = wardLauncherRef.current;
+    const boxOf = (uid: string): { cx: number; cy: number; w: number; h: number } | null => {
+      const r = findEl(uid)?.getBoundingClientRect(); // LIVE, like every Ward break: the dome rides its minion's lunge
+      return r && r.width > 0 ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height } : null;
+    };
+    const slotOf = (uid: string): ReturnType<typeof boxOf> => { const el = findEl(uid); return el ? layoutRectOf(el) : null; };
+    // A Skip's turbo races the FX clock itself, so the rate handed to the effect is what that clock does not already have.
+    const speed = Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
+    for (const f of wardFlights) {
+      if (f.launchBeat === shownBeat && !launcher.has(f.id)) {
+        if (f.parts > 0 && f.part === 0) sfx.shieldBreak();
+        launcher.launch(f, def, speed, boxOf(f.from), slotOf);
+      }
+      if (f.hitBeat !== shownBeat) continue;
+      // A hit that the enemy's own Ward takes pops that Ward as the tendril lands (unless that Ward throws its own glass).
+      const m = beats[shownBeat]!;
+      for (let i = m.start; i < m.end; i++) {
+        const e = events[i];
+        if ((e?.type !== 'shield' && e?.type !== 'wardDowngrade') || e.target !== f.target || runeOfHit(e) !== WARD_FLIGHT_RUNE || thrownWard(i) || contactWardIdxRef.current.has(i)) continue;
+        contactWardIdxRef.current.add(i);
+        (e.type === 'shield' ? breakShieldAura : crackResilientWard)(boxOf(e.target), e.target);
+      }
+    }
+  }, [active, beatIdx, seekNonce, wardFlights, beats, events, findEl, thrownWard]);
+
   // Advance one beat at a time (a beat = an action + all its result events) — only once `active` (the intro
   // animation has finished and the fight is on), and NOT while the tab is hidden (so beats + GSAP lunges
   // don't pile up in the background and fire as one loud burst on tab-in; the clock resumes on return).
@@ -3236,6 +3278,16 @@ export function useCombatReplay(
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
     const settle = passSettleMs(shown, events, cardIds, bindingFor);
     if (settle > 0) d += settle / combatSpeedRef.current;
+    // MIRROR SHEEN (R-MIRROR-TENDRIL-FX-01): its hit is due when the tendril lands, read off the effect's own clock.
+    if (wardFlights.length > 0) {
+      const launcher = wardLauncherRef.current;
+      const flying = wardFlights.find((f) => beatIdx > f.launchBeat && beatIdx <= f.hitBeat && launcher.has(f.id));
+      if (flying) {
+        const pace = launcher.pace(flying.id);
+        const hold = wardFlightHold(wardFlights, beatIdx, isWardPulse(next, events), d / pace, (id) => launcher.left(id));
+        if (hold !== null) d = Math.max(hold * pace, handSummonRemainingMs());
+      }
+    }
     // A PARKED swing whose own damage beat is `next`: after the stillness, RESUME the strike and let its real
     // contact advance the clock — exactly what an ordinary swing's lunge does. The clock used to advance on the
     // timer alone and the layout effect resumed the strike as the damage beat became current, so the numbers
@@ -3273,7 +3325,7 @@ export function useCombatReplay(
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
     // extra dep can only restart the timer; it can never double-advance.
-  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds]);
+  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights]);
 
   // Hold on the final beat: once the clock reaches the end, wait FINAL_HOLD_MS before reporting `done` — so
   // the last kill's death collapse + damage float fully play before cleanup + the round-end UI take over.
@@ -3705,7 +3757,8 @@ export function useCombatReplay(
       },
       onAuraBurst: (uid) => burstDeathAuras(uid, rectOf(uid)),
       // Skipped when the swing's lunge already shattered this Ward at contact (see `contactWardIdxRef`).
-      onShieldBreak: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; breakShieldAura(rectOf(uid), uid); },
+      // …or when Mirror Sheen throws its glass: that IS the break (R-MIRROR-TENDRIL-FX-01).
+      onShieldBreak: (uid, i) => { if (i !== undefined && (contactWardIdxRef.current.delete(i) || thrownWard(i))) return; breakShieldAura(rectOf(uid), uid); },
       onWardDowngrade: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; crackResilientWard(rectOf(uid), uid); },
       // Rise re-forms in aqua; REBIRTH bursts into its phoenix flame (owner 2026-09-25) — one call per event.
       onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(rebornRects.get(uid) ?? rectOf(uid), tint)),
@@ -4227,7 +4280,7 @@ export function useCombatReplay(
       if (hitIsThisSwing) {
         for (let i = hit.start; i < hit.end; i++) {
           const e = events[i];
-          if (e?.type === 'shield') { wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
+          if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
         }
       }
       // A Resilient Ward's first hit (its orange layer shatters on the card itself — see `WardGlass`): the small

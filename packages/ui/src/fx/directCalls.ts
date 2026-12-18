@@ -267,7 +267,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // `playDef(ownRally.def, …)` at the attacker's wind-up pulse, resolved by `ownRallyBindingFor`. Ally procs
   // (Echohorn) still play through the score's `rallyFx` row; this covers the Rally that logs no `rally` event.
   // NINE since 2026-11-13: `scheduleRuneSpikes` — one `playDef(v.def, …)` throwing a RUNE's own hits (Pitchforks, Imp
-  // Legion, Hellfire, Wildfire, Mirror Sheen → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
+  // Legion, Hellfire, Wildfire → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
   // a beat before the hits like the death-launch line above (R-RUNE-SPIKE-FX-01). Data-resolved, not a literal.
   'useCombatReplay.ts': 9, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
   // PER-TRIBE BUFF RIBBON (2026-09-09). One `playDef(`tendril-trail-${tribe}`, …)` in `fireBuffFx`: the buffer's
@@ -296,6 +296,9 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // (Lastlight's beam, from its slot after the Echo skull) and the `shieldGain` binding (Orin's `ward-gain-blast`) on
   // each warded minion as its dome appears — the latter also fired by score.ts's `wardGainFx` row through this file.
   'fx/wardGivenLaunch.ts': 2,
+  // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
+  // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).
+  'choreo/channels/wardFlights.ts': 1,
   // ON EXECUTE GIVEN (2026-11-12). One call in `fx/executeGivenLaunch.ts`: the giver's bound `executeGiven` def
   // (Raven / Tort's `execute-beam`), via bindingFor.
   'fx/executeGivenLaunch.ts': 1,

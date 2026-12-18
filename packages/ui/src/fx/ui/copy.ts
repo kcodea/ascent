@@ -42,6 +42,10 @@ export const PRIMITIVE_COPY: Record<string, FxCopy> = {
     label: 'React',
     blurb: 'The card itself moves — a swell, a flinch, a nudge. Target the whole card or one stat badge.',
   },
+  wardGlass: {
+    label: 'Ward glass',
+    blurb: 'A Ward breaks at the source and charges a rune, whose tendril carries the glass into the target.',
+  },
   skewer: {
     label: 'Skewer',
     blurb: 'A fel crystal that forms at the source, flies clean through the target card and shatters. The tip shows behind the card.',

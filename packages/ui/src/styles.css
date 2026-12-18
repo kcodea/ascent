@@ -4736,6 +4736,10 @@ body.modalup .app { z-index: auto; }
    a repaint every frame of every bounce; the brightness flash is now a STATIC white wash on `::after` whose OPACITY
    animates, and the coloured glow is the `.questbadge-pulse` ring above (also opacity/transform on a static shadow). */
 .questbadge-inner { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 2; }
+/* Mirror Sheen's badge is moved by its own effect (the charge and the kick, R-MIRROR-TENDRIL-FX-01), not the bounce. */
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-inner[data-pulse] { animation: none !important; }
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-inner[data-pulse]::after { animation: none !important; }
+.runebadge[data-source-id="rune_mirror_sheen"] .questbadge-pulse { display: none; }
 .questbadge-inner[data-pulse]:not([data-pulse="0"]) { animation: questbounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .questbadge-inner[data-pulse]:not([data-pulse="0"])::after {
   content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;

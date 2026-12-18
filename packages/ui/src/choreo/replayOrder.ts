@@ -3,6 +3,7 @@ import { deferAvengeAfterSummons } from './avengeOrder';
 import { deferClashBuffs } from './clashOrder';
 import { hoistDoomedDeaths } from './doomedDeaths';
 import { compileMoments, type Moment } from './compile';
+import { groupMirrorHits } from './mirrorOrder';
 import { stageQuestBeats } from './questBeats';
 
 /**
@@ -20,7 +21,12 @@ export function replayOrder(events: CombatEvent[]): CombatEvent[] {
   // Last: a Quest completion is staged as its own beat at the next clean boundary (questBeats.ts).
   // First: a body already at 0 dies before anything is summoned beside it, so a row never draws more than its 7
   // (R-COMBAT-ROW-CAP-01, doomedDeaths.ts).
-  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(hoistDoomedDeaths(stripEpicFires(events)))));
+  // Wards broken by one blow answer together (Rune of Mirror Sheen, mirrorOrder.ts).
+  const grouped = groupMirrorHits(hoistDoomedDeaths(stripEpicFires(events)), (from, to) => {
+    const epic = EPIC_FIRES.get(from);
+    if (epic) EPIC_FIRES.set(to, epic);
+  });
+  return stageQuestBeats(deferAvengeAfterSummons(deferClashBuffs(grouped)));
 }
 
 /** Epic multiplier fires carried by the event they PRECEDED (by object identity, so it survives the reorders). */

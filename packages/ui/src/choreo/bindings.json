@@ -2163,7 +2163,7 @@
     },
     "rune_mirror_sheen": {
       "damage": {
-        "def": "fel-spike",
+        "def": "ward-tendril",
         "fanOut": "struck",
         "launchOnDeath": true
       }

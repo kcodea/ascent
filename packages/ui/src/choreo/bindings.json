@@ -74,23 +74,23 @@
       "def": "spell-progress"
     },
     "statMilestone1": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone2": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone3": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone4": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone5": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "toHand": {

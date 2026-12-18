@@ -43,7 +43,8 @@ void main() {
 }
 `;
 
-// Dwarf gold. Output is premultiplied, and `add` takes alpha away, so a glow brightens what is under it without a
+// Five colour ramps, dark to white hot, picked per vertex (`LandHoQuads.reset`): Dwarf gold, then the stat medallions'
+// silver, pink, blue and crystal (Lock In). Output is premultiplied, and `add` takes alpha away, so a glow brightens what is under it without a
 // second blend mode.
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
@@ -57,22 +58,27 @@ in vec3 p;
 uniform sampler2D uNoise;
 out vec4 finalColor;
 
-const vec3 C0 = vec3(0.369, 0.153, 0.012);
-const vec3 C1 = vec3(0.769, 0.439, 0.039);
-const vec3 C2 = vec3(0.969, 0.682, 0.141);
-const vec3 C3 = vec3(1.000, 0.878, 0.541);
-const vec3 C4 = vec3(1.000, 0.992, 0.941);
+const vec3 PAL[25] = vec3[25](
+  vec3(0.369, 0.153, 0.012), vec3(0.769, 0.439, 0.039), vec3(0.969, 0.682, 0.141), vec3(1.000, 0.878, 0.541), vec3(1.000, 0.992, 0.941),
+  vec3(0.169, 0.188, 0.251), vec3(0.431, 0.471, 0.565), vec3(0.682, 0.729, 0.816), vec3(0.890, 0.922, 0.969), vec3(1.000, 1.000, 1.000),
+  vec3(0.200, 0.020, 0.184), vec3(0.612, 0.114, 0.557), vec3(0.941, 0.310, 0.816), vec3(1.000, 0.702, 0.933), vec3(1.000, 0.949, 0.988),
+  vec3(0.051, 0.039, 0.271), vec3(0.231, 0.208, 0.812), vec3(0.365, 0.576, 1.000), vec3(0.718, 0.863, 1.000), vec3(1.000, 1.000, 1.000),
+  vec3(0.016, 0.094, 0.361), vec3(0.039, 0.322, 0.863), vec3(0.184, 0.690, 1.000), vec3(0.722, 0.933, 1.000), vec3(1.000, 1.000, 1.000)
+);
+int pal = 0;
 vec3 ramp(float h) {
   h = clamp(h, 0.0, 1.0) * 4.0;
-  vec3 c = mix(C0, C1, smoothstep(0.0, 1.0, h));
-  c = mix(c, C2, smoothstep(1.0, 2.0, h));
-  c = mix(c, C3, smoothstep(2.0, 3.0, h));
-  return mix(c, C4, smoothstep(3.0, 4.0, h));
+  vec3 c = mix(PAL[pal], PAL[pal + 1], smoothstep(0.0, 1.0, h));
+  c = mix(c, PAL[pal + 2], smoothstep(1.0, 2.0, h));
+  c = mix(c, PAL[pal + 3], smoothstep(2.0, 3.0, h));
+  return mix(c, PAL[pal + 4], smoothstep(3.0, 4.0, h));
 }
 vec4 N(vec2 q) { return texture(uNoise, q); }
 
 void main() {
   int k = int(kind + 0.5);
+  pal = (k / 8) * 5;
+  k = k % 8;
   vec2 s = vec2(fract(seed * 7.13), fract(seed * 3.71));
   float a = 0.0;
   vec3 c = vec3(0.0);
@@ -193,21 +199,21 @@ const SPECS = {
 
 type LandHoParams = ParamsOf<typeof SPECS>;
 
-/** One half of the picture, on one canvas. */
-class HalfMesh {
+/** One half of a picture made of these shapes, on one canvas. Shared with `lockIn`, which draws with the same material. */
+export class HalfMesh {
   private readonly body: Body;
   private readonly mesh: Mesh<Geometry, Shader>;
 
-  constructor(private readonly half: Half, private readonly canvas: Half, parent: Container) {
+  constructor(readonly half: Half, private readonly canvas: Half, parent: Container) {
     this.body = bodies[canvas].pop() ?? makeBody();
     this.mesh = new Mesh({ geometry: this.body.geometry, shader: landHoShader(canvas) });
     this.mesh.visible = false;
     parent.addChild(this.mesh);
   }
 
-  draw(t: number, shot: LandHoShot, midY: number): void {
+  draw(write: (quads: LandHoQuads) => void): void {
     const { quads, vertices } = this.body;
-    writeLandHo(quads, this.half, t, shot, midY);
+    write(quads);
     this.mesh.visible = quads.quads > 0;
     const floats = quads.finish();
     if (floats > 0) vertices.update(floats * 4);
@@ -221,6 +227,33 @@ class HalfMesh {
   }
 }
 
+/** Both halves of one play: the light on the play's own canvas, the rest on the canvas beneath the cards (or in front,
+ *  behind the light, when that canvas is not up). */
+export function twoHalves(ctx: FxContext): { table: HalfMesh; light: HalfMesh; release: () => void } {
+  let below: Container | null = null;
+  let unmount: (() => void) | null = null;
+  let table: HalfMesh;
+  if (pixiFx.rendererFor('under')) {
+    below = new Container();
+    const k = stageScale();
+    if (k !== 1) below.scale.set(k); // the same stage scale `playDef` gives the half above
+    unmount = pixiFx.mountLayer(below, 'under');
+    table = new HalfMesh('under', 'under', below);
+  } else {
+    table = new HalfMesh('under', 'over', ctx.container);
+  }
+  const light = new HalfMesh('over', 'over', ctx.container); // added last: the light is in front of the table half
+  return {
+    table, light,
+    release: () => {
+      light.release();
+      table.release();
+      unmount?.();
+      below?.destroy({ children: true });
+    },
+  };
+}
+
 class LandHoInstance implements FxInstance<LandHoParams> {
   private t = 0;
   private aimed = false;
@@ -228,23 +261,14 @@ class LandHoInstance implements FxInstance<LandHoParams> {
   private readonly shot: LandHoShot;
   private readonly light: HalfMesh;
   private readonly table: HalfMesh;
-  private readonly below: Container | null = null;
-  private readonly unmountBelow: (() => void) | null = null;
+  private readonly release: () => void;
   private readonly midY: number;
 
   constructor(ctx: FxContext, params: LandHoParams) {
     this.shot = { sx: 0, sy: 0, tx: 0, ty: 0, card: params.card, reach: params.reach };
     const k = stageScale();
     this.midY = (typeof window === 'undefined' ? 1080 : window.innerHeight) / 2 / k;
-    if (pixiFx.rendererFor('under')) {
-      this.below = new Container();
-      if (k !== 1) this.below.scale.set(k); // the same stage scale `playDef` gives the half above
-      this.unmountBelow = pixiFx.mountLayer(this.below, 'under');
-      this.table = new HalfMesh('under', 'under', this.below);
-    } else {
-      this.table = new HalfMesh('under', 'over', ctx.container);
-    }
-    this.light = new HalfMesh('over', 'over', ctx.container); // added last: the light is in front of the table half
+    ({ table: this.table, light: this.light, release: this.release } = twoHalves(ctx));
   }
 
   setAim(sx: number, sy: number, tx: number, ty: number): void {
@@ -256,8 +280,8 @@ class LandHoInstance implements FxInstance<LandHoParams> {
   update(dtMs: number): void {
     this.t += dtMs;
     if (!this.aimed) return;
-    this.table.draw(this.t, this.shot, this.midY);
-    this.light.draw(this.t, this.shot, this.midY);
+    this.table.draw((q) => writeLandHo(q, 'under', this.t, this.shot, this.midY));
+    this.light.draw((q) => writeLandHo(q, 'over', this.t, this.shot, this.midY));
   }
 
   setParams(next: LandHoParams): void {
@@ -270,10 +294,7 @@ class LandHoInstance implements FxInstance<LandHoParams> {
   destroy(): void {
     if (this.gone) return;
     this.gone = true;
-    this.light.release();
-    this.table.release();
-    this.unmountBelow?.();
-    this.below?.destroy({ children: true });
+    this.release();
   }
 }
 

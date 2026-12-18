@@ -34,6 +34,7 @@ import { linkShockwaveShaderOn, prewarmShockwaveShaders } from './shockwave';
 import { prewarmWardGlass, resetWardGlassPools } from './wardGlass';
 import { prewarmSkewer, resetSkewerPools } from './skewer';
 import { prewarmLandHo, resetLandHoPools } from './landHo';
+import './lockIn';
 import './ribbon';
 import './lightning';
 import './beam';

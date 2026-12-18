@@ -21,6 +21,7 @@ import { loadStrengthReference } from '@game/sim';
 import { activeSet } from '@game/content';
 import { LITE_ART } from './phoneArt';
 import { prewarmSimWorker } from './simWorker/client';
+import { warmMedallion } from './fx/milestoneCoin';
 import { whenFxPrewarmed } from './fx/playDef';
 import { warmDiscoverFxNow } from './pixiFx';
 import { wipeFx } from './wipeFx';
@@ -42,6 +43,7 @@ export function bootWarm(capMs = BOOT_WARM_CAP_MS): Promise<void> {
     warmDiscoverFxNow(),
     wipeFx.ready(),
     gateFx.ready(),
+    warmMedallion(),
     // Since the sim worker (R-PERF-SIM-WORKER-01) boards are scored there and the worker loads its own copy of the
     // reference, so the page no longer evaluates it at all. Only where there is no worker is it still warmed here.
     prewarmSimWorker() ? Promise.resolve() : loadStrengthReference(activeSet().id),

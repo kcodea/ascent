@@ -34,3 +34,10 @@ export function crossedUp(stat: StatKind, prev: number, next: number): number | 
   const after = tierOf(stat, next);
   return after > before ? after : null;
 }
+
+/** The tier a badge should WEAR while its number is still rolling toward `value`: the old frame until the printed number
+ *  reaches a new milestone, then straight to the final one (a jump over several flies once). Pure. */
+export function wornTier(stat: StatKind, shown: number, settled: number, worn: number): number {
+  if (settled <= worn) return settled;
+  return tierOf(stat, shown) > worn ? settled : worn;
+}

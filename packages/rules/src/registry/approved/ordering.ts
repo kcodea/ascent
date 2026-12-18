@@ -1008,4 +1008,30 @@ export const ORDERING_RULES: GameRule[] = [
       + 'watched combat in the game. Its sweep sound is the stock gold buff trail\'s and its hit is the Ancient of Fortune hit clip. Gilded Gangplank plays the same effect.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
+  {
+    id: 'R-MILESTONE-LOCKIN-01',
+    title: 'A stat milestone is Lock In: the medallion lifts off, turns over, its new parts lock on, and it slaps back down',
+    statement:
+      'When the Attack or Health number a player sees reaches a milestone, that medallion lifts off its minion, turns over once to the bare new ring, '
+      + 'the new version\'s own parts fly in and lock on, and it slaps back into its seat at its own size with one quick bounce, and from the slap on it looks exactly like the resting badge (glow included), so nothing changes when the effect ends, all in under a second and in that medallion\'s own colour. '
+      + 'It happens in the Shop, in hand and in combat, on both sides, at the fight\'s speed. The badge keeps its old frame until then. A jump over several '
+      + 'milestones plays once, for the highest. A milestone plays the first time a minion reaches it, not again when it is knocked down and buffed back. '
+      + 'The medallion stays on its card as the card moves, also when the player picks the minion up, plays it or puts it down mid-effect; if the minion is sold or destroyed, the medallion goes with it. Its light stays behind it, so its number is always readable. Several at once ripple left to right, lift less, and share one sound. '
+      + 'Nothing plays when a card arrives already past a milestone.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, asking for the effect', quote: 'floating up and off the minion for a sec and spinning like a coin as they go \'DUNNN\' and appear as the new version and slap back down' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking from the five concepts', quote: 'C - lock in, own color' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'theres still a slight visual change in colors and whatnot from the animation to the resting version ... maybe we can apply the glow the moment the madallion slams down then?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build (the medallion landed at 72% size)', quote: 'can we have it smoothly bounce back to the right size quicker?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'confirming that the medallions will track the unit as it moves ... as units can be put on board or sold during the timing of this animation' },
+      { kind: 'code', ref: 'packages/ui/src/fx/milestoneCoin.ts; packages/ui/src/fx/lockInPose.ts; packages/ui/src/fx/lockInDraw.ts; packages/ui/src/Card.tsx (useWornMilestone); packages/ui/src/fx/defs/milestone-lock-in.json' },
+    ],
+    currentBehaviour:
+      'From 2026-12-18 (feat/milestone-lock-in). Before, the frame swapped the moment the stat changed and one burst played at the badge, in the Shop and in hand only. '
+      + 'Playing in combat and only the first time are the builder\'s calls: both were stated to the owner, who has not yet seen them in the game. "First time" lasts while the card stays on that screen. '
+      + 'The sounds are the rune arrival clip on the lock and the Ancient of Fortune hit clip on the slap.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

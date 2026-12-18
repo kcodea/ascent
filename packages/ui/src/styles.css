@@ -3279,6 +3279,41 @@ body.modalup .zone .kwfx-rebirth.shield, .lazy-row.is-far .kwfx-rebirth.shield, 
   opacity: var(--mstint-opacity, 1);
   background: var(--mstint-cur, #e0a81e);   /* per-tier × per-stat, set on the badge above (owner ask 2026-09-19) */
 }
+/* ── THE FLYING MEDALLION (R-MILESTONE-LOCKIN-01, fx/milestoneCoin.ts) ───────────────────────────────────────
+   A badge that reaches a milestone hides while a copy of it flies. The copies sit between the FX canvas (.pixifx z110)
+   and the damage numbers (.floatanchor z112), so the light is always behind them. Laid out 2.5x and scaled down, so
+   the number stays sharp at its biggest. Only transform / opacity / visibility change per frame. */
+/* .lifted: the minion is in the player's hand, so its medallion goes above the dragged card (z115) with it. */
+.mscoins { position: fixed; inset: 0; z-index: 111; pointer-events: none; }
+.mscoins.lifted { z-index: 116; }
+/* The boot warm-up: drawn (so the GPU builds what it needs) but far too faint to see. */
+.mscoins-warm { z-index: 2999; opacity: 0.004; }
+.mscoin { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 850px; perspective-origin: 0 0; will-change: transform; }
+.badge.mscoin-seat { position: absolute; right: auto; bottom: auto; margin: 0; }
+.mscoin-spin, .mscoin-part { position: absolute; left: -30px; top: -30px; right: auto; bottom: auto; width: 60px; height: 60px; zoom: 2.5; }
+.mscoin-spin { display: block; transform-style: preserve-3d; }
+.mscoin-face { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 60px; height: 60px; display: block; transform-style: preserve-3d; }
+.mscoin-top { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 60px; height: 60px; transform: translateZ(3.75px); }
+.mscoin .badge > .msframe { filter: none; }
+.mscoin-edge, .mscoin-hot {
+  position: absolute; left: 50%; top: 50%; width: calc(60px * var(--msf-scale, 1)); aspect-ratio: 1;
+  transform: translate(-50%, -50%) translate(var(--msf-dx, -0.5px), var(--msf-dy, 3px)) translateZ(var(--z, 0px));
+}
+.mscoin-edge { -webkit-mask: var(--art) center / 100% 100% no-repeat; mask: var(--art) center / 100% 100% no-repeat; background: color-mix(in srgb, var(--ms-metal-hi) calc(var(--lit) * 1%), var(--ms-metal-lo)); }
+.mscoin-spin.flat .mscoin-edge { display: none; }
+.mscoin-face.bare .mscoin-edge, .mscoin-face.bare .msframe { clip-path: var(--ring); }
+/* White hot: the frame itself, whitened once. No picture mask here: each new mask picture cost a 70 ms GPU stall on
+   the lock-in (measured 2026-12-18), and the glint is simply clipped to the round face. */
+.mscoin-hot { filter: brightness(0) invert(1); opacity: 0; will-change: opacity; }
+.mscoin-shine { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; }
+.mscoin-glint { position: absolute; inset: 0; opacity: 0; will-change: transform, opacity; background: linear-gradient(115deg, transparent 40%, rgba(255, 252, 240, 0.9) 49%, rgba(255, 252, 240, 0.9) 51%, transparent 60%); }
+.mscoin-shade { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; background: radial-gradient(closest-side, rgba(10, 6, 14, 0.85), rgba(10, 6, 14, 0.45) 55%, transparent); opacity: 0; will-change: transform, opacity; }
+.mscoin-part { opacity: 0; will-change: transform, opacity; }
+.mscoin [data-milestone] { --ms-metal-lo: #5b6270; --ms-metal-hi: #d5dbe6; }
+.mscoin [data-milestone='3'] { --ms-metal-lo: #7a4a05; --ms-metal-hi: #ffd768; }
+.mscoin [data-milestone='4'] { --ms-metal-lo: #4a1048; --ms-metal-hi: #d876d0; }
+.mscoin [data-milestone='5'] { --ms-metal-lo: #241f6b; --ms-metal-hi: #8ea4ff; }
+.mscoin [data-milestone='6'] { --ms-metal-lo: #06308f; --ms-metal-hi: #5cc4ff; }
 /* The number on a framed badge — size / colour / nudge / outline are tuner-driven; unframed tier-0 badges keep
    the base `.badge > .value` rule above. Absolutely centred on the disc so it grows from BOTH sides (a 4-digit
    5000 stays centred instead of spilling off the right); the second translate is the tuner's nudge. */

@@ -141,6 +141,10 @@ const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflam
 const STAR_ROLL_MS = STAR.land - 30;
 /** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
 const SEED_ROLL_MS = SEED.land - 210;
+/** The same for a STEPPED roll (one step per throw, when Growth is cast more than once in a moment): a step shows sooner. */
+const SEED_STEP_MS = SEED.land - 150;
+/** When throw `k`'s step starts (1x). A later step's roll is cut to the gap, so it shows sooner: it starts a little later. */
+const seedStepAt = (k: number): number => SEED_STEP_MS + k * SEED.again + (k > 0 ? 50 : 0);
 /** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
 const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
@@ -2849,6 +2853,7 @@ export function useCombatReplay(
     // their On Watcher effect. Only for buffers with a watcher (King Oona's bananas still play per buffer). Checked AT FIRE TIME, so "first" is the left-most buffer (the cascade order).
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2902,6 +2907,13 @@ export function useCombatReplay(
       // on the authored clock. Unbound spells fall through to the tendril.
       if (!heroGrant && castFxReplacesTendril(c.spellId)) {
         releaseCastFx(c.spellId, c.source); // Growth's seeds leave now, and the number goes up as they land (R-GROWTH-SEEDS-01)
+        if (c.spellId === 'growth') {
+          // Cast more than once in one moment (Queen Morro, a Gilded caster): each throw leaves `SEED.again` after the one
+          // before, and each one's gain rolls in as its own seeds land. One cast keeps the plain roll below.
+          const list = seedStrikes.get(c.target) ?? [], n = c.count ?? 1, each = (Math.max(0, c.attack) + Math.max(0, c.health)) / n;
+          for (let k = 0; k < n; k++) list.push({ gain: each, atMs: seedStepAt(list.length) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) });
+          seedStrikes.set(c.target, list);
+        }
         if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
@@ -3049,6 +3061,7 @@ export function useCombatReplay(
     if (!rolls) return;
     const unitOf = (uid: string) =>
       frameRef.current?.player.find((u) => u.uid === uid) ?? frameRef.current?.enemy.find((u) => u.uid === uid);
+    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
@@ -3094,7 +3107,10 @@ export function useCombatReplay(
     const faces = new Map<string, { from: number; last: number }>();
     const intensity = plan.intensity;
     ticks.forEach((tk, k) => {
-      const at = (k * strideMs) / speed;
+      // A tick that is one more cast of Growth is one more throw of seeds: those leave `SEED.again` apart, and each tick's
+      // number lands with its own seeds (R-GROWTH-SEEDS-01).
+      const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => c.spellId === 'growth');
+      const at = seeded ? (k * SEED.again) / speed : (k * strideMs) / speed;
       const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(grins);
       const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
       if (casts.length) {
@@ -3111,7 +3127,7 @@ export function useCombatReplay(
       }
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
-        let landMs = k * strideMs + TENDRIL_LAND_MS;
+        let landMs = seeded ? seedStepAt(k) : k * strideMs + TENDRIL_LAND_MS;
         if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
           const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
           const start = f && !step.fresh ? f.from : k * strideMs;
@@ -3167,8 +3183,12 @@ export function useCombatReplay(
       }
       // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
       if (castFxTravels(s.spellId)) {
-        releaseCastFx(s.spellId, s.uid);
-        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
+        const n = s.spellId === 'growth' ? s.count ?? 1 : 1, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+        for (let k = 0; k < n; k++) releaseCastFx(s.spellId, s.uid);
+        if (!unitOf(s.uid)) continue;
+        // Its own number goes up once per throw too, with everyone else's.
+        if (n > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(Array.from({ length: n }, () => (Math.max(0, s.attack) + Math.max(0, s.health)) / n), Array.from({ length: n }, (_, k) => seedStepAt(k) / speed)));
+        else scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       const cardId = cardIds.get(s.uid) ?? '';

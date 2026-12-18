@@ -13,7 +13,8 @@ import type { Moment } from '../compile';
 /** `label` = the grant's source LABEL when `from` moved its visible origin onto a body (an Ancient's `trigger`-origin grant):
  *  `source` is then the minion, and the label still names the Ancient (R-FX-ANCIENT-TENDRIL-02). */
 /** `imp` = the buff is an "your Imps get +X/+Y" one (R-IMP-GRIN-01): an Imp it lands on shows the grin, not the ribbon. */
-export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; }
+/** `count`: how many buffs were summed into this one (2+ only: a spell cast twice in one moment, Sparkscale beside Queen Morro). */
+export interface BuffCast { source: string; target: string; attack: number; health: number; spellId?: string; label?: string; imp?: true; count?: number; }
 
 /** Where a buff VISIBLY comes from: the body the sim stamped on a label grant (`from`, R-FX-ANCIENT-ORIGIN-01: an
  *  Ancient's grant that starts at the minion that set it off, or at the recipient itself for a self-buff), else its
@@ -36,7 +37,7 @@ export function groupBuffCasts(moment: Moment, events: CombatEvent[]): BuffCast[
     const key = `${source} ${e.target}`;
     const cur = byKey.get(key);
     const imp = fromImpBuff(e, events);
-    if (cur) { cur.attack += e.attack; cur.health += e.health; if (imp) cur.imp = true; }
+    if (cur) { cur.attack += e.attack; cur.health += e.health; cur.count = (cur.count ?? 1) + 1; if (imp) cur.imp = true; }
     else {
       const c: BuffCast = { source, target: e.target, attack: e.attack, health: e.health };
       // From the FIRST buff of the pair. Two different spells buffing the same pair in one moment is not a

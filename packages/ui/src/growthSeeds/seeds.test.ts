@@ -142,8 +142,8 @@ describe('Growth\'s seeds: playing it', () => {
     throwSeeds({ x: 900, y: 400 }, mine, 0);
     throwSeeds({ x: 900, y: 400 }, mine, 0);
     run(SEED.end + 40);
-    expect(seedsLive()).toBe(1);
-    run(160);
+    expect(seedsLive()).toBe(1); // the second throw left `SEED.again` after the first and is still in the air
+    run(SEED.again + 40);
     expect(seedsLive()).toBe(0);
   });
 

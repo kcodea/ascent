@@ -718,6 +718,23 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
   {
+    id: 'R-GROWTH-SEEDS-02',
+    title: 'Growth cast more than once in one moment throws its seeds one cast after another, each with its own number',
+    statement:
+      'When one source casts Growth more than once in the same moment (Sparkscale beside Queen Morro, a Gilded caster), each '
+      + 'cast is its own throw of seeds, 300 ms after the one before at 1x, and every minion\'s stats go up once per throw, as '
+      + 'that throw lands. It is not shown as a multicast.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, after playing the Seeds branch', quote: 'sparkscale with morro probably needs a slight beat timing adjustment. they both fire immediately where id rather it be slightly separated' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts (SEED.again); packages/ui/src/useCombatReplay.ts (seedStepAt, seedStrikes); packages/ui/src/choreo/channels/buffCast.ts (count)' },
+    ],
+    contentIds: ['growth', 'd3_morro', 'd2_sparkscale'],
+    currentBehaviour: 'From 2026-12-18 (feat/waking-rift-starfall). Measured in combat at 1x, Sparkscale beside Queen Morro: numbers step at 350 ms and 648 ms; the seeds land at 330 ms and 630 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts', 'packages/ui/src/choreo/channels/buffCast.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
     id: 'R-WAKING-RIFT-STARFALL-01',
     title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
     statement:

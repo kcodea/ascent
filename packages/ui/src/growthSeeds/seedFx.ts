@@ -15,9 +15,9 @@ const MAX_SPEED = 8;
 const POOL_WARM = 2;
 const POOL_MAX = 4;
 /** A second cast from the same spot in the same moment follows the first by this much. */
-const AGAIN_MS = 120;
+const AGAIN_MS = SEED.again;
 /** A cast that would wait longer than this is not drawn: the numbers have moved on by then. */
-const MAX_WAIT_MS = 480;
+const MAX_WAIT_MS = 3 * SEED.again + 60;
 
 interface Cast extends SeedCast { els: Array<Element | null>; hit: boolean }
 interface Play { stage: FireStage; t: number; scale: number; speed: number; casts: Cast[]; end: () => void }

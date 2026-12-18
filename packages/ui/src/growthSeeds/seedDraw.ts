@@ -19,7 +19,10 @@ const sst = (a: number, b: number, x: number): number => { const u = clamp((x - 
 const eOut = (x: number): number => 1 - (1 - x) ** 3;
 
 /** In ms at 1x: the seeds leave the source (`throw`), they land and THE STATS GO UP (`land`), the last leaf is gone (`end`). */
-export const SEED = { throw: 80, land: 330, end: 800 } as const;
+/** `again`: how long after one throw the next leaves the same source, when a spell is cast more than once in one moment
+ *  (Sparkscale beside Queen Morro, a Gilded caster). Far enough apart that each throw has its own landing and its own number
+ *  (owner 2026-12-18: "they both fire immediately where id rather it be slightly separated"). */
+export const SEED = { throw: 80, land: 330, end: 800, again: 300 } as const;
 export const SEED_CARD_W = 190;
 const RX = 90;
 const RY = 108;

@@ -98,7 +98,9 @@ html[data-ph-side] .ph-actions > :is(.ph-start, .ph-side) { flex: none; overflow
 html[data-ph-side] .ph-actions > .ph-modepick > img { width: calc(92 * var(--phu)); height: calc(92 * var(--phu)); }
 /* With a saved game under it, a touch shorter, so it clears the top bar on the smallest phone. */
 html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick { min-height: calc(196 * var(--phu)); padding-block: calc(8 * var(--phu)); gap: calc(10 * var(--phu)); }
-html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick > img { width: calc(70 * var(--phu)); height: calc(70 * var(--phu)); }
+/* The emblem is named by its CLASS, never `img` (R-PERF-HAS-SUBJECT-01): behind a :has(), a bare tag makes the browser re-check every picture on
+   the page, fights included, whenever anything appears or leaves. */
+html[data-ph-side] .ph-actions:has(.ph-phonecontinue) > .ph-modepick > .ph-modeemblem { width: calc(70 * var(--phu)); height: calc(70 * var(--phu)); }
 html[data-ph-side] .ph-actions > .ph-modepick > span { flex: none; align-items: center; }
 html[data-ph-side] .ph-actions > .ph-modepick b { font-size: calc(34 * var(--phu)); }
 html[data-ph-side] .ph-actions > .ph-modepick small { font-size: calc(20 * var(--phu)); }

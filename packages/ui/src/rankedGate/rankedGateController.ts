@@ -30,7 +30,9 @@ export interface RankedGateOptions {
    * select. `location` is asked once the doors are shut (so it can be made ready), `request` on the break. Either may
    * answer null: the doors then open as they always have.
    */
-  reveal?: { location: () => LocationDef | null; request: () => LocationRevealRequest | null };
+  reveal?: { location: () => LocationDef | null; request: () => LocationRevealRequest | null;
+    /** Play the light version whatever this machine can draw (a phone's end of game, R-POSTGAME-PHONE-MEMORY-01). */
+    light?: boolean };
   /** The painted word under the armed crystal ("ENTER"). False: the crystal alone (owner 2026-11-27, the end of a game: "Remove the
    *  enter text from the post game gate crystal"). */
   word?: boolean;

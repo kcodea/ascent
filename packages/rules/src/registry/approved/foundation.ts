@@ -8697,22 +8697,24 @@ export const FOUNDATION_RULES: GameRule[] = [
   },
   {
     id: 'R-PERF-HAS-SUBJECT-01',
-    title: 'A :has() rule never styles a featureless subject, so a :has() change never restyles the whole document',
+    title: 'A :has() rule names what it styles by class, id or attribute, so a :has() change never restyles the whole document',
     statement:
-      'Every stylesheet rule that puts :has() on an ancestor names what it styles with a class, id, tag or attribute (never '
-      + 'only *, ::before or :not(...)). Blink turns such a rule into a whole-subtree restyle of every element whose :has() '
+      'Every stylesheet rule that puts :has() on an ancestor names what it styles with a class, id or attribute (never '
+      + 'a bare tag such as img, and never only *, ::before or :not(...)). Blink turns such a rule into a whole-subtree restyle of every element whose :has() '
       + 'state changes, and .app and <body> change on nearly every action, so one such rule restyled the whole document on '
-      + 'every buy, sell, play, hover and combat entry.',
+      + 'every buy, sell, play, hover and combat entry. A bare tag does the same to every such tag on the page: the browser '
+      + 'pools the subjects of all :has() rules, so even a menu-only rule is paid for in a fight.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18 (the iPhone app)', quote: 'why would you suspect that the game gets a bit more laggy and hitchy as i get further and further into the rounds?' },
       { kind: 'owner-chat', ref: 'Owner, 2026-10-18 (a ranked game on the 240 Hz desktop, relayed by the coordinator)', quote: 'felt terribly laggy/janky' },
       { kind: 'owner-chat', ref: 'Owner bar, 2026-10-09 (docs/performance.md, memory fps-bar-160)', quote: '>160 fps at ALL times, ideally 240+' },
       { kind: 'code', ref: 'packages/ui/src/styles.css (the frosted plate reveal rule: .cardref-inner > .kwdefs, was > :not(.card), from #2173); packages/ui/src/featureSubjects.test.ts' },
     ],
     example: 'Prod bench build, heavy shop, invalidation trace: a buy restyled 771 elements (21.3 ms forced) and again 773; a hover 590. After: 196-322 elements per action, 35 per hover.',
-    currentBehaviour: 'Conforms from 2026-10-20 (perf/desktop-jank). From #2173 (2026-10-19) the frosted plate rule `.cardref:has(.plate-frosted) .cardref-inner > :not(.card)` made every :has() change on .app or <body> restyle the whole document.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/featureSubjects.test.ts'], lastVerifiedAt: '2026-10-20' },
+    currentBehaviour: 'Conforms from 2026-10-20 (perf/desktop-jank). From #2173 (2026-10-19) the frosted plate rule `.cardref:has(.plate-frosted) .cardref-inner > :not(.card)` made every :has() change on .app or <body> restyle the whole document. Bare tags forbidden from 2026-12-18 (perf/phone-late-round-hitches): the phone menu\x27s `.ph-actions:has(.ph-phonecontinue) > .ph-modepick > img` (#3214) restyled every picture on the page 35 times in one late fight; its emblem is `.ph-modeemblem` now.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/featureSubjects.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
     id: 'R-PERF-LOBBY-FLOAT-01',
@@ -22642,19 +22644,20 @@ export const FOUNDATION_RULES: GameRule[] = [
     id: 'R-ANCIENT-PHONE-MEMORY-01',
     title: 'The Ancient awakening stays light enough for a phone',
     statement:
-      'On a phone the Ancient awakening plays the same beats as on a PC, but holds only the picture layers a player can see: no hidden glow copies, '
-      + 'nothing painted larger than it is drawn, nothing kept after it has left the screen, and the game behind it is not drawn while it is fully covered. '
+      'On a phone the Ancient awakening is the short version: the screen darkens, the hero power explodes, and the three Ancients on offer come straight after. '
+      + 'The six sliding panels, the glyphs, embers and gathering motes are for a PC only, and a phone loads nothing for them, pictures or sounds. '
       + 'A big one-off moment must never hold so much memory that the phone closes the game. The PC version is unchanged.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-12-17 (the iPhone app, v0.2.36)', quote: "the game suddenly blips and returns to the main menu. ... This time it happened when the ancient summon  animation occurred" },
-      { kind: 'code', ref: 'packages/ui/src/ancients/AncientPanels.tsx (LITE_ART); AncientGate.tsx; ancients.css (data-lite, anc-covered); packages/ui/src/phoneArt.ts (ancients/panels)' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18 (after v0.2.38 shipped the lighter panels)', quote: 'game is still crashing at ancients' },
+      { kind: 'code', ref: 'packages/ui/src/ancients/AncientGate.tsx (LITE_ART, PHONE_ERUPTION_MS); ancientsSound.ts (warmAncientCues); AncientPanels.tsx (its own phone trims, should a phone ever play it)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-12-17 (fix/phone-app-card-plates). Modelled at 874 x 402 @3x, layers alone: 262 MB before and 111 MB after with all six Ancients up, 276 MB before and 187 MB after at the peak. '
+      'Amended 2026-12-18 (perf/phone-late-round-hitches): no panels on a phone. Lighter panels (2026-12-17, v0.2.38) were not enough. Modelled in Chrome at 874 x 402 @3x, what the awakening adds to a full late board at its peak: 202 MB with the lighter panels, 59 MB without them. '
       + 'PARTIAL: the cause is inferred. The app reloads to the main menu only when iOS closes its page, and that cannot be reproduced without the phone; the crash log now names each beat of the awakening.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientPhoneMemory.test.tsx', 'apps/web/phoneArtPlugin.test.ts'], lastVerifiedAt: '2026-12-17' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientPhoneGate.test.tsx', 'packages/ui/src/ancients/ancientPhoneMemory.test.tsx', 'apps/web/phoneArtPlugin.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
     id: 'R-MOBILE-GAME-MEMORY-01',
@@ -22673,5 +22676,36 @@ export const FOUNDATION_RULES: GameRule[] = [
       'Conforms from 2026-12-17 (fix/phone-app-card-plates). Same emulated 15-round phone game before and after: the peak of a normal round 567 to 600 MB before, 471 to 518 MB after, flat to the last round, with no reverb built (four by round 5 before; 8 to 57 MB each). '
       + 'PARTIAL: modelled in desktop Chrome, not measured on an iPhone, and iOS gives no reason when it closes a page. The effect library still keeps its off-screen buffers (24 to 43 MB over the game).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/phoneGameMemory.test.ts', 'packages/ui/src/heldArt.test.ts', 'packages/ui/src/phoneVistaArt.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-POSTGAME-PHONE-MEMORY-01',
+    title: 'The end of a game stays light enough for a phone',
+    statement:
+      'On a phone the end of a game keeps its doors, its crystal and the painting of Terys Gate, but nothing heavy is built behind the shut doors while the game just played is still in memory: '
+      + 'the doors open on the painting instead of the 3D journey, the results stand on the still picture, and the painting is the smaller copy. The PC version is unchanged.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18 (the iPhone app)', quote: 'it also crashed when the game ended and the doors closed' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'If its effects then we must turn some off etc' },
+      { kind: 'code', ref: 'packages/ui/src/locationReveal/postGame.tsx (light, PostGameGround); revealPlayer.ts (lightOnly); packages/ui/src/rankedGate/RankedGate.tsx; packages/ui/src/postGame/PostGameScreen.tsx (SHARP)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-18 (perf/phone-late-round-hitches). Modelled in Chrome at 874 x 402 @3x, what the end of a game adds to a full late board at its peak: 236 MB before, 100 MB after. '
+      + 'The start of a game still plays the full journey on a phone (R-LOCATION-02), when little else is loaded. PARTIAL: the cause is inferred, and it has not been measured on an iPhone.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/postGame/phoneEndMemory.test.tsx'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-PHONE-VERSION-01',
+    title: 'A phone player can see which version they are on',
+    statement: 'On a phone, Settings shows the version of the game that is running, so a player can tell whether an update has reached them.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18', quote: 'how do i know what version im on' },
+      { kind: 'code', ref: 'packages/ui/src/partyHome/pages/PhSettings.tsx (GameTab, About)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-18 (perf/phone-late-round-hitches): Settings, Game tab, About. A PC shows it on the title.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/partyHome/pages/phSettingsVersion.test.tsx'], lastVerifiedAt: '2026-12-18' },
   },
 ];

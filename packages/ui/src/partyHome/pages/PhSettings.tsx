@@ -147,6 +147,11 @@ function GameTab() {
             </PhButton>} />}
         </Section>
       )}
+      {/* Which version a phone is on (owner 2026-12-18: "how do i know what version im on"): the phone's menus have no
+          title footer, where a PC shows it. */}
+      {isPhone() && <Section title="About">
+        <Row label="Version" labelId="phsver" noteId="phsvern"><b className="phs-version">v{__APP_VERSION__}</b></Row>
+      </Section>}
     </>
   );
 }

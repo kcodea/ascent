@@ -743,7 +743,7 @@ describe('the location reveal through the gate', () => {
     expect(rev.warm).not.toHaveBeenCalled();
     advance(10);
     expect(onShut).toHaveBeenCalledTimes(1);
-    expect(rev.warm).toHaveBeenCalledWith(LOCATIONS.underbelly);
+    expect(rev.warm).toHaveBeenCalledWith(LOCATIONS.underbelly, undefined); // no `light`: the full journey
   });
 
   it('full: the reveal draws the break itself, the gate hides its doors under it and ends with it', async () => {

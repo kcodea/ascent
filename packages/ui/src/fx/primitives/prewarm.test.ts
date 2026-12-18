@@ -81,8 +81,8 @@ describe('FX pre-warm composition', () => {
     vi.mocked(pool.prewarmParticleLayers).mockClear();
     const renderer = { id: 'main' } as unknown as import('pixi.js').Renderer;
     const steps = fxPrewarmSteps(renderer);
-    expect(steps.length).toBe(9);
-    expect(steps[8], 'the filter links come last, after every primitive program').toBe(filterStep);
+    expect(steps.length).toBe(10);
+    expect(steps[9], 'the filter links come last, after every primitive program').toBe(filterStep);
     expect(shapes.prewarmShapeTextures, 'building the steps must not run them').not.toHaveBeenCalled();
     steps[0]!();
     expect(shapes.prewarmShapeTextures).toHaveBeenCalledWith(renderer);

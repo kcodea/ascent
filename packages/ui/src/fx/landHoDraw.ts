@@ -168,6 +168,9 @@ export interface LandHoShot {
   sx: number; sy: number; tx: number; ty: number;
   /** The card's width on the 1080p stage. */
   card: number;
+  /** How far the effect reaches past the card, 1 = as drawn. The white-hot card and the lens's closed size stay
+   *  fitted to the card; everything that pushes out from it (rings, shards, flecks, glows, the fan of light) scales. */
+  reach?: number;
 }
 
 /** How closed the lens is at `t`: 0 while the light hunts, 1 as it snaps shut on the hit. */
@@ -182,9 +185,9 @@ export function lightOn(t: number): number {
 
 /** The white-hot card `b` ms after the hit: how white it is (0..1) and how big. White, then it cools through the
  *  effect's own gold, never grey. */
-export function hotAt(b: number): { flash: number; scale: number } {
+export function hotAt(b: number, reach = 1): { flash: number; scale: number } {
   if (b < 0) return { flash: 0, scale: 1 };
-  return { flash: b < 55 ? 0.97 : 0.97 * Math.exp(-(b - 55) * 0.03), scale: 1 + 0.2 * spring(b, 0.021, 0.0085) };
+  return { flash: b < 55 ? 0.97 : 0.97 * Math.exp(-(b - 55) * 0.03), scale: 1 + 0.2 * reach * spring(b, 0.021, 0.0085) };
 }
 
 /** Where the pool of light is at `t`, in the drawn frame: it starts beside Gangplank, a little toward the middle of
@@ -203,9 +206,9 @@ function spotAt(t: number, sx: number, sy: number, tx: number, ty: number, midY:
 const SPOT = { x: 0, y: 0 };
 
 /** THE HIT, all of it on the table under the card. */
-function land(q: LandHoQuads, b: number, tx: number, ty: number): void {
+function land(q: LandHoQuads, b: number, tx: number, ty: number, reach: number): void {
   if (b < 0 || b > LAND_MS) return;
-  const far = 1.25;
+  const far = 1.25 * reach;
   const sd = 2;
   q.shape(GLOW, tx, ty, 330 * far, 350 * far, 0, 0.7, 0.8 * Math.exp(-b * 0.013), 0.75);
   q.shape(GLOW, tx, ty, 200 * far, 225 * far, 0, 0.95, 0.9 * Math.exp(-b * 0.02), 0.6);
@@ -216,7 +219,7 @@ function land(q: LandHoQuads, b: number, tx: number, ty: number): void {
     const rim = 1.02 + (0.95 - 0.25 * r) * far * easeOut(u);
     for (let k = 0; k < 3; k++) {
       const a0 = (k * TAU) / 3 + r * 1.1 + sd;
-      q.arc(tx, ty, rim, a0, a0 + TAU / 3 + 0.5, (32 - 9 * r) * Math.pow(1 - u, 0.8), 0.7 - 0.1 * u, 1 - smooth(0.3, 0.68, u), 0.02 + 0.5 * u, 0.21 + k * 0.17 + r * 0.3, b * 0.001);
+      q.arc(tx, ty, rim, a0, a0 + TAU / 3 + 0.5, (32 - 9 * r) * reach * Math.pow(1 - u, 0.8), 0.7 - 0.1 * u, 1 - smooth(0.3, 0.68, u), 0.02 + 0.5 * u, 0.21 + k * 0.17 + r * 0.3, b * 0.001);
     }
   }
   // Three loose swooshes.
@@ -225,7 +228,7 @@ function land(q: LandHoQuads, b: number, tx: number, ty: number): void {
     if (b < s * 25 || u >= 1) continue;
     const turn = s % 2 ? -1 : 1;
     const a = roll(s, 76 + sd) * TAU + s * 2.2 + easeOut(u) * (1.5 + 0.5 * s) * turn;
-    q.arc(tx, ty, 1.15 + (0.3 + 0.2 * s) * far * easeOut(u), a, a + (1.7 - 0.25 * s) * (1 - 0.35 * u) * turn, (15 - 3 * s) * (1 - u * 0.8), 0.8, 1 - smooth(0.65, 1, u), 0.04 + 0.45 * u, 0.61 + s * 0.17, b * 0.0014);
+    q.arc(tx, ty, 1.15 + (0.3 + 0.2 * s) * far * easeOut(u), a, a + (1.7 - 0.25 * s) * (1 - 0.35 * u) * turn, (15 - 3 * s) * reach * (1 - u * 0.8), 0.8, 1 - smooth(0.65, 1, u), 0.04 + 0.45 * u, 0.61 + s * 0.17, b * 0.0014);
   }
   // A crown of uneven shards leaving the whole rim.
   const n = 30;
@@ -238,7 +241,7 @@ function land(q: LandHoQuads, b: number, tx: number, ty: number): void {
     const o = easeOut(u);
     const r = 0.84 + (0.14 + 0.5 * roll(z, 72 + sd)) * o * far;
     q.leaf(tx + Math.cos(a) * RX * r, ty + Math.sin(a) * RY * r, out + (roll(z, 75 + sd) - 0.5) * 0.3,
-      (48 + 165 * big) * far * Math.sin(Math.PI * (0.3 + 0.7 * o)), (7 + 11 * big) * 1.25 * (1 - 0.75 * u * u), 0.62 + 0.14 * (1 - u), 1 - smooth(0.7, 1, u), (roll(z, 73 + sd) - 0.5) * 1.5, z);
+      (48 + 165 * big) * far * Math.sin(Math.PI * (0.3 + 0.7 * o)), (7 + 11 * big) * far * (1 - 0.75 * u * u), 0.62 + 0.14 * (1 - u), 1 - smooth(0.7, 1, u), (roll(z, 73 + sd) - 0.5) * 1.5, z);
   }
   // Flecks thrown off in the table plane; they slow down and never fall.
   for (let k = 0; k < 28; k++) {
@@ -246,7 +249,7 @@ function land(q: LandHoQuads, b: number, tx: number, ty: number): void {
     if (p >= 1) continue;
     const a = (roll(k, 61 + sd) * 2 - 1) * Math.PI;
     const r = 100 + 150 * far * (0.35 + 0.8 * roll(k, 62 + sd)) * easeOut(p);
-    const size = 1.2 * (7 + 11 * roll(k, 63 + sd)) * (1 - p * 0.7);
+    const size = 1.2 * reach * (7 + 11 * roll(k, 63 + sd)) * (1 - p * 0.7);
     q.leaf(tx + Math.cos(a) * r, ty + Math.sin(a) * r * 1.12, a + (roll(k, 64 + sd) - 0.5) * 0.8, size * 2, size * 0.36, 0.66, 1 - smooth(0.6, 1, p), roll(k, 65 + sd) * 2 - 1, k);
   }
 }
@@ -264,15 +267,18 @@ export function writeLandHo(q: LandHoQuads, half: 'over' | 'under', t: number, s
   const tx = shot.tx / k;
   const ty = shot.ty / k;
   const over = half === 'over';
+  const reach = shot.reach !== undefined && shot.reach > 0 ? shot.reach : 1;
+  /** A size given in rims (1 = on the card's rim): only the part past the rim scales with `reach`. */
+  const past = (rims: number): number => 1 + (rims - 1) * reach;
   const tipX = sx + TIP_X;
   const tipY = sy + TIP_Y;
 
   // THE TELL: a wink of light on the spyglass.
   if (over && t < 190) {
     const u = smooth(0, 50, t) * (1 - smooth(60, 190, t));
-    q.shape(GLOW, tipX, tipY, 46 * u, 46 * u, 0, 0.75, 0.7 * u, 0.8);
+    q.shape(GLOW, tipX, tipY, 46 * reach * u, 46 * reach * u, 0, 0.75, 0.7 * u, 0.8);
     const spin = 0.5 + t * 0.0016;
-    for (let i = 0; i < 4; i++) q.leaf(tipX, tipY, spin + i * HALF_PI, (i % 2 ? 26 : 44) * u, 5.5, 0.95, u, 0, i);
+    for (let i = 0; i < 4; i++) q.leaf(tipX, tipY, spin + i * HALF_PI, (i % 2 ? 26 : 44) * reach * u, 5.5 * reach, 0.95, u, 0, i);
   }
 
   // THE HUNT: a pool of light from the spyglass slides along the row, and the lens closes on the Dwarf.
@@ -289,30 +295,30 @@ export function writeLandHo(q: LandHoQuads, half: 'over' | 'under', t: number, s
       const l = Math.hypot(dx, dy) || 1;
       const nx = -dy / l;
       const ny = dx / l;
-      const w = lerp(100, 70, cl) * Math.min(r, 1.3);
+      const w = lerp(100, 70, cl) * reach * Math.min(r, 1.3);
       const al = 0.21 * on * lerp(1 - 0.5 * cl, 1, cl) * smooth(60, 170, l);
       const fx = qx - (dx / l) * 20;
       const fy = qy - (dy / l) * 20;
       q.span(BEAM, tipX, tipY, nx, ny, 3, 0, fx, fy, nx, ny, w, 1, 0.6, al, 0.6, 0.3, 0, 1, t * 0.0002);
       q.span(BEAM, tipX, tipY, nx, ny, 3, 0, fx, fy, nx, ny, w * 0.42, 1, 0.8, al * 0.7, 0.6, 0.7, 0, 1, t * 0.0002);
-      q.shape(GLOW, qx, qy, 110 * Math.min(r, 1.3), 126 * Math.min(r, 1.3), 0, 0.66, 0.13 * on, 0.8);
+      q.shape(GLOW, qx, qy, HOT_W * past(110 / HOT_W) * Math.min(r, 1.3), HOT_H * past(126 / HOT_H) * Math.min(r, 1.3), 0, 0.66, 0.13 * on, 0.8);
     } else {
-      q.shape(GLOW, qx, qy, 170 * r, 190 * r, 0, 0.58, 0.8 * on, 0.5);
+      q.shape(GLOW, qx, qy, RX * past(170 / RX) * r, RY * past(190 / RY) * r, 0, 0.58, 0.8 * on, 0.5);
       for (let i = 0; i < 4; i++) {
         const a = i * HALF_PI + t * 0.0045 + cl * 1.2;
-        q.arc(qx, qy, r * 1.13, a, a + 1.35, lerp(9, 15, cl), 0.62, on, 0.04, 0.2 + i * 0.21, t * 0.002);
+        q.arc(qx, qy, past(r * 1.13), a, a + 1.35, lerp(9, 15, cl) * reach, 0.62, on, 0.04, 0.2 + i * 0.21, t * 0.002);
       }
       for (let i = 0; i < 3; i++) {
         const a = (i * TAU) / 3 - t * 0.006 - cl * 2;
-        q.arc(qx, qy, r * lerp(1.34, 1.2, cl), a, a + 0.9, 5, 0.72, on * 0.9, 0, 0.5 + i * 0.1, t * 0.002);
+        q.arc(qx, qy, past(r * lerp(1.34, 1.2, cl)), a, a + 0.9, 5 * reach, 0.72, on * 0.9, 0, 0.5 + i * 0.1, t * 0.002);
       }
       // Small ticks converge on the rim as the lens closes.
       if (cl > 0) {
         const al = smooth(0, 0.3, cl) * on;
         for (let z = 0; z < 20; z++) {
           const a = (z / 20) * TAU;
-          const rim = lerp(2.0, 1.1, easeIn(clamp(cl * 1.15 - roll(z, 9) * 0.15)));
-          q.leaf(tx + Math.cos(a) * RX * rim, ty + Math.sin(a) * RY * rim, a, lerp(20, 52, cl), 5, 0.75, al, 0, z);
+          const rim = past(lerp(2.0, 1.1, easeIn(clamp(cl * 1.15 - roll(z, 9) * 0.15))));
+          q.leaf(tx + Math.cos(a) * RX * rim, ty + Math.sin(a) * RY * rim, a, lerp(20, 52, cl) * reach, 5 * reach, 0.75, al, 0, z);
         }
       }
     }
@@ -321,10 +327,10 @@ export function writeLandHo(q: LandHoQuads, half: 'over' | 'under', t: number, s
   const b = t - LAND_HO_HIT_MS;
   if (over) {
     // WHITE HOT: the whole card burns to white for a moment. A faint warmth builds as the lens closes.
-    const { flash, scale } = hotAt(b);
+    const { flash, scale } = hotAt(b, reach);
     if (b >= 0) q.shape(HOT, tx, ty, HOT_W * scale, HOT_H * scale, 0, 0.75 + 0.25 * smooth(0.7, 0.9, flash), flash, 0);
     else q.shape(HOT, tx, ty, HOT_W, HOT_H, 0, 0.75, 0.14 * smooth(260, LAND_HO_HIT_MS, t), 0);
   } else {
-    land(q, b, tx, ty);
+    land(q, b, tx, ty, reach);
   }
 }

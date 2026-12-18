@@ -4172,14 +4172,13 @@ function reduceCore(state: RunState, action: Action, inner?: ReduceInner): RunSt
         }
       } else if (power.kind === 'displace') {
         // Darah: swap a friendly board minion with a random tavern minion. No-op (no charge spent) on a
-        // missing target, a golden minion (can't trade away a triple — enforced in swapWithTavern), or an
-        // empty tavern.
+        // missing target or an empty tavern. A Gilded minion may go (owner 2026-12-18): it pays no second Triple Reward.
         // ANCIENTS × Darah (no-ops unless picked): DEATH fires an Echo first; after the swap, TIME records the minion sent
         // away, BONDS trades stats, FORTUNE sets its buy-back to 2 Gold, GENESIS copies the minion brought in. A failed swap
         // returns `state`, so a Death Echo that fired before it is discarded with the rest of the action.
         if (!card) return state;
         ancientBeforeSwap(s, card);
-        if (!swapWithTavern(s, card)) return state;
+        if (!swapWithTavern(s, card, { allowGolden: true })) return state; // Darah may Swap a Gilded minion (R-SWAP-GILDED-01)
         ancientAfterSwap(s);
       } else if (power.kind === 'grantReborn') {
         // Lord of the Risen: give a friendly board minion Rise for the NEXT combat only. The 'R' keyword

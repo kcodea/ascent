@@ -616,6 +616,25 @@ export const ECONOMY_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/swapKeepsShopBuffs.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
   {
+    id: 'R-SWAP-GILDED-01',
+    title: "Darah's Swap can take a Gilded minion; buying it back pays no second Triple Reward",
+    statement:
+      "Darah's Swap may target a Gilded minion. It goes to the Shop whole, still Gilded, like any swapped-out minion. "
+      + 'It already paid its Triple Reward when it was played, so buying it back and playing it again gives NO Triple '
+      + 'Reward (nor anything that rides one); its card prints that in the Shop and in hand. The Displacement spell still '
+      + 'refuses a Gilded minion (targetNoGolden).',
+    domain: 'economy',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'let her swap gilded minions into the shop, but not get a triple reward when a swapped minion is bought and played' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'darah only for now not displacement. this will go live for everyone' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts swapWithTavern (allowGolden, the noTripleReward stamp on the held body); reducer.ts displace branch; grantGildedPlayRewards' },
+    ],
+    contentIds: ['displacement'],
+    currentBehaviour: 'Conforms since 2026-12-18. Before, Swap refused a Gilded minion outright (as Displacement still does).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/darahSwapGilded.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
     id: 'R-SWAP-BUY-01',
     title: 'Buying back a minion you swapped into the Shop is a normal buy; a swapped-in minion is not bought',
     statement:

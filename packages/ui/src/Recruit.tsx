@@ -271,6 +271,9 @@ import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
 import { THANE_ID } from './thaneClang/clangTiming';
 import { askClang } from './thaneClang/clangFx';
+import { shopFuse } from './flashoverFuse/fuseFx';
+import { hasFuseGiver, shopFuseShare } from './flashoverFuse/fuseShare';
+import { FUSE } from './flashoverFuse/fuseDraw';
 import { soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { EDGE } from './soulEdge/edgeDraw';
 import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
@@ -309,7 +312,7 @@ import { triggerFxFor } from './choreo/stockTriggerFx';
 import { QUICK_SALE_ID } from './sellMedallion';
 import { buffSourceDelayMs, buffSourceRanks, oneBitePerTarget, playBuffSourceWatcher } from './choreo/buffWatcher';
 import { cascade, scheduleLands, waves as asWaves } from './fx/land';
-import { holdStat, releaseAllStats, releaseStat } from './fx/statHold';
+import { holdOrigin, holdStat, releaseAllStats, releaseStat } from './fx/statHold';
 import { cancelShopFx, shopFxLater } from './fx/shopFxQueue';
 import { shopInputRapid } from './fx/actionPressure';
 import { planShopDestroys, playShopDestroyGhost, clearShopDestroyGhosts, shopDestroyBeatMs, startShopDestroyBeat, shopDestroyBeatRemainingMs, type ShopDestroyBox } from './fx/shopDestroyFx';
@@ -6415,6 +6418,9 @@ export function Recruit() {
         playDef(hit.def, { source: from, target: at, cursor: at }, { uids: { source: ev.sourceUid ?? null, target: ev.targetUid } });
         return;
       }
+      // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): the Attack Flashover gave burns in along the Dragon's bottom edge. The rest
+      // of this gain (its Health) keeps whatever presents it below.
+      shopFuse(runRef.current.board, ev.targetUid, ev.attack, ev.health);
       // Its bite plays off the moment cues and its On Watcher effect in the pre-pass below: no tendril.
       if (bindingFor(ev.sourceCardId, 'minionBuffed')) return;
       // A SPELL'S OWN EFFECT REPLACES THE CASTER'S TENDRIL (owner ruling 2026-09-24: "the growth and waking rift
@@ -6573,7 +6579,9 @@ export function Recruit() {
     const breathed = run.recruitBuffFx.some((e) => e.spellId === 'sp_dragonflame' || e.spellId === 'growth' || e.spellId === 'sparkplug');
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
-    if ((lead <= 0 && !impWave && !breathed && !soulWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
+    // …and the Attack Flashover gave a Dragon waits for its fuse to ignite (R-FX-FLASHOVER-FUSE-01).
+    const fuseBoard = hasFuseGiver(run.board);
+    if ((lead <= 0 && !impWave && !breathed && !soulWave && !fuseBoard) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
     const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
     const grinAt = new Map<string, number>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
@@ -6596,7 +6604,12 @@ export function Recruit() {
     const shown = new Set([...run.board, ...run.hand].map((c) => c.uid));
     for (const [uid, g] of gains) {
       const startAt = lead + (grinAt.get(uid) ?? 0);
-      if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
+      // With nothing else timing this number, only the fuse's Attack waits (its Health lands as it always has). Moved to the
+      // real ignite when the fuse is lit (`askFuse`).
+      const fz = fuseBoard && startAt <= 0 && shown.has(uid) ? shopFuseShare(run.board, uid, g) : null;
+      const o = fz ? holdOrigin(uid) : null;
+      if (fz && (o === null || o === 'intrinsic')) holdStat(uid, { attack: fz.attack }, { origin: 'cue', startAt: FUSE.ignite });
+      else if (startAt > 0 && shown.has(uid)) holdStat(uid, g, { origin: 'cue', startAt });
     }
   }, [run.recruitFxSeq]);
 
@@ -6855,6 +6868,7 @@ export function Recruit() {
       const target = el ? restingCenterOf(el) : null;
       if (!target) return;
       const source = sourceAt(cue.source);
+      shopFuse(runRef.current.board, cue.uid, cue.attack, cue.health)?.(); // Flashover's fuse, its Attack at the ignite (R-FX-FLASHOVER-FUSE-01)
       const srcCard = cue.source.kind === 'minion' ? CARD_INDEX[cue.source.cardId] : undefined;
       fireBuffFx({
         source, target, cardId: srcCard?.id ?? '', tribe: srcCard?.tribe ?? 'neutral', sourceless: !source,
@@ -8181,7 +8195,7 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
-    let clangHeld = false; // Lieutenant Thane's swing placed a hold in this tick (R-THANE-CLANG-01)
+    let clangHeld = false; // Lieutenant Thane's swing (R-THANE-CLANG-01) or Flashover's fuse placed a hold in this tick
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
     let soulBeat = false;
@@ -8230,13 +8244,15 @@ export function Recruit() {
         );
       },
       castFanOutGain: (spellId, casterUid, uid, index, gain) => {
+        shopFuse(runRef.current.board, uid, gain.attack, gain.health); // Flashover's fuse; the spell's own row holds the number
         const target = restingOf(uid);
         if (!target) return false;
         if (spellId === 'sp_dragonflame') holdStat(uid, { attack: Math.max(0, gain.attack), health: Math.max(0, gain.health) }, { origin: 'cue', startAt: BREATH.land });
         return playCastFanOutBuffFx({ spellId, from: casterUid ? restingOf(casterUid) : null, target, targetUid: uid, index });
       },
       statGain: (uid, _zone, attack, health, from) => {
-        if (!from || from.uid === uid) return;
+        const fuse = shopFuse(runRef.current.board, uid, attack, health); // Flashover's fuse (R-FX-FLASHOVER-FUSE-01)
+        if (!from || from.uid === uid) { if (fuse?.()) clangHeld = true; return; }
         // RESTING centres at both ends (owner ask 2026-09-15, the rule #1483 set for the per-action replay): the
         // beat's source is mid-pulse (`eotAnimTick` scales it) and a card can still be settling into a slot a
         // summon shifted, so the raw rect can put either end of the ribbon off the card.
@@ -8274,6 +8290,7 @@ export function Recruit() {
           clangHeld = true;
           return;
         }
+        if (fuse?.()) clangHeld = true; // the fuse's Attack waits
         fireBuffFx({
           source: source ?? undefined, target, cardId: from.cardId, tribe: CARD_INDEX[from.cardId]?.tribe ?? 'neutral', sourceless: !source,
           uids: { source: from.uid, target: uid },

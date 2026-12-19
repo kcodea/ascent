@@ -49,6 +49,9 @@ import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { claimFuseNumber, clearFuses, flashoverFuse, fuseLater, fuseOwnsRoll, showAllButAttack } from './flashoverFuse/fuseFx';
+import { isFuseCast } from './flashoverFuse/fuseShare';
+import { FUSE } from './flashoverFuse/fuseDraw';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2477,6 +2480,7 @@ export function useCombatReplay(
   }, []);
 
   const scheduleRoll = useCallback((uid: string, ms: number): void => {
+    if (fuseOwnsRoll(uid, ms)) return; // Flashover's fuse delivers this number at its ignite (R-FX-FLASHOVER-FUSE-01)
     // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
     consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
@@ -2801,6 +2805,7 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearFuses(); // …and Flashover's fuses (R-FX-FLASHOVER-FUSE-01)
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -2906,6 +2911,8 @@ export function useCombatReplay(
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const swung = swingThane(casts, steppedStrikes);
+    // FLASHOVER'S FUSE (R-FX-FLASHOVER-FUSE-01): target → when its Attack ignites (1x) and how much Attack the fuse carries.
+    const fused = new Map<string, { at: number; attack: number }>();
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2918,6 +2925,17 @@ export function useCombatReplay(
     );
     for (const c of casts) {
       if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave lands on it
+      // FLASHOVER'S FUSE replaces the Dragon ribbon for the Attack Flashover gives (R-FX-FLASHOVER-FUSE-01), for either side.
+      // One buff per Dragon carries the full amount (a Gilded one or two Flashovers burn ONE fuse). Not drawn: the stock path.
+      if (isFuseCast(c, cardIds)) {
+        const dEl = findEl(c.target);
+        const at = dEl ? flashoverFuse(findEl(c.source), dEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) : null;
+        if (at !== null) {
+          const had = fused.get(c.target);
+          fused.set(c.target, { at: Math.max(had?.at ?? 0, at), attack: (had?.attack ?? 0) + c.attack });
+          continue;
+        }
+      }
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
@@ -3118,9 +3136,20 @@ export function useCombatReplay(
       if (!perTarget.has(c.target)) perTarget.set(c.target, strikeMs);
     }
     if (!rolls) return;
+    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
+    // THE FUSE'S NUMBERS: the Health (and whatever else this moment gave the Dragon) goes up as the spark lights the fuse,
+    // and the Attack Flashover gave waits for the ignite. A Dragon whose gains already step one by one adds the ignite as
+    // one more step.
+    for (const [target, f] of fused) {
+      const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+      const stepped = steppedStrikes.get(target);
+      if (stepped) { stepped.push({ gain: f.attack, atMs: f.at / speed }); continue; }
+      perTarget.set(target, f.at);
+      claimFuseNumber(target, performance.now() + f.at / speed);
+      fuseLater(() => showAllButAttack(target, f.attack, COMBAT_HOLD_TTL_MS / speed), Math.min(FUSE.light, f.at) / speed);
+    }
     const unitOf = (uid: string) =>
       frameRef.current?.player.find((u) => u.uid === uid) ?? frameRef.current?.enemy.find((u) => u.uid === uid);
-    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;

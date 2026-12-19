@@ -39,7 +39,13 @@ FX clock, layout read once when the swing begins, warmed at boot (`Game.tsx`), c
 `drawSolarWave` is a pure fold of time. Numbers and arcs land on timers from the launch, so they land even when the
 picture is skipped (speed over 8, no renderer).
 
-**Perf.** PERF_PLACEHOLDER
+**Perf.** Bench build (`VITE_PERF_BENCH=1`), headless Chrome on the real GPU, 1600 x 900, the concept's "Real fight"
+(Sunmane, Griff, Wooly, Solaris, Mirrorwing vs Imp, Gilligan, Silverback), 2.5 s from the first lunge, 5 runs each.
+Frame interval mean 5.82 to 5.98 ms before and 5.82 to 5.98 ms after (the display's cadence), p99 6.5 ms in both after
+the first (cold) run, no frame over 8.4 ms in runs 2 to 5 of either but one 12 ms frame in each. Main thread: 216 to
+254 ms/s before, 263 to 288 ms/s after; script down (77 to 107 vs 58 to 80 ms/s), style up about 9 ms/s, layout up
+about 2 ms/s. The two windows are not like for like: the new swing strikes about 600 ms sooner, so the after window
+holds more of the fight.
 
 **Not 1:1 with the concept.** The game's wind-up is 540 ms (the concept pulled back for 110 ms), so the sun forms while
 the attacker is still pulling back. The rune badge still bounces as the beat starts, not as its wave leaves, and keeps

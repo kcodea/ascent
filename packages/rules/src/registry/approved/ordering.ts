@@ -1212,4 +1212,50 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-BRAKKA-CUT-01',
+    title: 'Broad-Axe Brakka attacks with the Clean Cut: a rush, one line, a held breath, then every minion hit comes apart',
+    statement:
+      'Broad-Axe Brakka\'s whole attack is the Clean Cut, in place of the standard lunge and Cleave and never on top of them. In ms '
+      + 'from the start of the attack at normal speed: Brakka coils back (0 to 285), kicks off at 300, runs into the middle minion at 400 while one '
+      + 'thin gold line is drawn across everyone the blow reaches, all holds still, and at 560 they all come apart along the line. Every damage number, broken Ward, '
+      + 'critical strike and counter lands exactly then, and the fight moves on from there. A survivor\'s halves are one card '
+      + 'again at 1010; Brakka is home by 880. A dying minion\'s halves never close: its normal death takes them. A minion whose Ward takes the '
+      + 'hit is never cut; its Ward breaks as usual. Attack and Health stay whole, readable and on top throughout. A Rally or a '
+      + 'wind-up buff holds the coil exactly as long as it holds a lunge. It scales with combat speed, looks the same from both '
+      + 'sides, and however it ends (a skip, a stop, a death) every card is whole. Only who was hit, who was Warded and who died, as the '
+      + 'engine logged them, decide what is shown. It is this card\'s alone: another minion with Cleave keeps the Cleave it has.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving Brakka\'s Clean Cut once its darkening was gone ("Braca" is voice typing)', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/ (cutPlan, cutDraw, cutMesh, cutFx, cutCues); packages/ui/src/useCombatReplay.ts; packages/ui/src/sfx.ts cleanCutCoil / cleanCutStrike / cleanCutOpen' },
+    ],
+    contentIds: ['dw_brakka'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/brakka-clean-cut). PARTIAL: who is cut, the times, the pauses, the halves, and the clean end after a stop are pinned by the test. '
+      + 'The hook in useCombatReplay was checked on filmed frames of the real game (three, two at the edge, kills, Wards, the enemy side, a Rally, Flurry, Gilded, 4x), not by a test. '
+      + 'The log puts a Ward broken before the first wound in a moment of its own; for Brakka the rest of that blow now follows at once, where other attackers still wait a beat. '
+      + 'Above 8x (a Skip) or with nothing to draw on, Brakka still swings and the numbers still land, with no cut drawn. The sound ("Sword song") was picked by the builder from the concept\'s three and not yet heard in the game by the owner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
+  {
+    id: 'R-FX-NO-DARKEN-01',
+    title: 'No effect darkens the board unless the owner asks for it on that effect',
+    statement:
+      'A card, rune or spell effect never darkens the board, the cards or anything behind them: no dimming, no shade, no dark smoke. It reads '
+      + 'by its own light. Dust is pale. The one exception is an effect the owner has asked to darken, by name.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on Brakka\'s Clean Cut and every effect after it', quote: "For Braca, let's remove all darkening, and let's make that something we do in general unless explicitly asked for other effects. Once we do that, let's open up a new session and build it in game." },
+      { kind: 'code', ref: 'packages/ui/src/cleanCut/cutDraw.ts; .claude/skills/ascent-fx-concepts/SKILL.md look rule 9' },
+    ],
+    currentBehaviour:
+      'PARTIAL: from 2026-12-19 it holds for new effects, and the test pins it for the Clean Cut only. Effects made before the ruling were left as they are. Those that still darken: '
+      + 'Gasket\'s pull (felFire/felFireDraw.ts) and the Imp grin (impGrin/grinDraw.ts) darken the card they are on; Waking Rift\'s falling stars (riftStars/starDraw.ts) cast a shadow on the table; '
+      + 'and the board dims behind many hero attack styles on their bigger hits (the Dim dial in each hero*/ config, drawn by heroAttack/damageFormation.ts; strongest in Combo\'s cut-in, Fireworks, Arcana and Written in the Stars). '
+      + 'Found by searching the code on 2026-12-19, so an authored def whose own colours are dark may be missing from this list.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cleanCut/cut.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

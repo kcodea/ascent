@@ -5,13 +5,17 @@
  */
 const PAGES: Record<string, () => Promise<unknown>> = import.meta.glob(['./PhPageChrome.tsx', './PhBookNav.tsx', '../pages/**/*Ph.tsx', '../pages/Ph*.tsx', '../pages/**/Ph*.tsx', '../../progression/ph/*Ph.tsx', '!**/*.test.tsx']);
 
+/** The page is gone (a test environment torn down mid-load): the chain ends instead of asking for another slot or load. */
+const gone = (): boolean => typeof window === 'undefined';
+
 let warmed = false;
-export function warmPhPages(): void {
+export function warmPhPages(pages: Record<string, () => Promise<unknown>> = PAGES): void {
   if (warmed) return;
   warmed = true;
-  const queue = Object.values(PAGES);
-  const idle = (fn: () => void): void => { if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 2000 }); else setTimeout(fn, 200); };
+  const queue = Object.values(pages);
+  const idle = (fn: () => void): void => { if (gone()) return; if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 2000 }); else setTimeout(fn, 200); };
   const next = (): void => {
+    if (gone()) return;
     const load = queue.shift();
     if (!load) return;
     void load().catch(() => undefined).finally(() => idle(next));

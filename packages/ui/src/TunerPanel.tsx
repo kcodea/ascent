@@ -152,6 +152,15 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
   // Restore on unmount too: closing the panel mid-compare must not leave the shipped values live.
   useEffect(() => () => { showMine(); }, []);
 
+  // HOVER HELP (owner ask 2026-11-30): what the dial or button under the pointer does, shown in one line at the foot of
+  // the panel. One delegated listener; the text is the control's own `hint`.
+  const [hoverHint, setHoverHint] = useState('');
+  const showHint = (e: { target: EventTarget | null }): void => {
+    const el = e.target instanceof Element ? e.target : null;
+    const own = el?.closest('[data-hint]') ?? el?.closest('.tuner-row')?.querySelector('[data-hint]');
+    const text = own?.getAttribute('data-hint') ?? '';
+    setHoverHint((prev) => (prev === text ? prev : text));
+  };
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
   const [folded, setFolded] = useState<Set<string>>(() => loadFolded(spec.id));
@@ -179,18 +188,19 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
 
   // Copy, Reset and the panel's own actions. At the foot by default; a panel that is PLAYED more than dialled (the
   // hero attack tuners) sets `buttonsOnTop` so its Play row sits under the header, not below every control.
+  const onTop = spec.buttonsOnTop || spec.buttonsSticky;
   const buttons = (
-    <div className={`lunge-btns${spec.buttonsOnTop ? ' tuner-btns-top' : ''}`}>
+    <div className={`lunge-btns${onTop ? ' tuner-btns-top' : ''}${spec.buttonsSticky ? ' tuner-btns-sticky' : ''}`}>
       <button className="sfxmix-copy" onClick={copy}>{copied ? 'Copied!' : (spec.copyLabel ?? 'Copy values')}</button>
       <button className="sfxmix-copy" onClick={resetAll}>Reset</button>
       {spec.actions?.map((a) => (
-        <button className="sfxmix-copy" key={a.label} onClick={() => a.run(panelElRef.current)} aria-label={a.hint}>{a.label}</button>
+        <button className="sfxmix-copy" key={a.label} onClick={() => a.run(panelElRef.current)} aria-label={a.hint} data-hint={a.hint}>{a.label}</button>
       ))}
     </div>
   );
 
   return (
-    <div className="sfxmix tunerpanel" ref={panelRef} style={panelStyle}>
+    <div className="sfxmix tunerpanel" ref={panelRef} style={panelStyle} onMouseOver={showHint} onMouseLeave={() => setHoverHint('')}>
       <div className="sfxmix-h drag" onPointerDown={headerPointerDown}>
         {/* The emblem is the glyph this panel is listed under in the dev menu — a panel floating over the board
             stays recognisable as the row you opened it from. */}
@@ -199,7 +209,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
         {spec.note && <span>{typeof spec.note === 'function' ? spec.note() : spec.note}</span>}
       </div>
 
-      {spec.buttonsOnTop && buttons}
+      {onTop && buttons}
 
       {/* A measuring panel's readout goes first: what actually happened outranks what you might change. */}
       {spec.readout?.()}
@@ -302,7 +312,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
               const modTxt = shippedTxt !== undefined && current !== shippedTxt;
               return (
                 <div className={`sfxmix-row tuner-row tuner-row-text${modTxt ? ' tuner-row-mod' : ''}`} key={c.key}>
-                  <span className="sfxmix-name" aria-label={c.hint}>
+                  <span className="sfxmix-name" aria-label={c.hint} data-hint={c.hint}>
                     {c.label}
                     {c.note && <span className="tuner-note" aria-label={c.note}>†</span>}
                     {modTxt && shippedTxt !== undefined && (
@@ -336,7 +346,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
                     shippedSel !== undefined && current !== shippedSel ? ' tuner-row-mod' : ''}`}
                   key={c.key}
                 >
-                  <span className="sfxmix-name" aria-label={c.hint}>
+                  <span className="sfxmix-name" aria-label={c.hint} data-hint={c.hint}>
                     {c.label}
                     {shippedSel !== undefined && current !== shippedSel && (
                       <button
@@ -377,7 +387,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
                     shippedHex !== undefined && hex !== shippedHex ? ' tuner-row-mod' : ''}`}
                   key={c.key}
                 >
-                  <span className="sfxmix-name" aria-label={c.hint}>
+                  <span className="sfxmix-name" aria-label={c.hint} data-hint={c.hint}>
                     {c.label}
                     {shippedHex !== undefined && hex !== shippedHex && (
                       <button
@@ -407,7 +417,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
               const isOn = value >= on;
               return (
                 <div className={`sfxmix-row tuner-row tuner-row-toggle${modified ? ' tuner-row-mod' : ''}`} key={c.key}>
-                  <span className="sfxmix-name" aria-label={c.hint}>
+                  <span className="sfxmix-name" aria-label={c.hint} data-hint={c.hint}>
                     {c.label}
                     {c.note && <span className="tuner-note" aria-label={c.note}>†</span>}
                     {modified && shipped !== undefined && (
@@ -435,7 +445,7 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
               // A modified row carries the flag itself, so "what have I changed?" is a scan down the left
               // edge rather than a hunt for dots.
               <div className={`sfxmix-row tuner-row${modified ? ' tuner-row-mod' : ''}`} key={c.key}>
-                <span className="sfxmix-name" aria-label={c.hint}>
+                <span className="sfxmix-name" aria-label={c.hint} data-hint={c.hint}>
                   {c.label}
                   {/* A per-control caveat sits ON the control it applies to, rather than as a blanket line at
                       the foot of the panel that never says which controls it means. */}
@@ -501,7 +511,8 @@ export function TunerPanel<C extends object>({ spec }: { spec: TunerSpec<C> }): 
         <div className="tuner-nohit">Nothing matches “{find}”.</div>
       )}
 
-      {!spec.buttonsOnTop && buttons}
+      {!onTop && buttons}
+      {hoverHint && <div className="tuner-hoverhint" role="note">{hoverHint}</div>}
     </div>
   );
 }

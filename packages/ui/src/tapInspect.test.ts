@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  clickAsPick, holdFiresOn, installTouchInput, isHeldRelease, isSelectOption, LONG_PRESS_MS, longPressActive, NO_HOLD, tapInspectAllowed,
+  clickAsPick, holdFiresOn, installTouchInput, isHeldRelease, isSelectOption, LONG_PRESS_MS, longPressActive, NO_HOLD, tapClosesInspect, tapInspectAllowed,
 } from './touchInput';
 import { fullResUrl } from './phoneArt';
 import { upgradeImages } from './fullResArt';
@@ -30,6 +30,19 @@ describe('R-TOUCH-TAPINSPECT-01: a tap on a card inspects it, a hold never does'
     uninstall = installTouchInput();
   });
   afterEach(() => { uninstall(); vi.restoreAllMocks(); vi.useRealTimers(); });
+  it('with the Inspect view open, the next tap anywhere closes it, the card included; Buy still buys (owner 2026-12-16)', () => {
+    document.body.innerHTML = '<div class="inspect-ov"><div class="card"></div><button class="inspect-act"></button></div>';
+    const close = vi.fn(), stop = vi.fn();
+    const at = (q: string): boolean => tapClosesInspect({ target: document.querySelector(q), stopPropagation: stop }, close);
+    pointer('pointerdown', document.querySelector('.card')!, 5, 5);
+    expect(at('.card')).toBe(true);
+    expect(at('.inspect-ov')).toBe(true);
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(at('.inspect-act')).toBe(false);
+    pointer('pointerdown', document.querySelector('.card')!, 5, 5, 'mouse');
+    expect(at('.card')).toBe(false); // a mouse keeps its own rules
+    expect(close).toHaveBeenCalledTimes(2);
+  });
   const card = (html = '<div class="card" id="c"><span id="art"></span></div>'): HTMLElement => {
     document.body.insertAdjacentHTML('beforeend', html);
     return document.getElementById('c')!;
@@ -77,6 +90,24 @@ describe('R-TOUCH-TAPINSPECT-01: a tap on a card inspects it, a hold never does'
     expect(tapInspectAllowed(d)).toBe(true);
     pointer('pointerdown', d, 1, 1, 'mouse'); pointer('pointerup', d, 1, 1, 'mouse');
     expect(tapInspectAllowed(d)).toBe(false);
+  });
+  it('the tap that picks a target never opens the card, though its aim is over before the click; the next tap does', () => {
+    const c = card();
+    const aim = (on: boolean) => document.body.classList.toggle('aiming', on);
+    // A targeted Shout resolves as the finger lands.
+    const shout = () => aim(false);
+    window.addEventListener('pointerdown', shout);
+    aim(true); tap(c);
+    expect(document.body.classList.contains('aiming')).toBe(false);
+    expect(tapInspectAllowed(c)).toBe(false);
+    window.removeEventListener('pointerdown', shout);
+    // A hero power or an Equipment resolves as it lifts.
+    window.addEventListener('pointerup', shout);
+    aim(true); tap(c);
+    expect(tapInspectAllowed(c)).toBe(false);
+    window.removeEventListener('pointerup', shout);
+    tap(c);
+    expect(tapInspectAllowed(c)).toBe(true);
   });
   it('the Pick button on the Inspect view clicks the option as the commit, past tap-to-inspect', () => {
     const c = card('<div data-zone="tavern"><div class="row"><div class="card" data-uid="u" id="c"></div></div></div>');
@@ -197,14 +228,14 @@ describe('R-TOUCH-TAPSELECT-01: a tap on a choice option picks it; a hold inspec
 });
 
 describe('R-PHONE-CRISP-01: the enlarged card loads its full-resolution art on a phone', () => {
-  const M = { dir: 'm1', assets: ['art/minions/x.webp'], public: ['frames/oval-dragon.webp'] };
+  const M = { dir: 'm1', assets: ['art/minions/x.webp'], public: ['frames/minion/silver-dragon.webp'] };
   it('fullResUrl maps a phone copy back to its original and leaves everything else alone', () => {
     expect(fullResUrl('/assets/m1/x-AbC.webp', M, '/')).toBe('/assets/x-AbC.webp');
     expect(fullResUrl('http://h/assets/m1/x-AbC.webp', M, '/')).toBe('http://h/assets/x-AbC.webp');
-    expect(fullResUrl('/m1/frames/oval-dragon.webp', M, '/')).toBe('/frames/oval-dragon.webp');
-    expect(fullResUrl('./m1/frames/oval-dragon.webp', M, './')).toBe('./frames/oval-dragon.webp');
+    expect(fullResUrl('/m1/frames/minion/silver-dragon.webp', M, '/')).toBe('/frames/minion/silver-dragon.webp');
+    expect(fullResUrl('./m1/frames/minion/silver-dragon.webp', M, './')).toBe('./frames/minion/silver-dragon.webp');
     expect(fullResUrl('/m1/frames/not-listed.webp', M, '/')).toBe('/m1/frames/not-listed.webp');
-    expect(fullResUrl('/frames/oval-dragon.webp', M, '/')).toBe('/frames/oval-dragon.webp');
+    expect(fullResUrl('/frames/minion/silver-dragon.webp', M, '/')).toBe('/frames/minion/silver-dragon.webp');
     expect(fullResUrl('/assets/m1/x.webp', null, '/')).toBe('/assets/m1/x.webp'); // desktop / dev: no copies
     expect(fullResUrl('data:image/webp;base64,AA', M, '/')).toBe('data:image/webp;base64,AA');
   });
@@ -219,4 +250,11 @@ describe('R-PHONE-CRISP-01: the enlarged card loads its full-resolution art on a
     expect(ti).toContain('restorePop = upgradeImages(card)');
     expect(ti).toMatch(/const unpress = \(\): void => \{ if \(pressed\) \{ dropUpgrade\(\);/);
   });
+});
+
+it('R-TOUCH-TAPINSPECT-01: on a phone the enlarged card has one size and place, whatever it was opened from (owner 2026-12-16)', () => {
+  const css = readFileSync(join(__dirname, 'touchUi.css'), 'utf8');
+  const rules = css.split('\n').filter((l) => l.includes('[data-touch-small]') && /\.inspect-card \{/.test(l));
+  expect(rules).toHaveLength(1);
+  expect(rules[0]).not.toContain('inspect-act');
 });

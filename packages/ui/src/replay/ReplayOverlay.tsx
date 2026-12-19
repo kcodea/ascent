@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../store';
+import { matchesAction } from '../keybinds/keybinds';
 import {
   pauseReplay, resumeReplay, setReplaySpeed, seekReplayIndex, endReplay,
   replayEffectiveTimes, replayFrameTimes, replayRoundSpan, setReplayCursor, setReplaySounds,
 } from './replayPlayer';
+import { REPLAY_SPEEDS } from './replayRate';
 
 /**
  * REPLAY VIEWER transport — the control bar shown while a recorded run plays back (`replaySession` set).
@@ -37,9 +39,6 @@ function clock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
-
-/** The speeds worth offering. Halves below 1 (to study a beat), whole numbers above (to clear a slow turn). */
-const SPEEDS = [0.5, 1, 1.5, 2, 3, 5] as const;
 
 export function ReplayOverlay(): JSX.Element | null {
   const s = useGame((st) => st.replaySession);
@@ -123,12 +122,13 @@ export function ReplayOverlay(): JSX.Element | null {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const total = replayEffectiveTimes().length;
-      if (e.key === ' ') { e.preventDefault(); if (playing) pauseReplay(); else resumeReplay(); return; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); seekReplayIndex(Math.max(0, index - 1)); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); seekReplayIndex(Math.min(total - 1, index + 1)); return; }
-      // Home / End land on the edges of THIS ROUND, matching what the bar now spans.
-      if (e.key === 'Home') { e.preventDefault(); seekReplayIndex(replayRoundSpan(index).from); return; }
-      if (e.key === 'End') { e.preventDefault(); seekReplayIndex(replayRoundSpan(index).to); return; }
+      // The keys are the registry's (Space, Left, Right, Home, End by default; rebindable in Settings).
+      if (matchesAction('replayPlayPause', e)) { e.preventDefault(); if (playing) pauseReplay(); else resumeReplay(); return; }
+      if (matchesAction('replayStepBack', e)) { e.preventDefault(); seekReplayIndex(Math.max(0, index - 1)); return; }
+      if (matchesAction('replayStepForward', e)) { e.preventDefault(); seekReplayIndex(Math.min(total - 1, index + 1)); return; }
+      // Start / End of round land on the edges of THIS ROUND, matching what the bar now spans.
+      if (matchesAction('replayRoundStart', e)) { e.preventDefault(); seekReplayIndex(replayRoundSpan(index).from); return; }
+      if (matchesAction('replayRoundEnd', e)) { e.preventDefault(); seekReplayIndex(replayRoundSpan(index).to); return; }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -197,7 +197,7 @@ export function ReplayOverlay(): JSX.Element | null {
       <span className="replayround">{s.authorName ? `${s.authorName} · ` : ''}{s.ended ? 'Final' : `Round ${s.round}`}</span>
 
       {/* SPEED as a menu, not a slider: a 0.5-step range meant dragging a 90px track to hit one of ten values,
-          and landing on 3× exactly was luck. Six named speeds, one click each. */}
+          and landing on 3× exactly was luck. Named speeds, one click each. */}
       <div className="replayspeed">
         <button
           className="replayspeed-btn pressable"
@@ -210,7 +210,7 @@ export function ReplayOverlay(): JSX.Element | null {
         </button>
         {speedOpen && (
           <div className="replayspeed-menu" role="menu">
-            {SPEEDS.map((sp) => (
+            {REPLAY_SPEEDS.map((sp) => (
               <button
                 key={sp}
                 className={`replayspeed-opt${sp === s.speed ? ' on' : ''}`}

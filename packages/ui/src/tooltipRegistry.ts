@@ -25,6 +25,7 @@ export const TIP_CLASSES = [
   'frz-tip',
   'tvb-tip',
   'etb-tip',
+  'sumgem-tip',
   'rfb-tip',
   'kwbox',
   'inspect-buffs',
@@ -49,6 +50,9 @@ export const PAINT_EXCEPTIONS = [
   '.etbwrap.ready .etb-tip',
   // ...and the same End Combat label in the Gem plate HUD look (healthPills.css), matching the Skip / Summary buttons.
   ':root[data-hp-look="gem"] .etbwrap.ready .etb-tip',
+  // The Summary gem's standing label wears the End Combat label's look (R-SUMMARY-GEM-01), in both looks.
+  '.sumgem .sumgem-tip',
+  ':root[data-hp-look="gem"] .sumgem .sumgem-tip',
   '.kwbox[data-kw="rebirth"]',
   // The Docked rail's compact scout card (owner 2026-10-31, lobbyRailDocked.css).
   '.lobbyscout.lrv-scout',
@@ -60,12 +64,14 @@ export const PAINT_EXCEPTIONS = [
  * - `.etbwrap .etb-tip`: the End Turn tip's size, padding, line height and radius are owner-tuned dials in the End
  *   Turn tuner (endTurnConfig.ts), measured to make its two-line label fit beside the diamond (owner 2026-08-17).
  * - `.etbwrap.ready .etb-tip`: the End Combat label (Combat Controls tuner), a standing label, not a hover tip.
+ * - `sumgem-tip`: the Summary gem's label, the same standing label on the End Combat dials (R-SUMMARY-GEM-01).
  * - `lobbyscout`: the scout card is a board report whose text is laid out by the Scout Card tuner's size dials.
  * - `anc-pv`: the Ancients preview card pages are measured by its own sizer (`--anc-k`).
  */
 export const OWN_SIZE_EXCEPTIONS = [
   '.etbwrap .etb-tip',
   '.etbwrap.ready .etb-tip',
+  'sumgem-tip',
   'lobbyscout',
   'anc-pv',
 ] as const;

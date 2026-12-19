@@ -64,6 +64,7 @@ const OBJECT_ARMS: Record<string, unknown> = {
   beastSummonScale: { per: 1, stepAttack: 2, stepHealth: 2, progress: 0 },
   bladeMastery: { attacks: 0 },
   hoard: { attack: 2, health: 2 },
+  ancientHoard: { soc: true, label: 'Ancient of Time' }, // Cindara x Time: Hoard fires at Start of Combat
   soulbind: { a: 'pS1', b: 'pS2' }, // sourceUids of two fixture bodies — the #832 matching rule
   flashPick: 'first',
   tribeRallySlaughterExtra: 'beast',
@@ -82,6 +83,7 @@ const OBJECT_ARMS: Record<string, unknown> = {
   shoutEdgeTribeBuff: { tribe: 'beast', attack: 2, health: 2 }, // Drake Skull on a combat Shout (the fixture's Pennycat is a Beast)
   runeHeldStrength: { attack: 3, health: 3, copies: 1 }, // the captured left-most-hand-card stats (owner rework 2026-08-27)
   duosMeters: [{ sourceId: 'rune_shoutful_bounty', meter: 'shout', per: 1, tick: 0, cap: 3, paid: 0, gift: { kind: 'gift', randomSpell: true } }], // Duos runes (R-DUOS-RUNES-01): a combat Shout trips it, a team gift through sendTeam
+  runeSequence: ['emberpouch'], // Rune of Sequencing's carried sequence (2026-11-14): a list of spell ids, not a flag
   shoutMeters: [{ sourceId: 'rune_chorus', per: 1, tick: 0, grantSpell: 1 }], // balance 9/23: the cross-phase Shout tally — pays a hand grant on a combat Shout
   ancientUndying: { uids: ['pS1'], war: true, regainRise: true, label: 'Ancient of War' }, // Risen x Death / War: the Undying body by sourceUid
   ancientSummonExtra: 1, // Risen x Genesis: extra copies per combat summon (a count, not a flag)
@@ -108,6 +110,20 @@ const OBJECT_ARMS: Record<string, unknown> = {
   ancientShoutBuffsCard: { cardId: 'alley', attack: 2, health: 2, label: 'Ancient of Bonds' }, // Drakko x Bonds: the staged Shout body stands in for Drakko (SHOUT_STAGE_KEYS)
   ancientFlash: { second: true, soc: true, exact: true, pummel: { every: 1, dealt: 0 }, label: 'Ancient of Time' }, // Flash: the Start-of-Combat copy acts on any fight
   ancientReclaim: { echoExtra: 1, copies: 2, gain: 10, bonds: true, label: 'Ancient of Death' }, // Soren x Death / Time / War / Bonds: acts only on a Reclaim-marked body (none staged: inert)
+  // The 2026-11-10 batch C. (ancientBladeHealth / ancientSocBlade / ancientBladeBonds reshape Blade Mastery: staged beside it, COMPANION_MODS.)
+  ancientSocBlade: { label: 'Ancient of Time' },
+  ancientBladeBonds: { label: 'Ancient of Bonds' },
+  ancientFirstFoeDeathCopy: { label: 'Ancient of Time' }, // Underdweller x Time: the first staged enemy death comes home as a toHand
+  ancientDeathGivesAttack: { label: 'Ancient of Death' }, // Gorun x Death: each staged friendly death hands its Attack on
+  ancientMidasWard: { label: 'Ancient of War' }, // Midas x War (owner 2026-11-18): one Ward per Gilded body on its OWN board (a staged board with no Gilded body: inert)
+  ancientAttackGold: { every: 1, tick: 0, gold: 1, flag: 'ancientAttackGold', label: 'Ancient of Fortune' }, // Gorun x Fortune: every (1) staged attack banks Gold
+  ancientSocWardFlurry: { count: 2, label: 'Ancient of Genesis' }, // Gorun x Genesis: the two left-most staged bodies
+  ancientAutoReclaim: { label: 'Ancient of Death' }, // Mimic x Death: the staged Echo body is Reclaimed
+  ancientUnitedFront: 4, // Mimic x War: the spells cast this game (a count, not a flag)
+  ancientMateSwap: { label: 'Ancient of War' }, // Magician x War (Duos): acts only in a tag-team fight with a waiting reserve (none staged: inert)
+  ancientSocGildLeftmost: { label: 'Ancient of War' }, // Cindy x War (Duos): the left-most staged body is Gilded for the fight
+  ancientMateGiftAvenge: { every: 1, tick: 0, gift: { kind: 'gift', cardId: 'goldcrafter' }, label: 'Ancient of Death' }, // Cindy x Death (Duos): every (1) staged friendly death sends the teammate a Goldcrafter
+  duosLinks: [{ id: 'L1', uid: 'pS1' }], // Cindy x Bonds (Duos): the staged body is Linked (its reserve mirror needs a tag-team fight)
   // The next-combat banks that became per-side mods on 2026-10-07 (Fleeting Vigor, the banked keywords, Open the Gates):
   fleetingVigor: { attack: 2, health: 2 },
   bankedKeywords: [{ index: 0, keyword: 'DS' }],
@@ -148,6 +164,15 @@ const tier7StageBodies = (): BoardMinion[] => {
   return t7 ? [bm(t7.id, 'pT7', Math.max(1, t7.attack), Math.max(10, t7.health))] : [];
 };
 
+/** Mods that reshape ANOTHER mod and cannot act alone: the companion they are staged with (Gorun × War / Time / Bonds
+ *  reshape Blade Mastery's grant). */
+const COMPANION_MODS: Record<string, QuestCombatMods> = {
+  ancientBladeHealth: { bladeMastery: { attacks: 0 } },
+  ancientSocBlade: { bladeMastery: { attacks: 0 } },
+  ancientBladeBonds: { bladeMastery: { attacks: 0 } },
+  ancientHoard: { hoard: { attack: 0, health: 0 } }, // Cindara's Ancients reshape Hoard (Time fires it at Start of Combat)
+};
+
 export function combatModScan(keys: readonly string[]): ModScanResult {
   const baseline = fight({});
   const changed: string[] = [];
@@ -178,6 +203,15 @@ export function combatModScan(keys: readonly string[]): ModScanResult {
         try {
           const armedArm = key in OBJECT_ARMS ? OBJECT_ARMS[key] : true;
           if (fightWith(shoutStageBodies(), { [key]: armedArm } as QuestCombatMods) !== fightWith(shoutStageBodies(), {})) verdict = 'staged';
+        } catch { /* keep inert */ }
+      }
+      // Mods that only RESHAPE another mod (Gorun's Ancients reshape Blade Mastery): staged beside it, and judged against
+      // a fight that carries the companion alone.
+      const companion = COMPANION_MODS[key];
+      if (companion) {
+        try {
+          const armedArm = key in OBJECT_ARMS ? OBJECT_ARMS[key] : true;
+          if (fight({ ...companion, [key]: armedArm } as QuestCombatMods) !== fight(companion)) verdict = 'staged';
         } catch { /* keep inert */ }
       }
       if (named.length) {

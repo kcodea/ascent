@@ -9,6 +9,7 @@ import { BODY_COUNTING_DEATHS, type Tribe } from '@game/core';
 import { CARD_INDEX, RUNE_INDEX, SETS } from '@game/content';
 import { runeforgePool } from './reducer';
 import { applyEndOfTurn } from './recruit';
+import { SET3_REVIEW_JOINED } from './set3ReviewJoined';
 import { createRun, reduce, type BoardSnapshot, type RunState } from './index';
 
 const card = (id: string, uid: string): RunState['board'][number] => {
@@ -31,14 +32,15 @@ describe('tranche 0: reprices, rename, wording (owner 2026-09-27)', () => {
   });
   it('the Grand Procession rune is renamed (id kept) and the War Drum says which Shout', () => {
     expect(RUNE_INDEX['rune_grand_procession']!.name).toBe('Second Showing');
-    expect(RUNE_INDEX['rune_war_drum']!.text).toBe('The first **Shout** you trigger each turn triggers **2** more times.');
+    expect(RUNE_INDEX['rune_war_drum']!.text).toBe('The first **Shout** you trigger each turn triggers an additional time.'); // planner balance 2026-12-01 (was 2 more)
   });
 });
 
 describe('tranche 0: cuts and restores', () => {
   const CUT = ['rune_rubywire', 'rune_living_magic', 'rune_recurrence', 'rune_astral_draft', 'rune_refrain', 'rune_hunting_bell', 'rune_sylus', 'rune_pair', 'rune_quick_release', 'rune_grave_refreshment'];
   it('the 10 cuts leave Set 3 only and are never archived; the Golden Splinter and the Deep Feast stay', () => {
-    for (const id of CUT) {
+    // Living Magic, Recurrence, Sylus and Pair (now Tempo) came BACK on 2026-11-23 (owner Set 3 rune review board).
+    for (const id of CUT.filter((x) => !SET3_REVIEW_JOINED.includes(x))) {
       const r = RUNE_INDEX[id]!;
       expect(r.sets, `${id} scoped`).toBeDefined();
       expect(r.sets!.includes('set3'), `${id} left Set 3`).toBe(false);
@@ -78,7 +80,8 @@ describe('tranche 0: cuts and restores', () => {
     const before = s.board.map((m) => [m.attack, m.health]);
     applyEndOfTurn(s);
     const gain = s.board.map((m, i) => [m.attack - before[i]![0]!, m.health - before[i]![1]!]);
-    expect(gain).toEqual([[5, 4], [5, 4], [0, 0]]);
+    expect(gain[1], 'the only Celestial').toEqual([5, 4]);
+    expect([gain[0]!.join('/'), gain[2]!.join('/')].sort(), 'one random Spirit (R-ONE-PER-TRIBE-RANDOM-01)').toEqual(['0/0', '5/4']);
   });
 });
 

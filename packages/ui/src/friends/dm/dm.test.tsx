@@ -121,6 +121,9 @@ let stop: (() => void) | null = null;
 const flush = async (): Promise<void> => { await act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); }); };
 const q = (sel: string): HTMLElement | null => document.body.querySelector(sel);
 const qa = (sel: string): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>(sel)];
+/** A bubble's words, without the chat window's inline speaker name (the lobby chat look, R-DM-CHAT-LOBBY-LOOK-01). */
+const said = (e: Element | null | undefined): string | null | undefined =>
+  e && [...e.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('cview-who'))).map((n) => n.textContent).join('');
 const click = (el: Element | null): void => { act(() => { (el as HTMLElement).click(); }); };
 const inRun = (): void => {
   const run = useGame.getState().run;
@@ -288,18 +291,22 @@ describe('receiving (R-DM-03)', () => {
     expect(useDm.getState().unread[AMY]).toBe(2);
     expect(q('.fdock-btn .dm-unread')?.textContent).toBe('2');
     expect(q('.fdock-btn')?.getAttribute('aria-label')).toContain('2 unread messages');
-    expect(q('.dm-toast')?.textContent).toContain('rematch?');
-    expect(q('.dm-toast')?.textContent).toContain('Amy#1234 (2)');
-    // The toast opens the conversation: read at once, the toast goes.
+    // In a game the message comes as the game's speech bubble (R-DM-INGAME-01), with how many more came.
+    expect(q('.dm-toast')).toBeNull();
+    expect(q('.dm-gbub')?.textContent).toContain('rematch?');
+    expect(q('.dm-gbub .dm-gbub-name')?.textContent).toBe('Amy#1234+1 new');
+    // The bubble opens the conversation: read at once, the bubble goes.
     history[AMY] = [row(AMY, ME, 'gg!'), row(AMY, ME, 'rematch?')];
-    click(q('.dm-toast'));
+    click(q('.dm-gbub'));
     await flush();
     expect(useFriendsDock.getState()).toMatchObject({ dmWith: AMY, chatTabs: [AMY] });
     expect(q('.dmchat-pane')?.getAttribute('aria-label')).toBe('Messages with Amy#1234');
     expect(useDm.getState().unread[AMY]).toBeUndefined();
     expect(marked).toEqual([AMY]);
-    expect(q('.dm-toast')).toBeNull();
-    expect(qa('.dm-msg.theirs .dm-bubble').map((e) => e.textContent)).toEqual(['gg!', 'rematch?']);
+    expect(q('.dm-gbub')).toBeNull();
+    expect(qa('.dm-msg.theirs .dm-bubble').map(said)).toEqual(['gg!', 'rematch?']);
+    // The lobby chat's look: each message names its speaker inline.
+    expect(q('.dm-msg.theirs .dm-bubble .cview-who')?.textContent).toBe('Amy#1234:');
   });
 
   it('a message for the open conversation is shown and read at once (no badge, no toast)', async () => {
@@ -383,9 +390,9 @@ describe('safety (R-DM-04)', () => {
     history[AMY] = [row(AMY, ME, 'you are shit')];
     act(() => openDm(AMY));
     await flush();
-    expect(q('.dm-msg.theirs .dm-bubble')?.textContent).toBe('you are ****');
+    expect(said(q('.dm-msg.theirs .dm-bubble'))).toBe('you are ****');
     act(() => setFilterMessages(false));
-    expect(q('.dm-msg.theirs .dm-bubble')?.textContent).toBe('you are shit');
+    expect(said(q('.dm-msg.theirs .dm-bubble'))).toBe('you are shit');
     click(q('.dm-report'));
     expect(q('.dm-report')?.textContent).toBe('Report?');
     click(q('.dm-report'));
@@ -418,7 +425,8 @@ describe('the composer (R-DM-03)', () => {
     await flush();
     expect(hub.sent.find((s) => s.op === 'send')?.args.body).toBe('see you there');
     expect(input.value).toBe('');
-    expect(q('.dm-msg.mine .dm-bubble')?.textContent).toBe('see you there');
+    expect(said(q('.dm-msg.mine .dm-bubble'))).toBe('see you there');
+    expect(q('.dm-msg.mine .dm-bubble .cview-who')?.textContent).toBe('You:');
   });
 });
 
@@ -565,8 +573,8 @@ describe('emotes in chat (owner 2026-10-30, R-DM-EMOTE-01)', () => {
     ui = mount(<><FriendsDock /><DmToast /></>);
     hub.push({ t: 'dm', msg: row(AMY, ME, 'gg :emote_hi:') });
     await flush();
-    expect(q('.dm-toast .dm-emote')?.getAttribute('alt')).toBe('Hi');
-    expect(q('.dm-toast')?.getAttribute('aria-label')).toContain('gg Hi');
+    expect(q('.dm-gbub .dm-emote')?.getAttribute('alt')).toBe('Hi');
+    expect(q('.dm-gbub')?.getAttribute('aria-label')).toContain('gg Hi');
     history[AMY] = [row(AMY, ME, 'gg :emote_hi:'), row(AMY, ME, ':emote_good_choice:')];
     act(() => openDm(AMY));
     await flush();

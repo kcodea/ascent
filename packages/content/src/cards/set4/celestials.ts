@@ -87,7 +87,7 @@ export const SET4_CELESTIALS: readonly CardDef[] = [
   {
     // T6: every 3 Shop spells cast while it is ON THE BOARD (owner 2026-09-11: hand-time casts do not count;
     // repeatable, not once per turn) — this copy's own `spellProgress` meter, shown Avenge-style as N/3 by the
-    // shared step counter, never in the text. A Ruby under Rune of the Spellstone counts (booked as a Shop
+    // shared step counter, never in the text. A hand-cast Ruby under Rune of the Spellstone counts (booked as a Shop
     // spell); a bare Ruby does not. Buffs every friendly Celestial on the board, itself included.
     id: 'ce3_spellcore',
     name: 'Astral Spellcore',
@@ -179,8 +179,8 @@ export const SET4_CELESTIALS: readonly CardDef[] = [
     health: 5,
     keywords: [],
     effects: [{ on: 'goldSpent', do: 'goldSpentCreateStarformOrBuff', params: { every: 5, attack: 3, health: 3 } }],
-    text: 'When you spend **5 Gold**, create a **Starform**, or give it **+3/+3**.',
-    goldenText: 'When you spend **5 Gold**, create a **Starform**, or give it **+6/+6**.',
+    text: 'Every **5 Gold** spent, create a **Starform**, or give it **+3/+3**.',
+    goldenText: 'Every **5 Gold** spent, create a **Starform**, or give it **+6/+6**.',
   },
   {
     // T2 Shout AND Echo, one factory on two triggers: "this shop" = the offers standing in the row right now

@@ -1,6 +1,11 @@
 import { ALE_WATCHER_ID } from '../../choreo/aleWatcher';
 import { isEpicUnit } from '../../epicMedallion';
+import { boostsNextSell, hasSellMedallion } from '../../sellMedallion';
+import { hasOwnBuffFx } from '../../choreo/buffWatcher';
 import { WARD_GIVING_EFFECTS } from '../../choreo/channels/wardGiven';
+import { givesExecute } from '../../choreo/channels/executeGiven';
+import { givesRise } from '../../choreo/channels/riseGiven';
+import { givesFlurry } from '../../choreo/channels/flurryGiven';
 import { CARD_INDEX } from '@game/content';
 import type { BindingKind } from '../../choreo/bindings';
 import type { FxCardRow } from './catalogView';
@@ -74,8 +79,8 @@ export const CARD_EVENT_SLOTS: readonly CardEventSlot[] = [
     // its OWN attack). The combat `watcher-pulse` detection (`useCombatReplay`) fires `bindingFor(cardId,
     // 'watcher')` on each reacting unit, so the row is keyed to that.
     // Edward Keg-hands (`dw_edward`) watches ALES instead: his row plays on his card each time an Ale he
-    // multiplies is cast from hand (`fireAleWatchers` in Recruit.tsx). His rule lives in `spellCasts`, not an effect.
-    kindFor: (card) => (!card.spell && ((hasEffectOn(card, 'onAttack') && !hasKeyword(card, 'RL')) || card.cardId === ALE_WATCHER_ID || isEpicUnit(card.cardId)) ? 'watcher' : null),
+    // multiplies is cast from hand (`fireAleWatchers` in Recruit.tsx). His rule lives at the cast (`aleCastMagnitude`), not an effect.
+    kindFor: (card) => (!card.spell && ((hasEffectOn(card, 'onAttack') && !hasKeyword(card, 'RL')) || card.cardId === ALE_WATCHER_ID || isEpicUnit(card.cardId) || hasOwnBuffFx(card.cardId)) ? 'watcher' : null),
   },
   {
     id: 'startOfCombat',
@@ -102,6 +107,15 @@ export const CARD_EVENT_SLOTS: readonly CardEventSlot[] = [
     kindFor: (card) => (hasEffectOn(card, 'avenge') ? 'avenge' : null),
   },
   {
+    id: 'echo',
+    label: 'On Echo',
+    blurb: 'Plays when this minion’s Echo fires as it dies in combat, in place of the medallion pulse. Echo minions only.',
+    // An `onDeath` effect. The combat score’s `deathFx` channel plays `triggerFxFor(cardId, 'echo')` on the dying
+    // body: this card’s row, else the stock Echo effect (`choreo/stockTriggerFx.ts`). Distinct from On Death,
+    // which plays for any minion that dies, Echo or not.
+    kindFor: (card) => (hasEffectOn(card, 'onDeath') ? 'echo' : null),
+  },
+  {
     id: 'wardGiven',
     label: 'On Ward given',
     blurb: 'Plays from this minion to each minion it gives Ward (Lastlight’s Echo), in combat. The Ward appears when the effect arrives: when its travelling layer lands.',
@@ -110,11 +124,42 @@ export const CARD_EVENT_SLOTS: readonly CardEventSlot[] = [
     kindFor: (card) => (CARD_INDEX[card.cardId]?.effects?.some((e) => WARD_GIVING_EFFECTS.has(e.do)) ? 'wardGiven' : null),
   },
   {
+    id: 'executeGiven',
+    label: 'On Execute given',
+    blurb: 'Plays from this minion to each minion it gives Execute (Raven’s Rally, Tort’s Avenge), in combat. The Execute aura appears when the effect arrives: when its travelling layer lands.',
+    // `fx/executeGivenLaunch.ts` plays `bindingFor(cardId, 'executeGiven')` giver→minion per grant and holds that
+    // minion’s aura until the travel lands.
+    kindFor: (card) => (givesExecute(card.cardId) ? 'executeGiven' : null),
+  },
+  {
+    id: 'riseGiven',
+    label: 'On Rise given',
+    blurb: 'Plays from this minion to each minion it gives Rise (Mumi, Wolvie, Anubis, Gravewarden), in combat and in the Shop. The Rise appears when the effect arrives: when its travelling layer lands. Several at once leave one after another.',
+    // `fx/riseGivenLaunch.ts` plays `bindingFor(cardId, 'riseGiven')` giver→minion per grant and holds that
+    // minion’s dome until the travel lands.
+    kindFor: (card) => (givesRise(card.cardId) ? 'riseGiven' : null),
+  },
+  {
+    id: 'flurryGiven',
+    label: 'On Flurry given',
+    blurb: 'Plays from this minion to the minion it gives Flurry (Runic Beetle), in the Shop. The Flurry swirl appears when the effect arrives: when its travelling layer lands.',
+    // `Recruit.tsx` reads the grant off the board (`playedFlurryGrants`) and plays `bindingFor(cardId, 'flurryGiven')`
+    // through `fx/keywordBeam.ts`, which holds that minion’s swirl until the travel lands.
+    kindFor: (card) => (givesFlurry(card.cardId) ? 'flurryGiven' : null),
+  },
+  {
     id: 'chooseOne',
     label: 'On Choose One',
     blurb: 'Plays when you pick a branch of this Choose One card. Choose One cards only.',
     // A `chooseOne` card. Fired in the recruit phase as the branch is picked, keyed by this card (see
     // `chooseOneMoment`). Distinct from On Play, which also fires as the card lands.
     kindFor: (card) => (hasChooseOne(card) ? 'chooseOne' : null),
+  },
+  {
+    id: 'sell',
+    label: 'On Sell',
+    blurb: 'Plays where you let go of this minion as you sell it in the Shop (Sell medallion or Sell: effect). On Quick Sale: plays on the minion whose sale cashes its bonus Gold.',
+    // Fired by the Shop’s `sold` presentation (Recruit.tsx), keyed by the sold card (R-FX-SELL-01).
+    kindFor: (card) => ((!card.spell && (hasSellMedallion(card.cardId) || hasEffectOn(card, 'onSell'))) || boostsNextSell(card.cardId) ? 'sell' : null),
   },
 ];

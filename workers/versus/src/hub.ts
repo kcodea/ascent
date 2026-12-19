@@ -28,6 +28,7 @@
  * attachment. The rate limit lives in memory (a wake resets it, which only ever errs generous; Postgres keeps a
  * per-minute backstop).
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
 import { checkSend, DmError, DmRateLimiter, MemoryDmBackend, type DmBackend } from './core/hubCore';
 import { PresenceMirror } from './core/presenceMirror';
@@ -69,7 +70,7 @@ export class FriendHub extends DurableObject<HubEnv> {
   private readonly backend: DmBackend;
   private readonly limiter = new DmRateLimiter();
   private readonly nudgeLimiter = new DmRateLimiter(HUB_NUDGE_RATE.count, HUB_NUDGE_RATE.windowMs);
-  private readonly mirror = new PresenceMirror();
+  private mirror = new PresenceMirror();
   private readonly buckets = new WeakMap<CfWebSocket, Bucket>();
 
   constructor(ctx: DurableObjectState, env: HubEnv) {
@@ -219,10 +220,7 @@ export class FriendHub extends DurableObject<HubEnv> {
       const theirs = await this.hub(id).peerUpdate(me, presence, at);
       return { id, theirs };
     });
-    const settled = await Promise.race([
-      Promise.allSettled(calls),
-      new Promise<null>((r) => setTimeout(() => r(null), FANOUT_WAIT_MS)),
-    ]);
+    const settled = await raceTimeout(Promise.allSettled(calls), FANOUT_WAIT_MS, null);
     if (!learn || !settled) return;
     for (const s of settled) {
       if (s.status !== 'fulfilled') continue;
@@ -414,6 +412,24 @@ export class FriendHub extends DurableObject<HubEnv> {
     const want = Math.min(sockets ? now + HUB_SWEEP_MS : Infinity, mirrorAt ?? Infinity);
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur < now || cur > want + 500) await this.ctx.storage.setAlarm(Math.max(now + 250, want));
+  }
+
+  /**
+   * ACCOUNT ERASURE (R-ACCOUNT-DELETE-02): the account was deleted; forget everything this hub holds about it. Called
+   * only by the hub Worker's cron for an id on the erasure queue (`accountErase.ts`), never from a socket.
+   */
+  async eraseAccount(): Promise<void> {
+    for (const ws of this.ctx.getWebSockets()) {
+      try { ws.close(VERSUS_CF_CLOSE.unauthorized, 'account_deleted'); } catch { /* closed */ }
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.me = null;
+    this.presence = null;
+    this.peers = new Map();
+    this.friends = null;
+    this.mirror = new PresenceMirror();
+    this.loaded = true;
   }
 
   /** Tests and the DEV route: what the presence mirror has written. */

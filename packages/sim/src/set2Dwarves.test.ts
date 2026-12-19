@@ -109,7 +109,7 @@ describe('Ales', () => {
 });
 
 describe('Gold and throughput', () => {
-  it('Coinfire Forewoman: every 6 Gold, Dwarves only, +2/+1 (owner balance 2026-11-06)', () => {
+  it('Coinfire Forewoman: every 6 Gold, Dwarves only, +3/+1 (owner balance 2026-12-10; +2/+1 before)', () => {
     let s = set2();
     const captain = body('dw_ironlung', 'd1');
     const beast = { ...body('dw_brakka', 'b1'), cardId: 'pack', tribe: 'beast' as const };
@@ -119,7 +119,7 @@ describe('Gold and throughput', () => {
     applyGoldSpent(s, 1);
     const d = s.board.find((x) => x.uid === 'd1')!;
     const b = s.board.find((x) => x.uid === 'b1')!;
-    expect(d.attack, 'the Dwarf got no Attack').toBe(CARD_INDEX['dw_ironlung']!.attack + 2);
+    expect(d.attack, 'the Dwarf got no Attack').toBe(CARD_INDEX['dw_ironlung']!.attack + 3);
     expect(d.health, 'the Dwarf got no Health').toBe(CARD_INDEX['dw_ironlung']!.health + 1);
     expect(b.attack, 'a non-Dwarf was buffed').toBe(beast.attack);
   });
@@ -248,6 +248,11 @@ describe('tranche B — combat-trigger Dwarves', () => {
     expect(s[0]!.attack).toBe(3);
   });
 
+  it('…and an Echo Warden extra copy of the Soldier inherits the same Attack (R-GENESIS-INHERIT-01)', () => {
+    const s = summonsOf(fight([mine('dw_anvilshade', 9, 1), mine('echowarden', 0, 50)], [foe(20, 20)]), 'dw_soldier');
+    expect(s.map((m) => m.attack)).toEqual([9, 9]);
+  });
+
   it('…and it swings exactly ONCE on arrival, not twice', () => {
     // The charge is now baked onto the `dw_soldier` token (`attackOnSummon`) so Chicken Brawl's plain
     // `deathrattleSummon` also gets it. Anvilshade reaches the same token through a factory that ALSO forces
@@ -364,13 +369,13 @@ describe('tranche C — the five that needed machinery', () => {
     expect(statsOf('dw'), 'a Ruby landed on the non-Kobold too (tribe: all)').toBeGreaterThan(dBefore);
   });
 
-  it('High King Mykel triggers an adjacent Shout every 8 spells, carrying the meter across turns', () => {
+  it('High King Mykel triggers an adjacent Shout every 5 spells, carrying the meter across turns', () => {
     // Neighbour is Paymaster Pimm, whose Shout banks Gold for next turn — an observable payload. (It was Doubletap
     // Brewer until the owner balance 2026-10-10 took the Brewer's Shout away.)
     let s = set2();
     s = { ...s, board: [body('dw_pimm', 'left'), body('dw_brisbane', 'b')], hand: [], bonusEmbersNextTurn: 0 };
-    for (let i = 0; i < 7; i++) noteSpellCast(s, CARD_INDEX['wo_mine']!);
-    expect(s.bonusEmbersNextTurn ?? 0, 'fired before 8 spells').toBe(0);
+    for (let i = 0; i < 4; i++) noteSpellCast(s, CARD_INDEX['wo_mine']!); // planner balance 2026-12-01: every 5 (was 8)
+    expect(s.bonusEmbersNextTurn ?? 0, 'fired before 5 spells').toBe(0);
     noteSpellCast(s, CARD_INDEX['wo_mine']!);
     expect(s.bonusEmbersNextTurn ?? 0, 'the adjacent Shout never fired').toBeGreaterThan(0);
   });
@@ -390,7 +395,8 @@ describe('tranche C — the five that needed machinery', () => {
     // 31 → 30 on 2026-10-10: Arnold + Chicken Brawl archived, Drunk Daniel (dw_drunkdaniel, T6) added (owner balance batch).
     // 30 → 29 on 2026-10-21: Brill (`dw_brill`) is a buyable Set 3 Dwarf now (no longer a token), so set 2 keeps it
     // forge-only by leaving it out of its manifest; Rune of the High King still grants it by id.
-    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(29);
+    // 29 → 30 on 2026-11-25: Aleus (`dw_aleus`, Dwarf and Demon, owner add).
+    expect(dwarfIds.length, `got ${dwarfIds.join(', ')}`).toBe(30);
     expect(dwarfIds).not.toContain('dw_brill');
     expect(poolFor('set2').buyable.some((c) => c.id === 'dw_kegheart'), 'rune-only: in the set, never drawable').toBe(false);
     expect(dwarfIds).not.toContain('dw_chickenbrawl'); // archived 2026-10-10
@@ -543,8 +549,8 @@ describe('Fatecarver (owner roster 2026-07-29; reworked 2026-10-10)', () => {
   });
 
   it('buffs ONE minion of each type +6/+6 on a spell cast, not every minion', () => {
-    // Two Beasts + one Demon: only the FIRST Beast and the Demon should gain. Board order decides, so the
-    // player steers it by arranging the line. Played straight from hand: no Choose One opens.
+    // Two Beasts + one Demon: only ONE random Beast and the Demon should gain (R-ONE-PER-TRIBE-RANDOM-01).
+    // Played straight from hand: no Choose One opens.
     let s = set2();
     const beast1 = { ...body('dw_brakka', 'b1'), cardId: 'pack', tribe: 'beast' as const };
     const beast2 = { ...body('dw_brakka', 'b2'), cardId: 'pack', tribe: 'beast' as const };
@@ -556,11 +562,10 @@ describe('Fatecarver (owner roster 2026-07-29; reworked 2026-10-10)', () => {
     const atk = (uid: string, st: RunState): number => st.board.find((x) => x.uid === uid)!.attack;
     const before = [atk('b1', s), atk('b2', s), atk('d1', s)];
     s = reduce(s, { type: 'play', uid: 'sp' });
-    // Growth itself buffs the whole board +2/+2, so compare the DELTA above that baseline.
+    // Growth itself buffs the whole board +1/+1, so compare the DELTA above that baseline.
     const after = [atk('b1', s), atk('b2', s), atk('d1', s)];
-    expect(after[0]! - before[0]!, 'the first Beast should get Growth +2 AND Fatecarver +6').toBe(8);
-    expect(after[1]! - before[1]!, 'the second Beast should get Growth only').toBe(2);
-    expect(after[2]! - before[2]!, 'the Demon should get Growth +2 AND Fatecarver +6').toBe(8);
+    expect([after[0]! - before[0]!, after[1]! - before[1]!].sort(), 'one Beast gets Growth +1 AND Fatecarver +7, the other Growth only').toEqual([1, 8]);
+    expect(after[2]! - before[2]!, 'the Demon should get Growth +1 AND Fatecarver +7').toBe(8);
   });
 
   it('an old save body that chose the retired Growth branch casts nothing on a friendly attack', () => {
@@ -663,11 +668,11 @@ describe('the run-wide Ale multiplier (Bottomless Cellar / Rune of the Bottomles
     expect(goldFromAle((s) => ({ ...s, aleExtraCasts: 1 })), 'the run flag did nothing').toBe(plain * 2);
   });
 
-  it('stacks ADDITIVELY with Edward Keg-hands, not multiplicatively', () => {
-    // Both read "trigger an additional time", so Edward (×2) plus one run-wide extra is ×3, not ×4.
+  it('under Edward Keg-hands each extra cast is doubled too (R-EDWARD-01, owner 2026-11-14)', () => {
+    // Edward adds no cast now; he doubles the numbers of EVERY hand cast: 2 casts x 2 Gold x 2 = 4 x plain.
     const plain = goldFromAle((s) => s);
     const both = goldFromAle((s) => ({ ...s, aleExtraCasts: 1, board: [body('dw_edward', 'e')] }));
-    expect(both).toBe(plain * 3);
+    expect(both).toBe(plain * 4);
   });
 
   it('does not touch NON-Ale spells', () => {
@@ -675,7 +680,7 @@ describe('the run-wide Ale multiplier (Bottomless Cellar / Rune of the Bottomles
     s = { ...s, aleExtraCasts: 3, board: [body('dw_brunni', 'b')], hand: [{ uid: 'g', cardId: 'growth', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }] };
     const before = s.board[0]!.attack;
     s = reduce(s, { type: 'play', uid: 'g' });
-    expect(s.board[0]!.attack - before, 'Growth was multiplied by the ALE flag').toBe(2);
+    expect(s.board[0]!.attack - before, 'Growth was multiplied by the ALE flag').toBe(1);
   });
 
   it('both the quest and the rune ride the same primitive', () => {
@@ -683,7 +688,7 @@ describe('the run-wide Ale multiplier (Bottomless Cellar / Rune of the Bottomles
     const r = [...RUNES, ...EPIC_RUNES].find((x) => x.id === 'rune_bottomless_cask')!;
     expect((q.reward as { kind: string }).kind).toBe('aleExtraCasts');
     expect((r.reward as { kind: string }).kind).toBe('aleExtraCasts');
-    expect(r.sets).toEqual(['set2']); // CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list)
+    expect(r.sets).toEqual(['set2', 'set3']); // + set3 2026-11-23 (owner Set 3 rune review board); was CUT FROM SET 3 2026-09-25
   });
 });
 

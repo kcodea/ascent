@@ -7,6 +7,7 @@ import { createGauntletRun, gauntletOutcome, GAUNTLET_LOSS_CAPS, GAUNTLET_DEFAUL
 import { reduce, type Action, type RunState } from '../index';
 import type { CombatResult } from '@game/core';
 import { sideFromSnapshot } from '../boardSide';
+import { pendingAimAnswer } from '../aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 describe('roundLossCap', () => {
   it('falls back to the normal game table when the lobby sets no caps', () => {
@@ -120,7 +121,7 @@ const recruit = (s: RunState): RunState => {
     if (s.powerOffer) { if (step({ type: 'pickPower', index: 0 })) continue; break; }
     if (s.discover) { if (step({ type: 'discover', index: 0 })) continue; break; }
     if (s.chooseOne) { if (step({ type: 'chooseOne', index: 0 })) continue; break; }
-    if (s.pendingTarget) { if (step({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid })) continue; break; }
+    if (s.pendingTarget) { if (step(pendingAimAnswer(s)!)) continue; break; }
     if (s.hand.length > 0 && s.board.length < 7 && s.hand.some((c) => step({ type: 'play', uid: c.uid }))) continue;
     const minion = s.shop.find((c) => !CARD_INDEX[c.cardId]?.spell);
     if (minion && s.board.length + s.hand.length < 7 && step({ type: 'buy', uid: minion.uid })) continue;

@@ -8,9 +8,11 @@ import { uiAssetPlugin } from './uiAssetPlugin';
 import { beatLabPlugin } from './beatLabPlugin';
 import { rulebookPlugin } from './rulebookPlugin';
 import { bugBoardPlugin } from './bugBoardPlugin';
+import { snapshotEditsPlugin } from './snapshotEditsPlugin';
 import { qaScenarioPlugin } from './qaScenarioPlugin';
 import { gauntletStagePlugin, STAGES_DIR } from './gauntletStagePlugin';
 import { plateTuningPlugin } from './plateTuningPlugin';
+import { finishStudioPlugin } from './finishStudioPlugin';
 import { backdropTuningPlugin } from './backdropTuningPlugin';
 import { workbenchPlugin } from './workbenchPlugin';
 import { publicArtList } from './publicArt';
@@ -57,11 +59,15 @@ export default defineConfig(({ command }) => ({
   // `beatLabPlugin` = the Beat Lab's /__beat-lab/defaults commit (writes packages/ui/src/beatLab/beat-defaults.json).
   // `bugBoardPlugin` (also `apply: 'serve'`) = the Bug Board's /__bugboard/* endpoints — it reads the
   // service-role key from the untracked repo-root .env, which is exactly why it must never ship in a build.
+  // `snapshotEditsPlugin` (also `apply: 'serve'`) = the Snapshot Viewer's POST /__snapedits/save: the owner's marked
+  // snapshot edits into .local/snapshot-edits/edits.json for a Claude session to apply. No key, no database writes.
   // `qaScenarioPlugin` (also `apply: 'serve'`) = the Scene Builder's /__qa-scenario/save fixture write
   // (Docbot handoff §4.5) — dev server only, like every other write endpoint above.
   // `workbenchPlugin` (also `apply: 'serve'`) = the QA Workbench's READ-ONLY /__workbench/* endpoints
   // (Doc Bot 2.0 §15): the gitignored findings ledger + sweep artifacts + curated scenario fixtures. It
   // writes nothing — the workbench's one write (accepting a wording recommendation) reuses /__rulebook/decide.
+  // `finishStudioPlugin` (also `apply: 'serve'`) = the Finish Studio's POST /__finishes/save: the whole finish book into
+  // packages/ui/src/skinFinish/finishes.json.
   // `plateTuningPlugin` (also `apply: 'serve'`) = the Card Plate Editor's POST /__plates/tuning: one plate's frame and
   // interior numbers into packages/ui/src/cardPlate/plate-tuning.json, then that plate's Collection image rebuilt.
   // `backdropTuningPlugin` (also `apply: 'serve'`) = the Background Tuner's POST /__backdrops/tuning: one board backdrop's
@@ -70,7 +76,7 @@ export default defineConfig(({ command }) => ({
   // packages/content/src/gauntlet/stages/*.json. That directory is watcher-ignored so a Save does not force a
   // full page reload (which would throw away the sandbox): the running game keeps the BUNDLED stage data until
   // the dev server restarts, while the Stage Builder always reads from disk via GET.
-  plugins: [react(), fxDefsPlugin(), uiAssetPlugin(), beatLabPlugin(), rulebookPlugin(), bugBoardPlugin(), qaScenarioPlugin(), workbenchPlugin(), gauntletStagePlugin(), plateTuningPlugin(), backdropTuningPlugin(),
+  plugins: [react(), fxDefsPlugin(), uiAssetPlugin(), beatLabPlugin(), rulebookPlugin(), bugBoardPlugin(), snapshotEditsPlugin(), qaScenarioPlugin(), workbenchPlugin(), gauntletStagePlugin(), plateTuningPlugin(), finishStudioPlugin(), backdropTuningPlugin(),
     // Production only: the downscaled phone copies of the big art + the `__PHONE_ART__` list of them (phoneArtPlugin.ts).
     phoneArtPlugin({ uiSrc: r('../../packages/ui/src'), publicDir: r('./public'), publicArt, cacheDir: r('../../node_modules/.cache/phone-art') })],
   // HOVER GUARD (R-TOUCH-HOVERGUARD-01): every hover glow / lift rule is wrapped in `@media (hover: hover)` at build
@@ -79,6 +85,10 @@ export default defineConfig(({ command }) => ({
   // PERF BENCH builds only (never a player build): hidden source maps, so `npm run perf:gauntlet -- --profile <scene>`
   // can name the minified functions in a CPU profile. 'hidden' writes the .map files without linking them.
   build: { sourcemap: process.env.VITE_PERF_BENCH === '1' ? 'hidden' : false },
+  // THE SIM WORKER (packages/ui/src/simWorker, R-PERF-SIM-WORKER-01) is a MODULE worker: it lazy-loads the strength
+  // reference as its own chunk, and code splitting needs the ES format (the default 'iife' cannot split). Its chunk
+  // is addressed relative to the bundle (`base: './'`), so it loads from itch.io's sub-path and the exe's app://.
+  worker: { format: 'es' },
   server: { watch: { ignored: [STAGES_DIR.replaceAll('\\', '/') + '/**'] } },
   resolve: {
     alias: {

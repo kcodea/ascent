@@ -47,9 +47,9 @@ export const SET3_KOBOLDS: CardDef[] = [
     id: 'k3_splitpick',
     name: 'Pickles', // 'Splitpick Apprentice' until 2026-09-14 (owner rename handoff; id + art unchanged)
     tribe: 'kobold',
-    tier: 2, // owner balance 2026-09-09: T2 2/3 → T3 5/3; 2026-09-24: T3 5/3 → T2 3/3
+    tier: 3, // owner balance 2026-09-09: T2 2/3 → T3 5/3; 2026-09-24: T3 5/3 → T2 3/3; 2026-11-29 (owner card notes, every set): T2 3/3 → T3 3/4
     attack: 3,
-    health: 3,
+    health: 4,
     keywords: [],
     effects: [],
     // Owner 2026-09-24: the random-Shop-spell branch becomes a Facetwright (the set-2 Ruby spell, granted by
@@ -193,8 +193,8 @@ export const SET3_KOBOLDS: CardDef[] = [
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'prismatic_pick' } }],
     // Owner rework 2026-10-22: the Ruby branch Discovers 2 Rubies (was 1); the Equipment's own text says the same.
-    text: '**Equip Prismatic Pick (1): Choose One.** **Discover 2 special Rubies** or your next **Choose One** card this turn gains **both** effects.',
-    goldenText: '**Equip Prismatic Pick (1): Choose One.** **Discover 4 special Rubies** or your next **2 Choose One** cards this turn gain **both** effects.',
+    text: '**Equip Prismatic Pick (1): Choose One.** **Discover 2 Special Rubies** or your next **Choose One** card this turn gains **both** effects.',
+    goldenText: '**Equip Prismatic Pick (1): Choose One.** **Discover 4 Special Rubies** or your next **2 Choose One** cards this turn gain **both** effects.',
   },
   {
     // Set 3 — the SPELL-reactive Kobold. "Shop spell" is load-bearing (owner vocabulary rule): a Ruby is not
@@ -311,8 +311,8 @@ export const SET3_KOBOLDS: CardDef[] = [
     health: 6,
     keywords: [],
     effects: [{ on: 'chooseOnePlayed', do: 'getRandomRubies', params: { count: 1 } }],
-    text: 'When you play a **Choose One** card, get a random **Ruby**.',
-    goldenText: 'When you play a **Choose One** card, get **2** random **Rubies**.',
+    text: 'When you play a **Choose One** card, get a **Special Ruby**.',
+    goldenText: 'When you play a **Choose One** card, get **2 Special Rubies**.',
   },  {
     // RESTORED to Set 3 2026-10-22 (owner Set 3 Kobold pool call: "add back into Set 3"). Archived 2026-10-13; moved back verbatim, unchanged.
     // Echo (a death trigger) hands back the Veinstorm spell.
@@ -371,9 +371,11 @@ export const SET3_KOBOLDS: CardDef[] = [
     keywords: [],
     // Owner balance 2026-10-10: the meal is the HIGHEST-HEALTH Shop minion (was random). `pick` names the target
     // rule; ties go to the right-most (the shared `pickShopMinionFor`). Gilded eats twice, re-picking each time.
-    effects: [{ on: 'rubyCast', do: 'rubyCastConsumeShop', params: { every: 3, pick: 'highestHealth' } }],
-    text: 'When you cast **3 spells**, Consume the highest-Health minion in the Shop.',
-    goldenText: 'When you cast **3 spells**, Consume the **2** highest-Health minions in the Shop.',
+    // Owner card notes 2026-11-29 (every set): a RANDOM Shop minion again (no `pick`: the factory's seeded draw on the run
+    // cursor). Gilded eats 2, each drawn separately. Cascades (set 5) draws it too, as a shared card; it stays in set 3 and is not a set-2 card.
+    effects: [{ on: 'rubyCast', do: 'rubyCastConsumeShop', params: { every: 3 } }],
+    text: 'When you cast **3 spells**, Consume a random minion in the Shop.',
+    goldenText: 'When you cast **3 spells**, Consume **2** random minions in the Shop.',
   },
   // ── Owner Set 3 Kobold batch, 2026-10-22 (five new cards, appended in sheet order) ──────────────────────────
   {

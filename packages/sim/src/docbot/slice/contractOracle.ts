@@ -152,7 +152,7 @@ export function probeSlice(semanticRevision?: string): SliceProbeReport {
     obs('rune_fury', 'multiplier.resolutionOnly', furyBefore3 === 0, `no early fire under the rune (fires before death 3: ${furyBefore3}) — progress is not doubled`);
   }
 
-  // ── kennel: Avenge (3) improve counter (Avenge (4) until the owner balance 2026-10-10) ─────────────────────────────────────────────────────────────────
+  // ── kennel: Avenge (3) improve counter (the owner balance 2026-11-25) ─────────────────────────────────────────────────────────────────
   {
     const r = fight(
       [bm('kennel', 1, 600), bm('wolvesden', 2, 1), bm('wolvesden', 2, 1), bm('b2_packstrider', 1, 1), bm('b2_packstrider', 1, 1), bm('sandbag', 0, 60)],
@@ -211,7 +211,8 @@ export function probeSlice(semanticRevision?: string): SliceProbeReport {
     s.embers = 10;
     (s as { lastSpellThisTurnId?: string }).lastSpellThisTurnId = 'growth';
     s.hand = [{ uid: 'h1', cardId: 'd2_recaller', tribe: 'dragon', attack: golden ? 6 : 3, health: golden ? 8 : 4, keywords: [], golden }];
-    const after = reduce(s, { type: 'play', uid: 'h1' });
+    // An Equip minion since 2026-12-11: the play grants Recollection, and using it makes the copy.
+    const after = reduce(reduce(s, { type: 'play', uid: 'h1' }), { type: 'activateEquipment' });
     const copies = after.hand.filter((c) => c.cardId === 'growth').length;
     obs('d2_recaller', golden ? 'effects.0.amount.gilded' : 'effects.0.amount.plain', copies,
       `${golden ? 'gilded ' : ''}d2_recaller with lastSpellThisTurnId='growth' put ${copies} Growth in hand`);

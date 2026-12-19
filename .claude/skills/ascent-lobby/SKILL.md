@@ -81,6 +81,18 @@ behaviour from a legacy symbol.**
   `seatRuns` + `seatHybrids`) and restored at boot BEFORE any driver is built (`restoreLobbySeatRecordings`). A seat
   served by a stand-in must be visible (`lobbyStandIns`, telemetry `standIns`); a new door that resumes a lobby must
   restore the recordings first.
+- **The pool is a rolling window** (R-POOL-ROLLING-01, 2026-11-15): only the newest 500 eligible runs of a set
+  (`pool_runs.live`, by id; the number is `pool_live_limit()`, 250 until `2026-12-09-pool-live-500.sql`) are drawn,
+  mirrored to the hub and ranked for strength.
+  It is all SQL (`2026-11-22-pool-rolling-window.sql`); a new function that seats a table must filter
+  `eligible and live`. Nothing is deleted, and a saved game carries its own table. The hub mirror drops runs in
+  chunks (`deleteInChunks`: a Durable Object deletes at most 128 keys per call).
+- **A run can be benched by hand** (R-POOL-BENCH-01, 2026-12-10; `2026-12-31-pool-bench-conductor.sql`):
+  `pool_runs.benched` holds the reason, and a benched run is never `eligible`, so every `eligible and live` reader drops
+  it. Whole runs only, nothing deleted. `pool_bench_matches(card, before, over)` lists the runs with a board that fields
+  a card, was recorded before a time and has a round score over a limit; `pool_bench_card(..., reason)` benches them (an
+  owner applies it). A file that replaces `pool_runs_upsert_from` must keep `eligible = excluded.eligible and r.benched
+  is null`, or a benched run returns on its next upload.
 - **The shared pool is WHOLE RUNS** (R-LOBBY-08, 2026-09-29): fetched as a uniform random sample of eligible runs
   (`pool_runs_sample` RPC, one row per run with every board; `opponentPool/poolFetch.ts`), checked complete
   (`isWholeRun`), registered all-or-nothing (`registerOpponentRuns`), cached as whole runs (cache v2). Never add a
@@ -97,9 +109,19 @@ behaviour from a legacy symbol.**
   (`pool_runs`, `pool_runs_sample`), `isWholeRun`, `registerOpponentRuns` and `playerRunsFrom`, but `pickOpponent`
   (per-wave opponents), the god-board sample and the strength scorer skip it. Never re-add an empty-board filter on
   a run path.
-  Seat selection caps one player at `MAX_SEATS_PER_PLAYER` (4) seats, without weighting the shuffle. The player's
+  Seat selection caps one player at `MAX_SEATS_PER_PLAYER` (2) seats, `MAX_SEATS_PER_PLAYER_SHORT` (3) only when two each
+  cannot fill the table (tried inside the band before it widens; R-LOBBY-16, 2026-11-16), and seats at most two runs
+  per strength tier (90-100, 80-89; `STRENGTH_TIER_LIMITS`, R-LOBBY-17), all without weighting the shuffle. The player's
   OWN runs are seated like anyone else's under that same cap (owner 2026-09-30); nothing excludes them (the client
   sends `p_exclude_user: null`, and `excludeOwnerId` is gone).
+- **Pool lanes** (R-UNRANKED-05, 2026-12-02; R-UNRANKED-06, 2026-12-03): `pool_runs.pool_id` is the lane a run RECORDS
+  into, `main` (Ranked) or `unranked:<trialId>`; the rolling window is per (set, lane). A draw with no `p_pool` is the
+  Ranked lane only; `p_pool = '*'` (`ALL_POOLS` / hub `ALL_LANES`) is every lane, which only an Unranked game asks for
+  (it takes the rejection sampler like Ranked; a single trial lane is shuffled whole). Seat selection filters by queue
+  (`seatQueuePriority`): Ranked/Practice never seat an Unranked run, an Unranked table is a free for all (every run,
+  no priority). A new door that seats recorded runs must go through `seatRunLobby` (or apply `seatableByQueue`); an
+  Unranked door fetches with `ensureTrialPool` (`unrankedPoolRequest`). A change to the draw changes
+  `workers/versus/src/core/poolPick.ts` in the same PR.
 - **The game session + the pool mirror** (R-SESSION-CF-01, R-POOL-MIRROR-01, 2026-10-31): with the hub switch on
   (`/session/config`), a lobby / Practice game is a SESSION game for life (`session/sessionRemote.ts` `sessionGame`, kept
   per game id). Its Durable Object on the stable hub (`workers/versus/src/session.ts`) is its live host (`/session/<game>/ws`,
@@ -120,12 +142,16 @@ behaviour from a legacy symbol.**
   w x EARLY + (1 - w) x LATE (EARLY alone without LATE; the weighted strength without either). "Game strength" stays the
   weighted number. Since 2026-10-09 (R-LOBBY-15) a band may also carry an `overallCap` on the WEIGHTED `strength`
   (Bronze 40, Silver 60, Gold 75; exactly the cap is in; `runUnderOverallCap`), a HARD cap: `widenBand` carries it and
-  a capped band's last step is the cap alone `{ min: 0, max: 100, overallCap }`, never null. A RATED lobby passes
-  `strengthBand` (Bronze 0-20 w1.0 c40, Silver 10-30 w0.8 c60, Gold 10-50 w0.6 c75, none from
-  Platinum) to both the pool fetch (`p_early_weight` / `p_strength_cap`, each dropped for the session when the RPC lacks
+  a capped band's last step is the cap alone `{ min: 0, max: 100, overallCap }`, never null. Since 2026-11-17
+  (R-LOBBY-21) the three medal bands also carry `peakCap: 90` on a run's PEAK (`pool_runs.strength_peak`, its best real
+  board percentile from round 4 on, `PEAK_FROM_ROUND`; `runUnderPeakCap`), hard in the same way (`p_peak_cap`, `peakCapsMissing`,
+  `runStrengthPeak`); a run delivered WITHOUT a peak (a server, hub or cache from before the peak SQL) is let through.
+  Ranked Duos' recorded duo TEAMS are never scored: they use `duoRunInStrengthBand` (unscored = inside, no peak). A RATED lobby passes
+  `strengthBand` (Bronze 0-20 w1.0 c40, Silver 10-30 w0.8 c60, Gold 10-50 w0.6 c75, Platinum the overall cap 80 alone, Diamond the
+  overall cap 90 alone (R-LOBBY-22, 2026-11-17), none for Ascendant) to both the pool fetch (`p_early_weight` / `p_strength_cap`, each dropped for the session when the RPC lacks
   it; the cap then holds in seat selection, since every row carries `strength`) and
-  `createRunLobby` (`runInStrengthBand`); unscored runs are in every
-  band, and a band that cannot fill the table widens +10 per capped side before generated seats. With no band the
+  `createRunLobby` (`runInStrengthBand`); unscored runs are OUTSIDE every
+  band since 2026-11-16 (R-LOBBY-20), and a band that cannot fill the table widens +10 per capped side before generated seats. With no band the
   selection is R-LOBBY-08's, seat for seat. **One session can hold samples for several bands** (2026-10-13: Practice
   can ask for another rank): the loader fetches the wanted band's sample (`matchBand`; `poolBandFor` in
   `ui/src/boardStrength` decides which band is wanted now) and names the runs fetched only for OTHER bands
@@ -134,7 +160,26 @@ behaviour from a legacy symbol.**
   must pass those exclusions (`ratedSeatOptions` / `seatExclusionsFor` in the store), or a Practice game set to
   Bronze makes the next rated lobby easier. Your own boards are scored in idle slices from capture
   (`ui/src/boardStrength/`), never on an interaction path; the run-end freeze reads them. Never read `runStrength`
-  in combat.
+  in combat. **A stored score goes stale when combat changes** (R-STRENGTH-RESCORE-01, 2026-12-01): Ship Ascent fights
+  the live boards again after a release that touches a combat file and writes the moved scores, strength AND round
+  (R-LOBBY-23), for an owner to apply, with the full `pool_strength_refresh` in the same transaction
+  (`npm run strength -- rescore`). Never end a scores UPDATE with `pool_refresh_dirty()` alone: an UPDATE of
+  `boards` queues nothing for it, so the games keep their old ratings. A new file that a test fight runs through belongs in `COMBAT_FILES`
+  (`apps/desktop/ship/shipLib.mjs`), or its changes will not trigger the re-score.
+- **Strength v2** (2026-11-16, R-LOBBY-18 / -19 / -20, R-ENDSCREEN-SCORE-01; rules in `lobby/strengthV2.ts`, SQL in
+  `2026-11-23-strength-v2.sql`): reference `set2-v2` (40 x 4 fights, rounds 1-15; `createStrengthProbe(board, ref,
+  atRound)` scores a board at any round). Every LIVE run is ranked once per round with the board it fields: its own
+  (empty = raw 0) or its final board CARRIED (`boards.strength_carried` on the final board's row, `{ ref, rounds }`).
+  EARLY = rounds 1-9, LATE = 10-15, real and carried; Game strength = REAL rounds only. A run is scored only when
+  COMPLETE (`runCompleteV2`); an UNSCORED run is outside every band (`runInStrengthBand`, the SQL draw and the hub's
+  `pickRuns` together: change all three or none). A run that ended before round 7 is never SEATED
+  (`seatablePlayerRuns` / `runCanBeSeated`; `playerRunsFrom` and `playerRunByKey` still find it, so a save or a
+  replay never loses a seat). The database must rate a pool exactly as `rateRunsV2` does
+  (`lobby/strengthV2.db.test.ts`). At run end a lobby game that reached round 7 is scored in full BEFORE it uploads
+  (`shouldScoreRunEnd`, `scorer.enqueueCarried` + `rush`, store `runScoring`): the end screen locks Continue behind
+  "Calculating Score" for at most `STRENGTH_RUN_END_WAIT_MS` (5 s); a game not done by then keeps scoring and uploads
+  its BOARDS when it is (`STRENGTH_LATE_UPLOAD_WAIT_MS`), the rest of the run-end record goes out at the limit. A test fixture that must be seated needs 7 rounds,
+  and a fixture seated inside a band needs `runStrength`.
 - A generated (hybrid) seat is seated only if its RECORDING fields a board (`hybridSeat.canFieldBoard` checks a
   one-board `autoplayRun` prefix, not just the live bot). `autoplayRun` must answer every blocking modal a hero
   can raise (quest, Runeforge, `powerOffer`, Discover, chooseOne, target) or that hero records nothing — the
@@ -198,6 +243,33 @@ Spec: `docs/replay-v2-handoff.md`.
   lobby creation) are display-only and optional: absent = default art. Render them only through
   `packages/ui/src/skins/` (it applies liveness, the target check and the opponent toggle); never read them in
   combat or matchmaking.
+
+- **Mid Game Strength and Final Board Strength (R-RESULTS-STRENGTH-MID-01, -FINAL-01, 2026-12-01)** are counts of
+  fights, not ranks. A board fights the 100 FIXED boards of its round's set once (`strengthReference.rounds.v1.json`,
+  rounds 1-15, drawn from the newest 500 games by `npm run strength -- roundsets`) and scores its wins plus ties
+  (`roundWinsOf`). Mid Game = the average of a seat's rounds 7, 8 and 9 (`midGameStrengthOf`; none, shown greyed out via
+  `midShort`, for a run that did not reach round 9). Final Board = the score of the board the recap SHOWS for the seat
+  in the round it was fielded, or its round 15 board past round 15 (`finalBoardRoundOf`, `finalBoardSeatBoards`). The
+  app scores them in the background (`roundScorer`, the sim worker's `ref: 'rounds'`); the record stores
+  `midStrength` + `midRounds` and `finalStrength` + `finalRound`. Run Strength is stored but NOT shown on the recap.
+  Never score a repeated final board as a Mid Game round, never read a RECAP number in matchmaking (matchmaking reads
+  the pool's own per-game numbers, next bullet), and never draw new boards per fight (the same board must always score
+  the same). Relevant Strength is gone.
+
+- **The medals match on the two round scores (R-LOBBY-23, 2026-12-01).** Each recorded game carries
+  `pool_runs.strength_mid` / `strength_final` (rows: `strength_mid` / `strength_final`; boards: `runStrengthMid` /
+  `runStrengthFinal`; `PlayerRun.mid` / `.final`), derived on the server from each board's uploaded round score
+  (`boards.round_wins` / `round_ref`, `pool_round_scores()`; TS twin `runRoundScoresOf`). A band carries `midCap` /
+  `finalCap` (Bronze 40/40, Silver 55/55, Gold 70/70, Platinum 80/85, Diamond 90/95, Ascendant no band). A run WITH a
+  `final` is judged by those two caps ALONE (`runInStrengthBand` -> `runUnderRoundCaps`; no `mid` = final alone); a run
+  WITHOUT one keeps the earlier limits (min/max + early weight, overall cap, peak cap), which is what keeps every
+  client / hub / database version mix working. The caps never widen (`widenBand` carries them). The same rule lives in
+  four places that must change together: `strengthBands.ts`, the `case` in BOTH picking blocks of
+  `2026-12-11-round-score-bands.sql`, the hub port `workers/versus/src/core/poolPick.ts`, and the pool fetch's
+  arguments (`p_mid_cap` / `p_final_cap`, dropped for the session via `roundCapsMissing` on a server without them).
+  `roundScoreBands.db.test.ts` holds SQL = TS for every medal; `sessionCf.db.test.ts` holds hub = SQL. Your own
+  boards upload their round score with the game (`ownRoundWinsOf` -> `BoardUpload.roundScore`); `npm run strength --
+  roundscores` writes the backfill / re-score an OWNER applies. R-LOBBY-17's tier limit still reads Run Strength.
 
 - **Match details (2026-09-28)** are a RECORD, not a derivation: `buildMatchDetails` (lobby/matchDetails.ts) reads each
   seat's board through the lobby's own `prepare(round) ?? finalBoard()` ONCE at run end (store `matchDetailsOf`, in

@@ -269,6 +269,22 @@ const ICONS: Record<string, ReactNode> = {
   ),
   // PIN (2026-10-29): a push pin, the chat window's "keep it open while I play" toggle (R-DM-CHAT-02).
   pin: <path fill="currentColor" d="M9 3h6l-1 2v5l3 3v2h-4.2v6L12 22l-.8-1v-6H7v-2l3-3V5z" />,
+  // The Command Rail's glyphs (R-PH-RAIL-01): a chat bubble, a bell, copy, plus, a search glass, a door to join by.
+  chat: <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
+  bell: <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />,
+  copy: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </>
+  ),
+  plus: <path fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" d="M20 20l-3.5-3.5" />
+    </>
+  ),
 };
 
 export function Icon({ name }: { name: string }) {

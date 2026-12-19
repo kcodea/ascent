@@ -17,13 +17,17 @@
  *    never repeat lines except maybe the generic random buys sometimes?"). The bag is the slice's `heard`, persisted
  *    like `fired`, so a Save & Continue keeps it. An event whose every take has been heard goes SILENT for the rest
  *    of the game, except the REUSABLE_BAG events (the four generic random buys and TimeRunningOut), which
- *    reshuffle and start over.
+ *    reshuffle and start over. ACROSS games the pick is dealt from THE DECK (announcerDeck.ts, owner 2026-11-15): a
+ *    take dealt in one game stays out of the next games until every take of that moment has been dealt.
  *  · THE CHANCE TABLE (`ANNOUNCER_CHANCE` in announcerConfig.ts, a Chance dial per event in the Announcer tuner):
  *    below 1, an event's moment rolls a SEEDED chance from the run seed + event + wave + index (`announcerRoll`),
  *    so a replay rolls the same way. The generic buy lines 6% per qualifying buy, Round 7 10%, everything else 1.
  *  · SPECIALTY lines (SPECIALTY_EVENTS: a named card bought, an Ale cast) speak the first time the thing happens
  *    in a game; a dropped one tries again the next time, at most as many tries as it has takes.
- *  · A GLOBAL COOLDOWN: no line within ANNOUNCER_COOLDOWN_MS of the previous one, and never while a line is
+ *  · A GLOBAL COOLDOWN, in TWO GAPS (owner 2026-11-16: "lets do the two gaps"): a BIG moment (priority
+ *    ANNOUNCER_BIG_MOMENT_PRIORITY and up: results, standings, knockouts, triples) may speak
+ *    ANNOUNCER_BIG_COOLDOWN_MS after the previous line; every other line waits the full ANNOUNCER_COOLDOWN_MS.
+ *    No line within its own gap of the previous one, and never while a line is
  *    playing. An event that lands inside the cooldown is DROPPED, not queued (that is what stops the Equipment →
  *    Triple → TierSix chatter on one turn). A dropped event stays unfired: it may speak later if its moment
  *    recurs (BackToShop, a later Equipment) and is still valid (TierSix cannot recur).
@@ -46,13 +50,16 @@
  * cached buffer (never the eager `import.meta.glob` bank in sfx.ts). Without Web Audio an HTMLAudioElement per
  * line carries the level. Lines never overlap each other.
  */
+import { isPostGameHeld, onPostGameRelease } from './locationReveal/postGameHold';
 import { CARD_INDEX } from '@game/content';
 import { ALE_IDS, TRIBES, type Tribe } from '@game/core';
 import {
-  boardIntel, chooseBothActive, chooseBothStateOf, CONFIG, defIsTribe, offerBuyStats, pairRunLobby, playerOpponent, roundLossCap, type PreparedBoard, type RunLobby,
+  boardIntel, chooseBothActive, chooseBothStateOf, CONFIG, defIsTribe, offerBuyStats, pairRunLobby, playerOpponent, roundLossCap, seatsAliveOf, type CapLiftRule, type PreparedBoard, type RunLobby,
   type RunState, type ShopCard,
 } from '@game/sim';
 import { runeTally } from './runeTally';
+import { isEntered } from './entered';
+import { ANNOUNCER_DECK_KEY, dealTake, parseDeck, type AnnouncerDeck } from './announcerDeck';
 import { DEFAULT_SLIDER, sliderToGain } from './audio/volumeCurve';
 import { masterLevel, masterOutput, onMasterChange } from './audio/master';
 import { createLineCache } from './audio/lineCache';
@@ -70,7 +77,12 @@ export { ANNOUNCER_CHANCE } from './announcerConfig';
 
 // ── The constants (one name each; the tests and the devlog read these) ──────────────────────────────────────
 /** No line within this of the previous one ending. THE cooldown. */
-export const ANNOUNCER_COOLDOWN_MS = 12_000;
+export const ANNOUNCER_COOLDOWN_MS = 15_000; // 12 s until 2026-11-15, then 25 s for a day (owner 2026-11-16: "lets have filler wait 15 seconds")
+/** The SHORT gap, for the big moments (owner 2026-11-16: "lets do the two gaps"). The one 25 s gap of 2026-11-15 dropped most fight
+ *  results and standings lines, because they land seconds after the start-of-combat line: the game went quiet. */
+export const ANNOUNCER_BIG_COOLDOWN_MS = 10_000;
+/** A moment at this priority or above is BIG and waits only the short gap (Triple, 30, is the lowest one). */
+export const ANNOUNCER_BIG_MOMENT_PRIORITY = 30;
 /** Lines per game, GameWon / GameLoss excepted. 8 at first; the owner raised it to 15 with the second batch of
  *  lines (2026-09-24). */
 /** GameStart: after the first shop lands, past the music's 3 s start + its fade-in. */
@@ -82,7 +94,7 @@ export const ANNOUNCER_TURN_ONE_QUIET_MS = MUSIC_START_DELAY_MS + MUSIC_FADE_MS;
 export const ANNOUNCER_COMBAT_SILENCE_MS = 3000;
 /** The Face Omen lines (EnteringCombat / AfterLoss / StartCombatUnder10hp) wait out the combat-start stinger +
  *  wipe. 600 ms at first; the owner heard them "too quickly" and asked for about a second more (2026-09-23). */
-export const ANNOUNCER_FACE_OMEN_DELAY_MS = 1600;
+export const ANNOUNCER_FACE_OMEN_DELAY_MS = 3000; // 1600 until 2026-11-15 (owner: "start of combat should go from 1.6 to 3 seconds")
 /** The return-to-shop lines (BackToShop, TopFour / TopTwo, a forge opening WITH the return) wait out the return
  *  wipe. They used to fire the instant `resolveCombat` landed (~30 ms); same owner ask, about a second later. */
 export const ANNOUNCER_BACK_TO_SHOP_DELAY_MS = 1000;
@@ -156,9 +168,24 @@ export const GAUNTLET_ANNOUNCER_EVENTS: readonly AnnouncerEvent[] = ['gauntletRo
  *  table, placement or rank, which would misfire on a Versus table. Since 2026-10-26 Versus plays on Health and Armor
  *  with the lobby's damage (R-VERSUS-HEALTH-01), so the Health, Armor and damage lines speak there too. */
 export const VERSUS_SILENT_EVENTS: readonly AnnouncerEvent[] = [
-  'topFour', 'topTwo', 'gameWon', 'gameLoss', 'secondPlace', 'knockout', 'finalShowdown', 'lobbyLast', 'firstOut',
+  'topFour', 'topTwo', 'gameWon', 'gameLoss', 'secondPlace', 'thirdPlace', 'fourthPlace', 'midPlace', 'seventhPlace', 'lastPlace', 'knockout', 'finalShowdown', 'lobbyLast', 'firstOut',
   'leaderboardTop', 'playersRemain', 'comebackWin', 'rankUp', 'ghostFight', 'resumeGame',
 ];
+/**
+ * RANKED DUOS (2026-11-10, owner: "make the beats much stronger for duos"). A Ranked Duos
+ * game runs as `mode === 'versus'`, so every line above was silent in it, although it IS a placement table with
+ * knockouts, a final two and a rank. These are the silenced lines that read a table of four TEAMS correctly, spoken
+ * there again, but only when raised by the TEAM detectors (`detectDuosTable`, the Face Omen's final check): the solo
+ * detectors count seats, and a Duos table loses its seats two at a time. No new recordings: the existing takes.
+ *  - `firstOut`: the first team is out. `knockout`: the team we just fought is out. `topTwo`: two teams are left.
+ *  - `finalShowdown`: a fight with two teams left.
+ *  - `gameWon` / `secondPlace` / `gameLoss` / `rankUp`: the team's result (`announceTeamResult`; its run has left
+ *    the screen by then, so they speak outside the queue).
+ * Still silent in Ranked Duos: `topFour` and `playersRemain` (seat counts that mean nothing for four teams),
+ * `lobbyLast` / `leaderboardTop` (one pool per team: the seat compare misreads it), `comebackWin`, `ghostFight`,
+ * `resumeGame`. Versus 1v1, Group and Versus Duos are unchanged: all of these stay silent there.
+ */
+export const RANKED_DUOS_TABLE_EVENTS: readonly AnnouncerEvent[] = ['firstOut', 'knockout', 'topTwo', 'finalShowdown'];
 /** The one take round `round` may play ("Round N"), or none past the recorded rounds. */
 export function gauntletRoundTakes(round: number): readonly string[] {
   return round >= 1 && round <= ANNOUNCER_GAUNTLET_ROUNDS ? [`gauntlet-round-${round}`] : [];
@@ -192,9 +219,6 @@ export const ANNOUNCER_BOARD_SLOTS = 7;
 export const ANNOUNCER_HUGE_STAT = 250;
 /** ArmorUp: Armor at or above this. */
 export const ANNOUNCER_ARMOR_UP = 20;
-/** UnderdogOdds / HeavyFavourite: entering a fight under / over these win odds. */
-export const ANNOUNCER_UNDERDOG_ODDS = 0.2;
-export const ANNOUNCER_FAVOURITE_ODDS = 0.9;
 /** LobbyLast / LeaderboardTop: only after this round. */
 export const ANNOUNCER_STANDINGS_AFTER_WAVE = 8;
 /** PlayersRemain: someone else is knocked out and exactly one of these many remain. */
@@ -272,6 +296,15 @@ export const TRIBE_TAKEOVER_TAKES: KeyedTakes<Tribe> = { byKey: { kobold: ['trib
 /** TribeSurge: a Practice game played with picked tribes (`practiceConfig.tribes`), keyed by a picked tribe. */
 export const TRIBE_SURGE_TAKES: KeyedTakes<Tribe> = { byKey: { dragon: ['tribe-surge-1'] }, generic: [] }; // "Dragons are surging this game."
 /** The takes a keyed moment may speak for `key`: its own, else the generic ones (none = the moment stays silent). */
+/** PlayersRemain (owner 2026-11-15: "lets do one line per count"): each count has its OWN takes, so a line never names
+ *  a count that is not on the table (R-TEXT-ANNOUNCER-01). Keyed by the players left; four left is TopFour's moment. */
+export const PLAYERS_REMAIN_TAKES: KeyedTakes<string> = {
+  byKey: {
+    5: ['players-remain-five-1', 'players-remain-five-2'], // "Only five remain." / "Five left standing."
+    3: ['players-remain-1', 'players-remain-three-2'], // "Only three remain." / "Down to three."
+  },
+  generic: [],
+};
 export function keyedTakes<K extends string>(t: KeyedTakes<K>, key: K | null | undefined): readonly string[] {
   const own = key ? t.byKey[key] : undefined;
   return own && own.length ? own : t.generic;
@@ -294,7 +327,13 @@ const ANNOUNCER_VOLUME_KEY = 'ascent.announcervol.v2';
  *  END (the rare-line rolls still hash an event's index in this table). Which take plays is a fresh random pick. */
 export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
   // 25 takes (owner 2026-09-25: the StartGame folder, byte/audio duplicates dropped). Which take plays is picked at random each time.
-  gameStart: Array.from({ length: 25 }, (_, i) => `game-start-${i + 1}`),
+  // Takes 10, 11, 18, 20, 21 and 24 CUT 2026-11-15 (language: R-TEXT-ANNOUNCER-03, `ANNOUNCER_CUT_TAKES`). The numbers
+  // of the takes that stay never change (a saved game's heard-takes list names them).
+  gameStart: [
+    'game-start-1', 'game-start-2', 'game-start-3', 'game-start-4', 'game-start-5', 'game-start-6', 'game-start-7',
+    'game-start-8', 'game-start-9', 'game-start-12', 'game-start-13', 'game-start-14', 'game-start-15', 'game-start-16',
+    'game-start-17', 'game-start-19', 'game-start-22', 'game-start-23', 'game-start-25',
+  ],
   backToShop: ['back-to-shop-1', 'back-to-shop-2', 'back-to-shop-3', 'back-to-shop-4', 'back-to-shop-5', 'back-to-shop-6'],
   equipment: ['equipment-1', 'equipment-2', 'equipment-3', 'equipment-4'],
   triple: ['triple-1', 'triple-2', 'triple-3', 'triple-4', 'triple-5'],
@@ -302,29 +341,32 @@ export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
   runeforge: ['runeforge-1', 'runeforge-2', 'runeforge-3', 'runeforge-4'],
   epicRuneforge: ['epic-runeforge-1', 'epic-runeforge-2', 'epic-runeforge-3', 'epic-runeforge-4'],
   // 7 takes (owner 2026-09-25: five ElevenLabs takes from the Entering Combat folder joined the first two).
-  enteringCombat: Array.from({ length: 7 }, (_, i) => `entering-combat-${i + 1}`),
+  // Take 4 CUT 2026-11-15 (language: R-TEXT-ANNOUNCER-03).
+  enteringCombat: ['entering-combat-1', 'entering-combat-2', 'entering-combat-3', 'entering-combat-5', 'entering-combat-6', 'entering-combat-7'],
   enteringCombatAfterLoss: ['entering-combat-after-loss', 'entering-combat-after-loss-2', 'entering-combat-after-loss-3'],
   startCombatUnder10hp: ['start-combat-under-10hp', 'start-combat-under-10hp-2', 'start-combat-under-10hp-3'],
   surviveUnder10hp: ['survive-under-10hp', 'survive-under-10hp-2', 'survive-under-10hp-3'],
   losingLowOddsFight: ['losing-low-odds-fight-1', 'losing-low-odds-fight-2'],
   winningLowOddsFight: ['winning-low-odds-fight-1', 'winning-low-odds-fight-2'],
   threeWinStreak: ['three-win-streak-1', 'three-win-streak-2', 'three-win-streak-3', 'three-win-streak-4'],
-  minionHits100Stats: ['minion-hits-100-stats'],
+  minionHits100Stats: ['minion-hits-100-stats', 'minion-hits-100-stats-2'],
   topFour: ['top-four-1', 'top-four-2', 'top-four-3', 'top-four-4'],
-  topTwo: ['top-two-1', 'top-two-2', 'top-two-3'],
-  gameWon: ['game-won', 'game-won-2', 'game-won-3', 'game-won-4'],
+  // Takes 4-7: the fun final-two lines (owner 2026-11-15: "some fun ones for the final 2 showdown").
+  topTwo: ['top-two-1', 'top-two-2', 'top-two-3', 'top-two-4', 'top-two-5', 'top-two-6', 'top-two-7'],
+  gameWon: ['game-won', 'game-won-2', 'game-won-3', 'game-won-4', 'game-won-5', 'game-won-6'],
   gameLoss: ['game-loss-1', 'game-loss-2', 'game-loss-3', 'game-loss-4', 'game-loss-5'],
   // The second batch (owner 2026-09-24).
-  knockout: ['knockout-1', 'knockout-2', 'knockout-3', 'knockout-4', 'knockout-5', 'knockout-6'],
-  bigHit: ['big-hit'],
-  comebackWin: ['comeback-win'],
-  flawlessVictory: ['flawless-victory'],
-  goldenArmy: ['golden-army'],
-  richTurn: ['rich-turn'],
+  // knockout-4 CUT 2026-11-15 (language: R-TEXT-ANNOUNCER-03).
+  knockout: ['knockout-1', 'knockout-2', 'knockout-3', 'knockout-5', 'knockout-6'],
+  bigHit: ['big-hit', 'big-hit-2'],
+  comebackWin: ['comeback-win', 'comeback-win-2'],
+  flawlessVictory: ['flawless-victory', 'flawless-victory-2'],
+  goldenArmy: ['golden-army', 'golden-army-2'],
+  richTurn: ['rich-turn', 'rich-turn-2'],
   bigSpender: ['big-spender'],
-  shopBigBuff: ['shop-big-buff'],
+  shopBigBuff: ['shop-big-buff', 'shop-big-buff-2'],
   pair: ['pair-1', 'pair-2', 'pair-3', 'pair-4'],
-  tribeFour: ['tribe-four'],
+  tribeFour: ['tribe-four', 'tribe-four-2'],
   randomSpellBuy: ['random-spell-buy-1', 'random-spell-buy-2', 'random-spell-buy-3', 'random-spell-buy-4'],
   // RandomCardBuy1 + the seven 'Buying Cards/Any' takes (owner 2026-09-25).
   randomCardBuy: ['random-card-buy', ...Array.from({ length: 7 }, (_, i) => `random-card-buy-${i + 2}`)],
@@ -332,78 +374,82 @@ export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
   randomDwarfBuy: ['random-dwarf-buy', 'random-dwarf-buy-2', 'random-dwarf-buy-3', 'random-dwarf-buy-4'],
   round7: ['round-7'],
   // The shop-clock warning (owner 2026-09-25): 21 takes from the Low on time folder, in folder timestamp order.
-  timeRunningOut: Array.from({ length: 21 }, (_, i) => `time-running-out-${i + 1}`),
+  // Takes 4, 5, 14, 15, 19 and 21 CUT 2026-11-15 (language: R-TEXT-ANNOUNCER-03). Take 20 ("Bollocks") stays: owner.
+  timeRunningOut: [
+    'time-running-out-1', 'time-running-out-2', 'time-running-out-3', 'time-running-out-6', 'time-running-out-7', 'time-running-out-8',
+    'time-running-out-9', 'time-running-out-10', 'time-running-out-11', 'time-running-out-12', 'time-running-out-13', 'time-running-out-16',
+    'time-running-out-17', 'time-running-out-18', 'time-running-out-20',
+  ],
   // The specialty lines (owner 2026-09-25): the Special folder. BuyingDrakko / BuyingDrakko2 first, then the
   // ElevenLabs takes in folder timestamp order.
   buyDrakko: Array.from({ length: 5 }, (_, i) => `buy-drakko-${i + 1}`),
   buySylus: Array.from({ length: 4 }, (_, i) => `buy-sylus-${i + 1}`),
-  castAle: Array.from({ length: 6 }, (_, i) => `cast-ale-${i + 1}`),
+  // Take 2 CUT 2026-11-15 (it curses: R-TEXT-ANNOUNCER-03).
+  castAle: ['cast-ale-1', 'cast-ale-3', 'cast-ale-4', 'cast-ale-5', 'cast-ale-6'],
   // The moment catalog's first batch (owner 2026-09-25): one ElevenLabs take each (the catalog's example line,
   // generated with the owner's cloned announcer voice). A moment the catalog lets recur (TierUp, RoundMilestone,
   // BoardTotal) speaks once until it gets more takes: the no-repeat bag goes silent when its takes run out.
-  lateGame: ['late-game-1'],
+  lateGame: ['late-game-1', 'late-game-2'],
   roundMilestone: ['round-milestone-1'],
-  secondPlace: ['second-place-1', 'second-place-2', 'second-place-3'],
-  brokeTurn: ['broke-turn-1'],
-  fastTier: ['fast-tier-1'],
-  sellSpree: ['sell-spree-1'],
+  secondPlace: ['second-place-1', 'second-place-2', 'second-place-3', 'second-place-4', 'second-place-5'],
+  brokeTurn: ['broke-turn-1', 'broke-turn-2'],
+  fastTier: ['fast-tier-1', 'fast-tier-2'],
+  sellSpree: ['sell-spree-1', 'sell-spree-2', 'sell-spree-3'],
   sellGilded: ['sell-gilded-1'],
-  spellChain: ['spell-chain-1'],
+  spellChain: ['spell-chain-1', 'spell-chain-2'],
   // tier-up-1 ("Tier four. Better stock ahead.") retired 2026-09-28: this plays for tiers 2-5, so it names no tier
   // (R-TEXT-ANNOUNCER-01).
   tierUp: ['tier-up-2', 'tier-up-3', 'tier-up-4', 'tier-up-5'],
   allGolden: ['all-golden-1'],
-  bigTurn: ['big-turn-1'],
-  boardTotal: ['board-total-1'],
+  bigTurn: ['big-turn-1', 'big-turn-2', 'big-turn-3'],
+  boardTotal: ['board-total-1', 'board-total-2'],
   fullBoard: ['full-board-1', 'full-board-2', 'full-board-3'],
-  minionHits250: ['minion-hits-250-1'],
-  armorUp: ['armor-up-1'],
-  finalShowdown: ['final-showdown-1'],
-  underdogOdds: ['underdog-odds-1'],
-  heavyFavourite: ['heavy-favourite-1'],
-  armorGone: ['armor-gone-1'],
-  blowoutLoss: ['blowout-loss-1'],
-  oneResolve: ['one-resolve-1'],
-  stalemate: ['stalemate-1'],
-  lobbyLast: ['lobby-last-1'],
+  minionHits250: ['minion-hits-250-1', 'minion-hits-250-2'],
+  armorUp: ['armor-up-1', 'armor-up-2'],
+  finalShowdown: ['final-showdown-1', 'final-showdown-2', 'final-showdown-3', 'final-showdown-4', 'final-showdown-5'],
+  armorGone: ['armor-gone-1', 'armor-gone-2'],
+  blowoutLoss: ['blowout-loss-1', 'blowout-loss-2', 'blowout-loss-3'],
+  oneResolve: ['one-resolve-1', 'one-resolve-2'],
+  stalemate: ['stalemate-1', 'stalemate-2'],
+  lobbyLast: ['lobby-last-1', 'lobby-last-2'],
   firstOut: ['first-out-1', 'first-out-2', 'first-out-3'],
-  leaderboardTop: ['leaderboard-top-1'],
-  playersRemain: ['players-remain-1'],
-  fiveWinStreak: ['five-win-streak-1'],
+  leaderboardTop: ['leaderboard-top-1', 'leaderboard-top-2'],
+  playersRemain: allKeyedTakes(PLAYERS_REMAIN_TAKES),
+  fiveWinStreak: ['five-win-streak-1', 'five-win-streak-2'],
   losingStreak: ['losing-streak-1', 'losing-streak-2', 'losing-streak-3'],
-  streakBroken: ['streak-broken-1'],
+  streakBroken: ['streak-broken-1', 'streak-broken-2', 'streak-broken-3'],
   tribeFullBoard: ['tribe-full-board-1'],
   mixedBoard: ['mixed-board-1'],
   // The moment catalog's second batch (owner 2026-09-25): in-fight moments, one ElevenLabs take each.
   firstBlood: ['first-blood-1', 'first-blood-2', 'first-blood-3'],
-  overkill: ['overkill-1'],
-  wardBreak: ['ward-break-1'],
-  rebirth: ['rebirth-1'],
-  riseBack: ['rise-back-1'],
+  overkill: ['overkill-1', 'overkill-2', 'overkill-3'],
+  wardBreak: ['ward-break-1', 'ward-break-2'],
+  rebirth: ['rebirth-1', 'rebirth-2'],
+  riseBack: ['rise-back-1', 'rise-back-2'],
   avengeBig: ['avenge-big-1'],
   echoChain: ['echo-chain-1'],
   summonSwarm: ['summon-swarm-1'],
   tauntWall: ['taunt-wall-1'],
   flurry: ['flurry-1'],
   pummel: ['pummel-1'],
-  lastStand: ['last-stand-1'],
+  lastStand: ['last-stand-1', 'last-stand-2'],
   executeKill: ['execute-kill-1'],
   executeKing: ['execute-king-1'],
   sameCardDuel: ['same-card-duel-1'],
-  clutchWin: ['clutch-win-1'],
-  narrowLoss: ['narrow-loss-1'],
+  clutchWin: ['clutch-win-1', 'clutch-win-2', 'clutch-win-3'],
+  narrowLoss: ['narrow-loss-1', 'narrow-loss-2', 'narrow-loss-3'],
   // The owner's own moment (2026-09-25): written in the tracker. Spoken by BOB BLART himself (owner 2026-09-29: the
   // Gorex voice, faster and more excited), not the announcer: two takes of the owner's line.
   blartChronos: ['blart-chronos-3', 'blart-chronos-4'],
   // ── The moment catalog's third batch (owner 2026-09-25, group C): one approved ElevenLabs take each ──
-  goldRush: ['gold-rush-1'],
-  refreshStreak: ['refresh-streak-1'],
+  goldRush: ['gold-rush-1', 'gold-rush-2'],
+  refreshStreak: ['refresh-streak-1', 'refresh-streak-2'],
   discoverOpen: ['discover-open-1', 'discover-open-2', 'discover-open-3', 'discover-open-4'],
-  firstFreeze: ['first-freeze-1'],
+  firstFreeze: ['first-freeze-1', 'first-freeze-2', 'first-freeze-3'],
   tribeBuyLines: ['tribe-buy-lines-1'],
   runePayout: ['rune-payout-1'],
-  runeReroll: ['rune-reroll-1'],
-  runeSkip: ['rune-skip-1'],
+  runeReroll: ['rune-reroll-1', 'rune-reroll-2', 'rune-reroll-3'],
+  runeSkip: ['rune-skip-1', 'rune-skip-2'],
   runePick: ['rune-pick-1', 'rune-pick-2', 'rune-pick-3'],
   runeSlotsFull: ['rune-slots-full-1'],
   equipmentUsed: ['equipment-used-1'],
@@ -411,10 +457,10 @@ export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
   questComplete: ['quest-complete-1', 'quest-complete-2', 'quest-complete-3'],
   questOffered: ['quest-offered-1', 'quest-offered-2', 'quest-offered-3'],
   bothEffects: ['both-effects-1'],
-  chooseOnePlay: ['choose-one-play-1'],
-  bigBuffMoment: ['big-buff-moment-1'],
-  fastTurn: ['fast-turn-1'],
-  idle: ['idle-1'],
+  chooseOnePlay: ['choose-one-play-1', 'choose-one-play-2'],
+  bigBuffMoment: ['big-buff-moment-1', 'big-buff-moment-2'],
+  fastTurn: ['fast-turn-1', 'fast-turn-2'],
+  idle: ['idle-1', 'idle-2'],
   timeUp: ['time-up-1', 'time-up-2', 'time-up-3'],
   ghostFight: ['ghost-fight-1'],
   mirrorMatch: ['mirror-match-1'],
@@ -439,6 +485,12 @@ export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
   tribeTakeover: allKeyedTakes(TRIBE_TAKEOVER_TAKES),
   tribeSurge: allKeyedTakes(TRIBE_SURGE_TAKES),
   rankUp: ['rank-up-1'], // "Promoted!": generic, any promotion
+  // The post-game lines (owner 2026-11-27), one pool a place (`placeEvent`).
+  thirdPlace: ['third-place-1', 'third-place-2', 'third-place-3', 'third-place-4', 'third-place-5'],
+  fourthPlace: ['fourth-place-1', 'fourth-place-2', 'fourth-place-3', 'fourth-place-4', 'fourth-place-5'],
+  midPlace: ['mid-place-1', 'mid-place-2', 'mid-place-3', 'mid-place-4', 'mid-place-5'],
+  seventhPlace: ['seventh-place-1', 'seventh-place-2', 'seventh-place-3', 'seventh-place-4', 'seventh-place-5'],
+  lastPlace: ['last-place-1', 'last-place-2', 'last-place-3', 'last-place-4', 'last-place-5'],
   // The fight specials (owner 2026-09-25): one ElevenLabs take each (the catalog's example line).
   grimPayout: ['grim-payout-1'],
   hanGover: ['han-gover-1'],
@@ -452,8 +504,8 @@ export const ANNOUNCER_LINES: Record<AnnouncerEvent, readonly string[]> = {
 /** The moment catalog's first batch (owner 2026-09-25), in ANNOUNCER_LINES order. */
 export const CATALOG_BATCH_1_EVENTS: readonly AnnouncerEvent[] = [
   'lateGame', 'roundMilestone', 'secondPlace', 'brokeTurn', 'fastTier', 'sellSpree', 'sellGilded', 'spellChain', 'tierUp',
-  'allGolden', 'bigTurn', 'boardTotal', 'fullBoard', 'minionHits250', 'armorUp', 'finalShowdown', 'underdogOdds',
-  'heavyFavourite', 'armorGone', 'blowoutLoss', 'oneResolve', 'stalemate', 'lobbyLast', 'firstOut', 'leaderboardTop',
+  'allGolden', 'bigTurn', 'boardTotal', 'fullBoard', 'minionHits250', 'armorUp', 'finalShowdown',
+  'armorGone', 'blowoutLoss', 'oneResolve', 'stalemate', 'lobbyLast', 'firstOut', 'leaderboardTop',
   'playersRemain', 'fiveWinStreak', 'losingStreak', 'streakBroken', 'tribeFullBoard', 'mixedBoard',
 ];
 /** The moment catalog's second batch (owner 2026-09-25): the in-fight moments (`announcerCombat.ts`) plus the two
@@ -475,6 +527,16 @@ export const CATALOG_BATCH_3_EVENTS: readonly AnnouncerEvent[] = [
 ];
 /** The moment catalog's group D (owner 2026-09-25): the per-hero / per-tribe moments, in ANNOUNCER_LINES order. */
 export const CATALOG_BATCH_4_EVENTS: readonly AnnouncerEvent[] = ['heroPick', 'opponentHero', 'tribeTakeover', 'tribeSurge', 'rankUp'];
+
+/** TAKES CUT FOR THEIR LANGUAGE (owner 2026-11-15: "there are ones that curse or use very odd language",
+ *  R-TEXT-ANNOUNCER-03). A cut take is never listed in `ANNOUNCER_LINES` again and its clip is deleted from the default
+ *  voice and every pack; `announcer.test.ts` fails if one comes back. Add a take here when it is cut for this reason. */
+export const ANNOUNCER_CUT_TAKES: readonly string[] = [
+    'game-start-18', 'entering-combat-4', 'knockout-4', 'time-running-out-14', 'time-running-out-15',
+    'cast-ale-2', 'game-start-10', 'game-start-11', 'game-start-20', 'game-start-21',
+    'game-start-24', 'time-running-out-4', 'time-running-out-5', 'time-running-out-19',
+    'time-running-out-21',
+];
 
 /** Higher speaks first when several are pending at once. */
 export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
@@ -519,6 +581,11 @@ export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
   // The moment catalog's first batch (owner 2026-09-25). PROPOSED by Claude, each slotted beside the live moment it
   // most resembles; the owner tunes. Ties with an existing moment are deliberate (same weight, first queued wins).
   secondPlace: 100,
+  thirdPlace: 100,
+  fourthPlace: 100,
+  midPlace: 100,
+  seventhPlace: 100,
+  lastPlace: 100,
   playersRemain: 84,
   firstOut: 82,
   oneResolve: 78,
@@ -529,7 +596,6 @@ export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
   stalemate: 62,
   allGolden: 56,
   minionHits250: 53,
-  underdogOdds: 52,
   boardTotal: 49,
   fastTier: 44, // below TierSix (45): tier 6 by round 9 says "Tier six", which cannot recur
   armorGone: 41,
@@ -538,7 +604,6 @@ export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
   losingStreak: 40,
   tribeFullBoard: 38,
   mixedBoard: 34,
-  heavyFavourite: 32,
   armorUp: 31,
   spellChain: 29,
   sellGilded: 27,
@@ -574,7 +639,7 @@ export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
   questComplete: 47, // beside GoldenArmy / ShopBigBuff: a rare, big Shop payoff
   bigBuffMoment: 47,
   streakStopper: 64, // a verdict win line, beside BlowoutLoss / StreakBroken
-  outgunned: 50, // beside UnderdogOdds (52): the same "you are behind" read, just under it
+  outgunned: 50, // a Face Omen "you are behind" read (tiers only: never the fight's odds, R-TEXT-ANNOUNCER-02)
   runeSlotsFull: 38,
   seasonalRune: 39, // the specialty rune pick outranks the generic socket line
   darkRuby: 36, // the card specials sit with the specialty buy lines (Drakko / Sylus 36)
@@ -586,7 +651,7 @@ export const ANNOUNCER_PRIORITY: Record<AnnouncerEvent, number> = {
   starformCollapse: 36,
   yazzusDouble: 36,
   questOffered: 34, // below Runeforge (35): a forge opening with it wins
-  rematch: 33, // Face Omen, beside HeavyFavourite (32)
+  rematch: 33, // Face Omen
   runePick: 33,
   bothEffects: 31, // outranks ChooseOnePlay, so a both-effects first play says the special line
   heroPowerBig: 29,
@@ -668,7 +733,7 @@ export interface AnnouncerRunLike {
   lobby?: {
     round?: number | undefined;
     /** The table's rules: the loss-cap reads (BigHit, BlowoutLoss) take its own `lossCaps` when it has one. */
-    rules?: { lossCaps?: (number | null)[] } | undefined;
+    rules?: { lossCaps?: (number | null)[]; capLift?: CapLiftRule } | undefined;
     seats: readonly {
       id?: string | undefined; alive: boolean; placement?: number | undefined; eliminatedRound?: number | undefined;
       /** LobbyLast / LeaderboardTop compare it across the standing seats. */
@@ -676,6 +741,8 @@ export interface AnnouncerRunLike {
       /** OpponentHero reads the foe seat's hero. */
       heroId?: string | undefined;
     }[];
+    /** A Versus table's opponent this round (the Duos team detector reads who we were fighting). */
+    forcedOpponent?: { round: number; seatId: string } | undefined;
     encounters?: readonly {
       round: number; a: string; b: string; damageToA: number; damageToB: number; bye?: string | undefined;
       /** Written from A's side (StreakStopper reads the foe's streak). */
@@ -750,6 +817,8 @@ export interface AnnouncerDeps {
   /** A uniform roll in [0, 1) for picking which take of a line plays (owner 2026-09-25: "random pick every time, no
    *  seeds"). Tests replace it to pin a take. */
   random: () => number;
+  /** THE DECK's storage (announcerDeck.ts): which takes were dealt in earlier games, kept on the device. */
+  deck: { load: () => AnnouncerDeck; save: (deck: AnnouncerDeck) => void };
   /** Who the player faces this fight, read once at the Face Omen (null = no lobby / unknown). The default asks the
    *  lobby (`playerOpponent`, the same read the combat HUD makes); tests hand one in. */
   foe: (run: AnnouncerRunLike) => AnnouncerFoe | null;
@@ -820,6 +889,12 @@ export function announcerDecodedMB(): number {
  *  follows the level). */
 const liveElements = new Map<HTMLAudioElement, number>();
 
+/** The announcer channel's own input (its Settings slider and mute, then the master), for a line that is laid on the audio
+ *  clock by someone else (the location reveal's). Null without Web Audio. */
+export function announcerOutput(): AudioNode | null {
+  const ctx = ctxProvider();
+  return ctx ? ensureGraph(ctx) : null;
+}
 function ensureGraph(ctx: AudioContext): GainNode {
   if (graph && graph.ctx === ctx) return graph.level;
   const lvl = ctx.createGain();
@@ -915,8 +990,14 @@ const defaultDeps: AnnouncerDeps = {
   play: playDefault,
   random: () => Math.random(), // presentation only: the announcer never feeds the sim, so the seeded-RNG ban doesn't apply
   foe: lobbyFoe,
+  deck: {
+    load: () => { try { return parseDeck(localStorage.getItem(ANNOUNCER_DECK_KEY)); } catch { return {}; } },
+    save: (deck) => { try { localStorage.setItem(ANNOUNCER_DECK_KEY, JSON.stringify(deck)); } catch { /* ignore */ } },
+  },
 };
 let deps: AnnouncerDeps = defaultDeps;
+/** The deck in memory (read from storage once, written through on every deal). */
+let deckCache: AnnouncerDeck | null = null;
 /** Tests only: swap the seams. Resets the machine. */
 export function __setAnnouncerDepsForTests(patch: Partial<AnnouncerDeps> | null): void {
   resetAnnouncerForTests();
@@ -939,6 +1020,8 @@ interface PendingLine {
   certain?: boolean;
   /** A KEYED moment (group D): only these of the event's takes may play (the hero's / the tribe's). */
   takes?: readonly string[];
+  /** Raised by a Ranked Duos TEAM detector: it may speak a `RANKED_DUOS_TABLE_EVENTS` line a Versus table mutes. */
+  duosTable?: true;
 }
 export type AnnouncerLogKind = 'queue' | 'play' | 'drop' | 'expire' | 'cancel' | 'end';
 export interface AnnouncerLogEntry { t: number; kind: AnnouncerLogKind; event: AnnouncerEvent; file?: string; why?: string }
@@ -948,6 +1031,15 @@ let active = false;
 let gauntletOnly = false;
 /** A Versus match is on screen: the queue refuses `VERSUS_SILENT_EVENTS` (see `enqueue`). */
 let versusMode = false;
+/** That Versus match is a RANKED DUOS game (told by the Versus session, `setAnnouncerDuosTable`): the team detectors
+ *  run and their `RANKED_DUOS_TABLE_EVENTS` lines speak. */
+let duosTable = false;
+/** The Versus session says whether the match on screen is a Ranked Duos game (versus/duosSignals.tsx). The announcer
+ *  reads only the run, and a run does not say which Versus mode it is. */
+export function setAnnouncerDuosTable(on: boolean): void { duosTable = on; }
+/** The team's result line, spoken outside the queue (`announceTeamResult`). */
+let teamResult: { timer: number | null; handle: AnnouncerHandle | null; token: number; lines: AnnouncerEvent[] } | null = null;
+let teamResultToken = 0;
 let runKey: number | null = null;
 let slice: AnnouncedSlice | null = null;
 let mark: ((event: AnnouncerEvent, wave: number, take?: string, reshuffle?: boolean) => void) | null = null;
@@ -968,8 +1060,6 @@ let combatStartedAt: number | null = null;
 let bigStatSeenThisCombat = false;
 /** MinionHits250 in combat, the same way. */
 let hugeStatSeenThisCombat = false;
-/** UnderdogOdds / HeavyFavourite: the wave whose pre-fight odds were already weighed (the probe lands once). */
-let oddsCheckedWave = -1;
 /** The in-fight fold (`announcerCombat.ts`) for the fight on screen, keyed by that fight's identity. */
 let combatScan: { key: object; scan: CombatScan } | null = null;
 /** A Skip mid-fight silences the rest of that fight's in-fight lines (the skipped replay jumps to the end, and
@@ -1009,6 +1099,17 @@ const freshBatch3Tallies = (): void => {
 };
 /** RankUp: when the end-of-game line was queued to speak (RankUp never goes before it); null before the end. */
 let endLineAt: number | null = null;
+/** The end line of a game whose results are still behind the journey (`isPostGameHeld`), spoken as the wave brings them in. */
+let pendingEnd: { event: AnnouncerEvent; wave: number; seed: number; rankUp?: boolean } | null = null;
+onPostGameRelease(() => {
+  const p = pendingEnd;
+  pendingEnd = null;
+  if (!p || !active || runKey !== p.seed) return;
+  const at = deps.now() + ANNOUNCER_END_DELAY_MS;
+  enqueue({ event: p.event, shelf: 'never', notBefore: at, wave: p.wave });
+  endLineAt = at;
+  if (p.rankUp) enqueue({ event: 'rankUp', shelf: 'never', notBefore: at, wave: p.wave, bypassCooldown: true });
+});
 const log: AnnouncerLogEntry[] = [];
 
 function note(kind: AnnouncerLogKind, event: AnnouncerEvent, extra: { file?: string; why?: string } = {}): void {
@@ -1103,7 +1204,8 @@ function enqueue(line: PendingLine): void {
   // A Gauntlet speaks only its round call: every detector (and the combat / clock observers) may still see its moment,
   // but nothing else reaches the queue.
   if (gauntletOnly && !GAUNTLET_ANNOUNCER_EVENTS.includes(line.event)) return;
-  if (versusMode && VERSUS_SILENT_EVENTS.includes(line.event)) return;
+  if (versusMode && VERSUS_SILENT_EVENTS.includes(line.event)
+    && !(duosTable && line.duosTable && RANKED_DUOS_TABLE_EVENTS.includes(line.event))) return;
   if (pending.some((p) => p.event === line.event)) return;
   if (slice && announcerExhausted(slice, line.event)) return; // the no-repeat rule: nothing left to say
   // A keyed moment (group D): nothing left to say for THIS hero / tribe.
@@ -1130,8 +1232,16 @@ function expire(shelf: AnnouncerShelf): void {
   pending = keep;
 }
 
+/** The gap this moment must leave after the previous line ended: short for a big moment, the full one for the rest. */
+export function announcerCooldownFor(event: AnnouncerEvent): number {
+  return ANNOUNCER_PRIORITY[event] >= ANNOUNCER_BIG_MOMENT_PRIORITY ? ANNOUNCER_BIG_COOLDOWN_MS : ANNOUNCER_COOLDOWN_MS;
+}
+
 function pump(): void {
   clearPump();
+  // Behind the desktop launcher no line plays before the player clicks Enter Ascent (entered.ts). A line queued before
+  // then is dropped, never left waiting to speak late about a moment long gone.
+  if (!isEntered()) { pending = []; return; }
   if (!active || playing || !pending.length) return;
   const now = deps.now();
   const ready = pending.filter((p) => p.notBefore <= now);
@@ -1140,26 +1250,26 @@ function pump(): void {
     return;
   }
   ready.sort((a, b) => ANNOUNCER_PRIORITY[b.event] - ANNOUNCER_PRIORITY[a.event]);
-  const cooldownUntil = lastLineEndedAt + ANNOUNCER_COOLDOWN_MS;
-  const cooling = now < cooldownUntil;
-  // Inside the cooldown only a line that BYPASSES it may speak (the highest such one); every other ready capped
-  // line is DROPPED (not delayed into the wrong moment). A terminal line (GameWon / GameLoss) waits it out
-  // instead: it never expires.
-  const top = cooling ? ready.find((p) => p.bypassCooldown) : ready[0];
+  // Each line is held to ITS OWN gap (short for a big moment). The highest ready line that is past its gap, or that
+  // BYPASSES it, speaks; every other ready line is DROPPED (not delayed into the wrong moment). A terminal line
+  // (GameWon / GameLoss) waits its gap out instead: it never expires.
+  const gapEnds = (p: PendingLine): number => lastLineEndedAt + announcerCooldownFor(p.event);
+  const clear = (p: PendingLine): boolean => !!p.bypassCooldown || now >= gapEnds(p);
+  const top = ready.find(clear);
   if (!top) {
     for (const p of ready) {
       if (isTerminal(p.event)) continue;
       note('drop', p.event, { why: 'cooldown' });
     }
     pending = pending.filter((p) => !ready.includes(p) || isTerminal(p.event));
-    if (pending.length) schedulePump(Math.min(cooldownUntil, ...pending.filter((p) => p.notBefore > now).map((p) => p.notBefore)) - now);
+    if (pending.length) schedulePump(Math.min(...pending.map((p) => (p.notBefore > now ? p.notBefore : gapEnds(p)))) - now);
     return;
   }
   // The top line speaks; the other READY lines are dropped (outranked, or still inside the cooldown); a terminal
   // line keeps waiting. Lines whose time has not come stay pending and meet the cooldown when it does.
   for (const p of ready) {
     if (p === top || isTerminal(p.event)) continue;
-    note('drop', p.event, { why: cooling && !p.bypassCooldown ? 'cooldown' : `outranked by ${top.event}` });
+    note('drop', p.event, { why: clear(p) ? `outranked by ${top.event}` : 'cooldown' });
   }
   pending = pending.filter((p) => !ready.includes(p) || (isTerminal(p.event) && p !== top));
   speak(top);
@@ -1174,7 +1284,11 @@ function speak(line: PendingLine): void {
   const reshuffle = fresh.length === 0;
   if (reshuffle && !REUSABLE_BAG_EVENTS.includes(line.event)) { note('drop', line.event, { why: 'every take heard' }); return; }
   const bag = reshuffle ? line.takes ?? ANNOUNCER_LINES[line.event] : fresh;
-  const file = bag[announcerPick(bag.length)]!;
+  // THE DECK: of those, a take not dealt in earlier games either, until the moment's whole deck has been dealt.
+  const dealt = dealTake(deckCache ??= deps.deck.load(), line.event, bag, ANNOUNCER_LINES[line.event], deps.random());
+  deckCache = dealt.deck;
+  deps.deck.save(dealt.deck);
+  const file = dealt.take;
   const token = ++playToken;
   playing = { event: line.event, token, handle: null };
   lastLine = { event: line.event, wave: line.wave };
@@ -1226,6 +1340,21 @@ const hasBigStat = (units: readonly { attack: number; health: number }[]): boole
   units.some((u) => u.attack >= ANNOUNCER_BIG_STAT || u.health >= ANNOUNCER_BIG_STAT);
 const aliveSeats = (r: AnnouncerRunLike): number => r.lobby?.seats.filter((x) => x.alive).length ?? 0;
 const playerAlive = (r: AnnouncerRunLike): boolean => r.lobby?.seats[0]?.alive ?? r.resolve > 0;
+/** Every solo end line: one of them speaks per game. */
+const END_EVENTS: readonly AnnouncerEvent[] = ['gameWon', 'secondPlace', 'thirdPlace', 'fourthPlace', 'midPlace', 'seventhPlace', 'lastPlace', 'gameLoss'];
+/**
+ * THE POST-GAME LINE for a place (owner 2026-11-27: "Add announcer lines here like nice try, etc with enough variations that make end
+ * games slightly unique each time"): its own pool for 1st, 2nd, 3rd, 4th, 5th or 6th, 7th, and last of the table.
+ */
+export function placeEvent(placement: number, seats: number): AnnouncerEvent {
+  if (placement <= 1) return 'gameWon';
+  if (placement >= seats) return 'lastPlace';
+  if (placement === 2) return 'secondPlace';
+  if (placement === 3) return 'thirdPlace';
+  if (placement === 4) return 'fourthPlace';
+  return placement <= 6 ? 'midPlace' : 'seventhPlace';
+}
+
 /** Placement at the end: the seat's stamped placement, else how many were still standing (EndScreen's rule). */
 export function finalPlacement(r: AnnouncerRunLike): number {
   const me = r.lobby?.seats[0];
@@ -1393,6 +1522,41 @@ export function isMixedBoard(r: AnnouncerRunLike): boolean {
   return seen.size >= ANNOUNCER_MIXED_TRIBES;
 }
 const knockedOutCount = (r: AnnouncerRunLike): number => r.lobby?.seats.filter((x) => !x.alive).length ?? 0;
+
+// ── RANKED DUOS: the table as TEAMS ────────────────────────────────────────────────────────────────────
+/**
+ * How many OTHER teams still stand at a Duos table, read off the lobby the match is shown through (seat 0 is me, seat
+ * 1 my teammate, then the other teams' members): a team stands while either of its two seats does. Null when the
+ * lobby is not a Duos table's shape. Those seats flip when the screen shows the round's result, never mid-fight.
+ */
+export function duosFoeTeamsAlive(r: AnnouncerRunLike): number | null {
+  const seats = r.lobby?.seats;
+  if (!seats || seats.length < 4) return null;
+  return Math.ceil(seats.slice(2).filter((x) => x.alive).length / 2);
+}
+/** How many other teams sat down (alive or not). */
+const duosFoeTeams = (r: AnnouncerRunLike): number => Math.ceil(Math.max(0, (r.lobby?.seats.length ?? 0) - 2) / 2);
+
+/**
+ * RANKED DUOS: another team just went out (the lobby on screen lost a team between two updates). FirstOut when it is
+ * the table's first, Knockout when it is the team we were fighting, TopTwo when one other team is left. They share one
+ * time, after the return wipe, so the queue weighs them together by priority.
+ */
+function detectDuosTable(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRunLike, now: number): void {
+  const before = duosFoeTeamsAlive(p);
+  const after = duosFoeTeamsAlive(run);
+  if (before === null || after === null || after >= before || after < 1) return;
+  const at = now + ANNOUNCER_BACK_TO_SHOP_DELAY_MS;
+  const w = run.wave;
+  if (before === duosFoeTeams(p) && !hasFired(s, 'firstOut')) enqueue({ event: 'firstOut', shelf: 'shop', notBefore: at, wave: w, duosTable: true });
+  const foe = p.lobby?.forcedOpponent?.seatId;
+  const wasIn = !!foe && (p.lobby?.seats.find((x) => x.id === foe)?.alive ?? false);
+  const isOut = !!foe && run.lobby?.seats.find((x) => x.id === foe)?.alive === false;
+  if (wasIn && isOut && repeatAllowed(s, 'knockout', w, ANNOUNCER_KNOCKOUT_MAX, ANNOUNCER_KNOCKOUT_GAP_WAVES)) {
+    enqueue({ event: 'knockout', shelf: 'shop', notBefore: at, wave: w, duosTable: true });
+  }
+  if (after === 1 && !hasFired(s, 'topTwo')) enqueue({ event: 'topTwo', shelf: 'shop', notBefore: at, wave: w, duosTable: true });
+}
 /** LobbyLast / LeaderboardTop: the player's Resolve against every other standing seat's (strictly lowest / highest). */
 function standing(r: AnnouncerRunLike): 'last' | 'top' | null {
   const others = (r.lobby?.seats ?? []).slice(1).filter((x) => x.alive && typeof x.resolve === 'number');
@@ -1412,6 +1576,7 @@ function trailingRun(h: readonly string[]): { result: string | null; length: num
 
 function enterRun(s: AnnouncerStateLike, prev: AnnouncerStateLike | null): void {
   cancelAnnouncer('run change');
+  cancelTeamResultLine(); // a new game: the last one's result line stops
   active = true;
   gauntletOnly = isGauntletAnnouncer(s);
   versusMode = s.run.mode === 'versus';
@@ -1423,7 +1588,6 @@ function enterRun(s: AnnouncerStateLike, prev: AnnouncerStateLike | null): void 
   combatStartedAt = s.run.phase === 'combat' ? runEnteredAt : null;
   bigStatSeenThisCombat = false;
   hugeStatSeenThisCombat = false;
-  oddsCheckedWave = -1;
   combatScan = null;
   combatSilenced = false;
   finalChecked = null;
@@ -1432,6 +1596,7 @@ function enterRun(s: AnnouncerStateLike, prev: AnnouncerStateLike | null): void 
   tribeBuys = { wave: -1, byTribe: new Map(), all: 0 };
   freshBatch3Tallies();
   endLineAt = null;
+  pendingEnd = null;
   if (gauntletOnly) {
     // A Gauntlet (owner 2026-09-30): the round call is its only line. Round 1 speaks when GameStart would (after the
     // Good Luck intro, past the music's fade-in); a Continue into a Shop turn whose call never spoke hears it then.
@@ -1456,6 +1621,89 @@ function enterRun(s: AnnouncerStateLike, prev: AnnouncerStateLike | null): void 
   if (enteredAtWaveOne && pickTakes.length && !hasFired(slice!, 'heroPick')) {
     enqueue({ event: 'heroPick', shelf: 'shop', notBefore: runEnteredAt + ANNOUNCER_GAME_START_DELAY_MS, wave: 1, takes: pickTakes });
   }
+}
+
+/** The end line a team place (1 to 4) speaks: 1st wins, exactly 2nd has its own line, 3rd and 4th lose. Pure. */
+export const teamResultEvent = (placement: number): AnnouncerEvent => (placement === 1 ? 'gameWon' : placement === 2 ? 'secondPlace' : 'gameLoss');
+
+/** Stop the team result line (Continue off the result, a new game starting). */
+export function cancelTeamResultLine(): void {
+  const t = teamResult;
+  teamResult = null;
+  if (!t) return;
+  if (t.timer !== null) deps.clearTimeout(t.timer);
+  t.handle?.stop(ANNOUNCER_STOP_FADE_MS);
+}
+
+/**
+ * RANKED DUOS: THE TEAM'S RESULT. The solo end line is queued when the run reaches its end
+ * screen; a Ranked Duos run has already LEFT the screen when its result opens (or when the team is knocked out to the
+ * stands), so the queue is gone with it. This speaks the same line by itself: any run line still talking is cut and
+ * the end line plays after the usual end delay (a random take; the queue's no-repeat bag belongs to the run that
+ * left). The event's chance and volume and the Announcer level still apply. Returns the line it will speak, or null
+ * when the event is switched off.
+ */
+export function announceTeamResult(placement: number): AnnouncerEvent | null {
+  const event = teamResultEvent(placement);
+  cancelTeamResultLine();
+  if (announcerEventChance(event) <= 0) return null;
+  cancelAnnouncer('team result');
+  startTeamLines([event], ANNOUNCER_END_DELAY_MS);
+  return event;
+}
+
+/**
+ * THE SIMULATED ENDING's line (DEV, postGame/simEnding.ts): a sandbox run keeps the run queue silent, so the Scene Builder's "Play
+ * ending" speaks the place's own end line (`placeEvent`) the same way the Duos result does, after the usual end delay.
+ */
+export function announceEndLine(placement: number, seats: number): AnnouncerEvent | null {
+  const event = placeEvent(placement, seats);
+  cancelTeamResultLine();
+  if (announcerEventChance(event) <= 0) return null;
+  cancelAnnouncer('simulated ending');
+  startTeamLines([event], ANNOUNCER_END_DELAY_MS);
+  return event;
+}
+
+/**
+ * RANKED DUOS: the team was PROMOTED (the server's result landed, after the result screen opened). RankUp follows the
+ * end line when that is still waiting or talking, as on the solo screen; else it speaks now.
+ */
+export function announceTeamRankUp(): boolean {
+  if (announcerEventChance('rankUp') <= 0) return false;
+  if (teamResult) { if (!teamResult.lines.includes('rankUp')) teamResult.lines.push('rankUp'); return true; }
+  startTeamLines(['rankUp'], 0);
+  return true;
+}
+
+/** Speak `lines` one after another, outside the queue, starting after `delayMs`. */
+function startTeamLines(lines: AnnouncerEvent[], delayMs: number): void {
+  const token = ++teamResultToken;
+  const mine = (): boolean => teamResult !== null && teamResult.token === token;
+  const next = (): void => {
+    if (!mine()) return;
+    const ev = teamResult!.lines.shift();
+    if (!ev) { teamResult = null; return; }
+    const takes = ANNOUNCER_LINES[ev];
+    const file = takes[announcerPick(takes.length)];
+    if (!file) { next(); return; }
+    note('play', ev, { file });
+    const ended = (): void => {
+      if (!mine()) return;
+      note('end', ev);
+      teamResult!.handle = null;
+      next();
+    };
+    let pr: Promise<AnnouncerHandle | null>;
+    try { pr = playClip(file, ended, announcerEventVolume(ev)); } catch { pr = Promise.resolve(null); }
+    pr.then((h) => {
+      if (!mine()) { h?.stop(0); return; }
+      if (!h) { ended(); return; }
+      teamResult!.handle = h;
+    }, () => ended());
+  };
+  teamResult = { token, handle: null, lines, timer: null };
+  teamResult.timer = deps.setTimeout(() => { if (!mine()) return; teamResult!.timer = null; next(); }, Math.max(0, delayMs));
 }
 
 function leaveRun(): void {
@@ -1487,32 +1735,23 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
     syncGauntlet(run, prev?.run);
     return;
   }
-  // UNDERDOG / FAVOURITE: the rail's pre-fight odds arrive on their own update (the deferred probe), before or
-  // after the Face Omen flip, so this is weighed on any update once the fight is on and its odds are known.
-  if (run.phase === 'combat' && !run.combatSettled && combatStartedAt !== null && oddsCheckedWave !== run.wave
-    && s.combatOdds && s.combatOdds.wave === run.wave) {
-    oddsCheckedWave = run.wave;
-    const win = s.combatOdds.odds.win;
-    const at = Math.max(deps.now(), combatStartedAt + ANNOUNCER_FACE_OMEN_DELAY_MS);
-    if (win < ANNOUNCER_UNDERDOG_ODDS && !hasFired(slice, 'underdogOdds')) {
-      enqueue({ event: 'underdogOdds', shelf: 'combat', notBefore: at, wave: run.wave });
-    }
-    if (win > ANNOUNCER_FAVOURITE_ODDS && !hasFired(slice, 'heavyFavourite')) {
-      enqueue({ event: 'heavyFavourite', shelf: 'combat', notBefore: at, wave: run.wave });
-    }
-  }
+  // NO PRE-FIGHT ODDS LINE (owner 2026-11-15, R-TEXT-ANNOUNCER-02): nothing spoken before or during a fight may
+  // read `combatOdds` or the fight's result. The odds are only weighed at the verdict (the low-odds lines below).
   // RANK UP (group D): the rank screen sits inside the run's gate (the run is over, still on screen), and the server's
   // confirmed result lands on its own store update, after the end line was queued. A promotion speaks after that
   // line (never before it: `endLineAt`), bypassing the cooldown so it follows straight on; it never expires but a
   // Continue off the screen (leaving the run) cancels it.
   if ((run.phase === 'gameover' || run.phase === 'victory') && s.rankResult?.promoted && s.rankResult !== prev?.rankResult
     && !hasFired(slice, 'rankUp')) {
-    enqueue({ event: 'rankUp', shelf: 'never', notBefore: Math.max(deps.now(), endLineAt ?? 0), wave: run.wave, bypassCooldown: true });
+    if (pendingEnd) pendingEnd.rankUp = true; // the end line is still on its way: "Promoted!" follows it
+    else enqueue({ event: 'rankUp', shelf: 'never', notBefore: Math.max(deps.now(), endLineAt ?? 0), wave: run.wave, bypassCooldown: true });
   }
   const p = prev?.run;
   if (!p || p === run || p.seed !== run.seed) return;
   const now = deps.now();
   const acts = newActions(s, prev);
+  // RANKED DUOS: a team leaving the table, read as teams, on whichever update the lobby on screen shows it.
+  if (versusMode && duosTable && p.lobby !== run.lobby) detectDuosTable(slice, p, run, now);
 
   // ── Phase flips ──
   if (p.phase !== 'combat' && run.phase === 'combat') {
@@ -1538,6 +1777,10 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
     // FinalShowdown: the last fight of the game, two players standing (the player one of them).
     if (run.lobby && playerAlive(run) && aliveSeats(run) === 2 && !hasFired(slice, 'finalShowdown')) {
       enqueue({ event: 'finalShowdown', shelf: 'combat', notBefore: at, wave: run.wave });
+    }
+    // RANKED DUOS: the same line when ONE other team is left (four seats, two teams: the last fight of the game).
+    if (versusMode && duosTable && duosFoeTeamsAlive(run) === 1 && !hasFired(slice, 'finalShowdown')) {
+      enqueue({ event: 'finalShowdown', shelf: 'combat', notBefore: at, wave: run.wave, duosTable: true });
     }
     // BrokeTurn: the Shop turn that just ended spent every Gold and bought nothing, past the opening rounds.
     // Both tallies must be KNOWN (absent = unknown, never assumed 0).
@@ -1582,7 +1825,7 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
       }
       // BigHit: the damage the opposing hero takes, round-capped exactly as the lobby charges it and the fight's
       // damage readout shows it (`roundLossCap`).
-      const dealt = Math.min(run.lastCombat?.enemyDamage ?? 0, roundLossCap(run.lobby?.rules, run.wave));
+      const dealt = Math.min(run.lastCombat?.enemyDamage ?? 0, roundLossCap(run.lobby?.rules, run.wave, seatsAliveOf(run.lobby)));
       if (dealt >= ANNOUNCER_BIG_HIT && !hasFired(slice, 'bigHit')) {
         enqueue({ event: 'bigHit', shelf: 'combat', notBefore: at, wave: run.wave });
       }
@@ -1600,7 +1843,8 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
     const alive = aliveSeats(run);
     if (run.lobby && playerAlive(run)) {
       if (alive <= 2 && !hasFired(slice, 'topTwo')) enqueue({ event: 'topTwo', shelf: 'shop', notBefore: at, wave: run.wave });
-      else if (alive <= 4 && !hasFired(slice, 'topFour')) enqueue({ event: 'topFour', shelf: 'shop', notBefore: at, wave: run.wave });
+      // Exactly four: its lines say "four" ("Only four left"), so a round that drops the table from 5 to 3 skips it.
+      else if (alive === 4 && !hasFired(slice, 'topFour')) enqueue({ event: 'topFour', shelf: 'shop', notBefore: at, wave: run.wave });
       // KNOCKOUT: the round the player just fought knocked their foe out. The table settles HERE (resolveCombat), not
       // at the verdict, so the line lands with the rail's elimination instead of announcing it mid-fight.
       if (knockedOutFoe(p, run) && repeatAllowed(slice, 'knockout', run.wave, ANNOUNCER_KNOCKOUT_MAX, ANNOUNCER_KNOCKOUT_GAP_WAVES)) {
@@ -1630,8 +1874,11 @@ export function syncAnnouncer(s: AnnouncerStateLike, prev: AnnouncerStateLike | 
     expire('shop');
     combatStartedAt = null;
     const placement = finalPlacement(run);
-    const event: AnnouncerEvent = placement === 1 ? 'gameWon' : placement === 2 ? 'secondPlace' : 'gameLoss';
-    if (!hasFired(slice, 'gameWon') && !hasFired(slice, 'gameLoss') && !hasFired(slice, 'secondPlace')) {
+    const event = placeEvent(placement, run.lobby?.seats.length ?? 8);
+    const said = slice;
+    if (!END_EVENTS.some((e) => hasFired(said, e))) {
+      // THE JOURNEY (postGame.tsx): the game ended behind the gate's doors; the line waits for the wave to bring the results in.
+      if (isPostGameHeld()) { pendingEnd = { event, wave: run.wave, seed: run.seed }; endLineAt = null; return; }
       enqueue({ event, shelf: 'never', notBefore: now + ANNOUNCER_END_DELAY_MS, wave: run.wave });
     }
     endLineAt = now + ANNOUNCER_END_DELAY_MS;
@@ -1715,7 +1962,7 @@ function detectVerdict(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRun
   // ArmorGone: Armor hits 0 for the first time.
   if ((p.armor ?? 0) > 0 && (run.armor ?? 0) === 0 && !hasFired(s, 'armorGone')) enqueue({ event: 'armorGone', shelf: 'combat', notBefore: at, wave: w });
   // BlowoutLoss: a loss that cost the round's full damage cap (Armor + Resolve taken; rounds past the cap never qualify).
-  const cap = roundLossCap(run.lobby?.rules, w);
+  const cap = roundLossCap(run.lobby?.rules, w, seatsAliveOf(p.lobby ?? run.lobby)); // seats alive going INTO the fight (R-LOSS-CAP-LIFT-01)
   const taken = (p.resolve + (p.armor ?? 0)) - (run.resolve + (run.armor ?? 0));
   if (result === 'lose' && Number.isFinite(cap) && taken >= cap && !hasFired(s, 'blowoutLoss')) {
     enqueue({ event: 'blowoutLoss', shelf: 'combat', notBefore: at, wave: w });
@@ -1741,10 +1988,10 @@ function detectReturn(s: AnnouncedSlice, p: AnnouncerRunLike, run: AnnouncerRunL
     const outNow = knockedOutCount(run);
     // FirstOut: the lobby's first knockout (someone else: the player is still standing).
     if (knockedOutCount(p) === 0 && outNow > 0 && !hasFired(s, 'firstOut')) enqueue({ event: 'firstOut', shelf: 'shop', notBefore: at, wave: w });
-    // PlayersRemain: someone else went out and 5 or 3 are left.
+    // PlayersRemain: someone else went out and 5 or 3 are left. Only THAT count's takes may play.
     if (outNow > knockedOutCount(p) && ANNOUNCER_PLAYERS_REMAIN.includes(aliveSeats(run))
       && repeatAllowed(s, 'playersRemain', w, ANNOUNCER_PLAYERS_REMAIN.length, 1)) {
-      enqueue({ event: 'playersRemain', shelf: 'shop', notBefore: at, wave: w });
+      enqueue({ event: 'playersRemain', shelf: 'shop', notBefore: at, wave: w, takes: keyedTakes(PLAYERS_REMAIN_TAKES, String(aliveSeats(run))) });
     }
     // LobbyLast / LeaderboardTop: the lowest / highest Resolve at the table, past the opening rounds.
     if (w > ANNOUNCER_STANDINGS_AFTER_WAVE) {
@@ -2263,6 +2510,9 @@ export function resetAnnouncerForTests(): void {
   active = false;
   gauntletOnly = false;
   versusMode = false;
+  duosTable = false;
+  if (teamResult?.timer != null) deps.clearTimeout(teamResult.timer);
+  teamResult = null;
   runKey = null;
   slice = null;
   mark = null;
@@ -2273,7 +2523,6 @@ export function resetAnnouncerForTests(): void {
   combatStartedAt = null;
   bigStatSeenThisCombat = false;
   hugeStatSeenThisCombat = false;
-  oddsCheckedWave = -1;
   combatScan = null;
   combatSilenced = false;
   finalChecked = null;
@@ -2282,6 +2531,8 @@ export function resetAnnouncerForTests(): void {
   tribeBuys = { wave: -1, byTribe: new Map(), all: 0 };
   freshBatch3Tallies();
   endLineAt = null;
+  pendingEnd = null;
+  deckCache = null;
   log.length = 0;
 }
 

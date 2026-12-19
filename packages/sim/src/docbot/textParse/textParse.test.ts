@@ -205,7 +205,89 @@ const SWEEP = runTextSweep({ contracts: CONTRACTS });
 // 2026-11-01 (Duos batch 2: Double Down, Upgrade Assist, Hand-Me-Downs, Buddy System, Gild Pact, Pep Talk; Teammate Synergy reworded):
 // 182 -> 188, CONSCIOUSLY. The same teammate vocabulary; pinned by packages/sim/src/duosBatch2.test.ts.
 // 2026-11-04 (Priestess, Passaria): 188 -> 189, CONSCIOUSLY. The same "Pass" vocabulary; pinned by packages/sim/src/heroPriestess.test.ts.
-const UNRESOLVED_CAP = 189;
+// 2026-11-13 (Set 2 rune batch, Basic neutral): 189 -> 197, CONSCIOUSLY. Nine new rune texts (carry-over Gold, lost-combat pay, extra Discover options, side-wide Pummel, Gild / upgrade / every-4th-buy triggers); pinned by packages/sim/src/set2RunesBasicNeutral.test.ts.
+// 2026-11-13 (Set 2 Epic neutral runes): 189 -> 194, CONSCIOUSLY. Five new rune texts the grammar does not parse yet
+// (Top Shelf's per-Refresh offer, Wholesale's price, Grudge's lost-combat Discover, Bastion's Ward re-form, Mirror Sheen's
+// Ward-loss damage); pinned by packages/sim/src/set2RunesEpicNeutral.test.ts.
+// 2026-11-13 (Set 2 Epic tribal runes: Big Spender, Royal Treasury, Feral Return, Pack Tactics, Blood Frenzy, Hellfire, Wildfire,
+// Elder's Voice, Vein Finder, Gem Rain): 189 -> 196, CONSCIOUSLY. Seven rune texts the grammar cannot read ("count each Gold
+// twice", "Beasts that Rise", "when that Beast is attacked", "dies to damage that is not an attack", "also triggers at Start
+// of Combat" and kin); the behaviour is pinned by packages/sim/src/set2EpicTribalRunes1112.test.ts.
+// COMBINED 2026-11-13 (all four Set 2 rune slices merged, forty rune texts): 189 -> 217, CONSCIOUSLY; +1 -> 218 for the
+// owner's Shop Madness ("Your Shop always has 6 minions." is a row rule the grammar does not read); +1 -> 219 for
+// Golden Monkey ("replace a minion in your Shop" is a swap the grammar does not read). The slice pins
+// summed to 209; the merged pool measures 217 (the Basic tribal slice's texts count here too). Pinned per rune by
+// packages/sim/src/set2Runes*.test.ts, set2EpicTribalRunes1112.test.ts and set2RunesCombined.test.ts.
+// 2026-11-13 (Hellfire / Wildfire rework, owner rulings): 219 -> 220, CONSCIOUSLY. Hellfire's "This counts as Demon damage."
+// and Wildfire's "deal that enemy's Attack as damage to a random enemy minion" are not read by the grammar; pinned by
+// packages/sim/src/set2EpicTribalRunes1112.test.ts.
+// 2026-11-13 (owner designs Gold for Grub, End of Quarter, Drunk Shopkeeper): 220 -> 222, CONSCIOUSLY. Two of the three
+// texts are not read by the grammar (a random Demon eating a Shop minion on a Gold meter; a per-card price chance);
+// pinned by packages/sim/src/set2ShopRunesGrubQuarterDrunk.test.ts.
+// 2026-11-14 (owner design Sequencing, Set 2 Epic): 222 -> 223, CONSCIOUSLY. "3 different spells, a copy of the first"
+// is a distinct-id sequence the grammar does not read; pinned by packages/sim/src/runeSequencing.test.ts.
+// 2026-11-23 (Set 3 Undead new-concept runes): 223 -> 229, CONSCIOUSLY. Shallow Graves (a first-buy-per-turn keyword grant),
+// Grave Tithe (a per-combat Rise count paying Gold), Rank and File (a named-card keyword graft), Second Burial ("already Rose"),
+// Night Watch ("double its bonus") and Requiem (an Aura-rise trigger with a per-turn cap) have no grammar shape yet.
+// 2026-11-23 (Set 3 new hybrid runes Gem Whispers, Brewed Whispers, Haunted Hand): 223 -> 224, CONSCIOUSLY. One of the three
+// new texts is not fully read by the grammar; the behaviour is pinned by packages/sim/src/set3HybridRunes1123.test.ts and
+// packages/core/src/combat/set3HybridRunes1123.test.ts.
+// 2026-11-23 (owner Set 3 rune review): 223 -> 224, CONSCIOUSLY. Top Shelf's new top-Tier clause ("At your top Tier, your 2
+// right-most offers are always that Tier") or Summit's fixed turns is a clause the grammar does not read yet.
+// 2026-11-23 (Set 3 new-concept Spirit runes, owner review board): 231 -> 233, CONSCIOUSLY. Bonfire ("Your Reveler
+// bonuses also apply to the minions in your hand") widens another card's audience and Deep Slumber ("gain double stats
+// from every source") is a hand-gain multiplier; the grammar reads neither. Pinned by packages/sim/src/set3NewRunesSpirits.test.ts,
+// packages/sim/src/deepSlumber.test.ts and packages/core/src/combat/set3NewRunesSpirits.test.ts.
+// 2026-11-23 (six Set 2 Epic runes + the Spellmaiden token): 224 -> 229, CONSCIOUSLY. Their rules (a Gold threshold
+// changed on another card, "no Triple Reward when played", a widened Ruby target, the first 3 targeted spells casting
+// twice, spell power multiplied on sale) are engine hooks or modifiers the clause grammar does not read.
+// 2026-11-23 (Huntsman): 238 -> 239, CONSCIOUSLY. "When any minion dies" (either side) has no trigger word in the grammar;
+// the behaviour is pinned by packages/sim/src/wizenedRunes1123.test.ts. Furlboggen's "cast on this" grew the grammar instead.
+// 2026-11-25 (Reflektion): 239 -> 240, CONSCIOUSLY. "it bounces once" has no verb in the grammar (the bounce is a hop, not a cast);
+// R-REFLEKTION-01 and reflektion.test.ts hold it.
+// 2026-11-29 (owner card notes, every set): 240 -> 242, CONSCIOUSLY. Grim's "Improves with Spell Power." is a modifier sentence with
+// no verb in the grammar, and Runic Beetle's second branch grants a quoted ability ("give a friendly Beast Echo: summon a T-Rex
+// Baby with Taunt"), which the clause grammar reads as a second trigger. Both are held by packages/sim/src/cascadesRoster.test.ts
+// (and Grim's printed number by packages/ui/src/grimSpellPowerText.test.ts).
+// 2026-11-29 (Cascades Beasts): 242 -> 248, CONSCIOUSLY. The sweep already read 243 on feat/outskirts-32 before this batch
+// (one over the pin). The five added here: the three Quest minions (b2_hibernator, b2_packmother, b2_silverback: the Quest
+// keyword's "Quest: ... Reward: ..." lines have no grammar yet), b2_beastmaster ("Discover a Tier 6 Beast": an exact-tier
+// Discover behind an Equip header) and rune_griffs_nest ("Griff can be summoned twice per combat": a cap on a named card).
+// All five are held by packages/sim/src/cascadesBeasts.test.ts.
+// 2026-11-29 (Cascades, the other three batches, raised ONCE at integration): 248 -> 275, CONSCIOUSLY. The 27 added:
+//  - 12 Quest minions and one Quest form, 13 objects ("Quest: ... Reward: ..." has no grammar yet): d2_flashover, d2_towncrier, dm_moshmellows,
+//    dm_smallprint, dm_sparky, dw_goldminer, dw_piggy, dw_youngthane, k_rookieminer, n2_stopwatch, n2_timecapsule,
+//    n2_tripleseeker, plus d2_flashover_lit (the form Flashover becomes: "gains that much Attack", a mirrored amount).
+//  - 8 minions with a bespoke clause: d2_spark ("on a random friendly Dragon"), dm_backdraft and dm_hellfiretyrant (a
+//    Demon damaging / a Demon taking damage as the trigger), k_gembastion ("again the next time a Ruby is cast on it"),
+//    k_gemgambler ("roll a die"), k_hothands ("Every 4th Ruby you cast from your hand"), k_lapidary (Rubies in hand become
+//    Special Rubies), n2_grandarchitect (Equipment uses per turn and cost).
+//  - 5 runes: rune_bounty_board ("When you complete a Quest"), rune_loose_change and rune_sleight_of_hand ("Every Nth
+//    Ruby you cast from your hand"), rune_pawn_ticket (a sell-value rider), rune_tool_belt (Equipment uses per turn).
+//  - 1 spell: sp_tuneup (refresh an Equipment charge, next use costs less).
+// Held by packages/sim/src/cascadesDemonsDragons.test.ts, cascadesDwarvesKobolds.test.ts and
+// cascadesNeutrals.test.ts. 275 of 1330 objects is 20.7%, under the 35% hard ceiling below.
+// 275 -> 276 (planner balance 2026-12-01): Great Pot's new sentence "This spell gains double spell power benefits." (the
+// `spellPowerMult` param, R-SPELLPOWER-MULT-01) has no grammar yet; pinned by packages/sim/src/spellPowerAudit.test.ts. The
+// two archived spells left the corpus (1328 objects): 276 of 1328 is 20.8%.
+// 276 -> 277 (owner ruling 2026-12-03, R-VOSS-ARMED-01): Bellringer Voss's new armed text ("if armed, ... then disarm.
+// If not, arm.") has no grammar yet; pinned by packages/sim/src/vossArmed.test.ts. 277 of 1328 is 20.9%.
+// 277 -> 280 (the owner's follow-up ruling, 2026-12-03): the same armed text on Frontdrake, Money Maker and Stonehorn
+// Archivist; pinned by packages/sim/src/vossArmed.test.ts. 280 of 1328 is 21.1%.
+// 280 -> 281 (owner 2026-12-03, Rossler): his power The Light ("Start of turn 4: Choose One ...") has no grammar yet;
+// pinned by packages/sim/src/heroRossler.test.ts.
+// 281 -> 282 (owner 2026-12-03, R-EVOLVE-TEXT-01): dw_vaultguard's Reward no longer restates Vault Lord's Gold-spent
+// sentence (it now reads "Reward: Evolve into Vault Lord."), so its pinned text-promises-absent-effect mismatch left
+// and it joins the other Quest minions as unresolved ("Quest: ... Reward: ..." still has no grammar).
+// 282 -> 283 (owner 2026-12-04, R-GRIFF-ENGRAVED-01): Griff's new text ("**Engraved.** When a friendly Beast dies in
+// combat, summon this from hand. (Once per combat)") has no grammar yet; pinned by packages/sim/src/griffEngraved.test.ts.
+// 283 -> 284 (owner 2026-12-06, R-ECHOKW-01): Wolvie now reads "give a friendly non-Wolvie Beast Rise"; the
+// "non-<card>" target filter has no grammar yet; pinned by packages/sim/src/wolvieNoChain.test.ts.
+// 284 -> 285 (owner 2026-12-06, R-RECALLER-SECONDDRAFT-01): Second Draft now reads "... to your hand (except for
+// Recaller)"; the card-exclusion clause has no grammar yet; pinned by packages/sim/src/ownerFixes0807b.test.ts.
+// 285 -> 287 (owner 2026-12-15): new Cascades content whose text the grammar does not parse yet. Each new card alone
+// stayed inside the cap; White Belt Walter, Gilligan, Again! and Questie together reach 287.
+const UNRESOLVED_CAP = 287;
 /** Collapse floor: the parser fully consuming fewer objects than this means a grammar regression. */
 const PARSED_FLOOR = 900;
 /** The HARD ceiling (2026-09-11): the unresolved share of active objects may never reach this fraction again. A
@@ -517,11 +599,11 @@ describe('grammar families (2026-09-11) — sabotage: each new comparator convic
   // (The Gem Gorger / Cavern Fiend `rubyCast` text case was retired 2026-10-10 with the card: archived, it holds no
   // active contract, and no active card says "you cast N spells" over `rubyCast` any more.)
 
-  it('the Brood draft-contract gap reproduces when its curated gild shape is doctored back to ×2', () => {
+  it('Brood Matron (reworked 2026-11-20): Avenge (2) reads clean, and a doctored threshold convicts', () => {
     const brood = one('brood');
-    expect(brood.gildedDelta?.kind).toBe('reshape');
+    expect(brood.gildedDelta?.kind).toBe('multiply');
     expect(taxonomiesOf(brood)).toEqual([]);
-    expect(taxonomiesOf({ ...brood, gildedDelta: { kind: 'multiply', factor: 2, description: 'DOCTORED — the extractor\'s old guess' } })).toContain('wrong-gilded-amount');
+    expect(taxonomiesOf({ ...brood, triggers: [{ event: 'avenge', phase: 'combat', threshold: 3 }] })).toContain('wrong-threshold');
   });
 });
 
@@ -585,7 +667,7 @@ describe('the Aura vocabulary — LG-SCOPE-01', () => {
   it('the rewritten cards kept their exact magnitudes (wording only — zero mechanical change)', () => {
     // The 2026-08-28 rebrand carriers, with the numbers they printed before it.
     const magnitudes: Record<string, number[]> = {
-      kennel: [2, 4] /* owner balance 2026-10-10: +2 Attack; 2026-11-06: Avenge (4) (balance changes, not the rebrand) */, grim: [8, 8] /* owner ruling 2026-09-28 (R-AURA-03): flat "+8/+8 this combat", replacing the 2026-09-24 per-Echo tally */, trophystalker: [5, 5, 5, 5],
+      kennel: [1, 3, 1] /* owner rework 2026-11-14 (R-KENNEL-01): +1 Attack, Avenge (3) since 2026-11-25, improve by +1 Attack (a rework, not the rebrand) */, grim: [6, 5] /* owner balance 2026-12-15: +6/+5 (was +8/+8). Before that: owner ruling 2026-09-28 (R-AURA-03): flat "+8/+8 this combat", replacing the 2026-09-24 per-Echo tally */, trophystalker: [5, 5, 5, 5],
       deathswarmer: [1], forsakenweaver: [4], lanternofsouls: [5], // Lantern +3 → +5 on 2026-09-14 (owner buff, not the rebrand)
       scrapherald: [2, 2], chorusengine: [4, 4, 2], b2_armadiyo: [2, 4],
       rune_summoning: [3, 3] /* owner balance 2026-10-07: +2/+2 → +3/+3 (a buff, not the rebrand) */, rune_cinder_ledger: [3, 6, 6],

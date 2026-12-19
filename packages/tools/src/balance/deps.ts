@@ -2,7 +2,7 @@
  * BALANCE BOT B5 — the one place the tools-side balance code names its engine imports, so the sim's public
  * surface (and the `@game/sim/balance/*` subpath the contract lives under) is crossed in exactly one file.
  */
-export { CARD_INDEX, RUNE_INDEX, RUNES, EPIC_RUNES, SETS, poolFor } from '@game/content';
+export { CARD_INDEX, RUNE_INDEX, RUNES, EPIC_RUNES, SETS, poolFor, runeOfferedIn, type SetId } from '@game/content';
 export { HEROES, playableHeroes, registerOpponents, type BoardSnapshot } from '@game/sim';
 export type {
   AcceptedActionEvent, BalanceRecorder, EffectEvent, ExperimentIdentity, ExperimentManifest, LobbyRecord, RoundRecord, RunRecord, SeatPilot,

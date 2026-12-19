@@ -46,21 +46,21 @@ describe('detectLiteArt: who is a phone', () => {
 });
 
 describe('variant selection', () => {
-  const manifest: PhoneArtManifest = { dir: 'm1', assets: ['art/minions/whelp.webp'], public: ['frames/oval-beast.webp', 'playingboard.webp'] };
+  const manifest: PhoneArtManifest = { dir: 'm1', assets: ['art/minions/whelp.webp'], public: ['frames/minion/silver-beast.webp', 'playingboard.webp'] };
   const url = 'https://x.test/game/assets/whelp-AbC123.webp';
 
   it('a phone gets the copy one folder down, only for a file the build copied', () => {
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, true, manifest)).toBe('https://x.test/game/assets/m1/whelp-AbC123.webp');
     expect(phoneAssetUrl('./art/minions/pup.webp', 'https://x.test/assets/pup-1.webp', true, manifest)).toBe('https://x.test/assets/pup-1.webp');
-    expect(phonePublicUrl('frames/oval-beast.webp', './', true, manifest)).toBe('./m1/frames/oval-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', './', true, manifest)).toBe('./m1/frames/minion/silver-beast.webp');
     expect(phonePublicUrl('frames/title-logo.png', './', true, manifest)).toBe('./frames/title-logo.png');
   });
 
   it('desktop, or a build without copies, always gets the original', () => {
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, false, manifest)).toBe(url);
     expect(phoneAssetUrl('./art/minions/whelp.webp', url, true, null)).toBe(url);
-    expect(phonePublicUrl('frames/oval-beast.webp', '/', false, manifest)).toBe('/frames/oval-beast.webp');
-    expect(phonePublicUrl('frames/oval-beast.webp', '/', true, null)).toBe('/frames/oval-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', '/', false, manifest)).toBe('/frames/minion/silver-beast.webp');
+    expect(phonePublicUrl('frames/minion/silver-beast.webp', '/', true, null)).toBe('/frames/minion/silver-beast.webp');
   });
 
   it('glob keys normalise to the path under packages/ui/src; data: urls are never rewritten', () => {
@@ -71,7 +71,7 @@ describe('variant selection', () => {
 
   it('public caps: boards 1920, card frames 512; the title logo, Compendium frame and ranked gate get none', () => {
     expect(phonePublicCap('playingboard.webp')).toBe(1920);
-    expect(phonePublicCap('frames/oval-beast.webp')).toBe(512);
+    expect(phonePublicCap('frames/minion/silver-beast.webp')).toBe(512);
     expect(phonePublicCap('frames/title-logo.png')).toBeNull();
     expect(phonePublicCap('frames/compendium-frame.webp')).toBeNull();
     expect(phonePublicCap('frames/ranked-gate-crystal.webp')).toBeNull();
@@ -87,11 +87,13 @@ describe('variant selection', () => {
     expect(phonePublicCap('collection/other.webp')).toBeNull();
   });
 
-  it('the DOM chest picture loads through publicArt (the phone copy); only the Pixi theatre keeps the originals', () => {
+  it('the DOM chest picture loads through publicArt (the phone copy); only the Pixi theatre keeps the originals, and not in the phone app', () => {
     const pic = readFileSync(join(__dirname, 'progression', 'ChestPicture.tsx'), 'utf8');
     expect(pic).toContain('chestPictureUrl(art.bodyUrl)');
     expect(pic).toContain('chestPictureUrl(art.lidUrl)');
     expect(pic).not.toMatch(/chestArtUrl|BASE_URL/);
+    const theatre = readFileSync(join(__dirname, 'progression', 'crateFx', 'chestArt.ts'), 'utf8');
+    expect(theatre).toContain('isMobileShell() ? publicArt(rel)');
   });
 });
 
@@ -99,8 +101,9 @@ describe('every public frame / button image in UI code goes through publicArt()'
   // A raw `${BASE_URL}frames/...` would load the original on a phone while the preloader fetched the phone copy:
   // two downloads, and the big one decoded. Only files that never get a copy may stay raw.
   const SRC = __dirname;
-  // Title logo, ranked gate and the cosmetic card plates (frames/plates/, not in the preload list): no phone copy.
-  const ALLOWED = new Set(['AscentLogo.tsx', 'rankedGate/RankedGate.tsx', 'cardPlate/cardPlateLook.ts']);
+  // In the phone app it is worse: the original is not there at all (R-MOBILE-ART-01; card plates vanished, 2026-12-17).
+  // Title logo and ranked gate: no phone copy. glassEdge reads its picture only under a DEV look, and dev has no copies.
+  const ALLOWED = new Set(['AscentLogo.tsx', 'rankedGate/RankedGate.tsx', 'glassEdge.ts']);
   const walk = (d: string, out: string[] = []): string[] => {
     for (const f of readdirSync(d)) {
       const p = join(d, f);
@@ -115,9 +118,19 @@ describe('every public frame / button image in UI code goes through publicArt()'
     for (const f of walk(SRC)) {
       const rel = relative(SRC, f).split('\\').join('/');
       if (ALLOWED.has(rel) || rel === 'phoneArt.ts') continue;
-      const t = readFileSync(f, 'utf8');
-      if (/BASE_URL\}frames\//.test(t) || /BASE\}frames\//.test(t)) bad.push(rel);
+      const t = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+      if (/(?:BASE_URL|BASE)(?:\}| \+ ')(?:frames|collection|backdrops)\//.test(t)) bad.push(rel);
+      for (const m of t.matchAll(/publicAsset(?:Css)?Url\('([^']+)'\)/g)) if (phonePublicCap(m[1]!)) bad.push(`${rel}: ${m[1]}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('the equippable card plates ask for the phone copy where there is one (Beach and Simple Glass wear a big interior)', () => {
+    const t = readFileSync(join(SRC, 'cardPlate', 'cardPlateLook.ts'), 'utf8');
+    expect(t).toContain('publicArt(`${PLATE_DIR}${name}.webp`)');
+    expect(t).not.toContain('BASE_URL');
+    const copies: PhoneArtManifest = { dir: 'm1', assets: [], public: ['frames/plates/interiors/water.webp'] };
+    expect(phonePublicUrl('frames/plates/interiors/water.webp', './', true, copies)).toBe('./m1/frames/plates/interiors/water.webp');
+    expect(phonePublicUrl('frames/plates/interiors/brown.webp', './', true, copies)).toBe('./frames/plates/interiors/brown.webp');
   });
 });

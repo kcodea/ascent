@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AncientId } from '@game/sim';
+import { ANCIENT_IDS, type AncientId } from '@game/sim';
 
 /**
  * The Ancients' PRESENTATION bus (proof of concept 2026-09-25). Three pieces of UI take part in one orchestrated
@@ -37,9 +37,17 @@ export function useRingSettledSeq(): number {
 export type AwakenStage = 'idle' | 'omen' | 'eruption' | 'title' | 'reveal' | 'settled' | 'closing';
 let stage: { stage: AwakenStage; seq: number } = { stage: 'idle', seq: 0 };
 let skipSeq = 0;
-/** A tuner demo of the awakening. `hero` plays it in that hero's theme (and power art) instead of the run hero's;
- *  `style` previews another bloom style on that hero. */
-export interface GateDemo { seq: number; mode: 'full' | 'reveal'; hero?: string; style?: string }
+/** A tuner demo of the awakening. `hero` plays it in that hero's colours instead of the run hero's. */
+export interface GateDemo { seq: number; mode: 'full' | 'reveal'; hero?: string; offer: AncientId[] }
+/** A tuner demo's offer: a fresh random three each time (owner 2026-11-19: "the preview only ever shows the same three
+ *  ancients being selected. can we randomize the three"), kept in the Ancients' own left-to-right order. Presentation
+ *  only: a demo never touches run state, so `Math.random` is fine here. */
+export function randomDemoOffer(count = 3): AncientId[] {
+  const pool = [...ANCIENT_IDS];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j]!, pool[i]!]; }
+  const picked = new Set(pool.slice(0, count));
+  return ANCIENT_IDS.filter((id) => picked.has(id));
+}
 let gateDemo: GateDemo | null = null;
 let gateDemoSeq = 0;
 export function setAwakenStage(next: AwakenStage, seq: number): void {
@@ -53,8 +61,8 @@ export function useAwakenStage(): { stage: AwakenStage; seq: number } {
 }
 export function requestSkip(): void { skipSeq++; emit(); }
 export function useSkipSeq(): number { return useSyncExternalStore(subscribe, () => skipSeq, () => skipSeq); }
-export function playGateDemo(mode: 'full' | 'reveal' = 'full', hero?: string, style?: string): void {
-  gateDemo = { seq: ++gateDemoSeq, mode, ...(hero ? { hero } : {}), ...(style ? { style } : {}) };
+export function playGateDemo(mode: 'full' | 'reveal' = 'full', hero?: string): void {
+  gateDemo = { seq: ++gateDemoSeq, mode, ...(hero ? { hero } : {}), offer: randomDemoOffer() };
   emit();
 }
 export function useGateDemo(): GateDemo | null {
@@ -102,4 +110,26 @@ export function prefersReducedMotion(): boolean {
 // DEV only: a console / headless-capture handle to replay the awakening without refilling the meter.
 if (import.meta.env?.DEV && typeof window !== 'undefined') {
   (window as unknown as { __ancients?: unknown }).__ancients = { playGateDemo };
+}
+
+/** A WATCH SCREEN's run: `spectatorRunOf` (versus/spectate.ts) names it `spectate:<game>:<seat>`, live lobby and Versus. */
+export function isWatchScreenRun(run: { runId?: string }): boolean {
+  return typeof run.runId === 'string' && run.runId.startsWith('spectate:');
+}
+
+/**
+ * HOW THE AWAKENING OPENS ON THIS SCREEN (R-SPECTATE-ANCIENT-01, owner report 2026-12-02: "hopping into spectate during
+ * an ancient selection got caught here until the player picked an ancient"). The player's awakening is a chain of
+ * LOCAL beats (the meter sweeps to full, the ring flashes, `markRingSettled`, then the omen, the eruption and the
+ * panels, and only then the choice), and the Shop row steps back the moment it starts. A spectator who joins while the
+ * choice is already open saw none of it, so their screen goes straight to the choice, as every other open decision
+ * (a Discover, a Quest pick, a hero-power pick) shows to the stands at once.
+ *  · `reveal`: open at the choice now. A watch screen whose first look at this offer found it already open.
+ *  · `full`:   the whole awakening, once the ring has settled (the player, and a spectator who watched it awaken).
+ *  · `wait`:   not yet (the ring is still filling).
+ * Pure; `joinedOpenSeq` is the offer that was already open when this screen first showed the run (null: none was).
+ */
+export function awakeningEntry(a: { watching: boolean; offerSeq: number; joinedOpenSeq: number | null; ringSettled: number }): 'reveal' | 'full' | 'wait' {
+  if (a.watching && a.joinedOpenSeq === a.offerSeq) return 'reveal';
+  return a.ringSettled >= a.offerSeq ? 'full' : 'wait';
 }

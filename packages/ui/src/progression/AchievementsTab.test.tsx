@@ -35,18 +35,33 @@ describe('the view model', () => {
 
   it('every achievement shows (with its reward); categories and Set 2 tribe groups in order', () => {
     const v = achievementView(base);
-    expect(v.total).toBe(ACHIEVEMENTS.length);
-    expect(v.categories.map((c) => c.label)).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Combat', 'Milestones', 'Collection']);
+    // a RETIRED def (the MMR ladder's demotion escapes, 2026-11-28) shows only to a player who completed it
+    expect(v.total).toBe(ACHIEVEMENTS.filter((a) => !a.retired).length);
+    expect(achievementView({ ...base, completions: [...base.completions, { id: 'ranked.demotion_escape', completedAt: null }] }).total).toBe(v.total + 1);
+    expect(v.categories.map((c) => c.label)).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Tribes', 'Combat', 'Milestones', 'Collection', 'Secrets']);
     expect(v.categories.find((c) => c.id === 'set2')!.groups.map((g) => g.label)).toEqual(['Kobolds', 'Dwarves', 'Dragons', 'Beasts', 'Demons', 'Cross-tribe', 'Runes']);
     // 42 heroes (six tiers each since 2026-10-03; 36 until the 2026-10-15 re-enables) after the account-wide "All heroes" group
     const heroes = v.categories.find((c) => c.id === 'heroes')!.groups;
-    expect(heroes).toHaveLength(43);
+    expect(heroes).toHaveLength(45); // + Cindara 2026-12-05
     expect(heroes[0]!.label).toBe('All heroes');
     expect(heroes.slice(1).every((g) => g.tiles.length === 6)).toBe(true);
-    expect(v.categories.find((c) => c.id === 'combat')!.total).toBe(36);
-    expect(v.categories.find((c) => c.id === 'milestones')!.total).toBe(34);
+    expect(v.categories.find((c) => c.id === 'combat')!.total).toBe(43);
+    expect(v.categories.find((c) => c.id === 'tribes')!.groups.map((g) => g.label)).toEqual(['Dwarves', 'Demons', 'Spirits', 'Dragons', 'Beasts', 'Undead', 'Kobolds', 'Celestials']);
+    expect(v.categories.find((c) => c.id === 'milestones')!.total).toBe(33); // 34 less the retired ranked.demotion_escapes_10
     expect(v.done).toBe(1);
     expect(v.xpEarned).toBe(25);
+  });
+
+  it('the secret titles (owner 2026-11-20): one Secrets category, every tile concealed (no bar) until earned, then shown with its title', () => {
+    const secrets = (v: ReturnType<typeof achievementView>) => v.categories.find((c) => c.id === 'secret')!;
+    const hidden = secrets(achievementView({ ...base, progress: { 'secret.window_shopper': 20 } }));
+    expect(hidden.total).toBe(91);
+    expect(hidden.groups.flatMap((g) => g.tiles).every((t) => t.concealed && t.progress === null)).toBe(true);
+    const earned = secrets(achievementView({ ...base, completions: [...base.completions, { id: 'secret.window_shopper', completedAt: '2026-11-20T10:00:00Z' }] }));
+    const tile = earned.groups.flatMap((g) => g.tiles).find((t) => t.def.id === 'secret.window_shopper')!;
+    expect(tile).toMatchObject({ concealed: false, completed: true });
+    expect(tile.def).toMatchObject({ name: 'Window Shopper', requirement: 'Refresh the Shop 40 times in one turn.', rewards: { xp: 400, titleId: 'title_secret_window_shopper' } });
+    expect(earned.done).toBe(1);
   });
 
   it('progress only on the owner page, only for counting achievements, clamped to the target', () => {
@@ -99,8 +114,8 @@ describe('the rendered tab', () => {
   it('own page: the Career category first, name + requirement + reward on every tile, the date on a completed one, a progress bar', async () => {
     ui = mount(<AchievementsTab userId="me" own ownerName="Kev" />);
     await flush();
-    expect(all('.ach-cat-name')).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Combat', 'Milestones', 'Collection']);
-    expect(all('.ach-cat-count')[0]).toBe('1 / 17');
+    expect(all('.ach-cat-name')).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Tribes', 'Combat', 'Milestones', 'Collection', 'Secrets']);
+    expect(all('.ach-cat-count')[0]).toBe('1 / 19');
     const first = ui.container.querySelector('.ach-tile.done')!;
     expect(first.querySelector('.ach-tile-name')!.textContent).toBe('First Steps');
     expect(first.querySelector('.ach-tile-xp')!.textContent).toBe('+25 XP');
@@ -152,6 +167,25 @@ describe('the rendered tab', () => {
     click(button('Retry'));
     await flush();
     expect(ui.container.querySelectorAll('.ach-tile').length).toBeGreaterThan(0);
+  });
+
+  it('the party home shell: the Collection layout (rail, album, detail), and picking a tile shows it on the right (owner 2026-11-06)', async () => {
+    ui = mount(<AchievementsTab userId="shell-me" own ownerName="Kev" shell />);
+    await flush();
+    await flush();
+    expect(ui.container.querySelector('.pha.phc-body')).not.toBeNull();
+    expect(all('.phc-cat .phk-rowtitle')).toEqual(['Career', 'Ranked', 'Heroes', 'Economy and Build', 'Mechanics', 'Runes', 'Set 2', 'Tribes', 'Combat', 'Milestones', 'Collection', 'Secrets']);
+    expect(all('.pha-titlerow .phk-tab')[0]).toMatch(/^All 19$/);
+    // The first tile is picked by default; picking First Steps (completed) shows its date.
+    expect(ui.container.querySelector('.phc-side .phc-name h2')!.textContent).toBe(all('.pha-tile .phc-tile-name')[0]);
+    click([...ui.container.querySelectorAll('.pha-tile')].find((t) => t.querySelector('.phc-tile-name')?.textContent === 'First Steps'));
+    expect(ui.container.querySelector('.phc-side .phc-name h2')!.textContent).toBe('First Steps');
+    expect(ui.container.querySelector('.phc-side .pha-done')!.textContent).toMatch(/^Completed Sep 2[78], 2026$/);
+    const tenGames = [...ui.container.querySelectorAll('.pha-tile')].find((t) => t.textContent?.includes('3 / 10'))!;
+    click(tenGames);
+    expect(ui.container.querySelector('.phc-side .pha-req')!.textContent).toBe('Complete 10 games.');
+    expect(ui.container.querySelector('.phc-side .pha-prognum')!.textContent).toBe('3 / 10');
+    expect(ui.container.querySelectorAll('[title]')).toHaveLength(0);
   });
 
   it('no native tooltips and no em dashes in the tab', async () => {

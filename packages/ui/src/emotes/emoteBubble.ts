@@ -24,10 +24,12 @@
  * `MAX_LIVE` bubbles show at once, and at most `MAX_WATCH_LIVE` of them from spectators.
  */
 import { emoteOf } from '@game/progression';
-import { phoneLayoutOn, screenScale, stageHost, stageViewport, toStage } from '../stage';
+import { phoneLayoutOn, screenScale, stageHost, stageViewport, toStage, yToStage, xToStage } from '../stage';
 import { useGame } from '../store';
 import { EMOTE_ASPECT, emoteSrc } from './emoteArt';
 import { PLAYER_SEAT } from './emoteRuntime';
+import { cosmeticShown } from '../cosmetics/cosmeticVisibility';
+import { useSpectate } from '../versus/spectate';
 
 const POP_MS = 220;
 const HOLD_MS = 2600;
@@ -186,7 +188,7 @@ export function setEmoteFoe(seatId: string | null): void { currentFoe = seatId; 
 const DOCK_OBSTACLES = '.lobbyrail.lrv-docked .lobbyseat[data-seat], .lobbyrailhead.lrv-docked, .rfbwrap, .etb-base, .goldpill';
 
 /** A portrait rect (screen px) in stage px. */
-const stageRect = (r: DOMRect): PortraitRect => ({ left: toStage(r.left), top: toStage(r.top), width: toStage(r.width), height: toStage(r.height) });
+const stageRect = (r: DOMRect): PortraitRect => ({ left: xToStage(r.left), top: yToStage(r.top), width: toStage(r.width), height: toStage(r.height) });
 /** The fit for this screen (a phone draws every bubble a little larger). */
 const fit = (r: DOMRect, surface: BubbleSurface, side: 'right' | 'left'): BubblePlacement =>
   fitToPortrait(stageRect(r), surface, side, phoneLayoutOn() ? PHONE_BUBBLE_SCALE : 1);
@@ -210,7 +212,7 @@ export function placementFor(seat: string): BubblePlacement | null {
     // the end comes from the row's left edge and the slice's width, neither of which the slide moves.
     const slice = plate?.querySelector('.vsslice')?.getBoundingClientRect();
     const placed = fit(r, 'watch', 'right');
-    return slice && slice.width ? { ...placed, x: toStage(r.left + slice.width) + 8 } : placed;
+    return slice && slice.width ? { ...placed, x: xToStage(r.left + slice.width) + 8 } : placed;
   }
   if (seat === PLAYER_SEAT) {
     const r = document.querySelector('.statusbar .hero .f')?.getBoundingClientRect();
@@ -260,6 +262,9 @@ const now = (): number => Date.now();
  */
 export function showEmoteBubble(seat: string, emoteId: string): boolean {
   if (typeof document === 'undefined' || !emoteOf(emoteId)) return false;
+  // The Settings "Player emotes" switch (R-SETTINGS-COSMETICS-01): off hides every player's bubble but my own. While I
+  // spectate, the screen's own seat is the watched player, so it hides too. Spectators' emotes have their own switch.
+  if (!isWatcher(seat) && !cosmeticShown('emote') && (seat !== PLAYER_SEAT || useSpectate.getState().active)) return false;
   const src = emoteSrc(emoteId);
   const at = src ? placementFor(seat) : null;
   if (!src || !at) return false;

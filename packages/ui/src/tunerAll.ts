@@ -32,9 +32,10 @@ import { SPEC as CardPlateEditorSpec } from './CardPlateEditorTuner';
 import { SPEC as BackgroundSpec } from './BackgroundTuner';
 import { SPEC as CardTextSpec } from './CardTextTuner';
 import { SPEC as CrystalFuseSpec } from './CrystalFuseTuner';
+import { SPEC as GateEnterSpec } from './rankedGate/gateEnterConfig';
 import { SPEC as HeroCeremonySpec } from './HeroCeremonyTuner';
 import { SPEC as CleaveFxSpec } from './CleaveFxTuner';
-import { SPEC as ConsumeFxSpec } from './ConsumeFxTuner';
+import { SPEC as HitClatterSpec } from './HitClatterTuner';
 import { SPEC as CritFxSpec } from './CritFxTuner';
 import { SPEC as DiceRollSpec } from './DiceRollTuner';
 import { SPEC as DragSpec } from './DragTuner';
@@ -81,23 +82,38 @@ import { SPEC as HeroBeastSpec } from './HeroBeastTuner';
 import { SPEC as HeroBananaSpec } from './HeroBananaTuner';
 import { SPEC as HeroBleedSpec } from './HeroBleedTuner';
 import { SPEC as HeroCardsSpec } from './HeroCardsTuner';
+import { SPEC as HeroChessSpec } from './HeroChessTuner';
 import { SPEC as HeroStormSpec } from './HeroStormTuner';
+import { SPEC as HeroFireworksSpec } from './HeroFireworksTuner';
 import { SPEC as HeroCoinSpec } from './HeroCoinTuner';
 import { SPEC as HeroBoomerangSpec } from './HeroBoomerangTuner';
 import { SPEC as HeroBubbleSpec } from './HeroBubbleTuner';
 import { SPEC as HeroBackstabSpec } from './HeroBackstabTuner';
 import { SPEC as HeroBasketballSpec } from './HeroBasketballTuner';
 import { SPEC as HeroBaseballSpec } from './HeroBaseballTuner';
+import { SPEC as HeroComboSpec } from './HeroComboTuner';
+import { SPEC as HeroWrestleSpec } from './HeroWrestleTuner';
 import { SPEC as HeroSoccerSpec } from './HeroSoccerTuner';
+import { SPEC as HeroPongSpec } from './HeroPongTuner';
+import { SPEC as HeroVoidSpec } from './HeroVoidTuner';
+import { SPEC as HeroHorizonSpec } from './HeroHorizonTuner';
+import { SPEC as HeroLodeSpec } from './HeroLodeTuner';
+import { SPEC as HeroPrismSpec } from './HeroPrismTuner';
+import { SPEC as HeroSonicSpec } from './HeroSonicTuner';
+import { SPEC as HeroInkSpec } from './HeroInkTuner';
 import { SPEC as HeroStitchSpec } from './HeroStitchTuner';
+import { SPEC as HeroReapingSpec } from './HeroReapingTuner';
 import { SPEC as HeroBulletTimeSpec } from './HeroBulletTimeTuner';
+import { SPEC as HeroStarsSpec } from './HeroStarsTuner';
+import { SPEC as HeroGlassSpec } from './HeroGlassTuner';
+import { SPEC as HeroFoldSpec } from './HeroFoldTuner';
+import { SPEC as HeroWarhostSpec } from './HeroWarhostTuner';
 import { SPEC as LoadScreenSpec } from './LoadScreenTuner';
 import { SPEC as LungeSpec } from './LungeTuner';
 import { SPEC as PlateCoalesceSpec } from './PlateCoalesceTuner';
 import { SPEC as PlateDissolveSpec } from './PlateDissolveTuner';
 import { SPEC as HandSummonSpec } from './HandSummonTuner';
 import { SPEC as DuosPassSpec } from './versus/DuosPassTuner';
-import { SPEC as QuestTendrilSpec } from './QuestTendrilTuner';
 import { SPEC as RefreshSpec } from './RefreshTuner';
 import { SPEC as RubyPowerFxSpec } from './RubyPowerFxTuner';
 import { SPEC as RuneforgeLookSpec } from './RuneforgeLookTuner';
@@ -139,9 +155,10 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   BackgroundSpec,
   CardTextSpec,
   CrystalFuseSpec,
+  GateEnterSpec,
   HeroCeremonySpec,
   CleaveFxSpec,
-  ConsumeFxSpec,
+  HitClatterSpec,
   CritFxSpec,
   DragSpec,
   EndTurnSpec,
@@ -187,23 +204,38 @@ export const ALL_TUNER_SPECS: TunerSpec<never>[] = [
   HeroBananaSpec,
   HeroBleedSpec,
   HeroCardsSpec,
+  HeroChessSpec,
   HeroStormSpec,
+  HeroFireworksSpec,
   HeroCoinSpec,
   HeroBoomerangSpec,
   HeroBubbleSpec,
   HeroBackstabSpec,
   HeroBasketballSpec,
   HeroBaseballSpec,
+  HeroComboSpec,
+  HeroWrestleSpec,
   HeroSoccerSpec,
+  HeroPongSpec,
+  HeroVoidSpec,
+  HeroHorizonSpec,
+  HeroLodeSpec,
+  HeroPrismSpec,
+  HeroSonicSpec,
+  HeroInkSpec,
   HeroStitchSpec,
+  HeroReapingSpec,
   HeroBulletTimeSpec,
+  HeroStarsSpec,
+  HeroGlassSpec,
+  HeroFoldSpec,
+  HeroWarhostSpec,
   LoadScreenSpec,
   LungeSpec,
   PlateCoalesceSpec,
   PlateDissolveSpec,
   HandSummonSpec,
   DuosPassSpec,
-  QuestTendrilSpec,
   RefreshSpec,
   RubyPowerFxSpec,
   RuneforgeLookSpec,

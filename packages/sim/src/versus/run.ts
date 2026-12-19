@@ -25,6 +25,8 @@ import type { VersusGroupSeat } from './group';
 import { normalizeVersusOptions, versusModeIsDuos, versusOptionsRift, type VersusRoomOptions } from './options';
 import { versusDuosStartingVitals } from './vitals';
 import { snapshotBoard } from '../snapshot';
+import { ancientOfferOpen, enableAncients, type AncientMeterTuning } from '../ancients';
+import { heroHasAncientPairings, releaseAncients } from '../ancientsRelease';
 import type { VersusSeatScout } from '../lobby/runLobby';
 
 /**
@@ -37,6 +39,14 @@ import type { VersusSeatScout } from '../lobby/runLobby';
  * both heroes' Armor, R-DUOS-HEALTH-01); every settled fight lands the resolver's numbers on it either way.
  * The opening shop is Tier 1 and reads no rift, so pinning after `createRun` draws the same shop a Rift run would.
  * No options (or the defaults) = today's run, byte for byte.
+ *
+ * ANCIENTS (R-ANCIENTS-RELEASE-01, owner 2026-11-16: "When on, they're live everywhere"): every Versus run (1v1, group,
+ * Duos, Ranked Duos) reads the Ancients RELEASE SWITCH here, at creation, and pins it on the run (`releaseAncients`),
+ * exactly as a lobby run does. It is not a room option and not on the wire: each seat's run carries its own meter, and
+ * the Ancient's combat half rides the parked side's `questMods`, which the resolver already reads per side.
+ * `dev.ancients` is the DEV / bench seam that remains (`versusDevAncients`): it forces Ancients on with a custom meter
+ * (a quick check awakens on the first Refresh with `cost: 1`), whatever the switch says. `dev.ancients === false`
+ * forces them off (tests).
  */
 export function createVersusRun(
   runSeed: number,
@@ -44,6 +54,7 @@ export function createVersusRun(
   setId: SetId,
   options?: VersusRoomOptions | null,
   duosMateHeroId?: string | null,
+  dev?: { ancients?: Partial<AncientMeterTuning> | boolean } | null,
 ): RunState {
   const opts = normalizeVersusOptions(options);
   // VERSUS DUOS (R-DUOS-PASS-01): a Duos seat's run can pass cards to its teammate. RANKED DUOS passes the same way
@@ -65,7 +76,8 @@ export function createVersusRun(
     run.armor = team.armor;
     run.maxArmor = team.armor;
   }
-  return run;
+  if (dev?.ancients && heroHasAncientPairings(heroId)) return enableAncients(run, dev.ancients === true ? undefined : dev.ancients);
+  return releaseAncients(run, dev?.ancients === false ? false : undefined);
 }
 
 /** The seat's three heroes: a seeded shuffle of the heroes this run's tribes allow. Since 2026-10-31 the ROOM deals
@@ -113,6 +125,10 @@ export function legalModalAnswers(s: RunState): Action[] {
     if (out.length === 0) keep({ type: 'skipRuneforge' }); // nothing affordable: skipping is the only legal move
   } else if (s.scoutedNextOpponent?.length) {
     keep({ type: 'closeScout' });
+  } else if (ancientOfferOpen(s)) {
+    // ANCIENTS (R-ANCDUOS-01; only a run with Ancients on ever has an offer): the awakening offer pauses the Shop and
+    // refuses End Turn, so a timeout answers it like every other open decision (ruling 7: a random legal pick).
+    for (const id of s.ancients?.offer ?? []) keep({ type: 'pickAncient', id });
   }
   return out;
 }
@@ -124,7 +140,7 @@ export function legalModalAnswers(s: RunState): Action[] {
  */
 export function versusAutoResolve(run: RunState, rng: Rng): RunState {
   let s = run;
-  for (let guard = 0; guard < 64 && modalOpen(s); guard++) {
+  for (let guard = 0; guard < 64 && (modalOpen(s) || ancientOfferOpen(s)); guard++) {
     const answers = legalModalAnswers(s);
     const pick: Action = answers.length ? answers[Math.floor(rng.next() * answers.length)]! : { type: 'cancelChoice' };
     const next = reduce(s, pick);

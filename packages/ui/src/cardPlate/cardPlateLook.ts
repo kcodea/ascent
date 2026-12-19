@@ -17,6 +17,8 @@
  */
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { cardPlateOf, type RunCosmeticSnapshot } from '@game/progression';
+import { cosmeticShown } from '../cosmetics/cosmeticVisibility';
+import { publicArt } from '../phoneArt';
 import type { BoxBlend } from '../cardTextConfig';
 import plateTuning from './plate-tuning.json';
 
@@ -79,7 +81,12 @@ export interface CardPlateLook {
   thumb: string;
 }
 
-const PLATE_DIR = `${import.meta.env.BASE_URL}frames/plates/`;
+/** Its own constant on purpose: apps/web/publicArt.ts collects every literal picture path for the LOADING SCREEN, and the
+ *  ~250 plates must stay out of it (publicArt.test.ts). */
+const PLATE_DIR = 'frames/plates/';
+/** A plate file's address. Through `publicArt`: a large interior has a phone copy, and the phone app ships ONLY the copy
+ *  (R-MOBILE-ART-01), so a full-size address there is a picture that does not exist. */
+const plateFile = (name: string): string => publicArt(`${PLATE_DIR}${name}.webp`);
 
 /** The shared interiors a layered plate can sit on (`frames/plates/interiors/<name>.webp`). Brown is the default. */
 export const PLATE_INTERIORS = ['brown', 'dark', 'magma', 'water', 'simpleblack', 'darkbrown', 'grey', 'mystic', 'roundmagic', 'silvermagic', 'wartorn', 'frosted'] as const;
@@ -279,6 +286,37 @@ const SETTINGS: Readonly<Record<string, LookSettings>> = {
   plate_tattle: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.047, interiorSy: 1.025, interiorY: 0.0009, darken: false },
   plate_trichalice: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.004, interiorSx: 1.055, interiorSy: 1.026, interiorY: -0.0028, darken: false },
   plate_gjally: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.051, interiorSy: 1.026, interiorY: -0.0019, darken: false },
+  // Card plates batch 8 (owner 2026-11-12): the 8 Bit set on Dark, no darkening. Standard template; the openings are 3% to 6%
+  // narrower than Galaxy's, and frameX centres each where Galaxy's sits.
+  plate_8_bit_storm: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.028, interiorSy: 0.991, interiorY: 0.0188, darken: false },
+  plate_8_bit_flame: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.013, interiorSx: 1.018, interiorSy: 0.982, interiorY: 0.0253, darken: false },
+  plate_8_bit_void: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.012, interiorSx: 1.011, interiorSy: 0.993, interiorY: 0.0225, darken: false },
+  plate_8_bit_arcane: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.007, interiorSx: 1.011, interiorSy: 0.987, interiorY: 0.0169, darken: false },
+  plate_8_bit_earth: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.017, interiorSx: 1.026, interiorSy: 1.006, interiorY: 0.0281, darken: false },
+  plate_8_bit_frost: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.004, interiorSy: 0.992, interiorY: 0.0328, darken: false },
+  plate_8_bit_standard: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.009, interiorSx: 1.026, interiorSy: 0.999, interiorY: 0.0169, darken: false },
+  // Card plates batch 9 (owner 2026-11-29): the build script's fit, frameX centring each opening where Galaxy's sits. Brown
+  // becomes Dark Brown with no darkening (owner 2026-10-18); Magma keeps Magma's lighter darkening; the others need none.
+  plate_driftwood: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.008, interiorSx: 1.036, interiorSy: 1.014, interiorY: 0.0019, darken: false },
+  plate_hearth_brick: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.058, interiorSy: 1.018, interiorY: 0.0019, darken: false },
+  plate_tanned_leather: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 1.011, interiorY: 0.0066, darken: false },
+  plate_iron_banded: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.997, interiorSy: 0.983, interiorY: 0.0075, darken: false },
+  plate_slate: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.008, interiorSx: 1.022, interiorSy: 0.983, interiorY: -0.0019, darken: false },
+  plate_wicker: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.032, interiorSy: 1.009, interiorY: 0.0047, darken: false },
+  plate_cobblestone: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.01, interiorSx: 1.042, interiorSy: 1.01, interiorY: 0.0056, darken: false },
+  plate_parchment_scroll: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.011, interiorSx: 1.015, interiorSy: 1.002, interiorY: 0, darken: false },
+  plate_pine_log: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 1.002, interiorY: 0.0038, darken: false },
+  plate_sandstone: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.009, interiorSx: 1.022, interiorSy: 1.003, interiorY: 0.0028, darken: false },
+  plate_old_bone: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.005, interiorSx: 1.058, interiorSy: 1.023, interiorY: 0.0028, darken: false },
+  plate_copper_pipe: { ...AQUARIUM_ROCKS, layered: true, interior: 'grey', frameX: 0.007, interiorSx: 1.015, interiorSy: 1.013, interiorY: 0.0066, darken: false },
+  plate_clay_pot: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.008, interiorSx: 1.008, interiorSy: 0.995, interiorY: 0, darken: false },
+  plate_toadstool: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.009, interiorSx: 1.029, interiorSy: 1.001, interiorY: -0.0047, darken: false },
+  plate_coral_reef: { ...AQUARIUM_ROCKS, layered: true, interior: 'water', frameX: 0.006, interiorSx: 1.037, interiorSy: 0.971, interiorY: -0.0084, darken: false },
+  plate_autumn_leaves: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.007, interiorSx: 1.004, interiorSy: 0.993, interiorY: 0.0113, darken: false },
+  plate_blacksmiths_forge: { ...AQUARIUM_ROCKS, boxA: 0.315, layered: true, interior: 'magma', frameX: 0.005, interiorSx: 1.066, interiorSy: 1.024, interiorY: 0.0075 },
+  plate_stained_glass: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 1.015, interiorSy: 0.996, interiorY: -0.0028, darken: false },
+  plate_clockwork: { ...AQUARIUM_ROCKS, layered: true, interior: 'darkbrown', frameX: 0.005, interiorSx: 0.987, interiorSy: 0.997, interiorY: 0.0056, darken: false },
+  plate_starfall: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.006, interiorSx: 0.994, interiorSy: 1.012, interiorY: -0.0131, darken: false },
   plate_plushie: { ...AQUARIUM_ROCKS, layered: true, interior: 'dark', frameX: 0.008, interiorSx: 0.983, interiorSy: 0.958, interiorY: -0.0075, darken: false },
 };
 
@@ -297,14 +335,14 @@ const SAVED_TUNING = (plateTuning as { plates: Record<string, PlateTuning> }).pl
 
 function buildLook(id: string, { layered, interior, darken, ...s }: LookSettings): CardPlateLook {
   return Object.freeze({
-    id, backbox: darken === false ? null : `${PLATE_DIR}${id}-backbox.webp`, ...s,
+    id, backbox: darken === false ? null : plateFile(`${id}-backbox`), ...s,
     ...(layered && s.artScale && s.artScale !== 1
       ? scaledInterior(s.artScale, interior ?? DEFAULT_PLATE_INTERIOR, s.interiorSx ?? 1, s.interiorSy ?? 1, s.interiorX ?? 0, s.interiorY ?? 0)
       : {}),
-    thumb: `${PLATE_DIR}${id}.webp`,
+    thumb: plateFile(id),
     ...(layered
-      ? { plate: `${PLATE_DIR}interiors/${interior ?? DEFAULT_PLATE_INTERIOR}.webp`, frame: `${PLATE_DIR}${id}-frame.webp` }
-      : { plate: `${PLATE_DIR}${id}.webp` }),
+      ? { plate: plateFile(`interiors/${interior ?? DEFAULT_PLATE_INTERIOR}`), frame: plateFile(`${id}-frame`) }
+      : { plate: plateFile(id) }),
   });
 }
 
@@ -321,6 +359,7 @@ export const plateLookUrls = (look: CardPlateLook): string[] =>
 
 /** The plate this snapshot's owner wears, or null for the standard plates (none equipped, retired, unknown, no art). */
 export function cardPlateLookOf(snapshot: RunCosmeticSnapshot | null | undefined): CardPlateLook | null {
+  if (!cosmeticShown('card_plate')) return null; // the Settings "Card plates" switch (R-SETTINGS-COSMETICS-01)
   const def = cardPlateOf(snapshot);
   const key = def?.assets.art;
   return key ? CARD_PLATE_LOOKS[key] ?? null : null;

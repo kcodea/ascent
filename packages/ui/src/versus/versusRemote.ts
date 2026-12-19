@@ -72,6 +72,19 @@ export interface VersusRoomSummary {
   options?: VersusRoomOptions | null;
   /** RANKED DUOS: a friends-only party (listed only to the host's friends). */
   friendsOnly?: boolean;
+  /** THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01, Worker 2026-12-04): the host's account. Absent from an older Worker. */
+  hostUserId?: string | null;
+  /** Who sits where (players only; the stands are `spectators`). Absent from an older Worker: the browser shows the host. */
+  seats?: VersusRoomSeatSummary[];
+}
+
+/** One seated player in a room listing. */
+export interface VersusRoomSeatSummary {
+  seat: 'p1' | 'p2' | 'p3' | 'p4';
+  userId: string;
+  name: string;
+  /** The profile picture id (`profile.avatar`), or null. */
+  avatar: string | null;
 }
 
 export interface VersusMatch {
@@ -279,6 +292,8 @@ export interface VersusDuosPassRow {
   card: Record<string, unknown>;
   /** 'sent' until the receiver's run answers: 'landed', or 'refused' (its hand was full). */
   status: 'sent' | 'landed' | 'refused';
+  /** Why the ROOM refused it, when the room did (R-DUOS-PASS-EXPIRE-01): `teammate_away` = it expired unanswered. */
+  reason?: string;
   /** When the server recorded it: a reload replays the round's passes in this order (passing back, 2026-10-25). */
   created_at?: string;
 }
@@ -647,7 +662,9 @@ export function duosRankResultOfRow(r: Record<string, unknown>): RankResult {
 }
 
 /** One Duos leaderboard row (`duos_leaderboard`). */
-export interface DuosPlayerCard { userId: string; name: string | null; discriminator: string | null; hero: string | null }
+/** `avatar`: the chosen profile picture (`profiles.avatar`), sent from 2026-12-20-duos-leaderboard-real-players.sql on;
+ *  absent from older function versions and from `duos_teams_of`. */
+export interface DuosPlayerCard { userId: string; name: string | null; discriminator: string | null; hero: string | null; avatar?: string | null }
 export interface DuosLeaderboardRow { teamId: string; name: string | null; division: number; points: number; demotionReady: boolean; games: number; players: [DuosPlayerCard | null, DuosPlayerCard | null] }
 /** One of a player's Duos teams (`duos_teams_of`). */
 export interface DuosTeamOfRow { teamId: string; name: string | null; partner: DuosPlayerCard | null; division: number; points: number; games: number }
@@ -689,6 +706,8 @@ export const versusRemote: VersusRemote = makeCfVersusRemote({
   whyUnreachable: import.meta.env.DEV && !devCf ? () => devWorkerMissing() : undefined,
   // The Supabase-held records (a Duos team's name and ranked result, the leaderboard) are read where they live.
   records: makeVersusRecords(supabaseClient),
+  // The player's own socket: its state feeds the connection status on screen (R-VERSUS-LINK-STATUS-01).
+  reportLink: true,
 });
 /** The Worker this tab plays Versus on (the dev test bots join the same one). */
 export const versusWorkerUrl = (): string => cfUrl;

@@ -1,5 +1,5 @@
 import type { BoardMinion, CombatOutcome, CombatResult, Tribe } from '@game/core';
-import { activeSet, poolFor, type GauntletBuffs, type SetId } from '@game/content';
+import { activeSet, poolFor, snapshotFallbackOf, type GauntletBuffs, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import { emoteScheduleOf, type EmotePhase, type RecordedEmote } from '../emotes';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -8,19 +8,22 @@ import { seatCombatSide } from '../boardSide';
 import { setIdOf } from '../cardPool';
 import { CARD_INDEX } from '@game/content';
 import { HEROES, playableHeroes } from '../heroes';
-import { roundLossCap } from '../reducer';
+import { roundLossCap, seatsAliveOf } from '../reducer';
 import { createRun, type RunState, type PracticeConfig } from '../state';
+import { releaseAncients } from '../ancientsRelease';
 import { normalizePracticeTribes, practiceSetOf } from '../practiceTribes';
 import { runeLiveStateOfSnapshot, type RuneLiveState } from '../runeLiveState';
 import { createPracticeBotLobby } from './practiceBots';
 import { botSeat, hybridSeat, type SeatPolicy } from './seats';
-import { MAX_SEATS_PER_PLAYER, MIN_RUN_WAVES, playerRunByKey, playerRunsFrom, runOwnerOf, snapshotSeat, type PlayerRun } from './snapshotSeats';
+import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT, MIN_RUN_WAVES, heldPlayerRuns, playerRunByKey, playerRunsFrom, runOwnerOf, seatablePlayerRuns, snapshotSeat, type PlayerRun } from './snapshotSeats';
 import { OPPONENT_POOL } from '../opponents';
 import { handleKeyOf, uniqueHandleFor, adjectiveHandle } from './handles';
 import type { LobbyEncounter, LobbyRules, PreparedBoard, SeatDriver } from './types';
 import { lobbyRulesOf, seatStartingArmor } from './lobby';
+import { tiedKnockoutPlacement } from './placement';
 import { authoredSeat, type AuthoredOmen } from './tutorialSeats';
-import { bandSteps, practiceStrengthBand, runInStrengthBand, type StrengthBand } from './strengthBands';
+import { seatableByQueue, trialById, trialSeatBonusArmor, type LobbyQueue } from './unranked';
+import { STRENGTH_BANDS, STRENGTH_TIER_LIMITS, bandSteps, practiceStrengthBand, bandDistanceOf, runInStrengthBand, strengthSeatTierOf, type StrengthBand } from './strengthBands';
 
 /**
  * THE PLAYER'S LOBBY — the serializable half.
@@ -138,6 +141,11 @@ export interface SeatIntel {
    *  card's Rune of Recollection tip can name the spell it copies, as the owner's own badge does
    *  (R-RAIL-SCOUT-RUNE-TIP-02). Display only; omitted when the seat holds no rune or the snapshot never recorded it. */
   firstSpellId?: string;
+  /** The seat's picked ANCIENT on that board (`BoardSnapshot.ancient`), so the scout card names it under the hero power
+   *  (R-ANCIENTS-RELEASE-03). Display only; omitted when none is picked. */
+  ancient?: BoardSnapshot['ancient'];
+  /** ROSSLER's picked face on that board (`BoardSnapshot.rosslerFace`): the scout card wears that face's power art. */
+  rosslerFace?: BoardSnapshot['rosslerFace'];
 }
 
 export interface RunLobby {
@@ -169,7 +177,9 @@ export interface RunLobby {
   /** OFFLINE = UNRATED (owner 2026-09-28: "offline = unrated"). Stamped at creation when no opponent seat is a
    *  recorded player run (every seat generated). Such a lobby moves no rank, division, promotion or demotion.
    *  Read through `lobbyIsUnrated`, which also derives it from the seats for a lobby saved before the stamp. */
-  unrated?: 'all-generated';
+  /** `'unranked'` (owner 2026-12-02, R-UNRANKED-01): the game was started from the Unranked tab, so it moves no rank
+   *  or MMR whoever sits at it. Stamped by `createLobbyRun` for an Unranked trial. */
+  unrated?: 'all-generated' | 'unranked';
   /** VERSUS GROUP (owner 2026-10-24, R-VERSUS-GROUP-01): the player's opponent for `round`, fixed by the server's
    *  round-robin schedule (`versusGroupPairings`). `playerOpponent` serves this seat instead of pairing the table, so
    *  the rail's next-opponent mark and the combat scene name exactly who (or which Copy) the player fights. Display
@@ -234,8 +244,10 @@ export interface LobbyPoolTelemetry {
   strengthBandUsed: string | null;
   bandWidenings: number | null;
   poolFetchWidenings: number | null;
-  /** The lobby was unrated because every opponent seat was generated (see `lobbyIsUnrated`). */
+  /** The lobby was unrated: every opponent seat was generated, or it is an Unranked game (see `lobbyIsUnrated`). */
   unrated: boolean;
+  /** UNRANKED (R-UNRANKED-04): the queue the game was played in. Absent on rows from before 2026-12-02 (= ranked). */
+  queue?: LobbyQueue;
   seats: { recorded: number; hybrid: number; bot: number; authored: number };
   allGenerated: boolean;
   /** Recorded seats this client could NOT resolve to their run, so a generated stand-in fielded their boards
@@ -258,7 +270,12 @@ export function lobbyAllGenerated(lobby: Pick<RunLobby, 'seats'>): boolean {
  *  seats are all generated (covers saves from before the stamp and any other path to an all-bot table). The
  *  server applies the same rule to the seat keys it is sent (`submit-rating`). */
 export function lobbyIsUnrated(lobby: Pick<RunLobby, 'seats' | 'unrated'>): boolean {
-  return lobby.unrated === 'all-generated' || lobbyAllGenerated(lobby);
+  return lobby.unrated === 'all-generated' || lobby.unrated === 'unranked' || lobbyAllGenerated(lobby);
+}
+
+/** UNRANKED (R-UNRANKED-01): the lobby was started from the Unranked tab (unrated by choice, not for want of players). */
+export function lobbyIsUnranked(lobby: Pick<RunLobby, 'unrated'> | null | undefined): boolean {
+  return lobby?.unrated === 'unranked';
 }
 
 /** QUITTING COSTS RATING (owner 2026-09-29, R-RANK-05). The placement an UNFINISHED lobby run takes when
@@ -287,6 +304,7 @@ export function lobbyPoolTelemetryOf(lobby: RunLobby): LobbyPoolTelemetry {
   }
   return {
     unrated: lobbyIsUnrated(lobby),
+    queue: lobbyIsUnranked(lobby) ? 'unranked' : 'ranked',
     poolBoards: lobby.poolAtStart?.boards ?? null,
     poolRuns: lobby.poolAtStart?.runs ?? null,
     poolBoardsByWave: lobby.poolAtStart?.boardsByWave ?? null,
@@ -381,7 +399,7 @@ export const hasWatchedSeatRun = (key: string): boolean => WATCHED_RUNS.has(key)
 export function lobbyStandIns(lobby: Pick<RunLobby, 'seats' | 'setId'>): LobbySeatState[] {
   const want = lobby.seats.filter((s) => s.kind === 'snapshot' && !!s.runKey && !WATCHED_RUNS.has(s.runKey));
   if (!want.length) return [];
-  const held = new Set(playerRunsFrom(undefined, undefined, lobby.setId).map((r) => r.key));
+  const held = new Set(heldPlayerRuns(undefined, undefined, lobby.setId).map((r) => r.key));
   return want.filter((s) => !held.has(s.runKey!));
 }
 
@@ -446,6 +464,11 @@ export interface LobbySeatOptions {
    *  opponent wears the picked hero, another seed or set) it picks the table the old way, so heroes stay unique.
    *  Ignored by `createRunLobby` itself and by Practice. */
   table?: RunLobby | null;
+  /** UNRANKED (R-UNRANKED-02, R-UNRANKED-06): a trial table is a FREE FOR ALL. It seats Ranked runs and runs of any
+   *  Unranked trial alike, in the seeded shuffle's order (`seatQueuePriority`), so the draw stays a pure function of the
+   *  seed; every other rule (band, seat caps, tier limits, unique heroes, generated fill) is unchanged. Absent = a Ranked
+   *  table (also Practice): it NEVER seats a run recorded in Unranked (R-UNRANKED-05). */
+  preferUnranked?: { trialId?: string };
 }
 
 export function createRunLobby(seed: number, playerHeroId: string, rules: Partial<LobbyRules> = {}, setId?: SetId, opts: LobbySeatOptions = {}): RunLobby {
@@ -542,12 +565,41 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // passed over for the next one in the shuffle, so every run of an under-cap player stays equally likely; when the
   // pool genuinely lacks enough players, generated seats fill the rest below, exactly as for an empty pool. YOUR OWN
   // runs are seated like anyone else's, under the same cap (owner 2026-09-30: "this is a problem - you should face your own boards too. you should also be able to occupy up to 4 of your own snapshots. please fix this").
+  // Since 2026-11-16 (R-LOBBY-16) the cap is TWO, and a third seat only when the table cannot be filled at two each:
+  // every band step is walked at two per player first, then again at three, before the band widens. A run passed
+  // over only for the two-seat cap stays a candidate for that second walk; nothing else is ever reconsidered.
+  // STRONG RUNS (R-LOBBY-17): at most two seated runs per strength tier (90-100, 80-89), hard.
   // `excludeRuns` is applied AFTER the shuffle, so without it the draw is the one of before, seat for seat.
-  const exclude = opts.excludeRuns?.size ? opts.excludeRuns : null;
-  const shuffled = shuffleRuns(playerRunsFrom(undefined, undefined, setId), makeRng(seed ^ 0x2545f491));
-  const available = exclude ? shuffled.filter((run) => !exclude.has(run.key)) : shuffled;
+  //
+  // SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01, `SetDef.snapshotFallback`): a set with one seats its OWN
+  // recorded games first (no `excludeRuns`: "favor all cascades snapshots"), then the fallback set's games inside the
+  // named medal's band, never widened, then generated seats. Its own games are picked the way any set's are, then by
+  // CLOSEST (owner 2026-12-14: "it should then start filtering the snapshots the same way outskirts does with
+  // rank/strength etc but use \"closest snapshot\" if it cannot perfectly fit"): first the games inside the player's
+  // band and its widenings, exactly as a set without a fallback; then, while the table is not full, the rest of its own
+  // games, the one that misses the band by least first (`bandDistanceOf`; ties keep the seeded shuffle's order). So a
+  // set with few games seats all of them, as before, and a set with many seats only games of the player's rank; no
+  // switch has to be flipped in between. A set without a fallback takes none of these branches: the selection of
+  // before, seat for seat.
+  // A set-scoped bot table (Practice's DEV set picker) of a set WITH a fallback seats recorded games too: that picker
+  // is how a set is played before it is live, and the fallback is what its table is meant to be tested with. Its
+  // generated seats stay stamped with the set.
+  const fallback = snapshotFallbackOf(setId);
+  const noRecorded = !!opts.setScopedBots && !fallback;
+  const exclude = opts.excludeRuns?.size && !fallback ? opts.excludeRuns : null;
+  const shuffled = shuffleRuns(seatablePlayerRuns(undefined, setId), makeRng(seed ^ 0x2545f491));
+  const unfiltered = exclude ? shuffled.filter((run) => !exclude.has(run.key)) : shuffled;
+  // THE QUEUE (R-UNRANKED-05, owner 2026-12-02: "ranked should never seat unranked/trial boards ONLY ranked"): a Ranked
+  // table drops every run recorded in Unranked; a trial table keeps every run, Ranked or any trial's (R-UNRANKED-06).
+  // A pool with no Unranked run passes through unchanged, so a Ranked table is the selection of before, seat for seat.
+  const available = seatableByQueue(unfiltered, opts.preferUnranked?.trialId ?? null);
+  // The fallback set's runs: their own seeded shuffle (its own RNG tag, so the own-set draw never moves), the same queue rule.
+  const fallbackBand = fallback ? STRENGTH_BANDS[fallback.rank] : null;
+  const fallbackRuns = fallback && fallback.setId !== setId
+    ? seatableByQueue(shuffleRuns(seatablePlayerRuns(undefined, fallback.setId), makeRng(seed ^ 0x6b43a9b5)), opts.preferUnranked?.trialId ?? null)
+    : [];
   const seatsByOwner = new Map<string, number>();
-  const maxSnapshotSeats = opts.setScopedBots ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length);
+  const maxSnapshotSeats = noRecorded ? 0 : Math.min(r.snapshotSeats ?? r.seatCount - 1, available.length + fallbackRuns.length);
   const tableFull = (): boolean => picked >= r.seatCount - 1 || seats.filter((x) => x.kind === 'snapshot').length >= maxSnapshotSeats;
   // THE MATCHMAKING BAND (R-LOBBY-09, owner 2026-09-30). The same shuffle, walked once per band step: first only the
   // runs inside the player's band (an unscored run is inside every band), then, while the table is not full, the
@@ -557,23 +609,39 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
   // its equal chance. With no band this is one pass over the whole shuffle: the selection of before, seat for seat.
   const steps = bandSteps(opts.strengthBand ?? null);
   const considered = new Set<string>();
+  const seatsByTier = STRENGTH_TIER_LIMITS.map(() => 0);
   let usedStep = 0;
-  for (let step = 0; step < steps.length && !tableFull(); step++) {
-    const band = steps[step]!;
+  // Two walks: the set's own runs through its band steps, then (SNAPSHOT FALLBACK) the fallback set's runs through the
+  // one fallback band. Owner caps, strength tiers, unique heroes and unique handles are counted across both.
+  const walks: { runs: PlayerRun[]; steps: (StrengthBand | null)[]; own: boolean }[] = [{ runs: available, steps, own: true }];
+  // CLOSEST (a fallback set under a band): its own games the band left out, nearest the band first. `sort` is stable,
+  // so equally near games keep the shuffle's order and the draw stays a pure function of the seed.
+  const ownBand = opts.strengthBand ?? null;
+  if (fallback && ownBand) {
+    const near = available.map((run) => ({ run, d: bandDistanceOf(run, ownBand) })).sort((a, b) => (a.d === b.d ? 0 : a.d < b.d ? -1 : 1)).map((x) => x.run);
+    walks.push({ runs: near, steps: [null], own: false });
+  }
+  if (fallbackRuns.length) walks.push({ runs: fallbackRuns, steps: [fallbackBand], own: false });
+  for (const walk of walks) for (let step = 0; step < walk.steps.length && !tableFull(); step++) {
+    const band = walk.steps[step]!;
+    const available = walk.runs;
     // Nothing new inside the wider band: widening would add no candidate, so it is not counted.
     if (step > 0 && !available.some((run) => !considered.has(run.key) && runInStrengthBand(run, band))) continue;
-    usedStep = step;
-    for (let i = 0; i < available.length && !tableFull(); i++) {
+    if (walk.own) usedStep = step;
+    for (const ownerCap of [MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT]) for (let i = 0; i < available.length && !tableFull(); i++) {
       const run = available[i]!;
       if (considered.has(run.key) || !runInStrengthBand(run, band)) continue;
+      const owner = runOwnerOf(run);
+      // Over the cap of THIS walk: at two, leave it for the three-seat walk; at three, it is out for good.
+      if (owner && (seatsByOwner.get(owner) ?? 0) >= ownerCap) { if (ownerCap >= MAX_SEATS_PER_PLAYER_SHORT) considered.add(run.key); continue; }
       considered.add(run.key);
+      const tier = strengthSeatTierOf(run.strength);
+      if (tier >= 0 && seatsByTier[tier]! >= STRENGTH_TIER_LIMITS[tier]!.seats) continue; // a third strong run of its tier
       if (seats.some((x) => x.runKey === run.key)) continue; // never seat the same run twice
       // UNIQUE HEROES PER LOBBY (owner 2026-09-13): all eight seats — the player included — wear different
       // heroes. The hybrid loop below already skipped a held hero; snapshot seats now do too, so a second
       // player run on the same hero is passed over for the next eligible run in the shuffle.
       if (seats.some((x) => x.heroId === run.heroId)) continue;
-      const owner = runOwnerOf(run);
-      if (owner && (seatsByOwner.get(owner) ?? 0) >= MAX_SEATS_PER_PLAYER) continue; // per-player seat cap
       // A real author's name when the run has one; otherwise a generated handle. 142 of the pool's 664 boards
       // carry no author, and labelling those "run 1534" leaked the seed and read as debug output. An author
       // holding SEVERAL seats gets an ADJECTIVE prefix ("Sneaky Orangez", "Groovy Orangez") rather than the old
@@ -596,6 +664,7 @@ function seatRunLobby(seed: number, playerHeroId: string | null, rules: Partial<
       taken.add(seat.label.toLowerCase());
       seats.push(seat);
       if (owner) seatsByOwner.set(owner, (seatsByOwner.get(owner) ?? 0) + 1);
+      if (tier >= 0) seatsByTier[tier]!++;
       picked++;
     }
   }
@@ -818,7 +887,7 @@ export function playerOpponent(lobby: RunLobby): { seat: LobbySeatState; board: 
 }
 
 /** The board a seat brings this round: its board for the round, else the last one it has. */
-function seatBoardThisRound(lobby: RunLobby, seat: LobbySeatState): PreparedBoard | null {
+export function seatBoardThisRound(lobby: RunLobby, seat: LobbySeatState): PreparedBoard | null {
   const d = driverFor(seat, lobby.setId);
   return d?.prepare(lobby.round) ?? d?.finalBoard?.() ?? null;
 }
@@ -887,6 +956,8 @@ export function boardIntel(board: PreparedBoard, round: number): SeatIntel {
     ...(runes.length ? { runes } : {}),
     ...(Object.keys(runeLive).length ? { runeLive } : {}),
     ...(runes.length && board.snapshot?.firstSpellThisTurnId ? { firstSpellId: board.snapshot.firstSpellThisTurnId } : {}),
+    ...(board.snapshot?.ancient ? { ancient: { ...board.snapshot.ancient } } : {}),
+    ...(board.snapshot?.rosslerFace ? { rosslerFace: board.snapshot.rosslerFace } : {}), // Rossler's face art on the scout card
   };
 }
 
@@ -971,9 +1042,9 @@ export function seatResults(lobby: RunLobby, seatId: string, n = 3): SeatResult[
  * Kept as a function rather than inlined because it is the SINGLE answer the HUD and the settle both read —
  * the two diverging is exactly what produced "I had 13 hp and it said I took 11 but I died".
  */
-export function playerLossDamage(lobby: Pick<RunLobby, 'rules' | 'round'>, result: CombatResult): number {
+export function playerLossDamage(lobby: Pick<RunLobby, 'rules' | 'round' | 'seats'>, result: CombatResult): number {
   if (result.result === 'win') return 0;
-  return Math.min(roundLossCap(lobby.rules, lobby.round), result.playerDamage);
+  return Math.min(roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)), result.playerDamage);
 }
 
 export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult): RunLobby {
@@ -982,7 +1053,7 @@ export function settleRunLobbyRound(lobby: RunLobby, playerResult: CombatResult)
   const rng = makeRng(lobby.seed ^ (lobby.round * 0x51ed270b));
   const eliminated: LobbySeatState[] = [];
   const hpBefore = new Map(lobby.seats.map((s) => [s.id, s.armor + s.resolve]));
-  const cap = roundLossCap(lobby.rules, lobby.round);
+  const cap = roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)); // seats alive entering the round (R-LOSS-CAP-LIFT-01)
   // PRACTICE-BOT tables hit harder seat-to-seat (owner ask 2026-08-25). Read off the seats themselves - stamped
   // by `createPracticeBotLobby` - so the signature stays put and every other lobby (rated, practice-vs-players,
   // tutorial) keeps a multiplier of exactly 1.
@@ -1155,8 +1226,9 @@ export function closeRunLobbyRound(lobby: RunLobby, eliminated: LobbySeatState[]
     eliminated.splice(eliminated.indexOf(winner), 1);
   }
 
+  // Out together = the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01).
   const remaining = lobby.seats.filter((s) => s.alive).length;
-  for (const seat of eliminated) seat.placement = remaining + eliminated.length;
+  for (const seat of eliminated) seat.placement = tiedKnockoutPlacement(remaining);
   lobby.round += 1;
 
   const living = lobby.seats.filter((s) => s.alive);
@@ -1232,8 +1304,10 @@ export function createLobbyRun(
   seed: number, heroId: string, rules: Partial<LobbyRules> = {}, mode: 'lobby' | 'practice' = 'lobby',
   practiceConfig?: PracticeConfig, setId?: SetId, seatOpts?: LobbySeatOptions,
   /** `duos`: a DUOS-style run (`state.duos` + the Duos pool, exactly as `createRun(..., { duos: true })`). Only the
-   *  Scene Builder's Duos toggle asks for it (DEV, R-SB-DUOS-01); every real Duos run is a Versus run. */
-  runOpts?: { duos?: boolean },
+   *  Scene Builder's Duos toggle asks for it (DEV, R-SB-DUOS-01); every real Duos run is a Versus run.
+   *  `ancients`: overrides the Ancients RELEASE SWITCH for this run (R-ANCIENTS-RELEASE-01). Absent = the switch
+   *  (`ancientsLive()`), read here once and pinned on the run. The Scene Builder passes `false` and applies its own toggle. */
+  runOpts?: { duos?: boolean; ancients?: boolean; trialId?: string },
 ): RunState {
   // PRACTICE is a lobby too since 2026-07-31 — same 8 seats, same recorded opponents (reads the shared pool;
   // writes nothing back), same flow. Its extra rules (invulnerability, the round-15 curtain, the shop-timer
@@ -1246,22 +1320,31 @@ export function createLobbyRun(
   // PRACTICE'S DEV SET PICKER (owner 2026-10-26): a Practice config may name the set to play (`practiceSetOf`); an
   // explicit `setId` argument (the Scene Builder) still wins. Pinned exactly like the default, so `poolOf(state)`
   // returns it for the whole run, replays included. The global switch (`activeSet()`) is never touched.
-  const pinnedSet = setId ?? (mode === 'practice' ? practiceSetOf(practiceConfig) : activeSet().id);
+  // AN UNRANKED TRIAL (R-UNRANKED-01): a lobby game at the trial's location, under the trial's rift, that moves no rank.
+  const trial = mode === 'lobby' ? trialById(runOpts?.trialId) : null;
+  const pinnedSet = setId ?? trial?.setId ?? (mode === 'practice' ? practiceSetOf(practiceConfig) : activeSet().id);
+  // Every seat starts with the trial's rift Armor too (Summit +10), so both sides of every fight stay equal.
+  const trialRules: Partial<LobbyRules> = trial && trialSeatBonusArmor(trial) > 0 ? { ...rules, seatBonusArmor: trialSeatBonusArmor(trial) } : rules;
   // A Practice game on a set that is NOT the live one: recorded player runs belong to their own set, so the table is
   // GENERATED seats that play this set's pool (`setScopedBots`), never recorded snapshots. The authored-bot table
   // (`opponents: 'bots'`, the Scene Builder's) is left as it is. Only a set picked ON THE CONFIG counts: an explicit
   // `setId` argument (the Scene Builder, tests seating another set's recorded runs) keeps the table of before.
   const devSet = mode === 'practice' && setId === undefined && pinnedSet !== activeSet().id;
   const picked = mode === 'practice' && practiceConfig ? normalizePracticeTribes(practiceConfig.tribes, pinnedSet) : [];
-  const run = createRun(seed, heroId, mode, undefined, pinnedSet, picked.length > 0 ? picked : undefined, runOpts?.duos ? { duos: true } : undefined);
+  // ANCIENTS (R-ANCIENTS-RELEASE-01): the release switch is read HERE, at creation, and pinned on the run.
+  const createOpts = runOpts?.duos || trial ? { ...(runOpts?.duos ? { duos: true } : {}), ...(trial && !trial.rankedTable ? { rift: trial.rift ?? null } : {}) } : undefined; // the standard Unranked game names no rift: it gets whatever a Ranked run gets
+  const run = releaseAncients(createRun(seed, heroId, mode, undefined, pinnedSet, picked.length > 0 ? picked : undefined, createOpts), runOpts?.ancients);
+  if (trial) { run.queue = 'unranked'; run.trialId = trial.id; }
   // The run pins its set at creation; the lobby seats from the SAME set, so a set-2 run never faces a seat
   // driven by a set-1 recording (whose bodies are cards this run cannot otherwise see).
   // BOTS opponents: seat seven authored, scaling omen boards instead of recorded player runs.
   // OPPONENTS FIRST (R-RANKED-OPPONENTS-FIRST-01): a ranked lobby whose table was picked at Play sits the player in it.
-  const atTable = mode === 'lobby' && seatOpts?.table ? seatPlayerAtTable(seatOpts.table, heroId, seed, run.setId) : null;
+  const atTable = mode === 'lobby' && !trial && seatOpts?.table ? seatPlayerAtTable(seatOpts.table, heroId, seed, run.setId) : null;
   const lobby = atTable ?? (practiceConfig?.opponents === 'bots'
     ? createPracticeBotLobby(seed, heroId, practiceConfig.botDifficulty, rules)
-    : createRunLobby(seed, heroId, rules, run.setId, devSet ? { setScopedBots: true } : practiceSeatOptions(mode, practiceConfig, seatOpts)));
+    : createRunLobby(seed, heroId, trialRules, run.setId, devSet ? { setScopedBots: true }
+      : trial ? { ...seatOpts, table: null, preferUnranked: { trialId: trial.id } } : practiceSeatOptions(mode, practiceConfig, seatOpts)));
+  if (trial) lobby.unrated = 'unranked';
   const me = lobby.seats[0]!;
   // The seat's pools ARE the run's health, so the HUD and every health-aware effect read one number.
   me.resolve = run.resolve;

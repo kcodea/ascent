@@ -80,8 +80,11 @@ function factoriesOf(def: CardDef): string[] {
  */
 type Exclusion = string | { param: string; expect: boolean; why: string };
 const SELF_EXCLUDING: Record<string, Exclusion> = {
+  grantEquipment: 'Houndmaster\'s Leash ("another friendly non-Gilded Beast"): `neverItsGranter` refuses every granting body in `equipmentAimStepLegal` (R-EQUIP-COPIES-01), driven in cascadesBeasts.test.ts and noSelfTarget',
   // ── Always excludes ────────────────────────────────────────────────────────────────────────────────────
+  spellGainGoldIfTypes: 'Pocket Change (Cascades) is a SPELL: "3 different types" counts board minions and the spell is never one, so there is no source body to exclude',
   battlecryBuffTribeOthersAttack: 'arena skips `f.uid === arena.self.uid` before buffing',
+  onConsumeBuffOthers: 'Feast Master (Cascades): the board walk skips `c.uid === self.uid` (sim/cascadesDemonsDragons.ts), driven in cascadesDemonsDragons.test.ts',
   onTribeDamagedBuffRandomTribe: 'Alan (Set 4): the arena draws its pick from `others(arena, isBeast)` (R-TARGET-03), driven in noSelfTarget ARENA_PICKERS',
   battlecryBuffTarget: 'R-TARGET-03: the reducer refuses an aim at the source and the auto-pick draws from `others(arena, …)`; Humphry\'s "every other Dragon played" also never counts its own play (2026-10-10, perPlayedTribe)',
   minionSoldBuffRandomTribeOthers: 'recruit builds `avail` as `board.filter(c => c.uid !== self.uid …)` before the seeded draw (Hank Pepe, set 3, 2026-10-21)',
@@ -92,6 +95,8 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   avengeGiveAttack: 'the recipient walk skips `self`',
   impInheritOnDeath: 'the dying Imp is the payload; the inheritor is chosen from the others',
   impInheritOnSummon: 'the newborn is the payload; the source is not a candidate',
+  onRubyPlayedRubyEachType: 'Furlboggen (2026-11-23): the arena filters `m.uid !== arena.self.uid` out of the each-type walk (driven in wizenedRunes1123.test.ts)',
+  rubyGainedCast: 'Candle Conduit (2026-11-25): the Shop draws from `othersOnBoard(state, self, …)`, combat filters `m !== self` (driven in candleConduit.test.ts)',
   onFriendDeathGainEcho: 'returns early when the dead `minion === self`',
   deathrattleSummonRandomTribe: 'fires only for its OWN death, and summons fresh bodies — never itself',
   echoResummonDeadBeasts: 'resummons from the dead; a living source cannot be among them',
@@ -109,6 +114,9 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
 
   // ── Excludes only because the CARD asks it to ──────────────────────────────────────────────────────────
   rallyGiveAttackToOthers: 'the arena pool filters `m.uid !== arena.self.uid` — "Others" is the contract',
+  rallyGiveHealthToDragons: 'the arena pool filters `m.uid !== arena.self.uid`, and `excludeId` drops every Chimerus ("different", R-TARGET-CHIMERUS-01)',
+  deathrattleBuffRandomTribe: 'the arena pool filters `f.uid !== arena.self.uid`, and `excludeSameCard` drops every Wolvie ("a different friendly Beast", R-ECHOKW-01; driven in wolvieNoChain.test.ts)',
+  handSummonOnTribeDeath: 'the death site (`handSummonOnDeath`, simulate.ts) skips a dead body whose cardId is the hand card\'s own when `different` is set, so no Griff brings out a Griff ("a different friendly Beast", R-GRIFF-DIFFERENT-01; driven in griffDifferentBeast.test.ts)',
 
   // ── Excludes only because the CARD asks it to, and the two do it with OPPOSITE polarity ────────────────
   //
@@ -116,6 +124,8 @@ const SELF_EXCLUDING: Record<string, Exclusion> = {
   // opted IN with `excludeSelf: true`, and opted OUT of with `includeSelf: false`. That inconsistency is
   // exactly why a card can print "other" and quietly not mean it, and why this lane checks the value rather
   // than merely the presence of a param.
+  spellCastImproveSelf: 'buffs nobody: it only ticks the source\'s own Shop-spell counter (Petah, 2026-12-10); the "other" in the '
+    + 'card text belongs to onSpellCastBuffRandomTribe beside it',
   onSpellCastBuffRandomTribe: 'the arena pool is `others(arena, tribe)` — R-TARGET-03 (owner 2026-09-18) made the old '
     + '`excludeSelf` opt-in the rule, so the Runekeg "2 random other friendly Dwarves" holds with or without the param',
   endOfTurnPlayRuby: {

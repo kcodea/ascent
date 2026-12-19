@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
+import { runSpells } from './spellPool';
 import type { CombatEvent } from '@game/core';
 import {
   ANCIENT_IDS, activePowers, ancientAvengeCountdown, ancientCombatMods, ancientOfferText, createRun, enableAncients, heroPowerText, reduce,
@@ -82,8 +83,8 @@ describe('Nadja × DEATH: "Goldspring becomes: Avenge (6): Gain 1 max gold."', (
     expect(s.maxGoldBonus).toBe(bonus + 1);
     expect(heroPowerText(s)).toBe('**Avenge (6):** gain **+1 max Gold** (**6** more to go). **+1** so far.');
   });
-  it('combat: the carried count fires MID-FIGHT (a +1 max Gold float), settle pays the max Gold and carries the remainder', () => {
-    let s = picked('death', { board: ['a', 'b', 'c'].map((u) => card(u, N(1), { attack: 1, health: 1 })) });
+  it('combat: the 6th death in the fight fires MID-FIGHT (a +1 max Gold float), settle pays the max Gold; nothing carries out (per combat, R-AVENGE-PER-COMBAT-01: the Shop count never comes in)', () => {
+    let s = picked('death', { board: ['a', 'b', 'c', 'd', 'e', 'f'].map((u) => card(u, N(1), { attack: 1, health: 1 })) });
     s = { ...s, ancients: { ...s.ancients!, nadjaDeaths: 5 } };
     expect(ancientCombatMods(s).ancientMaxGoldAvenge).toEqual({ every: 6, tick: 5, gold: 1, flag: 'ancientMaxGoldAvenge', label: 'Ancient of Death' });
     expect(ancientAvengeCountdown(s)).toBe(1);
@@ -96,10 +97,9 @@ describe('Nadja × DEATH: "Goldspring becomes: Avenge (6): Gain 1 max gold."', (
     const firstDeath = events(s).findIndex((e) => e.type === 'death' && e.side === 'player');
     expect(events(s).indexOf(floats[0]!)).toBeGreaterThanOrEqual(firstDeath);
     expect(s.lastCombat!.playerAncientMaxGoldFires).toBe(1);
-    const deaths = s.lastCombat!.playerDeaths ?? 0;
     s = reduce(s, { type: 'resolveCombat' });
     expect(s.maxGoldBonus).toBe(bonus + 1);
-    expect(s.ancients!.nadjaDeaths).toBe((5 + deaths) % 6);
+    expect(s.ancients!.nadjaDeaths ?? 0).toBe(0);
   });
 });
 
@@ -124,14 +124,14 @@ describe('Nadja × FORTUNE: "Goldspring can be used twice per turn and costs 2 g
   });
 });
 
-describe('Nadja × WAR: "Start of Combat: Your left-most minion gains Rally: give your minions +3 attack per gold spent this turn."', () => {
+describe('Nadja × WAR: "Start of Combat: Your left-most minion gains Rally: give your minions +2 Attack per Gold spent this turn." (owner 2026-11-16: +2, was +3)', () => {
   it('the power prints the live Gold spent and the Rally it gives; the combat mod freezes it', () => {
     let s = picked('war', { board: [card('a', N(0), { attack: 2, health: 50 }), card('b', N(1), { attack: 1, health: 50 })] });
     expect(heroPowerText(s)).toContain('(**0** spent: **+0** Attack.)');
     expect(ancientCombatMods(s).ancientSocRally).toBeUndefined();
     s = buy(s, N(2)); // 3 Gold
-    expect(heroPowerText(s)).toContain('(**3** spent: **+9** Attack.)');
-    expect(ancientCombatMods(s).ancientSocRally).toEqual({ attack: 9, label: 'Ancient of War' });
+    expect(heroPowerText(s)).toContain('(**3** spent: **+6** Attack.)');
+    expect(ancientCombatMods(s).ancientSocRally).toEqual({ attack: 6, label: 'Ancient of War' });
   });
   it('combat: the left-most minion gains Rally; its attack gives EVERY friendly minion (itself too) +X Attack, combat only', () => {
     let s = picked('war', { board: [card('a', N(0), { attack: 2, health: 50 }), card('b', N(1), { attack: 1, health: 50 })] });
@@ -142,7 +142,7 @@ describe('Nadja × WAR: "Start of Combat: Your left-most minion gains Rally: giv
     expect(ev.some((e) => e.type === 'keyword' && e.target === lead && e.keyword === 'RL')).toBe(true);
     const firstSwing = ev.find((e): e is Extract<CombatEvent, { type: 'attack' }> => e.type === 'attack' && e.attacker === lead);
     expect(firstSwing).toBeDefined();
-    const rallyBuffs = ev.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.source === lead && e.attack === 9 && e.health === 0);
+    const rallyBuffs = ev.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.source === lead && e.attack === 6 && e.health === 0);
     expect(rallyBuffs.map((e) => e.target)).toEqual(expect.arrayContaining([lead, other]));
     s = reduce(s, { type: 'resolveCombat' });
     expect(at(s, 'a').attack, 'combat-only').toBe(2);
@@ -154,19 +154,25 @@ describe('Nadja × WAR: "Start of Combat: Your left-most minion gains Rally: giv
   });
 });
 
-describe('Nadja × GENESIS: "Goldspring also grants a random minion."', () => {
-  it('Goldspring gives +1 max Gold AND a random minion of your Shop tier or lower to hand', () => {
-    let s = picked('genesis', { tier: 2 });
-    expect(heroPowerText(s)).toBe(`${BASE} Also get a random minion.`);
+describe('Nadja × GENESIS (ancient pass 2, owner 2026-11-16): "Goldspring also gives a random Shop spell of any tier."', () => {
+  it('Goldspring gives +1 max Gold AND a random Shop spell, any Tier, to hand', () => {
+    let s = picked('genesis', { tier: 1 });
+    expect(heroPowerText(s)).toBe(`${BASE} Also get a random Shop spell of any tier.`);
     const bonus = s.maxGoldBonus ?? 0;
     s = spring(s);
     expect(s.maxGoldBonus).toBe(bonus + 1);
     expect(s.hand.length).toBe(1);
-    const def = CARD_INDEX[s.hand[0]!.cardId]!;
-    expect(def.spell).toBeFalsy();
-    expect(def.tier).toBeLessThanOrEqual(2);
+    expect(runSpells(s).map((c) => c.id)).toContain(s.hand[0]!.cardId);
   });
-  it('is seeded: the same run gives the same minion', () => {
+  it('any Tier: across seeds at Shop tier 1, a spell above Tier 1 arrives', () => {
+    const tiers = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = spring({ ...picked('genesis', { tier: 1 }), rngCursor: seed * 7919 });
+      tiers.add(CARD_INDEX[s.hand[0]!.cardId]!.tier);
+    }
+    expect([...tiers].some((t) => t > 1)).toBe(true);
+  });
+  it('is seeded: the same run gives the same spell', () => {
     const a = spring(picked('genesis', { tier: 3 }));
     const b = spring(picked('genesis', { tier: 3 }));
     expect(a.hand.map((c) => c.cardId)).toEqual(b.hand.map((c) => c.cardId));
@@ -238,5 +244,20 @@ describe('Nadja × save / restore and determinism', () => {
       expect(JSON.stringify(a.ancients), id).toBe(JSON.stringify(b.ancients));
       expect(a.maxGoldBonus, id).toBe(b.maxGoldBonus);
     }
+  });
+});
+
+describe('Nadja × FORTUNE picked AFTER Goldspring was used that turn (R-ANCFIX-03)', () => {
+  it('the earlier use counts: one more use this turn, not two', () => {
+    let s = enableAncients(base());
+    s = spring(s);
+    const g0 = s.maxGoldBonus ?? 0;
+    s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['fortune', ...ANCIENT_IDS.filter((a) => a !== 'fortune').slice(0, 2)] } };
+    s = reduce(s, { type: 'pickAncient', id: 'fortune' });
+    expect(heroPowerText(s)).toContain('(**1** left this turn)');
+    const once = spring(s);
+    expect(once).not.toBe(s);
+    expect(once.maxGoldBonus ?? 0).toBe(g0 + 1);
+    expect(spring(once)).toBe(once); // a third use this turn is refused
   });
 });

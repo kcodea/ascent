@@ -41,6 +41,7 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   dw_oaf: { kind: 'conforms', why: 'ARCHIVED. SoC repeats per Dwarven Ale cast this turn — reads arena.alesLastTurn(), threaded as combatSide.alesLastTurn = s.alesCastThisTurn at the faceOmen build' },
   sp3_kindled: { kind: 'conforms', why: 'Rally gains Attack per Spirit played this turn — threaded as combatSide.spiritsPlayed at the faceOmen build, read via ctx.spiritsPlayedFor' },
   u3_bicyclebob: { kind: 'conforms', why: 'overflow grant improves per Undead played this turn — threaded as the per-tribe combatSide.tribesPlayed map at the faceOmen build (and on the board snapshot), read via ctx.playedThisTurnFor(side, "undead") through the shop-and-combat arena body (2026-09-18)' },
+  rune_elders_voice: { kind: 'no-combat-meaning', why: "Elder's Voice (owner rework 2026-11-21): End of Turn repeats the first Shout PLAYED this turn twice. It resolves in the Shop's End of Turn off RunState.eldersVoiceShout (recorded at playCard, cleared at the turn flip); a fight never plays a card and runs no End of Turn, so nothing carries" },
   sp3_nurturer: { kind: 'no-combat-meaning', why: 'End of Turn repeats per Spirit played this turn — resolves in the shop at End of Turn (spiritsPlayedThisTurn), nothing to carry' },
   sp3_treasurer: { kind: 'no-combat-meaning', why: 'a Gold discount on the next Spirit bought this turn (RunState.spiritDiscount) — pure shop economy, cleared at the turn flip' },
   abhorrenthorror: { kind: 'conforms', why: 'SoC gains the Fodder consumed this turn — threaded as combatSide.fodderConsumedAtk/Hp at the faceOmen build' },
@@ -48,7 +49,7 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
 
   // ── combat-triggered Shouts whose economy body replays at SETTLE, while the turn is still open ──
   d2_humphry: { kind: 'conforms', why: 'Humphry (owner 2026-10-10): the Shout sizes one lump buff by the Dragons played this turn. A Shop play reads playedThisTurn at play time (its own play included, R-HUMPHRY-01); a combat re-fire reads the frozen per-tribe map (combatSide.tribesPlayed via ctx.playedThisTurnFor) through the shared arena body' },
-  d2_recaller: { kind: 'conforms', why: 'Shout copies the last Shop spell cast this turn (lastSpellThisTurnId, the turn-scoped field — audit 2026-07-31). A combat-triggered fire defers to settle (replayEconomyBattlecry), which runs BEFORE the rollover clears the field — the R-TURN-01 window is intact' },
+  d2_recaller: { kind: 'conforms', why: 'Recollection (its Equipment since 2026-12-11; a Shout before) copies the last Shop spell cast this turn (lastSpellThisTurnId, the turn-scoped field, audit 2026-07-31). It is used in the Shop, inside the turn it reads.' },
   dw_dorrin: { kind: 'conforms', why: 'Baby Gastrid: Shout buffs per Gold spent this turn. A combat-triggered fire defers to settle, where the recruit factory reads the still-live goldSpentThisTurn and auto-picks an eligible Dwarf (2026-08-25 fix) — the window read is correct; the buff landing on the run board post-fight is the standing economy-defer convention' },
 
   // ── instant spells that read the tally at cast (the cast IS inside the window) ──
@@ -56,6 +57,7 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   hoardflame: { kind: 'conforms', why: 'instant: reads the Dragons-played tally at cast time' },
   crescendo: { kind: 'conforms', why: 'instant: reads the Spirits-played tally (playedThisTurn) at cast time — set 3, 2026-09-10' },
   stellarchorus: { kind: 'conforms', why: 'instant: reads the any-spell tally (spellsThisTurn + rubyCastsThisTurn) at cast time — set 3 tranche II, 2026-09-10' },
+  d2_cinderchef: { kind: 'conforms', why: 'Rally reads shopSpellsThisTurn (Shop-pool casts, reset in the rollover); combat seeds it from the recruit turn and raises it LIVE on every mid-fight Shop cast (spellResolved), R-CINDERCHEF-01 — 2026-11-15' },
   ce3_conductor: { kind: 'conforms', why: 'combat Rally reads the first spell id of the recruit turn, frozen on the combat side state at combat start (firstSpellThisTurnId) — set 3 Celestials, 2026-09-11' },
   ce3_shootingstar: { kind: 'conforms', why: 'Shout reads spellsThisTurn at play time (the Spirit Worgen read), instant; a combat-triggered fire defers to settle (replayEconomyBattlecry), before the rollover clears the tally — set 3 Celestials Starform roster, 2026-09-12' },
 
@@ -78,6 +80,7 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   quicksale: { kind: 'no-combat-meaning', why: '"the next minion you sell this turn": selling exists only in the shop half' },
   funeralonloan: { kind: 'no-combat-meaning', why: '"if you play it this turn": playing from hand exists only in the shop half; the borrowed flag is run bookkeeping cleared at the rollover' },
   spiritworgen: { kind: 'no-combat-meaning', why: 'the improve clause reads spells cast this turn at TRIGGER time, and its trigger (you play a Beast/Dragon) exists only in the shop half' },
+  dm_jumbo: { kind: 'no-combat-meaning', why: 'Enigma: shop-OFFER enchant for this turn (tavernBuyBonusTurn); same shape as dm_nightmarket' },
   dm_nightmarket: { kind: 'no-combat-meaning', why: 'shop-OFFER enchant for this turn; a bought minion\'s stats bake permanently, the un-bought enchant enchants offers combat never sees' },
   rune_merchants_chorus: { kind: 'no-combat-meaning', why: 'shop-OFFER enchant for this turn (tavernBuyBonusTurn); same shape as dm_nightmarket' },
 
@@ -87,5 +90,9 @@ export const THIS_TURN_CLASSIFIED: Readonly<Record<string, ThisTurnClassificatio
   'hero:mimic': { kind: 'conforms', why: 'the adopted power is the run\'s power until the next turn-start Discover replaces it, so it is live through this turn\'s combat' },
 
   // ── Set 3 batch 2, tranche B (2026-09-16) ──
+  sp_lastorders: { kind: 'no-combat-meaning', why: 'Last Orders (Cascades): "your next Ale this turn casts twice" multiplies an Ale CAST FROM HAND (`lastOrdersArmed`, read by `spellCasts`, the hand-cast count); a fight never casts from hand, and the turn rollover clears the charge (the Last Call rune shape)' },
   rune_quick_release: { kind: 'no-combat-meaning', why: 'Quick Release: "your next Equipment activation costs 0 this turn" — an Equipment PRICE, and Equipment activates only in the shop; the arm (`quickReleaseArmed`) is spent by the next activation or cleared at the rollover (R-TURN-01 conform)' },
+  // ── Cascades Beasts (owner 2026-11-29) ──
+  b2_warcolt: { kind: 'conforms', why: 'War Colt (owner 2026-12-11): Rally, a Beast in hand gains +2/+2 for every Beast you played this turn. A Shop Rally reads the live count (`playedThisTurnFor`); a combat Rally reads the per-side `tribesPlayedThisTurn` frozen at the faceOmen capture, before the rollover clears it, the same seed Fetch and Humphry use. Pinned by packages/sim/src/balance1211.test.ts' },
+  b2_fetch: { kind: 'no-combat-meaning', why: 'Fetch prints the wording of its Equipment Treat Bag: "Repeat for every Beast you played this turn". An Equipment activates only in the Shop, where the count (`playedThisTurnFor`) is live, so nothing in the combat half of the turn can read or lose it' },
 };

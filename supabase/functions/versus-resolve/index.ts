@@ -57,6 +57,7 @@
  */
 // @ts-nocheck — Deno globals + the generated bundle aren't visible to the repo's Node TypeScript config.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { RANK_SEASON } from '../_shared/lobbyRating.ts';
 import {
   handleVersusFinalize,
   handleVersusGroupFinalize,
@@ -330,7 +331,7 @@ async function seatRankedDuos(req: Request, body: Record<string, unknown>): Prom
       // rows: at most one row (primary key team_id) (R-NET-01).
       const { data, error } = await admin.from('duos_team_ranks').select('division, season').eq('team_id', teamId).maybeSingle();
       if (error) throw error;
-      return data && data.season === 3 ? data.division : 0;
+      return data && data.season === RANK_SEASON ? data.division : 0;
     },
     async soloSample(args: Record<string, unknown>) {
       // rows: bounded by p_limit (60) whole runs (R-NET-01); the RPC's other filters stay null (the band is applied in TS).

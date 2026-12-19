@@ -237,9 +237,8 @@ describe('simulate (handoff A.3)', () => {
     expect(r.playerSummonBonus).toContainEqual({ sourceUid: 'K', bonus: 1 });
   });
 
-  it('Kennelmaster Start of Combat: buffs your Beasts +2 Attack, and a Beast summoned later inherits the aura', () => {
-    // The SoC aura buffs the living Beasts now (Kennelmaster + Mama Pup), then Mama Pup dies and its Pups —
-    // summoned AFTER the aura registered — pick it up too ("wherever they are, incl. combat summons").
+  it('Kennelmaster: a Beast summoned mid-fight gets +1 Attack (owner rework 2026-11-14, R-KENNEL-01)', () => {
+    // No Start of Combat any more: Mama Pup dies and its Pups, summoned mid-fight, each get +1 Attack.
     const p: BoardMinion[] = [
       { cardId: 'kennel', attack: 1, health: 30 }, // aura source; tanky so it survives
       { cardId: 'pack', attack: 2, health: 1 },    // Mama Pup — a Beast; dies → summons two Pups (Beasts)
@@ -249,31 +248,34 @@ describe('simulate (handoff A.3)', () => {
     const summonEvents = r.events.filter((ev) => ev.type === 'summon');
     expect(summonEvents.length).toBeGreaterThanOrEqual(1); // Mama Pup's Pups spawned
     const summonedUids = new Set(summonEvents.flatMap((ev) => (ev.type === 'summon' ? [ev.minion.uid] : [])));
-    // A Beast summoned after Kennelmaster's SoC still receives the +2/+0 aura (owner balance 2026-10-10: +1 -> +2).
-    const summonAura = r.events.some((ev) => ev.type === 'buff' && ev.attack === 2 && ev.health === 0 && summonedUids.has(ev.target));
+    const summonAura = r.events.some((ev) => ev.type === 'buff' && ev.attack === 1 && ev.health === 0 && summonedUids.has(ev.target));
     expect(summonAura).toBe(true);
+    // ...and the Beast already on the board at the start (Mama Pup) gets nothing from Kennelmaster.
+    const kUid = r.initial.player[0]!.uid;
+    const mama = r.initial.player[1]!.uid;
+    expect(r.events.some((ev) => ev.type === 'buff' && ev.source === kUid && ev.target === mama)).toBe(false);
   });
 
-  it('Kennelmaster aura is BEAST-only Attack — a non-Beast does not get it, and Health is untouched', () => {
-    // Re-spec (owner 2026-07-24): back to a Beast aura, now +1 Attack ("give your Beasts wherever they are").
-    // The load-bearing scope check: a Dragon on the board must NOT receive it, and nothing gains Health.
+  it('Kennelmaster summon buff is BEAST-only Attack — a non-Beast summon does not get it, and Health is untouched', () => {
+    // The load-bearing scope check (R-KENNEL-01): a summoned Beast (a Pup) gets it, a Dragon never does, and
+    // nothing gains Health.
     const p: BoardMinion[] = [
       { cardId: 'kennel', attack: 1, health: 40 },
-      { cardId: 'alley', attack: 3, health: 30 },  // a Beast — DOES get the aura
+      { cardId: 'pack', attack: 2, health: 1 },    // Mama Pup -> two Pups (Beasts) — DO get it
       { cardId: 'cleric', attack: 3, health: 30 }, // a Dragon — must NOT
     ];
-    const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 0, health: 60 }];
+    const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 5, health: 60 }];
     const r = run(p, e, 1);
-    const beastUid = r.initial.player[1]!.uid;
     const dragonUid = r.initial.player[2]!.uid;
-    expect(r.events.some((ev) => ev.type === 'buff' && ev.target === beastUid && ev.attack === 2 && ev.health === 0)).toBe(true);
-    expect(r.events.some((ev) => ev.type === 'buff' && ev.target === dragonUid && ev.attack === 2 && ev.health === 0)).toBe(false);
+    const pupUids = new Set(r.events.flatMap((ev) => (ev.type === 'summon' && ev.minion.cardId === 'pup' ? [ev.minion.uid] : [])));
+    expect(r.events.some((ev) => ev.type === 'buff' && pupUids.has(ev.target) && ev.attack === 1 && ev.health === 0)).toBe(true);
+    expect(r.events.some((ev) => ev.type === 'buff' && ev.target === dragonUid && ev.source === r.initial.player[0]!.uid)).toBe(false);
     // No Kennelmaster buff ever grants Health (stepHealth 0 keeps the Avenge accrual off Health too).
     const kennelUid = r.initial.player[0]!.uid;
     expect(r.events.some((ev) => ev.type === 'buff' && ev.source === kennelUid && ev.health !== 0)).toBe(false);
   });
 
-  it('Kennelmaster aura buffs EVERY Deathrattle summon, not just the first (repro: both Pups)', () => {
+  it('Kennelmaster buffs EVERY Deathrattle summon, not just the first (repro: both Pups)', () => {
     const p: BoardMinion[] = [
       { cardId: 'kennel', attack: 1, health: 40 },
       { cardId: 'pack', attack: 2, health: 1 }, // Mama Pup → two 1/1 Pups on death
@@ -282,8 +284,8 @@ describe('simulate (handoff A.3)', () => {
     const r = run(p, e, 1);
     const pupUids = r.events.flatMap((ev) => (ev.type === 'summon' && ev.minion.cardId === 'pup' ? [ev.minion.uid] : []));
     expect(pupUids.length).toBe(2); // both Pups summoned
-    const buffed = pupUids.filter((uid) => r.events.some((ev) => ev.type === 'buff' && ev.target === uid && ev.attack === 2 && ev.health === 0));
-    expect(buffed.length).toBe(2); // BOTH inherit the +2/+0 aura (owner balance 2026-10-10: +1 -> +2), not only the first
+    const buffed = pupUids.filter((uid) => r.events.some((ev) => ev.type === 'buff' && ev.target === uid && ev.attack === 1 && ev.health === 0));
+    expect(buffed.length).toBe(2); // BOTH get the +1/+0 summon buff (R-KENNEL-01), not only the first
   });
 
   it('Pack Mentality grows the Beast aura LIVE in combat — a per-N summon buffs living Beasts immediately + carries back', () => {
@@ -584,14 +586,14 @@ describe('simulate (handoff A.3)', () => {
     expect(hit.size).toBe(2);
   });
 
-  it('Hoardbreaker Drake Slaughter casts Growth (buffs all friends +2/+2)', () => {
+  it('Hoardbreaker Drake Slaughter casts Growth (buffs all friends +1/+1)', () => {
     const p: BoardMinion[] = [
       { cardId: 'hoardbreaker', attack: 4, health: 20 },
       { cardId: 'sandbag', attack: 0, health: 20 },
     ];
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 0, health: 1 }]; // dies to Hoardbreaker → Slaughter
     const r = run(p, e, 3);
-    expect(r.events.some((ev) => ev.type === 'buff' && ev.attack === 2 && ev.health === 2)).toBe(true); // Growth +2/+2 (owner spell batch 2026-10-10)
+    expect(r.events.some((ev) => ev.type === 'buff' && ev.attack === 1 && ev.health === 1)).toBe(true); // Growth +1/+1 (owner balance 2026-12-15)
   });
 
   it('Hoardbreaker Drake Rally casts Growth on its own attack (no kill needed)', () => {
@@ -601,10 +603,10 @@ describe('simulate (handoff A.3)', () => {
     ];
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 0, health: 60 }]; // survives — no Slaughter, only Rally
     const r = run(p, e, 3);
-    expect(r.events.some((ev) => ev.type === 'buff' && ev.attack === 2 && ev.health === 2)).toBe(true); // Rally cast Growth (+2/+2)
+    expect(r.events.some((ev) => ev.type === 'buff' && ev.attack === 1 && ev.health === 1)).toBe(true); // Rally cast Growth (+1/+1)
   });
 
-  it('golden Hoardbreaker casts Growth as genuine 2× instances — base +2/+2 events, never a doubled +4/+4', () => {
+  it('golden Hoardbreaker casts Growth as genuine 2× instances — base +1/+1 events, never a doubled +2/+2', () => {
     const p: BoardMinion[] = [
       { cardId: 'hoardbreaker', attack: 4, health: 20, golden: true },
       { cardId: 'sandbag', attack: 0, health: 1 }, // dies to one enemy swing → combat ends after the first Hoardbreaker swing
@@ -612,8 +614,8 @@ describe('simulate (handoff A.3)', () => {
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 0, health: 1 }]; // dies to Hoardbreaker's swing → Rally + Slaughter both fire
     const r = run(p, e, 3);
     const hb = r.initial.player[0]!.uid; // Hoardbreaker buffs all friends including itself
-    const base = r.events.filter((ev) => ev.type === 'buff' && ev.target === hb && ev.attack === 2 && ev.health === 2);
-    const doubled = r.events.filter((ev) => ev.type === 'buff' && ev.target === hb && ev.attack === 4 && ev.health === 4);
+    const base = r.events.filter((ev) => ev.type === 'buff' && ev.target === hb && ev.attack === 1 && ev.health === 1);
+    const doubled = r.events.filter((ev) => ev.type === 'buff' && ev.target === hb && ev.attack === 2 && ev.health === 2);
     expect(doubled.length).toBe(0); // golden is TWO base casts, never one doubled cast
     expect(base.length % 2).toBe(0); // each trigger fires the cast twice (Rally + Slaughter → a multiple of 2)
     expect(base.length).toBeGreaterThanOrEqual(2);
@@ -799,9 +801,9 @@ describe('simulate (handoff A.3)', () => {
     expect(wardenSummon && wardenSummon.type === 'summon' ? wardenSummon.minion.attack : 0).toBeGreaterThan(3);
   });
 
-  it('Kennelmaster aura re-applies to a Reborn minion (summoned in any way)', () => {
-    // A Beast that RISES mid-fight must re-inherit Kennelmaster's Start-of-Combat aura, not just fresh summons.
-    // The Gryphon (granted Rise + Taunt so it's the forced target) dies, returns at base, and comes back aura'd.
+  it('Kennelmaster buffs a Risen Beast (a Rise is a summon)', () => {
+    // A Beast that RISES mid-fight is summoned again, so Kennelmaster's summon buff lands on it (R-KENNEL-01).
+    // The Gryphon (granted Rise + Taunt so it's the forced target) dies, returns at base, and comes back buffed.
     const p: BoardMinion[] = [
       { cardId: 'kennel', attack: 1, health: 40 },
       { cardId: 'gryphon', attack: 2, health: 1, keywords: ['R', 'T'] }, // granted Rise; the forced target
@@ -811,9 +813,9 @@ describe('simulate (handoff A.3)', () => {
     const rebornIdx = r.events.findIndex((ev) => ev.type === 'reborn');
     expect(rebornIdx).toBeGreaterThanOrEqual(0); // the Gryphon Rose
     const gUid = (r.events[rebornIdx] as { target: string }).target;
-    // A +2/+0 (owner balance 2026-10-10) aura buff lands on the Gryphon (a Beast) AFTER it Rises (the bug: reborn bodies were skipped).
+    // A +1/+0 summon buff lands on the Gryphon (a Beast) AFTER it Rises.
     const auraAfterRise = r.events.slice(rebornIdx + 1).some(
-      (ev) => ev.type === 'buff' && ev.target === gUid && ev.attack === 2 && ev.health === 0,
+      (ev) => ev.type === 'buff' && ev.target === gUid && ev.attack === 1 && ev.health === 0,
     );
     expect(auraAfterRise).toBe(true);
   });
@@ -1567,40 +1569,26 @@ describe('simulate (handoff A.3)', () => {
     expect(enemySide.playerHandGrants).toBeUndefined();
   });
 
-  it('Brood Matron breeds an Imp each time a friend dies', () => {
-    const a = run(
-      [
-        { cardId: 'brood', attack: 3, health: 30 },
-        { cardId: 'alley', attack: 1, health: 1 },
-      ],
-      [{ cardId: 'omen', attack: 2, health: 40, keywords: [] }],
-      4,
-    );
-    expect(a.events.some((e) => e.type === 'summon' && e.minion.cardId === 'impscrap')).toBe(true);
-  });
-
-  it('Brood Matron breeds 1 Imp per friend death, capped at 3 (golden keeps the cap)', () => {
-    // A tanky 0-Attack Brood survives while sacrificial bodies (and the bred Imps) die to a big attacker;
-    // breeding stops at the cap. Golden does NOT raise the summon cap (it doubles the Avenge buff instead).
+  it('Brood Matron (reworked 2026-11-20): Avenge (2) summons one Imp per two friendly deaths', () => {
+    // Two sacrificial bodies die → one Avenge (2) → one Imp (the Imp's own death is a third, not yet a fourth).
     const imps = (golden: boolean): number =>
       run(
         [
           { cardId: 'brood', attack: 0, health: 1000, golden },
           { cardId: 'sandbag', attack: 0, health: 1 },
           { cardId: 'sandbag', attack: 0, health: 1 },
-          { cardId: 'sandbag', attack: 0, health: 1 },
         ],
         [{ cardId: 'omen', attack: 100, health: 1000, keywords: [] }],
         1,
       ).events.filter((e) => e.type === 'summon' && e.minion.cardId === 'impscrap').length;
-    expect(imps(false)).toBe(3); // capped at 3
-    expect(imps(true)).toBe(3); // golden cap stays 3
+    expect(imps(false)).toBe(1);
+    expect(imps(true)).toBeGreaterThanOrEqual(2); // gilded: two per Avenge (and those two feed the next one)
   });
 
   it('the run-wide Imp buff applies to combat-summoned Imps', () => {
     // impAtkBonus/impHpBonus = 2/2 → a Brood-summoned Imp enters as a 3/3 (1/1 base + 2/2).
     const r = simulate(
-      [{ cardId: 'brood', attack: 0, health: 1000 }, { cardId: 'sandbag', attack: 0, health: 1 }],
+      [{ cardId: 'brood', attack: 0, health: 1000 }, { cardId: 'sandbag', attack: 0, health: 1 }, { cardId: 'sandbag', attack: 0, health: 1 }],
       [{ cardId: 'omen', attack: 100, health: 1000, keywords: [] }],
       makeRng(1), CARD_INDEX, combatSide({ impAtk: 2, impHp: 2 }),
     );
@@ -1641,11 +1629,11 @@ describe('simulate (handoff A.3)', () => {
   // GENERATED mid-fight (summon / Reborn) comes out correctly sized, even on the FIRST one (before any in-combat
   // buff). These previously hard-zeroed for the enemy (or leaked the player's value).
   it('enemy run-wide Imp Aura (from the snapshot) sizes an enemy-summoned Imp — was 1/1', () => {
-    // Enemy Brood Matron: a friend dies → it summons an Imp. With the enemy's captured Imp Aura (2/2) that Imp
+    // Enemy Brood Matron: two friends die → Avenge (2) summons an Imp. With the enemy's captured Imp Aura (2/2) that Imp
     // must arrive as a 3/3 (1/1 base + 2/2), just like the player's. `enemyScalers` is the 28th positional arg.
     const r = simulate(
       [{ cardId: 'omen', attack: 100, health: 1000, keywords: [] }],
-      [{ cardId: 'brood', attack: 0, health: 1000 }, { cardId: 'sandbag', attack: 0, health: 1 }],
+      [{ cardId: 'brood', attack: 0, health: 1000 }, { cardId: 'sandbag', attack: 0, health: 1 }, { cardId: 'sandbag', attack: 0, health: 1 }],
       makeRng(1), CARD_INDEX, combatSide(),
       combatSide({ impAtk: 2, impHp: 2 }),
     );
@@ -1956,11 +1944,11 @@ describe('simulate (handoff A.3)', () => {
       { cardId: 'sandbag', attack: 0, health: 100 },
     ];
     const enemy: BoardMinion[] = [{ cardId: 'omen', attack: 1, health: 4000, keywords: [] }];
-    // spellPowerAtk/spellPowerHp = 4/4. With +4/+4 spell power each Growth is +6/+6 (base +2/+2, owner spell batch 2026-10-10).
+    // spellPowerAtk/spellPowerHp = 4/4. With +4/+4 spell power each Growth is +5/+5 (base +1/+1, owner balance 2026-12-15).
     const r = simulate(board, enemy, makeRng(1), CARD_INDEX, combatSide({ spellPowerAtk: 4, spellPowerHp: 4 }));
-    expect(r.events.some((e) => e.type === 'buff' && e.attack === 6 && e.health === 6)).toBe(true);
+    expect(r.events.some((e) => e.type === 'buff' && e.attack === 5 && e.health === 5)).toBe(true);
     const r0 = simulate(board, enemy, makeRng(1), CARD_INDEX, combatSide());
-    expect(r0.events.some((e) => e.type === 'buff' && e.attack === 2 && e.health === 2)).toBe(true); // no spell power → base
+    expect(r0.events.some((e) => e.type === 'buff' && e.attack === 1 && e.health === 1)).toBe(true); // no spell power → base
   });
 
   it('Den Mother is RECRUIT-ONLY — it does NOT buff or improve on combat summons (owner ruling 2026-07-08)', () => {
@@ -1994,7 +1982,7 @@ describe('simulate (handoff A.3)', () => {
     expect(a.events.slice(ai + 1).some((ev) => ev.type === 'buff' && ev.attack === 2 && ev.health === 2)).toBe(true);
   });
 
-  it("Gnasher's kill raises spell power LIVE — Taragosa's Growth jumps from 2/2 to 3/3 the same fight", () => {
+  it("Gnasher's kill raises spell power LIVE — Taragosa's Growth jumps from 1/1 to 2/2 the same fight", () => {
     const p: BoardMinion[] = [
       { cardId: 'gnash', attack: 20, health: 40 },
       { cardId: 'taragosa', attack: 3, health: 40, keywords: ['EG'] },
@@ -2005,9 +1993,9 @@ describe('simulate (handoff A.3)', () => {
       { cardId: 'omen', attack: 1, health: 400 },
     ];
     const a = run(p, e, 1); // spell power starts at 0
-    const growth = a.events.filter((ev) => ev.type === 'buff' && ev.attack >= 2).map((ev) => (ev.type === 'buff' ? `${ev.attack}/${ev.health}` : ''));
-    expect(growth).toContain('2/2'); // Growth before the kill (spell power 0)
-    expect(growth).toContain('3/3'); // after Gnasher's kill bumped spell power +1/+1 — read LIVE, same fight
+    const growth = a.events.filter((ev) => ev.type === 'buff' && ev.spellId === 'growth').map((ev) => (ev.type === 'buff' ? `${ev.attack}/${ev.health}` : ''));
+    expect(growth).toContain('1/1'); // Growth before the kill (spell power 0)
+    expect(growth).toContain('2/2'); // after Gnasher's kill bumped spell power +1/+1 — read LIVE, same fight
   });
 
   it("Forsaken Weaver procs PERMANENTLY from an in-combat spell (Taragosa's Growth) — undeadBuyAtk carries back", () => {
@@ -2066,13 +2054,13 @@ describe('simulate (handoff A.3)', () => {
   });
 
   it('a golden Sylus procs a Deathrattle two extra times, and Sylus stacks', () => {
-    // Use a buff Deathrattle (Grim: all Beasts +8/+8 this combat) so the proc count is the number of buff
+    // Use a buff Deathrattle (Grim: all Beasts +6/+5 this combat) so the proc count is the number of buff
     // events — no board-cap interference. Only the Alleycat is a living Beast.
     const procs = (board: BoardMinion[]): number =>
       run(board, [{ cardId: 'omen', attack: 1, health: 200 }], 1).events.filter(
-        (e) => e.type === 'buff' && e.attack === 8 && e.health === 8,
+        (e) => e.type === 'buff' && e.attack === 6 && e.health === 5,
       ).length;
-    const grim = { cardId: 'grim', attack: 1, health: 1 }; // Echo: Give all Beasts +8/+8 this combat
+    const grim = { cardId: 'grim', attack: 1, health: 1 }; // Echo: Give all Beasts +6/+5 this combat
     const carry = { cardId: 'alley', attack: 2, health: 50 }; // surviving Beast
     expect(procs([grim, carry, { cardId: 'sylus', attack: 1, health: 50, golden: true }])).toBe(3); // 1 + 2 golden
     expect(
@@ -2106,7 +2094,7 @@ describe('simulate (handoff A.3)', () => {
   });
 
   it('Grim buffs Beasts summoned *after* it dies — a persistent aura, not a one-time buff', () => {
-    // Grim dies on its first swing (1 HP → retaliation) and registers its +8/+8 this-combat Beast aura. Mama
+    // Grim dies on its first swing (1 HP → retaliation) and registers its +6/+5 this-combat Beast aura. Mama
     // Pup outlives it, then dies and summons 2 Pups — and though they're summoned *after* Grim is gone, the
     // aura still catches them. Isolates the aura: a one-time "buff living Beasts" could never reach a minion
     // that didn't exist yet.
@@ -2125,13 +2113,13 @@ describe('simulate (handoff A.3)', () => {
     expect(latePups.length).toBeGreaterThan(0); // Pups summoned strictly after Grim died
     for (const { ev } of latePups) {
       const uid = ev.type === 'summon' ? ev.minion.uid : '';
-      const gotAura = a.events.some((b) => b.type === 'buff' && b.target === uid && b.attack === 8 && b.health === 8);
+      const gotAura = a.events.some((b) => b.type === 'buff' && b.target === uid && b.attack === 6 && b.health === 5);
       expect(gotAura).toBe(true);
     }
   });
 
-  it('Grim is a FLAT +8/+8 this combat, whatever the Echo tally (owner ruling 2026-09-28, R-AURA-03)', () => {
-    // The per-game Echo tally no longer matters: 5 Echoes so far still pays exactly +8/+8 (gilded +16/+16).
+  it('Grim is a FLAT +6/+5 this combat, whatever the Echo tally (owner ruling 2026-09-28, R-AURA-03)', () => {
+    // The per-game Echo tally no longer matters: 5 Echoes so far still pays exactly +6/+5 (gilded +12/+10).
     const p: BoardMinion[] = [
       { cardId: 'grim', attack: 1, health: 1, sourceUid: 'G' },
       { cardId: 'alley', attack: 2, health: 80, sourceUid: 'C' }, // surviving Beast (no Deathrattle)
@@ -2139,10 +2127,10 @@ describe('simulate (handoff A.3)', () => {
     const e: BoardMinion[] = [{ cardId: 'omen', attack: 1, health: 300 }];
     const a = simulate(p, e, makeRng(3), CARD_INDEX, combatSide({ deathrattles: 5 }));
     const allyUid = a.initial.player.find((m) => m.cardId === 'alley')!.uid;
-    expect(a.events.some((ev) => ev.type === 'buff' && ev.target === allyUid && ev.attack === 8 && ev.health === 8)).toBe(true);
+    expect(a.events.some((ev) => ev.type === 'buff' && ev.target === allyUid && ev.attack === 6 && ev.health === 5)).toBe(true);
     const golden = simulate([{ ...p[0]!, golden: true }, p[1]!], e, makeRng(3), CARD_INDEX, combatSide({ deathrattles: 5 }));
     const gAlly = golden.initial.player.find((m) => m.cardId === 'alley')!.uid;
-    expect(golden.events.some((ev) => ev.type === 'buff' && ev.target === gAlly && ev.attack === 16 && ev.health === 16), 'gilded doubles').toBe(true);
+    expect(golden.events.some((ev) => ev.type === 'buff' && ev.target === gAlly && ev.attack === 12 && ev.health === 10), 'gilded doubles').toBe(true);
     // Combat-only: nothing about the grant carries back to the run.
     expect(a.playerBeastBuyAtkGain).toBeUndefined();
     expect(a.playerBeastBuyHpGain).toBeUndefined();
@@ -2585,7 +2573,7 @@ describe('simulate (handoff A.3)', () => {
     expect(a.events.some((e) => e.type === 'buff' && e.attack === 4 && e.health === 4)).toBe(true); // improved after attack 4
   });
 
-  it('Taragosa casts Growth (+2/+2 to all your minions) on each ally attack', () => {
+  it('Taragosa casts Growth (+1/+1 to all your minions) on each ally attack', () => {
     const a = run(
       [
         { cardId: 'taragosa', attack: 4, health: 50 },
@@ -2594,7 +2582,7 @@ describe('simulate (handoff A.3)', () => {
       [{ cardId: 'omen', attack: 0, health: 60 }],
       3,
     );
-    expect(a.events.some((e) => e.type === 'buff' && e.attack === 2 && e.health === 2)).toBe(true); // Growth +2/+2
+    expect(a.events.some((e) => e.type === 'buff' && e.attack === 1 && e.health === 1)).toBe(true); // Growth +1/+1
   });
 
   it('Taragosa casts a REAL spell in combat → triggers Guel and carries the cast back to the run', () => {
@@ -3964,7 +3952,7 @@ describe('Epic combat runes (Rising Graves / Broodpit / Spearline / Appraisal)',
     expect(r.events.filter((ev) => ev.type === 'keyword' && ev.keyword === 'R').length).toBe(2);
   });
 
-  it('Broodpit: 6 friendly deaths summon 2 Taunt Imps', () => {
+  it('Broodpit: 5 friendly deaths summon 2 Taunt Imps', () => {
     const p: BoardMinion[] = Array.from({ length: 6 }, () => ({ cardId: 'sandbag', attack: 1, health: 1 }));
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 3, health: 40 }];
     const r = simMods(p, e, 1, { runeBroodpit: true });
@@ -4071,8 +4059,8 @@ describe('Rune of Twilight (Start-of-Combat effects trigger an extra time)', () 
   const simMods = (p: BoardMinion[], e: BoardMinion[], seed: number, mods = {}) =>
     simulate(p, e, makeRng(seed), CARD_INDEX, combatSide({ tier: 6, tribes: ALL_TRIBES, questMods: mods }), combatSide());
 
-  it("re-fires your minions' Start-of-Combat effects (Kennelmaster's Beast aura lands twice)", () => {
-    const p: BoardMinion[] = [{ cardId: 'kennel', attack: 1, health: 4 }, { cardId: 'gnash', attack: 5, health: 8 }];
+  it("re-fires your minions' Start-of-Combat effects (Runmaw's ally buff lands twice)", () => {
+    const p: BoardMinion[] = [{ cardId: 'runmaw', attack: 10, health: 8 }, { cardId: 'gnash', attack: 5, health: 8 }];
     const e: BoardMinion[] = [{ cardId: 'sandbag', attack: 0, health: 30 }];
     const buffs = (r: ReturnType<typeof simMods>) => r.events.filter((ev) => ev.type === 'buff').length;
     expect(buffs(simMods(p, e, 1, { runeTwilight: true }))).toBeGreaterThan(buffs(simMods(p, e, 1, {})));
@@ -4378,7 +4366,7 @@ describe('Batch 7a combat runes (Rebirth / Aftershocks / Undertow / Mirror March
 });
 
 describe('Paragon (onRallyBuffOnePerTribe) scales with Rally doublers (owner 2026-08-14)', () => {
-  // Paragon buffs one minion of every tribe (+5/+5, owner 2026-09-18) whenever a friendly Rally fires. It is a
+  // Paragon buffs one minion of every tribe (+3/+3 and improving, owner 2026-12-14) whenever a friendly Rally fires. It is a
   // WATCHER on another minion, so the Rally doubler — which re-runs only the attacker's own effects — used to skip it.
   const board = (): BoardMinion[] => [
     { cardId: 'n2_paragon', attack: 1, health: 40 },
@@ -4386,7 +4374,7 @@ describe('Paragon (onRallyBuffOnePerTribe) scales with Rally doublers (owner 202
   ];
   const enemy = (): BoardMinion[] => [{ cardId: 'sandbag', attack: 0, health: 40 }];
   const paragonFires = (r: { events: CombatEvent[] }): number =>
-    r.events.filter((e) => e.type === 'buff' && e.attack === 5 && e.health === 5).length;
+    r.events.filter((e) => e.type === 'buff' && (e as { source?: string }).source === 'm0').length; // Paragon is slot 0; its grant grows per Rally
 
   it('the doubler makes Paragon fire per rally trigger (twice), not once', () => {
     const without = simulate(board(), enemy(), makeRng(1), CARD_INDEX, combatSide({ tier: 6, tribes: ALL_TRIBES }), combatSide({ tier: 1 }));
@@ -4543,11 +4531,11 @@ describe('Tier 7 (Summit) minions — combat effects', () => {
 
 describe('Uron / Zyff — the split trigger multipliers', () => {
   it('doubles Start of Combat effects (a family with no prior multiplier)', () => {
-    // Kennelmaster carries a real Start-of-Combat Beast aura; count the sc narrations it emits.
+    // Thunderous (archived, still resolvable) carries a real Start-of-Combat Dragon aura; count the sc narrations it emits.
     const withUron = (uron: boolean) => run(
       [
-        { cardId: 'kennel', attack: 5, health: 60 },
-        { cardId: 'alley', attack: 2, health: 60 },
+        { cardId: 'd2_sovereign', attack: 5, health: 60 },
+        { cardId: 'cleric', attack: 2, health: 60 },
         ...(uron ? [{ cardId: 'uron', attack: 7, health: 60 }] : []),
       ],
       [{ cardId: 'omen', attack: 1, health: 400, keywords: [] }],
@@ -4558,7 +4546,7 @@ describe('Uron / Zyff — the split trigger multipliers', () => {
   });
 
   it('ZYFF doubles Deathrattles — and STACKS additively with Sylus', () => {
-    // Grim's Echo buffs all Beasts +8/+8 this combat; count its buff events.
+    // Grim's Echo buffs all Beasts +6/+5 this combat; count its buff events.
     const procs = (extra: { cardId: string; attack: number; health: number }[]): number =>
       run(
         [
@@ -4568,7 +4556,7 @@ describe('Uron / Zyff — the split trigger multipliers', () => {
         ],
         [{ cardId: 'omen', attack: 1, health: 300 }],
         6,
-      ).events.filter((e) => e.type === 'buff' && e.attack === 8 && e.health === 8).length;
+      ).events.filter((e) => e.type === 'buff' && e.attack === 6 && e.health === 5).length;
     const none = procs([]);
     const zyff = procs([{ cardId: 'zyff', attack: 6, health: 80 }]);
     const both = procs([{ cardId: 'zyff', attack: 6, health: 80 }, { cardId: 'sylus', attack: 1, health: 80 }]);

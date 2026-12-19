@@ -62,6 +62,7 @@ export function sideFromSnapshot(snap: BoardSnapshot, fallbackTier: number, pool
     spellPowerAtk: snap.spellPower?.attack ?? 0,
     spellPowerHp: snap.spellPower?.health ?? 0,
     spellsThisTurn: snap.spellsThisTurn ?? 0,
+    shopSpellsThisTurn: snap.shopSpellsThisTurn ?? 0, // a served Cinderchef reads its OWNER's Shop spells
     beastsPlayed: snap.beastsPlayed ?? 0,
     deathrattles: snap.deathrattles ?? 0,
     spellsCast: snap.spellsCast ?? 0, // enemy Umbral Energy
@@ -93,11 +94,14 @@ export function sideFromSnapshot(snap: BoardSnapshot, fallbackTier: number, pool
     growthBonus: snap.growthBonus ?? 0, // enemy Rune of Living Growth
     whisperImprove: snap.whisperImprove ? { ...snap.whisperImprove } : undefined, // enemy Whaloo casts its own run's Runebind
     goldSpentThisTurn: snap.goldSpentThisTurn ?? 0, // enemy Baby Gastrid re-fired mid-fight (R-REALTIME-03)
+    cardsPlayedThisTurn: snap.cardsPlayedThisTurn ?? 0, // enemy Kringle / Striker fired mid-fight (R-ROOMWORKS-02)
+    unusedEquipment: snap.unusedEquipment ?? 0, // enemy Shredder fired mid-fight
     lastSpellThisTurnId: snap.lastSpellThisTurnId, // enemy Recaller re-fired mid-fight
     squirlScoutBuff: snap.squirlScoutBuff ?? 0, // enemy Squirl Scout re-fired mid-fight
     rubyCasts: snap.rubyCasts ?? 0, // enemy Vaultkeeper's spell umbrella (text)
     spiritsPlayed: snap.spiritsPlayed ?? 0, // enemy Kindled Sprite's Rally — was never threaded (a served Sprite fought at 0)
     ...(snap.cardTribes ? { cardTribes: snap.cardTribes } : {}), // Rune of Drakko: a served board's mid-fight summons keep the run's types
+    ...(snap.tribeUnionPlays ? { tribeUnionPlays: snap.tribeUnionPlays } : {}), // enemy War Colt: its run's "played this game" tally
     tribesPlayed: snap.tribesPlayed ?? {}, // the per-tribe channel (enemy Bicycle Bob); a legacy capture's Beast/Spirit scalars are folded in by combatSide()
     revelerX: snap.revelerX ?? 0, // enemy Revelers / Luminary (text)
     handMinions: snap.handMinions ?? [], // enemy Rope Wrangler / Water Dragon

@@ -40,6 +40,8 @@ export function sotBeatsMayPlay(phase: string, wipe: WipeState): boolean {
   return phase === 'recruit' && wipe === 'idle';
 }
 
+/** Between two keyword beams inside one beat (the keyword cascade gap, `fx/keywordBeam.ts`). */
+export const SOT_KEYWORD_STAGGER_MS = 180;
 /** Between two new cards' arrivals inside one beat. */
 export const SOT_ARRIVE_STAGGER_MS = 120;
 /** A beat with NO consequence on screen (a re-equip, a Discover queued, a charge armed) is its pulse alone, so it gets
@@ -52,6 +54,7 @@ type Source = SotBeatFx['source'];
 export type SotCue =
   | { at: number; kind: 'pulse'; beat: number; source: Source; procs?: SotBeatFx['procs']; equipFx?: SotBeatFx['equipFx'] }
   | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number }
+  | { at: number; kind: 'keyword'; beat: number; source: Source; uid: string; keyword: string; index: number }
   | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string };
 
 /** A beat's new cards, in the order they land: board first (next to the gains), then the hand, then the shop. */
@@ -67,23 +70,32 @@ export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }
  *  after `SOT_POST_WIPE_PAD_MS`; beats never overlap (each waits for the previous one's tail), and they play in the
  *  batch's order, which is the order the sim applied them. `durationMs` is when the last beat's tail ends: the moment
  *  the turn (and its timer) may start. An empty batch is 0 — no added delay. */
-export function planSotBeats(beats: readonly SotBeatFx[]): { cues: SotCue[]; durationMs: number } {
+export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx) => number | undefined): { cues: SotCue[]; durationMs: number } {
   const cues: SotCue[] = [];
   let t = SOT_POST_WIPE_PAD_MS;
   beats.forEach((b, i) => {
     cues.push({ at: t, kind: 'pulse', beat: i, source: b.source, ...(b.procs ? { procs: b.procs } : {}), ...(b.equipFx?.length ? { equipFx: b.equipFx } : {}) });
-    const first = t + SOT_PULSE_LEAD_MS;
+    // A beat may need longer between its pulse and its payoff: a Quest paid on this beat plays its whole Quest complete
+    // (and evolve) from the pulse, and its reward lands only after that (owner 2026-11-30, `questRewardHold.ts`).
+    const lead = Math.max(SOT_PULSE_LEAD_MS, leadOf?.(b) ?? 0);
+    const first = t + lead;
     let last = -1;
     b.gains.forEach((g, j) => {
       last = first + j * SOT_GAIN_STAGGER_MS;
       cues.push({ at: last, kind: 'gain', beat: i, source: b.source, uid: g.uid, attack: g.attack, health: g.health });
+    });
+    // Each keyword the source gave: its beam leaves the source, one after another, after the stat gains.
+    const keywordFrom = last < 0 ? first : last + SOT_GAIN_STAGGER_MS;
+    (b.keywords ?? []).forEach((k, j) => {
+      last = keywordFrom + j * SOT_KEYWORD_STAGGER_MS;
+      cues.push({ at: last, kind: 'keyword', beat: i, source: b.source, uid: k.uid, keyword: k.keyword, index: j });
     });
     const arriveFrom = last < 0 ? first : last + SOT_GAIN_STAGGER_MS;
     sotArrivals(b).forEach((a, k) => {
       last = arriveFrom + k * SOT_ARRIVE_STAGGER_MS;
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
-    t = last < 0 ? t + SOT_QUIET_TAIL_MS : last + SOT_BEAT_TAIL_MS;
+    t = last < 0 ? t + Math.max(SOT_QUIET_TAIL_MS, lead + (lead > SOT_PULSE_LEAD_MS ? SOT_GAIN_STAGGER_MS : 0)) : last + SOT_BEAT_TAIL_MS;
   });
   return { cues, durationMs: beats.length ? t : 0 };
 }

@@ -76,6 +76,10 @@ export interface DragDecisionInput {
    *  starts making room; between the two the card previews but a release sends it back to hand. Defaults to
    *  `playFloor` (one line, the old behaviour); never sits below it (the higher of the two wins). */
   commitFloor?: number;
+  /** Where a hand MINION starts to REORDER the hand (R-HAND-REORDER-MINION-01): at or below this line the hand
+   *  opens a gap and a release reorders. From `handDragLines().minionReorder`. Defaults to `playFloor` (the old
+   *  behaviour, which broke once the eager react line sank below the hand cards). */
+  minionReorderFloor?: number;
   collapseY: number;
   boardMax: number;
   board: readonly MagTarget[];
@@ -194,7 +198,7 @@ export function deriveDragDecision(inp: DragDecisionInput): DragDecision {
   // `playFloor` when a distinct line isn't supplied, preserving the old single-line behaviour.
   const isSpell = !!drag.view.spell || !!drag.view.ruby;
   const spellFloor = inp.spellFloor ?? playFloor;
-  const handFloor = isSpell ? spellFloor : playFloor;
+  const handFloor = isSpell ? spellFloor : inp.minionReorderFloor ?? playFloor;
 
   // Insertion / hover tracks the dragged card's CENTRE (not the raw pointer, which is offset by wherever you
   // grabbed the card) — so the drop slot lands where the card visually sits.
@@ -273,6 +277,9 @@ export function dragDecisionEqual(a: DragDecision, b: DragDecision): boolean {
 /** A measured zone box (screen px), the subset of a DOMRect the play lines read. */
 export interface LineRect { top: number; bottom: number; height: number }
 
+/** PHONE: how far above the resting hand cards a finger must be for a release to play a minion (screen px). */
+export const PHONE_PLAY_LIFT = 6;
+
 /** The three hand-drag lines, as screen y (smaller = higher up): where the warband REACTS to a hand minion, where a
  *  release COMMITS it (already clamped, see `effectiveCommitFloor`), and where a spell ARMS. ONE function feeds both
  *  the drag (`Recruit`) and the Drag Feel tuner's guide lines, so what the guides show is what the drag does. */
@@ -281,17 +288,46 @@ export function handDragLines(
   hand: LineRect | undefined,
   tavern: LineRect | undefined,
   feel: { playLine: number; playCommitLine: number; spellLine: number },
-): { react: number; commit: number; spell: number } {
+  /** A finger drag on a PHONE passes the resting hand cards' top edge: the commit line comes down to just above them. The tuned
+   *  line is for a mouse and sits most of a card higher, a long way for a thumb (owner 2026-12-17, R-PHONE-PLAYLINE-01). */
+  phoneCardTop?: number,
+): { react: number; commit: number; spell: number; minionReorder: number } {
   if (wb && hand) {
     const gap = hand.top - wb.bottom;
     const react = wb.bottom + feel.playLine * gap;
+    const tuned = wb.bottom + feel.playCommitLine * gap;
+    const commit = effectiveCommitFloor(react, phoneCardTop === undefined ? tuned : Math.max(tuned, phoneCardTop - PHONE_PLAY_LIFT));
     return {
       react,
-      commit: effectiveCommitFloor(react, wb.bottom + feel.playCommitLine * gap),
+      commit,
       spell: wb.bottom + feel.spellLine * gap,
+      minionReorder: minionReorderLine(react, commit, hand.top),
     };
   }
   // Hand unmeasured: the old fixed line, 10% of the play area up from the warband's bottom (or play anywhere).
   const react = wb ? wb.bottom - 0.1 * (tavern ? wb.bottom - tavern.top : wb.height) : Infinity;
-  return { react, commit: react, spell: react };
+  return { react, commit: react, spell: react, minionReorder: react };
+}
+
+/** Where a hand MINION reorders the hand (R-HAND-REORDER-MINION-01): released at or below this line it takes the
+ *  gap the hand opened, like a spell. It is the hand's own top edge, never above the commit line and never below the
+ *  react line. The react line alone used to be the boundary, and the owner's eager make-room tuning (playLine -4 on
+ *  a board whose hand overlaps the warband) sank it BELOW the hand cards, so a minion moved sideways in the hand
+ *  always snapped back home (owner report 2026-12-03). Where the react line already sits above the hand top (a
+ *  layout with a real gap) it stays the boundary, so nothing changes there. */
+/** What a HAND card released at screen y does (R-HAND-REORDER-MINION-01): `reorder` takes the hand gap, `home` springs
+ *  back to its own slot (a minion let go between the commit line and the hand: the player changed their mind), and
+ *  `up` goes on to the play / cast paths. Spells reorder below their own spell line; minions below `minionReorder`. */
+export function handReleaseKind(
+  y: number,
+  isSpell: boolean,
+  floors: { play: number; commit: number; spell: number; minionReorder: number },
+): 'reorder' | 'home' | 'up' {
+  if (isSpell) return y >= floors.spell ? 'reorder' : 'up';
+  if (handMinionCommits(y, floors.play, floors.commit)) return 'up';
+  return y >= Math.min(floors.minionReorder, floors.play) ? 'reorder' : 'home';
+}
+
+export function minionReorderLine(react: number, commit: number, handTop: number): number {
+  return Math.min(react, Math.max(handTop, commit));
 }

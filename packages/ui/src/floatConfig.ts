@@ -115,6 +115,11 @@ export function publicAssetUrl(relPath: string, baseURI?: string): string {
 export function publicAssetCssUrl(relPath: string, baseURI?: string): string {
   return `url('${publicAssetUrl(relPath, baseURI)}')`;
 }
+/** The same, for a url that already carries `BASE_URL` (e.g. a card plate look's `plate` path). R-ASSET-CSSVAR-01. */
+export function absoluteCssUrl(url: string, baseURI?: string): string {
+  const base = baseURI ?? (typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
+  return `url('${new URL(url, base).href}')`;
+}
 
 /** The two burst PNGs the picker chooses between (served from `apps/web/public/fx/`). */
 const SPLASH_IMG_SRC: Record<string, string> = {
@@ -191,6 +196,20 @@ export function setLiveCombatSpeed(combatSpeed: number): void {
 /** The live combat speed (the ramp's value while it runs, else the base). */
 export function liveCombatSpeed(): number {
   return live;
+}
+
+/**
+ * Does a combat unit's animation class (`anim`, e.g. `dying dr`, `reborn rebirthing`, `tagin tagi-2`) run on
+ * `--combat-speed`? Those units get the live speed stamped on them as the animation starts (Unit.tsx).
+ *
+ * A FUNCTION WITH A TEST, because the inline regex this replaces was silently dead from 2026-10-11 to 2026-11-10: its
+ * two word boundaries had been written into Unit.tsx as literal BACKSPACE characters (0x08), which no class string
+ * contains, so it never matched and no unit was ever stamped. (Hence a word set here, with no escape to lose.) Deaths, Rises and Rebirths ran at the BASE speed while
+ * the auto-ramp and the Skip raced ahead of them (found while making the Duos fly-in speed-true).
+ */
+const SPEED_TIMED_ANIMS: ReadonlySet<string> = new Set(['dying', 'reborn', 'rebirthing', 'tagin', 'summoned', 'ghostleave']);
+export function isSpeedTimedAnim(anim: string | null | undefined): boolean {
+  return !!anim && anim.split(' ').some((c) => SPEED_TIMED_ANIMS.has(c));
 }
 
 /** The speed-scaled custom properties for an element that STARTS an animation now, at speed `spd` (default: the

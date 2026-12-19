@@ -1,13 +1,18 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ANCIENTS, ancientOfferText, ancientPairingHeroId, type Action, type AncientId, type RunState } from '@game/sim';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
+import { ANCIENTS, ancientOfferCardIds, ancientOfferText, ancientPairingHeroId, type Action, type AncientId, type RunState } from '@game/sim';
+import { Card, type CardView } from '../Card';
+import { useFitRefPopup, type RefPopupPos } from '../useFitRefPopup';
 import { OfferBanner } from '../discoverEntrance/OfferBanner';
+import { DiscoverPeekToggle } from '../discoverEntrance/DiscoverPeekToggle';
 import { AncientCard } from './AncientCard';
-import { playAwakenDemo, prefersReducedMotion, setAwakenStage, useAwakenStage } from './ancientsFx';
+import { playAwakenDemo, prefersReducedMotion, setAwakenStage, useAwakenStage, useGateDemo } from './ancientsFx';
 import { pickTimeline, playPickSlam } from './ancientPickSlam';
 import { ancientColor, getAncientsConfig, revealStyleOf } from './ancientsConfig';
 import { playCue } from './ancientsSound';
 import { ancientRevealBurst, ancientRevealSpark } from './ancientsSmoke';
-import { toStage } from '../stage';
+import { panelTimeline } from './panelClock';
+import { rectToStage, stageHost, toStage } from '../stage';
 import '../discoverEntrance/discoverEntrance.css';
 import './ancients.css';
 import { ancientKey } from '../pings/pingKeys';
@@ -16,7 +21,7 @@ import { ancientKey } from '../pings/pingKeys';
  * THE ANCIENTS' REVEAL: its own emergence, not the standard Discover entrance (owner 2026-09-25: "make the discover
  * animation unique to the ancients in timing, sound and appearance"). Mounted by the awakening (`AncientGate`) on its
  * `reveal` beat, over the Discover view's backdrop:
- *   · the curtain's title hands off to the banner (one title, rising into place);
+ *   · the banner ("An Ancient Awakens") pops in;
  *   · each Ancient REVEALS OUT OF A SPARK (owner 2026-09-27; the rise-and-slam was retired the same day): a point of its
  *     colour gathers, bursts, and the card appears out of the light, overexposed and settling. The middle first, then
  *     the sides left → right. Three styles (`revealStyle`, the ✦ tuner): burst / seam / bloom;
@@ -32,8 +37,15 @@ function idleVars(): CSSProperties {
   return { '--anc-idle-px': String(c.idleFloat), '--anc-idle-ms': `${c.idleMs}ms`, '--anc-hover-dim': String(c.hoverDim) } as CSSProperties;
 }
 
-export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run, dispatch }: {
+export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run, dispatch, minimized = false, setMinimized, cardView }: {
   held: boolean; run: RunState; dispatch: (a: Action) => void;
+  /** THE NAMED-CARD PREVIEW (R-ANCIENT-OFFER-PREVIEW-01): builds the LIVE view of a card an option names (Kindness ×
+   *  Death: the Grave Invitation), shown beside the option on hover. Recruit hands over its own live chain
+   *  (`conjuredView`), so the Gift reads here as it will in hand. Absent: no preview. */
+  cardView?: (cardId: string, run: RunState) => CardView | null;
+  /** PEEK (owner ask 2026-11-18, R-ANCIENT-PEEK-01): the pick is minimized so the board and Shop can be inspected.
+   *  Recruit owns it (like `discoverMin`), so the stands and a replay follow it. */
+  minimized?: boolean; setMinimized?: Dispatch<SetStateAction<boolean>>;
 }) {
   const realOffer = run.ancientsEnabled ? run.ancients?.offer : undefined;
   const offerSeq = run.ancients?.offerSeq ?? 0;
@@ -44,32 +56,58 @@ export const AncientOfferOverlay = memo(function AncientOfferOverlay({ held, run
   // hero power and the rest fade with the backdrop. The run's offer is already gone by then, so the last one shown
   // is kept for its seq.
   const shown = useRef<{ seq: number; offer: AncientId[] } | null>(null);
-  const live = demo ? DEMO_OFFER : realOffer;
+  const gateDemo = useGateDemo();
+  const live = demo ? (gateDemo?.offer.length ? gateDemo.offer : DEMO_OFFER) : realOffer;
   if (inReveal && live?.length) shown.current = { seq: stage.seq, offer: live };
   const closing = stage.stage === 'closing' && shown.current?.seq === stage.seq;
   const offer = closing ? shown.current!.offer : live;
   // Safety net: an awakening that never reaches its reveal (the hero power not on screen) still releases the offer.
+  // Armed per OFFER (its seq), never per array: a watch screen gets a fresh copy of the run (a new `offer` array) on every
+  // keyframe, and keying on the array restarted the timer each time, so the net never caught (R-SPECTATE-ANCIENT-01).
   const [timedOut, setTimedOut] = useState(0);
+  const offerUp = !!realOffer?.length;
   useEffect(() => {
-    if (!realOffer?.length) return;
+    if (!offerUp) return;
     const c = getAncientsConfig();
-    const id = window.setTimeout(() => setTimedOut(offerSeq), 6000 + c.omenMs + c.eruptionMs + c.titleHoldMs);
+    const id = window.setTimeout(() => setTimedOut(offerSeq), 6000 + c.omenMs + panelTimeline(c).revealAt);
     return () => window.clearTimeout(id);
-  }, [realOffer, offerSeq]);
+  }, [offerUp, offerSeq]);
   if (!offer?.length || held || run.phase !== 'recruit') return null;
   if (!inReveal && !closing && !(timedOut === offerSeq && !demo)) return null;
-  return <Reveal key={`${stage.seq}`} gated={inReveal || closing} closing={closing} offer={offer} heroId={ancientPairingHeroId(run)} seq={demo ? stage.seq : offerSeq}
+  // THE PEEK TOGGLE: the Discover's own button (same component, same contract: one spot for both states). Offered
+  // once the reveal has SETTLED (the emergence swallows clicks, and peeking mid-reveal would hide it half-played),
+  // never on a tuner demo or while the pick closes. While minimized the reveal stays MOUNTED and is only hidden
+  // (`body.ancpeek`, ancients.css): unmounting would replay the whole emergence, sparks and sounds, on Return.
+  // Not in Learn: its coached pick step parks the coach panel exactly where this button sits, and steers the pick.
+  const settledHere = (stage.stage === 'settled' && stage.seq === offerSeq) || (timedOut === offerSeq && !inReveal);
+  const peekable = !demo && !closing && !!realOffer?.length && settledHere && !!setMinimized && run.mode !== 'tutorial';
+  const pairingHero = ancientPairingHeroId(run);
+  // Built when a hover OPENS (never per render): the views are as live as the moment the player looks.
+  const refsOf = (id: AncientId): CardView[] => (cardView
+    ? ancientOfferCardIds(pairingHero, id).map((c) => cardView(c, run)).filter((v): v is CardView => v !== null)
+    : []);
+  const reveal = <Reveal key={`${stage.seq}`} gated={inReveal || closing} closing={closing} offer={offer} heroId={pairingHero} seq={demo ? stage.seq : offerSeq} refsOf={refsOf}
     onPick={(id, el) => {
       // The slam measures the card where it was clicked, before anything re-renders; the awakening then closes
       // (the backdrop fades) in the same render as the pick lands in the run.
+      playCue('pickClick');
       playPickSlam(el as HTMLElement, id);
       if (inReveal) setAwakenStage('closing', stage.seq);
       if (demo) playAwakenDemo(id, pickTimeline().end + 3000); // a demo's hero power splits too, run untouched
       else dispatch({ type: 'pickAncient', id });
     }} />;
+  return (
+    <>
+      {reveal}
+      {peekable && (
+        <DiscoverPeekToggle minimized={minimized} options={realOffer.length} noun="Ancients" className="anc-peek"
+          onToggle={() => setMinimized((m) => !m)} />
+      )}
+    </>
+  );
 });
 
-function Reveal({ gated, closing, offer, heroId, seq, onPick }: { gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void }): JSX.Element {
+function Reveal({ gated, closing, offer, heroId, seq, onPick, refsOf }: { gated: boolean; closing: boolean; offer: AncientId[]; heroId: string; seq: number; onPick: (id: AncientId, el: Element) => void; refsOf: (id: AncientId) => CardView[] }): JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const anims = useRef<Animation[]>([]);
   const timers = useRef<number[]>([]);
@@ -77,6 +115,30 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick }: { gated: boolean
   const [settled, setSettled] = useState(false);
   const picked = useRef<Element | null>(null);
   const style = revealStyleOf(getAncientsConfig().revealStyle);
+
+  // THE NAMED-CARD PREVIEW (owner 2026-12-09: "kindness's ancients should showcase the gift when hovering on them as
+  // an option"): an option whose text names a card floats that card beside it on hover, the same `.cardref` popup a
+  // rune that grants a card uses (RuneCard). Opened from ONE layout read per hover; `useFitRefPopup` then re-places it
+  // on its real size, so it flips left of the right-most option instead of running off screen.
+  const [tip, setTip] = useState<(RefPopupPos & { views: CardView[] }) | null>(null);
+  const tipTimer = useRef<number | null>(null);
+  const popRef = useRef<HTMLDivElement | null>(null);
+  useFitRefPopup(popRef, tip, setTip);
+  const hideRefs = (): void => {
+    if (tipTimer.current) { window.clearTimeout(tipTimer.current); tipTimer.current = null; }
+    setTip(null);
+  };
+  const showRefs = (el: HTMLElement, id: AncientId): void => {
+    hideRefs();
+    if (closing || picked.current) return;
+    const views = refsOf(id);
+    if (!views.length) return;
+    tipTimer.current = window.setTimeout(() => {
+      const r = rectToStage(el.getBoundingClientRect()); // stage px (stage.ts): written as the popup's CSS left / top
+      setTip({ left: r.right + 10, top: Math.max(6, r.top), origin: 'left', anchorLeft: r.left, anchorRight: r.right, prefTop: r.top, views });
+    }, 220);
+  };
+  useEffect(() => () => { if (tipTimer.current) window.clearTimeout(tipTimer.current); }, []);
 
   // THE PICK: everything but the chosen card fades off with the backdrop (the card itself is collapsing, see
   // `ancientPickSlam.ts`). One-shot opacity.
@@ -104,25 +166,18 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick }: { gated: boolean
     const land = (i: number): void => setLanded((l) => l.map((v, k) => (k === i ? true : v)));
     const finish = (total: number): void => { at(total, () => { setSettled(true); setAwakenStage('settled', seq); }); };
 
-    // THE TITLE HANDS OFF: the curtain's centred "An Ancient Awakens" is not faded out while a second copy fades in at
-    // the top: the banner is BORN where the curtain's title stands (same centre, same size) and rises into its place as
-    // the curtain drops, so the eye rides the title up and lands on the first spark. One layout read of each, now.
+    // THE TITLE: "An Ancient Awakens" pops in with the select screen (owner 2026-11-18: "have it pop in once the ancient
+    // select moment occurs"). The panels carry no title of their own.
     const banner = root.querySelector<HTMLElement>('.disc-ornate');
     if (banner) {
-      const from = reduced ? null : document.querySelector('.anc-gate-title .anc-gate-label')?.getBoundingClientRect();
-      const bt = banner.querySelector('.disc-ornate-title')?.getBoundingClientRect();
-      const br = banner.getBoundingClientRect();
-      if (from && bt && from.width > 0 && bt.width > 0 && c.handoffMs > 0) {
-        const dx = toStage(from.left + from.width / 2 - (br.left + br.width / 2));
-        const dy = toStage(from.top + from.height / 2 - (bt.top + bt.height / 2));
-        const sc = Math.max(0.3, Math.min(3, from.width / bt.width));
-        anim(banner, [
-          { opacity: 0.4, transform: `translateX(-50%) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${sc.toFixed(3)})` },
-          { opacity: 1, offset: 0.12 },
-          { opacity: 1, transform: 'translateX(-50%)' },
-        ], { duration: c.handoffMs, easing: 'cubic-bezier(0.5, 0, 0.15, 1)', fill: 'backwards' });
-      } else {
+      if (reduced) {
         anim(banner, [{ opacity: 0, transform: 'translateX(-50%) translateY(10px)' }, { opacity: 1, transform: 'translateX(-50%)' }], { duration: 400, easing: 'ease-out', fill: 'backwards' });
+      } else {
+        anim(banner, [
+          { opacity: 0, transform: 'translateX(-50%) scale(0.6)' },
+          { opacity: 1, transform: 'translateX(-50%) scale(1.1)', offset: 0.6 },
+          { opacity: 1, transform: 'translateX(-50%)' },
+        ], { duration: 340, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
       }
     }
 
@@ -283,7 +338,9 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick }: { gated: boolean
             <div className="disc-slot anc-slot" key={id} style={{ '--anc-c': ancientColor(id) } as CSSProperties} data-ping={ancientKey(id, i)}>
               <button type="button" className="anc-card" disabled={!landed[i]}
                 aria-label={`${ANCIENTS[id].name}: ${ancientOfferText(heroId, id).replace(/\*\*/g, '')}`}
-                onClick={(e) => { if (landed[i] && !closing && !picked.current) { picked.current = e.currentTarget; onPick(id, e.currentTarget); } }}>
+                onMouseEnter={(e) => { if (landed[i]) showRefs(e.currentTarget, id); }}
+                onMouseLeave={hideRefs}
+                onClick={(e) => { if (landed[i] && !closing && !picked.current) { picked.current = e.currentTarget; hideRefs(); onPick(id, e.currentTarget); } }}>
                 <AncientCard id={id} heroId={heroId} />
                 {/* The overexposure: inside the card, so it rides the card's own motion. */}
                 <span className="anc-land-flash" aria-hidden="true" />
@@ -296,6 +353,14 @@ function Reveal({ gated, closing, offer, heroId, seq, onPick }: { gated: boolean
         {/* THE INVITATION: once every Ancient is present, a quiet line says the choice is open. */}
         <div className={`anc-choose${settled && !closing ? ' in' : ''}`} aria-hidden="true">Choose one</div>
       </div>
+      {tip && !closing && createPortal(
+        <div className="cardref questref anc-ref" ref={popRef} style={{ left: tip.left, top: tip.top } as CSSProperties}>
+          <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${tip.origin} center` } as CSSProperties}>
+            {tip.views.map((v, i) => <Card key={`${v.cardId ?? i}-${i}`} card={v} forceFull suppressPop plated />)}
+          </div></div>
+        </div>,
+        stageHost(),
+      )}
     </div>
   );
 }

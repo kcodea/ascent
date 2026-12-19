@@ -57,6 +57,8 @@ export const KNOWN_TEXT_MISMATCH: Readonly<Record<string, KnownTextMismatch>> = 
   // get a Ruby, also get a random Ruby", which parses.)
   // Set 4 (2026-10-13): the lexicon reads "When you cast a Whisper on ..." as the generic `spellCast` trigger.
   d4_tamby: { taxonomy: 'wrong-trigger', kind: 'parser-limitation', why: '"When you cast a Whisper on this" is the targeted `spellCastOnThis` trigger (filtered to Whispers by the factory); the parser maps any "When you cast" to `spellCast`' },
+  // Cascades, Dragons (2026-11-29): Sunscale's second sentence is a cards-played meter, not a tribe-play trigger.
+  d2_sunscale: { taxonomy: 'wrong-trigger', kind: 'parser-limitation', why: '"When you play 4 cards, improve this by +2/+2" is the `cardsPlayed` meter (every 4 cards of any kind, `applyCardsPlayed` -> `cardsPlayedImproveSelf`); the parser maps any "When you play" to `onTribePlayed`. The text is right; pinned by packages/sim/src/cascadesDemonsDragons.test.ts' },
   // Set 3 Kobolds (2026-10-22): Rosey's "When you cast a Ruby" is the same parser limit.
   k3_rosey: { taxonomy: 'wrong-trigger', kind: 'parser-limitation', why: '"When you cast a Ruby" is a passive marker the Ruby-cast chokepoints scan (`rubyPlayedAnywhere` / `rubyCastGainSelfImproving`: `fireOnRubyPlayed` in the Shop, `playRubyOn` in combat), not a `spellCast` watcher; the parser maps any "When you cast" to `spellCast`' },
   // (d4_whisp's "When you cast a Whisper on a Dragon" pin left 2026-10-23: Whisp was archived, so the sweep no longer reads it.)
@@ -88,7 +90,7 @@ function attackHealthOf(e: NonNullable<ContentContract['effects']>[number]): { a
 const COMPARABLE_TRIGGERS = new Set([
   'onPlay', 'onDeath', 'startOfCombat', 'endOfTurn', 'avenge', 'onSell', 'onKill', 'onAttack',
   // 2026-09-11 — the conditional-clause events the lexicon now maps onto the content `on` vocabulary.
-  'onSummon', 'goldSpent', 'spellCast', 'onBuy', 'cardsBought', 'onDamaged', 'onGainAttack', 'onRise', 'onConsume',
+  'onSummon', 'goldSpent', 'spellCast', 'onBuy', 'cardsBought', 'cardsPlayed', 'onDamaged', 'onGainAttack', 'onRise', 'onConsume',
   'friendlyDemonDealtDamage', 'battlecryTriggered', 'summonOverflow', 'startOfTurn', 'equip', 'chooseOnePlayed',
   'onTribePlayed', 'onGetRuby', 'onGainCard', 'shopRefreshed', 'rubyCast', 'spellCastOnThis', 'rubyPlayedAnywhere', 'minionSold',
 ]);
@@ -191,7 +193,10 @@ function compareOne(c: ContentContract, t: TextObject, p: ParsedTextContract, pg
   if (contractEvents.size > 0 && triggerComparable) {
     for (const trig of p.triggers) {
       if (!COMPARABLE_TRIGGERS.has(trig.event)) continue;
-      if (trig.display === 'Every N') continue; // a cadence names its counter, not the dispatching trigger (Bleed counts attacks under startOfCombat)
+      // A cadence names its counter, not the dispatching trigger (Bleed counts attacks under startOfCombat). The one
+      // exception is the Gold meter: "Every 10 Gold spent," IS the `goldSpent` dispatch (owner ruling 2026-11-17 moved
+      // every "When you spend N Gold" minion to this wording, so it must keep convicting a wrong trigger).
+      if (trig.display === 'Every N' && trig.event !== 'goldSpent') continue;
       const accepted = EVENT_ALIASES[trig.event] ?? [trig.event];
       if (!accepted.some((ev) => contractEvents.has(ev))) {
         mism('wrong-trigger', [...contractEvents].join(','), trig.event,

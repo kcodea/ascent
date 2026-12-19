@@ -1,8 +1,12 @@
 import type { BounceProvenance, CardDef, CombatContext, EffectDef, EffectFactoryId, Keyword, Minion, Side, Tribe } from '../types';
 import { bodyIsTribe, defIsTribe } from '../combat/tribe';
-import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
-import { ALE_IDS, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
+import { ARENA_EFFECTS, improvingGrant, rubyCastGainOf, pickAutoTarget, spellRefusesTarget, runVaultPulse, withWound, woundActive, type ArenaBody, type EffectArena } from './arena';
+import { ALE_IDS, alignAllows, aleGrantCount, boardShoutContributors, extraTriggerContributors, extraTriggerFires } from '../types';
 import { combatTierCeiling, isLegalRandomCard, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
+import { isEchoEffect } from './echo'; // R-ECHO-WATCHER-01
+import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
+import { CASCADES_BEAST_EFFECTS } from './cascadesBeasts'; // Cascades Beasts (owner 2026-11-29)
+import { CASCADES_DD_EFFECTS, retaliateHitsLanding, withRetaliateHits } from './cascadesDemonsDragons'; // Cascades, Demons + Dragons
 
 /** Re-entrancy guard for Hunter's onGainAttack aura (its +Attack grant would re-fire onGainAttack). Keyed by the
  *  minion object + always cleared in `finally`, so it never pollutes a shared card across combats/turns. */
@@ -41,6 +45,11 @@ export function otherFriends(ctx: CombatContext, self: Minion, pred?: (m: Minion
 /** Re-entrancy depth of the "a Dwarf gained Attack" watchers (Kneel / Tankerchief) — see `onTribeGainAttackBuffSelf`.
  *  Module-local like `huntGuard`: combat is synchronous and single-threaded, so a counter is exactly right. */
 let gainWatchDepth = 0;
+/** Gem Sage's combat latch: true while a Sage is granting its random Ruby, so a Ruby a Sage grants never triggers
+ *  a Sage (this one or a copy). The combat twin of `gemSageMinting` in the run's `recruit.ts`. */
+let gemSageGranting = false;
+/** Candle Conduit's latch: a Ruby gotten because a Conduit cast one never makes a Conduit cast again (R-CONDUIT-01). */
+let conduitCasting = false;
 
 /** `onGainCard` is a BUS broadcast, and the bus reaches every subscribed body on BOTH sides. "Your hand" means
  *  the owner's, so a reactor only fires for a card that reached its OWN side's hand — without this an enemy
@@ -66,8 +75,9 @@ const gainedByOwnSide = (self: Minion, payload: unknown): boolean =>
  * than one doubled cast — so in-combat spell reactions (Guel, Forsaken Weaver, Spirit Pup, the `spellsCast`
  * carry-back) fire per cast, exactly as a hand-played "twice" resolves. Extras stack on top the same way.
  *
- * NOT routed through here: Rune of the Spellstone counting a RUBY as a cast (see `playRubyOn`). A Ruby is not
- * a Shop Spell, so a "your Shop Spells cast again" grant must not multiply it.
+ * NOT routed through here: a combat RUBY (see `playRubyOn`). A Ruby is not a Shop Spell, so a "your Shop Spells cast
+ * again" grant must not multiply it, and Rune of the Spellstone counts only hand-cast Rubies (R-SPELLSTONE-01), which
+ * combat never has.
  */
 /**
  * TEMPORAL-WINDOW PROVENANCE (Docbot handoff §5.3) — a PURELY OBSERVATIONAL tap on every per-instance
@@ -117,7 +127,15 @@ export function avengeCountFor(self: Minion, count: number): number {
 }
 
 export function castInCombat(ctx: CombatContext, self: Minion, body: () => void, spellId?: string): void {
-  const reps = mul(self) * Math.max(1, ctx.spellCastRepsFor?.(self.side) ?? 1);
+  const base = Math.max(1, ctx.spellCastRepsFor?.(self.side) ?? 1);
+  // QUEEN MORRO (owner 2026-12-11: "your shop spells cast an additional time in combat"): her extra casts are for SHOP
+  // spells only, so they wait for the cast's identity. A caller that names the spell settles it before the first cast;
+  // one that only settles it inside the body (a random pick, a taught spell) settles it on its first cast, and the
+  // extra casts follow. A Ruby, a Whisper, a Gift or a reward spell never gets them.
+  const morro = Math.max(0, ctx.combatSpellsExtraFor?.(self.side) ?? 0);
+  const isShop = (id: string | undefined): boolean => !!id && isShopPoolSpell(ctx.getCard(id), ctx.poolCards(self.side));
+  let reps = mul(self) * (base + (morro > 0 && isShop(spellId) ? morro : 0));
+  let settled = morro <= 0 || !!spellId;
   for (let i = 0; i < reps; i++) {
     ctx.castSpell(self.side);
     // THE CAST'S IDENTITY (Goldilox, owner 2026-09-24: "shop spells cast from anywhere count … this should work
@@ -131,17 +149,24 @@ export function castInCombat(ctx: CombatContext, self: Minion, body: () => void,
     ctx.castProbe = probe;
     try { body(); } finally { ctx.castProbe = outer; }
     if (probe.spellId) ctx.spellResolved?.(self.side, probe.spellId);
+    if (!settled) {
+      settled = true;
+      if (isShop(probe.spellId)) reps += mul(self) * morro;
+    }
   }
 }
 
 /**
  * Is `def` a SHOP SPELL for the purposes of "when you cast a Shop spell" (Goldilox, owner 2026-09-24): a spell
- * drawn from the set's Shop-spell pool — Dwarven Ales included — and never a Ruby, a Clue / other Gift, or a
- * reward/token spell ("not rubies, clues or generic spells"). `pool` is the side's set pool (`poolOf(state).all`
+ * drawn from the set's Shop-spell pool — Dwarven Ales included — and never a Ruby, a Gift, or a
+ * reward/token spell ("not rubies, clues or generic spells"). Since 2026-12-03 a card-minted Shop spell (`mintedShopSpell`:
+ * Tower Shield, Clue) counts too, with no pool membership (R-HANDSPELL-SHOPBUFF-01). `pool` is the side's set pool (`poolOf(state).all`
  * in the shop, `ctx.poolCards(side)` in combat); membership is what separates a Shop spell from a generic one.
  */
 export function isShopPoolSpell(def: CardDef | undefined, pool: readonly CardDef[]): boolean {
   if (!def?.spell || def.token || def.gift || def.ruby) return false;
+  // A card-minted Shop spell (Tower Shield, Clue) is a Shop spell in rules but never in the pool (R-HANDSPELL-SHOPBUFF-01).
+  if (def.mintedShopSpell) return true;
   return pool.some((c) => c.id === def.id);
 }
 
@@ -158,19 +183,19 @@ export function shopSpellGrowth(params: Record<string, unknown> | undefined, gol
 
 /** Exported for the Rune of Gemstorm handler in simulate.ts — the ONE Ruby-play primitive. Anything that
  *  "plays a Ruby" in combat must come through here: a hand-rolled `ctx.buff` with Ruby-shaped stats misses
- *  the Deepdelve multiplier, the target's `onRubyPlayed` listeners, the Spellstone cast-count and the
- *  `rubyGain` ledger — which is exactly the bug the Gemstorm rune shipped with (owner report 2026-08-06). */
+ *  the Deepdelve multiplier, the target's `onRubyPlayed` listeners and the `rubyGain` ledger — which is exactly
+ *  the bug the Gemstorm rune shipped with (owner report 2026-08-06). It never counts a Shop-spell cast: the
+ *  Spellstone counts hand-cast Rubies only (R-SPELLSTONE-01). */
 export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per: number, permanent = false, extra?: { attack: number; health: number }): void {
   if (per <= 0) return;
+  const per0 = per; // the caller's Ruby count, before this landing's multipliers (Rough Cut's extra cast re-applies them)
   // RUNE OF BATTLE REFRACTION: living Prismcasters repeat Rubies played during combat, exactly as they repeat
   // hand-played Rubies in the shop (`rubyExtraCast`). Folded into `per` at this single chokepoint, so every
   // combat Ruby source (Candle Conduit, Geode Guardian, Distillation) refracts identically — and since the
   // repeats ride the SAME call, there is no recursion to guard.
   per += ctx.battleRefractionRepsFor?.(self.side) ?? 0;
-  // QUEEN MORRO (owner 2026-10-14: "counts all spells, rubies"): a Ruby is a spell, so one played in combat casts
-  // +extra more times while Morro lives. Only OUTSIDE a spell cast (`castProbe` unset): a Ruby a spell produces already
-  // repeats with that spell's own extra casts (`castInCombat`), so folding it here too would square it.
-  if (!ctx.castProbe) per *= 1 + Math.max(0, ctx.combatSpellsExtraFor?.(self.side) ?? 0);
+  // QUEEN MORRO repeats SHOP spells only since 2026-12-11 (`castInCombat`); from 2026-10-14 to 2026-12-10 she repeated a
+  // Ruby played here too ("counts all spells, rubies"). A Ruby is never a Shop spell, so nothing is folded here.
   const rb = ctx.rubyBonusFor(self.side);
   const mult = rubyMultiplierFor(ctx, self.side); // Deepdelve Paragon
   // `extra` folds a flat per-Ruby bonus into each Ruby (Veinstorm's spell power, owner ruling 2026-08-26), so a
@@ -189,6 +214,20 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
   applyRubyStats(ctx, self, target, a, h, engraved);
   // Set 3 design pass: the Keepsake Gem / the Gem Star hear the CAST (a hop below never reaches this).
   ctx.onRubyCast?.(self.side, self, target, per, a, h);
+  // SET 2 RUNE ROUGH CUT: a Ruby CAST on a Kobold also casts one on a random living friendly non-Kobold (per copy held). A
+  // real cast (its own `playRubyOn`, so its multipliers, permanence and cast watchers apply), with the caller's Ruby count
+  // before this landing's multipliers (`per0`). The extra landing is never on a Kobold (All-types bodies are Kobolds), so
+  // it can never re-trigger this: no chain.
+  const roughCut = ctx.roughCutCopiesFor?.(self.side) ?? 0;
+  if (roughCut > 0 && bodyIsTribe(target, 'kobold', ctx.getCard(target.cardId))) {
+    let fired = false;
+    for (let k = 0; k < roughCut; k++) {
+      const others = ctx.living(self.side).filter((x) => x !== target && !x.dead && !bodyIsTribe(x, 'kobold', ctx.getCard(x.cardId)));
+      if (others.length === 0) break;
+      if (!fired) { ctx.log({ type: 'questTrigger', flag: 'runeRoughCut', side: self.side }); fired = true; }
+      playRubyOn(ctx, self, ctx.rng.pick(others), per0, permanent, extra);
+    }
+  }
   // RUNE OF RUPTURED RUBIES (owner 2026-09-25): "Your Rubies cast in combat bounce twice." Every combat Ruby, from any
   // source, hops to a random OTHER living friendly minion twice (per copy held) after it lands, carrying its stats
   // only (the R-RUBY-02 hop: `applyRubyStats`, no watchers, so a hop never re-bounces) and inheriting the landing's
@@ -274,17 +313,20 @@ export function playRubyOn(ctx: CombatContext, self: Minion, target: Minion, per
     const ga = gain.attack * per, gh = gain.health * per;
     if (ga > 0 || gh > 0) combatArena(ctx, m).buffPermanent(m, ga, gh);
   }
-  // Rune of the Spellstone: this Ruby ALSO counts as a spell cast — fire the trigger so per-spell improvers
-  // (Groveweaver, Sovereign, Guel's combat tally) advance, exactly as the recruit path counts it.
-  if (ctx.spellstoneFor?.(self.side)) ctx.castSpell(self.side);
+  // NO Spellstone count here, on purpose (R-SPELLSTONE-01, owner 2026-12-01: "make it hand-cast only, blazer stops
+  // counting"). The rune reads "Rubies YOU cast": only a Ruby the player casts from hand is a Shop spell, and nothing
+  // in combat is cast from hand, so a combat Ruby (Blazer, Attacking Gems, Gemstorm, any card or rune) never fires
+  // `castSpell`. The Shop half is the reducer's hand-cast branch (`countRubyAsShopSpell`). The rune's stat half still
+  // reaches every combat Ruby through the side's Ruby strength.
   // Tell the TARGET a Ruby landed on it, so its own `onRubyPlayed` effects fire — the combat half of the recruit
   // `fireOnRubyPlayed`. Without this, a Geode Guardian Echo playing Rubies onto a Resonance Idol did nothing
   // (owner report 2026-07-25): the Idol's bounce existed only as a RECRUIT factory, so mid-combat Rubies had no
   // one listening. Only factories with a combat implementation respond; Ruby Broker's Gold, for instance, is
   // meaningless mid-fight and simply has no combat entry.
+  ctx.rubyCastOn?.(target, per); // QUEST (minion keyword): "cast N Rubies on this" (Little Batty), before its own listeners
   for (const effect of target.effects) {
     if (effect.on !== 'onRubyPlayed') continue;
-    FACTORIES[effect.do]?.(ctx, target, effect.params ?? {}, { minion: target, side: target.side, rubyAttack: a, rubyHealth: h });
+    FACTORIES[effect.do]?.(ctx, target, effect.params ?? {}, { minion: target, side: target.side, rubyAttack: a, rubyHealth: h, rubies: per, rubyPermanent: engraved });
   }
 }
 /** The stat half of playing a Ruby — no `onRubyPlayed` notification, so a BOUNCE can't re-trigger the bounce.
@@ -364,6 +406,9 @@ function applyRubyStats(ctx: CombatContext, self: Minion, target: Minion, a: num
     target.permaRuby = { attack: (target.permaRuby?.attack ?? 0) + la, health: (target.permaRuby?.health ?? 0) + lh };
   }
 }
+/** Party Crasher (`k_gemstorm`): the card Uninvited Guests widens to Beasts. */
+const PARTY_CRASHER_ID = 'k_gemstorm';
+
 function playRubies(ctx: CombatContext, self: Minion, per: number, tribe: string, permanent = false): void {
   if (per <= 0) return;
   for (const m of ctx.living(self.side)) {
@@ -427,12 +472,14 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
           ...(opts.rebornAvailable !== undefined ? { rebornAvailable: opts.rebornAvailable } : {}),
         } : undefined;
       // arg6 is the immediate-attack ("charge") queue — the Smith's token swings the moment it lands.
-      return ctx.summon(self.side, ctx.getCard(id), self.uid, kw, opts?.golden ?? false, opts?.charge ?? false, ov);
+      return ctx.summon(self.side, ctx.getCard(id), self.uid, kw, opts?.golden ?? false, opts?.charge ?? false, ov, opts?.attackFloor);
     },
     grantNamedCard: (cardId, count) => { for (let i = 0; i < count; i++) ctx.grantToHand(cardId, self.side, self.uid); },
     // Hand bodies carry their def's tribes so the arena's `isTribe` (which reads `tribe` / `tribe2` / the
     // all-types flag off the body) answers for them exactly as it does for a board body.
-    handMinions: () => ctx.handMinionsFor(self.side).map((hcard) => {
+    // `handHeldFor`: every consumer of this list buffs or reads the hand, and a card a copy was summoned from is still
+    // in it (R-HAND-COPIED-01, owner 2026-12-15: War Colt reaches a Griff that was already summoned).
+    handMinions: () => ctx.handHeldFor(self.side).map((hcard) => {
       const d = ctx.getCard(hcard.cardId);
       return { ...hcard, keywords: [], tribe: d?.tribe, tribe2: d?.tribe2 } as unknown as ArenaBody;
     }),
@@ -444,9 +491,9 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     // Warding Ruby's Ward) lands with the hop, Kobold-gated like a direct landing (owner report 2026-09-23).
     // No combat Ruby source names a keyworded Ruby today (`playRubyOn` plays the plain Ruby), so the rider is
     // only ever present here when a payload carries one — the adapter honours it so the phases cannot drift.
-    gainRubyStats: (t, a, h, kw) => {
+    gainRubyStats: (t, a, h, kw, permanent) => {
       const m = t as Minion;
-      applyRubyStats(ctx, self, m, a, h, false, { from: self.uid, kind: 'ruby' });
+      applyRubyStats(ctx, self, m, a, h, permanent === true, { from: self.uid, kind: 'ruby' });
       if (!kw || m.dead || m.keywords.includes(kw as Keyword)) return;
       if (!arena.isTribe(m, 'kobold')) return; // the Kobold gate, through the one body-level predicate (all-types counts)
       if (kw === 'DS') grantShield(ctx, m);
@@ -457,7 +504,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       ctx.grantMaxGold(amount, self.side);
       ctx.log({ type: 'maxGold', target: self.uid, side: self.side, amount }); // either side, side-tagged (R-SYMMETRY-01)
     },
-    grantGoldNextTurn: (amount) => { ctx.grantBonusGold(amount, self.side); },
+    grantGoldNextTurn: (amount) => { ctx.grantBonusGold(amount, self.side, self.uid); },
     isCelestial: (t) => !!ctx.getCard(t.cardId)?.celestial,
     isImp: (t) => !!ctx.getCard(t.cardId)?.imp,
     isFodder: (t) => !!ctx.getCard(t.cardId)?.keywords.includes('FD'),
@@ -488,7 +535,9 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     logSpellProgress: (amount) => ctx.log({ type: 'spellProgress', target: self.uid, amount }),
     logImprove: (amount) => ctx.log({ type: 'improve', target: self.uid, amount }),
     spellsThisTurn: () => ctx.spellsThisTurnFor(self.side),
+    shopSpellsThisTurn: () => ctx.shopSpellsThisTurnFor?.(self.side) ?? 0,
     playedThisTurn: (tribe) => ctx.playedThisTurnFor(self.side, tribe as Tribe),
+    playedThisGame: (tribes) => ctx.playedThisGameFor?.(self.side, tribes) ?? 0,
     grantRandomFromPool: (pred, count) => {
       // Minions must be LEGAL random minions (R-RANDOM-POOL-01: no Tier 7 below a Tier-7 Shop); spells keep their pool.
       const ceiling = combatTierCeiling(ctx.tierFor(self.side));
@@ -531,7 +580,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       }
     },
     stampKarwindFlash: () => {}, // combat FX ride the buff events
-    stripEchoes: (t) => { const m = t as Minion; m.effects = m.effects.filter((e) => e.on !== 'onDeath'); },
+    stripEchoes: (t) => { const m = t as Minion; m.effects = m.effects.filter((e) => !isEchoEffect(e)); },
     nameOf: (t) => (t as Minion).name,
     narrate: (text, cast) => ctx.log({ type: 'sc', source: self.uid, text, ...(cast ? { cast: true } : {}) }),
     activeTribes: () => ctx.activeTribesFor(self.side),
@@ -563,6 +612,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       if (kw === 'R') mm.rebornAvailable = true;
       if (!silent) ctx.log({ type: 'keyword', target: mm.uid, keyword: kw as Keyword, source: self.uid });
     },
+    showKeywordGrant: (t, kw) => ctx.log({ type: 'keyword', target: (t as Minion).uid, keyword: kw as Keyword, source: self.uid }),
     grantSpellPower: (a, h) => ctx.grantSpellPower(a, h, self.side, self.uid),
     targetTribe: () => ctx.getCard(self.cardId)?.targetTribe,
     grantReborn: (t) => {
@@ -602,7 +652,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       });
     },
     castNamedSpell: (spellId) => castNamedSpellInCombat(ctx, self, spellId),
-    castNamedSpellOn: (spellId, target) => castNamedSpellOnInCombat(ctx, self, spellId, target as Minion),
+    castNamedSpellOn: (spellId, target, fromEcho) => castNamedSpellOnInCombat(ctx, self, spellId, target as Minion, fromEcho),
     cardDef: (id) => ctx.getCard(id),
     gainShopBuff: (a, h, source) => ctx.gainTavernBuy(a, h, self.side, self.uid, source),
     grantUndeadAura: (a, h) => {
@@ -628,7 +678,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       const reps = drakkoRepeats(ctx, self.side);
       for (let r = 0; r < reps; r++) fireShout(ctx, self, m);
     },
-    hasEcho: (t, strict) => (t as Minion).effects.some((e) => e.on === 'onDeath' && (!strict || e.do.startsWith('deathrattle'))),
+    hasEcho: (t, strict) => (t as Minion).effects.some((e) => isEchoEffect(e) && (!strict || e.do.startsWith('deathrattle'))),
     triggerEchoOn: (t, strict) => {
       const target = t as Minion;
       if (!strict) { triggerEcho(ctx, self, target); return; }
@@ -710,7 +760,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
       });
     },
     echoEffectsOf: (t) => (t as Minion).effects
-      .filter((e) => e.on === 'onDeath')
+      .filter(isEchoEffect)
       .map((e) => ({ ...e, ...(e.params ? { params: { ...e.params } } : {}) })),
 
     // SET 4 SELF-DAMAGE (R-WOUND-01, owner 2026-10-13 ordering): BEAT 1 every hit (`damageDeferred` — dmg events, a
@@ -810,11 +860,230 @@ export const SHOP_ONLY_SHOUTS: Readonly<Record<string, { why: string; line: stri
   battlecryStarformConsumeShop: { why: 'the Starform (a Shop token) eats a Shop minion', line: 'feeds the Starform when the Shop opens' },
   battlecryTargetConsumesShop: { why: 'the meal is a random Shop minion; no Shop stands mid-fight', line: 'feeds a Demon from the Shop when it opens' },
   buffRightmostSlotPermanent: { why: 'enchants a Shop SLOT (and, with Display Case, the left-most slot too), landing on the offer standing there', line: 'enchants the Shop when it opens' },
-  battlecryReplayTargetEndOfTurn: { why: 'Roomworks triggers an End of Turn effect, and End of Turn resolves in the Shop; settle replays it as the body run card, auto-picking a RANDOM friendly minion with an End of Turn effect (R-TARGET-07)', line: 'triggers an End of Turn when the Shop opens' },
   triggerAdjacentOrbits: { why: "Orbit is a Shop mechanic (TRIGGER_PHASES.orbit = recruit); the neighbours' Orbit text runs on the Shop board", line: "wakes its neighbours' Orbits when the Shop opens" },
 };
 
-/** Spells a spell-copier never copies (Second Draft would loop the copier itself). The Shop's `NO_COPY_SPELLS`
+/**
+ * THE End of Turn effects whose target does not exist mid-fight (R-ROOMWORKS-02). Everything else fired in combat
+ * resolves LIVE (`COMBAT_END_OF_TURN`, or a shared Shout body in `FACTORIES`). These do NOTHING when fired in combat,
+ * and nothing is carried to the next Shop (owner 2026-11-07: "should do nothing and not fire at start of turn").
+ * `combatEndOfTurn.test.ts` fails when an End of Turn id is in neither place.
+ */
+export const SHOP_ONLY_END_OF_TURN: Readonly<Record<string, { why: string }>> = {
+  consumeShopRightmost: { why: 'the meal is a Shop minion; Consume stays a Shop action (R-REALTIME-05)' },
+  endOfTurnDemonsConsumeShop: { why: 'the meal is a Shop minion; Consume stays a Shop action (R-REALTIME-05)' },
+  endOfTurnAdjacentConsumeFodder: { why: 'Consume stays a Shop action (R-REALTIME-05)' },
+  endOfTurnFeastConsume: { why: 'Consume stays a Shop action (R-REALTIME-05)' },
+  triggerAdjacentOrbits: { why: 'Orbit is a Shop mechanic (TRIGGER_PHASES.orbit = recruit)' },
+  endOfTurnTransformLeftTierUp: { why: 'a transform rewrites the neighbour run card, and a fight body cannot become another card mid-fight' },
+  endOfTurnMagnetizeMechs: { why: 'a weld is a permanent change to the run card' },
+  buffFodderImpsImproving: { why: 'the improvement and its run-wide Fodder / Imp buffs live on the run, not the fight' },
+  endOfTurnCopyLeftmostHandCard: { why: 'the fight only knows hand minions and hand spells apart, so it cannot read the left-most card' },
+};
+
+/** R-ROOMWORKS-01 in combat: the same two re-entrancy counters as recruit.ts `SHOUT_EOT_CHAIN`. */
+const COMBAT_SHOUT_EOT_CHAIN = { shoutEot: 0, eotShouts: 0 };
+
+/** "Every N turns" fired off-cycle pays only on the turn it procs, and never advances the count. `eotTick` is seeded
+ *  from the run card AFTER this turn's real End of Turn already counted the turn (the Shop's End of Turn runs before
+ *  the fight), so the due test is the natural one, `tick % every === 0`, not the Shop replay's `(tick + 1)`, which
+ *  would pay on the off turn (Bellringer Voss, owner 2026-11-07). A body that never counted a turn is never due. */
+// SUPERSEDED 2026-12-03 by the owner's ARMED rule (R-VOSS-ARMED-01): every End of Turn cadence minion in a fight fires
+// only while ARMED (`eotArmed`, below), never in the fight right after the turn it fired. One rule for all of them.
+const eotCadenceDue = (self: Minion, params: Record<string, unknown>): boolean => eotArmed(self.eotTick, num(params.every, 2));
+
+/**
+ * BELLRINGER VOSS's ARMED state (owner ruling 2026-12-03, R-VOSS-ARMED-01): "He only copies while armed." The one
+ * authoritative reading, derived from the per-instance End of Turn count `eotTick` (carried on the run card, combat
+ * bodies, snapshots and replays, so every phase reads the same value). A fresh Voss (0 turns counted) is NOT armed; the
+ * End of Turn that counts a turn and leaves him one short of his cadence ARMS him; the next natural End of Turn copies
+ * (Chronos repeats included) and DISARMS him; and so on. An off-cycle End of Turn (a combat re-fire, a Shop replay)
+ * copies only while armed and never changes the state. Exported so the Shop factory and the UI read the same rule.
+ */
+export function eotArmed(eotTick: number | undefined, every: number): boolean {
+  const e = Math.max(1, Math.round(every));
+  return ((eotTick ?? 0) % e) === e - 1;
+}
+
+/** The lone-or-both ends of `bodies` (Kringle). */
+const endsOf = (bodies: Minion[]): Minion[] => (bodies.length <= 1 ? bodies : [bodies[0]!, bodies[bodies.length - 1]!]);
+
+/**
+ * The COMBAT bodies of the End of Turn effects (R-ROOMWORKS-02, owner 2026-11-07: "This trigger should happen in
+ * combat in real time"). Run only when an End of Turn is fired mid-fight (`replayCombatEndOfTurn`); a real End of Turn
+ * is always the Shop's. Each mirrors its recruit factory. Stats follow the phase (combat-only, Engraved carries).
+ */
+const COMBAT_END_OF_TURN: Readonly<Record<string, (ctx: CombatContext, self: Minion, params: Record<string, unknown>) => void>> = {
+  spellCopyRecent: (ctx, self) => {
+    const id = ctx.lastSpellCastFor?.(self.side);
+    if (!id || !ctx.getCard(id)) return;
+    for (let i = 0; i < mul(self); i++) ctx.grantToHand(id, self.side, self.uid);
+  },
+  castSpell: (ctx, self, params) => {
+    const def = ctx.getCard(str(params.spellId));
+    if (!def || def.singleCast) return;
+    const times = num(params.times, 0);
+    const perGold = num(params.perGold, 0);
+    // `castInCombat` already doubles for a gilded caster, so the count here is the plain one.
+    const casts = times > 0 ? times : perGold > 0 ? 1 + Math.floor(Math.max(0, ctx.goldSpentThisTurnFor(self.side)) / perGold) : 1;
+    for (let i = 0; i < casts; i++) castNamedSpellInCombat(ctx, self, def.id);
+  },
+  endOfTurnCastSpellOnSelf: (ctx, self, params) => {
+    const def = ctx.getCard(str(params.spellId));
+    if (!def || def.singleCast) return;
+    for (let i = 0; i < num(params.times, 1); i++) castNamedSpellOnInCombat(ctx, self, def.id, self);
+  },
+  endOfTurnRecastFirstSpell: (ctx, self, params) => {
+    const id = ctx.lastSpellCastFor?.(self.side);
+    if (!id) return;
+    for (let i = 0; i < num(params.count, 1); i++) castNamedSpellInCombat(ctx, self, id);
+  },
+  endOfTurnGrantTribe: (ctx, self, params) => {
+    if (eotCadenceDue(self, params)) ctx.grantRandomMinion(num(params.count, 1) * mul(self), str(params.tribe), self.side, undefined, self.uid);
+  },
+  endOfTurnGrantRandomTierCard: (ctx, self, params) => {
+    const tier = num(params.tier, 1);
+    const pool = ctx.poolCards(self.side).filter((c) => c.tier === tier && !c.token);
+    if (pool.length === 0) return;
+    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(ctx.rng.pick(pool).id, self.side, self.uid);
+  },
+  endOfTurnGrantSpellChoice: (ctx, self, params) => {
+    if (!eotCadenceDue(self, params)) return;
+    const ids = Array.isArray(params.cards) ? (params.cards as string[]).filter((id) => !!ctx.getCard(id)) : [];
+    if (ids.length === 0) return;
+    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(ctx.rng.pick(ids), self.side, self.uid);
+  },
+  endOfTurnGetRandomSpells: (ctx, self, params) => { ctx.grantRandomSpell(num(params.count, 2) * mul(self), self.side, self.uid); },
+  endOfTurnGetRubies: (ctx, self, params) => {
+    const count = num(params.count, 1) * mul(self);
+    const id = str(params.rubyId);
+    if (!id) { ctx.mintRubies(count, self.side, self.uid); return; }
+    for (let i = 0; i < count; i++) ctx.grantToHand(id, self.side, self.uid);
+  },
+  endOfTurnCopyCastSpell: (ctx, self, params) => {
+    const id = str(params.which) === 'first' ? ctx.firstSpellThisTurnIdFor(self.side) : ctx.lastSpellThisTurnIdFor(self.side);
+    if (!id || !ctx.getCard(id) || NO_COPY_SPELL_IDS.has(id)) return;
+    for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(id, self.side, self.uid);
+  },
+  endOfTurnCopyNeighbour: (ctx, self, params) => {
+    // A combat End of Turn (an Echo re-fire, Roomworks) copies only while ARMED, and leaves him armed (R-VOSS-ARMED-01).
+    if (!eotCadenceDue(self, params)) return;
+    const board = ctx.living(self.side);
+    const i = board.indexOf(self);
+    if (i < 0) return;
+    for (const n of [board[i - 1], ...(self.golden ? [board[i + 1]] : [])]) {
+      const d = n ? ctx.getCard(n.cardId) : undefined;
+      if (d && !d.spell && !d.ruby) ctx.grantToHand(d.id, self.side, self.uid);
+    }
+  },
+  endOfTurnBonusGold: (ctx, self, params) => { ctx.grantBonusGold(num(params.amount, 1) * mul(self), self.side, self.uid); },
+  addTavernFodder: (ctx, self, params) => { ctx.grantTavernFodder(num(params.count, 1) * mul(self), self.side); },
+  endOfTurnBuffWeakestDragon: (ctx, self, params) => {
+    const arena = combatArena(ctx, self);
+    const dragons = ctx.living(self.side).filter((m) => arena.isTribe(m, 'dragon'));
+    if (dragons.length < 2) return;
+    const strongest = dragons.reduce((a, b) => (b.attack + b.health > a.attack + a.health ? b : a));
+    const weakest = dragons.reduce((a, b) => (b.attack + b.health < a.attack + a.health ? b : a));
+    if (weakest === strongest) return;
+    const pct = (num(params.pct, 20) * mul(self)) / 100;
+    ctx.buff(weakest, Math.round(strongest.attack * pct), Math.round(strongest.health * pct), self.uid);
+  },
+  endOfTurnPlayRuby: (ctx, self, params) => {
+    const arena = combatArena(ctx, self);
+    const tribe = str(params.tribe);
+    const targets = ctx.living(self.side).filter((m) => (!tribe || arena.isTribe(m, tribe)) && !(params.excludeSelf === true && m === self));
+    for (let c = 0; c < num(params.count, 1) * mul(self); c++) for (const t of targets) arena.playRubiesOn(t, 1);
+  },
+  endOfTurnBuffEndsTribePerCard: (ctx, self, params) => {
+    const arena = combatArena(ctx, self);
+    const tribe = str(params.tribe);
+    const a = num(params.attack, 1) * mul(self);
+    const h = num(params.health, 0) * mul(self);
+    for (let tick = 0; tick < 1 + ctx.cardsPlayedThisTurnFor(self.side); tick++) {
+      for (const t of endsOf(ctx.living(self.side).filter((m) => !tribe || arena.isTribe(m, tribe)))) ctx.buff(t, a, h, self.uid);
+    }
+  },
+  endOfTurnBuffAdjacentPerCard: (ctx, self, params) => {
+    const a = num(params.attack, 1) * mul(self);
+    for (let tick = 0; tick < 1 + ctx.cardsPlayedThisTurnFor(self.side); tick++) {
+      for (const t of livingNeighbours(ctx, self)) ctx.buff(t, a, 0, self.uid);
+    }
+  },
+  endOfTurnBuffRandomTribeRepeatPerPlayed: (ctx, self, params) => {
+    const arena = combatArena(ctx, self);
+    const tribe = str(params.tribe);
+    const a = num(params.attack, 0) * mul(self);
+    const h = num(params.health, 0) * mul(self);
+    for (let tick = 0; tick < 1 + ctx.spiritsPlayedFor(self.side); tick++) {
+      const t = pickAutoTarget(ctx.rng, ctx.living(self.side).filter((m) => arena.isTribe(m, tribe)));
+      if (t) ctx.buff(t, a, h, self.uid);
+    }
+  },
+  endOfTurnBuffEndsPerUnusedEquipment: (ctx, self, params) => {
+    const a = num(params.attack, 4) * mul(self);
+    const h = num(params.health, 4) * mul(self);
+    for (let wave = 0; wave < ctx.unusedEquipmentFor(self.side); wave++) {
+      const board = ctx.living(self.side);
+      for (const t of str(params.scope) === 'all' ? board : endsOf(board)) ctx.buff(t, a, h, self.uid);
+    }
+  },
+  endOfTurnBuffSpellsAndImps: (ctx, self, params) => {
+    ctx.grantSpellPower(num(params.attack, 1) * mul(self), num(params.health, 1) * mul(self), self.side, self.uid);
+    const ia = num(params.impAttack, num(params.attack, 1)) * mul(self);
+    const ih = num(params.impHealth, num(params.health, 1)) * mul(self);
+    for (const m of ctx.living(self.side)) if (ctx.getCard(m.cardId)?.imp) ctx.buff(m, ia, ih, self.uid);
+    ctx.grantImpBuff(ia, ih, self.side);
+  },
+  endOfTurnTriggerShouts: (ctx, self, params) => {
+    if (COMBAT_SHOUT_EOT_CHAIN.eotShouts > 0) return; // R-ROOMWORKS-01: never nested inside another Shrieker / Moira
+    const exclude = Array.isArray(params.exclude) ? (params.exclude as unknown[]) : [];
+    const shouters = ctx.living(self.side).filter((m) => m !== self && !exclude.includes(m.cardId) && hasBattlecry(m));
+    COMBAT_SHOUT_EOT_CHAIN.eotShouts += 1;
+    try {
+      for (let n = 0; n < mul(self); n++) {
+        for (const m of shouters) if (!m.dead && m.health > 0) fireShout(ctx, self, m);
+      }
+    } finally {
+      COMBAT_SHOUT_EOT_CHAIN.eotShouts -= 1;
+    }
+  },
+};
+
+/** The spell an End of Turn cast would resolve, when it has one: a spell with no combat body does nothing in combat. */
+function eotCastNeedsShop(ctx: CombatContext, self: Minion, eff: EffectDef): boolean {
+  const id = eff.do === 'endOfTurnRecastFirstSpell' ? ctx.lastSpellCastFor?.(self.side)
+    : eff.do === 'castSpell' || eff.do === 'endOfTurnCastSpellOnSelf' ? str(eff.params?.spellId) : undefined;
+  const def = id ? ctx.getCard(id) : undefined;
+  return !!def && !combatCastable(def);
+}
+
+/**
+ * Fire `target`'s End of Turn NOW, mid-fight (R-ROOMWORKS-02). The one combat End of Turn chokepoint: Chronos repeats
+ * here, each effect resolves live through `COMBAT_END_OF_TURN` (or its shared Shout body), and a Shop-only effect
+ * (Consume, Lasso, Orbit, ...) is skipped: it does nothing, now or at the next Shop.
+ */
+export function replayCombatEndOfTurn(ctx: CombatContext, source: Minion, target: Minion): void {
+  const repeats = 1 + extraTriggerFires('endOfTurn', ctx.living(target.side), (id) => ctx.getCard(id));
+  for (let r = 0; r < repeats; r++) {
+    if (target.dead || target.health <= 0) return;
+    // A counted `shout` moment, not `sc` narration: narration is absorbed silently, so the fire needs this signal to
+    // get its own beat, its link to the target, and a frame commit for what it does.
+    ctx.log({ type: 'shout', source: source.uid, target: target.uid, eot: true });
+    for (const eff of target.effects) {
+      if (eff.on !== 'endOfTurn' || !alignAllows(eff, target.align)) continue;
+      if (SHOP_ONLY_END_OF_TURN[eff.do] || eotCastNeedsShop(ctx, target, eff)) continue;
+      const live = COMBAT_END_OF_TURN[eff.do];
+      if (live) live(ctx, target, eff.params ?? {});
+      else FACTORIES[eff.do as EffectFactoryId]?.(ctx, target, eff.params ?? {}, { minion: target, side: target.side });
+    }
+  }
+}
+
+/** The ids with a live combat End of Turn body (the tripwire reads this). */
+export const COMBAT_END_OF_TURN_IDS: ReadonlySet<string> = new Set(Object.keys(COMBAT_END_OF_TURN));
+
+/** Spells a spell-copier never copies (Second Draft would loop the copier itself). Recaller is the exception: it copies
+ *  Second Draft, and Second Draft can't target Recaller (`targetNotCards`, owner 2026-12-06). The Shop's `NO_COPY_SPELLS`
  *  is this set, so the two phases can never disagree. */
 export const NO_COPY_SPELL_IDS: ReadonlySet<string> = new Set(['seconddraft']);
 
@@ -894,7 +1163,7 @@ export function triggerEcho(ctx: CombatContext, self: Minion, target: Minion, so
       const fire = (): void => {
         ctx.countDeathrattle?.(target.side);
         for (const effect of target.effects) {
-          if (effect.on !== 'onDeath') continue;
+          if (!isEchoEffect(effect)) continue;
           FACTORIES[effect.do]?.(ctx, target, effect.params ?? {}, { minion: target, side: target.side });
         }
       };
@@ -1093,7 +1362,7 @@ function resolveCombatSpellCastInner(ctx: CombatContext, self: Minion, def: Card
       }
       // ── economy + power ──
       case 'spellGainSpellPower': ctx.grantSpellPower(a, h, side, self.uid); did = true; break;
-      case 'gainEmbers': ctx.grantBonusGold(num(eff.params?.amount, 1), side); did = true; break;
+      case 'gainEmbers': ctx.grantBonusGold(num(eff.params?.amount, 1), side, self.uid); did = true; break;
       case 'grantFreeRolls': ctx.grantFreeRolls(num(eff.params?.count, 1), side); did = true; break;
       // A refresh-shaped special cannot re-stock a shop that does not exist mid-fight — bank a free roll, so
       // the cast still pays its refresh forward rather than silently vanishing.
@@ -1166,7 +1435,7 @@ export function castNamedSpellInCombat(ctx: CombatContext, self: Minion, spellId
     // aim's tribe, never a Gilded body for a `targetNoGolden` spell), one seeded draw; never the caster (R-TARGET-03).
     const arena = combatArena(ctx, self);
     const pick = def.target
-      ? pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (!def.targetTribe || arena.isTribe(m, def.targetTribe)) && !(def.targetNoGolden && m.golden)))
+      ? pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (!def.targetTribe || arena.isTribe(m, def.targetTribe)) && !spellRefusesTarget(def, m)))
       : undefined;
     if (def.target && !pick) return;
     const targets = pick ? [pick] : undefined;
@@ -1182,12 +1451,13 @@ export function castNamedSpellInCombat(ctx: CombatContext, self: Minion, spellId
  *  a GIVEN friendly body instead of a random legal one. Same pipeline (`castInCombat` + `resolveCombatSpellCast`: it
  *  counts, wakes spell watchers, golden = two casts). A dead or illegal target, or a spell with no combat
  *  implementation, fizzles without counting. */
-export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spellId: string, target: Minion): void {
+export function castNamedSpellOnInCombat(ctx: CombatContext, self: Minion, spellId: string, target: Minion, fromEcho = false): void {
   const def = spellId ? ctx.getCard(spellId) : undefined;
-  if (!def?.spell || self.dead || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
+  // `fromEcho` (Spark, Cascades): the caster's own Echo casts, so the caster being dead is the normal case.
+  if (!def?.spell || (self.dead && !fromEcho) || !combatCastable(def) || !target || target.dead || target.health <= 0) return;
   const arena = combatArena(ctx, self);
   if (def.targetTribe && !arena.isTribe(target, def.targetTribe)) return;
-  if (def.targetNoGolden && target.golden) return;
+  if (spellRefusesTarget(def, target)) return;
   castInCombat(ctx, self, () => {
     if (target.dead || target.health <= 0) return;
     if (resolveCombatSpellCast(ctx, self, def, [target])) {
@@ -1330,11 +1600,40 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    */
   onGainCardBuffTribe: (ctx, self, params, payload) => {
     if (!gainedByOwnSide(self, payload)) return;
-    ARENA_EFFECTS.onGainCardBuffTribe(combatArena(ctx, self), params);
+    // WALK THE PLANK (owner 2026-12-10): this side's Gangplanks buff 3 Dwarves.
+    const plank = self.cardId === 'dw_gangplank' && !!ctx.runeHeldFor?.(self.side, 'runeWalkThePlank');
+    if (plank) ctx.runePulse?.(self.side, 'runeWalkThePlank');
+    ARENA_EFFECTS.onGainCardBuffTribe(combatArena(ctx, self), plank ? { ...params, count: 3 } : params);
   },
   onGainAleBuffSelf: (ctx, self, params, payload) => {
     if (!gainedByOwnSide(self, payload)) return;
     ARENA_EFFECTS.onGainAleBuffSelf(combatArena(ctx, self), params, (payload as { cardId?: string }).cardId);
+  },
+
+  /** GEM SAGE in combat (R-RUBY-03, owner report 2026-11-11: "gem sage isnt granting the ruby in real time"): a Ruby
+   *  reached this side's hand mid-fight, so each living Sage pays its random Ruby NOW, on that beat (a live
+   *  `toHand` from the Sage), instead of at settle. The simulator broadcasts `onGetRuby` once per Ruby from every
+   *  combat Ruby grant; settle then mints the fight's Rubies with the run's Sages held, so nothing pays twice. */
+  onGetRubyRandomRuby: (ctx, self, params, payload) => {
+    if (self.dead || self.health <= 0 || !gainedByOwnSide(self, payload) || gemSageGranting) return;
+    gemSageGranting = true;
+    try { ctx.grantRandomRubies(num(params.count, 1) * mul(self), self.side, self.uid); } finally { gemSageGranting = false; }
+  },
+
+  /** CANDLE CONDUIT in combat (R-CONDUIT-01, real time like Gem Sage above): a Ruby reached this side's hand, so each living Conduit
+   *  casts one on a random OTHER living friendly minion (Gilded: on two different ones), through the one combat Ruby primitive. */
+  rubyGainedCast: (ctx, self, params, payload) => {
+    if (self.dead || self.health <= 0 || !gainedByOwnSide(self, payload) || conduitCasting) return;
+    const tribe = str(params.tribe);
+    const pool = ctx.living(self.side).filter((m) => m !== self && !m.dead && (!tribe || bodyIsTribe(m, tribe, ctx.getCard(m.cardId))));
+    conduitCasting = true;
+    try {
+      // `targets` other friendly bodies (planner balance 2026-12-01: 2), each cast `mul(self)` Rubies (Gilded: 2 each).
+      // Without `targets` (an older def) it is the old shape: one Ruby on `mul(self)` different bodies.
+      const targets = params.targets === undefined ? mul(self) : Math.max(0, num(params.targets, 1));
+      const per = params.targets === undefined ? 1 : mul(self);
+      for (let c = 0; c < targets && pool.length > 0; c++) playRubyOn(ctx, self, pool.splice(ctx.rng.int(pool.length), 1)[0]!, per);
+    } finally { conduitCasting = false; }
   },
 
   /** Deathrattle: summon `count` copies of token `tokenId` beside self. (Echo Warden adds copies
@@ -1398,16 +1697,14 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // as you PLAY them in the shop, but does NOT fire on combat summons — so there's no combat factory here (the
   // recruit half lives in recruit.ts). An effect with no combat factory is inert in combat (registerEffects).
 
-  /** When a friendly minion of `tribe` is summoned, buff it. The per-stat magnitude is the
-   *  base buff + `self.summonBonus` (Kennelmaster's Avenge / triple-combined bonus). No golden
-   *  doubling here — a golden's bonus already encodes the combined magnitude (see checkTriples). */
+  /** Kennelmaster (combat half): a friendly `tribe` minion summoned mid-fight gets the summon buff, combat-only.
+   *  ARENA-MIGRATED (2026-11-14): one body in arena.ts (`(base + summonBonus x step) x golden`) serves both phases. */
   buffOnSummon: (ctx, self, params, payload) => {
-    const { minion, side } = payload as MinionPayload;
-    if (self.dead || side !== self.side || minion === self) return;
-    const tribe = str(params.tribe) as Tribe | 'any';
-    if (tribe !== 'any' && minion.tribe !== tribe && minion.tribe2 !== tribe && !(!!minion.universalTribe || !!ctx.getCard(minion.cardId)?.universalTribe)) return;
-    const bonus = self.summonBonus;
-    ctx.buff(minion, num(params.attack) + bonus, num(params.health) + bonus, self.uid);
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
+    // GOOD BOY (owner 2026-12-10): this side's Kennelmasters also give Health.
+    const goodBoy = self.cardId === 'kennel' && !!ctx.runeHeldFor?.(self.side, 'runeGoodBoy');
+    ARENA_EFFECTS.buffOnSummon(combatArena(ctx, self), { ...params, arriver: minion, ...(goodBoy ? { alsoHealth: true } : {}) });
   },
 
   /** Spirit Worgen (combat half): when a friendly minion of one of `tribes` is summoned mid-fight,
@@ -1483,7 +1780,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Carried back via `CombatResult.playerBonusGold` → next turn's starting Gold. Attacker-guarded. */
   onKillGrantGold: (ctx, self, params, payload) => {
     if ((payload as { attacker?: Minion }).attacker !== self) return;
-    ctx.grantBonusGold(num(params.gold, 2) * mul(self), self.side);
+    ctx.grantBonusGold(num(params.gold, 2) * mul(self), self.side, self.uid);
   },
 
   /** Tromboneer (set 3) — Echo: `amount` one-time Gold into the next shop (golden doubles), through the same
@@ -1491,7 +1788,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  2026-09-09: uncapped). Own-death guarded; every Echo multiplier re-fires it like any other Deathrattle. */
   deathrattleGoldNextTurn: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
-    ctx.grantBonusGold(num(params.amount, 3) * mul(self), self.side);
+    ctx.grantBonusGold(num(params.amount, 3) * mul(self), self.side, self.uid);
   },
 
   /** Kneel / Tankerchief (set 3) — "when a Dwarf gains Attack, this gains +a/+h", combat half. `ctx.buff` emits
@@ -1557,7 +1854,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     ARENA_EFFECTS.rallyCastSpell(combatArena(ctx, self), params);
   },
 
-  /** Set 2 — Cinderchef (Rally): on its OWN attack, gain +atk/+hp. Golden doubles. */
+  /** Set 2 — Cinderchef (Rally): on its OWN attack, gain +atk/+hp (× Shop spells this turn with `perShopSpell`). Golden doubles. */
   // ARENA-MIGRATED (Rally family): one body in arena.ts; the payload guard stays with dispatch.
   rallyBuffSelf: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
@@ -1579,6 +1876,91 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyCastNamedSpellOnRight(combatArena(ctx, self), params);
+  },
+
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29). Bodies: `cascadesDemonsDragons.ts`. ──
+  // The two passive markers are stubs written on three lines: Doc Bot's source scans read an entry up to its own
+  // closing `},` line, and a one-line `() => {},` would swallow the entry after it.
+  /** Pit Lord: a passive marker `simulate` reads after its swing (`performAttack`), never dispatched. */
+  afterAttackDamageAllEnemies: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Flashover (evolved): a passive marker `ctx.buff` reads, never dispatched. */
+  tribeHealthGainAlsoAttack: () => {
+    // read by simulate, nothing to run here
+  },
+  /** Sparkscale (Rally): cast the named spell (Lantern Light) on this minion. Its own attack (or forced Rally) only. */
+  rallyCastNamedSpellOnSelf: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    CASCADES_DD_EFFECTS.rallyCastNamedSpellOnSelf(combatArena(ctx, self), params);
+  },
+  /** Spark (Echo): cast the named spell (Lantern Light) on a random other friendly `tribe` minion. Its own death only. */
+  deathrattleCastNamedSpellOnRandomTribe: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    CASCADES_DD_EFFECTS.deathrattleCastNamedSpellOnRandomTribe(combatArena(ctx, self), params);
+  },
+  /** Sunscale: a friendly Shout fired, this gains its current (improved) size. Combat-only stats (R-BUFF-PHASE-01). */
+  onBattlecryBuffSelfImproving: (ctx, self, params, payload) => {
+    if (self.dead || (payload as { side?: Side }).side !== self.side) return;
+    CASCADES_DD_EFFECTS.onBattlecryBuffSelfImproving(combatArena(ctx, self), params);
+  },
+  /** Backdraft (owner rework 2026-11-30): "When a friendly minion takes damage, give it +4/+4 permanently." `onDamaged`
+   *  on ANY of this side's minions (Backdraft itself included; an enemy attack or effect or your own self-damage), so a
+   *  Ward-absorbed or 0-damage hit, which never reaches the emit, is not damage taken. That minion gains +a/+h
+   *  PERMANENTLY (`buffPermanent` carries it home whether or not it is Engraved). The emit runs BEFORE the hit's death
+   *  check (R-BACKDRAFT-01, as the old Backdraft did): a minion the hit left at 0 or less is buffed first and dies only
+   *  if the hit still beats its Health (an Execute / Venomous kill sticks regardless). A resolved-dead minion gains
+   *  nothing. Gilded doubles. The buff is not damage, so it cannot re-trigger. */
+  onFriendlyDamagedBuffVictim: (ctx, self, params, payload) => {
+    if (self.dead) return;
+    const p = payload as MinionPayload & { amount?: number };
+    const target = p?.minion;
+    if (!target || target.side !== self.side || target.dead || (p.amount ?? 1) <= 0) return;
+    const a = num(params.attack, 0) * mul(self);
+    const h = num(params.health, 0) * mul(self);
+    if (!a && !h) return;
+    combatArena(ctx, self).buffPermanent(target, a, h);
+  },
+  /** Tyrant: a friendly `tribe` minion (the Tyrant too) took a landed hit, so THAT minion deals `amount` to
+   *  `targets` distinct random living enemy minions (seeded draws off the fight's stream). The damaged minion is the
+   *  dealer, so each landed hit is Demon damage (Leech, Axeman, Rad Rachel, Pummel, Sparky's Quest), and it deals it
+   *  even when the hit that woke the Tyrant was lethal to it. One volley per damage instance, per living Tyrant;
+   *  Gilded doubles the damage. The spray shape: every hit lands, the hits' reactions flush, then the deaths.
+   *  LOOP GUARD (`withRetaliateHits`): a hit dealt by this effect never wakes a Tyrant, on either side. */
+  onTribeDamagedRetaliate: (ctx, self, params, payload) => {
+    if (retaliateHitsLanding() || !friendlyTribeHit(ctx, self, params, payload)) return;
+    const dealer = (payload as MinionPayload).minion;
+    const pool = ctx.living(self.side === 'player' ? 'enemy' : 'player');
+    const amount = num(params.amount, 3) * mul(self);
+    if (pool.length === 0 || amount <= 0) return;
+    const targets: Minion[] = [];
+    for (let i = 0; i < num(params.targets, 3) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    ctx.wave(() => {
+      withRetaliateHits(() => { for (const t of targets) ctx.damageDeferred(t, amount, dealer); });
+      for (const t of targets) ctx.resolveEchoDeath(t, dealer);
+    });
+  },
+
+  /** BACKDRAFT (owner rework 2026-12-10): "When a friendly Demon dies, deal 3 damage to a random enemy." A death
+   *  watcher: ANOTHER friendly `tribe` minion dies while this still stands, and this deals `amount` to `targets`
+   *  different random living enemy minions (Gilded: twice as many). Backdraft is the dealer, so it is its damage
+   *  (Pummel, Leech and kill credit read it). No enemy standing = nothing. Combat only: the Shop has no enemies. */
+  onTribeDeathDamageRandomEnemy: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0) return;
+    if (!minion || minion === self || minion.side !== self.side) return;
+    const tribe = str(params.tribe);
+    if (tribe && !combatArena(ctx, self).isTribe(minion, tribe)) return;
+    const amount = num(params.amount, 3);
+    const pool = ctx.living(self.side === 'player' ? 'enemy' : 'player');
+    if (pool.length === 0 || amount <= 0) return;
+    const targets: Minion[] = [];
+    for (let i = 0; i < num(params.targets, 1) * mul(self) && pool.length > 0; i++) targets.push(pool.splice(ctx.rng.int(pool.length), 1)[0]!);
+    // Its hits are one wave, so the shot is its own beat after the death (the fel spike needs a beat to fly in,
+    // R-BACKDRAFT-01); a Gilded pair lands together, then each felled body dies.
+    ctx.wave(() => { for (const t of targets) ctx.damageDeferred(t, amount, self); });
+    for (const t of targets) ctx.resolveEchoDeath(t, self);
   },
 
   /** Set 2 — Warflame (combat): whenever a friendly minion of `tribe` attacks, cast a NAMED spell (Dragonflame).
@@ -1685,6 +2067,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
   battlecryGrantKeyword: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryGrantKeyword(combatArena(ctx, self), params);
+  },
+  /** Runic Beetle's Echo branch in combat (a Shout replay): the shared arena body. No one aims mid-fight, so it grafts
+   *  onto a random other legal friend, for this fight only (R-BUFF-PERM). */
+  battlecryGrantSummonEcho: (ctx, self, params) => {
+    ARENA_EFFECTS.battlecryGrantSummonEcho(combatArena(ctx, self), params);
   },
   battlecryGainKeyword: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryGainKeyword(combatArena(ctx, self), params);
@@ -1832,7 +2219,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  only; the hand card is untouched. Golden: twice. */
   scGainStatsOfHighestHealthHand: (ctx, self) => {
     if (self.dead) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const top = pool.reduce((a, b) => (b.health > a.health ? b : a));
     ctx.buff(self, top.attack * mul(self), top.health * mul(self), self.uid); // uid, not name (2026-09-16)
@@ -1844,7 +2231,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   rallyGiveTribeAttackOfHighestAttackHand: (ctx, self, params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const top = pool.reduce((a, b) => (b.attack > a.attack ? b : a));
     if (top.attack <= 0) return;
@@ -1969,7 +2356,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   battlecryCopyCastSpell: (ctx, self, params) => {
     const id = str(params.which) === 'first' ? ctx.firstSpellThisTurnIdFor(self.side) : ctx.lastSpellThisTurnIdFor(self.side);
     const def = id ? ctx.getCard(id) : undefined;
-    if (!def || NO_COPY_SPELL_IDS.has(def.id)) return;
+    // Second Draft IS copied (owner 2026-12-06): the loop is closed on the other end, Second Draft can't take Recaller.
+    if (!def) return;
     for (let i = 0; i < num(params.count, 1) * mul(self); i++) ctx.grantToHand(def.id, self.side, self.uid);
   },
 
@@ -1978,7 +2366,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  "trigger it" (a hand card has no body in this fight). Golden: two. */
   getEchoAndTrigger: (ctx, self) => {
     const tier = ctx.tierFor(self.side);
-    const pool = ctx.poolCards(self.side).filter((c) => !c.spell && !c.token && c.tier <= tier && c.effects.some((e) => e.on === 'onDeath'));
+    const pool = ctx.poolCards(self.side).filter((c) => !c.spell && !c.token && c.tier <= tier && c.effects.some(isEchoEffect));
     if (pool.length === 0) return;
     for (let i = 0; i < mul(self); i++) ctx.grantToHandThenEcho(ctx.rng.pick(pool).id, self.side, self.uid);
   },
@@ -1999,7 +2387,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
     ctx.grantRunShopBuff(a, h, self.side, self.uid, self.name, self.cardId);
     const step = num(params.improve, 0);
-    if (step > 0) self.summonBonus = bonus + step;
+    if (step > 0) {
+      self.summonBonus = bonus + step;
+      ctx.log({ type: 'improve', target: self.uid, amount: step }); // R-IMPROVE-LIVE-TEXT-01: live combat text
+    }
   },
 
   /** The Great Attractor's "give THIS shop +a/+h": no Shop stands mid-fight, so, like a shop-buff SPELL cast in
@@ -2032,10 +2423,10 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  next shop" holds for a combat re-fire too. */
   battlecryCopyEcho: (ctx, self) => {
     if (self.dead) return;
-    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (ctx.getCard(m.cardId)?.effects ?? []).some((e) => e.on === 'onDeath'))); // R-TARGET-07
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => (ctx.getCard(m.cardId)?.effects ?? []).some(isEchoEffect))); // R-TARGET-07
     if (!target) return;
     const def = ctx.getCard(target.cardId)!;
-    const copy = (): EffectDef[] => def.effects.filter((e) => e.on === 'onDeath').map((e) => ({ ...e, ...(e.params ? { params: { ...e.params } } : {}) }));
+    const copy = (): EffectDef[] => def.effects.filter(isEchoEffect).map((e) => ({ ...e, ...(e.params ? { params: { ...e.params } } : {}) }));
     ctx.grantDeathrattle(self, copy());
     ctx.grantCopiedEcho?.(self, copy(), def.name);
     ctx.log({ type: 'sc', source: self.uid, text: `${self.name} copies ${def.name}'s Echo`, side: self.side });
@@ -2045,12 +2436,13 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Ancient of Time combat gild: golden flag + its printed stats again, the run card untouched). A combat gain,
    *  like every other combat Shout's stats (R-REALTIME-04). */
   battlecryGildTarget: (ctx, self) => {
-    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => !m.golden)); // R-TARGET-07
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => !m.golden && canBeGilded(ctx.getCard(m.cardId)))); // R-TARGET-07
     if (!target) return;
     const def = ctx.getCard(target.cardId);
     target.golden = true;
     ctx.log({ type: 'ascend', target: target.uid, into: target.cardId, gild: true });
     if (def && (def.attack > 0 || def.health > 0)) ctx.buff(target, def.attack, def.health, self.uid);
+    ctx.onGilded?.(target); // Golden Handshake (Set 2 batch): a combat Gild
   },
 
   /** Graverobber (Shout): destroy a random other friendly (its Echo fires as the death resolves), then get
@@ -2069,7 +2461,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   /** Hearth Whisperer: whenever THIS takes damage, a random minion in your hand +atk/+hp — permanent (R-HAND-02). */
   onDamagedBuffRandomHand: (ctx, self, params, payload) => {
     if (self.dead || (payload as MinionPayload).minion !== self) return;
-    const pool = ctx.handMinionsFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
+    const pool = ctx.handHeldFor(self.side).filter((h) => !ctx.getCard(h.cardId)?.spell);
     if (pool.length === 0) return;
     const pick = ctx.rng.pick(pool);
     ctx.buffHand(pick.uid, num(params.attack, 1) * mul(self), num(params.health, 2) * mul(self), self.side, self.uid);
@@ -2091,12 +2483,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
   battlecryGainGoldNextTurn: (ctx, self, params) => {
     const n = num(params.amount, 1) * mul(self);
-    ctx.grantBonusGold(n, self.side);
+    ctx.grantBonusGold(n, self.side, self.uid);
     ctx.log({ type: 'sc', source: self.uid, text: `${self.name}: +${n} Gold next turn`, side: self.side });
   },
   battlecryBonusGoldNextTurn: (ctx, self, params) => {
     const n = num(params.gold, 1) * mul(self);
-    ctx.grantBonusGold(n, self.side);
+    ctx.grantBonusGold(n, self.side, self.uid);
     ctx.log({ type: 'sc', source: self.uid, text: `${self.name}: +${n} Gold next turn`, side: self.side });
   },
   battlecryBuffFodder: (ctx, self, params) => {
@@ -2110,6 +2502,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // (very much combat-meaningful), so being absent meant every in-combat re-fire did nothing (owner 2026-08-26).
   battlecryConductorAdjacent: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryConductorAdjacent(combatArena(ctx, self), params);
+    // SYMPHONY (owner 2026-12-10): this side's Conductors trigger twice.
+    if (!self.dead && ctx.runeHeldFor?.(self.side, 'runeSymphony')) {
+      ctx.runePulse?.(self.side, 'runeSymphony');
+      ARENA_EFFECTS.battlecryConductorAdjacent(combatArena(ctx, self), params);
+    }
   },
   battlecryBuffAdjacent: (ctx, self, params) => {
     ARENA_EFFECTS.battlecryBuffAdjacent(combatArena(ctx, self), params);
@@ -2196,6 +2593,22 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   deathrattleDamageAll: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
     ARENA_EFFECTS.deathrattleDamageAll(combatArena(ctx, self), params);
+  },
+  /** Set 2 rune Imp Legion's graft (its OWN Echo only): the arena body, lowest-Health enemy. */
+  /** Imp Legion's grafted Echo. DEMON DAMAGE (owner 2026-11-13: "pitchforks and imp legion ... should also count as
+   *  demon damage"): the DYING Imp deals each hit (Fel Spikes' Echo credits its dying Demon the same way), so a landed
+   *  hit fires the friendly-Demon-damage reactions, the Imp's Pummel and Execute, and its kill is a minion kill
+   *  (Wildfire). The one body stays in arena.ts; only the combat `damage` verb gains the source. */
+  deathrattleDamageLowestEnemy: (ctx, self, params, payload) => {
+    if ((payload as MinionPayload).minion !== self) return;
+    // The rune's pulse (its badge) and its own beat (R-RUNE-SPIKE-FX-01): the trigger splits the Echo's hits off the
+    // death that fired them, so the spike the Imp throws has a beat to fly in before the damage lands. Only when an
+    // enemy is there to hit (the arena body is inert otherwise). `from` = the Imp.
+    if (ctx.onBoard(self.side === 'player' ? 'enemy' : 'player').some((t) => !t.dead && t.health > 0)) {
+      ctx.log({ type: 'questTrigger', flag: 'runeImpLegion', side: self.side, from: self.uid });
+    }
+    const arena = combatArena(ctx, self);
+    ARENA_EFFECTS.deathrattleDamageLowestEnemy({ ...arena, damage: (t, amount) => ctx.damage(t as Minion, amount, false, false, self) }, params);
   },
 
   /** Deathrattle (Jenkins & Fi): destroy the minion that dealt the killing blow (`killer` on the onDeath
@@ -2460,7 +2873,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   whisperEchoOnDragon: () => {},
   /** Hum (passive marker): read by the Shop Whisper cast path (`keepWhispersOnHum`, sim/whisper.ts). */
   whisperKeepOnThis: () => {},
-  /** Queen Morro (passive marker): read LIVE by the combat cast path (`spellCastRepsFor`) and the Ruby primitive. */
+  /** Queen Morro (passive marker): read LIVE by the combat cast path (`castInCombat`), for Shop spells only. */
   combatSpellsCastExtra: () => {},
   /** WHALOO (Set 3, owner 2026-10-14): "When a Dragon attacks, cast Runebind on it. (3 times per combat)". Any friendly
    *  Dragon's swing (Whaloo's own included), up to `perCombat` casts per Whaloo per fight (`whisperCastsUsed`). Each is
@@ -2734,6 +3147,28 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
       ctx.buff(t, a, h, self.name, undefined, { from: self.uid, kind: 'ruby' });
     }
     flagged.reflectorSpread = true;
+  },
+
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  /** GEM GAMBLER's Shout re-fired in a fight: one die on the combat rng, that many Rubies (Gilded: twice as many)
+   *  through the combat hand channel every "get N Rubies" Shout uses (minted for real at settle). */
+  battlecryRollRubies: (ctx, self, params) => {
+    const roll = 1 + ctx.rng.int(Math.max(1, num(params.sides, 6)));
+    ctx.mintRubies(roll * mul(self), self.side, self.uid);
+  },
+  /** GEM BASTION, combat half: a Ruby cast on it while its Ward is down gives the Ward back. One body for both phases. */
+  rubyPlayedRegainWard: (ctx, self) => {
+    if (self.dead || self.health <= 0) return;
+    ARENA_EFFECTS.rubyPlayedRegainWard(combatArena(ctx, self));
+  },
+  /** HOT HANDS's passive marker. Rubies are cast from hand in the Shop only, so there is nothing to do in a fight. */
+  handRubyCastAllTribe: () => {},
+
+  /** FURLBOGGEN (rune-only token, owner design 2026-11-23), combat half: `playRubyOn` tells the Ruby's target, with how many
+   *  Rubies the cast was. One body for both phases: `ARENA_EFFECTS.onRubyPlayedRubyEachType`. */
+  onRubyPlayedRubyEachType: (ctx, self, params, payload) => {
+    if (self.dead || self.health <= 0) return;
+    ARENA_EFFECTS.onRubyPlayedRubyEachType(combatArena(ctx, self), { ...params, rubies: (payload as { rubies?: number }).rubies });
   },
 
   impInheritOnSummon: (ctx, self, _params, payload) => {
@@ -3262,7 +3697,20 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const x = Math.max(1, num(params.count, 2));
     const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
     if (seen <= 0 || seen % x !== 0) return;
-    playRubies(ctx, self, num(params.rubies, 1) * mul(self), str(params.tribe), params.permanent === true);
+    const per = num(params.rubies, 1) * mul(self);
+    // UNINVITED GUESTS (Set 2 Epic rune, owner 2026-11-23): "Party Crashers also cast their Rubies on your Beasts." The
+    // recipients widen to the side's Kobolds AND Beasts, each living friend once (a Kobold Beast is not hit twice).
+    if (self.cardId === PARTY_CRASHER_ID && ctx.uninvitedGuestsFor?.(self.side)) {
+      if (per <= 0) return;
+      const own = str(params.tribe) || 'kobold';
+      const is = (m: Minion, t: string): boolean => bodyIsTribe(m, t, ctx.getCard(m.cardId)); // R-ALL-TYPES-EVERYWHERE-01
+      const hit = ctx.living(self.side).filter((m) => is(m, own) || is(m, 'beast'));
+      // The rune's pulse, before its Rubies, only when it really widened the cast (a Beast the card alone would miss).
+      if (hit.some((m) => !is(m, own))) ctx.log({ type: 'questTrigger', flag: 'runeUninvitedGuests', side: self.side });
+      for (const m of hit) playRubyOn(ctx, self, m, per, params.permanent === true);
+      return;
+    }
+    playRubies(ctx, self, per, str(params.tribe), params.permanent === true);
   },
 
   /** Set 2 — Rally (Tunnelcharger Rikk): when THIS minion attacks, get `count` Rubies (× golden). Minted into
@@ -3435,8 +3883,8 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (Step 3, Ruby family). This unification FIXED drift: the 2026-07-27 random-N rework had
   // only ever landed in the shop half, so combat still bounced to neighbours while the shop went random.
   rubyPlayedBounce: (ctx, self, params, payload) => {
-    const { rubyAttack, rubyHealth, rubyKeyword } = payload as { rubyAttack?: number; rubyHealth?: number; rubyKeyword?: string };
-    ARENA_EFFECTS.rubyPlayedBounce(combatArena(ctx, self), { ...params, rubyAttack, rubyHealth, rubyKeyword });
+    const { rubyAttack, rubyHealth, rubyKeyword, rubyPermanent } = payload as { rubyAttack?: number; rubyHealth?: number; rubyKeyword?: string; rubyPermanent?: boolean };
+    ARENA_EFFECTS.rubyPlayedBounce(combatArena(ctx, self), { ...params, rubyAttack, rubyHealth, rubyKeyword, rubyPermanent });
   },
 
   /** Set 2 — Geode Guardian (Echo): on death, play `rubies` Rubies on EACH adjacent minion (permanent carry-back). */
@@ -3468,6 +3916,12 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const { minion } = payload as MinionPayload;
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyGrantSelfCopy(combatArena(ctx, self), params);
+  },
+  /** Roarcollector (owner 2026-12-10): Rally, get a Help Wanted (golden 2). One body in arena.ts. */
+  rallyGrantNamedCard: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return; // Rally: this minion's own attack only
+    ARENA_EFFECTS.rallyGrantNamedCard(combatArena(ctx, self), params);
   },
 
   /** Mechanical Jouster — Rally: when THIS minion attacks, add a random Magnetic Mech to your hand after
@@ -3593,7 +4047,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Dragon buff itself fires once at Start of Combat (frozen at the seeded tally), so this only grows future
    *  combats' grant. Identical body to `spellCastTransform`, named for its own card so intent stays clear. */
   /** Set 2 — Groveweaver / Thunderous Sovereign, COMBAT half (owner ask 2026-07-31): a spell cast IN combat
-   *  (Taragosa's Growth — or a Ruby, under Rune of the Spellstone) advances the Improve PERMANENTLY. The
+   *  (Taragosa's Growth; never a combat Ruby, R-SPELLSTONE-01) advances the Improve PERMANENTLY. The
    *  accrual rides `summonBonus`, which `playerSummonBonus` already carries back to the run card, so the
    *  printed value climbs for good — exactly like a recruit-phase cast. */
   // ARENA-MIGRATED (Step 3): one body in arena.ts serves both phases.
@@ -3719,7 +4173,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     const x = Math.max(1, num(params.count, 4));
     const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
     if (seen <= 0 || seen % x !== 0) return;
-    ctx.grantBonusGold(num(params.amount, 2) * mul(self), self.side);
+    ctx.grantBonusGold(num(params.amount, 2) * mul(self), self.side, self.uid);
   },
 
   /** Deathrattle (Bone Taxer): permanently raise your max Gold by `amount` (golden doubles). Player-side
@@ -3857,18 +4311,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     for (const m of ctx.living(self.side)) ctx.buff(m, attack, health, self.uid);
   },
 
-  // --- Demons (combat-resolved: Brood Matron breeds, the Sovereign destroys) ---
-
-  /** Brood Matron — each time another friend dies, summon one Imp beside self, capped at `max` per combat
-   *  (golden doubles the cap). The `bredCount` tracks how many it has bred this fight. */
-  onFriendDeathSummon: (ctx, self, params, payload) => {
-    const { minion } = payload as MinionPayload;
-    if (self.dead || minion === self || minion.side !== self.side) return;
-    const cap = num(params.max, 3); // golden does NOT raise the cap — it doubles the Avenge buff instead
-    if ((self.bredCount ?? 0) >= cap) return;
-    ctx.summon(self.side, ctx.getCard(str(params.tokenId)), self.uid);
-    self.bredCount = (self.bredCount ?? 0) + 1;
-  },
+  // --- Demons (combat-resolved: the Sovereign destroys) ---
 
   /** Abyssal Sovereign — Start of Combat: destroy the enemy with the highest Attack. */
   scDestroyHighestAttack: (ctx, self, params) => {
@@ -4087,6 +4530,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   // ARENA-MIGRATED (Step 3): one body in arena.ts serves both phases.
   deathrattleGrantCardToHand: (ctx, self, params, payload) => {
     if ((payload as MinionPayload).minion !== self) return;
+    if (params.ancientMidasEcho) ctx.ancientProc?.(self.side); // MIDAS × DEATH's grafted Echo fires (R-FX-ANCIENT-PROC-01)
     ARENA_EFFECTS.deathrattleGrantCardToHand(combatArena(ctx, self), params);
   },
 
@@ -4282,6 +4726,13 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (m && m !== self) return;
     ARENA_EFFECTS.giftTeammateTripleReward(combatArena(ctx, self), params);
   },
+  /** ALEUS (R-ALEUS-01), combat half: an Ale cast mid-fight on this side gives minions in the Shop the same permanent buff (carried back).
+   *  Called by `spellResolved` (simulate.ts) with the cast Ale's id; the bare `spellCast` emit carries none and is ignored. */
+  aleCastBuffShop: (ctx, self, params, payload) => {
+    const { side, spellId } = (payload ?? {}) as { side?: Side; spellId?: string };
+    if (self.dead || side !== self.side || !spellId || !ALE_IDS.includes(spellId)) return;
+    ARENA_EFFECTS.rallyBuffShopPermanent(combatArena(ctx, self), params);
+  },
   /** BRATWORST BUCK (Duos batch A), combat half: an Ale cast mid-fight on this side gives the teammate a copy. Called
    *  by `spellResolved` (simulate.ts) with the cast Ale's id; the bare `spellCast` emit carries none and is ignored.
    *  The combat budget is `perTurn` per body per FIGHT (the Shop's turn count is not carried into combat). */
@@ -4312,14 +4763,32 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
   },
 
 
-  /** Brood Matron — Avenge (X): every X friendly deaths, buff your Imps +atk/+hp (permanent, carried back).
-   *  Golden doubles the stat gain (the summon cap stays at 3). */
+  /** Brood Matron — Avenge (X): every X friendly deaths, summon `summon` `tokenId` Imp(s) (default none), THEN
+   *  buff your Imps +atk/+hp (permanent, carried back) — summon first so the new Imp takes the buff too (owner
+   *  rework 2026-11-20). Golden doubles both the summon count and the stat gain.
+   *
+   *  `max` (owner 2026-11-22, R-BROOD-01: "max of 3 summons per round") caps the Imps ONE BODY summons per combat
+   *  (gilded: twice as many). Only the summon is capped: the buff below still pays on every Avenge. The count rides
+   *  `bredCount`, the per-body combat counter, so it is fresh each fight and after a Rise / Rebirth return
+   *  (`resetPerCombatLimits`, R-RETURN-RESET-01). It counts each Imp this Avenge summons, landed or lost to a full
+   *  board (an overflowed summon is still a summon), which keeps it a pure function of the Avenge count: the combat
+   *  card's "(N Imps left this combat)" reads the same arithmetic (`avengeSummonCapText`). 0 / absent = no cap. */
   avengeBuffImps: (ctx, self, params, payload) => {
     const { side, count } = payload as { side: Side; count: number };
     if (self.dead || side !== self.side) return;
     const every = Math.max(1, num(params.count, 3));
     const seen = avengeCountFor(self, count); // a risen body counts from its rebirth
     if (seen <= 0 || seen % every !== 0) return;
+    const token = str(params.tokenId) ? ctx.getCard(str(params.tokenId)) : undefined;
+    if (token) {
+      let n = num(params.summon, 0) * mul(self);
+      const cap = num(params.max, 0) * mul(self);
+      if (cap > 0) {
+        n = Math.min(n, Math.max(0, cap - (self.bredCount ?? 0)));
+        self.bredCount = (self.bredCount ?? 0) + n;
+      }
+      for (let i = 0; i < n; i++) ctx.summon(self.side, token, self.uid);
+    }
     const a = num(params.attack, 3) * mul(self);
     const h = num(params.health, 2) * mul(self);
     for (const m of ctx.living(self.side)) if (ctx.getCard(m.cardId)?.imp) ctx.buff(m, a, h, self.uid);
@@ -4338,12 +4807,13 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (neighbors.length === 0) return;
     // Ryme (no param): triggers BOTH neighbours, golden each TWICE — consumes no RNG on the base card (a
     // seeded-replay-visible property, so its combat goldens were baked with it).
-    // Dawnclaw (`one: true`, owner 2026-08-11): triggers ONE adjacent (a seeded pick), and GOLDEN widens that
-    // to BOTH neighbours once each — NOT the same neighbour twice. The `one` branch does consume an RNG roll,
-    // but only on Dawnclaw; Ryme's no-param path is untouched.
+    // `one: true` (Dawnclaw from 2026-08-11 and again from 2026-11-06): triggers ONE adjacent (a seeded pick), and
+    // GOLDEN widens that to BOTH neighbours once each — NOT the same neighbour twice. The `one` branch does consume an
+    // RNG roll; the no-param path is untouched.
     const one = !!params.one;
     let repeats = drakkoRepeats(ctx, self.side); // Drakko doubles each trigger
-    // Owner balance 2026-11-06: Dawnclaw is back on the `one` branch.
+    // Owner card notes 2026-11-29 (every set): Dawnclaw is on the no-param branch (both neighbours, Gilded twice each), so no
+    // live card passes `one` today; the branch stays for recorded games.
     if (one) {
       if (!self.golden && neighbors.length > 1) neighbors = [ctx.rng.pick(neighbors)];
     } else {
@@ -4351,6 +4821,21 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     }
     for (const n of neighbors) {
       for (let r = 0; r < repeats; r++) fireShout(ctx, self, n); // one counted `shout` per fire — see `fireShout`
+    }
+  },
+
+  /** Roomworks in combat (R-ROOMWORKS-02): the Shout resolves on the beat. No one aims mid-fight, so it picks a RANDOM
+   *  other friendly minion with an End of Turn effect (R-TARGET-07), once, and a gilded body fires that minion twice.
+   *  R-ROOMWORKS-01's guard holds here as in the Shop: no Roomworks fires inside a Roomworks or a Shrieker. */
+  battlecryReplayTargetEndOfTurn: (ctx, self) => {
+    if (COMBAT_SHOUT_EOT_CHAIN.shoutEot > 0 || COMBAT_SHOUT_EOT_CHAIN.eotShouts > 0) return;
+    const target = pickAutoTarget(ctx.rng, otherFriends(ctx, self, (m) => m.effects.some((e) => e.on === 'endOfTurn')));
+    if (!target) return;
+    COMBAT_SHOUT_EOT_CHAIN.shoutEot += 1;
+    try {
+      for (let n = 0; n < mul(self); n++) replayCombatEndOfTurn(ctx, self, target);
+    } finally {
+      COMBAT_SHOUT_EOT_CHAIN.shoutEot -= 1;
     }
   },
 
@@ -4430,7 +4915,7 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
 
   // ─── 2026-07-06 content batch: Beast "wherever they are" combat auras ──────────
 
-  /** Kennelmaster — Start of Combat: give your Beasts +N/+N (N = base + its Avenge-grown `summonBonus`) as a
+  /** Thunderous (archive; Kennelmaster's until its 2026-11-14 rework) — Start of Combat: give your Beasts +N/+N (N = base + its Avenge-grown `summonBonus`) as a
    *  rest-of-combat aura. The current Beasts are buffed now; any Beast summoned LATER this fight inherits it too
    *  (`addTribeAura`, applied in summonMinion). Self is a Beast, so it's included. Golden falls out of the triple
    *  combine (checkTriples folds the doubled magnitude into `summonBonus`), so — like buffOnSummon — no `mul`. */
@@ -4968,6 +5453,11 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     // spell id, so it never wakes an Ale watcher; `spellResolved` in simulate calls this with the id it cast.
     if (params.aleOnly === true && !(spellId && ALE_IDS.includes(spellId))) return;
     ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
+    // EARTHQUAKING (owner 2026-12-10): this side's Earthbreakers trigger twice.
+    if (self.cardId === 'd2_scalechanter' && !self.dead && ctx.runeHeldFor?.(self.side, 'runeEarthquaking')) {
+      ctx.runePulse?.(self.side, 'runeEarthquaking');
+      ARENA_EFFECTS.spellCastBuffAll(combatArena(ctx, self), params);
+    }
   },
 
   /** Karwind (owner rework 2026-07-25): whenever a Shout triggers, give your `tribe` +atk/+hp — except this
@@ -5079,12 +5569,19 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     // An every-1 improve reads the count RAW (no floor): an in-place gild halves it (GOLD_SCALED_ACCRUAL_CARDS, Flo Rida /
     // Beardsley), and the x2 read must land on exactly the value already earned, a half-count included.
     const step = improve > 0 ? (every <= 1 ? (self.summonBonus ?? 0) : Math.floor((self.summonBonus ?? 0) / every)) : 0;
+    // `improve` is the Attack step; `improveHealth` the Health step when the two differ (Beardsley +2/+1, 2026-11-18).
+    const improveHealth = num(params.improveHealth, improve);
     const a = (num(params.attack, 6) + improve * step) * g;
-    const h = (num(params.health, 6) + improve * step) * g;
+    const h = (num(params.health, 6) + improveHealth * step) * g;
     // R-RUNE-COMBAT-FLASH-01: the Zoo's extra triggers are the rune firing, so its badge pulses (a marker event only).
     if (zoo > 1 && (a > 0 || h > 0)) ctx.log({ type: 'questTrigger', flag: 'runeZoo', side: self.side });
     if (a > 0 || h > 0) ctx.buff(minion, a, h, self.uid);
-    if (improve > 0) self.summonBonus = (self.summonBonus ?? 0) + 1; // count this Beast toward the next step
+    if (improve > 0) {
+      self.summonBonus = (self.summonBonus ?? 0) + 1; // count this Beast toward the next step
+      // R-IMPROVE-LIVE-TEXT-01: logged on the beat, so the replay folds the count into this body and its printed grant
+      // climbs mid-fight on either side (it used to stay at the pre-fight value until the fight settled).
+      ctx.log({ type: 'improve', target: self.uid, amount: 1, display: improve * mul(self) });
+    }
   },
 
   /** Set 2 — Lastlight (Echo): give `count` friendly minions Ward (golden doubles).
@@ -5176,18 +5673,27 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
    *  Grave Body's graft (`ctx.grantDeathrattle`) on a death watcher instead of a Start of Combat: the dying
    *  friend's `onDeath` effects are DEEP-copied onto the Mimic and registered, so they fire on the Mimic's own
    *  death, once, later. It subscribes to the same `onDeath` bus event a Deathrattle does and simply guards the
-   *  other way round (`minion !== self`) — the shape `onFriendDeathSummon` already uses.
+   *  other way round (`minion !== self`) — the friend-death watcher shape (R-ECHO-WATCHER-01).
    *
    *  Copying can't chain: every Deathrattle factory guards `payload.minion === self`, so a grafted Echo lies
    *  dormant on the Mimic instead of re-firing on the NEXT friendly death — and a second Mimic's own effect
    *  isn't an `onDeath`-of-self, so mirroring two Mimics into each other is inert rather than recursive.
    *  A body already carrying a grafted copy of THIS card's Echoes takes another (two deaths, two Echoes) —
    *  that stacking is the card. Golden grafts each Echo twice. */
+  /** HUNTSMAN (rune-only token, owner design 2026-11-23), combat half: the `onDeath` broadcast carries every death on
+   *  either side (Rise and Rebirth deaths included). A dead or dying Huntsman (0 Health, its own death still queued in the
+   *  same clash) gains nothing, and never off its own death. One body for both phases: `ARENA_EFFECTS.onAnyDeathGainSelf`. */
+  onAnyDeathGainSelf: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || self.health <= 0 || !minion || minion === self) return;
+    ARENA_EFFECTS.onAnyDeathGainSelf(combatArena(ctx, self), params);
+  },
+
   onFriendDeathGainEcho: (ctx, self, _params, payload) => {
     const { minion } = payload as MinionPayload;
     if (self.dead || self.health <= 0) return;
     if (!minion || minion === self || minion.side !== self.side) return;
-    const echoes = minion.effects.filter((e) => e.on === 'onDeath');
+    const echoes = minion.effects.filter(isEchoEffect);
     if (echoes.length === 0) return;
     for (let r = 0; r < mul(self); r++) {
       ctx.grantDeathrattle(self, echoes.map((e) => ({ ...e, ...(e.params ? { params: { ...e.params } } : {}) })));
@@ -5239,6 +5745,46 @@ export const FACTORIES: Partial<Record<EffectFactoryId, EffectFn>> = {
     if (self.dead || minion !== self) return; // Rally: this minion's own attack only
     ARENA_EFFECTS.rallyDoubleSelf(combatArena(ctx, self), params);
   },
+
+  // ── CASCADES BEASTS (owner 2026-11-29): one body each in `cascadesBeasts.ts`; the payload guards stay here ──
+  /** Cluck: ANOTHER friendly Beast summoned mid-fight grows this, permanently (carried back). */
+  onSummonTribeGainSelf: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion === self || minion.side !== self.side || minion.dead) return;
+    CASCADES_BEAST_EFFECTS.onSummonTribeGainSelf(combatArena(ctx, self), { ...params, arriver: minion });
+  },
+  /** War Colt (Rally, own attack): the minion to the right gains +A/+H per Beast played this game. */
+  rallyBuffRightPerTribePlayedGame: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    CASCADES_BEAST_EFFECTS.rallyBuffRightPerTribePlayedGame(combatArena(ctx, self), params);
+  },
+  /** War Colt since 2026-12-11 (Rally, own attack): a Beast in hand gains +A/+H per Beast played this turn. */
+  rallyBuffHandTribePerTribePlayedTurn: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    CASCADES_BEAST_EFFECTS.rallyBuffHandTribePerTribePlayedTurn(combatArena(ctx, self), params);
+  },
+  /** Kong (Rally, own attack): your right-most Beast gains +A/+H. */
+  rallyBuffRightmostTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || minion !== self) return;
+    CASCADES_BEAST_EFFECTS.rallyBuffRightmostTribe(combatArena(ctx, self), params);
+  },
+  /** Bloodmoon: AFTER a friendly Beast attacks. The grant waits for the swing to resolve (`afterSwing`), and is
+   *  dropped if the Alpha died in it. A dead attacker still attacked. */
+  afterTribeAttackBuffTribe: (ctx, self, params, payload) => {
+    const { minion } = payload as MinionPayload;
+    if (self.dead || !minion || minion.side !== self.side) return;
+    const pay = (): void => {
+      if (self.dead || self.health <= 0) return;
+      CASCADES_BEAST_EFFECTS.afterTribeAttackBuffTribe(combatArena(ctx, self), { ...params, attacker: minion });
+    };
+    if (ctx.afterSwing) ctx.afterSwing(pay); else pay();
+  },
+  /** Griff's passive marker, never dispatched: combat's death site (`handSummonOnDeath`, simulate.ts) scans the HAND
+   *  for it. Declared here so the card stays data-driven and a Griff on the board resolves to a no-op. */
+  handSummonOnTribeDeath: () => {},
 };
 
 /**

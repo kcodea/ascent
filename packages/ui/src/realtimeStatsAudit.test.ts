@@ -33,7 +33,7 @@ import { combatBuffDeltas } from './fx/combatBuffRoll';
  *     casts Rubies) sat at the old number until the next beat, because the gem carries no number.
  */
 
-const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SET_IDS: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 const fp = (set: SetId): FuzzPool => ({ ...poolFor(set), tribes: SETS[set].tribes });
 const SEEDS = Number(process.env.RT_AUDIT_SEEDS ?? 250); // raise locally for a deeper sweep
 
@@ -166,6 +166,27 @@ describe('R-REALTIME-STATS-01: the combat screen shows every stat change on the 
     const rebornHp = (ev[reborn] as Extract<CombatEvent, { type: 'reborn' }>).hp;
     expect(f.enemy.find((u) => u.uid === target)!.health).toBe(rebornHp + 2);
     expect(foldMismatches(res, probes)).toEqual([]);
+  });
+
+  it('a Health gain just before a hit to exactly 0 is not charged as overkill against the next gains (Axeman, 2026-12-16)', () => {
+    // 4 Health, +2 from its own hit, then 6 back: exactly 0, no overkill. Its next hit's +2 must show as 2.
+    const A: BoardMinion[] = [{ cardId: 'dm_chosenfiend', attack: 5, health: 4, sourceUid: 'A0' }];
+    const B: BoardMinion[] = [{ cardId: 'sandbag', attack: 6, health: 50, sourceUid: 'B0' }];
+    const { initial } = simulate(A, B, makeRng(1), CARD_INDEX);
+    const ax = initial.player[0]!.uid, foe = initial.enemy[0]!.uid;
+    const gain: CombatEvent = { type: 'buff', target: ax, attack: 3, health: 2, source: ax };
+    for (const [amount, want] of [[6, 2], [7, 1]] as const) {
+      const ev = replayOrder([
+        { type: 'attack', attacker: ax, defender: foe, swing: 0 },
+        { type: 'dmg', target: foe, amount: 5, remainingHp: 45, source: ax },
+        { ...gain },
+        { type: 'dmg', target: ax, amount, remainingHp: 0, source: foe },
+        { type: 'dmg', target: foe, amount: 8, remainingHp: 37, source: ax, wave: 1 },
+        { ...gain, wave: 1 },
+      ] as CombatEvent[]);
+      const u = computeFrame(initial, ev, ev.length, ev.length, new Map()).player.find((x) => x.uid === ax)!;
+      expect([u.attack, u.health], `hit for ${amount}`).toEqual([11, want]);
+    }
   });
 
   it('Rune of Unity: the Undead Aura a body takes on joining the full house mid-fight moves its badge on that beat', () => {

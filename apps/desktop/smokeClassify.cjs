@@ -7,4 +7,12 @@ function isRemoteNetworkError(message, sourceId) {
   if (!/blocked by CORS policy|net::ERR_/.test(message)) return false;
   return /https?:\/\//i.test(`${message}\n${sourceId ?? ''}`);
 }
-module.exports = { isRemoteNetworkError };
+/**
+ * Which files a smoke run started from and the version it ran as, for every smoke report: `boot` is boot.cjs's choice
+ * (globalThis.__ascentBoot; null when main.cjs was started without boot), `version` is app.getVersion() (boot sets it to
+ * the pack's version on the pack path). The CI pack smokes require these.
+ */
+function smokeIdentity(boot, version) {
+  return { ranFrom: boot && !boot.builtIn ? 'pack' : 'built-in', version };
+}
+module.exports = { isRemoteNetworkError, smokeIdentity };

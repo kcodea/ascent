@@ -799,7 +799,8 @@ function recNote(s: string): Rec | null {
 /** Whole-sentence limits: "Once per combat." / "3 times per combat." / "Usable twice per turn." / "(Twice per combat)". */
 function recLimitSentence(s: string): Rec | null {
   // "(Max 2 per hit)" — a payout cap per event (Han Gover, 2026-09-19): the same limit note, unit `per-hit`.
-  const cap = /^\(Max (\d+) per (hit|turn|combat)\.?\)\.?$/.exec(s.trim()); // "(Max 5 per combat.)" (Han Gover 2026-09-24)
+  // "(Max 5 per combat.)" (Han Gover 2026-09-24); "(Max 3 Imps per combat.)" names what is capped (Brood Matron 2026-11-22).
+  const cap = /^\(Max (\d+)(?: [A-Z][a-z]+)? per (hit|turn|combat)\.?\)\.?$/.exec(s.trim());
   if (cap) return { effect: { kind: 'note', action: 'limit', amount: { value: Number(cap[1]), unit: `per-${cap[2]}` } }, len: s.length };
   // `\.?\)?\.?` — "(Once per turn.)" keeps its full stop inside the parenthesis (Rune of the Gem Dividend, balance 9/23).
   const m = /^\(?(?:Usable )?(Once|Twice|once|twice|\d+ times|\d+ uses)(?: per (turn|combat|game|run))?\.?\)?\.?$/.exec(s.trim());
@@ -894,8 +895,10 @@ function collectModifiers(sentence: string, base: number, stripped: string, out:
   if (rnd) out.randomness.push({ kind: 'random', span: span(stripped, base + rnd.index, base + rnd.index + rnd[0].length) });
   const choice = /\b(?:Discover|Choose)\b/.exec(sentence);
   if (choice) out.randomness.push({ kind: 'player-choice', span: span(stripped, base + choice.index, base + choice.index + choice[0].length) });
-  if (/\bIn combat\b|\bin combat\b|\(shop or combat\)/.test(sentence)) out.phases.push(/\(shop or combat\)/.test(sentence) ? 'both' : 'combat');
-  if (/\bin the Shop\b/.test(sentence)) out.phases.push('shop');
+  // "(in the Recruit phase or in combat)" is the current wording of the old "(shop or combat)" (2026-11-17).
+  const both = /\(shop or combat\)|\(in the Recruit phase or in combat\)/;
+  if (/\bIn combat\b|\bin combat\b|\(shop or combat\)/.test(sentence)) out.phases.push(both.test(sentence) ? 'both' : 'combat');
+  if (/\bin the Shop\b/.test(sentence) || (/\bin the (?:\*\*)?Recruit phase\b/.test(sentence) && !both.test(sentence))) out.phases.push('shop');
 }
 
 /** Tails a recognized effect may carry. Each is consumed AND listed in `consumedModifiers`. */
@@ -908,7 +911,7 @@ const EFFECT_TAIL = new RegExp('^\\s*(?:,\\s*)?(?:'
   + '|for the next \\d+ turns|every turn|each turn|per turn|\\(shop or combat\\)|\\(random\\)|\\(as room allows\\)|\\(Deathrattle\\)|\\(up to Tier \\d+\\)|\\(up to your tavern tier\\)'
   + '|\\(at least \\+\\d+\\/\\+\\d+\\)|\\(\\+\\d+\\/\\+\\d+ during combat\\)|\\(can\'t die from that attack\\)|\\(costs \\d+\\)|\\(twice as much\\)|— even in the shop —|with (?:Taunt|Ward)(?: and (?:Taunt|Ward))?'
   + '|only in combat|if it is a (?:Kobold|Dragon)|if none are alive|if you play it this turn|with this on board|while Pack Leader is on the board|while attacking|and it attacks first|plus (?:double )?this minion\'s Rubies|with (?:double )?this minion\'s Rubies'
-  + '|\\(procs its Deathrattle\\)|\\(takes no damage back\\)|on your board|that has learned it|from the Shop|from the tavern|of that Tier|of the same Tier|in the Shop|on this|onto this|to them|on them'
+  + '|\\(procs its Deathrattle\\)|\\(takes no damage back\\)|on your board|that has learned it|from the Shop|from the tavern|of that Tier|of the same Tier|in the Shop|\\(in the Recruit phase or in combat\\)|in the Recruit phase|on this|onto this|to them|on them'
   + ')(?=[\\s.,;)]|$)');
 
 /** Scalers: "for each Spirit you played this turn" / "for every 3 Gold you have spent this run" / "per Gold spent this

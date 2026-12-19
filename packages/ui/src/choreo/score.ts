@@ -3,6 +3,8 @@ import { ALE_IDS } from '@game/core';
 import type { Moment } from './compile';
 import type { MomentKind } from './kinds';
 import { playMomentSfx } from './channels/sfx';
+import { deathWaitHoldMs, hasMassiveHit } from './deathWait';
+import { handoffsIn, playHandoffFx } from './channels/duosHandoff';
 import { spawnFloats, type Float, type DeathFloat } from './channels/float';
 import { groupBuffCasts } from './channels/buffCast';
 import { groupSelfBuffs } from './channels/buffSelf';
@@ -24,12 +26,18 @@ import { fanIntensityFor } from '../fx/fanBudget';
 import { sfx } from '../sfx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { claimDamageFx, damagedUidsIn, struckUidsIn, expireDamageFxClaim, isDamageFxClaimed } from './cardFx';
-import { bindingFor, sourceBuffDefFor } from './bindings';
+import { bindingFor, bindingPlayedIds, sourceBuffDefFor } from './bindings';
+import { gasketBodies, gasketLand, thrownLand } from '../felFire/felFireFx';
+import { cardHasEcho, triggerFxFor } from './stockTriggerFx';
 import { extraWardGainsIn, wardsGivenIn } from './channels/wardGiven';
 import { isTravelledWard, playWardGained } from '../fx/wardGivenLaunch';
 import { spellCastsIn, type CombatSpellCast } from './channels/castPreview';
 import { bankedCastsIn, type BankedCast } from './channels/bankedCast';
+import { hasRuneHit, runeHitsIn } from './channels/runeHits';
+import { isRicochetHit } from './channels/ricochetHits';
 import { playCombatSpellCastFx } from '../fx/spellCastFx';
+import { questCompletesIn } from './questBeats';
+import { isQuestEvolveForm } from '../questFx/questFxConfig';
 
 /**
  * The Score (choreographer phase 3) — per moment KIND, the ordered cues (channels + when they fire) that a
@@ -41,7 +49,7 @@ import { playCombatSpellCastFx } from '../fx/spellCastFx';
  * instead by `engine.ts`'s `runAttackExchangeCues` from a `useLayoutEffect` — this file still owns the score
  * DATA for both.
  */
-export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx';
+export type Channel = 'sfx' | 'float' | 'lunge' | 'impact' | 'auraBurst' | 'auraBreak' | 'auraReform' | 'buffCast' | 'buffSelf' | 'improveSelf' | 'coins' | 'damageFx' | 'summonFx' | 'ascendFx' | 'executeFx' | 'fxDef' | 'rubyFx' | 'rallyFx' | 'shoutFx' | 'bounceFx' | 'pummelFx' | 'startOfCombatFx' | 'avengeFx' | 'deathFx' | 'castPreviewFx' | 'spellCastFx' | 'rebirthFx' | 'bankedCastFx' | 'wardGainFx' | 'duosHandoffFx' | 'questCompleteFx' | 'healFx';
 /** When a cue fires within its moment. `start`/`contact` are used today; `landed`/`end` are reserved for
  *  phase 3c (aura bursts) and phase 4 (authoring). */
 export type Anchor = 'start' | 'contact' | 'landed' | 'end';
@@ -203,6 +211,10 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // `summonFx` = a dust poof at the arriving unit, at +250ms (scaled) to land on the `summonpop` overshoot (the
   // "bounce") — by then the scale-in has grown the unit to a measurable, full size.
   summon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
+  // A summon FROM THE HAND, its own beat (R-HANDSUMMON-BEAT-01). The same cues as a summon: the effect itself is
+  // launched when the body is drawn (`handSummonFx.ts`), and while it plays the stock dust and sound stand down
+  // (`isHandSummonInFlight`). A Skip, where nothing flies, falls back to exactly the stock summon.
+  handSummon: [...BASE, { ch: 'summonFx', at: 'start', offset: 250 }],
   // `rubyFx` = the Ruby-landed detonation, on every kind a Ruby buff can surface in. It is a CHANNEL and not
   // an `fxDef` binding because `kinds` holds one binding per kind and both of these already spend theirs on
   // the self-buff cue — and because a Ruby is a game event with its own meaning, like `summonFx`, rather than
@@ -229,6 +241,10 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // DORMANT until the score can anchor them to a badge/HUD node rather than a board unit.
   questTrigger: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
   questComplete: [...BASE, { ch: 'damageFx', at: 'start', offset: 0 }],
+  // QUEST (minion keyword): a minion's Quest completing, staged as its own beat (`questBeats.ts`). `questCompleteFx`
+  // plays the completion on the minion at the beat's start (the exclamation point, then its burst). An evolve reward
+  // is the NEXT beat, an `ascend` of its own (the flip, `onQuestEvolve`); the clock gives each its full length.
+  minionQuestComplete: [...BASE, { ch: 'questCompleteFx', at: 'start', offset: 0 }],
   // A Pummel fire LEADING a moment — reachable in a real fight when an `onDamaged` reactor's
   // non-result event (Hearth Whisperer's `handBuff`) splits it off its hit's impact (see `pummelFx` in BASE).
   // Plain BASE: the `pummelFx` scan plays it (the `fxDef` row stands down for this kind — the one-channel
@@ -239,12 +255,18 @@ export const SCORE_DEFAULTS: Record<MomentKind, Cue[]> = {
   // with the rune-cast flourish, at the beat's start; the clock's `bankedCast` hold lets it read before the
   // effect behind it lands. One-shot, transform/opacity only (the cast preview's own CSS).
   bankedCast: [...BASE, { ch: 'bankedCastFx', at: 'start', offset: 0 }],
+  // ROSSLER's Handsome (owner 2026-12-03): `healFx` plays the bespoke restoration on every body the fire healed, staggered
+  // left to right so a full board reads as a wave of charm rather than one flash. One-shot Pixi layers only.
+  heal: [...BASE, { ch: 'healFx', at: 'start', offset: 0 }],
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): the hand-off. The fly-in itself is the units' own one-shot CSS (`.unit.tagin`,
-  // transform / opacity only) and the "steps in" plate (DuosTagIn); no channel cue rides these beats.
-  boardFallen: [...BASE],
-  tagIn: [...BASE],
-  // DUOS (R-DUOS-FLYIN-01): the fly-in after a won fight is the same one-shot `.unit.tagin` entrance; no channel cue.
-  flyIn: [...BASE],
+  // transform / opacity only, timed by the fight's speed). Its SOUND rides the `sfx` row and its one-shot accent the
+  // `duosHandoffFx` row (2026-11-10, R-DUOS-HANDOFF-BEAT-01: the fallen board's veil and dim, each body's landing dust,
+  // the team-coloured slam and shake under the last one). No plate and no ownership marker (owner 2026-10-26).
+  boardFallen: [...BASE, { ch: 'duosHandoffFx', at: 'start', offset: 0 }],
+  tagIn: [...BASE, { ch: 'duosHandoffFx', at: 'start', offset: 0 }],
+  // DUOS (R-DUOS-FLYIN-01): the fly-in after a won fight is the same one-shot `.unit.tagin` entrance, with the
+  // lighter cue and the landing dust only.
+  flyIn: [...BASE, { ch: 'duosHandoffFx', at: 'start', offset: 0 }],
 };
 
 const KEY = 'ascent.choreoScore';
@@ -378,11 +400,20 @@ export interface CueContext {
   onRallyPulse?: (uid: string) => void;
   /** A Shout RE-FIRE in this moment (one per fire — each fire is its own moment, see `compileMoments`): the
    *  caller pulses the re-triggering unit and blooms the Shout's owner. Optional like `onRallyPulse`. */
-  onShoutProc?: (source: string, target: string) => void;
+  onShoutProc?: (source: string, target: string, eot?: boolean) => void;
   /** A PUMMEL fire in this moment (`channels/pummelFired.ts`) — called once per body that fired, at
    *  the cue's fire time, whether or not a def is bound/playable, so the caller can play the card's own effect
    *  voiceline and fall back to the stock medallion pulse when nothing is bound. Optional like `onRallyPulse`. */
   onPummelProc?: (uid: string, marker: string, count: number) => void;
+  /** QUEST (minion keyword): this minion's Quest completes on this beat (`questBeats.ts`). `evolves` = its evolve is
+   *  the next beat, so the completion hands off into it. Optional like `onRallyPulse`. */
+  onQuestComplete?: (uid: string, evolves: boolean) => void;
+  /** ROSSLER's Handsome fired on this beat: the bodies it healed (left to right) and the side. Optional like `onRallyPulse`. */
+  onHeal?: (heals: readonly { target: string; health: number; amount: number }[], side: 'player' | 'enemy') => void;
+  /** QUEST: this minion evolves on this beat (an `ascend` into a Quest form): the caller plays the flip, and the
+   *  card shows its new form at the flip's edge-on instant. Given this, the `ascendFx` cue plays the evolve here and
+   *  NOT through `onAscend`; without it the transform plays as any other. */
+  onQuestEvolve?: (uid: string, into: string) => void;
 }
 
 /** The two units a moment is ABOUT, read off its PRIMARY event — what an authored def anchors to. `attack`
@@ -411,7 +442,7 @@ export function boundRalliesIn(moment: Moment, ctx: Pick<CueContext, 'events' | 
   if (!canPlayDefs()) return [];
   const out: BoundRally[] = [];
   for (const r of ralliesFiredIn(moment, ctx.events)) {
-    const binding = bindingFor(ctx.cardIds?.get(r.source) ?? null, 'rally');
+    const binding = triggerFxFor(ctx.cardIds?.get(r.source) ?? null, 'rally');
     if (binding) out.push({ ...r, binding });
   }
   return out;
@@ -518,15 +549,19 @@ function firstBodyOfCard(cardId: string, ctx: Pick<CueContext, 'cardIds'>): stri
 function playCardMechanic(
   cardId: string,
   srcUid: string | null,
-  kind: 'startOfCombat' | 'avenge' | 'death',
+  kind: 'startOfCombat' | 'avenge' | 'death' | 'echo',
   ctx: Pick<CueContext, 'cardIds'>,
 ): void {
-  const binding = bindingFor(cardId, kind);
+  // The card's own binding, else the stock effect for that trigger (R-FX-TRIGGER-STOCK-01). `death` has no stock.
+  const binding = triggerFxFor(cardId, kind);
   if (!binding) return;
   const uid = srcUid ?? firstBodyOfCard(cardId, ctx);
   if (uid === null) return;
   const anchors = anchorsForUnits(uid, uid);
-  if (anchors) playDef(binding.def, anchors, { uids: { source: uid, target: uid }, gain: binding.gain });
+  // `trackUnits`: a trigger's effect rides its card (and its medallion) for as long as it plays. The body is often
+  // moving: an Avenge fires inside the exchange that caused the death, while the board closes the gap (owner
+  // 2026-11-19: "that tracking will be necessary for avenge as well").
+  if (anchors) playDef(binding.def, anchors, { uids: { source: uid, target: uid }, gain: binding.gain, trackUnits: true });
 }
 
 /** Run one moment's plain-effect cues (sfx + float + the three aura sub-channels). Each cue fires at
@@ -545,18 +580,42 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     if (off <= 0) fn();
     else timers.push(setTimeout(fn, off));
   };
+  // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): everything that belongs to the death waits, the hit does not.
+  const deathWait = deathWaitHoldMs(moment, ctx.combatSpeed);
+  const atDeath = (cue: Cue, fn: () => void): void => {
+    if (deathWait <= 0) at(cue, fn);
+    else timers.push(setTimeout(() => at(cue, fn), deathWait));
+  };
   const cues = getScore()[moment.kind];
   for (const cue of cues) {
     if (cue.enabled === false) continue;
-    if (cue.ch === 'sfx') at(cue, () => { const { shake } = playMomentSfx(moment, ctx.events, ctx.cardIds); if (shake) ctx.onShake(); });
+    if (cue.ch === 'sfx') {
+      const speed = ctx.combatSpeed > 0 ? ctx.combatSpeed : 1;
+      const ring = (part: 'all' | 'hit' | 'death'): void => {
+        const { shake } = playMomentSfx(moment, ctx.events, ctx.cardIds, speed, part);
+        if (shake && (deathWait <= 0 || !hasMassiveHit(moment, ctx.events))) ctx.onShake(); // a massive hit already shook the board
+      };
+      if (deathWait <= 0) at(cue, () => ring('all'));
+      else { at(cue, () => ring('hit')); atDeath(cue, () => ring('death')); }
+    }
+    // The Duos hand-off's accent (`channels/duosHandoff.ts`): read off the moment's own events, timed by the live speed.
+    else if (cue.ch === 'duosHandoffFx') at(cue, () => {
+      playHandoffFx(handoffsIn(moment, ctx.events), {
+        speed: ctx.combatSpeed > 0 ? ctx.combatSpeed : 1,
+        slotRectOf: ctx.slotRectOf,
+        later: (fn, ms) => { timers.push(setTimeout(fn, ms)); },
+        shake: ctx.onShake,
+      });
+    });
     else if (cue.ch === 'float') at(cue, () => {
-      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid);
+      const { floats, deathFloats } = spawnFloats(moment, ctx.events, ctx.slotRectOf, ctx.attackerUid,
+        (uid) => canPlayDefs() && bindingFor(ctx.cardIds?.get(uid) ?? null, 'rally') !== null);
       // An ordinary Rally with its own "On Rally" effect: hold the rallier's own number until just after that
       // effect goes off (R-FX-RALLY-FLOAT-01). Only when the effect will actually play, so an unbound Rally or
       // a no-FX playback keeps its number on time.
       const atk = moment.kind === 'attackExchange' && moment.primary.type === 'attack' ? moment.primary.attacker : null;
       const ownRally = atk !== null && canPlayDefs()
-        ? ownRallyBindingFor(moment, ctx.events, atk, ctx.cardIds?.get(atk) ?? null, true, bindingFor)
+        ? ownRallyBindingFor(moment, ctx.events, atk, ctx.cardIds?.get(atk) ?? null, true, triggerFxFor)
         : null;
       if (ownRally && atk !== null) {
         const { now, later } = splitOwnRallyFloats(floats, atk);
@@ -572,7 +631,7 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // a real (non-Rise) death anywhere in the moment bursts its auras in place. `death` with `rise` is
     // intentionally NOT handled here — a Rise DEFENDER bursts in place (replay), a pulled-home Rise ATTACKER
     // bursts at the engine's `landed` (see the phase-3c integration task).
-    else if (cue.ch === 'auraBurst') at(cue, () => {
+    else if (cue.ch === 'auraBurst') atDeath(cue, () => {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'death' && !e.rise) ctx.onAuraBurst(e.target); }
     });
     else if (cue.ch === 'auraBreak') at(cue, () => {  // DS consumed: delayed gold shatter
@@ -655,7 +714,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
         // Skip a unit an authored per-card effect already claimed for this step (see `claimDamageFx`): its
         // impact is that effect's job, and firing the generic burst too reads as the old effect never having
         // been replaced.
-        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target)) uids.add(e.target);
+        // A RICOCHET hit (R-RICOCHET-01) lands with its own bounce (`ricochetFx`): the stock burst would double it.
+        if (e?.type === 'dmg' && !isDamageFxClaimed(e.step, e.target) && !isRicochetHit(e)) uids.add(e.target);
       }
       // A melee clash is TWO-WAY: the defender's hit and the attacker's retaliation are both `dmg` events in
       // this one collapsed moment. Both units' hit FX were already fired by the lunge's impact channel (once,
@@ -815,7 +875,8 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
           // own Echo can kill it), and a dead unit should be skipped rather than played over an empty slot.
           const fire = (): void => {
             const rallyAnchors = anchorsForUnits(r.source, r.target);
-            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain });
+            // At the fight's speed, like the waits around it: at 1x the signal would still be up when a faster volley leaves.
+            if (rallyAnchors) playDef(r.binding.def, rallyAnchors, { uids: { source: r.source, target: r.target }, index: land.group, gain: r.binding.gain, speed });
             // Released whether or not the def could anchor. The hold is a PRESENTATION debt: if the effect
             // can't play there is nothing left to deliver the unit, and leaving it withheld to time out would
             // hide a live minion for the sake of an effect that never happened.
@@ -839,9 +900,11 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       }
       at(cue, () => {
         for (const f of fired) {
-          ctx.onShoutProc?.(f.source, f.target);
+          ctx.onShoutProc?.(f.source, f.target, !!f.eot);
           if (!canPlayDefs()) continue;
-          const binding = bindingFor(ctx.cardIds?.get(f.source) ?? null, 'shout');
+          // An End of Turn fired mid-fight (R-ROOMWORKS-02) plays the flourish bound to the card whose End of Turn it
+          // is, the Shop's `endOfTurnMoment` cue, rather than the re-trigger card's Shout burst.
+          const binding = f.eot ? triggerFxFor(ctx.cardIds?.get(f.target) ?? null, 'endOfTurn') : bindingFor(ctx.cardIds?.get(f.source) ?? null, 'shout');
           if (!binding) continue;
           // Play the shout FX ON THE OWNER (`f.target`) — whose Shout is firing — not travelling from the
           // re-triggering unit. Both anchors are the owner, so a combat re-fire is byte-for-byte the shop cast
@@ -907,15 +970,18 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // the killer). Guarded before `at()` like the other scans: no defs ready, no allocation.
     else if (cue.ch === 'deathFx') {
       if (!canPlayDefs()) continue;
-      const dying: Array<[string, string]> = [];
+      // …and its ECHO (the By-card "On Echo" slot, else the stock Echo effect): a dying card with an Echo of its own
+      // plays that on the same body, in place of the medallion pulse (R-FX-TRIGGER-STOCK-01).
+      const dying: Array<[string, string, 'death' | 'echo']> = [];
       for (let i = moment.start; i < moment.end; i++) {
         const e = ctx.events[i];
         if (e?.type !== 'death') continue;
         const cardId = ctx.cardIds?.get(e.target);
-        if (cardId && bindingFor(cardId, 'death')) dying.push([cardId, e.target]);
+        if (cardId && bindingFor(cardId, 'death')) dying.push([cardId, e.target, 'death']);
+        if (cardId && cardHasEcho(cardId) && triggerFxFor(cardId, 'echo')) dying.push([cardId, e.target, 'echo']);
       }
       if (!dying.length) continue;
-      at(cue, () => { for (const [cardId, uid] of dying) playCardMechanic(cardId, uid, 'death', ctx); });
+      atDeath(cue, () => { for (const [cardId, uid, kind] of dying) playCardMechanic(cardId, uid, kind, ctx); });
     }
     else if (cue.ch === 'wardGainFx') {
       if (!canPlayDefs()) continue;
@@ -934,10 +1000,29 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'summon') uids.push(e.minion.uid); }
       if (uids.length) ctx.onSummonFx(uids);
     });
+    else if (cue.ch === 'healFx') {
+      // ROSSLER's Handsome: one fire is one `heal` event; the caller plays the restoration (`rosslerHeal/`) on every
+      // body it healed, left to right, and holds each Health number to its own landing frame.
+      for (let i = moment.start; i < moment.end; i++) {
+        const e = ctx.events[i];
+        if (e?.type === 'heal' && e.heals.length) { const fire = e; at(cue, () => { ctx.onHeal?.(fire.heals, fire.side); }); }
+      }
+    }
+    else if (cue.ch === 'questCompleteFx') at(cue, () => {
+      for (const q of questCompletesIn(ctx.events, moment.start, moment.end)) ctx.onQuestComplete?.(q.uid, q.evolves);
+    });
     else if (cue.ch === 'ascendFx') at(cue, () => {
       const uids: string[] = [];
-      for (let i = moment.start; i < moment.end; i++) { const e = ctx.events[i]; if (e?.type === 'ascend') uids.push(e.target); }
+      // A QUEST evolve (the form is some Quest's `evolve` reward) is routed to its own callback when the caller has
+      // one; every other transform (Tara, Spirit Pup, an in-fight Gild) plays what it always did.
+      const evolved: [string, string][] = [];
+      for (let i = moment.start; i < moment.end; i++) {
+        const e = ctx.events[i];
+        if (e?.type !== 'ascend') continue;
+        if (ctx.onQuestEvolve && !e.gild && isQuestEvolveForm(e.into)) evolved.push([e.target, e.into]); else uids.push(e.target);
+      }
       if (uids.length) ctx.onAscend(uids);
+      for (const [uid, into] of evolved) ctx.onQuestEvolve!(uid, into);
     });
     // An AUTHORED FX def (fx/playDef) plays at this moment — in production too, since the un-gate. Guarded
     // BEFORE `at()` so the NOT-READY path costs nothing: headless, and during the window before
@@ -945,6 +1030,19 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
     // first) and this allocates no closure and schedules no timer.
     else if (cue.ch === 'fxDef') {
       if (!canPlayDefs()) continue;
+      // A RUNE's own hits (R-RUNE-SPIKE-FX-01: Pitchforks, Imp Legion, Hellfire, Wildfire → `fel-spike`;
+      // R-MIRROR-TENDRIL-FX-01: Mirror Sheen → `ward-tendril`).
+      // Their projectile launched a beat early, from the body the rune's trigger names (`useCombatReplay`'s rune-spike
+      // launch, held by `runeSpikeLead`), exactly like Fel Spikes' own `launchOnDeath` volley, so all this row does is
+      // CLAIM the stock hit burst on the struck units (synchronously, before the `damageFx` cue is scheduled): the
+      // spike's own impact is their hit. Only the rune-stamped hits are claimed, never the rest of the moment.
+      if (hasRuneHit(moment, ctx.events)) {
+        const runeStruck = runeHitsIn(moment, ctx.events)
+          .filter((g) => bindingFor(g.runeId, 'damage')?.launchOnDeath)
+          .flatMap((g) => g.targets);
+        // …and a thrown SCENE (R-FELFIRE-FX-01) is told its damage is up, so it lands on this very frame.
+        if (runeStruck.length > 0) { claimDamageFx(moment.primary.step, runeStruck); at(cue, () => thrownLand(runeStruck)); }
+      }
       // The ONE-CHANNEL RULE (the same one the Ruby cue applies to the generic buff channels): a Rally is told
       // by `rallyFx`, which scans every rally event in the moment and plays one per PROC at that proc's own
       // pair. This row would play the `rally` binding a second time — once, at the primary event's pair — for
@@ -999,6 +1097,9 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
       // two lookups of the same key are two chances to disagree.
       const binding = bindingFor(cardId, moment.kind);
       if (!binding) continue;                    // nothing bound at this kind/card → nothing to schedule
+      // A thrown hit is told once, above. The minion that DEALT it (a Gasket or a Fel Spikes swinging with Hellfire, or
+      // hurt beside a Tyrant) does not also play its own volley.
+      if ((binding.fanOut === 'pass' || binding.launchOnDeath) && hasRuneHit(moment, ctx.events)) continue;
       if (binding.fanOut === 'damaged' || binding.fanOut === 'struck') {
         // Claim the stock hit-burst for the units this binding will cover, SYNCHRONOUSLY — before `at()`
         // defers anything. Moments are scheduled in log order and the `damage` moment follows its own cast,
@@ -1098,6 +1199,19 @@ export function runMomentCues(moment: Moment, ctx: CueContext): () => void {
             const fanAnchors = anchorsForUnits(c.target, c.target);
             if (fanAnchors) playDef(binding.def, fanAnchors, { uids: { source: c.target, target: c.target }, index: i, gain: binding.gain });
           });
+        });
+      } else if (binding.fanOut === 'pass') {
+        // ONCE per wave pass, on the source (Gasket's board-wide burst). A melee strike is a `damage` moment too and
+        // carries no `wave`, so the card's own swing plays nothing here. No claim: each victim keeps its stock hit.
+        if (moment.primary.wave === undefined || !source) continue;
+        const src = source;
+        at(cue, () => {
+          // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01): it has been drawing in since before this beat; the
+          // damage is up now, so it lands now.
+          if (binding.scene === 'gasket') gasketLand(moment.primary.wave ?? 0, () => gasketBodies(src, struckUidsIn(ctx.events, moment.start, moment.end)), ctx.combatSpeed);
+          const anchors = anchorsForUnits(src, src);
+          // `also` rides along: the pass's own sound (Gasket's sizzle) lands with the damage, at any combat speed.
+          if (anchors) for (const id of bindingPlayedIds(binding)) playDef(id, anchors, { uids: { source: src, target: src }, gain: binding.gain });
         });
       } else {
         // `primary` (the default, and what an absent `fanOut` means): once, at the moment's own pair.

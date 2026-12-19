@@ -154,26 +154,26 @@ export const SET2_DRAGONS: CardDef[] = [
     health: 3,
     keywords: [],
     // Owner rework 2026-08-18: the buff is now Dragon-scoped and grants Health too (+2/+3), via the `tribe`
-    // filter on `spellCastBuffAll`. Owner batch 2026-09-24: +2/+3 → +2/+1.
+    // filter on `spellCastBuffAll`. Owner batch 2026-09-24: +2/+3 → +2/+1. Owner 2026-11-15: +2/+1 → +2/+2.
     effects: [
-      { on: 'spellCast', do: 'spellCastBuffAll', params: { tribe: 'dragon', attack: 2, health: 1 } },
+      { on: 'spellCast', do: 'spellCastBuffAll', params: { tribe: 'dragon', attack: 2, health: 2 } },
     ],
-    text: 'Whenever you cast a **Shop spell**, give your **Dragons +2/+1**.',
-    goldenText: 'Whenever you cast a **Shop spell**, give your **Dragons +4/+2**.',
+    text: 'Whenever you cast a **Shop spell**, give your **Dragons +2/+2**.',
+    goldenText: 'Whenever you cast a **Shop spell**, give your **Dragons +4/+4**.',
   },
   {
-    // Recursion, on tempo: replay whatever you just cast. Reads `lastSpellCastId` (already tracked for the
-    // Steward of Spells rune), so casting BEFORE playing this is the whole skill.
+    // OWNER BALANCE 2026-12-11, every set: an EQUIP minion (it was "Shout: get a copy of the last Shop spell you cast
+    // this turn"). Equip Recollection (1 Gold): the same copy, once a turn, never Tune-Up. See `RECOLLECTION`.
     id: 'd2_recaller',
     name: 'Recaller',
     tribe: 'dragon',
-    tier: 4,
+    tier: 3, // owner balance 2026-12-15: Tier 4 3/4 to Tier 3 3/3
     attack: 3,
-    health: 4,
+    health: 3,
     keywords: [],
-    effects: [{ on: 'onPlay', do: 'battlecryCopyCastSpell', params: { which: 'last', count: 1 } }],
-    text: '**Shout:** get a copy of the last **Shop spell** you cast this turn.',
-    goldenText: '**Shout:** get **2** copies of the last **Shop spell** you cast this turn.',
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'recollection' } }],
+    text: '**Equip Recollection (1):** get a copy of the last **Shop spell** you cast this turn. (Except Tune-Up)',
+    goldenText: '**Equip Recollection (1):** get **2** copies of the last **Shop spell** you cast this turn. (Except Tune-Up)',
   },
   {
     // A Shout that FETCHES another Shout — the tribe's engine piece for a Shout-heavy build. "Shout Dragon"
@@ -205,42 +205,29 @@ export const SET2_DRAGONS: CardDef[] = [
     // permanent `shoutExtraAlways` run mode / the first-spell triple; both factories stay for old saves + replays).
     // `shoutExtraAura` folds into the SAME channel as Rune of the Choir in both phases, so the two ADD. Golden
     // doubles the extra (+4), every copy stacks (owner vocabulary rule 2026-08-28 for "additional times").
-    shoutExtraAura: 2,
-    text: 'Your **Shouts** trigger **2** additional times.',
-    goldenText: 'Your **Shouts** trigger **4** additional times.',
+    // Owner balance 2026-12-11: 1 additional time (was 2); Gilded 2 (was 4).
+    shoutExtraAura: 1,
+    text: 'Your **Shouts** trigger an additional time.',
+    goldenText: 'Your **Shouts** trigger **2** additional times.',
   },
   {
-    // Owner add 2026-08-11 (renamed Herzog → Vaultkeeper 2026-08-12; the id stays — saved runs store ids).
-    // OWNER BALANCE BATCH 2026-10-10 REPLACED the effect entirely (was "gain +2/+2 whenever you play a Dragon,
-    // improving per 4 spells"): "When this gains Attack, give adjacent Dragons +3/+4." Cross-phase on the shared
-    // `onGainAttack` trigger: combat's `ctx.buff` emits it per positive Attack gain, and the Shop fires it from the
-    // `addBuff` chokepoint per gain INSTANCE (a gilded Karwind's two pulses are two gains). ONE pulse per gain, and
-    // no Vaultkeeper reacts to a gain made while a Vaultkeeper pulse is resolving, so two adjacent Vaultkeepers
-    // settle instead of feeding each other forever (R-VAULT-01). Rune of the Vaultkeeper widens "adjacent" to every
-    // other friendly Dragon. Golden doubles the grant.
-    // OWNER REWORK 2026-10-13 ("lets change vaultkeeper again, he just isn't fun"): "When you play a Dragon, gain
-    // +3/+3. Play 3 Dragons or Dwarves to improve this." Back to a self-scaling Dragon-tempo body, on the
-    // played-from-hand trigger this time (`onTribePlayed`; a summoned token is not a play). `tribes` is what COUNTS
-    // toward the improve, `gainTribe` is what pays. Each 3 counted plays add +3/+3 to the gain (owner: "+3/+3 per
-    // step"), per copy, permanently; the N/3 step counter is the tribe-played tally. Golden doubles the gain. The
-    // 10-10 pulse factory (`onGainAttackBuffAdjacentTribe`) has no card now and stays dormant, pinned by a probe.
-    // OWNER CHANGE 2026-10-20 ("lets change vaultkeeper to a Dwarf / Dragon tribe type, and let's change its mechanic
-    // to 4 dragons or dwarves played improves it. i want this mechanic to be active even when the card is not on
-    // board or in hand or in shop"): now a Dwarf/Dragon, and the improve is a RUN-WIDE tally (`tribeUnionPlays`)
-    // counted from the start of the game, every 4 Dragons or Dwarves played (a dual-type play once, a Vaultkeeper's
-    // own play included). The +3/+3 still pays on Dragons only. Worded with the existing "this game" tail (Tome's),
-    // no keyword (owner pick 2026-10-20). R-VAULT-02.
+    // Owner add 2026-08-11 (renamed Herzog → Vaultkeeper 2026-08-12; the id stays — saved runs store ids). A
+    // Dragon-tempo payoff whose per-play grant SCALES RETROACTIVELY with your lifetime spell count: +2/+2 per Dragon
+    // at base, climbing +2/+2 every 4 SPELLS cast this game (Shop Spells + Rubies, owner 2026-08-15). Live text folds
+    // in the current grant and the countdown (`herzogText`).
+    // OWNER REVERT 2026-11-14 (R-VAULT-02): back EXACTLY to this 2026-08-15..2026-10-10 form, after three reworks
+    // (10-10 the Attack-gain pulse, 10-13 the self-improving gain, 10-20 the Dwarf/Dragon run-wide play tally). The
+    // 10-20 factory (`tribePlayedGainSelfImproving`) and its `tribeUnionPlays` tally have no card now and stay dormant.
     id: 'd2_herzog',
     name: 'Vaultkeeper',
-    tribe: 'dwarf',
-    tribe2: 'dragon',
+    tribe: 'dragon',
     tier: 6,
     attack: 6,
     health: 10,
     keywords: [],
-    effects: [{ on: 'onTribePlayed', do: 'tribePlayedGainSelfImproving', params: { tribes: ['dragon', 'dwarf'], gainTribe: 'dragon', attack: 3, health: 3, every: 4 } }],
-    text: 'When you play a **Dragon**, gain **+3/+3**. Improves every **4 Dragons or Dwarves** played this game.',
-    goldenText: 'When you play a **Dragon**, gain **+6/+6**. Improves every **4 Dragons or Dwarves** played this game.',
+    effects: [{ on: 'onSummon', do: 'onTribePlayedBuffSelfPerSpell', params: { tribe: 'dragon', base: 1, per: 4 } }], // owner balance 2026-12-15: +2/+2 improving +2/+2 down to +1/+1 improving +1/+1
+    text: 'Whenever you play a **Dragon**, gain **+1/+1**. Improves every **4 spells** cast this game.',
+    goldenText: 'Whenever you play a **Dragon**, gain **+2/+2**. Improves every **4 spells** cast this game.',
   },
   {
     // Owner add 2026-08-14, respec 2026-08-17. The Dragon line's PERMANENCE card: a warded T4 whose Start of
@@ -276,12 +263,14 @@ export const SET2_DRAGONS: CardDef[] = [
     health: 4,
     keywords: [],
     // Owner balance batch 2026-10-10: +2/+2 → +3/+2.
-    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 3, health: 2 } }],
-    text: '**Shout:** give your **Dragons +3/+2**.',
-    goldenText: '**Shout:** give your **Dragons +6/+4**.',
+    // Owner balance 2026-12-10: "give your other dragons +3/+3" (was +3/+2, itself included).
+    effects: [{ on: 'onPlay', do: 'battlecryBuffTribe', params: { tribe: 'dragon', attack: 2, health: 2, includeSelf: false } }],
+    text: '**Shout:** give your other **Dragons +2/+2**.',
+    goldenText: '**Shout:** give your other **Dragons +4/+4**.',
   },
   {
-    // Tier-1 Rally tempo: grows itself every swing. Golden doubles the step.
+    // Tier-1 Rally that feeds on Shop spells (owner 2026-11-15): each swing grows it by +1/+1 for every Shop spell
+    // (R-SHOPSPELL-01) cast this turn, live in combat. None cast, no gain. Golden doubles the step.
     id: 'd2_cinderchef',
     name: 'Cinderchef',
     tribe: 'dragon',
@@ -289,13 +278,15 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 1,
     health: 3,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyBuffSelf', params: { attack: 1, health: 1 } }],
-    text: '**Rally:** gain **+1/+1**.',
-    goldenText: '**Rally:** gain **+2/+2**.',
+    // Planner balance 2026-12-01: the REPEAT form (R-REPEAT-01). It gains once, then once more for each Shop spell
+    // cast this turn (it used to gain nothing with none cast). Golden doubles the step.
+    effects: [{ on: 'onAttack', do: 'rallyBuffSelf', params: { attack: 1, health: 1, repeatPerShopSpell: true } }],
+    text: '**Rally:** gain **+1/+1**. Repeat for each **Shop spell** cast this turn.',
+    goldenText: '**Rally:** gain **+2/+2**. Repeat for each **Shop spell** cast this turn.',
   },
   {
-    // A Shout-fetcher on a Rally: each swing hands you a random SHOUT minion (a minion with a real Shout),
-    // tier-capped by the pool. Golden gets two.
+    // Owner balance 2026-12-10: "rally: get a Help Wanted" (was: a random Shout minion). Each swing hands you the Shop
+    // spell Help Wanted (`helpwanted`), in both phases; Gilded gets two.
     id: 'd2_roarcollector',
     name: 'Roarcollector',
     tribe: 'dragon',
@@ -303,9 +294,9 @@ export const SET2_DRAGONS: CardDef[] = [
     attack: 4,
     health: 6,
     keywords: ['RL'],
-    effects: [{ on: 'onAttack', do: 'rallyGrantRandomShoutMinion', params: {} }],
-    text: '**Rally:** get a random **Shout** minion.',
-    goldenText: '**Rally:** get **2** random **Shout** minions.',
+    effects: [{ on: 'onAttack', do: 'rallyGrantNamedCard', params: { cardId: 'helpwanted' } }],
+    text: '**Rally:** get a **Help Wanted**.',
+    goldenText: '**Rally:** get **2 Help Wanted**.',
   },
   {
     // Casts a REAL Dragonflame on each swing (in-combat, fires spell watchers). Golden casts it twice. Names
@@ -372,11 +363,11 @@ export const SET2_DRAGONS: CardDef[] = [
     // (`hasTier7Access`), so Tier 7 only appears on a Summit run; a neighbour already at the ceiling re-rolls
     // there instead of doing nothing.
     id: 'd2_ascendant',
-    name: 'Skybound Ascendant',
+    name: 'Skybounder', // was 'Skybound Ascendant' (owner 2026-12-10); id unchanged
     tribe: 'dragon',
-    tier: 5,
-    attack: 5,
-    health: 7,
+    tier: 3, // Owner balance 2026-12-10: T5 5/7 -> T3 2/6
+    attack: 2,
+    health: 6,
     keywords: [],
     token: true, // forge-only: Source = Rune
     effects: [{ on: 'endOfTurn', do: 'endOfTurnTransformLeftTierUp' }],
@@ -415,14 +406,15 @@ export const SET2_DRAGONS: CardDef[] = [
     // A TARGETED Shout (owner: "you PICK the target"): only a friendly minion with an End of Turn effect is a legal
     // pick (`targetHasEndOfTurn`, enforced by the reducer and mirrored by the aim UI). It replays that minion's End of
     // Turn through the shared `replayEndOfTurn` path (Chronos repeats, the End-of-Turn objective). A re-fire with no
-    // chosen target (Drakko's extra fire, a combat re-fire settled in the Shop) picks a RANDOM legal minion (R-TARGET-07).
+    // chosen target (Drakko's extra fire, Dawnclaw in combat) picks a RANDOM legal minion (R-TARGET-07). In combat the
+    // End of Turn resolves live (`replayCombatEndOfTurn`, R-ROOMWORKS-02).
     // Gilded triggers it twice.
     id: 'd2_roomworks',
     name: 'Roomworks',
     tribe: 'dragon',
-    tier: 4, // owner balance 2026-11-06: T3 → T4
-    attack: 4,
-    health: 3,
+    tier: 6, // owner balance 2026-12-03: T4 → T6, 4/3 → 6/8 (was T3 → T4 on 2026-11-06)
+    attack: 6,
+    health: 8,
     keywords: [],
     target: 'friendly',
     targetHasEndOfTurn: true,

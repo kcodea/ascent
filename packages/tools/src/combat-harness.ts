@@ -56,6 +56,8 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ◇ ${n(ev.target)}'s Resilient Ward absorbs it (a plain Ward remains)`;
     case 'shieldUp':
       return `   ◇ ${n(ev.target)} gains a Divine Shield`;
+    case 'heal':
+      return `   ♥ ${ev.label}: ${ev.heals.map((h) => `${n(h.target)} healed ${h.amount} to ${h.health}`).join(', ')}`;
     case 'poison':
       return `   ☠ ${n(ev.target)} is destroyed by Venomous`;
     case 'reborn':
@@ -74,6 +76,12 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ✖ ${ev.side}'s board ${ev.member + 1} has fallen`;
     case 'teamSend':
       return `   ⇢ ${ev.side}'s board ${ev.member + 1} sends its teammate a gift`;
+    case 'shopSpellTally':
+      return `   ⋯ ${ev.side} has cast ${ev.count} Shop spell${ev.count === 1 ? '' : 's'} this turn`;
+    case 'runeMeter':
+      return `   ⋯ ${ev.side}'s ${ev.flag} meter: ${ev.count}/${ev.per}`;
+    case 'runeSequence':
+      return `   ⋯ ${ev.side}'s Sequencing: ${ev.seq.length > 0 ? ev.seq.join(', ') : 'paid, starts over'}`;
     case 'tagIn':
       return `   ⇄ ${ev.side}'s board ${ev.member + 1} steps in (${ev.minions.map((m) => m.name).join(', ')})`;
     case 'flyIn':
@@ -88,6 +96,8 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ✦ ${n(ev.target)} aura +${ev.amount}/+${ev.amount}`;
     case 'maxGold':
       return `   ◉ ${n(ev.target)}'s Avenge raises max Gold +${ev.amount}`;
+    case 'bonusGold':
+      return `   ◉ ${ev.side} banks +${ev.amount} Gold for next turn${ev.source ? ` (${n(ev.source)})` : ''}`;
     case 'rally':
       return `   ☠ ${n(ev.source)}'s Rally fires ${n(ev.target)}'s Deathrattle`;
     case 'epicFire':
@@ -102,6 +112,10 @@ function describe(ev: CombatEvent, names: Map<string, string>): string {
       return `   ✦ ${n(ev.target)} HP-grant now +${ev.amount}`;
     case 'spellProgress':
       return `   ✦ ${n(ev.target)} spell tally now ${ev.amount}`;
+    case 'minionQuestProgress':
+      return `   ✦ ${n(ev.target)} Quest counter now ${ev.progress}`;
+    case 'minionQuestComplete':
+      return `   ✦ ${n(ev.target)} completes its Quest (${ev.reward})`;
     case 'questTrigger':
       return `   ✷ ${ev.side}'s ${ev.flag} triggered`;
     case 'questComplete':

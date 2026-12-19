@@ -3,9 +3,9 @@
  * spectating within a spectator ui"; re-laid out 2026-10-16, R-SPECTATE-HUD-01: "maybe in the top left it shows me as
  * a spectator, and if there are multiple players to spectate, that can be in the bottom right instead").
  *
- * TOP LEFT: me, as a spectator (`SpectatorSelf`: my plate and emotes, the rest of the stands, Leave). BOTTOM RIGHT: the
- * switcher (`WatchedPanel`): both players as plates (Match details' seat portrait in their skin and frame, name pill,
- * Health box), the watched one lit; click a plate, or press 1 / 2, to watch that player's screen. Instant: both views
+ * TOP LEFT: me, as a spectator (`SpectatorSelf`: my plate and emotes, the rest of the stands, Leave). ALONG THE TOP,
+ * right of it: the switcher (`WatchedPanel`, R-SPECTATE-WATCHBAR-01): every player as a chip (portrait in their skin and
+ * frame, name, Health and Armor), the watched one lit; click a chip, or press its number, to watch that player's screen. Instant: both views
  * are cached (spectate.ts). In a fight the same plates pick whose side it is shown from.
  */
 import { useEffect, useMemo, useRef } from 'react';
@@ -21,8 +21,26 @@ import '../live/live.css';
 import { copyName, duosFirstAt, foeIn, groupPairingAt, isDuosRaw } from './versusGroupView';
 import { isRankedDuosRaw } from './rankedDuosView';
 import { groupPlateVitals } from './spectatorPlates';
+import { TeamFaces, useMyTeam } from './TeamFaces';
+import { SPECTATE_SEAT_ACTIONS, matchesAction } from '../keybinds/keybinds';
 
 const SEATS: readonly VersusSeat[] = ['p1', 'p2'];
+
+/**
+ * THE SPECTATOR'S SEAT KEYS (R-SETTINGS-KEYBINDS-01): which seat a key press watches. `pickable` is the bar's order of
+ * the players still in. The seat keys pick by position; Next / Previous step from the watched seat and wrap. Returns
+ * undefined when the key is none of these (left alone), null when it is one but names no seat (still consumed).
+ */
+export function spectateKeyTarget<S extends string>(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>, pickable: readonly S[], watched: string | null): S | null | undefined {
+  const direct = SPECTATE_SEAT_ACTIONS.findIndex((id) => matchesAction(id, e));
+  if (direct >= 0) return pickable[direct] ?? null;
+  const step = matchesAction('spectateNext', e) ? 1 : matchesAction('spectatePrev', e) ? -1 : 0;
+  if (!step) return undefined;
+  if (pickable.length === 0) return null;
+  const at = pickable.indexOf(watched as S);
+  const from = at < 0 ? (step > 0 ? -1 : 0) : at;
+  return pickable[(from + step + pickable.length) % pickable.length] ?? null;
+}
 
 export function SpectatorBar(): JSX.Element | null {
   const active = useSpectate((s) => s.active);
@@ -42,18 +60,16 @@ export function SpectatorBar(): JSX.Element | null {
     if (!active) return undefined;
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input, textarea'))) return;
-      // VERSUS GROUP: 1-4 pick among the players still in, in the bar's order (R-VERSUS-GROUP-04).
-      const pickable = groupOrderRef.current;
-      if (pickable.length > 0 && /^[1-4]$/.test(e.key)) {
-        const s = pickable[Number(e.key) - 1];
-        if (s) { e.preventDefault(); sfx.tick(); watchSeat(s); }
-        return;
-      }
-      if (e.key === '1' || e.key === '2') {
-        e.preventDefault();
-        sfx.tick();
-        watchSeat(e.key === '1' ? 'p1' : 'p2');
-      }
+      // The keys are the registry's (keybinds.ts; 1-4, E next and Q previous by default; rebindable in Settings).
+      // VERSUS GROUP: the seat keys pick among the players still in, in the bar's order (R-VERSUS-GROUP-04).
+      const group = groupOrderRef.current;
+      const pickable: readonly VersusSeat[] | readonly VersusGroupSeat[] = group.length > 0 ? group : SEATS;
+      const n = spectateKeyTarget(e, pickable, useSpectate.getState().seat);
+      if (n === undefined) return;
+      e.preventDefault();
+      if (e.repeat || !n || n === useSpectate.getState().seat) return;
+      sfx.tick();
+      watchSeat(n);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -157,32 +173,47 @@ export function SpectatorBar(): JSX.Element | null {
     <>
       {mateDock && <DuosMateDock key="dock" watching={false} inCombat={phase === 'combat'} stands />}
       <SpectatorSelf onLeave={leaveSpectating} />
-      <WatchedPanel seats={group ? groupSeats : seats} duos={!!match.group?.duos} />
+      <WatchedPanel seats={group ? groupSeats : seats} />
       <KnockoutNotice matchId={match.id} />
     </>
   );
 }
 
+/** How long the knockout beat stays up before it moves on by itself (it was a silent 6 s dialog). */
+export const KNOCKOUT_NOTICE_MS = 9000;
+
 /**
  * KNOCKED OUT OF A GROUP MATCH (owner 2026-10-24, R-VERSUS-GROUP-06): the end screen's placement numeral on the game's
  * dark panel (LiveWatchBar's ending, reused), over the watch screen the player was just moved onto. It goes after a
  * few seconds, on its button, or when the match changes.
+ *
+ * A TEAM MOMENT (2026-11-10; it was a silent dialog): the end screen's low tone and the team
+ * motif falling as it appears (`sfx.duosTeamOut`), the panel rising in, both teammates brought in together and
+ * drained to grey (`TeamFaces`), then the place landing under them. One-shot motion (versus.css `.vsko`), still under
+ * reduced motion.
  */
-function KnockoutNotice({ matchId }: { matchId: string }): JSX.Element | null {
+export function KnockoutNotice({ matchId }: { matchId: string }): JSX.Element | null {
   const ko = useVersus((s) => s.knockout);
   const showing = !!ko && ko.matchId === matchId;
+  const team = useMyTeam();
   useEffect(() => {
     if (!showing) return undefined;
-    const t = window.setTimeout(clearVersusKnockout, 6000);
+    sfx.duosTeamOut();
+    const t = window.setTimeout(clearVersusKnockout, KNOCKOUT_NOTICE_MS);
     return () => window.clearTimeout(t);
   }, [showing]);
   if (!ko || !showing) return null;
+  const pair = team.length > 1;
   return (
-    <div className="vsveil lvend" role="dialog" aria-label="You are out">
-      <div className="vspanel">
-        <div className="endplace"><span className="endplace-num">{ko.placement ? placementText(ko.placement) : 'Out'}</span></div>
-        <div className="lvend-sub">You are out. Watch the rest of the match from the stands.</div>
-        <div className="vspanel-actions">
+    <div className="vsveil lvend vsko" role="dialog" aria-label={pair ? 'Your team is out' : 'You are out'}>
+      <div className="vspanel vsko-panel">
+        <TeamFaces team={team} mood="out" />
+        <div className="endplace vsko-place">
+          <span className="endplace-num">{ko.placement ? placementText(ko.placement) : 'Out'}</span>
+          {ko.placement && ko.of > 0 ? <span className="endplace-of">of {ko.of} {pair ? 'teams' : 'players'}</span> : null}
+        </div>
+        <div className="lvend-sub vsko-sub">{pair ? 'Your team is out.' : 'You are out.'} Watch the rest of the match from the stands.</div>
+        <div className="vspanel-actions vsko-actions">
           <button type="button" className="vsplate vsstartbtn" onClick={() => { sfx.pulse(); clearVersusKnockout(); }}>Watch</button>
         </div>
       </div>

@@ -24,12 +24,17 @@ import {
 import { activeFilterCount, FilterStack } from '../filterStack';
 import { FILTERS } from '../filterRegistry';
 import { resetShaderPools } from '../shaderPool';
+import { pixiFx } from '../../pixiFx';
 import { prewarmShapeTextures } from '../shapeTextures';
 import { filterPrewarmSteps } from '../filterPrewarm';
 import { linkRibbonShaderOn, prewarmRibbonShaders } from './ribbon';
 import { linkLightningShaderOn, prewarmLightningShaders } from './lightning';
 import { linkBeamShaderOn, prewarmBeamShaders } from './beam';
 import { linkShockwaveShaderOn, prewarmShockwaveShaders } from './shockwave';
+import { prewarmWardGlass, resetWardGlassPools } from './wardGlass';
+import { prewarmSkewer, resetSkewerPools } from './skewer';
+import { prewarmLandHo, resetLandHoPools } from './landHo';
+import './lockIn';
 import './ribbon';
 import './lightning';
 import './beam';
@@ -39,9 +44,11 @@ import './emitter';
 import './smoke';
 import './react';
 import './screen';
+import './lens';
 import './custom';
 import './targeting';
 import './sound';
+import './knock';
 
 /**
  * GL-link every FX shader source NOW, off the combat path.
@@ -74,6 +81,9 @@ export function fxPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     () => prewarmLightningShaders(renderer),
     () => prewarmBeamShaders(renderer),
     () => prewarmShockwaveShaders(renderer),
+    () => prewarmWardGlass(renderer, 'over'),
+    () => prewarmSkewer(renderer, 'over'),
+    () => prewarmLandHo(renderer, 'over'),
     ...filterPrewarmSteps(renderer), // the defs' Bloom / Glow / … programs (perf 2026-10-09, `filterPrewarm.ts`)
   ];
 }
@@ -109,6 +119,9 @@ export function slotPrewarmSteps(renderer: Renderer | null): Array<() => void> {
     keep(linkLightningShaderOn),
     keep(linkBeamShaderOn),
     keep(linkShockwaveShaderOn),
+    ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmWardGlass(renderer, 'under')] : []), // the light the Ward glass throws on the board
+    ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmSkewer(renderer, 'under')] : []), // the fel skewer's tip is drawn there
+    ...(renderer === pixiFx.rendererFor('under') ? [() => prewarmLandHo(renderer, 'under')] : []), // Land Ho's lens, rings and shards lie there
     ...filterPrewarmSteps(renderer), // a slot canvas is its own context: its filters link cold too
   ];
 }
@@ -127,11 +140,14 @@ registerFxRuntimeHooks({
   resetPools: (): void => {
     resetParticleLayerPool();
     resetShaderPools();
+    resetWardGlassPools();
+    resetSkewerPools();
+    resetLandHoPools();
   },
   poolSize: particleLayerPoolSize,
   liveParticles: liveParticleCount,
   liveLayers: liveLayerCount,
   activeFilters: activeFilterCount,
-  makeFilterStack: (container) => new FilterStack(container, FILTERS),
+  makeFilterStack: (container, tight) => new FilterStack(container, FILTERS, tight),
   staticFilterIds: () => STATIC_FILTER_IDS,
 });

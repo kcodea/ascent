@@ -134,7 +134,7 @@ describe('roster housekeeping', () => {
 /* ── tranche 2: the hand spells (Tower Shield, Clue), Defender, Inspector Pell ──────────────────────────── */
 import { GIFT_IDS } from '@game/content';
 
-describe('Tower Shield — a card-minted Gift', () => {
+describe('Tower Shield — a card-minted Shop spell (R-HANDSPELL-SHOPBUFF-01)', () => {
   it('Defender mints two (golden: four); the shield is free, aimed, and no set sells it', () => {
     let s = run({ hand: [hand('d', 'n3_defender')] });
     s = reduce(s, { type: 'play', uid: 'd', toIndex: 0 } as Action);
@@ -143,20 +143,20 @@ describe('Tower Shield — a card-minted Gift', () => {
     g = reduce(g, { type: 'play', uid: 'd', toIndex: 0 } as Action);
     expect(g.hand.filter((c) => c.cardId === 'tower_shield')).toHaveLength(4);
     const d = CARD_INDEX['tower_shield']!;
-    expect([d.gift, d.spell, d.cost, d.target]).toEqual([true, true, 0, 'friendly']);
+    expect([d.gift, d.mintedShopSpell, d.spell, d.cost, d.target]).toEqual([undefined, true, true, 0, 'friendly']);
     for (const set of ['set1', 'set2', 'set3'] as const) expect(poolFor(set).all.some((c) => c.id === 'tower_shield'), set).toBe(false);
     expect(GIFT_IDS).not.toContain('tower_shield'); // Merry Christmas's Gift Discover must never offer one
   });
 
-  it('casting gives +2/+1 and Taunt, ignores spell power, counts as a spell cast but never as copy food', () => {
+  it('casting gives +2/+1 plus spell power and Taunt, and counts as a Shop spell cast (copy food like any Shop spell)', () => {
     let s = run({ board: [body('t', 'venom')], hand: [hand('ts', 'tower_shield')], spellBonus: { attack: 5, health: 5 }, lastSpellCastId: 'growth' });
     const before = s.spellsCast;
     s = reduce(s, { type: 'play', uid: 'ts', targetUid: 't' } as Action);
-    expect([at(s, 't').attack, at(s, 't').health]).toEqual([3, 2]);
+    expect([at(s, 't').attack, at(s, 't').health]).toEqual([8, 7]);
     expect(at(s, 't').keywords).toContain('T');
     expect(s.hand.some((c) => c.cardId === 'tower_shield')).toBe(false);
     expect(s.spellsCast).toBe(before + 1);
-    expect(s.lastSpellCastId, 'Steward of Spells never copies a Gift').toBe('growth');
+    expect(s.lastSpellCastId, 'a Shop spell is what Steward of Spells remembers').toBe('tower_shield');
   });
 
   it('Yazzus repeats it (a targeted spell); a golden Yazzus repeats it twice', () => {

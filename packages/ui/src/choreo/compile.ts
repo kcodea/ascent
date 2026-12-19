@@ -1,7 +1,9 @@
 import type { CombatEvent } from '@game/core';
-import { RESULT_TYPES, type Beat } from '../combatBeats';
+import { RESULT_TYPES, attackerOfImpact, isRider, type Beat } from '../combatBeats';
+import { momentDeathWait } from './deathWait';
 import { momentKind, type MomentKind } from './kinds';
-import { chainTickCount, hitReactionStart } from './hitReactions';
+import { chainTickCount, hitReactionStart, wardGainSplitEnd } from './hitReactions';
+import { isQuestBeat } from './questBeats';
 
 /**
  * The Moment Compiler — phase 1 of the combat choreographer (spec: docs/superpowers/specs/
@@ -58,6 +60,11 @@ export const DEFAULT_RULES: GroupingRules = {
     'buff', 'rally', 'summon', 'reveal', 'improve', 'tribeAura', 'spellcast', 'questTrigger',
     'toHand', 'handBuff', 'keyword', 'keywordLost',
     'teamSend', // DUOS (R-DUOS-RUNES-02): a Rally's team gift (Toot Toot) rides the swing like a `toHand`
+    'bonusGold', // R-COMBAT-GOLD-EVENT-01: Gold banked for next turn rides the moment that banked it
+    'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders beside what they counted
+    'runeSequence', // Rune of Sequencing's meter tick rides the cast that moved it
+    'runeMeter', // a combat-local rune meter tick (Returning Pack) rides the summon that moved it
+    'shopSpellTally', // Cinderchef's live Shop-spell count rides the cast that moved it
   ]),
 };
 
@@ -102,6 +109,9 @@ export interface Moment extends Beat {
    *  (always, 1 included) and on a stand-alone buff wave whose buffs are more than one fire. The beat clock holds the
    *  moment for `reactionChainMs(ticks)` and the `buffCast` cue plays one tick per fire. Absent = one ordinary wave. */
   ticks?: number;
+  /** A BIG KILL rings out this long (ms, 1x) before its deaths play (R-HIT-CLATTER-01, `deathWait.ts`). The beat holds
+   *  for it too. Absent = deaths play at once. */
+  deathWaitMs?: number;
 }
 
 /** Split a moment's index range into contiguous runs sharing a DEFINED `step` tag. */
@@ -147,7 +157,9 @@ function swingOpeners(events: CombatEvent[]): boolean[] {
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
     if (e.type === 'attack') pending.add(e.attacker);
-    else if (e.type === 'dmg' && typeof e.source === 'string' && pending.has(e.source)) {
+    // A WAVE hit is never the swing's own strike (`ownStrikeAt` reads it the same way): a volley the attacker deals as it
+    // winds up (Hellfire, Gasket's Rally pass) must not spend the opener, or the strike merges into the volley's deaths.
+    else if (e.type === 'dmg' && e.wave === undefined && typeof e.source === 'string' && pending.has(e.source)) {
       flags[i] = true;
       pending.delete(e.source); // its swing has landed; later damage from it belongs to whatever caused that
     }
@@ -163,6 +175,15 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
     const start = i;
     const t = events[i]!.type;
     const w = events[i]!.wave;
+    // A SILENT RIDER standing alone (Gold banked for next turn, R-COMBAT-GOLD-EVENT-01) joins the moment before it, so
+    // it never forms a beat of its own. MUST mirror `buildBeats` (see RIDER_TYPES there).
+    const prev = moments[moments.length - 1];
+    if (isRider(events[i]!) && prev && prev.end === i) {
+      prev.end = ++i;
+      prev.stepGroups = groupBySteps(events, prev.start, prev.end);
+      if (prev.kind === 'buffWave' && !prev.hitReaction) { const n = chainTickCount(events, prev.start, prev.end); if (n > 1) prev.ticks = n; }
+      continue;
+    }
     if (w !== undefined) {
       // A presentation WAVE (multi-pass AoE echo — Fel Spikes): the whole pass — its volley of damage, the
       // reactor buffs it fires, its deaths — shares one wave id and collapses into ONE moment regardless of
@@ -178,17 +199,22 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
         moments.push({ start: split, end: i, primary: events[split]!, stepGroups: groupBySteps(events, split, i), kind: 'buffWave', hitReaction: true, ticks: chainTickCount(events, split, i) });
         continue;
       }
+    } else if (rules.collapse.has(t) && wardGainSplitEnd(events, start) > start) {
+      // A Ward the same swing is about to break forms on its OWN beat first (R-FX-WARD-GAIN-THEN-BREAK-01). MUST mirror
+      // `buildBeats`.
+      i = wardGainSplitEnd(events, start);
     } else if (rules.collapse.has(t)) {
       // `i > start` so a run always keeps its OWN opening damage — it is only a LATER swing's first damage
       // that starts a new moment.
-      while (i < events.length && events[i]!.wave === undefined && rules.collapse.has(events[i]!.type)
+      while (i < events.length && events[i]!.wave === undefined && (rules.collapse.has(events[i]!.type) || isRider(events[i]!))
         && !(i > start && opensSwing[i])) i++;
     } else if (rules.collapseRuns.has(t)) {
-      while (i < events.length && events[i]!.wave === undefined && events[i]!.type === t) i++;
+      while (i < events.length && events[i]!.wave === undefined && (events[i]!.type === t || isRider(events[i]!))) i++;
     } else if (t === 'attack') {
       i++;
       // Both guards: never absorb across a WAVE boundary (partC), and DO absorb a shop-buff flash (Demon Horse).
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else if (t === 'shout') {
       // A SHOUT RE-FIRE and the consequences it produced — the contiguous run of consequence events behind it
@@ -197,6 +223,7 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
       // its own frame commit, its own number roll, its own beat of screen time. MUST mirror `buildBeats`.
       i++;
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!) // a staged Quest completion is its own beat (questBeats.ts)
         && (rules.absorbIntoWindup.has(events[i]!.type) || isWindupNarration(events[i]!))) i++;
     } else {
       i++;
@@ -214,5 +241,10 @@ export function compileMoments(events: CombatEvent[], rules: GroupingRules = DEF
     }
     moments.push(m);
   }
+  moments.forEach((m, k) => {
+    if (m.kind === 'attackExchange') return; // the lunge owns that beat's advance
+    const wait = momentDeathWait(events, m.start, m.end, attackerOfImpact(moments, k));
+    if (wait > 0) m.deathWaitMs = wait;
+  });
   return moments;
 }

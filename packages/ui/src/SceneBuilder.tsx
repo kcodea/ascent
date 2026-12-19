@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { playSimulatedEnding, SIM_RANKS, type SimRank } from './postGame/simEnding';
 import { CARD_INDEX, SETS, activeSet, poolFor, type SetId } from '@game/content';
 import { getHero, handCap, runQaScenario, validateQaScenario, type BoardSnapshot, type BotLevel, type QaScenarioV1, type RunState, type ShopCard } from '@game/sim';
 import { buildQaScenario, reproCommandFor, scenarioFileName, scenarioFileText, QA_SCENARIO_FIXTURE_DIR } from './qaScenarioBridge';
 import type { Keyword } from '@game/core';
-import { useGame } from './store';
+import { useGame, sceneAncientsSet } from './store';
 import { useDraggablePanel, DevPanelContext } from './useDraggablePanel';
 import { turnClock } from './turnClock';
-import { addEnemy, stagedBoard, foeSnapshotOf, MAX_BOARD } from './sandboxEdit';
+import { addEnemy, stagedBoard, foeSnapshotOf, nextForgePage, MAX_BOARD } from './sandboxEdit';
 import { StatBadgeField, CountStepper } from './StatBadgeField';
 import { SceneBuilderPreview, type SbPreviewTarget } from './SceneBuilderPreview';
 import { toStage } from './stage';
@@ -14,7 +15,7 @@ import { HeroPicker, HeroPickerTrigger } from './SceneBuilderHeroPicker';
 import { archivedCardRows, archivedRuneRows, cardRowsFor, duosCardRowsFor, matches, runeRowsFor, searchTerms, type CardRow, type RuneRow } from './cardSearch';
 import { DuosMateDock } from './versus/DuosMateDock';
 import { TeammateFrame, enterTeammateView, exitTeammateView, useTeammateViewKeys } from './versus/teammateView';
-import { installSbDuos, sbMateClear, sbMateFillHand, sbMatePasses, sbMateSells, uninstallSbDuos, useSbDuos, SB_MATE_NAME } from './sbDuos';
+import { installSbDuos, sbMateClear, sbMateFillHand, sbMatePasses, sbMateSells, setSbFirst, uninstallSbDuos, useSbDuos, SB_MATE_NAME } from './sbDuos';
 import { closeSceneBuilderPanel, openSceneBuilderPanel, useSbPanel } from './sceneBuilderPanel';
 import './sceneBuilder.css';
 
@@ -303,6 +304,16 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
   // reducer, so the forge look can be iterated on without playing to turn 6 / 8. Refused while a modal is up.
   const openForge = (epic: boolean): void => dispatch({ type: 'devOpenRuneforge', epic });
   const forgeBlocked = !run || run.phase !== 'recruit' || !!run.runeforgeOffer;
+  // NEXT RUNES (owner ask 2026-11-15, for the rune art pass): swap the OPEN forge's offer for the next four runes of
+  // this set, Basic at a Basic forge and Epic at an Epic one, walking the Library's rune list in order and wrapping.
+  // Free and unlimited, and it never touches the real once-a-game reroll. Discounts are dropped: they were rolled
+  // for the runes that just left. A plain state edit like the rest of the rig's table tools, so the sim is untouched.
+  const forgeOpen = !!run?.runeforgeOffer;
+  const nextForgeRunes = (): void => mutate((r) => {
+    if (!r.runeforgeOffer) return r;
+    const forgePool = allRunes.filter((rn) => rn.epic === !!r.runeforgeEpic).map((rn) => rn.id);
+    return { ...r, runeforgeOffer: nextForgePage(forgePool, r.runeforgeOffer), runeforgeDiscounts: undefined };
+  });
   const setTier = (tier: number): void => mutate((r) => ({ ...r, tier }));
   const giveGold = (): void => mutate((r) => ({ ...r, embers: (r.embers ?? 0) + 1000 }));
   const freezeTime = (): void => turnClock.set(9999);
@@ -539,17 +550,19 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
               <button className="sb-btn" disabled={forgeBlocked} onClick={() => openForge(false)} aria-description="Open a Basic Runeforge on this turn">Runeforge</button>
               <button className="sb-btn" disabled={forgeBlocked} onClick={() => openForge(true)} aria-description="Open an Epic Runeforge on this turn (the turn-8 rules)">Epic Runeforge</button>
             </div>
+            <button className="sb-btn" disabled={!forgeOpen} onClick={nextForgeRunes} aria-description="With a Runeforge open: show the next four runes of this set, free, as many times as you like">Next 4 runes</button>
           </Sec>
 
           {/* SETUP — hero, set, rules, bots, Duos, Ancients. Folded by default (2026-11-01); its heading names the
               current picks. Hero + set both restart the sandbox, and each carries the OTHER's current value so
               switching hero can't silently drop you back to the live set (or vice versa). */}
+          <SbEnding folded={folded} onFold={fold} />
           <Sec id="setup" title="Setup" folded={folded} onFold={fold} defaultFolded
             right={<span className="sb-count sb-count-sum">{setupSummary}</span>}>
             {/* HERO: a portrait button that slides the hero grid out beside the panel (SceneBuilderHeroPicker). */}
             <div className="sb-field">
               <span className="sb-mini">hero</span>
-              <HeroPickerTrigger heroId={run?.heroId ?? 'warden'} showAncients={setId === 'set3'} open={heroOpen}
+              <HeroPickerTrigger heroId={run?.heroId ?? 'warden'} showAncients={sceneAncientsSet(setId)} open={heroOpen}
                 onToggle={() => setHeroOpen((o) => !o)} btnRef={heroBtnRef} />
             </div>
             {/* SET on its own row so its name and pool size never truncate. */}
@@ -597,7 +610,7 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
             </div>
             {/* DUOS (owner ask 2026-10-31, R-SB-DUOS-01): relaunches the rig as a Duos-style run with a placeholder
                 teammate held locally (no Worker). Its tools live in the Teammate section. ANCIENTS (proof of concept,
-                owner 2026-09-25): Set 3 only. The toggle relaunches the rig (the meter is stamped on the run at
+                owner 2026-09-25): Sets 2 and 3 (Set 2 added 2026-11-16). The toggle relaunches the rig (the meter is stamped on the run at
                 creation); the meter row drives the REAL reducer (`ancientSetMeter`). */}
             <div className="sb-two sb-toggles">
               <button type="button" className={`sb-seg-btn sb-anc-toggle${sbDuos ? ' on' : ''}`} aria-pressed={sbDuos}
@@ -605,15 +618,15 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
                 aria-description="Play this sandbox as Duos with a placeholder teammate: their portrait bottom right, passing, team effects and the Duos-only cards and runes (restarts the sandbox)">
                 ✦ Duos {sbDuos ? 'on' : 'off'}
               </button>
-              {setId === 'set3' && (
+              {sceneAncientsSet(setId) && (
                 <button type="button" className={`sb-seg-btn sb-anc-toggle${sbAncients ? ' on' : ''}`} aria-pressed={sbAncients}
                   onClick={() => setSbAncients(!sbAncients)}
-                  aria-description="Play this Set 3 sandbox with the Ancients meter around the hero power (restarts the sandbox)">
+                  aria-description="Play this sandbox with the Ancients meter around the hero power (restarts the sandbox)">
                   ✦ Ancients {sbAncients ? 'on' : 'off'}
                 </button>
               )}
             </div>
-            {setId === 'set3' && run?.ancients && (
+            {sceneAncientsSet(setId) && run?.ancients && (
               <div className="sb-row sb-ancients">
                 <span className="sb-mini sb-anc-meter">meter</span>
                 <CountStepper value={run.ancients.points} min={0} max={run.ancients.cost}
@@ -693,7 +706,7 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
     </div>}
     {/* The hero picker flyout: portalled beside the panel while open. */}
     {heroOpen && !collapsed && !closed && (
-      <HeroPicker heroId={run?.heroId ?? 'warden'} showAncients={setId === 'set3'} anchor={() => heroBtnRef.current?.closest<HTMLElement>('.scenebuilder') ?? null}
+      <HeroPicker heroId={run?.heroId ?? 'warden'} showAncients={sceneAncientsSet(setId)} anchor={() => heroBtnRef.current?.closest<HTMLElement>('.scenebuilder') ?? null}
         triggerRef={heroBtnRef} onPick={(id) => startSceneBuilder(id, setId)} onClose={closeHeroPicker} />
     )}
     {duosOn && <SbDuosHud />}
@@ -708,6 +721,35 @@ function SceneBuilderInner({ closed }: { closed: boolean }) {
  * local team on (`installSbDuos`); unmounting (Duos off, the rig closed) takes you back to your board and drops it. The
  * portrait keeps one identity across the swap (`key="dock"`), exactly as `VersusHud` mounts it.
  */
+/** THE ENDING (owner 2026-11-27: "add a scene builder option for me to end game as x place. make sure it doesnt grant mmr and it is just a
+ *  simulated experience so i can see the full workflow"): plays the whole real ending, simulated (postGame/simEnding.ts). */
+function SbEnding({ folded, onFold }: { folded: Record<string, boolean>; onFold: (id: string, closed: boolean) => void }): JSX.Element {
+  const [place, setPlace] = useState(1);
+  const [rank, setRank] = useState<SimRank>('gain');
+  const [note, setNote] = useState('');
+  const seats = useGame((s) => s.run.lobby?.seats.length ?? 8);
+  return (
+    <Sec id="ending" title="Ending" folded={folded} onFold={onFold}>
+      <div className="sb-seg sb-seg-8" role="radiogroup" aria-label="Finish as">
+        {Array.from({ length: seats }, (_, i) => i + 1).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={place === k} className={`sb-seg-btn${place === k ? ' on' : ''}`} onClick={() => setPlace(k)}>{k}</button>
+        ))}
+      </div>
+      <div className="sb-seg sb-seg-5" role="radiogroup" aria-label="Rank change">
+        {SIM_RANKS.map((r) => (
+          <button key={r.id} type="button" role="radio" aria-checked={rank === r.id} className={`sb-seg-btn${rank === r.id ? ' on' : ''}`} onClick={() => setRank(r.id)}>{r.label}</button>
+        ))}
+      </div>
+      <button className="sb-btn sb-primary sb-wide" onClick={() => setNote(playSimulatedEnding(place, rank) ?? '')}
+        aria-description="Play the whole ending as this place: the gate, the journey, the result, this rank change, the XP and the lobby. Simulated: no MMR, nothing saved">
+        Play ending
+      </button>
+      {note && <div className="sb-mini">{note}</div>}
+      <div className="sb-mini">Simulated: no MMR, nothing saved.</div>
+    </Sec>
+  );
+}
+
 function SbDuosHud(): JSX.Element | null {
   useEffect(() => { installSbDuos(); return () => uninstallSbDuos(); }, []);
   const viewing = useSbDuos((s) => s.viewing);
@@ -728,6 +770,7 @@ function SbDuosHud(): JSX.Element | null {
 function SbTeammate({ all, folded, onFold }: { all: readonly CardRow[]; folded: Record<string, boolean>; onFold: (id: string, closed: boolean) => void }): JSX.Element {
   const viewing = useSbDuos((s) => s.viewing);
   const note = useSbDuos((s) => s.note);
+  const first = useSbDuos((s) => s.first);
   // The teammate's run, wherever it is (the store while you view it, held aside otherwise).
   const aside = useSbDuos((s) => (s.viewing ? null : s.other));
   const storeRun = useGame((s) => s.run);
@@ -748,6 +791,14 @@ function SbTeammate({ all, folded, onFold }: { all: readonly CardRow[]; folded: 
         aria-description={viewing ? 'Back to your own board (Esc)' : 'Swap to your teammate board: every Scene Builder tool then edits their run (Tab peeks)'}>
         {viewing ? 'Back to your board' : 'View their board'}
       </button>
+      <div className="sb-sub">Next fight: who fights first</div>
+      <div className="sb-two">
+        <button type="button" className={`sb-seg-btn${first === 'me' ? ' on' : ''}`} aria-pressed={first === 'me'} onClick={() => setSbFirst('me')}
+          aria-description="Your board fights first; your teammate board steps in if yours falls">You first</button>
+        <button type="button" className={`sb-seg-btn${first === 'mate' ? ' on' : ''}`} aria-pressed={first === 'mate'} onClick={() => setSbFirst('mate')}
+          aria-description="Your teammate board fights first; yours steps in if theirs falls">Them first</button>
+      </div>
+      <div className="sb-mini sb-note">End Turn fights both boards as a team. The other team is your Enemy board, then the Enemy board set while you view your teammate.</div>
       <div className="sb-sub">Teammate passes to you</div>
       <input className="sb-search" placeholder="Card to pass… ↵ passes top match" value={q} onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && top) { e.preventDefault(); sbMatePasses({ kind: 'card', cardId: top.id }); e.currentTarget.select(); } }}

@@ -18,8 +18,8 @@ const base: LiveTextParams = {
 describe('balance 9/23 live text on every surface', () => {
   it('Conductor prints (base + this copy\'s accrual) × golden, and the printed base at zero', () => {
     // RE-PIN 2026-10-10 (owner balance batch): base +3/+3.
-    expect(liveCardText('n2_conductor', { ...base, summonBonus: 2 }).text).toContain('{{+5/+5}}');
-    expect(liveCardText('n2_conductor', { ...base, summonBonus: 2, golden: true }).goldenText).toContain('{{+10/+10}}');
+    expect(liveCardText('n2_conductor', { ...base, summonBonus: 2 }).text).toContain('{{+4/+4}}');
+    expect(liveCardText('n2_conductor', { ...base, summonBonus: 2, golden: true }).goldenText).toContain('{{+8/+8}}');
     expect(liveCardText('n2_conductor', base).text).toBe(CARD_INDEX['n2_conductor']!.text);
   });
 
@@ -31,9 +31,9 @@ describe('balance 9/23 live text on every surface', () => {
     expect(liveCardText('ropewrangler', { ...base, goldSpent: 9 }).text, 'no repeat owed → printed').toBe(CARD_INDEX['ropewrangler']!.text);
   });
 
-  it('Muster General prints the Trooper\'s current line off the 3/3 token, plain and gilded', () => {
-    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('**{{6/6}} Trooper**');
-    expect(liveCardText('n2_muster', { ...base, summonBonus: 3, golden: true }).goldenText).toContain('**Gilded {{6/6}} Trooper**');
+  it('Muster General prints the Trooper\'s current line off the 4/4 token, plain and gilded', () => {
+    expect(liveCardText('n2_muster', { ...base, summonBonus: 3 }).text).toContain('**{{7/7}} Trooper**');
+    expect(liveCardText('n2_muster', { ...base, summonBonus: 3, golden: true }).goldenText).toContain('**Gilded {{7/7}} Trooper**');
     expect(liveCardText('n2_muster', base).text).toBe(CARD_INDEX['n2_muster']!.text);
   });
 

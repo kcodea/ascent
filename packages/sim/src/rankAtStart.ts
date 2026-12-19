@@ -13,31 +13,36 @@
  * Presentation / telemetry only: nothing in the sim or matchmaking reads it.
  */
 import type { RunState } from './state';
-import { RANK_MEDALS, medalOf, rankLabel, rankScalar, type RankMedal, type RankedProfile } from './rank';
+import { RANK_MEDALS, RANK_RULES_V1, convertV1Position, isRankPosition, medalOf, rankLabel, rankScalar, type RankMedal, type RankedProfile } from './rank';
 import { lobbyIsUnrated } from './lobby/runLobby';
 
 /** The rank a rated game started at. Only `medal` is guaranteed: a run resumed from a save that predates this
- *  field but carries `medalAtStart` stamps the medal alone (see `rankAtStartForTelemetry`). */
+ *  field but carries `medalAtStart` stamps the medal alone (see `rankAtStartForTelemetry`).
+ *
+ *  `v` NAMES THE LADDER (R-GAME-RANK-02): `2` = the MMR ladder (24 divisions of 250, stamped from 2026-11-28);
+ *  `1` or absent = the old 18-division ladder (3 divisions a medal, 100 points each). `parseRankAtStart` converts an
+ *  old stamp onto the MMR ladder, so every reader sees one ladder. */
 export interface RankAtStart {
-  v: 1;
+  v: 1 | 2;
+  /** The medal the game was played in, as stamped (never converted). */
   medal: RankMedal;
-  /** 0 (Bronze I) … 17 (Ascendant III). */
+  /** 0 (Bronze I) … 23 (Ascendant IV) on `v: 2`; 0 … 17 (Ascendant III) on an old `v: 1` stamp. */
   divisionIndex?: number;
   /** "Bronze II" (`rankLabel`). */
   division?: string;
-  /** Points inside the division (0 … 100, uncapped only at the top). */
+  /** MMR inside the division (0 … 249, uncapped only at the top); 0 … 100 on an old `v: 1` stamp. */
   points?: number;
-  /** The reporting scalar `100 × divisionIndex + points` (`rankScalar`, the same number `profile.rating` holds). */
+  /** The MMR `250 × divisionIndex + points` (`rankScalar`, the same number `profile.rating` holds); 100 × on `v: 1`. */
   rating?: number;
   /** The ladder season the position belongs to. */
   seasonId?: number;
 }
 
-/** The snapshot of a ranked profile, as pinned on a run. */
+/** The snapshot of a ranked profile, as pinned on a run (always on the MMR ladder: `v: 2`). */
 export function rankAtStartOf(rank: Pick<RankedProfile, 'position'> & Partial<Pick<RankedProfile, 'seasonId'>>): RankAtStart {
   const { position } = rank;
   return {
-    v: 1,
+    v: 2,
     medal: medalOf(position.divisionIndex),
     divisionIndex: position.divisionIndex,
     division: rankLabel(position),
@@ -51,17 +56,33 @@ const isMedal = (v: unknown): v is RankMedal => typeof v === 'string' && (RANK_M
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
 /** Read a stored `rankAtStart` back (a telemetry row's `derived->rankAtStart`). Null for an old row without it or a
- *  malformed value: the reader then treats the rank as UNKNOWN, never as any particular medal. */
+ *  malformed value: the reader then treats the rank as UNKNOWN, never as any particular medal.
+ *
+ *  An OLD-LADDER stamp (`v` other than 2, uploads before 2026-11-28) is converted onto the MMR ladder with
+ *  `convertV1Position`, the same formula the migration applies to the game's Career row, so a game reads the same
+ *  division in Recent Games and in the Career (R-GAME-RANK-02). An old stamp whose division does not fit the old ladder
+ *  keeps its medal alone (unknown division, never guessed). The stamped `medal` is never converted. */
 export function parseRankAtStart(v: unknown): RankAtStart | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
   if (!isMedal(o.medal)) return null;
+  const seasonId = num(o.seasonId);
+  if (o.v !== 2) {
+    const oldIndex = num(o.divisionIndex);
+    const old = { divisionIndex: oldIndex, points: num(o.points) ?? 0 };
+    const position = oldIndex !== undefined && isRankPosition(old, RANK_RULES_V1) ? convertV1Position(old) : null;
+    return {
+      v: 2,
+      medal: o.medal,
+      ...(position ? { divisionIndex: position.divisionIndex, division: rankLabel(position), points: position.points, rating: rankScalar(position) } : {}),
+      ...(seasonId !== undefined ? { seasonId } : {}),
+    };
+  }
   const divisionIndex = num(o.divisionIndex);
   const points = num(o.points);
   const rating = num(o.rating);
-  const seasonId = num(o.seasonId);
   return {
-    v: 1,
+    v: 2,
     medal: o.medal,
     ...(divisionIndex !== undefined ? { divisionIndex } : {}),
     ...(typeof o.division === 'string' ? { division: o.division } : {}),

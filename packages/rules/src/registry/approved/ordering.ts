@@ -132,23 +132,33 @@ export const ORDERING_RULES: GameRule[] = [
   },
   {
     id: 'R-FX-WAVE-WINDUP-01',
-    title: 'A volley a swing\x27s wind-up sprays plays before the strike, on every struck unit, inside the frame budget',
+    title: 'A volley a swing\x27s wind-up sprays plays before the strike, as its own beat, with the effect its card binds',
     statement:
       'When a swing\x27s own wind-up produces a wave volley (Gasket\x27s Rally, one wave per pass), the attacker holds its '
       + 'wind-up while each pass plays as its own beat, then strikes (or settles, when a pass killed its target). A pass is '
-      + 'not the melee exchange: every unit it struck (the defender included) gets the bound effect, played once per unit at '
-      + 'the moment the pass lands, and the clash after the passes keeps its melee pair. A wide pass of a heavy authored '
-      + 'effect spawns every play at the same, evenly reduced particle count (its fan budget); one target plays exactly '
-      + 'as authored.',
+      + 'not the melee exchange, and the clash after the passes keeps its melee pair. The card chooses how a pass is shown: '
+      + 'a per-unit effect plays once on every unit the pass struck (the defender included), thinned evenly to its fan '
+      + 'budget when the pass is wide; a board-wide effect plays ONCE per pass, never on the card\x27s own melee strike, and '
+      + 'leaves each victim its ordinary hit. Gasket: his own effect and its sound play on him at the Rally medallion '
+      + 'pulse, he holds the wind-up a little longer so the damage lands on the sizzle in that sound, the board-wide burst '
+      + 'plays once on each pass, and each pass stays a brief moment after its damage before anything that follows it. '
+      + 'Since 2026-12-16 Gasket\x27s effect and burst are one fel fire roar per pass (R-FELFIRE-FX-01).',
     domain: 'ordering',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner FX for Gasket 2026-10-10', quote: 'plays on all valid targets, aka all non-friendly demons' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Gasket Rally effect', quote: 'its the effect on gasket himself, bind it to on rally- making the global hit now' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Gasket board-wide burst', quote: 'i added a gasket-burst effect that i want to go off right after the rally effect' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Gasket damage timing', quote: 'i want the damage to hold a bit while also moving the sizzle a bit earlier in the sound clip' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Gasket breath', quote: 'can there be a 200ms pause AFTER the damage is dealt before any followup reactions occur? just a brief moment' },
+      { kind: 'code', ref: 'fx/gasket-rally: packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/choreo/channels/windupWaves.ts passSettleMs; packages/ui/src/choreo/bindings.ts (pass, holdMs, settleMs); packages/ui/src/useCombatReplay.ts (own-Rally also + hold, the settle on the beat clock)' },
       { kind: 'code', ref: 'packages/ui/src/choreo/channels/windupWaves.ts wavesAheadOf; packages/ui/src/combatBeats.ts meleePairOfImpact/attackerOfImpact (skip wave beats); packages/ui/src/fx/fanBudget.ts; packages/ui/src/choreo/score.ts (struck fan-out intensity)' },
     ],
     contentIds: ['dm_gasket'],
-    currentBehaviour: 'Conforms as of 2026-10-11.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/gasketBeats.test.ts', 'packages/ui/src/choreo/score.test.ts'], lastVerifiedAt: '2026-10-11' },
+    currentBehaviour: 'Conforms as of 2026-11-12 (fx/gasket-rally). PARTIAL on timing: the wind-up hold that lines the damage up '
+      + 'with the sizzle is tuned for 1x; the hold scales with combat speed and the sound does not, so at faster speeds the '
+      + 'damage lands before the sizzle. The hold itself (holdMs) is pinned only as binding data, not by a timeline test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/gasketBeats.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts'], lastVerifiedAt: '2026-11-12' },
   },
   {
     id: 'R-DEMON-DMG-BEATS-01',
@@ -415,6 +425,23 @@ export const ORDERING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/wardGiven.test.ts'], lastVerifiedAt: '2026-11-04' },
   },
   {
+    id: 'R-FX-WARD-GAIN-THEN-BREAK-01',
+    title: 'A Ward given as a swing winds up shows before that swing breaks it',
+    statement:
+      'When an effect gives a minion Ward as an attack winds up and that same attack breaks the Ward, the Ward forms on a beat '
+      + 'of its own and the hit breaks it on the next. The attacker holds its wind-up while the Ward forms. A Ward that '
+      + 'survives the attack is unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Suulomade), 2026-12-09, relayed by Kevin: "Branch off and fix this"', quote: 'The ward given by Rossler\x27s ability when a unit is being attack isn\x27t visually showing (it is working though).' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/hitReactions.ts wardGainSplitEnd; packages/ui/src/choreo/compile.ts; packages/ui/src/combatBeats.ts; packages/ui/src/choreo/channels/windupWaves.ts wardGainAheadOf' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-09. Before, the Ward gain and the hit that spent it were one beat, so the frame drew the Ward already gone.',
+    example: 'Rossler wears Charming. A foe swings at his minion. The foe rears back, a Ward forms on the minion, then the hit lands and the Ward breaks.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/wardGainThenBreak.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
     id: 'R-FX-EPIC-FIRE-01',
     title: 'An Epic minion plays its effect whenever its extra fires happen',
     statement:
@@ -431,5 +458,694 @@ export const ORDERING_RULES: GameRule[] = [
     contentIds: ['drummer', 'sylus', 'chronos'],
     currentBehaviour: 'PARTIAL from 2026-11-04 (feat/fx-ward-given-epic-watchers): every Epic card except Edward Keg-hands (his own Ale effect, R-FX-KEGHANDS-WATCH-01) and the archived Constellation Prime. In combat, Drakko can also pulse when he repeats a Shout-less trigger.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/epicFire.test.ts', 'packages/ui/src/choreo/epicFireReplay.test.ts'], lastVerifiedAt: '2026-11-04' },
+  },
+  {
+    id: 'R-FX-SELL-01',
+    title: 'A minion with a Sell medallion plays its On Sell effect as it is sold, and so does the sale Quick Sale boosts',
+    statement:
+      'When you sell a minion that wears the Sell medallion, its On Sell effect plays where you let it go, on top of the '
+      + 'usual sell sound and coins. When a sale cashes the bonus Gold from Quick Sale, the On Sell effect of Quick Sale '
+      + 'plays on the minion sold, whatever minion it is. The same effect never plays twice for one sale, and other '
+      + 'effects bound to these cards (their voice lines) are untouched.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, sell effect', quote: 'i want this to trigger on any card with a sell medallion, but i dont want to overwrite any other effects tied to sell cards' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, Quick Sale', quote: 'can you wire it to fire on the unit that triggers the additional gold from the quick sell shop spell?' },
+      { kind: 'code', ref: 'feat/fx-sell: packages/ui/src/sellMedallion.ts; packages/ui/src/Recruit.tsx (sold presentation); packages/ui/src/choreo/bindings.json (sell rows)' },
+    ],
+    contentIds: ['d2_riverdrake', 'n2_salesman', 'quicksale'],
+    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell) for a sale you make by hand and for spectators. A whole-board sale (Rune Altar) plays no On Sell effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sellMedallion.test.ts'], lastVerifiedAt: '2026-11-09' },
+  },
+  {
+    id: 'R-FX-BUFF-WATCHER-01',
+    title: 'A minion with its own buff effect plays it on each minion it buffs, and its own effect on itself',
+    statement:
+      'When a minion that has its own buff effect buffs other minions (Beardsley, Vicious and Kennelmaster bite each '
+      + 'Beast they buff), that effect lands on each buffed minion in place of the usual trail, and the buffing minion '
+      + 'plays its own On Watcher effect from itself to each minion it buffs, so a beam or particles authored to travel '
+      + 'cross from the buffer to that minion. This holds in the Shop, at End of Turn and in combat. An effect set to '
+      + 'follow its card stays on its cards while they move: each end of a travelling effect rides its own card. '
+      + 'When one buffer hits several minions at once (a whole-board Beast buff), its effects play on each but their '
+      + 'sound plays once. Several buffers buffing at once take turns, left-most first and 90 ms apart, in the Shop as in '
+      + 'combat (two Beardsleys on one summoned Beast: one watcher, then the other). In the Shop and in combat a minion '
+      + 'takes ONE bite however many buffers with an On Watcher effect hit it at once (the first one), while every buffer '
+      + 'still plays its own On Watcher effect; a buffer with no On Watcher effect (King Oona, Karwind) still plays per buffer.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, one bite in combat', quote: 'change it to combat as well' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, one bite', quote: 'i want both watchers to play but can we try playing only one bite effect ?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, two Beardsleys', quote: 'when two beardsleys are on the board, i dont see both their effects going off. can we have them slightly staggered?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, Kennelmaster sound', quote: 'the sound is playing multiple times at the exact same time. how can we make it so it only plays once in those instances?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, watcher beam', quote: 'i want to see the beam travel from kennelmaster to a beast, for example' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, effects on moving cards', quote: 'there are moments where the cards can be moving while the effect is still going off. is it possible to more precisely follow the cards position throughout the animation?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-09, Beast bite', quote: 'i want to replace the tendrils for beardsley and vicious and kennel master. these should land on the target, ill create a separate effect that should emmit from the beast itself' },
+      { kind: 'code', ref: 'feat/fx-sell: packages/ui/src/choreo/buffWatcher.ts; packages/ui/src/Recruit.tsx (replayBuffFxEvents); packages/ui/src/useCombatReplay.ts (fireBuffCasts); packages/ui/src/choreo/bindings.json' },
+    ],
+    contentIds: ['b2_beardsley', 'b2_florida', 'kennel'],
+    currentBehaviour: 'Conforms from 2026-11-09 (feat/fx-sell).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/buffWatcher.test.ts'], lastVerifiedAt: '2026-11-09' },
+  },
+  {
+    id: 'R-FX-EXECUTE-GIVEN-01',
+    title: 'An Execute given by another minion travels from the giver, and the Execute appears when it lands',
+    statement:
+      'When a minion gives another minion Execute and has its own "On Execute given" effect (the Rally of Raven, the '
+      + 'Avenge of Tort), the effect flies from the giver to each minion that gains Execute, and that minion shows its '
+      + 'Execute only when the effect lands. A Rally sends it as the Rally medallion pulses; any other giver sends it as '
+      + 'the grant happens. A giver that gives Execute to two minions sends one effect to each. The same holds in every '
+      + 'phase: a Rally forced in the Shop sends it on the beat of the giver. The effect lands on the minion where it ends '
+      + 'up: when the row shifts while the effect flies (a death closing a gap), the effect follows the minion.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, Execute applications', quote: 'applying execute is another effect much like ward, that applies instantly. i want you to understand the fx change we did to ward (specifically look at lastlight as an example of how it is applied in combat) and get ready for me to send you a tendril effect for execute applications' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the effect', quote: 'ok i saved it called execute-beam' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, asked whether the beam should also play when a Rally is forced in the Shop', quote: 'Yes, add the Shop' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the beam landing on the old slot after a death shifted the row', quote: 'can we make sure it travels to where they are despite shifting around?' },
+      { kind: 'code', ref: 'fx/execute-given: packages/ui/src/fx/settledSlot.ts (trackSettledSlot); packages/ui/src/fx/executeGivenLaunch.ts; packages/ui/src/choreo/channels/executeGiven.ts; packages/ui/src/fx/executeHold.ts; packages/ui/src/Card.tsx (the held aura); the Shop: packages/ui/src/choreographer/consequencePresenters.ts (keywordChanged carries the giver) + packages/ui/src/Recruit.tsx (keywordChanged cue)' },
+    ],
+    contentIds: ['b2_raven', 'b2_tort'],
+    currentBehaviour: 'PARTIAL from 2026-11-12 (fx/execute-given): combat, and every Shop Rally that plays as an End of Turn beat (the '
+      + 'keywordChanged consequence on the beat of the giver). Not covered: a Rally forced in the Shop OUTSIDE the End of Turn '
+      + 'beats (the Echo of Scavvers on a body destroyed mid-turn) still shows Execute at once, and a quiet repeat tick '
+      + 'skips the effect with its other cues. The pure parts are pinned (which grants travel, when each leaves, the hold, '
+      + 'the giver reaching the Shop cue); the scheduled play itself needs a live renderer and is not under test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/executeGiven.test.ts', 'packages/ui/src/choreo/channels/executeGivenShop.test.ts', 'packages/ui/src/fx/settledSlot.test.ts'], lastVerifiedAt: '2026-11-12' },
+  },
+  {
+    id: 'R-FX-RISE-GIVEN-01',
+    title: 'A Rise given by another minion travels from the giver, one after another, and the Rise appears when it lands',
+    statement:
+      'When a minion gives another minion Rise and has its own "On Rise given" effect (Mumi, Wolvie, Anubis, Gravewarden, the Rise option of Runic Beetle), '
+      + 'the effect flies from the giver to each minion that gains Rise, and that minion shows its Rise only when its own '
+      + 'effect lands. When more than one Rise is given at the same time, the effects leave one after another with a gap '
+      + 'between them, never all at once. An Echo sends them from the slot of the dead giver after its skull; a living giver '
+      + 'sends them as the grant happens. The same holds in every phase: a Rise given on the beat of a minion in the Shop '
+      + 'travels from that minion. The effect lands on the minion where it ends up when the row shifts.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, the Rise beam', quote: 'i made a rise beam as well. should be wired in all the exact same ways as the ward beam and execute beam were. make sure when rise is applied twice from and echo. they are staggered, really any instance of more than one rise being applied at the same time should be staggered. this effect should work in both shop and in combat.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, Runic Beetle', quote: 'runic beetle should case the rise effect when selecting the rise option of his choose 1' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, the first Beetle wiring only reached End of Turn beats', quote: 'No beam played' },
+      { kind: 'code', ref: 'fx/rise-given: packages/ui/src/fx/riseGivenLaunch.ts; packages/ui/src/choreo/channels/riseGiven.ts; packages/ui/src/fx/riseHold.ts; packages/ui/src/Card.tsx (the held dome); packages/ui/src/useCombatReplay.ts (beat start + both Echo skull sites); the Shop: packages/ui/src/Recruit.tsx (keywordChanged cue)' },
+    ],
+    contentIds: ['mumi', 'b2_wolvie', 'anubis', 'gravewarden', 'beetle'],
+    currentBehaviour: 'PARTIAL from 2026-11-12 (fx/rise-given): combat (an Echo, a forced Echo, a Start of Combat), and every Shop '
+      + 'grant that plays as an End of Turn beat of a minion, plus a Rise given by a minion played mid-turn (Runic Beetle, '
+      + 'read off the board because a mid-turn action carries no presentation batch). A Shop giver that never '
+      + 'reaches the screen shows the Rise with its landing sound and no travel. Not covered: a Rise from a spell, a rune or a hero power (no giver minion), '
+      + 'and a quiet repeat tick. A cascade rings its sounds on its first three effects only. The pure parts are pinned '
+      + '(which grants travel, the gap, the hold, every call site); the scheduled play itself needs a live renderer and '
+      + 'is not under test.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/riseGiven.test.ts'], lastVerifiedAt: '2026-11-12' },
+  },
+  {
+    id: 'R-FX-KEYWORD-ORIGIN-01',
+    title: 'Rise, Execute or Ward given by something that is not a minion sends its beam from where that thing is',
+    statement:
+      'When Rise, Execute or Ward is given to a minion and no minion gave it, the beam of that keyword still travels to the '
+      + 'receiver and the keyword shows when it lands. It leaves from the cause: a targeted spell sends it from the mouse '
+      + 'pointer, an untargeted spell from the hero portrait, a hero power from the hero power slot, and a rune from the '
+      + 'slot of that rune. Several given at once leave one after another. When a minion both gives a keyword by its own '
+      + 'beam and buffs the same minion, the beam replaces the buff tendril.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, spells', quote: 'when playing any spell that applies execute, ward, or rise from a non-source (card or targetable spell) have the tendril go from the hero portrait to the card. when playing from a targetable spell, have it go from the mouse pointer to the target' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, hero power and runes', quote: 'one specific use case is The Risen Lord, who\'s hero power rises a target unit, in that case i also want the tendril to come from the hero power slot. this same logic should apply from any RUNE slot that applies these effects' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, runes', quote: 'in that case, it would tendril from the rune slot itself' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, Runic Beetle', quote: 'we can remove the buff tendril effect from the rune beetle rise' },
+      { kind: 'code', ref: 'fx/rise-given: packages/ui/src/fx/keywordOrigin.ts; packages/ui/src/fx/keywordBeam.ts; packages/ui/src/fx/runeKeywordBeams.ts; packages/ui/src/store.ts (noteShopActionOrigin in dispatch); packages/ui/src/Recruit.tsx (the mid-turn board read, the Ward read, the keywordChanged cue, the buff tendril filter); packages/ui/src/useCombatReplay.ts' },
+    ],
+    currentBehaviour: 'PARTIAL from 2026-11-13 (fx/rise-given). Covered: in the Shop mid-turn, on a warband minion OR a Shop offer (owner 2026-11-13: "i can bulwark a minion in shop, it should get the same effect"), a targeted spell (pointer), an '
+      + 'untargeted spell (hero portrait) and a hero power (its slot), read off the board against the action the store '
+      + 'noted; at End of Turn, a rune or hero beat (its slot); in combat, a rune of EITHER side (the player: its slot; the foe: its rune badge beside the foe portrait), found by the '
+      + 'rune fire beside a grant that names no giving minion; at Start of Turn, any source (the recorder notes each '
+      + 'keyword gain on the beat of its source, and the beam leaves that source). Not covered: a rune that gives a '
+      + 'keyword mid-turn in the Shop (a mid-turn action carries no record of which rune acted), and '
+      + 'a Ward a minion already had refreshed. The pure parts are pinned (the origin of each action, the rune grants in '
+      + 'a beat, every call site); the scheduled play needs a live renderer and none of it has been seen in game by '
+      + 'the author.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/keywordOrigin.test.ts', 'packages/sim/src/sotBeatKeywords.test.ts', 'packages/ui/src/sotBeats.test.ts', 'packages/ui/src/fx/keywordBeamUnits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FX-FLURRY-GIVEN-01',
+    title: 'A Flurry given to a minion travels on the Flurry beam, and the Flurry shows when it lands',
+    statement:
+      'When a minion is given Flurry, the Flurry beam travels to it and its Flurry look appears only when the beam lands. '
+      + 'A minion with its own "On Flurry given" effect (the Flurry option of Runic Beetle) sends it from itself, and that '
+      + 'beam replaces its buff tendril on the same minion. With no giving minion the beam leaves from the cause, by the '
+      + 'same rule as Rise, Execute and Ward (R-FX-KEYWORD-ORIGIN-01): the pointer, the hero portrait, the hero power '
+      + 'slot or the slot of the rune.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, after the Rise beam merged', quote: 'we should probably make a flurry beam huh' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, the effect', quote: 'ok saved flurry-beam' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, the sounds', quote: 'i want it to be a woosh of air and multiple airy swings of a sword or dagger' },
+      { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/choreo/channels/flurryGiven.ts; packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.W, the per-card def); packages/ui/src/fx/flurryHold.ts; packages/ui/src/Card.tsx (the held swirl); packages/ui/src/Recruit.tsx (the mid-turn board read); packages/ui/src/fx/runeKeywordBeams.ts' },
+    ],
+    contentIds: ['beetle'],
+    currentBehaviour: 'NOTE 2026-12-11: Runic Beetle has its Flurry option again (R-BALANCE-1211-02), so it sends this effect. Earlier note, 2026-11-29: Runic Beetle no longer has a Flurry option (R-CARDNOTES-1129-13), so no minion sends this effect today. PARTIAL from 2026-11-13 (fx/flurry-given): Runic Beetle in the Shop, and the non-minion origins wherever '
+      + 'R-FX-KEYWORD-ORIGIN-01 covers them. No card gives another minion Flurry in combat today, so there is no combat '
+      + 'minion path. In combat a rune-given Flurry is matched only when the grant names no source. The pure parts are '
+      + 'pinned (the giver, a real play through the reducer, the call sites); none of it had been seen in game by the '
+      + 'author when it was written.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/flurryGiven.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FX-CRIT-GIVEN-01',
+    title: 'Critical Strike given to a minion travels on the Crit beam',
+    statement:
+      'When a minion is given Critical Strike by something that is not a minion, the Crit beam travels to it from the '
+      + 'cause, by the same rule as Rise, Execute, Ward and Flurry (R-FX-KEYWORD-ORIGIN-01): the pointer for a targeted '
+      + 'spell, the hero portrait for an untargeted one, the hero power slot, or the slot of the rune. Several at once '
+      + 'leave one after another.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'now im making a crit beam. fx is crit-beam' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, on the foe', quote: 'all of these effects should also be reflected  on the opponents runes, units and spells' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, on the combat runes', quote: 'i thought i was very clear that these effects should come from runes that apply these effects to minions' },
+      { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.CR); packages/ui/src/Recruit.tsx (the mid-turn board read, the End of Turn keyword cue); packages/core/src/combat/simulate.ts (runeVanguard, runeCenterline log the grant); packages/ui/src/fx/runeKeywordBeams.ts (bankedKeywordGrantsIn)' },
+    ],
+    currentBehaviour: 'PARTIAL from 2026-11-13: the Shop (a mid-turn grant read off the board, and a rune or hero '
+      + 'grant at End of Turn) and combat. In combat the engine now logs a `keyword` event when a rune (Vanguard, '
+      + 'Centerline) gives Critical Strike, and the beam leaves the slot of the rune; a keyword banked by a spell for '
+      + 'the next combat (the Edge of the Executioner) leaves where its cast card shows. The foe is covered the same way: its runes leave its rune badge, '
+      + 'its banked spell leaves its mirrored cast card. A rising sting as it leaves and a blade shing as it lands (owner pick). Critical Strike has no look on the card, so nothing is held '
+      + 'until the beam lands. Pinned at the source only; not seen in game by the author when it was written.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/critBeam.test.ts', 'packages/ui/src/fx/keywordOrigin.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FEL-SKEWER-01',
+    title: 'Fel Spikes throws a crystal that goes through the minion, and the damage lands with it',
+    statement:
+      'Fel Spikes throws one fel crystal at each minion it hits. The crystal goes through the minion, its tip shows behind the card on the far side, and it shatters. The '
+      + 'struck card is pushed along the shot and held until then. The damage number lands with the hit, also when the '
+      + 'thrower died on its own attack. Both sides look the same, turned over.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the concept sheet', quote: 'i like skewer, branch off and build that too' },
+      { kind: 'owner-chat', ref: 'Owner scope change, 2026-12-17: Skewer is only for the Fel Spikes minion; the five runes get their own look' },
+      { kind: 'code', ref: 'packages/ui/src/fx/skewerDraw.ts; packages/ui/src/fx/primitives/skewer.ts; packages/ui/src/fx/primitives/knock.ts; packages/ui/src/fx/defs/fel-skewer.json; packages/ui/src/useCombatReplay.ts (impactReadMs, echoDeliveryLead)' },
+    ],
+    contentIds: ['dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer), combat only, as before. The runes, Backdraft and Gasket do not use it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/skewer.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-IMP-GRIN-01',
+    title: 'An Imp buff shows a burning purple grin on each Imp, and the stats go up as it sinks in',
+    statement:
+      'When something gives your Imps stats, a burning purple grin opens on each Imp on the board and sinks into the card, and the '
+      + 'number goes up at that moment. It replaces the ribbon. It plays in the Shop, at End of Turn and in combat, the same on '
+      + 'both sides. Another buff while the grin is up joins it and lands after the one before. A buff for all minions that '
+      + 'lands on an Imp keeps its ribbon. With no Imp on the board, a small Imp fades in beside the giver, takes the grin and the buff, and fades away. '
+      + 'It shows an Imp\'s numbers before and after the buff; a foe\'s Imp in combat shows no numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the second concept sheet (Wicked Grin, purple)', quote: 'We like the grin, go ahead and build that' },
+      { kind: 'code', ref: 'packages/ui/src/impGrin/grinDraw.ts; packages/ui/src/impGrin/grinFx.ts; packages/ui/src/choreo/impBuffs.ts; packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireBuffChain); packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['impscrap'],
+    currentBehaviour: 'From 2026-12-17 (feat/imp-wicked-grin). Cards in the hand keep the ribbon. The build without Imps and the joined landings are my reading, not the owner\'s words.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/impGrin/grin.test.ts', 'packages/ui/src/choreo/impBuffs.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-DRAGONFLAME-BREATH-01',
+    title: 'Dragonflame is one breath of white gold fire over each minion it buffs, and the stats go up as it passes',
+    statement:
+      'Each time Dragonflame buffs a minion, one short breath of white gold fire washes over that minion, from its own side of the '
+      + 'table toward the far side, and its stats go up as the fire passes. It plays for every cast, whoever cast it (you, a rune '
+      + 'or a minion), in the Shop, at End of Turn and in combat, the same on both sides. Two breaths on one minion in the same '
+      + 'moment follow each other.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Dragonflame concept page (concept L, Breath)', quote: 'Use breath for dragon flame, go ahead and build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the first ten concepts', quote: 'definitely the white gold color for this' },
+      { kind: 'code', ref: 'packages/ui/src/dragonBreath/breathDraw.ts; packages/ui/src/dragonBreath/breathFx.ts; packages/ui/src/fx/playDef.ts (playBreath)' },
+    ],
+    contentIds: ['sp_dragonflame'],
+    currentBehaviour: 'From 2026-12-17 (feat/dragonflame-breath). The numbers start at 200 ms at 1x. Hoardflame and other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragonBreath/breath.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-01',
+    title: 'Growth throws seeds from whatever cast it into the Attack and Health of every minion it buffs, and the stats go up as they land',
+    statement:
+      'Each time Growth is cast, glowing seeds leave whatever cast it: the spot where the player let go of the spell, the minion '
+      + 'that cast it, or the rune that cast it. Two seeds fly to every minion on the caster\'s side, one into its Attack and one '
+      + 'into its Health, and the stats go up as they land. It plays for every cast, in the Shop, at End of Turn and in combat, '
+      + 'the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Growth concept page (Seeds)', quote: 'Seeds is cool for growth' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on where the seeds start', quote: 'for a hand cast make it come from the players mouse when they release the spell? If it\'s like a Tara in combat, have it come from the Tara etc' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17', quote: 'Build the growth animation' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts; packages/ui/src/growthSeeds/seedFx.ts; packages/ui/src/fx/playDef.ts (playSeeds)' },
+    ],
+    contentIds: ['growth'],
+    currentBehaviour: 'From 2026-12-17 (feat/growth-seeds). The numbers start at 330 ms at 1x. Other spells are unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-GROWTH-SEEDS-02',
+    title: 'Growth cast more than once in one moment throws its seeds one cast after another, each with its own number',
+    statement:
+      'When one source casts Growth more than once in the same moment (Sparkscale beside Queen Morro, a Gilded caster), each '
+      + 'cast is its own throw of seeds, 300 ms after the one before at 1x, and every minion\'s stats go up once per throw, as '
+      + 'that throw lands. It is not shown as a multicast.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, after playing the Seeds branch', quote: 'sparkscale with morro probably needs a slight beat timing adjustment. they both fire immediately where id rather it be slightly separated' },
+      { kind: 'code', ref: 'packages/ui/src/growthSeeds/seedDraw.ts (SEED.again); packages/ui/src/useCombatReplay.ts (seedStepAt, seedStrikes); packages/ui/src/choreo/channels/buffCast.ts (count)' },
+    ],
+    contentIds: ['growth', 'd3_morro', 'd2_sparkscale'],
+    currentBehaviour: 'From 2026-12-18 (feat/waking-rift-starfall). Measured in combat at 1x, Sparkscale beside Queen Morro: numbers step at 350 ms and 648 ms; the seeds land at 330 ms and 630 ms.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/growthSeeds/seeds.test.ts', 'packages/ui/src/choreo/channels/buffCast.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-UNDEAD-SOUL-EDGE-01',
+    title: 'The Undead Aura rising draws the Soul Edge on every Undead it reaches, and the Attack goes up as the blades meet',
+    statement:
+      'When the Undead Aura rises, two blades of teal soul light split at the far corner of each Undead it reaches and race '
+      + 'down both edges of the card. They meet at the Attack number with one sharp glint and a ring that pulses out from the '
+      + 'number, and the number goes up then. The blades replace the buff ribbon on those Undead. It plays in the Shop (your '
+      + 'board and the Undead on offer), at End of Turn and in combat, the same on both sides. The Undead Aura sound is unchanged. '
+      + 'An Undead that was just played gets its blades too, on its own card in its slot, even while it is still sliding in. '
+      + 'Blades are never drawn where there is no card.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Undead Aura concept page (Soul Edge II)', quote: 'Soul edge 2 is cool build that' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, with a Shop screenshot of a just-played Deathswarmer', quote: 'the soul edge buff isnt on the minion played and it should be, please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/soulEdge/edgeDraw.ts; packages/ui/src/soulEdge/edgeFx.ts; packages/ui/src/choreo/undeadAura.ts; packages/ui/src/Recruit.tsx (fireAuraWave, replayBuffFxEvents, the End-of-Turn presenter); packages/ui/src/useCombatReplay.ts (fireBuffCasts, fireSelfBuffs, fireCombatAuraWave); packages/sim/src/recruit.ts (auraChanged undeadAura)' },
+    ],
+    contentIds: ['deathswarmer', 'karthus', 'forsakenweaver', 'watcher', 'u3_hierophant', 'u3_ending', 'lanternofsouls'],
+    currentBehaviour: 'From 2026-12-18 (feat/undead-soul-edge). The blades meet 260 ms after they start at 1x and the last light is gone at 660 ms. Combat logs no Aura event for most rises, so a rise is known by its source (choreo/undeadAura.ts: four minion effects, four rune names, Lantern of Souls); a new source of the Undead Aura must be added there. With no Undead on screen the old screen surge still plays for the player. At End of Turn the minion that raised the Aura keeps its own pulse and the Shop offers show no blades.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/soulEdge/edge.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-WAKING-RIFT-STARFALL-01',
+    title: 'Waking Rift drops a blue star, then a gold star, on every minion it buffs, and the stats go up with the landings',
+    statement:
+      'Each time Waking Rift is cast, a blue rift star drops onto every minion on the caster\'s side and slams into the card, '
+      + 'one after another down the row. Then a bigger gold star drops on each for the second +5/+5. The stats start to go up as '
+      + 'the blue star lands and reach the full value with the gold one. It plays for every cast, in the Shop, at End of Turn '
+      + 'and in combat, the same on both sides.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Waking Rift concept page (Starfall)', quote: 'Startfall looks good, build that' },
+      { kind: 'code', ref: 'packages/ui/src/riftStars/starDraw.ts; packages/ui/src/riftStars/starFx.ts; packages/ui/src/fx/playDef.ts (playStarfall); packages/ui/src/fx/spellCastFx.ts (releaseCastFx)' },
+    ],
+    contentIds: ['sparkplug'],
+    currentBehaviour: 'From 2026-12-17 (feat/waking-rift-starfall). First landing at 180 ms at 1x, 40 ms per minion down the row, gold 300 ms after blue. In combat the effect starts with the buffs whichever the log puts first, the cast or its buffs.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/riftStars/stars.test.ts', 'packages/ui/src/fx/spellCastFx.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-ECHO-LAUNCH-02',
+    title: 'An Echo triggered by a swing throws one volley from its own minion, and the damage waits for it',
+    statement:
+      'When an attacker triggers another minion\'s Echo as it winds up (Echohorn on Fel Spikes), the attacker holds still, '
+      + 'one announcement shows on the Echo\'s minion (the attacker\'s own Rally effect, or the stock skull when it has none), '
+      + 'and that minion throws one volley per trigger. A volley it throws later, as it dies, is thrown once, by its death. Every trigger of a swing looks the same: the signal, then the volley '
+      + '360 ms later, and the attacker does not flash again. The hit, the shake, '
+      + 'the number and the health change happen together, once, when the volley lands. The same on both sides and at '
+      + 'every combat speed.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report, 2026-12-17, Echohorn beside two Fel Spikes', quote: 'the damage instance like seems to come after with a second shake from fel spikes as well, something about it isnt super clean' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, after the first fix', quote: 'im still seeing the double trigger from echohorn, but the second shake is gone' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the same board with Sylus', quote: 'the first trigger of it is perfect, then the second double fires quickly' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (parkedVolleys, onWindupHeld, echoContactsRef, rallyLaunchDelayMs, midSwingRally); packages/ui/src/choreo/channels/float.ts (announcesItself); packages/ui/src/fx/defs/echohorn-target-sparkle.json' },
+    ],
+    contentIds: ['b2_echohorn', 'dm_felspikes'],
+    currentBehaviour: 'From 2026-12-17 (feat/fel-spike-skewer). Before, the held swing went straight on to the damage and the volley landed about 330 ms after its own numbers, and the trigger showed a purple skull plus three rings.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/echohornVolley.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-RUNE-SPIKE-FX-01',
+    title: 'Pitchforks, Imp Legion, Hellfire and Wildfire throw their hits from the right body, and each lands as it connects',
+    statement:
+      'These four runes play the fel fire of R-FELFIRE-FX-01. Each throw leaves the body the rune names: the summoned Imp '
+      + '(Pitchforks), the dying Imp (Imp Legion), the Demon that attacked or died (Hellfire) and the enemy that died '
+      + '(Wildfire: the enemy your minion killed, its Attack flung at one random enemy). A body that already left '
+      + 'the board throws from where it stood. The throws launch as the rune fires and the damage numbers land as they '
+      + 'connect. A Hellfire volley that hits every enemy is one spray on one beat; a Hellfire attack waits '
+      + 'with the Demon reared back until its volley lands, then the Demon strikes.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'for pitchforks and other similar runes/effects, use the fel spikes animation' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (tagRuneHit, runeVolley wave tag, trigger `from`); packages/core/src/effects/factories.ts (Imp Legion trigger); packages/ui/src/choreo/channels/runeHits.ts; packages/ui/src/useCombatReplay.ts (scheduleRuneSpikes, runeSpikeLead); packages/ui/src/choreo/score.ts (stock burst claim); packages/ui/src/choreo/bindings.json (rune_* damage)' },
+    ],
+    contentIds: ['rune_pitchforks', 'rune_imp_legion', 'rune_hellfire', 'rune_wildfire'],
+    currentBehaviour: 'From 2026-11-13 (feat/rune-fel-spike-fx), combat only (none of them deals damage in the Shop). '
+      + 'Pitchforks hits split apart by a reaction each get their own throw and beat. Fel fire since 2026-12-17. Mirror Sheen was the fifth until then, when it got its own effect (R-MIRROR-TENDRIL-FX-01). Seen in game headless for all of them.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-MIRROR-TENDRIL-FX-01',
+    title: 'Mirror Sheen: the broken Ward charges the rune, and the rune throws the glass at the enemy',
+    statement:
+      'When a minion loses its Ward under Rune of Mirror Sheen, the Ward breaks into its own glass, which floats in front '
+      + 'of that minion. The energy of the Ward flows into the rune, the rune holds it for a moment, then a tendril bursts '
+      + 'out of the slot of the rune, catches the glass and carries it into the enemy the rune picked. The damage number, '
+      + 'the Health, the shove and the flash all land together, 770 ms after the Ward breaks. The next beat waits for that '
+      + 'hit. Wards broken by one blow break together, share one charge and land together. A Ward that breaks while the '
+      + 'rune is charging joins that charge. It looks the same from either side. Only the timing changes, never a result.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the length of the charge', quote: 'm6 long is perfect' },
+      { kind: 'owner-chat', ref: 'Mike, 2026-12-17, on where the glass waits', quote: 'i wanted the same shards from before floating on the layer IN FRONT' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, passing on feedback', quote: 'can we have some energy flow like into the rune first before the tendril bursts out? it needs a bit more time before it goes off' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/channels/wardFlights.ts; packages/ui/src/choreo/mirrorOrder.ts; packages/ui/src/fx/wardClock.ts; packages/ui/src/fx/wardGlassDraw.ts; packages/ui/src/fx/primitives/wardGlass.ts; packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['rune_mirror_sheen'],
+    currentBehaviour: 'From 2026-12-17, combat only (the rune does nothing in the Shop). One addition is NOT approved yet: for '
+      + 'one second after a burst the rune stays hot, and the next Ward skips the charge and lands in 320 ms. '
+      + 'HOT_RUNE_MS in wardClock.ts sets it, and 0 turns it off. A hit off a Ward broken by another hit of the rune starts '
+      + 'as that hit lands. There is no sound of its own yet, only the Ward break.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/wardGlass.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-FELFIRE-FX-01',
+    title: 'Demon fire attacks burn the target open, Gasket roars once per pass and Hellfire roars low, each landing with its damage',
+    statement:
+      'Backdraft throws one ember at each enemy it hits (two when Gilded): the card catches fire, burns open, and the fire '
+      + 'bursts out as its damage number shows. Tyrant (from the damaged Demon), Pitchforks, Imp Legion and Wildfire use the '
+      + 'same attack, from the body R-RUNE-SPIKE-FX-01 names. Hellfire sends one short, low roar from the Demon that attacked '
+      + 'or died to every enemy, behind the cards, with nothing drawn in first. Gasket\x27s Rally is ONE attack per pass: air and embers are drawn out of every '
+      + 'minion the pass will hit, on both sides, into Gasket, it goes quiet for a moment, then one roar goes out and reaches '
+      + 'every victim as the damage shows. Each Gilded pass has its own roar. A spared Demon has nothing drawn in from it and '
+      + 'no fire lands on it: the fire passes behind it. A pass told in pieces still roars once. Damage numbers stay on top of the fire. Gasket keeps its sound, its '
+      + 'hold and the breath after each pass. All look the same on either side of the board, follow the combat speed, and '
+      + 'leave nothing behind after a Skip, a seek or the end of the fight. Presentation only.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-16, pick from the four fel fire concepts', quote: 'fel green fits demon. can we use burnthrough for the backdraft minion, and backdraft for gasket\x27s attack?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, approving the same fire for the other Demon attacks', quote: 'pitchforks gets backdraft, make a new effect for mirror sheen' },
+      { kind: 'code', ref: 'packages/ui/src/felFire (fireMesh, felFireDraw, felFireFx); packages/ui/src/choreo/bindings.ts (scene); packages/ui/src/choreo/channels/windupWaves.ts scenePassOf; packages/ui/src/choreo/score.ts (pass fan-out); packages/ui/src/useCombatReplay.ts (runeSpikeLead, scheduleRuneSpikes, the beat clock, onRallyPulse)' },
+    ],
+    contentIds: ['dm_backdraft', 'dm_gasket', 'dm_hellfiretyrant', 'rune_pitchforks', 'rune_imp_legion', 'rune_wildfire', 'rune_hellfire'],
+    currentBehaviour: 'Conforms as of 2026-12-17. Replaces the fel spike on Backdraft and the four runes, and the `gasket` and `gasket-burst` pictures on Gasket. '
+      + 'Tyrant had no attack effect before. Combat only. Above 8x speed nothing is drawn.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/felFire/felFire.test.ts', 'packages/ui/src/choreo/score.test.ts', 'packages/ui/src/choreo/bindings.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-FX-TAUNT-GIVEN-01',
+    title: 'Taunt given to a minion travels on the Taunt beam, and the shield frame shows when it lands',
+    statement:
+      'When a minion already in play is given Taunt, the Taunt beam travels to it and its shield frame appears only when '
+      + 'the beam lands. The beam leaves from the cause, by the same rule as Rise, Execute, Ward, Flurry and Critical '
+      + 'Strike (R-FX-KEYWORD-ORIGIN-01): the pointer for a targeted spell, the hero portrait for an untargeted one, the '
+      + 'hero power slot, the slot of the rune, or the cast card of a spell banked for the fight. Either side.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'now im making a taunt beam' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13, on the foe', quote: 'all of these effects should also be reflected  on the opponents runes, units and spells' },
+      { kind: 'code', ref: 'fx/taunt-given: packages/ui/src/fx/keywordBeam.ts (KEYWORD_BEAMS.T); packages/ui/src/fx/tauntHold.ts; packages/ui/src/Card.tsx (tauntShown); packages/ui/src/Recruit.tsx (the mid-turn board read, the End of Turn and Start of Turn cues); packages/ui/src/fx/runeKeywordBeams.ts' },
+    ],
+    currentBehaviour: 'PARTIAL from 2026-11-13 (fx/taunt-given). Covered: the Shop (a targeted spell or gift mid-turn, a rune or '
+      + 'hero grant at End of Turn or Start of Turn) and, in combat, Marked Target (the Taunt leaves the cast card of the '
+      + 'caster for the foe minion it marks) and any rune grant the engine logs. NOT covered: a body that ARRIVES with '
+      + 'Taunt (a summon, a Discover that grants it, Summoning Bulwark on a new body) is not a travel. A MINION that gives '
+      + 'Taunt in combat (Arena Heckler, to the enemy opposite it) sends the beam from itself, either side. A whoosh as it leaves; the existing Taunt sound rings as it lands, and the Shop no longer also rings it at the grant when a beam is coming. Pinned on a real simulated fight (Marked '
+      + 'Target) and at the source; not seen in game by the author when it was written.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/tauntBeam.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-FX-ANCIENT-TENDRIL-01',
+    title: 'An Ancient that gives a minion stats plays the hero power tendril to it, in the Shop and in combat',
+    statement:
+      "Whenever an Ancient gives one of your minions stats, the buff tendril travels from your hero power button to that "
+      + "minion the moment the stats land: in the Shop, at Start of Turn, at End of Turn and in combat (from the foe's "
+      + "power button for a foe's Ancient). It is one rule for every hero and every Ancient: a grant attributed to an Ancient "
+      + "(its name, or the power name a pairing prints) is the hero power's own grant, so it leaves the button even when a "
+      + "minion set it off. A grant with its own authored effect keeps it (Blade Mastery's effect, for Gorun's Ancients). "
+      + "A grant made inside a spell cast keeps its tendril; the spell's own effect presents the cast's buffs.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-16', quote: 'When ancients buff things like that, they should have a tendril animation. Make sure this is wired.' },
+      { kind: 'code', ref: 'feat/ancient-buff-tendrils: packages/sim/src/ancientBuffFx.ts (isAncientBuffLabel); packages/sim/src/recruit.ts (addBuff tags a fromHeroPower record, captureBuffFx leaves that share to it); packages/ui/src/choreo/bindings.ts (heroPowerBuffLabelFor resolves every Ancient name); packages/ui/src/useCombatReplay.ts (fireBuffCasts: a hero power label outranks the cast effect)' },
+    ],
+    currentBehaviour: "PARTIAL from 2026-11-16 (feat/ancient-buff-tendrils). Covered: every Ancient stat grant on a board minion in "
+      + "the Shop, at Start of Turn and at End of Turn (an Ancient entry's own beat), and every combat grant labelled with an "
+      + "Ancient's name or its power name. NOT covered: a grant to a card in hand or to a Shop offer (no tendril route "
+      + "there); keyword grants (Ward, Flurry, Rise, Rally) keep their keyword presentation; an Ancient reaction nested "
+      + "inside another source's End of Turn beat shows that source's ribbon. In combat a grant labelled with an Ancient's "
+      + "name plays the tendril with no hero clip. From 2026-11-17 five Bonds pairings pick their own starting point "
+      + "(R-FX-ANCIENT-ORIGIN-01).",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilsShop.test.ts', 'packages/ui/src/ancientTendrilsCombat.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-FX-ANCIENT-ORIGIN-01',
+    title: 'Some Ancient pairings start their tendril at a minion, or show a self buff, instead of at the hero power',
+    statement:
+      "An Ancient's stat grant starts at the hero power button unless its pairing says otherwise. Frank x Bonds starts at "
+      + "the sold Clearance minion. Warden x Bonds starts at the Ward minion that gained stats. Midas x Bonds starts at "
+      + "the Gilded minion that gained stats. Drakko x Bonds plays no tendril: each Drakko plays the self buff effect on "
+      + "itself. Albus x Bonds stays at the hero power button. The same in the Shop and in combat, for either side.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-17', quote: 'frank should tendril from the minion, drakko should just show a self buff on drakkos themselves, warden should go from the minion as well, albus goes from hero power, this should show tendrils from the minion that was buffed' },
+      { kind: 'code', ref: 'feat/tendril-origins-final-hold: packages/sim/src/ancientBuffFx.ts (ANCIENT_GRANT_ORIGIN); packages/sim/src/recruit.ts (addBuff reads the origin, captureBuffFx claims a self share); packages/sim/src/ancients.ts (grantOriginMod on the combat mods); packages/core/src/combat/simulate.ts (buff.from); packages/ui/src/choreo/channels/buffCast.ts (buffOriginOf)' },
+    ],
+    currentBehaviour: "ACTIVE from 2026-11-17 (feat/tendril-origins-final-hold). The last clause of the ruling was read as Midas x "
+      + "Bonds (the minion whose gain set the grant off), flagged for the owner. Shop: the five pairings above. Combat: Warden, "
+      + "Midas and Drakko x Bonds (Frank's and Albus' grants are Shop only). End of Turn presents the batch as it did before. "
+      + "A snapshot recorded before this change plays its foe's grant from the hero power button.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilOrigins.test.ts', 'packages/ui/src/ancientTendrilsShop.test.ts', 'packages/ui/src/ancientTendrilsCombat.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-FINAL-CONSEQUENCES-01',
+    title: "The fight's last effects finish on screen before it hands back to the Shop",
+    statement:
+      "When a fight ends, everything its last beats set off finishes playing and shows its result before the fight hands "
+      + "back to the Shop, at every playback speed: Avenge buffs and summons, cards added to your hand landing in the hand, "
+      + "Gold and max Gold gains, and every other stat roll. When nothing is still playing, the fight ends exactly as fast "
+      + "as before.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-17', quote: "as long as it goes off and shows the result of the avenge, that's what's most important. any cards added to hand as well etc before returning to shop" },
+      { kind: 'code', ref: 'feat/tendril-origins-final-hold: packages/ui/src/choreo/finalHold.ts (ConsequenceLedger, pendingConsequenceMs, defReadMs); packages/ui/src/useCombatReplay.ts (scheduleRoll / landing dust / coins / hand coalesce / Avenge def note the ledger; the final hold re-checks it before done)' },
+    ],
+    currentBehaviour: "ACTIVE from 2026-11-17. The replay notes the end it scheduled for each consequence (a stat roll's strike "
+      + "plus its roll, a def's own visual end, the hand coalesce's authored length) and the final hold waits out the latest "
+      + "one, re-checking when it runs out. Not covered: a consequence that plays no def and rolls no number (a keyword "
+      + "gain keeps its own one-shot).",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/finalHold.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-FX-ANCIENT-PROC-01',
+    title: 'Ancient triggers play the rune proc',
+    statement:
+      "When an Ancient's effect fires from an event (a death or Avenge, a Ward breaking, a sale, a buy, a spell cast, a "
+      + "Shout, a Refresh, a Triple Reward, a Pummel crossing, Start of Combat, Start of Turn, End of Turn, and the rest), "
+      + "your hero power button plays the same burst a rune badge plays when that rune triggers, once per fire, the moment "
+      + "it fires: in the Shop, on the Ancient's own Start of Turn and End of Turn beats, and mid-fight. A delayed reward "
+      + "flashes when its trigger happens (Warden x Fortune flashes at each Ward break; the Gold lands next turn as normal "
+      + "Gold). The flash marks the trigger; the hero power tendril still shows any stats the Ancient gives. Passive "
+      + "modifiers (prices, cadences, shapes of the hero power's own use) and the hero power's own click do not flash.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-17', quote: "this should play the same animation that runes do when they trigger in combat or in recruit so that the player knows it triggered." },
+      { kind: 'code', ref: 'feat/ancient-trigger-procs: packages/sim/src/ancients.ts (procAncient, ancientSotSource); packages/core/src/combat/simulate.ts (ANCIENT_PROC_FLAG, ancientProc); packages/sim/src/ancientProcs.ts (isAncientProcFlag aliases); packages/ui/src/ancientProcFx.ts (the runeTriggered burst on the power button); packages/ui/src/Recruit.tsx (Start of Turn / End of Turn beats)' },
+    ],
+    currentBehaviour: "LIVE from 2026-11-17 (feat/ancient-trigger-procs) for every event-fired pairing of every hero Ancients "
+      + "reach (191 pairing x phase rows, `ANCIENT_PROC_PHASES` in packages/sim/src/ancientProcs.testkit.ts), the Duos heroes "
+      + "(Priestess, Magician, Cindy) included since Ancients reached Duos (#2758; feat/ancient-procs-duos). Not covered: Cindy x "
+      + "Bonds' Link mirror (a stat link on both teammates' runs; the mirrored gain itself shows). Like the rune "
+      + "burst it plays on the player's own button only; a foe's Ancient pulses its marker in the log but shows no burst. "
+      + "A combat proc is its own short beat (the rune trigger's hold).",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientProcs.test.ts', 'packages/ui/src/ancientProcFx.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-FX-TRIGGER-STOCK-01',
+    title: "A trigger shows its own effect; the medallion pulse is gone",
+    statement:
+      "The medallion's trigger pulse (the glow flash and expanding ring, in every colour: gold, Rally yellow, Watcher "
+      + "light blue, crit red, and the progress glow) is not drawn anywhere in the game. When a minion's trigger fires it "
+      + "shows the effect that trigger has (the card's own, or the stock effect for that kind of trigger) and nothing on "
+      + "the medallion otherwise. A card's own effect outranks the stock one. A trigger effect that plays on its own card "
+      + "in combat rides that card, and the part of it the effect is anchored to, for as long as it plays. The trigger's "
+      + "sound is unchanged.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-19', quote: "what is this medallion pulse called? and can you find every single card that it is currently tied to? i want to start creating effects to replace it" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-19', quote: "yes, wire them and tell me what i should save each as in the workbench" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-19', quote: "i also see avenge emitting that same old pulse effect, i want this pulse effect removed entirely from the game at this point" },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-19', quote: "the medallion effect is not coming from the medallion when crownveins rally goes off. can we made sure it stays tracking to the medallion?" },
+      { kind: 'code', ref: 'fx/trigger-pulse-replacements: packages/ui/src/choreo/stockTriggerFx.ts (STOCK_TRIGGER_DEFS, triggerFxFor); packages/ui/src/choreo/channels/triggerPulse.ts (triggerPulseScan); packages/ui/src/Card.tsx + styles.css (the .cgem pulse classes and their CSS removed); packages/ui/src/fx/playDef.ts (trackUnits); packages/ui/src/choreo/score.ts (playCardMechanic, deathFx plays the Echo slot); packages/ui/src/Recruit.tsx (the End of Turn beat)' },
+    ],
+    currentBehaviour: "LIVE from 2026-11-19. The pulse's CSS and the classes that drew it are deleted. Start of Combat, "
+      + "Avenge, End of Turn and Rally play the owner's 'medallion' def as their stock effect. Echo and Watcher have a stock "
+      + "slot by def name (echo-stock, watcher-stock) with nothing saved, so an Echo shows nothing on its medallion and a "
+      + "Watcher shows only its card-frame bloom. Also left with no medallion cue: Karwind's crit, a Rise or Rebirth "
+      + "firing, a cadence card's progress tick, Start of Turn, a granted Rally or Echo, and any other combat effect with "
+      + "no bound def. PARTIAL: the state that used to feed the pulse (the per-beat scan's pulse list, the rally and "
+      + "watcher nonces, the shop's pulse sets) is still computed and now unused, and the enforcement refs pin the stock "
+      + "resolver and the scan, not the absence of the CSS.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/choreo/stockTriggerFx.test.ts', 'packages/ui/src/choreo/channels/triggerPulse.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-FX-ANCIENT-TENDRIL-02',
+    title: "Each Ancient's stat grant plays that Ancient's own tendril once one is authored",
+    statement:
+      "Every stat grant an Ancient makes plays that Ancient's own tendril effect (one per Ancient: Death, Fortune, War, "
+      + "Genesis, Time, Bonds), in the Shop, at Start of Turn, at End of Turn and in combat, wherever the pairing starts it "
+      + "(the hero power button, or the minion that set it off). An Ancient with no tendril of its own yet plays the generic "
+      + "buff tendril, exactly as before. Where the tendril starts is unchanged. When one grant buffs several minions, each "
+      + "Ancient's tendril can cascade one minion after another (set per effect), and each minion's stats land when its own "
+      + "tendril arrives.",
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-21', quote: "Let's start a project where I'm going to create bespoke tendril effects for each of the 6 ancients when they trigger a combat or shop effect." },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-21 (question card)', quote: 'Minion-origin grants: "Yes, bespoke"; until authored: "Generic gold trail".' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-21', quote: 'is it possible to stagger the effect for certain ancients? ... Yes, wire it' },
+      { kind: 'code', ref: 'feat/ancient-tendril-fx: packages/ui/src/fx/ancientTendrils.ts (ancient-tendril-<id> lookup, label to Ancient); packages/ui/src/buffFxRender.ts (fireBuffFx ancient); packages/sim/src/recruit.ts + ancients.ts (BuffFxEvent.ancient on hero-power and trigger-origin Shop records); packages/ui/src/choreo/channels/buffCast.ts (BuffCast.label)' },
+    ],
+    currentBehaviour: "From 2026-11-21 (feat/ancient-tendril-fx): the routing is wired and all six Ancients have their own "
+      + "tendril (ancient-tendril-<death|fortune|war|genesis|time|bonds>, each with a launch and a hit sound). Covered: Shop hero-power and minion-origin records, Start and End of "
+      + "Turn hero beats labelled with an Ancient's name, and combat grants labelled with an Ancient's name or power name. "
+      + "A power-name label ('Aegis' is Warden x Bonds and Warden x Time) resolves through the side's picked Ancient, known "
+      + "for the player only: a foe's ambiguous 'Aegis' grant plays the generic trail. Self-buff pairings (Drakko x Bonds) "
+      + "draw no tendril. In combat a saved Ancient tendril outranks the triggering minion's own buff effect. Stagger: an "
+      + "Ancient's tendrils fired within 120 ms of each other are one burst (fireBuffFx's ancientBurstIndex, per Ancient); "
+      + "recipient k plays with playDef index k, so each layer's workbench Stagger delays it by Stagger x k, and the "
+      + "returned landing time adds the landing layer's Stagger x k. Sound layers do not stagger, and the no-stacking "
+      + "rule still lets only the first tendril of a burst sound.",
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancientTendrilDefs.test.ts', 'packages/ui/src/ancientTendrilReadiness.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  // ── Cascades, 2026-11-29: the Quest complete and evolve moments, and "after ... attacks" ──
+  {
+    id: "R-FX-MINIONQUEST-01",
+    title: "Quest complete and evolve play as their own moments, in the Shop and in a fight",
+    statement: "When a Quest completes, an exclamation point pops in on the minion's top rim, holds a beat, and bursts into sparks and dust, and only when that has fully played does its reward appear: a Discover opens, a card enters the hand, the Shop's numbers or the Gold pill move, or the evolve begins. When a minion evolves, the card itself shakes, lifts, flips over, flips back as the new card with sparks and a ring going out, and lands; the swap happens while the card is edge-on. The keywords the new form adds (its Ward, Taunt, Flurry, Cleave and the rest) appear only when it lands, never before the swap or at it; until the swap the card shows its old form with its old keywords, and its stats change with the face. In a fight each is its own beat, in order: the event that finished the Quest, the Quest complete beat, then the evolve beat, and nothing else resolves while the card is flipping. An evolve earned at End of Turn plays on the Shop board before the fight starts. A minion that dies as it completes plays none. Normal, accelerated and skipped playback reach the same final state as the raw log, and a skip leaves nothing scheduled. The Shop and the fight read one table of times. Tara's ascension and Spirit Pup's transform are untouched.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (after the first look, which he rated 1/10)", quote: "Quest complete should have an exclamation point show up and burst with like sparks and dust. Evolution should be a shake, card lift, card flip and when it flips back over it's the new card with pixi sparks and a ring emanating then it lands back down. This will need its own combat beat as well." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "For quest rewards, I want the quest animation to go off first fully, then a discover or whatever would happen after" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (rapid play)", quote: "can you clean that up and make sure in combat and in recruit that it stays with the minion and completes cleanly?" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "for vault lord (and others) when a minion evolves, dont grant it the ward etc until the new minion plops down. he gained it before the animation played." },
+      { kind: "code", ref: "packages/ui/src/questFx/questRewardHold.ts (what the Shop holds back, and until when); packages/ui/src/sotBeats.ts planSotBeats (a Quest beat's lead); packages/ui/src/choreo/questBeats.ts; packages/ui/src/choreo/replayOrder.ts; packages/ui/src/choreo/clock.ts questHoldMs; packages/ui/src/questFxConfig.ts QUEST_FX; packages/ui/src/questFx.ts (playEvolve onLand at EVOLVE_AT.land); packages/ui/src/questFx/evolveHold.ts (combat: the face at the edge, the added keywords at the landing); packages/ui/src/Recruit.tsx (RunState.minionQuestFx; QuestStamp.evolveKw, eotEvolveAloft); packages/ui/src/fx/defs/minion-quest-complete.json, minion-evolve-gather.json, minion-evolve.json" },
+    ],
+    currentBehaviour: "PARTIAL, rebuilt 2026-11-30 to the owner's description (Cascades, not live); the owner has not yet approved the rebuilt look. From 2026-11-30 (round 6) every reward waits for the Quest complete beat to end (packages/ui/src/questFx/questRewardHold.ts, sotBeats.ts planSotBeats). Known gaps: a Reward paid at the start of the next Shop is wired to that minion's Start of Turn beat but that path was never watched live (tests only); skip and accelerated playback are covered by tests only; round 8 (2026-11-30): the effects follow their minion, end cleanly when it leaves, run independently when several overlap (one live Shop entry per stamp), are exempt from rapid-input shortening, and never stop a sound they started (questFx/questFxFollow.test.ts); the first evolve of a session measured one long frame at the swap (18 ms at 1920x1080) with no script in it, and an unexplained 33 to 49 ms frame appeared in about one combat capture in four, not tied to these effects and not ruled out. 2026-11-30 (owner report, Vault Lord): the new form's keywords used to show before the animation (Shop: on the commit, before the Quest complete; combat, either side: on the evolve beat's first frame, on the old face; End of Turn: at the swap); they now appear on the landing frame in every path (engine unchanged; questFx/evolveKeywords.test.tsx). Fixed on the way: effects once failed to draw for a whole session when a def was read before the Pixi primitives had loaded (packages/ui/src/fx/playDef.ts).",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/questBeats.test.ts", "packages/ui/src/questTally.test.tsx", "packages/ui/src/questFx/questRewardHold.test.ts", "packages/ui/src/questFx/questFxFollow.test.ts", "packages/ui/src/questFx/evolveKeywords.test.tsx"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: "R-AFTER-SWING-01",
+    title: "\"After ... attacks\" waits for the swing to finish",
+    statement: "An effect worded \"After a friendly Beast attacks\" or \"After this attacks\" lands once the attack that raised it has fully resolved (its damage, the deaths and what they set off), as its own step. So the attacker swings at its old Attack. Each swing of a Flurry settles its own. A minion that died attacking still attacked; an effect whose owner is dead pays nothing. In the Shop a Rally firing counts as that minion's attack.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_bloodmoon", quote: "After a friendly **Beast** attacks, give your **Beasts** **+4/+6**." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the after-the-swing queue, drained when a swing has resolved); packages/core/src/effects/cascadesBeasts.ts" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: a Shop Rally counts as an attack, and the buff reaches the Beasts alive at that moment only.",
+    contentIds: ["b2_bloodmoon"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-HANDSUMMON-BEAT-01",
+    title: "A minion summoned from the hand is its own combat beat, after the death and the return that caused it",
+    statement: "In combat, a minion summoned out of the hand on a death (Griff, Tide Caller and Dreaming Deep) is its own beat, credited to the hand card. It plays after everything that caused it has shown: the death, the dying minion's Echo, then its Rise or Rebirth return. The clock waits a short lead before it, then holds the whole effect (the hand card lifts, the light travels, the minion forms and settles) before the next swing; nothing else resolves in that window. Two hand summons in one death step are two beats, in order. Skipped and accelerated playback reach the same board.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers" },
+      { kind: "code", ref: "packages/ui/src/choreo/kinds.ts (a summon carrying fromHandUid compiles to the handSummon kind); packages/ui/src/choreo/clock.ts handSummonShownMs; packages/ui/src/handSummonConfig.ts HAND_SUMMON_LEAD_MS, handSummonBeatMs" },
+    ],
+    currentBehaviour: "Built 2026-11-30. No live set reaches it (Set 2 has no hand-summon card); the owner has not yet seen it. A Shop hand summon has no combat beat: it plays on the commit that made it. The Rally summon of Seedling Spirit is absorbed into the wind-up of its swing (it never leads a moment), so it stays part of that swing.",
+    contentIds: ["b2_griff", "sp3_dreamtide"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreo/handSummonBeat.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: "R-COMBAT-ENTER-ONCE-01",
+    title: "A minion summoned mid-fight enters once: the opening arrival never replays on it",
+    statement: "The foe board's arrival bounce plays only at the opening of a fight, under the curtain. A minion summoned during the fight (any source, either side) enters with its summon and nothing else; when its summon beat ends it stays exactly where it landed.",
+    domain: "ordering",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (critic review of the hand-summon round 4, relayed)", quote: "the summon from hand animation is a 6/10, please clean it up and make it a AAA experience" },
+      { kind: "code", ref: "packages/ui/src/styles.css (the enemyarrive rule, scoped to :not(.fighting))" },
+    ],
+    currentBehaviour: "Fixed 2026-11-30. Before, every foe summoned mid-fight replayed the opening arrival when its summon beat ended (it sank to nothing, jumped 64 px and bounced back in), so an enemy Griff looked summoned twice.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/enemyArriveOnce.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-GANGPLANK-LANDHO-01',
+    title: 'Gangplank\'s buff is Land Ho: light from his spyglass finds the Dwarf, and the card goes white hot on the hit',
+    statement:
+      'Each time Gangplank buffs a Dwarf, a wink of light shows on his spyglass, a pool of gold light slides along the row to that Dwarf, '
+      + 'and a lens closes on the card\'s rim. On the hit the whole card goes white hot for a moment, with no sparks or star on its art, '
+      + 'while two rings, a crown of shards and a few flecks push out across the table from under it. The rings, arcs and shards are '
+      + 'drawn under the cards, so no stat badge is covered. The number changes on the hit. It plays in place of the stock Dwarf tendril, '
+      + 'once per Dwarf buffed, in the Shop, at Start of Turn, at End of Turn and in combat, the same on both sides, and it is gone '
+      + 'within about a second. Both ends ride their cards, so it stays on them as they move. It has a sound for the light and one on the hit, and several Dwarves buffed at once ring once. With no other Dwarf to buff, nothing plays.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, on the Gangplank concept sheet', quote: 'land ho is the best. can you add a bit more oomph to the landing?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, same message', quote: 'i dont like the inner sparks. id rather the subject light up like white hot for a moment' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-17, picking from the five Land Ho variations', quote: 'lets do A in dwarf gold' },
+      { kind: 'code', ref: 'packages/ui/src/fx/landHoDraw.ts; packages/ui/src/fx/primitives/landHo.ts; packages/ui/src/fx/defs/gangplank-land-ho.json; packages/ui/src/choreo/bindings.ts (inShop, shopSourceBuffDefFor); packages/ui/src/buffFxRender.ts (fireBuffFx)' },
+    ],
+    contentIds: ['dw_gangplank'],
+    currentBehaviour:
+      'From 2026-12-17 (feat/gangplank-land-ho). PARTIAL: the drawing, the binding, the Shop swap and the Shop number hold are pinned by the test. '
+      + 'Combat uses the route every source card\'s own buff effect already takes (fireBuffCasts), which the test does not drive, and the owner has not yet '
+      + 'watched combat in the game. Its sweep sound is the stock gold buff trail\'s and its hit is the Ancient of Fortune hit clip. Gilded Gangplank plays the same effect.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/landHo.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-MILESTONE-LOCKIN-01',
+    title: 'A stat milestone is Lock In: the medallion lifts off, turns over, its new parts lock on, and it slaps back down',
+    statement:
+      'When the Attack or Health number a player sees reaches a milestone, that medallion lifts off its minion, turns over once to the bare new ring, '
+      + 'the new version\'s own parts fly in and lock on, and it slaps back into its seat at its own size with one quick bounce, and from the slap on it looks exactly like the resting badge (glow included), so nothing changes when the effect ends, all in under a second and in that medallion\'s own colour. '
+      + 'It happens in the Shop, in hand and in combat, on both sides, at the fight\'s speed. The badge keeps its old frame until then. A jump over several '
+      + 'milestones plays once, for the highest. A milestone plays the first time a minion reaches it, not again when it is knocked down and buffed back. '
+      + 'The medallion stays on its card as the card moves, also when the player picks the minion up, plays it or puts it down mid-effect; if the minion is sold or destroyed, the medallion goes with it. Its light stays behind it, so its number is always readable. Several at once ripple left to right, lift less, and share one sound. '
+      + 'Nothing plays when a card arrives already past a milestone.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, asking for the effect', quote: 'floating up and off the minion for a sec and spinning like a coin as they go \'DUNNN\' and appear as the new version and slap back down' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking from the five concepts', quote: 'C - lock in, own color' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'theres still a slight visual change in colors and whatnot from the animation to the resting version ... maybe we can apply the glow the moment the madallion slams down then?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build (the medallion landed at 72% size)', quote: 'can we have it smoothly bounce back to the right size quicker?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the build', quote: 'confirming that the medallions will track the unit as it moves ... as units can be put on board or sold during the timing of this animation' },
+      { kind: 'code', ref: 'packages/ui/src/fx/milestoneCoin.ts; packages/ui/src/fx/lockInPose.ts; packages/ui/src/fx/lockInDraw.ts; packages/ui/src/Card.tsx (useWornMilestone); packages/ui/src/fx/defs/milestone-lock-in.json' },
+    ],
+    currentBehaviour:
+      'From 2026-12-18 (feat/milestone-lock-in). Before, the frame swapped the moment the stat changed and one burst played at the badge, in the Shop and in hand only. '
+      + 'Playing in combat and only the first time are the builder\'s calls: both were stated to the owner, who has not yet seen them in the game. "First time" lasts while the card stays on that screen. '
+      + 'The sounds are the rune arrival clip on the lock and the Ancient of Fortune hit clip on the slap.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-18' },
   },
 ];

@@ -108,15 +108,15 @@ describe('2026-10-07 rune numbers', () => {
     expect(t7(turn(legacy))).toBe(1);
   });
 
-  it('the Runic Hoard gives 3 random Dragons +3/+4 per spell cast, read off the reward', () => {
-    expect(rune('rune_runic_hoard').reward).toMatchObject({ kind: 'runeRunicHoard', attack: 3, health: 4 });
+  it('the Runic Hoard gives 3 random Dragons +3/+3 per Shop spell cast, read off the reward', () => {
+    expect(rune('rune_runic_hoard').reward).toMatchObject({ kind: 'runeRunicHoard', attack: 3, health: 3 }); // planner balance 2026-12-01 (was +3/+4)
     const s = recruit({
       runeRunicHoard: true, ownedRunes: ['rune_runic_hoard'],
       board: [body('karwind', 'k')], hand: [{ uid: 'p', cardId: 'emberpouch', tribe: 'neutral', attack: 0, health: 1, keywords: [], golden: false }],
     });
     const before = s.board[0]!;
     const after = (reduce(s, { type: 'play', uid: 'p' }) as RunState).board.find((c) => c.uid === 'k')!;
-    expect([after.attack - before.attack, after.health - before.health]).toEqual([3, 4]);
+    expect([after.attack - before.attack, after.health - before.health]).toEqual([3, 3]);
   });
 });
 
@@ -159,7 +159,7 @@ describe('2026-10-07 Set 3 changes', () => {
 });
 
 describe('2026-10-07 Set 2 minions', () => {
-  it('Flo Rida: +5/+5 to the summoned Beast, improving +5/+5 each time (5, 10, 15)', () => {
+  it('Flo Rida (Vicious): +3/+4 to the summoned Beast since 2026-11-29, improving by the same each time (Attack 3, 6, 9)', () => {
     // Three DIFFERENT vanilla Beasts (three copies of one card would triple).
     const ids = ['stray', 'pup', 'b2_trexbaby'];
     let s = recruit({ board: [body('b2_florida', 'flo')], hand: ids.map((id, i) => body(id, `b${i}`)) });
@@ -170,10 +170,10 @@ describe('2026-10-07 Set 2 minions', () => {
       gains.push(c.attack - CARD_INDEX[id]!.attack);
     });
     expect(CARD_INDEX['stray']!.tribe).toBe('beast');
-    expect(gains).toEqual([5, 10, 15]);
+    expect(gains).toEqual([3, 6, 9]);
   });
 
-  it('Beardsley: +2/+1 improving +1/+1 each Beast, and no Ward (base re-pinned 2026-11-06)', () => {
+  it('Beardsley: +2/+1 improving +2/+1 each Beast, and no Ward (step re-pinned 2026-11-18)', () => {
     expect(CARD_INDEX['b2_beardsley']!.keywords).toEqual([]);
     let s = recruit({ board: [body('b2_beardsley', 'bd')], hand: [body('stray', 'b1'), body('stray', 'b2')] });
     const base = CARD_INDEX['stray']!;
@@ -183,7 +183,7 @@ describe('2026-10-07 Set 2 minions', () => {
       const c = s.board.find((x) => x.uid === uid)!;
       gains.push([c.attack - base.attack, c.health - base.health]);
     }
-    expect(gains).toEqual([[2, 1], [3, 2]]);
+    expect(gains).toEqual([[2, 1], [4, 2]]);
   });
 
   it('Wolvie: Echo gives a friendly Beast Rise with no empty buff; gilded gives 2 Beasts Rise', () => {

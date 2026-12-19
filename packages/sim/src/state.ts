@@ -5,7 +5,8 @@ import type { RankMedal } from './rank';
 import type { RankAtStart } from './rankAtStart';
 import type { HeroReroll } from './heroReroll';
 import { makeRng } from '@game/core';
-import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
+import type { DisplayTally } from './displayTally';
+import type { BoardMinion, BounceKind, CombatConfig, CombatOutcome, CombatResult, CombatSideState, EffectDef, Keyword, MinionQuestReward, QuestObjectiveEvent, Rng, RubyRider, Tribe } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, LEGACY_CARD_IDS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { CONFIG, HENCHMEN_ARCHIVED, activeRift, riftBonusArmor, type RiftId } from './config';
 import { DEFAULT_HERO_ID, getHero, powerDiscoverPool, type PowerLatch } from './heroes';
@@ -35,12 +36,22 @@ export interface ShopCard {
   /** ANCIENT OF DEATH × Frantic Frank: this Clearance offer is on the "first one bought is free" price (cost 0). The
    *  first buy from the set re-prices the rest back to 2 Gold and clears the flag. */
   clearanceFree?: boolean;
+  /** ANCIENTS × Pete: this offer is a Contrabanana minion (the upgraded right-most offer). Set only on a run with
+   *  Ancients on; read at the buy (Fortune's free Refresh). */
+  banana?: boolean;
   /** Spell Cart (owner 2026-11-06): this spell offer came from a cast Cart and costs 1 less. Buying one clears the mark
    *  from the whole row, so only the first buy pays the cut. A refresh replaces the offers, and the mark with them. */
   cartCut?: boolean;
-  /** ANCIENT OF FORTUNE × Darah: this HELD offer is a minion Swap sent to the Shop, and it buys back for 0 Gold
-   *  (`heldOfferPrice`). Read only while that pairing is live. */
+  /** ANCIENT OF FORTUNE × Darah: this HELD offer is a minion Swap sent to the Shop, and it buys back from the pairing's set
+   *  price (2 Gold since owner 2026-11-19, was 0) as its base, before the rule-based discounts (`offerBuyPrice`,
+   *  R-SWAP-BUY-01). Read only while that pairing is live. */
   swapFree?: boolean;
+  /** ANCIENTS × Membrance: this offer was made by Memory (a "Memory minion"). Set only on a run with Ancients on; read
+   *  when it is bought (Genesis' first-buy copy). */
+  memory?: boolean;
+  /** QUEST (`goal.ownType`, Triple Seeker; Cascades): the type this offer rolled when it showed up in the Shop
+   *  (`syncMinionQuestTypes`). Printed on the Shop card and carried onto the bought minion's `minionQuestTribe`. */
+  minionQuestTribe?: Tribe;
   /** Buffs applied to this offer while it's in the tavern (e.g. the hero power targeting
    *  a shop minion) — baked into the minion's stats/keywords when it's bought. */
   atk?: number;
@@ -90,6 +101,10 @@ export interface ShopCard {
    *  turn" count per instance. Carried onto the body when it is bought (one first-spell per instance per turn,
    *  wherever it sits) and cleared at Start of Turn with the board's counters. Absent = 0. */
   spellsOnThisTurn?: number;
+  /** END OF QUARTER (Set 2 rune, owner 2026-11-13): Gold off this card's price (one per copy whose 30% roll hit), and how
+   *  many copies have already rolled for it, so a card rolls once per copy and never re-rolls while it stays in the Shop. */
+  quarterCut?: number;
+  quarterRolls?: number;
   /** The offer's twin of `BoardCard.namedSpreadUsedThisTurn` (Crash Course's "first Star Crash on this each turn"). */
   namedSpreadUsedThisTurn?: boolean;
 }
@@ -131,6 +146,11 @@ export interface BoardCard {
    *  reload re-finds the card by it when the server says it was passed on again (the restored run gives it a fresh uid).
    *  Absent on every card that was never passed. */
   passKey?: string;
+  /** CINDY × ANCIENT OF BONDS (Duos only, owner 2026-11-14, R-ANCCINDY-06): this card is one of a LINKED pair, the
+   *  minion Cindy's teammate bought and the Gilded copy Golden Gratitude sent her. `id` names the link on BOTH runs
+   *  (the copy's uid on the teammate's run); `a` / `h` / `g` are the stats and Gilded flag last mirrored (the baseline
+   *  `duosLinkSync` measures a gain against, so a mirrored gain is never sent back). See `duosLinks.ts`. */
+  duosLink?: { id: string; a: number; h: number; g?: true };
   tribe: Tribe;
   attack: number;
   health: number;
@@ -310,6 +330,9 @@ export interface BoardCard {
   buyTick?: number;
   /** Set 2 — cumulative cards-PLAYED tally for this instance (Mountainbond), the twin of `buyTick`. */
   playTick?: number;
+  /** Golden Bell / Gilded Wings (Set 2 Epic runes, 2026-11-23): this Gilded copy gives NO Triple Reward when played
+   *  (`grantGildedPlayRewards` skips it). Stamped on the granted instance only, never on the shared CardDef. */
+  noTripleReward?: boolean;
   /** Set 2 — Ruby Broker: Rubies played on THIS minion this turn (its per-turn Gold cap). Reset each wave. */
   rubyRecvTick?: number;
   /** End-of-Turn tick counter for cadence effects (Frontdrake: every 3 turns, get a Dragon). Advances
@@ -395,6 +418,21 @@ export interface BoardCard {
   /** Tara: accumulated stat-grants across combats (from `CombatResult.playerAscendCount`). At the card's
    *  `ascendAt` threshold it ascends to `ascendInto` in settleCombat, keeping its stats. */
   ascendProgress?: number;
+  /** QUEST, THE MINION KEYWORD (`CardDef.quest`; nothing to do with `activeQuests`). This copy's progress toward its
+   *  goal. It counts only while `minionQuestOwner === uid` (see there) and the Quest is not done. */
+  minionQuestProgress?: number;
+  /** QUEST: this copy's Quest has paid. It never pays again (a Gilded combine keeps the mark). */
+  minionQuestDone?: boolean;
+  /** QUEST (`turns`, "survive a turn"): this minion died in the last combat, so the coming Start of Turn does not
+   *  count for it. Set by the combat settle, cleared at every Start of Turn (`tickMinionQuestTurns`). */
+  minionQuestDied?: true;
+  /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (carried from its Shop offer on a buy;
+   *  rolled on reaching the hand or board otherwise). `syncMinionQuestTypes`. */
+  minionQuestTribe?: Tribe;
+  /** QUEST: the uid of the instance this progress belongs to, stamped when the minion enters the board
+   *  (`syncMinionQuests`) or is made by a triple. A COPY of the card has another uid, so it does not count on the
+   *  original's progress: it starts its own Quest at 0 at the next action boundary. */
+  minionQuestOwner?: string;
 }
 
 export type Phase = 'recruit' | 'combat' | 'gameover' | 'victory';
@@ -495,7 +533,7 @@ export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
 
 export type DiscoverSpec =
   | { kind: 'spell'; extraCasts?: number; duos?: DiscoverDuos } // `extraCasts` (Rune of the Astral Draft): the pick is stamped to cast that many more times
-  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
+  | { kind: 'minion'; duos?: DiscoverDuos; tier: number; exactTier?: number; filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; tribe?: Tribe; tribes?: Tribe[]; exclude?: string; topTierFirst?: boolean; lockTier?: number; lockGold?: number; golden?: boolean; maxTier?: number; /** With `maxTier`: a tier RANGE, whatever the Shop tier (Pack Mother's "Tier 5 or 6"). */ minTier?: number; lockWave?: number; borrowed?: boolean; setStats?: { attack: number; health: number }; ancientTag?: DiscoverAncientTag }
   // A Discover from an EXPLICIT card-id pool (Rune of the Second Path's Greater-Quest reward minions; Rival's Reflection).
   // `spells` (Re-Pete x Ancient of Fortune, owner 2026-10-02: "Offer spells too"): spells in `ids` are offered too.
   // `lockWave`: the pick is locked in hand until that wave (Hourglass Reserve's `lockedUntilWave`).
@@ -506,7 +544,7 @@ export type DiscoverSpec =
 export type DiscoverDuos = 'rest' | 'pass' | 'copy';
 /** ANCIENTS: where a Discover came from, for the pairings that treat its pick specially (`AncientDiscoverTag`). Only set
  *  on an Ancients run. */
-export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis';
+export type DiscoverAncientTag = 'triple' | 'crown' | 'archive' | 'discoDeath' | 'discoGenesis' | 'kindnessGenesis' | 'soulkeeper';
 
 /** A quest the player has bought — its live objective progress + completion flag. Persists for the run
  *  (shown in the quest panel); one is bought per quest turn, so most heroes accumulate up to 2 (waves 5 & 11),
@@ -562,6 +600,9 @@ export interface BuffFxEvent {
   /** A HERO POWER's grant with no body to leave from (Ancient of Bonds × Hunch): the presentation streams the generic
    *  tendril from the hero-power button instead of descending sourceless. Absent for every other buff. */
   fromHeroPower?: true;
+  /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): set on its hero-power records and on a `trigger`-origin
+   *  grant's minion-sourced record, so the presentation plays that Ancient's own tendril. Display only. */
+  ancient?: AncientId;
   /** Set 4 — a HIT, not a buff: `damage` was dealt to the target by the source (a self-damaging Beast). The UI plays
    *  the owner's damage defs for it (a ribbon from the source when it hit another body, a burst on the source when it
    *  hit itself) instead of a tendril. `attack`/`health` are 0 on a hit record. Absent on every buff. */
@@ -661,6 +702,8 @@ export interface SotBeatFx {
   shopAdds?: string[];
   /** Board bodies turned golden this beat (Rune of the Pendant). */
   gilds?: string[];
+  /** Keywords board bodies GAINED this beat (R-FX-KEYWORD-ORIGIN-01): the UI sends each one's beam from the source. */
+  keywords?: { uid: string; keyword: Keyword }[];
   /** Gold gained this beat (Rune of the Treasure Map, a Commission). */
   gold?: number;
   /** Discovers (open or queued) this beat raised — the overlay opens after the last beat. */
@@ -697,6 +740,24 @@ export type CastFxSource =
   | { kind: 'minion'; uid: string; cardId: string }
   | { kind: 'rune'; id: string };
 export interface CastFx { source: CastFxSource; spellId: string; phase: 'recruit' | 'endOfTurn' }
+
+/**
+ * THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01, owner 2026-12-18): one record per EXTRA resolution of a spell the
+ * player sees cast again on the spot it just landed. Two producers: the player's own multiplied play (Yazzus, Nimbus,
+ * Spell Thesis: every resolution after the first, `castWithRuneRepeats`), and a "casts again on this" body
+ * (Mirrorwing, Crash Course: `recastOn`). One record per fire, so the count is told at the signal.
+ * `targetUid`: the board minion or Shop offer it landed on; absent = the spell has no target. `self`: the body it landed
+ * on is the one casting it again (Mirrorwing, Crash Course), so that body rings as it gives the spell back.
+ * NOT recorded: a repeat RUNE's share (it plays the rune-cast visual from its node), a cross-target spread (the
+ * bounce ribbon, `bounceFx`), Rubies and Gifts (their own cast sites). Presentation only; never read by the sim.
+ */
+export interface RecastFx { spellId: string; targetUid?: string; self?: true; phase: 'recruit' | 'endOfTurn' }
+
+/** Record one extra resolution on the per-action `recastFx` channel. */
+export function recordRecastFx(s: RunState, spellId: string, targetUid: string | undefined, phase: RecastFx['phase'], self = false): void {
+  s.recastFx = [...(s.recastFx ?? []), { spellId, ...(targetUid ? { targetUid } : {}), ...(self ? { self: true as const } : {}), phase }];
+  s.recastFxSeq = (s.recastFxSeq ?? 0) + 1;
+}
 
 /** Record one rune-/minion-cast spell on the per-action `castFx` channel. */
 export function recordCastFx(s: RunState, source: CastFxSource, spellId: string, phase: CastFx['phase']): void {
@@ -736,7 +797,8 @@ export interface ShopBuffAllFx {
  *  and the UI reading the same way. */
 export type CiaSuit = 'hearts' | 'spades' | 'diamonds' | 'clubs' | 'ace';
 
-/** Cassen's three commissions. The delay is part of the identity — a longer wait buys a bigger payout. */
+/** Cassen's commissions (owner rework 2026-11-16): `spell` = Shed, `gold` = House, `discover` = Bridge, `citadel` = Castle,
+ *  `fortress` = Zeppelin (the Castle's form from Shop Tier 6). Historical ids: the art and old saves key off them. */
 export type CommissionKind = 'discover' | 'gold' | 'spell' | 'citadel' | 'fortress';
 /** An ACTIVE commission: what was picked and the wave it matures on. Only ever one at a time. */
 export interface Commission { kind: CommissionKind; dueWave: number; }
@@ -850,6 +912,9 @@ export interface HeroGrantRuneFootprint {
   fields: Record<string, HeroGrantDelta>;
 }
 
+/** ROSSLER's three faces (owner 2026-12-03): the turn-4 Choose One of his hero power. */
+export type RosslerFace = 'handsome' | 'intelligent' | 'charming';
+
 export interface RunState {
   seed: number;
   /** MEDAL RANK (2026-09-20): the run's stable RANKED identity — a client-minted UUID stamped on a rated
@@ -918,6 +983,9 @@ export interface RunState {
    *  `maxEmbers` bump — which the per-wave `Math.max(maxEmbers, min(cap, …))` re-levels to the cap when it's
    *  below it — this is added on top of the capped value every turn, so a below-cap grant stays permanent. */
   maxGoldBonus?: number;
+  /** How many times each `boardBuffImprove` Quest Reward has paid this run, by card id (Gilligan, owner 2026-12-15:
+   *  "every future Gilligan (or a reset Gilligan) will improve by 5/5 each time"). A Gilded payout counts 2. Absent = 0. */
+  questBuffImprove?: Record<string, number>;
   /** Total max-Gold Soulsman has earned this run (cumulative across combats) — surfaced on Soulsman's
    *  card as a "gained X Gold" metric. Absent on old saves = 0. */
   soulsmanGold?: number;
@@ -992,8 +1060,13 @@ export interface RunState {
   nextSpellBonus?: { attack: number; health: number };
   /** Gold spent during the CURRENT recruit turn (buys, rerolls, tier-ups, hero powers) — Patch Job scales off
    *  it (+3/+3 per 7 Gold). Accrued in `spendGold`, reset to 0 each turn in the wave-advance. Distinct from
-   *  the lifetime `goldSpent` career stat. */
+   *  the lifetime `goldSpent` career stat. REAL Gold: a mechanic that COUNTS Gold spent reads
+   *  `countedGoldSpentThisTurn` (goldSpent.ts) instead, which adds Big Spender's extra count. */
   goldSpentThisTurn?: number;
+  /** BIG SPENDER (owner 2026-11-17: "all spend mechanics should function in the same way"): the EXTRA Gold this turn's
+   *  spends counted for, on top of the real `goldSpentThisTurn` (x2 adds the spend once more, x3 twice). Only
+   *  `spendGold` writes it; reset with the per-turn tallies. Read through `countedGoldSpentThisTurn`, never alone. */
+  goldSpentExtraThisTurn?: number;
   /** Set 2 — Ales CAST this turn (Chef Gary Toast scales off it). Reset with the other per-turn tallies. */
   alesCastThisTurn?: number;
   /** Set 2 — cards PLAYED this run, cumulative. Mountainbond's "after you play 8 cards" is a running total, not
@@ -1032,6 +1105,13 @@ export interface RunState {
   spellsCast: number;
   /** Spells cast this turn (reset each wave) — scales Spirit Worgen's per-summon buff. */
   spellsThisTurn: number;
+  /** SHOP spells cast this turn (R-SHOPSPELL-01: the set's Shop-spell pool, Ales included; never a Ruby, a Clue or
+   *  other Gift, or a token spell), reset each wave. Cinderchef's Rally reads it (owner 2026-11-15). Absent = 0. */
+  shopSpellsThisTurn?: number;
+  /** Shop spells BOUGHT on `wave` (both buy paths, ticked by `applySpellBought`; a Ruby never counts). Read through
+   *  `shopSpellsBoughtThisTurn`: a new wave reads 0 with no reset, and an old save (absent) reads 0. THE one "first Shop
+   *  spell you buy each turn" count: Scrollz's discount and Emissary x Fortune's free spell both read it. */
+  shopSpellBuys?: { wave: number; n: number };
   /** Set 2 — the run's Ruby STRENGTH: the extra Attack/Health every NEW Ruby is minted with, on top of the
    *  base 1/1 (raised by "Your Rubies gain +X"; future Rubies only, never retroactive). Absent = base 1/1. */
   rubyBonus?: { attack: number; health: number };
@@ -1093,6 +1173,8 @@ export interface RunState {
     grantRandomWhisper?: number;
     /** Last Call (Set 3 Dwarf rune, 2026-10-23): a trip arms `lastCallArmed` (the next Ale cast from hand casts twice). */
     armAleRepeat?: boolean;
+    /** Rune of the Whelps (owner 2026-12-11): a `shout` meter never counts a Shout fired by one of these card ids. */
+    exceptShoutsFrom?: string[];
     grantGoldNextTurn?: number; resetEachTurn?: boolean;
     grantSpell?: number; grantAle?: number; grantRuby?: number;
     /** Rune of the Deep Feast: exact card ids handed over when the meter trips. */
@@ -1101,6 +1183,10 @@ export interface RunState {
     castStatSpell?: number;
     /** Rune of Gemspam: play a Ruby on EVERY friendly minion when the meter trips. */
     rubyAll?: boolean;
+    /** Golden Monkey: the card a trip swaps in for a random Shop minion. */
+    replaceShopWith?: string;
+    /** Gold for Grub: bites per trip (a random friendly Demon eats a random Shop minion). */
+    demonConsumeShop?: number;
     /** Balance 9/23 (rune reworks A) — see the `runeThreshold` reward: Gold paid now (the Gem Dividend), a Ruby
      *  improvement (Gemspam), one-of-these cards (Hoardcalling), a random tribe minion (the Dragon's Pantry),
      *  spells cast on the trip (the Spellmarket's Staff of Guel). */
@@ -1116,6 +1202,9 @@ export interface RunState {
     /** Bubble Crown: a ONE-SHOT threshold — `once` declares it, `spent` records that it has paid. */
     once?: boolean; spent?: boolean;
   }[];
+  /** Gold for Grub (Set 2 rune): set to 0 only while a Refresh pays its Gold, so the bites it earns wait for the new row
+   *  (`flushGrubBites`). Transient, never persisted past the action. */
+  grubBitesDeferred?: number;
   /** Rune of the Brokerage: Ruby Brokers ignore their per-turn cap. */
   runeBrokerage?: boolean;
   /** Rune of the Shared Table: each Ale cast buffs one friendly minion of every type. */
@@ -1138,7 +1227,7 @@ export interface RunState {
    *  not a flag, so Rune of Duplication genuinely grants a second pup — owner ruling 2026-08-06: "white wolf
    *  should give a second pup as if you had 2 mentors"). Legacy saves stored `true`; read defensively. */
   runeWhiteWolf?: boolean | number;
-  /** Rune of the Spellstone: a Ruby you cast also counts as a Shop-spell cast. */
+  /** Rune of the Spellstone: a Ruby you cast FROM HAND also counts as a Shop-spell cast (R-SPELLSTONE-01), and every Ruby gains the Shop-spell bonuses. */
   runeSpellstone?: boolean;
   /** Rune of Investment: Rubies minted per minion sold. */
   runeSellRubies?: number;
@@ -1189,12 +1278,18 @@ export interface RunState {
    *  `lastSpellCastId`, which is run-lifetime (Steward of Spells): Recaller's printed rule says "this turn",
    *  and reading the run-lifetime field made it copy LAST turn's spell on a turn where none was cast. */
   lastSpellThisTurnId?: string;
+  /** The FIRST SHOP spell (R-SHOPSPELL-01: never a Ruby, a Gift or a Clue) cast THIS TURN, reset each wave. Rossler's
+   *  Intelligent face copies it at End of Turn (owner 2026-12-03; "the first spell", owner 2026-12-06, was the last). */
+  firstShopSpellThisTurnId?: string;
   /** Player-side Deathrattles triggered across the whole run — Grim's buff scales with this. */
   deathrattlesTriggered: number;
   /** Triples (goldens) formed across the whole run — captured in board snapshots as opponent intel. */
   triplesMade: number;
-  /** Total Gold spent across the run (buys, rerolls, tier-ups, hero powers) — a career/post-run stat. */
+  /** Total Gold spent across the run (buys, rerolls, tier-ups, hero powers) — a career/post-run stat. REAL Gold:
+   *  a mechanic that counts the run's Gold spent reads `countedGoldSpent` (goldSpent.ts). */
   goldSpent: number;
+  /** BIG SPENDER: the run's EXTRA counted Gold on top of `goldSpent` (see `goldSpentExtraThisTurn`). */
+  goldSpentExtra?: number;
   /** Combat contribution across the run (see `contribution.ts`): per-card attack damage (→ MVP minion) and
    *  mechanic-trigger counts (→ most-triggered mechanic). Accumulated in `settleCombat`. */
   runDamage: Record<string, { name: string; damage: number }>;
@@ -1246,9 +1341,9 @@ export interface RunState {
   /** Squirl Scout's run-wide grant size: each Squirl Scout played raises it +3 (×2 golden). Its Battlecry
    *  gives a random friendly minion +this/+this once per Beast you own. Absent-safe (0). */
   squirlScoutBuff?: number;
-  /** Conductor's RUN-WIDE improvement (owner 2026-10-24): every trigger of any Conductor's Shout (a play, a shop
-   *  re-fire, a combat re-fire carried back at settle) adds +3 (× Rune of Mastery), and every Conductor's Shout
-   *  grants adjacent minions +(3+this)/+(3+this) — wherever that Conductor is when it is found. Absent-safe. */
+  /** Conductor's RUN-WIDE improvement: every Conductor PLAYED from hand adds +2 (× Rune of Mastery) after its own Shout
+   *  (owner 2026-12-05, R-CONDUCTOR-PER-PLAYED-01; until then every Shout trigger stepped it), and every Conductor's
+   *  Shout grants adjacent minions +(2+this)/+(2+this) (× 2 Gilded), wherever that Conductor is. Absent-safe. */
   conductorBuff?: number;
   /** Run-wide Magnetic/Attachment aura (Scrap Herald): your Magnetic minions get +magneticBuyAtk/+magneticBuyHp
    *  everywhere — baked in on creation, re-applied on Reborn/summon. The only tribe-style aura with a Health half. */
@@ -1427,14 +1522,36 @@ export interface RunState {
   heroGrantRune?: HeroGrantRuneFootprint;
   /** Juggler (Baldgecoin): minions bought toward the next Gold Pouch. Wraps at 3 rather than accumulating. */
   jugglerBuys?: number;
+  /** Magician (Magic Hat, Duos only; R-DUOS-MAGICIAN-01): Shop buys toward the hat, 0..3. Carries across turns and
+   *  stops at 3; the buy that fills the hat fires it and puts it back to 0. Read through `magicHatView` (magicHat.ts). */
+  magicHatBuys?: number;
+  /** Magician: the cards in the hat, each AS IT WAS BOUGHT (a clone taken at the buy; a Starform buy leaves none). The
+   *  fired hat copies one at random to the teammate and empties this. Carries across turns with `magicHatBuys`. */
+  magicHatCards?: BoardCard[];
+  /** Magician: copies the hat sent on turn `magicHatSentWave` (at most 2 a turn). A stamp from an earlier turn reads
+   *  0, so nothing has to reset at the turn flip. */
+  magicHatSent?: number;
+  magicHatSentWave?: number;
+  /** Cindy (Golden Gratitude, Duos only; R-DUOS-CINDY-01): absent = not used yet; `armed` = pressed, waiting for the
+   *  teammate's next minion buy (their run holds `duos.gratitude`); `paid` = the Gilded copy came. `cindyGratitudeCard`
+   *  is the card id that came (the spent text names it). Read through `gratitudeView` (goldenGratitude.ts). */
+  cindyGratitude?: 'armed' | 'paid';
+  cindyGratitudeCard?: string;
+  /** CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): the link ids this run's cards held at the last action boundary
+   *  (`duosLinkSync`), so a twin that LEFT the run (sold, destroyed, passed away) is noticed and the link ended on both
+   *  runs (`linkEnd`). Absent when the run holds no link. */
+  duosLinkIds?: string[];
+  /** …and the ids whose link ENDED (either twin left its run): a card still carrying one drops it, so it never re-links. */
+  duosLinkEnded?: string[];
   /** Flash: which end of next combat's kills he is claiming — armed in the shop, spent at settle. Absent when
    *  nothing is armed. Cleared on payout, so it never carries into a second fight. */
   flashPick?: 'first' | 'last';
   /** Cassen: the commission currently in flight, or absent when none is. Only ONE can be active at a time —
    *  the power is unusable while it runs, and the button wears that commission's art until it matures. */
   commission?: Commission;
-  /** Cassen: the commission taken LAST. Recorded for saves and replays only: since the owner's 2026-10-09 hero change
-   *  ("he just has the 3 options") the offer is always Discover / Gold / Spell, so nothing excludes it any more. */
+  /** Cassen: the commission STARTED last (the second slot's, under Ancient of Time, when it was the later one). The
+   *  owner's 2026-11-16 rework: "cassen cannot repeat the same commission in a row", so `commissionOffer` never offers
+   *  it (a Castle and a Zeppelin count as the same job). */
   lastCommission?: CommissionKind;
   /** The hero whose power this run WIELDS in place of its own. Two writers, one field:
    *  · MIMIC re-picks it every turn (the turn-start power Discover);
@@ -1452,7 +1569,11 @@ export interface RunState {
   /** A hero-power Discover is OPEN: hero ids whose powers are offered, and which pick this is. Modal — the
    *  reducer blocks every action but `pickPower` while set (same contract as `questOffer`). `void1` chains
    *  into a `void2` offer on pick; `mimic` re-opens every turn. */
-  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' };
+  powerOffer?: { heroIds: string[]; slot: 'mimic' | 'void1' | 'void2' | 'shifter' | 'rossler' };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): the face of "The Light" picked at the Start of
+   *  turn 4, kept for the rest of the run. Absent until the pick. His turn-4 Choose One rides `powerOffer` (slot
+   *  `rossler`), whose `heroIds` are then FACE ids (`rossler-handsome` …, see `rossler.ts`), not hero ids. */
+  rosslerFace?: RosslerFace;
   /** Hero ids whose ADOPTION reward has already been paid this run (`seedAdoptedPower`). Mimic re-picks every
    *  turn, and without this ledger re-adopting Brackus farmed a Tier-7 Discover per turn — the start-of-game
    *  reward is a once-per-run gift, not a faucet. */
@@ -1466,7 +1587,7 @@ export interface RunState {
   powerLatches?: Record<string, PowerLatch>;
   /** A power Discover WAITING behind another start-of-turn modal (quest offer / forge) — opened by
    *  `openNextStartOfTurnModal` when the queue drains, mirroring `pendingBasicForge`. */
-  pendingPowerOffer?: { slot: 'mimic' | 'void1' };  // 'shifter' is cast-driven, never queued at turn start
+  pendingPowerOffer?: { slot: 'mimic' | 'void1' | 'rossler' };  // 'shifter' is cast-driven, never queued at turn start
   /** The SECOND wielded power's per-turn charge (Void slot 1) — `heroReady`'s sibling, re-armed beside it on
    *  every wave advance. Slot 0 keeps the original fields so every existing power is untouched. */
   /**
@@ -1562,6 +1683,16 @@ export interface RunState {
   runeBorrowedFlame?: number;
   /** Rune of Spell Tempering's running meter: Whispers cast since the last payout (0-3), across turns, Shop and combat. */
   runeSpellTemperingTick?: number;
+  /** Rune of Sequencing (Set 2 Epic Dragon rune, 2026-11-14): the different spells cast since the last payout, in cast
+   *  order (0-2 ids). ONE sequence across turns, the Shop, End of Turn and combat (`advanceSequence` in core). */
+  runeSequence?: string[];
+  /** Wizened Gems (Set 2 + 3 Basic rune, 2026-11-23): Shop spells cast since the last payout (0-2). ONE running count
+   *  across turns, the Shop, End of Turn and combat (`advanceWizenedGems` in core). */
+  runeWizenedGemsTick?: number;
+  /** Cascades, Kobold Basic runes (2026-11-29): Ruby CARDS cast from hand since the last payout. Sleight of
+   *  Hand counts to 3 (0-2), Loose Change to 4 (0-3). Each carries across turns; Rubies are cast from hand in the Shop only. */
+  runeSleightOfHandTick?: number;
+  runeLooseChangeTick?: number;
   /** Rune of Clear Voices: the distinct Whisper ids cast from hand THIS turn (reset at turn setup). */
   clearVoicesIds?: string[];
   /** Rune of Clear Voices: paid this turn (its "Once per turn"; reset at turn setup). */
@@ -1574,10 +1705,23 @@ export interface RunState {
   soulFurnaceHp?: number;
   /** Rune of the Open Grave: spent for the turn once a Shop destroy was given Rise (reset at turn setup). */
   openGraveUsedThisTurn?: boolean;
+  // ── Set 3 new-concept runes, Undead (owner review 2026-11-23); engines in set3UndeadRunes.ts ──
+  /** Rune of Shallow Graves: spent for the turn once the first Undead bought was given Rise (reset at turn setup). */
+  shallowGravesUsedThisTurn?: boolean;
+  /** Rune of Requiem: Undead Aura rises it paid on this turn in the Shop (cap SET3_UNDEAD_RUNES.requiemPerTurn; the
+   *  rest of the turn's budget rides into combat as `requiemLeft`; reset at turn setup). */
+  requiemUsedThisTurn?: number;
+  /** Rune of Second Burial: board uids of the bodies that came back by a Shop Rise (`riseReturn`), so a later Shop death
+   *  of one "already Rose". Pruned to the current board as it grows. */
+  secondBurialRisen?: string[];
   /** Rune of the Gem Star: Rubies that fed the Starform this turn (cap 4, reset at turn setup). */
   gemStarThisTurn?: number;
+  /** Rune of the Haunted Hand (Set 3 hybrid, 2026-11-23): hand gains that raised the Undead Aura this turn (cap 5, reset at turn setup). */
+  hauntedHandThisTurn?: number;
   /** Rune of the Encore: spent for the turn once the first Reveler sale paid the hand (reset at turn setup). */
   encoreUsedThisTurn?: boolean;
+  /** Rune of the Welcome Party (Set 3, 2026-11-23): this turn's first-Spirit discount has been spent. Reset at the flip. */
+  welcomePartyUsedThisTurn?: boolean;
   /** Rune of the Encore: what the Reveler that is being sold RIGHT NOW paid the board (set by `revelerSell`, read and
    *  cleared by the sale's `fireOnMinionSold`). Transient within one sale. */
   lastRevelerPay?: { uid: string; attack: number; health: number };
@@ -1739,6 +1883,12 @@ export interface RunState {
   /** Bumps once per recorded cast — the UI keys the cast preview off this. Optional: a save from before the
    *  field existed restores without it (`?? 0` at every read). */
   castFxSeq?: number;
+  /** THE CAST-AGAIN CHANNEL (R-FX-MULTICAST-DROP-01): every EXTRA resolution of a spell cast again where it just
+   *  landed, in resolution order (see `RecastFx`). Presentation only; cleared per action at the top of `reduce`.
+   *  Optional and only ever written when a spell casts again, so a run with no multicast never carries it. */
+  recastFx?: RecastFx[];
+  /** Bumps once per recorded extra cast: the UI keys the drop off this (`?? 0` at every read). */
+  recastFxSeq?: number;
   /** Wolvie's borrowed Echo (`deathrattleBuffNextSummon`): buff the NEXT minion summoned in the shop of this
    *  tribe, then clear. One-shot; also cleared at End of Turn so it never leaks into the next shop. */
   pendingSummonBuff?: { tribe: Tribe; attack: number; health: number; source: string };
@@ -1818,7 +1968,7 @@ export interface RunState {
   /** Run-wide combat modifiers armed by completed quests (Blood Trail / Echoing Coop / Law of Teeth / The Old
    *  Hunt) — merged with the live Beast aura and threaded into `simulate()` each fight. `oldHunt` stores the
    *  per-Beast-attack aura step. Absent = none armed. */
-  questFlags?: { bloodTrail?: boolean; echoingCoop?: boolean; lawOfTeeth?: boolean; oldHunt?: number; deepHunger?: boolean; contractRewrite?: boolean; doubleLeftmostAttack?: boolean; feedingLine?: boolean; umbralEnergy?: boolean; emptyGraves?: boolean; crateringMissive?: boolean; passingSpears?: boolean; assemblyLine?: number; runeWarding?: boolean; runeFury?: boolean; runeSlaying?: boolean; runeForthcoming?: boolean; runeRallying?: boolean; runeRisingGraves?: boolean; runeBroodpit?: boolean; runeSpearline?: boolean; runeAppraisal?: boolean; runeSoulTaxes?: boolean; runeFirstClaws?: boolean; runePackcraft?: boolean; runeInheritance?: boolean; runeSalvage?: boolean; runeTwilight?: boolean; runeWarden?: boolean; runeRebirth?: boolean; runeAftershocks?: boolean; runeEngraving?: boolean; runeUnderdog?: boolean; runeGemGolem?: boolean; runeChef?: boolean; runeCarrionCoin?: number; runeFiveBanners?: boolean; runeCenterline?: boolean; runeSecondLitter?: boolean; runeDragonscale?: number; runeTemperedTime?: boolean; runeSavagery?: boolean; runeCrucible?: number; runeHerald?: boolean; runeUndertow?: number | boolean; runeMirrorMarch?: boolean; runeTrophy?: boolean; avengeFirstDouble?: boolean; candlelightToll?: boolean; gemheartCharge?: boolean; burningLegion?: number; runeVanguard?: boolean; runeFinality?: number; runeHatchery?: boolean; runeLastCall?: boolean; runeCinderLedger?: number; runeProcession?: boolean; runeGemstorm?: number; runeBloodAndCoin?: number; runeWildHunt?: number; runeLivingTreasure?: boolean; runeRemains?: number; runeReinvestment?: number; runeHuntingBell?: boolean; runeBrood?: number; runeLivingEchoes?: number; runeWarChorus?: boolean; runeFoodChain?: boolean; runeAttackingGems?: number; runeOverflow?: number; runeCounterpoint?: boolean; runeMammoth?: boolean; runeWarpath?: boolean; runeEmberline?: boolean; runeAshenPayroll?: number; runeBackbeat?: boolean; runeSpareChair?: boolean; runeAncestralRoar?: boolean; runeRubyShrapnel?: boolean; runeSharedScripture?: boolean; runeMoonhowl?: boolean; runeFloodedVault?: boolean; runeBattleRefraction?: boolean; runeWrangler?: boolean; runeLivingGeode?: boolean; runeDawnclaw?: boolean; runeSylus?: boolean; oldPack?: boolean; runeJungle?: boolean; runeBurrow?: boolean; runeBeastialSwarm?: boolean; runeZoo?: boolean; runeRuins?: boolean; runeGolems?: boolean; runeEngravingGems?: boolean; runeHerdingHorn?: boolean; runeDeathtouchedApple?: boolean; runeStokedMenagerie?: boolean; runeReturningPack?: number; runeGraveRefreshment?: number; runeShiftingFacets?: boolean; runeDeepeningVein?: boolean; runeFinalGate?: boolean; runeDreamedGraves?: boolean; runeOpenHand?: boolean; runeWakingReserve?: boolean; runeEchoingKobolds?: boolean; runeRubywire?: boolean; runeCombatativeRubies?: boolean; runeBodyCounting?: boolean; runeAggressiveGolems?: boolean; runeRupturedRubies?: boolean; runeWake?: boolean; runeSecondWind?: boolean; runeSoulToll?: boolean; runeGravedigger?: boolean; runeSoulFurnace?: boolean; runeRestless?: boolean; runeOpenGrave?: boolean; runeHeraldingStar?: boolean; runeStellarEchoes?: boolean; runeScatteredLight?: boolean; runeAfterglow?: boolean; runeStarsong?: boolean; runeGuidingStar?: boolean; runeGravity?: boolean; runeMeteorStorm?: boolean; runeCallAndAnswer?: boolean; runeEncore?: boolean; runeKindredHand?: boolean; runeWhetstone?: boolean; runeAnvil?: boolean; runeSatchel?: boolean; runeGemCrypt?: boolean; runePallbearer?: boolean; runeStarTap?: boolean; runeClosingTime?: boolean; runeGrimToast?: boolean; runeGemStar?: boolean; runeKeepsakeGem?: boolean; runeHeavyHand?: boolean; runeUnity?: boolean; runeSunpony?: boolean; runeRunicPrimer?: boolean; runeClearVoices?: boolean; runeSpellFedScales?: boolean; runeBorrowedFlame?: boolean; runeSpellTempering?: boolean; runeOpenTreasury?: boolean; runeDeepBreaths?: boolean; runeDefiantWings?: boolean; runeFinalUtterance?: boolean; runeEmberInheritance?: boolean; runeWarCouncil?: boolean; runeGrowingInferno?: boolean; runeRuneboundBrood?: boolean; runeUnbrokenScales?: boolean; runeRunicTransposition?: boolean; runeLastingWords?: boolean; runeTwinTongues?: boolean; runeOpenedVault?: boolean; runeBequeathedSecrets?: boolean; runeGoleming?: boolean; runeRedStart?: boolean; runeRoseysGarden?: boolean; runeReturnCustomers?: boolean };
+  questFlags?: { bloodTrail?: boolean; echoingCoop?: boolean; lawOfTeeth?: boolean; oldHunt?: number; deepHunger?: boolean; contractRewrite?: boolean; doubleLeftmostAttack?: boolean; feedingLine?: boolean; umbralEnergy?: boolean; emptyGraves?: boolean; crateringMissive?: boolean; passingSpears?: boolean; assemblyLine?: number; runeWarding?: boolean; runeFury?: boolean; runeSlaying?: boolean; runeForthcoming?: boolean; runeRallying?: boolean; runeRisingGraves?: boolean; runeBroodpit?: boolean; runeSpearline?: boolean; runeAppraisal?: boolean; runeSoulTaxes?: boolean; runeFirstClaws?: boolean; runePackcraft?: boolean; runeInheritance?: boolean; runeSalvage?: boolean; runeTwilight?: boolean; runeWarden?: boolean; runeRebirth?: boolean; runeAftershocks?: boolean; runeEngraving?: boolean; runeUnderdog?: boolean; runeGemGolem?: boolean; runeChef?: boolean; runeCarrionCoin?: number; runeFiveBanners?: boolean; runeCenterline?: boolean; runeSecondLitter?: boolean; runeDragonscale?: number; runeTemperedTime?: boolean; runeSavagery?: boolean; runeCrucible?: number; runeHerald?: boolean; runeUndertow?: number | boolean; runeMirrorMarch?: boolean; runeTrophy?: boolean; avengeFirstDouble?: boolean; candlelightToll?: boolean; gemheartCharge?: boolean; burningLegion?: number; runeVanguard?: boolean; runeFinality?: number; runeHatchery?: boolean; runeLastCall?: boolean; runeCinderLedger?: number; runeProcession?: boolean; runeGemstorm?: number; runeBloodAndCoin?: number; runeWildHunt?: number; runeLivingTreasure?: boolean; runeRemains?: number; runeReinvestment?: number; runeHuntingBell?: boolean; runeBrood?: number; runeLivingEchoes?: number; runeWarChorus?: boolean; runeFoodChain?: boolean; runeAttackingGems?: number; runeOverflow?: number; runeCounterpoint?: boolean; runeMammoth?: boolean; runeWarpath?: boolean; runeEmberline?: boolean; runeAshenPayroll?: number; runeBackbeat?: boolean; runeSpareChair?: boolean; runeAncestralRoar?: boolean; runeRubyShrapnel?: boolean; runeSharedScripture?: boolean; runeMoonhowl?: boolean; runeFloodedVault?: boolean; runeBattleRefraction?: boolean; runeWrangler?: boolean; runeLivingGeode?: boolean; runeDawnclaw?: boolean; runeSylus?: boolean; oldPack?: boolean; runeJungle?: boolean; runeBurrow?: boolean; runeBeastialSwarm?: boolean; runeZoo?: boolean; runeRuins?: boolean; runeGolems?: boolean; runeEngravingGems?: boolean; runeHerdingHorn?: boolean; runeDeathtouchedApple?: boolean; runeStokedMenagerie?: boolean; runeReturningPack?: number; runeGraveRefreshment?: number; runeShiftingFacets?: boolean; runeDeepeningVein?: boolean; runeFinalGate?: boolean; runeDreamedGraves?: boolean; runeOpenHand?: boolean; runeWakingReserve?: boolean; runeEchoingKobolds?: boolean; runeRubywire?: boolean; runeCombatativeRubies?: boolean; runeBodyCounting?: boolean; runeAggressiveGolems?: boolean; runeRupturedRubies?: boolean; runeWake?: boolean; runeSecondWind?: boolean; runeSoulToll?: boolean; runeGravedigger?: boolean; runeSoulFurnace?: boolean; runeRestless?: boolean; runeOpenGrave?: boolean; runeHeraldingStar?: boolean; runeStellarEchoes?: boolean; runeScatteredLight?: boolean; runeAfterglow?: boolean; runeStarsong?: boolean; runeGuidingStar?: boolean; runeGravity?: boolean; runeMeteorStorm?: boolean; runeCallAndAnswer?: boolean; runeEncore?: boolean; runeKindredHand?: boolean; runeWhetstone?: boolean; runeAnvil?: boolean; runeSatchel?: boolean; runeGemCrypt?: boolean; runePallbearer?: boolean; runeStarTap?: boolean; runeClosingTime?: boolean; runeGrimToast?: boolean; runeGemStar?: boolean; runeKeepsakeGem?: boolean; runeHeavyHand?: boolean; runeUnity?: boolean; runeSunpony?: boolean; runeRunicPrimer?: boolean; runeClearVoices?: boolean; runeSpellFedScales?: boolean; runeBorrowedFlame?: boolean; runeSpellTempering?: boolean; runeOpenTreasury?: boolean; runeDeepBreaths?: boolean; runeDefiantWings?: boolean; runeFinalUtterance?: boolean; runeEmberInheritance?: boolean; runeWarCouncil?: boolean; runeGrowingInferno?: boolean; runeRuneboundBrood?: boolean; runeUnbrokenScales?: boolean; runeRunicTransposition?: boolean; runeLastingWords?: boolean; runeTwinTongues?: boolean; runeOpenedVault?: boolean; runeBequeathedSecrets?: boolean; runeGoleming?: boolean; runeRedStart?: boolean; runeRoseysGarden?: boolean; runeReturnCustomers?: boolean; runeHazardPay?: boolean; runeShieldWall?: boolean; runeShatterproof?: boolean; runeWarmUp?: boolean; runeGoldenHandshake?: boolean; runeLateBloomer?: boolean; runeLoyalCustomer?: boolean; runeBloodscent?: boolean; runeLastHowl?: boolean; runeTrophyHunter?: boolean; runePitchforks?: boolean; runeImpLegion?: boolean; runeCollections?: boolean; runeFlamekeeper?: boolean; runeSequencing?: boolean; runeHatchlingRoost?: boolean; runeRubyDust?: boolean; runeRoughCut?: boolean; runeTopShelf?: boolean; runeDoubleBill?: boolean; runeBulwarkLine?: boolean; runeWholesale?: boolean; runeGrudge?: boolean; runeBastion?: boolean; runeMirrorSheen?: boolean; runeBigSpender?: boolean; runeRoyalTreasury?: boolean; runeFeralReturn?: boolean; runePackTactics?: boolean; runeBloodFrenzy?: boolean; runeHellfire?: boolean; runeWildfire?: boolean; runeEldersVoice?: boolean; runeGemRain?: boolean; runeShopMadness?: boolean; runeEndOfQuarter?: boolean; runeDrunkShopkeeper?: boolean; runeGemWhispers?: boolean; runeBrewedWhispers?: boolean; runeHauntedHand?: boolean; runeShallowGraves?: boolean; runeGraveTithe?: boolean; runeDeadWeight?: boolean; runeRankAndFile?: boolean; runeBonePile?: boolean; runeSecondBurial?: boolean; runeNightWatch?: boolean; runeRequiem?: boolean; runeUndyingLegion?: boolean; runeDeepBond?: boolean; runeHighKing?: boolean; /* Set 2 runes, owner 2026-12-10 */ runeEarthquaking?: boolean; runeWalkThePlank?: boolean; runeGoodBoy?: boolean; runeMamaDrake?: boolean; runeSharpenedMugs?: boolean; runeSymphony?: boolean; runeUninvitedGuests?: boolean; runeDoubleTap?: boolean; runeWizenedGems?: boolean; runeLastDance?: boolean; runeWelcomeParty?: boolean; runeBonfire?: boolean; runeKindredRally?: boolean; runeDeepSlumber?: boolean; /* Cascades, Dwarves + Kobolds */ runeSharpened?: boolean; runePawnTicket?: boolean; runeSleightOfHand?: boolean; runeLooseChange?: boolean; runeGriffsNest?: boolean; /** Cascades */ runeToolBelt?: boolean; runeBountyBoard?: boolean };
   // ── Runeforge ──
   /** A Runeforge is open: a pending offer of rune ids to buy for their Gold cost. Like `questOffer`, while set
    *  the reducer blocks every non-`buyRune`/`skipRuneforge`/`rerollRuneforge` action and the UI pauses the
@@ -2174,6 +2324,10 @@ export interface RunState {
    *  copy held). One charge waiting at most (the Opened Vault shape): a trip while armed adds nothing. Carries across
    *  turns until spent. */
   lastCallArmed?: boolean;
+  /** LAST ORDERS (Cascades spell): "Your next Ale this turn casts twice." One charge per cast of the spell; the
+   *  next Dwarven Ale cast from hand casts that many additional times (`spellCasts`), then the charges are spent
+   *  (`spendLastCall`). Cleared at the turn boundary. */
+  lastOrdersArmed?: number;
   /** RETURN CUSTOMERS (Set 3 Dwarf Epic, owner 2026-10-23): Dwarves Sold this turn that already returned a plain copy
    *  (the first `RETURN_CUSTOMERS_PER_TURN` each turn do). Reset at the turn flip. */
   returnCustomersThisTurn?: number;
@@ -2190,6 +2344,9 @@ export interface RunState {
   runeLassoing?: boolean;
   /** Rune of the Crucible Choir: End of Turn, the left-most Shout then the left-most Echo. */
   runeCrucibleChoir?: boolean;
+  /** Elder's Voice (owner rework 2026-11-21): End of Turn, the first Shout played this turn fires twice. A run from
+   *  before the rework holds it as `questFlags.runeEldersVoice` instead (`eldersVoiceHeld` reads both). */
+  runeEldersVoice?: boolean;
   /** Rune of Full Measure: Baby Gastrid's grant also pays Attack, 1:1 with the Health. */
   runeFullMeasure?: boolean;
   /** Rune of Mountain Trade: a Mountainbond Ruby play also hands over a random Dwarven Ale. */
@@ -2345,6 +2502,11 @@ export interface RunState {
    *  your drag from hand, Crownvein's board-wide play, End of Turn mints, all of it — so one delta covers
    *  every source without touching a single play site. */
   rubyLandedFxSeq?: number;
+  /** QUEST (minion keyword), PRESENTATION ONLY: the Quest minions that completed in the Shop on the action that last
+   *  bumped `minionQuestFxSeq`, with the reward kind. Seq-gated like the payloads above; never read by the sim. For an
+   *  `evolve` reward `cardId` is the form it became. A Quest that completes mid-fight logs `minionQuestComplete`. */
+  minionQuestFxSeq?: number;
+  minionQuestFx?: { uid: string; cardId: string; reward: MinionQuestReward['kind'] }[];
   /** Every card a Ruby landed on this action — board minions first, then TAVERN OFFERS (a Ruby targets `any`,
    *  so it can buff a minion before you buy it). A LIST, not a single uid, because one card can play Rubies
    *  across the whole board (Frenzied Excavator, Ruby Excavation); the UI staggers the cue down this list so a
@@ -2445,6 +2607,9 @@ export interface RunState {
   weldFxBaseSeq?: number;
   /** Consecutive combat losses (a win resets; a draw preserves) — the matchmaking loss-streak softener input. */
   lossStreak?: number;
+  /** The run's own lifetime tally for display (Refreshes, minions bought and sold, the round each Tier was reached),
+   *  written by `reduce` from the action's diff (displayTally.ts, R-SPECTATE-GAMESOFAR-01). Never read by the sim. */
+  tally?: DisplayTally;
   /** The once-per-streak softener already influenced a pick this streak — disarmed until a win re-arms it. */
   streakSoftened?: boolean;
   /** Food for Gold (Demon greater): armed reward — every `per` Gold spent adds a Fodder to the next shop and
@@ -2538,6 +2703,9 @@ export interface RunState {
   /** Transient: how many times the LAST played Battlecry fired (Drakko + shout-repeat rewards + charges) — set
    *  during the play, read by the reducer's Shout quest tick so it counts triggers without re-consuming. */
   lastShoutFires?: number;
+  /** Transient, beside `lastShoutFires`: the same fires split by the Shouting card's id, so a `shout` rune meter
+   *  can leave some cards out (Rune of the Whelps never counts a Brood Whelp's Shout, owner 2026-12-11). */
+  lastShoutFiresBy?: Record<string, number>;
   /** Transient per-action count of SHOP Rally fires (Rune of Lasting Cadence) — set by `fireShopRally`,
    *  read by the reducer's rally quest tick, zeroed per action like `lastShoutFires`. A shop rally counts
    *  toward the `rally` objective + Author's Hand exactly like a combat one (owner ruling 2026-08-20). */
@@ -2593,6 +2761,11 @@ export interface RunState {
    *  the pool it was played under or every subsequent roll diverges. Read it via `poolOf(state)`, never
    *  `activeSet()`. Absent on saves written before sets existed → treated as `set1`. See `SETS` in content. */
   setId?: SetId;
+  /** UNRANKED (owner 2026-12-02, R-UNRANKED-01): the QUEUE a lobby run was started from. `'unranked'` = the Unranked tab
+   *  (no rank, no MMR); absent = Ranked (every lobby run before it). Pinned at creation like `rift` and `setId`; read
+   *  through `lobbyQueueOf`. `trialId` names the Unranked trial it plays (`UNRANKED_TRIALS`). */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
   /** `'freedom'` rift: the first minion bought each turn is free — set once that freebie is spent this
    *  turn, cleared at the start of the next turn. */
   freeBuyUsedThisTurn?: boolean;
@@ -2659,7 +2832,7 @@ export interface RunState {
    *  than folded into it: every other recurrence is unbounded, and giving them all a counter would mean
    *  touching every read. Each entry ticks down at End of Turn and drops out at 0. */
   questRecurringLimited?: { effect: NonNullable<RunState['questRecurringEndOfTurn']>[number]; turnsLeft: number }[];
-  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeFiveBanners' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise')[];
+  questRecurringEndOfTurn?: ('triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeLapidary' | 'runeCrucibleChoir' | 'runeEldersVoice' | 'runeFiveBanners' | 'runeAncestralRoar' | 'ancientTimeWard' | 'ancientXeroxPairs' | 'ancientTradesUpgrade' | 'ancientRobinMaxGold' | 'ancientGorrEotCopy' | 'ancientAyseTime' | 'ancientDarahEotCopy' | 'ancientDrakkoEotShout' | 'ancientRayseEotRise' | 'ancientBatchBEot' | 'ancientPass2Eot' | 'runePiggyBank')[];
   /** Bane's Existence: when set, your Banes' after-Battlecry Fodder/Imp buff ALSO grants all your Demons this
    *  much run-wide (a persistent tribe aura). Absent = Bane only buffs Fodder/Imps as printed. */
   baneBuffsDemons?: { attack: number; health: number };
@@ -2814,6 +2987,28 @@ export interface RunState {
    *  serve time; when a wave is already present here (a restored/replayed run), the reducer serves the pinned
    *  board instead of re-picking. Key presence = "decided"; absent = pick fresh. */
   servedBoards?: Record<number, BoardSnapshot | null>;
+  // ── Set 2 rune batch, Basic neutral (owner 2026-11-12) ──
+  /** Loyal Customer: minions bought since the rune was taken, modulo 4 (the next buy is free at 3). */
+  loyalCustomerBuys?: number;
+  /** Warm-Up: the side-wide LIFETIME Pummel tally (every friendly minion's landed damage), carried across fights. */
+  runeWarmUpDealt?: number;
+  // ── Set 2 rune batch, Epic tribal (owner 2026-11-12) ──
+  /** Royal Treasury: Dwarves bought toward the next +1 max Gold (0..4; the run-long meter, never reset). */
+  royalTreasuryTick?: number;
+  /** Royal Treasury: the max Gold the rune has given this run (its badge prints it). */
+  royalTreasuryGold?: number;
+  /** Double Tap (Set 2 Epic, 2026-11-23): targeted spells cast from hand this wave, counted whether or not the rune is
+   *  held (the first 3 each turn double). A new wave reads 0 (`doubleTapUsedThisTurn`), so it needs no reset. */
+  doubleTapUsed?: { wave: number; n: number };
+  /** Elder's Voice (owner rework 2026-11-21): the first Shout CARD played from hand this turn, recorded whether or not
+   *  the rune is held (so a rune bought after the play still sees it) and cleared each turn. `body` is a snapshot of
+   *  the played body (card id, gild, per-instance improvements); End of Turn uses the live body when `uid` is still
+   *  on the board, else a stand-in built from the snapshot. */
+  eldersVoiceShout?: { cardId: string; golden?: boolean; uid: string; body: BoardCard };
+  /** LEGACY (Elder's Voice before 2026-11-21): the Start-of-Combat body uid + latch. No longer read; older saves may
+   *  still carry them. */
+  eldersVoiceUid?: string;
+  eldersVoiceSeen?: boolean;
 }
 
 /** One Equipment the player currently holds, and which board bodies are granting it. */
@@ -2841,6 +3036,14 @@ export interface GrantedEquipment {
    *  2026-09-11); the Start-of-Turn rebuild starts every entry fresh. Spent only once the shared bonus pool is
    *  empty — see `equipment.ts`. */
   ownChargeSpent: boolean;
+  /** Own charges spent BEYOND the first (Cascades: Tool Belt and Grand Architect give an Equipment more than one
+   *  own charge a turn). Own charges used = (`ownChargeSpent` ? 1 : 0) + this; what is left is
+   *  `equipmentOwnCapacity` minus that. Absent = 0. Reset with `ownChargeSpent`. */
+  ownExtraUses?: number;
+  /** How many times an Equip granted this entry: every Equip minion PLAYED adds one this turn, and the Start-of-Turn
+   *  rebuild counts one per copy on the board (owner 2026-12-15, R-EQUIP-COPIES-01). Each grant is one own charge.
+   *  Absent = 1 (a rune's or the Starform's Equipment, and an older save). */
+  grants?: number;
   /** Was this Equipment ACTIVATED this turn (through the pool OR its own charge)? Rune of Amplification reads it
    *  at End of Turn — "Equipment you do not activate" — and the End-of-Turn expiry clears it. */
   usedThisTurn?: boolean;
@@ -2865,6 +3068,9 @@ export interface PlayerEquipmentState {
   bonusSpent: number;
   /** Gold off the next activation. Additive, floored at 0 by `equipmentCostOf`, expires at End of Turn. */
   temporaryCostReduction: number;
+  /** TUNE-UP (Cascades): Gold off the NEXT use of one Equipment, keyed by Equipment id. Additive, read by
+   *  `equipmentCostOf`, spent by that Equipment's next activation (`spendEquipmentDiscount`), gone at the turn boundary. */
+  nextUseDiscount?: Record<string, number>;
   /**
    * AMPLIFIED (owner design 2026-09-16) — per EQUIPMENT (keyed by id), the stack count (0 or 1: "Maximum 1 per
    * Equipment"). An Amplified Equipment TRIGGERS TWICE the next time it is activated, and the stack is consumed by
@@ -2907,6 +3113,20 @@ export interface PreparedCombatSide {
   vitals?: { resolve: number; armor: number };
 }
 
+/**
+ * DEV, the Scene Builder's Duos lobby (owner 2026-11-12: "scene builder duos mode needs to actually turn it into a
+ * 'duos' lobby so i can test various combat interactions"). Rides `faceOmen` on a SANDBOX Duos run only (refused
+ * everywhere else): the fight becomes the real tag-team fight, one `simulate()` with a reserve on each side.
+ */
+export interface SandboxDuosFight {
+  /** The placeholder teammate's prepared side (their own `faceOmen { deferFight }`). */
+  mate: PreparedCombatSide;
+  /** The other team's SECOND board (the teammate run's opponent for this wave). Absent or null = they have no reserve. */
+  foeMate?: BoardSnapshot | null;
+  /** Whose board fights first for my team. An empty first board hands straight over, as in a match. */
+  first?: 'me' | 'mate';
+}
+
 /** The landing payload of a deferred fight — see `Action` `resolveCombat`. */
 export interface DeferredFight {
   /** The authoritative result from THIS seat's perspective (`player` = this run). */
@@ -2946,7 +3166,7 @@ export type Action =
   /** VERSUS DUOS (R-DUOS-PASS-RESTORE-EFFECT-01): a reload's replay of MY effect pass. The teammate already holds the
    *  minion, so it leaves my board or Shop again; a hero power's pass pays its `paid` and spends the `power` slot. A
    *  minion that is not here (it only existed in the dropped actions) changes nothing. Accepted in any phase. */
-  | { type: 'restoreEffectPass'; uid: string; cardId: string; via: 'spell' | 'sale'; power?: 0 | 1; paid?: number }
+  | { type: 'restoreEffectPass'; uid: string; cardId: string; via: 'spell' | 'sale'; power?: 0 | 1; paid?: number; /** A Magic Hat copy (R-DUOS-MAGICIAN-01): nothing leaves; the copy counts against the turn's cap again. */ hat?: true; /** Cindy's Golden Gratitude (R-DUOS-CINDY-01): `arm` = Cindy's own arm row, `pay` = the copy a teammate's buy sent. */ gratitude?: 'arm' | 'pay' }
   /** DUOS-ONLY CARDS (R-DUOS-CARDS-05): what this run last saw of the teammate's board, as minions per tribe of THEIR
    *  run (`mateTribeCounts`). Fed by the client from the teammate's live frame whenever it changes while a card that
    *  reads it is held (Matchmaker); recorded, so a replay reproduces the Shout's pick. Accepted in any phase. */
@@ -2982,7 +3202,7 @@ export type Action =
   /** Activate the SELECTED Equipment. ATOMIC (owner ruling 2026-08-28) — validate, pay, spend one shared
    *  allowance and resolve every trigger in one action, exactly as every hero power does. `targetUid` is
    *  required for a targeting Equipment; cancelling never dispatches this at all. */
-  | { type: 'activateEquipment'; targetUid?: string; /** The turn clock's reading (seconds LEFT) at activation — a
+  | { type: 'activateEquipment'; targetUid?: string; /** The SECOND aim of a two-aim Equipment (`secondTarget`; none since 2026-11-30). */ targetUid2?: string; /** The turn clock's reading (seconds LEFT) at activation — a
    *  clock-window Equipment (Thymepiece) anchors its window to it. The store fills it from `turnClock.get()`;
    *  absent (a test, an old recording) = the window runs to the end of the turn. */ clockSeconds?: number }
   /** A clock-window sell bonus (Thymepiece) ran out: the UI's clock tick dispatches this ONCE when `turnClock`
@@ -2997,7 +3217,7 @@ export type Action =
   | { type: 'closeScout' } // Farseer's Report: dismiss the scout reveal
   /** End the turn. `deferFight` (balance bot B1): end the turn and prepare the full combat side, but resolve NO
    *  fight — the self-play lobby simulates the pair once and lands the result via `resolveCombat { fight }`. */
-  | { type: 'faceOmen'; deferFight?: true }
+  | { type: 'faceOmen'; deferFight?: true; sandboxDuos?: SandboxDuosFight }
   | { type: 'settleCombat' }
   /** Leave combat. `fight` lands a DEFERRED fight's result (this seat's perspective) + the damage the lobby
    *  charged it, then settles and advances exactly as a bare `resolveCombat` does. */
@@ -3160,7 +3380,7 @@ export const metLine = (status: LineStatus): boolean =>
  */
 
 
-export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean }): RunState {
+export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: RunMode = 'ascent', line: number = CONFIG.defaultLine, setId: SetId = activeSet().id, tribesOverride?: readonly Tribe[], opts?: { duos?: boolean; rift?: RiftId | null }): RunState {
   // Draw the run's active tribes from the PINNED set's roster (set 1's five, set 2's Kobolds) — never the
   // global list, so a set-2 tribe can't leak into a set-1 run and vice-versa. `tribesOverride` (a Practice game
   // with picked tribes, `practiceRunTribes`) replaces the roll outright; the roll has its own RNG stream, so
@@ -3174,7 +3394,8 @@ export function createRun(seed: number, heroId: string = DEFAULT_HERO_ID, mode: 
   // Rifts are OPT-IN as of the mode picker: only a RIFT run adopts the active rift, so a plain Ascent
   // (or Practice) climb is unmodified. Still pinned at creation, so a saved/replayed rift run keeps its
   // rules after the global switch flips off.
-  const pinnedRift = mode === 'rift' ? (activeRift()?.id ?? null) : null;
+  // An UNRANKED TRIAL (R-UNRANKED-01) names its own rift (`opts.rift`), pinned the same way.
+  const pinnedRift = opts?.rift !== undefined ? opts.rift : mode === 'rift' ? (activeRift()?.id ?? null) : null;
   const riftArmor = riftBonusArmor(pinnedRift as RiftId | null, mode); // Summit: +10 to every hero (never in Versus)
   const state: RunState = {
     seed,
@@ -3392,6 +3613,11 @@ export function deserialize(json: string, opts: { turnRemaining?: number } = {})
   state.discoverSetStats = parsed.discoverSetStats;
   state.discoverIntoShopUid = parsed.discoverIntoShopUid;
   state.discoverDuos = parsed.discoverDuos;
+  // The HERO-POWER Discover leaks the same way (R-ANCSYS-02): `createRun('mimic')` seeds the turn-1 `powerOffer`, the
+  // pick clears it, the save omits the key, and the merge put the offer back, so a resumed Mimic could pick a second
+  // power the same turn. Force the saved values (absent = cleared), like the Discover family above.
+  state.powerOffer = parsed.powerOffer;
+  state.pendingPowerOffer = parsed.pendingPowerOffer;
   // Heal saves from before the generalized Discover queue: fold the old single spell-Discover counter
   // (golden Black Belt Brian) into the new queue as that many spell specs.
   if (parsed.pendingSpellDiscovers && parsed.pendingSpellDiscovers > 0) {

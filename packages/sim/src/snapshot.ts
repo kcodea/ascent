@@ -16,11 +16,18 @@ import type { SetId } from '@game/content';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { CARD_INDEX } from '@game/content';
 import { HEROES } from './heroes';
-import { createRun, type Action, type RunState, type ShopCard, type RunMode } from './state';
+import { createRun, type Action, type RunState, type ShopCard, type RunMode, type RosslerFace } from './state';
+import { ancientOfferOpen, ancientPairingHeroId, type AncientId } from './ancients';
+import { releaseAncients } from './ancientsRelease';
 import { reduce, playerCombatSideState } from './reducer';
+import { pendingAimAnswer } from './aimAnswer';
 import { handCardLocked, rubyStatBonus, spellAttackBonus, spellHealthBonus, tribesPlayedThisTurn } from './recruit';
+import { unusedEquipmentCount } from './equipment';
+import { gatherRunBuffs, type BuffRow } from './runBuffRows';
 import type { ThreatId } from './threats';
 import type { RecordedEmote } from './emotes';
+import { countedGoldSpentThisTurn } from './goldSpent';
+import { minionQuestCombatFields } from './minionQuest';
 
 /** Where a pool board came from. 'self' = your own captured run; 'friend' = a friend's imported board;
  *  'house' = a board shipped with the game (seeded bot runs); 'synthetic' = computer-generated within a
@@ -94,6 +101,23 @@ export interface BoardSnapshot {
    *  SQL; the band then reads `runStrength`) or unscored. */
   runStrengthEarly?: number;
   runStrengthLate?: number;
+  /** The RUN's PEAK (1-100, `pool_runs.strength_peak`: its best real board percentile from round 4 on), stamped like
+   *  `runStrength` (the peak cap, R-LOBBY-21, 2026-11-17). Read only by seat selection for the matchmaking band.
+   *  Absent = not delivered (a server or cache from before the peak SQL) or unscored. */
+  runStrengthPeak?: number;
+  /** The RUN's MID GAME STRENGTH and FINAL BOARD STRENGTH (0-100, `pool_runs.strength_mid` / `strength_final`: fights
+   *  won or tied out of 100 against 100 random boards of the same round; R-LOBBY-23, 2026-12-01), stamped like
+   *  `runStrength`. Read only by seat selection for the matchmaking band. `runStrengthMid` is absent on a run that
+   *  ended before round 9; both are absent on a run with no round scores or from a server or cache from before the
+   *  round score SQL (the band's earlier limits then judge the run). */
+  runStrengthMid?: number;
+  runStrengthFinal?: number;
+  /** UNRANKED (R-UNRANKED-04, 2026-12-02): the queue the board's game was played in, stamped at capture (`snapshotBoard`)
+   *  and carried in the snapshot jsonb, so it reaches every client through the pool with no server change. Absent =
+   *  Ranked (or a board from before queues). `trialId` names the Unranked trial (`UNRANKED_TRIALS`). Read only by seat
+   *  selection's Unranked preference and by records; never by combat. */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
   /** The skins its owner wore (skins v1, 2026-09-28): the run's recorded `cosmetics`, SCOPED to this board's
    *  hero and cards (handoff §13: only what the payload can show). Display only, never read by combat or
    *  matchmaking. Absent on every board from before skins = default art. */
@@ -130,6 +154,7 @@ export interface BoardSnapshot {
   spellPower?: { attack: number; health: number }; // hero amplify + card spell bonus (Taragosa/Watcher/Hoardbreaker)
   deathrattles?: number; // Deathrattles triggered this game so far (Grim)
   spellsThisTurn?: number; // spells cast this recruit turn (Runescale Drake)
+  shopSpellsThisTurn?: number; // SHOP spells cast this recruit turn (Cinderchef, R-SHOPSPELL-01)
   beastsPlayed?: number; // Beasts played this recruit turn (Pack Leader)
   spellsCast?: number; // lifetime spells cast this run (enemy Umbral Energy)
   beastBuyAtk?: number; // run-wide Beast Attack aura (enemy Beast aura)
@@ -144,6 +169,21 @@ export interface BoardSnapshot {
    *  so a served Ancient board fought without its hero). Pre-emptive Assault (`attackFirstNext`) is still never
    *  captured (R-PREEMPTIVE-PLAYER-01). */
   questMods?: QuestCombatMods;
+  /** The owner's picked ANCIENT (R-ANCIENTS-RELEASE-03): its id, the hero whose pairing is in play (the slot-0 power's
+   *  hero, `ancientPairingHeroId`) and the wave it was picked on. DISPLAY ONLY: the Ancient's combat half already rides
+   *  `questMods`; this lets the foe's hero-power tooltip, scouting and the rail name it and print its pairing text.
+   *  Absent = no Ancient picked (or a capture from before 2026-11-16). */
+  ancient?: { id: AncientId; heroId: string; wave?: number };
+  /** ROSSLER's picked face (owner 2026-12-03): DISPLAY ONLY, so the foe's power button, a spectator and a replay show the
+   *  face's art instead of his default power art (`rosslerPowerArtKey`). The face's combat half already rides `questMods`.
+   *  Absent = not Rossler, or no face picked yet. */
+  rosslerFace?: RosslerFace;
+  /** The board's own score against the pool's reference (server-attached on pool boards): `raw` is the v2 score and
+   *  `wave` the reference bucket it ranks in. DISPLAY ONLY: never read in combat or matchmaking. */
+  poolScore?: { ref: string; raw: number; wave: number };
+  /** On a run's final board: raw scores of that board against LATER reference rounds, keyed by round. DISPLAY ONLY:
+   *  never read in combat or matchmaking. */
+  poolCarried?: { ref: string; rounds: Record<string, number> };
   /** The owner's FIRST spell of the capture turn (Comet Conductor's Rally copies it). R-SYMMETRY-01. */
   firstSpellThisTurnId?: string;
   /** Rune of Spellhide's Start-of-Combat re-casts ({spellId, uid}: `uid` is the owner's run-card uid, which the
@@ -189,6 +229,9 @@ export interface BoardSnapshot {
   /** Shouts re-fired on a served board mid-fight read their OWN run (R-REALTIME-03): Baby Gastrid's Gold spent,
    *  Recaller's last spell, Squirl Scout's snowball. Absent in older captures = 0 / none. */
   goldSpentThisTurn?: number;
+  /** End of Turn effects fired on a served board mid-fight read their OWN run (R-ROOMWORKS-02). Absent = 0. */
+  cardsPlayedThisTurn?: number;
+  unusedEquipment?: number;
   lastSpellThisTurnId?: string;
   squirlScoutBuff?: number;
   /** Set 2 — lifetime Ruby casts (the Vaultkeeper "spell umbrella" text; display-only in combat). */
@@ -201,6 +244,9 @@ export interface BoardSnapshot {
    *  behind `beastsPlayed` / `spiritsPlayed` (a served Bicycle Bob's Undead count, 2026-09-18). Both legacy
    *  scalars are still written so an older build reads the capture unchanged. */
   tribesPlayed?: Partial<Record<Tribe, number>>;
+  /** The run-wide "played this game" tallies at capture (`RunState.tribeUnionPlays`): a served War Colt's Rally pays
+   *  ITS run's count (Cascades Beasts, 2026-11-29). Absent = none (and every older capture). */
+  tribeUnionPlays?: Record<string, number>;
   /** RUN-LEVEL TYPE OVERRIDES at capture (Rune of Drakko, 2026-10-03): the board bodies carry them as `addedTribes`;
    *  this map gives a served board's MID-FIGHT summons of that card the same types. */
   cardTribes?: Record<string, Tribe[]>;
@@ -218,6 +264,34 @@ export interface BoardSnapshot {
    *  completed, a rune that's been bought). Omitted when empty; opponent-frame intel only, never read by combat. */
   quests?: string[]; // completed quest ids (QUEST_INDEX)
   runes?: string[]; // owned rune ids (RUNE_INDEX)
+  /** THE SHOP BUFFS the owner had (owner 2026-11-08, R-MATCH-SHOPBUFF-01): the permanent run-wide buff on every minion
+   *  bought from the Shop (`tavernBuyBonus`), with its per-source ledger (`tavernBuyBonusSources`), biggest first.
+   *  Match History's "Shop buffs" button reads it. Always stamped (0/0 when there was none) so a game recorded with it can
+   *  say "none", and its absence means a board captured before it existed. Display only, never read by combat. */
+  shopBuff?: ShopBuffSnapshot;
+  /** EVERY RUN-WIDE BUFF the owner had (owner 2026-11-16, R-MATCH-SHOPBUFF-01): the rows the in-game Buffs panel (the hero
+   *  portrait's) showed at capture, from the same gatherer (`gatherRunBuffs`): Spell power, Ruby power, the Auras, Shop
+   *  Stats and its sources, the Shop slot buffs, Max Gold and the rest. Match History's "Buffs" button reads it. Always
+   *  stamped ([] when there was none); its absence means a board captured before it existed. Display only, never read by
+   *  combat. */
+  runBuffs?: BuffRow[];
+}
+
+/** The Shop buff a board's owner had at capture. `sources` sums to the total, except on a legacy save with no ledger. */
+export interface ShopBuffSnapshot {
+  attack: number;
+  health: number;
+  sources?: { source: string; attack: number; health: number }[];
+}
+
+/** The owner's permanent Shop buff (0/0 when there is none), R-MATCH-SHOPBUFF-01. */
+export function shopBuffSnapshotOf(s: Pick<RunState, 'tavernBuyBonus' | 'tavernBuyBonusSources'>): ShopBuffSnapshot {
+  const atk = s.tavernBuyBonus?.atk ?? 0, hp = s.tavernBuyBonus?.hp ?? 0;
+  const sources = Object.entries(s.tavernBuyBonusSources ?? {})
+    .filter(([, v]) => v && (v.atk || v.hp))
+    .map(([source, v]) => ({ source, attack: v.atk, health: v.hp }))
+    .sort((a, b) => (b.attack + b.health) - (a.attack + a.health) || a.source.localeCompare(b.source));
+  return { attack: atk, health: hp, ...(sources.length ? { sources } : {}) };
 }
 
 /**
@@ -295,6 +369,7 @@ function cleanBoard(s: RunState): BoardMinion[] {
     // rule text and fought weaker than the real board did.
     ...(c.hpGrantBonus ? { hpGrantBonus: c.hpGrantBonus } : {}),
     ...(c.ascendProgress ? { ascendProgress: c.ascendProgress } : {}),
+    ...minionQuestCombatFields(c), // QUEST (minion keyword): a served copy keeps counting from its real progress (or stays paid)
     ...(c.spellProgress ? { spellProgress: c.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(c.spiritTally ? { spiritTally: c.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's Spirits-since-played (SoC reads it)
     // Vaultkeeper: its improve is a RUN-WIDE tally (`tribeUnionPlays`), not a per-copy one, so a served copy carries
@@ -394,6 +469,13 @@ export function scopeCosmetics(c: RunCosmeticSnapshot | undefined, heroIds: read
   };
 }
 
+/** The run's picked Ancient as a snapshot / record carries it (R-ANCIENTS-RELEASE-03), or undefined when none is picked. */
+export function ancientSnapshotOf(s: RunState): BoardSnapshot['ancient'] {
+  const a = s.ancientsEnabled ? s.ancients : undefined;
+  if (!a?.picked) return undefined;
+  return { id: a.picked, heroId: ancientPairingHeroId(s), ...(a.awakenedWave ? { wave: a.awakenedWave } : {}) };
+}
+
 export function snapshotBoard(s: RunState): BoardSnapshot {
   const minions = cleanBoard(s);
   const cosmetics = scopeCosmetics(s.cosmetics, [s.heroId], minions.map((m) => m.cardId));
@@ -412,6 +494,7 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
   // Active reward trophies — the same set the player sees in their own badges (completed quests + owned runes).
   const quests = (s.activeQuests ?? []).filter((q) => q.completed).map((q) => q.questId);
   const runes = [...(s.ownedRunes ?? [])];
+  const shopBuff = shopBuffSnapshotOf(s);
   // The owner's HAND, split the same way the reducer splits it for the player side: spell ids in hand order
   // (Vault Curator) and minions with live stats (Rope Wrangler / Water Dragon).
   const handSpellIds = s.hand.filter((c) => CARD_INDEX[c.cardId]?.spell).map((c) => c.cardId);
@@ -429,6 +512,7 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
   const hasQmods = Object.keys(qmods).length > 0;
   const pendingQuests = own.pendingQuests ?? [];
   const spellhide = own.spellhide ?? [];
+  const pickedAncient = ancientSnapshotOf(s);
   const rubyPower = rubyStatBonus(s); // what `playerCombatSideState` hands the owner's own fight (Spellstone folds spell power in)
   return {
     v: 1,
@@ -446,11 +530,15 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     minions,
     marksCarried: true, // one-combat marks travel on the minions (2026-08-27) — gates the legacy Soren heuristic off
     ...(cosmetics ? { cosmetics } : {}),
+    // UNRANKED (R-UNRANKED-04): a board recorded in an Unranked game says so, and names its trial, so an Unranked table can
+    // seat Unranked runs first (R-UNRANKED-02) and the weekly Aether Cup can tell the queues apart. Absent = Ranked.
+    ...(s.mode === 'lobby' && s.queue === 'unranked' ? { queue: 'unranked' as const, ...(s.trialId ? { trialId: s.trialId } : {}) } : {}),
 
     seed: s.seed,
     ...(spellPowerAtk || spellPowerHp ? { spellPower: { attack: spellPowerAtk, health: spellPowerHp } } : {}),
     ...(s.deathrattlesTriggered ? { deathrattles: s.deathrattlesTriggered } : {}),
     ...(s.spellsThisTurn ? { spellsThisTurn: s.spellsThisTurn } : {}),
+    ...(s.shopSpellsThisTurn ? { shopSpellsThisTurn: s.shopSpellsThisTurn } : {}),
     ...(beastsPlayed ? { beastsPlayed } : {}),
     ...(s.spellsCast ? { spellsCast: s.spellsCast } : {}),
     ...(s.conductorBuff ? { conductorBuff: s.conductorBuff } : {}),
@@ -461,11 +549,15 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     ...(s.magneticBuyAtk || s.magneticBuyHp ? { magneticAura: { attack: s.magneticBuyAtk ?? 0, health: s.magneticBuyHp ?? 0 } } : {}),
     ...(s.fodderConsumedThisTurn?.attack || s.fodderConsumedThisTurn?.health ? { fodderConsumed: { attack: s.fodderConsumedThisTurn.attack, health: s.fodderConsumedThisTurn.health } } : {}),
     ...(hasQmods ? { questMods: qmods } : {}),
+    ...(pickedAncient ? { ancient: pickedAncient } : {}),
+    ...(s.rosslerFace ? { rosslerFace: s.rosslerFace } : {}),
     ...(s.firstSpellThisTurnId ? { firstSpellThisTurnId: s.firstSpellThisTurnId } : {}),
     ...(spellhide.length ? { spellhide: spellhide.map((h) => ({ ...h })) } : {}),
     ...(pendingQuests.length ? { pendingQuests: pendingQuests.map((p) => ({ ...p })) } : {}),
     ...(quests.length ? { quests } : {}),
     ...(runes.length ? { runes } : {}),
+    shopBuff,
+    runBuffs: gatherRunBuffs(s),
     ...(s.rubyBonus?.attack || s.rubyBonus?.health ? { rubyBonus: { attack: s.rubyBonus.attack, health: s.rubyBonus.health } } : {}),
     ...(s.runeSpellstone ? { rubyPower } : {}), // R-SNAPSHOT-RUBY-01: with the Spellstone the owner's fight reads the folded value (without it, rubyBonus already is)
     ...(s.runeWildHuntGrown ? { wildHuntGrown: s.runeWildHuntGrown } : {}),
@@ -479,12 +571,15 @@ export function snapshotBoard(s: RunState): BoardSnapshot {
     ...(s.rememberedSpellIds?.length ? { rememberedSpellIds: [...s.rememberedSpellIds] } : {}),
     ...(s.growthBonus ? { growthBonus: s.growthBonus } : {}),
     ...(s.whisperImprove && Object.keys(s.whisperImprove).length ? { whisperImprove: { ...s.whisperImprove } } : {}),
-    ...(s.goldSpentThisTurn ? { goldSpentThisTurn: s.goldSpentThisTurn } : {}),
+    ...(countedGoldSpentThisTurn(s) ? { goldSpentThisTurn: countedGoldSpentThisTurn(s) } : {}), // COUNTED Gold (Big Spender): Baby Gastrid / Rope Wrangler mid-fight
+    ...(s.playedThisTurn?.length ? { cardsPlayedThisTurn: s.playedThisTurn.length } : {}),
+    ...(unusedEquipmentCount(s) ? { unusedEquipment: unusedEquipmentCount(s) } : {}),
     ...(s.lastSpellThisTurnId ? { lastSpellThisTurnId: s.lastSpellThisTurnId } : {}),
     ...(s.squirlScoutBuff ? { squirlScoutBuff: s.squirlScoutBuff } : {}),
     ...(s.rubyCasts ? { rubyCasts: s.rubyCasts } : {}),
     ...(spiritsPlayed ? { spiritsPlayed } : {}),
     ...(Object.keys(tribesPlayed).length ? { tribesPlayed } : {}),
+    ...(s.tribeUnionPlays && Object.keys(s.tribeUnionPlays).length ? { tribeUnionPlays: { ...s.tribeUnionPlays } } : {}),
     ...(s.cardTribes && Object.keys(s.cardTribes).length ? { cardTribes: Object.fromEntries(Object.entries(s.cardTribes).map(([k, v]) => [k, [...v]])) } : {}),
     ...(s.revelerX ? { revelerX: s.revelerX } : {}),
     ...(handMinions.length ? { handMinions } : {}),
@@ -564,13 +659,18 @@ const BOOTSTRAP_HEROES = HEROES.map((h) => h.id); // vary the hero per seed → 
  * selection asks `autoplayRun(seed, hero, undefined, 1)` "will this seat's recording field anything at all?"
  * for a fraction of a full recording's cost.
  */
-export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, maxBoards = Infinity, setId?: SetId): BoardSnapshot[] {
+export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, maxBoards = Infinity, setId?: SetId, ancients?: boolean): BoardSnapshot[] {
   // `setId` (Practice's DEV set picker, 2026-10-26): record on that card set. Absent = `createRun`'s default.
-  let s = createRun(seed, heroId, undefined, undefined, setId);
+  // ANCIENTS (R-ANCIENTS-RELEASE-02): a generated seat plays the same game as the player, so its run reads the release
+  // switch at creation like every player run (`releaseAncients`). `ancients` overrides it (tests, tools).
+  let s = releaseAncients(createRun(seed, heroId, undefined, undefined, setId), ancients);
   // Separate RNG for bot pick decisions — doesn't touch the game's own seeded stream.
   const botRng: Rng | null = opts?.preferTribe || opts?.cardWeight ? makeRng(seed ^ 0xb07b07) : null;
   const snaps: BoardSnapshot[] = [];
   let steps = 0;
+  // Hand cards whose aim found no legal answer this turn (see the pending-aim branch): not replayed until the next wave.
+  const aimSkip = new Set<string>();
+  let aimSkipWave = -1;
   // Every branch below goes through `step`, which reports whether the action actually moved the state. That
   // report is load-bearing: a blocked action used to `continue` regardless, and a hand card that could never be
   // played (a targeted set-2 spell with no legal target, a Ruby on an empty board) spun the loop until the
@@ -615,12 +715,33 @@ export function autoplayRun(seed: number, heroId?: string, opts?: BotOptions, ma
       break;
     }
     if (s.chooseOne) { if (step({ type: 'chooseOne', index: 0 })) continue; break; }
-    if (s.pendingTarget) { if (step({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid })) continue; break; }
+    // A PENDING AIM (an aimed Shout, a targeted Choose One, Common Ground's second pick). The aim has its own legality
+    // rule (Baby Gastrid takes a friendly DWARF, a spell may take a Shop minion), so the left-most body is not always a
+    // legal answer, and a refused pick used to end the recording right there (`autoplayRun(11, 'soren')` stopped at
+    // wave 6 on a Baby Gastrid). `pendingAimAnswer` is the first body the reducer accepts (the left-most board body is
+    // still tried first, so every recording that already worked is unchanged). Nothing accepted: it backs out (the card
+    // stays in hand, unplayed for the rest of this turn so the loop cannot reopen the same aim), and a committed aim an
+    // older save holds is left for End Turn, which resolves it on a random legal target (R-TARGET-07).
+    if (s.pendingTarget) {
+      const aimUid = s.pendingTarget.uid;
+      const answer = pendingAimAnswer(s)!;
+      if (answer.type === 'cancelChoice') {
+        if (aimSkipWave !== s.wave) { aimSkipWave = s.wave; aimSkip.clear(); }
+        aimSkip.add(aimUid);
+      }
+      if (step(answer)) continue;
+      if (step({ type: 'faceOmen' })) { if (s.lastCombat) snaps.push(snapshotBoard(s)); continue; }
+      break;
+    }
+    // THE ANCIENTS AWAKENING (R-ANCIENTS-RELEASE-02): the offer refuses End Turn, so a recording that never answered it
+    // ended at the awakening and the seat went boardless. Answered after the other modals (the reducer takes the pick
+    // only once they are closed). The offer is a seeded draw of three, so its first option is a seeded pick.
+    if (ancientOfferOpen(s)) { if (step({ type: 'pickAncient', id: s.ancients!.offer![0]! })) continue; break; }
     if (s.phase === 'combat') { if (step({ type: 'resolveCombat' })) continue; break; }
     if (s.hand.length > 0 && s.board.length < 7) {
       // First PLAYABLE card, not blindly hand[0] — an unplayable card in slot 0 must not wedge the whole hand.
       let played = false;
-      for (const c of s.hand) { if (step({ type: 'play', uid: c.uid })) { played = true; break; } }
+      for (const c of s.hand) { if (aimSkipWave === s.wave && aimSkip.has(c.uid)) continue; if (step({ type: 'play', uid: c.uid })) { played = true; break; } }
       if (played) continue; // otherwise fall through: nothing in hand can be played right now
     }
     if (s.embers >= 3 && s.board.length + s.hand.length < 7 && s.shop.length > 0) {

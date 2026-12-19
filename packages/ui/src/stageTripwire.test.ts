@@ -26,7 +26,7 @@ describe('the scaled stage: nothing escapes #stage', () => {
     // Outside the stage an element is drawn in window px while its sizes (--scale, --u, …) are layout px: on a
     // phone it renders ~3× too big and in the wrong place. The rotate prompt is the one deliberate exception (it
     // must be drawn in real device px), plus the bug reporter's throwaway download link.
-    const ALLOW = new Set(['Boot.tsx', 'bug-report/bugReportCapture.ts', 'stage.ts', 'renderedText.mount.tsx' /* jsdom test harness */, 'popIn.ts' /* the opt-in probe's panel: a measuring tool, not the game */]);
+    const ALLOW = new Set(['Boot.tsx', 'bug-report/bugReportCapture.ts', 'stage.ts', 'renderedText.mount.tsx' /* jsdom test harness */, 'popIn.ts' /* the opt-in probe's panel: a measuring tool, not the game */, 'live/LiveTheater.tsx' /* the spectate theater's frame: it FRAMES the stage the theater shrinks, so it is drawn in screen px outside it (R-SPECTATE-THEATER-03; desktop and tablet only) */]);
     const offenders: string[] = [];
     for (const f of code) {
       if (ALLOW.has(rel(f))) continue;

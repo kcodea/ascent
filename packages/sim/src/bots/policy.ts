@@ -122,7 +122,8 @@ function heroPowerAction(state: RunState, w: BotWeights, pkg?: BotPackage): Acti
   }
   const ranked = candidates
     .map((c) => { const d = CARD_INDEX[c.cardId]; return { c, v: d ? cardScore(d, state, w, pkg) : 0 }; })
-    .sort((a, z) => (worstFirst ? a.v - z.v : z.v - a.v));
+    // Swap can take a Gilded minion now (R-SWAP-GILDED-01), but trading one away is never a bot's worst body: last.
+    .sort((a, z) => (worstFirst ? Number(!!a.c.golden) - Number(!!z.c.golden) || a.v - z.v : z.v - a.v));
   for (const { c } of ranked) {
     const a: Action = { type: 'heroPower', uid: c.uid };
     if (reduce(state, a) !== state) return a;
@@ -173,6 +174,11 @@ export function decide(state: RunState, w: BotWeights, b: BotBehaviour, pkg?: Bo
     state.questOffer.forEach((id, i) => { const v = questScore(id, state); if (v > bestV) { bestV = v; bestI = i; } });
     return { type: 'buyQuest', index: bestI };
   }
+  // A hero-power Discover (Mimic, Void, the Power Shifter spell) owns the screen like every other modal, so every
+  // other action, End Turn included, is refused until it is answered. The bot had no answer, so a run that cast Power
+  // Shifter stalled for good (found 2026-11-29 by the seed-4242 replay capture, once the Set 2 pool reshuffle put the
+  // spell in its hand). The first offer, the same pick the snapshot autoplay and the production bots make.
+  if (state.powerOffer) return { type: 'pickPower', index: 0 };
   if (state.runeforgeOffer) {
     let bestI = -1, bestV = 0;
     state.runeforgeOffer.forEach((id, i) => { const v = runeScore(id, state); if (v > bestV) { bestV = v; bestI = i; } });
@@ -183,6 +189,10 @@ export function decide(state: RunState, w: BotWeights, b: BotBehaviour, pkg?: Bo
   // for the rest of the run (found 2026-08-19: a seed shift walked lobby seed 5 into a scouted turn and the
   // whole run stalled in `recruit`). Dismiss it and re-decide on the next call.
   if (state.scoutedNextOpponent?.length) return { type: 'closeScout' };
+  // ANCIENTS (R-ANCIENTS-RELEASE-02): the awakening offer refuses End Turn until it is answered. The offer is a seeded
+  // draw, so its first option is a seeded pick.
+  const ancient = state.ancientsEnabled ? state.ancients?.offer?.[0] : undefined;
+  if (ancient) return { type: 'pickAncient', id: ancient };
   if (state.phase === 'combat') return { type: 'resolveCombat' };
   if (state.phase !== 'recruit') return { type: 'faceOmen' };
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import type { CombatEvent } from '@game/core';
 import {
-  ANCIENT_IDS, ANCIENT_SWAP_CHARGE_FLAG, ancientCombatMods, ancientOfferText, ancientSwapUsesBadge, createRun, enableAncients, heldOfferPrice,
+  ANCIENT_IDS, ANCIENT_SWAP_CHARGE_FLAG, ancientCombatMods, ancientOfferText, ancientSwapUsesBadge, createRun, enableAncients, handCap, heldOfferPrice,
   heroPowerText, reduce, type AncientId, type BoardCard, type BoardSnapshot, type RunState, type ShopCard,
 } from './index';
 
@@ -82,8 +82,12 @@ describe('Darah × DEATH: "Swapping an Echo minion triggers its effect first."',
   });
 });
 
-describe('Darah × FORTUNE: "Swapped minions are free."', () => {
-  it('the minion Swap sends to the Shop buys back for 0 Gold (the coin and the buy agree), intact', () => {
+describe('Darah × FORTUNE (owner 2026-12-06: free again, "back to the swapped minion is free instead of 2g")', () => {
+  it('the text says the buy-back is free', () => {
+    expect(ancientOfferText('darah', 'fortune')).toBe('Minions you Swap into the Shop are free to buy back.');
+    expect(heroPowerText(scene('fortune', card('a', N(0))))).toBe(`${BASE} The minion you send to the Shop costs **0 Gold** to buy back.`);
+  });
+  it('the minion Swap sends to the Shop buys back for 0 Gold (the shown price and the charge agree), intact', () => {
     let s = swap(scene('fortune', card('a', N(0), { attack: 9, health: 9 })), 'a');
     const held = heldOf(s);
     expect(held.swapFree).toBe(true);
@@ -93,29 +97,42 @@ describe('Darah × FORTUNE: "Swapped minions are free."', () => {
     expect(s.embers).toBe(gold);
     expect(s.hand.find((c) => c.cardId === N(0))).toMatchObject({ attack: 9, health: 9 });
   });
+  it('with 0 Gold it can still be bought back', () => {
+    const s = swap(scene('fortune', card('a', N(0))), 'a');
+    const held = heldOf(s);
+    const broke = reduce({ ...s, embers: 0 }, { type: 'buy', uid: held.uid });
+    expect(broke.embers).toBe(0);
+    expect(broke.hand.map((c) => c.cardId)).toEqual([N(0)]);
+  });
   it('another pairing leaves the held offer at the flat price', () => {
     const s = swap(scene('genesis', card('a', N(0))), 'a');
     expect(heldOfferPrice(s, heldOf(s))).toBe(3);
   });
 });
 
-describe('Darah × WAR: "Pummel (140): Get a charge of Swap. (Once per combat.)"', () => {
-  it('the first 140 crossed in a fight pays ONE charge (live flag), later crossings are spent; the tally carries', () => {
+describe('Darah × WAR: "Pummel (200): Get a charge of Swap. Twice per combat." (ancient pass 1, owner 2026-11-16)', () => {
+  it('the first TWO 200s crossed in a fight each pay a charge (live flags), later crossings are spent; the tally carries', () => {
     let s = picked('war', { wave: 3, board: [card('a', N(0), { attack: 100, health: 900 }), card('b', N(1), { attack: 100, health: 900 })] });
-    expect(heroPowerText(s)).toBe(`${BASE} **Pummel (140):** get a charge of Swap. Once per combat. Counts damage dealt by all your minions (**0/140**). Each charge is one more Swap (**0** banked).`);
-    expect(ancientCombatMods(s).ancientPummelCharge).toEqual({ every: 140, dealt: 0, flag: ANCIENT_SWAP_CHARGE_FLAG, label: 'Ancient of War' });
+    expect(heroPowerText(s)).toBe(`${BASE} **Pummel (200):** get a charge of Swap. Twice per combat (**2** left this combat). Counts damage dealt by all your minions (**0/200**). Each charge is one more Swap (**0** banked).`);
+    expect(ancientCombatMods(s).ancientPummelCharge).toEqual({ every: 200, dealt: 0, flag: ANCIENT_SWAP_CHARGE_FLAG, label: 'Ancient of War', perCombat: 2 });
     s = fightNow(s, 1, 3000);
     const dealt = s.lastCombat!.playerAncientPummelDealt!;
-    expect(dealt).toBeGreaterThanOrEqual(280); // crossed at least twice
-    expect(chargeFlags(s).length).toBe(1);
-    expect(heroPowerText(s, 0, { swapCharges: 1 })).toContain('(**1** banked)');
+    expect(dealt).toBeGreaterThanOrEqual(600); // crossed at least three times
+    expect(chargeFlags(s).length).toBe(2);
+    expect(heroPowerText(s, 0, { swapCharges: 2 })).toContain('(**2** banked)');
     s = reduce(s, { type: 'resolveCombat' });
     expect(s.ancients!.pummelDealt).toBe(dealt);
-    expect(s.ancients!.darahCharges).toBe(1);
-    expect(heroPowerText(s)).toContain(`(**${dealt % 140}/140**)`);
-    expect(heroPowerText(s, 0, { friendlyDamage: 1 })).toContain(`(**${(dealt + 1) % 140}/140**)`);
+    expect(s.ancients!.darahCharges).toBe(2);
+    expect(heroPowerText(s)).toContain(`(**${dealt % 200}/200**)`);
+    expect(heroPowerText(s, 0, { friendlyDamage: 1 })).toContain(`(**${(dealt + 1) % 200}/200**)`);
   });
-  it('a banked charge is one more Swap once the turn\'s own is spent; with none left the power is refused', () => {
+  it('a fight that crosses 200 only once pays ONE charge', () => {
+    let s = picked('war', { wave: 3, board: [card('a', N(0), { attack: 10, health: 500 })] });
+    s = { ...s, ancients: { ...s.ancients!, pummelDealt: 195 } };
+    s = fightNow(s, 1, 10);
+    expect(chargeFlags(s).length).toBe(1);
+  });
+  it("a banked charge is one more Swap once the turn's own is spent; with none left the power is refused", () => {
     let s = picked('war', { wave: 3, board: [card('a', N(0)), card('b', N(2))], shop: [offer('o', N(1)), offer('p', N(3)), offer('q', N(4))] });
     s = { ...s, ancients: { ...s.ancients!, darahCharges: 1 } };
     expect(ancientSwapUsesBadge(s)).toBe(2);
@@ -126,12 +143,6 @@ describe('Darah × WAR: "Pummel (140): Get a charge of Swap. (Once per combat.)"
     expect(s.ancients!.darahCharges).toBe(0);
     expect(s.board.map((c) => c.cardId)).not.toContain(N(2));
     expect(swap(s, s.board[0]!.uid)).toBe(s);
-  });
-  it('the tally carried in counts toward the crossing', () => {
-    let s = picked('war', { wave: 3, board: [card('a', N(0), { attack: 10, health: 500 })] });
-    s = { ...s, ancients: { ...s.ancients!, pummelDealt: 135 } };
-    s = fightNow(s, 1, 10);
-    expect(chargeFlags(s).length).toBe(1);
   });
 });
 
@@ -145,23 +156,36 @@ describe('Darah × GENESIS: "Swap grants a copy of the minion swapped with."', (
   });
 });
 
-describe('Darah × TIME: "End of Turn: Get a copy of the minion you swapped."', () => {
-  it('End of Turn: a plain copy of the minion Swap sent to the Shop this turn; no Swap, nothing', () => {
-    let s = scene('time', card('a', N(0), { attack: 20, health: 20 }));
-    expect(heroPowerText(s)).toContain('Nothing swapped this turn.');
-    s = swap(s, 'a');
-    expect(heroPowerText(s)).toContain(`This turn: **${CARD_INDEX[N(0)]!.name}**.`);
-    s = fightNow(s);
-    expect(s.hand.map((c) => c.cardId)).toEqual([N(0)]);
-    expect(s.hand[0]!.attack, 'plain').toBe(CARD_INDEX[N(0)]!.attack);
-    expect(fightNow(scene('time', card('a', N(0)))).hand.length).toBe(0);
+describe('Darah × TIME (owner 2026-11-16 + 2026-11-19): Start of Turn and End of Turn: cast Lasso', () => {
+  it('End of Turn casts Lasso: a random Shop minion is stolen into the hand (no Swap needed)', () => {
+    const s0 = scene('time', card('a', N(0)), N(1));
+    expect(ancientOfferText('darah', 'time')).toBe('**Start of Turn** and **End of Turn:** cast **Lasso**.');
+    expect(heroPowerText(s0)).toBe(`${BASE} **Start of Turn** and **End of Turn:** cast **Lasso**.`);
+    const s = fightNow(s0);
+    expect(s.hand.map((c) => c.cardId)).toEqual([N(1)]);
+    expect(s.shop.some((o) => o.uid === 'o')).toBe(false);
   });
-  it('two Swaps in a turn copy the LAST minion sent away', () => {
-    let s = picked('time', { wave: 3, board: [card('a', N(0)), card('b', N(2))], shop: [offer('o', N(1))] });
-    s = swap(s, 'a');
-    s = { ...s, heroReady: true }; // a second Swap this turn (as War's charge would allow)
-    s = swap(s, 'b');
-    expect(s.ancients!.darahSwapped).toEqual({ wave: 3, cardId: N(2) });
+  it('casts once at End of Turn and once at the next Start of Turn, the second as its own Ancient beat', () => {
+    let s = fightNow(scene('time', card('a', N(0), { health: 50 }), N(1)));
+    expect(s.hand).toHaveLength(1); // End of Turn
+    s = reduce(s, { type: 'resolveCombat' });
+    expect(s.hand).toHaveLength(2); // + Start of Turn
+    const beats = (s.sotBeatFx ?? []).filter((b) => b.source.kind === 'hero' && b.source.label === 'Ancient of Time');
+    expect(beats).toHaveLength(1);
+    expect(beats[0]!.handGrants).toHaveLength(1);
+    const stolen = s.hand[1]!;
+    expect(CARD_INDEX[stolen.cardId]!.spell).toBeFalsy();
+  });
+  it('a full hand at Start of Turn: Lasso steals nothing (its End-of-Turn rule), no beat', () => {
+    const fought = fightNow(scene('time', card('a', N(0), { health: 50 }), N(1)));
+    const full = { ...fought, hand: Array.from({ length: handCap(fought) }, (_, i) => card(`h${i}`, N(i + 2))) };
+    const s = reduce(full, { type: 'resolveCombat' });
+    expect(s.hand).toHaveLength(full.hand.length);
+    expect((s.sotBeatFx ?? []).some((b) => b.source.kind === 'hero' && b.source.label === 'Ancient of Time')).toBe(false);
+  });
+  it('an empty Shop: Lasso steals nothing; another pairing casts nothing', () => {
+    expect(fightNow(scene('time', card('a', N(0)), N(1), { shop: [] })).hand.length).toBe(0);
+    expect(fightNow(scene('fortune', card('a', N(0)), N(1))).hand.length).toBe(0);
   });
 });
 
@@ -178,9 +202,6 @@ describe('Darah × BONDS: "Swapped minions gain each others stats."', () => {
 
 describe('Darah × save / restore and determinism', () => {
   it('the counters survive a JSON round trip', () => {
-    let s = swap(scene('time', card('a', N(0))), 'a');
-    s = JSON.parse(JSON.stringify(s)) as RunState;
-    expect(heroPowerText(s)).toContain(`This turn: **${CARD_INDEX[N(0)]!.name}**.`);
     let w = picked('war', { wave: 3 });
     w = JSON.parse(JSON.stringify({ ...w, ancients: { ...w.ancients!, darahCharges: 2 } })) as RunState;
     expect(heroPowerText(w)).toContain('(**2** banked)');

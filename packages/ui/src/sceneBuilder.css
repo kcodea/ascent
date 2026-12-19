@@ -61,8 +61,8 @@
    chips read in full. The ✕ closes the panel by unmounting it (no display rule: the modern layout's `display: flex`
    out-specified the old `.minimized { display: none }`, so the ✕ looked dead). */
 .sfxmix.scenebuilder.collapsed { width: calc(300 * var(--u)); padding-bottom: 0; height: auto !important; min-height: 0; resize: none; }
-.scenebuilder :is(button, select, .sb-chk, input[type='checkbox']) { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
-.scenebuilder button:disabled { cursor: url('/cursors/gauntlet_open.svg') 6 2, default; }
+.scenebuilder :is(button, select, .sb-chk, input[type='checkbox']) { cursor: var(--cursor-open), pointer; }
+.scenebuilder button:disabled { cursor: var(--cursor-open), default; }
 
 /* HEADER — the navy nameplate: emblem, title, the status chips, the wide toggle and the collapse caret. */
 .scenebuilder .sb-head { margin: 0; padding: calc(6 * var(--u)) calc(32 * var(--u)) calc(6 * var(--u)) calc(9 * var(--u)); gap: calc(5 * var(--u));
@@ -167,6 +167,9 @@
 .scenebuilder .sb-seg { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 1px solid var(--sbn-hair); background: var(--sbn-well); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); border-radius: 6px; }
 .scenebuilder .sb-seg-3 { grid-template-columns: repeat(3, 1fr); }
 .scenebuilder .sb-seg-7 { grid-template-columns: repeat(7, 1fr); flex: 1; }
+.scenebuilder .sb-seg-8 { grid-template-columns: repeat(8, 1fr); }
+.scenebuilder .sb-seg-5 { grid-template-columns: repeat(5, 1fr); margin-top: 6px; }
+.scenebuilder .sb-seg-5 .sb-seg-btn { font-size: 11px; padding-left: 2px; padding-right: 2px; }
 .scenebuilder .sb-seg-btn { min-height: var(--sb-ctl-h); background: transparent; border: 0; color: var(--sbn-muted); padding: 0 calc(4 * var(--u));
   font-family: var(--sbn-font); font-size: var(--sb-fs); font-weight: 800; letter-spacing: 0.02em; text-shadow: var(--sbn-shadow); transition: color 0.12s ease; }
 .scenebuilder .sb-seg-btn + .sb-seg-btn { border-left: 1px solid var(--sbn-hair); }
@@ -246,7 +249,7 @@
   animation: sbhpin 0.14s ease-out; }
 .sbhp[data-side='right'] { --sbhp-dx: -16px; }
 @keyframes sbhpin { from { opacity: 0; transform: translateX(var(--sbhp-dx, 16px)); } to { opacity: 1; transform: none; } }
-.sbhp :is(button, input[type='checkbox']) { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+.sbhp :is(button, input[type='checkbox']) { cursor: var(--cursor-open), pointer; }
 .sbhp-head { display: flex; align-items: center; gap: 8px; }
 .sbhp-title { font-family: var(--sbn-font); font-size: 15px; font-weight: 800; color: var(--sbn-text); letter-spacing: 0.02em; text-shadow: var(--sbn-shadow); }
 .sbhp-count { font-size: 11px; font-weight: 700; color: var(--sbn-text); background: var(--sbn-well); border: 1px solid var(--sbn-hair); border-radius: 5px; padding: 0 7px; font-variant-numeric: tabular-nums; }

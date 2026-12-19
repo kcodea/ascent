@@ -1,0 +1,538 @@
+/**
+ * CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29): nine Demons, seven Dragons, four Equipment and the Roost
+ * rune. Each card is driven through the real reducer (and a real fight where it acts in combat), in every phase its
+ * trigger can fire in. The Quest keyword's own engine is covered by `minionQuest.test.ts`; here each Quest card is
+ * checked against the goal it counts and the reward it pays.
+ */
+import { describe, expect, it } from 'vitest';
+import type { CardDef, CombatEvent } from '@game/core';
+import { CARD_INDEX, EQUIPMENT_INDEX, RUNES, RUNE_INDEX, SETS, poolFor } from '@game/content';
+import { CONFIG, createRun, equipmentAimLegal, hoardDiscoverTier, reduce, type Action, type BoardCard, type BoardSnapshot, type RunState } from './index';
+import { equipmentState } from './equipment';
+import { consumeShopMinion, fireRecruitDeathrattlesForTest, fireShopRally, restoreVaultkeeper, stampVaultkeeper } from './recruit';
+import { runSpells } from './spellPool';
+
+const DEMONS = ['dm_smallprint', 'dm_finedining', 'dm_soulbroker', 'dm_moshmellows', 'dm_pitwarden', 'dm_sparky', 'dm_feastmaster', 'dm_backdraft', 'dm_hellfiretyrant'];
+const DRAGONS = ['d2_scrollrunt', 'd2_spark', 'd2_sparkscale', 'd2_towncrier', 'd2_hoardkeeper', 'd2_flashover', 'd2_sunscale'];
+const FORMS = ['dm_pitlord', 'd2_herald', 'd2_flashover_lit'];
+
+// Test-only bodies with no effects of their own, so a fight's numbers are exactly the card under test's.
+const FIXTURES: CardDef[] = [
+  { id: 'oq_wall', name: 'oq_wall', tribe: 'neutral', tier: 1, attack: 0, health: 400, keywords: [], effects: [], text: '', token: true },
+  { id: 'oq_brute', name: 'oq_brute', tribe: 'neutral', tier: 1, attack: 3, health: 400, keywords: [], effects: [], text: '', token: true },
+  { id: 'oq_plain', name: 'oq_plain', tribe: 'neutral', tier: 1, attack: 1, health: 30, keywords: [], effects: [], text: '', token: true },
+  { id: 'oq_drake', name: 'oq_drake', tribe: 'dragon', tier: 1, attack: 1, health: 30, keywords: [], effects: [], text: '', token: true },
+  { id: 'oq_wyrm', name: 'oq_wyrm', tribe: 'dragon', tier: 1, attack: 1, health: 30, keywords: [], effects: [], text: '', token: true },
+  { id: 'oq_imp', name: 'oq_imp', tribe: 'demon', tier: 1, attack: 1, health: 30, keywords: [], effects: [], text: '', token: true },
+] as CardDef[];
+for (const c of FIXTURES) CARD_INDEX[c.id] = c;
+
+const bc = (uid: string, cardId: string, over: Partial<BoardCard> = {}): BoardCard => {
+  const d = CARD_INDEX[cardId]!;
+  return { uid, cardId, tribe: d.tribe, attack: d.attack, health: d.health, keywords: [...d.keywords], golden: false, ...over } as BoardCard;
+};
+/** A Quest minion already standing on the board, counting, at `progress`. */
+const armed = (uid: string, cardId: string, progress = 0, over: Partial<BoardCard> = {}): BoardCard =>
+  bc(uid, cardId, { minionQuestOwner: uid, minionQuestProgress: progress, ...over });
+const act = (s: RunState, a: Action): RunState => reduce(s, a) as RunState;
+const run = (over: Partial<RunState> = {}): RunState => ({
+  ...createRun(11, 'warden', 'ascent', CONFIG.defaultLine, 'set5'),
+  tribes: ['kobold', 'dragon', 'beast', 'demon', 'dwarf'], wave: 7, tier: 4, phase: 'recruit', embers: 40,
+  hand: [], board: [], shop: [], discover: undefined, discoverQueue: undefined, ...over,
+} as RunState);
+const by = (s: RunState, uid: string): BoardCard => [...s.board, ...s.hand].find((c) => c.uid === uid)!;
+const stats = (s: RunState, uid: string): [number, number] => [by(s, uid).attack, by(s, uid).health];
+const play = (s: RunState, uid: string, targetUid?: string): RunState => act(s, { type: 'play', uid, toIndex: s.board.length, ...(targetUid ? { targetUid } : {}) });
+const activate = (s: RunState, targetUid?: string): RunState => act(s, { type: 'activateEquipment', ...(targetUid ? { targetUid } : {}) });
+/** Any successful action reaches the boundary that pays a Quest: sell a filler. */
+const poke = (s: RunState): RunState => act({ ...s, board: [...s.board, bc('poke', 'oq_plain')] }, { type: 'sell', uid: 'poke' });
+const discovers = (s: RunState): number => (s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0);
+const foe = (s: RunState, minions: { cardId: string; attack: number; health: number; keywords?: string[] }[]): BoardSnapshot => ({
+  v: 1, wave: s.wave, heroId: 'indy', resolve: 30, tier: 1, triples: 0, tribes: [], threat: 'glass', power: 1,
+  minions: minions.map((m) => ({ keywords: [], ...m })), seed: 1, origin: 'self',
+} as unknown as BoardSnapshot);
+const fight = (s: RunState, minions: { cardId: string; attack: number; health: number; keywords?: string[] }[]): RunState =>
+  act({ ...s, servedBoards: { [s.wave]: foe(s, minions) } }, { type: 'faceOmen' });
+const events = (s: RunState): CombatEvent[] => s.lastCombat!.events as CombatEvent[];
+const settle = (s: RunState): RunState => act(s, { type: 'settleCombat' });
+/** The combat uid of the player's body made from `cardId` (the first one). */
+const combatUid = (s: RunState, cardId: string): string => s.lastCombat!.initial.player.find((m) => m.cardId === cardId)!.uid;
+const offer = (uid: string, cardId: string): RunState['shop'][number] => ({ uid, cardId } as RunState['shop'][number]);
+/** Hold `cardId`'s Equipment by really playing the Equip minion from hand. */
+const equipped = (cardId: string, over: Partial<RunState> = {}, golden = false): RunState => {
+  const s = play(run({ ...over, hand: [bc('eq', cardId, { golden })] }), 'eq');
+  expect(equipmentState(s).available.map((g) => g.equipmentId), `${cardId} granted its Equipment`).toContain(String(CARD_INDEX[cardId]!.effects[0]!.params!.equipmentId));
+  return s;
+};
+
+describe('Cascades Demons + Dragons: the roster', () => {
+  it('all sixteen are drawable Cascades cards with a plain and a Gilded text; the three forms are tokens', () => {
+    const own = new Set(SETS.set5.own.map((c) => c.id));
+    const buyable = new Set(poolFor('set5').buyable.map((c) => c.id));
+    for (const id of [...DEMONS, ...DRAGONS]) {
+      const d = CARD_INDEX[id]!;
+      expect(d, id).toBeTruthy();
+      expect(own.has(id), `${id} is in Cascades`).toBe(true);
+      expect(buyable.has(id), `${id} can be drawn`).toBe(true);
+      expect(d.token, id).toBeFalsy();
+      expect(d.goldenText, `${id} has a Gilded text`).toBeTruthy();
+      for (const t of [d.text, d.goldenText!]) expect(/—|--|\bOath\b|\bclimb\b/i.test(t), `${id}: player text style`).toBe(false);
+    }
+    for (const id of FORMS) {
+      expect(CARD_INDEX[id]!.token, `${id} is never drawn`).toBe(true);
+      expect(buyable.has(id), id).toBe(false);
+    }
+    expect(DEMONS.every((id) => CARD_INDEX[id]!.tribe === 'demon') && DRAGONS.every((id) => CARD_INDEX[id]!.tribe === 'dragon')).toBe(true);
+    // Owner 2026-11-30: the base form is Suulo; Flashover is the evolved form.
+    expect(CARD_INDEX['d2_flashover']!.name).toBe('Suulo');
+    expect(CARD_INDEX['d2_flashover_lit']!.name).toBe('Flashover');
+    expect(CARD_INDEX['n2_stopwatch']!.name).toBe('Pocket Watch');
+    expect(CARD_INDEX['n2_stopwatch_done']!.name).toBe('Stopwatch');
+  });
+  it('tiers and stats are the owner spec', () => {
+    const line = (id: string): number[] => [CARD_INDEX[id]!.tier, CARD_INDEX[id]!.attack, CARD_INDEX[id]!.health];
+    expect(Object.fromEntries([...DEMONS, ...DRAGONS].map((id) => [id, line(id)]))).toEqual({
+      dm_smallprint: [2, 1, 2], dm_finedining: [1, 2, 1], dm_soulbroker: [4, 4, 4], dm_moshmellows: [3, 5, 5], // owner balance 2026-12-15: Small Print T1 to T2, Fine Dining T2 to T1, Moshmellows T4 to T3
+       dm_pitwarden: [5, 5, 6],
+      dm_sparky: [5, 5, 6], dm_feastmaster: [6, 6, 7], dm_backdraft: [3, 3, 4], dm_hellfiretyrant: [7, 9, 12],
+      d2_scrollrunt: [1, 2, 2], d2_spark: [1, 2, 1], d2_sparkscale: [2, 1, 2], d2_towncrier: [2, 2, 4], d2_hoardkeeper: [4, 5, 5], // owner balance 2026-12-15: Sparkscale 2/3 to 1/2, Keeper Crumb Tier 5 5/6 to Tier 4 5/5
+      d2_flashover: [6, 7, 7], d2_sunscale: [6, 6, 8],
+    });
+  });
+  it('the four Equipment: cost, target mode, plain and Gilded form', () => {
+    const eq = (id: string): unknown[] => { const e = EQUIPMENT_INDEX[id]!; return [e.name, e.baseCost, e.targetMode, e.targetTribe, !!e.goldenText]; };
+    expect(eq('napkin')).toEqual(['Napkin', 1, 'friendly', 'demon', true]); // owner 2026-12-11: aimed at a Demon
+    expect(eq('summons')).toEqual(['Summons', 2, 'none', undefined, true]);
+    expect(eq('soul_jar')).toEqual(['Soul Jar', 4, 'friendly', 'demon', true]); // owner balance 2026-12-10 (was 3)
+    expect(eq('hoard')).toEqual(['Textbook', 1, 'none', undefined, true]); // renamed 2026-12-11, id kept
+  });
+  it('Roost is a Basic Dragon rune for Cascades', () => {
+    const r = RUNES.find((x) => x.id === 'rune_roost')!;
+    expect(r, 'in the Basic pool').toBeTruthy();
+    expect([r.name, r.tribes, r.sets, r.epic]).toEqual(['Roost', ['dragon'], ['set5'], undefined]);
+    expect(r.text).toBe('After you play a **Dragon**, give your Dragons **+1/+2**.');
+  });
+});
+
+describe('Small Print: Quest, Consume 3 minions (owner 2026-12-15; 4 before), Discover a Tier 3 or 4 Demon', () => {
+  const fed = (golden: boolean): RunState => {
+    const s = run({
+      board: [armed('q', 'dm_smallprint', 0, { golden }), bc('eater', 'oq_imp')],
+      shop: ['a', 'b', 'c'].map((u) => offer(u, 'oq_plain')),
+    });
+    for (let i = 0; i < 3; i++) consumeShopMinion(s, by(s, 'eater'), 0);
+    return s;
+  };
+  it('each Shop minion consumed counts one, and three pay the Discover', () => {
+    const s = fed(false);
+    expect(by(s, 'q').minionQuestProgress).toBe(3);
+    const paid = poke(s);
+    expect(by(paid, 'q').minionQuestDone).toBe(true);
+    expect(discovers(paid)).toBe(1);
+    expect(paid.discover!.length).toBeGreaterThan(0);
+    for (const id of paid.discover!) expect([CARD_INDEX[id]!.tier === 3 || CARD_INDEX[id]!.tier === 4, CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe], id).toEqual([true, true]);
+  });
+  it('two is not enough; a Gilded one Discovers twice', () => {
+    const two = run({ board: [armed('q', 'dm_smallprint', 2)] });
+    expect(discovers(poke(two))).toBe(0);
+    expect(discovers(poke(fed(true)))).toBe(2);
+  });
+});
+
+// Fine Dining's Napkin (reworked 2026-12-11: aimed at a friendly Demon, a random Shop meal) is covered in balance1211.test.ts.
+
+describe('Soul Broker: Equip Summons (2), get a random Demon', () => {
+  /** The minions in hand (a Gilded Broker's own play also hands over its Triple Reward spell). */
+  const demonsIn = (s: RunState): string[] => s.hand.map((c) => c.cardId).filter((id) => id !== 'discoverspell');
+  it('one Demon at or below the Shop tier lands in hand, for 2 Gold; Gilded gets two', () => {
+    const s0 = equipped('dm_soulbroker');
+    const s = activate(s0);
+    expect(s.embers).toBe(s0.embers - 2);
+    expect(demonsIn(s).length).toBe(1);
+    for (const id of demonsIn(s)) expect([CARD_INDEX[id]!.tribe === 'demon' || CARD_INDEX[id]!.tribe2 === 'demon' || !!CARD_INDEX[id]!.universalTribe, CARD_INDEX[id]!.tier <= s.tier], id).toEqual([true, true]);
+    expect(demonsIn(activate(equipped('dm_soulbroker', {}, true))).length).toBe(2);
+  });
+});
+
+describe('Moshmellows: Quest, play 5 Demons, give minions in the Shop +7/+5', () => {
+  const fifth = (golden: boolean): RunState => play(run({ board: [armed('q', 'dm_moshmellows', 4, { golden })], hand: [bc('h', 'oq_imp')] }), 'h');
+  it('only Demons count, and the fifth pays the permanent Shop buff', () => {
+    const base = run({ board: [armed('q', 'dm_moshmellows', 0)], hand: [bc('n', 'oq_plain'), bc('h', 'oq_imp')] });
+    const s = play(play(base, 'n'), 'h');
+    expect(by(s, 'q').minionQuestProgress, 'the non-Demon did not count').toBe(1);
+    const before = { ...base.tavernBuyBonus };
+    const paid = fifth(false);
+    expect(by(paid, 'q').minionQuestDone).toBe(true);
+    expect([paid.tavernBuyBonus.atk - before.atk, paid.tavernBuyBonus.hp - before.hp]).toEqual([7, 5]);
+  });
+  it('Gilded doubles it', () => {
+    const base = run();
+    const paid = fifth(true);
+    expect([paid.tavernBuyBonus.atk - base.tavernBuyBonus.atk, paid.tavernBuyBonus.hp - base.tavernBuyBonus.hp]).toEqual([14, 10]);
+  });
+});
+
+describe('Jargus: Equip Soul Jar (4), a friendly Demon consumes every Shop minion', () => {
+  const shop = (): RunState['shop'] => [offer('m1', 'oq_plain'), offer('sp', 'lanternlight'), offer('m2', 'oq_brute'), offer('m3', 'oq_plain')];
+  it('the aimed Demon eats every minion in the Shop (a spell stays), for 4 Gold', () => {
+    const s0 = equipped('dm_pitwarden', { shop: shop(), board: [bc('d', 'oq_imp')] });
+    const s = activate(s0, 'd');
+    expect(s.embers).toBe(s0.embers - 4);
+    expect(s.shop.map((o) => o.uid)).toEqual(['sp']);
+    expect(stats(s, 'd')).toEqual([1 + 1 + 3 + 1, 30 + 30 + 400 + 30]);
+    expect(s.shopEaten?.map((e) => e.uid)).toEqual(['m1', 'm2', 'm3']);
+  });
+  it('only a friendly Demon is a legal aim, the Warden itself included', () => {
+    const s0 = equipped('dm_pitwarden', { shop: shop(), board: [bc('d', 'oq_imp'), bc('n', 'oq_plain')] });
+    expect(['d', 'n', 'eq', 'm1'].map((u) => equipmentAimLegal(s0, u))).toEqual([true, false, true, false]);
+    expect(activate(s0, 'n'), 'a non-Demon is refused: nothing spent').toBe(s0);
+    expect(activate(s0), 'no target').toBe(s0);
+    expect(activate(s0, 'eq').shop.map((o) => o.uid), 'the Warden may feed itself').toEqual(['sp']);
+  });
+  it('Gilded: it gains double their stats', () => {
+    const s = activate(equipped('dm_pitwarden', { shop: [offer('m1', 'oq_plain')], board: [bc('d', 'oq_imp')] }, true), 'd');
+    expect(stats(s, 'd')).toEqual([1 + 2, 30 + 60]);
+  });
+});
+
+describe('Sparky: Quest, play 10 Demons, evolve into Pit Lord (owner balance 2026-12-15; it was damage dealt)', () => {
+  it('only Demons count, and the tenth evolves it where it stands', () => {
+    const base = run({ board: [armed('q', 'dm_sparky', 0)], hand: [bc('n', 'oq_plain'), bc('h', 'oq_imp')] });
+    const s = play(play(base, 'n'), 'h');
+    expect(by(s, 'q').minionQuestProgress, 'the non-Demon did not count').toBe(1);
+    expect(by(s, 'q').cardId).toBe('dm_sparky');
+    const done = play(run({ board: [armed('q', 'dm_sparky', 9, { attack: 20, health: 50 })], hand: [bc('h', 'oq_imp')] }), 'h');
+    expect(by(done, 'q')).toMatchObject({ cardId: 'dm_pitlord', attack: 20, health: 50 });
+    expect(by(done, 'q').keywords, 'Pit Lord brings Ricochet').toContain('RC');
+    expect(by(done, 'q').keywords, 'and not Cleave (owner 2026-11-30)').not.toContain('C');
+  });
+  it('dealing damage in a fight no longer moves it', () => {
+    const s = settle(fight(run({ board: [armed('q', 'dm_sparky', 3, { attack: 20, health: 500 })] }), [{ cardId: 'oq_wall', attack: 0, health: 400 }]));
+    expect(by(s, 'q')).toMatchObject({ cardId: 'dm_sparky' });
+    expect(by(s, 'q').minionQuestProgress).toBe(3);
+  });
+});
+
+describe('Pit Lord: just Ricochet (owner 2026-11-30: no after-attack volley)', () => {
+  const walls = [0, 1, 2].map(() => ({ cardId: 'oq_wall', attack: 0, health: 400 }));
+  const swingHits = (s: RunState): number[] => {
+    const me = combatUid(s, 'dm_pitlord');
+    const evs = events(s);
+    const first = evs.findIndex((e) => e.type === 'attack' && e.attacker === me);
+    const next = evs.findIndex((e, i) => i > first && e.type === 'attack');
+    return evs.slice(first, next < 0 ? undefined : next).filter((e) => e.type === 'dmg' && e.source === me).map((e) => (e as { amount: number }).amount);
+  };
+  it('a swing deals its hit and its 2 Ricochet hits, and nothing else (no volley); Gilded the same', () => {
+    for (const golden of [false, true]) {
+      const s = fight(run({ board: [bc('p', 'dm_pitlord', { attack: 10, health: 500, golden })] }), walls);
+      expect(swingHits(s).sort((a, b) => a - b), golden ? 'gilded' : 'plain').toEqual([5, 5, 10]);
+    }
+  });
+  it('the card says just Ricochet, and so does Sparky\'s reward', () => {
+    expect(CARD_INDEX['dm_pitlord']!.text).toBe('**Ricochet.**');
+    expect(CARD_INDEX['dm_pitlord']!.effects).toEqual([]);
+    expect(CARD_INDEX['dm_sparky']!.text).toContain('**Reward:** **Evolve** into **Pit Lord**.');
+  });
+});
+
+describe('Feast Master: after a friendly Demon consumes, your other minions get +3/+3 (owner balance 2026-12-10, was +4/+6)', () => {
+  const table = (golden = false): RunState => run({
+    board: [bc('fm', 'dm_feastmaster', { golden }), bc('d', 'oq_imp'), bc('n', 'oq_plain')],
+    shop: [offer('m1', 'oq_plain'), offer('m2', 'oq_plain')],
+  });
+  it('a Demon eats: every other minion gains, the Feast Master does not', () => {
+    const s = table();
+    consumeShopMinion(s, by(s, 'd'), 0);
+    expect(stats(s, 'n')).toEqual([1 + 3, 30 + 3]);
+    expect(stats(s, 'd'), 'the eater is one of the others: its meal plus the gift').toEqual([1 + 1 + 3, 30 + 30 + 3]);
+    expect(stats(s, 'fm')).toEqual([6, 7]);
+  });
+  it('the Feast Master eating pays the others; a non-Demon eating pays nobody; Gilded doubles', () => {
+    const own = table();
+    consumeShopMinion(own, by(own, 'fm'), 0);
+    expect(stats(own, 'n')).toEqual([4, 33]);
+    const off = table();
+    consumeShopMinion(off, by(off, 'n'), 0);
+    expect(stats(off, 'd'), 'a non-Demon consumed: not a Demon consuming').toEqual([1, 30]);
+    const g = table(true);
+    consumeShopMinion(g, by(g, 'd'), 0);
+    expect(stats(g, 'n')).toEqual([1 + 6, 30 + 6]);
+  });
+});
+
+describe('Backdraft: when a friendly Demon dies, deal 3 damage to a random enemy (owner rework 2026-12-10)', () => {
+  const shots = (evs: CombatEvent[], src: string) => evs.filter((e) => e.type === 'dmg' && e.source === src && e.amount === 3);
+  const foes = (n = 3) => Array.from({ length: n }, () => ({ cardId: 'oq_brute', attack: 3, health: 400 }));
+  /** Backdraft cannot be hit (Stealth) and cannot hurt (0 Attack), so every 3 it deals is the effect. */
+  const back = (over: Partial<BoardCard> = {}): BoardCard => bc('b', 'dm_backdraft', { attack: 0, health: 900, keywords: ['ST'], ...over });
+
+  it('the card: Tier 3, 3/4, an onDeath watcher', () => {
+    const d = CARD_INDEX['dm_backdraft']!;
+    expect([d.tier, d.attack, d.health]).toEqual([3, 3, 4]);
+    expect(d.effects).toEqual([{ on: 'onDeath', do: 'onTribeDeathDamageRandomEnemy', params: { tribe: 'demon', amount: 3, targets: 1 } }]);
+  });
+
+  it('combat: each friendly Demon death is one 3-damage shot from Backdraft at an enemy', () => {
+    const s = fight(run({ board: [bc('d1', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), bc('d2', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), back()] }), foes());
+    const evs = events(s);
+    const b = combatUid(s, 'dm_backdraft');
+    const enemies = new Set(s.lastCombat!.initial.enemy.map((m) => m.uid));
+    const fired = shots(evs, b);
+    expect(fired.length, 'two Demons died').toBe(2);
+    for (const e of fired) expect(enemies.has(e.type === 'dmg' ? e.target : ''), 'an enemy minion').toBe(true);
+  });
+
+  it('combat: a non-Demon dying does nothing, and Backdraft does not answer its own death', () => {
+    const plain = fight(run({ board: [bc('n', 'oq_plain', { attack: 0, health: 1, keywords: ['T'] }), back()] }), foes());
+    expect(shots(events(plain), combatUid(plain, 'dm_backdraft')).length).toBe(0);
+    const alone = fight(run({ board: [bc('b', 'dm_backdraft', { attack: 0, health: 1 })] }), foes());
+    expect(shots(events(alone), combatUid(alone, 'dm_backdraft')).length).toBe(0);
+  });
+
+  it('combat: Gilded hits 2 different enemies per death; two Backdrafts each fire', () => {
+    const g = fight(run({ board: [bc('d1', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), back({ golden: true })] }), foes());
+    const fired = shots(events(g), combatUid(g, 'dm_backdraft'));
+    expect(fired.length).toBe(2);
+    expect(new Set(fired.map((e) => (e.type === 'dmg' ? e.target : ''))).size, 'two different enemies').toBe(2);
+    const two = fight(run({ board: [bc('d1', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), back(), back({ uid: 'b2' })] }), foes());
+    const uids = two.lastCombat!.initial.player.filter((m) => m.cardId === 'dm_backdraft').map((m) => m.uid);
+    expect(uids.map((u) => shots(events(two), u).length)).toEqual([1, 1]);
+  });
+
+  it('combat: a Gilded Backdraft with one enemy left hits it once (never the same enemy twice)', () => {
+    const s = fight(run({ board: [bc('d1', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), back({ golden: true })] }), foes(1));
+    expect(shots(events(s), combatUid(s, 'dm_backdraft')).length).toBe(1);
+  });
+
+  it('combat: the enemy side\'s Backdraft works the same (side-symmetric)', () => {
+    const s = fight(run({ board: [bc('w', 'oq_brute', { attack: 3, health: 400 }), bc('w2', 'oq_brute', { attack: 3, health: 400 })] }),
+      [{ cardId: 'oq_imp', attack: 0, health: 1, keywords: ['T'] }, { cardId: 'dm_backdraft', attack: 0, health: 900, keywords: ['ST'] }]);
+    const eBack = s.lastCombat!.initial.enemy.find((m) => m.cardId === 'dm_backdraft')!.uid;
+    const mine = new Set(s.lastCombat!.initial.player.map((m) => m.uid));
+    const fired = shots(events(s), eBack);
+    expect(fired.length).toBe(1);
+    expect(mine.has(fired[0]!.type === 'dmg' ? fired[0]!.target : '')).toBe(true);
+  });
+
+  it('is deterministic', () => {
+    const go = () => events(fight(run({ board: [bc('d1', 'oq_imp', { attack: 0, health: 1, keywords: ['T'] }), back()] }), foes()));
+    expect(go()).toEqual(go());
+  });
+
+  it('Shop: a Demon destroyed in the Shop does nothing (there are no enemies)', () => {
+    const s = run({ board: [bc('d', 'oq_imp'), bc('b', 'dm_backdraft'), bc('n', 'oq_plain')] });
+    const done = act({ ...s, pendingDeath: { uid: 'd', kind: 'destroy' } }, { type: 'resolveShopDeath' });
+    expect(done.board.map((c) => c.uid)).toEqual(['b', 'n']);
+    expect([stats(done, 'b'), stats(done, 'n')]).toEqual([[3, 4], [1, 30]]);
+  });
+});
+
+describe('Tyrant: a damaged friendly Demon deals 3 damage to 3 enemy minions', () => {
+  const foes = [0, 1, 2, 3].map(() => ({ cardId: 'oq_brute', attack: 3, health: 400 }));
+  it('the damaged Demon is the dealer, three different enemies take 3 each (Gilded 6)', () => {
+    for (const [golden, amount] of [[false, 3], [true, 6]] as const) {
+      const s = fight(run({ board: [bc('d', 'oq_imp', { attack: 0, health: 900 }), bc('t', 'dm_hellfiretyrant', { attack: 0, health: 900, golden })] }), foes);
+      const d = combatUid(s, 'oq_imp');
+      const evs = events(s);
+      const hit = evs.findIndex((e) => e.type === 'dmg' && e.target === d);
+      expect(hit, 'the Demon took a hit').toBeGreaterThanOrEqual(0);
+      const nextAttack = evs.findIndex((e, i) => i > hit && e.type === 'attack');
+      const volley = evs.slice(hit + 1, nextAttack < 0 ? undefined : nextAttack).filter((e) => e.type === 'dmg' && e.source === d && e.amount === amount);
+      expect(volley.length).toBe(3);
+      expect(new Set(volley.map((e) => (e.type === 'dmg' ? e.target : ''))).size, 'three different enemies').toBe(3);
+    }
+  });
+  it('it is Demon damage (Leech grows), and two Tyrant boards do not answer each other forever', () => {
+    const s = fight(run({ board: [bc('t', 'dm_hellfiretyrant', { health: 60 }), bc('l', 'dm_leech', { health: 60 })] }),
+      [{ cardId: 'dm_hellfiretyrant', attack: 9, health: 60 }, { cardId: 'oq_imp', attack: 1, health: 60 }]);
+    const evs = events(s);
+    expect(evs.some((e) => e.type === 'buff' && e.target === combatUid(s, 'dm_leech'))).toBe(true);
+    expect(evs.length, 'the fight ended').toBeLessThan(5000);
+    expect(s.lastCombat!.result).toBeTruthy();
+  });
+  it('a non-Demon taking damage does not wake it', () => {
+    const s = fight(run({ board: [bc('n', 'oq_plain', { attack: 0, health: 900, keywords: ['T'] }), bc('t', 'dm_hellfiretyrant', { attack: 0, health: 900, keywords: ['ST'] })] }), foes);
+    expect(events(s).filter((e) => e.type === 'dmg' && e.amount === 3 && e.source === combatUid(s, 'oq_plain')).length).toBe(0);
+  });
+});
+
+describe('Scrollby: Sell, get a random Tier 1 spell', () => {
+  it('selling it puts one Tier 1 Shop spell in hand; Gilded two', () => {
+    for (const [golden, n] of [[false, 1], [true, 2]] as const) {
+      const s = act(run({ board: [bc('r', 'd2_scrollrunt', { golden })] }), { type: 'sell', uid: 'r' });
+      expect(s.hand.length).toBe(n);
+      for (const c of s.hand) expect([CARD_INDEX[c.cardId]!.spell, CARD_INDEX[c.cardId]!.tier], c.cardId).toEqual([true, 1]);
+    }
+  });
+});
+
+describe('Spark: Echo, cast Lantern Light on a random friendly Dragon', () => {
+  it('combat: its death casts a real Lantern Light on another Dragon, and the cast counts for spells cast in combat', () => {
+    let s = fight(run({ tier: 4, board: [bc('s', 'd2_spark', { attack: 0, health: 1, keywords: ['T'] }), bc('dr', 'oq_drake', { health: 500, attack: 0 }), bc('n', 'oq_plain', { health: 500, attack: 0 }), armed('f', 'd2_flashover', 0, { attack: 0, health: 500 })] }),
+      [{ cardId: 'oq_brute', attack: 3, health: 30 }]);
+    const evs = events(s);
+    const cast = evs.filter((e) => e.type === 'buff' && e.spellId === 'lanternlight');
+    expect(cast.length, 'one cast').toBe(1);
+    const landed = cast[0]!;
+    expect(landed.type === 'buff' && [landed.attack, landed.health], '+1/+1 per Shop tier').toEqual([4, 4]);
+    expect([combatUid(s, 'oq_drake'), combatUid(s, 'd2_flashover')], 'a Dragon, never the non-Dragon').toContain(landed.type === 'buff' ? landed.target : '');
+    s = settle(s);
+    expect(by(s, 'f').minionQuestProgress, "Flashover's Quest heard the cast").toBe(1);
+  });
+  it('Shop: a Shop Echo casts it on a board Dragon, permanently; with no other Dragon nothing is cast', () => {
+    const s = run({ tier: 3, board: [bc('s', 'd2_spark'), bc('dr', 'oq_drake'), bc('n', 'oq_plain')] });
+    fireRecruitDeathrattlesForTest(s, by(s, 's'));
+    expect(stats(s, 'dr')).toEqual([1 + 3, 30 + 3]);
+    expect(stats(s, 'n')).toEqual([1, 30]);
+    expect(stats(s, 's'), 'never itself').toEqual([2, 1]);
+    const alone = run({ tier: 3, board: [bc('s', 'd2_spark'), bc('n', 'oq_plain')] });
+    const cast = alone.spellsCast;
+    fireRecruitDeathrattlesForTest(alone, by(alone, 's'));
+    expect([stats(alone, 'n'), alone.spellsCast]).toEqual([[1, 30], cast]);
+  });
+});
+
+describe('Sparkscale: Rally, cast Growth (owner 2026-12-11)', () => {
+  it('combat: each swing casts Growth (Gilded twice), and the casts count for spells cast in combat', () => {
+    for (const [golden, casts] of [[false, 1], [true, 2]] as const) {
+      const s = fight(run({ tier: 5, board: [bc('k', 'd2_sparkscale', { attack: 1, health: 500, golden }), armed('f', 'd2_flashover', 0, { attack: 0, health: 500 })] }),
+        [{ cardId: 'oq_wall', attack: 0, health: 8 }]);
+      const me = combatUid(s, 'd2_sparkscale');
+      const evs = events(s);
+      const swings = evs.filter((e) => e.type === 'attack' && e.attacker === me).length;
+      const grown = evs.filter((e) => e.type === 'buff' && e.spellId === 'growth' && e.target === me);
+      expect(swings).toBeGreaterThan(0);
+      expect(grown.length).toBe(swings * casts);
+      expect(swings * casts, 'short of the goal, so the counter is still readable').toBeLessThan(12);
+      expect(by(settle(s), 'f').minionQuestProgress, 'every cast counted').toBe(swings * casts);
+    }
+  });
+  it('Shop: a Shop Rally casts Growth on the whole board, permanently', () => {
+    const s = run({ tier: 2, board: [bc('k', 'd2_sparkscale'), bc('n', 'oq_drake')] });
+    fireShopRally(s, by(s, 'k'));
+    expect(stats(s, 'k')).toEqual([1 + 1, 2 + 1]);
+    expect(stats(s, 'n')).toEqual([1 + 1, 30 + 1]);
+  });
+});
+
+describe('Earphones: Quest, trigger 4 Shouts, evolve into Earwing', () => {
+  it('the fourth Shout evolves it at once; its own play is not a Shout it counts', () => {
+    let s = play(run({ hand: [bc('q', 'd2_towncrier')] }), 'q');
+    expect(by(s, 'q').minionQuestProgress ?? 0).toBe(0);
+    s = play({ ...s, hand: [bc('b1', 'd2_broodfire')] }, 'b1');
+    expect(by(s, 'q')).toMatchObject({ cardId: 'd2_towncrier', minionQuestProgress: 1 });
+    s = play({ ...s, board: s.board.map((c) => (c.uid === 'q' ? { ...c, minionQuestProgress: 3 } : c)), hand: [bc('b2', 'd2_broodfire', { golden: true })] }, 'b2');
+    expect(by(s, 'q').cardId).toBe('d2_herald');
+  });
+  it('Earwing: End of Turn, get a Brood Whelp (Gilded two)', () => {
+    for (const [golden, n] of [[false, 1], [true, 2]] as const) {
+      const s = fight(run({ board: [bc('h', 'd2_herald', { golden })] }), [{ cardId: 'oq_wall', attack: 0, health: 5 }]);
+      expect(s.hand.map((c) => c.cardId)).toEqual(Array(n).fill('d2_broodwhelp'));
+    }
+  });
+});
+
+describe('Keeper Crumb: Equip Textbook (1, owner balance 2026-12-15), Discover a Shop spell at or below your Shop tier (owner 2026-12-11)', () => {
+  it('the offer is Shop spells at or below the Shop tier; the pick lands in hand; Gilded Discovers twice', () => {
+    const s0 = equipped('d2_hoardkeeper', { tier: 3 });
+    const s = activate(s0);
+    expect(s.embers).toBe(s0.embers - 1);
+    expect(discovers(s)).toBe(1);
+    expect(s.discover!.length).toBeGreaterThan(0);
+    for (const id of s.discover!) expect([CARD_INDEX[id]!.spell, CARD_INDEX[id]!.tier <= 3], id).toEqual([true, true]);
+    const pick = s.discover![0]!;
+    const took = act(s, { type: 'discover', index: 0 });
+    expect(took.hand.map((c) => c.cardId)).toContain(pick);
+    expect(discovers(activate(equipped('d2_hoardkeeper', { tier: 3 }, true)))).toBe(2);
+  });
+  it('the offer never reaches above the Shop tier, and needs some tier at or below it to hold a Shop spell', () => {
+    const s = run({ tier: 6 });
+    const tiers = new Set<number>(runSpells(s).map((c) => c.tier));
+    const want = [6, 5, 4, 3, 2, 1].find((t) => tiers.has(t))!;
+    expect(hoardDiscoverTier(s)).toBe(want);
+    const open = activate(equipped('d2_hoardkeeper', { tier: 6 }));
+    for (const id of open.discover!) expect(CARD_INDEX[id]!.tier, id).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('Flashover: Quest, cast 12 spells in combat, then Health gains also give Attack', () => {
+  it('the twelfth combat cast turns it into its becomes-form mid-fight, and it comes home that way', () => {
+    let s = fight(run({ tier: 1, board: [bc('k', 'd2_sparkscale', { attack: 1, health: 900 }), armed('f', 'd2_flashover', 11, { attack: 0, health: 900 })] }),
+      [{ cardId: 'oq_wall', attack: 0, health: 400 }]);
+    expect(events(s).some((e) => e.type === 'ascend' && e.into === 'd2_flashover_lit')).toBe(true);
+    s = settle(s);
+    expect(by(s, 'f').cardId).toBe('d2_flashover_lit');
+  });
+  it('combat: a friendly Dragon that gains Health gains that much Attack on top (Gilded double); a non-Dragon does not', () => {
+    for (const [golden, rate] of [[false, 1], [true, 2]] as const) {
+      const s = fight(run({ tier: 3, board: [bc('k', 'd2_sparkscale', { attack: 1, health: 900 }), bc('f', 'd2_flashover_lit', { attack: 0, health: 900, golden })] }),
+        [{ cardId: 'oq_wall', attack: 0, health: 400 }]);
+      const me = combatUid(s, 'd2_sparkscale');
+      const evs = events(s);
+      const i = evs.findIndex((e) => e.type === 'buff' && e.spellId === 'growth' && e.target === me);
+      const extra = evs[i + 1]!;
+      expect(extra.type === 'buff' && [extra.target, extra.attack, extra.health], 'Growth gave +1 Health, so +1 Attack per Flashover').toEqual([me, 1 * rate, 0]);
+    }
+    const none = fight(run({ tier: 3, board: [bc('p', 'oq_plain', { health: 900 }), bc('f', 'd2_flashover_lit', { attack: 0, health: 900 }), bc('s', 'd2_spark', { attack: 0, health: 1, keywords: ['T'] })] }),
+      [{ cardId: 'oq_brute', attack: 3, health: 30 }]);
+    // Spark's Echo lights the Flashover (the only other Dragon): it gains 3 Health, so 3 Attack. The non-Dragon never does.
+    const plain = combatUid(none, 'oq_plain');
+    expect(events(none).some((e) => e.type === 'buff' && e.target === plain)).toBe(false);
+  });
+  it('Shop: a board Dragon that gains Health gains that much Attack, permanently; hand Dragons and non-Dragons do not', () => {
+    const s0 = run({ tier: 4, embers: 40, board: [bc('f', 'd2_flashover_lit'), bc('dr', 'oq_drake'), bc('n', 'oq_plain')], hand: [bc('l1', 'lanternlight'), bc('l2', 'lanternlight'), bc('hd', 'oq_drake')] });
+    const onDragon = act(s0, { type: 'play', uid: 'l1', targetUid: 'dr' });
+    expect(stats(onDragon, 'dr'), 'Lantern Light +4/+4, then +4 Attack').toEqual([1 + 4 + 4, 30 + 4]);
+    const onPlain = act(s0, { type: 'play', uid: 'l2', targetUid: 'n' });
+    expect(stats(onPlain, 'n')).toEqual([1 + 4, 30 + 4]);
+    expect(stats(onDragon, 'hd'), 'a Dragon in hand is not on your board').toEqual([1, 30]);
+    const two = act({ ...s0, board: [...s0.board, bc('f2', 'd2_flashover_lit', { golden: true })] }, { type: 'play', uid: 'l1', targetUid: 'dr' });
+    expect(stats(two, 'dr'), 'a plain and a Gilded Flashover: three times the Health').toEqual([1 + 4 + 12, 30 + 4]);
+  });
+  it('the unlit Flashover gives nothing (the test fails without the becomes-form)', () => {
+    const s0 = run({ tier: 4, board: [bc('f', 'd2_flashover'), bc('dr', 'oq_drake')], hand: [bc('l1', 'lanternlight')] });
+    expect(stats(act(s0, { type: 'play', uid: 'l1', targetUid: 'dr' }), 'dr')).toEqual([5, 34]);
+  });
+});
+
+describe('Sunscale: Shouts grow it, and every 4 cards played improve the growth', () => {
+  it('a Shout gives +2/+2; four cards played later it gives +4/+4; Gilded doubles both', () => {
+    for (const [golden, m] of [[false, 1], [true, 2]] as const) {
+      let s = run({ board: [bc('sun', 'd2_sunscale', { golden })] });
+      const shout = (st: RunState, uid: string): RunState => play({ ...st, board: st.board.filter((c) => c.uid === 'sun'), hand: [bc(uid, 'dm_butcher')] }, uid);
+      s = shout(s, 'a');
+      expect(stats(s, 'sun'), 'first Shout').toEqual([6 + 2 * m, 8 + 2 * m]);
+      expect(by(s, 'sun').summonBonus ?? 0, 'one card played: no improve yet').toBe(0);
+      for (const u of ['b', 'c', 'd']) s = shout(s, u);
+      expect(by(s, 'sun').summonBonus, 'the fourth card played improved it').toBe(2);
+      const before = stats(s, 'sun');
+      s = shout(s, 'e');
+      expect(stats(s, 'sun'), 'the next Shout is worth +4/+4').toEqual([before[0] + 4 * m, before[1] + 4 * m]);
+    }
+  });
+  it('combat: a Shout triggered in the fight grows it by its current size, for that fight', () => {
+    const s = fight(run({ board: [bc('dc', 'b2_dawnclaw', { attack: 0, health: 1 }), bc('sh', 'dm_butcher', { attack: 0, health: 500 }), bc('sun', 'd2_sunscale', { attack: 0, health: 500, summonBonus: 4 })] }),
+      [{ cardId: 'oq_brute', attack: 3, health: 30 }]);
+    const sun = combatUid(s, 'd2_sunscale');
+    const gains = events(s).filter((e) => e.type === 'buff' && e.target === sun && e.source === sun);
+    expect(gains.length, "Dawnclaw's Echo fired the adjacent Shout once").toBe(1);
+    expect(gains[0]!.type === 'buff' && [gains[0]!.attack, gains[0]!.health]).toEqual([6, 6]);
+    expect(stats(settle(s), 'sun'), 'combat-only').toEqual([0, 500]);
+  });
+});
+
+describe('Roost: after you play a Dragon, your Dragons get +1/+2', () => {
+  const withRoost = (extra: Partial<RunState>): RunState => {
+    const s = act(run({ heroId: 'runesmith', runeforgeOffer: ['rune_roost'], runeforgeEpic: false, ...extra } as Partial<RunState>), { type: 'buyRune', index: 0 });
+    expect(s.runeThresholds?.some((t) => t.sourceId === 'rune_roost'), 'Roost was bought').toBe(true);
+    return s;
+  };
+  it('board Dragons (the played one included) gain +1/+2; hand Dragons and non-Dragons do not; a non-Dragon play does nothing', () => {
+    expect(RUNE_INDEX['rune_roost']!.cost).toBe(2);
+    let s = withRoost({ board: [bc('d1', 'oq_drake'), bc('n', 'oq_plain')], hand: [bc('p', 'oq_wyrm'), bc('h', 'oq_wyrm'), bc('x', 'oq_imp')] });
+    s = play(s, 'x');
+    expect(stats(s, 'd1'), 'a Demon was played').toEqual([1, 30]);
+    s = play(s, 'p');
+    expect([stats(s, 'd1'), stats(s, 'p'), stats(s, 'n'), stats(s, 'h')]).toEqual([[2, 32], [2, 32], [1, 30], [1, 30]]);
+  });
+});

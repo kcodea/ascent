@@ -16,14 +16,14 @@ import { ALE_IDS, TRIBES, type CardDef, type CombatEvent, type MinionSnapshot, t
 import { HEROES, type PracticeTribe } from '@game/sim';
 import { COSMETICS } from '@game/progression';
 import {
-  __setAnnouncerDepsForTests, ANNOUNCER_BACK_TO_SHOP_DELAY_MS, ANNOUNCER_BIG_STAT, ANNOUNCER_COMBAT_SILENCE_MS, ANNOUNCER_COOLDOWN_MS,
+  __setAnnouncerDepsForTests, ANNOUNCER_BACK_TO_SHOP_DELAY_MS, ANNOUNCER_BIG_STAT, ANNOUNCER_COMBAT_SILENCE_MS, ANNOUNCER_COOLDOWN_MS, ANNOUNCER_BIG_COOLDOWN_MS, ANNOUNCER_BIG_MOMENT_PRIORITY, announcerCooldownFor,
   ANNOUNCER_END_DELAY_MS, ANNOUNCER_EQUIPMENT_DELAY_MS, ANNOUNCER_FACE_OMEN_DELAY_MS, ANNOUNCER_GAME_START_DELAY_MS,
-  ANNOUNCER_LINES, ANNOUNCER_PRIORITY, ANNOUNCER_RARE_CHANCE, ANNOUNCER_STOP_FADE_MS, ANNOUNCER_TIME_WARNING_SECONDS, ANNOUNCER_TURN_ONE_QUIET_MS,
+  ANNOUNCER_LINES, placeEvent, ANNOUNCER_PRIORITY, ANNOUNCER_RARE_CHANCE, ANNOUNCER_STOP_FADE_MS, ANNOUNCER_TIME_WARNING_SECONDS, ANNOUNCER_TURN_ONE_QUIET_MS,
   announcerDebug, announcerPick, announcerRoll, hasPair, cancelAnnouncer, getAnnouncerVolume, isAnnouncerMuted, observeCombatBoard,
   announcerExhausted, ANNOUNCER_CHANCE, ANNOUNCER_NAMED_BUYS, ANNOUNCER_RANDOM_BUY_GAP_WAVES, ANNOUNCER_RANDOM_BUY_MAX, observeTurnClock, previewAnnouncerEvent, announcerClipUrl, ANNOUNCER_SAMPLE_LINES, previewAnnouncerPack, setAnnouncerPackProvider, stopAnnouncerPreview,
-  CATALOG_BATCH_1_EVENTS, CATALOG_BATCH_2_EVENTS, CATALOG_BATCH_3_EVENTS, FIGHT_SPECIAL_EVENTS, observeCombatMoments, type CombatReplayView, isMixedBoard, isTribeFullBoard, RANDOM_BUY_EVENTS, SPECIALTY_EVENTS, type AnnouncerDeps, setAnnouncerVolume, syncAnnouncer, toggleAnnouncerMute, type AnnouncerEvent, type AnnouncerRunLike,
+  ANNOUNCER_CUT_TAKES, CATALOG_BATCH_1_EVENTS, CATALOG_BATCH_2_EVENTS, CATALOG_BATCH_3_EVENTS, FIGHT_SPECIAL_EVENTS, observeCombatMoments, type CombatReplayView, isMixedBoard, isTribeFullBoard, RANDOM_BUY_EVENTS, SPECIALTY_EVENTS, type AnnouncerDeps, setAnnouncerVolume, syncAnnouncer, toggleAnnouncerMute, type AnnouncerEvent, type AnnouncerRunLike,
   ANNOUNCER_BATCH_3_CARDS, ANNOUNCER_BATCH_3_RUNES, type AnnouncerActionLike, type AnnouncerFoe,
-  CATALOG_BATCH_4_EVENTS, HERO_PICK_TAKES, OPPONENT_HERO_TAKES, TRIBE_SURGE_TAKES, TRIBE_TAKEOVER_TAKES,
+  CATALOG_BATCH_4_EVENTS, HERO_PICK_TAKES, OPPONENT_HERO_TAKES, PLAYERS_REMAIN_TAKES, TRIBE_SURGE_TAKES, TRIBE_TAKEOVER_TAKES,
   ANNOUNCER_TRIBE_SURGE_WAVE, ANNOUNCER_TRIBE_TAKEOVER, boardTribeCounts, foeHeroId, keyedTakes, type KeyedTakes,
   type AnnouncerStateLike, ANNOUNCER_GAUNTLET_ROUNDS, GAUNTLET_ANNOUNCER_EVENTS, gauntletRoundTakes,
 } from './announcer';
@@ -35,7 +35,7 @@ import {
 const SEED = 4242;
 const LINE_MS = 1000;
 /** A fight long enough that a Face Omen line's cooldown has passed by the verdict. */
-const FIGHT_MS = 1000 + 12_000 + 2000;
+const FIGHT_MS = ANNOUNCER_FACE_OMEN_DELAY_MS + 1000 + ANNOUNCER_COOLDOWN_MS + 400;
 
 class StubHandle {
   stopped: number | null = null;
@@ -131,6 +131,7 @@ beforeEach(() => {
 function stubDeps(): Partial<AnnouncerDeps> {
   return {
     foe: () => null, // no lobby pairing unless a test hands one in (the third batch reads it at the Face Omen)
+    deck: { load: () => ({}), save: () => {} }, // no memory of earlier games unless a test hands a deck in (the deck suite)
     random: () => 0, // the take is random in the game; pinned to the first unheard take here so tests can name the file
     now: () => Date.now(),
     setTimeout: (cb, ms) => setTimeout(cb, ms) as unknown as number,
@@ -215,7 +216,7 @@ describe('GameStart', () => {
     const { createHash } = await import('node:crypto');
     const { resolve } = await import('node:path');
     const dir = `${resolve(process.cwd(), 'apps/web/public/announcer')}/`;
-    expect(ANNOUNCER_LINES.gameStart).toHaveLength(25);
+    expect(ANNOUNCER_LINES.gameStart).toHaveLength(19); // 25 recorded, 6 cut for their language (2026-11-15)
     // The audio stream only (ID3 tags stripped), so a re-tagged copy of the same take still counts as a duplicate.
     const audio = (b: Buffer): Buffer => {
       let a = b;
@@ -229,7 +230,7 @@ describe('GameStart', () => {
       expect(existsSync(file), name).toBe(true);
       hashes.add(createHash('md5').update(audio(readFileSync(file))).digest('hex'));
     }
-    expect(hashes.size).toBe(25);
+    expect(hashes.size).toBe(19);
   });
   it('a Continue never replays it: a restored slice that has it fired stays silent', async () => {
     announced = withAnnounced(announced, 'gameStart', 1);
@@ -295,6 +296,39 @@ describe('the queue', () => {
     await tick(ANNOUNCER_EQUIPMENT_DELAY_MS);
     expect(events()).toEqual(['tier-six', 'equipment']);
     expect(plays[1]!.t - (plays[0]!.t + LINE_MS)).toBe(ANNOUNCER_COOLDOWN_MS + ANNOUNCER_EQUIPMENT_DELAY_MS);
+  });
+  // The two gaps (owner 2026-11-16: "lets do the two gaps", R-PRESENT-ANNOUNCER-GAPS-01).
+  it('two gaps: a BIG moment speaks once the short gap has passed, well inside the long one', async () => {
+    const r = openShop();
+    go({ ...r, equipment: { available: [1] } });
+    await tick(ANNOUNCER_EQUIPMENT_DELAY_MS);
+    expect(events()).toEqual(['equipment']);
+    await tick(LINE_MS + ANNOUNCER_BIG_COOLDOWN_MS);
+    go({ ...r, equipment: { available: [1] }, board: [{ attack: 4, health: 4, golden: true }] });
+    await tick(0);
+    expect(events()).toEqual(['equipment', 'triple']);
+    expect(plays[1]!.t - (plays[0]!.t + LINE_MS)).toBeLessThan(ANNOUNCER_COOLDOWN_MS);
+  });
+  it('two gaps: a filler line at that same point is still dropped (it waits the full gap)', async () => {
+    const r = openShop();
+    go({ ...r, tier: 6 });
+    await tick(0);
+    expect(events()).toEqual(['tier-six']);
+    await tick(LINE_MS + ANNOUNCER_BIG_COOLDOWN_MS);
+    go({ ...r, tier: 6, equipment: { available: [1] } });
+    await tick(ANNOUNCER_EQUIPMENT_DELAY_MS);
+    expect(events()).toEqual(['tier-six']);
+    expect(dropped('equipment')).toBe(true);
+  });
+  it('two gaps: which moments are big is the priority line, and the short gap is the shorter one', () => {
+    expect(ANNOUNCER_BIG_COOLDOWN_MS).toBeLessThan(ANNOUNCER_COOLDOWN_MS);
+    for (const big of ['triple', 'knockout', 'playersRemain', 'topFour', 'topTwo', 'flawlessVictory', 'narrowLoss', 'finalShowdown'] as const) {
+      expect(ANNOUNCER_PRIORITY[big]).toBeGreaterThanOrEqual(ANNOUNCER_BIG_MOMENT_PRIORITY);
+      expect(announcerCooldownFor(big)).toBe(ANNOUNCER_BIG_COOLDOWN_MS);
+    }
+    for (const filler of ['backToShop', 'randomCardBuy', 'randomSpellBuy', 'enteringCombat', 'equipment', 'pair', 'tierUp'] as const) {
+      expect(announcerCooldownFor(filler)).toBe(ANNOUNCER_COOLDOWN_MS);
+    }
   });
   it('the forge lines bypass the cooldown (a once-per-run scheduled moment) but never talk over a playing line', async () => {
     const r = openShop();
@@ -694,7 +728,7 @@ describe('the detectors', () => {
     expect(events()).toEqual(['top-four']);
     expect(announcerDebug().log.filter((l) => l.kind === 'queue' && l.event === 'runeforge')).toHaveLength(1);
   });
-  it('GameWon at 1st place ANNOUNCER_END_DELAY_MS into the end screen; GameLoss at 2nd to 8th', async () => {
+  it('GameWon at 1st place ANNOUNCER_END_DELAY_MS into the end screen; each other place its own pool (owner 2026-11-27)', async () => {
     const r = openShop();
     go({ ...r, phase: 'gameover', lobby: { seats: seats(1, 1) } });
     await tick(ANNOUNCER_END_DELAY_MS - 1);
@@ -707,7 +741,7 @@ describe('the detectors', () => {
     go({ ...r, seed: SEED + 1, phase: 'recruit' });
     go({ ...r, seed: SEED + 1, phase: 'gameover', lobby: { seats: seats(3, 4) } });
     await tick(ANNOUNCER_END_DELAY_MS);
-    expect(events()).toEqual(['game-won', 'game-loss']);
+    expect(events()).toEqual(['game-won', 'fourth-place']);
   });
   it('ANNOUNCER_LINES covers every event with at least one clip and every clip name is kebab-case', () => {
     for (const [event, clips] of Object.entries(ANNOUNCER_LINES)) {
@@ -747,10 +781,10 @@ describe('the second batch (owner 2026-09-24)', () => {
 
   it('the clip fixes, then variety wave 1 (owner 2026-10-11): the original takes keep their slots and new ones append', () => {
     // 2026-09-24: the old TopTwo2 (a wrong take) was removed. 2026-10-11: `top-two-2` is a NEW line, not that clip.
-    expect(ANNOUNCER_LINES.topTwo).toEqual(['top-two-1', 'top-two-2', 'top-two-3']);
+    expect(ANNOUNCER_LINES.topTwo).toEqual(['top-two-1', 'top-two-2', 'top-two-3', 'top-two-4', 'top-two-5', 'top-two-6', 'top-two-7']);
     expect(ANNOUNCER_LINES.threeWinStreak).toEqual(['three-win-streak-1', 'three-win-streak-2', 'three-win-streak-3', 'three-win-streak-4']);
-    expect(ANNOUNCER_LINES.gameWon).toEqual(['game-won', 'game-won-2', 'game-won-3', 'game-won-4']);
-    expect(ANNOUNCER_LINES.knockout).toHaveLength(6);
+    expect(ANNOUNCER_LINES.gameWon.slice(0, 4)).toEqual(['game-won', 'game-won-2', 'game-won-3', 'game-won-4']);
+    expect(ANNOUNCER_LINES.knockout).toHaveLength(5); // knockout-4 cut for its language (2026-11-15)
     expect(ANNOUNCER_LINES.pair).toHaveLength(4);
     expect(ANNOUNCER_LINES.randomSpellBuy).toHaveLength(4);
     // The table stays append-only: the rare-line rolls still hash an event's index in it.
@@ -1073,12 +1107,12 @@ describe('the third batch (owner 2026-09-25): new takes, TimeRunningOut, the no-
     const { createHash } = await import('node:crypto');
     const { resolve } = await import('node:path');
     const dir = `${resolve(process.cwd(), 'apps/web/public/announcer')}/`;
-    expect(ANNOUNCER_LINES.enteringCombat).toHaveLength(7);
-    expect(ANNOUNCER_LINES.timeRunningOut).toHaveLength(21);
+    expect(ANNOUNCER_LINES.enteringCombat).toHaveLength(6); // 7 recorded, 1 cut for its language (2026-11-15)
+    expect(ANNOUNCER_LINES.timeRunningOut).toHaveLength(15); // 21 recorded, 6 cut for their language (2026-11-15)
     expect(ANNOUNCER_LINES.randomCardBuy).toHaveLength(8);
     expect(ANNOUNCER_LINES.buyDrakko).toHaveLength(5);
     expect(ANNOUNCER_LINES.buySylus).toHaveLength(4);
-    expect(ANNOUNCER_LINES.castAle).toHaveLength(6);
+    expect(ANNOUNCER_LINES.castAle).toHaveLength(5); // 6 recorded, 1 cut for cursing (2026-11-15)
     const audio = (b: Buffer): Buffer => {
       let a = b;
       if (a.subarray(0, 3).toString() === 'ID3') a = a.subarray(10 + ((a[6]! & 0x7f) << 21 | (a[7]! & 0x7f) << 14 | (a[8]! & 0x7f) << 7 | (a[9]! & 0x7f)));
@@ -1244,7 +1278,7 @@ describe('the third batch (owner 2026-09-25): new takes, TimeRunningOut, the no-
       expect(new Set(warnings).size).toBe(4); // four turns, four different takes
       expect(announced.fired.timeRunningOut).toHaveLength(4);
     });
-    it('reshuffles when all 21 takes are heard (it is a timer warning, never goes silent)', async () => {
+    it('reshuffles when every take is heard (it is a timer warning, never goes silent)', async () => {
       let a = emptyAnnounced(SEED);
       for (const t of ANNOUNCER_LINES.timeRunningOut) a = withAnnounced(a, 'timeRunningOut', 1, t);
       announced = a;
@@ -1653,14 +1687,46 @@ describe('the moment catalog\'s first batch (owner 2026-09-25): ElevenLabs lines
         expect(events()).not.toContain('broke-turn');
       }
     });
-    it('UnderdogOdds under 20%, HeavyFavourite over 90%, once the fight\'s odds land; even odds say nothing', async () => {
-      const cases: [number, string | undefined][] = [[0.1, 'underdog-odds'], [0.95, 'heavy-favourite'], [0.5, undefined]];
-      for (const [win, line] of cases) {
+    // R-TEXT-ANNOUNCER-02 (owner 2026-11-15): the retired UnderdogOdds ("The odds are against you.") and HeavyFavourite
+    // ("This should be comfortable.") lines told the player the result before the fight played.
+    it('the fight\'s odds landing says NOTHING before the verdict, however lopsided (no pre-fight spoiler)', async () => {
+      for (const win of [0, 0.02, 0.1, 0.5, 0.95, 1]) {
         fresh();
         const r = openShop();
         const fighting = go({ ...r, phase: 'combat' });
         go(fighting, { combatOdds: { wave: r.wave, odds: { win, draw: 0, lose: 1 - win } } });
-        expect(await first(ANNOUNCER_FACE_OMEN_DELAY_MS + 20)).toBe(line);
+        await tick(FIGHT_MS);
+        expect(events(), `win odds ${win}`).toEqual([]);
+      }
+    });
+    // R-TEXT-ANNOUNCER-03 (owner 2026-11-15): a take cut for its language stays cut, in every voice.
+    it('no take cut for its language is listed or shipped, in the default voice or any pack', async () => {
+      const { existsSync, readdirSync } = await import('node:fs');
+      const { resolve } = await import('node:path');
+      const dir = resolve(process.cwd(), 'apps/web/public/announcer');
+      const packs = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+      const listed = new Set(Object.values(ANNOUNCER_LINES).flat());
+      expect(ANNOUNCER_CUT_TAKES.length).toBeGreaterThanOrEqual(15);
+      expect(ANNOUNCER_LINES.gameStart).toContain('game-start-5'); // "restore the RNGesus line" (owner 2026-11-15)
+      expect(ANNOUNCER_LINES.timeRunningOut).toContain('time-running-out-20'); // "bollocks can stay" (owner 2026-11-15)
+      for (const take of ANNOUNCER_CUT_TAKES) {
+        expect(listed.has(take), take).toBe(false);
+        for (const folder of ['', ...packs]) expect(existsSync(resolve(dir, folder, `${take}.mp3`)), `${folder}/${take}`).toBe(false);
+      }
+    });
+    it('the odds are read in ONE place, the verdict, and the spoiler moments and clips are gone', async () => {
+      const { readFileSync, existsSync, readdirSync } = await import('node:fs');
+      const { resolve } = await import('node:path');
+      const src = readFileSync(resolve(process.cwd(), 'packages/ui/src/announcer.ts'), 'utf8');
+      const reads = src.split('\n').filter((l) => /\bs\.combatOdds\b/.test(l));
+      expect(reads).toHaveLength(1);
+      expect(src.slice(src.indexOf('THE VERDICT landed'), src.indexOf('BACK TO THE SHOP'))).toContain(reads[0]!.trim());
+      expect(Object.keys(ANNOUNCER_LINES)).not.toContain('underdogOdds');
+      expect(Object.keys(ANNOUNCER_LINES)).not.toContain('heavyFavourite');
+      const dir = resolve(process.cwd(), 'apps/web/public/announcer');
+      const packs = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+      for (const folder of ['', ...packs]) {
+        for (const clip of ['underdog-odds-1', 'heavy-favourite-1']) expect(existsSync(resolve(dir, folder, `${clip}.mp3`))).toBe(false);
       }
     });
   });
@@ -1708,7 +1774,34 @@ describe('the moment catalog\'s first batch (owner 2026-09-25): ElevenLabs lines
       fresh();
       r = await settle(openShop({ lobby: { seats: seats(6) } }), 'win');
       backToShop(r, { lobby: { seats: seats(5) } });
-      expect(await first(ANNOUNCER_BACK_TO_SHOP_DELAY_MS + 20)).toBe('players-remain');
+      expect(await first(ANNOUNCER_BACK_TO_SHOP_DELAY_MS + 20)).toBe('players-remain-five');
+    });
+    // R-TEXT-ANNOUNCER-01, amended 2026-11-15 (owner: "lets do one line per count"): the one PlayersRemain line was
+    // "Only three remain." and it played when FIVE were left, then had nothing to say at three.
+    it('PlayersRemain says the count on the table: five at 5, three at 3, both in one game, never the other', async () => {
+      const five = PLAYERS_REMAIN_TAKES.byKey[5]!;
+      const three = PLAYERS_REMAIN_TAKES.byKey[3]!;
+      expect(five.length).toBeGreaterThan(0);
+      expect(three).toContain('players-remain-1'); // "Only three remain."
+      expect(five.some((t) => three.includes(t))).toBe(false);
+      expect([...ANNOUNCER_LINES.playersRemain].sort()).toEqual([...five, ...three].sort());
+      for (const roll of [0, 0.99]) {
+        fresh();
+        __setAnnouncerDepsForTests({ ...stubDeps(), random: () => roll });
+        let r = await settle(openShop({ wave: 9, lobby: { seats: seats(6) } }), 'win');
+        r = backToShop(r, { lobby: { seats: seats(5) } });
+        await tick(ANNOUNCER_BACK_TO_SHOP_DELAY_MS + LINE_MS + ANNOUNCER_COOLDOWN_MS);
+        // Two go out in one round: 5 -> 3 skips "four", so TopFour ("Only four left") must stay silent too.
+        r = await settle(r, 'win');
+        backToShop(r, { lobby: { seats: seats(3) } });
+        await tick(ANNOUNCER_BACK_TO_SHOP_DELAY_MS + 20);
+        const spoken = announcerDebug().log.filter((e) => e.kind === 'play').map((e) => e.file ?? '');
+        const said = spoken.filter((f) => f.startsWith('players-remain'));
+        expect(said, `roll ${roll}`).toHaveLength(2);
+        expect(five).toContain(said[0]);
+        expect(three).toContain(said[1]);
+        expect(spoken.some((f) => f.startsWith('top-four'))).toBe(false);
+      }
     });
     it('LeaderboardTop / LobbyLast: the most / least Resolve at the table, only after round 8', async () => {
       const cases: [number, number, string | undefined][] = [[10, 30, 'leaderboard-top'], [10, 5, 'lobby-last'], [6, 30, undefined]];
@@ -1731,14 +1824,20 @@ describe('the moment catalog\'s first batch (owner 2026-09-25): ElevenLabs lines
     });
   });
 
-  it('SecondPlace replaces GameLoss for exactly 2nd; 3rd and lower still hear GameLoss', async () => {
+  it('SecondPlace for exactly 2nd, then a pool for every other place (owner 2026-11-27)', async () => {
     let r = openShop();
     go({ ...r, phase: 'gameover', lobby: { seats: seats(1, 2) } });
     expect(await first(ANNOUNCER_END_DELAY_MS + 20)).toBe('second-place');
     fresh();
     r = openShop();
     go({ ...r, phase: 'gameover', lobby: { seats: seats(1, 3) } });
-    expect(await first(ANNOUNCER_END_DELAY_MS + 20)).toBe('game-loss');
+    expect(await first(ANNOUNCER_END_DELAY_MS + 20)).toBe('third-place');
+  });
+  it('placeEvent: 1st, 2nd, 3rd, 4th, 5th or 6th, 7th, and the last seat of any table', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((p) => placeEvent(p, 8))).toEqual(
+      ['gameWon', 'secondPlace', 'thirdPlace', 'fourthPlace', 'midPlace', 'midPlace', 'seventhPlace', 'lastPlace']);
+    expect(placeEvent(4, 4)).toBe('lastPlace'); // a smaller Practice table: last is last
+    expect(placeEvent(2, 2)).toBe('lastPlace');
   });
 });
 
@@ -2408,7 +2507,7 @@ describe('the moment catalog\'s group D (owner 2026-09-25): per-hero / per-tribe
       const over = go({ ...r, phase: 'gameover', lobby: { seats: seats(1, 5) } });
       go(over, promoted(false));
       await tick(ANNOUNCER_END_DELAY_MS + LINE_MS + ANNOUNCER_COOLDOWN_MS);
-      expect(events()).toEqual(['game-loss']);
+      expect(events()).toEqual(['mid-place']);
     });
     it('never while the run is still going', async () => {
       const r = openShop();

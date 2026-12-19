@@ -10,6 +10,7 @@ import { poolOf } from '../cardPool';
 import { CONFIG } from '../config';
 import { reduce } from '../reducer';
 import { modalOpen } from '../recruit';
+import { ancientOfferOpen } from '../ancients';
 import { runSpells } from '../spellPool';
 import { canonicalJson } from './canonical';
 import { resolveVersusFight } from './combat';
@@ -19,8 +20,10 @@ import type { RunState } from '../state';
 const ctx = (round: number) => ({ seatId: 'p1', round, scoutedOpponent: null });
 
 describe('Versus pool: attack-first is out (R-VERSUS-POOL-01)', () => {
-  it('Pre-emptive Assault is in the ordinary set 1 pool but never in a Versus run\'s pool or spell draws', () => {
-    expect(poolFor('set1').spells.some((c) => c.id === 'preemptive')).toBe(true);
+  it('Pre-emptive Assault is never in a Versus run\'s pool or spell draws', () => {
+    // Archived from every pool (planner balance 2026-12-01), so the ordinary set 1 pool no longer has it either; the
+    // Versus exclusion stays pinned in case it is ever restored.
+    expect(poolFor('set1').spells.some((c) => c.id === 'preemptive')).toBe(false);
     const run = createVersusRun(7, 'warden', 'set1');
     expect(poolOf(run).all.some((c) => c.id === 'preemptive')).toBe(false);
     expect(runSpells(run).some((c) => c.id === 'preemptive')).toBe(false);
@@ -87,6 +90,9 @@ describe('Versus timeout policy (ruling 7): random legal pick, never cancel', ()
       for (let round = 1; round <= 12; round++) {
         // Play greedily, but stop at every open decision and let the timeout policy answer it.
         for (let step = 0; step < 80; step++) {
+          // An Ancient awakening with no other decision up pauses the Shop without being a `modalOpen` member: the
+          // timeout policy answers it too (`versusAutoResolve`), so the greedy pilot is never left with no legal move.
+          if (!modalOpen(run) && ancientOfferOpen(run)) { run = versusAutoResolve(run, versusTimeoutRng(seed, round, 'p1')); continue; }
           if (modalOpen(run)) {
             const kind = run.discover ? 'discover' : run.chooseOne ? 'chooseOne' : run.pendingTarget ? 'target' : run.questOffer ? 'quest' : run.powerOffer ? 'power' : run.runeforgeOffer ? 'runeforge' : 'scout';
             seen.add(kind);

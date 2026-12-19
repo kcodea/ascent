@@ -29,7 +29,7 @@ export interface GameListItem {
   when?: string;
   /** The rating change the game settled (ranked only); nothing when null or 0. */
   delta?: number | null;
-  /** The division the game was played at (0 = Bronze I ... 17 = Ascendant III; R-GAME-RANK-01). Null / absent = an
+  /** The division the game was played at (0 = Bronze I ... 23 = Ascendant IV; R-GAME-RANK-01). Null / absent = an
    *  unranked game or one recorded before the rank was stored: the row shows no rank. */
   rank?: number | null;
   /** The whole row, for assistive tech. */

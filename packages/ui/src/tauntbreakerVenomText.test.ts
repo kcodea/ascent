@@ -4,22 +4,21 @@ import { stepProgress } from './cardText';
 import { detectCardKeywords } from './detectCardKeywords';
 
 /**
- * Owner changes 2026-10-03 — the LIVE surfaces.
- *  - Tauntbreaker's new "Pummel (25)" prints its live progress toward the next payout on the step-counter badge
- *    (the shared Pummel tracker: `total mod 25`, the same reading in the shop and in combat), and its text pills
- *    Rally, Taunt, Rise and Pummel.
- *  - Venom's body now reads "Execute." so the Execute pill + glossary show.
+ * Owner changes 2026-10-03, then 2026-12-10 — the LIVE surfaces.
+ *  - Tauntbreaker lost its Pummel on 2026-12-10 (owner: "Drop Pummel, keep Ward"), so it has no step-counter badge
+ *    and no Pummel pill. Its text still pills Rally, Taunt and Rise.
+ *  - Venom's body reads "Execute." so the Execute pill + glossary show.
  */
-describe('Tauntbreaker: the Pummel (25) badge prints live progress', () => {
-  it('reads total mod 25 (0/25 fresh, 20/25, 5/25 after one payout at 30)', () => {
-    expect(stepProgress('tauntbreaker', { damageDealt: 0 })).toMatchObject({ current: 0, total: 25 });
-    expect(stepProgress('tauntbreaker', { damageDealt: 20 })).toMatchObject({ current: 20, total: 25 });
-    expect(stepProgress('tauntbreaker', { damageDealt: 30 })).toMatchObject({ current: 5, total: 25 });
+describe('Tauntbreaker: no Pummel badge any more', () => {
+  it('has no step counter at any damage total', () => {
+    expect(stepProgress('tauntbreaker', { damageDealt: 0 })).toBeNull();
+    expect(stepProgress('tauntbreaker', { damageDealt: 30 })).toBeNull();
   });
 
-  it('pills Rally, Taunt, Rise and Pummel from its text', () => {
+  it('pills Rally, Taunt and Rise from its text, and not Pummel', () => {
     const ids = detectCardKeywords(CARD_INDEX['tauntbreaker']!).map((e) => e.id);
-    expect(ids).toEqual(expect.arrayContaining(['rally', 'taunt', 'rise', 'pummel']));
+    expect(ids).toEqual(expect.arrayContaining(['rally', 'taunt', 'rise']));
+    expect(ids).not.toContain('pummel');
   });
 });
 

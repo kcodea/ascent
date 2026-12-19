@@ -446,13 +446,18 @@ export const TEXT_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-28 (Tier up line)', quote: 'it shouldnt say "tier four" it should say  "Ooh, another tier unlocked. Better units ahead!"' },
       { kind: 'fix-pr', ref: 'fix/tier-up-line: packages/ui/src/announcer.ts (tierUp now plays tier-up-2), apps/web/public/announcer/tier-up-2.mp3 (new), tier-up-1.mp3 removed' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (players remain)', quote: 'lets do one line per count. 5/4/3 and then we can have some fun ones for the final 2 showdown' },
+      { kind: 'fix-pr', ref: 'fix/players-remain-counts: packages/ui/src/announcer.ts (PLAYERS_REMAIN_TAKES keyed by the players left; TopFour only at exactly four)' },
     ],
     currentBehaviour:
       'Conforms for Tier up as of 2026-09-28: tier-up-1 ("Tier four. Better stock ahead.") played on every upgrade to '
       + 'tiers 2-5 and is retired for tier-up-2. PARTIAL as a general check: clips are audio, so the test pins the '
-      + 'Tier up takes only. New lines are checked by hand in the tracker before they are generated.',
+      + 'Tier up takes only. New lines are checked by hand in the tracker before they are generated. PlayersRemain '
+      + 'FIXED 2026-11-15: its one line ("Only three remain.") played when five were left and then had nothing to '
+      + 'say at three; each count now has its own takes, and TopFour ("Only four left") speaks only at exactly four, '
+      + 'so a round that drops the table from five to three no longer says "four".',
     example: 'Upgrading to tier 3 plays "Ooh, another tier unlocked. Better units ahead!", never "Tier four".',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/announcer.test.ts'], lastVerifiedAt: '2026-09-28' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/announcer.test.ts'], lastVerifiedAt: '2026-11-15' },
   },
   {
     id: 'R-TEXT-PATCHNOTES-01',
@@ -472,6 +477,24 @@ export const TEXT_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotes.test.ts'], lastVerifiedAt: '2026-09-29' },
   },
   {
+    id: 'R-TEXT-PATCHNOTES-02',
+    title: 'Each new patch note is its own file, merged into the list by date',
+    statement:
+      'A new player-facing patch note is one file in packages/ui/src/patch-notes/ (YYYY-MM-DD-slug.ts, default export '
+      + 'patchNote({ date, category, text, details })). patchNotes.ts collects the files and puts each in the unlabeled '
+      + 'block for its date, opening one if needed; the old list is a closed archive through 2026-12-04. The release '
+      + 'notes (scripts/ship.mjs) read the same files, so the game and the release page never disagree.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (patch notes split)', quote: 'Yea do that when the queue finishes' },
+      { kind: 'fix-pr', ref: 'chore/patch-notes-per-file: every same-day pair of PRs conflicted on the top of patchNotes.ts, and each conflict cost a rebuild and another CI run' },
+    ],
+    currentBehaviour: 'Conforms, 2026-12-05: the three 2026-12-05 notes moved into files; the list the player sees is unchanged apart from their order within that day.',
+    example: 'Two PRs on the same day each add a file in patch-notes/; both merge with no conflict and both notes show under that date.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/patchNotes.test.ts'], lastVerifiedAt: '2026-12-05' },
+  },
+  {
     id: 'R-TEXT-TARGETTRIBE-01',
     title: 'A card that can only target one tribe names that tribe in its text, live values included',
     statement:
@@ -488,7 +511,7 @@ export const TEXT_RULES: GameRule[] = [
       'Conforms, FIXED 2026-10-06: Baby Gastrid printed "a friendly Dwarf", but its live helper rewrote it to "a '
       + 'friendly minion" as soon as any Gold had been spent. The test sweeps every targetTribe card whose printed text '
       + 'names its tribe through several live states.',
-    example: 'Baby Gastrid after spending 9 Gold: "Shout: give a friendly Dwarf +18 Health (+2 per Gold spent this turn)."',
+    example: 'Baby Gastrid after spending 9 Gold: "Shout: give a friendly Dwarf +18 Health (+2 for each Gold spent this turn)."',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/targetTribeLiveText.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -762,5 +785,487 @@ export const TEXT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-11-05 (fix/spell-buff-number-blue). Before, a spell bold buff took its tribe colour, grey on the Neutral spells.',
     example: 'Blessing: "Give a minion +3/+4 twice." with +3/+4 in light blue, softly glowing.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellBuffNumber.test.ts'], lastVerifiedAt: '2026-11-05' },
+  },
+  {
+    id: 'R-MEDAL-EXECUTE-GIVEN-01',
+    title: 'A minion that is given Execute wears the red Execute dagger on its medallion',
+    statement:
+      'A minion that is GIVEN Execute (the keyword is on that body, not printed on its card) shows the red Execute '
+      + 'dagger on its medallion for as long as it keeps Execute, in place of whatever badge it had, in the Shop and in '
+      + 'combat. When the Execute arrives on a travelling effect, the dagger appears as the effect lands, with the aura. '
+      + 'A card that prints Execute keeps the ordinary medallion precedence.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-12, with a screenshot of a Beast given Execute still showing its Echo skull', quote: 'when applying execute to something, its icon should get the red dagger icon of execute over it' },
+      { kind: 'code', ref: 'fx/execute-given: packages/ui/src/mechIcon.ts (the given-Execute branch of resolveMech); packages/ui/src/Card.tsx (the gem waits on the Execute hold)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-12 (fx/execute-given). Before, a given Execute changed only the aura and the body kept its printed '
+      + 'badge. It also outranks the Watcher eye (an inference from the owner wording, not ruled on separately). An Epic '
+      + 'unit shows no mechanic gem at all, so it shows no dagger. The wait for a travelling effect is not under test.',
+    example: 'A Beast with an Echo skull that Raven gives Execute shows the red dagger instead of the skull.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/mechIcon.test.ts'], lastVerifiedAt: '2026-11-12' },
+  },
+  {
+    id: 'R-TEXT-GRANTED-ECHO-01',
+    title: 'A minion given a summon Echo prints it and wears the Echo medallion',
+    statement:
+      'A minion carrying a GRAFTED summon Echo (a Runic Beetle\'s "Echo: summon a T-Rex Baby with Taunt", any Shop or rune '
+      + '`deathrattleSummon` graft, a copied summon Echo) prints it as a blue note after its own text: "Echo: Summon a T-Rex '
+      + 'Baby with Taunt." A Gilded graft names the Gilded token, identical Echoes fold into one note with "(x2)", and '
+      + 'different ones each print. The grafted Echo also takes the medallion over the printed badge, for as long as the '
+      + 'body carries it, except that a Watcher keeps its eye (R-MEDAL-EYE-01) and a given Execute keeps its dagger '
+      + '(R-MEDAL-EXECUTE-GIVEN-01). An Echo-stripped copy shows neither. It holds in the Shop, board, hand, combat and '
+      + 'Versus inspect. A Seed stack keeps its own note and the ordinary medallion precedence (R-MEDAL-GRANTED-01).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-01, with a screenshot of a Sea Urchin a Runic Beetle had given the Echo', quote: 'this sea urchin has the echo summon a baby t rex from beetle - it needs this shown, like its mechanic icon should be echo here and should show it in text' },
+      { kind: 'fix-pr', ref: 'fix/granted-echo-shown: packages/ui/src/cardText.ts (grantedEchoSummonNote), instView.ts + Unit.tsx (both text chains), grantedTriggers.ts + mechIcon.ts (the graft mark and the gem), core MinionSnapshot.grantedEchoSummons + grantedEchoSummonOf' },
+    ],
+    contentIds: ['beetle', 'seaurchin', 'b2_trexbaby'],
+    currentBehaviour:
+      'Conforms from 2026-12-01 (fix/granted-echo-shown). Before, a Sea Urchin given the Echo kept its Shout medallion and '
+      + 'printed only its own text. The note names the token only, not its stats. Any grafted Echo now takes the gem over a '
+      + 'printed badge (other grafts such as a Rally keep the ordinary precedence). A graft made DURING a fight still does '
+      + 'not change that fight\'s card (the R-MEDAL-GRANTED-01 gap).',
+    example: 'Sea Urchin given the Beetle Echo reads "Shout: Discover a Beast. Echo: Summon a T-Rex Baby with Taunt." and shows the Echo skull.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grantedEchoText.test.tsx'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-TEXT-PROPER-NAME-01',
+    title: 'The keyword rename never rewrites a card, rune, quest or Equipment name',
+    statement:
+      'The display rename (Golden to Gilded, Battlecry to Shout, and the rest in terms.ts) changes only the mechanic '
+      + 'word. A card, rune, quest or Equipment whose NAME contains one of those words keeps its name exactly as named '
+      + 'wherever text mentions it, plurals included: "replace a minion in your Shop with a Golden Monkey", never '
+      + '"Gilded Monkey". The mechanic word in the same sentence still renames.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'Golden Monkey renders in game as "...with a Gilded Monkey"' },
+      { kind: 'fix-pr', ref: 'fix/golden-monkey-name: packages/ui/src/terms.ts (PROTECTED_NAMES, derived from the content indices, masked before the rename)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-11-13 (fix/golden-monkey-name). Before, every "Golden" became "Gilded", so the Golden Monkey '
+      + 'rune, Indy and any text naming Golden Ruby, Golden Touch, Golden Ale, Golden Splinter, Golden Handshake or The '
+      + 'Golden Ledger named a card that does not exist.',
+    example: 'Golden Monkey rune: "Every 5 Refreshes, replace a minion in your Shop with a Golden Monkey."',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/terms.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-TEXT-ANNOUNCER-02',
+    title: 'The announcer never gives away a fight before it has played',
+    statement:
+      'Nothing the announcer says before or during a fight may be chosen from that fight\'s win odds or its result. '
+      + 'A start-of-combat line is never outcome focused: it '
+      + 'may only speak to what the player already knows (their Resolve, their streak, '
+      + 'who they face, the round). The odds and the result are only spoken to once the verdict has landed.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (announcer adjustments)', quote: 'there are certain voicelines that occur at the start of combat that essentially tell you the outcome before the fight happens. we cant have that. its not good design.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (announcer adjustments, timing)', quote: 'if these are removed then i think we are good. start of combat should go from 1.6 to 3 seconds and should never be outcome focused' },
+      { kind: 'fix-pr', ref: 'fix/announcer-no-prefight-odds: packages/ui/src/announcer.ts (the UnderdogOdds / HeavyFavourite moments removed; ANNOUNCER_FACE_OMEN_DELAY_MS 1600 -> 3000), their clips removed from apps/web/public/announcer and every pack' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-15: the UnderdogOdds ("The odds are against you.", under 20% to win) and HeavyFavourite '
+      + '("This should be comfortable.", over 90%) moments spoke 1.6 s into a fight from the pre-fight odds probe and '
+      + 'are removed. The odds are now read in one place, the verdict (the won / lost against the odds lines). PARTIAL '
+      + 'as a wording check: clips are audio, so the test pins which data a line may read, not what a clip says.',
+    example: 'Entering a fight you are 5% to win, the announcer says nothing about your chances; if you win it, the verdict line may.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/announcer.test.ts'], lastVerifiedAt: '2026-11-15' },
+  },
+  {
+    id: 'R-TEXT-ANNOUNCER-03',
+    title: 'The announcer never uses strong profanity, and a take cut for its language stays cut',
+    statement:
+      'No announcer line, in the default voice or any announcer pack, contains strong profanity. Which milder or '
+      + 'out-of-place lines go is picked by the owner, line by line. A take cut for its language is deleted from every '
+      + 'voice and never listed again.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (announcer adjustments)', quote: 'we need to remove all of the questionable voicelines' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (announcer adjustments)', quote: 'there are ones that curse or use very odd language' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (announcer adjustments, the pick)', quote: 'bollocks can stay. choose violence can stay. thank aeon can stay. the beast and dwarf can stay the drinking ones can stay. game start 7 can stay' },
+      { kind: 'fix-pr', ref: 'fix/announcer-no-prefight-odds: packages/ui/src/announcer.ts (ANNOUNCER_CUT_TAKES; 15 takes removed from gameStart, timeRunningOut, castAle, enteringCombat and knockout), their clips removed from apps/web/public/announcer and every pack' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-15: 15 takes cut after transcribing the 125 clips that had no written text. 10 swear '
+      + '(5 game-start, 4 time-running-out, 1 cast-ale); 5 are out-of-place ones the owner picked (1 game-start, '
+      + '2 time-running-out, entering-combat-4, knockout-4). The owner kept time-running-out-20 ("Bollocks") and the '
+      + 'drinking, Choose violence and beard-hair lines. PARTIAL as a general check: clips are audio, so the test pins '
+      + 'that a cut take stays cut in every voice; it cannot hear a new clip. New lines are read in the tracker before '
+      + 'they are generated.',
+    example: 'The shop-clock warning never says a swear word; the four takes that did are gone from all four voices.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/announcer.test.ts'], lastVerifiedAt: '2026-11-15' },
+  },
+  {
+    id: 'R-DISCOVER-PREVIEW-01',
+    title: 'A Discover option shows every grant its pick will get (keywords, Gilded, stats)',
+    statement:
+      'Every option of an open Discover is drawn as the card the pick will put in your hand: any grant that changes a '
+      + 'Discovered card at pick time (a keyword, Gilded, set stats, the creation auras) is already on the offered card. '
+      + 'One pick body builds both (the pick and the preview), and any random part is rolled when the offer opens, so '
+      + 'what you see is what you get. A granted keyword with no mark on the card body (Critical Strike, Engraved) ends '
+      + 'its text, like a granted Rise.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-16 (Keshi x War report)', quote: 'if there are other effects like this that trigger for a discover etc, it should SHOW on the discovered cards etc' },
+      { kind: 'fix-pr', ref: 'fix/discover-grant-preview: packages/sim/src/discoverPick.ts buildDiscoverPick / discoverOfferCard; packages/ui/src/Recruit.tsx DiscoverOverlay; packages/ui/src/cardText.ts withGrantedKeywords' },
+    ],
+    currentBehaviour:
+      'Conforms as of 2026-11-16 for: Keshi x War (Crown keyword), a Gilded Discover (golden Salvatore McKlusky), Rising '
+      + 'Echoes / Grave Invitation / quest reward keywords, Rune of the Second Path set stats, Quillen x Death (Echo '
+      + 'picks Gilded), Disco Dan x Death (Rise), Underdweller Soulkeeper (Death Rise, War grave stats), Albus x Death '
+      + '(Empowerment Rise), and the creation auras. Not shown on the card (not a card change): hand locks, Funeral on '
+      + "Loan's borrowed mark, Astral Draft's extra cast, Albus x Fortune's 0 Gold (shown on the Shop offer it becomes).",
+    example: 'A golden Salvatore McKlusky opens a Discover: every option is drawn Gilded at golden stats, and the one you take arrives exactly so.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/discoverPreview.test.ts', 'packages/ui/src/discoverPreviewText.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: 'R-TEXT-RECRUIT-PHASE-01',
+    title: 'Text that means the shopping part of the turn says "Recruit phase"; "the Shop" means only the offer row',
+    statement:
+      'Player-facing text names the part of the turn where you buy, sell and play cards "the Recruit phase" (for example '
+      + '"in the Recruit phase", "in the Recruit phase and in combat"). "The Shop" means only the row of offers you buy from '
+      + '(minions in the Shop, the right-most Shop minion, steal from the Shop, upgrade your Shop). Text changes only: no '
+      + 'mechanic moves with the wording.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (Fortune tweaks)', quote: "anything that says 'in the shop' but means 'in the recruit phase' should have that text change to be corrected" },
+      { kind: 'code', ref: 'packages/content/src/runes.ts (Last Rites, Crowded Crypt, Gravedigger, Open Grave); packages/content/src/cards/set1 (Pack Leader, Archmagus Guel); packages/ui/src/cardText.ts; packages/ui/src/questText.ts; packages/ui/src/keywordGlossary.ts; packages/sim/src/ancients.ts (Soren, Auctioneer)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17 for cards, runes, quests, hero powers, Ancient pairings, the keyword glossary and the tutorial. The rules wiki FAQ (packages/ui/src/rulesWiki) still says "the shop" for the phase in its prose.',
+    example: 'Crowded Crypt: "Overflow: give your minions +1/+1 permanently. Triggers twice in the Recruit phase." Contract Butcher keeps "Shout: give minions in the Shop +2/+2".',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recruitPhaseWording.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-IMPROVE-LIVE-TEXT-01',
+    title: 'A summon buff that improves itself prints its current grant in combat, on the beat, on both sides',
+    statement:
+      'Beardsley and Vicious count every Beast they buff, and each count makes the next grant bigger. In combat the '
+      + 'count is logged on the beat it happens, so the number printed on the card is always the grant the next Beast '
+      + 'will get, for your side and the opponent’s. The number on the last beat is exactly what the board card '
+      + 'keeps after the fight, so nothing jumps at settle. With Rune of the Zoo the printed grant also carries the '
+      + 'next summon’s multiplier. Beardsley gives +2/+1 and improves by +2/+1 for every Beast (owner balance '
+      + '2026-11-18, was +1/+1); Gilded doubles the grant and the step (+4/+2, improving +4/+2).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-18, Beardsley', quote: 'beardsley’s text isnt updating live in combat, and should improve by +2/+1 not +1/+1' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onSummonTribeBuffFlat (improve event, improveHealth); packages/sim/src/recruit.ts onSummonTribeBuffFlat; packages/ui/src/cardText.ts summonEscalatingText; packages/ui/src/useCombatReplay.ts (improve fold)' },
+    ],
+    cardText: 'When you summon a **Beast**, give it **+2/+1** and improve this.',
+    contentIds: ['b2_beardsley', 'b2_florida'],
+    currentBehaviour:
+      'Conforms, FIXED 2026-11-18: the combat effect counted each Beast on the body but never logged an improve event, '
+      + 'so the replay kept the count the fight started with and the text only caught up at settle.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/beardsleyLiveCombatText.test.ts'], lastVerifiedAt: '2026-11-18' },
+  },
+  // ── The Quest tally (owner, session of 2026-11-29 and 2026-11-30) ──
+  {
+    id: "R-MINIONQUEST-TALLY-01",
+    title: "A Quest minion's count shows on its tally under the card, never in the card text",
+    statement: "A Quest minion on your board shows its count under the card as current / goal, on the same counter Avenge and the other meters use, starting at 0. In a fight it moves on each count. A copy that does not track wears none: a card in hand or in the Shop, a summoned or Risen copy, a body that died. A paid Quest wears none. The card text prints no (n/N) counter on any surface: the tally is the only place the count shows. The text still names the type a \"minions of its type\" Quest rolled, and once paid the Quest part reads \"Quest: complete.\". This is the owner's explicit exception to the CLAUDE.md rule that card text shows the current value: for a Quest minion, the tally is the current-value display.",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "quest minions need their tallies below them like avenge and other counters. we need a quest complete animation, and we need an evolve animation." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "quest minions dont need to show the x/y in the body since they will have a tracker at the bottom" },
+      { kind: "code", ref: "packages/ui/src/cardText.ts stepProgress, minionQuestText (no counter in the text); packages/ui/src/instView.ts; packages/ui/src/Unit.tsx; packages/ui/src/styles.css .stepcounter.questdone" },
+    ],
+    currentBehaviour: "Built 2026-11-29 and 2026-11-30 (Cascades, not live). The text counter was removed 2026-11-30. Known gap: the tally draws only on the Shop board and on a tracking combat body, so a copy that carries progress off the board (a Gilded copy made by a triple, which goes to hand with the highest progress of its three) shows its count nowhere until it is played.",
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/questTally.test.tsx", "packages/ui/src/minionQuestText.test.tsx", "packages/ui/src/cascadesBeastsText.test.ts", "packages/ui/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: "R-MINIONQUEST-TALLY-02",
+    title: "A Quest tally moves the moment it counts: on its End of Turn beat, and on the end screen's final board",
+    statement: "A Quest minion's tally shows the count it has right now on every surface that draws the board. At End of Turn each count lands on the beat of the trigger that made it (a buff, a Shout, a Rally, a Ruby, a Consume), not when End of Turn finishes; a Quest that End of Turn fills reads full on that beat, and its evolve plays after the last End of Turn beat, before the fight. The end screen's final board wears the same tally the Shop board did. A card in hand still wears none (R-MINIONQUEST-TALLY-01).",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "I'm pretty sure some of our cascades evolve minions also aren't tracking data in real time and we definitely need them to. That is our standard is real time updating." },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts (MINION_QUEST_COUNTER, logMinionQuestTick); packages/ui/src/choreographer/questTally.ts; packages/ui/src/Recruit.tsx (eotQuestTally); packages/ui/src/instView.ts liveBoardView(onBoard); packages/ui/src/EndScreen.tsx" },
+    ],
+    currentBehaviour: "Conforms, FIXED 2026-12-03: a Quest count logged nothing for the End of Turn presentation, so the tally sat on its old number through every End of Turn beat and jumped at the commit; and the end screen dropped every step counter. Builder reading the owner has not confirmed: the End of Turn evolve still plays after the last End of Turn beat (the approved Quest animation), not inside the beat that filled it. Cascades only (Set 5, not live).",
+    example: "Young Thane is at 4 of 15 with Kringle and two cards played: End of Turn buffs it three times, on three beats, and its tally reads 5, then 6, then 7.",
+    contentIds: ["dw_youngthane", "d2_towncrier", "dw_vaultguard"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/choreographer/questTallyEot.test.ts", "packages/ui/src/questTallyEndScreen.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  {
+    id: "R-MINIONQUEST-TALLY-03",
+    title: "A Quest count made by the player's own action shows from the new state; it logs a beat consequence only inside a trigger",
+    statement: "A Quest minion's count logs a counterChanged consequence only while a trigger scope is open (End of Turn, a Shout, a Rally, any fired effect), where it rides that trigger's beat (R-MINIONQUEST-TALLY-02). A count made by the player's own action (selling, playing, spending Gold) or by the settle after a fight has no trigger above it: nothing is logged, and the tally shows the new number from the committed state at once. No consequence is ever emitted outside a trigger scope.",
+    domain: "text",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "That is our standard is real time updating." },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts logMinionQuestTick; packages/core/src/presentation/collector.ts inScope; packages/sim/src/docbot/beatConservation.ts (orphans)" },
+    ],
+    currentBehaviour: "Conforms, FIXED 2026-12-14 (feat/cascades-live). Before, a sale, a play, Gold spent or a fight's settle that counted toward a Quest logged the consequence with no trigger open: an orphan with no beat as its source. Nothing read it (the screen reads these only at End of Turn), so players saw no wrong number; the beat conservation sweep refused it the day Cascades became the default set of the sweep (69 findings across two policies).",
+    example: "Sell a minion with a 'Sell 5 minions' Quest minion on the board: its tally reads one higher at once, and the sale's presentation batch carries no counterChanged.",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/beatConservation.test.ts"], lastVerifiedAt: "2026-12-14" },
+  },
+  {
+    id: 'R-TITLE-NO-INHERITED-SHADOW-01',
+    title: 'A title badge never inherits a text-shadow from the line it sits on',
+    statement:
+      'A player title reads the same on every surface. Its text never picks up a text-shadow from the surrounding name '
+      + '(the leaderboard rows give names one), because a gradient-painted title draws transparent letters and an inherited '
+      + 'shadow shows through them as a dark smear.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'can you fix the titles here for the leaderboard? they are messed up for non podiums' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (.titlebadge .tb-text { text-shadow: none })' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/leaderboard-title-shadow). Before, styled titles in leaderboard rows 4 and down read dark and muddy.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/titles/titleNoInheritedShadow.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  // ── Turn countdowns draw as pips (owner, session of 2026-12-03) ──
+  {
+    id: 'R-TEXT-TURN-PIPS-01',
+    title: 'A turn countdown is pips that fill (a hero power) or one gem that lights (a minion), from the engine\'s countdown',
+    statement:
+      'Every badge that counts turns until something fires or opens draws as pips, never as "2t" or "now" text. A hero '
+      + 'power (and a granted rune, the rune rack\'s turn cadences, a quest\'s repeat) shows one pip per WAITING turn: every '
+      + 'pip empty on the first turn of the wait, one more lit each turn, and on the turn it fires every pip lit and the row '
+      + 'pulsing gold. So a 3-turn power reads empty, then 1 of 2 ("Next turn"), then both lit ("This turn"); a 2-turn power '
+      + 'reads one empty pip, then lit. More than 6 pips draws the last 6, with the turns left as a small number while the '
+      + 'row is empty. On the medallion the pips sit directly under the name pill. An End of Turn cadence MINION (Bellringer '
+      + 'Voss, Frontdrake, Money Maker, Stonehorn Archivist) shows ONE gem on a small plate under its medallion, in the Shop '
+      + 'only: grey on a turn it does not fire (so grey on the turn it is placed), gold and pulsing for the whole Shop turn '
+      + 'whose End of Turn fires it. The pips, their words and the gem come from one model fed by the engine helpers in '
+      + 'packages/sim/src/turnCountdown.ts, which read the state and constants the engine fires on. Tooltips and card text '
+      + 'keep their worded countdown.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'i want to clean up our \'xt\' pills like this, re-pete, etc. I want it to be much more clear when things are going to open, same with minions that count down, like Voss.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'maybe it should also follow this logic, and be empty, then 1 full, then 2 full and pulsing' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'when it is placed, the pip should show like this. at the start of the next turn it should fill and pulse showing that this turn it\'ll copy.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'this pill does not need to stay in combat.' },
+      { kind: 'code', ref: 'packages/ui/src/TurnPips.tsx (turnPipModel, TurnPips, CadenceGem); packages/sim/src/turnCountdown.ts; packages/ui/src/StatusBar.tsx heroPowerCountdownOf; packages/ui/src/cardText.ts stepProgress; packages/ui/src/Card.tsx; packages/ui/src/styles.css .turnpips .cadgem' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-03 (feat/countdown-pips). The minion gem sits 2 to 4 px under the medallion at every card size '
+      + '(measured on 99, 124 and 199 px cards). A large hover card keeps its own seat under the plate.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/TurnPips.test.tsx', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/repeteSecondHandBadge.test.ts', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-CADENCE-ARMED-01',
+    title: 'A cadence that pays at the start of a turn arms on the turn before, and its tip says when in words',
+    statement:
+      'A rune or quest that pays at a turn setup (Muckbroker, Clockwork Promotion, Rare Goods, Rune of the Deep, the Gifts, '
+      + 'Rune of the Summit, a quest repeat) is ARMED on the Shop turn before the payout: every pip lit and pulsing gold, the '
+      + 'way Bellringer Voss lights on the turn he fires. The turn it is bought (or just paid) its pips are empty. Its '
+      + 'tooltip footer shows the same pips with "Next turn" or "In 2 turns", never an x/N count like "0/2". The engine '
+      + 'helpers in packages/sim/src/turnCountdown.ts flag these countdowns `atStart`; an End of Turn countdown (Voss, hero '
+      + 'powers) still arms only on the turn it fires.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'the voss here lit up correctly - the rune didnt. the rune is not "arming" to signal that they\x27ll get the card next turn.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'the bar at the bottom could say "Next turn" and "In 2 turns" as well.' },
+      { kind: 'code', ref: 'packages/sim/src/turnCountdown.ts (TurnCountdown.atStart, runeTurnCountdown, questRepeatCountdown); packages/ui/src/TurnPips.tsx turnPipModel; packages/ui/src/runeTipBody.tsx' },
+    ],
+    currentBehaviour:
+      'Conforms since 2026-12-04 (fix/rune-cadence-armed). Before it, a start-of-turn countdown read turnsLeft 1 at best in '
+      + 'the Shop, so its pips never filled or pulsed, and the tip footer showed the raw tick ("0/2").',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeCadenceArmed.test.tsx', 'packages/sim/src/turnCountdown.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-TEXT-POWER-TIP-SECTIONS-01',
+    title: 'With an Ancient picked, the hero power tip has two sections: the power, then the Ancient',
+    statement:
+      'Once an Ancient is picked, the hover on your hero power shows the power\x27s own rule on top with its kind beside the name '
+      + '(Passive, Once per turn), then the Ancient in its own section tinted in its colour: its name, its limit beside the name '
+      + '(Twice per combat) and what it adds. Live readouts (2 left this combat, Pummel 0/400) sit only in the footer, in the '
+      + 'Ancient\x27s colour, and a tip with nothing live has no footer. When the Ancient rewrites the power instead of adding to it, '
+      + 'the top shows the power as it now works and the section says what the Ancient changed. A number that is part of a '
+      + 'sentence\x27s own rule stays in the sentence. Every number the combined text printed is still printed. The sections are '
+      + 'cut from the pairing\x27s one text by the engine, never written twice.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09', quote: 'we need to work on our hero power descriptions and how they show when an ancient is selected' },
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09 (concept A of three, then ten pairings)', quote: '2 sections is the cleanest for sure' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientPowerParts; packages/sim/src/recruit.ts heroPowerParts; packages/ui/src/StatusBar.tsx; packages/ui/src/PowerTipFoot.tsx; packages/ui/src/tooltips.css (.hptip-anc-sec)' },
+    ],
+    currentBehaviour:
+      'Conforms, built 2026-12-09 (feat/power-tip-two-sections) on your own main power in the Shop and in combat. The foe\x27s '
+      + 'power tip and the match details seat still show the static power only. A rewritten power does not yet colour the changed words.',
+    example: 'Darah with the Ancient of War. Top: Swap, Once per turn, its rule. Section: Ancient of War, Twice per combat, the Pummel rule. Footer: 2 left this combat, Pummel 0/200, 0 banked.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientPowerParts.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-TEXT-POWER-TIP-FOOT-01',
+    title: 'A hero power tip is framed by a title band and a footer strip',
+    statement:
+      'Every hero power hover (your power, a second power, the foe\'s power in combat, the match details seat) has a title '
+      + 'band across its top and a footer strip across its bottom, in one navy and gold look. The band holds the power\'s '
+      + 'name on the left and, when an Ancient is picked, the Ancient\'s full name on the right in that Ancient\'s own colour, '
+      + 'with no parentheses. The footer names the kind of power on the left (Passive, Once per turn, Once per game, Twice '
+      + 'per game) and the live state on the right: the turn pips with their words ("Next turn", "This turn", "Unlocks in 2 '
+      + 'turns"), else "Used", "Spent", a price like "3 Gold", or a live tally. Nothing repeats: no "passive" tag beside the '
+      + 'title, no floating status pill, and no Ancient pill under the medallion. A surface that only knows the static power '
+      + 'shows the kind alone. Rossler gets this same tip once his face is picked, titled with the face and with its rule printed once; only before the pick does his power open the card that browses the three faces.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15 (Rossler)', quote: 'fix rossler\'s hero power so it looks normal, like thej rest of the heroes' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'improve the \'passive.\' \'once per turn\' pill. can we bake it into the bottom of the panel?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'remove the ancient of x pill below the hero powers, it\'s unnecessary. just have the ancient\'s name not in parentheses in the hero power title line on the right in its flavor color.' },
+      { kind: 'code', ref: 'packages/ui/src/PowerTipFoot.tsx; packages/ui/src/StatusBar.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/matchDetails/SeatPower.tsx; packages/ui/src/tooltips.css .hptip-foot; packages/ui/src/styles.css .herotip-head' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/PowerTipFoot.test.tsx', 'packages/ui/src/matchDetails/seatPower.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-TEXT-RUNE-TIP-FOOT-01',
+    title: 'A rune tip wears the hero power tip\x27s frame: a title band, and a footer only for a live counter',
+    statement:
+      'Every rune hover (your rune rack, the foe\x27s runes in combat, the opponent frame, the lobby rail scout card) has the '
+      + 'hero power tip\x27s title band across its top with the rune\x27s name. There is no "Rune · active" pill. A rune with a '
+      + 'live counter shows the hero power tip\x27s footer strip: "Rune" or "Epic rune" on the left, the counter on the right '
+      + '(like "2/5"). A rune with no counter has no footer.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'give rune mouseovers the same makeover that hero power tooltip got. rune active doesnt need to be shown, that\x27s redundant information. but counters or w/e could be shown in the bottom panel' },
+      { kind: 'code', ref: 'packages/ui/src/runeTipBody.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/OpponentFrame.tsx; packages/ui/src/PowerTipFoot.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-04 (feat/rune-tip-footer). Before, every rune tip ended in a "Rune · active" pill, with the counter appended to it.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/runeTipFoot.test.tsx'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-COMBAT-FOE-TALLY-SEAT-01',
+    title: 'In combat the opponent\x27s Avenge tally floats close under its own card, clear of your row',
+    statement:
+      'In combat the opponent\x27s minions sit right above yours, so a counter seated at the normal distance below the card '
+      + 'hung into the gap where your minion\x27s tier shield starts and was partly covered. The opponent\x27s counter sits '
+      + 'closer under its own card instead. It is raised, not drawn on top of your row: your minions keep their normal layering.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: 'avenge counter on opponents is a little low and can be slightly eclipsed' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (follow-up)', quote: 'dont draw it on top, just raise it a bit so it\x27s floating closer to the oval' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css .unit.foe .card:not(.plated) .stepcounter.cseat' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-04. Before, the opponent\x27s tally used the same seat as yours (a quarter card width below the card).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/foeTallySeat.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-TEXT-AVENGE-TALLY-01',
+    title: 'Every Avenge counter is a tally that counts up, one mark per death, and animates each mark in',
+    statement:
+      'An Avenge counter, a minion\'s or a hero power\'s, is a tally: one mark per friendly death the Avenge needs. Marks fill '
+      + 'as deaths land (counting up), each new mark strokes in as it lands, beat by beat in a fight, the same for '
+      + 'spectators and replays. On the last mark it fires and resets. A mark that was already lit when the tally appears '
+      + '(a Skip, a remount) lands still. A hero Avenge whose count jumps straight from the next-to-last mark to empty '
+      + 'flashes full for a moment first, so the fire reads. Marks group in fives (four strokes and a fifth across them), '
+      + 'so Avenge (8) is a crossed five and three. A hero power\'s tally sits directly under its name pill, never over the '
+      + 'art. A minion\'s tally holds for the whole fight. The counts come from the engine: the replay\'s death fold for a '
+      + 'minion, and `ancientAvengeTally` (read off `ancientAvengeCountdown`) for a hero.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'also for avenge - can we move to a tally look and have the tally animate when it counts up?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'fix up the hero power pill so it is a bit larger and cleaner/looks more in line with this aesthetic, and put the tally below the hero power name' },
+      { kind: 'code', ref: 'packages/ui/src/AvengeTally.tsx; packages/ui/src/cardText.ts stepProgress (avenge); packages/ui/src/Card.tsx; packages/ui/src/StatusBar.tsx .hpsub; packages/sim/src/ancients.ts ancientAvengeTally' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The rune rack\'s Avenge meters still print x/N text.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/AvengeTally.test.tsx'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-TEXT-COUNTER-LOOKS-01',
+    title: 'Pummel counts in hit marks, a Quest on a parchment plate, every other count in diamonds',
+    statement:
+      'No counter under a minion is plain x/N text. Three looks cover the counts the Avenge tally, the Gold plate and '
+      + 'the turn gem do not. PUMMEL is hit marks: a red rimmed plate with five slanted red slashes that fill from the '
+      + 'bottom as damage is dealt, then the damage left. Red is Pummel\'s alone. A QUEST is the parchment plate: it '
+      + 'fills from the left and reads have / need, and the done flare is the same plate, full. EVERY OTHER count (the '
+      + 'Shop action counters and the other every N meters) is diamonds: the gold diamonds of the turn countdown, five '
+      + 'at most and lit in proportion, with no number; the rim turns gold with a static glow when the next one '
+      + 'finishes it, and a count that fires flashes full once and then shows the reset. All three sit on the same small '
+      + 'dark plate, in the same seat, in the Shop and in combat on both sides. Fills are one layer scaled on one axis '
+      + 'and nothing loops. A counter with a text override keeps its text.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16', quote: 'the pummel hit marks is great though' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I like the pummel hit marks concept' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'I think the diamonds for the general shop ones are ok' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'the new counter here should not have the number, only the diamond nodes' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18', quote: 'just go back to the parchment option I think, that\'s simple and makes sense' },
+      { kind: 'code', ref: 'packages/ui/src/StepCounters.tsx; packages/ui/src/cardText.ts stepProgress (pummel); packages/ui/src/Card.tsx' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-18 (feat/counter-looks; the diamonds lost their number in fix/step-diamonds-no-number). Not yet seen in the game by the builder.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/StepCounters.test.tsx'], lastVerifiedAt: '2026-12-18' },
+  },
+  {
+    id: 'R-TEXT-GOLD-PLATE-01',
+    title: 'A Gold spend counter is a plate that fills with gold and counts the Gold left down',
+    statement:
+      'A minion whose effect fires on Gold spent (every N Gold, or a repeat per N Gold spent this turn) shows its counter '
+      + 'as the Gold plate, never as x/N text: the small dark plate the Avenge tally uses, filling with gold from the left '
+      + 'as Gold is spent, with one number, the Gold still to spend. It carries no coin: the Spend medallion on the card above already says Gold. The number counts down and '
+      + 'the fill counts up. When the Gold in hand is enough to finish it, the rim turns gold with a static glow. The '
+      + 'spend that fills it shows the plate full for a moment, then it resets to empty with the whole count to go. It '
+      + 'is a Shop readout: no Gold is spent in a fight, so combat shows none. The fill is one layer scaled on X and '
+      + 'nothing loops. The counts are the engine\'s own meters (`goldTick`, the turn\'s Gold spent).',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'come up with a new way to show gold spent mechanics like we have for tally etc, but it should be its own way' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'i like the meter and the coins should count down - for the gold spend mechanic. the filling plate one' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'The spend coin in the bar is redundant and doesn\'t need to be there since it\'s above it in the minion oval' },
+      { kind: 'code', ref: 'packages/ui/src/GoldPlate.tsx; packages/ui/src/cardText.ts stepProgress (gold); packages/ui/src/Card.tsx; packages/ui/src/Recruit.tsx boardViews (goldHeld)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-15 (feat/gold-spend-plate).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/GoldPlate.test.tsx'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-HUD-POWER-COUNTERS-01',
+    title: 'The hero power cluster: the cost on the medallion, no name pill, the power\'s counters, then the Ancient\'s',
+    statement:
+      'The main hero power\'s Gold cost is the gold coin on the medallion\'s top-left rim. Above the medallion sits one row '
+      + 'of counters, always shown, growing right from the medallion\'s left edge so it never reaches the rune nodes. There '
+      + 'is no name pill, not even on hover, focus or a touch hold: the hover tip\'s title band names the power. A live value '
+      + '(x/y progress, banked Gold, a stored value) prints as text on the art. The power\'s own counters come first (turn pips, its Avenge tally or uses left), in the navy '
+      + 'and gold. The picked Ancient\'s counters come after them, each rimmed in that Ancient\'s colour with a dot of it on '
+      + 'the corner: its Avenge tally, its Pummel progress as "x/y" (damage dealt toward the next payout, climbing hit by '
+      + 'hit), and its per-fight budgets ("2 left"). Each counter reads its own engine state, so two sources never share a '
+      + 'slot or a value. Too many for one row wraps to a second row. The hover tip opens above the column.',
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'pummel needs an x/y text added for it on hero powers. make it look clean.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'just making sure that rossler\'s hero power will get separate counter/tally based on the hero power and ancient right?' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'this looks messy/sloppy, clean this area up massively.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Make it so the cost chip is back on the hero power itself and have the name only show on mouseover since it isn\'t important to always show' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Mouse over doesn\'t even need to show name cause it shows tooltip anyways so don\'t do that' },
+      { kind: 'code', ref: 'packages/ui/src/StatusBar.tsx .hphead; packages/ui/src/PowerCounters.tsx; packages/sim/src/ancients.ts ancientCounters, ancientCapCounts, ancientPummelTally, ancientAvengeTally; packages/ui/src/styles.css .hphead' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). The foe\'s power in combat shows its art only, as before.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/powerCountersDual.test.ts', 'packages/ui/src/heroPowerNameAbove.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-GRIFF-TEXT-01",
+    title: "Griff prints how many times it can summon itself this combat, from the engine's own cap",
+    statement: "Griff's text ends \"(Once per combat)\". When the player owns something that lets it summon itself twice per combat (today only Griff's Nest), the text reads \"(Twice per combat)\" instead, on the Shop, board, hand, Discover, end screen and in combat. The count comes from the same function combat caps on (handSummonOnDeathCap), so the printed count and the real cap cannot drift. A higher cap would print \"(N times per combat)\".",
+    domain: 'text',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04', quote: "give Griff the Engraved keyword. 'Engraved. When a friendly Beast dies in combat, summon this from hand. (Once per combat)' if the player has a griff rune or something that allows a card to be summoned twice per combat, let the text then say (Twice per combat)" },
+      { kind: 'code', ref: 'packages/core/src/handSummonCap.ts handSummonOnDeathCap; packages/core/src/combat/simulate.ts handSummonOnDeath; packages/ui/src/cardText.ts handSummonCapText via runeRewrittenText (griffsNest flag, built in instView.ts, Recruit.tsx runeTextFlagsOf and Unit.tsx)' },
+    ],
+    currentBehaviour: "Conforms since 2026-12-04 (content/griff-engraved). A served foe's Griff in combat reads its printed count, like every other rune-flag text on the foe side (an enemy snapshot carries no run flags to the card text).",
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/griffCapText.test.tsx', 'packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-04' },
   },
 ];

@@ -153,7 +153,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
     // `spellCast` row via `spellCastFxFor`), the shared play every phase's cast path reaches — like `fx/statMilestone.ts`.
     // `choreo/channels/impact.ts` (2026-09-24) is likewise a RESOLVER: the melee hit's `attackHitMilestoneN` row.
     // `fx/wardGivenLaunch.ts` (2026-11-04) too: the giver's `wardGiven` row and the `shieldGain` row, via bindingFor.
-    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/channels/impact.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'runeTriggerFx.ts', 'useCombatReplay.ts']);
+    expect(Object.keys(DYNAMIC_CALL_SITES).sort()).toEqual(['EquipFxTuner.tsx', 'Recruit.tsx', 'buffFxRender.ts', 'choreo/buffWatcher.ts', 'choreo/channels/impact.ts', 'choreo/channels/wardFlights.ts', 'choreo/recruitCues.ts', 'choreo/score.ts', 'equipBeamCascade.ts', 'fx/executeGivenLaunch.ts', 'fx/keywordBeam.ts', 'fx/riseGivenLaunch.ts', 'fx/spellCastFx.ts', 'fx/statMilestone.ts', 'fx/wardGivenLaunch.ts', 'runeTriggerFx.ts', 'useCombatReplay.ts']);
   });
 
   // The seven migrated effects the library used to call inert, plus `ruby-gem-apply` — authored in the
@@ -180,7 +180,11 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'ancient-slam-sparks',
       'auctioneer-hp',
       // 'choose-one-both' left on 2026-10-22: the (Both) marker was remade as the card's own silhouette glow (`.bothglow`).
-      'cia-hp', 'click-puff', 'coin', 'coins', 'consume-pull', 'damage-burst', 'death-dissolve',
+      'cia-hp', 'click-puff', 'coin', 'coins',
+      // 'consume-pull' left on 2026-12-18: every Consume is the Shard Stream now (`shardStream/shardFx.ts`, code, not a def).
+      // 'cursor-swap-burst' joined on 2026-11-28: the Reactive Cursor's swap burst (`reactiveCursor/cursorBurst.ts`).
+      'cursor-swap-burst',
+      'damage-burst', 'death-dissolve',
       // 'dice-land' joined on 2026-09-17: the landing burst of the shared 3D die (`DiceRoll.tsx`), fired at the anchor.
       'dice-land',
       // 'discover-arrive' / 'discover-glint' joined on 2026-09-25: the Discover entrance (`discoverEntrance/entrance.ts`),
@@ -233,7 +237,7 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'rebirth-flame',
       // 'resilient-ward-shatter' joined on 2026-09-26: a Resilient Ward's first hit, fired from `choreo/channels/aura.ts`.
       'resilient-ward-shatter',
-      'ruby-bounce', 'ruby-gem-apply',
+      'ruby-bounce', 'ruby-buff', 'ruby-buff-attack', 'ruby-buff-health', 'ruby-gem-apply', // 'ruby-buff' joined 2026-11-10: rides the Ruby power number (replaced pixiFx.rubyPower)
       // 'tendril-trail' joined on 2026-09-02: the owner-authored buff-other ribbon, fired from `buffFxRender.ts`.
       // 'shop-buff-purple' joined the same day: the mid-combat Shop-buff bloom, fired from `useCombatReplay.ts`.
       // 'ward-lost-blast' joined on 2026-09-09: the owner-authored Ward-loss burst, fired from `choreo/channels/aura.ts`.
@@ -241,12 +245,17 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       // 'starform-create' joined on 2026-09-14: the owner-authored Starform creation cue, fired from `Recruit.tsx`.
       // 'rune-cast-flourish' + 'rune-cast-mote' joined on 2026-09-24: the rune cast flourish (the glyph flash on a
       // casting rune's node, and the mote it sends out), fired from `fx/runeCastFlourish.ts` for every rune cast.
-      'rune-buff-unit', 'rune-cast-flourish', 'rune-cast-mote', 'rune-select-implosion', 'rune-slot-break',
+      // 'rune-buff-trail' joined on 2026-11-13: the one generic buff trail (`buffFxRender.ts`), replacing 'tendril-trail'.
+      'rune-buff-trail', 'rune-buff-unit', 'rune-cast-flourish', 'rune-cast-mote', 'rune-select-implosion', 'rune-slot-break',
       // 'runeforge-embers' / 'runeforge-epic-flare' / 'runeforge-land-dust' joined on 2026-09-24: the Runeforge entrance
       // (`runeforgeEntrance/entrance.ts`): embers as the forge opens, the Epic flare, and the dust under each landing tablet.
-      'runeforge-embers', 'runeforge-epic-flare', 'runeforge-land-dust', 'self-buff-burst', 'shop-buff-purple', 'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
+      'runeforge-embers', 'runeforge-epic-flare', 'runeforge-land-dust', 'self-buff-burst',
+      // 'sfx-execute-applied' + 'sfx-execute-slice' joined on 2026-11-12: the On Execute given sounds (`fx/executeGivenLaunch.ts`).
+      'sfx-execute-applied', 'sfx-execute-slice',
+      // 'sfx-rise-applied' + 'sfx-rise-wisp' joined on 2026-11-12: the On Rise given sounds (`fx/riseGivenLaunch.ts`).
+      'sfx-rise-applied', 'sfx-rise-wisp',
+      'shop-buff-purple', 'shop-tier-up', 'skip-sparks', 'spell-bounce', 'starform-create', 'starform-pull', 'strike-impact',
       // 'tallyanimation1' left on 2026-09-28: Classic's centre tally was replaced by the shared damage formation (DOM).
-      'tendril-trail',
       // 'tendril-trail-spirit' joined on 2026-09-17: the Spirit ribbon fires by literal id so its hits can be staggered.
       'tendril-trail-spirit',
       // 'test-ascent-frame-attack' / '…-health' joined on 2026-09-19: the owner-authored persistent milestone

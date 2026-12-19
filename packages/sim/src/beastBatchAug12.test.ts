@@ -52,20 +52,20 @@ describe('Wolvie — Echo gives a Beast +2/+4 and Rise', () => {
   });
 });
 
-// ── Rune of the Zoo × Beardsley's escalating summon buff (since 2026-11-06: base +2/+1, +1/+1 every Beast) ──────────────────────
+// ── Rune of the Zoo × Beardsley's escalating summon buff (since 2026-11-18: base +2/+1, +2/+1 every Beast) ──────────────────────
 // Beardsley reworked 2026-08-18 (+3/+3 every 3) and again 2026-10-07 (+1/+1, improving every Beast). Rune of the Zoo scales
 // each grant by the running combat-summon ordinal (×1, ×2, …), and the two COMPOSE multiplicatively.
 describe('Rune of the Zoo — Beardsley scales with the combat-summon count', () => {
   const beardsleyBuffs = (r: ReturnType<typeof simulate>, bUid: string) =>
     (r.events.filter((e) => e.type === 'buff' && (e as { source?: string }).source === bUid) as { attack: number }[]).map((b) => b.attack);
 
-  // RE-PINNED 2026-11-06 (owner balance): Beardsley is +2/+1 improving +1/+1 on EVERY Beast (`improve: 1, every: 1`),
-  // so the Attack grant is (2 + Beasts so far) × gild × Zoo ordinal.
-  it('the 1st combat summon gets +2, the 2nd (2+1) × 2 = +6 (Pack Leader summons 2 Pups)', () => {
+  // RE-PINNED 2026-11-18 (owner balance): Beardsley is +2/+1 improving +2/+1 on EVERY Beast (`improve: 2,
+  // improveHealth: 1, every: 1`), so the Attack grant is (2 + 2 × Beasts so far) × gild × Zoo ordinal.
+  it('the 1st combat summon gets +2, the 2nd (2+2) × 2 = +8 (Pack Leader summons 2 Pups)', () => {
     const r = sim([bm('b2_beardsley', 'B', 5, 9999), bm('pack', 'P', 2, 1)], { runeZoo: true });
     const buffs = beardsleyBuffs(r, uidOf(r, 'b2_beardsley'));
     expect(buffs, 'ordinal 1 → +2').toContain(2);
-    expect(buffs, 'ordinal 2 × step 1 → +6').toContain(6);
+    expect(buffs, 'ordinal 2 × step 1 → +8').toContain(8);
   });
 
   it('R-RUNE-COMBAT-FLASH-01: each SCALED grant pulses the Zoo badge on its step; the 1st (x1) and no-rune fights do not', () => {
@@ -73,31 +73,31 @@ describe('Rune of the Zoo — Beardsley scales with the combat-summon count', ()
     const pulses = r.events.filter((e) => e.type === 'questTrigger' && e.flag === 'runeZoo');
     expect(pulses).toHaveLength(1); // ordinal 2 only: the 1st summon's x1 is no extra trigger
     const b = uidOf(r, 'b2_beardsley');
-    const scaled = (r.events.filter((e) => e.type === 'buff') as { source: string; attack: number; step?: number }[]).find((e) => e.source === b && e.attack === 6)!;
+    const scaled = (r.events.filter((e) => e.type === 'buff') as { source: string; attack: number; step?: number }[]).find((e) => e.source === b && e.attack === 8)!;
     expect(pulses[0]!.step).toBe(scaled.step);
     const off = sim([bm('b2_beardsley', 'B', 5, 9999), bm('pack', 'P', 2, 1)]);
     expect(off.events.some((e) => e.type === 'questTrigger' && e.flag === 'runeZoo')).toBe(false);
   });
 
-  it('without the rune, the grant just climbs by the improve: +2, +3 (no ordinal scaling)', () => {
+  it('without the rune, the grant just climbs by the improve: +2, +4 (no ordinal scaling)', () => {
     const r = sim([bm('b2_beardsley', 'B', 5, 9999), bm('pack', 'P', 2, 1)]);
     const buffs = beardsleyBuffs(r, uidOf(r, 'b2_beardsley'));
-    expect(buffs).toEqual([2, 3]);
+    expect(buffs).toEqual([2, 4]);
   });
 
-  it('the escalation steps on every Beast summoned (no rune): +2,+3,+4,+5', () => {
+  it('the escalation steps on every Beast summoned (no rune): +2,+4,+6,+8', () => {
     // Two Mama Pups → four Pups, each one step bigger than the last.
     const r = sim([bm('b2_beardsley', 'B', 5, 999999), bm('pack', 'P1', 0, 1), bm('pack', 'P2', 0, 1)]);
     const buffs = beardsleyBuffs(r, uidOf(r, 'b2_beardsley'));
-    expect(buffs).toEqual([2, 3, 4, 5]);
+    expect(buffs).toEqual([2, 4, 6, 8]);
   });
 
   it('gilded Beardsley composes with the ordinal (×2 × zoo)', () => {
-    // pup 1 → 2×2×1 = 4; pup 2 → (2+1)×2×2 = 12.
+    // pup 1 → 2×2×1 = 4; pup 2 → (2+2)×2×2 = 16.
     const r = sim([bm('b2_beardsley', 'B', 5, 9999, { golden: true }), bm('pack', 'P', 2, 1)], { runeZoo: true });
     const buffs = beardsleyBuffs(r, uidOf(r, 'b2_beardsley'));
     expect(buffs, 'ordinal 1 × gild → +4').toContain(4);
-    expect(buffs, 'ordinal 2 × step 1 × gild → +12').toContain(12);
+    expect(buffs, 'ordinal 2 × step 1 × gild → +16').toContain(16);
   });
 });
 
@@ -198,11 +198,11 @@ describe('Rune of Beastial Swarm — per-death buff + Avenge(2) improvement', ()
   });
 });
 
-// ── Kennelmaster — Avenge 4 again since 2026-11-06 ──────────────────────────────────────────────────────────────────
-describe('Kennelmaster — Avenge (4)', () => {
-  it('the avenge effect fires on the 4th friendly death (4 since 2026-08-12, 3 from 2026-10-10, 4 again by the owner balance 2026-11-06)', () => {
+// ── Kennelmaster — Avenge 3 since 2026-11-25 ──────────────────────────────────────────────────────────────────
+describe('Kennelmaster — Avenge (3)', () => {
+  it('the avenge effect fires on the 3rd friendly death (owner 2026-11-25; 4 from 2026-11-06)', () => {
     const eff = CARD_INDEX['kennel']!.effects.find((e) => e.do === 'avengeImproveSummon');
-    expect(eff?.params?.count).toBe(4);
+    expect(eff?.params?.count).toBe(3);
   });
 });
 
@@ -239,10 +239,10 @@ describe('summon-entry order — auras land before the augmenting triggers', () 
     const cubBuffs = buffsOn(r, cub!.minion.uid);
     const grimUid = uidOf(r, 'grim');
     const oonaUid = uidOf(r, 'b2_oona');
-    // Grim 2026-09-28 (R-AURA-03): a flat "+8/+8 this combat" again — the owner's original worked example.
-    // Cub 0/2 → aura 8/10 → Oona doubles the POST-aura body: +8/+10.
-    expect(cubBuffs.some((b) => b.source === grimUid && b.attack === 8 && b.health === 8), 'Grim +8/+8 this combat').toBe(true);
-    expect(cubBuffs.some((b) => b.source === oonaUid && b.attack === 8 && b.health === 10), 'Oona doubled the POST-aura 8/10').toBe(true);
+    // Grim 2026-09-28 (R-AURA-03): a flat grant this combat; +6/+5 since 2026-12-15 (was +8/+8).
+    // Cub 0/2 → aura 6/7 → Oona doubles the POST-aura body: +6/+7.
+    expect(cubBuffs.some((b) => b.source === grimUid && b.attack === 6 && b.health === 5), 'Grim +6/+5 this combat').toBe(true);
+    expect(cubBuffs.some((b) => b.source === oonaUid && b.attack === 6 && b.health === 7), 'Oona doubled the POST-aura 6/7').toBe(true);
   });
 
   it('Rune of the Jungle doubles the POST-aura Health too', () => {
@@ -250,8 +250,8 @@ describe('summon-entry order — auras land before the augmenting triggers', () 
     const cub = (r.events.filter((e) => e.type === 'summon') as { minion: { uid: string; cardId: string } }[])
       .find((e) => e.minion.cardId === 'sabercub');
     expect(cub).toBeDefined();
-    // Cub 0/2 + Grim +8/+8 → 8/10 → the Jungle doubles the post-aura 10 Health, not the 2.
-    expect(buffsOn(r, cub!.minion.uid, 'Jungle').some((b) => b.health === 10), 'doubled 10, not 2').toBe(true);
+    // Cub 0/2 + Grim +6/+5 → 6/7 → the Jungle doubles the post-aura 7 Health, not the 2.
+    expect(buffsOn(r, cub!.minion.uid, 'Jungle').some((b) => b.health === 7), 'doubled 7, not 2').toBe(true);
   });
 
   it('onSummon watchers fire in CURRENT board order, left→right (Beardsley vs Oona)', () => {
@@ -286,9 +286,9 @@ describe('Rise fires the full summon-entry suite', () => {
   });
 
   it('a Rise advances the Zoo ordinal (the summon AFTER a Rise reads one step higher)', () => {
-    // With Rune of the Zoo (re-pinned 2026-11-06: Beardsley is +2 Attack improving +1 per Beast): the Rise is summon
-    // #1 (2 × zoo1 = +2), the first Pup summon #2 → (2+1) × 2 = +6, the second Pup summon #3 → (2+2) × 3 = +12.
-    // Without the Rise counting, the Pups would read (2+0) × 1 and (2+1) × 2 (+2/+6) — the +12 is the tell.
+    // With Rune of the Zoo (re-pinned 2026-11-18: Beardsley is +2 Attack improving +2 per Beast): the Rise is summon
+    // #1 (2 × zoo1 = +2), the first Pup summon #2 → (2+2) × 2 = +8, the second Pup summon #3 → (2+4) × 3 = +18.
+    // Without the Rise counting, the Pups would read (2+0) × 1 and (2+2) × 2 (+2/+8) — the +18 is the tell.
     const r = sim([
       bm('b2_beardsley', 'B', 0, 999999),
       bm('alley', 'A', 0, 1, { keywords: ['R'] }), // dies + rises first (summon #1), then dies for good
@@ -298,7 +298,7 @@ describe('Rise fires the full summon-entry suite', () => {
     const buffsBy = (r.events.filter((e) => e.type === 'buff') as { source: string; attack: number }[])
       .filter((b) => b.source === beardsleyUid).map((b) => b.attack);
     expect(buffsBy, 'the Rise took the ordinal-1 grant').toContain(2);
-    expect(buffsBy, 'a later summon reads a higher ordinal because the Rise counted').toContain(12);
+    expect(buffsBy, 'a later summon reads a higher ordinal because the Rise counted').toContain(18);
   });
 
   it('a risen Beast doubles under Rune of the Jungle (summon-scoped runes reach a Rise)', () => {

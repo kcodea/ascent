@@ -85,7 +85,8 @@ describe('R-SPECTATE-SKIP-01: the tap', () => {
 
   it('Recruit tags the player\'s own Skip and runs the same skip on the watch screen\'s cue', () => {
     const src = readFileSync(join(__dirname, '..', 'Recruit.tsx'), 'utf8');
-    expect(src).toContain('if (!useGame.getState().replaying) tapSkipCombat();');
+    // …but never a Skip pressed while watching the fight AGAIN from the recap (R-SKIP-REWATCH-01).
+    expect(src).toContain('if (!useGame.getState().replaying && !rewatchingRef.current) tapSkipCombat();');
     expect(src).toContain('if (!replay.done) skipCombat();');
   });
 });
@@ -186,7 +187,7 @@ describe('R-SPECTATE-DISCHOVER-01: a spectator hovers the watched player\'s Disc
     expect(card.getAttribute('role')).toBe('button'); // why `.app.viewing [role="button"]` made it inert
     expect(card.matches(hover.LOCAL_HOVER_SELECTOR)).toBe(true); // the spectator's own hover wins over the mirror
     const css = readFileSync(join(__dirname, 'versus.css'), 'utf8');
-    expect(css).toContain(".app.viewing.spectating .discover-ov .card { pointer-events: auto; cursor: url('/cursors/gauntlet_default.svg') 6 2, default; }");
+    expect(css).toContain(".app.viewing.spectating .discover-ov .card { pointer-events: auto; cursor: var(--cursor-default), default; }");
     act(() => { root.unmount(); });
   });
 });

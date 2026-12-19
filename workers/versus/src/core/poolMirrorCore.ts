@@ -44,6 +44,13 @@ export const poolSourceFor = (env: HubStoreEnv): PoolSource | null =>
 
 /** Boards fetched per call (the SQL caps a call at 300). */
 export const MIRROR_BOARDS_CHUNK = 100;
+/** A Durable Object's `storage.delete(keys)` takes at most this many keys per call. */
+export const STORAGE_DELETE_MAX = 128;
+/** Delete any number of keys, a storage-sized chunk at a time. A sync can drop hundreds of runs at once (the rolling
+ *  pool, R-POOL-ROLLING-01, drops about 300 the first time it applies); one oversized call would fail every sync. */
+export async function deleteInChunks(del: (keys: string[]) => Promise<unknown>, keys: readonly string[]): Promise<void> {
+  for (let i = 0; i < keys.length; i += STORAGE_DELETE_MAX) await del(keys.slice(i, i + STORAGE_DELETE_MAX));
+}
 /** A read finding the mirror older than this triggers a sync in the background. */
 export const MIRROR_STALE_MS = 10 * 60_000;
 
@@ -99,6 +106,20 @@ export class PoolMirrorCore {
     const byId = new Map(servable.map((r) => [r.run_id, r]));
     const ids = pickRuns(servable, args, random);
     return `[${ids.map((id) => keyRowJson(byId.get(id)!, this.held.get(id)!.rev)).join(',')}]`;
+  }
+
+  /**
+   * The runs a health digest covers (R-OPS-HEALTH-01), in the order `ops.pool_digest` lists them: with no params every
+   * run of the index by id (a run whose boards are not held is left out, so the check names it as missing); with params
+   * the seeded `pool_runs_sample_keys` draw, exactly as `keysJson` draws it. A seeded draw never calls `random`.
+   */
+  digestRuns(params: PickArgs | null): { run_id: number; run_key: string; rev: string; boards: string }[] {
+    const servable = this.runs.filter((r) => this.held.has(r.run_id));
+    const byId = new Map(servable.map((r) => [r.run_id, r]));
+    const ids = params == null
+      ? servable.map((r) => r.run_id).sort((a, b) => a - b)
+      : pickRuns(servable, { ...params, p_limit: Math.min(Math.max(Math.floor(Number(params.p_limit ?? 150)) || 0, 0), 300), p_exclude_user: null }, () => { throw new Error('digest_needs_seed'); });
+    return ids.map((id) => { const h = this.held.get(id)!; return { run_id: id, run_key: byId.get(id)!.run_key, rev: h.rev, boards: h.boards }; });
   }
 
   /** `pool_runs_boards`, as PostgREST's JSON body (distinct ids, ordered by id, unknown ids left out). */

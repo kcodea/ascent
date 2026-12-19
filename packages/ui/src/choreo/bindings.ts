@@ -47,6 +47,13 @@ export type WatcherBindingKind = 'watcher';
 export const WATCHER_BINDING_KINDS: readonly WatcherBindingKind[] = ['watcher'];
 
 /**
+ * A per-card SHOP ACTION binding kind: the player sold this card (R-FX-SELL-01). Fired directly from the Shop's
+ * `sold` presentation (Recruit.tsx), not a moment, so it joins neither `MomentKind` nor `RecruitMomentKind`.
+ */
+export type ShopActionBindingKind = 'sell';
+export const SHOP_ACTION_BINDING_KINDS: readonly ShopActionBindingKind[] = ['sell'];
+
+/**
  * A per-card COMBAT MECHANIC binding kind fired by a dedicated SCAN CHANNEL in `score.ts`, not by a moment's
  * own kind — the By-card binder's "On Start of Combat" / "On Avenge" slots.
  *
@@ -58,8 +65,8 @@ export const WATCHER_BINDING_KINDS: readonly WatcherBindingKind[] = ['watcher'];
  * `startOfCombatFx` / `avengeFx` channels scan the moment's events for the simulator's own `key`/`avenge`
  * stamps instead (see the header on those channels), exactly as `rallyFx`/`shoutFx` scan for their events.
  */
-export type CombatMechanicBindingKind = 'startOfCombat' | 'avenge' | 'wardGiven';
-export const COMBAT_MECHANIC_BINDING_KINDS: readonly CombatMechanicBindingKind[] = ['startOfCombat', 'avenge', 'wardGiven'];
+export type CombatMechanicBindingKind = 'startOfCombat' | 'avenge' | 'wardGiven' | 'executeGiven' | 'riseGiven' | 'flurryGiven' | 'echo';
+export const COMBAT_MECHANIC_BINDING_KINDS: readonly CombatMechanicBindingKind[] = ['startOfCombat', 'avenge', 'wardGiven', 'executeGiven', 'riseGiven', 'flurryGiven', 'echo'];
 
 /**
  * A binding key for a MELEE HIT whose attacker's Attack badge sits at a high milestone tier — the pink (4,
@@ -100,8 +107,9 @@ export function statMilestoneKind(tier: number): StatMilestoneBindingKind {
  * A shop kind has no combat cues and never should, and widening would have forced a meaningless row per
  * kind and made the exhaustive-score test lie.
  */
-export type BindingKind = MomentKind | RecruitMomentKind | HudBindingKind | StatMilestoneBindingKind | AttackHitMilestoneBindingKind | WatcherBindingKind | CombatMechanicBindingKind;
+export type BindingKind = MomentKind | RecruitMomentKind | HudBindingKind | StatMilestoneBindingKind | AttackHitMilestoneBindingKind | WatcherBindingKind | CombatMechanicBindingKind | ShopActionBindingKind;
 import rawBindings from './bindings.json';
+import { isAncientBuffLabel } from '@game/sim';
 
 /**
  * WHICH authored FX def plays at a moment — the single answer to that question, for the cue runner, the FX
@@ -150,8 +158,11 @@ export interface FxBinding {
    *   location when it should be happening at the target of the buff's location."* Two anchor conventions
    *   already existed in this codebase; this names the second one instead of leaving it reachable only from
    *   the `minionBuffed` path.
+   * - `pass`: ONCE per wave pass of damage the card sprayed (Gasket's Rally pass), on the source, and never on its
+   *   own melee strike (also a `damage` moment). For a board-wide effect that belongs to the pass, not to any one
+   *   victim: it claims no stock hit-burst, so every victim still shows its own hit (owner 2026-11-12, Gasket).
    */
-  fanOut?: 'primary' | 'damaged' | 'struck' | 'selfBuffed' | 'buffed' | 'buffedOn';
+  fanOut?: 'primary' | 'damaged' | 'struck' | 'selfBuffed' | 'buffed' | 'buffedOn' | 'pass';
   /**
    * A sound to fire alongside the def, named from {@link BINDING_SFX}.
    *
@@ -185,6 +196,13 @@ export interface FxBinding {
    * beat clock, and the `fxDef` fan-out). Requires `fanOut: 'struck'`/`'damaged'`. */
   launchOnDeath?: boolean;
   /**
+   * A `buffWave` / `buffed` binding only. When true, the def ALSO replaces the stock tendril for this card's buffs in
+   * the Shop (a Shop action, Start of Turn and End of Turn), flying source to target exactly as it does in combat, and
+   * the number waits for its hit (`shopSourceBuffDefFor`, R-GANGPLANK-LANDHO-01). Opt-in, so a card bound before this
+   * existed keeps the Shop look it has.
+   */
+  inShop?: boolean;
+  /**
    * A per-binding VOLUME for this card's assigned sound, as a multiplier on the def's own authored gain:
    * `1` (the default, omitted) plays it exactly as authored, `0.5` at half, `0` silent. Set from the By-card
    * binder's 0–100 box (100 → `1`). Applied in `playDef` by scaling every Sound layer's `gain`, so the same
@@ -197,6 +215,32 @@ export interface FxBinding {
    * like `def` (`bindings.test.ts`). Honoured by the sites that play through `bindingDefIds`.
    */
   also?: string[];
+  /**
+   * On a `rally` binding only: extra milliseconds the rallier HOLDS its wound-up pose after the medallion pulse,
+   * before whatever the Rally does lands. For an effect whose sound has a beat the consequence should land ON
+   * (Gasket: the damage pass waits for the sizzle in its Rally clip, owner 2026-11-12). Presentation only.
+   */
+  holdMs?: number;
+  /**
+   * On a `pass` binding only: extra milliseconds the pass stays on screen AFTER its damage lands, before the next
+   * beat (a reaction, the next pass, the strike). See `passSettleMs`. Presentation only.
+   */
+  settleMs?: number;
+  /**
+   * A hand-built Pixi SCENE that plays INSTEAD of `def` wherever the fight fires this binding (R-FELFIRE-FX-01:
+   * Backdraft's Burnthrough, Hellfire's low roar, Gasket's roar). `def` stays as the authored look it replaced: delete `scene` and it is
+   * back. `also` (Gasket's sound) still plays beside the scene.
+   */
+  scene?: FxSceneId;
+}
+
+/** The scenes a binding may name. */
+export const FX_SCENES = ['burnthrough', 'hellfire', 'gasket'] as const;
+export type FxSceneId = (typeof FX_SCENES)[number];
+
+/** Every def a binding still plays when its scene (if it has one) has taken over the picture. */
+export function bindingPlayedIds(b: FxBinding): string[] {
+  return b.scene ? [...(b.also ?? [])] : bindingDefIds(b);
 }
 
 /** Every def a binding plays at once: its `def`, then each `also`. */
@@ -204,7 +248,7 @@ export function bindingDefIds(b: FxBinding): string[] {
   return b.also?.length ? [b.def, ...b.also] : [b.def];
 }
 
-const FAN_OUTS: readonly string[] = ['primary', 'damaged', 'struck', 'selfBuffed', 'buffed', 'buffedOn'];
+const FAN_OUTS: readonly string[] = ['primary', 'damaged', 'struck', 'selfBuffed', 'buffed', 'buffedOn', 'pass'];
 
 /**
  * The sounds a binding may name. Deliberately a short list rather than every key of the `sfx` module: most of
@@ -301,6 +345,10 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.critDef must be a non-empty string — dropped.`);
     return null;
   }
+  if (v.inShop !== undefined && typeof v.inShop !== 'boolean') {
+    devError(`[fx] bindings.json: ${where}.inShop must be a boolean, dropped.`);
+    return null;
+  }
   if (v.launchOnDeath !== undefined && typeof v.launchOnDeath !== 'boolean') {
     devError(`[fx] bindings.json: ${where}.launchOnDeath must be a boolean — dropped.`);
     return null;
@@ -315,13 +363,29 @@ function coerceBinding(v: unknown, where: string): FxBinding | null {
     devError(`[fx] bindings.json: ${where}.also must be a list of def ids — dropped.`);
     return null;
   }
+  if (v.holdMs !== undefined && (typeof v.holdMs !== 'number' || !Number.isFinite(v.holdMs) || v.holdMs < 0)) {
+    devError(`[fx] bindings.json: ${where}.holdMs must be a number ≥ 0 — dropped.`);
+    return null;
+  }
+  if (v.settleMs !== undefined && (typeof v.settleMs !== 'number' || !Number.isFinite(v.settleMs) || v.settleMs < 0)) {
+    devError(`[fx] bindings.json: ${where}.settleMs must be a number >= 0, dropped.`);
+    return null;
+  }
+  if (v.scene !== undefined && (typeof v.scene !== 'string' || !(FX_SCENES as readonly string[]).includes(v.scene))) {
+    devError(`[fx] bindings.json: ${where}.scene must be one of ${FX_SCENES.join(', ')}, dropped.`);
+    return null;
+  }
   const out: FxBinding = { def: v.def };
   if (v.fanOut !== undefined) out.fanOut = v.fanOut as FxBinding['fanOut'];
   if (v.sfx !== undefined) out.sfx = v.sfx as BindingSfx;
   if (v.critDef !== undefined) out.critDef = v.critDef;
   if (v.launchOnDeath === true) out.launchOnDeath = true;
+  if (v.inShop === true) out.inShop = true;
   if (typeof v.gain === 'number' && Number.isFinite(v.gain) && v.gain >= 0 && v.gain !== 1) out.gain = v.gain;
   if (Array.isArray(v.also) && v.also.length > 0) out.also = [...(v.also as string[])];
+  if (typeof v.holdMs === 'number' && v.holdMs > 0) out.holdMs = v.holdMs;
+  if (typeof v.settleMs === 'number' && v.settleMs > 0) out.settleMs = v.settleMs;
+  if (v.scene !== undefined) out.scene = v.scene as FxSceneId;
   return out;
 }
 
@@ -618,11 +682,28 @@ const HERO_POWER_BUFF_LABELS: Record<string, { heroId: string }> = {
   // HUNCH × ANCIENT OF BONDS (2026-09-30): every combat spell cast gives the left-most and right-most minions +2/+3,
   // labelled with the power's name (`HUNCH_BONDS_COMBAT_LABEL` in sim/ancients.ts).
   'Rounded Spellbook': { heroId: 'hunch' },
+  // MERRIN × ANCIENT OF BONDS (2026-11-10): every combat spell cast gives one minion of each type +3/+4, labelled with
+  // the power's name (`MERRIN_BONDS_COMBAT_LABEL` in sim/ancients.ts).
+  'Pocket Magic': { heroId: 'merrin' },
+  // WARDEN × ANCIENT OF TIME (2026-11-16): every combat spell cast gives the Warded minions Attack, labelled with the
+  // power's name (`WARDEN_TIME_COMBAT_LABEL` in sim/ancients.ts).
+  'Aegis': { heroId: 'warden' },
 };
 
-/** The hero whose power a label-sourced grant belongs to (for the button anchor + power clip), or null. */
-export function heroPowerBuffLabelFor(source: string): { heroId: string } | null {
-  return HERO_POWER_BUFF_LABELS[source] ?? null;
+const ANCIENT_GRANT: { heroId?: string } = {};
+
+/**
+ * The hero whose power a label-sourced grant belongs to (for the button anchor + power clip), or null.
+ *
+ * EVERY ANCIENT'S GRANT too (owner 2026-11-16, R-FX-ANCIENT-TENDRIL-01: "When ancients buff things like that, they should
+ * have a tendril animation"): an Ancient transforms the hero power, and its combat grants are labelled with the
+ * Ancient's name (`isAncientBuffLabel`, the sim's one tag, the same one the Shop's `fromHeroPower` records ride). Those
+ * resolve here with no `heroId`: the label names the Ancient, not the hero, so the tendril leaves the side's power
+ * button without a hero clip (the Shop twin plays none either). A pairing that prints the power's own name keeps its
+ * row above, clip included.
+ */
+export function heroPowerBuffLabelFor(source: string): { heroId?: string } | null {
+  return HERO_POWER_BUFF_LABELS[source] ?? (isAncientBuffLabel(source) ? ANCIENT_GRANT : null);
 }
 
 /**
@@ -698,6 +779,17 @@ export function sourceBuffDefFor(cardId: string | null): string | null {
   if (cardId === null) return null;
   const b = bindingFor(cardId, 'buffWave');
   return b?.fanOut === 'buffed' ? b.def : null;
+}
+
+/**
+ * The Shop half of `sourceBuffDefFor`: the def that replaces the stock tendril when this card buffs another minion
+ * OUTSIDE combat, or null. Only a binding that opted in (`inShop`) answers, so the cards bound before the Shop could
+ * play a source's def keep the tendril they have there.
+ */
+export function shopSourceBuffDefFor(cardId: string | null): string | null {
+  if (cardId === null || cardId === '') return null;
+  const b = bindingFor(cardId, 'buffWave');
+  return b?.fanOut === 'buffed' && b.inShop === true ? b.def : null;
 }
 
 export function bindingFor(cardId: string | null, kind: BindingKind): FxBinding | null {

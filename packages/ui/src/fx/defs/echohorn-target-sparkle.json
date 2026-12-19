@@ -88,7 +88,7 @@
       "anchor": "target",
       "at": 0,
       "params": {
-        "rings": 3,
+        "rings": 1,
         "speed": 2.6,
         "thickness": 0.03,
         "fade": 0.95,

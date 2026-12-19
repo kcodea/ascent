@@ -55,8 +55,8 @@ function buy(s: RunState, cardId: string, n = 1): RunState {
 const has = (s: RunState, cardId: string): boolean => s.hand.some((c) => c.cardId === cardId);
 
 describe('R-HERO-POWER-REPLACED-02: Drakko\'s Drumline follows the held power', () => {
-  it('native Drakko counts Shout buys and pays out at 5 (baseline)', () => {
-    const s = buy(shop('drakko'), SHOUT, 5);
+  it('native Drakko counts Shout buys and pays out at 6 (baseline)', () => {
+    const s = buy(shop('drakko'), SHOUT, 6);
     expect(has(s, 'drummer')).toBe(true);
     expect(s.heroPowerSpent, 'the quest spent its own latch').toBe(true);
   });
@@ -73,7 +73,7 @@ describe('R-HERO-POWER-REPLACED-02: Drakko\'s Drumline follows the held power', 
   it('a Void holding Drumline in slot 1 runs it from 0, on slot 1\'s latch', () => {
     let s = shop('voidhero', { voidPowerIds: ['warden', 'drakko'] });
     expect(s.drakkoBuys).toBe(0);
-    s = buy(s, SHOUT, 5);
+    s = buy(s, SHOUT, 6);
     expect(has(s, 'drummer')).toBe(true);
     expect(s.heroPowerSpent2, 'slot 1 completed').toBe(true);
     expect(s.heroPowerSpent, 'slot 0 (Warden) is untouched').toBeFalsy();
@@ -219,8 +219,13 @@ describe('R-HERO-POWER-REPLACED-02: Ancients pairings follow the held power', ()
   it('Gildmaster × Time: the passive reshape leaves with the power and never lands on its replacement', () => {
     const s = picked(shop('gildmaster'), 'time');
     expect(activePowers(s)[0]!.passive).toBe(true);
-    const shifted = shiftTo(s, 'nadja');
-    expect(activePowers(shifted)[0]!.kind).toBe('gainMaxMana');
-    expect(activePowers(shifted)[0]!.passive, 'Nadja\'s power keeps its own shape').toBeFalsy();
+    // Merrin × Time has no reshape, so Merrin's power keeps its own (active) shape. A replacement whose OWN Time pairing
+    // reshapes it (Nadja × Time is passive) takes that pairing's shape instead (R-ANCSYS-01), never Gildmaster's.
+    const shifted = shiftTo(s, 'merrin');
+    expect(activePowers(shifted)[0]!.passive, 'Merrin\'s power keeps its own shape').toBeFalsy();
+    expect(shifted.ancients!.powerOverrideFor).toBe('merrin');
+    const nadja = shiftTo(s, 'nadja');
+    expect(activePowers(nadja)[0]!.kind).toBe('gainMaxMana');
+    expect(activePowers(nadja)[0]!.passive, 'Nadja × Time is passive by its own pairing').toBe(true);
   });
 });

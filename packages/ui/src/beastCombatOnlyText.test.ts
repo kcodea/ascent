@@ -16,16 +16,17 @@ const bag = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBack
 
 describe('Kennelmaster prints its CURRENT grant (base + Avenge improvements), plain and gilded', () => {
   it.each([
-    // Owner balance 2026-10-10: +2 Attack improving +2 (gilded doubles).
-    [0, false, '**+2 Attack**'],
-    [3, false, '{{+8 Attack}}'],
-    [3, true, '{{+16 Attack}}'],
+    // Owner rework 2026-11-14 (R-KENNEL-01): +1 Attack improving +1 (gilded doubles both).
+    [0, false, '**+1 Attack**'],
+    [3, false, '{{+4 Attack}}'],
+    [3, true, '{{+8 Attack}}'],
   ])('summonBonus %i, golden %s → %s', (summonBonus, golden, want) => {
     const t = liveCardText('kennel', { ...bag, golden, summonBonus } as never);
     const shown = golden ? t.goldenText! : t.text;
     expect(shown).toContain(want);
-    expect(shown).toContain('Give all Friendly and summoned Beasts');
-    expect(shown).not.toMatch(/Beast Aura|this combat/);
+    expect(shown).toContain('When you summon a **Beast**, give it');
+    expect(shown).toContain(golden ? 'Improve this by **+2 Attack**' : 'Improve this by **+1 Attack**'); // the step stays printed
+    expect(shown).not.toMatch(/Beast Aura|this combat|Start of Combat/);
   });
 });
 
@@ -37,9 +38,9 @@ describe('Trophy Stalker prints its grown grant', () => {
 });
 
 describe('Grim is flat: the Echo tally no longer changes its text', () => {
-  it.each([0, 4, 20])('%i Echoes so far → still +8/+8 (gilded +16/+16)', (n) => {
-    expect(liveCardText('grim', { ...bag, deathrattlesTriggered: n } as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+8/+8**.');
-    expect(liveCardText('grim', { ...bag, golden: true, deathrattlesTriggered: n } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+16/+16**.');
+  it.each([0, 4, 20])('%i Echoes so far → still +6/+5 (gilded +12/+10)', (n) => {
+    expect(liveCardText('grim', { ...bag, deathrattlesTriggered: n } as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.');
+    expect(liveCardText('grim', { ...bag, golden: true, deathrattlesTriggered: n } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.');
   });
 });
 

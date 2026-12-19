@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COSMETICS } from '@game/progression';
+import { COSMETICS, SECRET_TITLE_COSMETICS, TITLE_LOOK_KEYS } from '@game/progression';
 import { createLobbyRun, type RunLobby } from '@game/sim';
 
 vi.mock('../identity', async (orig) => ({ ...(await orig<typeof import('../identity')>()), currentUserId: () => 'u-1' }));
@@ -29,7 +29,7 @@ import { LobbyPanel } from '../LobbyPanel';
 import { Rankings } from '../Rankings';
 import { CombatOpponent } from '../CombatOpponent';
 import { TitleBadge } from './TitleBadge';
-import { titleLookOf } from './titleStyle';
+import { hasTitlePlate, titleLookOf } from './titleStyle';
 
 HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
 Element.prototype.scrollIntoView = function scrollIntoView(): void { /* jsdom has none */ };
@@ -123,6 +123,147 @@ describe('the master hero title (owner pick 2026-10-28: "they look gross with go
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((x) => x[1]).join('\n');
     expect(reduced).toMatch(/\.titlebadge\.tb-master::after \{ animation: none/);
     expect(reduced).toMatch(/\.titlebadge\.tb-master::before \{ animation: none/);
+  });
+});
+
+describe('themed secret titles (owner ask 2026-11-20: "more exciting/fun looking based on their tribes or whatever unlocks them")', () => {
+  it('every secret title has a look, every look is used, and no other title has one', () => {
+    expect(SECRET_TITLE_COSMETICS.every((c) => c.look && TITLE_LOOK_KEYS.includes(c.look))).toBe(true);
+    // Game Breaker (a gift, owner 2026-11-25) is the one title besides the secret ones with a look, and the only lemon.
+    expect(new Set(SECRET_TITLE_COSMETICS.map((c) => c.look))).toEqual(new Set(TITLE_LOOK_KEYS.filter((k) => k !== 'lemon' && k !== 'rook' && k !== 'birthday' && k !== 'exodia' && k !== 'trackpad')));
+    expect(COSMETICS.filter((c) => c.look && !c.id.startsWith('title_secret_')).map((c) => [c.id, c.look])).toEqual([['title_game_breaker', 'lemon'], ['title_game_breaker_rook', 'rook'], ['title_happy_birthday', 'birthday'], ['title_exodia', 'exodia'], ['title_trackpad_master', 'trackpad']]);
+    expect(hasTitlePlate('title_secret_king_brills_jester')).toBe(true);
+    expect(hasTitlePlate('title_hero_warden_master')).toBe(true);
+    expect(hasTitlePlate('title_wanderer')).toBe(false);
+    expect(hasTitlePlate(null)).toBe(false);
+  });
+
+  it('paints its theme in colour only (no icon, owner 2026-11-20) with the secret seal, the name as the only text, live on screen', () => {
+    m.render(<TitleBadge id="title_secret_king_brills_jester" />);
+    const dwarf = badge()!;
+    expect(dwarf.classList.contains('tb-look-dwarf')).toBe(true);
+    expect([...dwarf.classList].some((c) => c.startsWith('r-'))).toBe(false); // no rarity rule paints over it
+    expect(dwarf.querySelector('img')).toBeNull();
+    expect(dwarf.querySelector('.tb-seal')).not.toBeNull();
+    // R-PROG-TITLE-NO-SEAL-DOT-01: the shared seal paints no red dot (only the art looks draw on the span).
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css).not.toMatch(/\.titlebadge\.tb-look \.tb-seal::after/);
+    expect(css).not.toMatch(/25C6/);
+    expect(dwarf.classList.contains('tb-live')).toBe(true); // jsdom has no IntersectionObserver: always live
+    expect(dwarf.textContent).toBe("King Brill's Jester");
+    expect(dwarf.hasAttribute('title')).toBe(false);
+    m.render(<TitleBadge id="title_secret_pacifist" />);
+    expect(badge()!.classList.contains('tb-look-jester')).toBe(true);
+    expect(badge()!.textContent).toBe('Pacifist');
+  });
+
+  it('Game Breaker (R-PROG-TITLE-GIFT-01): the lemon, its name the only text, and a leaf that may leave the box', () => {
+    m.render(<TitleBadge id="title_game_breaker" />);
+    const lemon = badge()!;
+    expect(lemon.classList.contains('tb-look-lemon')).toBe(true);
+    expect(lemon.textContent).toBe('Game Breaker');
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-lemon \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+  });
+
+  it('Game Breaker, the rook (R-PROG-TITLE-GIFT-02): the same name, a rook that may leave the box, and nothing that moves but the light', () => {
+    m.render(<TitleBadge id="title_game_breaker_rook" />);
+    const rook = badge()!;
+    expect(rook.classList.contains('tb-look-rook')).toBe(true);
+    expect(rook.textContent).toBe('Game Breaker');
+    expect(rook.querySelector('.tb-shine')).not.toBeNull();
+    expect(rook.querySelector('img')).toBeNull();
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-rook \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+    expect(css.match(/\.titlebadge\.tb-look-rook \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/animation/);
+  });
+
+  it('Happy Birthday (R-PROG-TITLE-GIFT-03): its name the only text, a cake with candles that may leave the box, and flames that flicker', () => {
+    m.render(<TitleBadge id="title_happy_birthday" />);
+    const b = badge()!;
+    expect(b.classList.contains('tb-look-birthday')).toBe(true);
+    expect(b.textContent).toBe('Happy Birthday');
+    expect(b.querySelector('.tb-shine')).not.toBeNull();
+    expect(b.querySelector('img')).toBeNull();
+    expect(b.hasAttribute('title')).toBe(false);
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-birthday \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+  });
+
+  it('EXODIA (R-PROG-TITLE-GIFT-04): its name the only text, a five-seal medallion that may leave the box, each seal its own layer', () => {
+    m.render(<TitleBadge id="title_exodia" />);
+    const b = badge()!;
+    expect(b.classList.contains('tb-look-exodia')).toBe(true);
+    expect(b.textContent).toBe('EXODIA');
+    expect(b.querySelector('.tb-shine')).not.toBeNull();
+    expect(b.querySelectorAll('.tb-seal .tb-ex-n')).toHaveLength(5);
+    expect(b.querySelectorAll('.tb-seal .tb-ex-core')).toHaveLength(1);
+    expect(b.querySelector('img')).toBeNull();
+    expect(b.hasAttribute('title')).toBe(false);
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-exodia \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+    // No filter on the medallion: its children animate, and a filtered parent would repaint every frame.
+    expect(css.match(/\.titlebadge\.tb-look-exodia \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/filter/);
+  });
+
+  it('Trackpad Master (R-PROG-TITLE-GIFT-05): its name the only text, a trackpad that may leave the box, the cursor its own layer', () => {
+    m.render(<TitleBadge id="title_trackpad_master" />);
+    const b = badge()!;
+    expect(b.classList.contains('tb-look-trackpad')).toBe(true);
+    expect(b.textContent).toBe('Trackpad Master');
+    expect(b.querySelector('.tb-shine')).not.toBeNull();
+    expect(b.querySelectorAll('.tb-seal .tb-tp-cur')).toHaveLength(1);
+    expect(b.querySelector('img')).toBeNull();
+    expect(b.hasAttribute('title')).toBe(false);
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    expect(css.match(/\.titlebadge\.tb-look-trackpad \{([^}]*)\}/)![1]).toMatch(/overflow: visible/);
+    // No filter on the pad: the cursor animates inside it, and a filtered parent would repaint every frame.
+    expect(css.match(/\.titlebadge\.tb-look-trackpad \.tb-seal \{([^}]*)\}/)![1]).not.toMatch(/filter/);
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((x) => x[1]).join('\n');
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-trackpad \.tb-tp-cur \{ animation: none/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-trackpad\.tb-live \.tb-tp-cur, \.titlebadge\.tb-look-trackpad\.tb-live \.tb-seal::after, \.titlebadge\.tb-look-trackpad\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+  });
+
+  it('every look has a rule, and its loops animate transform and opacity only, off under reduced motion', () => {
+    const css = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+    for (const k of TITLE_LOOK_KEYS) expect(css, k).toContain(`.titlebadge.tb-look-${k} {`);
+    const rules = [...css.matchAll(/([^{}]*\.tb-look[^{}]*)\{([^}]*)\}/g)];
+    for (const [, sel, body] of rules) expect(body, sel).not.toMatch(/transition/);
+    // The only animated layers are the two pseudo-elements, and both start PAUSED (running only with `tb-live`).
+    const animated = rules.filter(([, , body]) => /(?:^|[\s;])animation:(?!\s*none)/.test(body!));
+    expect(animated.map(([, sel]) => sel!.trim()).sort()).toEqual(['.titlebadge.tb-look-birthday .tb-seal::after', '.titlebadge.tb-look-birthday .tb-shine::after', '.titlebadge.tb-look-exodia .tb-ex-core', '.titlebadge.tb-look-exodia .tb-ex-n', '.titlebadge.tb-look-exodia .tb-seal::after', '.titlebadge.tb-look-exodia .tb-shine::after', '.titlebadge.tb-look-lemon .tb-seal', '.titlebadge.tb-look-lemon .tb-shine::after', '.titlebadge.tb-look-rook .tb-shine::after', '.titlebadge.tb-look-trackpad .tb-seal::after', '.titlebadge.tb-look-trackpad .tb-shine::after', '.titlebadge.tb-look-trackpad .tb-tp-cur', '.titlebadge.tb-look::after', '.titlebadge.tb-look::before']); // the lemon's leaf sways, and its light is its own
+    for (const [, sel, body] of animated) expect(body, sel).toMatch(/paused;/);
+    expect(css).toMatch(/\.titlebadge\.tb-look\.tb-live::before, \.titlebadge\.tb-look\.tb-live::after \{ animation-play-state: running; \}/);
+    // Every theme names an accent, and every accent's keyframes set transform and opacity only.
+    const names = new Set<string>();
+    for (const k of TITLE_LOOK_KEYS) {
+      const body = css.match(new RegExp(`\\.titlebadge\\.tb-look-${k} \\{([^}]*)\\}`))![1]!;
+      const m = body.match(/--lk-anim: (tblk-[a-z]+) /);
+      expect(m, k).toBeTruthy();
+      names.add(m![1]!);
+    }
+    names.add('tbshimmer').add('tblk-sway').add('tblk-seal').add('tblk-core').add('tblk-ring').add('tblk-flare').add('tblk-glide').add('tblk-tap');
+    for (const name of names) {
+      const line = css.split('\n').find((l) => l.startsWith(`@keyframes ${name} `));
+      expect(line, name).toBeTruthy();
+      const props = [...line!.matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]);
+      for (const p of props) expect(['transform', 'opacity'], `${name}: ${p}`).toContain(p);
+    }
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((x) => x[1]).join('\n');
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-lemon \.tb-seal \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-lemon \.tb-shine::after \{ animation: none/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-lemon\.tb-live \.tb-seal, \.titlebadge\.tb-look-lemon\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-rook \.tb-shine::after \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-birthday \.tb-shine::after \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-birthday \.tb-seal::after \{ animation: none/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-birthday\.tb-live \.tb-seal::after, \.titlebadge\.tb-look-birthday\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-rook\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-exodia \.tb-shine::after \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-exodia \.tb-seal::after \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look-exodia :is\(\.tb-ex-n, \.tb-ex-core\) \{ animation: none/);
+    expect(css).toMatch(/\.titlebadge\.tb-look-exodia\.tb-live :is\(\.tb-ex-n, \.tb-ex-core\), \.titlebadge\.tb-look-exodia\.tb-live \.tb-seal::after, \.titlebadge\.tb-look-exodia\.tb-live \.tb-shine::after \{ animation-play-state: running; \}/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look::after \{ animation: none/);
+    expect(reduced).toMatch(/\.titlebadge\.tb-look::before \{ animation: none/);
   });
 });
 

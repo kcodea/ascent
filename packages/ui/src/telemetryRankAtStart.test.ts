@@ -24,7 +24,7 @@ const board = (author: string, heroId: string, seed: number, wave: number): Boar
   seed, origin: 'self', author, setId: SET,
 } as unknown as BoardSnapshot);
 const realRuns = (n: number): BoardSnapshot[] =>
-  playableHeroes().slice(1, 1 + n).flatMap((h, i) => Array.from({ length: 6 }, (_, w) => board(`Real${i}`, h.id, 6100 + i, w + 1)));
+  playableHeroes().slice(1, 1 + n).flatMap((h, i) => Array.from({ length: 7 }, (_, w) => board(`Real${i}`, h.id, 6100 + i, w + 1)));
 const at = (divisionIndex: number, points = 40): PlayerProfile => {
   const p = initialProfile();
   return { ...p, rank: { ...p.rank, position: { divisionIndex, points } } };
@@ -40,8 +40,8 @@ describe('the rank a rated game started at is pinned on the run', () => {
   it('pins medal, division, points, rating and season beside medalAtStart', () => {
     const run = pinMedalAtStart(ratedLobby(), at(1, 40));
     expect(run.medalAtStart).toBe('Bronze');
-    expect(run.rankAtStart).toEqual({ v: 1, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 140, seasonId: initialProfile().rank.seasonId });
-    expect(pinMedalAtStart(ratedLobby(), at(7, 10)).rankAtStart).toMatchObject({ medal: 'Gold', division: 'Gold II', rating: 710 });
+    expect(run.rankAtStart).toEqual({ v: 2, medal: 'Bronze', divisionIndex: 1, division: 'Bronze II', points: 40, rating: 290, seasonId: initialProfile().rank.seasonId });
+    expect(pinMedalAtStart(ratedLobby(), at(9, 10)).rankAtStart).toMatchObject({ medal: 'Gold', division: 'Gold II', rating: 2260 });
   });
 
   it('a brand-new account is pinned Bronze I at 0', () => {
@@ -78,7 +78,10 @@ describe('the rank a rated game started at is pinned on the run', () => {
     expect(parseRankAtStart(undefined)).toBeNull();
     expect(parseRankAtStart(null)).toBeNull();
     expect(parseRankAtStart({ medal: 'Tin' })).toBeNull();
-    expect(parseRankAtStart({ medal: 'Silver', divisionIndex: 'x' })).toEqual({ v: 1, medal: 'Silver' });
+    expect(parseRankAtStart({ medal: 'Silver', divisionIndex: 'x' })).toEqual({ v: 2, medal: 'Silver' });
+    // An old-ladder stamp (v 1, before 2026-11-28) converts like the Career row: Gold II 50 old = 2500 MMR = Gold III 0.
+    expect(parseRankAtStart({ v: 1, medal: 'Gold', divisionIndex: 7, division: 'Gold II', points: 50, rating: 750, seasonId: 3 }))
+      .toEqual({ v: 2, medal: 'Gold', divisionIndex: 10, division: 'Gold III', points: 0, rating: 2500, seasonId: 3 });
   });
 });
 
@@ -95,7 +98,7 @@ describe('the upload stamps it with the regime on every rated row', () => {
 
   it('the lobby telemetry upload puts rankAtStart into derived beside regime', () => {
     expect(src).toContain('const rankAtStart = rankAtStartForTelemetry(next);');
-    expect(src).toMatch(/const derived = \{[^\n]*regime, \.\.\.\(rankAtStart \? \{ rankAtStart \} : \{\}\) \};/);
+    expect(src).toMatch(/const derived = \{[^\n]*regime, \.\.\.\(rankAtStart \? \{ rankAtStart \} : \{\}\)(, \.\.\.ancientTelemetryOf\(next(, telemetryLog)?\))?(, \.\.\.offerTelemetryOf\(next, telemetryLog\))? \};/); // + the Ancients stamp (R-ANCIENTS-RELEASE-04)
     expect(src).toMatch(/const telemetry = \{[^\n]*regime, \.\.\.\(rankAtStart \? \{ rankAtStart \} : \{\}\) \};/);
   });
 });

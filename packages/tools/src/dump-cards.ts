@@ -8,7 +8,7 @@ import type { CardDef, Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 
 const KW: Record<string, string> = {
-  T: 'Taunt', DS: 'Divine Shield', V: 'Venomous', W: 'Windfury', R: 'Reborn', C: 'Cleave',
+  T: 'Taunt', DS: 'Divine Shield', V: 'Venomous', W: 'Windfury', R: 'Reborn', C: 'Cleave', RC: 'Ricochet',
   M: 'Magnetic', EG: 'Engraved', CN: 'Consume', FD: 'Fodder', RL: 'Rally', SC: 'Start of Combat', ST: 'Stealth',
 };
 const cell = (v: string | number | undefined): string => {

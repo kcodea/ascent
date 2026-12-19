@@ -152,6 +152,7 @@ export const SET2_BEASTS: CardDef[] = [
     // neighbours' Shouts fire again (golden fires each twice) — exactly the shared primitive.
     // Owner balance 2026-10-10: back to BOTH neighbours (the `one: true` single seeded pick is gone); gilded = twice.
     // Owner balance 2026-11-06: ONE adjacent Shout again (`one: true`, a seeded pick); gilded = both neighbours, once each.
+    // Owner card notes 2026-11-29 (every set): BOTH neighbours again (no `one`, no seeded pick); gilded = each twice.
     id: 'b2_dawnclaw',
     name: 'Dawnclaw',
     tribe: 'beast',
@@ -161,9 +162,9 @@ export const SET2_BEASTS: CardDef[] = [
     // Taunt (owner 2026-07-25): it has to be attacked INTO for its Echo to pay, so guarding the line is what
     // makes the card do its own job.
     keywords: ['T'],
-    effects: [{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }],
-    text: "**Taunt. Echo:** trigger an adjacent minion's **Shout**.",
-    goldenText: "**Taunt. Echo:** trigger **both** adjacent minions' **Shouts**.",
+    effects: [{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} }],
+    text: "**Taunt. Echo:** trigger adjacent minions' **Shouts**.",
+    goldenText: "**Taunt. Echo:** trigger adjacent minions' **Shouts** twice.",
   },
   {
     // A go-wide Rally payoff: the more Beasts you field, the harder it hits. Buffs ITSELF (not the board) so
@@ -207,8 +208,10 @@ export const SET2_BEASTS: CardDef[] = [
     // Owner 2026-10-07: "When you summon a Beast, give it +1/+1 and improve this." +1/+1 per Beast summoned (every 1).
     // The owner text names no Ward, so Ward is DROPPED (was keywords ['DS']).
     keywords: [],
-    // Owner balance 2026-11-06: base grant +1/+1 -> +2/+1; the improve step stays +1/+1 per Beast.
-    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 2, health: 1, improve: 1, every: 1 } }],
+    // Owner balance 2026-11-06: base grant +1/+1 -> +2/+1. Owner balance 2026-11-18 ("should improve by +2/+1 not
+    // +1/+1"): the improve step is +2/+1 per Beast too (`improve` = the Attack step, `improveHealth` = the Health
+    // step), so the grant runs +2/+1, +4/+2, +6/+3... Gilded doubles the grant and the step, as before.
+    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 2, health: 1, improve: 2, improveHealth: 1, every: 1 } }],
     text: 'When you summon a **Beast**, give it **+2/+1** and improve this.',
     goldenText: 'When you summon a **Beast**, give it **+4/+2** and improve this.',
   },
@@ -226,9 +229,12 @@ export const SET2_BEASTS: CardDef[] = [
     keywords: ['T'],
     // Owner 2026-10-07: "Taunt. Echo: Give a friendly Beast Rise." No stats any more (0/0 skips the buff, so the
     // log carries no empty +0/+0). Gilded follows the house keyword-grant gild: 2 different Beasts (no `goldenTargets`).
-    effects: [{ on: 'onDeath', do: 'deathrattleBuffRandomTribe', params: { tribe: 'beast', attack: 0, health: 0, keyword: 'R' } }],
-    text: '**Taunt. Echo:** give a friendly **Beast** **Rise**.',
-    goldenText: '**Taunt. Echo:** give **2** friendly **Beasts** **Rise**.',
+    // Owner 2026-12-06: "Change wolvie to be different beast so it cannot give another wolvie rise". Another Wolvie
+    // (plain or Gilded) is never a target (`excludeSameCard`), so two Wolvies cannot hand Rise back and forth.
+    effects: [{ on: 'onDeath', do: 'deathrattleBuffRandomTribe', params: { tribe: 'beast', attack: 0, health: 0, keyword: 'R', excludeSameCard: true } }],
+    // Owner 2026-12-06 (later): the text says "different" (not another Wolvie), like "random different Beasts".
+    text: '**Taunt. Echo:** give a different friendly **Beast** **Rise**.',
+    goldenText: '**Taunt. Echo:** give **2** different friendly **Beasts** **Rise**.',
   },
   {
     // Owner add 2026-08-12. Echo: give all Friendly and summoned Beasts +2/+4 (R-AURA-03, same rule as Grim): combat-only in a fight
@@ -298,14 +304,15 @@ export const SET2_BEASTS: CardDef[] = [
     id: 'b2_stonehorn',
     name: 'Stonehorn Archivist',
     tribe: 'beast',
-    tier: 5,
-    attack: 6,
-    health: 6,
+    tier: 3, // Owner balance 2026-12-10: T5 6/6 -> T3 3/4
+    attack: 3,
+    health: 4,
     keywords: [],
     token: true, // forge-only: Source = Rune
     effects: [{ on: 'endOfTurn', do: 'endOfTurnCopyLeftmostHandCard', params: { every: 2 } }],
-    text: '**Every 2 turns:** get a plain copy of the **left-most** card in your hand.',
-    goldenText: '**Every 2 turns:** get a plain copy of the **2 left-most** cards in your hand.',
+    // THE ARMED RULE (owner ruling 2026-12-03, R-VOSS-ARMED-01).
+    text: '**End of Turn:** if **armed**, get a plain copy of the **left-most** card in your hand, then disarm. If not, arm. (Every **2** turns.)',
+    goldenText: '**End of Turn:** if **armed**, get a plain copy of the **2 left-most** cards in your hand, then disarm. If not, arm. (Every **2** turns.)',
   },
 
   // ── Owner batch 2026-09-24: the Execute Beasts + two Beast payoffs ─────────────────────────────────────────
@@ -316,8 +323,8 @@ export const SET2_BEASTS: CardDef[] = [
     name: 'Raven',
     tribe: 'beast',
     tier: 4,
-    attack: 4,
-    health: 6,
+    attack: 3, // owner 2026-11-25 (R-BALANCE-1125-01): was 4/6
+    health: 4,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyGrantKeywordRandomTribe', params: { tribe: 'beast', keyword: 'V' } }],
     text: '**Rally:** give another **Beast** **Execute**.',
@@ -331,10 +338,11 @@ export const SET2_BEASTS: CardDef[] = [
     tier: 5,
     attack: 2,
     health: 9,
-    keywords: [],
-    effects: [{ on: 'avenge', do: 'avengeGrantKeywordRandomTribe', params: { count: 4, tribe: 'beast', keyword: 'V' } }],
-    text: '**Avenge (4):** give another **Beast** **Execute**.',
-    goldenText: '**Avenge (4):** give **2** other **Beasts** **Execute**.',
+    // Owner card notes 2026-11-29 (every set): gains Ward, and the Avenge is 5 (was 4).
+    keywords: ['DS'],
+    effects: [{ on: 'avenge', do: 'avengeGrantKeywordRandomTribe', params: { count: 5, tribe: 'beast', keyword: 'V' } }],
+    text: '**Ward.** **Avenge (5):** give another **Beast** **Execute**.',
+    goldenText: '**Ward.** **Avenge (5):** give **2** other **Beasts** **Execute**.',
   },
   {
     // HISTORY until 2026-10-07: a summon payoff that pumped the whole pack, this one and the new arrival included. Its own arrival does
@@ -352,9 +360,11 @@ export const SET2_BEASTS: CardDef[] = [
     // Owner 2026-10-08: "flo rida should add the word permanently to its text so it does not reset per round". The
     // improve rides the per-instance `summonBonus`, which already persists: Shop summons write the board card, and
     // combat summons carry back at settle (`playerSummonBonus`). The word makes that contract explicit (R-FLORIDA-01).
-    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 5, health: 5, improve: 5, every: 1 } }],
-    text: 'When you summon a **Beast**, give it **+5/+5** and permanently improve this.',
-    goldenText: 'When you summon a **Beast**, give it **+10/+10** and permanently improve this.',
+    // Owner card notes 2026-11-29 (every set): the buff is +3/+4 (was +5/+5). Each improve still adds the base grant again, so
+    // it runs 3/4, 6/8, 9/12… (`improve` is the Attack step, `improveHealth` the Health step). Gilded doubles both.
+    effects: [{ on: 'onSummon', do: 'onSummonTribeBuffFlat', params: { tribe: 'beast', attack: 3, health: 4, improve: 3, improveHealth: 4, every: 1 } }],
+    text: 'When you summon a **Beast**, give it **+3/+4** and permanently improve this.',
+    goldenText: 'When you summon a **Beast**, give it **+6/+8** and permanently improve this.',
   },
   {
     // Any friendly Beast attacking (Beev itself included) buffs the attacker AND Beev. When Beev is the attacker
@@ -370,5 +380,50 @@ export const SET2_BEASTS: CardDef[] = [
     effects: [{ on: 'onAttack', do: 'onTribeAttackBuffAttackerAndSelf', params: { tribe: 'beast', attack: 2, health: 1 } }],
     text: 'When a **Beast** attacks, give it and this **+2/+1**.',
     goldenText: 'When a **Beast** attacks, give it and this **+4/+2**.',
+  },
+  {
+    // PETAH (owner design 2026-11-23, R-WIZENED-1123-02): the Petah rune's token (Set 2). "A spell" is every kind, the
+    // Matriarch definition (R-SPELL-MATRIARCH-01): Shop spells, Gifts and Clues, Whispers and Rubies (`includeRubies`),
+    // each repetition of a cast. 2 distinct random OTHER friendly Beasts (R-TARGET-03: never itself), seeded. Shop and
+    // End of Turn: permanent; combat: a combat buff (R-BUFF-PERM). Gilded doubles the grant.
+    id: 'b2_petah',
+    name: 'Petah',
+    tribe: 'beast',
+    tier: 4,
+    attack: 4,
+    health: 3,
+    keywords: [],
+    token: true, // forge-only: Source = Rune
+    // Owner balance 2026-12-10 (R-PETAH-IMPROVE-01): 3 Beasts +2/+2 (was 2 Beasts +3/+3), and the grant improves by
+    // +2/+2 for every 3 SHOP spells cast while this Petah is on the board (per-instance `spellProgress`, the Runescale
+    // meter; a Ruby still triggers the buff but only a Shop spell counts toward the improve). The buff lands first,
+    // then the cast is counted, so the 3rd Shop spell pays the old amount and the 4th the improved one.
+    effects: [
+      { on: 'spellCast', do: 'onSpellCastBuffRandomTribe', params: { tribe: 'beast', count: 3, attack: 2, health: 2, includeRubies: true, improveEvery: 3, stepAttack: 2, stepHealth: 2 } },
+      { on: 'spellCast', do: 'spellCastImproveSelf' },
+    ],
+    text: 'When you cast a spell, give **3** other random **Beasts +2/+2**. Improves by **+2/+2** every **3** Shop spells cast.',
+    goldenText: 'When you cast a spell, give **3** other random **Beasts +4/+4**. Improves by **+4/+4** every **3** Shop spells cast.',
+  },
+];
+
+/** Set 2 Beasts added after the roster was laid out. A list of its own, APPENDED in `sets.ts`, so no existing set-2
+ *  position moves (the `SET2_DEMONS_LATE` shape). */
+export const SET2_BEASTS_LATE: CardDef[] = [
+  {
+    // DERENOR (owner design 2026-11-23, R-DERENOR-01): the buy meter (`buyTick`, kept on the body, carried across turns)
+    // counting MINIONS only: a Shop spell does not count. Its own purchase never counts (it is not on the board yet). The payout is
+    // King Brill's: a random buyable Beast at or below your Shop Tier, to hand. Gilded gets 2.
+    id: 'b2_derenor',
+    name: 'Derenor',
+    tribe: 'beast',
+    tier: 6,
+    attack: 9,
+    health: 9,
+    keywords: [],
+    // Owner card notes 2026-11-29 (every set): every 5 minions bought (was 4).
+    effects: [{ on: 'cardsPlayed', do: 'goldSpentGrantTribeMinion', params: { every: 5, minionsOnly: true, tribe: 'beast', count: 1 } }],
+    text: 'When you play **5 minions**, get a random **Beast**.',
+    goldenText: 'When you play **5 minions**, get **2** random **Beasts**.',
   },
 ];

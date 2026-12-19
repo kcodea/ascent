@@ -1,7 +1,7 @@
 /**
  * ANCIENTS × XEROX (owner pairings 2026-10-02). Copy Machine: "Summon an exact copy of a friendly minion. Needs a free
  * board slot. Once per game." Every pairing in the phase(s) it fires in. "A copy" is Copy Machine's EXACT copy
- * everywhere (current stats, buffs, keywords, gilding), never a pool body.
+ * (current stats, buffs, keywords, gilding), never a pool body. The one exception is Time: a PLAIN copy (owner 2026-12-11).
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
@@ -85,8 +85,8 @@ describe('Xerox × DEATH — Avenge (5): summon a copy of your highest Attack mi
     expect(s.board.length).toBe(7);
     expect(s.board.filter((c) => c.attack === 6).length, 'the highest-Attack minion was copied').toBe(2);
   });
-  it('combat: the carried count + this fight\'s deaths fire the Avenge MID-FIGHT, and settle carries the remainder', () => {
-    let s = picked('death', { board: [card('big', T1, { attack: 9, health: 1 }), ...['a', 'b', 'c'].map((u) => card(u, T1, { attack: 1, health: 1 }))] });
+  it('combat: the 5th death in the fight fires the Avenge MID-FIGHT; nothing carries in or out (per combat, R-AVENGE-PER-COMBAT-01: the Shop count never comes in)', () => {
+    let s = picked('death', { board: [card('big', T1, { attack: 9, health: 1 }), ...['a', 'b', 'c', 'd', 'e'].map((u) => card(u, T1, { attack: 1, health: 1 }))] });
     s = { ...s, ancients: { ...s.ancients!, xeroxDeaths: 4 } };
     expect(ancientCombatMods(s).ancientXeroxAvenge).toMatchObject({ every: 5, tick: 4 });
     s = fightNow(s, 100, 1000);
@@ -94,11 +94,11 @@ describe('Xerox × DEATH — Avenge (5): summon a copy of your highest Attack mi
     const cast = ev.findIndex((e) => e.type === 'sc' && e.text.startsWith('Ancient of Death: a copy of'));
     expect(cast).toBeGreaterThan(-1);
     const firstDeath = ev.findIndex((e) => e.type === 'death' && e.side === 'player');
-    expect(cast, 'right after the first friendly death (the 5th counted)').toBeGreaterThan(firstDeath);
+    expect(cast, 'after the first friendly death').toBeGreaterThan(firstDeath);
+    expect(ev.slice(0, cast).filter((e) => e.type === 'death' && e.side === 'player').length, 'not before the 5th death of this fight').toBeGreaterThanOrEqual(4);
     expect(playerSummons(ev).length).toBeGreaterThanOrEqual(1);
-    const deaths = s.lastCombat!.playerDeaths ?? 0;
     s = reduce(s, { type: 'resolveCombat' });
-    expect(s.ancients!.xeroxDeaths).toBe((4 + deaths) % 5);
+    expect(s.ancients!.xeroxDeaths ?? 0).toBe(0);
   });
   it('prints the live countdown on the power (and folds the fight\'s deaths in)', () => {
     const s = picked('death');
@@ -109,20 +109,30 @@ describe('Xerox × DEATH — Avenge (5): summon a copy of your highest Attack mi
   });
 });
 
-describe('Xerox × FORTUNE — gain 4 Gold next turn for every pair on board', () => {
+describe('Xerox × FORTUNE — gain 3 Gold next turn for every pair on board (owner 2026-11-16: 3, was 4)', () => {
   it('counts pairs as floor(n / 2) per card, Gilded and plain the same card', () => {
     expect(boardPairs({ board: [card('a', T1), card('b', T1), card('c', T1), card('d', OTHER), card('e', OTHER, { golden: true })] })).toBe(2);
     expect(boardPairs({ board: [card('a', T1), card('b', T1), card('c', T1), card('d', T1)] })).toBe(2);
     expect(boardPairs({ board: [card('a', T1), card('d', OTHER)] })).toBe(0);
   });
-  it('banks 4 Gold per pair at End of Turn, paid next turn; the power prints the live pairs and Gold', () => {
+  it('banks 3 Gold per pair at End of Turn, paid next turn; the power prints the live pairs and Gold', () => {
     const board = [card('a', T1, { health: 99 }), card('b', T1, { health: 99 }), card('c', OTHER, { health: 99 }), card('d', OTHER, { health: 99 })];
     let s = picked('fortune', { board });
-    expect(heroPowerText(s)).toContain('(**2** now: **8 Gold**)');
+    expect(ancientOfferText('xerox', 'fortune')).toContain('**3 Gold**');
+    expect(heroPowerText(s)).toContain('**3 Gold** next turn');
+    expect(heroPowerText(s)).toContain('(**2** now: **6 Gold**)');
     const before = s.bonusEmbersNextTurn ?? 0;
     s = fightNow(s, 0, 400);
-    expect(s.bonusEmbersNextTurn ?? 0).toBe(before + 8);
-    expect(s.ancients!.xeroxPairGold?.gold).toBe(8);
+    expect(s.bonusEmbersNextTurn ?? 0).toBe(before + 6);
+    expect(s.ancients!.xeroxPairGold?.gold).toBe(6);
+  });
+  it('with Chronos the End-of-Turn payout repeats, and the printed Gold says so (R-ANCFIX-08)', () => {
+    const board = [card('a', T1, { health: 99 }), card('b', T1, { health: 99 }), card('c', OTHER, { health: 99 }), card('d', OTHER, { health: 99 }), card('k1', 'chronos', { health: 99 }), card('k2', 'chronos', { health: 99 })];
+    let s = picked('fortune', { board });
+    expect(heroPowerText(s)).toContain('(**3** now: **18 Gold**)');
+    const before = s.bonusEmbersNextTurn ?? 0;
+    s = fightNow(s, 0, 400);
+    expect(s.bonusEmbersNextTurn ?? 0).toBe(before + 18);
   });
   it('no pairs, no Gold', () => {
     let s = picked('fortune', { board: [card('a', T1, { health: 99 }), card('c', OTHER, { health: 99 })] });
@@ -143,9 +153,26 @@ describe('Xerox × WAR — Start of Combat: summon a copy of your highest Health
     const summon = playerSummons(ev)[0]!;
     expect(summon.minion).toMatchObject({ cardId: T1, attack: 2, health: 11 });
   });
-  it('a full board copies nothing', () => {
-    const s = fightNow(picked('war', { board: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((u) => card(u, T1)) }));
-    expect(events(s).some((e) => e.type === 'sc' && e.text.startsWith('Ancient of War'))).toBe(false);
+  it('a full board WAITS: the copy lands the moment a slot opens (owner 2026-11-16: "when you have space")', () => {
+    // 'a' is the highest-Health body; six 1-Health bodies fill the rest. The enemy's hits open a slot.
+    const board = [card('a', T1, { attack: 1, health: 30 }), ...['b', 'c', 'd', 'e', 'f', 'g'].map((u) => card(u, OTHER, { attack: 1, health: 1 }))];
+    const s = fightNow(picked('war', { board }), 5, 400);
+    const ev = events(s);
+    const sc = ev.findIndex((e) => e.type === 'sc' && e.text.startsWith('Ancient of War: a copy of'));
+    expect(sc, 'announced at Start of Combat').toBeGreaterThan(-1);
+    expect(sc).toBeLessThan(ev.findIndex((e) => e.type === 'attack'));
+    const firstDeath = ev.findIndex((e) => e.type === 'death' && e.side === 'player');
+    expect(firstDeath).toBeGreaterThan(-1);
+    const copyAt = ev.findIndex((e) => e.type === 'summon' && e.side === 'player' && e.minion.cardId === T1);
+    expect(copyAt, 'no copy before a slot opens').toBeGreaterThan(firstDeath);
+    expect(ancientOfferText('xerox', 'war')).toContain('as soon as you have room');
+  });
+  it('a board with room copies at once (no wait)', () => {
+    const s = fightNow(picked('war', { board: [card('a', T1, { attack: 1, health: 30 }), card('b', OTHER, { attack: 1, health: 1 })] }), 0, 400);
+    const ev = events(s);
+    const copyAt = ev.findIndex((e) => e.type === 'summon' && e.side === 'player' && e.minion.cardId === T1);
+    expect(copyAt).toBeGreaterThan(-1);
+    expect(copyAt).toBeLessThan(ev.findIndex((e) => e.type === 'attack'));
   });
   it('the run board is untouched after the fight (the copy is combat-only)', () => {
     let s = fightNow(picked('war', { board: [card('a', T1, { health: 50 })] }), 0, 400);
@@ -155,39 +182,57 @@ describe('Xerox × WAR — Start of Combat: summon a copy of your highest Health
 });
 
 describe('Xerox × GENESIS — Copy Machine gains another use', () => {
-  it('two uses for the game; the third is refused; the power prints the uses left', () => {
+  it('two uses for the game, but only one each turn (owner 2026-11-16); the third is refused; the power prints the uses left', () => {
     let s = picked('genesis', { board: [card('a', T1), card('b', OTHER)] });
     expect(s.ancients!.xeroxCharges).toBe(1);
-    expect(heroPowerText(s)).toContain('**2** uses left');
+    expect(heroPowerText(s)).toContain('Uses left: **2**');
+    expect(heroPowerText(s)).toContain('Only one use each turn.');
     s = copyMachine(s, 'a');
     expect(s.board.length).toBe(3);
-    expect(heroPowerText(s)).toContain('**1** uses left');
+    expect(heroPowerText(s)).toContain('Uses left: **1**');
+    expect(heroPowerText(s)).toContain('Used this turn.');
+    expect(copyMachine(s, 'b'), 'a second use the same turn is refused').toBe(s);
+    s = { ...s, wave: s.wave + 1 }; // the next turn
+    expect(heroPowerText(s)).not.toContain('Used this turn.');
     s = copyMachine(s, 'b');
     expect(s.board.length).toBe(4);
     expect(s.ancients!.xeroxCharges).toBe(0);
-    expect(copyMachine(s, 'b'), 'no use left').toBe(s);
+    expect(copyMachine({ ...s, wave: s.wave + 1 }, 'b'), 'no use left').toEqual({ ...s, wave: s.wave + 1 });
   });
-  it('picked AFTER Copy Machine was spent, it is usable once more', () => {
+  it('picked AFTER Copy Machine was spent, it is usable once more (next turn: the pick turn already had its use, R-ANCFIX-03)', () => {
     // (Two different cards: a third Test Squire would complete a triple.)
     let s = copyMachine(enableAncients(base({ board: [card('a', T1), card('b', OTHER)] })), 'a');
     expect(s.heroPowerSpent).toBe(true);
     s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['genesis', 'death', 'war'] } };
     s = reduce(s, { type: 'pickAncient', id: 'genesis' });
+    expect(copyMachine(s, 'b')).toBe(s); // only one use each turn: the pick turn's use is already made
+    s = reduce(fightNow(s, 0, 1), { type: 'resolveCombat' });
+    expect(s.phase).toBe('recruit');
+    const n = s.board.length;
     s = copyMachine(s, 'b');
-    expect(s.board.length).toBe(4);
+    expect(s.board.length).toBe(n + 1);
     expect(copyMachine(s, 'b')).toBe(s);
   });
 });
 
-describe('Xerox × TIME — Start of Turn: get a copy of a minion you control', () => {
-  it('the next Shop opens with an exact copy of a board minion in hand (seeded, deterministic)', () => {
-    const board = [card('a', T1, { attack: 8, health: 40 }), card('b', OTHER, { attack: 2, health: 40, keywords: ['T'] })];
+describe('Xerox × TIME — Start of Turn: get a plain copy of a minion you control', () => {
+  it('the text says a plain copy', () => {
+    expect(ancientOfferText('xerox', 'time')).toBe('**Start of Turn:** get a plain copy of a random minion you control.');
+    expect(heroPowerText(picked('time'))).toBe(`${BASE} **Start of Turn:** get a plain copy of a random minion you control.`);
+  });
+  it('the next Shop opens with a PLAIN copy of a board minion in hand (seeded, deterministic)', () => {
+    // Both sources are far from their printed card: buffed, Gilded, with a granted keyword. None of it is copied.
+    const buffs = [{ source: 'X', attack: 5, health: 30, count: 1 }];
+    const board = [card('a', T1, { attack: 8, health: 40, golden: true, keywords: ['T'], buffs }), card('b', OTHER, { attack: 12, health: 40, golden: true, keywords: ['T'], buffs })];
     const run = (): RunState => reduce(fightNow(picked('time', { board }), 0, 400), { type: 'resolveCombat' });
     const s = run();
     const copies = s.hand.filter((c) => c.cardId === T1 || c.cardId === OTHER);
     expect(copies.length).toBe(1);
     const src = s.board.find((c) => c.cardId === copies[0]!.cardId)!;
-    expect(copies[0]).toMatchObject({ attack: src.attack, health: src.health, keywords: src.keywords });
+    const def = CARD_INDEX[src.cardId]!;
+    expect(copies[0]).toMatchObject({ attack: def.attack, health: def.health, keywords: def.keywords, golden: false });
+    expect(copies[0]!.buffs ?? []).toEqual([]);
+    expect(src, 'the original keeps everything').toMatchObject({ golden: true, health: 40 });
     expect(copies[0]!.uid).not.toBe(src.uid);
     expect(run().hand.map((c) => c.cardId), 'same seed, same copy').toEqual(s.hand.map((c) => c.cardId));
   });
@@ -271,5 +316,17 @@ describe('Xerox × BONDS — the copy and the original are bound; a triple break
   it('the combat mods carry the bond only while Bonds is picked and the bond holds', () => {
     expect(ancientCombatMods(bound()).ancientXeroxBond).toMatchObject({ a: 'a' });
     expect(ancientCombatMods(picked('death')).ancientXeroxBond).toBeUndefined();
+  });
+});
+
+describe('Xerox × GENESIS picked AFTER Copy Machine was used that turn (R-ANCFIX-03)', () => {
+  it('the earlier use is this turn\'s one use: the banked charge waits for next turn', () => {
+    let s = enableAncients(base({ board: [card('a', T1), card('b', OTHER)] }));
+    s = copyMachine(s, 'a');
+    expect(s.board.length).toBe(3);
+    s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['genesis', ...ANCIENT_IDS.filter((a) => a !== 'genesis').slice(0, 2)] } };
+    s = reduce(s, { type: 'pickAncient', id: 'genesis' });
+    expect(heroPowerText(s)).toContain('Used this turn.');
+    expect(copyMachine(s, 'b')).toBe(s);
   });
 });

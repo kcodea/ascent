@@ -1,0 +1,75 @@
+/* ── THE PICKED SECTION'S WISPS AND MOTES (owner 2026-12-11: "when one is selected, can we have wisps and motes floating up
+   (reference the motes effects we have on tier 6 medallions)") ── The top nav's picked section and the picked tab of every tab row breathe: soft blue wisps and
+   white-cored motes rise from its gold line and fade before the top of the bar. Modelled on the Tier 6 medallion aura's
+   top stream (`.tieraura .ta-mote.up`, styles.css, R-TIER-AURA-01): fade in, twinkle, sway as it rises, shrink, fade out.
+
+   This is the party home's ONE looping animation, by that owner ask: partyHome.test.ts still forbids `infinite` in the
+   party home's other stylesheets, which is why this lives in its own file. PERFORMANCE: every gradient is static; the loops move
+   only transform and opacity. Mounted only inside a picked tab (PhAura.tsx), so one small set runs per tab row on screen. */
+.phk-aura { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.phk-aura > i { position: absolute; display: block; left: var(--x); bottom: 0; opacity: 0; will-change: transform, opacity; }
+
+/* A MOTE: the medallion's fleck (white core, soft falloff) in the nav's blue, a few in the line's gold. */
+.phk-aura .na-mote { --na-c: rgb(170 210 255); --na-o: 0.9;
+  width: calc(5 * var(--phu)); height: calc(5 * var(--phu)); margin-left: calc(-2.5 * var(--phu)); border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--na-c) 95%, transparent) 18%, color-mix(in srgb, var(--na-c) 30%, transparent) 44%, transparent 100%);
+  animation: navaura-rise var(--t) linear var(--d) infinite, navaura-twinkle var(--t) linear var(--d) infinite; }
+.phk-aura .na-mote.c1 { --na-c: rgb(255 214 130); }
+
+/* A WISP: a tall soft blue streak that stretches as it climbs. */
+.phk-aura .na-wisp { --na-o: 0.5;
+  width: calc(14 * var(--phu)); height: calc(34 * var(--phu)); margin-left: calc(-7 * var(--phu)); border-radius: 50%; transform-origin: 50% 100%;
+  background: radial-gradient(closest-side, rgba(150, 200, 255, 0.85) 0%, rgba(90, 155, 255, 0.4) 40%, transparent 100%);
+  animation: navaura-wisp var(--t) ease-out var(--d) infinite, navaura-fade var(--t) linear var(--d) infinite; }
+
+@keyframes navaura-rise {
+  0% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(calc(3 * var(--phu)), calc(-13 * var(--phu))) scale(0.95); }
+  40% { transform: translate(calc(-3 * var(--phu)), calc(-27 * var(--phu))) scale(0.85); }
+  60% { transform: translate(calc(3.5 * var(--phu)), calc(-41 * var(--phu))) scale(0.72); }
+  80% { transform: translate(calc(-2.5 * var(--phu)), calc(-55 * var(--phu))) scale(0.58); }
+  100% { transform: translate(calc(1 * var(--phu)), calc(-68 * var(--phu))) scale(0.45); }
+}
+@keyframes navaura-twinkle {
+  0% { opacity: 0; }
+  14% { opacity: var(--na-o); }
+  30% { opacity: calc(var(--na-o) * 0.4); }
+  46% { opacity: var(--na-o); }
+  62% { opacity: calc(var(--na-o) * 0.5); }
+  76% { opacity: calc(var(--na-o) * 0.85); }
+  100% { opacity: 0; }
+}
+@keyframes navaura-wisp {
+  0% { transform: translate(0, calc(10 * var(--phu))) scale(0.7, 0.5); }
+  50% { transform: translate(calc(var(--sw) * 3 * var(--phu)), calc(-16 * var(--phu))) scale(0.9, 1.1); }
+  100% { transform: translate(calc(var(--sw) * -2 * var(--phu)), calc(-42 * var(--phu))) scale(0.55, 1.5); }
+}
+@keyframes navaura-fade {
+  0% { opacity: 0; }
+  25% { opacity: var(--na-o); }
+  60% { opacity: calc(var(--na-o) * 0.6); }
+  100% { opacity: 0; }
+}
+
+/* ── PLAY'S AURA (owner 2026-12-11: "can you also do it for play? with glowing god rays and motes?") ── While Play is the picked
+   section, two fans of soft gold rays turn slowly behind its plaque (opposite ways, different spokes, so the pattern never
+   repeats to the eye) and gold motes rise across its width. The box is Play's grid cell, the bar's full height and a little
+   wider than the plaque, behind it; it clips the fans to the bar and fades them out left and right. Desktop only.
+   PERFORMANCE: the ray gradients and masks are static; the fans only rotate (transform) and the motes are the ones above. */
+.ph-playaura { position: absolute; grid-area: 1 / 2 / 2 / 3; inset: 0 calc(-70 * var(--phu)); z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%); }
+.ph-playaura .pa-rays { position: absolute; left: 50%; top: 50%; width: calc(480 * var(--phu)); height: calc(480 * var(--phu)); margin: calc(-240 * var(--phu)) 0 0 calc(-240 * var(--phu));
+  border-radius: 50%; mix-blend-mode: plus-lighter; will-change: transform;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.75) 34%, rgb(0 0 0 / 0.3) 62%, transparent 100%); mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.75) 34%, rgb(0 0 0 / 0.3) 62%, transparent 100%); }
+.ph-playaura .pa-rays.a { opacity: 0.8;
+  background: repeating-conic-gradient(from 0deg, transparent 0deg, rgba(255, 232, 160, 0.55) 3deg, rgba(255, 246, 210, 0.8) 5deg, rgba(255, 232, 160, 0.55) 7deg, transparent 11deg, transparent 24deg);
+  animation: playaura-spin 48s linear infinite; }
+.ph-playaura .pa-rays.b { opacity: 0.55;
+  background: repeating-conic-gradient(from 9deg, transparent 0deg, rgba(255, 200, 95, 0.5) 5deg, rgba(255, 224, 140, 0.7) 8deg, rgba(255, 200, 95, 0.5) 11deg, transparent 17deg, transparent 40deg);
+  animation: playaura-spin 72s linear infinite reverse; }
+@keyframes playaura-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* Play's motes: the line's gold, a few in the word's pale blue. */
+.phk-aura.gold .na-mote { --na-c: rgb(255 214 130); width: calc(6 * var(--phu)); height: calc(6 * var(--phu)); margin-left: calc(-3 * var(--phu)); }
+.phk-aura.gold .na-mote.c1 { --na-c: rgb(190 222 255); }
+html[data-ph-compact] .ph-playaura { display: none; }
+@media (prefers-reduced-motion: reduce) { .phk-aura, .ph-playaura { display: none; } }

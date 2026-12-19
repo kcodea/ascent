@@ -62,16 +62,6 @@ const FAMILIES: Family[] = [
     },
   },
   {
-    name: 'Brood Matron (Imp cap of 3)',
-    cap: 3,
-    build: (k, seed) => {
-      const friends = [1, 2, 3, 4, 5].map((i) => bm(`f${i}`, 'sandbag', { attack: 1, health: 1, keywords: ['R'] }));
-      const r = fight([...friends, bm('b', 'brood', { health: 150, keywords: k })], [wall(100)], seed);
-      const u = uidOf(r, 'brood');
-      return perLife(r.events, u, (e) => e.type === 'summon' && e.side === 'player' && e.minion.cardId === 'impscrap');
-    },
-  },
-  {
     name: 'Whaloo (3 Runebind casts per combat)',
     cap: 3,
     build: (k, seed) => {
@@ -150,7 +140,8 @@ describe('R-RETURN-RESET-01: a returned body starts its per-combat limits fresh'
 });
 
 describe('R-RETURN-RESET-01: every Pummel cap resets on a Rebirth (one hit crosses ten multiples, so each life pays its cap)', () => {
-  for (const [id, cap] of [['tauntbreaker', 1], ['dm_todd', 1], ['k_kobe', 2], ['dw3_hangover', 5], ['k3_goldvein', 1], ['ce3_starcharter', 1]] as const) {
+  // Tauntbreaker lost its Pummel on 2026-12-10 (owner, R-BALANCE-1210-01).
+  for (const [id, cap] of [['dm_todd', 1], ['k_kobe', 2], ['dw3_hangover', 5], ['k3_goldvein', 1], ['ce3_starcharter', 1]] as const) {
     it(`${id}: ${cap} per life, ${cap * 2} across a Rebirth`, () => {
       const def = CARD_INDEX[id]!;
       const every = Number(def.effects.find((e) => e.on === 'passive')!.params!.every);

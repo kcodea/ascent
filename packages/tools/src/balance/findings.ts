@@ -27,7 +27,7 @@
  * The "what to test next" list is where a lead becomes a level-3 `balance:compare` experiment.
  */
 import { aggregate, fmt, perLobby, type Aggregate, type Pacing } from './aggregate';
-import { CARD_INDEX, EPIC_RUNES, HEROES, poolFor, RUNE_INDEX, RUNES, type ExperimentIdentity, type ExperimentManifest, type LobbyRecord } from './deps';
+import { CARD_INDEX, EPIC_RUNES, HEROES, poolFor, RUNE_INDEX, runeOfferedIn, RUNES, type SetId, type ExperimentIdentity, type ExperimentManifest, type LobbyRecord } from './deps';
 import { benjaminiHochberg, bootstrapMeanTest, fnv1a, herfindahl, keyedRng, median, pairedDiffTest, shrink, type CI, type LobbyPartial, type TestedCI } from './stats';
 
 export interface FindingsOptions {
@@ -298,7 +298,7 @@ export function computeFindings(records: readonly LobbyRecord[], opts: FindingsO
   const spellRow = new Map(agg.spells.map((s) => [s.cardId, s]));
   const poolMinions = (pool?.buyable ?? []).map((c) => c.id);
   const poolSpells = (pool?.spells ?? []).map((c) => c.id);
-  const eligibleRunes = [...RUNES, ...EPIC_RUNES].filter((r) => !r.sets || (setId && r.sets.includes(setId as 'set1' | 'set2' | 'set3' | 'set4'))).map((r) => r.id);
+  const eligibleRunes = [...RUNES, ...EPIC_RUNES].filter((r) => (setId ? runeOfferedIn(r, setId as SetId) : !r.sets)).map((r) => r.id);
   const runeRow = new Map(agg.runes.map((r) => [r.runeId, r]));
   const seated = new Set(allRuns.map((r) => r.heroId));
   const unexercised: Findings['unexercised'] = {

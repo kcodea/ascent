@@ -61,12 +61,12 @@ describe('roster', () => {
     expect(CARD_INDEX['ce3_coronadevotee']).toMatchObject({ tier: 4, attack: 4, health: 5, text: '**Sell:** Collapse your **Starform**.' });
   });
 
-  it('the three new Neutrals: Indy and Agnus are drawable in set 3, the Golden Monkey is a token', () => {
+  it('the three new Neutrals: Indy is drawable in set 3, Agnus was archived 2026-12-10 (the Amplified state shelved), the Golden Monkey is a token', () => {
     expect(CARD_INDEX['n3_indy']).toMatchObject({ tribe: 'neutral', tier: 4, attack: 5, health: 5 });
     expect(CARD_INDEX['n3_agnus']).toMatchObject({ tribe: 'neutral', tier: 7, attack: 10, health: 10 });
     expect(CARD_INDEX['n3_goldenmonkey']).toMatchObject({ tribe: 'neutral', tier: 1, attack: 6, health: 6, keywords: ['T'], token: true });
     expect(set3).toContain('n3_indy');
-    expect(set3).toContain('n3_agnus');
+    expect(set3, 'archived: in no pool, still resolvable').not.toContain('n3_agnus');
     expect(poolFor('set3').buyable.map((c) => c.id)).not.toContain('n3_goldenmonkey');
     expect(CARD_INDEX['n3_indy']!.id, 'a distinct id from the hero Indy').not.toBe('indy');
   });
@@ -189,7 +189,7 @@ describe('runes tied to the cards that left set 3 (owner 2026-10-13: "archive th
   });
 });
 
-describe('Golden Monkey: Sell, Discover a minion from the Tier above yours (up to Tier 7)', () => {
+describe('Golden Monkey: Sell, Discover a minion from the Tier above yours (up to Tier 6)', () => {
   it('at Shop tier 3 it offers Tier 4 minions only', () => {
     const s = sell(run({ tier: 3, board: [body('g', 'n3_goldenmonkey')] }), 'g');
     expect(s.discover?.length).toBeGreaterThan(0);
@@ -197,11 +197,11 @@ describe('Golden Monkey: Sell, Discover a minion from the Tier above yours (up t
     expect(s.discoverGolden).toBeFalsy();
   });
 
-  it('at Shop tier 6 it offers Tier 7; at Tier 7 it stays at 7 (the cap)', () => {
-    for (const tier of [6, 7]) {
+  it('at Shop tier 5 it offers Tier 6; at Shop tier 6 it stays at 6, never Tier 7 (owner 2026-11-20, R-INDY-02)', () => {
+    for (const tier of [5, 6]) {
       const s = sell(run({ tier, board: [body('g', 'n3_goldenmonkey')] }), 'g');
       expect(s.discover?.length, `tier ${tier}`).toBeGreaterThan(0);
-      for (const id of s.discover!) expect(CARD_INDEX[id]!.tier, id).toBe(7);
+      for (const id of s.discover!) expect(CARD_INDEX[id]!.tier, id).toBe(6);
     }
   });
 
@@ -210,9 +210,10 @@ describe('Golden Monkey: Sell, Discover a minion from the Tier above yours (up t
     expect(s.discoverGolden).toBe(true);
   });
 
-  it('live text names the Tier it will offer right now, capped at 7', () => {
+  it('live text names the Tier it will offer right now, capped at 6', () => {
     expect(sellDiscoverTierText('n3_goldenmonkey', false, 3)).toBe('**Taunt. Sell:** Discover a minion from the Tier above yours {{(Tier 4)}}.');
-    expect(sellDiscoverTierText('n3_goldenmonkey', true, 7)).toContain('{{(Tier 7)}}');
+    expect(sellDiscoverTierText('n3_goldenmonkey', true, 6)).toBe('**Taunt. Sell:** Discover a **gilded** minion from the Tier above yours {{(Tier 6)}}.');
+    expect(CARD_INDEX.n3_goldenmonkey!.text).toContain('(up to Tier 6)');
     expect(sellDiscoverTierText('salvatore', false, 3), 'only the tier-offset Sell').toBeNull();
   });
 });

@@ -10,19 +10,19 @@ describe('stepProgress', () => {
     expect(stepProgress('guel', { spellProgress: 5 })).toEqual({ current: 1, total: 4 });
   });
   it('Han Gover: Pummel (40) — the LIFETIME meter prints progress toward the NEXT payout, `total mod 40`, on every surface (carry-over ruling 2026-09-21); never a clamp at 40/40', () => {
-    expect(stepProgress('dw3_hangover', {}), 'fresh').toEqual({ current: 0, total: 40 });
-    expect(stepProgress('dw3_hangover', { damageDealt: 27 })).toEqual({ current: 27, total: 40 });
-    expect(stepProgress('dw3_hangover', { damageDealt: 40 }), 'a crossing lands on 0/40').toEqual({ current: 0, total: 40 });
-    expect(stepProgress('dw3_hangover', { damageDealt: 47 }), '47 reads 7/40 in the shop and in combat').toEqual({ current: 7, total: 40 });
-    expect(stepProgress('dw3_hangover', { damageDealt: 80 })).toEqual({ current: 0, total: 40 });
-    expect(stepProgress('dw3_hangover', { damageDealt: 85 }), 'never clamped at 40/40 — live progress toward the multiple that pays next combat').toEqual({ current: 5, total: 40 });
+    expect(stepProgress('dw3_hangover', {}), 'fresh').toEqual({ current: 0, total: 40, pummel: true });
+    expect(stepProgress('dw3_hangover', { damageDealt: 27 })).toEqual({ current: 27, total: 40, pummel: true });
+    expect(stepProgress('dw3_hangover', { damageDealt: 40 }), 'a crossing lands on 0/40').toEqual({ current: 0, total: 40, pummel: true });
+    expect(stepProgress('dw3_hangover', { damageDealt: 47 }), '47 reads 7/40 in the shop and in combat').toEqual({ current: 7, total: 40, pummel: true });
+    expect(stepProgress('dw3_hangover', { damageDealt: 80 })).toEqual({ current: 0, total: 40, pummel: true });
+    expect(stepProgress('dw3_hangover', { damageDealt: 85 }), 'never clamped at 40/40 — live progress toward the multiple that pays next combat').toEqual({ current: 5, total: 40, pummel: true });
   });
   it('Goldvein: the lifetime meter prints `total mod 6` — 7 reads 1/6, never a clamp at 6/6', () => {
-    expect(stepProgress('k3_goldvein', {}), 'fresh').toEqual({ current: 0, total: 6 });
-    expect(stepProgress('k3_goldvein', { damageDealt: 4 })).toEqual({ current: 4, total: 6 });
-    expect(stepProgress('k3_goldvein', { damageDealt: 6 }), 'a crossing lands on 0/6').toEqual({ current: 0, total: 6 });
-    expect(stepProgress('k3_goldvein', { damageDealt: 7 })).toEqual({ current: 1, total: 6 });
-    expect(stepProgress('k3_goldvein', { damageDealt: 13 })).toEqual({ current: 1, total: 6 });
+    expect(stepProgress('k3_goldvein', {}), 'fresh').toEqual({ current: 0, total: 6, pummel: true });
+    expect(stepProgress('k3_goldvein', { damageDealt: 4 })).toEqual({ current: 4, total: 6, pummel: true });
+    expect(stepProgress('k3_goldvein', { damageDealt: 6 }), 'a crossing lands on 0/6').toEqual({ current: 0, total: 6, pummel: true });
+    expect(stepProgress('k3_goldvein', { damageDealt: 7 })).toEqual({ current: 1, total: 6, pummel: true });
+    expect(stepProgress('k3_goldvein', { damageDealt: 13 })).toEqual({ current: 1, total: 6, pummel: true });
   });
   it('Spirit Pup clamps up to its one-time transform threshold', () => {
     const sp = stepProgress('spiritpup', { spellProgress: 3 });
@@ -51,17 +51,19 @@ describe('stepProgress', () => {
     expect(stepProgress('cryptdrake', { attackSeen: 2 })).toEqual({ current: 2, total: 2 });
     expect(stepProgress('cryptdrake', { attackSeen: 3 })).toEqual({ current: 1, total: 2 });
   });
-  it('Cadence cards (endOfTurn + every) count the turns UP as a plain integer N/every, no "Turns" word (owner 2026-10-22)', () => {
-    // Frontdrake: every 3 turns. Cyclic like every other meter: 1/3, 2/3, 3/3 (the firing turn), then 1/3.
-    expect(stepProgress('frontdrake', { eotTick: 0 })).toEqual({ current: 0, total: 3 });
-    expect(stepProgress('frontdrake', { eotTick: 2 })).toEqual({ current: 2, total: 3 });
-    expect(stepProgress('frontdrake', { eotTick: 3 })).toEqual({ current: 3, total: 3 });
-    expect(stepProgress('frontdrake', { eotTick: 4 })).toEqual({ current: 1, total: 3 });
+  it('Cadence cards (endOfTurn + every) keep the cyclic N/every meter (it times the proc burst) and carry the turn pips', () => {
+    // Frontdrake: every 3 turns. The meter is cyclic like every other: 1/3, 2/3, 3/3 (the firing turn), then 1/3.
+    // Since 2026-12-03 (R-TEXT-TURN-PIPS-01) `Card` DRAWS the `turns` countdown as pips instead of the N/every text.
+    const fd = (t: number) => { const sp = stepProgress('frontdrake', { eotTick: t })!; return [sp.current, sp.total, sp.turns]; };
+    expect(fd(0)).toEqual([0, 3, { period: 3, turnsLeft: 2 }]);
+    expect(fd(2)).toEqual([2, 3, { period: 3, turnsLeft: 0 }]); // fires at the end of this turn: every pip lit
+    expect(fd(3)).toEqual([3, 3, { period: 3, turnsLeft: 2 }]);
+    expect(fd(4)).toEqual([1, 3, { period: 3, turnsLeft: 1 }]);
     // Money Maker: every 2 turns.
-    expect(stepProgress('moneymaker', { eotTick: 0 })).toEqual({ current: 0, total: 2 });
-    expect(stepProgress('moneymaker', { eotTick: 1 })).toEqual({ current: 1, total: 2 });
-    expect(stepProgress('moneymaker', { eotTick: 2 })).toEqual({ current: 2, total: 2 });
-    // Combat passes no eotTick → cadence is irrelevant → no counter.
+    expect(stepProgress('moneymaker', { eotTick: 0 })).toMatchObject({ current: 0, total: 2, turns: { period: 2, turnsLeft: 1 } });
+    expect(stepProgress('moneymaker', { eotTick: 1 })).toMatchObject({ current: 1, total: 2, turns: { period: 2, turnsLeft: 0 } });
+    expect(stepProgress('moneymaker', { eotTick: 2 })).toMatchObject({ current: 2, total: 2, turns: { period: 2, turnsLeft: 1 } });
+    // Nothing passed at all → no counter. (Combat passes `combatEotTick`, see turnPipsBadges.test.tsx.)
     expect(stepProgress('moneymaker', {})).toBeNull();
   });
   it('Tara clamps at her one-time ascend threshold (ascendAt 15)', () => {

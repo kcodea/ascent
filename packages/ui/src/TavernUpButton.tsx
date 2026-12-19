@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
+import { viewerPress } from './viewerGuard';
 import { onPressCue } from './pressCue';
 import { playDef } from './fx/playDef';
 import { Icon } from './Icon';
@@ -14,6 +15,16 @@ import { publicArt } from './phoneArt';
 // 629 px over the 795-wide base; tier 7 = tier 6's placeholder), so each renders at its own native scale with
 // height auto (aspect exact). The 🍺 tuner's `--tvb-pip-s` scales them all together.
 const PIP_W = [11.45, 22.26, 38.36, 57.11, 70.94, 79.12, 79.12] as const;
+
+/** Tier `n`'s arc seat (its art-true width + the global and per-tier 🍺 nudges). Shared by the arc and its glow copies. */
+function pipSeat(n: number): { width: string; left: string; top: string } {
+  const t = Math.min(n, 6);
+  return {
+    width: `calc(${PIP_W[n - 1]}% * var(--tvb-pip-s, 1) * var(--tvb-pip${t}-s, 1))`,
+    left: `calc(50% + (var(--tvb-pip-x, 0) + var(--tvb-pip${t}-x, 0)) * var(--u))`,
+    top: `calc(14% + (var(--tvb-pip-y, 0) + var(--tvb-pip${t}-y, 0)) * var(--u))`,
+  };
+}
 
 /**
  * The standalone TAVERN UP stone button — the carved rock medallion that replaces the plain "Upgrade
@@ -65,6 +76,7 @@ export const TavernUpButton = memo(function TavernUpButton({ tier, maxTier, cost
   };
   useEffect(() => onPressCue('upgrade', playPress));
   const click = (): void => {
+    if (viewerPress(wrapRef.current)) return; // a viewer's press does nothing (R-SPECTATE-INERT-01)
     playPress();
     onUpgrade();
   };
@@ -96,10 +108,26 @@ export const TavernUpButton = memo(function TavernUpButton({ tier, maxTier, cost
           key={n}
           className={`tvb-pips${n === pipTier ? ' on' : ''}`}
           src={publicArt(`frames/tavernup_tier${n}.webp`)}
+          style={pipSeat(n)}
+          alt="" draggable={false} aria-hidden="true"
+        />
+      ))}
+      {/* LIT PIPS GLOW (owner 2026-12-02): one glow copy of the lit arc PER PIP, each masked to its own slice of the arc
+          (`--a`..`--b` of the box), sitting UNDER the arc art so only its halo shows. Each slice flickers on its own clock (opacity
+          only, see `.tvb-pipglow`), so the pips shimmer independently instead of pulsing together. */}
+      {Array.from({ length: Math.min(pipTier, 6) }, (_, i) => (
+        <img decoding="sync"
+          key={`glow-${pipTier}-${i}`}
+          className="tvb-pipglow"
+          src={publicArt(`frames/tavernup_tier${pipTier}.webp`)}
           style={{
-            width: `calc(${PIP_W[n - 1]}% * var(--tvb-pip-s, 1) * var(--tvb-pip${Math.min(n, 6)}-s, 1))`,
-            left: `calc(50% + (var(--tvb-pip-x, 0) + var(--tvb-pip${Math.min(n, 6)}-x, 0)) * var(--u))`,
-            top: `calc(14% + (var(--tvb-pip-y, 0) + var(--tvb-pip${Math.min(n, 6)}-y, 0)) * var(--u))`,
+            ...pipSeat(pipTier),
+            // Pip i's slice of the arc (% of the box); the end slices run past the box so the outer halo is never cut.
+            ['--a' as string]: `${i === 0 ? -50 : (i / Math.min(pipTier, 6)) * 100}%`,
+            ['--b' as string]: `${i === Math.min(pipTier, 6) - 1 ? 150 : ((i + 1) / Math.min(pipTier, 6)) * 100}%`,
+            ['--n' as string]: Math.min(pipTier, 6),
+            animationDuration: `${(1.6 + ((i * 37) % 11) / 10).toFixed(2)}s`,
+            animationDelay: `-${(((i * 53) % 17) / 10).toFixed(2)}s`,
           }}
           alt="" draggable={false} aria-hidden="true"
         />

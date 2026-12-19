@@ -75,6 +75,34 @@
 /* Once the clean portrait owns the stage (ready), the clone leaves entirely (§13 completion). */
 .hsc-clone.hsc-done { visibility: hidden; }
 
+/* THE SHOWCASE (hero select showcase 2026-11-16): the clone is the inspect card's splash art alone — the same cover
+   crop and right-edge fade as `.phi-art img` (phCompendium.css). Its "chrome" is that soft-edged square: at the
+   materializing beat it fades out on the card chrome's clock while the round portrait takes over (opacity only). */
+/* The showcase card shows its art 6% larger under a deeper box fade (heroShowcase.css, owner 2026-11-17), so the clone
+   starts the same and eases back to true size as it travels: it must sit at 1 when the clean portrait takes over. */
+.hsc-clone.hsc-splash > .hsc-splash-art { position: relative; width: 100%; height: 100%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 72%, rgb(0 0 0 / 0.96) 76%, rgb(0 0 0 / 0.85) 80%, rgb(0 0 0 / 0.66) 84%, rgb(0 0 0 / 0.42) 88%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.03) 96%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 72%, rgb(0 0 0 / 0.96) 76%, rgb(0 0 0 / 0.85) 80%, rgb(0 0 0 / 0.66) 84%, rgb(0 0 0 / 0.42) 88%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.03) 96%, transparent 100%); }
+.hsc-clone.hsc-splash :is(.hsc-splash-art, .hsc-splash-round) img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none;
+  transform-origin: 50% 20%; animation: hsc-splash-settle 0.45s ease-out both;
+  transition: opacity var(--hsc-transform-ms, 700ms) ease;
+}
+@keyframes hsc-splash-settle { from { scale: 1.06; } to { scale: 1; } }
+/* ROUND AT ONCE (owner 2026-11-17): a second copy of the art, clipped to the box's inscribed circle (a static clip),
+   fades in over the first quarter second while the square, right-faded copy fades out. Two opacity one-shots. */
+.hsc-clone.hsc-splash > .hsc-splash-round { position: absolute; inset: 0; overflow: hidden; clip-path: circle(closest-side at 50% 50%); animation: hsc-splash-round-in 0.26s ease-out both; }
+.hsc-clone.hsc-splash > .hsc-splash-art.hsc-squareout { animation: hsc-splash-square-out 0.26s ease-out both; }
+@keyframes hsc-splash-round-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hsc-splash-square-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hsc-clone.hsc-splash :is(.hsc-splash-art, .hsc-splash-round) img { animation: none; }
+  .hsc-clone.hsc-splash > .hsc-splash-round { animation: none; }
+  .hsc-clone.hsc-splash > .hsc-splash-art.hsc-squareout { animation: none; opacity: 0; }
+}
+.hsc-clone.hsc-splash.hsc-chrome-out :is(.hsc-splash-art, .hsc-splash-round) img { opacity: 0; }
+.hsc-clone.hsc-splash .hsc-splash-art > svg { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; transform: translate(-50%, -50%); color: var(--ui-title, #ffd98a); }
+
 /* §13: Layer B — the clean portrait. Fixed at its final bounds; the entrance animation (WAAPI) starts it
    at the card-art crop. Soft-masked edges so the art resolves outward with no chrome. */
 .hsc-portrait { position: fixed; transform-origin: top left; will-change: transform; z-index: 11; }
@@ -137,7 +165,7 @@
   position: relative;
   left: calc(var(--hsc-namex, 0) * 1px * var(--scale, 1)); top: calc(var(--hsc-namey, -399) * 1px * var(--scale, 1));
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  width: calc(var(--hsc-platelen, 690) * 1px * var(--scale, 1));
+  width: calc(var(--hsc-platelen, 620) * 1px * var(--scale, 1));
   padding: calc(var(--hsc-platepadtop, 2) * 1px * var(--scale, 1)) calc(24px * var(--scale, 1)) calc(var(--hsc-platepadbot, 7) * 1px * var(--scale, 1));
   opacity: 0;
   animation: hscRise 0.36s ease var(--hsc-identity-delay, 500ms) forwards;
@@ -148,6 +176,8 @@
    the tuner's opacity knob never fights the hscRise entrance animating the element's own opacity. */
 .hsc-plate::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
+  /* Cut by the art's crop circle (HeroSelectCeremony writes the var; none until the portrait exists). */
+  clip-path: var(--hsc-plate-clip, none);
   /* The fade var sets where each side's melt COMPLETES into the solid center (px from the edge); the
      mid-stop at 40% of that keeps the ease-in profile of the original three-stop fade. */
   background: linear-gradient(90deg,
@@ -182,8 +212,8 @@
 .hsc-start {
   pointer-events: auto;
   position: relative;
-  left: calc(var(--hsc-btnx, 0) * 1px * var(--scale, 1)); top: calc(var(--hsc-btny, -198) * 1px * var(--scale, 1));
-  zoom: calc(var(--hsc-btnscale, 1.55) * var(--scale, 1));
+  left: calc(var(--hsc-btnx, 0) * 1px * var(--scale, 1)); top: calc(var(--hsc-btny, -156) * 1px * var(--scale, 1));
+  zoom: calc(var(--hsc-btnscale, 1.45) * var(--scale, 1));
   margin-top: 16px;
   /* THE GEM PLATE (owner 2026-10-13). It was the flat tangerine Go button. The owner pointed at the End Combat pill
      and said "i want this", so this IS that pill's paint: `--ui-plate` inside the thin painted gold edge
@@ -205,7 +235,7 @@
   box-shadow: var(--pill-outline), 0 5px 14px -4px rgba(0, 0, 0, 0.75);
   padding: 19px 38px; border-radius: 14px;
   transition: translate 0.1s ease;
-  cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer;
+  cursor: var(--cursor-open), pointer;
   opacity: 0;
   animation: hscRise var(--hsc-ready-ms, 250ms) ease var(--hsc-ready-delay, 700ms) forwards;
 }
@@ -243,6 +273,30 @@
     #0a0703;
 }
 
+/* ---- THE RIPPLE (owner + Mike 2026-11-24, R-LOCATION-05). The wave's canvas lies over hero select and under the name and
+   Start Game; the finished picture's own DOM waits under it, unpainted, and takes over when the wave is done. */
+.hsc-ripple { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; }
+.hsc-curtain.rip { background: none; }
+/* START GAME'S CHARGE (R-LOCATION-06, launchCharge.ts). Static pictures; WAAPI moves them (transform / opacity only). */
+.hsc-charge { position: fixed; inset: 0; z-index: 480; pointer-events: none; overflow: hidden; }
+.hsc-charge-cam { position: absolute; inset: 0; will-change: transform; }
+.hsc-charge-cam > * { position: absolute; border-radius: 50%; will-change: transform, opacity; }
+/* All but transparent, never nothing: what is invisible is not painted, and these must be painted before the press. */
+.hsc-charge-halo { opacity: 0.004; background: radial-gradient(closest-side, transparent 56%, color-mix(in srgb, var(--lit-warm) 62%, transparent) 66%, color-mix(in srgb, var(--lit-cool) 34%, transparent) 76%, transparent 100%); }
+.hsc-comet { opacity: 0.004;
+  background: conic-gradient(from 0deg, transparent 0 52%, color-mix(in srgb, var(--lit) 30%, transparent) 72%, var(--lit) 92%, #fff 98.5%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 80%, #000 85%, #000 93%, transparent 99%); mask-image: radial-gradient(closest-side, transparent 80%, #000 85%, #000 93%, transparent 99%); }
+.hsc-comet.warm { --lit: var(--lit-warm); }
+.hsc-comet.cool { --lit: var(--lit-cool); }
+.hsc-spark { opacity: 0.004; --lit: var(--lit-warm); background: radial-gradient(closest-side, #fff 0 22%, var(--lit) 40%, color-mix(in srgb, var(--lit) 35%, transparent) 62%, transparent 100%); }
+.hsc-spark.cool { --lit: var(--lit-cool); }
+.heroselect:is(.phhs, .hss, .hsb) .hsc-rip .hsc-start:disabled { filter: none; }
+.hsc-rip:not(.hsc-landed) > :is(.hsc-scrim, .hsc-glow, .hsc-portrait, .hsc-ring) { visibility: hidden; }
+.hsc-rip > :is(.hsc-scrim, .hsc-glow, .hsc-ring) { animation: none; opacity: 1; transform: none; }
+/* Ahead of the wave hero select is untouched (the older ceremony's fades are off); once it has passed, it is gone. */
+.heroselect[data-hsc-ripple='wave'] :is(.hsprompt, .hsline, .riftpill, .hs-eyebrow, .hss-stage, .hss-confirm, .hss-glow) { opacity: 1 !important; transition: none !important; }
+.heroselect[data-hsc-ripple='done'] > :not(.hsc-layer):not(.hs-location):not(.hsph-bd) { visibility: hidden; opacity: 0 !important; transition: none !important; } /* opacity too: the Ancient's words set their own visibility */
+
 /* One-shot entrance keyframes — compositor-only (transform/opacity). */
 @keyframes hscFadeIn { to { opacity: 1; } }
 @keyframes hscGlowIn { to { opacity: 1; transform: scale(1); } }
@@ -270,6 +324,8 @@
   color: var(--ink); text-align: center;
   font-family: var(--font-ui);
 }
+/* A phone: the card grows to a size that reads and takes a thumb. */
+html[data-touch-ui][data-touch-small] .pool-wait-card { zoom: 1.75; }
 .pool-wait-delay { opacity: 0; animation: hscFadeIn 220ms ease 350ms forwards; }
 .pool-wait-title { font-family: var(--font-title); font-weight: 900; font-size: calc(26 * var(--u, 1px)); letter-spacing: 0.03em; }
 .pool-wait-body { margin-top: calc(8 * var(--u, 1px)); font-size: calc(15 * var(--u, 1px)); color: var(--ink2); line-height: 1.4; }

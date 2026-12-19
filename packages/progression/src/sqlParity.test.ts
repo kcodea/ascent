@@ -15,6 +15,7 @@ import {
 } from './achievements';
 import { INVENTORY_ERROR_STATUS } from './inventory';
 import { DEFAULT_AETHER_ECONOMY, MILESTONE_CRATE_TIER } from './aether';
+import { PACK_LAUNCH_GRANT } from './packEconomy';
 
 /**
  * TS ↔ SQL PARITY for the progression writer. There is no Postgres in CI, so (like the medal-rank parity test)
@@ -37,7 +38,7 @@ const heroAttack = readFileSync(join(root, 'supabase/migrations/2026-09-28-progr
 const odds = readFileSync(join(root, 'supabase/migrations/2026-09-29-crate-fixed-rarity-odds.sql'), 'utf8');
 /** The equal-chance migration (2026-09-29, "yeah equal chance") REPLACES `progression_crate_pick` + `open_crate`. */
 const uniform = readFileSync(join(root, 'supabase/migrations/2026-09-29-crate-uniform-within-rarity.sql'), 'utf8');
-/** The hero titles migration (2026-09-29) REPLACES `settle_progression` (it grants achievement titles) and seeds the hero titles (84 since 2026-10-15). */
+/** The hero titles migration (2026-09-29) REPLACES `settle_progression` (it grants achievement titles) and seeds the hero titles (86 since 2026-12-03, Rossler). */
 const heroTitles = readFileSync(join(root, 'supabase/migrations/2026-09-29-hero-titles.sql'), 'utf8');
 /** The Gauntlet migration (2026-09-29) REPLACES `progression_crate_json` (adds `source`) + the crate transition guard. */
 const gauntlet = readFileSync(join(root, 'supabase/migrations/2026-09-29-gauntlet-progress.sql'), 'utf8');
@@ -77,18 +78,34 @@ const versusSpectatorXp = readFileSync(join(root, 'supabase/migrations/2026-10-2
 /** Versus Duos XP (2026-10-25, R-DUOS-01): the newest settle_progression (a Duos seat's TEAM placement on the scale of the
  *  number of teams); appended to schema.sql right after the Versus + spectator XP file. */
 const duosXp = readFileSync(join(root, 'supabase/migrations/2026-10-25-versus-duos-xp.sql'), 'utf8');
+/** The pack economy (2026-12-01): the newest sync_cosmetic_catalog (it writes `pack_styles`) and, since its sections
+ *  10-13, the newest settle_progression, buy_crate, open_crate, aether_quote and result / profile JSON. NOT in
+ *  schema.sql (that file's last block is the Duos XP file), so the schema.sql checks compare with `schemaFnBody`. */
+const packs = readFileSync(join(root, 'supabase/migrations/2026-12-01-packs.sql'), 'utf8');
+/** The MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + rebuild"): the newest settle_progression (the packs one with
+ *  Ascendant at division 20 and demotionEscape always 0). NOT in schema.sql either, so it rides the packs file's flag. */
+const mmrAch = readFileSync(join(root, 'supabase/migrations/2026-12-03-mmr-ladder-achievements.sql'), 'utf8');
+/** Spectator Aether (2026-12-10, owner 2026-12-01, R-PROG-SPECTATE-AETHER-01): the newest settle_progression (the MMR
+ *  ladder achievements body plus the spectate Aether arm), the two watching amounts in `aether_config`, and the
+ *  ledger reason `spectate`. Like the packs file it is not in schema.sql. */
+const spectateAether = readFileSync(join(root, 'supabase/migrations/2026-12-10-spectate-aether.sql'), 'utf8');
 const schema = readFileSync(join(root, 'schema.sql'), 'utf8');
 
-/** The body of a function's LATEST definition (the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
-function fnBody(name: string, from?: string): string {
+/** The body of a function's LATEST definition (the spectator Aether file, else the MMR ladder achievements file, else the packs file, else the Duos XP file, else the spectator XP file, else the eight emote positions file, else the announcers file, else the milestone file, else Aether, else the card plates, else the emotes, else the announcer slot, else placement XP, else ancient, else frames, else gauntlet, else hero titles, else equal chance, else fixed odds, else hero attack, else achievements, else skins, else crates, else the MVP's). */
+function newestDefining(name: string, withPacks = true): string {
   const defines = (t: string): boolean => t.includes(`create or replace function public.${name}(`);
-  const text = from ?? (defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql);
+  return withPacks && defines(spectateAether) ? spectateAether : withPacks && defines(mmrAch) ? mmrAch : withPacks && defines(packs) ? packs : defines(duosXp) ? duosXp : defines(versusSpectatorXp) ? versusSpectatorXp : defines(emoteEight) ? emoteEight : defines(announcersNotFocusable) ? announcersNotFocusable : defines(milestoneEpic) ? milestoneEpic : defines(aether) ? aether : defines(cardPlates) ? cardPlates : defines(versusProg) ? versusProg : defines(emotes) ? emotes : defines(announcerSlot) ? announcerSlot : defines(placementXp) ? placementXp : defines(ancient) ? ancient : defines(frames) ? frames : defines(gauntlet) ? gauntlet : defines(heroTitles) ? heroTitles : defines(uniform) ? uniform : defines(odds) ? odds : defines(heroAttack) ? heroAttack : defines(ach) ? ach : defines(skins) ? skins : defines(crates) ? crates : sql;
+}
+function fnBody(name: string, from?: string): string {
+  const text = from ?? newestDefining(name);
   const start = text.indexOf(`create or replace function public.${name}(`);
   if (start < 0) throw new Error(`no function ${name} in the migration`);
   const open = text.indexOf('$$', start);
   const close = text.indexOf('$$', open + 2);
   return text.slice(open + 2, close);
 }
+/** The newest definition a paste of schema.sql leaves (every migration but the packs, MMR ladder achievements and spectator Aether files, which schema.sql omits). */
+const schemaFnBody = (name: string): string => fnBody(name, newestDefining(name, false));
 function constOf(body: string, name: string): string {
   const m = new RegExp(`${name}\\s+constant\\s+[a-z]+\\s*:=\\s*([^;]+);`).exec(body);
   if (!m) throw new Error(`could not find ${name}`);
@@ -212,6 +229,10 @@ describe('the migration shape', () => {
       [crates, 'equip_title', 'uuid, text'],
       [skins, 'equip_cosmetic', 'uuid, text, text, text'],
       [skins, 'sync_cosmetic_catalog', 'jsonb, text'],
+      [packs, 'sync_cosmetic_catalog', 'jsonb, text'],
+      [packs, 'buy_pack', 'uuid, text, int, uuid'],
+      [packs, 'open_pack', 'uuid, uuid'],
+      [packs, 'claim_pack_reward', 'uuid, uuid'],
       [ach, 'settle_progression', 'uuid, text, text, bigint, boolean, int, jsonb'],
       [ach, 'sync_achievement_catalog', 'jsonb, text'],
       [heroTitles, 'settle_progression', 'uuid, text, text, bigint, boolean, int, jsonb'],
@@ -357,10 +378,11 @@ describe('the crates migration (2026-09-28)', () => {
     const nul = (v: string | undefined): string | null => (v === undefined || v === 'null' ? null : v);
     const sqlRows = seedRows('cosmetic_catalog').map(([id, category, rarity, source, level, targetType, targetId, achievementId, active]) => ({
       cosmeticId: id!, category: category!, rarity: rarity!, acquisitionSource: source!, milestoneLevel: nul(level) === null ? null : Number(level),
-      targetType: nul(targetType), targetId: nul(targetId), achievementId: nul(achievementId), active: active === 'true',
+      targetType: nul(targetType), targetId: nul(targetId), achievementId: nul(achievementId), active: active === 'true', packStyles: [],
     }));
-    // the hero titles (2026-09-29) came later, in their own file's seed (below)
-    const titles = catalogSyncPayload().items.filter((i) => i.category === 'title' && i.acquisitionSource !== 'achievement');
+    // the hero titles (2026-09-29) came later, in their own file's seed (below); titles batch 2 (2026-11-11) arrives through the catalog sync, as does the Game Breaker gift (2026-11-25)
+    const batch2: readonly string[] = ['title_banana', 'title_beastmaster', 'title_dwarven_warlord', 'title_leader_of_the_pack', 'title_doom', 'title_gem_stoned', 'title_dragonborn', 'title_re_blarted', 'title_game_breaker', 'title_game_breaker_rook', 'title_happy_birthday', 'title_exodia', 'title_trackpad_master'];
+    const titles = catalogSyncPayload().items.filter((i) => i.category === 'title' && i.acquisitionSource !== 'achievement' && !batch2.includes(i.cosmeticId));
     expect([...sqlRows].sort((a, b) => (a.cosmeticId < b.cosmeticId ? -1 : 1))).toEqual(titles);
     // the settlement's Alpha Tester constants agree with the catalog's level milestone
     expect(constOf(settle, 'c_alpha_title')).toBe(ALPHA_TESTER_TITLE_ID);
@@ -415,16 +437,26 @@ describe('the hero titles migration (2026-09-29): a title at 3 Ranked 1sts with 
     const nul = (v: string | undefined): string | null => (v === undefined || v === 'null' ? null : v);
     const sqlRows = seedRowsOf('cosmetic_catalog', heroTitles).map(([id, category, rarity, source, level, targetType, targetId, achievementId, active]) => ({
       cosmeticId: id!, category: category!, rarity: rarity!, acquisitionSource: source!, milestoneLevel: nul(level) === null ? null : Number(level),
-      targetType: nul(targetType), targetId: nul(targetId), achievementId: nul(achievementId), active: active === 'true',
+      targetType: nul(targetType), targetId: nul(targetId), achievementId: nul(achievementId), active: active === 'true', packStyles: [],
     }));
     const hero = new Set(HERO_TITLE_COSMETICS.map((c) => c.id));
     expect([...sqlRows].sort((a, b) => (a.cosmeticId < b.cosmeticId ? -1 : 1))).toEqual(catalogSyncPayload().items.filter((i) => hero.has(i.cosmeticId)));
-    expect(sqlRows).toHaveLength(84);
+    expect(sqlRows).toHaveLength(88); // + Cindara's pair 2026-12-05
     expect(sqlRows.every((r) => r.acquisitionSource === 'achievement')).toBe(true);
     const at = heroTitles.indexOf('insert into public.cosmetic_catalog (');
     expect(heroTitles.slice(heroTitles.indexOf('on conflict', at), heroTitles.indexOf(';', heroTitles.indexOf('on conflict', at)))).toMatch(/do nothing$/);
-    // every achievement that names a title names one of these rows
-    for (const a of ACHIEVEMENTS.filter((x) => x.rewards.titleId)) expect(hero.has(a.rewards.titleId!), a.id).toBe(true);
+    // every achievement that names a title names one of these rows, except the SECRET titles (2026-11-20), which reach
+    // the database through the catalog sync (like titles batch 2): each is a synced achievement-sourced title row
+    // naming exactly the achievement that grants it.
+    const synced = new Map(catalogSyncPayload().items.map((i) => [i.cosmeticId, i]));
+    for (const a of ACHIEVEMENTS.filter((x) => x.rewards.titleId)) {
+      if (a.category === 'secret' || a.id === 'career.firsts.100') {
+        const row = synced.get(a.rewards.titleId!);
+        expect(row && { category: row.category, acquisitionSource: row.acquisitionSource, achievementId: row.achievementId }, a.id).toEqual({ category: 'title', acquisitionSource: 'achievement', achievementId: a.id });
+        continue;
+      }
+      expect(hero.has(a.rewards.titleId!), a.id).toBe(true);
+    }
   });
 
   it('the id convention constants equal heroTitleId / heroMasterTitleId', () => {
@@ -570,8 +602,19 @@ describe('the Aether migration (2026-10-18): the wallet, the Crate Shop and the 
     return JSON.parse(lit);
   };
 
-  it('aether_config seed equals DEFAULT_AETHER_ECONOMY (a re-run never overwrites a retuned row)', () => {
-    expect(seed()).toEqual(JSON.parse(JSON.stringify(DEFAULT_AETHER_ECONOMY)));
+  it('aether_config seed is DEFAULT_AETHER_ECONOMY before the 2026-11-28 retune and the 2026-12-10 watching amounts: the play payouts a fifth, no watching keys, the rest equal (a re-run never overwrites a retuned row)', () => {
+    const PLAY = ['rankedBase', 'versusComplete', 'versusWin', 'gauntletFirstClear'] as const;
+    const s = seed() as Record<string, unknown>;
+    const d = JSON.parse(JSON.stringify(DEFAULT_AETHER_ECONOMY)) as Record<string, unknown>;
+    for (const k of PLAY) expect((s[k] as number) * 5, k).toBe(d[k]);
+    expect((s.rankedPlacementBonus as number[]).map((x) => x * 5)).toEqual(d.rankedPlacementBonus);
+    expect(s.version).toBe(1);
+    expect(d.version).toBe(3);
+    // The two watching amounts arrive with 2026-12-10-spectate-aether.sql (version 3), never in the seed.
+    const WATCH = ['spectateWatch', 'spectateFirst'];
+    for (const k of WATCH) expect(s, k).not.toHaveProperty(k);
+    const rest = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => ![...PLAY, ...WATCH, 'rankedPlacementBonus', 'version'].includes(k)));
+    expect(rest(s)).toEqual(rest(d));
     const at = aether.indexOf('insert into public.aether_config (id, economy) values (1,');
     expect(aether.slice(at, aether.indexOf(';', at))).toMatch(/on conflict \(id\) do nothing$/);
   });
@@ -609,7 +652,7 @@ describe('the Aether migration (2026-10-18): the wallet, the Crate Shop and the 
     expect(flat.slice(at + body.length).trim()).toBe(`${lf(launchGrant).trim()}\n\n${lf(milestoneEpic).trim()}\n\n${lf(announcersNotFocusable).trim()}\n\n${lf(emoteEight).trim()}\n\n${lf(versusSpectatorXp).trim()}\n\n${lf(duosXp).trim()}`);
     const tail = flat.slice(at);
     for (const fn of ['settle_progression', 'open_crate', 'buy_crate', 'record_gauntlet_clear']) {
-      expect(fnBody(fn, tail.slice(tail.lastIndexOf(`create or replace function public.${fn}(`))), fn).toBe(fnBody(fn));
+      expect(fnBody(fn, tail.slice(tail.lastIndexOf(`create or replace function public.${fn}(`))), fn).toBe(schemaFnBody(fn));
       // no later migration in schema.sql redefines it
       expect(flat.lastIndexOf(`create or replace function public.${fn}(`), fn).toBeGreaterThanOrEqual(at);
     }
@@ -638,7 +681,7 @@ describe('milestone chests are Epic and never focused (2026-10-20, R-PROG-AETHER
     const at = flat.lastIndexOf(body);
     for (const fn of ['open_crate', 'settle_progression', 'aether_rollout']) {
       expect(flat.lastIndexOf(`create or replace function public.${fn}(`), fn).toBeGreaterThan(at);
-      expect(fnBody(fn, flat.slice(flat.lastIndexOf(`create or replace function public.${fn}(`))), fn).toBe(fnBody(fn));
+      expect(fnBody(fn, flat.slice(flat.lastIndexOf(`create or replace function public.${fn}(`))), fn).toBe(schemaFnBody(fn));
     }
   });
 
@@ -684,7 +727,7 @@ describe("Announcers can't be a chest focus (2026-10-20, R-PROG-AETHER-06)", () 
     const at = flat.lastIndexOf(body);
     const fnAt = flat.lastIndexOf('create or replace function public.aether_quote(');
     expect(fnAt).toBeGreaterThan(at);
-    expect(fnBody('aether_quote', flat.slice(fnAt))).toBe(fnBody('aether_quote'));
+    expect(fnBody('aether_quote', flat.slice(fnAt))).toBe(schemaFnBody('aether_quote'));
   });
 
   it('aether_quote keeps Announcers out of the available focus categories only, and the pool is untouched', () => {
@@ -735,7 +778,7 @@ describe('Versus + spectator XP (2026-10-24, R-PROG-VERSUS-XP-01, R-PROG-SPECTAT
     for (const fn of ['settle_progression', 'spectate_beat']) {
       const fnAt = flat.lastIndexOf(`create or replace function public.${fn}(`);
       expect(fnAt, fn).toBeGreaterThan(flat.lastIndexOf(body) - 1);
-      expect(fnBody(fn, flat.slice(fnAt)), fn).toBe(fnBody(fn));
+      expect(fnBody(fn, flat.slice(fnAt)), fn).toBe(schemaFnBody(fn));
     }
   });
 
@@ -773,7 +816,7 @@ describe('Versus Duos XP (2026-10-25, R-DUOS-01: "In duos you only place 1 and 2
     expect(flat.trimEnd().endsWith(body)).toBe(true);
     const fnAt = flat.lastIndexOf('create or replace function public.settle_progression(');
     expect(fnAt).toBeGreaterThan(flat.lastIndexOf(body) - 1);
-    expect(fnBody('settle_progression', flat.slice(fnAt))).toBe(fnBody('settle_progression'));
+    expect(fnBody('settle_progression', flat.slice(fnAt))).toBe(schemaFnBody('settle_progression'));
   });
 
   it('settle_progression is the spectator XP body with only the group seat count made Duos-aware (teams)', () => {
@@ -790,5 +833,149 @@ describe('Versus Duos XP (2026-10-25, R-DUOS-01: "In duos you only place 1 and 2
     expect(middle).toContain("g2.options->>'mode' = 'duos'");
     expect(middle).toContain('from public.versus_group_teams t where t.match_id = v_g_id');
     expect(middle).toContain(old);
+  });
+});
+
+describe('the pack economy grants, the retired Chest Shop and the rollout (2026-12-01, spec sections 10-13)', () => {
+  /** Remove the one span from `start` (inclusive) to `end` (exclusive), checking both are there once. */
+  const cut = (body: string, start: string, end: string, put = ''): string => {
+    const a = body.indexOf(start);
+    const b = body.indexOf(end, a);
+    expect(a, start).toBeGreaterThan(0);
+    expect(body.indexOf(start, a + 1), start).toBe(-1);
+    expect(b, end).toBeGreaterThan(a);
+    return body.slice(0, a) + put + body.slice(b);
+  };
+  const drop = (body: string, text: string, put = ''): string => {
+    expect(body.split(text).length - 1, text).toBe(1);
+    return body.replace(text, put);
+  };
+
+  it('settle_progression is the Duos XP body plus only the packs declarations, the packs branch of 9b and the two result columns', () => {
+    let body = fnBody('settle_progression', packs);
+    body = cut(body, '  -- packs (2026-12-01):', 'begin\n');
+    body = cut(body, '  -- PACKS ON (2026-12-01, spec section 10;', '  elsif v_aether then', '  v_enrolling := prof.progression_enrolled_at is null;\n');
+    body = drop(body, '  elsif v_aether then', '  if v_aether then');
+    body = drop(body, 'aether_on,\n    packs_awarded, pack_ids\n', 'aether_on\n');
+    body = drop(body, 'v_aether,\n    coalesce(array_length(v_pack_ids, 1), 0), v_pack_ids\n', 'v_aether\n');
+    expect(body).toBe(fnBody('settle_progression', duosXp));
+  });
+
+  it('with packs on the settlement grants Welcome and Level packs at the TS sources, and no crate', () => {
+    const body = fnBody('settle_progression', packs);
+    const branch = body.slice(body.indexOf('  if v_packs then'), body.indexOf('  elsif v_aether then'));
+    // it reads loot_crates (the Welcome self-heal's discriminator) but never writes one
+    expect(branch).not.toMatch(/insert into public\.loot_crates/);
+    expect(branch).toContain('where v_pk_live');
+    expect(branch).toMatch(/v_enrolling or \(v_pk_live and prof\.pack_level_baseline is null/);
+    expect(branch).toContain("'welcome:' || w.r || ':' || w.n");
+    expect(branch).toContain("'level:' || g.lvl");
+    expect(branch).toContain("array['welcomePacks', r.r]");
+    expect(branch).toContain("array['levelPackEvery']");
+    expect(branch).toContain('(coalesce(prof.pack_level_baseline, 0) / v_pk_every + 1) * v_pk_every, v_l1, v_pk_every');
+    // grants never consult the counter
+    expect(branch).not.toContain('progression_counter_has_room');
+    expect(/c_pk_rarities constant text\[\] := array\[([^\]]*)\]/.exec(body)![1]!.split(',').map((x) => x.trim().replace(/^'(.*)'$/, '$1'))).toEqual([...COSMETIC_RARITIES]);
+  });
+
+  it('buy_crate, open_crate and aether_quote are their predecessors plus only the packs switch', () => {
+    const buy = drop(drop(drop(fnBody('buy_crate', packs),
+      '  v_packs   boolean;\n'),
+      'select crates_enabled, aether_enabled, packs_enabled into v_enabled, v_aether, v_packs', 'select crates_enabled, aether_enabled into v_enabled, v_aether'),
+      "  -- PACKS ON (spec section 11): the Chest Shop is retired. Refused before the quote and before any charge.\n  if coalesce(v_packs, false) then raise exception 'shop_retired'; end if;\n");
+    expect(buy).toBe(fnBody('buy_crate', aether));
+    const open = cut(drop(drop(fnBody('open_crate', packs),
+      '  v_packs   boolean;\n'),
+      'select crates_enabled, aether_enabled, packs_enabled into v_enabled, v_aether, v_packs', 'select crates_enabled, aether_enabled into v_enabled, v_aether'),
+      '  -- PACKS ON (owner 2026-11-27, "Freeze them")', "  if not coalesce(v_enabled, false) then raise exception 'crates_disabled'");
+    expect(open).toBe(fnBody('open_crate', milestoneEpic));
+    // the freeze comes after the opened-chest answer and before anything else
+    const packsOpen = fnBody('open_crate', packs);
+    expect(packsOpen.indexOf("raise exception 'chests_frozen'")).toBeGreaterThan(packsOpen.indexOf("'already_opened'"));
+    expect(packsOpen.indexOf("raise exception 'chests_frozen'")).toBeLessThan(packsOpen.indexOf('progression_tiered_crate_pool'));
+    const quote = cut(fnBody('aether_quote', packs), '  -- PACKS ON (spec section 11): no chest is sold', '  v_tier := ');
+    expect(quote).toBe(fnBody('aether_quote', announcersNotFocusable));
+  });
+
+  it('the result and profile JSON carry the packs keys', () => {
+    const resultJson = fnBody('progression_result_json', packs);
+    for (const k of ['packsAwarded', 'packIds']) expect(resultJson, k).toContain(`'${k}'`);
+    const profileJson = fnBody('progression_profile_json', packs);
+    for (const k of ['packs', 'packMeter', 'progress', 'ready']) expect(profileJson, k).toContain(`'${k}'`);
+  });
+
+  it('the rollout pays PACK_LAUNCH_GRANT under its own ledger key, is service-role only, and there is no new-profile trigger', () => {
+    expect(n(fnBody('pack_launch_grant', packs), 'c_grant')).toBe(PACK_LAUNCH_GRANT);
+    expect(fnBody('pack_launch_grant', packs)).toContain("public.aether_apply(p_user, c_grant, 'grant', 'pack_launch')");
+    expect(packs).toContain('grant execute on function public.pack_rollout() to service_role;');
+    expect(packs).toContain('revoke all on function public.pack_launch_grant(uuid) from public, anon, authenticated, service_role;');
+    expect(packs).not.toMatch(/create trigger [a-z_]*launch[a-z_]* after insert on public\.profiles/);
+    // the runbook line is commented out: a re-run of the file never flips the switch
+    expect(packs).toMatch(/^-- select public\.pack_rollout\(\);$/m);
+    expect(packs).not.toMatch(/^update public\.progression_config set packs_enabled/m);
+  });
+});
+
+describe('the MMR ladder achievements (2026-12-02, owner 2026-11-28 "Reword + rebuild")', () => {
+  it('settle_progression is the packs body with only Ascendant at division 20 and demotionEscape always 0', () => {
+    const lf = (t: string): string => t.replace(/\r\n/g, '\n');
+    const mine = lf(fnBody('settle_progression', mmrAch));
+    // (2026-12-10-spectate-aether.sql re-creates it since; that file's test proves it changed only the spectate Aether.)
+    expect(n(mine, 'c_ascendant_div')).toBe(ASCENDANT_DIVISION);
+    expect(ASCENDANT_DIVISION).toBe(20);
+    expect(mine).toContain("      'demotionEscape', 0,\n");
+    const back = mine
+      .replace('  c_ascendant_div     constant int := 20;', '  c_ascendant_div     constant int := 15;')
+      .replace("      'demotionEscape', 0,\n", "      'demotionEscape', case when p_mode = 'ranked' and v_demo_game and not v_demoted and v_placement <= 4 then 1 else 0 end,\n");
+    expect(back).toBe(lf(fnBody('settle_progression', packs)));
+    expect(mmrAch).toContain('grant execute on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) to service_role;');
+  });
+
+  it('the retired demotion-escape achievements are written inactive, so the settlement never grants them', () => {
+    const rows = achievementCatalogPayload().items.filter((r) => r.metric === 'demotionEscape');
+    expect(rows.map((r) => r.achievementId).sort()).toEqual(['ranked.demotion_escape', 'ranked.demotion_escapes_10']);
+    for (const r of rows) expect(r.active, r.achievementId).toBe(false);
+  });
+});
+
+describe('spectator Aether (2026-12-10, R-PROG-SPECTATE-AETHER-01)', () => {
+  // Owner 2026-12-01: "lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player
+  // comes in first"; asked what a watched Versus match pays: "Ranked only".
+  const lf = (t: string): string => t.replace(/\r\n/g, '\n');
+
+  it('settle_progression is the MMR ladder achievements body with only the spectate Aether added', () => {
+    const mine = lf(fnBody('settle_progression', spectateAether));
+    expect(lf(fnBody('settle_progression'))).toBe(mine); // it is the newest definition
+    const firstRead = '      -- AETHER (owner 2026-12-01): did the watched player finish 1st? Read from that same accepted rank row.\n'
+      + '      v_spec_first := exists (select 1 from public.rank_results rr where rr.user_id = v_spec.watched_user and rr.run_id = v_spec.target and rr.placement = 1);\n';
+    const arm = mine.slice(mine.indexOf("    elsif p_mode = 'spectate' and v_spec.kind = 'lobby' then\n"), mine.indexOf('    if v_ae_every is null or v_ae_every < 1 or v_ae_base is null or v_ae_place is null then'));
+    expect(mine).toContain(firstRead);
+    // The arm: a watched LIVE RANKED game only, both amounts read from the economy row, the bonus only for a 1st.
+    expect(arm).toContain("v_ae_base  := public.aether_economy_int(v_eco, array['spectateWatch']);");
+    expect(arm).toContain("v_ae_place := public.aether_economy_int(v_eco, array['spectateFirst']);");
+    expect(arm).toContain('if v_ae_place is not null and not v_spec_first then v_ae_place := 0; end if;');
+    expect(arm.endsWith('    end if;\n')).toBe(true);
+    const back = mine
+      .replace('  v_spec_first boolean := false;\n', '')
+      .replace(firstRead, '')
+      .replace(arm, '    end if;\n');
+    expect(back).toBe(lf(fnBody('settle_progression', mmrAch)));
+    expect(spectateAether).toContain('grant execute on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) to service_role;');
+    expect(spectateAether).toContain('revoke all on function public.settle_progression(uuid, text, text, bigint, boolean, int, jsonb) from public, anon, authenticated;');
+  });
+
+  it('the economy update sets the version and the two watching amounts of DEFAULT_AETHER_ECONOMY, and nothing else', () => {
+    const m = /update public\.aether_config\s+set economy = economy\s+\|\| jsonb_build_object\(([^)]*)\)\s+where id = 1;/.exec(lf(spectateAether));
+    expect(m).not.toBeNull();
+    const pairs = m![1]!.split(',').map((x) => x.trim().replace(/^'(.*)'$/, '$1'));
+    expect(pairs).toEqual(['version', String(DEFAULT_AETHER_ECONOMY.version), 'spectateWatch', String(DEFAULT_AETHER_ECONOMY.spectateWatch), 'spectateFirst', String(DEFAULT_AETHER_ECONOMY.spectateFirst)]);
+    expect([DEFAULT_AETHER_ECONOMY.spectateWatch, DEFAULT_AETHER_ECONOMY.spectateFirst]).toEqual([100, 100]);
+  });
+
+  it('the Aether ledger accepts the reason spectate on top of every reason the packs file left', () => {
+    const reasons = (t: string): string[] => /add constraint aether_ledger_reason_check\s+check \(reason in \(([^)]+)\)\)/.exec(t)![1]!.split(',').map((x) => x.trim().replace(/^'(.*)'$/, '$1'));
+    expect(reasons(spectateAether)).toEqual([...reasons(packs), 'spectate']);
+    // settle_progression credits with reason = the mode, so every paying mode must be a ledger reason
+    for (const mode of ['ranked', 'versus', 'spectate']) expect(reasons(spectateAether)).toContain(mode);
   });
 });

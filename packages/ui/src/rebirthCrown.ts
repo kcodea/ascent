@@ -15,7 +15,7 @@
  * shapes, because the flames sit ON the frame and must follow it:
  *  · `oval` — every standard minion: the window is ~73 x 94 (styles.css `.stdframe .art`), the gold ring's
  *    centre line ~ 43 x 51 radii;
- *  · `shield` — Taunt's heater frame (`--heater`, window 72 x 92): the rim is the heater outline pushed out to
+ *  · `shield` — Taunt's heater frame (`--heater`, the built shield's window, 77.85 x 107.9): the rim is the heater outline pushed out to
  *    the middle of its gold.
  * The crown box is `CROWN_BOX` units square, centred on the portrait (styles.css sizes `.rebirth-crown` to match).
  *
@@ -75,9 +75,14 @@ function ovalRim(t: number): RimPoint {
 }
 
 /** Taunt's heater window (styles.css `--heater`, % of the window box), as frame units around the centre. The
- *  outline is walked from the left flank, over the top, to the right flank, then pushed out to the gold. */
-const HEATER: [number, number][] = [[7.2, 65], [2.1, 50], [0.1, 35], [0.1, 22], [1.1, 12], [3.2, 5], [19.5, 0], [50, 0], [80.9, 0], [97.1, 5], [98.9, 12], [99.9, 22], [99.9, 35], [97.9, 50], [92.8, 65]];
-const HEATER_PTS = HEATER.map(([px, py]) => ({ x: (px - 50) * 0.72, y: (py - 50) * 0.92 }));
+ *  outline is walked from the left flank, over the top, to the right flank, then pushed out to the gold. These are
+ *  the points of the BUILT shield's traced window (owner 2026-12-02: "All instances of the old taunt frame should be
+ *  replaced"), from 60% down the left flank to 63% down the right; the window is `taunt.winW` x `taunt.winH` --sh
+ *  (minionFrame.measured.json) at `--sh: 0.72`, i.e. 77.85 x 107.9 frame units. rebirthCrown.test.ts pins both. */
+export const HEATER_WALK: [number, number][] = [[3.8, 60.4], [1.4, 52.2], [0, 39.7], [0.3, 25.4], [1.9, 12.7], [34.1, 4.7], [50.1, 0.1], [66.5, 4.9], [97.9, 12.7], [99.2, 20.9], [100, 34.4], [99.7, 43.7], [98, 54.3], [95.2, 62.7]];
+/** The built shield's window in frame units (winW / winH x --sh 0.72 x 100). */
+export const HEATER_WINDOW = { w: 77.85, h: 107.9 };
+const HEATER_PTS = HEATER_WALK.map(([px, py]) => ({ x: ((px - 50) / 100) * HEATER_WINDOW.w, y: ((py - 50) / 100) * HEATER_WINDOW.h }));
 const HEATER_LEN = (() => {
   const acc = [0];
   for (let i = 1; i < HEATER_PTS.length; i++) acc.push(acc[i - 1]! + Math.hypot(HEATER_PTS[i]!.x - HEATER_PTS[i - 1]!.x, HEATER_PTS[i]!.y - HEATER_PTS[i - 1]!.y));

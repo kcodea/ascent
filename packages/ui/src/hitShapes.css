@@ -45,18 +45,35 @@
 .tvbwrap :is(.tvb-cost, .tvb-tierpill), .frzwrap .frz-pill, .rfbwrap .rfb-cost { pointer-events: auto; }
 body.dragging .tvbwrap::after, body.dragging .frzwrap::after, body.dragging .rfbwrap::after, body.dragging .etbwrap::after,
 body.dragging .tvbwrap .tvb-cost, body.dragging .tvbwrap .tvb-tierpill, body.dragging .frzwrap .frz-pill, body.dragging .rfbwrap .rfb-cost { pointer-events: none; }
+/* A VIEWER (a replay, a live watch screen, the Duos teammate view: `.app.viewing`, styles.css) presses nothing
+   (R-SPECTATE-INERT-01). That screen's rule takes the pointer off every button, but the hit layers above are their own
+   boxes with `pointer-events: auto`, and a press on one counts as a press on its button: from the day they shipped the
+   four board buttons took a viewer's click again (owner report 2026-11-18: a spectator pressed End Combat after the
+   watched player's last fight and their own screen left it). The layers and chips are off on a viewer's screen, so the
+   whole button is click-through there, as before. */
+.app.viewing :is(.tvbwrap, .frzwrap, .rfbwrap, .etbwrap)::after,
+.app.viewing .tvbwrap :is(.tvb-cost, .tvb-tierpill), .app.viewing .frzwrap .frz-pill, .app.viewing .rfbwrap .rfb-cost { pointer-events: none; }
 /* Focus follows the art. */
 :is(.tvbwrap, .frzwrap, .rfbwrap, .etbwrap):focus { outline: none; }
 .tvbwrap:focus-visible .tvb-base, .frzwrap:focus-visible .frz-base, .rfbwrap:focus-visible .rfb-art, .etbwrap:focus-visible .etb-base {
   filter: drop-shadow(0 0 2px #fff4d0) drop-shadow(0 0 calc(5 * var(--u)) var(--acc));
 }
 
+/* THE SUMMARY GEM (R-SUMMARY-GEM-01): the painted housing on the combat board's top rail, a plain diamond over its box
+   (the box is traced to the painting's bounds, styles.css `.sumgem`). Off while disabled, dragging, or on a viewer's screen. */
+.sumgem { pointer-events: none; }
+.sumgem::after { content: ''; position: absolute; inset: 0; z-index: 7; pointer-events: auto; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+.sumgem:disabled::after, body.dragging .sumgem::after, .app.viewing:not(.spectating) .sumgem::after { pointer-events: none; }
+.sumgem:focus { outline: none; }
+.sumgem:focus-visible .sumgem-glow { filter: drop-shadow(0 0 2px #fff4d0) drop-shadow(0 0 calc(5 * var(--u)) var(--acc)); }
+
 /* ── 2. THE HERO POWER BUTTONS (first and second power, the Equipment slot) ─────────────────────────────────────────
    The panel, its wrapper and the square button box are click-through; the round art window (`.hpb-artwrap`, the circle
    the art is clipped to, or the Equipment socket's rounded square) takes the pointer. In the Equipment looks the slot's
    plate reaches past the art window (the socket's rim); the glow layer is sized to exactly that plate in every look
-   (equipSlot.css), so it is the slot's hit shape there. The power's NAME pill keeps its own hover (it was already
-   interactive), and the cost coin stays a readout. (The button's ::before / ::after are the READY ring and arc.) */
+   (equipSlot.css), so it is the slot's hit shape there. The first power has no name pill (its hover tip names it), and
+   the cost coin stays a readout. (The button's ::before / ::after are the READY ring and
+   arc.) */
 .statusbar .heropanel, .statusbar .heropanel .hpwrap, .statusbar .heropanel .heropowerbtn { pointer-events: none; }
 .statusbar .heropanel .heropowerbtn .hpb-artwrap { pointer-events: auto; }
 /* `pointer-events` inherits, so the panel's other live pieces say so themselves: the first power's name pill and
@@ -82,20 +99,20 @@ body.dragging .statusbar .heropanel .heropowerbtn .hpb-artwrap, body.dragging .s
 .statusbar .hero .hpbox { pointer-events: auto; }
 body.dragging .statusbar .hero .hpbox { pointer-events: none; }
 
-/* ── 5. CORNER PLAQUES (Settings, Compendium, Guides, Friends) ───────────────────────────────────────────────────────
+/* ── 5. CORNER PLAQUES (Settings, Compendium, Guides, Friends, the lobby chat button) ───────────────────────────────────────────────────────
    Each is a rounded square drawn with a 4px hard bottom edge (a box-shadow, which never takes the pointer). The button
    itself is click-through and `::before` covers the rounded square AND its edge (the global `.gtip` bubble owns
    `::after`). On hover the plaque lifts 2px and on press it drops 3px: the hit layer moves back by the same amount, so
    the area under the pointer stays put. */
-:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn) { pointer-events: none; }
-:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn)::before {
+:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn, .lchat-pill) { pointer-events: none; }
+:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn, .lchat-pill)::before {
   content: ''; position: absolute; inset: -1.5px -1.5px calc(-1.5px - 4px); border-radius: calc(9 * var(--u) + 1.5px); pointer-events: auto;
   /* the plaque's own transition, so the two moves cancel at every instant of the lift, not just at its end */
   transition: translate 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.fdock-btn .fdock-count { pointer-events: auto; }
-:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn):hover::before { translate: 0 2px; }
-:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn):active::before { translate: 0 -3px; transition-duration: 0.06s; }
+.fdock-btn .fdock-count, .lchat-pill .lchat-pill-count { pointer-events: auto; }
+:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn, .lchat-pill):hover::before { translate: 0 2px; }
+:is(.gearbtn, .bookbtn, .guidesbtn, .fdock-btn, .lchat-pill):active::before { translate: 0 -3px; transition-duration: 0.06s; }
 
 /* ── 6. RUNE AND QUEST BADGES ───────────────────────────────────────────────────────────────────────────────────────
    The rune art is drawn 1.39x and masked back to a disc that ends at the badge's rim, but the <img> itself (a circle

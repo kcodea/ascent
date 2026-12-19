@@ -27,7 +27,7 @@ const runeKey = (r: RuneDef): string => {
   // `applyEndOfTurn` is where they emit) but bucketed as `:recruit`, so the key gameplay emits didn't match
   // the key the registry classified. Phase must be TRUTHFUL — an emitter cannot stamp a phase-lie just to
   // find a registry row.
-  if (kinds.includes('recurringEndOfTurn') || kinds.some((k) => /lapidary|crucibleChoir|runeCoffers|runeShopkeep|lastingCadence|combatProwess|runeFiveBanners/i.test(k))) return `rune:${r.id}:endOfTurn`;
+  if (kinds.includes('recurringEndOfTurn') || kinds.some((k) => /lapidary|crucibleChoir|eldersVoice|runeCoffers|runeShopkeep|lastingCadence|combatProwess|runeFiveBanners/i.test(k))) return `rune:${r.id}:endOfTurn`;
   if (kinds.includes('combatFlag')) return `rune:${r.id}:combat`;
   if (kinds.every((k) => k === 'grant' || k === 'gildRandom' || k === 'gold' || k === 'discover')) return `rune:${r.id}:onAcquire`;
   return `rune:${r.id}:recruit`;
@@ -63,7 +63,7 @@ export function recurringEotOwner(effect: string): { key: string; kind: 'rune' |
     // The flag-armed rune recurrences are stored as booleans (save compatibility) rather than as
     // `recurringEndOfTurn` rewards, so the walk above cannot see them — named here, and asserted against
     // the registry by the identity test. Five Banners joined on its 2026-09-23 End-of-Turn rework.
-    for (const [effect, id] of [['runeLapidary', 'rune_lapidary'], ['runeCrucibleChoir', 'rune_crucible_choir'], ['runeFiveBanners', 'rune_five_banners']] as const) {
+    for (const [effect, id] of [['runeLapidary', 'rune_lapidary'], ['runeCrucibleChoir', 'rune_crucible_choir'], ['runeFiveBanners', 'rune_five_banners'], ['runeEldersVoice', 'rune_elders_voice']] as const) {
       recurringOwners.set(effect, { key: `rune:${id}:endOfTurn`, kind: 'rune', id });
     }
   }
@@ -171,6 +171,8 @@ export const SYSTEM_SURFACE: SurfaceEntry[] = [
   // `recruit` by `runeKey`, but its End-of-Turn Amplify opens its OWN beat under this key — list it so the
   // emitted identity is a live surface key (classified, and not a registry ghost).
   { key: 'rune:rune_amplification:endOfTurn', users: ['rune_amplification'] },
+  // Set 2 rune batch, Basic tribal (2026-11-13): Imp Legion's Echo graft on every friendly Imp.
+  { key: 'factory:deathrattleDamageLowestEnemy:onDeath', users: ['rune_imp_legion'] },
 ];
 
 /** Every presentation key the live content produces, with its producers. Deterministic order (sorted). */

@@ -47,7 +47,7 @@ describe('Fatecarver’s mid-combat Growth is a real cast for every watcher', ()
   });
 
   it("Fatecarver procs off ANOTHER caster's mid-combat spell", () => {
-    // Fatecarver (owner 2026-10-10: the old branch A is now the whole card, +6/+6) watches the Growth caster's casts:
+    // Fatecarver (owner 2026-10-10: the old branch A is now the whole card, +7/+7 since 2026-12-15) watches the Growth caster's casts:
     // each cast buffs one living minion of each type, deterministically in board order. RE-PIN: was +2/+2 (branch A).
     const r = simulate(
       [fatecarver, { cardId: 'n2_fatecarver', attack: 4, health: 60, sourceUid: 'FA' },
@@ -56,6 +56,6 @@ describe('Fatecarver’s mid-combat Growth is a real cast for every watcher', ()
       combatSide({ tier: 6, tribes: ['beast', 'dragon'] }), combatSide({ tier: 1 }));
     const procs = buffsFrom(r.events, 'm1'); // the branch-A watcher sits in board slot 1
     expect(procs.length, 'branch A never saw the cast').toBeGreaterThan(0);
-    expect(procs.every((b) => b.attack === 6 && b.health === 6)).toBe(true);
+    expect(procs.every((b) => b.attack === 7 && b.health === 7)).toBe(true);
   });
 });

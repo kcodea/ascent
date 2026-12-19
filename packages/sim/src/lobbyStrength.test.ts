@@ -3,7 +3,7 @@ import {
   excludeOwnFights, lobbyStrengthOf, parseLobbyStrength, seatStrengthRate, strengthBonusOf, strengthFactorOf, strengthPlacementWeight, strengthText, strengthTierOf,
   STRENGTH_BONUS_FLOOR, STRENGTH_BONUS_MAX, STRENGTH_BONUS_SPAN, STRENGTH_BONUS_WORST_PLACEMENT, STRENGTH_PLACEMENT_WEIGHTS, STRENGTH_TIERS, type StrengthInput,
 } from './lobbyStrength';
-import { RANK_RULES, resolveRank } from './rank';
+import { RANK_RULES, resolveRank, positionFromMmr, placementAwardsAt } from './rank';
 
 /**
  * LOBBY STRENGTH (owner 2026-09-22: "make an algorithm that can essentially assign a lobby strength
@@ -142,36 +142,13 @@ describe('strengthBonusOf + resolveRank — the top-4 bonus (owner 2026-09-22: "
     expect([1, 2, 3, 4].map((p) => strengthBonusOf(74, p))).toEqual([7, 6, 4, 3]);
   });
 
-  it('resolveRank at Gold II 20: 1st at 74 = +40 +7; 4th at 74 = +6 +3; 1st at 50 = +40, no bonus; 5th and 8th never scale', () => {
-    const gold2 = { divisionIndex: 7, points: 20 };
-    expect(resolveRank(gold2, 1, RANK_RULES, { bonus: strengthBonusOf(74, 1), lobbyStrength: 74 })).toMatchObject({ baseDelta: 47, strengthBonus: 7, lobbyStrength: 74, appliedDelta: 47, cappedPoints: 0, after: { divisionIndex: 7, points: 67 } });
-    expect(resolveRank(gold2, 2, RANK_RULES, { bonus: strengthBonusOf(74, 2), lobbyStrength: 74 })).toMatchObject({ baseDelta: 34, strengthBonus: 6, appliedDelta: 34, after: { divisionIndex: 7, points: 54 } });
-    expect(resolveRank(gold2, 3, RANK_RULES, { bonus: strengthBonusOf(74, 3), lobbyStrength: 74 })).toMatchObject({ baseDelta: 20, strengthBonus: 4, appliedDelta: 20, after: { divisionIndex: 7, points: 40 } });
-    expect(resolveRank(gold2, 4, RANK_RULES, { bonus: strengthBonusOf(74, 4), lobbyStrength: 74 })).toMatchObject({ baseDelta: 9, strengthBonus: 3, appliedDelta: 9, after: { divisionIndex: 7, points: 29 } });
-    expect(resolveRank(gold2, 1, RANK_RULES, { bonus: strengthBonusOf(50, 1), lobbyStrength: 50 })).toMatchObject({ baseDelta: 40, strengthBonus: 0, lobbyStrength: 50, appliedDelta: 40, after: { divisionIndex: 7, points: 60 } });
-    expect(resolveRank(gold2, 1, RANK_RULES, { bonus: strengthBonusOf(30, 1), lobbyStrength: 30 })).toMatchObject({ baseDelta: 40, strengthBonus: 0, lobbyStrength: 30, appliedDelta: 40 });
-    // 5th to 8th: a bonus handed in is ignored, the plain award applies.
-    expect(resolveRank(gold2, 5, RANK_RULES, { bonus: 15, lobbyStrength: 100 })).toMatchObject({ baseDelta: -6, strengthBonus: 0, appliedDelta: -6, after: { divisionIndex: 7, points: 14 } });
-    expect(resolveRank(gold2, 8, RANK_RULES, { bonus: 15, lobbyStrength: 100 })).toMatchObject({ baseDelta: -40, strengthBonus: 0, appliedDelta: -20, after: { divisionIndex: 7, points: 0, demotionReady: true } });
-    expect(resolveRank(gold2, 1)).toMatchObject({ baseDelta: 40, strengthBonus: 0, lobbyStrength: null });
-  });
-
-  it('the bonus rides through the gate rules unchanged: a 1st at 90/100 still lands on 100 (overflow discarded), a top-4 AT a division gate still lands on 10, a 4th at a medal gate holds', () => {
-    const capped = resolveRank({ divisionIndex: 7, points: 90 }, 1, RANK_RULES, { bonus: 15 });
-    expect(capped).toMatchObject({ baseDelta: 55, strengthBonus: 15, appliedDelta: 10, cappedPoints: 45, promotionUnlocked: true, after: { divisionIndex: 7, points: 100 } });
-    const promoted = resolveRank({ divisionIndex: 7, points: 100 }, 1, RANK_RULES, { bonus: 15 });
-    expect(promoted).toMatchObject({ baseDelta: 55, strengthBonus: 15, appliedDelta: 10, cappedPoints: 0, promoted: true, after: { divisionIndex: 8, points: 10 } });
-    const fourthPromoted = resolveRank({ divisionIndex: 7, points: 100 }, 4, RANK_RULES, { bonus: 7 });
-    expect(fourthPromoted).toMatchObject({ baseDelta: 13, strengthBonus: 7, appliedDelta: 10, cappedPoints: 0, promoted: true, promotionKind: 'division', after: { divisionIndex: 8, points: 10 } });
-    const medal = resolveRank({ divisionIndex: 8, points: 100 }, 1, RANK_RULES, { bonus: 15 });
-    expect(medal).toMatchObject({ promoted: true, promotionKind: 'medal', after: { divisionIndex: 9, points: 10 } });
-    // A 4th at a MEDAL gate is short of the 1st it needs: the +6 +7 holds at 100, all of it discarded.
-    expect(resolveRank({ divisionIndex: 8, points: 100 }, 4, RANK_RULES, { bonus: 7 })).toMatchObject({ baseDelta: 13, strengthBonus: 7, appliedDelta: 0, cappedPoints: 13, promoted: false, after: { divisionIndex: 8, points: 100 } });
-    // Ascendant III is uncapped: the whole +55 (and a 4th's whole +13) applies.
-    expect(resolveRank({ divisionIndex: 17, points: 130 }, 1, RANK_RULES, { bonus: 15 })).toMatchObject({ appliedDelta: 55, after: { divisionIndex: 17, points: 185 } });
-    expect(resolveRank({ divisionIndex: 17, points: 130 }, 4, RANK_RULES, { bonus: 7 })).toMatchObject({ appliedDelta: 13, after: { divisionIndex: 17, points: 143 } });
-    // A negative or fractional bonus is never applied as such.
-    expect(resolveRank({ divisionIndex: 7, points: 20 }, 1, RANK_RULES, { bonus: -9 })).toMatchObject({ baseDelta: 40, strengthBonus: 0 });
-    expect(resolveRank({ divisionIndex: 7, points: 20 }, 1, RANK_RULES, { bonus: 2.6 })).toMatchObject({ baseDelta: 43, strengthBonus: 3 });
+  it('the strength no longer moves MMR (owner 2026-11-28, R-RANK-MMR-01): resolveRank records it, the award is the plain table', () => {
+    const gold2 = positionFromMmr(2270); // Gold II 20
+    for (let placement = 1; placement <= 8; placement++) {
+      const r = resolveRank(gold2, placement, RANK_RULES, { lobbyStrength: 100 });
+      expect(r).toMatchObject({ baseDelta: placementAwardsAt(gold2)[placement - 1], strengthBonus: 0, lobbyStrength: 100 });
+      expect(r.appliedDelta).toBe(resolveRank(gold2, placement).appliedDelta);
+    }
+    expect(resolveRank(gold2, 1)).toMatchObject({ baseDelta: 80, strengthBonus: 0, lobbyStrength: null });
   });
 });

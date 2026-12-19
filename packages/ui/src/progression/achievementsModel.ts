@@ -1,5 +1,5 @@
 import {
-  ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_GROUP_LABELS, ACHIEVEMENT_HEROES, HEROES_ALL_GROUP, SET2_GROUPS,
+  ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_GROUP_LABELS, ACHIEVEMENT_HEROES, HEROES_ALL_GROUP, SET2_GROUPS, TRIBE_GROUPS,
   type AchievementCategory, type AchievementDef,
 } from '@game/progression';
 
@@ -12,7 +12,8 @@ import {
  *    "the hidden ones will be blurred or say "Hidden""). No hidden achievement ships in batch 1; the rule is ready.
  *  - Completions are PUBLIC (anyone's Career lists them, with the date); in-progress values are the OWNER's only
  *    (handoff §9.2 default), so another player's page shows no progress bars.
- *  - An achievement the server has retired is left out unless it was already completed (a completion is history).
+ *  - An achievement the server has retired, or the registry marks `retired` (so an offline read agrees), is left out
+ *    unless it was already completed (a completion is history).
  *  - A set-scoped achievement for a set that is not the active one reads "Legacy": still shown, no longer earnable
  *    (owner default 4, 2026-09-28).
  */
@@ -77,7 +78,7 @@ export function achievementView(input: AchievementViewInput): AchievementView {
   const tiles: AchievementTile[] = [];
   for (const def of defs) {
     const completed = done.has(def.id);
-    if (retired.has(def.id) && !completed) continue;
+    if ((def.retired || retired.has(def.id)) && !completed) continue;
     const raw = input.progress?.[def.id];
     tiles.push({
       def,
@@ -90,7 +91,7 @@ export function achievementView(input: AchievementViewInput): AchievementView {
   }
   const categories = ACHIEVEMENT_CATEGORIES.map((id): AchievementCategoryView => {
     const mine = tiles.filter((t) => t.def.category === id);
-    const order = id === 'set2' ? [...SET2_GROUPS] : id === 'heroes' ? [HEROES_ALL_GROUP, ...ACHIEVEMENT_HEROES.map((h) => h.id)] : [];
+    const order = id === 'set2' ? [...SET2_GROUPS] : id === 'tribes' ? [...TRIBE_GROUPS] : id === 'heroes' ? [HEROES_ALL_GROUP, ...ACHIEVEMENT_HEROES.map((h) => h.id)] : [];
     const groups: AchievementGroup[] = [];
     for (const t of mine) {
       const gid = t.def.group ?? '';

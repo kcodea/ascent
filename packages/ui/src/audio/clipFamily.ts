@@ -25,6 +25,10 @@ const IRREGULAR_CLIP_CATEGORY: Record<string, string> = {
   undeadaurabuff: 'buff', spirittendril: 'buff',
   // The owner's `GambleSFX.mp3` → its own 1:1 `gamble` fader (the die launching, power and spell alike).
   gamblesfx: 'gamble',
+  // The Ruby landing (owner 2026-11-10): three layers played together under the one `gemapply` fader.
+  rubybreak: 'gemapply', rubytone: 'gemapply', rubyding: 'gemapply',
+  // Your Rubies getting stronger (owner 2026-11-10): a whoosh plus ONE of four pickaxe strikes, on the `rubypower` fader.
+  rubywhoosh: 'rubypower', rubystrike1: 'rubypower', rubystrike2: 'rubypower', rubystrike3: 'rubypower', rubystrike4: 'rubypower',
   // The post-game rank screen's four cues share the `rank` fader (no clips committed yet — synth fallbacks).
   rankprogress: 'rank', rankgate: 'rank', rankpromote: 'rank', rankmedal: 'rank',
   // The final-countdown ticks (owner 2026-10-07): one recorded tick per second, FIVE to ONE, on the `turntick` fader.
@@ -40,9 +44,10 @@ const VARIANT_BASES = new Set(['buy', 'sell', 'smack', 'cleave']);
  * variant family collapses onto that base; the irregular table catches the rest; anything else is 1:1.
  */
 export function familyOf(clip: string): string {
-  if (clip.startsWith('heroes/')) return clip.endsWith('.power') ? 'heroPower' : 'heroSelect';
+  if (clip.startsWith('heroes/')) return clip.endsWith('.power') ? 'heroPower' : clip.includes('.') ? 'heroSelect' : 'heroLine';
   if (clip.startsWith('cards/')) return clip.endsWith('.effect') ? 'cardEffect' : clip.endsWith('.death') ? 'cardDeath' : 'cardVoice';
   if (clip.startsWith('ceremony/')) return 'ceremony';
+  if (clip.startsWith('launcher/')) return 'launcher'; // the emblem's whoosh and boom (audio/enterEmblem.ts)
   // FX-primitive clips imported through the workbench (`fx/<slug>`) all share ONE desk fader. Their slugs are
   // dynamic (any imported name), so they cannot each get a 1:1 category — they route to the `fx` group. Playback
   // goes through the layer's chosen BUS (see `playFxSound`), so this fader is the desk home the completeness
@@ -76,4 +81,7 @@ export const CLIP_LABEL: Record<string, string> = {
   wipecrank: 'Falling gate — crank', wipegears: 'Falling gate — crank: gears', wipegroan: 'Falling gate — crank: metal groan',
   undeadaurabuff: 'Buff — Undead Aura surge', spirittendril: 'Buff — Spirit tendril hit',
   gamblesfx: 'Gamble — die roll',
+  rubybreak: 'Ruby — break', rubytone: 'Ruby — tone', rubyding: 'Ruby — ding',
+  rubywhoosh: 'Ruby power — whoosh', rubystrike1: 'Ruby power — strike 1', rubystrike2: 'Ruby power — strike 2',
+  rubystrike3: 'Ruby power — strike 3', rubystrike4: 'Ruby power — strike 4',
 };

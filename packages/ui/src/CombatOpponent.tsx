@@ -1,24 +1,30 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { useDuosCombat } from './versus/duosCombat';
-import { liveRuneText } from './runeText';
+import { RuneTipBody } from './runeTipBody';
 import { useEnemyRuneLive } from './useRuneLive';
 import { badgePulsesFromProgress } from './choreo/triggerCounts';
 import { runeAccentTribe } from './RuneCard';
 import { createPortal } from 'react-dom';
 import { useGame } from './store';
-import { playerOpponent, getHero } from '@game/sim';
+import { ANCIENTS, playerOpponent, getHero, rosslerPowerArtKey, seatBoardThisRound } from '@game/sim';
+import { localMate } from './versus/localMate';
 import { RUNE_INDEX } from '@game/content';
 import { runeArt, heroPowerArt } from './art';
 import { heroPortrait, opponentSkins, seatCosmetics } from './skins/skins';
 import { frameIdOf, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { FoePortraitDisc } from './FoePortraitDisc';
-import { mdBold } from './Card';
 import { Icon } from './Icon';
 import { BuffsFrame } from './BuffsFrame';
 import { gatherSnapshotBuffs } from './runBuffs';
 import { stageHost } from './stage';
 import { foePortrait } from './gauntlet/foePortrait';
 import { publicArt } from './phoneArt';
+import { FoeAncientLine, heldPowerHeroId } from './ancients/FoeAncientLine';
+import { AncientSplitStatic } from './ancients/AncientMeter';
+import { ancientTextColor } from './ancients/ancientsConfig';
+import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 
 /** A tier worth printing: a whole number from 1 up. Anything else (missing, NaN, 0) hides the pill. */
 export const tierKnown = (tier: number | null | undefined): tier is number =>
@@ -63,7 +69,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
   const inCombat = useGame((s) => s.run.phase === 'combat');
   const preview = useGame((s) => s.duelPreview);
   const dmgDealt = useGame((s) => s.oppDmgDealt);
-  const showOppSkins = useGame((s) => s.showOpponentSkins);
+  const showOppSkins = useShowOpponentCosmetics();
   // GAUNTLET: the foe is an authored stage opponent with no hero (its seat's heroId is only a stand-in), so it wears
   // its stage's TRIBE EMBLEM instead of a hero portrait and shows no hero power. A primitive (null outside the
   // Gauntlet), so the selector never re-renders on an unrelated run change.
@@ -83,7 +89,15 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
   const duosOn = useDuosCombat((s) => s.on);
   const forcedFoe = active && lobby ? playerOpponent(lobby) : null;
   const duosSeat = duosFoe && lobby ? lobby.seats.find((x) => x.id === duosFoe) : undefined;
-  const live = forcedFoe && duosSeat ? { ...forcedFoe, seat: duosSeat } : forcedFoe;
+  // THE FIGHTER VIEW, THEIR SIDE (owner 2026-11-12: "the opponents should swap their portrait to the active player as
+  // well w/ their runes etc"). The slot becomes the other team's second player WHOLE: the face, and the board that
+  // carries their runes, buffs and tier (it used to swap the face and keep the first player's runes). In a match that
+  // is the seat the fight names and the board it fielded; with no match (the Scene Builder) the local team supplies it.
+  const foeTagged = useDuosCombat((s) => s.on && s.foeTagged);
+  const localFoe = useMemo(() => (foeTagged && !duosSeat ? localMate()?.foeMate?.() ?? null : null), [foeTagged, duosSeat]);
+  const live = forcedFoe && duosSeat && lobby
+    ? { ...forcedFoe, seat: duosSeat, board: seatBoardThisRound(lobby, duosSeat) ?? forcedFoe.board }
+    : forcedFoe && localFoe ? { ...forcedFoe, ...localFoe } : forcedFoe;
   if ((inCombat || preview) && live?.seat) cached.current = live;
   useEffect(() => {
     setPhase(active ? 'in' : 'hidden');
@@ -132,6 +146,13 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
     : undefined;
   const runes = (forced ?? next?.board.snapshot?.runes ?? []).filter((id) => RUNE_INDEX[id]);
   const buffRows = gatherSnapshotBuffs(next?.board.snapshot);
+  // The foe's picked Ancient (`BoardSnapshot.ancient`); unknown ids (an archived Ancient on an old capture) show nothing.
+  const foeAncientRaw = next.board.snapshot?.ancient;
+  const foeAncient = foeAncientRaw && ANCIENTS[foeAncientRaw.id] ? foeAncientRaw : undefined;
+  // The power the foe HOLDS (an adopted Power Shifter power), the one its Ancient line describes, not its hero's own.
+  const foePowerId = heldPowerHeroId(seat.heroId, foeAncient);
+  // ROSSLER: the foe's picked face wears its own art (`BoardSnapshot.rosslerFace`), his default power art before the pick.
+  const foePowerArt = heroPowerArt(rosslerPowerArtKey(foePowerId, next.board.snapshot?.rosslerFace)) ?? heroPowerArt(foePowerId);
   // The tier of the board this foe is fielding (`PreparedBoard.tier`, the same number that feeds face damage).
   const oppTier = next.board.tier;
   const hasBuffs = buffRows.length > 0;
@@ -163,7 +184,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
             onClick={() => { if (hasBuffs) setBuffsOpen((o) => !o); }}
             role={hasBuffs ? 'button' : undefined}
             // VERSUS DUOS (owner 2026-10-26): the slot swaps to whoever's board is live, the new face fading in.
-            artKey={duosOn && duosFoe && !gauntlet ? `duos:${seat.id}` : undefined}
+            artKey={duosOn && (duosFoe || foeTagged) && !gauntlet ? `duos:${seat.id}` : undefined}
           >
             {/* Hover affordance — the same darkened prompt the player's portrait wears (owner ask 2026-08-30). */}
             {hasBuffs && (
@@ -224,9 +245,7 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
                     : <span className="questbadge-emblem" aria-hidden><Icon name="engrave" /></span>}
                 </div>
                 <div className="questbadge-tip" role="tooltip">
-                  <b>{rune.name}</b>
-                  <span className="questbadge-tip-reward" dangerouslySetInnerHTML={{ __html: mdBold(liveRuneText(rune.id, rune.text, runeLive)) }} />
-                  <span className="questbadge-tip-state">Rune · active</span>
+                  <RuneTipBody runeId={rune.id} src={{ live: runeLive ?? null }} />
                 </div>
               </div>
             );
@@ -245,10 +264,14 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
         drift, but display-only: no cost coin, no name pill, no interactions (pointer-events: none in CSS —
         which also keeps the player-button hover glow rules from firing on it). A SIBLING of .combatopp, not
         a child: the wrapper's transform would hijack this element's fixed positioning. */}
-    {!gauntlet && heroPowerArt(seat.heroId) && (
+    {!gauntlet && foePowerArt && (
       <>
       <div className="heropowerbtn opp-power passive">
-        <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={heroPowerArt(seat.heroId)} alt="" draggable={false} /></span>
+        <span className="hpb-artwrap" aria-hidden="true"><img decoding="sync" className="hpb-art" src={foePowerArt} alt="" draggable={false} /></span>
+        {/* The foe's picked ANCIENT cracks its power open exactly as the player's own button does once picked
+            (R-COMBAT-FOE-ANCIENT-ICON-01): the same settled split face (`AncientSplitStatic`, what the live button
+            settles on), so the two can never drift. No reveal beat, no sound: it is already picked. */}
+        {foeAncient && <AncientSplitStatic id={foeAncient.id} />}
       </div>
       {/* Hover tooltip — the same .herotip face the player's power shows (owner ask 2026-08-29), with the foe
           hero's STATIC power text (no live run numbers — we don't simulate the foe's shop state). A SIBLING
@@ -256,11 +279,19 @@ export const CombatOpponent = memo(function CombatOpponent(): JSX.Element | null
           a child could never out-stack the portrait from inside the icon's own stacking context. The sibling
           floats at z101 and is positioned/shown off the same --hd-power-* vars + the :hover + combinator. */}
       {(() => {
-        const power = getHero(seat.heroId)?.power;
+        const power = getHero(foePowerId)?.power;
         return power ? (
           <div className="herotip opp-power-tip" role="tooltip">
-            <b>{power.name}</b>{power.passive ? ' · passive' : ''}
-            <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(power.text) }} />
+            {/* The player's own power tip head: the name, the Ancient tag in its colour, the passive tag. */}
+            <div className="herotip-head">
+              <b>{power.name}</b>
+              {foeAncient && <span className="herotip-anc" style={{ color: ancientTextColor(foeAncient.id) }}>{ANCIENTS[foeAncient.id].name}</span>}
+            </div>
+            <RosslerRuleText className="herotip-rule" text={power.text} />
+            {/* The foe's picked ANCIENT under the base power (R-ANCIENTS-RELEASE-03): name + pairing text. */}
+            <FoeAncientLine ancient={next.board.snapshot?.ancient} />
+            {/* The footer every power tip wears (R-TEXT-POWER-TIP-FOOT-01). The foe's live state is not simulated: kind only. */}
+            <PowerTipFoot kind={powerKindLabel(power)} />
           </div>
         ) : null;
       })()}

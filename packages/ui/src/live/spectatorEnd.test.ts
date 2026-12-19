@@ -70,7 +70,7 @@ describe('the end', () => {
     expect(leave).toHaveBeenCalledTimes(1);
     expect(beats.at(-1)).toBe('lobby:g2');
     expect(queued).toEqual([{ localKey: 'watch:lobby:g2', runId: 'watch:lobby:g2' }]);
-    expect(end.useSpectatorEnd.getState().notice).toEqual({ name: 'Wanda', placement: 1, xpKey: 'watch:lobby:g2' });
+    expect(end.useSpectatorEnd.getState().notice).toEqual({ name: 'Wanda', placement: 1, xpKey: 'watch:lobby:g2', target: 'g2' });
     expect(end.spectatorBeatTarget()).toBeNull();
     await end.endWatchedGame({ kind: 'lobby', target: 'g2', name: 'Wanda', placement: 1, leave });
     expect(leave).toHaveBeenCalledTimes(1);

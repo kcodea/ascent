@@ -134,12 +134,12 @@ describe('the pinned lobby', () => {
     expect(last.eliminated).toBe(true);
     expect(pilot.eliminatedRound).toBe(last.round);
     expect(mine.every((r) => r.round <= last.round)).toBe(true);
-    // Shipped placement rule (`closeRunLobbyRound`): seats knocked out in the same round share
-    // `remaining alive + eliminated this round`.
+    // Shipped placement rule (`closeRunLobbyRound`, tie-up since 2026-12-02, R-LOBBY-TIE-UP-01): seats knocked out in
+    // the same round share `remaining alive + 1`, the best place the tie covers.
     const fellWithMe = rec.rounds.filter((r) => r.round === last.round && r.eliminated).length;
-    const fellBefore = rec.seats.filter((s) => s.eliminatedRound !== undefined && s.eliminatedRound < last.round).length;
-    expect(pilot.placement).toBe(8 - fellBefore);
-    for (const s of rec.seats.filter((x) => x.eliminatedRound === last.round)) expect(s.placement).toBe(8 - fellBefore);
+    const fellBy = rec.seats.filter((s) => s.eliminatedRound !== undefined && s.eliminatedRound <= last.round).length;
+    expect(pilot.placement).toBe(8 - fellBy + 1);
+    for (const s of rec.seats.filter((x) => x.eliminatedRound === last.round)) expect(s.placement).toBe(8 - fellBy + 1);
     expect(fellWithMe).toBeGreaterThanOrEqual(1);
     // The table was played out so every recording carries a placement. Under the shipped rules the seats still
     // standing at the end share 1st — one winner, or several when the stalemate backstop (`maxRounds`) fired, in
@@ -230,16 +230,16 @@ describe('the pinned lobby is the client’s table (B10 fairness tripwires)', ()
     expect(recordingLosses).toBeGreaterThan(0);
   });
 
-  it('places every seat by the shipped rule — simultaneous knockouts share the WORSE placement, survivors share 1st', () => {
+  it('places every seat by the shipped rule — simultaneous knockouts share the BEST placement they cover, survivors share 1st', () => {
     for (const s of rec.seats) {
       if (s.eliminatedRound === undefined) { expect(s.placement).toBe(1); continue; }
-      const fellBefore = rec.seats.filter((x) => x.eliminatedRound !== undefined && x.eliminatedRound < s.eliminatedRound!).length;
-      expect(s.placement).toBe(8 - fellBefore);
+      const fellBy = rec.seats.filter((x) => x.eliminatedRound !== undefined && x.eliminatedRound <= s.eliminatedRound!).length;
+      expect(s.placement).toBe(8 - fellBy + 1);
     }
-    // So with one winner the table's placement SUM is ≥ 36 (a tie pushes every tied seat to the worse place), and
-    // the recordings' mean placement is (sum − pilot) / 7 — NOT (36 − pilot) / 7. The audit's 100-lobby job summed
-    // to 37.8 on average: 4.49 for the recordings beside the pilot's 6.39, exactly the complement.
+    // So with one winner the table's placement SUM is ≤ 36 (a tie lifts every tied seat to the better place), and
+    // the recordings' mean placement is (sum − pilot) / 7 — NOT (36 − pilot) / 7. (Under the tie-DOWN rule before
+    // 2026-12-02 the sum was ≥ 36: the audit's 100-lobby job averaged 37.8.)
     const sum = rec.seats.reduce((a, s) => a + s.placement!, 0);
-    if (rec.seats.filter((s) => s.placement === 1).length === 1) expect(sum).toBeGreaterThanOrEqual(36);
+    if (rec.seats.filter((s) => s.placement === 1).length === 1) expect(sum).toBeLessThanOrEqual(36);
   });
 });

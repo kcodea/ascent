@@ -1,0 +1,73 @@
+/* A PACK'S CONTENTS (PackContents.tsx, R-PROG-PACK-24): a panel over the Pack Shop, under the main menu's nav. Layout px (the
+   stage scales it). Only `.pkc-scroll` scrolls. Static paint: hover is a one-shot transform / border colour. */
+.pkc { position: fixed; inset: 0; z-index: 692; box-sizing: border-box; padding: 24px 60px; display: flex; justify-content: center; align-items: stretch;
+  background: rgba(4, 6, 16, 0.78); font-family: var(--font-ui); color: #f6ecd0; animation: pkcin 0.16s ease-out both; }
+.pkc-still { animation: none; }
+@keyframes pkcin { from { opacity: 0; } to { opacity: 1; } }
+.pkc-panel { flex: 1; max-width: 1640px; min-height: 0; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; outline: none;
+  background: linear-gradient(180deg, #1c2446, #0d1126); border: 2px solid var(--gold); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.pkc-head { flex: none; display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-bottom: 1.5px solid rgba(255, 210, 122, 0.35); background: rgba(8, 11, 26, 0.6); }
+.pkc-pack { width: 62px; height: 92px; object-fit: contain; flex: none; }
+.pkc-pack.pkc-medal { height: 62px; }
+.pkc-heading { flex: 1; min-width: 0; }
+.pkc-heading h2 { margin: 0; font-family: var(--font-cardname); font-size: 32px; line-height: 1.1; color: var(--gold-lt); }
+.pkc-heading p { margin: 4px 0 0; font-size: 17px; opacity: 0.85; }
+.pkc-total { flex: none; font-size: 19px; }
+.pkc-total b { font-size: 28px; color: #fff; }
+.pkc-x { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 2px solid var(--gold); background: rgba(8, 11, 26, 0.85); color: var(--gold-lt); font-size: 21px; line-height: 1; }
+.pkc-body { flex: 1; min-height: 0; display: flex; }
+.pkc-scroll { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 24px; touch-action: pan-y; }
+.pkc-sec { margin: 18px 0 10px; display: flex; align-items: baseline; gap: 12px; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rc, var(--gold-lt)); }
+.pkc-sec b { font-size: 17px; color: #fff; letter-spacing: 0.03em; }
+.pkc-empty { margin: 60px 0; text-align: center; font-size: 20px; opacity: 0.8; }
+.pkc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.pkc-grid > li { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 196px; }
+.pkc-tile { position: relative; display: block; width: 100%; height: 196px; margin: 0; padding: 0; overflow: hidden; border-radius: 12px; text-align: center; font: inherit; color: #fff;
+  background: #10152c; border: 2px solid var(--rc, var(--gold)); transition: border-color 0.12s ease-out; }
+.pkc-tile:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.pkc-tile-art { position: absolute; inset: 0 0 46px; display: grid; place-items: center; pointer-events: none; transition: transform 0.14s ease-out; }
+.pkc-tile-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.pkc-tile:is(.art-emote, .art-frame) .pkc-tile-art { inset: 10px 10px 54px; }
+.pkc-tile:is(.art-emote, .art-frame) .pkc-tile-art img { object-fit: contain; object-position: 50% 50%; }
+.pkc-tile.art-plate .pkc-tile-art img { object-position: 50% 0; }
+.pkc-tile-medal { display: grid; width: 86px; height: 86px; }
+.pkc-tile-medal :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.pkc-tile-text { position: absolute; left: 0; right: 0; bottom: 0; min-height: 48px; box-sizing: border-box; padding: 5px 7px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  background: linear-gradient(180deg, rgba(8, 11, 26, 0.9), #080b1a); }
+.pkc-tile-for { font-size: 12px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkc-tile-name { font-size: 15px; font-weight: 700; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pkc-tile-name .titlebadge.pkc-titleplate { --tb-fs: 12px; }
+/* Not owned: greyed out, never its colours, its shape still readable. */
+.pkc-tile.missing { border-color: #3a4056; }
+.pkc-tile.missing .pkc-tile-art :is(img, svg) { filter: grayscale(1) brightness(0.42); }
+.pkc-tile.missing .pkc-tile-text { color: #9aa0b4; }
+.pkc-tile:hover { border-color: #fff; }
+.pkc-tile:hover .pkc-tile-art { transform: scale(1.06); }
+.pkc-tile-lock { position: absolute; top: 8px; right: 8px; display: grid; }
+.pkc-tile-lock .colls-lock { width: 20px; height: 20px; opacity: 1; }
+
+/* THE PREVIEW, beside the list. */
+.pkc-preview { flex: none; width: 400px; box-sizing: border-box; padding: 18px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  border-left: 1.5px solid rgba(255, 210, 122, 0.25); background: rgba(8, 11, 26, 0.5); }
+.pkc-stage { position: relative; width: 100%; flex: 0 1 500px; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 14px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc, #7080b0) 26%, transparent), transparent 70%), #0a0e20; }
+.pkc-art { max-width: 88%; max-height: 88%; object-fit: contain; }
+.pkc-art.art-minion { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: 50% 22%; }
+.pkc-card { display: grid; place-items: center; pointer-events: none; transform: translateY(-60px) scale(0.8); }
+.pkc-stage .hapv { width: 100%; height: 100%; }
+.pkc-preview.missing .pkc-stage :is(img, .heroimg) { filter: grayscale(1) brightness(0.45); }
+.pkc-title { font-family: var(--font-cardname); font-size: 30px; color: var(--gold-lt); }
+.pkc-preview.missing .pkc-title { filter: grayscale(1) brightness(0.6); }
+.pkc-title .titlebadge.pkc-titleplate { --tb-fs: 22px; }
+.pkc-voice { display: grid; width: 150px; height: 150px; }
+.pkc-voice :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.pkc-kind { margin-top: 8px; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.75; }
+.pkc-preview h3 { margin: 0; font-family: var(--font-cardname); font-size: 28px; line-height: 1.1; color: #fff; }
+.pkc-rarity { font-size: 17px; font-weight: 800; color: var(--rc, #fff); }
+.pkc-for { font-size: 16px; opacity: 0.85; }
+.pkc-state { margin-top: 4px; padding: 4px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; color: #aab0c4; border: 1.5px solid #4a5168; }
+.pkc-state.yes { color: #bdf2b4; border-color: #5fae57; }
+
+/* The eye on a reduced-motion grid card (the scene draws its own). */
+.pks-eye { position: absolute; left: 12px; top: 10px; width: 54px; height: 46px; padding: 0; border: 0; background: none; }
+.pks-eye img { width: 100%; height: 100%; object-fit: contain; }

@@ -12,6 +12,41 @@ import type { GameRule } from '../../schema';
 import { AVWIN_HANDOFF } from './shared';
 
 export const TRIGGERS_RULES: GameRule[] = [
+  {
+    id: 'R-LOAN-DEATH-01',
+    title: 'Funeral on Loan: the borrowed minion dying is a friendly death every death watcher hears',
+    statement:
+      'When the minion Discovered by Funeral on Loan is played that turn, it lands, fires its Shout and Echo, and dies. '
+      + 'That death is a friendly Shop death like any other: Huntsman gains (doubled in the Shop), Avenge counts tick, and '
+      + 'every other "when a minion dies" effect triggers. Rune of Last Rites still pays only on a destroy.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'i played funeral on loan and it didnt buff huntsman. please fix this' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts settlePendingDeath (fireOnFriendDeath for a loan death too)' },
+    ],
+    contentIds: ['funeralonloan', 'n2_huntsman'],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/funeral-loan-death-watchers). Before, a loan death fired its Echo but notified no death watcher (left as an open question in 2026-08-28).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/loanDeathWatchers.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+
+  {
+    id: 'R-LOAN-PLAY-01',
+    title: 'Funeral on Loan: the borrowed minion counts as played',
+    statement:
+      'Playing the minion Discovered by Funeral on Loan is a real play, even though it dies at once. Quest minions '
+      + '("play 5 Demons"), the runes and meters that count the minions you play by type, and every "whenever you play '
+      + 'a <type>" effect count it once, when it lands and before it dies.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16 (player bug report the owner forwarded)', quote: 'Playing a minion from the spell that gives an echo but dies on play doesn\'t count as playing for the purposes of the "play X minion" quests.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts landBorrowed, countMinionPlay, fireMinionPlayWatchers (shared with playCard)' },
+    ],
+    contentIds: ['funeralonloan'],
+    currentBehaviour: 'Conforms since 2026-12-16 (fix/borrowed-counts-as-played). Before, only the all-cards meter and playedThisTurn counted it. The report names Quests; the runes and watchers are a builder reading of the same rule. Orbit and "when you summon" effects still ignore the borrowed body.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/borrowedEcho.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
 
   // ── Per-instance temporal windows (Docbot handoff §5.0, owner rulings 2026-08-26) ──────────────────────
   {
@@ -105,7 +140,7 @@ export const TRIGGERS_RULES: GameRule[] = [
   // ── Late-2026-08 / early-2026-09 fixes and rulings (owner reports + Bug Board rounds 1–2), entered 2026-09-09 ──
   {
     id: 'R-TIER-01',
-    title: 'Skybound Ascendant reaches Tier 7 on every run — an authored Tier-7 source is not bound by the Tier-7 access gate',
+    title: 'Skybounder (was Skybound Ascendant) reaches Tier 7 on every run — an authored Tier-7 source is not bound by the Tier-7 access gate',
     statement:
       'A card that prints "up to Tier 7" transforms up to Tier 7 on EVERY run. The Shop\'s Tier-7 access gate '
       + '(Summit runs, quest grants) governs what the Shop can OFFER, not what an authored effect can produce: '
@@ -307,24 +342,25 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUBY-01',
-    title: 'A bounced Ruby is the whole Ruby: its keyword rider lands on the hop destination',
+    title: 'A bounce is not a cast: a bounced Ruby carries its stats only, never a special Ruby\'s effect',
     statement:
-      'A Ruby that a minion bounces onward (Resonance Idol, a Candle Conduit or Conduit extra hop, '
-      + 'the Redirection second landing) resolves on its destination exactly as if it had been cast there: '
-      + 'the Ruby\'s current stats (base plus every Ruby improvement in force) AND its keyword rider (a Warding '
-      + 'Ruby\'s Ward). The rider keeps its own landing gate on every hop: Ward is granted only to a Kobold, and '
-      + 'never twice. A Gilded Idol\'s repeated hop stacks the stats and lands the keyword once. The hop is still '
-      + 'stats-and-rider only, never a fresh "Ruby played on" notification: a bounce never re-bounces, so two Idols '
-      + 'cannot ping a Ruby between them, and the destination\'s own Ruby watchers do not fire off a hop.',
+      'A Ruby that bounces onward (Reflektion, a Splintered Ruby, Resonance Idol, a Candle Conduit or Conduit rune hop, '
+      + 'Ruptured Rubies) lands the Ruby\'s current stats (base plus every Ruby improvement in force) on its destination '
+      + 'and nothing else. A bounce does not count as a cast of the spell or effect: no special Ruby effect rides it (a '
+      + 'Warding Ruby\'s Ward stays on the minion it was cast on), no "Ruby cast on" watcher hears it, it never re-bounces, '
+      + 'and no cast counter counts it. A Bounce keyword pill explains this on every card that says bounce. '
+      + 'The Redirection second landing is a real cast, not a bounce, and keeps the whole Ruby.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23)', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (reverses the 2026-09-23 report below)', quote: 'for reflektion - a "bounce" is not a cast, therefore special ruby effects should not trigger on it. create a keyword pill for bounce stating that it does not count as a cast of the spell or effect' },
+      { kind: 'owner-chat', ref: '9/23 balance list, Bugs (2026-09-23), SUPERSEDED 2026-12-02', quote: 'warding ruby cast on a resonance idol that then hits a kobold should grant it ward.' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts fireOnRubyPlayed / grantRubyKeyword (the one landing primitive: the rider rides the onRubyPlayed payload as rubyKeyword); packages/core/src/effects/arena.ts rubyPlayedBounce + EffectArena.gainRubyStats(t, a, h, grantKeyword?) (the bounce body, both phases); packages/core/src/effects/factories.ts combatArena.gainRubyStats (the combat adapter honours the rider through grantShield / the keyword log); packages/sim/src/reducer.ts play-Ruby branch (the direct landing and the Redirection tail both pass def.rubyGrantKeyword)' },
     ],
     contentIds: ['k_resonance', 'warding-ruby', 'k_candleconduit'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Before the fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
+      'Conforms as of 2026-12-02 (fix/reflektion-bounce-not-cast): arena rubyPlayedBounce and the Shop Conduit hop no longer pass the '
+      + 'keyword rider; the Bounce pill is in keywordGlossary.ts. HISTORY: from 2026-09-23 to 2026-12-02 a bounce carried the Ward. Before that fix the Warding Ruby\'s Ward was a trailing grant in the reducer\'s '
       + 'hand-play branch, applied to the direct target only AFTER fireOnRubyPlayed had already bounced the stats on: '
       + 'a Resonance Idol hop, a Candle Conduit hop and the Redirection\'s right-most landing all carried '
       + '+1/+1 and no Ward. The keyword now rides the landing primitive as part of the Ruby\'s payload, so every '
@@ -565,7 +601,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-SHOPSPELL-01',
     title: '"When you cast a Shop spell" (Goldilox) hears a Shop-pool spell from any source, in any phase, on the board and in the hand',
     statement:
-      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included. A Ruby, a Clue or other Gift, and '
+      'A Shop spell is a spell from the set\'s Shop-spell pool, Dwarven Ales included, or a card-minted Shop spell (Tower Shield, Clue: R-HANDSPELL-SHOPBUFF-01, 2026-12-03). A Ruby, a Gift, and '
       + 'a reward or token spell are not Shop spells and never count. Goldilox ("When you cast a Shop Spell, gain +3/+2. '
       + 'Gains 2x while in hand.") grows on EVERY such cast, whoever casts it (the player from hand, a rune, an Equipment, '
       + 'a minion, an End-of-Turn cast, a repeat) and in every phase (Shop, End of Turn, combat). On the board it gains '
@@ -606,7 +642,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Resonance, Prismcaster, Yazzus, a Comet charge) repeats the whole cast, rider included: under Resonance a '
       + 'Ripple lands four times, a Golden pays 4 Gold, a Splintered bounces twice, a Dark eats twice. A HOP (a '
       + 'Splintered bounce, a Resonance Idol or Candle Conduit hop, Redirection / Distillation) carries '
-      + 'the stats and the Ward rider only, never the Gold, bounce, ripple or consume.',
+      + 'the stats only (R-RUBY-01: a bounce is not a cast; the Ward rode hops until 2026-12-02), never the Gold, bounce, ripple or consume.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -628,18 +664,22 @@ export const TRIGGERS_RULES: GameRule[] = [
     id: 'R-RUBY-03',
     title: 'Gem Sage pays a random Ruby for every Ruby you get, from any source, and never for its own',
     statement:
-      'Whenever a Ruby reaches your hand (a Shop mint, a Discover pick, a Rune, a Ruby won in combat and minted at '
-      + 'settle), each Gem Sage on your board gets you a random Ruby (two if Gilded). A Ruby granted by any Gem Sage '
-      + 'never triggers a Gem Sage, so two Sages turn one Ruby into three, never a loop.',
+      'Whenever a Ruby reaches your hand (a Shop mint, a Discover pick, a Rune, a Ruby won in combat), each Gem Sage '
+      + 'on your board gets you a random Ruby (two if Gilded). A Ruby granted by any Gem Sage never triggers a Gem '
+      + 'Sage, so two Sages turn one Ruby into three, never a loop. It pays in REAL TIME: a Ruby won mid-fight pays '
+      + 'on that beat, from each Sage still alive in the fight (a live toHand from the Sage), and settle mints the '
+      + 'Rubies the fight won without paying the Sages a second time.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Ruby batch follow-up, 2026-09-24', quote: 'this grants a random ruby from the pool of 6 whenever a player gets a ruby added to hand. recruit, shop etc all count. doesn\'t trigger off itself or copies of itself.' },
+      { kind: 'owner-chat', ref: 'bug report, 2026-11-11', quote: 'gem sage isnt granting the ruby in real time' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts onGetRubyRandomRuby (the gemSageMinting latch) via fireOnRubyGained / mintRubies' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onGetRubyRandomRuby (combat), fired by the simulator onGetRuby broadcast from grantRubies / grantRandomRubies / mintRubies; packages/sim/src/reducer.ts withGemSagesHeld at settle' },
     ],
     contentIds: ['k_gemsage'],
-    currentBehaviour: 'Conforms as of 2026-09-24.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/rubyTypes.test.ts'], lastVerifiedAt: '2026-09-24' },
+    currentBehaviour: 'Conforms as of 2026-11-11 (before: a combat-won Ruby paid the Sage only at settle).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/rubyTypes.test.ts'], lastVerifiedAt: '2026-11-11' },
   },
   {
     id: 'R-MINIONCAST-01',
@@ -904,7 +944,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'Chorus run mode (+1 each), Blasting Voices (+2), Demand an Encore (+1 this turn), and Orivax on the board '
       + '(+2 each copy, +4 golden; a board aura since 2026-10-07, R-AURA-ONBOARD-02); '
       + '(2) the ONE-PER-TURN CHARGES are spent by the first Shout TRIGGERED, not only the first played: Warm Embers / '
-      + 'Opening Act (+1; per phase, so each fight has its own, R-SHOUT-01) and War Drum (+2; an unspent '
+      + 'Opening Act (+1; per phase, so each fight has its own, R-SHOUT-01) and War Drum (+1, +2 until 2026-12-01; an unspent '
       + 'Shop charge carries to the first combat Shout, owner 2026-08-26); '
       + '(3) Drakko\'s repeats apply, and all extras ADD (one fold, never multiplied); '
       + '(4) EVERY fire, extras included, is a Shout for every listener: the Shout objectives and tallies (quests, Bane\'s '
@@ -913,7 +953,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'the Ancients), and Twin Sun Oath / Drake Skull, which now hear combat Shouts too (a combat buff '
       + 'for that fight). Each fire is its own counted beat. '
       + 'SPECIFIC CASE: the Auctioneer with Choir. Pulse on a minion fires its Shout twice (three times with '
-      + 'Drakko; five with an unspent Warm Embers and War Drum, which the Pulse then spends), and the Choir\'s badge '
+      + 'Drakko; four with an unspent Warm Embers and War Drum, which the Pulse then spends), and the Choir\'s badge '
       + 'pulses. REASONING: the runes say "your Shouts" and "the first Shout you trigger", and the Pulse says "trigger a '
       + 'Shout"; Drakko already followed the trigger into every re-fire, so everything else skipping them was an '
       + 'inconsistency, not a design. ROOT CAUSE (the class Doc Bot must keep catching): there was no single fold for '
@@ -1162,6 +1202,30 @@ export const TRIGGERS_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/dragonBatch1010.test.ts'], lastVerifiedAt: '2026-10-10' },
   },
   {
+    id: 'R-ROOMWORKS-02',
+    title: 'An End of Turn triggered in combat resolves in real time; a Shop-only effect does nothing',
+    statement:
+      'When a Roomworks Shout fires during combat (Dawnclaw, Ryme, any re-trigger), it picks a random other living friendly '
+      + 'minion with an End of Turn effect and that End of Turn fires right then, on its own beat: Roomworks links to the '
+      + 'minion, the minion plays its End of Turn flourish, and what it does lands in the fight. Gilded Roomworks fires it '
+      + 'twice, End of Turn repeats (Chronos) apply, and "every N turns" pays only on the turn it would pay anyway. Stats '
+      + 'follow the phase: they last this combat, and Engraved carries them back. Cards, Gold and run-wide buffs are '
+      + 'granted live and kept. An effect whose target is the Shop or the run card does NOTHING, and nothing is carried to '
+      + 'the next Shop: Consume, Orbit, a transform, a magnetize, the Ritualist\x27s improvement, Stonehorn\x27s hand copy, '
+      + 'and a cast of a spell with no combat body (Lasso, Veinstorm, Picnic). R-ROOMWORKS-01 holds in combat too.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-11-07 (Dawnclaw triggering Roomworks)', quote: 'This trigger should happen in combat in real time' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-07 (same change)', quote: 'Make sure all relevant animations fire too' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-07 (Shop-only End of Turns)', quote: 'Things like consume and lasso cast in combat should do nothing and not fire at start of turn' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts replayCombatEndOfTurn, COMBAT_END_OF_TURN, SHOP_ONLY_END_OF_TURN; packages/ui/src/choreo/score.ts shoutFx' },
+    ],
+    contentIds: ['d2_roomworks', 'b2_dawnclaw', 'd2_shrieker', 'b2_moira'],
+    currentBehaviour: 'Conforms as of 2026-11-07 (fix/roomworks-combat-realtime). Before, Roomworks was a Shop-only Shout: it printed a line and the End of Turn landed when the Shop opened.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/combatEndOfTurn.test.ts'], lastVerifiedAt: '2026-11-07' },
+  },
+  {
     id: 'R-STORMCHASER-01',
     title: 'A "Cast Veinstorm" Shout in combat casts in real time: any minion half lands now, the Shop half at settle',
     statement:
@@ -1230,7 +1294,7 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-RUINOUS-01',
-    title: 'Ruinous Lord: every landed friendly-Demon hit gives your living Demons +1/+1 for this combat only',
+    title: 'Ruinous Lord: every landed friendly-Demon hit gives your living Demons +2/+2 for this combat only (+1/+1 before 2026-12-10)',
     statement:
       'Ruinous Lord (granted only by Ruinous) watches the same trigger as Impossible Todd (R-DEALT-01): it '
       + 'fires once for every instance of damage a FRIENDLY Demon lands in combat, its own swings included; a Ward-absorbed '
@@ -1251,31 +1315,26 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-VAULT-02',
-    title: 'Vaultkeeper gains when you play a Dragon, and improves every 4 Dragons or Dwarves played this game',
+    title: 'Vaultkeeper gains +2/+2 whenever you play a Dragon, improving +2/+2 for every 4 spells cast this game',
     statement:
-      'Vaultkeeper is a Dwarf/Dragon: "When you play a Dragon, gain +3/+3. Improves every 4 Dragons or Dwarves played '
-      + 'this game." Each Dragon played from hand while a Vaultkeeper is on your board gives that Vaultkeeper its '
-      + 'current gain; a Dwarf pays nothing. The improve is a RUN-WIDE tally, not a per-copy one: every Dragon OR Dwarf '
-      + 'played from hand since the start of the game counts, whether or not a Vaultkeeper is on the board, in hand or '
-      + 'in the Shop, and each 4 counted raise the gain of EVERY Vaultkeeper by +3/+3 (+3/+3, then +6/+6, then +9/+9), so '
-      + "a copy bought late arrives already improved. A body that is both types is one play, and a Vaultkeeper's own "
-      + 'play counts (it never pays itself for its own arrival). A summoned token is not a play, and a Vaultkeeper in '
-      + 'hand never gains. Gilded doubles the gain. With Vaultkeeper, each gain is also given to an adjacent '
-      + 'Dragon. Every surface (Shop, Discover, hand, board, combat, a served opponent) prints the current gain and the '
-      + 'N/4 counter from the run-wide count.',
+      'Vaultkeeper is a Dragon (Tier 6, 6/10): "Gain +2/+2 whenever you play a Dragon. Improves +2/+2 for every 4 spells '
+      + 'cast this game." Each Dragon that enters play in the Shop while a Vaultkeeper is on your board (any other '
+      + 'Dragon: its own arrival never pays itself) gives that Vaultkeeper +N/+N, where N = 2 x (1 + floor(spells / 4)) '
+      + 'and "spells" is the run\'s LIFETIME spell count, Shop Spells plus Rubies, read live, so the grant improves '
+      + 'retroactively for every copy (+2/+2, then +4/+4, then +6/+6). Gilded doubles the grant (+4/+4, +8/+8, ...). '
+      + 'With Rune of the Vaultkeeper, each grant is also given to an adjacent Dragon (a seeded pick when both '
+      + 'neighbours are Dragons). Every surface (Shop, Discover, hand, board, combat, a served opponent) prints the '
+      + 'current grant and the spells left to the next step.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner rework 2026-10-13 (Vaultkeeper)', quote: 'When you play a dragon, gain 3/3. Play 3 Dragons or Dwarves to improve this.' },
-      { kind: 'owner-chat', ref: 'Owner answer 2026-10-13 (how much the gain grows per 3 played)', quote: '+3/+3 per step' },
-      { kind: 'owner-chat', ref: 'Owner answer 2026-10-13 (what Rune of the Vaultkeeper does now)', quote: 'Old rune effect' },
-      { kind: 'owner-chat', ref: 'Owner change 2026-10-20 (Vaultkeeper retype + run-wide improve)', quote: "lets change vaultkeeper to a Dwarf / Dragon tribe type, and let's change its mechanic to 4 dragons or dwarves played improves it. i want this mechanic to be active even when the card is not on board or in hand or in shop." },
-      { kind: 'owner-chat', ref: 'Owner answers 2026-10-20 (relayed): wording, payout, start, self count', quote: 'reuse the existing tail ... the +3/+3 still pays on Dragons ONLY ... counts from the START OF THE GAME ... playing a Vaultkeeper adds 1 to the tally' },
-      { kind: 'code', ref: 'packages/sim/src/runTally.ts + recruit.ts countTribeUnionPlay / tribePlayedGainSelfImproving; packages/sim/src/snapshot.ts cleanBoard (served tally); packages/content/src/cards/set2/dragons.ts d2_herzog; packages/ui/src/instView.ts + Recruit.tsx + Unit.tsx (runTallyFor)' },
+      { kind: 'owner-chat', ref: 'Owner revert 2026-11-14 (relayed)', quote: 'Revert EXACTLY to the 2026-08-15..2026-10-10 form' },
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-08-15 (the spell umbrella)', quote: 'the card reads "spells", so a Ruby counts' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/dragons.ts d2_herzog; packages/sim/src/recruit.ts onTribePlayedBuffSelfPerSpell; packages/ui/src/cardText.ts herzogText (liveCardText chain, shared by Unit.tsx in combat)' },
     ],
     contentIds: ['d2_herzog', 'rune_herzog'],
-    currentBehaviour: 'Conforms as of 2026-10-20 (the run-wide tally `RunState.tribeUnionPlays`, keyed `dragon+dwarf`, bumped in `playCard` after the play watchers fire). Was per copy and every 3 from 2026-10-13. ORDER is a lead assumption, not an owner ruling: the gain is paid first and the play counted second, so the play that completes a set of 4 still pays the old value. A run saved before 2026-10-20 starts its count at 0 from then. The rune picks one adjacent Dragon, seeded when both neighbours are Dragons. Mastery does not speed the count. Shop only: nothing is played from hand in combat.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/vaultkeeperRunTally1020.test.ts', 'packages/sim/src/vaultBrisbane1013.test.ts', 'packages/ui/src/vaultBrisbaneText.test.ts'], lastVerifiedAt: '2026-10-20' },
+    currentBehaviour: 'Conforms from 2026-11-14 (balance/edward-vaultkeeper): the 2026-08-15 card, factory and live text restored. Between 2026-10-10 and 2026-11-14 the card was reworked three times (the Attack-gain pulse, R-VAULT-01; a self-improving Dragon-play gain; a Dwarf/Dragon run-wide play tally). The 2026-10-20 factory (`tribePlayedGainSelfImproving`) and its `RunState.tribeUnionPlays` tally have no card now and are dormant engine code (a cleanup candidate). Shop only by nature: the trigger is the Shop\'s onSummon (a minion entering play there), and combat has no copy of this factory.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/vaultkeeperRevert1114.test.ts', 'packages/ui/src/vaultkeeperRevertText1114.test.ts'], lastVerifiedAt: '2026-11-14' },
   },
   {
     id: 'R-BRISBANE-01',
@@ -1308,8 +1367,8 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'at the start of a turn and refreshes made by runes, spells or hero powers do not count. The tally runs from when '
       + 'that copy arrived and pays on every 5th roll: 5, 10, 15. Gilded adds 2. The Shop never grows: a short row takes the Monkey in a '
       + 'free slot, a full row swaps out its right-most minion (never the Starform, a spell or another Golden Monkey). '
-      + 'The Golden Monkey is a 6/6 Taunt token: "Sell: Discover a minion from the Tier above yours (up to Tier 7)." The '
-      + 'offer is exactly your Shop tier + 1, capped at 7; gilded offers gilded minions.',
+      + 'The Golden Monkey is a 6/6 Taunt token: "Sell: Discover a minion from the Tier above yours (up to Tier 6)." The '
+      + 'offer is exactly your Shop tier + 1, capped at 6 (R-INDY-02); gilded offers gilded minions.',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -1319,8 +1378,25 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/recruit.ts onShopRefreshAddToShop + addCardToShop + onSellDiscover (tierOffset); packages/content/src/cards/set3/neutral.ts n3_indy + n3_goldenmonkey; packages/ui/src/cardText.ts sellDiscoverTierText' },
     ],
     contentIds: ['n3_indy', 'n3_goldenmonkey'],
-    currentBehaviour: 'Conforms as of 2026-10-13. Only the reducer roll action carries playerRoll on the shopRefreshed dispatch. Lead call, not an owner ruling: free rerolls count (they are the player pressing Refresh). The tally is cumulative per copy, not per turn. The countdown rides the board badge (owner-approved), not the text. Golden Monkey offering Tier 7 at Shop tier 6 without Tier 7 access is approved for now.',
+    currentBehaviour: 'Conforms as of 2026-10-13. Only the reducer roll action carries playerRoll on the shopRefreshed dispatch. Lead call, not an owner ruling: free rerolls count (they are the player pressing Refresh). The tally is cumulative per copy, not per turn. The countdown rides the board badge (owner-approved), not the text. The Golden Monkey cap moved from 7 to 6 on 2026-11-20 (R-INDY-02).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Batch1013.test.ts'], lastVerifiedAt: '2026-10-13' },
+  },
+  {
+    id: 'R-INDY-02',
+    title: 'The Golden Monkey Discovers from the Tier above yours, up to Tier 6 (never Tier 7)',
+    statement:
+      'Golden Monkey: "Sell: Discover a minion from the Tier above yours (up to Tier 6)." The offer is exactly your Shop tier + 1, '
+      + 'capped at Tier 6, so at Shop Tier 6 it offers Tier 6 minions. The cap is the card\'s own (`onSellDiscover` `maxTier: 6`); '
+      + 'other `onSellDiscover` cards are unchanged (the default cap stays 7). The live text names the tier it will offer, capped the same way.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask 2026-11-20 (Golden Monkey)', quote: 'golden monkey should not go up to t7 anymore, only t6' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts onSellDiscover (maxTier); packages/content/src/cards/set3/neutral.ts n3_goldenmonkey; packages/ui/src/cardText.ts sellDiscoverTierText' },
+    ],
+    contentIds: ['n3_goldenmonkey'],
+    currentBehaviour: 'Conforms as of 2026-11-20. Supersedes the "capped at 7" part of R-INDY-01.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Batch1013.test.ts'], lastVerifiedAt: '2026-11-20' },
   },
   {
     id: 'R-AGNUS-01',
@@ -1383,8 +1459,9 @@ export const TRIGGERS_RULES: GameRule[] = [
       + 'remaining Health already held it, so the gain showed twice for the rest of the fight (Chosen Fiend, Ruinous Lord, '
       + 'Rad Rachel); (4) a grant on a body before it is placed (Solid Ground, an Avenge grant) was slid past its own '
       + 'summon and shown twice; (5) every Ruby outside an attack wind-up (Gemstorm, Blazer, Kobaby Boldies, a Shout '
-      + 'casting Rubies) was withheld with no deliverer and snapped in on the next beat.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/realtimeStatsAudit.test.ts'], lastVerifiedAt: '2026-10-14' },
+      + 'casting Rubies) was withheld with no deliverer and snapped in on the next beat. FIXED 2026-12-16: (6) a minion that '
+      + 'gained Health mid-exchange and was then hit to 0 was charged too much overkill, so its next Health gains showed short (Axeman).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/realtimeStatsAudit.test.ts'], lastVerifiedAt: '2026-12-16' },
   },
   {
     id: 'R-DWARF-1021-01',
@@ -1475,7 +1552,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     ],
     cardText: 'When you **Sell** a minion, give **3 other Dwarves +1/+1**.',
     contentIds: ['dw3_hankpepe', 'dw3_shiftbroker', 'dw_coinfire', 'dw3_striker', 'dw_billings', 'dw_thane', 'dw_brill'],
-    currentBehaviour: 'Conforms (built 2026-10-21).',
+    currentBehaviour: 'NOTE 2026-11-29: Rune of the High King also makes Brills pay every 8 Gold spent (R-RUNE-HIGHKING-01), and Cascades (Set 5, not live) offers it by following Set 2 (R-SETGATE-01). Conforms (built 2026-10-21).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3DwarfRework1021.test.ts'], lastVerifiedAt: '2026-10-21' },
   },
   {
@@ -1506,7 +1583,7 @@ export const TRIGGERS_RULES: GameRule[] = [
     ],
     cardText: 'When you play a **Dwarf**, give your **Dwarves +2/+2**. Improves when you **Sell** **4 minions**.',
     contentIds: ['dw3_salezarsails', 'dw3_marketing', 'dw3_valyou', 'dw3_leeds'],
-    currentBehaviour: 'Conforms (built 2026-10-21; the countdown prose of the first cut replaced by the integer counter the same day).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-11: Valyou is now Tier 6. Conforms (built 2026-10-21; the countdown prose of the first cut replaced by the integer counter the same day).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3SellDwarves1021.test.ts', 'packages/ui/src/sellDwarvesText.test.ts'], lastVerifiedAt: '2026-10-21' },
   },
   {
@@ -1529,9 +1606,9 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'owner-handoff', ref: 'Owner content changes for Set 3 Kobolds, 2026-10-22', quote: 'Choose One: Discover 2 Rubies or your next Choose One card gains both effects.' },
       { kind: 'code', ref: 'packages/content/src/sets.ts SET2_KOBOLDS_IN_SET3; packages/content/src/cards/set3/kobolds.ts; packages/content/src/equipment.ts PRISMATIC_PICK; packages/sim/src/equipment.ts equipmentText' },
     ],
-    cardText: 'When you play a **Choose One** card, get a random **Ruby**.',
+    cardText: 'When you play a **Choose One** card, get a **Special Ruby**.',
     contentIds: ['k_kobe', 'k_blazer', 'k3_veinchant', 'k3_facetbound', 'k_gemgorge', 'k3_dealski', 'k3_prismpick'],
-    currentBehaviour: 'Conforms (built 2026-10-22).',
+    currentBehaviour: 'NOTE 2026-11-29: Cavern Fiend now Consumes a random Shop minion (R-CARDNOTES-1129-08), and Cascades shares it. Conforms (built 2026-10-22).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3KoboldPool1022.test.ts'], lastVerifiedAt: '2026-10-22' },
   },
   {
@@ -1698,16 +1775,16 @@ export const TRIGGERS_RULES: GameRule[] = [
   },
   {
     id: 'R-CONDUCTOR-RUNWIDE-01',
-    title: 'Every trigger of a Conductor Shout improves EVERY Conductor by +3/+3 for the rest of the game',
+    title: 'Conductor\'s improvement is run-wide, shared by EVERY Conductor, and grows for every Conductor PLAYED',
     statement:
-      'Conductor\'s Shout gives its adjacent minions +(3 + N)/+(3 + N) (Gilded doubles that grant) and THEN raises N, '
-      + 'the run-wide Conductor improvement, by +3 (x Rune of Mastery; Gilded does not double the step). N is shared by '
-      + 'every Conductor wherever it is (Shop, Discover, hand, board, one found later), so the first trigger of the game '
-      + 'gives +3/+3, the next +6/+6, then +9/+9. EVERY trigger steps it: the play and any re-trigger of the Shout (Moira, '
-      + 'Ryme, Dawnclaw, a hero power, an extra Shout trigger, a combat re-fire). In combat the adjacent grant is '
-      + 'combat-only but the step is PERMANENT: it carries back at settle, so the next Shop shows the improved value. Each '
-      + 'combat side uses its own run\'s N (a recorded board serves the value it had) and an enemy\'s growth never reaches '
-      + 'the player. Every surface prints the live grant. A legacy per-copy accrual from the 2026-09-23 design still pays on top.',
+      'Conductor\'s Shout gives its adjacent minions +(2 + N)/+(2 + N) (Gilded doubles that grant). N, the run-wide '
+      + 'Conductor improvement, is shared by every Conductor wherever it is (Shop, Discover, hand, board, one found later). '
+      + 'Since 2026-12-05 (R-CONDUCTOR-PER-PLAYED-01) N grows by +2 (x Rune of Mastery) for every Conductor PLAYED from hand, '
+      + 'after that Conductor\'s own Shout has paid, so the first Conductor played gives +2/+2, the next +4/+4, then +6/+6. '
+      + 'A re-trigger of the Shout (Moira, Ryme, Dawnclaw, a hero power, Drakko, a combat re-fire) pays the current grant and '
+      + 'does NOT grow N. In combat the adjacent grant is combat-only. Each combat side uses its own run\'s N (a recorded '
+      + 'board serves the value it had). Every surface prints the live grant. A legacy per-copy accrual from the 2026-09-23 '
+      + 'design still pays on top. (2026-10-24 to 2026-12-05 EVERY trigger stepped N, combat ones carried back at settle.)',
     domain: 'triggers',
     status: 'approved',
     evidence: [
@@ -1717,8 +1794,8 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/core/src/effects/arena.ts battlecryConductorAdjacent (conductorTally / growConductor); packages/core/src/combat/simulate.ts conductorLive + ShoutCarry.conductorBuff; packages/sim/src/reducer.ts settle fold; packages/ui/src/cardText.ts conductorText' },
     ],
     contentIds: ['n2_conductor'],
-    currentBehaviour: 'Conforms from 2026-10-24. Before it each copy improved only itself by +1/+1 per fire (2026-09-23 design).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-10-24' },
+    currentBehaviour: 'Conforms since 2026-12-05 (per Conductor played). 2026-10-24 to 2026-12-05 every Shout trigger stepped it; before that each copy improved only itself by +1/+1 per fire (2026-09-23 design).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/conductorCombat.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-SET2-BAL-1024-01',
@@ -1729,7 +1806,7 @@ export const TRIGGERS_RULES: GameRule[] = [
       + '+2/+2) or get 4 plain Rubies (Gilded 8). Scrapper: T2 3/1 Kobold, Echo: your Rubies gain +1 Attack (Gilded +2), no '
       + 'Health, in the Shop and carried back from combat. Gem Carver: Tier 4, nothing else changes. Beev (T3 4/4): when a '
       + 'friendly Beast attacks (Beev included), give it and Beev +2/+1 (Gilded +4/+2), combat-only in combat (R-BUFF-PHASE-01), '
-      + 'permanent on a Shop Rally replay. Big Huggies (T4 5/2 Taunt): Echo gets 2 Staves of Guel (Gilded 4), in the Shop and '
+      + 'permanent on a Shop Rally replay. Big Huggies (T4 5/2 Taunt): Echo gets a Staff of Guel (Gilded 2; 2 and 4 before 2026-12-10, R-BALANCE-1210-01), in the Shop and '
       + 'from combat. Big Brain Billy (T2 2/2): +2/+2 per Shop spell cast (Gilded +4/+4).',
     domain: 'triggers',
     status: 'approved',
@@ -1738,7 +1815,455 @@ export const TRIGGERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts k_tunnelcharger / k_veinbreaker / k_faultline / k_gemheart; packages/content/src/cards/set2/beasts.ts b2_beev; packages/content/src/cards/set2/demons.ts dm_velvet; packages/content/src/cards/set2/dwarves.ts dw_bigbrainbilly' },
     ],
     contentIds: ['k_tunnelcharger', 'k_veinbreaker', 'k_faultline', 'k_gemheart', 'b2_beev', 'dm_velvet', 'dw_bigbrainbilly'],
-    currentBehaviour: 'Conforms from 2026-10-24. Before: Rik 2 random Rubies; Cave Cutter +2/+1; Scrapper T3 5/1 +1/+1; Gem Carver T3; Beev +2/+2; Big Huggies 2 Picnics; Billy +1/+1.',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-05 and R-CARDNOTES-1129-06: Scrapper is Tier 3, 5/1, +2 Attack, and the second option of Cave Cutter is 2 Special Rubies. Conforms from 2026-10-24. Before: Rik 2 random Rubies; Cave Cutter +2/+1; Scrapper T3 5/1 +1/+1; Gem Carver T3; Beev +2/+2; Big Huggies 2 Picnics; Billy +1/+1.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2Balance1024.test.ts'], lastVerifiedAt: '2026-10-24' },
+  },
+  {
+    id: 'R-SPELLCAST-WATCHER-BEAT-01',
+    title: 'A minion that reacts to a spell cast gets its OWN beat, after the cast, and the beat shows exactly what it gained',
+    statement:
+      'When a spell is cast in the Shop (from hand, by a minion, by a rune, or a Ruby that counts as a spell), every '
+      + 'minion that reacts to it ("When you cast a Shop spell ...": Big Brain Billy, Spellkeeper, Goldilox in hand, the '
+      + 'Rubies-count watchers) resolves on its own beat after the beat of the cast, with itself as the source. The stats that '
+      + 'beat shows are exactly what the reaction did, and the beat of the cast shows exactly what the spell did, even when both '
+      + 'touch the same minion (Ruby Transfer stealing the Rubies on Billy while Billy gains +2/+2). A reaction that does nothing '
+      + 'shows no beat. Inside a larger beat (an End of Turn cast) the reaction is its own nested beat and nothing is shown '
+      + 'twice. Gameplay is unchanged: this is presentation only.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-14 (Big Brain Billy x Ruby Transfer beat over-claim)', quote: 'fix the emission at its source (no card-id special case), add a focused regression test, append an oracle rule' },
+      { kind: 'docbot-scan', ref: 'packages/sim/src/docbot/beatConservation.test.ts builder policy, seed 22 step 80 with Cindy in the hero roster', quote: 'dw_bigbrainbilly (b45): beats claim -2/-2 but the action changed it by +0/+0 — OVER-claimed' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireSpellCastWatcher (used by noteSpellCast, countRubyAsShopSpell, fireSpellCastWatchersForRuby); identity factory:<do>:spellCast from packages/core/src/presentation/policies.ts' },
+    ],
+    contentIds: ['dw_bigbrainbilly', 'rubytransfer'],
+    currentBehaviour: 'Conforms from 2026-11-14. Before it every spellCast watcher dispatched bare after the cast scope closed: its gain had no beat (it snapped in at commit), and when the cast also moved the same body the batch claimed only the half the cast did.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellCastWatcherBeat.test.ts', 'packages/sim/src/docbot/beatConservation.test.ts'], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: 'R-CINDERCHEF-01',
+    title: 'Cinderchef gains +1/+1 on each Rally and repeats it for each Shop spell cast this turn; combat Shop casts count the moment they resolve',
+    statement:
+      'Cinderchef: "Rally: gain +1/+1. Repeat for each Shop spell cast this turn." Gilded: +2/+2, repeated the same way. Each '
+      + 'repeat is its own grant (R-REPEAT-01), so a Rally lands 1 + N times for N Shop spells. "Shop spell" is '
+      + 'R-SHOPSPELL-01 (the Shop-spell pool of the set, Ales included, plus Tower Shield and Clue; a Ruby, a Gift, and a token spell never '
+      + 'count, a Spellstone Ruby included). With no Shop spell cast this turn a Rally gains once. Each side counts its '
+      + 'own: the Shop tally (`shopSpellsThisTurn`, reset each turn) seeds combat, and every Shop spell that '
+      + 'resolves mid-fight raises it at once (real time by default), so the next Rally is bigger. A Shop Rally (a re-fire '
+      + 'path) is permanent; a combat Rally gain is combat-only. Snapshot-captured, so a served Cinderchef reads the count '
+      + 'of its owner. Its live text folds how many times the next Rally lands, (×N), into the Repeat sentence on every surface '
+      + 'once a Shop spell is cast, ticking mid-fight on the `shopSpellTally` marker.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner card change 2026-11-15 (Cinderchef)', quote: 'Rally: Gain +1/+1 for each Shop spell cast this turn.' },
+      { kind: 'owner-chat', ref: 'Owner planner balance plan 2026-12-01 (Cinderchef note)', quote: 'Rally: gain +1/+1. Repeat for each shop spell cast this turn.' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallyBuffSelf (repeatPerShopSpell); packages/core/src/combat/simulate.ts spellResolved (shopSpellsLive + shopSpellTally); packages/sim/src/recruit.ts noteSpellCast (shopSpellsThisTurn); packages/ui/src/cardText.ts shopSpellRallyText' },
+    ],
+    cardText: '**Rally:** gain **+1/+1**. Repeat for each **Shop spell** cast this turn.',
+    contentIds: ['d2_cinderchef'],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). From 2026-11-15 to 2026-12-01 it gained +1/+1 for each Shop spell (nothing with none cast); before that a flat +1/+1 per Rally.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cinderchefEarthbreaker1115.test.ts', 'packages/ui/src/cinderchefText.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-SHOUT-NOTARGET-01',
+    title: 'A Shout minion played with nothing to aim at still triggers its Shout, once per fire',
+    statement:
+      'Playing a minion with a Shout always TRIGGERS that Shout, whether or not its body does anything. An aimed Shout with '
+      + 'no legal target (Baby Gastrid with no other Dwarf, Appetite Agent with no other Demon, Humphry, Brood Whelp, '
+      + 'Twilight Emissary, Graverobber, Gravetwin, Auric Runemaster, Cage Breaker, Roomworks with no End of Turn minion) '
+      + 'opens no prompt and its body does nothing (R-TARGET-03: never its own body), but every Shout watcher and counter '
+      + 'hears it exactly like any other played Shout: the shop Shout fold (Drakko, the Choir family, the per-turn charges, '
+      + 'the Shout tally, quests and rune meters) and one `battlecryTriggered` per fire (Karwind, Bane, Ember Whelp, '
+      + 'Grimoire, the Shout runes, the Ancients). Untargeted Shouts whose body no-ops (an empty Shop, a failed condition) '
+      + 'already counted this way. Gilding doubles the magnitude, not the trigger count. A Shout re-fired in combat already '
+      + 'counted with no target. CANCELLING an aim (R-TARGET-CANCEL-01) is not a play: the card returns to hand and '
+      + 'nothing triggers. A turn that ends on an open aim resolves it on a random legal pick (R-TARGET-07), and with no '
+      + 'pick left it still triggers.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report 2026-11-19 (Karwind + Baby Gastrid / Appetite Agent)', quote: 'these should still trigger as if a shout was played even if their effect isnt triggered' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts playCard + hasShoutAimTarget + fireShoutWithoutTarget; packages/sim/src/reducer.ts opensBattlecryAim, resolveStrandedAim' },
+    ],
+    contentIds: ['dw_dorrin', 'dm_agent', 'karwind'],
+    currentBehaviour: 'Conforms from 2026-11-19. Before, `playCard` returned early for every aimed Shout, and with no legal target the reducer never opened the aim, so the Shout fired nothing: no Karwind, no tally, no counter.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shoutNoTarget1119.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-ECHO-WATCHER-01',
+    title: 'A friend-death watcher is not an Echo: "trigger an Echo" effects never pick, fire, count or copy it',
+    statement:
+      'An Echo is an effect that fires when ITS OWN minion dies. A minion that reacts to ANOTHER friendly minion dying '
+      + '(Ashen Heir, Echo Mimic) rides the same death trigger but is not an Echo and prints no "Echo:". Every Echo consumer '
+      + 'reads ONE shared predicate (`isEchoEffect`, `packages/core/src/effects/echo.ts`), in combat, the Shop and End of '
+      + 'Turn alike: Echohorn, Hawkus, Spots, Rune of the Herald, Empty Graves, Bone Throne, Echoing Coop and the other '
+      + '"trigger your Echo" effects skip a watcher and take the next real Echo (none means nothing happens); a watcher '
+      + 'dying is not an Echo trigger (no Echo tally, no "an Echo fired" rune); Echo Mimic, Gravetwin and Grave Body copy '
+      + 'only real Echoes; "without the Echo" strips only real Echoes. When a body carries both (an Echo Mimic that gained '
+      + 'an Echo, any graft), a triggered Echo fires only the Echo effects. The wide reading stands: any own-death effect '
+      + 'is an Echo, not only `deathrattle*` ids (Moss Colossus, Runesnout, Anvilshade, Brunni, Spencer, Antsy).',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report 2026-11-20 (Echohorn + Brood Matron)', quote: 'an echohorn just triggered a brood matron - that shouldnt happen since it is not an echo' },
+      { kind: 'code', ref: 'packages/core/src/effects/echo.ts isEchoEffect + DEATH_WATCHER_FACTORIES; read by factories.ts hasEcho/triggerEcho, simulate.ts, recruit.ts hasEcho/fireRecruitDeathrattles/fireOnFriendDeath' },
+    ],
+    contentIds: ['b2_echohorn', 'ashen_heir', 'n2_echomimic', 'brood'],
+    currentBehaviour: 'Conforms from 2026-11-20. Before, every `onDeath` effect counted as an Echo, so Echohorn spent its trigger on a left-most Brood Matron (whose watcher then did nothing) instead of the real Echo to its right. Brood Matron was reworked the same day to an Avenge card and has no watcher left.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/echoExcludesDeathWatchers.test.ts'], lastVerifiedAt: '2026-11-20' },
+  },
+  {
+    id: 'R-REFLEKTION-01',
+    title: 'Reflektion: a Ruby cast on it bounces once to a random other friendly minion, and never chains',
+    statement:
+      'Every Ruby CAST on Reflektion, from any source, in the Shop or in a fight, on either side, bounces once: its stats, and only its stats '
+      + '(R-RUBY-01: never a special Ruby\'s effect), land on one random OTHER friendly minion. The bounced Ruby is a Ruby buff and not a cast: no "when a Ruby is cast on" effect, '
+      + 'another Reflektion included, hears it, and neither does Lorekeeping, Rosey or any other cast counter. A Ruby that reached Reflektion as a '
+      + 'bounce does not bounce on. In a fight the bounce is permanent exactly when the Ruby was. Gilded bounces twice, each to a random other '
+      + 'friendly minion. Alone on the board it does nothing.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25 (Reflektion)', quote: 'Reflektion - T3 3/5 - When a Ruby is cast on this, it bounces once. this cannot chain. the bounced ruby does not count as casting a ruby on another minion, it\x27s a bounced ruby buff but won\x27t trigger cast-on effects.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts (k_reflektion); packages/core/src/effects/arena.ts rubyPlayedBounce (hops, goldenHops)' },
+    ],
+    cardText: 'When a **Ruby** is cast on this, it bounces **once**.',
+    contentIds: ['k_reflektion'],
+    currentBehaviour: 'Conforms, built 2026-11-25 (feat/reflektion). The Gilded line is a judgement call, flagged to the owner. Since 2026-12-02 the bounce carries no Ward (R-RUBY-01).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/reflektion.test.ts'], lastVerifiedAt: '2026-11-25' },
+  },
+  {
+    id: 'R-CONDUIT-01',
+    title: 'Candle Conduit: every Ruby you get casts a Ruby on 2 random other friendly Kobolds, live in both phases',
+    statement:
+      'Candle Conduit (Set 2, Tier 6, 8/7): each Ruby that reaches your hand, plain or Special, from any source, makes each of your Conduits cast a '
+      + 'plain Ruby on each of 2 random different OTHER friendly Kobolds, All-types minions included (Gilded: 2 Rubies on each). Each Ruby is a real cast: its target and every cast watcher hear '
+      + 'it. In a fight it casts at that moment, on a living minion, for the fight only (an Engraved minion or a permanent-Ruby rune keeps it), '
+      + 'and nothing is cast again when the Rubies are minted after the fight. A Ruby gotten because a Conduit cast one never makes a Conduit '
+      + 'cast again, so it cannot loop. With no other Kobold on the board it does nothing.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25', quote: 'add candle conduit to set 2 and wire its new art.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25', quote: "change candle conduit's text to random friendly kobold instead of random friendly minion" },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25 (wording only)', quote: `make candle conduit's text say "another friendly kobold" so it is clear it doesnt buff itself` },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/kobolds.ts (k_candleconduit); packages/sim/src/recruit.ts candleConduitCast / withGemSagesHeld; packages/core/src/effects/factories.ts rubyGainedCast' },
+    ],
+    cardText: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    contentIds: ['k_candleconduit'],
+    currentBehaviour: 'Conforms as of 2026-12-01 (owner planner balance plan: 8/7, two Kobolds, Gilded two Rubies on each). Built 2026-11-25 as 7/7 on one Kobold (Gilded: one Ruby on two different Kobolds).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/candleConduit.test.ts', 'packages/sim/src/rubies.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  // ── The owner's card notes of 2026-11-29: thirteen existing cards changed in place, for every set ──
+  {
+    id: "R-CARDNOTES-1129-01",
+    title: "Vicious gives a summoned Beast +3/+4 and improves by +3/+4",
+    statement: "Vicious (Tier 6 Beast, 7/5): \"When you summon a Beast, give it +3/+4 and permanently improve this.\" It was +5/+5. Each improve adds the base grant again, so the grant runs +3/+4, +6/+8, +9/+12. Gilded doubles both numbers. Everything else about it (the improve is permanent, a Risen copy starts over) is R-FLORIDA-01.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "b2_florida", quote: "When you summon a **Beast**, give it **+3/+4** and permanently improve this." },
+      { kind: "code", ref: "packages/content/src/cards/set2/beasts.ts b2_florida (improve, improveHealth)" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["b2_florida"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/floRidaPermanent1008.test.ts", "packages/ui/src/floRidaPermanentText.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-02",
+    title: "Tort has Ward, and its Avenge is 5",
+    statement: "Tort (Tier 5 Beast, 2/9): \"Ward. Avenge (5): give another Beast Execute.\" It gains Ward, and the Avenge was 4. Gilded gives 2 other Beasts Execute. Which Beast it picks is R-EXECUTE-02.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "b2_tort", quote: "**Ward.** **Avenge (5):** give another **Beast** **Execute**." },
+      { kind: "code", ref: "packages/content/src/cards/set2/beasts.ts b2_tort" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["b2_tort"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/beastDragonBatch0924.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-BALANCE-1215-03",
+    title: "Owner balance list 3 of 2026-12-15: eleven card changes",
+    statement: "Fine Dining is Tier 1. Small Print is Tier 2 and its Quest is Consume 3 minions. Beastmaster is Tier 5. Derenor: \"When you play 5 minions, get a random Beast.\" Only minions you play count, never a spell or a Ruby; buying no longer counts; the count is kept on the body, crosses turns and repeats; Derenor's own play never counts for it; Gilded gets 2. Gilligan: \"Quest: activate an Equipment. Reward: get a Tune-Up.\" It pays once; Gilded gets 2 Tune-Ups. White Belt Walter is Tier 6. Moshmellows is Tier 3. Stopwatch gives its random minion at End of Turn, not Start of Turn. Fatecarver gives +7/+7 (Gilded +14/+14). Broodfire gives your other Dragons +2/+2 (Gilded +4/+4). Grim is Tier 4 and gives +6/+5 (Gilded +12/+10), still plus Spell Power on each stat. Stats not named are unchanged.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15", quote: "derenor -> play 5 instead of buy 5 cards * gilligan -> Quest: activate an equipment. Reward: Get a Tune up. * stopwatch -> end of turn instead of start of turn * grim -> t4 and buff to +6/+5" },
+      { kind: "code", ref: "packages/content/src/cards (set1/beasts grim, set2/beasts b2_derenor, set2/dragons d2_broodfire, set2/neutral n2_fatecarver, set5/demons, set5/beasts, set5/neutral); packages/sim/src/recruit.ts applyCardsPlayed (minionsOnly)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Builder readings the owner has not confirmed: Derenor counts minions only (as it did for buys), not every card played; a Gilded Gilligan gets 2 Tune-Ups; Broodfire's +2/+2 is a cut from +3/+3; Grim's Gilded form is +12/+10. Shared cards (Grim, Derenor, Broodfire, Fatecarver) change in every set that sells them. A Derenor on a saved board loses its old buy count.",
+    contentIds: ["dm_finedining", "dm_smallprint", "b2_beastmaster", "b2_derenor", "n2_gilligan", "n2_whitebeltwalter", "dm_moshmellows", "n2_stopwatch_done", "n2_fatecarver", "d2_broodfire", "grim"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/derenor.test.ts", "packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/balance1211.test.ts", "packages/sim/src/beastCombatOnly0928.test.ts", "packages/sim/src/dragonBatch1010.test.ts", "packages/content/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-CARDNOTES-1129-03",
+    title: "Derenor pays every 5 minions bought",
+    statement: "Derenor (Tier 6 Beast, 9/9): \"When you buy 5 minions, get a random Beast.\" It was 4 minions. Gilded gets 2. Everything else is R-DERENOR-01.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "b2_derenor", quote: "When you buy **5 minions**, get a random **Beast**." },
+      { kind: "code", ref: "packages/content/src/cards/set2/beasts.ts b2_derenor" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["b2_derenor"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/derenor.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-04",
+    title: "Pickles is Tier 3 and a 3/4",
+    statement: "Pickles (Kobold) is Tier 3 and a 3/4. It was Tier 2 and a 3/3. One shared card in The Outskirts, The Underbelly and Cascades.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "code", ref: "packages/content/src/cards/set3/kobolds.ts k3_splitpick" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["k3_splitpick"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/koboldDwarfBatch.test.ts", "packages/sim/src/koboldCelestialDwarf0924.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-05",
+    title: "Scrapper is Tier 3 and a 5/1, and its Echo gives your Rubies +2 Attack",
+    statement: "Scrapper (Kobold) is Tier 3 and a 5/1: \"Echo: Your Rubies gain +2 Attack.\" It was Tier 2, a 3/1, and +1 Attack. Gilded +4 Attack.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "k_faultline", quote: "**Echo:** Your Rubies gain **+2 Attack**." },
+      { kind: "code", ref: "packages/content/src/cards/set2/kobolds.ts k_faultline" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["k_faultline"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/set2Balance1024.test.ts", "packages/sim/src/koboldBalance1010.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-06",
+    title: "Cave Cutter: the second option is 2 Special Rubies",
+    statement: "Cave Cutter (Tier 4 Kobold, 5/3): \"Choose One: give your Rubies +1/+1, or get 2 Special Rubies.\" The second option was 4 plain Rubies. Each Special Ruby is drawn separately on the seeded run cursor and is never the plain Ruby. Gilded gets 4.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "k_veinbreaker", quote: "**Choose One:** give your Rubies **+1/+1**, or get **2 Special Rubies**." },
+      { kind: "code", ref: "packages/content/src/cards/set2/kobolds.ts k_veinbreaker (getRandomRubies)" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["k_veinbreaker"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/set2Balance1024.test.ts", "packages/sim/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-07",
+    title: "Dawnclaw triggers both adjacent Shouts; Gilded triggers each twice",
+    statement: "Dawnclaw (Tier 4 Beast, 5/3, Taunt): \"Echo: trigger adjacent minions' Shouts.\" Both neighbours, with no random pick; it was one neighbour. Gilded triggers each twice. The Dawnclaw rune's Start of Combat Echo is the card's own Echo, so it does the same.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "b2_dawnclaw", quote: "**Taunt. Echo:** trigger adjacent minions' **Shouts**." },
+      { kind: "code", ref: "packages/content/src/cards/set2/beasts.ts b2_dawnclaw; packages/core/src/combat/simulate.ts (runeDawnclaw fires the card's own Echo params)" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["b2_dawnclaw"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/balanceBatch1010.test.ts", "packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/set2Beasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-RUNE-DAWNCLAW-MULT-01",
+    title: "The Dawnclaw rune's Start of Combat Echo counts Uron, Sylus and each rune copy",
+    statement: "The Dawnclaw rune (\"Your Dawnclaws also trigger their Echo at Start of Combat\") is a Start of Combat trigger and an Echo. Uron repeats the trigger (gilded Uron twice), each copy of the rune repeats it, and every trigger is a full Echo that Sylus and Elderhorn fire extra times. Uron and Sylus multiply: one Uron and one Sylus give two triggers of a doubled Echo, four Echoes in all. Twilight still does not repeat it (a rune whose text does not begin Start of Combat).",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-05 (owner board screenshot)", quote: "i dont think the dawnclaw rune is triggering enough times w/ my uron and sylus multipliers" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (runRuneStartOfCombat, runeDawnclaw block)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-05 (fix/dawnclaw-rune-multipliers). Before, the rune fired each Dawnclaw's Echo exactly once: no Uron, no Sylus, no extra rune copies.",
+    contentIds: ["rune_dawnclaw", "b2_dawnclaw", "uron", "sylus"],
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/dawnclawRuneMultipliers.test.ts"], lastVerifiedAt: "2026-12-05" },
+  },
+  {
+    id: "R-CARDNOTES-1129-08",
+    title: "Cavern Fiend Consumes a random Shop minion",
+    statement: "Cavern Fiend (Tier 6 Kobold, 6/6): \"When you cast 3 spells, Consume a random minion in the Shop.\" It was the highest-Health minion. The pick is a seeded draw on the run cursor. Gilded Consumes 2, each drawn separately.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "k_gemgorge", quote: "When you cast **3 spells**, Consume a random minion in the Shop." },
+      { kind: "code", ref: "packages/content/src/cards/set3/kobolds.ts k_gemgorge" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is not in The Outskirts: it is sold in The Underbelly and Cascades, neither of them live. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["k_gemgorge"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/koboldBalance1010.test.ts", "packages/sim/src/set3KoboldPool1022.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-09",
+    title: "Matriarch gives +4 Health per spell",
+    statement: "Matriarch (Tier 6 Dragon, 4/12): \"When you cast a spell, give your minions +4 Health.\" It was +3. Gilded +8. Which spells count and where is R-SPELL-MATRIARCH-01.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "d3_matriarch", quote: "When you cast a spell, give your minions **+4 Health**." },
+      { kind: "code", ref: "packages/content/src/cards/set3/dragons.ts d3_matriarch" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is not in The Outskirts: it is sold in The Underbelly and Cascades, neither of them live. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["d3_matriarch"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/set3Dragons1015.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-10",
+    title: "Pourman is Tier 3",
+    statement: "Pourman (Dwarf, 2/4) is Tier 3. It was Tier 2.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "code", ref: "packages/content/src/cards/set3/dwarves.ts dw3_pourman" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is not in The Outskirts: it is sold in The Underbelly and Cascades, neither of them live. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["dw3_pourman"],
+    enforcement: { kind: "scenario", refs: ["packages/content/src/setsUnchangedFromMain.test.ts", "packages/content/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-11",
+    title: "Valyou is Tier 6",
+    statement: "Valyou (Dwarf, 6/9) is Tier 6. It was Tier 5.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "code", ref: "packages/content/src/cards/set3/dwarves.ts dw3_valyou" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is not in The Outskirts: it is sold in The Underbelly and Cascades, neither of them live. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["dw3_valyou"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/set3SellDwarves1021.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-12",
+    title: "Grim's Echo improves with Spell Power",
+    statement: "Grim (Tier 5 Beast, 7/1): \"Echo: Give all Friendly and summoned Beasts +8/+8. Improves with Spell Power.\" When the Echo fires, each stat is 8 plus the Spell Power of the side Grim is on, and Gilded doubles that total. An enemy Grim reads the enemy side's Spell Power (R-SYMMETRY-01). The card prints the number it will give right now, in the Shop and in a fight.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "grim", quote: "**Echo:** Give all Friendly and summoned Beasts **+8/+8**. Improves with **Spell Power**." },
+      { kind: "code", ref: "packages/content/src/cards/set1/beasts.ts grim (spellPower: true); packages/core/src/effects/arena.ts deathrattleBuffTribe; packages/ui/src/cardText.ts spellPowerEchoText" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["grim"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRoster.test.ts", "packages/ui/src/grimSpellPowerText.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-CARDNOTES-1129-13",
+    title: "Runic Beetle: Rise and +2/+1, or give a Beast \"Echo: summon a T-Rex Baby with Taunt\"",
+    statement: "Runic Beetle (Tier 3 Beast, 3/1): \"Choose One: give a friendly Beast Rise and +2/+1, or Echo: summon a T-Rex Baby with Taunt.\" The first option was +1/+1; the second replaces Flurry and +3 Attack. The Echo is added to the chosen Beast for good when given in the Shop, and for that fight when the Shout fires again in a fight. It gives no stats and no keyword. Two Beetles on one Beast are two Echoes. Gilded: Rise and +4/+2, or the Echo summons a Gilded T-Rex Baby; what the Echo summons is fixed when it is given.",
+    domain: "triggers",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "The changes for minions in the cascades and outskirts should take the changes made here. Like tort should go to ward avenge 5 etc." },
+      { kind: "card-text", ref: "beetle", quote: "**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Flurry** and **+3 Attack**." },
+      { kind: "code", ref: "packages/content/src/cards/set1/beasts.ts beetle; packages/core/src/effects/arena.ts battlecryGrantSummonEcho" },
+    ],
+    currentBehaviour: "SUPERSEDED IN PART 2026-12-11 (R-BALANCE-1211-02): the second option is Flurry and +3 Attack again (Gilded +6), so no shipped card grafts the Echo; the grafted-Echo behaviour described here is still the engine rule and is tested through a probe card. The first option (Rise and +2/+1) stands. Before that: conforms from 2026-11-29. One shared card in every set that sells it. It is sold in The Outskirts (the live set), so players meet the change. The exact numbers are the owner's card notes of 2026-11-29, as built; the allow-list in setsUnchangedFromMain.test.ts names it as one of exactly thirteen changed cards.",
+    contentIds: ["beetle"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRoster.test.ts", "packages/sim/src/chooseOneFlow.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: 'R-BACKDRAFT-01',
+    title: 'Backdraft (Tier 3, 3/4): when another friendly Demon dies in combat it deals 3 damage to a random enemy minion (Gilded: 2 different enemies)',
+    statement:
+      'Backdraft reads "When a friendly Demon dies, deal 3 damage to a random enemy." (Gilded: "to 2 random enemies"). '
+      + 'Each time ANOTHER Demon on its side dies while Backdraft still stands, Backdraft deals 3 damage to one random '
+      + 'living enemy minion. A Gilded Backdraft hits 2 different enemies, or the one that is left. Backdraft is the '
+      + 'dealer, so it is its damage (kill credit, Pummel and Leech read it). A non-Demon dying does nothing, Backdraft '
+      + 'does not answer its own death, and All-types and added Demon types count as Demons. Each Backdraft answers each '
+      + 'death. It works the same on both combat sides. It does nothing in the Shop: a Demon destroyed there has no '
+      + 'enemy to hit. Presentation: after the death, each shot is its own beat and throws the Fel Spikes spike from '
+      + 'Backdraft at every enemy it hits; the damage lands as the spike connects. A Gilded Backdraft throws both together.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Cascades balance notes)', quote: 'backdraft -> change to: T3 - when a friendly demon dies, deal 3 damage to a random enemy.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (asked: body and Gilded value)', quote: '3/4, Gilded twice' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-15', quote: 'backdraft needs the fel spikes effect added to him' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts onTribeDeathDamageRandomEnemy; packages/sim/src/docbot/phaseRegistry.ts (recruit: no-surface); packages/content/src/cards/set5/demons.ts dm_backdraft' },
+    ],
+    contentIds: ['dm_backdraft'],
+    currentBehaviour: 'Conforms from 2026-12-10 (Cascades is not live). Before (rework 2026-11-30) Backdraft was a Tier 6 5/8 that gave any friendly minion +4/+4 permanently on each landed hit (onFriendlyDamagedBuffVictim, kept in the engine unused). Builder readings the owner has not confirmed: it never answers its own death; the target is an enemy minion, never the enemy hero.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/cascadesDemonsDragons.test.ts', 'packages/ui/src/choreo/channels/runeHits.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-VOSS-ARMED-01',
+    title: 'End of Turn cadence minions fire only while armed: placed empty, armed the turn before, fire, then disarm',
+    statement:
+      'An End of Turn cadence minion (Bellringer Voss, Frontdrake, Money Maker, Stonehorn Archivist) is not armed on the turn '
+      + 'it is played. It arms at the End of Turn before its firing turn (for an every-2 minion, its first End of Turn; for '
+      + 'Frontdrake, every 3, its second). While armed, its End of Turn fires (Chronos repeats included), then it disarms. An '
+      + 'End of Turn fired in combat (an Echo re-fire, Roomworks) or replayed in the Shop fires only while it is armed and never '
+      + 'arms or disarms it, so the fight after the turn it arms can fire and the fight after the turn it fires cannot. Gilded '
+      + 'follows the same rule. The state is read off the minion\'s End of Turn count, which recorded boards and replays carry, '
+      + 'through one rule (core\'s `eotArmed`, the Shop\'s `eotArmedFire`). Its card shows a diamond, grey or gold and '
+      + 'pulsing, in the Shop and in combat, and its text says Armed now or Not armed now.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'A) Nothing. He only copies while armed.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'Frontdrake, Money Maker and Stonehorn Archivist follow Voss\'s ARMED rule.' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts eotArmed + eotCadenceDue; packages/sim/src/recruit.ts eotArmedFire; packages/ui/src/cardText.ts' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-03 (feat/countdown-pips). Before, a combat re-fire paid in the fight right after the turn the minion fired in the Shop, and never in the fight after the turn it armed.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/vossArmed.test.ts', 'packages/sim/src/combatEndOfTurn.test.ts', 'packages/ui/src/turnPipsBadges.test.tsx', 'packages/ui/src/cardText.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-GAIN-CARD-EOT-01',
+    title: 'A card an End of Turn effect adds to your hand fires "card added to hand" reactions in that same step',
+    statement:
+      'When an End of Turn effect puts a card in your hand (Steward of Spells copying your last spell), every "when a '
+      + 'card is added to your hand" reaction (Gangplank, Rune of Heavy Payroll) fires right then, inside that End of '
+      + 'Turn step and under its beat, before the fight is built. The buff is on the board for that fight. It never '
+      + 'waits for the end of the action, where it would land after the fight had started and play with no beat. An '
+      + 'effect that adds a card to hand fires the reaction itself and stamps the arrival, so the end-of-action hand '
+      + 'check does not fire it a second time.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts spellCopyRecent (fireOnGainCard + gainCardFiredUids); packages/sim/src/reducer.ts the hand uid diff' },
+      { kind: 'test', ref: 'packages/sim/src/docbot/beatConservation.test.ts', quote: 'dw_youngthane (b80): changed by +2/+2 with NO beat claiming it' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-15 (feat/balance-1215-neutrals). Before, Steward of Spells pushed its copy straight into the hand; Gangplank then fired from the end-of-action hand check, after the fight was built, with no beat. Found by the beat conservation sweep when a tier change moved its random path.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/gainCardEndOfTurn.test.ts', 'packages/sim/src/docbot/beatConservation.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-FX-CONSUME-SHARDS-01',
+    title: 'A Consume shatters the meal and streams it into the eater, and the stats go up as the last of it lands',
+    statement:
+      'Every Consume, whatever is eaten (a Shop minion or a Fodder), whoever eats it and whenever it happens (mid-Shop or at '
+      + 'End of Turn), plays the same effect. The eater casts it from where it stands: it gathers a ball of energy, rears back '
+      + 'and lurches forward, and as the energy goes off the meal shatters. The shards crumble quickly into mist, the mist hangs '
+      + 'for a moment, then all of it is drawn into the eater. The Attack and Health gain shows as the last of it lands (710 ms), '
+      + 'never before. The meal stays visible in its slot until it shatters, and the Shop row closes, or a refill arrives, only '
+      + 'once the mist has left the slot (620 ms). An eater with several meals at one moment takes one hit for all of them; '
+      + 'several eaters at one moment play together with one sound. A second Consume never cuts the first one short. At End of '
+      + 'Turn each bite lands before the next beat starts. Demons play it in purple; the Starform eating a Shop minion plays it '
+      + 'in starlight blue. The sound is the approved mix of eight existing clips, unchanged.',
+    domain: 'triggers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (the Consume effect page: Shard Stream, Energy core)', quote: 'Build it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (which build up)', quote: 'lets do energy core' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (the sound)', quote: 'i want the sound from the artifact exactly as is!' },
+      { kind: 'code', ref: 'packages/ui/src/shardStream/ (shardTiming.ts, shardDraw.ts, cardCut.ts, shardFx.ts); packages/ui/src/sfx.ts CONSUME_MIX; packages/ui/src/Recruit.tsx playFodderEat / holdFodderGains / heldConsume / eotEating; packages/ui/src/choreographer/compileTimeline.ts placeConsequences' },
+    ],
+    contentIds: ['dm_hydraskus', 'cupcakes'],
+    currentBehaviour: 'Conforms as of 2026-12-18. PARTIAL by choice: a minion that consumes or collapses the STARFORM itself keeps its own authored pull (`starform-pull`) and the old gulp, since no card shatters there. Phones and very large meals draw fewer sparks and less mist. With reduced motion the cards do not move; the pictures and the timing are the same.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/shardStream/shard.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
 ];

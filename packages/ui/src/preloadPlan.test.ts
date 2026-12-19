@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CARD_INDEX, poolFor, RUNE_INDEX, SETS, type SetId } from '@game/content';
+import { CARD_INDEX, poolFor, RUNE_INDEX, runeOfferedIn, SETS, type SetId } from '@game/content';
 import { createRun, poolOf } from '@game/sim';
 
 /**
@@ -24,9 +24,12 @@ beforeEach(() => { calls.length = 0; __resetPreloadPlan(); });
 describe('splitPublicArt', () => {
   const list = [
     'playingboard.webp', 'board.jpg', 'cursors/gauntlet_open.svg', 'frames/cardplate-beast.webp',
-    'frames/cardplate-mech.webp', 'frames/milestone-atk-1.webp', 'frames/milestone-atk-3.webp', 'frames/oval-beast-gilded.webp',
-    'frames/oval-beast.webp', 'frames/oval-mech.webp', 'frames/taunt-beast.webp', 'frames/taunt-shield.png',
-    'frames/tier-stars-1.webp', 'frames/title-logo.png', 'fx/burst-blue.png', 'homescreen.webp', 'medallions/echo.webp',
+    'frames/cardplate-mech.webp', 'frames/milestone-atk-1.webp', 'frames/milestone-atk-3.webp', 'frames/minion/gilded-beast.webp',
+    'frames/minion/outline.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/shadow-silver.webp',
+    'frames/minion/silver-beast-dragon.webp', 'frames/minion/silver-beast.webp', 'frames/minion/silver-mech.webp',
+    'frames/taunt/gilded-beast.webp', 'frames/taunt/outline.webp', 'frames/taunt/shadow-silver.webp', 'frames/taunt/silver-beast-dragon.webp',
+    'frames/taunt/silver-beast.webp', 'frames/taunt/silver-mech.webp',
+    'frames/tier/gilded-1.webp', 'frames/tier/silver-1.webp', 'frames/title-logo.png', 'fx/burst-blue.png', 'homescreen.webp', 'medallions/echo.webp',
   ];
   /** Drop the BASE_URL prefix ('/' under test, './' in the build). */
   const strip = (xs: string[]): string[] => xs.map((u) => u.replace(/^\.?\//, ''));
@@ -35,12 +38,17 @@ describe('splitPublicArt', () => {
     const { chrome, rest } = splitPublicArt(list);
     const c = strip(chrome);
     expect(c.indexOf('homescreen.webp')).toBeLessThan(c.indexOf('playingboard.webp'));
-    expect(c.indexOf('frames/title-logo.png')).toBeLessThan(c.indexOf('frames/oval-beast.webp'));
-    expect(c.indexOf('frames/oval-beast.webp')).toBeLessThan(c.indexOf('frames/cardplate-beast.webp'));
-    expect(c).toContain('frames/tier-stars-1.webp');
+    expect(c.indexOf('frames/title-logo.png')).toBeLessThan(c.indexOf('frames/minion/silver-beast.webp'));
+    expect(c.indexOf('frames/minion/silver-beast.webp')).toBeLessThan(c.indexOf('frames/cardplate-beast.webp'));
+    // the layered oval (2026-12-01): the silver ring, its inner shadow and the glow-rim outline are shop chrome
+    expect(c).toContain('frames/minion/shadow-silver.webp');
+    expect(c).toContain('frames/minion/outline.webp');
+    expect(c).toContain('frames/tier/silver-1.webp');
+    // the built Taunt shield (2026-12-01): the silver single-tribe looks, their shadow and outline are shop chrome
+    for (const f of ['frames/taunt/silver-beast.webp', 'frames/taunt/shadow-silver.webp', 'frames/taunt/outline.webp']) expect(c).toContain(f);
     expect(c.indexOf('medallions/echo.webp')).toBeLessThan(c.indexOf('frames/cardplate-beast.webp'));
     expect(c).toContain('frames/milestone-atk-1.webp');
-    for (const later of ['frames/oval-beast-gilded.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt-shield.png', 'board.jpg']) {
+    for (const later of ['frames/tier/gilded-1.webp', 'frames/minion/gilded-beast.webp', 'frames/minion/shadow-gilded.webp', 'frames/minion/silver-beast-dragon.webp', 'frames/milestone-atk-3.webp', 'fx/burst-blue.png', 'frames/taunt/gilded-beast.webp', 'frames/taunt/silver-beast-dragon.webp', 'board.jpg']) {
       expect(strip(rest), later).toContain(later);
       expect(c).not.toContain(later);
     }
@@ -48,10 +56,11 @@ describe('splitPublicArt', () => {
 
   it('a per-tribe frame for a tribe no live set uses is not chrome', () => {
     const { chrome, rest } = splitPublicArt(list, new Set(['beast', 'neutral']));
-    expect(chrome.some((u) => u.endsWith('frames/oval-mech.webp'))).toBe(false);
+    expect(chrome.some((u) => u.endsWith('frames/minion/silver-mech.webp'))).toBe(false);
     expect(chrome.some((u) => u.endsWith('frames/cardplate-mech.webp'))).toBe(false);
-    expect(rest.some((u) => u.endsWith('frames/oval-mech.webp'))).toBe(true);
-    expect(chrome.some((u) => u.endsWith('frames/oval-beast.webp'))).toBe(true);
+    expect(chrome.some((u) => u.endsWith('frames/taunt/silver-mech.webp'))).toBe(false);
+    expect(rest.some((u) => u.endsWith('frames/minion/silver-mech.webp'))).toBe(true);
+    expect(chrome.some((u) => u.endsWith('frames/minion/silver-beast.webp'))).toBe(true);
   });
 });
 
@@ -168,7 +177,8 @@ describe('preloadBootArt: the loading gate (owner 2026-09-30: "i think id rather
     const url = (id: string): string => ART_URL_GROUPS.rune[id]!;
     for (const [id, def] of Object.entries(RUNE_INDEX)) {
       if (!ART_URL_GROUPS.rune[id]) continue;
-      const live = !def.sets || def.sets.some((s) => gated.has(s as SetId));
+      // The forge's own set rule, never `def.sets` alone: a set may take or refuse a rune by id (Cascades does both).
+      const live = [...gated].some((s) => runeOfferedIn(def, s));
       expect(live ? rg.includes(url(id)) : other.includes(url(id)), id).toBe(true);
     }
   });

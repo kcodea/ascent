@@ -1,4 +1,5 @@
 import type { CombatEvent } from '@game/core';
+import { isQuestBeat } from './questBeats';
 
 /**
  * Presentation KIND of a moment (choreographer phase 2) — a coarser label than the raw event type, keyed to
@@ -15,12 +16,18 @@ export type MomentKind =
   | 'summon' | 'buffWave' | 'reborn' | 'ascend' | 'rally' | 'shout' | 'toHand' | 'handBuff' | 'maxGold' | 'improve'
   | 'keyword' | 'keywordLost' | 'hpGrant' | 'spellProgress' | 'reveal' | 'tribeAura'
   | 'questTrigger' | 'questComplete'
+  // QUEST (minion keyword): a minion's Quest completing, staged as its own beat by the replay order (questBeats.ts).
+  | 'minionQuestComplete'
+  // A minion summoned FROM THE HAND (Griff, the Spirits): its own beat with a reserved window (R-HANDSUMMON-BEAT-01).
+  | 'handSummon'
   | 'pummelTrigger'
   | 'bankedCast'
   // VERSUS DUOS (R-DUOS-TAGTEAM-01): a board falls, then the teammate's board flies in.
   | 'boardFallen' | 'tagIn'
   // DUOS (R-DUOS-FLYIN-01): after a won fight, the unfought teammate board flies into the empty slots.
-  | 'flyIn';
+  | 'flyIn'
+  // ROSSLER's Handsome: one fire restores every damaged friendly minion (one `heal` event per fire, its own beat).
+  | 'heal';
 
 export function momentKind(primary: CombatEvent): MomentKind {
   switch (primary.type) {
@@ -50,7 +57,10 @@ export function momentKind(primary: CombatEvent): MomentKind {
     // narration keeps every cue it had, under its own name; `scCast` now means what it says. Both map to the
     // `sc` pacing key, so holds are unchanged either way.
     case 'sc': return primary.cast ? 'scCast' : 'scNarrate';
-    case 'summon': return 'summon';
+    // A summon OUT OF THE HAND is its own beat (R-HANDSUMMON-BEAT-01): the hand card acknowledges, the light travels,
+    // the minion lands, and the clock holds the whole of it (`clock.ts`). One absorbed into a swing's wind-up
+    // (Seedling Spirit's Rally) never leads a moment, so it stays part of that swing.
+    case 'summon': return primary.fromHandUid ? 'handSummon' : 'summon';
     case 'buff': return 'buffWave';
     case 'reborn': return 'reborn';
     case 'ascend': return 'ascend';
@@ -68,6 +78,14 @@ export function momentKind(primary: CombatEvent): MomentKind {
     case 'hpGrant': return 'hpGrant';
     case 'spellProgress': return 'spellProgress'; // Archmagus Guel's on-board spell tally tick
     case 'teamSend': return 'spellProgress'; // DUOS real-time gift marker (R-DUOS-RUNES-02): silent, zero hold
+    case 'minionQuestProgress': return 'spellProgress'; // QUEST (minion keyword): the counter tick, silent, zero hold
+    // QUEST: the completion. In the raw log it is a silent rider; the replay order stages it as its own beat
+    // (`questBeats.ts`), and only that staged copy is the `minionQuestComplete` moment with real time.
+    case 'minionQuestComplete': return isQuestBeat(primary) ? 'minionQuestComplete' : 'spellProgress';
+    case 'bonusGold': return 'spellProgress'; // Gold banked for next turn (R-COMBAT-GOLD-EVENT-01): ticks the Gold forecast, silent, zero hold
+    case 'shopSpellTally': return 'spellProgress'; // Cinderchef's live Shop-spell count (2026-11-15): silent, zero hold
+    case 'runeMeter': return 'spellProgress'; // a combat-local rune meter (Returning Pack, 2026-12-03): silent, zero hold
+    case 'runeSequence': return 'spellProgress'; // Rune of Sequencing's live meter (2026-11-14): silent, zero hold
     case 'reveal': return 'reveal';
     case 'tribeAura': return 'tribeAura'; // a run-wide combat aura → the board aura-wash
     // Quest/rune beats had NO case of their own, so they fell through to the `damage` default below and were
@@ -97,6 +115,9 @@ export function momentKind(primary: CombatEvent): MomentKind {
     case 'tagIn': return 'tagIn';
     // DUOS: the winner's unfought teammate board flies into the empty slots (the same `.unit.tagin` entrance).
     case 'flyIn': return 'flyIn';
+    // ROSSLER's Handsome (owner 2026-12-03): the fire is its own beat, paced on its own `heal` key, and plays the
+    // bespoke restoration (`healFx`) on every body it healed.
+    case 'heal': return 'heal';
     // Defensive: any future event type falls back to a quiet damage-style moment instead of crashing the replay
     // (momentKind must NEVER return undefined — `getScore()[undefined]` is not iterable).
     default: return 'damage';

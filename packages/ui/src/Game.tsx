@@ -1,6 +1,22 @@
+import { warmHitClatter } from './hitClatter/playMoment';
+import { warmQuestFx } from './questFx/questFx';
+import { warmHandSummonFx } from './handSummonFx';
+import { warmFelFire } from './felFire/felFireFx';
+import { warmGrin } from './impGrin/grinFx';
+import { warmBreath } from './dragonBreath/breathFx';
+import { warmSeeds } from './growthSeeds/seedFx';
+import { warmStars } from './riftStars/starFx';
+import { warmEdge } from './soulEdge/edgeFx';
+import { warmMulticastDrop } from './multicast/dropFx';
+import { warmShardStream } from './shardStream/shardFx';
+import { warmRicochetFx } from './ricochetFx/ricochetFx';
 import './styles.css';
 // The shared tooltip look (owner 2026-10-02) + its DEV size dials. After styles.css so the skin owns the paint.
 import './uiTheme.css'; // the shared colour tokens (--ui-*) for tooltips + HUD pills
+import { keyCaptureActive, useKeyLabel } from './keybinds/keybinds';
+import { hoverSoundsOn } from './audio/hoverSounds';
+import { FpsCounter } from './FpsCounter';
+import { ReactiveCursor } from './reactiveCursor/ReactiveCursorDriver';
 import './tooltips.css';
 import './touchUi.css'; // THE TOUCH UI: every rule keyed off html[data-touch-ui] (touch devices only, R-TOUCH-UISCALE-01)
 import './phoneMenus.css'; // THE PHONE MENUS: each menu page laid out for a phone (html[data-touch-small][data-page-scale], R-PHONE-MENUS-03)
@@ -18,6 +34,8 @@ import { PERF_DOM_CONTAINERS } from './perfDomContainers';
 import { EndScreen } from './EndScreen';
 import { HeroSelect } from './HeroSelect';
 import { VersusHeroSelectPause } from './versus/VersusHud';
+import { DuosSignals } from './versus/duosSignals';
+import { VersusConnectionStatus } from './versus/VersusConnectionStatus';
 import { HeroSelectWatch } from './hero-select/HeroSelectWatch';
 import { HeroLaunchCurtain } from './hero-select/HeroLaunchCurtain';
 import { PoolWaitPanel } from './opponentPool/PoolWaitPanel';
@@ -35,16 +53,17 @@ import { CollectionScreen } from './progression/CollectionScreen';
 import { CratePreview } from './progression/crateFx/CratePreview';
 import { Career } from './Career';
 import { PerfScreen } from './PerfScreen';
-import { AvatarPicker } from './AvatarPicker';
+import { CosmeticsWindow } from './cosmetics/CosmeticsWindow';
 import { TutorialController } from './tutorial/TutorialController';
+import { CourseOutroHost } from './tutorial/CourseOutro';
 import { CrashLogReadout } from './CrashLogReadout';
-import { UpdateReadyNotice } from './UpdateReadyNotice';
 import { PerfLogReadout } from './PerfLogReadout';
 import { PHONE_BENCH_ON } from './perfLogFlag';
 // The on-device auto-bench (R-PHONE-BENCH-01): fetched only with ?phonebench=1.
 const PhoneBenchCard = lazy(() => import('./PhoneBenchCard'));
 import { installPerfLog } from './phonePerfLog';
 import { CRASH_REPORT_TABLE, scheduleCrashReportUpload } from './crashReport';
+import { setErrorReportTransport } from './errorReport';
 import { anonRestInsert, supabaseClient } from './remoteBoards';
 import { maybeStartLiveReplayFromUrl } from './liveReplay';
 import { PHONE_GPU } from './phoneDiag';
@@ -59,7 +78,7 @@ import compendiumBookArt from './compendium-book.png';
 import settingsArt from './settings-medallion.png';
 import { SettingsPage } from './EscMenu';
 import { PatchNotesPage } from './PatchNotesPage';
-import { GameMenu, handleEscape, openMenu } from './GameMenu';
+import { GameMenu, closeInGamePageState, handleEscape, openMenu } from './GameMenu';
 import { setFxScene, type FxScene } from './fx/fxBudget';
 import { installPerfBench } from './perfBench';
 import { LobbyChatPanel } from './lobbyChat/LobbyChatPanel';
@@ -67,6 +86,8 @@ import { ensureDefsReady } from './fx/playDef';
 import { installNoNativeTooltips } from './noNativeTooltips';
 import { BugReportModal } from './bug-report/BugReportModal';
 import { installBugReportHotkey } from './bug-report/bugReportHotkey';
+import { installCompendiumHotkey } from './compendiumHotkey';
+import { installShopHotkeys } from './shopHotkeys';
 import { PerfHud } from './PerfHud';
 import { phaseStartBetween } from './perfWarmup';
 import { uploadRun } from './perfCloud';
@@ -119,29 +140,41 @@ import { preloadRunArt } from './preloadPlan';
 import { audioContext, onStopAllAudio, sfx } from './sfx';
 import { cancelAnnouncer, setAnnouncerAudioContextProvider, setAnnouncerPackProvider, syncAnnouncer } from './announcer';
 import { equippedAnnouncerPack } from './progression/announcerPack';
-import { setMusicAudioContextProvider, syncMusic } from './music';
 import { syncPhoneSfxPrewarm } from './audio/phonePrewarm';
-import { anyPageOpen, PAGES_CLOSED, useGame, isPreRun, inGameScreen } from './store';
+import { anyPageOpen, useGame, isPreRun, inGameScreen } from './store';
 import { RankedGate } from './rankedGate/RankedGate';
 import { installStage, onStageChange, setStageInRun, setStageMenuZoom, stageFit, stageScale, stageViewport } from './stage';
 import { installTouchInput } from './touchInput';
+import { installPointedBoards } from './pointedBoard';
 import { installTouchUi, touchUi } from './touchUi';
+import { PhoneGameMenu } from './PhoneGameMenu';
 import { installTouchSlop } from './touchSlop';
 import { installTouchKeyboard } from './touchKeyboard';
 import { OwnSkins, RunSkins } from './skins/skins';
 import { CloudMovedModal } from './CloudMovedModal';
+import { GiftNotice } from './progression/GiftNotice';
+import { AetherGiftNotice } from './progression/AetherGiftNotice';
+import { PackShopIntro } from './progression/PackShopIntroPopup';
 import { installLivePublisher } from './live/livePublisher';
 import { installGameSession } from './session/gameSession';
+import { whenEntered } from './entered';
 import { LiveGames } from './live/LiveGames';
 import { LiveJoining, LiveWatchBar } from './live/LiveWatchBar';
+import { LiveTheater } from './live/LiveTheater';
+import { LivePopupHost } from './live/LivePopup';
 import { SpectatorEndNotice } from './live/SpectatorEndNotice';
 import { ChatBubbleLayer } from './lobbyChat/ChatBubbleLayer';
 import { InviteNotice } from './friends/InviteNotice';
 import { FriendsDock } from './friends/dock/FriendsDock';
+import { ReportPlayerHost } from './report/ReportPlayerDialog';
+import { BlockPlayerHost } from './block/BlockPlayerDialog';
+import { SuspendedNotice } from './moderation/SuspendedNotice';
+import { TermsNotice } from './legal/TermsNotice';
 import { FriendMenu } from './friends/FriendMenu';
 import { startFriendsPresence } from './friends/friendsStore';
 import { startDirectMessages } from './friends/dm/dmStore';
 import { DmToast } from './friends/dm/DmToast';
+import { AchievementToast } from './progression/AchievementToast';
 import { installFriendInvites } from './friends/friendsGo';
 // The tuned look (R-PRESENT-TUNED-01): every config module that applies its defaults at load, so a production build
 // applies them too now that the DEV menu, their old importer, is DEV-only (the medallion circle came back).
@@ -155,7 +188,8 @@ const PhGuard = PhPageGuard;
 /** Settings opens over a page: its Back returns to that page, as it was. */
 const SETTINGS_BACK = { label: 'Back', onClick: (): void => { if (!phBack()) useGame.getState().closeSettings(); } };
 /** A page opened in a game: Back returns to the in-game menu, the game exactly as it was. */
-const closeInGamePage = (): void => useGame.setState(PAGES_CLOSED);
+// Settings that Escape opened over a game closes straight back to the game (R-ESC-SETTINGS-01).
+const closeInGamePage = (): void => useGame.setState(closeInGamePageState());
 const IN_GAME_BACK = { label: 'Back', onClick: (): void => { if (!phBack()) closeInGamePage(); } };
 const PhSteadyNav = lazy(() => import('./partyHome/shell/PhSteadyNav'));
 const PhChrome = lazy(() => import('./partyHome/shell/PhPageChrome'));
@@ -182,11 +216,14 @@ function fxSceneOf(r: { discover?: unknown; phase?: string } | null | undefined)
  */
 const MENU_SFX_SEL = 'button, [role="button"], .disc-slot';
 const MENU_SFX_SKIP = '[data-nohoversfx], [data-quiet], .devmenu, .desk, .heropowerbtn, .frzwrap, .tvbwrap, .rfbwrap, '
-  + '.riftbtn, .etbwrap, .combatsummary, .combathud-skip, .combatspeed, .forge-reroll, '
+  + '.riftbtn, .etbwrap, .sumgem, .combathud-skip, .combatspeed, .forge-reroll, '
   // SELECTION IS SILENT on the menus (owner 2026-10-16: "remove the blip sound effect from clicking around in menus -
   // like clicking between games, or between opponents"): picking a game, a lobby seat, a tab, a hero filter, a trend
   // range, a Leaderboard row. Real actions (Play, a mode, Replay, confirms, crates) keep their sounds.
-  + '.gs-item, .gs-list, .lp-tile, .lp-back, .cv2-tab, .rg-chip, .cv2-seg-btn, .lb-seg-btn, .ct-seg button, .lb-trow-btn, .lb-podium, .colls-tab, .colls-chip';
+  // EXCEPT the game list and the lobby (owner 2026-11-06, R-SFX-GAMEROWS-01: Recent Games rows and lobby tiles "dont have
+  // the sound effects tied to them when hovering or clicking that all other ui elements do"): a game row (`.gs-item`), a
+  // lobby tile (`.lp-tile`) and the lobby's Back hover-tick and click-thock like any other button again.
+  + '.cv2-tab, .cv2-seg-btn, .lb-seg-btn, .ct-seg button, .lb-trow-btn, .lb-podium, .colls-tab, .colls-chip';
 
 export function Game() {
   const phase = useGame((s) => s.run.phase);
@@ -197,6 +234,7 @@ export function Game() {
   const bugScenarioLoaded = useGame((s) => s.bugScenario !== null);
   const showBook = useGame((s) => s.showBook);
   const toggleBook = useGame((s) => s.toggleBook);
+  const bookKey = useKeyLabel('compendium'); // the hover tip names the bound key (Settings > Keybindings)
   // Recruit stays mounted across phases (combat plays out in place), so its closures/refs live for the whole
   // run. Starting a NEW run (pickHero / newRun → a fresh seed+hero) must give it a clean slate — otherwise a
   // callback captured under the previous run lingers (e.g. Disco Dan's locked-hand check false-locking a
@@ -213,8 +251,15 @@ export function Game() {
   // swap render instead (screenSwap.ts). The StatusBar and the EmoteLayer stay on the LIVE key: they are small, the hero
   // panel is a different hero anyway, and remounting them keeps their per-run refs (`prevHp`) honest for free.
   const watchingMate = useSpectate((s) => s.teammate === true);
+  // THE WATCH SCREEN SWITCHING SEATS MID-FIGHT (R-SPECTATE-DUOS-SWITCH-01): the other seat's run (another hero) goes in
+  // the store, and a remount here replayed the whole fight entry (curtain, the 800 ms settle) from the opening boards
+  // before the resume seek. In a fight the key holds, as for the teammate view; the remount, if one is owed, comes at the
+  // shop, under the exit curtain.
+  const watchActive = useSpectate((s) => s.active);
+  const runInFight = useGame((s) => s.run.phase === 'combat');
+  const watchFight = watchActive && runInFight;
   const runKeyRef = useRef(liveRunKey);
-  runKeyRef.current = heldScreenKey(runKeyRef.current, liveRunKey, watchingMate);
+  runKeyRef.current = heldScreenKey(runKeyRef.current, liveRunKey, watchingMate || watchFight);
   const runKey = runKeyRef.current;
   // See `isPreRun`: the board must not render (or tick) until a run is actually entered.
   const preRun = useGame(isPreRun);
@@ -238,23 +283,57 @@ export function Game() {
   // here. (The workbench's own `import('./primitives')` is separate and stays DEV-gated.)
   useEffect(() => {
     void ensureDefsReady();
+    warmRicochetFx(); // RICOCHET (keyword): textures painted and uploaded, one scene built, before the first bounce
+    warmHandSummonFx(); // summon from hand: textures painted and uploaded, one scene built, before the first one plays
+    warmFelFire(); // Backdraft and Gasket: the fire's noise painted and its shader compiled before the first one plays
+    warmGrin(); // an Imp buff: the same fire in purple, ready before the first one plays
+    warmBreath(); // Dragonflame: the same fire in white gold
+    warmSeeds(); // Growth: the same surface in leaf green
+    warmStars(); // Waking Rift: the same surface, rift blue to gold
+    warmEdge(); // the Undead Aura: the same surface, soul teal
+    warmMulticastDrop(); // a spell cast again: its three textures painted and one stage built before the first one plays
+    warmShardStream(); // a Consume: its shaders linked, its stage built and its eight sounds decoded before the first one
+    warmHitClatter(); // a massive hit's thud
+    warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),
   // and the built-in Versus room invite. Nothing runs for a guest or without a backend.
-  useEffect(() => { installFriendInvites(); return startFriendsPresence(); }, []);
+  // Behind the desktop launcher, every presence-type start below waits for Enter Ascent (entered.ts): until then nobody
+  // sees this player online, in a game or watchable.
+  useEffect(() => whenEntered(() => { installFriendInvites(); return startFriendsPresence(); }), []);
   // DIRECT MESSAGES (R-DM-01): the friends hub socket while a signed-in account has the game open.
-  useEffect(() => startDirectMessages(), []);
+  useEffect(() => whenEntered(() => startDirectMessages()), []);
   // LIVE REPLAY (perf tool): `?livereplay=<game id>` plays a recorded game back through the real UI.
   useEffect(() => { maybeStartLiveReplayFromUrl(); }, []);
+  // CLATTER LAB (DEV): `?clatterlab=1` opens the hit clatter's preview board (hitClatter/clatterLab.tsx). Dropped from a
+  // production build: the guard folds to false and the dynamic import goes with it.
+  useEffect(() => {
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('clatterlab') === '1') {
+      void import('./hitClatter/clatterLab').then((m) => m.openClatterLab());
+    }
+  }, []);
+  // TRENDS LAB (DEV): `?trendslab=1` (or `empty` / `few`) opens the Career Trends tab on a sample career
+  // (careerTrendsLab.tsx). Dropped from a production build like the clatter lab.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const v = new URLSearchParams(window.location.search).get('trendslab');
+    if (v) void import('./careerTrendsLab').then((m) => m.openTrendsLab(v));
+  }, []);
   // LIVE RANKED LOBBY GAMES (2026-10-15): list the player's ranked lobby game and publish to its watchers (only while
   // someone watches; see live/livePublisher.ts).
-  useEffect(() => installLivePublisher(), []);
+  useEffect(() => whenEntered(() => installLivePublisher()), []);
   // THE GAME SESSION (R-SESSION-CF-01): a lobby / Practice game's per-round save, table and end writes go to its session on
   // the hub when the switch is on.
-  useEffect(() => installGameSession(), []);
+  useEffect(() => whenEntered(() => installGameSession()), []);
   // PHONE CRASH REPORTS (R-TOUCH-CRASH-REPORT-01): a crash the crash log found on this load is sent to Supabase once, on
   // idle a few seconds after mount. A no-op on desktop (unless ?crashlog=1) and without a backend.
   useEffect(() => scheduleCrashReportUpload(() => {
+    const c = supabaseClient();
+    return c ? (row) => c.from(CRASH_REPORT_TABLE).insert([row]) : null;
+  }, () => anonRestInsert(CRASH_REPORT_TABLE)), []);
+  // ERROR + CRASH REPORTS ON EVERY CLIENT (R-CRASH-REPORT-DESKTOP-01): errors, rejections, ErrorBoundary catches, crashed
+  // sessions and the desktop shell's crash files, captured since main.tsx; sent from here on, on idle (errorReport.ts).
+  useEffect(() => setErrorReportTransport(() => {
     const c = supabaseClient();
     return c ? (row) => c.from(CRASH_REPORT_TABLE).insert([row]) : null;
   }, () => anonRestInsert(CRASH_REPORT_TABLE)), []);
@@ -295,12 +374,7 @@ export function Game() {
     perfMonitor.start();
     // WARM-UP at every phase start (owner report 2026-09-15: the opening spike "destroys the graph"). The
     // rule for what counts as a phase start is pure and tested in `perfWarmup.ts`; this is only the wiring.
-    // LOBBY BACKGROUND MUSIC (owner ask 2026-09-23): the machine in `music.ts` is store-driven and React-free;
-    // this is only the wiring. It routes through the SFX module's AudioContext (its own gains → destination, never
-    // the SFX mute bus) and reads a handful of booleans per store update — nothing allocates on the hot path.
-    setMusicAudioContextProvider(audioContext);
-    syncMusic(useGame.getState());
-    const unsubMusic = useGame.subscribe((st) => syncMusic(st));
+    // THE MUSIC (the lobby chain + the menu theme) is wired once at boot by `installMusic` (musicBoot.ts, main.tsx).
     // PHONE SFX PREWARM (R-TOUCH-AUDIO-QUALITY-01): a phone decodes the clips the game is about to need ahead of
     // their first play (the heroes on offer, the hero, the cards in play). Desktop too since R-AUDIO-MEMORY-02: it no
     // longer holds the whole bank.
@@ -396,7 +470,6 @@ export function Game() {
       window.removeEventListener('pointermove', onMove);
       unsub();
       unsubWarm();
-      unsubMusic();
       unsubSfxPrewarm();
       unsubAnnouncer();
       offStopHook();
@@ -433,6 +506,7 @@ export function Game() {
       const now = performance.now();
       if (now - lastTickAt < 45) return;
       lastTickAt = now;
+      if (!hoverSoundsOn()) return; // Settings > Audio > Hover sounds
       sfx.uiHover();
     };
     window.addEventListener('pointerover', onOver, { passive: true });
@@ -489,6 +563,8 @@ export function Game() {
   // THE IN-GAME MENU (R-ESC-SIDEBAR-01) is a menu too: while it is open a phone fits the stage as on the menus, so the
   // sidebar and its pages get the phone page layout instead of being cropped by the in-run zoom. Once per open / close.
   const gameMenuOpen = useGame((s) => s.gameMenuOpen);
+  // A phone's menu sheet lies OVER the zoomed game; only a page opened from it takes the menus' own scale (the board shrank behind it).
+  const menuScale = useGame((s) => s.gameMenuOpen && (!touchUi().small || anyPageOpen(s)));
   // The party home shell's menus: the same test Title.tsx uses for `html[data-ph-shell]`.
   const partyHomeOn = usePartyHome();
   const titleUp = useGame((s) => s.showTitle || s.practiceSetupOpen);
@@ -517,9 +593,9 @@ export function Game() {
       ? <PhGuard onBack={() => useGame.getState().goTo('menu')} nav={<Suspense fallback={null}><PhChrome current={null} /></Suspense>}>{el}</PhGuard>
       : el;
   };
-  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageMenuZoom((preRun && !heroPicking) || menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the phone zoom (R-PHONE-ZOOM-01) only once a run is on screen: hero select keeps the plain fit.
-  useEffect(() => { setStageInRun(!preRun && !heroPicking && !gameMenuOpen); }, [preRun, heroPicking, gameMenuOpen]);
+  useEffect(() => { setStageInRun(!preRun && !heroPicking && !menuScale); }, [preRun, heroPicking, menuScale]);
   // …and the screen-wipe's Pixi canvas the same way (perf 2026-10-10). Recruit warms it on mount, which put its
   // WebGL context creation (~200-450 ms, `getContext`) in the FIRST SHOP of the session as an unlabelled long task.
   // On idle at the title it is paid before any run; Recruit's own `warm()` then finds it ready (idempotent).
@@ -578,11 +654,12 @@ export function Game() {
   // Esc toggles the menu — but if the menu is closed and a card is being inspected, let the
   // inspect overlay claim Esc (it closes itself) instead of opening the menu. The Minion Book
   // also claims Esc (closes itself) before the menu would open or close.
-  // IN A GAME (R-ESC-SIDEBAR-01) the menu is the sidebar over the dimmed game; Esc again closes it with any page it
-  // opened. On the menus Esc opens (and closes) the Settings page.
+  // With nothing open, Esc opens Settings on every screen (R-ESC-SETTINGS-01): in a game the Settings page over the dimmed
+  // game, and Esc again goes straight back to the game. The gear still opens the in-game menu (R-ESC-SIDEBAR-01).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (keyCaptureActive()) return; // Esc cancels a rebind in Settings > Keybindings, nothing else
       handleEscape();
     };
     window.addEventListener('keydown', onKey);
@@ -604,22 +681,14 @@ export function Game() {
   }, []);
   // TOUCH (owner ask 2026-09-26): a finger tap reaches everything a mouse hover reaches; tap-away closes it.
   useEffect(() => installTouchInput(), []);
+  // The menu board under the mouse wears `data-pointed` (its cards' loops play only then): an attribute, because a
+  // universal subject behind `:hover` restyles every hovered card in a game (R-PERF-HOVER-SUBJECT-01, pointedBoard.ts).
+  useEffect(() => installPointedBoards(), []);
 
-  // Tab toggles the Compendium — from the title (browse the whole set) or in a run (scoped to it). Not
-  // during hero select. `preventDefault` stops the browser's focus-cycling.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-      const st = useGame.getState();
-      if (st.heroChoices) return;
-      // THE PARTY HOME PROTOTYPE's SHELL (DEV switch): on the menus Tab moves keyboard focus (the Compendium is a nav tab).
-      if (document.documentElement.hasAttribute('data-ph-shell')) return;
-      e.preventDefault();
-      st.toggleBook();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // C toggles the Compendium, on the menus, in a run and on my own Hero Select (R-COMPENDIUM-TAB-01).
+  useEffect(() => installCompendiumHotkey(), []);
+  // R refreshes the Shop, T upgrades it (R-SHOP-KEYS-01): the key presses the board's own button.
+  useEffect(() => installShopHotkeys(), []);
 
   return (
     <ErrorBoundary>
@@ -681,18 +750,18 @@ export function Game() {
       {!preRun && <CastPreviewLayer />}
       {showBook && (PhGuard && shellMenus ? <PhGuard onBack={() => useGame.getState().closeBook()}><MinionBook /></PhGuard> : <MinionBook />)}
       {/* THE PARTY HOME PROTOTYPE (DEV): on the menus the Compendium is a page under the shell's top nav. */}
-      {showBook && preRun && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
+      {showBook && preRun && !heroPicking && PhBookNav && PhGuard && <PhGuard onBack={() => useGame.getState().closeBook()}><PhBookNav /></PhGuard>}
       <Inspect />
       {/* A Runeforge offer's tap-to-inspect view (touch only, R-TOUCH-TAPINSPECT-01): renders nothing until a finger opens it. */}
       <RuneInspect />
       </OwnSkins>
       {/* THE CORNER BUTTONS, bottom right: ONLY the Compendium and Settings (owner 2026-10-31, R-CORNER-SPLIT-01: "have the
-          bottom right only show the compendium and settings"). The golden book (the mouse twin of the Tab key) beside the
+          bottom right only show the compendium and settings"). The golden book (the mouse twin of the C key) beside the
           gear; the old golden question mark is gone, its Rules page is the Compendium's own Rules tab. Friends and the dev
-          squares live bottom left (FriendsDock, bottomLeft.ts). Hidden during hero select, like Tab; shown on the home
+          squares live bottom left (FriendsDock, bottomLeft.ts). Hidden during hero select, which has its own View Compendium button (the C key works there too); shown on the home
           screen too (styles.css). Hover names each one. */}
       {!heroPicking && (
-        <button className="bookbtn gtip" data-tip="Compendium" onClick={toggleBook} aria-label="Compendium">
+        <button className="bookbtn gtip" data-tip={bookKey ? `Compendium (${bookKey})` : 'Compendium'} onClick={toggleBook} aria-label="Compendium">
           <img decoding="sync" src={compendiumBookArt} alt="" draggable={false} />
         </button>
       )}
@@ -700,6 +769,8 @@ export function Game() {
       <button className="gearbtn gtip" data-tip={gearInGame ? 'Menu' : 'Settings'} onPointerDown={() => openMenu()} aria-label={gearInGame ? 'Menu' : 'Settings'}>
         <img decoding="sync" src={settingsArt} alt="" draggable={false} />
       </button>
+      {/* A phone in a game: those corner buttons become one menu button (owner 2026-12-16). */}
+      {gearInGame && !preRun && !heroPicking && touchUi().small && <PhoneGameMenu onCompendium={toggleBook} onSettings={() => openMenu()} />}
       {/* Build badge above the gear — version + short git SHA, so you can tell at a glance which build is live. */}
       <div className="version" aria-description={`ASCENT v${__APP_VERSION__} · build ${__BUILD_SHA__}`}>
         v{__APP_VERSION__} <span>{__BUILD_SHA__}</span>
@@ -718,6 +789,8 @@ export function Game() {
       {/* Frame-health HUD. Ships in production but stays dormant unless opted into (?perf=1 /
           localStorage / the dev menu) — a slowness report is only trustworthy against the prod build. */}
       {perfOn && <PerfHud onClose={() => { setPerfFlag(false); setPerfOn(false); }} />}
+      <ReactiveCursor />{/* Settings > Reactive Cursor: re-skins the cursor to the board's main tribe; nothing while off */}
+      <FpsCounter />{/* Settings > Video > Show FPS counter: nothing while off */}
       {/* DEV-ONLY (owner 2026-08-24): the Balance Report reads dev/session telemetry and must not ship in the
           exe or itch repacks, which are production `build:web` bundles where `import.meta.env.DEV` is false. */}
       {BalancePanel && <Suspense fallback={null}><BalancePanel /></Suspense>}
@@ -733,6 +806,11 @@ export function Game() {
       <HeroSelectWatch />
       {/* VERSUS: a pause during Hero Select shows its veil over the picker (R-VERSUS-RELIABLE-04; self-gates). */}
       <VersusHeroSelectPause />
+      {/* DUOS: the small teammate cues (view swap, teammate joins, round closes). Listens only; renders nothing. */}
+      <DuosSignals />
+      {/* VERSUS: my own connection (Reconnecting / Connection lost / open somewhere else; R-VERSUS-LINK-STATUS-01).
+          Self-gates on being in a room with the socket down; renders nothing otherwise. */}
+      <VersusConnectionStatus />
       {/* Practice setup: a view of the title's mode screen now (Title.tsx, R-MENU-VIEW-SWAP-01), so choosing Practice
           shifts the content beside the sidebar instead of closing the whole menu and fading a new one in. */}
       {/* The hero-select launch curtain: mounted in Game (NOT in HeroSelect) so it survives the unmount
@@ -770,6 +848,10 @@ export function Game() {
       {/* The watched player's held card (SpectatorCursor) is THEIR run's card: their skins (R-PROG-SKINS-17). */}
       <RunSkins><LiveWatchBar /></RunSkins>
       <LiveJoining />
+      {/* THE THEATER (R-SPECTATE-THEATER-01): the Live Games rail and spectator strip around a watched live game. */}
+      <LiveTheater />
+      {/* Other games' moments while watching (R-SPECTATE-POPUPS-01): one small card at a time, as Settings allow. */}
+      <LivePopupHost />
       {/* A watched game's end (owner 2026-10-24, R-SPECTATE-END-01): the end gate opens on the menu with this over it. */}
       <SpectatorEndNotice />
       {/* A friend's invite (R-FRIENDS-04): a corner notice over the menus, never over a game. */}
@@ -783,8 +865,16 @@ export function Game() {
       <LobbyChatPanel />
       <ChatBubbleLayer />
       <FriendsDock />
+      {/* REPORT A PLAYER (R-PLAYER-REPORT-01): one window for every "Report player" action, over every screen. */}
+      <ReportPlayerHost />
+      <BlockPlayerHost />
+      <SuspendedNotice />
+      {/* TERMS AND PRIVACY (R-LEGAL-NOTICE-01): one notice on the main menu, once per device; nothing until published. */}
+      <TermsNotice />
       {/* A direct message whose conversation is not open (R-DM-03): a small toast above the Friends button. */}
       <DmToast />
+      {/* An achievement just completed (R-ACH-TOAST-01): ducks in from the left edge, mid-game or when the game settles. */}
+      <AchievementToast />
       {/* The friend menu (R-FRIENDS-MENU-01): right-click / long press on a friend row in the dock. */}
       <FriendMenu />
       {page(<Career />)}
@@ -801,10 +891,16 @@ export function Game() {
       {(import.meta.env.DEV || import.meta.env.VITE_CRATE_PREVIEW === '1') && <CratePreview />}
       {/* Perf analytics — self-gates on `showPerf`, renders nothing until opened from the dev menu. */}
       <PerfScreen />
-      <AvatarPicker />
+      <CosmeticsWindow />
       <AccountPanel />
       {/* CROSS-DEVICE SAVES: "your game moved to another device" — self-gates on `cloudMoved`, blocks the stale run. */}
       <CloudMovedModal />
+      {/* GIFTS (owner 2026-11-13): "you were given an item", once, on the menus only. Self-gates on unseen gifts. */}
+      {preRun && <GiftNotice />}
+      {/* AETHER GIFTS (owner 2026-11-20): "you've been gifted N Aether from the Ascent team for: …", one per gift. */}
+      {preRun && <AetherGiftNotice />}
+      {/* THE PACK SHOP (2026-12-01): its one-time announcement, once packs are on. Self-gates (and waits for the gift notices). */}
+      {preRun && <PackShopIntro />}
       {/* REPLAY VIEWER: the round rail (left) + the transport bar. Both self-gate on `replaySession`;
           the overlay mounts LAST so the transport controls float above everything (salvaged v1 order). */}
       {/* The drag ghost self-gates on `replayDragGhost` (only ever set mid-replay) and sits UNDER the
@@ -826,11 +922,11 @@ export function Game() {
           at the root (a sibling of `.app`) so its focus mask floats above everything without being z-trapped
           by `.app`'s stacking context. */}
       <TutorialController />
+      {/* Learn Ancients' closing card: outlives the run so it can cross-fade onto the menu (tutorial/CourseOutro.tsx). */}
+      <CourseOutroHost />
       {/* The phone crash log's readout (R-TOUCH-PLAY-MEMORY-01): renders nothing unless `?crashlog=1` or a crash in a
           standalone phone app. Counter-scaled so it reads at full size. */}
       <CrashLogReadout />
-      {/* DESKTOP AUTO-UPDATE: "Update vX downloaded" toast. Mounted for the whole session; renders nothing in the browser. */}
-      <UpdateReadyNotice />
       <PerfLogReadout />
       {PHONE_BENCH_ON && <Suspense fallback={null}><PhoneBenchCard /></Suspense>}
       {/* First-launch welcome RETIRED as an auto-popup (owner 2026-08-17): the tutorial nudge now fires when a

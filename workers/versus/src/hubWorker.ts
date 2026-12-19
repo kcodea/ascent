@@ -6,7 +6,7 @@
  * the directory; old and new clients coexist through the hub protocol's versioning (`hubProtocol.ts`).
  *
  *   GET /health              `{ hub, min, code, caps }`: the protocol range, the source hash the deploy script compares, and
- *                            the capabilities the daily health check keys on (`HUB_CAPS`; no auth)
+ *                            the capabilities the daily health check keys on (`hubCapsOf(env)`; no auth)
  *   GET /hub/ws              my hub's WebSocket (Supabase token in the subprotocol; accounts only)
  *   GET /live/games?page=N   LIVE GAMES (R-LIVE-DIR-01): one page of the directory, best rank first (any signed-in caller,
  *                            guests too: Live Games was readable by guests on Supabase)
@@ -22,7 +22,9 @@
  *   GET /ops/pool-digest     the pool mirror's digest (`?p=<params json>`), 404 until the hub advertises `pool_mirror`
  *
  * The cron (`scheduled`) keeps the pool mirror in step with Supabase every 5 minutes, and once a day (`HEALTH_CRON`)
- * runs the health check (`health/hubHealth.ts`), which it records in Supabase (`ops.health_checks`).
+ * runs the health check (`health/hubHealth.ts`), which it records in Supabase (`ops.health_checks`). With the alert
+ * webhook set it also watches for crash spikes every 15 minutes and posts a daily crash summary at 06:20 UTC
+ * (`health/crashAlert.ts`).
  *
  * The directory's WRITES are not routes: the Versus Workers call the `LiveDirectoryWriter` entrypoint below through a
  * service binding (`LIVE_DIR` in `wrangler.toml`), which the public internet cannot reach.
@@ -33,6 +35,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { bearerOf, verifyCaller, type AuthEnv } from './auth';
 import { FriendHub, HUB_USER_HEADER, hubName, type HubEnv } from './hub';
+import { eraseIoFor, runAccountErase } from './accountErase';
 import { FRIENDS_HUB_LIVE_URL, HUB_HEALTH_PATH, HUB_PROTOCOL, HUB_PROTOCOL_MIN, HUB_SOCKET_PATH } from './hubProtocol';
 import { LiveDirectory, type LiveDirEnv } from './liveDirectory';
 import { LIVE_DIR_ROUTES } from './liveDirProtocol';
@@ -44,7 +47,9 @@ import { SESSION_GAME_ID, SESSION_PROTOCOL, SESSION_ROUTES } from './sessionProt
 import { LIVE_GAME_HEADER, LIVE_USER_HEADER } from './liveHost';
 import { GUEST_HEADER } from './lobbyChat';
 import { HEALTH_CRON, HUB_CAP, OPS_ROUTES, type PoolDigest } from './health/healthProtocol';
-import { digestParams, HUB_CAPS, hubHealthDeps, runAndRecord, type HealthEnv, type PoolDigestSource } from './health/hubHealth';
+import { digestParams, hubCapsOf, hubHealthDeps, runAndRecord, runCrashWatch, runWatchdog, type HealthEnv, type PoolDigestSource } from './health/hubHealth';
+import type { AlertStore } from './health/healthAlert';
+import type { CrashStore } from './health/crashAlert';
 
 export { FriendHub, LiveDirectory, GameSession, PoolMirror };
 
@@ -67,15 +72,25 @@ const SESSION_PATH = /^\/session\/([^/]{1,240})\/(ws|save|park|table|write|rate|
 const sessionLive = (env: HubWorkerEnv): boolean => env.SESSION_MODE === 'on' && (env.PERSIST === '1' || env.DEV_AUTH === '1');
 const poolOf = (env: HubWorkerEnv): PoolMirror => env.POOL.get(env.POOL.idFromName('global')) as unknown as PoolMirror;
 /** The pool mirror's digest (R-OPS-HEALTH-01), typed as the health check sees it: reached only once the hub advertises
- *  `pool_mirror` (`HUB_CAPS`), which is when `PoolMirror` carries `digest(params)`. */
+ *  `pool_mirror` (`hubCapsOf`): its mirror can sync, so `PoolMirror.digest(params)` has something to compare. */
 const poolDigestOf = (env: HubWorkerEnv): PoolDigestSource | null =>
-  HUB_CAPS.includes(HUB_CAP.poolMirror) ? (poolOf(env) as unknown as PoolDigestSource) : null;
+  hubCapsOf(env).includes(HUB_CAP.poolMirror) ? (poolOf(env) as unknown as PoolDigestSource) : null;
 
 /** A digest is cheap to ask for and costs the mirror a pass over its boards: one per params per isolate per 5 minutes. */
 const digestCache = new Map<string, { at: number; value: Promise<PoolDigest> }>();
 
 /** The one directory object. */
 const directoryOf = (env: LiveDirEnv): LiveDirectory => env.LIVE_DIR.get(env.LIVE_DIR.idFromName('global')) as unknown as LiveDirectory;
+/** The health alert's state (R-OPS-HEALTH-03): one small record in the directory object's storage. */
+const alertStoreOf = (env: LiveDirEnv): AlertStore => ({
+  get: () => directoryOf(env).alertState(),
+  put: (s) => directoryOf(env).setAlertState(s),
+});
+/** The crash-spike alert's state (R-OPS-HEALTH-04), beside it. */
+const crashStoreOf = (env: LiveDirEnv): CrashStore => ({
+  get: () => directoryOf(env).crashAlertState(),
+  put: (s) => directoryOf(env).setCrashAlertState(s),
+});
 
 /**
  * THE DIRECTORY'S WRITER (R-LIVE-DIR-01): reachable only through a service binding (`[[services]] ... entrypoint =
@@ -102,7 +117,7 @@ export default {
     if (req.method === 'OPTIONS') {
       return new Response(null, { headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type' } });
     }
-    if (url.pathname === HUB_HEALTH_PATH) return json(200, { hub: HUB_PROTOCOL, min: HUB_PROTOCOL_MIN, code: env.HUB_CODE ?? 'dev', caps: HUB_CAPS });
+    if (url.pathname === HUB_HEALTH_PATH) return json(200, { hub: HUB_PROTOCOL, min: HUB_PROTOCOL_MIN, code: env.HUB_CODE ?? 'dev', caps: hubCapsOf(env) });
 
     // ── THE HEALTH CHECK's reads (R-OPS-HEALTH-01): counts and hashes only, no auth ──
     if (url.pathname === OPS_ROUTES.activity) {
@@ -218,11 +233,23 @@ export default {
    * The cron (`hub.wrangler.toml` [triggers]). One handler for every schedule, dispatched on `event.cron`: the daily
    * health check (R-OPS-HEALTH-01) at `HEALTH_CRON`, the pool mirror's sync on every other tick.
    */
-  async scheduled(event: { cron: string }, env: HubWorkerEnv, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: { cron: string; scheduledTime?: number }, env: HubWorkerEnv, ctx: ExecutionContext): Promise<void> {
     if (event.cron === HEALTH_CRON) {
       const deps = hubHealthDeps(env, FRIENDS_HUB_LIVE_URL, { activity: () => directoryOf(env).activity(), pool: poolDigestOf(env) });
-      ctx.waitUntil(runAndRecord(env, deps));
+      ctx.waitUntil(runAndRecord(env, deps, alertStoreOf(env)));
       return;
+    }
+    // The cron_overdue watchdog (R-OPS-HEALTH-03): once an hour, on the first 5-minute tick of the hour.
+    const at = event.scheduledTime ?? Date.now();
+    if (new Date(at).getUTCMinutes() < 5) ctx.waitUntil(runWatchdog(env, alertStoreOf(env), at));
+    // The crash-spike alert (R-OPS-HEALTH-04): quarter-hourly, plus the 06:20 UTC daily summary. Off without the
+    // webhook secret (it then never touches Supabase or storage).
+    if (env.ALERT_DISCORD_WEBHOOK) ctx.waitUntil(runCrashWatch(env, crashStoreOf(env), alertStoreOf(env), at));
+    // ACCOUNT ERASURE (R-ACCOUNT-DELETE-02): hourly, a deleted account's replay files and hub record. Off on a hub that
+    // cannot write; quiet until the SQL is applied.
+    if (new Date(at).getUTCMinutes() < 5) {
+      const io = eraseIoFor(env, (userId) => (env.HUB.get(env.HUB.idFromName(hubName(userId))) as unknown as FriendHub).eraseAccount());
+      if (io) ctx.waitUntil(runAccountErase(io));
     }
     ctx.waitUntil(poolOf(env).sync().then((r) => { if (!r.ok && r.error !== 'no_source') console.warn(JSON.stringify({ ev: 'pool_mirror_cron', ...r })); }));
   },

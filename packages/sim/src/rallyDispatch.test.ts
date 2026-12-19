@@ -26,8 +26,9 @@ const bc = (uid: string, cardId: string, over: Partial<RunState['board'][number]
   } as RunState['board'][number];
 };
 
+// Cinderchef gains per Shop spell cast this turn (owner 2026-11-15): one staged Shop spell keeps it the +1/+1 probe.
 const run = (board: RunState['board'], over: Partial<RunState> = {}): RunState =>
-  ({ ...createRun(3, 'warden'), phase: 'recruit', board, ...over } as RunState);
+  ({ ...createRun(3, 'warden'), phase: 'recruit', board, shopSpellsThisTurn: 1, ...over } as RunState);
 
 const statsOf = (s: RunState, uid: string): string => {
   const c = s.board.find((b) => b.uid === uid)!;
@@ -59,12 +60,12 @@ describe('the Rally gate — what counts as "a Rally to trigger"', () => {
 describe('Rune of Lasting Cadence — End of Turn fires every Rally', () => {
   const board = () => [bc('a', 'd2_cinderchef'), bc('b', 'stray')];
 
-  it('ARMED: the board Rally fires (Cinderchef gains its +1/+1)', () => {
+  it('ARMED: the board Rally fires (Cinderchef gains +1/+1, repeated once for the 1 Shop spell this turn)', () => {
     const s = run(board(), { runeLastingCadence: true });
     const before = statsOf(s, 'a');
     applyEndOfTurn(s);
     expect(before).toBe('1/3');
-    expect(statsOf(s, 'a'), 'Rally: gain +1/+1').toBe('2/4');
+    expect(statsOf(s, 'a'), 'Rally: gain +1/+1, repeat for each Shop spell (planner balance 2026-12-01)').toBe('3/5');
   });
 
   it('UNARMED: nothing fires', () => {

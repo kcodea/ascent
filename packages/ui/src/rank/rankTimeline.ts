@@ -58,6 +58,10 @@ const pointsLabel = (v: number, uncapped: boolean): string =>
 const frac = (points: number): number => Math.min(1, Math.max(0, points / POINTS_PER_DIVISION));
 
 /** Build (paused) the timeline for `steps` over `t`. The caller plays it, and MUST `kill()` it on unmount. */
+/** The classes a bar wears as it LOCKS: RankBar's `lock` prop renders the first two (the settled bar); `locking` grows the outline out
+ *  around it, once, as it lands (owner 2026-11-27: "Just have it sound like it locks and have the outline grow around it"). */
+export const lockClasses = (tone: 'gold' | 'red'): string[] => ['locked', `lock-${tone}`, 'locking'];
+
 export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTargets, cues: RankTimelineCues, onComplete: () => void): gsap.core.Timeline {
   const tl = gsap.timeline({ paused: true, onComplete });
   const sec = (ms: number): number => ms / 1000;
@@ -90,21 +94,23 @@ export function buildRankTimeline(steps: readonly RankStep[], t: RankTimelineTar
         break;
       }
       case 'gate': {
-        // The endpoint lights (opacity only) and holds a soft glow — the "you are on the gate" cue.
-        tl.call(cues.gate, undefined, '>');
+        // The endpoint lights (opacity only) and holds a soft glow — the "you are on the gate" cue. The bar LOCKS in the set-up's
+        // colour (`lockClasses`: its tint and padlock are one-shot CSS, RankBar.tsx).
+        tl.call(() => { cues.gate(); t.track?.closest('.rankbar')?.classList.add(...lockClasses(step.tone)); }, undefined, '>');
         tl.fromTo(el(t.tip), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.25, duration: sec(step.ms) * 0.4, ease: 'power2.out' }, '<');
         tl.to(el(t.tip), { scale: 1, opacity: 0.85, duration: sec(step.ms) * 0.6, ease: 'power1.inOut' }, '>');
         break;
       }
       case 'transition': {
-        // Where the landing bar STARTS: the next bar step's `from` (100 for a plain demotion's retreat, 0 for a
-        // promotion's fill or a lost demotion game's landing).
+        // Where the landing bar STARTS: the next bar step's `from` (0 for a promotion's fill, a full division for a
+        // demotion's drain). Landing in the uncapped top division shows its MMR counter and a full bar at once.
         const next = steps[steps.indexOf(step) + 1];
         const landing = next && next.kind === 'bar' ? next.from : step.direction === 'up' ? 0 : POINTS_PER_DIVISION;
+        const landingUncapped = !!next && next.kind === 'bar' && next.uncapped;
         const swap = (): void => {
           if (t.label) t.label.textContent = rankLabel(step.to);
-          if (t.fill) gsap.set(t.fill, { scaleX: frac(landing) });
-          if (t.points) t.points.textContent = pointsLabel(landing, false);
+          if (t.fill) gsap.set(t.fill, { scaleX: landingUncapped ? 1 : frac(landing) });
+          if (t.points) t.points.textContent = pointsLabel(landing, landingUncapped);
         };
         if (step.direction === 'up') {
           // A PROMOTION (division or medal) is the owner-authored `rank-up` FX (2026-09-20): the OLD crest HOLDS

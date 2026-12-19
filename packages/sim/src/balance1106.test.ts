@@ -50,41 +50,46 @@ describe('Spell Cart: the first spell bought from its row costs 1 less', () => {
   });
 });
 
-describe('Portsmith: when a Kobold attacks, cast a permanent Ruby on it', () => {
-  const rubyBuffsOn = (r: ReturnType<typeof simulate>, uid: string) =>
-    r.events.filter((e): e is Extract<CombatEvent, { type: 'buff' }> => e.type === 'buff' && e.target === uid && !!e.ruby);
-
-  it('keeps Ward, has no Avenge left, and prints the owner text', () => {
+// Owner balance plan 2026-12-02: Portsmith is an Avenge again (the 2026-11-06 "When a Kobold attacks" Ruby is gone).
+describe('Portsmith: Avenge (3) gives your Rubies +2/+1 (Gilded +4/+2); 3/8', () => {
+  it('keeps Ward, prints the owner text, and has the new stats', () => {
     const d = CARD_INDEX['k_portsmith']!;
     expect(d.keywords).toEqual(['DS']);
-    expect(d.effects.some((e) => e.on === 'avenge')).toBe(false);
-    expect(d.text).toBe('**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.');
+    expect([d.attack, d.health]).toEqual([3, 8]);
+    expect(d.effects).toEqual([{ on: 'avenge', do: 'avengeRubyStatGain', params: { count: 3, attack: 2, health: 1 } }]);
+    expect(d.text).toBe('**Ward.** **Avenge (3):** give your Rubies +2/+1.');
+    expect(d.goldenText).toBe('**Ward.** **Avenge (3):** give your Rubies +4/+2.');
   });
 
-  it.each([[false, 1], [true, 2]] as const)('golden=%s: each Kobold swing takes %i Ruby stat(s), and a non-Kobold takes none', (golden, n) => {
+  it.each([[false, 2, 1], [true, 4, 2]] as const)('golden=%s: three friendly deaths (plain fodder) raise your Ruby strength +%i/+%i, once', (golden, atk, hp) => {
+    // Three 1/1 fodder die (one Avenge), Portsmith (900 Health) never does: exactly one fire.
     const r = fight(
-      [bm('k_gemheart', 3, 900, { sourceUid: 'K' }), bm('k_portsmith', 6, 900, { sourceUid: 'P', golden }), bm('sandbag', 1, 900, { sourceUid: 'S' })],
-      [bm('sandbag', 0, 100000)],
+      [bm('k_portsmith', 3, 900, { sourceUid: 'P', golden }), bm('sandbag', 1, 1, { sourceUid: 'A' }), bm('sandbag', 1, 1, { sourceUid: 'B' }), bm('sandbag', 1, 1, { sourceUid: 'C' })],
+      [bm('sandbag', 5, 100000)],
     );
-    const uid = (id: string) => r.initial.player.find((m) => m.cardId === id)!.uid;
-    const kobold = rubyBuffsOn(r, uid('k_gemheart'));
-    expect(kobold.length).toBeGreaterThan(0);
-    expect(kobold[0]!.attack).toBe(n);
-    expect(rubyBuffsOn(r, uid('k_portsmith')).length, 'its own attacks count').toBeGreaterThan(0);
-    expect(rubyBuffsOn(r, uid('sandbag')).length, 'not a Kobold').toBe(0);
+    expect(r.playerRubyBonusGain).toMatchObject({ attack: atk, health: hp });
+  });
+
+  it('two friendly deaths are not enough', () => {
+    const r = fight(
+      [bm('k_portsmith', 3, 900, { sourceUid: 'P' }), bm('sandbag', 1, 1, { sourceUid: 'A' }), bm('sandbag', 1, 1, { sourceUid: 'B' })],
+      [bm('sandbag', 5, 100000)],
+    );
+    expect(r.playerRubyBonusGain ?? { attack: 0, health: 0 }).toMatchObject({ attack: 0, health: 0 });
   });
 });
 
-describe('Dawnclaw: one adjacent Shout, Gilded both once', () => {
+// Owner card notes 2026-11-29 (every set): back to BOTH neighbours, Gilded twice each (the 2026-11-06 one-neighbour pick is gone).
+describe('Dawnclaw: both adjacent Shouts, Gilded twice each', () => {
   const fire = (golden: boolean, seed: number): number => {
     const s = run({ board: [body('l', 'dw_pimm'), body('d', 'b2_dawnclaw', { golden }), body('r', 'dw_pimm')], bonusEmbersNextTurn: 0, rngCursor: seed });
     fireRecruitDeathrattlesForTest(s, s.board[1]!);
     return s.bonusEmbersNextTurn ?? 0;
   };
-  it('SHOP: plain fires exactly one neighbour on every seed, Gilded fires both', () => {
+  it('SHOP: plain fires both neighbours on every seed, Gilded fires each twice', () => {
     for (let seed = 1; seed <= 12; seed++) {
-      expect(fire(false, seed)).toBe(1);
-      expect(fire(true, seed)).toBe(2);
+      expect(fire(false, seed)).toBe(2);
+      expect(fire(true, seed)).toBe(4);
     }
   });
 });

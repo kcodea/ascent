@@ -18,6 +18,11 @@ html[data-touch-ui]:not([data-bl]) { --bl-cb: var(--touch-cb); }
 html[data-phone-zoom]:not([data-bl]) { --bl-b: calc(var(--pz-safe-b, var(--safe-b)) + 15px); }
 .fdock-btn, .fdock-stack, .dm-toast { --fdock-cb: var(--bl-cb); --fdock-pad: 6px; --fdock-l: var(--bl-l); --fdock-b: var(--bl-b); }
 
+/* A phone in a game (R-PHONE-ZOOM-03): your hero has the bottom left corner and a full hand the rest of that edge, so the
+   square stands in the top left corner, above the Tier socket. Its panel still grows up from the bottom left, and the open
+   button rides the panel's corner as everywhere. */
+html[data-touch-ui][data-phone-zoom] .fdock-btn:not(.on) { --fdock-cb: 74px; --fdock-l: calc(var(--edge-l) + 4px); --fdock-b: calc(var(--lvh, 100dvh) - var(--edge-t) - 78px); }
+
 .fdock-btn { position: fixed; left: var(--fdock-l); bottom: var(--fdock-b);
   width: var(--fdock-cb); height: var(--fdock-cb); padding: 0; border-radius: calc(9 * var(--u)); display: grid; place-items: center; z-index: 480;
   color: #f0d089; border: 1.5px solid rgba(196, 160, 92, 0.6); background: linear-gradient(180deg, rgba(24, 36, 58, 0.92), rgba(13, 22, 39, 0.94));
@@ -133,3 +138,8 @@ html[data-phone-layout]:not([data-phone-menus]) .fdock-panel.vspanel { width: 30
   .fdock-stack, .fdock-stack.closing { animation-duration: 0.01s; }
 }
 
+
+/* INVITE TO WATCH (R-FRIENDS-INVITE-WATCH-01): the obvious one, in the podium gold. Static paint. */
+.fdock-actions .lb-btn.fr-invitewatch { background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%); color: #0d1a36; border-color: rgba(122, 87, 31, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); font-weight: 900; }
+.fdock-actions .lb-btn.fr-invitewatch:disabled { filter: none; opacity: 0.6; }

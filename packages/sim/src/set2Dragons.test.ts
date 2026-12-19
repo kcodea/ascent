@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, poolFor } from '@game/content';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { createRun, poolOf, reduce, type BoardCard, type RunState } from './index';
 
@@ -21,7 +21,10 @@ describe('set 2 — the Dragon tribe is wired into the set', () => {
   it('set 2 lists dragon as a playable tribe and its Dragons are in the pool', () => {
     const run = createRun(1);
     // The pool is set-scoped; grab set 2's roster directly rather than depending on which set is enabled.
-    const set2Dragons = Object.values(CARD_INDEX).filter((c) => c.id.startsWith('d2_'));
+    // The `d2_` prefix names where a card was AUTHORED, not where it is sold: the seven Dragons and two forms built
+    // on 2026-11-29 carry it and belong to Cascades (set 5), so they are left out here by set membership.
+    const cascadesOnly = new Set(poolFor('set5').all.filter((c) => !poolFor('set2').all.includes(c)).map((c) => c.id));
+    const set2Dragons = Object.values(CARD_INDEX).filter((c) => c.id.startsWith('d2_') && !cascadesOnly.has(c.id));
     expect(set2Dragons.length).toBeGreaterThan(0);
     expect(set2Dragons.every((c) => c.tribe === 'dragon' || c.tribe2 === 'dragon')).toBe(true); // a dual type counts (Vaultkeeper is a Dwarf/Dragon since 2026-10-20)
     // Sanity: every authored Dragon is a real minion, not a spell. Tokens are allowed since 2026-07-27 —
@@ -40,7 +43,7 @@ describe('set 2 — the Dragon tribe is wired into the set', () => {
 });
 
 describe('set 2 — Dragon effects', () => {
-  it('Recaller: Shout copies the LAST spell cast this turn (and no-ops before any cast)', () => {
+  it('Recaller: Recollection copies the LAST spell cast this turn (and no-ops before any cast)', () => {
     const dry: RunState = { ...createRun(1), phase: 'recruit', embers: 20, board: [], hand: [minion('r1', 'd2_recaller', 'dragon', 5, 4)] };
     const afterDry = reduce(dry, { type: 'play', uid: 'r1' });
     expect(afterDry.hand.length).toBe(0); // nothing cast yet → no copy, no crash
@@ -52,7 +55,9 @@ describe('set 2 — Dragon effects', () => {
     };
     s = reduce(s, { type: 'play', uid: 'sp' }); // cast Growth
     expect(s.lastSpellCastId).toBe('growth');
-    s = reduce(s, { type: 'play', uid: 'r1' }); // Shout copies it
+    s = reduce(s, { type: 'play', uid: 'r1' }); // no Shout since 2026-12-11: the copy is its Equipment's
+    expect(s.hand.filter((c) => c.cardId === 'growth').length).toBe(0);
+    s = reduce(s, { type: 'activateEquipment' }); // Recollection (1)
     expect(s.hand.filter((c) => c.cardId === 'growth').length).toBe(1);
   });
 
@@ -65,7 +70,7 @@ describe('set 2 — Dragon effects', () => {
       lastSpellCastId: 'growth', // a PREVIOUS turn's cast — run-lifetime state, present at turn start
       hand: [minion('r1', 'd2_recaller', 'dragon', 5, 4)],
     };
-    s = reduce(s, { type: 'play', uid: 'r1' });
+    s = reduce(reduce(s, { type: 'play', uid: 'r1' }), { type: 'activateEquipment' }); // Recollection (an Equip since 2026-12-11)
     expect(s.hand.filter((c) => c.cardId === 'growth').length, "it copied last turn's spell").toBe(0);
   });
 
@@ -117,9 +122,9 @@ describe('set 2 — Dragon spell hooks (first / second spell each turn)', () => 
     s = reduce(s, { type: 'play', uid: 's2' }); // second cast must NOT grant it again
     aw = s.board.find((c) => c.uid === 'aw')!;
     // Growth buffs the whole board too, so compare the DELTA between the two casts: the second adds only
-    // Growth's +2/+2, while the first added Growth's +2/+2 plus Ashscribe's own +2/+2.
-    expect([aw.attack - afterFirst[0]!, aw.health - afterFirst[1]!]).toEqual([2, 2]);
-    expect(afterFirst).toEqual([1 + 2 + 2, 3 + 2 + 2]);
+    // Growth's +1/+1, while the first added Growth's +1/+1 plus Ashscribe's own +2/+2.
+    expect([aw.attack - afterFirst[0]!, aw.health - afterFirst[1]!]).toEqual([1, 1]);
+    expect(afterFirst).toEqual([1 + 1 + 2, 3 + 1 + 2]);
   });
 
   it('Ashscribe Whelp: counts from PLACEMENT too — a spell cast before it does not eat its proc', () => {
@@ -503,9 +508,9 @@ describe('set 2 — spells cast ON a minion (Mirrorwing / Runefire)', () => {
 });
 
 describe('set 2 — Earthbreaker/Scalechanter (owner rework 2026-08-18)', () => {
-  it('every Shop spell cast gives your Dragons +2/+1 (Dragons only, and Health too)', () => {
+  it('every Shop spell cast gives your Dragons +2/+2 (Dragons only, and Health too)', () => {
     // Owner rework 2026-08-18: the buff is Dragons-only (was whole-board +1 Attack). Owner batch 2026-09-24:
-    // Tier 3, and +2/+3 → +2/+1.
+    // Tier 3, and +2/+3 → +2/+1. Owner 2026-11-15: +2/+1 → +2/+2.
     // A non-Dragon on the board gains NOTHING.
     let s: RunState = {
       ...createRun(1), phase: 'recruit', embers: 60,
@@ -515,7 +520,7 @@ describe('set 2 — Earthbreaker/Scalechanter (owner rework 2026-08-18)', () => 
     s = reduce(s, { type: 'play', uid: 'sp' });
     const sc = s.board.find((c) => c.uid === 'sc')!;
     const beast = s.board.find((c) => c.uid === 'b')!;
-    expect([sc.attack, sc.health], 'the Dragon (incl. itself) gains +2/+1').toEqual([6, 4]);
+    expect([sc.attack, sc.health], 'the Dragon (incl. itself) gains +2/+2').toEqual([6, 5]);
     expect([beast.attack, beast.health], 'the non-Dragon gains nothing').toEqual([2, 2]);
   });
 

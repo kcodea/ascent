@@ -89,6 +89,11 @@ describe('Rebirth trigger', () => {
     expect(animFor(rise)).toEqual({ b: 'reborn' });
   });
 
+  it('a stripped keyword keeps the flinch; a hit is the plain `struck` (its tumble is the clatter, R-HIT-CLATTER-01)', () => {
+    expect(animFor({ type: 'keywordLost', target: 'a', keyword: 'T' } as CombatEvent)).toEqual({ a: 'struck stripped' });
+    expect(animFor({ type: 'dmg', target: 'a', amount: 3, remainingHp: 1 } as CombatEvent)).toEqual({ a: 'struck' });
+  });
+
   it('reformRebirth binds rebirth-flame ONCE, recoloured, sized off the card height, and raises the pillar on the unit', () => {
     document.body.innerHTML = '<div class="unit" id="host"><div class="card" data-uid="r9"></div></div>';
     reformRebirth({ cx: 100, cy: 200, w: 0, h: 240 }, 'r9');

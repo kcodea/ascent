@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import type { CombatEvent } from '@game/core';
 import {
-  ANCIENT_IDS, ancientAvengeCountdown, ancientCombatMods, ancientOfferText, createRun, enableAncients, heroPowerText, offerBuyPrice, reduce,
+  ANCIENT_IDS, ancientAvengeCountdown, ancientCombatMods, ancientOfferText, createRun, defIsTribe, enableAncients, heroPowerText, offerBuyPrice, poolOf, reduce,
   type AncientId, type BoardCard, type BoardSnapshot, type RunState, type ShopCard,
 } from './index';
 import { destroyMinionInShop, makeContext } from './recruit';
@@ -80,11 +80,11 @@ describe('Gorr × DEATH: "Avenge (6): Get a copy of a minion you bought last tur
     expect([N(0), N(1)]).toContain(s.hand[0]!.cardId);
     expect(s.hand[0]!.attack, 'plain').toBe(CARD_INDEX[s.hand[0]!.cardId]!.attack);
   });
-  it('combat: the carried count fires MID-FIGHT (a toHand of a last-turn buy), and settle carries the remainder', () => {
+  it('combat: the 6th death in the fight fires MID-FIGHT (a toHand of a last-turn buy); nothing carries out (per combat, R-AVENGE-PER-COMBAT-01: the Shop count never comes in)', () => {
     let s = picked('death', { wave: 4 });
     s = buyAll(s, [N(0)]);
     s = reduce(fightNow({ ...s, hand: [] }, 0, 1), { type: 'resolveCombat' });
-    s = { ...s, hand: [], board: ['a', 'b', 'c'].map((u) => card(u, N(2), { attack: 1, health: 1 })), ancients: { ...s.ancients!, gorrDeaths: 5 } };
+    s = { ...s, hand: [], board: ['a', 'b', 'c', 'd', 'e', 'f'].map((u) => card(u, N(2), { attack: 1, health: 1 })), ancients: { ...s.ancients!, gorrDeaths: 5 } };
     expect(ancientCombatMods(s).ancientGorrAvenge).toEqual({ every: 6, tick: 5, ids: [N(0)], label: 'Ancient of Death' });
     expect(ancientAvengeCountdown(s)).toBe(1);
     s = fightNow(s, 100, 1000);
@@ -92,9 +92,8 @@ describe('Gorr × DEATH: "Avenge (6): Get a copy of a minion you bought last tur
     expect(th.map((e) => e.cardId)).toEqual([N(0)]);
     const firstDeath = events(s).findIndex((e) => e.type === 'death' && e.side === 'player');
     expect(events(s).indexOf(th[0]!)).toBeGreaterThan(firstDeath);
-    const deaths = s.lastCombat!.playerDeaths ?? 0;
     s = reduce(s, { type: 'resolveCombat' });
-    expect(s.ancients!.gorrDeaths).toBe((5 + deaths) % 6);
+    expect(s.ancients!.gorrDeaths ?? 0).toBe(0);
     expect(s.hand.some((c) => c.cardId === N(0))).toBe(true);
   });
   it('nothing bought last turn: the Avenge pays nothing', () => {
@@ -119,6 +118,14 @@ describe('Gorr × FORTUNE: "The first minion you buy each turn is free."', () =>
     s = reduce(fightNow({ ...s, hand: [] }, 0, 1), { type: 'resolveCombat' });
     expect(offerBuyPrice({ ...s, shop: [offer('o', N(2))] }, offer('o', N(2))).cost).toBe(0);
   });
+  it('picked MID-TURN after a minion buy: the next minion is still free (R-ANCFIX-11)', () => {
+    let s = enableAncients(base({ wave: 3 }));
+    s = buy(s, N(0));
+    s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['fortune', ...ANCIENT_IDS.filter((a) => a !== 'fortune').slice(0, 2)] } };
+    s = reduce(s, { type: 'pickAncient', id: 'fortune' });
+    expect(heroPowerText(s)).toContain('Ready this turn.');
+    expect(offerBuyPrice({ ...s, shop: [offer('o', N(1))] }, offer('o', N(1))).cost).toBe(0);
+  });
   it('a spell bought first is not "a minion": the next minion is still free', () => {
     let s = picked('fortune', { wave: 3 });
     const gold = s.embers;
@@ -128,16 +135,17 @@ describe('Gorr × FORTUNE: "The first minion you buy each turn is free."', () =>
   });
 });
 
-describe('Gorr × WAR: "pummel (200): get a copy of a minion in your warband."', () => {
-  it('every 200 friendly damage dealt sends a plain copy of a random living friendly minion to hand, repeating, and the tally carries', () => {
+describe('Gorr × WAR (ancient pass 2, owner 2026-11-16: "once per turn"): "pummel (200): get a copy of a minion in your warband."', () => {
+  it('pays ONE plain copy of a random living friendly minion a fight, however many 200s it crosses; the tally carries', () => {
     let s = picked('war', { wave: 3, board: [card('a', N(0), { attack: 90, health: 500 }), card('b', N(1), { attack: 90, health: 500 })] });
     expect(heroPowerText(s)).toContain('(**0/200**)');
-    expect(ancientCombatMods(s).ancientPummelCopy).toEqual({ every: 200, dealt: 0, label: 'Ancient of War' });
+    expect(heroPowerText(s)).toContain('Once per turn (**1** left this turn).');
+    expect(ancientCombatMods(s).ancientPummelCopy).toEqual({ every: 200, dealt: 0, label: 'Ancient of War', max: 1 });
     s = fightNow(s, 1, 2000);
     const dealt = s.lastCombat!.playerAncientPummelDealt!;
-    expect(dealt).toBeGreaterThanOrEqual(400);
+    expect(dealt, 'crossed 200 at least twice').toBeGreaterThanOrEqual(400);
     const th = toHands(s);
-    expect(th.length).toBe(Math.floor(dealt / 200));
+    expect(th.length).toBe(1);
     for (const e of th) expect([N(0), N(1)]).toContain(e.cardId);
     s = reduce(s, { type: 'resolveCombat' });
     expect(s.ancients!.pummelDealt).toBe(dealt);
@@ -162,6 +170,25 @@ describe('Gorr × GENESIS: "get a second copy of the first minion you buy each t
     s = buy(s, N(1), 'o2');
     expect(count(s, N(1))).toBe(1);
   });
+  it('picked MID-TURN after 2 minion buys: the next buy is "the first" (not already spent); Four Peat keeps its own count (R-ANCFIX-11)', () => {
+    // Owner 2026-11-20: "getting this ancient should start/trigger on the next buy if this happens mid round, and not already be spent."
+    let s = enableAncients(base({ wave: 3 }));
+    s = buyAll(s, [N(0), N(1)]); // bought BEFORE the Ancient exists
+    s = { ...s, ancients: { ...s.ancients!, points: s.ancients!.cost, offer: ['genesis', ...ANCIENT_IDS.filter((a) => a !== 'genesis').slice(0, 2)] } };
+    s = reduce(s, { type: 'pickAncient', id: 'genesis' });
+    expect(heroPowerText(s), 'the badge agrees with the engine').toContain('Ready this turn.');
+    s = { ...s, hand: [] };
+    s = buy(s, N(2), 'o2');
+    // N(2) twice from Genesis, plus Four Peat's 3rd-buy copy (one of N(0..2)): Gorr's own power counted the earlier buys.
+    expect(count(s, N(2)), 'Genesis copy on the first buy after the pick').toBeGreaterThanOrEqual(2);
+    expect(s.hand.length, 'the buy + the Genesis copy + the Four Peat copy').toBe(3);
+    expect(heroPowerText(s)).toContain('Used this turn.');
+    s = buy({ ...s, hand: [] }, N(3), 'o3');
+    expect(count(s, N(3)), 'only once a turn').toBe(1);
+    s = reduce(fightNow({ ...s, hand: [] }, 0, 1), { type: 'resolveCombat' });
+    s = buy({ ...s, hand: [] }, N(4), 'o4');
+    expect(count(s, N(4)), 'the next turn counts from its start as normal').toBe(2);
+  });
   it('a spell first does not use it up', () => {
     let s = buy(picked('genesis', { wave: 3 }), SPELLS[0]!);
     s = buy(s, N(1), 'o2');
@@ -169,17 +196,27 @@ describe('Gorr × GENESIS: "get a second copy of the first minion you buy each t
   });
 });
 
-describe('Gorr × TIME: "End of Turn: Get a random copy of a minion you bought this turn."', () => {
-  it('End of Turn: a plain copy of one of this turn\'s minion buys; no buys, nothing', () => {
-    let s = picked('time', { wave: 3 });
-    expect(heroPowerText(s)).toContain('(**0** bought)');
-    s = buyAll(s, [N(0), N(1)]);
-    expect(heroPowerText(s)).toContain('(**2** bought)');
-    s = { ...s, board: [...s.hand], hand: [] };
-    s = fightNow(s);
-    expect(s.hand.length).toBe(1);
-    expect([N(0), N(1)]).toContain(s.hand[0]!.cardId);
-    expect(fightNow(picked('time', { wave: 3 })).hand.length).toBe(0);
+describe('Gorr × TIME (ancient pass 2, owner 2026-11-16): "End of Turn, refresh the Shop with your most common type and freeze it"', () => {
+  it('End of Turn: the Shop is rerolled into your most common type and frozen, so the next turn opens on it', () => {
+    let s0 = picked('time', { wave: 3 });
+    const tribe = s0.tribes.find((t) => t !== 'neutral')!;
+    const ids = poolOf(s0).buyable.filter((c) => c.tier === 1 && !c.spell && !c.ruby && c.tribe === tribe && !c.tribe2 && !c.universalTribe).map((c) => c.id);
+    expect(ids.length).toBeGreaterThan(0);
+    s0 = { ...s0, frozen: false, board: [card('a', ids[0]!), card('b', ids[0]!), card('c', N(0))] };
+    expect(heroPowerText(s0)).toContain(`refresh the Shop with minions of your most common type (**${tribe.charAt(0).toUpperCase()}${tribe.slice(1)}**) and freeze it.`);
+    const before = s0.shop.map((o) => o.uid);
+    const s = fightNow(s0);
+    expect(s.frozen).toBe(true);
+    const minions = s.shop.filter((o) => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby && !o.starform; });
+    expect(minions.length).toBeGreaterThan(0);
+    for (const o of minions) expect(defIsTribe(CARD_INDEX[o.cardId]!, tribe, s), o.cardId).toBe(true);
+    expect(s.shop.map((o) => o.uid)).not.toEqual(before);
+    const next = reduce(s, { type: 'resolveCombat' });
+    expect(next.shop.filter((o) => minions.some((m) => m.uid === o.uid)).length, 'the frozen Shop carries into the next turn').toBe(minions.length);
+  });
+  it('without Time the Shop is not frozen at End of Turn', () => {
+    const s = fightNow({ ...picked('war', { wave: 3 }), frozen: false });
+    expect(s.frozen).toBe(false);
   });
 });
 

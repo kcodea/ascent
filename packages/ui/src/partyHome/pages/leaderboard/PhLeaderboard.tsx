@@ -3,7 +3,7 @@
  * lot of inspiration from valorant's menus"). Rankings.tsx keeps the reads (the ladder, the skins, your rank); while the
  * party home switch is on it hands them here, laid out like Valorant's leaderboard in the shell's language:
  *
- *   HEADER   the shared PhPage head: "Season ranked" eyebrow, LEADERBOARD, Solo | Duos tabs (with Versus on), the count.
+ *   HEADER   the shared PhPage head: the season's name as the eyebrow ("Season 0 - Pre Alpha"), LEADERBOARD, Solo | Duos tabs (with Versus on), the count.
  *   PODIUM   the top three as tall cards (2nd, 1st, 3rd): the player's portrait fading into the navy, the podium metal
  *            place box, name + title + favourite hero, then the rank crest, MMR and games across the foot.
  *   TABLE    the rest as rail rows: place, a portrait slice, name + title + hero, the rank crest + name + bar, MMR, games.
@@ -17,6 +17,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { avatarSrc, heroThumb } from '../../../art';
+import { RANK_SEASON_NAME } from '@game/sim';
 import { MenuSidebar, SidebarHost } from '../../../MenuSidebar';
 import { MenuMedal, type MenuMedalName } from '../../../menuIcons';
 import { RankCrest, RankBar } from '../../../rank/RankBar';
@@ -29,13 +30,15 @@ import { displayHandle } from '../../../store';
 import { TitleBadge } from '../../../titles/TitleBadge';
 import { DUOS_RANKINGS_KEY, duosTeamLabel, loadDuosRankings } from '../../../versus/DuosBoards';
 import type { DuosLeaderboardRow, DuosPlayerCard } from '../../../versus/versusRemote';
-import { PhButton, PhEmpty, PhPage, PhSection, PhTabs } from '../../kit';
+import { PhButton, PhEmpty, PhPage, PhSection, PhSegmented, PhTabs } from '../../kit';
+import { CupStandings } from '../../../aetherCup/CupStandings';
 import './phLeaderboard.css';
 
 /** One name format across the pages (Recent Games shows "Orangez"): the #tag stays in the row's accessible label. */
 export const shownName = (handle: string): string => handle.replace(/#\d+$/, '');
 
-export type PhBoard = 'solo' | 'duos';
+/** Ranked's two boards, and the weekly Aether Cup (owner 2026-12-02). */
+export type PhBoard = 'solo' | 'duos' | 'cup';
 
 export interface PhLeaderboardProps {
   rows: RankedRow[] | null;
@@ -54,6 +57,9 @@ export interface PhLeaderboardProps {
   onOpen: (r: RankedRow) => void;
   /** Ask the ladder again (the offline panel's Retry). */
   onRetry: () => void;
+  /** The ladder read ANSWERED, so an empty `rows` is a real empty board (a new season nobody has played yet), not a
+   *  failed read. Unset or false: an empty board is treated as a failed read, as before. */
+  readAnswered?: boolean;
 }
 
 /** The art a row shows: the chosen profile picture (yours always, theirs through "Show opponent cosmetics"), else the
@@ -182,13 +188,24 @@ export function teamLabel(r: DuosLeaderboardRow): { name: string; sub: string } 
   return { name: 'Unnamed team', sub: '' };
 }
 
-function DuosBoard({ myId }: { myId: string | null }) {
+/** A Duos player's face, Solo's `rowArt` rule (owner 2026-12-04: "show the player portraits not the heroes ... just like
+ *  ranked does"): the chosen profile picture (yours always, theirs through "Show opponent cosmetics"), else the favourite
+ *  hero; undefined with neither (the row shows the rank crest). An older `duos_leaderboard` sends no `avatar`: the hero. */
+export function duosFace(c: DuosPlayerCard | null, p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>): string | undefined {
+  if (!c) return undefined;
+  const mine = !!p.myId && c.userId === p.myId;
+  const pic = mine ? avatarSrc(p.myAvatar ?? c.avatar ?? null) : p.showOpp ? avatarSrc(c.avatar ?? null) : undefined;
+  return heroThumb(pic ?? heroPortrait(c.hero, null));
+}
+
+function DuosBoard(p: Pick<PhLeaderboardProps, 'myId' | 'myAvatar' | 'showOpp'>) {
+  const { myId } = p;
   const rows = useSocial<DuosLeaderboardRow[]>(DUOS_RANKINGS_KEY, loadDuosRankings) ?? null;
   if (rows === null) return <PhEmpty title="Loading the teams" sub="Fetching the top Ranked Duos teams." />;
   if (rows.length === 0) return <PhEmpty title="No ranked teams yet" sub="Team up with a friend in Ranked Duos." />;
   const podium = rows.length >= 3 ? rows.slice(0, 3) : [];
   const rest = rows.slice(podium.length);
-  const faces = (r: DuosLeaderboardRow) => r.players.map((c) => heroThumb(heroPortrait(c?.hero, null)));
+  const faces = (r: DuosLeaderboardRow) => r.players.map((c) => duosFace(c, p));
   return (
     <>
       {podium.length > 0 && (
@@ -226,10 +243,10 @@ function DuosBoard({ myId }: { myId: string | null }) {
           {rest.map((r, j) => {
             const [a, b] = r.players;
             const mine = !!myId && (a?.userId === myId || b?.userId === myId);
-            const artA = heroThumb(heroPortrait(a?.hero, null));
-            const artB = heroThumb(heroPortrait(b?.hero, null));
+            const artA = duosFace(a, p);
+            const artB = duosFace(b, p);
             const label = teamLabel(r);
-            // No hero recorded for a player: the team's rank crest stands in, never an empty box.
+            // No portrait and no hero for a player: the team's rank crest stands in, never an empty box.
             const face = (art: string | undefined) => art
               ? <span className="phl-thumb"><img src={art} alt="" draggable={false} decoding="sync" loading="lazy" /></span>
               : <span className="phl-thumb crest"><RankCrest divisionIndex={r.division} size="row" /></span>;
@@ -259,13 +276,22 @@ function DuosBoard({ myId }: { myId: string | null }) {
 }
 
 export function PhLeaderboard(p: PhLeaderboardProps) {
-  const duos = p.versusOn && p.board === 'duos';
+  // TWO SECTIONS (owner 2026-12-02): RANKED (the Solo and Duos boards, picked under it) and the weekly AETHER CUP.
+  const cup = p.board === 'cup';
+  const duos = !cup && p.versusOn && p.board === 'duos';
   let body: ReactNode;
-  if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
-  else if (duos) body = <DuosBoard myId={p.myId} />;
+  if (cup) body = <CupStandings myId={p.myId} showOpp={p.showOpp} />;
+  else if (!p.remote) body = <PhEmpty title="Leaderboard unavailable" sub="This build has no backend configured." />;
+  else if (duos) body = <DuosBoard myId={p.myId} myAvatar={p.myAvatar} showOpp={p.showOpp} />;
   else if (p.rows === null) body = <PhEmpty title="Loading the ladder" sub="Fetching the top players." />;
-  // An empty answer is a failed or timed-out read (the ladder always holds ranked players; `fetchTopPlayers` answers []
-  // on any failure): the framed "not available" panel with Retry, never a false "no players yet".
+  // A NEW SEASON nobody has finished a Ranked game in yet (R-RANK-SEASON-01): the read answered and the board is empty.
+  else if (p.rows.length === 0 && p.readAnswered) body = (
+    <PhSection className="phl-off">
+      <PhEmpty title="No ranked players yet this season" sub="Finish a Ranked game to take the first spot." />
+    </PhSection>
+  );
+  // Otherwise an empty answer is a failed or timed-out read (`fetchTopPlayers` answers [] on any failure): the framed
+  // "not available" panel with Retry, never a false "no players yet".
   else if (p.rows.length === 0) body = (
     <PhSection className="phl-off">
       <PhEmpty title="The leaderboard is not available right now" sub="Check your connection and try again."
@@ -273,16 +299,27 @@ export function PhLeaderboard(p: PhLeaderboardProps) {
     </PhSection>
   );
   else body = <SoloBoard {...p} rows={p.rows} />;
+  // The Cup's head carries nothing beside the tabs (owner round 2: "there is a ton of fluff").
+  const count = cup ? undefined
+    : duos ? <span className="phl-count">Top Ranked Duos teams</span>
+    : p.rows && p.rows.length > 0 ? <span className="phl-count">{p.rows.length < p.rowsShown ? 'Top players by MMR' : `Top ${p.rowsShown} players by MMR`}</span> : undefined;
   return (
     <SidebarHost className="lbpage rankpage phl-page">
       <MenuSidebar current="rankings" />
       <PhPage
         wide
-        className="phl-pg"
-        eyebrow="Season ranked"
+        className={cup ? "phl-pg cup" : "phl-pg"}
+        eyebrow={cup ? 'Weekly' : RANK_SEASON_NAME}
         title="Leaderboard"
-        tabs={p.versusOn ? <PhTabs tabs={[{ id: 'solo', label: 'Solo' }, { id: 'duos', label: 'Duos' }]} value={p.board} onChange={p.onBoard} label="Leaderboard" /> : undefined}
-        actions={duos ? <span className="phl-count">Top Ranked Duos teams</span> : p.rows && p.rows.length > 0 ? <span className="phl-count">{p.rows.length < p.rowsShown ? 'Top players by MMR' : `Top ${p.rowsShown} players by MMR`}</span> : undefined}
+        tabs={<PhTabs tabs={[{ id: 'ranked', label: 'Ranked' }, { id: 'cup', label: 'Aether Cup' }]} value={cup ? 'cup' : 'ranked'} onChange={(t) => p.onBoard(t === 'cup' ? 'cup' : 'solo')} label="Leaderboard" />}
+        actions={(
+          <span className="phl-actions">
+            {!cup && p.versusOn && (
+              <PhSegmented label="Ranked board" value={p.board} onPick={(b) => p.onBoard(b)} options={[{ value: 'solo' as PhBoard, label: 'Solo' }, { value: 'duos' as PhBoard, label: 'Duos' }]} />
+            )}
+            {count}
+          </span>
+        )}
       >
         {body}
       </PhPage>

@@ -80,6 +80,7 @@ const button = (label: string): HTMLButtonElement | undefined =>
   [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === label);
 const press = (el: Element): void => { act(() => { el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); }); };
 const stored = (): RankedEntry | null => loadRankedEntry(() => true);
+// Silver I 50 MMR (1050): the Silver table applies (row 1: 8th −70, 7th −49).
 const MID = { divisionIndex: 4, points: 50, demotionReady: false };
 const DIALOG = '[role="dialog"][aria-label="Ranked lobby"]';
 /** Let the "No, go back." exit finish (a real timer in Title; it then unmounts the card). */
@@ -350,7 +351,7 @@ describe('after the confirmation, going back from hero select is an 8th', () => 
     expect(queued()).toHaveLength(1);
     expect(queued()[0]).toMatchObject({ runId: entry.runId, placement: 8, seed: entry.seed, kind: 'abandon' });
     expect(RANKED_ENTRY_PLACEMENT).toBe(8);
-    expect(resolveRank(MID, 8).appliedDelta).toBe(RANK_RULES.placementAwards[7]);
+    expect(resolveRank(MID, 8).appliedDelta).toBe(RANK_RULES.placementAwardsByMedal[1]![7]);
     expect(resolveRank(MID, 8).appliedDelta).toBeLessThan(0);
     expect(vi.mocked(flushPendingRanks)).toHaveBeenCalled();
     const st = useGame.getState();

@@ -1,0 +1,10 @@
+/* TERMS AND PRIVACY NOTICE (R-LEGAL-NOTICE-01). Buttons, so the game's own cursor paints; no cursor rule here. */
+.lgl-body { display: flex; flex-direction: column; gap: 14px; text-align: center; max-width: 420px; }
+.lgl-body p { margin: 0; line-height: 1.45; }
+.lgl-links { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lgl-link {
+  appearance: none; border: 0; background: none; padding: 2px 4px; font: inherit;
+  color: var(--ph-gold, #e9c46a); text-decoration: underline; text-underline-offset: 3px;
+}
+.lgl-link:hover { color: #fff; }
+.lgl-link:focus-visible { outline: 2px solid var(--ph-gold, #e9c46a); outline-offset: 2px; border-radius: 3px; }

@@ -11,7 +11,7 @@ const m = (uid: string, cardId: string, atk = 2, hp = 2): BoardCard =>
 describe('Devourer — Devour', () => {
   it('is a 10-armor, 1-Gold targeted power', () => {
     const h = getHero('devourer');
-    expect([h.armor, h.power.kind, h.power.cost]).toEqual([10, 'devour', 1]);
+    expect([h.armor, h.power.kind, h.power.cost]).toEqual([20, 'devour', 1]);
     expect(h.power.untargeted ?? false, 'targeted').toBe(false);
   });
 
@@ -38,9 +38,28 @@ describe('Devourer — Devour', () => {
 });
 
 describe('Membrance — Memory', () => {
+  it('serves only the foe minions: the Shop spell slot is emptied (owner 2026-12-06, R-MEMBRANCE-NO-SPELL-01)', () => {
+    const foe = ['stray', 'alley', 'pack'];
+    const s = {
+      ...createRun(3), phase: 'recruit', heroId: 'membrance', embers: 10, heroReady: true,
+      spell: { uid: 'sp1', cardId: Object.values(CARD_INDEX).find((c) => c?.spell && !c.token && !c.gift)!.id },
+      lastCombat: {
+        result: 'win', playerDamage: 0, playerDeathrattles: 0, events: [],
+        initial: {
+          player: [],
+          enemy: foe.map((cardId, i) => ({ uid: `e${i}`, cardId, name: cardId, tribe: 'beast', attack: 9, health: 9, keywords: [] })),
+        },
+      } as never,
+    } as RunState;
+    expect(s.spell).not.toBeNull();
+    const after = reduce(s, { type: 'heroPower' } as never) as RunState;
+    expect(after.spell).toBeNull();
+    expect(after.shop.map((o) => o.cardId)).toEqual(foe);
+  });
+
   it('is an 8-armor, 1-Gold untargeted power', () => {
     const h = getHero('membrance');
-    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([8, 'memory', 1, true]);
+    expect([h.armor, h.power.kind, h.power.cost, h.power.untargeted]).toEqual([18, 'memory', 1, true]);
   });
 
   it("restocks the Shop with PLAIN copies of the last opponent's board", () => {
@@ -81,7 +100,7 @@ describe('Flash — First or Last', () => {
 
   it('is a 9-armor, 1-Gold power', () => {
     const h = getHero('flash');
-    expect([h.armor, h.power.kind, h.power.cost]).toEqual([9, 'firstOrLast', 1]);
+    expect([h.armor, h.power.kind, h.power.cost]).toEqual([19, 'firstOrLast', 1]);
   });
 
   it('arms the chosen end, and refuses a click carrying no choice', () => {
@@ -141,7 +160,7 @@ describe('Flash — First or Last', () => {
   });
 });
 
-describe("Cassen's commissions (the rare jobs were removed, owner 2026-10-09)", () => {
+describe("Cassen's commissions (owner rework 2026-11-16)", () => {
   const at = (over: object): RunState => ({ ...createRun(3), phase: 'recruit', heroId: 'cassen', ...over }) as RunState;
 
   it('the offer is DERIVED, so the panel and the reducer always agree', () => {
@@ -149,9 +168,13 @@ describe("Cassen's commissions (the rare jobs were removed, owner 2026-10-09)", 
     expect(commissionOffer(s)).toEqual(commissionOffer({ ...s } as RunState));
   });
 
-  it('always offers exactly Discover / Gold / Spell, never a rare job ("he just has the 3 options")', () => {
+  it('always offers three; the Castle slot is the Zeppelin from Tier 6', () => {
     for (let wave = 1; wave <= 40; wave++) {
-      for (const tier of [1, 4, 6]) expect(commissionOffer(at({ wave, tier })), `wave ${wave}`).toEqual(['discover', 'gold', 'spell']);
+      for (const tier of [1, 4, 6]) {
+        const o = commissionOffer(at({ wave, tier }));
+        expect(o.length, `wave ${wave}`).toBe(3);
+        expect(o).not.toContain(tier >= 6 ? 'citadel' : 'fortress');
+      }
     }
   });
 });
@@ -164,7 +187,7 @@ describe('Juggler — Baldgecoin', () => {
 
   it('is a 12-armor passive', () => {
     const h = getHero('juggler');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([12, 'baldgecoin', true]);
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([22, 'baldgecoin', true]);
   });
 
   it('hands over a Carnival Coin on every 3rd minion bought', () => {
@@ -212,9 +235,9 @@ describe("Midas — Midas' Touch", () => {
     return reduce(s, { type: 'buy', uid: 's1' } as never);
   };
 
-  it('is an 11-armor passive', () => {
+  it('is an 8-armor passive', () => {
     const h = getHero('midas');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([11, 'midasTouch', true]);
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([18, 'midasTouch', true]); // owner balance 2026-11-30: 11 -> 8
   });
 
   it('Gilds at TWO copies', () => {

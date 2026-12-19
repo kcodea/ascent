@@ -45,23 +45,17 @@ describe('the end-turn gate (owner 2026-10-26, R-RANKED-DUOS-GATE-01)', () => {
 
 describe('the Duos rating (owner 2026-10-26, R-RANKED-DUOS-RATING-01)', () => {
   const at = (divisionIndex: number, points: number, demotionReady = false) => ({ divisionIndex, points, demotionReady });
-  it('places 1-4 award +34 / +11 / -11 / -34', () => {
-    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([34, 11, -11, -34]);
+  it('the award by team place depends on the team\'s medal (MMR ladder 2026-11-28, R-RANK-MMR-01)', () => {
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(1, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([75, 20, -17, -51]);
+    expect([1, 2, 3, 4].map((p) => resolveRank(at(20, 50), p, DUOS_RANK_RULES).appliedDelta)).toEqual([38, 8, -40, -100]);
     expect(() => resolveRank(at(1, 50), 5, DUOS_RANK_RULES)).toThrow();
   });
-  it('a division promotion game needs a top-2 finish; a medal one needs 1st (2nd holds at 100)', () => {
-    expect(resolveRank(at(0, 100), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 1, points: 10 } });
-    expect(resolveRank(at(0, 100), 3, DUOS_RANK_RULES)).toMatchObject({ promoted: false, after: { divisionIndex: 0, points: 89 } });
-    expect(resolveRank(at(2, 100), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: false, after: { divisionIndex: 2, points: 100 } });
-    expect(resolveRank(at(2, 100), 1, DUOS_RANK_RULES)).toMatchObject({ promoted: true, promotionKind: 'medal' });
+  it('no promotion or demotion games: crossing a 250 line moves the division at once', () => {
+    expect(resolveRank(at(3, 240), 2, DUOS_RANK_RULES)).toMatchObject({ promoted: true, after: { divisionIndex: 4, points: 10 } });
+    expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 200 } });
+    expect(resolveRank(at(4, 10), 4, DUOS_RANK_RULES).wasDemotionGame).toBe(false);
   });
-  it('a demotion game demotes on 3rd / 4th and is escaped by a top 2', () => {
-    expect(resolveRank(at(4, 0, true), 3, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 89 } });
-    expect(resolveRank(at(4, 0, true), 4, DUOS_RANK_RULES)).toMatchObject({ demoted: true, after: { divisionIndex: 3, points: 66 } });
-    expect(resolveRank(at(4, 0, true), 2, DUOS_RANK_RULES)).toMatchObject({ demoted: false, after: { divisionIndex: 4, points: 11 } });
-  });
-  it('a loss to 0 arms the demotion gate (no instant demotion); Bronze I floors', () => {
-    expect(resolveRank(at(4, 20), 4, DUOS_RANK_RULES).after).toEqual({ divisionIndex: 4, points: 0, demotionReady: true });
+  it('MMR floors at 0', () => {
     expect(resolveRank(at(0, 20), 4, DUOS_RANK_RULES).after).toEqual({ divisionIndex: 0, points: 0, demotionReady: false });
   });
 });
@@ -146,6 +140,21 @@ describe('the table seating (owner 2026-10-26, R-RANKED-DUOS-SEATING-01)', () =>
     expect(keys.slice(0, 2)).toEqual(expect.arrayContaining(['in1', 'in2']));
     expect(keys).not.toContain('over'); // above Bronze's overall cap (40) at every step
     expect(t.usedStep).toBeGreaterThan(0);
+  });
+
+  it('a recorded duo TEAM is never scored and stays inside every band; an unscored SOLO run does not (strength v2)', () => {
+    // Design 2026-11-16, non-goals: "Ranked Duos' recorded duo TEAMS (duo_runs, never scored today) are out of scope:
+    // they keep today's rule, unscored and inside every band ... Solo runs that fill Ranked Duos seats ... follow
+    // every rule here."
+    const t = selectRankedDuosTable({ ...base, band: STRENGTH_BANDS.Bronze!,
+      duoRuns: [duo('d1', ['u1', 'h3'], ['u2', 'h4'])],
+      soloRuns: [solo('unscored', 'u3', 'h5'), solo('s2', 'u4', 'h6', 10), solo('s3', 'u5', 'h7', 12)] });
+    expect(t.teams[0]).toMatchObject({ kind: 'duo', duoRunId: 'd1' });
+    expect(t.usedStep).toBe(0);
+    expect(t.teams.flatMap((x) => x.members.map((m) => m.key))).not.toContain('unscored');
+    // A duo team that DOES carry a strength still obeys the band's overall cap.
+    const capped = selectRankedDuosTable({ ...base, band: STRENGTH_BANDS.Bronze!, duoRuns: [duo('d2', ['u1', 'h3'], ['u2', 'h4'], 90)], soloRuns: [] });
+    expect(capped.teams.some((x) => x.duoRunId === 'd2')).toBe(false);
   });
 
   it('too few runs: generated seats fill the table (a half pair gets a generated partner); any generated member = unrated', () => {

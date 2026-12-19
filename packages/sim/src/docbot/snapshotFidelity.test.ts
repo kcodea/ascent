@@ -94,6 +94,7 @@ function boardCardExemplar(): Required<BoardCard> {
     duosOnce: { teamPassBuffSelf: 3 }, // Duos-only cards: a once-per-turn team trigger latch — shop-only, see the registry
     duosUses: { aleCastGiftTeammate: 1 }, // Duos-only cards (batch A): a per-turn team trigger count — shop-only, see the registry
     passKey: 'p2:3', // Versus Duos: the pass key it arrived through (restore identity only) — shop-only, see the registry
+    duosLink: { id: 'grat7', a: 2, h: 3, g: true }, // Cindy × Bonds: a Linked card (its link id + mirror baseline) — shop-only, see the registry
     keywords: ['DS'] as Keyword[],
     golden: true,
     addedTribes: ['mech'],
@@ -146,6 +147,7 @@ function boardCardExemplar(): Required<BoardCard> {
     goldTick: 5,
     buyTick: 2,
     playTick: 3,
+    noTripleReward: true, // Golden Bell / Gilded Wings (2026-11-23): a hand-only Gilded-play flag
     rubyRecvTick: 1,
     eotTick: 2,
     spellsOnThisTurn: 1,
@@ -171,6 +173,11 @@ function boardCardExemplar(): Required<BoardCard> {
     shoutTick: 2,
     orbitTick: 1,
     ascendProgress: 3,
+    minionQuestProgress: 4, // QUEST (minion keyword): the counter
+    minionQuestDone: true,
+    minionQuestDied: true, // QUEST ("survive a turn"): died in the last combat
+    minionQuestTribe: 'beast',
+    minionQuestOwner: 'exemplar-uid', // = this card's own uid: the instance owns its progress, so the capture carries it
   };
 }
 
@@ -210,6 +217,9 @@ function boardMinionExemplar(): Required<BoardMinion> {
     overflowBonus: 5,
     hpGrantBonus: 3,
     ascendProgress: 3,
+    minionQuestProgress: 4, // QUEST (minion keyword): the counter, the paid mark, the rolled type
+    minionQuestDone: true,
+    minionQuestTribe: 'beast',
     spellProgress: 4,
     spiritTally: 2,
     damageDealt: 27, // Han Gover (2026-09-18): the damage meter

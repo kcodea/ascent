@@ -3,13 +3,17 @@
  * A page still loading keeps the nav, and its highlight follows the store on the very next frame, whatever the page is doing. The
  * pages' own bars stay in their layout for spacing but are hidden (shell.css).
  */
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { anyPageOpen, useGame } from '../../store';
 import { isPhone } from '../../deviceClass';
+import { usePhCompact } from './useCompact';
 import { phAttach, phPagePushed, phTakeReloadPage, phTakeReturn } from './phHistory';
 import { closeSceneBuilderPanel } from '../../sceneBuilderPanel';
 import { PhTopNav, type PhNavCurrent } from './PhTopNav';
+// THE COMMAND RAIL (desktop, R-PH-RAIL-01): mounted with the one nav, so it never unmounts (or pops in) between pages.
+import { PhRail } from './PhRail';
 import { leaveCrates, openCrates, usePhShell } from './shellStore';
+import { packsVisible, useProgression } from '../../progression/progressionStore';
 
 /** Bring a page on screen: every overlay comes off, then that page is there. */
 function showPage(page: string): void {
@@ -19,7 +23,8 @@ function showPage(page: string): void {
   if (st.settingsOpen) st.closeSettings();
   if (st.showBook) st.closeBook();
   if (st.careerOf) st.closeCareer();
-  if (page === 'crates') { openCrates(); st.goTo('collection'); return; }
+  // With packs on the Chest Shop is retired: a reload on it comes back to the Collection.
+  if (page === 'crates') { if (!packsVisible(useProgression.getState())) openCrates(); st.goTo('collection'); return; }
   leaveCrates();
   st.goTo(page === 'home' ? 'menu' : (page as Parameters<typeof st.goTo>[0]));
 }
@@ -38,11 +43,16 @@ function useCurrent(): PhNavCurrent {
   });
 }
 
+/** The pack shop behind the Shop tab's door (its own chunk): mounted once packs are on, and always in a DEV build (the lab). */
+const PackShopEntry = lazy(() => import('../../progression/packShop/PackShopEntry'));
+
+
 export default function PhSteadyNav() {
   const current = useCurrent();
   const home = current === 'home';
   const book = useGame((s) => s.showBook);
   const crates = usePhShell((s) => s.crates);
+  const packsOn = useProgression(packsVisible);
   const entry = book ? 'compendium' : current === 'collection' && crates ? 'crates' : current ?? 'other';
   useEffect(() => { phPagePushed(entry); }, [entry]);
   useEffect(() => phAttach(showPage), []);
@@ -56,8 +66,14 @@ export default function PhSteadyNav() {
     if (back.saved) useGame.setState({ savedRun: back.saved as ReturnType<typeof useGame.getState>['savedRun'] });
     if (back.page !== 'home') showPage(back.page);
   }, []);
-  const compact = document.documentElement.hasAttribute('data-ph-compact') || isPhone();
+  const compact = usePhCompact();
   // On the home at desktop size Friends opens this nav's slide-in drawer (the side panel has no Friends tab, owner 2026-11-06);
   // on a phone the home's side panel is the drawer.
-  return <div className="ph-navhost"><PhTopNav current={current} ownDrawer={home && compact} /></div>;
+  return (
+    <>
+      <div className="ph-navhost"><PhTopNav current={current} ownDrawer={home && compact} side={isPhone()} /></div>
+      {!compact && <PhRail />}
+      {(import.meta.env.DEV || packsOn) && <Suspense fallback={null}><PackShopEntry /></Suspense>}
+    </>
+  );
 }

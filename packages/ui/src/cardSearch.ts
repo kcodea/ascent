@@ -1,4 +1,4 @@
-import { ARCHIVED_CARDS, ARCHIVED_RUNES, CARD_INDEX, GIFTS, RUNES, EPIC_RUNES, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { ARCHIVED_CARDS, ARCHIVED_RUNES, CARD_INDEX, GIFTS, RUNES, EPIC_RUNES, duosPoolFor, poolFor, runeOfferedIn, type SetId } from '@game/content';
 
 /**
  * Card + rune search shared by the DEV Scene Builder and the player-facing God Mode panel (owner 2026-10-08).
@@ -55,7 +55,7 @@ export function cardRowsFor(setId: SetId): CardRow[] {
  *  (`sets: ['set3']` alone, or `['set4']` alone for the Celestial runes that moved there 2026-10-14) with a NEW tag; searching "new" lists them. Basic runes first, then epic; by name. */
 export function runeRowsFor(setId: SetId): RuneRow[] {
   return [...RUNES, ...EPIC_RUNES]
-    .filter((r) => !r.sets || r.sets.includes(setId))
+    .filter((r) => runeOfferedIn(r, setId))
     .map((r) => {
       const isNew = !!r.sets && r.sets.length === 1 && (r.sets[0] === 'set3' || r.sets[0] === 'set4'); // set4: the Celestial runes moved there 2026-10-14
       return {

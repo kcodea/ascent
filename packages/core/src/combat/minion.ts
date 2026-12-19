@@ -1,4 +1,5 @@
 import { type BoardMinion, type CardDef, type EffectDef, type Minion, type Side, type Tribe } from '../types';
+import { isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01
 
 export type CardIndex = Record<string, CardDef>;
 
@@ -114,7 +115,7 @@ export function instantiate(
   let effects = board.copiedEcho?.length || board.grantedEffects?.length || board.seedEchoes
     ? [...card.effects, ...(board.copiedEcho ?? []), ...(board.grantedEffects ?? []), ...seedEchoEffects(board.seedEchoes ?? 0)]
     : card.effects;
-  if (board.echoStripped) effects = effects.filter((e) => e.on !== 'onDeath');
+  if (board.echoStripped) effects = effects.filter((e) => !isEchoEffect(e));
   const keywords = board.keywords ? [...board.keywords] : [...card.keywords];
   // A RESILIENT Ward is always a Ward too ('RW' rides beside 'DS'): normalise a body that carries only 'RW'.
   if (keywords.includes('RW') && !keywords.includes('DS')) keywords.push('DS');
@@ -158,6 +159,11 @@ export function instantiate(
     overflowBonus: board.overflowBonus, // Flowing Monk: flat grant bonus from the triple combine
     hpGrantBonus: board.hpGrantBonus, // Sergeant: seed the Deathrattle HP-grant accrual from the run board
     ascendProgress: board.ascendProgress, // Tara: seed the ascend tally so the live tracker shows the total
+    // QUEST (minion keyword): the seeded counter. Whether this body TRACKS is decided by `simulate` (only a body
+    // that starts the fight on the board does: a copy or a summon carries the number for its text and never counts).
+    ...(board.minionQuestProgress !== undefined ? { minionQuestProgress: board.minionQuestProgress } : {}),
+    ...(board.minionQuestDone ? { minionQuestDone: true } : {}),
+    ...(board.minionQuestTribe ? { minionQuestTribe: board.minionQuestTribe } : {}),
     spiritTally: board.spiritTally, // Set 3 Spirits: Forest Colossus's Start of Combat reads it
     // Pummel (Han Gover, Goldvein): seed the LIFETIME damage meter from the run card (or the served snapshot), so
     // the tally continues from where the last fight left it — carry-over ruling 2026-09-21. Only the PAYOUT is

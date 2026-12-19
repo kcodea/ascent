@@ -1,3 +1,4 @@
+import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 /**
  * Opponent board source (M3 step 4 — "serve realistic boards"). The enemy board for a wave can be drawn
  * from a pool of real `BoardSnapshot`s (captured player boards / authored boards) instead of the
@@ -139,6 +140,10 @@ export function opponentBoard(snap: BoardSnapshot): BoardMinion[] {
     // (the old bug) made every served enemy read its base rule text + fight weaker than the real board.
     ...(m.hpGrantBonus ? { hpGrantBonus: m.hpGrantBonus } : {}), // Sergeant: improved Deathrattle HP grant
     ...(m.ascendProgress ? { ascendProgress: m.ascendProgress } : {}), // Tara: ascend progress toward Taragosa
+    // QUEST (minion keyword): the counter (defined, 0 included, = this body tracks), the paid mark, the rolled type.
+    ...(m.minionQuestProgress !== undefined ? { minionQuestProgress: m.minionQuestProgress } : {}),
+    ...(m.minionQuestDone ? { minionQuestDone: true as const } : {}),
+    ...(m.minionQuestTribe ? { minionQuestTribe: m.minionQuestTribe } : {}),
     ...(m.spellProgress ? { spellProgress: m.spellProgress } : {}), // Archmagus Guel: on-board spell tally
     ...(m.spiritTally ? { spiritTally: m.spiritTally } : {}), // Set 3 Spirits: Forest Colossus's tally
     ...(m.damageDealt ? { damageDealt: m.damageDealt } : {}), // Han Gover: the damage meter
@@ -180,7 +185,7 @@ export function opponentBoard(snap: BoardSnapshot): BoardMinion[] {
   if (snap.heroId === 'soren' && !snap.marksCarried) {
     let best = -1, bestScore = -1;
     for (let i = 0; i < board.length; i++) {
-      if (!CARD_INDEX[board[i]!.cardId]?.effects.some((e) => e.on === 'onDeath')) continue;
+      if (!CARD_INDEX[board[i]!.cardId]?.effects.some(isEchoEffect)) continue;
       const score = board[i]!.attack + board[i]!.health;
       if (score > bestScore) { bestScore = score; best = i; }
     }

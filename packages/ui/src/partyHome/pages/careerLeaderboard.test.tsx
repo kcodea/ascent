@@ -15,6 +15,10 @@ import { mount } from '../../renderedText.mount';
 import { PhCareer, type PhCareerProps } from './career/PhCareer';
 import { GameSplitPh } from './gameView';
 import { PhLeaderboard, teamLabel, type PhLeaderboardProps } from './leaderboard/PhLeaderboard';
+import { AVATAR_ART, avatarSrc, heroThumb } from '../../art';
+import { putSocial } from '../../socialCache';
+import { heroPortrait } from '../../skins/skins';
+import { DUOS_RANKINGS_KEY } from '../../versus/DuosBoards';
 import type { DuosLeaderboardRow } from '../../versus/versusRemote';
 import type { RankedRow } from '../../Rankings';
 import type { HeroCareer } from '../../careerData';
@@ -36,7 +40,7 @@ function careerProps(over: Partial<PhCareerProps> = {}): PhCareerProps {
     own: false, name: 'Orangez', loading: false, ready: true, back: null, title: null, addFriend: null, pageState: null, profileArt: undefined, favoriteHero: 'Robin',
     level: { level: 157, into: 365, next: 500, fraction: 0.73 }, onCreateAccount: null,
     stats: { games: 141, firsts: 66, top4Pct: 74, losses: 37, avgPlacement: 3, tribe: 'Demon' },
-    rank: { divisionIndex: 15, points: 94 }, mmr: 1594, rankPending: false, userId: null,
+    rank: { divisionIndex: 15, points: 94 }, mmr: 3844, rankPending: false, userId: null,
     tab: 'history', onTab: vi.fn(), achievementsOn: true, tabSub: 'Last 50 runs',
     history: { filter: null, state: null, view: VIEW },
     heroes: { list: [hero('robin', 13), hero('albus', 3)], sort: 'games', onSort: vi.fn(), onPick: vi.fn(), art: () => undefined, state: null },
@@ -78,6 +82,7 @@ describe('Career on the app shell', () => {
     const text = m.container.textContent ?? '';
     for (const s of ['141', '66', '74%', '37', 'Demon', 'MMR']) expect(text).toContain(s);
     expect(m.container.querySelector('.phc-strip .rankbar')).not.toBeNull();
+    expect(m.container.querySelector('.phc-rankcell .phc-mmr .phc-season')?.textContent, 'the season the MMR belongs to (R-RANK-SEASON-01)').toBe('Season 0 - Pre Alpha');
     expect(m.container.querySelector('.rgp-item')?.textContent).not.toContain('+6'); // Recent Games' row: no rating change on it any more (owner 2026-11-06)
     expect(m.container.querySelector('.rgp-banner')).not.toBeNull();
     m.unmount();
@@ -215,6 +220,31 @@ describe('Leaderboard on the app shell', () => {
     expect(teamLabel(team(null, 'Ann', 'Bo'))).toEqual({ name: 'Ann & Bo', sub: '' }); // named once, not twice
     expect(teamLabel(team('hilton hotels', 'Ann', 'Bo')).sub).toBe('Ann and Bo');
   });
+  it('the Duos board shows each player’s chosen portrait like Solo, then the hero, then the crest (R-DUOS-LEADERBOARD-REAL-01)', () => {
+    const pic = AVATAR_ART.find((a) => a.kind === 'minion')!.id;
+    const mine = AVATAR_ART.find((a) => a.kind === 'power')!.id;
+    const card = (id: string, avatar: string | null, hero: string | null = 'robin') => ({ userId: id, name: id, discriminator: '1', hero, ...(avatar ? { avatar } : {}) });
+    const team = (i: number, a: ReturnType<typeof card>, b: ReturnType<typeof card>): DuosLeaderboardRow =>
+      ({ teamId: `t${i}`, name: null, division: 3, points: 50 - i, demotionReady: false, games: 2, players: [a, b] });
+    putSocial<DuosLeaderboardRow[]>(DUOS_RANKINGS_KEY, [
+      team(1, card('p1', pic), card('p2', pic)), team(2, card('p3', pic), card('p4', pic)), team(3, card('p5', pic), card('p6', pic)),
+      team(4, card('a', pic), card('me', null)),            // a portrait; yours from your own profile
+      team(5, card('b', null), card('c', null, null)),      // an older function (no avatar): the hero; neither: the crest
+    ]);
+    const srcs = (m: ReturnType<typeof mount>) => [...m.container.querySelectorAll('.phl-row')].map((r) =>
+      [...r.querySelectorAll('.phl-pair .phl-thumb')].map((t) => (t.classList.contains('crest') ? 'crest' : t.querySelector('img')?.getAttribute('src'))));
+    const hero = heroThumb(heroPortrait('robin', null))!;
+    let m = mount(<PhLeaderboard {...boardProps({ board: 'duos', showOpp: true, myId: 'me', myAvatar: mine })} />);
+    expect(srcs(m)).toEqual([[heroThumb(avatarSrc(pic)), heroThumb(avatarSrc(mine))], [hero, 'crest']]);
+    // The podium halves use the portraits too.
+    expect([...m.container.querySelectorAll('.phl-podhalf')].map((i) => i.getAttribute('src'))).toContain(heroThumb(avatarSrc(pic)));
+    expect(hero).not.toBe(heroThumb(avatarSrc(pic)));
+    m.unmount();
+    // "Show opponent cosmetics" off: their faces are heroes, as on Solo; yours is still your portrait.
+    m = mount(<PhLeaderboard {...boardProps({ board: 'duos', showOpp: false, myId: 'me', myAvatar: mine })} />);
+    expect(srcs(m)[0]).toEqual([hero, heroThumb(avatarSrc(mine))]);
+    m.unmount();
+  });
   it('says "Top players" when the board holds fewer than its size', () => {
     const m = mount(<PhLeaderboard {...boardProps()} />);
     expect(m.container.querySelector('.phl-count')?.textContent).toBe('Top players by MMR');
@@ -229,11 +259,29 @@ describe('Leaderboard on the app shell', () => {
     expect(p.onRetry).toHaveBeenCalled();
     m.unmount();
   });
-  it('switches Solo / Duos through its tabs', () => {
+  it('a new season nobody has played yet says so, with no Retry: the read answered and the board is empty (R-RANK-SEASON-01)', () => {
+    const m = mount(<PhLeaderboard {...boardProps({ rows: [], readAnswered: true })} />);
+    expect(m.container.textContent).toContain('No ranked players yet this season');
+    expect(m.container.textContent).toContain('Finish a Ranked game to take the first spot.');
+    expect(m.container.textContent).not.toContain('not available right now');
+    expect([...m.container.querySelectorAll('button')].some((b) => b.textContent === 'Retry')).toBe(false);
+    m.unmount();
+  });
+  it('the header names the season: "Season 0 - Pre Alpha" above LEADERBOARD (owner 2026-12-14)', () => {
+    const m = mount(<PhLeaderboard {...boardProps()} />);
+    expect(m.container.textContent).toContain('Season 0 - Pre Alpha');
+    expect(m.container.textContent).not.toContain('Season ranked');
+    m.unmount();
+  });
+  it('sections are Ranked and Aether Cup; Ranked picks Solo / Duos beside the count (R-CUP-05)', () => {
     const p = boardProps();
     const m = mount(<PhLeaderboard {...p} />);
-    act(() => { [...m.container.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent === 'Duos')!.click(); });
+    const tabs = [...m.container.querySelectorAll<HTMLButtonElement>('.phk-pagetabs [role=tab]')];
+    expect(tabs.map((t) => t.textContent)).toEqual(['Ranked', 'Aether Cup']);
+    act(() => { [...m.container.querySelectorAll<HTMLButtonElement>('.phl-actions button')].find((b) => b.textContent === 'Duos')!.click(); });
     expect(p.onBoard).toHaveBeenCalledWith('duos');
+    act(() => { tabs.find((b) => b.textContent === 'Aether Cup')!.click(); });
+    expect(p.onBoard).toHaveBeenCalledWith('cup');
     m.unmount();
   });
 });
@@ -247,7 +295,7 @@ describe('shell pages: production and UI rules', () => {
     const tsx = [here('./career/PhCareer.tsx'), here('./leaderboard/PhLeaderboard.tsx')].join('\n');
     const css = [here('./career/phCareer.css'), here('./leaderboard/phLeaderboard.css')].join('\n');
     expect(tsx).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/);
-    expect(css).not.toMatch(/cursor:(?!\s*url\('\/cursors\/gauntlet_open\.svg'\))/); // only the open gauntlet, never a keyword
+    expect(css).not.toMatch(/cursor:(?!\s*var\(--cursor-open\))/); // only the open gauntlet variable, never a keyword
     expect(css).not.toMatch(/infinite/);
     const strings = [...tsx.matchAll(/'([^'\n]*)'/g), ...tsx.matchAll(/>([^<>{}\n]+)</g)].map((x) => x[1] ?? '');
     for (const s of strings) { expect(s).not.toMatch(/—|\s--\s/); expect(s).not.toMatch(/\b(Oath|climb)\b/i); }

@@ -42,7 +42,7 @@ describe('the hero: Duos only, 14 Armor, a 2 Gold targeted power', () => {
   it('prints what the owner asked for', () => {
     const h = getHero('priestess');
     expect(h.id).toBe('priestess');
-    expect(h.armor).toBe(14);
+    expect(h.armor).toBe(24);
     expect(h.power).toMatchObject({ name: 'Passaria', kind: 'passaria', cost: 2 });
     expect(h.power.passive).toBeUndefined();
     expect(h.power.untargeted).toBeUndefined();
@@ -61,7 +61,7 @@ describe('the hero: Duos only, 14 Armor, a 2 Gold targeted power', () => {
   it('joins the deal, and the re-roll list, of a team mode only', () => {
     expect(['duos', 'ranked_duos'].every(versusModeIsDuos)).toBe(true);
     expect(['duel', 'group', undefined].some(versusModeIsDuos)).toBe(false);
-    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id), 'priestess']);
+    expect(playableHeroes(undefined, { duos: true }).map((h) => h.id)).toEqual([...playableHeroes().map((h) => h.id).filter((id) => id !== 'rossler'), 'priestess', 'magician', 'cindy', 'rossler']); // Rossler (2026-12-03) is declared after the Duos heroes, so he appends after them
     expect(versusHeroShuffle(5, 6, 'set2', { duos: true })).toContain('priestess');
     expect(versusHeroRerollCandidates(6, 'set2', [], { duos: true })).toContain('priestess');
     const seats = (n: number): { heroSeed: number; runSeed: number }[] => Array.from({ length: 4 }, (_, i) => ({ heroSeed: n + i, runSeed: 100 + i }));
@@ -76,10 +76,10 @@ describe('the hero: Duos only, 14 Armor, a 2 Gold targeted power', () => {
 
   it('her 14 Armor reaches the team pool', () => {
     const lone = createVersusRun(11, 'priestess', 'set2', { v: 1, mode: 'duel', modifiers: [] });
-    expect(lone.armor).toBe(14);
+    expect(lone.armor).toBe(24);
     const a = createVersusRun(11, 'priestess', 'set2', DUOS, 'warden');
     const b = createVersusRun(11, 'indy', 'set2', DUOS, 'warden');
-    expect(a.armor - b.armor).toBe(14 - getHero('indy').armor);
+    expect(a.armor - b.armor).toBe(24 - getHero('indy').armor);
   });
 });
 

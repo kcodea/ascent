@@ -12,18 +12,20 @@
  * cosmetics").
  */
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
-import type { MatchDetails, MatchSeat } from '@game/sim';
+import { isPhone } from '../deviceClass';
+import { ANCIENTS, type MatchDetails, type MatchSeat } from '@game/sim';
 import type { BoardMinion } from '@game/core';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { RUNE_INDEX } from '@game/content';
 import { Icon } from '../Icon';
 import { artFor } from '../art';
-import { useGame } from '../store';
 import { StoredTeam } from '../StoredTeam';
 import { RuneEmblem } from '../RuneEmblem';
 import { opponentSkins } from '../skins/skins';
 import { SeatPortrait } from './MatchScoreboard';
-import { GAME_STRENGTH_LABEL, ordinalOf } from './matchDetailsText';
+import { SeatAncientBadge } from './SeatPower';
+import { FINAL_BOARD_STRENGTH_LABEL, MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, ordinalOf, seatStrengthParts, strengthLabel } from './matchDetailsText';
+import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /** The seat's place as a real place: "1st" ... "8th", or "Still in" for a seat standing when your game ended whose
  *  final place is not known. Your own seat reads your finish. */
@@ -61,7 +63,10 @@ export function seatFate(seat: MatchSeat, d: MatchDetails): string | null {
 /** The tile's screen-reader sentence: short plain sentences. */
 function seatTip(seat: MatchSeat, d: MatchDetails, own: boolean): string {
   const parts = [`${seatOut(seat, d)}.`];
-  if (typeof seat.strength === 'number') parts.push(`${GAME_STRENGTH_LABEL} ${seat.strength}.`);
+  const strength = strengthLabel(seat, '. ');
+  if (strength) parts.push(`${strength}.`);
+  const anc = seat.ancient ? ANCIENTS[seat.ancient.id] : undefined;
+  if (anc) parts.push(`${anc.name}.`);
   if (seat.health > 0) parts.push(`${seat.health} Health${seat.armor > 0 ? `, ${seat.armor} Armor` : ''}.`);
   if (seat.id === d.knockedOutBy) parts.push(own ? 'Knocked you out.' : `Knocked ${ownerNameOf(d)} out.`);
   return parts.join(' ');
@@ -82,7 +87,7 @@ export function useLobbySeat(details: MatchDetails | null | undefined): { seat: 
 
 /** The picked seat's board in the card's big board slot (full cards, the badge slot rules of the board CSS). */
 export function SeatBoard({ seat, own, noReveal }: { seat: MatchSeat; own: boolean; noReveal?: boolean }) {
-  const showOpp = useGame((s) => s.showOpponentSkins);
+  const showOpp = useShowOpponentCosmetics();
   const skins = useMemo(() => seatSkinsOf(seat, own, showOpp), [seat, own, showOpp]);
   return seat.board && seat.board.minions.length > 0
     ? <StoredTeam minions={seat.board.minions} skins={skins} label={`${seat.name}'s board`} noReveal={noReveal} />
@@ -93,7 +98,7 @@ export function SeatBoard({ seat, own, noReveal }: { seat: MatchSeat; own: boole
 export function SeatRuneRow({ seat }: { seat: MatchSeat }) {
   const known = (seat.board?.runes ?? []).filter((id) => RUNE_INDEX[id]);
   return known.length > 0
-    ? <div className="cv2-runes" aria-label={`${seat.name}'s runes`}>{known.map((id, i) => <RuneEmblem runeId={id} key={`${id}#${i}`} />)}</div>
+    ? <div className="cv2-runes" aria-label={`${seat.name}'s runes`}>{known.map((id, i) => <RuneEmblem runeId={id} live={seat.board?.runeLive} key={`${id}#${i}`} />)}</div>
     : <div className="cv2-row-none cv2-norunes">No runes</div>;
 }
 
@@ -112,9 +117,10 @@ export function ShowingLine({ seat, details, onBack, own = true, finalBoard = fa
   }
   return (
     <div className="lp-showing" aria-live="polite">
-      {!(finalBoard && !seat) && <span className="lp-showing-l">Showing</span>}
+      {!(finalBoard && !seat) && !isPhone() && <span className="lp-showing-l">Showing</span>}
       <span className="lp-showing-v">{what}</span>
-      {seat && <button type="button" className="cv2-btn lp-back pressable" onClick={onBack}><span aria-hidden="true">‹</span>{own ? 'Back to yours' : `Back to ${owner}'s`}</button>}
+      {/* A phone has no Back button (owner 2026-12-16): the lit tile, or the player's own, goes back. */}
+      {seat && !isPhone() && <button type="button" className="cv2-btn lp-back pressable" onClick={onBack}><span aria-hidden="true">‹</span>{own ? 'Back to yours' : `Back to ${owner}'s`}</button>}
       {!seat && <span className="lp-hint">Pick a player in the lobby below to see their board</span>}
     </div>
   );
@@ -144,7 +150,7 @@ export const MiniBoard = memo(function MiniBoard({ minions, className = '' }: { 
 
 /** The lobby: a 4 x 2 table of seat tiles with mini boards. */
 export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick, own }: PickerProps) {
-  const showOpp = useGame((s) => s.showOpponentSkins);
+  const showOpp = useShowOpponentCosmetics();
   return (
     <div className="lp-tiles" role="group" aria-label="Players in this lobby. Pick one to see their board">
       {details.seats.map((seat) => {
@@ -156,7 +162,7 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
             className={`lp-tile lp-${bandOfPlace(seat, details)}${on ? ' on' : ''}${seat.self && own ? ' self' : ''}`}
             aria-label={`${seatPlace(seat, details)}, ${seat.self && own ? 'you' : seat.name}.${seatFate(seat, details) === null ? seatTip(seat, details, own).replace(/^Still in\./, '') : ` ${seatTip(seat, details, own)}`}`}
             onClick={(e) => {
-              onPick(seat.self ? null : seat.id);
+              onPick(seat.self || (on && isPhone()) ? null : seat.id);
               // The board is above the lobby: bring it into view when the pick happens below the fold (nothing moves
               // when it is already on screen).
               const head = e.currentTarget.closest('.gc')?.querySelector<HTMLElement>('.gc-lobby');
@@ -166,17 +172,29 @@ export const LobbyTiles = memo(function LobbyTiles({ details, selectedId, onPick
             <span className="lp-tile-head">
               <span className="lp-chip-portrait"><SeatPortrait heroId={seat.heroId} skins={seatSkinsOf(seat, own, showOpp)} self={!!seat.self && own} /></span>
               <span className="lp-chip-txt">
-                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{seatFate(seat, details)}</span>}</span>
+                <span className="lp-chip-place">{seatPlace(seat, details)}{seatFate(seat, details) !== null && <span className="lp-tile-out">{isPhone() ? seatFate(seat, details)!.replace('Out on ', '') : seatFate(seat, details)}</span>}</span>
                 <span className="lp-chip-name">{seatName(seat, own)}</span>
               </span>
+              {/* The seat's Ancient: its face in the hero power frame, top right, the portrait's size (R-LOBBY-TILE-ANCIENT-01). */}
+              <SeatAncientBadge ancient={seat.ancient} />
               {seat.id === details.knockedOutBy && <span className="lp-ko" aria-hidden="true"><Icon name="sword" /></span>}
             </span>
             <MiniBoard minions={minions} />
-            {/* Hover darkens the tile and prints its Game strength over it (owner 2026-11-03: the tip bubble under the
-                tile was unnecessary). An unscored seat shows nothing. */}
-            {typeof seat.strength === 'number' && (
-              <span className="lp-tile-strength" aria-hidden="true">{GAME_STRENGTH_LABEL}: <b>{seat.strength}</b></span>
-            )}
+            {/* Hover darkens the tile and prints Mid Game Strength 90 over Final Board Strength 40 (two stacked lines) over it (owner 2026-11-03: the tip
+                bubble under the tile was unnecessary; two named numbers since 2026-11-20, Mid Game and Final Board in place of Relevant and Run since 2026-12-01). Mid Game is first and larger.
+                A part the seat lacks is omitted; a seat with neither shows nothing. */}
+            {(() => {
+              const p = seatStrengthParts(seat);
+              if (p.mid === null && !p.midShort && p.final === null) return null;
+              return (
+                <span className="lp-tile-strength" aria-hidden="true">
+                  {p.mid !== null && <span className="lp-ts-mid">{MID_GAME_STRENGTH_LABEL} <b>{p.mid}</b></span>}
+                  {/* A run that ended before round 9: the same line, greyed out, no number (owner 2026-12-01). */}
+                  {p.midShort && <span className="lp-ts-mid none">{MID_GAME_STRENGTH_LABEL} <b>{MID_GAME_NONE_VALUE}</b></span>}
+                  {p.final !== null && <span className="lp-ts-final">{FINAL_BOARD_STRENGTH_LABEL} <b>{p.final}</b></span>}
+                </span>
+              );
+            })()}
           </button>
         );
       })}

@@ -30,7 +30,8 @@ export interface PresenterContext {
   /** A stat gain a HERO POWER paid at End of Turn (Aevor's Tempest paying the end minions) — the generic buff
    *  tendril from the hero-power button to the recipient, one per recipient (owner ask 2026-09-15). A hero
    *  beat has no body to pulse and no rune rail to ribbon from, so without this the gain landed unannounced. */
-  heroPowerGain: (uid: string, heroId: string) => void;
+  /** `label` = the beat source's label: an Ancient's name picks that Ancient's own tendril (R-FX-ANCIENT-TENDRIL-02). */
+  heroPowerGain: (uid: string, heroId: string, label?: string) => void;
   /** Does `spellId` have its OWN cast effect (a card-level `spellCast` binding — Growth, Waking Rift)? When it
    *  does, a buff that spell produced for a casting minion draws NO tendril: the spell's effect replaces it
    *  (owner ruling 2026-09-24). Optional: a context without it keeps every tendril. */
@@ -44,7 +45,7 @@ export interface PresenterContext {
    *  the row plays exactly as the player's cast plays it (owner 2026-09-24: "all spell animations and sfx should be
    *  wired to play whenever a spell or minion is cast/played from any source"). Returns whether it drew; false keeps
    *  the ordinary path. Optional. */
-  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number) => boolean;
+  castFanOutGain?: (spellId: string, casterUid: string | undefined, uid: string, index: number, gain: { attack: number; health: number }) => boolean;
   /** The run-wide shop buff rose this beat (Staff of Guel, however it was cast): the shop-wide effect
    *  (`shopBuffAll`, the same cue the Shop and the legacy End of Turn play). Optional. */
   shopBuffAll?: (attack: number, health: number, sourceCardId: string | undefined) => void;
@@ -56,7 +57,9 @@ export interface PresenterContext {
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
   spellPower: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** Imp aura washed (Void Curator). */
-  impAura: () => void;
+  impAura: (giverUid?: string) => void;
+  /** The Undead Aura rose: its sound. The blades are drawn by the buffs it lands as (R-UNDEAD-SOUL-EDGE-01). */
+  undeadAura?: () => void;
   /** Ruby strength rose ("Your Rubies gain +X" — Deepvein Tender, Facetwright): float + glow on held Rubies. */
   rubyAura: (sourceUid: string | undefined, attack: number, health: number) => void;
   /** A spell the beat's source CAST (owner ask 2026-09-23) — a rune's or a minion's, never the player's: the
@@ -85,7 +88,9 @@ export interface PresenterContext {
   /** A minion transformed into another card. */
   cardTransformed: (uid: string, toCardId: string) => void;
   /** A keyword was gained or lost. */
-  keywordChanged: (uid: string, keyword: string, gained: boolean) => void;
+  /** `from` is the MINION whose beat changed it (Raven's forced Rally giving Execute), with that beat's id, so a
+   *  giver's bound "On Execute given" effect can travel from it (R-FX-EXECUTE-GIVEN-01). */
+  keywordChanged: (uid: string, keyword: string, gained: boolean, from?: { uid: string; cardId: string; beatId: string }, index?: number, origin?: { kind: string; id: string }) => void;
 
   // ── PR 6: beat-level sequences. These were the last legacy-only visuals. Each is now derived from the
   // EVENT rather than from a hardcoded list of card/effect ids, which is why they cover more than legacy did.
@@ -105,7 +110,8 @@ export interface PresenterContext {
    * A Fodder token was consumed — the ghost-crumble choreography, flying the meal into its eater. Carries the
    * full meal because a destroy event alone cannot express it (see `FodderEatenConsequence`).
    */
-  fodderEaten: (meal: { eaterUid: string; fodderId: string; attack: number; health: number; gainAttack: number; gainHealth: number }) => void;
+  /** `offerUid`: a SHOP minion's meal names the eaten offer, so the eat launches from the slot it sat in. */
+  fodderEaten: (meal: { eaterUid: string; fodderId: string; offerUid?: string; attack: number; health: number; gainAttack: number; gainHealth: number }) => void;
 }
 
 /** What a presenter is handed: the consequence, the beat that caused it, and the FX surface. */
@@ -136,7 +142,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
       return;
     }
     // A MINION'S cast of a spell with a per-buff row (Dragonflame's column, an Ale's volley from the caster).
-    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index)) return;
+    if (c.spellId && c.target.zone === 'board' && ctx.castFanOutGain?.(c.spellId, c.castByUid, c.target.uid, index, { attack: c.attack, health: c.health })) return;
     // A rune/quest reward that lands on a unit draws its ribbon from the rail to that unit.
     if ((beat.source.kind === 'rune' || beat.source.kind === 'quest') && c.target.zone === 'board') {
       ctx.questTendril(beat.source.kind, beat.source.id, c.target.uid, index);
@@ -154,7 +160,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     }
     // A HERO POWER paying a board minion (Tempest): the tendril from the power button, one per recipient.
     if (beat.source.kind === 'hero' && c.target.zone === 'board') {
-      ctx.heroPowerGain(c.target.uid, beat.source.id);
+      ctx.heroPowerGain(c.target.uid, beat.source.id, beat.source.label);
       return;
     }
     // (A CARD'S CAST of a spell with its own effect, a Mage-Pup's Growth at End of Turn, returned above: the
@@ -176,7 +182,8 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     if (c.type !== 'auraChanged') return;
     // Driven by the emitted aura NAME, not by matching a factory id — the fix for the Void Curator gap.
     if (c.aura === 'spellPower') ctx.spellPower(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
-    else if (c.aura === 'impAura') ctx.impAura();
+    else if (c.aura === 'impAura') ctx.impAura(beat.source.uid);
+    else if (c.aura === 'undeadAura') ctx.undeadAura?.();
     else if (c.aura === 'ruby') ctx.rubyAura(beat.source.uid, c.attack ?? c.amount, c.health ?? 0);
     else if (c.aura === 'shopBuff') ctx.shopBuffAll?.(c.attack ?? c.amount, c.health ?? 0, c.sourceCardId);
   },
@@ -202,7 +209,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   fodderEaten: ({ consequence: c, ctx }) => {
     if (c.type !== 'fodderEaten') return;
     ctx.fodderEaten({
-      eaterUid: c.eaterUid, fodderId: c.fodderId,
+      eaterUid: c.eaterUid, fodderId: c.fodderId, ...(c.offerUid ? { offerUid: c.offerUid } : {}),
       attack: c.attack, health: c.health, gainAttack: c.gainAttack, gainHealth: c.gainHealth,
     });
   },
@@ -210,13 +217,18 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     if (c.type !== 'cardTransformed' || !c.target.uid) return;
     ctx.cardTransformed(c.target.uid, c.toCardId);
   },
-  keywordChanged: ({ consequence: c, ctx }) => {
+  keywordChanged: ({ consequence: c, beat, ctx, index = 0 }) => {
     if (c.type !== 'keywordChanged' || !c.target.uid) return;
-    ctx.keywordChanged(c.target.uid, c.keyword, c.gained);
+    ctx.keywordChanged(c.target.uid, c.keyword, c.gained,
+      beat.source.kind === 'minion' && beat.source.uid ? { uid: beat.source.uid, cardId: beat.source.id, beatId: beat.id } : undefined, index,
+      beat.source.kind === 'minion' ? undefined : { kind: beat.source.kind, id: beat.source.id });
   },
   shopChanged: ({ consequence: c, ctx }) => {
     if (c.type !== 'shopChanged' || !c.target.uid) return;
     if (c.change === 'consumed' || c.change === 'destroyed') { ctx.cardDestroyed(c.target.uid, 'shop'); return; }
+    // A Shop Madness refill is an ARRIVAL, not a buff: the projection (`shopRefills`) puts the card in its slot on
+    // this delivery, and the row's own entrance plays it in. No climb, no gust.
+    if (c.change === 'refilled') return;
     ctx.shopBuffed(c.target.uid, c.attack ?? 0, c.health ?? 0);
     ctx.tavernGust(c.target.uid, c.target.cardId); // the shop-wide rush that accompanies the climb
   },

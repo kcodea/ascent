@@ -6,7 +6,8 @@ import { createRun, type Action, type BoardCard, type RunState } from './state';
 import { reduce } from './reducer';
 import { BOTS } from './bots';
 import { playableHeroes } from './heroes';
-import { emptyAchTally, finalAchMetrics, observeAchAction, observeAchCombat } from './achievementMetrics';
+import { withAncientsLive } from './ancientsRelease';
+import { emptyAchTally, finalAchMetrics, notePeakMinion, observeAchAction, observeAchCombat } from './achievementMetrics';
 import { beginDerive, deriveRun, observeAction, progressionFactsOf } from './runDerive';
 
 /**
@@ -211,8 +212,10 @@ describe('whole runs: deterministic, and the live feed equals the replay feed', 
 });
 
 describe('the hero templates stay in step with the roster', () => {
-  it('ACHIEVEMENT_HEROES (packages/progression) equals playableHeroes(): ids, order and display names', () => {
-    expect(ACHIEVEMENT_HEROES.map((h) => ({ ...h }))).toEqual(playableHeroes().map((h) => ({ id: h.id, name: h.name })));
+  // The roster WITHOUT the Ancients unpaired-hero archive (owner 2026-11-17): Runesmith and Guardian are withheld only
+  // until their pairings are written, so their achievement templates (and every player's progress on them) stay.
+  it('ACHIEVEMENT_HEROES (packages/progression) equals playableHeroes() with the Ancients gate off: ids, order and display names', () => {
+    expect(ACHIEVEMENT_HEROES.map((h) => ({ ...h }))).toEqual(withAncientsLive(false, () => playableHeroes()).map((h) => ({ id: h.id, name: h.name })));
   });
 });
 
@@ -265,5 +268,352 @@ describe('the 2026-10-03 combat and hero metrics (achievements 150)', () => {
     };
     const m = finalAchMetrics(emptyAchTally(), set2Run({ lobby } as unknown as Partial<RunState>));
     expect(m).toMatchObject({ knockouts: 2, heroDamageDealt: 23, heroDamageCombatMax: 12 });
+  });
+});
+
+describe('the secret-title metrics (2026-11-20)', () => {
+  const find = (pred: (c: (typeof CARD_INDEX)[string]) => boolean): string => Object.values(CARD_INDEX).find(pred)!.id;
+  const minionOf = (tribe: string): string => find((c) => c.tribe === tribe && !c.tribe2 && !c.token && !c.spell && !c.ruby && !c.universalTribe);
+  const spellId = find((c) => !!c.spell);
+  const seat = (id: string, resolve: number, armor = 0, alive = true, eliminatedRound?: number) =>
+    ({ id, resolve, armor, alive, ...(eliminatedRound ? { eliminatedRound } : {}) });
+  const lobbyOf = (seats: ReturnType<typeof seat>[], encounters: unknown[] = []) =>
+    ({ version: 1, seed: 1, round: 1, rules: { startingResolve: 30 }, seats, encounters }) as unknown as RunState['lobby'];
+
+  it('tribe plays read every card the RunState recorded as played (minions only, by printed tribe)', () => {
+    const t = emptyAchTally();
+    const before = set2Run({ playedThisTurn: [minionOf('dwarf')] });
+    const after = { ...before, playedThisTurn: [minionOf('dwarf'), minionOf('dwarf'), minionOf('dragon'), minionOf('kobold'), spellId] };
+    observeAchAction(t, before, { type: 'play', uid: 'x' }, after, 0);
+    expect(t.m).toMatchObject({ dwarfPlays: 1, dragonPlays: 1, koboldPlays: 1 });
+    // a turn flip never counts the new turn's list as plays of this one
+    observeAchAction(t, after, { type: 'settleCombat' } as Action, { ...after, wave: after.wave + 1, playedThisTurn: [minionOf('dwarf')] }, 0);
+    expect(t.m.dwarfPlays).toBe(1);
+  });
+
+  it('refreshes over the game, discount buys, tiers, the Gold a turn opens with', () => {
+    const t = emptyAchTally();
+    const base = set2Run({ wave: 3, embers: 10 });
+    observeAchAction(t, base, { type: 'roll' }, { ...base }, 0);
+    expect(t.rollsTotal).toBe(1);
+    const shop = [{ uid: 'cheap', cardId: minionOf('beast'), cost: 1 }, { uid: 'full', cardId: minionOf('beast') }] as RunState['shop'];
+    const withShop = { ...base, shop };
+    observeAchAction(t, withShop, { type: 'buy', uid: 'cheap' }, { ...withShop, embers: 9 }, 1);
+    observeAchAction(t, withShop, { type: 'buy', uid: 'full' }, { ...withShop, embers: 7 }, 2);
+    expect(t.m.discountBuys).toBe(1);
+    // R-ACH-DISCOUNT-BUY-01: Tradesman's flat 2 Gold is his standard price, not a discount; 1 Gold on top of it is.
+    const tm = emptyAchTally();
+    const trade = { ...withShop, heroId: 'hermithank', shop: [{ uid: 'flat', cardId: minionOf('beast') }, { uid: 'off', cardId: minionOf('beast'), cost: 1 }] as RunState['shop'] };
+    observeAchAction(tm, trade, { type: 'buy', uid: 'flat' }, { ...trade, embers: 8 }, 1);
+    expect(tm.m.discountBuys ?? 0).toBe(0);
+    observeAchAction(tm, trade, { type: 'buy', uid: 'off' }, { ...trade, embers: 7 }, 2);
+    expect(tm.m.discountBuys).toBe(1);
+    observeAchAction(t, base, { type: 'upgrade' }, { ...base, wave: 6, tier: 6 }, 0);
+    expect(t.m.tierSixByRound6).toBe(1);
+    expect(t.tierSixWave).toBe(6);
+    observeAchAction(t, base, { type: 'resolveCombat' } as Action, { ...base, wave: 4, phase: 'recruit', embers: 31 }, 0);
+    expect(t.m.goldTurnStartMax).toBe(31);
+    const late = emptyAchTally();
+    observeAchAction(late, base, { type: 'upgrade' }, { ...base, wave: 13, tier: 6 }, 0);
+    expect(late.m.tierSixByRound6).toBeUndefined();
+    expect(finalAchMetrics(late, set2Run({ tier: 6 })).lateTierSix).toBe(1);
+  });
+
+  it('the end of a turn: the 0 Gold streak and the full hand from round 5', () => {
+    const t = emptyAchTally();
+    const hand = Array.from({ length: 10 }, (_, i) => card(`h${i}`, 'stray'));
+    for (let w = 5; w <= 10; w++) {
+      const before = set2Run({ wave: w, phase: 'recruit', hand });
+      observeAchAction(t, before, { type: 'faceOmen' } as Action, { ...before, phase: 'combat', embers: 0 }, 0);
+    }
+    expect(t.m.zeroGoldStreakMax).toBe(6);
+    expect(finalAchMetrics({ ...t, combatsFought: 10 }, set2Run()).fullHandFrom5).toBe(1);
+    const before = set2Run({ wave: 11, phase: 'recruit', hand: hand.slice(1) });
+    observeAchAction(t, before, { type: 'faceOmen' } as Action, { ...before, phase: 'combat', embers: 2 }, 0);
+    expect(t.zeroGoldStreak).toBe(0);
+    expect(finalAchMetrics(t, set2Run()).fullHandFrom5).toBeUndefined();
+  });
+
+  it('the board: 7 Spirits in distinct rounds, the biggest minion, the most-buffed one', () => {
+    const t = emptyAchTally();
+    const spirits = Array.from({ length: 7 }, (_, i) => card(`s${i}`, minionOf('spirit'), { tribe: 'spirit' }));
+    const r = set2Run({ board: spirits, wave: 4 });
+    observeAchAction(t, r, { type: 'roll' }, r, 0);
+    observeAchAction(t, r, { type: 'roll' }, { ...r }, 0);
+    expect(t.m.spiritFullRounds).toBe(1);
+    observeAchAction(t, r, { type: 'roll' }, { ...r, wave: 5 }, 0);
+    expect(t.m.spiritFullRounds).toBe(2);
+    const big = card('big', 'stray', { attack: 250, health: 210, buffs: [{ source: 'A', attack: 1, health: 1, count: 60 }, { source: 'B', attack: 1, health: 1, count: 45 }] });
+    observeAchAction(t, r, { type: 'roll' }, { ...r, board: [big] }, 0);
+    expect(t.m.minionStatsMinMax).toBe(210);
+    expect(t.m.buffsOnOneMax).toBe(105);
+  });
+
+  it('the lobby: the leader knocked out, knockouts in a row, exactly lethal, rounds on 1 Health, last after round 10', () => {
+    const t = emptyAchTally();
+    type Enc = { a: string; b: string; damageToA: number; damageToB: number };
+    const settle = (round: number, before: ReturnType<typeof seat>[], after: ReturnType<typeof seat>[], enc: Enc): void => {
+      const s0 = set2Run({ lobby: lobbyOf(before) });
+      const s1 = set2Run({ lobby: lobbyOf(after, [{ round, fought: true, outcome: 'win', ...enc }]) });
+      observeAchAction(t, s0, { type: 'resolveCombat' } as Action, s1, 0);
+    };
+    // round 9: s1 leads the table on 12 and you hit it for exactly 12
+    settle(9, [seat('s0', 10), seat('s1', 12), seat('s2', 5)], [seat('s0', 1), seat('s1', 0, 0, false, 9), seat('s2', 5)], { a: 's0', b: 's1', damageToA: 0, damageToB: 12 });
+    expect(t.m.leaderKnockout).toBe(1);
+    expect(t.lastFightExact).toBe(true);
+    expect(t.m.oneHealthRounds).toBe(1);
+    // round 10: s2 is not the leader, you overkill it; you sit last on 1 Health
+    settle(10, [seat('s0', 1), seat('s2', 5), seat('s3', 3)], [seat('s0', 1), seat('s2', 0, 0, false, 10), seat('s3', 3)], { a: 's2', b: 's0', damageToA: 9, damageToB: 0 });
+    expect(t.m.knockoutStreakMax).toBe(2);
+    expect(t.lastFightExact).toBe(false);
+    expect(t.m.oneHealthRounds).toBe(2);
+    expect(t.m.lastAtRound10).toBe(1);
+    const m = finalAchMetrics(t, set2Run());
+    expect(m.exactLethalFinish).toBeUndefined();
+    expect(m.leaderKnockout).toBe(1);
+  });
+
+  it('the combat log: draws, Echo and Rally triggers, Imps, empty-board and 1-Health wins, the biggest hit, attacks lived through, Undead Rises', () => {
+    const undead = minionOf('undead');
+    const t = emptyAchTally();
+    const initial = { player: [snap('p1', undead, 1, 1), snap('p2', 'stray', 1, 1), snap('p3', 'stray', 1, 1), snap('p4', 'stray', 1, 1)], enemy: [snap('e1', 'stray', 200, 200)] };
+    observeAchCombat(t, combat([
+      { type: 'attack', attacker: 'e1', defender: 'p2', swing: 1 }, { type: 'shield', target: 'p2' },
+      { type: 'attack', attacker: 'e1', defender: 'p2', swing: 2 }, { type: 'dmg', target: 'p2', amount: 0, remainingHp: 1 },
+      { type: 'attack', attacker: 'e1', defender: 'p1', swing: 3 }, { type: 'death', target: 'p1', side: 'player', rise: true },
+      { type: 'reborn', target: 'p1', hp: 1, attack: 1, keywords: [] },
+      { type: 'attack', attacker: 'p3', defender: 'e1', swing: 4 }, { type: 'dmg', target: 'e1', amount: 120, remainingHp: 80, source: 'p3' },
+    ] as CombatEvent[], { initial, playerDeathrattles: 52, playerRallies: 31, playerQuestEvents: [{ step: 1, kind: 'summonImp', tribes: [] }] } as Partial<CombatResult>), 6);
+    expect(t.m).toMatchObject({ echoTriggersCombatMax: 52, ralliesCombatMax: 31, impSummons: 1, hitDamageMax: 120, attacksSurvivedMax: 2, undeadRises: 1, glassCannonWin: 1 });
+    expect(t.m.pacifistWin).toBeUndefined(); // p3 attacked
+    observeAchCombat(t, combat([], { result: 'draw' }), 7);
+    observeAchCombat(t, combat([{ type: 'summon', side: 'player', index: 0, minion: snap('s1', 'stray') }] as CombatEvent[], { initial: { player: [], enemy: [snap('e1', 'stray')] } } as Partial<CombatResult>), 8);
+    expect(t.m).toMatchObject({ combatDraws: 1, emptyBoardWin: 1 });
+  });
+
+  it('a comeback from 1 against 7, a win with no friendly attack, and a last survivor on exactly 1 Health', () => {
+    const t = emptyAchTally();
+    const enemy = Array.from({ length: 7 }, (_, i) => snap(`e${i}`, 'stray', 1, 1));
+    const deaths = enemy.map((m) => ({ type: 'death', target: m.uid, side: 'enemy' }) as CombatEvent);
+    const lone = { enemyDamageBreakdown: { oppTier: 3, survivorTiers: [1] } };
+    observeAchCombat(t, combat([
+      { type: 'death', target: 'p2', side: 'player' }, { type: 'dmg', target: 'p1', amount: 4, remainingHp: 1, source: 'e0' }, ...deaths,
+    ] as CombatEvent[], { initial: { player: [snap('p1', 'stray', 5, 5), snap('p2', 'stray', 1, 1)], enemy }, ...lone } as Partial<CombatResult>), 9);
+    expect(t.m).toMatchObject({ comebackOneVsSeven: 1, pacifistWin: 1, lastStandOneHp: 1 });
+    // a buff after the hit lifts it off 1 Health: no longer the feat
+    const u = emptyAchTally();
+    observeAchCombat(u, combat([
+      { type: 'dmg', target: 'p1', amount: 4, remainingHp: 1, source: 'e0' }, { type: 'buff', target: 'p1', attack: 1, health: 2, source: 'x' }, ...deaths,
+    ] as CombatEvent[], { initial: { player: [snap('p1', 'stray', 5, 5)], enemy }, ...lone } as Partial<CombatResult>), 9);
+    expect(u.m.lastStandOneHp).toBeUndefined();
+  });
+
+  it('the final board and whole-game flags', () => {
+    const beasts = Object.values(CARD_INDEX).filter((c) => c.tribe === 'beast' && !c.tribe2 && !c.token && !c.spell && !c.universalTribe).slice(0, 7).map((c, i) => card(`b${i}`, c.id, { tribe: 'beast' }));
+    const t = { ...emptyAchTally(), combatsFought: 6, combatsWon: 6, rollsTotal: 0, maxTier: 3 };
+    const lobby = lobbyOf([seat('s0', 30, 0), seat('s1', 0, 0, false, 5)]);
+    const m = finalAchMetrics(t, set2Run({ board: beasts, tier: 3, lobby }));
+    expect(m).toMatchObject({ finalBeastPack: 7, finalSameCardMax: 1, noRefreshGame: 1, lowTierGame: 1, perfectRecord: 1, fullHealthFinish: 1 });
+    expect(m.finalTribesSpread).toBeUndefined(); // 7 Beasts is one tribe 7 times
+    const copies = Array.from({ length: 7 }, (_, i) => card(`c${i}`, minionOf('beast'), { tribe: 'beast' }));
+    const m2 = finalAchMetrics(emptyAchTally(), set2Run({ board: copies }));
+    expect(m2.finalSameCardMax).toBe(7);
+    expect(m2.finalBeastPack).toBe(1);
+    const spread = ['kobold', 'kobold', 'dwarf', 'dwarf', 'dragon', 'beast', 'demon'].map((tr, i) => card(`x${i}`, minionOf(tr), { tribe: tr as BoardCard['tribe'] }));
+    expect(finalAchMetrics(emptyAchTally(), set2Run({ board: spread })).finalTribesSpread).toBe(5);
+    const hurt = finalAchMetrics({ ...t, rollsTotal: 3, combatsWon: 5 }, set2Run({ tier: 4, lobby: lobbyOf([seat('s0', 29, 5)]) }));
+    expect([hurt.noRefreshGame, hurt.perfectRecord, hurt.fullHealthFinish, hurt.lowTierGame]).toEqual([undefined, undefined, undefined, undefined]);
+    const t1 = Object.values(CARD_INDEX).filter((c) => c.tier === 1 && !c.token && !c.spell && !c.ruby).slice(0, 7).map((c, i) => card(`t${i}`, c.id));
+    expect(finalAchMetrics(emptyAchTally(), set2Run({ board: t1 })).finalTierOneOnly).toBe(7);
+    // every value is one the server accepts
+    expect(sanitizeRunMetrics(m)).toEqual(m);
+  });
+});
+
+describe('the secret-title tribe batch metrics (2026-11-20, "add 5 more titles per tribe")', () => {
+  const pick = (tribe: string): string => Object.values(CARD_INDEX).find((c) => c.tribe === tribe && !c.tribe2 && !c.token && !c.spell && !c.ruby && !c.universalTribe)!.id;
+
+  it('per tribe on the board: Gilded count and the strongest Attack; 7 Undead in distinct rounds; Kobebes; Dwarf payroll at 5; Celestial spells at 3', () => {
+    const t = emptyAchTally();
+    const dwarves = Array.from({ length: 5 }, (_, i) => card(`d${i}`, pick('dwarf'), { tribe: 'dwarf', golden: i < 4, attack: i === 0 ? 120 : 5 }));
+    const r = set2Run({ board: dwarves, goldSpentThisTurn: 31 });
+    observeAchAction(t, r, { type: 'roll' }, { ...r }, 0);
+    expect(t.m).toMatchObject({ dwarfGildedMax: 4, dwarfHallSpendTurnMax: 31 });
+    // 7 Undead at once: one count per ROUND, however many actions see it
+    const undead = Array.from({ length: 7 }, (_, i) => card(`u${i}`, pick('undead'), { tribe: 'undead', attack: i === 0 ? 1_000 : 2 }));
+    observeAchAction(t, r, { type: 'roll' }, { ...r, board: undead }, 0);
+    observeAchAction(t, r, { type: 'roll' }, { ...r, board: undead }, 0);
+    expect(t.m).toMatchObject({ undeadFullRounds: 1, undeadAttackMax: 1_000 });
+    observeAchAction(t, r, { type: 'roll' }, { ...r, wave: r.wave + 1, board: undead }, 0);
+    expect(t.m.undeadFullRounds).toBe(2);
+    observeAchAction(t, r, { type: 'roll' }, { ...r, wave: r.wave + 2, board: undead.slice(1) }, 0);
+    expect(t.m.undeadFullRounds).toBe(2);
+    const kobs = Array.from({ length: 3 }, (_, i) => card(`k${i}`, 'k_kobabyboldies', { tribe: 'kobold' }));
+    observeAchAction(t, r, { type: 'roll' }, { ...r, board: kobs }, 0);
+    expect(t.m.kobebesMax).toBe(3);
+    const cel = Array.from({ length: 3 }, (_, i) => card(`c${i}`, pick('celestial'), { tribe: 'celestial' }));
+    observeAchAction(t, r, { type: 'roll' }, { ...r, board: cel, spellsThisTurn: 16 }, 0);
+    expect(t.m.celestialSpellsTurnMax).toBe(16);
+    // 4 Dwarves are not a payroll of 5
+    const u = emptyAchTally();
+    observeAchAction(u, r, { type: 'roll' }, { ...r, board: dwarves.slice(1), goldSpentThisTurn: 40 }, 0);
+    expect(u.m.dwarfHallSpendTurnMax).toBeUndefined();
+  });
+
+  it('Spirit and Celestial plays, and Revelers sold', () => {
+    const t = emptyAchTally();
+    const before = set2Run({ playedThisTurn: [] });
+    observeAchAction(t, before, { type: 'play', uid: 'x' }, { ...before, playedThisTurn: [pick('spirit'), pick('celestial'), pick('celestial')] }, 0);
+    expect(t.m).toMatchObject({ spiritPlays: 1, celestialPlays: 2 });
+    const rev = set2Run({ board: [card('r1', 'sp3_flamereveler', { tribe: 'spirit' }), card('x1', pick('beast'))] });
+    observeAchAction(t, rev, { type: 'sell', uid: 'r1' }, { ...rev, board: [rev.board[1]!] }, 0);
+    observeAchAction(t, rev, { type: 'sell', uid: 'x1' }, { ...rev, board: [rev.board[0]!] }, 0);
+    expect(t.m.revelerSells).toBe(1);
+  });
+
+  it('the combat log: Gold banked, Demon damage, Undead Rises, Skeletons and summons from hand, per combat', () => {
+    const demon = pick('demon');
+    const undead = pick('undead');
+    const t = emptyAchTally();
+    const initial = { player: [snap('p1', demon, 50, 50), snap('p2', undead, 1, 1)], enemy: [snap('e1', 'stray', 500, 500)] };
+    observeAchCombat(t, combat([
+      { type: 'bonusGold', side: 'player', amount: 6 }, { type: 'bonusGold', side: 'enemy', amount: 9 }, { type: 'bonusGold', side: 'player', amount: 5 },
+      { type: 'dmg', target: 'e1', amount: 200, remainingHp: 300, source: 'p1' }, { type: 'dmg', target: 'e1', amount: 120, remainingHp: 180, source: 'p1' },
+      { type: 'death', target: 'p2', side: 'player', rise: true }, { type: 'reborn', target: 'p2', hp: 1, attack: 1, keywords: [] },
+      { type: 'summon', side: 'player', index: 0, minion: snap('s1', 'u3_skeleton') }, { type: 'summon', side: 'player', index: 0, minion: snap('s2', 'u3_skeleton') },
+      { type: 'summon', side: 'player', index: 0, minion: snap('h1', pick('spirit')), fromHandUid: 'hand1' },
+      { type: 'summon', side: 'enemy', index: 0, minion: snap('x1', 'u3_skeleton') },
+    ] as CombatEvent[], { initial } as Partial<CombatResult>), 7);
+    expect(t.m).toMatchObject({ combatGoldMax: 11, demonDamageCombatMax: 320, undeadRisesCombatMax: 1, skeletonSummonsCombatMax: 2, handSummonsCombatMax: 1 });
+    // per combat: a quieter fight does not lower the best
+    observeAchCombat(t, combat([{ type: 'bonusGold', side: 'player', amount: 2 }] as CombatEvent[], { initial } as Partial<CombatResult>), 8);
+    expect(t.m.combatGoldMax).toBe(11);
+  });
+});
+
+describe('the secret titles v2 metrics (2026-11-20: Dwarven, Hocus Pocus, Yazzus Himself)', () => {
+  const pick = (tribe: string): string => Object.values(CARD_INDEX).find((c) => c.tribe === tribe && !c.tribe2 && !c.token && !c.spell && !c.ruby && !c.universalTribe)!.id;
+
+  it('Dwarf damage to enemy minions adds up across the game; other sources and the enemy side do not count', () => {
+    const dwarf = pick('dwarf');
+    const t = emptyAchTally();
+    const initial = { player: [snap('p1', dwarf, 50, 50), snap('p2', pick('beast'), 9, 9)], enemy: [snap('e1', dwarf, 500, 500)] };
+    const fight = combat([
+      { type: 'dmg', target: 'e1', amount: 200, remainingHp: 300, source: 'p1' },
+      { type: 'dmg', target: 'e1', amount: 40, remainingHp: 260, source: 'p2' },
+      { type: 'dmg', target: 'p1', amount: 30, remainingHp: 20, source: 'e1' },
+    ] as CombatEvent[], { initial } as Partial<CombatResult>);
+    observeAchCombat(t, fight, 5);
+    observeAchCombat(t, fight, 6);
+    expect(t.m.dwarfDamage).toBe(400);
+  });
+
+  it('spell buffs: combat buffs carrying a spell on your minions, plus the Shop spell-buff records; an Ancient grant and a preview do not count', () => {
+    const t = emptyAchTally();
+    observeAchCombat(t, combat([
+      { type: 'buff', target: 'p1', attack: 3, health: 3, source: 'x', spellId: 'sp_dragonflame' },
+      { type: 'buff', target: 'p2', attack: 3, health: 3, source: 'x', spellId: 'sp_dragonflame' },
+      { type: 'buff', target: 'e1', attack: 3, health: 3, source: 'x', spellId: 'sp_dragonflame' }, // the enemy's
+      { type: 'buff', target: 'p1', attack: 2, health: 2, source: 'x' }, // not a spell
+    ] as CombatEvent[]), 5);
+    expect(t.m.spellBuffs).toBe(2);
+    const r = set2Run();
+    const fx = (over: object) => ({ targetUid: 'b1', attack: 2, health: 2, sourceCardId: '', sourceTribe: 'neutral', kind: 'spell', ...over });
+    const after = { ...r, recruitBuffFx: [fx({}), fx({ targetUid: 'b2' }), fx({ kind: 'minion', spellId: 'sp_growth' }), fx({ kind: 'minion' }), fx({ fromHeroPower: true })] } as unknown as RunState;
+    observeAchAction(t, { ...r, recruitBuffFx: [] }, { type: 'play', uid: 'x' }, after, 0);
+    expect(t.m.spellBuffs).toBe(5);
+    // a combat preview keeps the prior action's records (the same array): nothing new
+    observeAchAction(t, after, { type: 'combatEscalationPreview', attack: 1, health: 1 } as unknown as Action, { ...after }, 0);
+    expect(t.m.spellBuffs).toBe(5);
+  });
+
+  it('Front to Back: the lower of its two halves, the best ever reached', () => {
+    const t = emptyAchTally();
+    const r = set2Run();
+    observeAchAction(t, r, { type: 'roll' }, { ...r, frontToBackBonus: 520, frontToBackBonusH: 480 }, 0);
+    expect(t.m.frontToBackMin).toBe(480);
+    observeAchAction(t, r, { type: 'roll' }, { ...r, frontToBackBonus: 0, frontToBackBonusH: 0 }, 0);
+    expect(t.m.frontToBackMin).toBe(480);
+  });
+});
+
+describe('the tribes and mechanics metrics (2026-11-20: "another 100 achievements ... across tribes and mechanics")', () => {
+  const pick = (tribe: string): string => Object.values(CARD_INDEX).find((c) => c.tribe === tribe && !c.tribe2 && !c.token && !c.spell && !c.ruby && !c.universalTribe)!.id;
+
+  it('Demon, Beast and Undead plays; the strongest Dwarf and Beast Attack; Spirits, Undead and Celestials on the final board', () => {
+    const t = emptyAchTally();
+    const before = set2Run({ playedThisTurn: [] });
+    observeAchAction(t, before, { type: 'play', uid: 'x' }, { ...before, playedThisTurn: [pick('demon'), pick('beast'), pick('beast'), pick('undead')] }, 0);
+    expect(t.m).toMatchObject({ demonPlays: 1, beastPlays: 2, undeadPlays: 1 });
+    const board = [card('d1', pick('dwarf'), { tribe: 'dwarf', attack: 640 }), card('b1', pick('beast'), { tribe: 'beast', attack: 510 })];
+    observeAchAction(t, before, { type: 'roll' }, { ...before, board }, 0);
+    expect(t.m).toMatchObject({ dwarfAttackMax: 640, beastAttackMax: 510 });
+    const final = set2Run({ board: [
+      ...Array.from({ length: 3 }, (_, i) => card(`s${i}`, pick('spirit'), { tribe: 'spirit' })),
+      ...Array.from({ length: 2 }, (_, i) => card(`u${i}`, pick('undead'), { tribe: 'undead' })),
+      card('c1', pick('celestial'), { tribe: 'celestial' }),
+    ] });
+    expect(finalAchMetrics(emptyAchTally(), final)).toMatchObject({ finalSpirits: 3, finalUndead: 2, finalCelestials: 1 });
+  });
+
+  it('accepted actions only: refreshes, Discover and Choose One picks, freezes once per turn, End of Turn fires, Shouts and sells summed', () => {
+    const t = emptyAchTally();
+    const r = set2Run({ wave: 4 });
+    observeAchAction(t, r, { type: 'roll' }, { ...r }, 0);
+    observeAchAction(t, r, { type: 'roll' }, r, 0); // refused (the same state): not a refresh
+    expect(t.m.refreshes).toBe(1);
+    const disc = { ...r, discover: {} } as unknown as RunState;
+    observeAchAction(t, disc, { type: 'discover', index: 0 }, { ...r }, 0);
+    observeAchAction(t, r, { type: 'discover', index: 0 }, { ...r }, 0); // nothing on offer
+    const co = { ...r, chooseOne: {} } as unknown as RunState;
+    observeAchAction(t, co, { type: 'chooseOne', index: 1 }, { ...r }, 0);
+    expect(t.m).toMatchObject({ discovers: 1, chooseOnes: 1 });
+    observeAchAction(t, r, { type: 'freeze' }, { ...r, frozen: true }, 0);
+    observeAchAction(t, { ...r, frozen: true }, { type: 'freeze' }, { ...r, frozen: false }, 0);
+    observeAchAction(t, r, { type: 'freeze' }, { ...r, frozen: true }, 0); // the same turn again
+    expect(t.m.freezes).toBe(1);
+    const next = { ...r, wave: 5 };
+    observeAchAction(t, next, { type: 'freeze' }, { ...next, frozen: true }, 0);
+    expect(t.m.freezes).toBe(2);
+    observeAchAction(t, r, { type: 'roll' }, { ...r, lastEotFires: 6, shoutFiresThisTurn: 4, soldThisTurn: ['a', 'b'] } as RunState, 0);
+    const mid = { ...r, lastEotFires: 6, shoutFiresThisTurn: 4, soldThisTurn: ['a', 'b'] } as RunState;
+    observeAchAction(t, mid, { type: 'sell', uid: 'c' }, { ...mid, lastEotFires: 0, shoutFiresThisTurn: 5, soldThisTurn: ['a', 'b', 'c'] } as RunState, 0);
+    expect(t.m).toMatchObject({ eotFires: 6, shouts: 5, sells: 3 });
+    // a combat preview spreads the prior state: nothing counts again
+    observeAchAction(t, mid, { type: 'combatEscalationPreview', attack: 1, health: 1 } as unknown as Action, { ...mid }, 0);
+    expect(t.m.eotFires).toBe(6);
+  });
+
+  it('the combat log: Echo and Rally triggers, Ward blocks, Execute kills, Beast and hand summons summed; Pummel payouts; kills before the first attack', () => {
+    const t = emptyAchTally();
+    const fight = combat([
+      { type: 'pummelTrigger', source: 'p1', side: 'player', marker: 'm' }, { type: 'pummelTrigger', source: 'p1', side: 'player', marker: 'm' },
+      { type: 'pummelTrigger', source: 'e1', side: 'enemy', marker: 'm' },
+      { type: 'death', target: 'e2', side: 'enemy' }, // before any attack: a Start of Combat kill
+      { type: 'summon', side: 'player', index: 0, minion: snap('h1', pick('beast')), fromHandUid: 'hand1' },
+      { type: 'shield', target: 'p1' },
+      { type: 'attack', attacker: 'p1', defender: 'e1' },
+      { type: 'poison', target: 'e1' }, { type: 'death', target: 'e1', side: 'enemy' }, // after the first attack: not an opening kill
+    ] as CombatEvent[], { playerDeathrattles: 7, playerRallies: 3 } as Partial<CombatResult>);
+    observeAchCombat(t, fight, 6);
+    observeAchCombat(t, fight, 7);
+    expect(t.m).toMatchObject({
+      echoTriggers: 14, rallies: 6, wardBlocks: 2, executeKills: 2, beastSummons: 2, handSummons: 2, pummels: 4, pummelsCombatMax: 2, openingKillsCombatMax: 1,
+    });
+  });
+});
+
+describe('the peak minion (dev dashboard fun stats, 2026-11-28)', () => {
+  it('keeps the biggest minion by Attack + Health and the round it first got there; a fact, never a metric', () => {
+    const t = emptyAchTally();
+    notePeakMinion(t, [card('a', 'pup', { attack: 3, health: 4 }), card('b', 'stray', { attack: 10, health: 2, golden: true })], 3);
+    expect(t.peak).toEqual({ cardId: 'stray', attack: 10, health: 2, golden: true, wave: 3 });
+    notePeakMinion(t, [card('b', 'stray', { attack: 6, health: 6 })], 4); // as big, not bigger: the first stays
+    expect(t.peak?.wave).toBe(3);
+    notePeakMinion(t, [card('c', 'pup', { attack: 20, health: 20 })], 9);
+    expect(t.peak).toEqual({ cardId: 'pup', attack: 20, health: 20, wave: 9 });
+    notePeakMinion(t, [], 10);
+    expect(t.peak?.cardId).toBe('pup');
+    expect(Object.keys(finalAchMetrics(t, set2Run()))).not.toContain('peak');
   });
 });

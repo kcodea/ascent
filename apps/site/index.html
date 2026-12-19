@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASCENT | A free card-based auto-battler</title>
+    <link rel="canonical" href="https://projectascent.app/" />
+    <meta
+      name="description"
+      content="ASCENT is a free card-based auto-battler for Windows. Build your board in a lobby of eight at your own pace, take a rune from the Runeforge, summon an Ancient and climb the ladder."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://projectascent.app/" />
+    <meta property="og:site_name" content="ASCENT" />
+    <meta property="og:title" content="ASCENT | A free card-based auto-battler" />
+    <meta
+      property="og:description"
+      content="A card-based auto-battler that pits players against their opponents in a game of wit and fast-paced decision making. Free to play on Windows, at the pace you enjoy most."
+    />
+    <!-- Share cards need the full address: chat apps do not resolve a bare path. They also remember a picture by its
+         address, so raise the v number whenever share.jpg changes. -->
+    <meta property="og:image" content="https://projectascent.app/share.jpg?v=2" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Eight ASCENT heroes and minions charging at each other around the ASCENT logo" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The night token from src/styles/tokens.css (site.test.ts keeps the two equal). -->
+    <meta name="theme-color" content="#0d1220" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Classify the visitor before the first paint so phones and Macs never see the Windows button swap. Same rules
+         as detectPlatform in src/platform.ts, which stays the tested source of truth (platform.test.ts checks they agree). -->
+    <script>
+      (function (n, d) {
+        var ua = n.userAgent || '';
+        var c = '';
+        if (/iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/i.test(ua) && n.maxTouchPoints > 1)) c = 'is-mobile';
+        else if (!/Windows/i.test(ua)) c = 'is-other';
+        if (c) d.documentElement.classList.add(c);
+      })(navigator, document);
+    </script>
+    <!-- The fonts ship with the page (scripts/fetch-fonts.mjs): nothing is fetched from Google, so no visitor's
+         address goes there to draw text, and the fonts work offline. -->
+    <link rel="stylesheet" href="./fonts/fonts.css" />
+  </head>
+  <body>
+    <header id="top" class="top">
+      <nav class="top__links" aria-label="About ASCENT">
+        <ul role="list">
+          <li><a href="/ai">AI Use: Our Promise</a></li>
+        </ul>
+      </nav>
+      <div class="top__scene" aria-hidden="true">
+        <img class="top__sky" data-depth="6" src="/hero/sky.webp" alt="" width="2304" height="1536" fetchpriority="high" />
+        <span class="top__tint"></span>
+        <img class="top__team top__team--left-back" data-depth="18" src="/hero/left-back.webp" alt="" width="1022" height="1169" />
+        <img class="top__team top__team--right-back" data-depth="18" src="/hero/right-back.webp" alt="" width="942" height="1005" />
+        <img class="top__team top__team--left-front" data-depth="36" src="/hero/left-front.webp" alt="" width="1023" height="1025" />
+        <img class="top__team top__team--right-front" data-depth="36" src="/hero/right-front.webp" alt="" width="998" height="1185" />
+      </div>
+      <div class="top__inner">
+        <img class="top__crest" src="/hero/logo.webp" alt="" width="480" height="492" />
+        <h1 class="top__headline"><svg class="top__name" viewBox="0 0 492 86" role="img" aria-label="ASCENT" focusable="false"><defs><linearGradient id="name-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" /><stop offset="0.3" /><stop offset="0.56" /><stop offset="0.8" /><stop offset="1" /></linearGradient></defs><text x="6" y="78">ASCENT</text></svg></h1>
+        <div class="download">
+          <p class="download__platform">Windows, free to play</p>
+          <a class="gem" data-download href="https://github.com/kcodea/ascent/releases/latest/download/ASCENT-Setup.exe" aria-describedby="download-note-top">Download free</a>
+          <p class="download__note" id="download-note-top" data-download-note>
+            Windows will show an "unknown publisher" warning the first time you install, because the installer is not
+            signed yet. Choose "More info", then "Run anyway".
+          </p>
+          <button class="download__copy" type="button" data-copy-link aria-live="polite" hidden>Copy link for your PC</button>
+          <p data-copy-url class="download__url" hidden></p>
+        </div>
+        <p class="top__pitch">
+          A card-based auto-battler that pits players against their opponents in a game of wit and fast-paced decision
+          making. Built with async technology in mind, every player can experience the game at the pace they enjoy most.
+        </p>
+      </div>
+      <a class="top__more" href="#async" aria-label="See how it plays"><svg viewBox="0 0 24 32" width="24" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5l7 7 7-7" /><path d="M5 13l7 7 7-7" /><path d="M5 21l7 7 7-7" /></svg></a>
+    </header>
+
+    <main>
+      <nav class="jump" data-jump aria-label="Sections of this page">
+        <ul class="jump__list" role="list">
+          <li><a class="jump__link" href="#runeforge">The Runeforge</a></li>
+          <li><a class="jump__link" href="#ancients">The Ancients</a></li>
+          <li><a class="jump__link" href="#tracking">Stats and Live Games</a></li>
+          <li><a class="jump__link" href="#earn">The Pack Shop</a></li>
+          <li><a class="jump__link" href="#modes">Game modes</a></li>
+          <li><a class="jump__link jump__link--get" href="#top" data-jump-plain>Download</a></li>
+        </ul>
+      </nav>
+      <section id="async" class="section section--async">
+        <p class="eyebrow">Play at your own pace</p>
+        <h2>Need a second to think?</h2>
+        <p class="lede">
+          No problem! Because you face snapshots of other players, you will have plenty of moments to take all the time
+          you need to form the perfect Beast line, or even save and quit to join the fray again later.
+        </p>
+        <ol class="points" role="list">
+          <li class="point point--clip" data-point="clock">
+            <span class="point__icon"><img src="/art/medallions/clock.webp" alt="" width="128" height="128" loading="lazy" /></span>
+            <div class="point__text">
+              <h3>We stop the clock at big thinking moments.</h3>
+              <p>While a Discover, the Runeforge or Ancient select is open, your timer waits until you make a choice.</p>
+            </div>
+            <figure class="capture" data-capture="discover-timer">
+              <img
+                data-poster
+                src="/captures/discover-timer.jpg"
+                alt="A Discover open in the shop with the turn timer stopped"
+                width="1280"
+                height="720"
+                loading="lazy"
+              />
+            </figure>
+          </li>
+          <li class="point point--clip" data-point="fuse">
+            <span class="point__icon"><img src="/art/medallions/gold.webp" alt="" width="128" height="128" loading="lazy" /></span>
+            <div class="point__text">
+              <h3>The Gold Fuse</h3>
+              <p>Your turn timer does not start until you have spent a set amount of Gold. This should help players learn the cards at their own pace. This fuse shortens as you climb the ranks!</p>
+            </div>
+            <figure class="capture" data-capture="gold-fuse">
+              <img
+                data-poster
+                src="/captures/gold-fuse.jpg"
+                alt="The Gold Fuse in the shop, holding the turn timer until Gold is spent"
+                width="1280"
+                height="720"
+                loading="lazy"
+              />
+            </figure>
+          </li>
+          <li class="point point--clip" data-point="swap">
+            <span class="point__icon"><img src="/art/medallions/swap.webp" alt="" width="128" height="128" loading="lazy" /></span>
+            <div class="point__text">
+              <h3>Out of time? Keep arranging.</h3>
+              <p>When time is up, you can still rearrange your board before starting the fight. Remember, a great board is made even better with appropriate positioning!</p>
+            </div>
+            <figure class="capture" data-capture="rearrange">
+              <img
+                data-poster
+                src="/captures/rearrange.jpg"
+                alt="A minion dragged to a new slot on the board after the turn timer has run out"
+                width="1280"
+                height="720"
+                loading="lazy"
+              />
+            </figure>
+          </li>
+          <li class="point point--clip" data-point="save">
+            <span class="point__icon"><img src="/art/medallions/return.webp" alt="" width="128" height="128" loading="lazy" /></span>
+            <div class="point__text">
+              <h3>Life getting in the way? No problem!</h3>
+              <p>You have the option to Save and quit, then continue where you left off, no matter how long it's been.</p>
+            </div>
+            <figure class="capture" data-capture="save-continue">
+              <img
+                data-poster
+                src="/captures/save-continue.jpg"
+                alt="Save and Quit from a game, then Continue on the home screen"
+                width="1280"
+                height="720"
+                loading="lazy"
+              />
+            </figure>
+          </li>
+        </ol>
+      </section>
+
+      <section id="runeforge" class="section section--runeforge">
+        <p class="eyebrow">The Runeforge</p>
+        <h2>Powerful effects that transform your run.</h2>
+        <p class="lede">
+          On turns 6 and 9, the forge opens, offering four game-changing (and sometimes breaking) options.<br /><br />
+          Don't like what you see? Spend your 1 refresh wisely to get a new set of runes.
+        </p>
+        <figure class="capture" data-capture="runeforge">
+          <img
+            data-poster
+            src="/captures/runeforge.jpg"
+            alt="The Runeforge offering four runes, with one being taken"
+            width="1280"
+            height="720"
+            loading="lazy"
+          />
+        </figure>
+        <p class="runes__lead">Some runes even provide you with a minion to play. Below are a few examples of what to expect.</p>
+        <ul class="ancients runes" role="list">
+          <li>
+            <button type="button" class="ancient rune" data-rune="chimerus" aria-pressed="true" aria-controls="rune-chimerus">
+              <img src="/art/runes/chimerus.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Chimerus</span>
+                <span class="rune__text">Get a <b>Chimerus</b>.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient rune" data-rune="voidmother" aria-pressed="false" aria-controls="rune-voidmother">
+              <img src="/art/runes/voidmother.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Voidmother</span>
+                <span class="rune__text">Get a <b>Voidmother</b>.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient rune" data-rune="bucky" aria-pressed="false" aria-controls="rune-bucky">
+              <img src="/art/runes/bucky.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Bucky</span>
+                <span class="rune__text">Get a <b>Bucky</b>.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient rune" data-rune="portrait" aria-pressed="false" aria-controls="rune-portrait">
+              <img src="/art/runes/portrait.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Bottomless Portrait</span>
+                <span class="rune__text">Get an <b>Arcane Behemoth</b>.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient rune" data-rune="yazzus" aria-pressed="false" aria-controls="rune-yazzus">
+              <img src="/art/runes/yazzus.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Yazzus</span>
+                <span class="rune__text">Get a <b>Yazzus</b>.</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient rune" data-rune="gemsage" aria-pressed="false" aria-controls="rune-gemsage">
+              <img src="/art/runes/gemsage.webp" alt="" width="384" height="384" loading="lazy" />
+              <span class="rune__cap">
+                <span class="rune__name">Gem Sage</span>
+                <span class="rune__text">Get a <b>Gem Sage</b>.</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <div class="ashow" aria-live="polite">
+          <article class="ashow__panel is-on" id="rune-chimerus" data-rune-panel="chimerus">
+            <img class="ashow__wash" src="/art/cards/chimerus.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/chimerus.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Chimerus</span></h3>
+              <p class="ashow__meta"><b>Tier 6 Dragon</b> <span class="ashow__dot">·</span> <span>4 Attack</span> <span class="ashow__bar"></span> <span>8 Health</span></p>
+              <p class="ashow__blurb"><b>Rally:</b> give this minion's Health to <b>2 different</b> friendly Dragons.</p>
+            </div>
+          </article>
+          <article class="ashow__panel" id="rune-voidmother" data-rune-panel="voidmother" hidden>
+            <img class="ashow__wash" src="/art/cards/voidmother.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/voidmother.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Voidmother</span></h3>
+              <p class="ashow__meta"><b>Tier 6 Beast</b> <span class="ashow__dot">·</span> <span>6 Attack</span> <span class="ashow__bar"></span> <span>1 Health</span></p>
+              <p class="ashow__blurb"><b>Echo:</b> summon a <b>Void Panther</b>.</p>
+            </div>
+          </article>
+          <article class="ashow__panel" id="rune-bucky" data-rune-panel="bucky" hidden>
+            <img class="ashow__wash" src="/art/cards/bucky.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/bucky.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Bucky</span></h3>
+              <p class="ashow__meta"><b>Tier 6 Dwarf</b> <span class="ashow__dot">·</span> <span>6 Attack</span> <span class="ashow__bar"></span> <span>10 Health</span></p>
+              <p class="ashow__blurb"><b>Start of Combat:</b> give your Dwarves <b>+5/+5</b> for every <b>Dwarven Ale</b> you cast last turn.</p>
+            </div>
+          </article>
+          <article class="ashow__panel" id="rune-portrait" data-rune-panel="portrait" hidden>
+            <img class="ashow__wash" src="/art/cards/portrait.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/portrait.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Arcane Behemoth</span></h3>
+              <p class="ashow__meta"><b>Tier 6 Demon</b> <span class="ashow__dot">·</span> <span>6 Attack</span> <span class="ashow__bar"></span> <span>10 Health</span></p>
+              <p class="ashow__blurb">When you <b>Sell</b> a <b>Demon</b>, this gains its stats.</p>
+            </div>
+          </article>
+          <article class="ashow__panel" id="rune-yazzus" data-rune-panel="yazzus" hidden>
+            <img class="ashow__wash" src="/art/cards/yazzus.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/yazzus.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Yazzus</span></h3>
+              <p class="ashow__meta"><b>Tier 7</b> <span class="ashow__dot">·</span> <span>4 Attack</span> <span class="ashow__bar"></span> <span>8 Health</span></p>
+              <p class="ashow__blurb"><b>Targeted</b> spells you cast from hand cast <b>an additional</b> time.</p>
+            </div>
+          </article>
+          <article class="ashow__panel" id="rune-gemsage" data-rune-panel="gemsage" hidden>
+            <img class="ashow__wash" src="/art/cards/gemsage.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/cards/gemsage.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name ashow__name--reward"><span class="ashow__kicker">Card Reward</span> <span class="ashow__card">Gem Sage</span></h3>
+              <p class="ashow__meta"><b>Tier 4 Kobold</b> <span class="ashow__dot">·</span> <span>3 Attack</span> <span class="ashow__bar"></span> <span>7 Health</span></p>
+              <p class="ashow__blurb">When you get a <b>Ruby</b>, also get a <b>Special Ruby</b>.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="ancients" class="section section--ancients">
+        <p class="eyebrow">The Ancients</p>
+        <h2>Summon an Ancient to supercharge your hero power</h2>
+        <p class="lede">
+          Summoning an Ancient is simple. They cost 16 points to summon. Refresh the shop for 1 point, and fight in
+          combat for 2.<br /><br />
+          There are 6 Ancients in total, and you will choose from 3 provided at random.
+        </p>
+        <figure class="capture" data-capture="ancient-select">
+          <img
+            data-poster
+            src="/captures/ancient-select.jpg"
+            alt="The six Ancients appearing side by side, before three step forward to choose from"
+            width="1280"
+            height="720"
+            loading="lazy"
+          />
+        </figure>
+        <p class="runes__lead">See below for examples of how these effects may look in game.</p>
+        <ul class="ancients" role="list">
+          <li>
+            <button type="button" class="ancient" data-ancient="bonds" aria-pressed="true" aria-controls="ancient-bonds">
+              <img src="/art/ancients/bonds.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">Bonds</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient" data-ancient="death" aria-pressed="false" aria-controls="ancient-death">
+              <img src="/art/ancients/death.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">Death</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient" data-ancient="fortune" aria-pressed="false" aria-controls="ancient-fortune">
+              <img src="/art/ancients/fortune.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">Fortune</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient" data-ancient="genesis" aria-pressed="false" aria-controls="ancient-genesis">
+              <img src="/art/ancients/genesis.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">Genesis</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient" data-ancient="time" aria-pressed="false" aria-controls="ancient-time">
+              <img src="/art/ancients/time.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">Time</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ancient" data-ancient="war" aria-pressed="false" aria-controls="ancient-war">
+              <img src="/art/ancients/war.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="ancient__name">War</span>
+            </button>
+          </li>
+        </ul>
+        <div class="herobase">
+          <img class="herobase__hero" src="/art/heroes/indy.webp" alt="Indy" width="192" height="192" loading="lazy" />
+          <div class="herobase__who">
+            <p class="herobase__label">Example hero</p>
+            <h3 class="herobase__name">Indy</h3>
+          </div>
+          <img class="herobase__icon" src="/art/powers/indy.webp" alt="" width="128" height="128" loading="lazy" />
+          <div class="herobase__power">
+            <p class="herobase__label">Standard hero power</p>
+            <p class="herobase__text"><span class="herobase__pname">Masterwork</span>Make a friendly minion <b>Gilded</b>. Recharges after you spend 75 Gold.</p>
+          </div>
+        </div>
+        <div class="ashow" aria-live="polite">
+          <article class="ashow__panel is-on" id="ancient-bonds" data-ancient-panel="bonds">
+            <img class="ashow__wash" src="/art/ancients/bonds.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/bonds.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of Bonds</h3>
+              <p class="ashow__blurb">Links your minions together in various ways. Find unique ways to buff your units.</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span>Masterwork also gives <b>+20/+20</b> for every <b>Gilded</b> minion this game. It can target <b>Gilded</b> minions.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ashow__panel" id="ancient-death" data-ancient-panel="death" hidden>
+            <img class="ashow__wash" src="/art/ancients/death.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/death.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of Death</h3>
+              <p class="ashow__blurb">Centered around units dying in combat. Gain advantage from carnage!</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span>Masterwork targets gain <b>Rebirth</b> and <b>Taunt</b>.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ashow__panel" id="ancient-fortune" data-ancient-panel="fortune" hidden>
+            <img class="ashow__wash" src="/art/ancients/fortune.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/fortune.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of Fortune</h3>
+              <p class="ashow__blurb">All about economy. Earn more Gold, discounts, and increase your maximum Gold limits.</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span><b>Selling</b> a <b>Gilded</b> minion gets you a plain copy of it.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ashow__panel" id="ancient-genesis" data-ancient-panel="genesis" hidden>
+            <img class="ashow__wash" src="/art/ancients/genesis.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/genesis.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of Genesis</h3>
+              <p class="ashow__blurb">This Ancient is all about creation. Create duplicate units, generate additional Discovers, and more.</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span>Masterwork gets <b>2</b> plain copies of a chosen minion instead.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ashow__panel" id="ancient-time" data-ancient-panel="time" hidden>
+            <img class="ashow__wash" src="/art/ancients/time.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/time.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of Time</h3>
+              <p class="ashow__blurb">Focused around altering where and when your hero power works, bend the rules with additional end of turn effects, start of turn effects, or both!</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span><b>Start of Combat:</b> your right-most minion becomes <b>Gilded</b> for that combat.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ashow__panel" id="ancient-war" data-ancient-panel="war" hidden>
+            <img class="ashow__wash" src="/art/ancients/war.webp" alt="" width="512" height="512" loading="lazy" />
+            <div class="ashow__art">
+              <img src="/art/ancients/war.webp" alt="" width="512" height="512" loading="lazy" />
+            </div>
+            <div class="ashow__info">
+              <h3 class="ashow__name">Ancient of War</h3>
+              <p class="ashow__blurb">Warband falling behind in stats? This Ancient can help boost the raw strength of your warband, and quick!</p>
+              <div class="ashow__eg">
+                <p class="ashow__eg-label">In-game Example</p>
+                <div class="ashow__eg-row">
+                  <img class="ashow__eg-hero" src="/art/heroes/indy.webp" alt="" width="96" height="96" loading="lazy" />
+                  <p class="ashow__eg-text"><span class="ashow__eg-name">Indy</span><b>Gilded</b> minions gain <b>+8/+8</b> when a friendly minion dies, permanently.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="tracking" class="section section--tracking">
+        <p class="eyebrow">Everything is tracked</p>
+        <h2>No paid widgets to see your stats and trends</h2>
+        <p class="lede">
+          We take a lot of pride in providing the player layers upon layers of metrics to learn and improve. The Career
+          page charts your rating over time and lists your placements, success per hero, post game stats, runes, and
+          more. Open any past game to see every board, including your opponents'.
+        </p>
+        <figure class="capture" data-capture="career-chart">
+          <img
+            data-poster
+            src="/captures/career-chart.jpg"
+            alt="The Career page rating chart, with a past game opened to show its board and runes"
+            width="1280"
+            height="720"
+            loading="lazy"
+          />
+        </figure>
+        <figure class="ranks" aria-label="The ranked ladder, Bronze to Ascendant">
+          <ul class="ranks__list">
+            <li class="rank">
+              <img src="/art/ranks/bronze.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Bronze</span>
+            </li>
+            <li class="rank">
+              <img src="/art/ranks/silver.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Silver</span>
+            </li>
+            <li class="rank">
+              <img src="/art/ranks/gold.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Gold</span>
+            </li>
+            <li class="rank">
+              <img src="/art/ranks/platinum.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Platinum</span>
+            </li>
+            <li class="rank">
+              <img src="/art/ranks/diamond.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Diamond</span>
+            </li>
+            <li class="rank">
+              <img src="/art/ranks/ascendant.webp" alt="" width="512" height="512" loading="lazy" />
+              <span class="rank__name">Ascendant</span>
+            </li>
+          </ul>
+        </figure>
+        <div class="live" data-live>
+          <div class="live__words">
+            <p class="eyebrow">Live Games</p>
+            <h3 class="live__title">Watch any game as it happens</h3>
+            <p class="lede">
+              Whether you want to cheer on a friend or watch the hottest game, use our spectator director to lead you
+              through the biggest moments without having to lift a finger. Plus, earn Aether just by watching!
+            </p>
+            <ul class="mode__facts">
+              <li>Tabs for the hottest games, your friends, Ranked and Duos.</li>
+              <li>Jump straight to a final two or watch shop moments only. Up to you!</li>
+              <li>Auto-follow keeps you on the games you want to watch, based on your settings.</li>
+            </ul>
+          </div>
+          <figure class="capture">
+            <img src="/modes/live-games.webp" alt="The Live Games screen: a list of games in progress on the left, and one being watched on the right" width="1280" height="720" loading="lazy" />
+          </figure>
+        </div>
+      </section>
+
+      <section id="earn" class="section section--earn">
+        <p class="eyebrow">The Pack Shop</p>
+        <h2>Free to earn and unlock, always</h2>
+        <p class="lede">
+          No matter how you place, every game earns you Aether. Finish higher to earn more!<br /><br />
+          Unlock thousands of skins for your minions and heroes, hero attacks, card plates, portrait frames, emotes and
+          titles.<br /><br />
+          Aether is not and will never be purchasable with real money.
+        </p>
+        <figure class="capture" data-capture="pack-opening">
+          <img
+            data-poster
+            src="/captures/pack-opening.jpg"
+            alt="A pack torn open in the Pack Shop and its five cards turned over"
+            width="1280"
+            height="720"
+            loading="lazy"
+          />
+        </figure>
+        <figure class="packs">
+          <ul class="packs__list" role="list">
+            <li>
+              <button type="button" class="pack t-common" data-pack="common" aria-label="Common pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/common.webp" alt="" width="360" height="540" loading="lazy" />
+                </span>
+                <span class="pack__name">Common</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="pack t-rare" data-pack="rare" aria-label="Rare pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/rare.webp" alt="" width="360" height="540" loading="lazy" />
+                </span>
+                <span class="pack__name">Rare</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="pack t-epic" data-pack="epic" aria-label="Epic pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/epic.webp" alt="" width="360" height="540" loading="lazy" />
+                </span>
+                <span class="pack__name">Epic</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="pack t-legendary" data-pack="legendary" aria-label="Legendary pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/legendary.webp" alt="" width="360" height="540" loading="lazy" />
+                </span>
+                <span class="pack__name">Legendary</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="pack t-ancient" data-pack="ancient" aria-label="Ancient pack">
+                <span class="pack__burst" data-burst aria-hidden="true"></span>
+                <span class="pack__art">
+                  <img src="/art/packs/ancient.webp" alt="" width="360" height="540" loading="lazy" />
+                </span>
+                <span class="pack__name">Ancient</span>
+              </button>
+            </li>
+          </ul>
+          <figcaption class="packs__caption">Five pack rarities, from Common to Ancient</figcaption>
+        </figure>
+        <figure class="reelfig">
+          <div class="reel" data-reel>
+            <button type="button" class="reel__arrow" data-reel-prev aria-label="Earlier themed packs"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <ul class="reel__track" data-reel-track role="list" tabindex="0" aria-label="Themed packs">
+              <li class="themed" data-themed="scribble">
+                <img src="/art/packs/themed-scribble.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Scribble</span>
+              </li>
+              <li class="themed" data-themed="plushie">
+                <img src="/art/packs/themed-plushie.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Plushie</span>
+              </li>
+              <li class="themed" data-themed="8bit">
+                <img src="/art/packs/themed-8bit.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">8 Bit</span>
+              </li>
+              <li class="themed" data-themed="voxel">
+                <img src="/art/packs/themed-voxel.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Voxel</span>
+              </li>
+              <li class="themed" data-themed="low-poly">
+                <img src="/art/packs/themed-low-poly.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Low Poly</span>
+              </li>
+              <li class="themed" data-themed="sketchbook">
+                <img src="/art/packs/themed-sketchbook.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Sketchbook</span>
+              </li>
+              <li class="themed" data-themed="encore">
+                <img src="/art/packs/themed-encore.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Encore</span>
+              </li>
+              <li class="themed" data-themed="crayon">
+                <img src="/art/packs/themed-crayon.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Crayon</span>
+              </li>
+              <li class="themed" data-themed="sports">
+                <img src="/art/packs/themed-sports.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Sports</span>
+              </li>
+              <li class="themed" data-themed="stained-glass">
+                <img src="/art/packs/themed-stained-glass.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Stained Glass</span>
+              </li>
+              <li class="themed" data-themed="scifi">
+                <img src="/art/packs/themed-scifi.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Sci-Fi</span>
+              </li>
+              <li class="themed" data-themed="watercolor">
+                <img src="/art/packs/themed-watercolor.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Watercolor</span>
+              </li>
+              <li class="themed" data-themed="chibi">
+                <img src="/art/packs/themed-chibi.webp" alt="" width="360" height="540" loading="lazy" />
+                <span class="pack__name">Chibi</span>
+              </li>
+            </ul>
+            <button type="button" class="reel__arrow" data-reel-next aria-label="More themed packs"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg></button>
+          </div>
+          <figcaption class="packs__caption">Browse themed packs, each in an art style of its own. Find your favorite!</figcaption>
+        </figure>
+      </section>
+
+      <section id="modes" class="section section--modes">
+        <p class="eyebrow">Choose your game</p>
+        <h2>Five ways to play</h2>
+        <div class="stage" data-stage>
+          <div class="stage__tabs" role="tablist" aria-label="Game modes">
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-versus" aria-controls="mode-versus" aria-selected="true">Versus</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-tag-team" aria-controls="mode-tag-team" aria-selected="false">Duos Versus</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-ranked-duos" aria-controls="mode-ranked-duos" aria-selected="false">Ranked Duos</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-gauntlet" aria-controls="mode-gauntlet" aria-selected="false">Gauntlet (In development)</button>
+            <button class="stage__tab" type="button" role="tab" id="mode-tab-practice" aria-controls="mode-practice" aria-selected="false">Learn</button>
+          </div>
+          <div class="stage__deck">
+            <button type="button" class="reel__arrow stage__nav stage__nav--prev" data-stage-prev aria-label="Previous mode"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <article class="mode" id="mode-versus" role="tabpanel" aria-labelledby="mode-tab-versus" data-mode="versus">
+              <img class="mode__art" src="/modes/versus.webp" alt="Drakko and Bellringer Voss clash in an arena, with a crowd in the stands behind them" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Versus</h3>
+                <p class="mode__hook">Play your friends (or foes) head to head.</p>
+                <p class="mode__text">That&#39;s right, just a simple 1v1. Great for introducing friends to the game, challenging players for ego points, or learning new strategies.</p>
+                <ul class="mode__facts">
+                  <li>Plays very differently from standard lobbies.</li>
+                  <li>There are no MMR gains or losses, just have fun.</li>
+                  <li>Games are quick! It&#39;s easy to get sucked into &quot;one more game&quot;.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>Unrated</li>
+                  <li>1v1</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-tag-team" role="tabpanel" aria-labelledby="mode-tab-tag-team" data-mode="tag-team">
+              <img class="mode__art" src="/modes/tag-team.webp" alt="Two teams of two collide: a hooded reaper and a panda fighter against a gorilla and a caped hero" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Duos Versus</h3>
+                <p class="mode__hook">It&#39;s a 2v2 tag team faceoff.</p>
+                <p class="mode__text">Want to see which team has the best chemistry? Face off in a Duos Versus match to claim bragging rights!</p>
+                <ul class="mode__facts">
+                  <li>Each player builds their own board.</li>
+                  <li>When one player falls, the other is tagged in to finish the combat.</li>
+                  <li>May the best team win!</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>4 players</li>
+                  <li>2v2</li>
+                  <li>Unrated</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-ranked-duos" role="tabpanel" aria-labelledby="mode-tab-ranked-duos" data-mode="ranked-duos">
+              <img class="mode__art" src="/modes/ranked-duos.webp" alt="Two teammates climb a stair lined with the six rank medals, Bronze to Ascendant" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Ranked Duos</h3>
+                <p class="mode__hook">Climb the ladder as a team.</p>
+                <p class="mode__text">Find a friend, create a team, and start battling your way to Ascendant rank. Your team shares a rank and faces off against snapshots of other teams.</p>
+                <ul class="mode__facts">
+                  <li>Rounds are timed, don&#39;t get caught snoozing!</li>
+                  <li>Face off against 3 other teams all working to win the top spot.</li>
+                  <li>Progress from Bronze to Ascendant rank, together.</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>4 teams</li>
+                  <li>Rated</li>
+                  <li>Cooperative</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-gauntlet" role="tabpanel" aria-labelledby="mode-tab-gauntlet" data-mode="gauntlet">
+              <img class="mode__art" src="/modes/gauntlet.webp" alt="A lone hooded hero faces a towering warlord and its army under five tribe banners" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Gauntlet (In development)</h3>
+                <p class="mode__hook">Ten rounds. One Boss. Survive.</p>
+                <p class="mode__text">Players are pitted against a hand-crafted boss that grows in strength each round. Themed after their tribe or hero power, learn their tactics and counter them!</p>
+                <ul class="mode__facts">
+                  <li>Hand crafted stages, not player snapshots.</li>
+                  <li>Clear each stage to unlock the next.</li>
+                  <li>A great way to learn the mechanics of ASCENT!</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>1 player</li>
+                  <li>Unrated</li>
+                </ul>
+              </div>
+            </article>
+            <article class="mode" id="mode-practice" role="tabpanel" aria-labelledby="mode-tab-practice" data-mode="practice">
+              <img class="mode__art" src="/modes/practice.webp" alt="A caped hero in a torchlit training yard, firing a bolt of light into a row of practice targets" width="1280" height="720" loading="lazy" />
+              <div class="mode__body">
+                <h3>Learn</h3>
+                <p class="mode__hook">Theorize, practice, and improve.</p>
+                <p class="mode__text">Select from different modes to play the game your way. Want unlimited Gold? Go for it! Want to challenge yourself against opponents of higher ranks? Also possible!</p>
+                <ul class="mode__facts">
+                  <li>Personalize your practice experience.</li>
+                  <li>Brainstorm and put together dream boards to see how they perform.</li>
+                  <li>Set up an APM build to practice your speed!</li>
+                </ul>
+                <ul class="mode__stats">
+                  <li>1 player</li>
+                  <li>Unrated</li>
+                </ul>
+              </div>
+            </article>
+            <button type="button" class="reel__arrow stage__nav stage__nav--next" data-stage-next aria-label="Next mode"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="get" class="get">
+      <p class="eyebrow">Get ASCENT</p>
+      <h2>Your lobby is waiting</h2>
+      <div class="download">
+        <p class="download__platform">Windows, free to play</p>
+        <a class="gem" data-download href="https://github.com/kcodea/ascent/releases/latest/download/ASCENT-Setup.exe" aria-describedby="download-note-get">Download free</a>
+        <p class="download__note" id="download-note-get" data-download-note>
+          Windows will show an "unknown publisher" warning the first time you install, because the installer is not
+          signed yet. Choose "More info", then "Run anyway".
+        </p>
+        <button class="download__copy" type="button" data-copy-link aria-live="polite" hidden>Copy link for your PC</button>
+        <p data-copy-url class="download__url" hidden></p>
+      </div>
+      <p class="get__legal"><a href="/support">Support</a><a href="/ai">AI Use: Our Promise</a><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a></p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

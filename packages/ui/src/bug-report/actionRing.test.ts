@@ -14,6 +14,7 @@ import {
 import { ACTION_RING_SIZE, flushActionRing, owedActionHashes, recordActionEntry, resetActionRing, snapshotActionWindow } from './actionRing';
 import { captureIncidentCapsule, type BugCaptureSource } from './bugReportCapture';
 import { BUG_MAX_BODY_BYTES, trimEnvelope } from './bugReportUpload';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 const drive = (seed: number, steps: number): { states: RunState[]; actions: Action[] } => {
   let s = createRun(seed);
@@ -28,7 +29,7 @@ const drive = (seed: number, steps: number): { states: RunState[]; actions: Acti
     if (s.questOffer) { tryAct({ type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { tryAct({ type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { tryAct({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { tryAct({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { tryAct(pendingAimAnswer(s)!); continue; }
     if (s.embers >= CONFIG.minionCost && s.shop.length > 0) { tryAct({ type: 'buy', uid: s.shop[0]!.uid }); continue; }
     if (s.hand.length > 0 && s.board.length < CONFIG.boardMax) { tryAct({ type: 'play', uid: s.hand[0]!.uid }); continue; }
     tryAct({ type: 'roll' }); // eventually rejected when broke — exercising the rejected-action path

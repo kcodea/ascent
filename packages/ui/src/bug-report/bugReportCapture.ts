@@ -12,6 +12,7 @@
 import { serialize, type Action, type ReplayFrame, type RunState } from '@game/sim';
 import { activeSet } from '@game/content';
 import { turnClock } from '../turnClock';
+import { lagSnapshot } from '../lagLog';
 import { snapshotActionWindow } from './actionRing';
 import {
   BUG_MENU_PHASE,
@@ -217,6 +218,8 @@ export function buildClientContext(src: {
     accountUserId: src.account.userId,
     playerName: src.playerName || null,
     sessionId: SESSION_ID,
+    // The session's slow frames so far (R-LAG-LOG-01): a "it lags" report now carries numbers.
+    perf: lagSnapshot(),
   };
 }
 

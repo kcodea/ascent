@@ -45,6 +45,8 @@ export function hitReactionStart(events: readonly CombatEvent[], start: number, 
 const HIT_SIDE = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',
   'summon', 'reborn', 'attack', 'rally', 'shout', 'sc',
+  'bonusGold', // a silent rider (R-COMBAT-GOLD-EVENT-01): the Gold a hit banked stays with the hit, never leads the reactions
+  'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders, they stay with the hit they counted
 ]);
 
 /** Does `e` belong to a pass's REACTION tail (as opposed to the volley itself)? See `HIT_SIDE`. */
@@ -134,7 +136,7 @@ export function chainTickCount(events: readonly CombatEvent[], start: number, en
   return chainEligible(events, start, end) ? reactionTicks(events, start, end).length : 1;
 }
 
-/** Particles one stock buff tendril spawns (`tendril-trail*.json`: a 72-shard and a 136-shard burst) and how long it
+/** Particles one stock buff tendril spawns (`tendril-trail-<tribe>.json`: a 72-shard and a 136-shard burst; the gold `rune-buff-trail` lands 190) and how long it
  *  stays on screen (the def's `duration`, ~0.9-1.07 s). Pinned rather than read from the def so this stays pure. */
 const TENDRIL_PARTICLES = 208;
 const TENDRIL_LIFE_MS = 1070;
@@ -167,4 +169,29 @@ export function chainTendrilPlan(castsPerTick: readonly number[], strideMs: numb
   const everyTick = widest * alive <= CHAIN_RIBBON_BUDGET;
   const drawnAlive = everyTick ? widest * alive : widest;
   return { everyTick, intensity: Math.max(0.1, Math.min(1, CHAIN_PARTICLE_BUDGET / (TENDRIL_PARTICLES * drawnAlive))) };
+}
+
+/**
+ * A WARD GAINED AND BROKEN BY THE SAME SWING (R-FX-WARD-GAIN-THEN-BREAK-01, player report 2026-12-09: "The ward given by
+ * Rossler's ability when a unit is being attacked isn't visually showing (it is working though)"). Charming gives the
+ * swing's TARGET Ward as the swing winds up, so the log reads `shieldUp` then, at once, the `shield` that spends it on
+ * this very hit. Both are result events, so they collapsed into one beat whose frame had the Ward already gone: the
+ * grant never drew.
+ *
+ * Given a result run opening at `start` with one or more `shieldUp`, returns where that leading block ends WHEN one of
+ * the bodies it warded loses that Ward later in the same run (before the next `attack`), else -1. The caller ends the
+ * beat there: the Ward forms on its own beat, then the hit breaks it on the next. A Ward that survives the run keeps
+ * folding as before. Used by `compileMoments` and `buildBeats` (they must split identically) and by the swing park.
+ */
+export function wardGainSplitEnd(events: readonly CombatEvent[], start: number): number {
+  if (events[start]?.type !== 'shieldUp' || events[start]!.wave !== undefined) return -1;
+  const warded = new Set<string>();
+  let k = start;
+  while (k < events.length && events[k]!.type === 'shieldUp' && events[k]!.wave === undefined) { warded.add((events[k] as { target: string }).target); k++; }
+  for (let j = k; j < events.length; j++) {
+    const e = events[j]!;
+    if (e.type === 'attack' || e.wave !== undefined) return -1;
+    if (e.type === 'shield' && warded.has(e.target)) return k;
+  }
+  return -1;
 }

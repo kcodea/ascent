@@ -109,7 +109,7 @@ export class LiveDirCore {
     const duo = p.mode === 'ranked_duos';
     const division = rank ? rank.division : p.division_index ?? 0;
     const points = rank ? rank.points : p.rank_points ?? 0;
-    const rating = duo ? 100 * division + points : rank ? rank.rating : p.rating ?? 0;
+    const rating = duo ? 250 * division + points : rank ? rank.rating : p.rating ?? 0;
     const name = duo ? (text(rank?.name, 40) || p.players?.slice(0, 40) || p.display_name || 'Duo') : p.display_name;
     const started = prev && prev.user === p.user_id ? prev.row.started_at : p.started_at ?? new Date(now).toISOString();
     this.entries.set(p.game_id, {
@@ -163,18 +163,25 @@ export class LiveDirCore {
     return reader.userId === e.privateHost || !!reader.friends?.has(e.privateHost);
   }
 
+  /** Is the entry shown in the Live Games list and its count? Only ranked lobby games (mode null) and Ranked Duos
+   *  (owner 2026-12-05, R-LIVE-RANKED-ONLY-01). Practice, casual and Versus games still publish, so a friend's Watch
+   *  (`game`) reaches them, but they are never listed. */
+  static listed(e: DirEntry): boolean {
+    return e.row.mode == null || e.row.mode === 'ranked_duos';
+  }
+
   private order(): DirEntry[] {
     if (!this.sorted) this.sorted = [...this.entries.values()].sort((a, b) => compareRows(a.row, b.row));
     return this.sorted;
   }
 
-  /** One page, best rank first. */
+  /** One page of the Live Games list, best rank first: listed games only. */
   list(reader: DirReader, page: number, now: number): LiveDirRow[] {
     const p = Math.max(0, Math.min(1000, Math.floor(page) || 0));
     const out: LiveDirRow[] = [];
     let skip = p * LIVE_DIR_PAGE;
     for (const e of this.order()) {
-      if (!this.visible(e, reader, now)) continue;
+      if (!LiveDirCore.listed(e) || !this.visible(e, reader, now)) continue;
       if (skip > 0) { skip--; continue; }
       out.push(e.row);
       if (out.length >= LIVE_DIR_PAGE) break;
@@ -185,7 +192,7 @@ export class LiveDirCore {
   /** Games in progress the reader may see (an ended game is left out). */
   count(reader: DirReader, now: number): number {
     let n = 0;
-    for (const e of this.entries.values()) if (e.row.phase !== 'end' && this.visible(e, reader, now)) n++;
+    for (const e of this.entries.values()) if (e.row.phase !== 'end' && LiveDirCore.listed(e) && this.visible(e, reader, now)) n++;
     return n;
   }
 

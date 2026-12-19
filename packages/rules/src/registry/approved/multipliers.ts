@@ -182,7 +182,7 @@ export const MULTIPLIERS_RULES: GameRule[] = [
     title: 'Cast multipliers apply only to spells cast from hand, and only a hand cast spends them',
     statement:
       'Every effect that makes a spell cast more times (Yazzus, Living Grimoire, Orivax, Spell Thesis, Ancient Runes, '
-      + 'Nimbus, Comet, Edward Keg-hands, the Bottomless Cask and Bottomless Cellar, Shared Pour, '
+      + 'Nimbus, Comet, the Bottomless Cask and Bottomless Cellar, Shared Pour, '
       + 'Hoardflame, Dragon Breath, Constellation Prime) applies ONLY to a spell the player casts from hand. A '
       + 'spell cast by a minion (a Mage-Pup, an End-of-Turn caster), by a rune (Recurrence, a rune threshold) or '
       + 'by an Equipment (Pourman\'s Keg) resolves exactly once, and it never spends a one-shot multiplier: the Living '
@@ -199,12 +199,13 @@ export const MULTIPLIERS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner ruling 2026-09-24 (after PR #1699 routed minion casts through castSpell)', quote: 'let\'s make the effect of living grimoire and yazzus/orivax etc specify spell cast from hand so that it only doubles from spells cast from hand.' },
       { kind: 'code', ref: 'packages/sim/src/recruit.ts withHandCast / isHandCast / castsOutsideHand (the one gate), noteSpellCast (Grimoire spend + Orivax window), battlecryCastTaughtSpell, equipmentCastRandomAle, the spellCastOnThis re-casts, spellBuffTargetAndRandomFriendly (Constellation Prime); packages/sim/src/reducer.ts the hand-play paths (the only withHandCast callers)' },
     ],
-    contentIds: ['yazzus', 'd2_grimoire', 'd2_orivax', 'nimbus', 'ce3_artificer', 'dw_edward', 'ce3_constellationprime', 'rune_shared_pour', 'rune_hoardflame', 'rune_bottomless_cask', 'rune_dragon_breath', 'q_spell_thesis', 'q_ancient_runes', 'q_bottomless_cellar', 'q_endless_verse'],
+    contentIds: ['yazzus', 'd2_grimoire', 'd2_orivax', 'nimbus', 'ce3_artificer', 'ce3_constellationprime', 'rune_shared_pour', 'rune_hoardflame', 'rune_bottomless_cask', 'rune_dragon_breath', 'q_spell_thesis', 'q_ancient_runes', 'q_bottomless_cellar', 'q_endless_verse'],
     currentBehaviour:
       'Conforms (fix/cast-multipliers-from-hand, 2026-09-24). Before, a minion\'s or rune\'s cast went through '
       + '`castSpell` without being multiplied but still spent the Living Grimoire charge and closed Orivax\'s window, '
       + 'while a Mage-Pup\'s taught spell and a Pourman\'s Keg pour were fully multiplied (and the Pup spent Spell Thesis '
-      + 'and the Nimbus charge). Card, rune and quest texts now say "from hand".',
+      + 'and the Nimbus charge). Card, rune and quest texts now say "from hand". Edward Keg-hands left this list on '
+      + '2026-11-14: he multiplies a hand Ale\'s numbers on one cast instead (R-EDWARD-01), with the same from-hand gate.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/castMultipliersFromHand.test.ts', 'packages/sim/src/set3Dwarves.test.ts', 'packages/sim/src/docbot/recastMultiplier.test.ts', 'packages/sim/src/runeDragonBreathCombat.test.ts'],
@@ -231,7 +232,104 @@ export const MULTIPLIERS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/recruit.ts equipmentRoyalEdict / nextSpellExtra / spendNextSpellCharge; packages/content/src/equipment.ts ROYAL_EDICT; packages/sim/src/reducer.ts the turn-boundary clear' },
     ],
     contentIds: ['d3_vellum'],
-    currentBehaviour: 'Conforms as of 2026-10-23 (all readings owner-confirmed 2026-10-23: from-hand scope, turn expiry, Gilded, Amplified stacking).',
+    currentBehaviour: 'CHANGED 2026-12-11 by R-BALANCE-1211-01 (owner: "your next shop spell casts twice"): ONE charge, and only a Shop spell reads or spends it (a Ruby or a Whisper does not). The rest holds: from hand, this turn only, Gilded +4/+4 and 2 additional times. Before: conformed as of 2026-10-23 (all readings owner-confirmed 2026-10-23: from-hand scope, turn expiry, Gilded, Amplified stacking).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3T7VellumEnding.test.ts'], lastVerifiedAt: '2026-10-23' },
+  },
+  {
+    id: 'R-EDWARD-01',
+    title: 'Edward Keg-hands doubles a hand-cast Dwarven Ale\'s numbers on ONE cast; he adds no casts',
+    statement:
+      'Edward Keg-hands: "Your Dwarven Ales cast from hand have double effect." (Gilded: triple.) A Dwarven Ale (the Ale '
+      + 'list: Golden, Reinforcing, Champion\'s, Defensive, Bloody) cast from hand while an Edward is on the board is cast '
+      + 'ONCE, and its NUMBERS are multiplied, never its targets: Golden Ale gains 4 Gold (6 Gilded), Champion\'s Ale gives '
+      + 'the left-most minion +10/+10, Defensive and Bloody Ale give 3 random minions +6 Health / +6 Attack (still 3 '
+      + 'minions), Reinforcing Ale gets 2 minions (3 Gilded). Spell power is part of the number and is multiplied with it. '
+      + 'STACKING: highest Edward only; any Edward is x2, any Gilded Edward x3, extra copies add nothing. SCOPE: only an '
+      + 'Ale cast from hand (a re-cast of that same hand cast included, R-MULT-06); an Ale cast by a rune, a minion, an '
+      + 'Equipment, End of Turn or in combat resolves at its printed strength. Because the Ale is cast once, every cast '
+      + 'watcher (Drunk Shopkeeper, Sequencing, Spell Appetite, the spell counters) sees ONE cast. A cast multiplier that '
+      + 'adds casts (Ancient Runes, Spell Thesis, Living Grimoire, the Bottomless Cask and Cellar, Shared Pour, Last Call) '
+      + 'still adds casts, and each of those casts of a hand Ale carries Edward\'s multiplier: one boundary, the cast. '
+      + 'An Ale in hand prints its multiplied numbers while an Edward is on the board; a Shop or Discover copy prints '
+      + 'its base numbers.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner rework 2026-11-14 (relayed): Edward Keg-hands', quote: 'the NUMBERS double, not the targets' },
+      { kind: 'owner-chat', ref: 'Owner rulings 2026-11-14 (relayed): stacking and scope', quote: 'highest Edward only ... only Ales cast FROM HAND, same as today' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-14 (relayed): live text', quote: 'this needs to reflect on the ales themselves when in play' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts aleHandMagnitude / aleCastMagnitude (read in applyCastEffects as the `_mag` param and in castSpell\'s Gold half), spellBuffLeftmost / spellBuffRandomFriendlies / spellGrantTopTypeMinion, spellDisplayText (aleMagnitudeText); packages/ui/src/Recruit.tsx handCardView (aleMag)' },
+    ],
+    contentIds: ['dw_edward', 'wo_mine', 'wo_reinforcement', 'wo_champion', 'wo_health', 'wo_attack'],
+    currentBehaviour: 'Conforms from 2026-11-14 (balance/edward-vaultkeeper). Before, Edward was a cast multiplier inside `spellCasts` (x2 / x3 casts of a hand Ale), so every Ale-cast and spell-cast payoff fired two or three times.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/edwardAleMagnitude1114.test.ts', 'packages/ui/src/edwardAleText1114.test.ts'], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: 'R-SPELLPOWER-MULT-01',
+    title: 'Great Pot gains double spell power: spell power counts twice on each of its grants',
+    statement:
+      'Great Pot: "Give a minion of each type +4/+4. This spell gains double spell power benefits." Your spell power '
+      + '(Attack and Health, from every source that feeds it) is added TWICE to each +4/+4 it gives, so with +5/+4 spell '
+      + 'power each type gets +14/+12. It is a per-spell number on the card (`spellPowerMult`), so any caster of Great Pot '
+      + '(your hand, a rune, a minion that casts it) pays the same, and its printed +4/+4 shows the live doubled value.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner planner balance plan 2026-12-01 (Great Pot)', quote: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/spells.ts (greatpot spellPowerMult: 2); packages/sim/src/recruit.ts buffOnePerTribe and spellDisplayText (the Great Pot branch)' },
+    ],
+    cardText: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.',
+    contentIds: ['greatpot'],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, spell power counted once, like every stat spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellPowerAudit.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-CHRONOS-ALL-EOT-01',
+    title: 'Chronos repeats EVERY End of Turn effect: minions, runes, quests, hero powers and Ancient pairings',
+    statement:
+      'Every End of Turn effect fires `endOfTurnRepeats` times: Chronos twice, Gilded Chronos three times, two Chronos '
+      + 'still twice (the best one counts, no stacking), plus Chrono Staff and Parliament of Flame. That includes the '
+      + 'board\'s End of Turn minions, every recurring rune and quest reward, the Ancient End of Turn pairings, Rune of '
+      + 'the Coffers, Rune of Shopkeep, Aevor\'s Tempest and Re-Pete\'s Second Hand. The count is read once per End of '
+      + 'Turn and applied once per effect. Each repeat is its own beat and counts as one End of Turn trigger. Live text '
+      + 'prints the per-fire value.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: 'chronos didnt trigger the extra hero power proc here - please fix that' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Chronos audit)', quote: 'yes it all end of turn effects' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts applyEndOfTurnBody (one `repeats` for every block); packages/sim/src/reducer.ts endRecruitTurn (Second Hand)' },
+    ],
+    contentIds: ['chronos', 'chronostaff', 'uron', 'rune_coffers', 'rune_shopkeep'],
+    currentBehaviour: 'Conforms as of 2026-12-02 (fix/repete-time-ancient). Before, four End of Turn effects fired once whatever Chronos said: Aevor\'s Tempest, Rune of the Coffers, Rune of Shopkeep and Re-Pete\'s Second Hand.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/chronosAllEot.test.ts', 'packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-FX-MULTICAST-DROP-01',
+    title: 'A spell cast again shows a copy of itself come down, once per extra cast',
+    statement:
+      'When a Shop spell you play is cast again where it just landed (Yazzus, a Nimbus charge, Spell Thesis, Mirrorwing, '
+      + 'Crash Course), each extra cast shows a frameless copy of that spell\x27s art, a soft oval the size of the minion, '
+      + 'come down onto the minion or Shop offer it landed on: 1.4 times minion size and lightly blurred at first, minion '
+      + 'sized and sharp as it touches. Then the spell lands again: a soft halo, and the Attack and Health numbers ring. '
+      + 'The minion that casts it again (Mirrorwing, Crash Course) rings as the copy starts down. A spell with no target '
+      + 'drops its copy in the middle of your board, a wide ring rolls out over the row, and it lands again on each minion '
+      + 'it changed, the far ones a little later. Sound: a shimmer as each copy starts down, a glass pop at each landing, '
+      + 'a little higher each time. The first extra cast lands 440 ms after the '
+      + 'first cast and each further one 300 ms later; the spell\x27s own cast effect repeats on those landings. The sim '
+      + 'records one entry per extra cast (RunState.recastFx), so the count is never guessed. A repeat rune\x27s share '
+      + 'keeps the rune cast visual, a cross-target spread keeps its ribbon, and Rubies and Gifts are unchanged. '
+      + 'Everything it draws with is made while the game loads, so its first play of a session is as smooth as the rest.',
+    domain: 'multipliers',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (Multicast Drop In concept: "Drop in, light", Mostly solid, sound E Reveal, Mirror blue)', quote: 'lock this in and build it' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (relayed from Mike on the concept)', quote: 'i just dont like it having the minion frame on it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the report that its boot warm-up threw on every load and never finished', quote: 'Fix it' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts recordRecastFx; packages/sim/src/recruit.ts castWithRuneRepeats / recastOn; packages/ui/src/multicast/dropDraw.ts; packages/ui/src/multicast/dropFx.ts; packages/ui/src/Recruit.tsx (recastFxSeq watcher)' },
+    ],
+    contentIds: ['yazzus', 'd2_mirrorwing'],
+    currentBehaviour: 'Conforms in the Shop as of 2026-12-18 (feat/multicast-drop-in). PARTIAL: an extra cast recorded during End of Turn is stamped endOfTurn and is not shown yet (the default End of Turn player reads spellResolved consequences, which carry no cast-again target); combat has no cast-again signal (a repeated combat cast is a plain spellcast counter event); at most 6 copies show per spot. The Pixi layer sits above the card, so the copy is cut around the Attack and Health badges to keep the numbers readable, as the concept drew them on top.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/recastFx.test.ts', 'packages/ui/src/multicast/drop.test.ts', 'packages/ui/src/multicast/dropWarm.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
 ];

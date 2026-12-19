@@ -50,3 +50,22 @@ describe('ward colours', () => {
     for (const k of WARD_COLOR_KEYS) expect(cfg[k], k).toMatch(/^#[0-9a-f]{6}$/i);
   });
 });
+
+// owner 2026-12-02: "for ward dome, i want to clear the center so the hex pattern fades to literally zero opacity
+// around where the circle i drew is" + "theres no current option in the def tuner to do so". A HOLE: the honeycomb is
+// at exactly zero opacity out to `facetHole`, then fades in to the old 35% by `facetEdge`, centred at `facetHoleY`.
+describe('ward hex hole', () => {
+  it('has tuner dials for the hole, in the Hex shell group', () => {
+    const hex = WARD_GROUPS.find((g) => g.title === 'Hex shell')!.keys;
+    for (const k of ['facetHole', 'facetHoleY'] as const) expect(hex, k).toContain(k);
+    const cfg = getWardConfig();
+    expect(cfg.facetHole).toBeGreaterThan(0);
+    expect(cfg.facetEdge).toBeGreaterThan(cfg.facetHole);
+  });
+  it('the mask is fully transparent out to the hole', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+    const rule = css.slice(css.indexOf('.card.compact.dscard .wg-hex {'), css.indexOf('}', css.indexOf('.card.compact.dscard .wg-hex {')));
+    expect(rule).toMatch(/at 50% var\(--wg-hex-cy, [\d.]+%\), transparent 0%, transparent var\(--wg-hex-hole, [\d.]+%\)/);
+  });
+});

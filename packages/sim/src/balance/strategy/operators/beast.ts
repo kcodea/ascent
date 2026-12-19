@@ -1,3 +1,4 @@
+import { isEchoEffect } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
 /**
  * B9 — THE BEAST SUMMON / ECHO OPERATOR (set 2), written off the recorded Beast runs that reached the end-game
  * (bram | beast to wave 16: Echohorn, Hawkus, Spots, Fel Spikes, Impossible Todd, Sylus; jenkins | beast to wave 18:
@@ -43,7 +44,7 @@ const ROLES: Record<string, CardRole> = {
   b2_spots: R(3, 'Start of Combat: the two left-most Echoes', { fromWave: 10 }),
   sylus: R(3, 'every Echo once more', { fromWave: 8 }),
   b2_elderhorn: R(3, 'Beast Rallies and Echoes an additional time while on board', { fromWave: 12 }),
-  kennel: R(3, 'Kennelmaster: the Beast Aura at Start of Combat, improving per Avenge'),
+  kennel: R(3, 'Kennelmaster: +1 Attack to each Beast you summon, improving per Avenge'),
   b2_beardsley: R(3, 'Beardsley: +3/+3 per summon, improving', { fromWave: 6 }),
   b2_oona: R(2, 'King Oona: summoned Beasts double', { fromWave: 8 }),
   b2_mammoth: R(3, 'Echo: three random Beasts — the left-most Echo', { fromWave: 8 }),
@@ -65,7 +66,7 @@ const ROLES: Record<string, CardRole> = {
   grim: R(1, 'Grim', { fromWave: 6 }),
   k_pouchpincher: R(0, 'Cheap Date: the study says no', { filler: true }),
   // Neutral engines the recorded Beast boards carried.
-  n2_paragon: R(3, 'Paragon: every Rally → +4/+4 permanent to one of each type', { fromWave: 8 }),
+  n2_paragon: R(3, 'Paragon: every Rally → +3/+3 (improving) permanent to one of each type', { fromWave: 8 }),
   n2_standardbearer: R(2, 'Rally +3/+3 to one of each type', { fromWave: 5 }),
   n2_lastlight: R(2, 'Echo: Ward to two bodies', { fromWave: 8 }),
   n2_echomimic: R(1, 'gains the Echoes of dying friends', { fromWave: 8 }),
@@ -80,7 +81,7 @@ const ROLES: Record<string, CardRole> = {
 /** How good an Echo is to sit LEFT-MOST (fired by Echohorn / Hawkus / Spots). 0 = not an Echo. */
 function echoRank(c: BotCardView): number {
   const d = CARD_INDEX[c.cardId];
-  if (!d?.effects.some((e) => e.on === 'onDeath')) return 0;
+  if (!d?.effects.some(isEchoEffect)) return 0;
   const table: Record<string, number> = { b2_mammoth: 9, b2_bullseye: 8, dm_felspikes: 7, b2_armadiyo: 6, b2_dawnclaw: 5, n2_lastlight: 5, b2_trex: 4, b2_voidmother: 4, dm_velvet: 3, b2_wolvie: 3 };
   return (table[c.cardId] ?? 2) + (c.golden ? 1 : 0);
 }

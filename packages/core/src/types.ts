@@ -20,7 +20,8 @@ export function aleGrantCount(params: Record<string, unknown> | undefined, tier:
  *  read this one list. Lives in core beside `ALE_IDS` because BOTH phases draw from it (the shop mint and the
  *  combat `grantRandomRubies` carry-back). Order is load-bearing: a draw is `rng.int(length)` over it. */
 export const RUBY_TYPE_IDS: readonly string[] = ['ruby', 'warding-ruby', 'golden-ruby', 'splintered-ruby', 'ripple-ruby', 'dark-ruby'];
-/** The five SPECIAL Rubies (every type but the plain one) — Prismatic Pick's "Discover a Ruby" offers 3 of these. */
+/** The five SPECIAL Rubies (every type but the plain one): what every "Special Ruby" is drawn from, each at equal odds (owner
+ *  2026-11-25, R-RUBY-SPECIAL-01; "a random Ruby" drew from all six until then). Prismatic Pick's Discover offers 3 of these. */
 export const SPECIAL_RUBY_IDS: readonly string[] = RUBY_TYPE_IDS.filter((id) => id !== 'ruby');
 
 /** A Ruby's Kobold RIDER — what a special Ruby does ON TOP of its stats when it lands on a Kobold (owner batch
@@ -56,7 +57,6 @@ export const DAMAGE_METER_MARKERS: Readonly<Record<string, true>> = {
   dealtDamageGoldNextTurn: true, // Goldvein — "Pummel (6): Gain 3 Gold next turn. (Once per combat)"
   dealtDamageGrantRandomTribe: true, // Maestro Lux (2026-09-24) — "Pummel (12): Get a random Celestial. (Once per combat.)"
   dealtDamageGetRandomRuby: true, // Kobe (Ruby batch 2026-09-24) — "Pummel (15): Get a random Ruby. (Twice per combat)"
-  dealtDamageGetRandomSpell: true, // Tauntbreaker (owner 2026-10-03) — "Pummel (25): Get a random Shop Spell. (Once per combat)"
   dealtDamageSummonToken: true, // Impossible Todd (owner 2026-10-10) - "Pummel (20): Summon an Imp. (Once per combat.)"
 };
 export const DAMAGE_METER_DOS: readonly string[] = Object.keys(DAMAGE_METER_MARKERS);
@@ -115,14 +115,23 @@ export type Keyword =
   | 'CR' // Critical Strike — a chance (see CardDef.critChance) to deal double damage on attack
   | 'EG' // Engraved — stat gains during combat carry back to the run board (permanent)
   | 'RB' // Rebirth (owner 2026-09-16) — when this dies it returns ONCE with its FULL current body: stats, granted buffs, keywords, effects (Rise, by contrast, returns the PRINTED body at 1 Health). Spent on the return; not re-armed unless something re-grants it.
-  | 'RW'; // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
+  | 'RW' // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
+  | 'RC'; // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+
+/** RICOCHET (R-RICOCHET-01): how many random other enemy minions the splash hits. */
+export const RICOCHET_TARGETS = 2;
+/** RICOCHET: the splash each target takes for a swing that deals `swingDamage` to its target (Attack x Critical Strike):
+ *  half, rounded UP, so a 1-Attack swing still splashes 1. */
+export const ricochetSplashAmount = (swingDamage: number): number => Math.max(0, Math.ceil(swingDamage / 2));
+/** RICOCHET: the presentation key stamped on each splash hit (its `dmg`, or the Ward that absorbed it). */
+export const RICOCHET_HIT_KEY = 'kw:ricochet:hit';
 // NB: Transcendant grants Engraved as a LIVE ADJACENCY AURA rather than the keyword — see `engravedByAura`.
 
 /** ENGRAVED KEYWORDS (owner 2026-10-21, R-ENGRAVE-03): the keywords an Engraved body keeps when it GAINS them in
  *  combat. The combat-behaviour keywords only. Left out on purpose: `EG` itself (a one-fight Engrave such as Taurus's
  *  Start of Combat grant must not become a permanent one), and the trigger markers (`RL`, `SL`, `SC`, `CN`, `FD`, `M`),
  *  which only label an effect: a combat graft's effect never reaches the run card, so its pill must not either. */
-export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'IMM', 'ST', 'CR']);
+export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR']);
 
 /**
  * ── Trigger multipliers ────────────────────────────────────────────────────────────────────────────────
@@ -290,6 +299,9 @@ export const RUPTURED_RUBY_BOUNCES = 2;
  *  Summon a Gemheart Golem and cast 6 Rubies on it." Rosey's Garden: "give a random minion +4/+5 permanently". */
 export const GOLEMING_AVENGE = 5;
 export const GOLEMING_RUBIES = 6;
+/** Broodpit: "Avenge (5): summon 2 Imps with Taunt." The one number the engine and the badge counter read (owner
+ *  2026-12-03, R-RUNE-BROODPIT-AVENGE5-01: 4 -> 5, so two copies no longer refill their own meter). */
+export const BROODPIT_AVENGE = 5;
 export const ROSEYS_GARDEN_GAIN = { attack: 4, health: 5 } as const;
 /** Set 3 Dragon runes, Basic (owner 2026-10-21): the printed numbers both phases read (the Shop module
  *  `packages/sim/src/dragonRunesBasic.ts` and simulate), so the two halves cannot drift. */
@@ -444,7 +456,7 @@ export type EffectFactoryId =
   | 'giftPartingGifts'
   | 'deathrattleSummon'
   | 'deathrattleSummonOverflowBuff' // Nanon: Deathrattle — summon tokens; overflow buffs a tribe (Mech)
-  | 'buffOnSummon'
+  | 'buffOnSummon' // Kennelmaster: when you summon a <tribe>, give it (base + Avenge accrual x step) x golden
   | 'deathrattleBuffTribe'
   | 'reAttackOnKill'
   | 'onKillBuffSelf' // on kill: buff self — permanent via Engraved
@@ -578,7 +590,7 @@ export type EffectFactoryId =
   | 'endOfTurnSelfAndNeighboursConsume' // Set 2 — Feastmaster Vhal: this minion + adjacent Demons each eat
   | 'rallyBuffShopPermanent' // Set 2 — Demon Horse: Rally buffs Shop minions permanently
   | 'deathrattleBuffShopPermanent' // Set 2 — Malphas Echo: death buffs Shop minions permanently
-  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp
+  | 'rallyBuffSelf' // Set 2 — Cinderchef: Rally gains +atk/+hp (`repeatPerShopSpell`: once, then again for each Shop spell cast this turn; `perShopSpell`: for each)
   | 'rallyCastNamedSpell' // Set 2 — Flamebeat Drake: Rally casts a named spell (Dragonflame)
   | 'rallyCastNamedSpellOnRight' // Set 3 Choosey Dragon (owner 2026-10-27): Rally casts a named TARGETED spell (Tribes Choice) on the minion to its right (both phases; golden twice)
   | 'onTribeAttackCastNamedSpell' // Set 2 — Warflame: a friendly Dragon attacks → cast a named spell (Dragonflame)
@@ -624,16 +636,31 @@ export type EffectFactoryId =
   | 'onSummonBuffTribeAll' // Flo Rida: when you summon a Beast, buff your Beasts
   | 'onFriendlyDemonDamageBuffSelf' // Set 2 — Impossible Todd / Leech / Axeman: buff self (and maybe Imps) when a friendly Demon deals damage
   | 'onFriendlyDemonDamageBuffTribe' // Set 2 — Ruinous Lord (2026-10-10): when a friendly Demon deals damage, give your living `tribe` minions +a/+h for this combat
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  | 'equipmentDemonConsumesShopTarget' // Napkin (Fine Dining): a random friendly Demon Consumes the AIMED Shop minion (`payload.offerUid`; none aimed = a random one). Shop only
+  | 'equipmentTargetConsumesShopAll' // Soul Jar (Jargus): the aimed friendly Demon Consumes every minion standing in the Shop. Shop only
+  | 'equipmentDiscoverShopSpellOfTier' // Hoard (Keeper Crumb): Discover a Shop spell of exactly your Shop tier (`count` Discovers). Shop only
+  | 'onConsumeBuffOthers' // Feast Master: `onConsume` by a friendly `tribe` eater, give your OTHER board minions +a/+h (Shop: Consume is a Shop action)
+  | 'onFriendlyDamagedBuffVictim' // Backdraft (rework 2026-11-30): `onDamaged` on ANY friendly minion (itself included, any source), THAT minion +a/+h PERMANENTLY, before the hit's death check (both phases)
+  | 'onTribeDeathDamageRandomEnemy' // Backdraft (rework 2026-12-10): `onDeath` of ANOTHER friendly `tribe` minion, this deals `amount` to `targets` (x2 Gilded) different random enemy minions (combat; the Shop has no enemies)
+  | 'onTribeDamagedRetaliate' // Tyrant: `onDamaged` on a friendly `tribe` minion, THAT minion deals `amount` to `targets` random enemy minions; never triggered by this effect's own damage (combat; the Shop has no enemies)
+  | 'afterAttackDamageAllEnemies' // Pit Lord: passive marker read by `simulate` after one of this body's swings resolves, it deals `amount` to every enemy minion (combat)
+  | 'deathrattleCastNamedSpellOnRandomTribe' // Spark: Echo, cast the named spell for real on a random other friendly `tribe` minion (both phases; golden twice)
+  | 'rallyCastNamedSpellOnSelf' // Sparkscale: Rally, cast the named spell for real on this minion (both phases; golden twice)
+  | 'tribeHealthGainAlsoAttack' // Flashover (evolved): passive marker read where stat gains land (`ctx.buff`, `addBuff`), a board `tribe` minion that gains Health gains that much Attack (both phases; golden double)
+  | 'onBattlecryBuffSelfImproving' // Sunscale: `battlecryTriggered`, this gains +(a + its improve tally)/+(h + tally) (both phases; golden doubles)
+  | 'cardsPlayedImproveSelf' // Sunscale: `cardsPlayed` every N, raise this copy's improve tally (`summonBonus`) by the step (Shop: cards are played there)
   | 'scPlayRubiesSelfAndAdjacentTribe' // Set 2 — (Kobe's pre-2026-09-18 Start of Combat form): play N permanent Rubies on self + adjacent same-tribe
   | 'onDamagedPlayRubiesSelfAndAdjacentTribe' // Set 2 — Kobe (owner rework 2026-09-18): when THIS takes damage, play N permanent Rubies on self + adjacent same-tribe
   | 'rallyPlayRubiesSelf' // Set 2 — Boulderdash (Rally): play N permanent Rubies on itself
   | 'rallyPlayRubiesAll' // Set 2 — Blazer (Rally): play a permanent Ruby on all your minions
   | 'onSellGetRubies' // Set 2 — Beggy (onSell): get N Rubies when this is sold
+  | 'onSellMultiplySpellPower' // Set 2 — Spellmaiden (onSell, 2026-11-23): multiply the run's Shop spell power (`spellBonus`)
   | 'startOfTurnGetSpellImproveRubies' // Set 2 — Gemline Martyr (Start of Turn): get a Veinstorm + improve your Rubies
   | 'goldSpentBuffRandomTribe' // Set 2 — Billings (goldSpent): give N random friendly tribe minions +atk/+hp
   | 'onGainCardBuffTribe' // Set 2 — Gangplank (onGainCard): a card added to hand buffs a friendly tribe minion
   | 'minionSoldConsumeRightmost' // Set 2 — Grevlin & Co. (minionSold): every N sells, a Demon consumes the right-most Shop minion
-  | 'onConsumeBuffShop' // Set 2 — Enigma (onConsume): when this consumes a minion, buff Shop minions permanently
+  | 'onConsumeBuffShop' // Set 2 — Enigma (onConsume): when you consume a minion, buff Shop minions for this turn
   | 'deathrattleDamageAllExceptTribe' // Set 2 — Fel Spikes (Echo): deal N to all minions except FRIENDLY <tribe>
   | 'rallyDamageAllExceptTribe' // Set 2 — Gasket (Rally): deal N to all minions except FRIENDLY <tribe> (Fel Spikes' spray)
   | 'deathrattleGrantWardRandom' // Set 2 — Lastlight: Echo — give N friendly minions Ward
@@ -691,7 +718,6 @@ export type EffectFactoryId =
   | 'onShieldBreakBuffAll'
   | 'onLoseWardOnceBuffSelfRegain' // Set 3 Dwarves — Foamguard: the first time THIS loses Ward each combat, gain +a/+h and Ward
   // Demons — Consume / destroy (combat-resolved half)
-  | 'onFriendDeathSummon'
   | 'scDestroyHighestAttack'
   | 'scGrantEnemyTaunt' // Arena Heckler: Start of Combat — give the enemy's rightmost minion Taunt; golden the two rightmost
   | 'scSummonCopy' // Mirrorhide Rhino: Start of Combat — summon a copy of this minion's current body; golden two
@@ -707,6 +733,7 @@ export type EffectFactoryId =
   | 'buffOnBuy'
   | 'buffBoardOnBuy' // On buy: buff your whole board (Brightwing Broker)
   | 'battlecryGrantKeyword'
+  | 'battlecryGrantSummonEcho' // Runic Beetle (2026-11-29): Shout — graft "Echo: summon <token>" onto a chosen friendly minion
   | 'battlecryGainRandomMinion' // Battlecry: add a random minion of a tier to your hand (Buddy Buddy)
   | 'battlecryDiscoverSpell' // Battlecry: Discover a spell (golden: grants the pick + a second random spell) (Black Belt Brian)
   | 'onBattlecryBuffTribe' // when any Battlecry resolves, buff your tribe (Karwind)
@@ -727,6 +754,7 @@ export type EffectFactoryId =
   | 'avengeMaxGold' // Soulsman: Avenge (X) raises your max Gold by 1, carried back (Undead)
   | 'scConsumeWeakestBuffDemons' // (retired from Speed Demon) Start of Combat — consume your weakest minion, Demons gain % of its stats
   | 'scBuffAlliesPctSelf' // Speed Demon: Start of Combat — give every other friendly minion %-of-self's stats (golden doubles the %)
+  | 'rallyGrantNamedCard' // Roarcollector (owner 2026-12-10): Rally — get `cardId` (Help Wanted), golden 2 (both phases)
   | 'rallyGrantSelfCopy' // Herald of the Apocalypse: Rally — add a copy of this minion to your hand (golden 2 per attack)
   | 'scEngraveAll' // Taurus the Truth Bringer: Start of Combat — Engrave ALL your minions (triggers first) (neutral)
   | 'rallyGiveHealthToDragons' // Chimerus: Rally — give this minion's Health to 2 friendly Dragons (Dragon)
@@ -869,7 +897,7 @@ export type EffectFactoryId =
   | 'onDamagedBuffRandomHand' // Hearth Whisperer: whenever this takes damage, a random hand minion +atk/+hp (permanent)
   | 'tribePlayedBuffSelfInHand' // Slumbering Colossus (hand watcher): whenever you play a `tribe`, this grows in hand
   | 'onGainStatsBuffRandomHand' // Handy Flame (rune token, 2026-09-16): whenever this gains stats, a random OTHER minion in your hand +a/+h
-  | 'battlecryConductorAdjacent' // Conductor: Shout — give adjacent minions +(3+N)/+(3+N) (×2 gilded), then N += 3 run-wide (every trigger)
+  | 'battlecryConductorAdjacent' // Conductor: Shout — give adjacent minions +(2+N)/+(2+N) (×2 gilded); N grows per Conductor PLAYED (recruit's conductorOnPlayed), not per trigger
   | 'battlecryBuffMagnetics' // Scrap Herald: Battlecry — give your Magnetic minions +atk/+hp wherever they are; stacks into future buys
   | 'battlecryBuffImps' // Imp Overseer: Battlecry — give your Imps +atk/+hp run-wide (shared impBuff enchant)
   | 'goldSpentBuffFodder' // Koron: every N Gold spent, permanently buff your Fodder run-wide (+ queue a Fodder)
@@ -907,7 +935,7 @@ export type EffectFactoryId =
   | 'avengeSummonAttack' // Steadfast Champion: Avenge (X) — summon a `cardId` minion that attacks immediately
   | 'spellAttackFirst' // Pre-emptive Assault: cast — your board attacks first in the next combat (recruit)
   // --- 2026-07-06 content batch ---
-  | 'scBeastAura' // Kennelmaster: Start of Combat — Beast aura +N/+N (grown by Avenge), catches combat summons
+  | 'scBeastAura' // Thunderous (archive; Kennelmaster until 2026-11-14): Start of Combat — Beast aura +N/+N (grown by Avenge), catches combat summons
   | 'rallyTribeAura' // Solaris Fang: Rally — Beast aura +N/+N for the rest of combat (catches combat summons)
   | 'rallyTribeAuraGrowing' // Trophy Stalker: Rally — Beast aura +N/+N (grows +step each attack via summonBonus)
   | 'rallyGiveDemonAttack' // (retired from Bloodbinder) Rally — give another friendly Demon +Attack = this minion's Attack
@@ -1019,6 +1047,11 @@ export type EffectFactoryId =
   | 'avengeGetRubies' // Set 2 — Gemline Martyr: Avenge (X) get N Rubies
   | 'avengePlayRubiesLeftmost' // Set 2 — Gemline Martyr: Avenge (X) play N Rubies on your left-most minion
   | 'rubyPlayedBounce' // Set 2 — Resonance Idol: a Ruby played on this bounces to both adjacent minions
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  | 'battlecryRollRubies' // Gem Gambler: Shout, roll a die (`sides`), get that many Rubies (the Gamble spell's die). Both phases
+  | 'rubyPlayedRegainWard' // Gem Bastion: `onRubyPlayed`, a Ruby cast on this while it has no Ward gives the Ward back. Both phases
+  | 'handRubyCastAllTribe' // Hot Hands: passive marker. Every `every`th Ruby CARD cast from hand also lands on each board minion of `tribe` (Shop)
+  | 'equipmentRubiesBecomeSpecial' // Loupe (Lapidary's Equipment): plain Rubies in hand become Special Rubies, then `bonus` more (Shop)
   | 'rubyPlayedGold' // Set 2 — Ruby Broker: a Ruby played on this gives Gold (capped per turn)
   | 'rubyGainedCast' // Set 2 — Candle Conduit: getting a Ruby casts one on a random friendly Kobold
   | 'damagedGainRubyBonus' // Set 2 — Faultline Scrapper: on-damage, buff your Rubies +X/+Y
@@ -1048,6 +1081,8 @@ export type EffectFactoryId =
   | 'endOfTurnCopyLeftmostHandCard' // Stonehorn Archivist: every N turns, a plain copy of your left-most HAND card
   | 'endOfTurnTransformLeftTierUp' // Skybound Ascendant: End of Turn, the minion to its left becomes one tier higher
   | 'minionSoldDemonGainStats' // Arcane Behemoth: selling a Demon feeds it that body's stats
+  | 'onAnyDeathGainSelf' // Huntsman (2026-11-23): ANY minion dies, either side → a living Huntsman +a/+h permanently (x `shopTimes` in the Shop)
+  | 'onRubyPlayedRubyEachType' // Furlboggen (2026-11-23): a Ruby cast on this → a Ruby on another friend of each type
   | 'onFriendDeathGainEcho' // Echo Mimic (combat): another friendly dies → this gains that minion's Echo for the fight
   | 'avengeSummonAttackImproving' // Muster General (combat): Avenge summons an improving token that strikes at once
   | 'rallyDoubleSelf' // Evolving Abomination (combat): Rally doubles this minion's stats, capped per combat
@@ -1097,6 +1132,7 @@ export type EffectFactoryId =
   | 'giftTeammateTripleReward' // give your teammate a Triple Reward (Duos runes). Both phases
   | 'teammateSoldGainStats' // `teammateSold`: this gains the sold minion's stats (`oncePerTurn`; gilded doubles) (Hippie Hulk)
   // ── DUOS-ONLY CARDS, batch A (owner design 2026-10-30) ──
+  | 'aleCastBuffShop' // `spellCast` (Ale only): permanently buff every minion in the Shop (Aleus). Both phases
   | 'aleCastGiftTeammate' // `spellCast` (Ale only): give your teammate a copy of the cast Ale, `perTurn` times a turn (Bratworst Buck). Both phases
   | 'passedSpellGetCopy' // `passedCard` (`spellOnly`, `oncePerTurn`): get a copy of the passed Shop Spell (Galfagan)
   | 'demonConsumesShop' // `passedCard`: a random friendly Demon consumes a random Shop minion; gilded = double stats (Proxus)
@@ -1105,7 +1141,25 @@ export type EffectFactoryId =
   | 'discoverRestToTeammate' // cast: Discover a minion; your teammate gets the other options as gifts (Disco). Shop only (a Discover)
   | 'discoverSpellShareTeammate' // cast: Discover a spell; your teammate gets a copy of the pick (Double Down). Shop only (a Discover)
   | 'discoverMateTribePass' // Shout: Discover a minion of your teammate's most common type and pass it to them (Matchmaker). Combat: a random one, gifted at settle
-  | 'dealtDamageGoldNextTurn'; // Goldvein: "Pummel (6): Gain 3 Gold next turn. (Once per combat)" — Han Gover's damage-dealt meter (`noteDamageDealt`) with a Gold-next-turn body (`grantBonusGold`), latched once per combat on the instance (`pummelFired`); the tally is LIFETIME (seeded from the run card, carried back whole — carry-over ruling 2026-09-21), a payout per multiple of 6 crossed, one per combat; gilded doubles G (combat)
+  | 'dealtDamageGoldNextTurn' // Goldvein: "Pummel (6): Gain 3 Gold next turn. (Once per combat)" — Han Gover's damage-dealt meter (`noteDamageDealt`) with a Gold-next-turn body (`grantBonusGold`), latched once per combat on the instance (`pummelFired`); the tally is LIFETIME (seeded from the run card, carried back whole — carry-over ruling 2026-09-21), a payout per multiple of 6 crossed, one per combat; gilded doubles G (combat)
+  // ── CASCADES BEASTS (owner 2026-11-29; bodies in `effects/cascadesBeasts.ts`) ──
+  | 'onSummonTribeGainSelf' // Cluck: another friendly `tribe` minion is summoned (Shop play / Shop summon / combat summon) -> this gains +attack/+health PERMANENTLY, both phases
+  | 'rallyBuffHandTribePerTribePlayedTurn' // War Colt (2026-12-11): Rally, a random `tribe` minion in hand gains +attack/+health for every `tribe` minion played this turn, permanently (both phases)
+  | 'rallyBuffRightPerTribePlayedGame' // War Colt: Rally, the minion to the right gains +attack/+health for every `tribes` minion played this game (the run tally; both phases)
+  | 'rallyBuffRightmostTribe' // Kong: Rally, your right-most `tribe` minion gains +attack/+health (both phases)
+  | 'afterTribeAttackBuffTribe' // Bloodmoon: AFTER a friendly `tribe` minion attacks, your `tribe` minions gain +attack/+health (combat: once the swing resolves; Shop: on the Rally broadcast)
+  | 'handSummonOnTribeDeath' // Griff (passive marker, read at combat's death site): while this is in HAND, a friendly `tribe` death summons a copy of it (the Spirit hand-summon), once per combat
+  | 'equipmentBuffTribeTargetPerPlayed' // Treat Bag: the aimed `tribe` minion gains +attack/+health, repeated for every `tribe` minion played this turn (recruit)
+  | 'equipmentReturnToHandBuff' // Leash: the aimed `tribe` minion returns to hand and gains +attack/+health (recruit)
+  | 'equipmentDestroyGiveStats' // Culling Knife: destroy the aimed `tribe` minion and give its stats to a random other friendly minion (recruit)
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
+  | 'spellGainGoldIfTypes' // Pocket Change: cast, gain `amount` Gold if you control minions of `types` different types (Shop only)
+  | 'armNextAleExtraCast' // Last Orders: cast, your next Dwarven Ale cast from hand this turn casts an additional time (Shop only)
+  | 'spellTuneUp' // Tune-Up: cast, refresh the selected Equipment's own charges; its next use costs `less` less (Shop only)
+  | 'spellCopyTargetPlain' // Mirror Image: cast, get a plain copy of the target friendly minion (Shop only)
+  | 'spellResetQuest' // Again!: cast, the target Quest minion that has paid its Reward counts its Quest from 0 again (Shop only)
+  | 'equipmentUsesAndDiscount' // Grand Architect: a PASSIVE marker (never dispatched). While on board every Equipment has `uses` more own charges and costs `less` less (`equipmentAuraOf`)
+  | 'deathrattleDamageLowestEnemy'; // Set 2 rune Imp Legion's graft: Echo — deal `amount` to the lowest-Health living enemy, `hits` times (both phases; the Shop has no enemies, so it is inert there by membership)
 
 export interface EffectDef {
   on: GameEvent;
@@ -1138,6 +1192,68 @@ export function alignAllows(effect: EffectDef, have: Alignment | undefined): boo
 }
 
 /** Immutable card definition (data). Never mutated — cloned into Minions. */
+/**
+ * QUEST, THE MINION KEYWORD (owner design 2026-11-25). Not the run-level quests (`QUEST_DEFS`, hero quests, the
+ * `journey` counter): this is a per-minion counter printed on the card. A Quest minion tracks ONE behaviour toward
+ * `goal.count` while it stands on its owner's board and pays `reward` exactly once. Everything about it is named
+ * `minionQuest*` in code so the two systems never get confused. Rules: docs/GAME-RULES.md, "Quest (minion keyword)".
+ *
+ * Goal kinds (where each is counted: `tickMinionQuests` in sim/minionQuest.ts for the Shop, `tickMinionQuests` in
+ * simulate.ts for combat):
+ *  - `play`         minions you play from hand. `tribe` narrows it; `ownType` narrows it to the type this copy rolled
+ *                   when it showed up: in the Shop row, or on reaching the hand or board (`minionQuestTribe`).
+ *  - `summonCombat` minions summoned on your side during combat (`tribe` narrows it).
+ *  - `rally`        Rally triggers on your side (every fire, re-fires included), Shop Rallies too.
+ *  - `consume`      minions you Consume (Fodder and Shop minions).
+ *  - `damageDealt`  damage THIS minion deals in combat.
+ *  - `shout`        Shout triggers on your side (every fire), Shop, End of Turn and combat.
+ *  - `spellCombat`  spells your side casts during combat.
+ *  - `goldSpent`    Gold you spend (counted Gold, the `spendGold` chokepoint).
+ *  - `buffed`       stat gains landing on THIS minion (one per gain), Shop and combat.
+ *  - `rubyOnSelf`   Rubies cast on THIS minion, from any source (one per Ruby; a bounce hop is not a cast), Shop and combat.
+ *  - `rubies`       Rubies you get, Shop and combat (a fight's Ruby counts on its `onGetRuby`, not again at settle).
+ *  - `sell`         minions you Sell (`tribe` narrows it).
+ *  - `turns`        turns this minion starts on your board.
+ */
+export type MinionQuestGoal =
+  | { kind: 'play'; count: number; tribe?: Tribe; ownType?: boolean }
+  | { kind: 'summonCombat'; count: number; tribe?: Tribe }
+  | { kind: 'sell'; count: number; tribe?: Tribe }
+  | { kind: 'rally' | 'consume' | 'damageDealt' | 'shout' | 'spellCombat' | 'goldSpent' | 'buffed' | 'rubies' | 'rubyOnSelf' | 'turns' | 'equipment'; count: number };
+/**
+ * What a completed minion Quest pays, once. A Gilded Quest minion doubles the NUMBERS (Discover count, max Gold, the
+ * Shop buff, Triple Rewards), never the goal; its `card` reward is ONE Gilded copy per plain copy it would have
+ * given, not two plain ones (owner 2026-11-29).
+ *  - `card`         get `cardId` in hand (`count` copies, default 1).
+ *  - `discover`     Discover a minion: `tier` (exact tier; absent = your Shop tier), `tribe`, `count` Discovers (default 1).
+ *  - `evolve`       this minion becomes `into`, keeping its stats, buffs and keywords (Tara's ascend). Happens mid-fight.
+ *                   A "becomes" reward (the minion gains a new text) is an `evolve` into a form with the same name and art.
+ *  - `shopBuff`     minions in the Shop get +attack/+health (this Shop's row and every later offer).
+ *  - `maxGold`      +`amount` max Gold.
+ *  - `tripleReward` a Triple Reward (`count`, default 1).
+ */
+export type MinionQuestReward =
+  | { kind: 'card'; cardId: string; count?: number }
+  | { kind: 'discover'; tier?: number; /** With `tier`: any tier from this one up to `tier` (Pack Mother: 5 or 6). */ minTier?: number; /** Time Capsule (owner 2026-12-15): exactly this many tiers ABOVE your Shop tier when it pays, capped at the run's top tier. */ aboveShopTier?: number; tribe?: Tribe; count?: number; /** White Belt Walter: each Discover is a PAIR, a Shop spell first and then the minion. */ withSpell?: boolean }
+  | { kind: 'evolve'; into: string }
+  | { kind: 'shopBuff'; attack: number; health: number }
+  | { kind: 'maxGold'; amount: number }
+  | { kind: 'tripleReward'; count?: number }
+  /** Gilligan (owner 2026-12-15): your board minions get +attack/+health, then the reward IMPROVES by `improve` for
+   *  every later payout of this card in the run (a second Gilligan, or the same one reset by Again!). */
+  | { kind: 'boardBuffImprove'; attack: number; health: number; improve: number };
+export interface MinionQuestDef {
+  goal: MinionQuestGoal;
+  reward: MinionQuestReward;
+}
+/** The type a counted minion (the one played / summoned / sold) must be for `goal`, for a copy that rolled `rolled`:
+ *  a tribe, `undefined` = any minion counts, `false` = nothing counts yet (an `ownType` goal with no type rolled).
+ *  The ONE tribe rule; each phase applies it with its own "is this body that type" predicate. */
+export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe | false | undefined {
+  if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
+  return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
+}
+
 export interface CardDef {
   id: string;
   name: string;
@@ -1186,6 +1302,12 @@ export interface CardDef {
    *  of them are three different cards wearing one id, and a triple would have to silently pick one spell and
    *  bin the other two (owner ruling 2026-07-24: Mage-Pups cannot be tripled in any circumstance). */
   noTriple?: boolean;
+  /** "This card can't be Gilded" (Triple Seeker, Cascades): copies never combine (it implies `noTriple`) and every
+   *  effect that Gilds a minion skips it (`gildMinion` is a no-op on it; Golden Touch never picks its offer). */
+  noGild?: boolean;
+  /** A SPELL that only does something with an Equipment (Tune-Up, Cascades): the Shop, spell Discovers and random
+   *  spell grants offer it only while the player holds an Equipment or a board minion grants one (`runSpells`). */
+  needsEquipment?: boolean;
   /** A REWARD SPELL (Copycat): a token that is NOT a Shop spell — the reducer resolves it once, with no cast
    *  bookkeeping and no multipliers. Narrower than `token` on purpose: Implosion is a token AND a real
    *  Shop spell, so gating on `token` alone silenced its Nimbus doubling (caught by test 2026-08-02).
@@ -1226,6 +1348,8 @@ export interface CardDef {
    *  to them in both phases, rather than multiplying with them as a `triggerMultiplier` would in combat. */
   shoutExtraAura?: number;
   ascendInto?: string;
+  /** QUEST (minion keyword, 2026-11-25): this minion's per-instance goal and one-time reward. See `MinionQuestDef`. */
+  quest?: MinionQuestDef;
   /** Combat: this minion attacks immediately when summoned mid-fight, out of turn order — then joins the
    *  normal rotation (Twilight Whelp's 3/3 Whelp). Drained by the immediate-attack queue in `simulate`. */
   attackOnSummon?: boolean;
@@ -1243,6 +1367,12 @@ export interface CardDef {
    *  cast an additional time"). Every other cast multiplier still leaves a Gift alone. Only meaningful with
    *  `gift: true` and a `target`. */
   giftMulticast?: boolean;
+  /** A CARD-MINTED SHOP SPELL (Tower Shield, Clue: owner 2026-12-02 "keep it as a shop spell", 2026-12-03 "tower
+   *  shields are not getting shop spell buffs"). A card mints it into hand (`battlecryGetHandSpell`), so it is
+   *  absent from every set manifest and can never appear in the shop or a spell Discover. In every RULE it is a Shop
+   *  spell: it takes spell power, every cast multiplier and repeat, the copy effects, and it counts for "when you cast a
+   *  Shop spell" (`isShopPoolSpell` accepts it without pool membership). Never set together with `gift`. */
+  mintedShopSpell?: boolean;
   /** A WHISPER (Set 4, owner 2026-10-13): a Gift-class hand spell (`gift: true`) that a card GRANTS rather than
    *  hands over once. It counts as a spell cast (never a Shop spell), vanishes from hand at End of Turn if it was
    *  not cast (and then counts as nothing), and comes back at the next Start of Turn while its granting card is
@@ -1279,6 +1409,14 @@ export interface CardDef {
   /** Excludes golden (tripled) minions from a `target: 'friendly'` pick (Displacement — you can't trade
    *  away a triple). Absent = goldens are valid targets. Mirrored by Darah's Displace power in `swapWithTavern`. */
   targetNoGolden?: boolean;
+  /** Card ids a `target: 'friendly'` spell may never take (Second Draft can't return Recaller: the copy-and-replay
+   *  loop, owner 2026-12-06). Read through `spellRefusesTarget`. Absent = no card is excluded. */
+  targetNotCards?: readonly string[];
+  /** A `target: 'friendly'` spell that never takes a Quest minion whose Quest is STILL IN PROGRESS (Again!, owner
+   *  2026-12-15: "if it is cast on a QUEST minion that is in progress, it should fail that cast and go back to hand").
+   *  Every other friendly minion is a legal aim, a minion with no Quest included (the cast is spent and does nothing
+   *  to it). Read through `spellRefusesTarget`, so every cast path and the aim picker agree. Absent = no such rule. */
+  targetNotOpenQuest?: boolean;
   /** Excludes the SOURCE minion from its own `target: 'friendly'` pick (Graverobber can't destroy itself).
    *  `targetTribe` already implies this; use this flag for an otherwise-unrestricted pick. Absent = self is a
    *  legal target. Enforced in the reducer (`battlecryTarget`, authoritative) and mirrored by the aim UI. */
@@ -1305,6 +1443,9 @@ export interface CardDef {
   /** Prismcaster (set 2): while this (× golden) is on the board, a Ruby played FROM HAND casts this many EXTRA
    *  times — its buff (and any `onRubyPlayed`) applies `1 + Σ rubyExtraCast` times. Recruit-only. */
   rubyExtraCast?: number;
+  /** Queen Morro (owner 2026-12-10): while on your board, every SHOP spell you cast from hand casts this many more
+   *  times (x2 Gilded), added like every "additional time" source. Never a Ruby, a Gift or a Whisper. Recruit-only. */
+  shopSpellExtraCast?: number;
   /** Heckbinder: passive Fodder aura — while this (or a host it magnetized into) is on the board, every
    *  NEW Fodder (tavern offer, conjure, steal) gets +attack/+health more (golden doubles). Recruit-only;
    *  folded into `cardBuff` via `fodderAuraLiveBonus`. */
@@ -1334,8 +1475,8 @@ export interface DiscoverOnPlay {
   exactCurrentTier?: boolean;
   /** Added to the current tavern tier to choose the offer tier, engine-capped (Triple Reward = +1). */
   tierOffset?: number;
-  /** Narrow the pool to minions with this trigger. */
-  filter?: 'battlecry' | 'deathrattle';
+  /** Narrow the pool to minions with this trigger (`equip`: a minion that grants Equipment, Dig Site). */
+  filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest';
   /** Restrict to one tribe; `'dominant'` resolves to the player's most-common board tribe at play time
    *  (Tribe Portal). A tribe-less board falls back to an unfiltered Discover. */
   tribe?: Tribe | 'dominant';
@@ -1439,7 +1580,7 @@ export type QuestReward =
   // the Pair ("2 random Tier 4 minions").
   // `grantGolden` conjures each id as a GILDED (golden) copy — Rune of Stormcalling's "Gilded Karwind", Frontline
   // Glory's "Gilded Yazzus".
-  | { kind: 'grant'; randomTribe?: Tribe; randomCount?: number; randomSpell?: number; /** Set 2 — N random Dwarven Ales (owner 2026-07-29: random, not a fixed trio). */ randomAle?: number; /** Set 2 — N Rubies, minted at the run's live `rubyBonus` like any other Ruby you're handed. */ randomRuby?: number; randomFilter?: 'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment'; randomFilterCount?: number; randomFilterExactTier?: boolean; randomTier?: number; cards?: string[]; grantGolden?: string[]; grantKeywords?: Keyword[]; repeatInTurns?: number }
+  | { kind: 'grant'; randomTribe?: Tribe; randomCount?: number; randomSpell?: number; /** Set 2 — N random Dwarven Ales (owner 2026-07-29: random, not a fixed trio). */ randomAle?: number; /** Set 2 — N Rubies, minted at the run's live `rubyBonus` like any other Ruby you're handed. */ randomRuby?: number; randomFilter?: 'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment'; randomFilterCount?: number; randomFilterExactTier?: boolean; randomTier?: number; cards?: string[]; grantGolden?: string[]; /** The `grantGolden` copies give no Triple Reward when played (Golden Bell, Gilded Wings, 2026-11-23). */ noTripleReward?: boolean; grantKeywords?: Keyword[]; repeatInTurns?: number }
   | { kind: 'shoutDouble'; count: number }
   // A persistent "your <tribe> have +A/+H wherever they are" run aura (Den Marker) — folds into the tribe's
   // buy-time aura channel so current AND future minions of the tribe carry it (like Squirl Scout's board buff).
@@ -1516,7 +1657,7 @@ export type QuestReward =
   /** "Your <tribe> Rallies and Slaughters trigger an additional time" — the tribe-scoped twin of the Beast-only
    *  `lawOfTeeth` flag, so any tribe's version is data rather than a new hard-coded flag. */
   | { kind: 'tribeRallySlaughterExtra'; tribe: Tribe }
-  /** "Your Dwarven Ales trigger an additional time" — run-wide, additive with Edward Keg-hands. */
+  /** "Your Dwarven Ales trigger an additional time" — run-wide extra CASTS (Edward Keg-hands multiplies each one's numbers). */
   | { kind: 'aleExtraCasts'; amount?: number }
   /** "Every N Gold spent, give your <tribe> +X/+X" — threshold-based and tribe-scoped. */
   | { kind: 'questGoldTribeBuff'; tribe: Tribe; per: number; attack: number; health: number }
@@ -1566,6 +1707,9 @@ export type QuestReward =
       /** Rune of the Deep Feast: hand over these exact card ids when the meter trips (the `grant` reward's
        *  `cards`, on a meter). Overflow-safe like every other earned reward. */
       grantCards?: string[];
+      /** Rune of the Whelps (owner 2026-12-11): a `shout` meter never counts a Shout fired by one of these card ids
+       *  (Shop and combat, every fire of it: Drakko repeats and re-fires included). */
+      exceptShoutsFrom?: string[];
       /** Rune of the Gilded Ledger: CAST that many random stat-granting Shop spells when the meter trips. */
       castStatSpell?: number;
       /** `tribe` targets a tribe wherever it is (board + hand) — Compounding Wages' Dwarves. `step` makes the
@@ -1575,6 +1719,12 @@ export type QuestReward =
       once?: boolean;
       /** Rune of Gemspam: play a Ruby on EVERY friendly minion when the meter trips. */
       rubyAll?: boolean;
+      /** Golden Monkey (Set 2 rune, owner 2026-11-13): REPLACE a random Shop minion with this card when the meter trips
+       *  (Indy's Golden Monkey, swapped in rather than added). */
+      replaceShopWith?: string;
+      /** Gold for Grub (Set 2 rune, owner 2026-11-13): this many bites per trip, each a seeded-random friendly Demon eating a
+       *  seeded-random Shop minion (the shared `consumeShopMinion`). No Demon or no Shop minion: nothing is eaten. */
+      demonConsumeShop?: number;
       /** Rune of the Gem Dividend: pay Gold into NEXT turn's bank when the meter fills. */
       grantGoldNextTurn?: number;
       /** The meter is a per-TURN window (no remainder carries across the rollover). */
@@ -1612,7 +1762,7 @@ export type QuestReward =
   | { kind: 'runeProfitSharing'; tribe: Tribe; attack: number; health: number }
   /** Rune of the White Wolf: once per turn, buying a Shop spell teaches it to a Mage-Pup. */
   | { kind: 'runeWhiteWolf' }
-  /** Rune of the Spellstone: Rubies you cast count as Shop spells. */
+  /** Rune of the Spellstone: Rubies you cast FROM HAND count as Shop spells (R-SPELLSTONE-01); every Ruby gains the Shop-spell bonuses. */
   | { kind: 'runeSpellstone' }
   /** Rune of Investment: selling a minion mints `count` Rubies. */
   | { kind: 'runeSellRubies'; count: number }
@@ -1640,7 +1790,7 @@ export type QuestReward =
   // `attachClingDrones` (Clinging On): End of Turn — weld a Cling Drone onto up to 3 random friendly Mechs.
   /** `turns` (optional) BOUNDS the recurrence: it fires that many End-of-Turns and then stops, instead of
    *  lasting the run. Absent = forever, which is what every effect but Quick Study wants. */
-  | { kind: 'recurringEndOfTurn'; turns?: number; effect: 'triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeAncestralRoar' }
+  | { kind: 'recurringEndOfTurn'; turns?: number; effect: 'triggerLeftmostShout' | 'grantRandomShout' | 'grantRandomAttachments' | 'buffMechsPerAttachment' | 'runeSpending' | 'runeAction' | 'triggerLeftmostEcho' | 'weldMoneyBotsEdgeMechs' | 'undeadPlayedAtk' | 'attachClingDrones' | 'recastFirstSpell' | 'grantAles' | 'grantAles3' | 'quickStudy' | 'copyFirstSpell' | 'grantRuby' | 'grantRuby2' | 'demonEatsRightmostShop' | 'grantFacetwright' | 'lassoing' | 'runeAncestralRoar' | 'runePiggyBank' }
   // ── Runeforge runes (Runesmith) — purchased in the turn-6 Runeforge; no objective, effect for the run. ──
   // Rune of Spellslinging: every `per` Gold you spend, get a random spell.
   | { kind: 'runeSpellDrip'; per: number }
@@ -1722,6 +1872,7 @@ export type QuestReward =
   | { kind: 'runeFiveBanners' } // End of Turn: one friendly minion of each type +5/+4 (owner 2026-09-23; was a Start-of-Combat flag)
   | { kind: 'runeLassoing' } // whenever Lasso is cast in the shop, your minions gain +2/+2 (owner 2026-09-23)
   | { kind: 'runeCrucibleChoir' } // End of Turn: the left-most Shout, then the left-most Echo
+  | { kind: 'runeEldersVoice' } // End of Turn: the first Shout played this turn fires twice (owner rework 2026-11-21)
   | { kind: 'runeFullMeasure' } // Baby Gastrid also grants Attack, 1:1 with the Health
   | { kind: 'runeMountainTrade' } // a Mountainbond Ruby play also hands over an Ale
   | { kind: 'runeOpenAppetite' } // Appetite Agent's aim loses its Demon restriction
@@ -1866,7 +2017,7 @@ export type QuestReward =
   | { kind: 'gainMaxGold'; amount: number }
   // `discover` opens a minion Discover — at your current tavern tier, or at `tier` when given (Rune of the Scout →
   // Tier 5, Rune of the Champion → Tier 6).
-  | { kind: 'discover'; tier?: number; /** Rune of the Catacomb: narrow the offer to Echo (Deathrattle) minions; `equip` (Rune of Empty Hands) to Equip minions. */ filter?: 'battlecry' | 'deathrattle' | 'equip'; /** Rune of Rising Echoes: the pick arrives carrying these keywords. */ grantKeywords?: Keyword[] }
+  | { kind: 'discover'; tier?: number; /** Rune of the Catacomb: narrow the offer to Echo (Deathrattle) minions; `equip` (Rune of Empty Hands) to Equip minions. */ filter?: 'battlecry' | 'deathrattle' | 'equip' | 'quest'; /** Rune of Rising Echoes: the pick arrives carrying these keywords. */ grantKeywords?: Keyword[] }
   // Rune of the Second Path: Discover one of the minions that Greater Quests grant as rewards (a fixed pool).
   | { kind: 'discoverGreaterQuest' }
   | { kind: 'dupeFirstBuy' }
@@ -1928,7 +2079,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Rallying: at Start of Combat, trigger each of your minions' Rally (on-attack) effects once.
   | 'runeRallying'
   // Epic combat runes (run-wide, no minion source): Rising Graves = Start of Combat give 2 Undead Rise;
-  // Broodpit = Avenge 6 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
+  // Broodpit = Avenge 5 summon 2 Taunt Imps; Spearline = Avenge 4 summon a Spear Warden that attacks now;
   // Appraisal = Avenge 4 improve your spells +1/+1.
   | 'runeRisingGraves' | 'runeBroodpit' | 'runeSpearline' | 'runeAppraisal'
   // Rune of Soul Taxes: every 4 friendly deaths, gain +1 max Gold (carried back).
@@ -2011,7 +2162,7 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // Rune of Counterpoint: a friendly death sends your left-most minion in for a free swing.
   | 'runeCounterpoint'
   // ── 2026-08-20 rune batch ──
-  // returningPack = every 6 Beasts you summon in combat hands you a random Beast next shop;
+  // returningPack = every 5 Beasts you summon in combat hands you a random Beast next shop (owner 2026-12-03, was 6);
   // graveRefreshment = every 2 friendly Echoes triggered banks a free Shop refresh;
   // shiftingFacets = Avenge (3) improves your Rubies on ONE axis, alternating every turn;
   // deepeningVein = Avenge (3) improves your Rubies +1/+1 AND plays a Ruby on every friendly Kobold;
@@ -2024,6 +2175,12 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // openHand = when you summon a minion from your hand, another friendly minion gains its stats;
   // wakingReserve = Start of Combat: summon a copy of your highest-stat hand minion (the card is NOT marked).
   | 'runeOpenHand' | 'runeWakingReserve'
+  // ── Set 3 new-concept runes, Spirits (owner review board 2026-11-23) ──
+  // lastDance = a Reveler sold: the left-most board Spirit +3/+3 (Shop-only); welcomeParty = the first Spirit bought
+  // each turn costs 1 less (Shop-only); bonfire = the Reveler payout also lands on the hand (Shop-only);
+  // kindredRally = a minion summoned from hand in combat fires the left-most Rally; deepSlumber = every hand stat gain
+  // is paid twice (`addBuff` outside combat, `buffHand` in combat).
+  | 'runeLastDance' | 'runeWelcomeParty' | 'runeBonfire' | 'runeKindredRally' | 'runeDeepSlumber'
   // ── Set 3 rune batch 3 (owner 2026-09-25) ──
   // echoingKobolds = your Kobolds carry "Echo: get a Ruby" (a graft, combat summons included); rubywire = a Shop
   // spell cast casts a Ruby on 2 friendly Kobolds; combatativeRubies = every 3rd friendly attack (a running meter)
@@ -2037,6 +2194,14 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // gives Health = ceil(Attack / 2); restless = a risen body's Echo triggers; openGrave = the first Shop destroy each
   // turn gains Rise first (Shop only).
   | 'runeWake' | 'runeSecondWind' | 'runeSoulToll' | 'runeGravedigger' | 'runeSoulFurnace' | 'runeRestless' | 'runeOpenGrave'
+  // Set 3 new-concept runes, Undead (owner review 2026-11-23): shallowGraves = the first Undead bought each turn gains
+  // Rise (Shop); graveTithe = the 3rd friendly Rise of a combat banks 2 Gold; deadWeight = an Overflow raises the Undead
+  // Aura +2 Attack; rankAndFile = Footmen and Spear Wardens have Taunt; bonePile = Start of Combat, a Skeleton per 2
+  // Undead; secondBurial = a body that already Rose dies -> a Skeleton with its Attack; nightWatch = Start of Combat, a
+  // Spear Warden with double its bonus; requiem = an Undead Aura rise gives your Undead +1/+1 permanently (5 a turn);
+  // undyingLegion = Avenge (5), get a random Undead and summon it from hand.
+  | 'runeShallowGraves' | 'runeGraveTithe' | 'runeDeadWeight' | 'runeRankAndFile' | 'runeBonePile' | 'runeSecondBurial'
+  | 'runeNightWatch' | 'runeRequiem' | 'runeUndyingLegion'
   // Tranche 2 (Celestial): heraldingStar = a Celestial Shout gives your Starform +3/+3; stellarEchoes = Celestials carry
   // "Echo: give your Starform +2/+2"; scatteredLight = buying the Starform Collapses it instead (Shop only);
   // afterglow = the Starform leaving the Shop gets a Star Crash (Shop only); starsong = a Celestial Shout gives your
@@ -2057,6 +2222,10 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   // grimToast = your Dwarves also get the Undead Aura; gemStar = the first 4 Rubies cast each turn also give the
   // Starform their stats; keepsakeGem = every Ruby also casts on the left-most hand minion.
   | 'runeGemCrypt' | 'runePallbearer' | 'runeStarTap' | 'runeClosingTime' | 'runeGrimToast' | 'runeGemStar' | 'runeKeepsakeGem'
+  // Set 3 new hybrid runes (owner review board 2026-11-23): gemWhispers = a Whisper cast on a minion also casts a Ruby on
+  // it; brewedWhispers = a Dwarven Ale cast gets a random Whisper; hauntedHand = a hand minion gaining stats raises the
+  // Undead Aura +1 Attack (5 times per turn).
+  | 'runeGemWhispers' | 'runeBrewedWhispers' | 'runeHauntedHand'
   // Tranche 5: heavyHand = friendly damage counts double toward Pummel; unity = all 5 types controlled → every type.
   | 'runeHeavyHand' | 'runeUnity'
   // Owner batch 2026-10-07: sunpony = when a Beast attacks, your Beasts +1 Attack and Sunmane's spreading Rally.
@@ -2085,110 +2254,202 @@ export type QuestCombatFlag = 'bloodTrail' | 'echoingCoop' | 'lawOfTeeth' | 'old
   | 'runeGoleming' | 'runeRedStart' | 'runeRoseysGarden'
   // Set 3 Dwarf rune, Epic (owner 2026-10-23), Shop-only (selling is a Shop action): returnCustomers = the first 2
   // Dwarves you Sell each turn return a plain copy to your hand.
-  | 'runeReturnCustomers';
+  | 'runeReturnCustomers'
+  // Set 2 rune batch, Basic neutral (owner 2026-11-12): hazardPay = after a lost combat, 4 Gold + 2 free Refreshes;
+  // shieldWall = Start of Combat, Taunt minions +4/+6; shatterproof = a Ward loss gives that minion +5/+5 permanently;
+  // warmUp = a side-wide Pummel (180) banking 2 Gold next turn, twice per combat; goldenHandshake = a Gild gives your
+  // minions +2/+2; lateBloomer = a Shop upgrade gives 2 Gold and your minions +3/+3; loyalCustomer = every 4th minion
+  // bought is free.
+  | 'runeHazardPay' | 'runeShieldWall' | 'runeShatterproof' | 'runeWarmUp' | 'runeGoldenHandshake' | 'runeLateBloomer' | 'runeLoyalCustomer'
+  // Set 2 rune batch, Basic tribal (owner review 2026-11-12): bloodscent = a Beast's kill gives it +4/+4 permanently;
+  // lastHowl = the first Echo Beast to die each combat is resummoned; trophyHunter = a Beast's kill banks 1 Gold (3 per
+  // combat); pitchforks = a summoned Imp deals 3 to 2 enemies; impLegion = Imps carry "Echo: deal 3 to the lowest-Health
+  // enemy"; collections = selling a Demon gives the Shop +3/+2 permanently (Shop); flamekeeper = a Dragonflame cast gives
+  // your Dragons +2/+2 permanently; hatchlingRoost = Shout Dragons cost 1 Gold (Shop); rubyDust = a friendly minion with
+  // Rubies dying casts a permanent Ruby on a random friendly Kobold; roughCut = a Ruby cast on a Kobold also casts on a
+  // random friendly non-Kobold.
+  | 'runeBloodscent' | 'runeLastHowl' | 'runeTrophyHunter' | 'runePitchforks' | 'runeImpLegion' | 'runeCollections'
+  | 'runeFlamekeeper' | 'runeHatchlingRoost' | 'runeRubyDust' | 'runeRoughCut'
+  // Cascades, Dwarf + Kobold Basic runes (owner 2026-11-29): sharpened = a Dwarf's Attack gain also gives it +2
+  // Health (both phases); pawnTicket = your Dwarves Sell for 1 more Gold (Shop); sleightOfHand = every 3rd Ruby card cast
+  // from hand returns to hand (Shop); looseChange = every 4th Ruby card cast from hand gives 1 Gold (Shop).
+  | 'runeSharpened' | 'runePawnTicket' | 'runeSleightOfHand' | 'runeLooseChange'
+  // Cascades (2026-11-29): toolBelt = every Equipment has 1 more own charge each turn (per copy; `equipmentOwnCapacity`);
+  // bountyBoard = completing a minion Quest gives 3 Gold (per copy; `settleMinionQuests`).
+  | 'runeToolBelt' | 'runeBountyBoard'
+  // Set 2 Epic Dragon rune Sequencing (owner 2026-11-14): 3 different spells cast (any phase) = a copy of the first one.
+  | 'runeSequencing'
+  // Set 2 rune batch, Epic neutral (owner 2026-11-12): topShelf = every Refresh offers 1 minion from the Tier above;
+  // doubleBill = Start of Combat, trigger the left-most and right-most Shouts; bulwarkLine = Start of Combat, Taunt
+  // minions gain Ward; wholesale = Shop minions cost 1 less; grudge = after a lost combat, Discover from the Tier above;
+  // bastion = the first friendly Ward loss each combat regains Ward; mirrorSheen = a friendly Ward loss deals its Attack.
+  | 'runeTopShelf' | 'runeDoubleBill' | 'runeBulwarkLine' | 'runeWholesale' | 'runeGrudge' | 'runeBastion' | 'runeMirrorSheen'
+  // Set 2 rune batch, Epic tribal (owner 2026-11-12): bigSpender / royalTreasury are Shop
+  // hooks; feralReturn = SoC Rise on the left-most Beast + a Rising Beast gains +5/+5; packTactics = an attacked Beast
+  // fires its Rally; bloodFrenzy = a Beast's kill fires the left-most Rally; hellfire = a Demon attack/death: that Demon deals 1
+  // to all enemies (Demon damage); wildfire = a friendly minion's kill deals the dead enemy's Attack to a random enemy
+  // minion (3 per combat); gemRain = SoC
+  // 2 permanent Rubies on every friendly minion.
+  | 'runeBigSpender' | 'runeRoyalTreasury' | 'runeFeralReturn' | 'runePackTactics' | 'runeBloodFrenzy' | 'runeHellfire'
+  | 'runeWildfire' | 'runeGemRain'
+  // Set 2 rune batch, owner addition 2026-11-13: shopMadness = Shop minions +3/+3 (the run-wide Shop buff) and the Shop
+  // always holds 6 minions (Shop-only; packages/sim/src/shop.ts refillShopMadness).
+  | 'runeShopMadness'
+  // Set 2 rune, owner design 2026-11-13: endOfQuarter = every card entering the Shop rolls 30% (per copy) for 1 Gold off
+  // (Shop-only; packages/sim/src/shop.ts rollEndOfQuarter).
+  | 'runeEndOfQuarter'
+  // drunkShopkeeper = every Ale cast adds +2/+2 to the permanent run-wide Shop buff (Shop-only; set2RunesBasicTribal.ts).
+  | 'runeDrunkShopkeeper'
+  // Set 2 Epic runes, owner design 2026-11-23: deepBond = your Mountainbonds trigger every 5 Gold spent (Shop-only;
+  // sim `goldSpentEvery`); uninvitedGuests = Party Crasher's Avenge Rubies also land on your Beasts (combat);
+  // doubleTap = the first 3 targeted spells cast from hand each turn cast twice (Shop-only; sim `doubleTapCastMult`).
+  | 'runeDeepBond' | 'runeUninvitedGuests' | 'runeDoubleTap'
+  // High King (owner 2026-11-29): your Brills trigger every 8 Gold spent (Shop-only; sim `goldSpentEvery`).
+  | 'runeHighKing'
+  // Griff's Nest (Cascades Beasts, owner 2026-11-29): a Griff in hand can be summoned twice per combat (combat).
+  | 'runeGriffsNest'
+  // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): every 3 Shop spells, Rubies +1/+1 and a Ruby (both phases).
+  | 'runeWizenedGems'
+  // Set 2 runes, owner design 2026-12-10. earthquaking = your Earthbreakers trigger twice; walkThePlank = your Gangplanks
+  // buff 3 Dwarves; goodBoy = your Kennelmasters also give Health; sharpenedMugs = a Dwarf's Attack gain also gives it +3
+  // Health; symphony = your Conductors trigger twice (all both phases); mamaDrake = a Shop spell cast gives your minions
+  // +4 Health (Shop-only, like the Runic Hoard).
+  | 'runeEarthquaking' | 'runeWalkThePlank' | 'runeGoodBoy' | 'runeMamaDrake' | 'runeSharpenedMugs' | 'runeSymphony';
 /** Quest-armed combat modifiers threaded into `simulate()` (one trailing options arg). Beast quest capstones +
  *  greaters live here so the pure combat engine can honor them without new positional params per flag. */
 export interface QuestCombatMods {
   /** ANCIENT OF WAR (proof of concept, owner 2026-09-25): whenever a friendly minion dies, this side's GILDED
-   *  minions gain +attack/+health, permanently (carried back as `permaGain`). Player-only; never snapshotted. */
+   *  minions gain +attack/+health, permanently (carried back as `permaGain`). Either side; rides a snapshot (`questMods`). */
   ancientWar?: { attack: number; health: number; label: string };
   /** ANCIENT OF TIME (proof of concept): Start of Combat, this side's right-most minion becomes Gilded for the
-   *  fight only (the run card is never touched, so it reverts after). Player-only; never snapshotted. */
+   *  fight only (the run card is never touched, so it reverts after). Either side; rides a snapshot (`questMods`). */
   ancientTimeGild?: { label: string };
+  /** CINDY × ANCIENT OF WAR (Duos only, owner 2026-11-14, R-ANCCINDY-03): Start of Combat, this side's LEFT-MOST living
+   *  minion becomes Gilded for the fight (the Time gild's shape). An ENGRAVED one keeps the Gilded status after the fight
+   *  (`CombatCarryBacks.ancientGildKept`, its run uid; the doubled stats come home through the Engraved rule). */
+  ancientSocGildLeftmost?: { label: string };
+  /** CINDY × ANCIENT OF DEATH (Duos only, owner 2026-11-14, R-ANCCINDY-01; "When 15 friendly minions die" with `carry` since R-ANCIENT-CARRYOVER-01): "Avenge (15): give your teammate a
+   *  Goldcrafter." A hero Avenge on ONE running count of friendly deaths across the Shop and combat (`tick` carried in,
+   *  the Xerox Death shape). Each fire sends `gift` to the TEAMMATE through `sendTeam` (real time, a `teamSend` event on
+   *  the death that paid it). Rune of Fury fires it again, like every hero Avenge. */
+  ancientMateGiftAvenge?: { every: number; tick: number; gift: TeamEffect; label: string; /** CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true };
+  /** CINDY × ANCIENT OF BONDS (Duos only, owner 2026-11-14, R-ANCCINDY-06): this side's LINKED cards (`BoardCard.duosLink`),
+   *  as link id + run uid. Every run that holds one carries it, with or without an Ancient (the link lives on both
+   *  teammates' cards). In a tag-team fight, while this board fights and its teammate's board is the waiting reserve, a
+   *  stat GAIN on a linked body is mirrored onto its twin in the reserve, combat-only (Pep Talk's per-fight copy); one
+   *  hop. Each body also shows "Linked" (`MinionSnapshot.linked`). The permanent half travels between the runs. */
+  duosLinks?: { id: string; uid: string }[];
   /** ANCIENT OF BONDS × Warden (proof of concept, owner 2026-09-26): whenever one of this side's WARDED minions gains
    *  stats, a random OTHER Warded friendly minion gains +attack Attack. The grant never re-triggers it (guarded).
-   *  Combat-only like every combat gain (Engraved keeps it). Player-only; never snapshotted. */
-  ancientBonds?: { attack: number; label: string };
+   *  Combat-only like every combat gain (Engraved keeps it). Either side; rides a snapshot (`questMods`). */
+  ancientBonds?: { attack: number; label: string; /** R-FX-ANCIENT-ORIGIN-01 (presentation only): where the grant's tendril starts, stamped on the `buff` as `from`. Absent = the hero-power button. */ origin?: AncientGrantOriginMod };
   /** ANCIENT OF DEATH × Midas (owner 2026-10-27): "Gilded minions gain Echo: Get a Gold Pouch". A GILDED body summoned in
-   *  the fight carries the graft too (the board's own Gilded bodies bring it from the Shop). Player-only; never snapshotted. */
+   *  the fight carries the graft too (the board's own Gilded bodies bring it from the Shop). Either side; rides a snapshot (`questMods`). */
   ancientGildedEcho?: { cardId: string };
   /** ANCIENT OF BONDS × Midas (owner 2026-10-27): whenever one of this side's GILDED minions gains stats, every OTHER
    *  living Gilded friendly minion gains +attack/+health. The grant never re-triggers it (guarded). Combat-only like every
-   *  combat gain (Engraved keeps it). Player-only; never snapshotted. */
-  ancientGildedBonds?: { attack: number; health: number; label: string };
+   *  combat gain (Engraved keeps it). Either side; rides a snapshot (`questMods`). */
+  ancientGildedBonds?: { attack: number; health: number; label: string; /** R-FX-ANCIENT-ORIGIN-01, as on `ancientBonds`. */ origin?: AncientGrantOriginMod };
   /** ANCIENT OF FORTUNE / GENESIS × Warden: record every FRIENDLY Ward that breaks (`CombatCarryBacks.wardBreaks`).
-   *  Off by default so every other fight's result is byte-identical. Player-only; never snapshotted. */
+   *  Off by default so every other fight's result is byte-identical. Either side; rides a snapshot (`questMods`). */
   ancientTrackWardBreaks?: boolean;
+  /** ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01, presentation only): combat events that fire this side's Ancient where
+   *  the Ancient's effect itself is paid later (at settle), so the simulator pulses `ANCIENT_PROC_FLAG` at the event.
+   *  `wardBreak`: Warden × Fortune (each friendly Ward that breaks). */
+  ancientProcOn?: { wardBreak?: boolean; /** Lord of the Risen × Fortune: each friendly Rise. */ rise?: boolean;
+    /** Merrin × Time / Hunch × Genesis: the `every`th spell cast (running count `tick` carried in; paid at settle). */ spellEvery?: { every: number; tick: number } };
   /** ANCIENT OF GENESIS × Warden, REAL-TIME (owner 2026-09-26): the running window of friendly Ward breaks (cardIds)
    *  carried in from the run. Every break joins it; the moment it reaches `every`, a plain copy of one of those
    *  minions goes to hand DURING the fight (`grantToHand`, a live `toHand`) and the window empties. The window after
-   *  the fight comes home as `CombatCarryBacks.wardWindow`. Player-only; never snapshotted. */
+   *  the fight comes home as `CombatCarryBacks.wardWindow`. Either side; rides a snapshot (`questMods`). */
   ancientWardCopy?: { every: number; window: string[] };
   /** ANCIENT OF TIME × the Auctioneer (owner 2026-09-26): Start of Combat, trigger this side's left-most and right-most
    *  living minions with a Shout (once when they are the same minion), through the shared combat Shout path
-   *  (`fireShout`), so every Shout watcher and tally hears them. Player-only; never snapshotted. */
-  ancientEdgeShouts?: { label: string };
+   *  (`fireShout`), so every Shout watcher and tally hears them. Either side; rides a snapshot (`questMods`). */
+  ancientEdgeShouts?: { label: string; /** ANCIENT PASS 1 (owner 2026-11-16): only the LEFT-MOST Shout minion (Drakko × Time). */ leftOnly?: boolean };
   /** ANCIENT OF BONDS × the Auctioneer (owner 2026-09-26): whenever one of this side's Shouts triggers
    *  (`battlecryTriggered`), the living minions next to the Shouting minion gain +attack/+health, right then.
-   *  Combat-only like every combat gain (Engraved keeps it). Player-only; never snapshotted. */
+   *  Combat-only like every combat gain (Engraved keeps it). Either side; rides a snapshot (`questMods`). */
   ancientShoutAdjacent?: { attack: number; health: number; label: string };
   /** ANCIENTS × Lord of the Risen: the run-board uids of the minions Undying marked for this fight (`tempReborn`),
    *  matched against each combat body's `sourceUid`. `regainRise` (Death): the body regains Rise right after its
    *  first Rise, once per combat (a BLUE Rise). `war` (War): every Rise of the body returns it with double Attack
-   *  and it attacks immediately (a RED Rise). Player-only; never snapshotted. */
+   *  and it attacks immediately (a RED Rise). Either side; rides a snapshot (`questMods`). */
   ancientUndying?: { uids: string[]; regainRise?: boolean; war?: boolean; label: string };
   /** ANCIENT OF FORTUNE × Lord of the Risen: count every friendly Rise this fight (`CombatCarryBacks.rises`), the
-   *  moment it happens; the run banks Gold for next turn per Rise. Player-only; never snapshotted. */
+   *  moment it happens; the run banks Gold for next turn per Rise. Either side; rides a snapshot (`questMods`). */
   ancientCountRises?: boolean;
+  /** R-COMBAT-GOLD-EVENT-01: Fortune's Gold per friendly Ward break / per friendly Rise, so the fight can LOG each payout
+   *  (`bonusGold`) the moment it happens. Report only: settle still pays from `wardBreaks` / `rises`. */
+  ancientWardBreakGold?: number;
+  ancientRiseGold?: number;
   /** ANCIENT OF GENESIS × Lord of the Risen: every friendly summon in combat summons `extra` more copies of the
    *  body it summoned (a Rise and a Rebirth included: the copy comes without the returning keyword). A copy never
-   *  makes copies. On a full board the copy is a real overflow. Player-only; never snapshotted. */
+   *  makes copies. On a full board the copy is a real overflow. Either side; rides a snapshot (`questMods`). */
   ancientSummonExtra?: number;
   /** ANCIENT OF GENESIS × Rayse (owner 2026-10-09): "The first 2 minions you summon in combat summon twice." A budget on
    *  `ancientSummonExtra`: only the first N friendly summons this fight (a Rise / Rebirth return counts, the Risen
    *  precedent) make their extra copies; the copies themselves never spend it. Absent = unlimited (Risen's rule).
-   *  Player-only; never snapshotted. */
+   *  Either side; rides a snapshot (`questMods`). */
   ancientSummonExtraLimit?: number;
+  /** ANCIENT OF GENESIS × Rayse (owner 2026-11-16: "only when you have room"): a summon makes its extra copy only when
+   *  its side has a free slot right then (never an overflow), and a summon that had no room does not spend the
+   *  `ancientSummonExtraLimit` budget. Either side; rides a snapshot (`questMods`). */
+  ancientSummonExtraNeedsRoom?: boolean;
   /** ANCIENT OF WAR × Rayse (owner 2026-10-09): "Your first 3 summoned minions attack immediately." The first `count`
    *  friendly summons this fight (a return included) strike the moment they land, through the shared
-   *  attacks-immediately queue (R-ORD-05). Player-only; never snapshotted. */
+   *  attacks-immediately queue (R-ORD-05). Either side; rides a snapshot (`questMods`). */
   ancientSummonsAttack?: { count: number; label: string };
   /** ANCIENT OF BONDS × Rayse (owner 2026-10-09): "When a minion is summoned in combat, give 2 friendly minions +3/+3."
    *  Every friendly summon (the summon-entry chokepoint, so a return too): `count` distinct random OTHER living friendly
-   *  minions gain +a/+h, a combat buff. Player-only; never snapshotted. */
+   *  minions gain +a/+h, a combat buff. Either side; rides a snapshot (`questMods`). */
   ancientSummonBuffOthers?: { count: number; attack: number; health: number; label: string };
   /** ANCIENT OF DEATH × Rayse (owner 2026-10-09): "Avenge (4): Summon a 1/1 Sprout and improve this." A hero Avenge on
    *  ONE running count across Shop and combat (`tick` carried in, the Xerox Death shape). Each fire (Rune of Fury
    *  repeats) summons `cardId` at `size`/`size` (a real combat summon: Empowering Vines and every summon watcher apply),
    *  pulses a `questTrigger` of `flag`, and grows `size` by 1 for the rest of the fight; settle banks the growth.
-   *  Player-only; never snapshotted. */
+   *  Either side; rides a snapshot (`questMods`). */
   ancientSproutAvenge?: { every: number; tick: number; cardId: string; size: number; flag: string; label: string };
-  /** ANCIENT OF DEATH × Cassen (owner 2026-10-09): "Avenge (7): advance your commission 1 turn." A hero Avenge on ONE
+  /** ANCIENT OF DEATH × Cassen (owner 2026-10-09; Avenge (5) since 2026-11-19): "Avenge (7): advance your commission 1 turn." A hero Avenge on ONE
    *  running count across Shop and combat; each fire (Rune of Fury repeats) pulses a `questTrigger` of `flag`, which
-   *  settle counts to move the running commission. Player-only; never snapshotted. */
+   *  settle counts to move the running commission. Either side; rides a snapshot (`questMods`). */
   ancientAvengePulse?: { every: number; tick: number; flag: string; label: string };
   /** ANCIENT OF WAR × Drakko (owner 2026-10-09): "Start of Combat: Give a minion +1/+1. Repeat for every Shout triggered
    *  this turn." `reps` steps (the base + one per Shout fired in the Shop turn that just ended), each its own beat, each
-   *  a random living friendly minion gaining +a/+h, a combat buff. Player-only; never snapshotted. */
+   *  a random living friendly minion gaining +a/+h, a combat buff. Either side; rides a snapshot (`questMods`). */
   ancientSocRandomBuffs?: { reps: number; attack: number; health: number; label: string };
   /** ANCIENT OF BONDS × Drakko (owner 2026-10-09): "Your Drakkos gain +2/+2 when you trigger a Shout." Every friendly
    *  Shout fire in combat gives every living `cardId` body +a/+h, PERMANENTLY (`permaGain` carries it home).
-   *  Player-only; never snapshotted. */
-  ancientShoutBuffsCard?: { cardId: string; attack: number; health: number; label: string };
+   *  Either side; rides a snapshot (`questMods`). */
+  ancientShoutBuffsCard?: { cardId: string; attack: number; health: number; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): Drakko × Bonds improves: every `improveEvery`th fire (counting from `shouts` carried in) the gain grows by `step`. */ improveEvery?: number; step?: number; shouts?: number; /** A `questTrigger` pulsed on every fire, so the replay ticks the live X / count (R-ANCSYS-04). */ flag?: string; /** R-FX-ANCIENT-ORIGIN-01, as on `ancientBonds`. */ origin?: AncientGrantOriginMod };
   /** ANCIENTS × Flash (owner 2026-10-09). `second` (Death): with First or Last armed, the 2nd enemy minion killed is also
    *  copied to hand, live. `pummel` (War): a hero Pummel (X) on the shared lifetime tally, once per combat, a copy of a
    *  random living enemy minion to hand. `soc` (Time): Start of Combat, a copy of a random enemy minion to hand.
    *  `exact` (Bonds): every one of Flash's copies arrives EXACT (`ShoutCarry.handExact`: its stats, keywords and Gilded).
-   *  Player-only; never snapshotted. */
-  ancientFlash?: { second?: boolean; pummel?: { every: number; dealt: number }; soc?: boolean; exact?: boolean; label: string };
+   *  ANCIENT PASS 2 (owner 2026-11-16): `pummel.max` = payouts allowed per combat (War: 2; absent = 1). `gildOnLoss`
+   *  (Fortune): First or Last's CLAIMED copies arrive Gilded when this side loses the fight (`ShoutCarry.handGilds`).
+   *  `claimStats` (Time): each claimed copy also gives its stats to a random living friendly body, PERMANENTLY
+   *  (`permaGain`). Either side; rides a snapshot (`questMods`). */
+  ancientFlash?: { second?: boolean; pummel?: { every: number; dealt: number; max?: number }; soc?: boolean; exact?: boolean; gildOnLoss?: boolean; claimStats?: boolean; label: string };
   /** ANCIENT OF TIME × Lord of the Risen: count every friendly minion summoned this fight
-   *  (`CombatCarryBacks.summonsMade`); the next Start of Turn pays per summon. Player-only; never snapshotted. */
+   *  (`CombatCarryBacks.summonsMade`); the next Start of Turn pays per summon. Either side; rides a snapshot (`questMods`). */
   ancientCountSummons?: boolean;
   /** ANCIENT OF BONDS × Lord of the Risen: whenever a friendly minion Rises, trigger the Echo of a living minion next
-   *  to it (random between two, nothing with none), through the shared Echo path. Player-only; never snapshotted. */
+   *  to it (random between two, nothing with none), through the shared Echo path. Either side; rides a snapshot (`questMods`). */
   ancientRiseEcho?: { label: string };
   /** ANCIENT OF WAR × Albus (owner 2026-09-28): "Pummel (80): Get 2 Strange Revisions. (Once per Combat)". A HERO-level
    *  Pummel: every hit a friendly minion LANDS adds to one side-wide tally (the same `noteDamageDealt` site and the
    *  same Heavy Hand share as the minion keyword). `dealt` is the LIFETIME tally carried in from the run (the keyword's
    *  carry-over rule); each crossing of a multiple of `every` pays `count` × `cardId` to hand through `grantToHand`
    *  (a live `toHand`), at most once per combat. The tally after the fight comes home as
-   *  `CombatCarryBacks.ancientPummelDealt`. Player-only; never snapshotted. */
+   *  `CombatCarryBacks.ancientPummelDealt`. Either side; rides a snapshot (`questMods`). */
   ancientPummel?: { every: number; count: number; cardId: string; dealt: number; label: string };
   /** ANCIENT OF DEATH × Hunch (owner 2026-09-30): "Avenge (4) Improve your spells by +1/+1." Every `every`th friendly
    *  death in the fight improves the side's spells by +attack/+health through `grantSpellPower` (the Rune of
    *  Appraisal shape: Rune of Mastery's improve reps and Rune of Fury's extra Avenge fire both apply). The total the
-   *  fight granted comes home as `CombatCarryBacks.ancientSpellImproved`. Player-only; never snapshotted. */
-  ancientAvengeSpells?: { every: number; attack: number; health: number; label: string };
+   *  fight granted comes home as `CombatCarryBacks.ancientSpellImproved`. Either side; rides a snapshot (`questMods`). `tick` = the
+   *  Shop deaths already on the ONE running count (owner 2026-11-16, R-ANCFIX-10; absent = 0). */
+  ancientAvengeSpells?: { every: number; attack: number; health: number; label: string; tick?: number };
   /** ANCIENT OF WAR × Hunch (owner 2026-09-30): "Shop Spells cast an additional time in combat." Seeds the side's
    *  extra combat casts (`spellCastRepsFor`, Runebloom Matriarch's channel) at the start of the fight. */
   ancientSpellCastExtra?: number;
@@ -2196,16 +2457,20 @@ export interface QuestCombatMods {
    *  combat spell cast (`ctx.castSpell`, once per repetition) buffs the side's left-most and right-most LIVING
    *  minions (once when they are the same body). A combat buff: it lasts the fight. Player-only. */
   ancientSpellEdges?: { attack: number; health: number; label: string };
+  /** ANCIENT OF TIME × Warden (owner 2026-11-16): "your spells give Ward minions Attack". Every combat spell cast
+   *  (`ctx.castSpell`, once per repetition) gives each LIVING friendly minion with Ward (`divineShield` intact) +attack
+   *  Attack. A combat buff. Player-only. */
+  ancientSpellWardAttack?: { attack: number; label: string };
   /** ANCIENT OF WAR × Frantic Frank (owner 2026-09-30): "Avenge (3): Gain a Clearance stack." A hero-level Avenge on the
    *  avenge bus (every `every` friendly deaths this fight; Rune of Fury fires it again). Each fire is one stack, shown
    *  live as a `questTrigger` with `flag`, and the fight's total comes home as `CombatCarryBacks.ancientClearanceStacks`.
-   *  Player-only; never snapshotted. */
+   *  Either side; rides a snapshot (`questMods`). */
   ancientClearanceStacks?: { every: number; flag: string; label: string };
   /** ANCIENT OF DEATH × Xerox (owner 2026-10-02): "Avenge (5): Summon a copy of your highest attack minion." A hero
    *  Avenge on ONE running count of friendly deaths across the Shop and combat: `tick` = the deaths already counted
    *  (carried in from the run); every `every`th death (tick + the fight's count) summons an exact copy (current combat
    *  stats, keywords, Ward / Rise) of the side's highest-Attack living minion (ties: the left-most), room permitting.
-   *  Rune of Fury fires it again. Settle advances the run's count by the fight's deaths. Player-only; never snapshotted. */
+   *  Rune of Fury fires it again. Settle advances the run's count by the fight's deaths. Either side; rides a snapshot (`questMods`). */
   ancientXeroxAvenge?: { every: number; tick: number; label: string };
   /** ANCIENT OF WAR × Xerox (owner 2026-10-02): "Start of Combat: Summon a copy of your highest health minion." An exact
    *  copy of the side's highest-Health living minion (ties: the left-most), room permitting. Player-only. */
@@ -2229,67 +2494,132 @@ export interface QuestCombatMods {
    *  body is resummoned this many times in all (each waits for room; only the first carries the run card's `sourceUid`).
    *  `gain` (War): each returned copy gains +gain/+gain, a combat buff (Engraved keeps it, like every combat gain).
    *  `bonds` (Bonds): when a returned copy lands, its living neighbours gain Attack equal to its Attack, a combat buff.
-   *  Player-only; never snapshotted. */
+   *  Either side; rides a snapshot (`questMods`). */
   ancientReclaim?: { echoExtra?: number; copies?: number; gain?: number; bonds?: boolean; label: string };
   /** ANCIENT OF DEATH × Robin (owner 2026-10-02): "Summoned minions gain +3/+2 for every count of Spoils this turn." The
    *  per-summon gain, already multiplied by the turn's Spoils count (fixed for the fight: nothing is sold mid-combat).
    *  Every FRIENDLY summon (a token, a Rise, a resummon: the summon-entry chokepoint) gains it as a combat buff
-   *  (Engraved keeps it, like every combat gain). Player-only; never snapshotted. */
+   *  (Engraved keeps it, like every combat gain). Either side; rides a snapshot (`questMods`). */
   ancientSummonGain?: { attack: number; health: number; label: string };
   /** ANCIENT OF DEATH × Re-Pete (owner 2026-10-02): "Get a copy of the last minion that died in combat" (owner: "Yours
    *  only"). The avenge bus (one emission per friendly death) remembers the side's last dead body; as the fight ends, a
    *  plain copy of it goes to hand through `grantToHand` (a live `toHand`, carried home in `handGrants`). No friendly
-   *  death: nothing. Player-only; never snapshotted. */
+   *  death: nothing. Either side; rides a snapshot (`questMods`). */
   ancientLastDeathCopy?: { label: string };
   /** ANCIENT OF DEATH × Gorr (owner 2026-10-02): "Avenge (6): Get a copy of a minion you bought last turn." A hero Avenge
    *  on ONE running count of friendly deaths across the Shop and combat (`tick` carried in, the Xerox Death shape). Each
    *  fire sends a plain copy of a random one of `ids` (the minions bought LAST turn) to hand through `grantToHand`; none
-   *  bought: nothing (the count still moves). Rune of Fury fires it again. Player-only; never snapshotted. */
-  ancientGorrAvenge?: { every: number; tick: number; ids: string[]; label: string };
+   *  bought: nothing (the count still moves). Rune of Fury fires it again. Either side; rides a snapshot (`questMods`). */
+  ancientGorrAvenge?: { every: number; tick: number; ids: string[]; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): Emerald Warden × Death pays at most `limit` fires this fight, each pulsing a `questTrigger` of `flag`. */ limit?: number; flag?: string; /** CARRY-OVER (owner 2026-11-19, R-ANCIENT-CARRYOVER-01): Gildmaster × Death reads "When N friendly minions die", not an Avenge. The Braum × Death counter: `tick` carried in counts, and Rune of Fury does not repeat it. */ carry?: true };
   /** ANCIENT OF WAR × Gorr (owner 2026-10-02): "pummel (200): get a copy of a minion in your warband." A HERO-level Pummel
    *  on the same landed-hit tally as Albus' `ancientPummel` (`dealt` = the LIFETIME tally carried in, Heavy Hand's share),
    *  but REPEATING: every multiple of `every` crossed sends a plain copy of a random LIVING friendly minion to hand
    *  (`grantToHand`, a live `toHand`). The tally comes home as `CombatCarryBacks.ancientPummelDealt`. Player-only. */
-  ancientPummelCopy?: { every: number; dealt: number; label: string };
+  ancientPummelCopy?: { every: number; dealt: number; label: string; /** Payouts allowed per combat (absent = no cap; Gorr's "once per turn" = 1). */ max?: number };
   /** ANCIENT OF DEATH × Braum (owner 2026-10-06): "Investment becomes: When 16 friendly minions die, get a random Gilded
    *  minion." ONE running count of friendly deaths across the Shop and combat (`tick` carried in, the Rune of Body
    *  Counting meter shape: "when N die" is NOT an Avenge, so Rune of Fury does not repeat it). Every `every`th death sends
    *  a random minion (the side's pool, at or below its tier: `grantRandomMinion`) to hand, a live `toHand`; its index rides
-   *  `ShoutCarry.handGilds` so settle hands it over GILDED. Player-only; never snapshotted. */
+   *  `ShoutCarry.handGilds` so settle hands it over GILDED. Either side; rides a snapshot (`questMods`). */
   ancientBramDeaths?: { every: number; tick: number; label: string };
   /** ANCIENT OF WAR × Braum (owner 2026-10-06): "Start of Combat: Give your minions +8/+8 for every Gilded minion you've
    *  played this game." The grant, already multiplied by the run's Gilded-play count (fixed for the fight: nothing is
    *  played mid-combat). Start of Combat: every living friendly minion gains it, a combat buff. Player-only. */
-  ancientSocBuffAll?: { attack: number; health: number; label: string };
+  ancientSocBuffAll?: { attack: number; health: number; label: string; /** FLINT × WAR: only living minions of this type gain it (absent = every minion). */ tribe?: Tribe; /** ANCIENT PASS 1 (owner 2026-11-16): Braum × War keeps it (`permaGain`). */ permanent?: boolean };
+  /** ANCIENT OF BONDS × Braum (ancient pass 1, owner 2026-11-16): "Start of Combat, triple your Neutral minions' stats."
+   *  Every living friendly minion with no type (Neutral; an All-types body is not Neutral) gains twice its current Attack
+   *  and Health, a combat buff. Either side; rides a snapshot (`questMods`). */
+  ancientTripleNeutrals?: { label: string };
+  /** ANCIENT OF WAR × Magician (Duos only, owner 2026-11-10): "Start of Combat: A minion that both you and your teammate
+   *  control copies of gain each others stats." TAG-TEAM fights only (`CombatConfig.reserve`): at the opening Start of
+   *  Combat of a side whose first board OR waiting reserve carries this, for every card both boards hold, the left-most
+   *  copy on each board gains the other's Attack and Health (both read before either gain), a combat buff: the fighting
+   *  body through `ctx.buff`, the reserve's on its per-fight locked copy, so it steps in that much bigger. Once per fight
+   *  per side. No reserve: nothing. Read per side, never by label (R-COMBAT-SIDES-SYMMETRIC). */
+  ancientMateSwap?: { label: string };
   /** ANCIENT OF WAR × Darah (owner 2026-10-06): "Pummel (140): Get a charge of Swap. (Once per combat.)" A HERO-level
    *  Pummel on the same landed-hit tally as Albus' `ancientPummel` (`dealt` = the LIFETIME tally carried in, Heavy Hand's
    *  share), with Albus' once-per-combat latch: the first crossing of a multiple of `every` in the fight emits ONE
    *  `questTrigger` with `flag` (the replay counts it live; settle banks it as a Swap charge). The tally comes home as
-   *  `CombatCarryBacks.ancientPummelDealt`. Player-only; never snapshotted. */
-  ancientPummelCharge?: { every: number; dealt: number; flag: string; label: string };
+   *  `CombatCarryBacks.ancientPummelDealt`. Either side; rides a snapshot (`questMods`). `perCombat` (default 1) = how many crossings
+   *  may pay in one fight (Darah × War pays twice since ancient pass 1, owner 2026-11-16). */
+  ancientPummelCharge?: { every: number; dealt: number; flag: string; label: string; perCombat?: number; /** REPEATING (Frank × War, ancient pass 2): every crossing pulses `flag`, no once-per-combat latch. */ repeat?: boolean };
   /** ANCIENT OF DEATH × Nadja (owner 2026-10-06): "Goldspring becomes: Avenge (6): Gain 1 max gold." A hero Avenge on ONE
    *  running count of friendly deaths across the Shop and combat (`tick` carried in, the Xerox Death shape). Each fire
    *  logs a `maxGold` event (+`gold`, the float) and a `questTrigger` with `flag`; the fires come home as
    *  `CombatCarryBacks.ancientMaxGoldFires` and the run pays `gold` max Gold per fire at settle. Rune of Fury fires it
-   *  again. Settle advances the run's count by the fight's deaths. Player-only; never snapshotted. */
+   *  again. Settle advances the run's count by the fight's deaths. Either side; rides a snapshot (`questMods`). */
   ancientMaxGoldAvenge?: { every: number; tick: number; gold: number; flag: string; label: string };
   /** ANCIENT OF WAR × Nadja (owner 2026-10-06): "Start of Combat: Your left-most minion gains Rally: give your minions +3
    *  attack per gold spent this turn." `attack` = the Rally's Attack, already multiplied by the Gold spent in the Shop
    *  turn that just ended (fixed for the fight). At Start of Combat the left-most living minion gains Rally and a grafted
    *  `rallyBuff` (every friendly minion, itself included; `fixed`, so a Gilded body gives the same), a combat buff on the
-   *  combat body only. Player-only; never snapshotted. */
+   *  combat body only. Either side; rides a snapshot (`questMods`). */
   ancientSocRally?: { attack: number; label: string };
   /** ANCIENT OF DEATH × Brackus (owner 2026-10-06): "Avenge (3) Give all Tier 7 minions +6/+6." (owner: "this works in
    *  hand/shop"). A hero Avenge on ONE running count across the Shop and combat (`tick` carried in, the Xerox Death
    *  shape). Each fire gives the side's living Tier 7 bodies +a/+h as a PERMANENT gain (`permaGain`, the Indy War
    *  carry-back) and pulses a `questTrigger` of `flag`, which settle counts to pay the Tier 7 cards in hand and in the
-   *  Shop. It pulses even with no Tier 7 on the board. Rune of Fury fires it again. Player-only; never snapshotted. */
-  ancientBrackusAvenge?: { every: number; tick: number; attack: number; health: number; flag: string; label: string };
+   *  Shop. It pulses even with no Tier 7 on the board. Rune of Fury fires it again. Either side; rides a snapshot (`questMods`). */
+  ancientBrackusAvenge?: { every: number; tick: number; attack: number; health: number; flag: string; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): the tiers it buffs (default [7]). */ tiers?: number[] };
   /** ANCIENT OF WAR × Brackus (owner 2026-10-06): "Start of Combat: When you have space, summon a copy of your Tier 7
    *  minion." An exact copy of the left-most living Tier 7 (Xerox's `xeroxCopy`), right away when there is room, else
    *  queued and summoned the moment a slot opens (from its body then, or its Start-of-Combat body if it has died). No
-   *  Tier 7: nothing. Player-only; never snapshotted. */
-  ancientSummitCopy?: { label: string };
+   *  Tier 7: nothing. Either side; rides a snapshot (`questMods`). */
+  ancientSummitCopy?: { label: string; /** ANCIENT PASS 1 (owner 2026-11-16): a plain copy also goes to hand (`grantToHand`). */ toHand?: boolean };
+  /** EMISSARY × ANCIENTS (owner 2026-11-10), United Front reshaped. `reps` (War: "United Front triggers twice"): the Start
+   *  of Combat grant fires that many times, each its own trigger. `all` (Bonds: "United Front hits all your minions"):
+   *  every living friendly minion collects instead of one of each type. `avenge` (Death: "Avenge (4): Trigger United
+   *  Front"): a hero Avenge on ONE running count across Shop and combat (`tick` carried in); each fire is a full United
+   *  Front at the LIVE spell count (`spellTotals` x `mult`, Rune of Wishbone's doubling). Rune of Fury fires it again.
+   *  Either side; rides a snapshot (`questMods`). */
+  ancientFrontShape?: { reps?: number; all?: boolean; avenge?: { every: number; tick: number; mult: number }; label: string };
+  /** MERRIN × ANCIENT OF BONDS (owner 2026-11-10): "Casting a spell gives a minion of each type +3/+4." Every combat spell
+   *  cast (`ctx.castSpell`, once per repetition) buffs one living friendly minion of each type (United Front's
+   *  selection: All-types bodies always collect). A combat buff. Player-only. */
+  ancientSpellBanners?: { attack: number; health: number; label: string };
+  /** EMISSARY × ANCIENT OF GENESIS (owner 2026-11-10): "Every 5 spells you cast, get a random Shop spell." The running
+   *  count since the pick rides in as `tick`; each combat cast that lands on a multiple of `every` sends a random Shop
+   *  spell to hand right then (`grantRandomSpell`). Settle adds the fight's casts to the run's count. Player-only. */
+  ancientSpellCountGrant?: { every: number; tick: number; label: string; /** ANCIENT PASS 1 (owner 2026-11-16): the grant is drawn from these ids (Emissary: Tier 3+). */ ids?: string[] };
+  // ── THE 2026-11-10 BATCH C (Underdweller, Gorun, Mimic; owner pairings 2026-11-10). Read per side off `modsFor`. ──
+  /** ANCIENT OF WAR × Underdweller: record every minion that dies in this fight, BOTH sides, with the Attack, max Health
+   *  and keywords it died with (a Rise / Rebirth first death is skipped: that body came back). Comes home as
+   *  `CombatCarryBacks.ancientGraves`; changes nothing in the fight. */
+  ancientGraves?: true;
+  /** ANCIENT OF TIME × Underdweller: "After combat: get a plain copy of the first enemy minion that died." The first
+   *  true death on the OTHER side is remembered; as the fight ends a plain copy goes to hand (a live `toHand`). */
+  ancientFirstFoeDeathCopy?: { label: string };
+  /** ANCIENT OF DEATH × Gorun: "When a friendly minion dies, give its Attack to a random friendly minion." Each friendly
+   *  death (a Rise death included) gives the Attack it died with to one random living friendly minion, a combat buff,
+   *  on its own beat. The pick draws from the side's grant stream. */
+  ancientDeathGivesAttack?: { label: string; /** Gives left this turn (ancient pass 2: "twice per turn", the Shop's share already spent). Absent = no cap. */ left?: number; /** A `questTrigger` pulsed on every give, so the replay ticks "left this turn" (R-ANCSYS-04). */ flag?: string };
+  /** ANCIENT OF WAR × Midas (owner 2026-11-18): "Start of Combat: give a friendly minion Ward for every Gilded minion
+   *  you control." One distinct random living friendly body without Ward gains Ward for each living Gilded body on this
+   *  side's OWN board at Start of Combat, for that combat. The picks draw from the side's grant stream. */
+  ancientMidasWard?: { label: string };
+  /** ANCIENT OF FORTUNE × Gorun: "Every 5 attacks, gain 1 Gold next turn." `tick` = the running count of friendly
+   *  attacks carried in; every `every`th attack banks `gold` for the next Shop (`bonusGold`) and pulses a `questTrigger`
+   *  of `flag`. The count comes home as `CombatCarryBacks.ancientAttackGoldTick`. */
+  ancientAttackGold?: { every: number; tick: number; gold: number; flag: string; label: string };
+  /** ANCIENT OF WAR × Gorun: "Blade Mastery also gives the same Health." Read at Blade Mastery's own grant. */
+  ancientBladeHealth?: true;
+  /** ANCIENT OF GENESIS × Gorun: "Start of Combat: your two left-most minions gain Ward and Flurry." The first `count`
+   *  living minions, for that combat. */
+  ancientSocWardFlurry?: { count: number; label: string };
+  /** ANCIENT OF TIME × Gorun: "Start of Combat: each of your minions gains Blade Mastery once." Every living friendly
+   *  minion gains the CURRENT Blade Mastery grant; it does not count as an attack. Needs `bladeMastery` on the side. */
+  ancientSocBlade?: { label: string };
+  /** ANCIENT OF BONDS × Gorun: "When a minion attacks, your next attacker also gets its bonus." Each attacker also gains
+   *  the Blade Mastery grant the PREVIOUS friendly attacker earned (its own grant only, never a carried one, so it
+   *  cannot chain upward). Needs `bladeMastery` on the side. */
+  ancientBladeBonds?: { label: string };
+  /** ANCIENT OF DEATH × Mimic: Soren's Reclaim, aimed automatically: at Start of Combat the left-most living minion
+   *  with an Echo is marked for Reclaim (`resummon`), then Reclaim's own block destroys and resummons it. */
+  ancientAutoReclaim?: { label: string };
+  /** ANCIENT OF WAR × Mimic: Emissary's United Front, a second time: the spells cast this game. Fired through United
+   *  Front's own block, after the wielded power's own grant when both are present. */
+  ancientUnitedFront?: number;
   /** LEGACY (pre-2026-09-28 runs): the run-wide Beast Health channel `beastBuyHp`, re-added to from-base Beast
    *  bodies (summons / Reborn). Nothing feeds it any more — Beast buffs are combat-only (R-AURA-03). */
   beastAuraHp?: number;
@@ -2319,6 +2649,8 @@ export interface QuestCombatMods {
   shoutMeters?: { sourceId: string; per: number; tick: number; grantSpell?: number; grantOneOf?: string[];
     /** Rune of the Whelps (2026-10-07): these exact card ids to hand on a trip (the shop's `grantCards`). */
     grantCards?: string[];
+    /** Rune of the Whelps (owner 2026-12-11): a Shout fired by one of these card ids never advances this meter. */
+    exceptShoutsFrom?: string[];
     /** Rune of the Echoing Shouts (2026-10-07): on a trip, this side's LIVING `tribe` minions gain +A/+H for this
      *  fight (the Drake Skull / Starsong combat rule), labelled with the rune's name. */
     buff?: { tribe: Tribe; attack: number; health: number; label: string } }[];
@@ -2327,11 +2659,43 @@ export interface QuestCombatMods {
    *  the grant keeps stepping up mid-combat as the count rises past each multiple of 8 — the same total the
    *  shop panel prints. Per side: a served rival running Gorun brings its own offset through its snapshot. */
   bladeMastery?: { attacks: number };
+  /** ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-02): the HANDSOME face of "The Light": "Avenge (3):
+   *  Fully heal all damaged Allies in combat. (2 times per combat)". A per-combat Avenge on the side's own friendly
+   *  deaths (R-AVENGE-PER-COMBAT-01): every `every`th death restores each living, damaged friendly minion to its max
+   *  Health (a `heal` event per body), at most `perCombat` fires a fight. Each fire pulses a `questTrigger` of `flag`
+   *  (the replay's live "fires left"). Rune of Fury repeats a fire, and a repeat spends the budget too. */
+  rosslerHandsome?: { every: number; perCombat: number; flag: string; label: string };
+  /** ROSSLER, the CHARMING face (R-HERO-ROSSLER-04; owner 2026-12-06): "when an ally is attacked, give it ward. (2 times
+   *  per combat)". A swing's living, un-Warded friendly target gains Ward before the hit lands, at most `perCombat` grants
+   *  a fight. Each grant pulses a `questTrigger` of `flag` (the replay's live "left this combat"). */
+  rosslerCharming?: { perCombat: number; flag: string; label: string };
+  /** ROSSLER × ANCIENT OF DEATH (owner 2026-12-03): "When an enemy minion dies, a random friendly minion gains its
+   *  Attack for this combat. (twice per combat)". Each enemy death (a Rise death included) gives the Attack it died
+   *  with to one random living friendly minion, a combat buff, at most `perCombat` times a fight. */
+  ancientRosslerFoeDeath?: { perCombat: number; label: string };
+  /** ROSSLER × ANCIENT OF WAR: "Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)".
+   *  The left-most living minion gains `charges` swings of Bounty Bot's immunity (`attackImmuneLeft`). */
+  ancientRosslerImmune?: { charges: number; label: string };
+  /** ROSSLER × ANCIENT OF BONDS: "Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly
+   *  minions." The lowest-Health living minion (ties: left-most) is destroyed (a real combat death), and `recipients`
+   *  random other living friendly minions each gain the Attack and Health it had, a combat buff. Needs a minion left to
+   *  receive: a lone minion is never destroyed. */
+  ancientRosslerBonds?: { recipients: number; label: string };
   /** Cindara's Hoard: Avenge (4) summons a Whelp that attacks immediately, then improves EVERY living Whelp on
    *  that side by +2/+2 — retroactively, so two Whelps are never different sizes (owner ruling 2026-08-23).
    *  The value here is the banked improvement above the token's 1/1 base at the START of the fight; growth
    *  during the fight is carried back via `playerHoardGain`. Per side, like the Avenge runes. */
   hoard?: { attack: number; health: number };
+  /** CINDARA's Ancients (owner 2026-12-05). Each field is one pairing; at most one is set (one Ancient per run).
+   *  · `step`        Bonds: Hoard's buff (and the level it raises) is +step/+step instead of +2/+2.
+   *  · `allDragons`  War: Hoard's buff goes to every living friendly Dragon, not only the Whelps.
+   *  · `genesis`     Genesis: the first Hoard fire each combat also puts a Cindara Whelp in hand at the new size; Cindara
+   *                  Whelps in hand grow with every later fire (`buffHand`, permanent).
+   *  · `soc`         Time: Start of Combat, Hoard fires once (it counts as a fire for everything above).
+   *  · `rise`        Death: the first Cindara Whelp to die each combat returns at the current Hoard size, full Health,
+   *                  in its slot, and attacks immediately.
+   *  · `whelpGold`   Fortune: every Cindara Whelp summoned in combat banks this much Gold next turn. */
+  ancientHoard?: { step?: number; allDragons?: boolean; genesis?: boolean; soc?: boolean; rise?: boolean; whelpGold?: number; label: string };
   /** Sable's Soulbind: two bound player uids. A stat gain on either is mirrored onto the other, in full and
    *  ONCE (no echo back — owner ruling 2026-08-16). The bond lasts a single turn, so this is present only for
    *  the fight it was forged for; the recruit phase mirrors the same rule through `addBuff`. */
@@ -2501,6 +2865,13 @@ export interface QuestCombatMods {
   /** Rune of the Waking Reserve: Start of Combat — summon a COPY of the highest-stat (Attack + Health) minion in
    *  hand when the board has room. The hand card is NOT marked as summoned. One copy per rune copy held. */
   runeWakingReserve?: boolean;
+  // ── Set 3 new-concept runes, Spirits (owner review board 2026-11-23): the two with a combat half ──
+  /** Kindred Rally: a minion summoned FROM THE HAND (the `pendingHandSummon` moment) fires the left-most Rally, a free
+   *  Rally, once per copy held. */
+  runeKindredRally?: boolean;
+  /** Deep Slumber: a minion in your hand gains double stats from every source (each `buffHand` gain is paid once more
+   *  per copy held). */
+  runeDeepSlumber?: boolean;
   // ── Set 3 rune batch 3 (owner 2026-09-25) ──
   /** Rune of Echoing Kobolds: every Kobold SUMMONED this fight is grafted "Echo: get a Ruby" (bodies that started
    *  the fight carry the Shop graft already, via `grantedEffects`). One Ruby per copy held. */
@@ -2532,6 +2903,25 @@ export interface QuestCombatMods {
   runeSoulFurnace?: boolean;
   /** Rune of the Restless: every friendly Rise triggers the risen body's Echo (the shared forced-Echo path). */
   runeRestless?: boolean;
+  // ── Set 3 new-concept runes, Undead (owner review 2026-11-23). Copies ride `flagCopies`; numbers in SET3_UNDEAD_RUNES. ──
+  /** Grave Tithe: the 3rd friendly Rise of the fight banks 2 Gold next turn (`grantBonusGold`), once per combat. */
+  runeGraveTithe?: boolean;
+  /** Dead Weight: every friendly Overflow raises the Undead Aura +2 Attack (the Lantern channel, carried back). */
+  runeDeadWeight?: boolean;
+  /** Rank and File: every friendly Footman and Spear Warden summoned this fight has Taunt. */
+  runeRankAndFile?: boolean;
+  /** Bone Pile: Start of Combat, summon a Skeleton for every 2 living friendly Undead. */
+  runeBonePile?: boolean;
+  /** Second Burial: a friendly body that already Rose this fight dies -> summon a Skeleton with its Attack. */
+  runeSecondBurial?: boolean;
+  /** Night Watch: Start of Combat, summon a Spear Warden that gets double its death-count bonus. */
+  runeNightWatch?: boolean;
+  /** Requiem: every Undead Aura rise gives the living friendly Undead +1/+1 permanently, `requiemLeft` more times
+   *  this turn (the Shop's uses already spent; the cap is SET3_UNDEAD_RUNES.requiemPerTurn). */
+  runeRequiem?: boolean;
+  requiemLeft?: number;
+  /** Undying Legion: Avenge (5), get a random Undead minion and summon a copy of it from hand (the Spirit path). */
+  runeUndyingLegion?: boolean;
   // ── Set 3 rune design pass (owner 2026-09-27), tranche 2: Celestial ──
   /** Rune of the Heralding Star: a friendly Celestial's Shout fire banks +3/+3 for your Starform (`starformGain`). */
   runeHeraldingStar?: boolean;
@@ -2549,6 +2939,9 @@ export interface QuestCombatMods {
   runeCallAndAnswer?: boolean;
   /** Rune of the Anvil: an Attack gain on a friendly Dwarf also gives that much Health (a Health gain never re-fires). */
   runeAnvil?: boolean;
+  /** Sharpened (Cascades, 2026-11-29): an Attack gain on a friendly Dwarf also gives it +2 Health per copy (the
+   *  Health it gives never re-fires it). */
+  runeSharpened?: boolean;
   /** Rune of the Satchel: every card reaching this side's hand gives its living Dwarves +1/+1 (for the fight). */
   runeSatchel?: boolean;
   // ── Set 3 rune design pass (owner 2026-09-27), tranche 4: hybrids ──
@@ -2567,6 +2960,15 @@ export interface QuestCombatMods {
   gemStarLeft?: number;
   /** Rune of the Keepsake Gem: every Ruby cast also lands its stats on the left-most hand minion (a hand buff). */
   runeKeepsakeGem?: boolean;
+  // ── Set 3 new hybrid runes (owner review board 2026-11-23). Copies ride `flagCopies`. ──
+  /** Rune of Gem Whispers: every Whisper this side casts on a living friendly minion also casts a plain Ruby on it (per copy). */
+  runeGemWhispers?: boolean;
+  /** Rune of Brewed Whispers: every Dwarven Ale this side casts gets a random (tier-gated) Whisper to hand (per copy). */
+  runeBrewedWhispers?: boolean;
+  /** Rune of the Haunted Hand: a hand minion gaining stats raises this side's Undead Aura +1 Attack (per copy). */
+  runeHauntedHand?: boolean;
+  /** Rune of the Haunted Hand: how many more hand gains may still pay this turn (5 minus the Shop's). */
+  hauntedHandLeft?: number;
   // ── tranche 5 ──
   /** Rune of the Heavy Hand: this side's damage counts double toward Pummel (one extra share per copy). */
   runeHeavyHand?: boolean;
@@ -2655,8 +3057,10 @@ export interface QuestCombatMods {
   /** Rune of Forthcoming (2026-07-31 rework): Start of Combat — the left-most minion gains Ward and attacks
    *  immediately. (Was a turn-priority flag read by the reducer, not a combat mod.) */
   runeForthcoming?: boolean;
-  /** Rune of the Spellstone, combat half (owner ask 2026-07-31): a Ruby played IN combat also counts as a
-   *  spell cast — it fires the `spellCast` trigger, so per-spell improvers (Groveweaver) advance. */
+  /** Rune of the Spellstone is held. Combat counts NO Ruby as a Shop spell (R-SPELLSTONE-01, owner 2026-12-01: only a
+   *  Ruby the player casts from hand counts, and combat has none; it did count them from 2026-07-31 until then). The
+   *  flag still travels on a board's mods: a served snapshot captured before 2026-10-17 recomputes its Ruby strength
+   *  from it (`snapshotRubyPower`, R-SNAPSHOT-RUBY-01). */
   runeSpellstone?: boolean;
   /** Rune of Full Measure: Baby Gastrid's Shout also grants Attack, 1:1 with the Health — read by its combat
    *  half too, so a Shout re-fired mid-fight pays the same +N/+N (R-REALTIME-03). */
@@ -2671,7 +3075,7 @@ export interface QuestCombatMods {
   bankedSkeletons?: number;
   /** Rune of Rising Graves: at Start of Combat, give two friendly Undead Rise (Reborn). */
   runeRisingGraves?: boolean;
-  /** Rune of the Broodpit: every 6 friendly deaths, summon 2 Imps with Taunt. */
+  /** Rune of the Broodpit: every 5 friendly deaths (`BROODPIT_AVENGE`), summon 2 Imps with Taunt. */
   runeBroodpit?: boolean;
   /** Rune of the Spearline: every 4 friendly deaths, summon a Spear Warden that attacks immediately. */
   runeSpearline?: boolean;
@@ -2832,6 +3236,86 @@ export interface QuestCombatMods {
    *  minions gain `attack`/`health` — the stats of the left-most non-spell card the run held in hand when the
    *  combat was built. `copies` fires the grant once per rune copy held (default 1). */
   runeHeldStrength?: { attack: number; health: number; copies?: number };
+  // ── Set 2 rune batch, Basic neutral (owner 2026-11-12). Per copy held (`flagCopies`). ──
+  /** Shield Wall: Start of Combat, every living friendly Taunt minion +4/+6 (a combat buff). */
+  runeShieldWall?: boolean;
+  /** Shatterproof: every time a friendly minion loses Ward, it gains +5/+5 PERMANENTLY (`permaGain`). No cap. */
+  runeShatterproof?: boolean;
+  /** Warm-Up: a side-wide Pummel (180) over every friendly minion's landed damage; the first crossing each fight banks
+   *  2 Gold for next turn. */
+  runeWarmUp?: boolean;
+  /** Warm-Up's LIFETIME side-wide tally going into this fight (the Pummel carry-over rule); it comes home as
+   *  `ShoutCarry.warmUpDealt`. */
+  runeWarmUpDealt?: number;
+  /** Golden Handshake: every combat Gild (Auric Runemaster, Ancient of Time) gives this side's minions +2/+2. */
+  runeGoldenHandshake?: boolean;
+  // ── Set 2 rune batch, Basic tribal (owner review 2026-11-12). Copies ride `flagCopies`. ──
+  /** Bloodscent: a Beast's kill (its Slaughter) gives it +4/+4 permanently (per copy). */
+  runeBloodscent?: boolean;
+  /** Last Howl: the first friendly Beast with an Echo to die each combat is resummoned at base stats (one per copy). */
+  runeLastHowl?: boolean;
+  /** Trophy Hunter: a Beast's kill banks 1 Gold for next turn (per copy), the first 3 kills each combat. */
+  runeTrophyHunter?: boolean;
+  /** Pitchforks: an Imp summoned in combat deals 3 damage to 2 different random enemies (per copy). */
+  runePitchforks?: boolean;
+  /** Imp Legion: Imps summoned in combat carry "Echo: deal 3 damage to the lowest-Health enemy" (once per copy). */
+  runeImpLegion?: boolean;
+  /** Flamekeeper: every Dragonflame cast gives the side's living Dragons +2/+2 permanently (per copy). */
+  runeFlamekeeper?: boolean;
+  /** Sequencing (Set 2 Epic Dragon rune, 2026-11-14): "When you cast 3 different spells, get a copy of the first one."
+   *  Every combat cast (`spellResolved`) advances `runeSequence` through core's `advanceSequence`; a completed sequence
+   *  sends a copy of its first spell to the hand at once (`toHand`, one per copy held). */
+  runeSequencing?: boolean;
+  /** Sequencing: the side's sequence going INTO the fight (the run's `runeSequence`, carried across phases). */
+  runeSequence?: string[];
+  /** Ruby Dust: a friendly minion with Rubies dying casts a permanent Ruby on a random friendly Kobold (per copy). */
+  runeRubyDust?: boolean;
+  /** Rough Cut: a Ruby cast on a Kobold also casts one on a random friendly non-Kobold (per copy). */
+  runeRoughCut?: boolean;
+  // ── Set 2 rune batch, Epic neutral (owner 2026-11-12) ──
+  /** Double Bill: Start of Combat, trigger the left-most and right-most friendly Shouts (per copy). */
+  runeDoubleBill?: boolean;
+  /** Bulwark Line: Start of Combat, every friendly Taunt minion gains Ward. */
+  runeBulwarkLine?: boolean;
+  /** Bastion: the first friendly minion to lose Ward each combat (side-wide; one per copy held) gains Ward again. */
+  runeBastion?: boolean;
+  /** Mirror Sheen: when a friendly minion loses Ward, it deals damage equal to its Attack to a random enemy (per copy). */
+  runeMirrorSheen?: boolean;
+  // ── Set 2 rune batch, Epic tribal (owner 2026-11-12) ──
+  /** Feral Return: Start of Combat, the left-most Beast gains Rise; a Beast that Rises gains +5/+5 (per copy). */
+  runeFeralReturn?: boolean;
+  /** Pack Tactics: a Beast chosen as an attack's target fires its own Rally (per copy). */
+  runePackTactics?: boolean;
+  /** Blood Frenzy: a Beast that kills an enemy minion by attacking fires the left-most Rally (per copy). */
+  runeBloodFrenzy?: boolean;
+  /** Hellfire: a friendly Demon's attack or death has THAT Demon deal 1 damage to every enemy minion (per copy); it is
+   *  Demon damage (owner 2026-11-13). */
+  runeHellfire?: boolean;
+  /** Wildfire: an enemy minion killed by a friendly minion's hit deals its Attack to one random enemy minion (3 per
+   *  combat per copy; owner rework 2026-11-13). Sourceless, so it cannot chain. */
+  runeWildfire?: boolean;
+  /** Gem Rain: Start of Combat, 2 PERMANENT Rubies on every living friendly minion (per copy). */
+  runeGemRain?: boolean;
+  /** Uninvited Guests (Set 2 Epic, owner 2026-11-23): this side's Party Crashers also cast their Avenge Rubies on its
+   *  Beasts (a Kobold Beast counted once). Either side; rides a snapshot (`questMods`). */
+  runeUninvitedGuests?: boolean;
+  /** Griff's Nest (Cascades Epic Beast, owner 2026-11-29): a Griff in this side's hand can be summoned TWICE per combat
+   *  (`handSummonOnTribeDeath`). Either side; rides a snapshot (`questMods`). */
+  runeGriffsNest?: boolean;
+  /** Set 2 runes, owner 2026-12-10 (each rides a snapshot's `questMods`, so either side has it). Earthquaking: this
+   *  side's Earthbreakers trigger twice. Walk the Plank: its Gangplanks buff 3 Dwarves. Good Boy: its Kennelmasters
+   *  also give Health. Sharpened Mugs: an Attack gain on its Dwarf also gives +3 Health per copy. Symphony: its
+   *  Conductors trigger twice. */
+  runeEarthquaking?: boolean;
+  runeWalkThePlank?: boolean;
+  runeGoodBoy?: boolean;
+  runeSharpenedMugs?: boolean;
+  runeSymphony?: boolean;
+  /** Wizened Gems (Set 2 + 3 Basic, owner 2026-11-23): every 3 Shop spells this side casts improve its Rubies +1/+1 and get
+   *  a Ruby, mid-fight too (`wizenedGemsCombat`). Either side; rides a snapshot (`questMods`). */
+  runeWizenedGems?: boolean;
+  /** Wizened Gems: the running count (0-2) going INTO the fight (the run's `runeWizenedGemsTick`). */
+  runeWizenedGemsTick?: number;
 }
 /** Immutable quest definition (data, never mutated). Offered in the quest shop on waves 4/8/12, "bought" for
  *  0 Gold; its objective ticks during play and, when met, applies its reward. `tribe: 'neutral'` is the
@@ -2847,7 +3331,7 @@ export interface QuestDef {
    * the set-1 and set-2 quest lists are DIFFERENT (owner 2026-07-29), and a quest whose objective names another
    * set's mechanics — Fodder, Attachments, Rubies, Ales — can never be completed in this run.
    */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
   reward: QuestReward;
   /** Which quest turn this quest is offered on (owner's two-bucket table). Absent = derived from `tier`
    *  (Capstone → turn 11, else → turn 5); set explicitly only when a quest's bucket differs from that default
@@ -2900,7 +3384,7 @@ export interface RuneDef {
    * one of the forge's few offer slots on something the run can never use (owner report 2026-07-29).
    */
   /** Mirrors `SetId` in `@game/content`, spelled out because content depends on core and not the reverse. */
-  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4')[];
+  sets?: readonly ('set1' | 'set2' | 'set3' | 'set4' | 'set5')[];
   /**
    * TRIBE GATE (owner 2026-09-10: "tribe-gated runes and heroes are important"): the forge offers this rune only
    * when at least one of these is one of the RUN's rolled tribes. Absent = tribe-agnostic. Distinct from `sets`
@@ -2919,6 +3403,10 @@ export interface RuneDef {
   /** DUOS-ONLY RUNE (owner design 2026-10-30, R-DUOS-RUNES-01): offered only by a Duos run's forge (Versus Duos, Ranked
    *  Duos), the rune twin of `CardDef.duos`. Every other run's forge, grant and listing filters it out. */
   duos?: boolean;
+  /** ON-PICK ARMOR (owner 2026-11-15, R-RUNE-PICK-ARMOR-01): Armor gained once, the moment a copy of this rune is taken
+   *  (bought, Duplication's copy, a granted rune). Raises `armor` and `maxArmor` on the run; seat 0 re-seeds from the
+   *  run before every lobby hit, so it absorbs before Resolve. Grudge (10) and Hazard Pay (5). */
+  armorOnPick?: number;
 }
 
 /** One source's per-instance stat-buff contribution, surfaced in the inspect-panel breakdown
@@ -3032,6 +3520,13 @@ export interface BoardMinion {
   /** Tara: accrued stat-grant count toward ascension, seeded from the run board so the live in-combat
    *  "N to ascend" tracker reflects the TOTAL (prior combats + this one), not just this fight. Default 0. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): this body's progress toward its card's `quest.goal`. DEFINED = this body tracks in
+   *  combat (the run-board original, not yet complete); absent = it does not (a hand copy, a completed Quest). */
+  minionQuestProgress?: number;
+  /** QUEST: this copy's Quest already paid (display: the card prints "Quest complete"). */
+  minionQuestDone?: boolean;
+  /** QUEST (`goal.ownType`): the type this copy rolled when it showed up (Shop offer, hand or board). */
+  minionQuestTribe?: Tribe;
   /** Guel: spells cast while this card has been on the run board — seeds the live combat card text
    *  (his per-instance improvement). Display-only in combat; no combat behavior reads it. */
   spellProgress?: number;
@@ -3104,6 +3599,9 @@ export interface Minion {
   rebornAvailable: boolean;
   /** Tripled minion — combat-time effects fire at doubled magnitude. */
   golden: boolean;
+  /** Anvilshade: the Attack floor this summoned body inherited from its summoner. Extra copies of the same summon
+   *  (Ancient of Genesis, Echo Warden) inherit it too (R-GENESIS-INHERIT-01). Combat-only. */
+  inheritedAttack?: number;
   /** Derived combat capability (Gnasher): attacks again after a kill. */
   reAttackOnKill: boolean;
   /** Commander Impala: Critical Strike — per-swing chance (0–1) to deal double damage. From the CardDef. */
@@ -3184,6 +3682,9 @@ export interface Minion {
    *  buff under that minion's name, a labelled grant under its label), so the run card's ledger shows "+20/+20 Growth",
    *  never a generic "Engraved". Also summed into `permaGain`; the carry-back emits one row per label. */
   permaRows?: { label: string; attack: number; health: number }[];
+  /** A COPY summoned from a hand card (`summonCopyFromHand`: a Spirit, Griff): that hand card's uid. An Engraved copy carries
+   *  its kept gains (`permaRows`) home to the hand card at settle, through the hand carry-back (R-GRIFF-ENGRAVED-01). */
+  fromHandUid?: string;
   /** Set 2 — stats from RUBIES played onto this minion during COMBAT (`playRubyOn`). Tracked separately from
    *  the recruit-phase `Ruby` entry in `buffs` because `buffs` is SHARED BY REFERENCE with the run's board card
    *  (see `combat/minion.ts`) — appending to it from inside the simulation would mutate run state and break the
@@ -3231,6 +3732,10 @@ export interface Minion {
   /** Tara: prior accumulated ascend grant-count seeded from the run board, so the live "N to ascend"
    *  tracker reads the TOTAL across combats rather than just this fight's grants. Absent = 0. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): seeded progress, ticked live by `tickMinionQuests` (simulate.ts) while this body tracks. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: Tribe;
   /** Brood Matron: how many Imps it has bred this combat — caps its friend-death summons. Absent = 0. */
   bredCount?: number;
   /** Whaloo (Set 3): how many Whispers it has cast this combat (its "3 times per combat" cap). Absent = 0. */
@@ -3252,6 +3757,10 @@ export interface Minion {
   effects: EffectDef[];
   dead: boolean;
 }
+
+/** One granted summon Echo as the card text names it: `count` x `tokenId` (Gilded when `gilded`), each with `keyword`.
+ *  Built by `grantedEchoSummonOf` (effects/echo.ts); carried on `MinionSnapshot.grantedEchoSummons`. Display-only. */
+export interface GrantedEchoSummon { tokenId: string; count: number; gilded?: true; keyword?: string }
 
 export interface MinionSnapshot {
   uid: string;
@@ -3288,9 +3797,16 @@ export interface MinionSnapshot {
    *  `seedEchoes` and the Auctioneer's Rally rides `grantedRallyShout`, so neither repeats here. Display-only; absent
    *  when the body carries nothing extra. */
   grantedTriggers?: { on: GameEvent; do: EffectFactoryId }[];
+  /** GRANTED SUMMON ECHOES (owner 2026-12-01, R-TEXT-GRANTED-ECHO-01): one entry per grafted / copied `deathrattleSummon`
+   *  Echo beyond the print (a Runic Beetle's "Echo: summon a T-Rex Baby with Taunt"), resolved by `grantedEchoSummonOf`,
+   *  so the combat card prints it as the Shop card does. Seed stacks ride `seedEchoes`. Display-only; absent when none. */
+  grantedEchoSummons?: GrantedEchoSummon[];
   /** ANCIENTS × Lord of the Risen: this body's Rise wears a tinted look (War's RED Rise on the Undying target).
    *  Display-only. */
   riseTint?: RiseTint;
+  /** CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): this body is one of a Linked pair (its side's `duosLinks`), so the combat
+   *  card prints "Linked". Display-only. */
+  linked?: true;
   /** Mage-Pup: the spell it was taught — display-only, so the combat card names the spell its Shout cast
    *  instead of the "the spell this was taught" placeholder. */
   taughtSpellId?: string;
@@ -3306,6 +3822,10 @@ export interface MinionSnapshot {
   /** Tara's prior ascend progress (seeded from the run board) — so the live combat "N to ascend" tracker
    *  starts from the real total and counts up, matching the shop card. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): the seeded counter (the replay follows `minionQuestProgress` events), for the live text. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: Tribe;
   /** Guel's spells-cast-while-on-board (seeded from the run board) — for the live combat card text. */
   spellProgress?: number;
   spiritTally?: number;
@@ -3341,10 +3861,16 @@ export type CombatEvent = (
   | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true }
   | { type: 'dmg'; target: string; amount: number; remainingHp: number; source?: string } // `source` = the uid that dealt this hit (attacker, poisoner, an AoE's caster). Optional: truly sourceless damage omits it. Lets presentation attribute a sourceless-looking damage MOMENT to its actor — e.g. Fel Spikes' Echo volley fires FROM the dying body (source→target FX), the way an `sc` event carries a Start-of-Combat cast's source.
   | { type: 'proccrit'; source: string; mult: number }
+  | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)
   | { type: 'spellcast'; side: Side; count: number } // a Shop Spell resolved mid-fight (Quil/Mammoth/Taragosa/…). `count` = that side's running total. The UI's live counters (Yirin's Attunement, Guel-style tallies) tick off this — carry-backs land at settle, so without it nothing can move in real time. // a chance-to-repeat effect rolled its multiplier (Karwind's 20% double) — the UI floats a crit-style "Nx" above `source`. Presentation only; the repeat itself is already in the buff events.
-  | { type: 'shield'; target: string }
-  | { type: 'wardDowngrade'; target: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
+  | { type: 'shield'; target: string; source?: string } // `source` = the dealer whose WAVE hit (a thrown volley) this Ward absorbed, for the spike's origin; absent otherwise
+  | { type: 'wardDowngrade'; target: string; source?: string } // a RESILIENT Ward took its first hit: the hit is absorbed and it drops to a plain Ward ('RW' stripped, 'DS' kept). Not a break — `onLoseDivineShield` does not fire. The UI plays it on the Ward-break beat (the orange layer cracks away)
   | { type: 'shieldUp'; target: string }
+  /** A HEAL (Rossler's Handsome, owner 2026-12-03): ONE event per fire, so the fire is one beat. Each entry of `heals`
+   *  is a body on `side` restored to `health` (its max Health in combat), having regained `amount`. `label` names the
+   *  power. The replay sets each body's Health to `health` (absolute, like a `dmg`'s `remainingHp`) and leaves its max
+   *  untouched. Never emitted with an empty `heals`. */
+  | { type: 'heal'; side: Side; label: string; heals: { target: string; health: number; amount: number }[] }
   | { type: 'poison'; target: string }
   | { type: 'reborn'; target: string; hp: number; attack: number; keywords: Keyword[]; after?: string; rebirth?: true; tint?: RiseTint } // returns at base stats; `after` = the uid the Rise re-slots to the RIGHT of (a Rise whose Deathrattle summoned tokens into its old slot). `rebirth` = a REBIRTH return (full body, not the printed one) — the UI reuses the Rise beat/FX for it (placeholder until the owner authors one)
   | { type: 'death'; target: string; side: Side; rise?: true } // `side` lets the UI count enemy kills (Cassen) without uid-matching; `rise` marks a Rise's FIRST death — shown (the body vacates its slot) but NOT counted as a kill, since it returns
@@ -3363,6 +3889,14 @@ export type CombatEvent = (
   // `uid`: the body that sent it (Toot Toot's Rally, Antsy's Echo), where the sender's screen starts the pass's stream
   // (R-DUOS-PASS-FLIGHT-01). Absent for a rune meter's gift (no body).
   | { type: 'teamSend'; side: Side; member: number; idx: number; uid?: string }
+  // A combat-local rune METER moved (owner ask 2026-12-03, R-RUNE-RETURNING-PACK-01): `side`'s rune with combat
+  // flag `flag` now stands at `count` of `per` toward its next payout (0 on the beat it paid; it never holds full). Emitted
+  // at the rune's single counting chokepoint (Rune of the Returning Pack: every friendly Beast summon; Rune of Grave
+  // Refreshment: every friendly Echo trigger). Presentation only,
+  // silent and zero hold: the rune's x/N pill and its tooltip read it in real time (R-REALTIME-01), so the UI never
+  // re-derives the count. The payout itself rides its own `questTrigger` + `toHand`.
+  | { type: 'runeMeter'; side: Side; flag: string; count: number; per: number }
+  | { type: 'runeSequence'; side: Side; seq: string[] } // Rune of Sequencing (2026-11-14): `side`'s spell sequence after a combat cast moved it (the ids so far, empty once it paid). Presentation only, silent and zero hold: the rune's live text and its x/3 meter read it in real time (R-REALTIME-01); the copy itself rides a `toHand`.
   // ...and `side`'s RESERVE board (team member `member`, its own run) steps in: `minions` is the board as it enters
   // (instantiated, run-wide auras folded, before its Start of Combat, which follows as ordinary events). The replay
   // replaces that side's board with these bodies (the fallen board's dead are gone).
@@ -3374,7 +3908,7 @@ export type CombatEvent = (
   // fighting bodies; they only join the survivors the damage counts (`damageBreakdown.survivorUids` lists them).
   // Emitted at most once per side, once the fight is decided (after the last kill). Presentation beat.
   | { type: 'flyIn'; side: Side; member: number; index: number; minions: MinionSnapshot[] }
-  | { type: 'summon'; minion: MinionSnapshot; side: Side; index: number; source?: string; fromHandUid?: string } // `fromHandUid`: a COPY summoned from that hand card (set 3 Spirits) — the card stays in hand, greyed for the fight
+  | { type: 'summon'; minion: MinionSnapshot; side: Side; index: number; source?: string; fromHandUid?: string; fromHandLeft?: number } // `fromHandUid`: a COPY summoned from that hand card (set 3 Spirits, Griff) — the card stays in hand, greyed for the fight once spent; `fromHandLeft`: summons that card still has this fight (Griff's Nest), absent = spent
   | { type: 'ascend'; target: string; into: string; gild?: true } // `gild`: an in-fight GILD (Ancient of Time) — same card, now golden; its doubled stats arrive as a `buff` // mid-combat transform (Tara → Taragosa, Spirit Pup → Spirit Worgen)
   // `ruby`: this stat gain came from a RUBY landing on `target` (set 2 Kobolds), not from an ordinary buff.
   // Pure presentation metadata in the same spirit as `avenge` below — never read by the sim, never affects
@@ -3386,12 +3920,17 @@ export type CombatEvent = (
   // Idol / Reflector spread. Presentation-only provenance like `ruby`: the UI plays the `ruby-bounce` /
   // `spell-bounce` ribbon from `bounce.from` to `target`. Only stamped for CROSS-target hops (a same-target
   // recast — Mirrorwing, Resonance's extra Ruby — carries none; owner ruling 2026-09-15). Never read by the sim.
-  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
+  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
-  | { type: 'shout'; source: string; target: string } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
+  | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
   | { type: 'rally'; source: string; target: string } // Deathsayer's Rally fires `target`'s Deathrattle
   | { type: 'maxGold'; target: string; side: Side; amount: number } // Soulsman's Avenge raises your max Gold
+  // R-COMBAT-GOLD-EVENT-01 (owner 2026-11-20): Gold banked for the side's NEXT turn, logged the moment the fight banks it
+  // (every `grantBonusGold`, plus the per-proc Gold the run pays at settle: Fortune x Warden per Ward break, Fortune x
+  // Risen per Rise, Rune of Ashen Payroll per Imp). REPORT ONLY: settle keeps computing the authoritative amount from the
+  // carry-backs; the sum of a side's events equals what settle banks. `source` = the body it came from, when one did.
+  | { type: 'bonusGold'; side: Side; amount: number; source?: string }
   | { type: 'toHand'; cardId: string; side: Side; source?: string;
       /** A MINION recorded as a hand grant that fits the hand joins the side's combat hand pool under this uid
        *  (`handGrantUid`), so a summon-from-hand later this fight can pick it and the replay can grey it
@@ -3400,7 +3939,13 @@ export type CombatEvent = (
   | { type: 'handBuff'; uid: string; cardId: string; side: Side; attack: number; health: number; source?: string } // a combat effect buffs a card IN YOUR HAND — permanent (R-HAND-02, owner 2026-09-09), carried back via `playerHandBuffs`; the replay grows the hand card live
   | { type: 'hpGrant'; target: string; amount: number } // Sergeant: live HP-grant amount after each Attack-gain improvement
   | { type: 'spellProgress'; target: string; amount: number } // Archmagus Guel: on-board spell tally after a combat cast (live countdown)
-  | { type: 'questTrigger'; flag: string; side: Side } // a completed quest / owned rune's COMBAT effect fired — `flag` maps to its badge id so the UI can pulse the node
+  | { type: 'questTrigger'; flag: string; side: Side; from?: string } // a completed quest / owned rune's COMBAT effect fired — `flag` maps to its badge id so the UI can pulse the node. `from` (presentation only, R-RUNE-SPIKE-FX-01): the board body the rune's effect visibly comes FROM (Hellfire's Demon, Wildfire's dying enemy, the Pitchforks Imp), where its authored hit effect launches
+  // QUEST (minion keyword). Both are SILENT RIDERS (`RIDER_TYPES`): they never form or split a beat.
+  // `minionQuestProgress`: `target`'s Quest counter is now `progress` (absolute), for the live card text.
+  // `minionQuestComplete`: `target`'s Quest just completed (once per body); `reward` is its reward kind. An `evolve`
+  // reward follows as an ordinary `ascend`; every other reward is paid at the start of the owner's next Shop.
+  | { type: 'minionQuestProgress'; target: string; progress: number }
+  | { type: 'minionQuestComplete'; target: string; side: Side; reward: MinionQuestReward['kind'] }
   | { type: 'questComplete'; questId: string; side: Side } // a quest completed MID-COMBAT (its objective crossed): the UI lights its node + its reward activates from this beat (see PendingCombatQuest)
   | { type: 'pummelTrigger'; source: string; side: Side; marker: string } // PUMMEL (X) fired (2026-09-21, `DAMAGE_METER_MARKERS`): the body's lifetime damage meter crossed a multiple of X and PAID OUT. `source` = the body whose meter fired, `marker` = the meter's `do` (`dealtDamageAleMeter` / `dealtDamageGoldNextTurn` / `dealtDamageGrantRandomTribe`). ONE event per PAYOUT, at most the marker's `maxPerCombat` per body per combat (default 1 — Goldvein, Maestro Lux; Han Gover 5, owner 2026-09-24): a hit crossing several multiples emits one per multiple paid, up to the cap; a meter that pays nothing (a set with no Ales) emits nothing. Emitted AFTER the `dmg` that reached X (and after the victim's `onDamaged` reactors, which `applyDamage` runs before the meter — a Target Dummy's `buff` or a Hearth Whisperer's `handBuff` can sit between) and BEFORE the payout's own events (`toHand`), so the replay plays the trigger flash on the hit and the Ale's flight follows. Presentation only — the payout is already carried by `toHand` / `playerBonusGold`.
 ) & { step?: number; avenge?: true; key?: string; srcCard?: string; wave?: number };
@@ -3454,6 +3999,10 @@ export interface CombatSideState {
   whisperImprove?: Record<string, number>;
   /** Spells cast THIS recruit turn (Spirit Worgen / Runescale per-turn scalers). */
   spellsThisTurn: number;
+  /** SHOP spells (R-SHOPSPELL-01: the set's Shop-spell pool, Ales included; never a Ruby, Clue/Gift or token) cast
+   *  this recruit turn — Cinderchef's Rally reads it. Combat keeps it LIVE: a Shop spell cast mid-fight counts the
+   *  moment it resolves (`spellResolved`). Snapshot-captured, so a served Cinderchef reads its OWNER's count. */
+  shopSpellsThisTurn?: number;
   /** The FIRST spell cast this recruit turn, by id — Comet Conductor's Rally hands its side a copy. Snapshot-
    *  captured since R-SYMMETRY-01 (2026-10-13), so a served Comet Conductor copies its OWNER's first spell. */
   firstSpellThisTurnId?: string;
@@ -3488,6 +4037,10 @@ export interface CombatSideState {
    *  channel behind `beastsPlayed` / `spiritsPlayed`, read via `ctx.playedThisTurnFor(side, tribe)` (Bicycle Bob,
    *  2026-09-18). `combatSide()` keeps the two legacy scalars and this map consistent whichever one a caller sets. */
   tribesPlayed: Partial<Record<Tribe, number>>;
+  /** The side's run-wide "minions of these types played this game" tallies (`RunState.tribeUnionPlays`, keyed by the
+   *  sorted `+`-joined union, e.g. `beast`), frozen at combat start: nothing is played in a fight. War Colt's Rally
+   *  reads it via `ctx.playedThisGameFor`. Absent = none. Rides a snapshot, so a served board pays ITS run's count. */
+  tribeUnionPlays?: Readonly<Record<string, number>>;
   /** RUN-LEVEL TYPE OVERRIDES (Rune of Drakko, 2026-10-03): card id → extra tribes every copy of that card has this
    *  run. Board bodies arrive with them already stamped (`BoardMinion.addedTribes`); this map gives a body SUMMONED
    *  mid-fight from its card id the same types (`summonMinion`). Absent = no override. */
@@ -3528,6 +4081,11 @@ export interface CombatSideState {
   /** Gold spent in the Shop turn that just ended — Baby Gastrid's Shout re-fired in combat scales off it
    *  (R-REALTIME-03). Snapshot-captured so a served Gastrid pays ITS run's value. */
   goldSpentThisTurn?: number;
+  /** Cards played in the Shop turn that just ended: an End of Turn fired in combat repeats off it (Kringle, Striker;
+   *  R-ROOMWORKS-02). Snapshot-captured so a served board pays ITS run's value. */
+  cardsPlayedThisTurn?: number;
+  /** Equipment left unused in the Shop turn that just ended: Shredder's End of Turn fired in combat scales off it. */
+  unusedEquipment?: number;
   /** The last Shop spell cast in the turn that just ended — Recaller's Shout re-fired in combat copies it. */
   lastSpellThisTurnId?: string;
   /** Squirl Scout's run-wide snowball (`squirlScoutBuff`) — a combat re-fire improves it and grants the new value. */
@@ -3637,6 +4195,8 @@ export interface CombatConfig {
 export interface EnemyScalers {
   spellPower: { attack: number; health: number };
   spellsThisTurn: number;
+  /** Shop spells the served run cast on its capture turn (Cinderchef's live text on a served board). */
+  shopSpellsThisTurn?: number;
   beastsPlayed: number;
   deathrattles: number;
   conductorBuff: number;
@@ -3645,6 +4205,8 @@ export interface EnemyScalers {
   spiritsPlayed: number;
   /** Per-tribe cards played on the capture turn (Bicycle Bob's live text on a served board). */
   tribesPlayed: Partial<Record<Tribe, number>>;
+  /** The side's run-wide "played this game" tallies (War Colt, Cascades Beasts 2026-11-29). Absent = none. */
+  tribeUnionPlays?: Readonly<Record<string, number>>;
   revelerX: number;
   impAura: { attack: number; health: number };
   fodderConsumed: { attack: number; health: number };
@@ -3706,6 +4268,7 @@ export interface CombatCarryBacks {
   spellProgress?: CombatResult['playerSpellProgress'];
   damageMeters?: CombatResult['playerDamageMeters'];
   ascendCount?: CombatResult['playerAscendCount'];
+  minionQuests?: CombatResult['playerMinionQuests'];
   permaBuffs?: CombatResult['playerPermaBuffs'];
   permaKeywords?: CombatResult['playerPermaKeywords'];
   handGrants?: string[];
@@ -3767,7 +4330,17 @@ export interface CombatCarryBacks {
   ancientClearanceStacks?: number;
   /** ANCIENTS (Nadja's Death): max-Gold Avenge fires this fight (Rune of Fury's included; only when `ancientMaxGoldAvenge`). */
   ancientMaxGoldFires?: number;
+  /** ANCIENTS (Underdweller's War): every true death this fight, both sides, in order (only when `ancientGraves`). */
+  ancientGraves?: AncientGrave[];
+  /** ANCIENTS (Gorun's Fortune): the running attack count after this fight (only when `ancientAttackGold`). */
+  ancientAttackGoldTick?: number;
+  /** ANCIENTS (Cindy's War): the run uids of the Engraved bodies the Start-of-Combat gild made Gilded. They stay Gilded. */
+  ancientGildKept?: string[];
 }
+
+/** ANCIENTS (Underdweller's War): a minion as it died. `own` = it fought on the side that carries this record home (so the
+ *  record is the same from either seat: R-SYMMETRY-01). */
+export interface AncientGrave { cardId: string; own: boolean; attack: number; health: number; keywords: Keyword[] }
 
 /** One side's hero damage, itemized (`CombatResult.damageBreakdown` / `enemyDamageBreakdown`). */
 export interface DamageBreakdown {
@@ -3913,6 +4486,12 @@ export interface CombatResult {
     playerState: CombatSideState;
     enemyState: CombatSideState;
     config: CombatConfig;
+    /** Whose odds these are (R-ODDS-ALL-MODES-01): absent / 'player' = simulate's `player` side; 'enemy' = the seat that
+     *  fought as simulate's `enemy` (a Versus p2, Duos team B), so the probe reads every sim from that chair. */
+    perspective?: 'player' | 'enemy';
+    /** A multiplier the real fight applied to the viewer's LOSS damage before the round cap (Practice bots,
+     *  `practiceBotDamageMult`). Absent = 1. */
+    lossDamageMult?: number;
   };
   /** Per-instance state to persist on the run board after combat, keyed by the board
    *  card's uid (Kennelmaster's Avenge-improved summon bonus). Only entries that changed. */
@@ -3928,6 +4507,10 @@ export interface CombatResult {
   /** Tara's stat-grant tally this combat, per board card uid — accumulated onto `ascendProgress` and, at the
    *  threshold, transformed to its ascend form in settleCombat. */
   playerAscendCount?: { sourceUid: string; count: number }[];
+  /** QUEST (minion keyword): each tracking body's counter after this combat, per board card uid (seeded value plus
+   *  this fight's ticks; a body that died reports what it counted before dying, with `died` set, a Rise or Rebirth included). The settle
+   *  writes it back and pays. */
+  playerMinionQuests?: { sourceUid: string; progress: number; died?: true }[];
   /** The Pummel bodies' (Han Gover, Goldvein) LIFETIME "damage this minion has dealt" tally after this combat,
    *  per board card uid: the seeded run-card value plus this fight's landed hits (a dead body reports too — it
    *  is still on the run board). The settle writes it back whole, so the shop reads `total mod X` and the next
@@ -3951,7 +4534,7 @@ export interface CombatResult {
   playerShoutMeters?: { sourceId: string; tick: number }[];
   /** R-HAND-02: buffs a combat effect gave cards IN THE HAND — applied to the run hand at settle, permanently.
    *  `source` is the combat uid of the granting body (for the inspect label). */
-  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string }[];
+  playerHandBuffs?: { uid: string; attack: number; health: number; source?: string; /** The ledger label, when the gain is not one body's grant: an Engraved hand copy's kept gain carries its original source label (R-GRIFF-ENGRAVED-01, R-ENGRAVE-05). */ label?: string }[];
   /** Set 2 — Rubies to mint into the hand after combat (Rikk / Gemline "Get N Rubies" in combat). Minted with
    *  the run's live `rubyBonus` at settle, so they match a shop-minted Ruby. */
   playerRubyGrants?: number;
@@ -4082,6 +4665,12 @@ export interface CombatResult {
   playerAncientClearanceStacks?: number;
   /** ANCIENTS (Nadja's Death): the player's `CombatCarryBacks.ancientMaxGoldFires`. */
   playerAncientMaxGoldFires?: number;
+  /** ANCIENTS (Underdweller's War): the player's `CombatCarryBacks.ancientGraves`. */
+  playerAncientGraves?: AncientGrave[];
+  /** ANCIENTS (Gorun's Fortune): the player's `CombatCarryBacks.ancientAttackGoldTick`. */
+  playerAncientAttackGoldTick?: number;
+  /** ANCIENTS (Cindy's War): the player's `CombatCarryBacks.ancientGildKept`. */
+  playerAncientGildKept?: string[];
   /** Outcome odds (fractions summing to 1) — estimated by the run loop re-simulating these boards
    *  on many independent seeds. Not produced by `simulate` itself (a single fight); the run loop fills it.
    *  `avgLossDamage` is the mean Resolve lost across the losing sims (round-capped), i.e. how much damage
@@ -4142,7 +4731,17 @@ export type TeamEffect =
    *  gift. */
   | { kind: 'listen'; what: 'gild' }
   /** The teammate Gilded a minion (sent only while this run listens for it). */
-  | { kind: 'mateGild' };
+  | { kind: 'mateGild' }
+  /** CINDY'S GOLDEN GRATITUDE (owner 2026-11-14, R-DUOS-CINDY-01): the sender (Cindy) armed it. The receiver's NEXT
+   *  minion buy sends the sender a Gilded copy of that minion, once. ANCIENTS (R-ANCCINDY-04 / 06, dev only): `gild`
+   *  = the bought minion is Gilded too (Genesis); `link` = the two become Linked (Bonds). `update` = only those riders,
+   *  for an arm already heard (the Ancient was picked after the press): it never arms a spent or unheard power. */
+  | { kind: 'gratitude'; gild?: true; link?: true; update?: true }
+  /** CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): the sender's twin of link `id` GAINED these stats, permanently (a Shop
+   *  gain, or a combat gain its run kept). The receiver's twin gains them as well, and never sends them back. */
+  | { kind: 'linkGain'; id: string; attack: number; health: number }
+  /** The sender's twin of link `id` left its run (sold, destroyed, passed, swapped away): the link is over. */
+  | { kind: 'linkEnd'; id: string };
 
 export interface ShoutCarry {
   /** DUOS: team effects a combat body produced (`sendTeam`): `self` lands on this side's run at settle, `mate` is
@@ -4187,6 +4786,14 @@ export interface ShoutCarry {
   borrowedFlameGain?: number;
   /** Rune of Spell Tempering (Set 3 Dragon runes): Whispers this side cast this fight (settle advances the run's meter). */
   whispersCast?: number;
+  /** Rune of Sequencing: the side's sequence after this fight, set only when a combat cast moved it. Settle writes it
+   *  back to `RunState.runeSequence` so the ONE sequence continues into the next Shop. */
+  runeSequence?: string[];
+  /** Wizened Gems: the side's running count after this fight, set only when a combat cast moved it. Settle writes it back
+   *  to `RunState.runeWizenedGemsTick`, so the ONE count continues into the next Shop. */
+  wizenedGemsTick?: number;
+  /** Warm-Up (Set 2 batch, 2026-11-12): the side's lifetime Pummel tally after this fight (settle writes it back). */
+  warmUpDealt?: number;
 }
 
 export interface CombatContext {
@@ -4244,6 +4851,9 @@ export interface CombatContext {
   /** This side's live tavern tier — used to cap random-minion generation (e.g. Bullseye / Menagerie Mammoth). */
   tierFor(side: Side): number;
   spellsThisTurnFor(side: Side): number;
+  /** Per-side SHOP spells cast this turn (R-SHOPSPELL-01), LIVE: the side's recruit-turn count plus every Shop spell
+   *  it has cast so far this fight (Cinderchef). Optional so a hand-built test context reads 0. */
+  shopSpellsThisTurnFor?(side: Side): number;
   /** The first spell that side cast this recruit turn (Comet Conductor); undefined when none was. */
   firstSpellThisTurnIdFor(side: Side): string | undefined;
   /** How many times an "Improve" step applies for `side` — 2 under Rune of Mastery, else 1. Every combat
@@ -4266,6 +4876,11 @@ export interface CombatContext {
   /** Rune of the Vaultkeeper for this side — a Vaultkeeper's pulse reaches every other Dragon. Optional so a test
    *  context without it reads "adjacent". */
   vaultkeeperAllFor?(side: Side): boolean;
+  /** Does `side` hold the rune behind this boolean `questMods` flag? (The 2026-12-10 "your Xs ..." runes: a factory
+   *  asks about its own card's rune.) */
+  runeHeldFor?(side: Side, flag: string): boolean;
+  /** That rune's pulse for `side` (cosmetic: one `questTrigger` event per fire). */
+  runePulse?(side: Side, flag: string): void;
   /** Per-side "Beasts played this turn" — player's, or the opponent's captured value. */
   beastsPlayedFor(side: Side): number;
   /** Set 3 Spirits — Spirits played this turn, per side (Kindled Sprite). An enemy side carries 0 unless its state says otherwise. */
@@ -4273,6 +4888,11 @@ export interface CombatContext {
   /** Cards of `tribe` played this recruit turn, per side (frozen at combat start; an all-types card counts for
    *  every tribe). The general read behind `beastsPlayedFor` / `spiritsPlayedFor` — Bicycle Bob's Undead count. */
   playedThisTurnFor(side: Side, tribe: Tribe): number;
+  /** Minions of ANY of `tribes` this side's run has played THIS GAME (War Colt). Optional so a test context reads 0. */
+  playedThisGameFor?(side: Side, tribes: readonly string[]): number;
+  /** Run `fn` once the attack now resolving has finished its swing (Bloodmoon's "After a friendly Beast
+   *  attacks"). With no attack in progress it runs at once. Optional so a test context runs it at once. */
+  afterSwing?(fn: () => void): void;
   /** Per-side cards bought this recruit turn (Frenzied Excavator's Start-of-Combat Ruby scaler). */
   cardsBoughtThisTurnFor(side: Side): number;
   /** Deathrattles triggered this game so far, for `side`: for the PLAYER the run-wide base + this combat's
@@ -4307,7 +4927,10 @@ export interface CombatContext {
    *  sees the correct keyword set from the first frame (Broodmother → Taunt on her Whelps).
    *  `golden` summons the token GILDED — doubled base stats + the golden flag (Manasaber's golden
    *  cubs are 0/4) — for summoners whose golden form upgrades the token instead of the count. */
-  summon(side: Side, card: CardDef, nearUid?: string, grantKeywords?: Keyword[], golden?: boolean, attackNow?: boolean, copyStats?: { attack: number; health: number; maxHealth: number; divineShield?: boolean; rebornAvailable?: boolean }): Minion;
+  summon(side: Side, card: CardDef, nearUid?: string, grantKeywords?: Keyword[], golden?: boolean, attackNow?: boolean, copyStats?: { attack: number; health: number; maxHealth: number; divineShield?: boolean; rebornAvailable?: boolean },
+    /** Anvilshade: the summoned body's Attack is at least this, and so is every extra copy of the summon
+     *  (Ancient of Genesis, Echo Warden): R-GENESIS-INHERIT-01. */
+    attackFloor?: number): Minion;
   /** Graft extra combat Deathrattle (`onDeath`) effects onto a minion mid-fight, registering them so they fire on
    *  its death (Grave Body copying your leftmost Echo). The effects fire with the grafted minion as `self`. */
   grantDeathrattle(target: Minion, effects: EffectDef[]): void;
@@ -4344,6 +4967,11 @@ export interface CombatContext {
   /** The side's hand MINIONS as snapshotted at combat start (player only — a served board has no hand),
    *  minus any already summoned out of it. Read-only; buff one through `buffHand`. */
   handMinionsFor(side: Side): readonly { uid: string; cardId: string; attack: number; health: number; locked?: boolean }[];
+  /** The cards STILL IN this side's hand: everything but a card a summon CONSUMED. A card a COPY was summoned from
+   *  (Griff, a Spirit summon) is still in the hand, so a hand buff or a hand read reaches it (owner 2026-12-15: "he
+   *  should get the buff to the hand version, but not receive the buff on board"). `handMinionsFor` is the narrower
+   *  list of cards a summon may still take. */
+  handHeldFor(side: Side): readonly { uid: string; cardId: string; attack: number; health: number; locked?: boolean }[];
   /** R-HAND-02 (owner 2026-09-09): buff a card IN THE HAND, mid-fight. PERMANENT — carried back via
    *  `CombatResult.playerHandBuffs` and applied to the run hand at settle like any recruit buff — and logged
    *  as a `handBuff` event so the replay grows the hand card on its beat. Player-only. */
@@ -4356,7 +4984,7 @@ export interface CombatContext {
    * gone, already summoned, consumed by Rope Wrangler, or a spell. `ward` adds Ward to the copy (Dreaming
    * Deep). The emitted `summon` event carries `fromHandUid`, which is what greys the hand card in the replay.
    */
-  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean): Minion | undefined;
+  summonCopyFromHand(side: Side, uid: string, nearUid?: string, ward?: boolean, statMult?: number): Minion | undefined;
   /** Permanently raise the run-wide spell power by +atk/+hp (Skullblade's Deathrattle). Player-only;
    *  accumulated and carried back via `CombatResult.playerSpellPower`, applied in the run loop. `sourceUid`
    *  (the granting minion) telegraphs it mid-combat as an `sc` narration. */
@@ -4436,10 +5064,14 @@ export interface CombatContext {
   /** Gravetwin (R-TARGET-06): record a copied Echo on `minion`'s run card, carried back once at settle
    *  (`ShoutCarry.copiedEchoes`). A body with no run card (a token, an enemy snapshot) carries nothing. */
   grantCopiedEcho?(minion: Minion, effects: EffectDef[], name?: string): void;
+  /** Golden Handshake (Set 2 batch, 2026-11-12): a combat effect just Gilded `minion` (Auric Runemaster's Shout). */
+  onGilded?(minion: Minion): void;
   /** The side's shared Reveler value (max 1, run value) — Limelight's combat half. */
   revelerValueFor(side: Side): number;
   /** Gold spent in the Shop turn that just ended (Baby Gastrid). */
   goldSpentThisTurnFor(side: Side): number;
+  cardsPlayedThisTurnFor(side: Side): number;
+  unusedEquipmentFor(side: Side): number;
   /** The last Shop spell cast in the turn that just ended (Recaller). */
   lastSpellThisTurnIdFor(side: Side): string | undefined;
   /** Rune of Full Measure held by `side`. */
@@ -4448,7 +5080,10 @@ export interface CombatContext {
    *  back via `CombatResult.playerMaxGoldGain`, applied to maxEmbers in settleCombat. */
   grantMaxGold(amount: number, side: Side): void;
   /** Bounty Bot: grant one-time Gold into the next shop; carried back via `CombatResult.playerBonusGold`. */
-  grantBonusGold(amount: number, side: Side): void;
+  grantBonusGold(amount: number, side: Side, source?: string): void;
+  /** ANCIENT TRIGGER PROC (R-FX-ANCIENT-PROC-01): an Ancient-granted effect fired for `side` (Midas × Death's grafted
+   *  Echo). Presentation marker only. */
+  ancientProc?(side: Side): void;
   /** Bank `count` free shop rerolls for the player from combat (Gryphon). Player-only; carried back via
    *  CombatResult.playerFreeRolls. */
   grantFreeRolls(count: number, side: Side): void;
@@ -4469,8 +5104,6 @@ export interface CombatContext {
    *  `CombatResult.playerSpellsCast` to permanently bump the run's `spellsCast`. The spell's actual effect
    *  (the buff/damage) is applied by the caller — this just fires the `spellCast` trigger + counts it. */
   castSpell(side: Side): void;
-  /** Rune of the Spellstone (combat half): is the mod armed for `side`? Read by the Ruby-play primitive. */
-  spellstoneFor?(side: Side): boolean;
   /** Rune of the Groveweaver: is the self-buff armed for `side`? */
   groveweaverSelfFor?(side: Side): boolean;
   /** Bucky: Dwarven Ales that side cast LAST shop turn. */
@@ -4481,8 +5114,11 @@ export interface CombatContext {
   /** How many times ONE Shop Spell cast by `side` resolves in combat — 1 normally, more when something has
    *  granted extra casts (Runebloom Matriarch). Read by `castInCombat`, the single combat cast path. */
   spellCastRepsFor?(side: Side): number;
-  /** Queen Morro (Set 3): this side's LIVE extra combat casts (0 = none). The combat Ruby primitive reads it for a Ruby
-   *  played outside any spell cast (a cast's own Rubies already repeat with the cast). */
+  /** QUEST (minion keyword), "cast N Rubies on this" (Little Batty): `rubies` Rubies were just CAST on `target` in this
+   *  fight (the one combat Ruby primitive calls it; a bounce hop does not). */
+  rubyCastOn?(target: Minion, rubies: number): void;
+  /** Queen Morro: this side's LIVE extra combat casts of a SHOP spell (0 = none). Read by `castInCombat` once the
+   *  cast's spell is known. Never a Ruby, a Whisper or a Gift (owner 2026-12-11). */
   combatSpellsExtraFor?(side: Side): number;
   /** Grant `side` N extra combat casts of every Shop Spell (Runebloom Matriarch's Start of Combat). */
   grantSpellCastExtra?(side: Side, n: number): void;
@@ -4492,6 +5128,8 @@ export interface CombatContext {
   broodmasterSelfFor?(side: Side): boolean;
   /** Rune of the Flooded Vault — does Water Dragon's Avenge also cast the left-most hand spell? */
   floodedVaultFor?(side: Side): boolean;
+  /** Uninvited Guests — do this side's Party Crashers also cast their Rubies on its Beasts? */
+  uninvitedGuestsFor?(side: Side): boolean;
   /** Rune of Battle Refraction — extra combat-Ruby repeats this side's living Prismcasters grant. */
   battleRefractionRepsFor?(side: Side): number;
   /** Rune of Engraving Gems: this side's combat Rubies carry back to the run board (see `playRubyOn`). */
@@ -4622,4 +5260,20 @@ export interface CombatContext {
    *  wave. Used by multi-pass AoE echoes (Fel Spikes) to pace each pass. Purely presentational — it changes no
    *  resolution order or outcome; nesting is supported (an inner wave shadows the outer for its duration). */
   wave<T>(fn: () => T): T;
+  /** Set 2 rune Rough Cut: how many extra Rubies a combat Ruby CAST on a Kobold also casts on a random friendly
+   *  non-Kobold on this side (0 = none; one per copy held). */
+  roughCutCopiesFor?(side: Side): number;
 }
+
+/** SET 2 RUNE BATCH, EPIC TRIBAL (owner 2026-11-12): the printed numbers both phases, the badge and the tests read.
+ *  Royal Treasury: "When you buy 5 Dwarves, gain +1 maximum Gold." Feral Return: "Beasts that Rise gain +5/+5."
+ *  Hellfire: "deal 1 damage to all enemies". Wildfire: "(3 times per combat.)" Gem Rain:
+ *  "cast 2 permanent Rubies on all your minions". Vein Finder rides the generic `refresh` threshold (per 3). */
+export const ROYAL_TREASURY_PER = 5;
+export const FERAL_RETURN_GAIN = 5;
+export const HELLFIRE_DAMAGE = 1;
+export const WILDFIRE_PER_COMBAT = 3;
+export const GEM_RAIN_RUBIES = 2;
+
+/** R-FX-ANCIENT-ORIGIN-01: where an Ancient's combat grant visibly starts when it is not the hero-power button. */
+export type AncientGrantOriginMod = 'trigger' | 'self';

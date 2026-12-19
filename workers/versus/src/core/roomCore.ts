@@ -29,7 +29,7 @@ import {
   versusOptionsError,
   VERSUS_COMBAT_VIEW_CAP_SECONDS,
   VERSUS_GATE_SECONDS,
-  VERSUS_HERO_SELECT_SECONDS,
+  versusHeroSelectMs,
   VERSUS_INTRO_CAP_SECONDS,
   VERSUS_LIMITS,
   VERSUS_MISSED_ROUNDS_FORFEIT,
@@ -38,13 +38,15 @@ import {
   VERSUS_PROTOCOL,
   VERSUS_SPECTATOR_CAP,
   uniqueAutoHeroIndex,
+  isBlockedName,
+  NAME_BLOCKED,
   versusDisjointHeroOffers,
   versusRerollCandidatesFree,
   type VersusFinalizeStore,
 } from '@game/sim/versus/server';
 import type { SetId } from '@game/content';
-import { GroupEngine, GSEATS, newGroupState, teamSeats, teamOf, type GPass, type GroupHost, type GroupState, type GSeat } from './groupMatch';
-import { rankedExtra, RankedEngine, type RankedHost, type RankedService } from './rankedMatch';
+import { DISCONNECT_GRACE_MS, GroupEngine, GSEATS, newGroupState, teamSeats, teamOf, type GPass, type GroupHost, type GroupState, type GSeat } from './groupMatch';
+import { RANKED_AWAY_GRACE_MS, rankedExtra, RankedEngine, type RankedHost, type RankedService } from './rankedMatch';
 export { fitFinishRow, rankedFinishWire, RANKED_FINISH_BUDGET, wireSeat } from './rankedMatch';
 
 export type Seat = 'p1' | 'p2';
@@ -53,8 +55,7 @@ export type Role = GSeat | 'spectator';
 export const SEATS: readonly Seat[] = ['p1', 'p2'];
 const other = (s: Seat): Seat => (s === 'p1' ? 'p2' : 'p1');
 
-/** A closed socket is given this long to come back before its seat counts as gone (a reload, a network hand-over). */
-export const DISCONNECT_GRACE_MS = 3_000;
+export { DISCONNECT_GRACE_MS };
 /** Shop deadline grace: a lock sent at 0:00 still counts (`versus__shop_grace`, R-VERSUS-CLOCK-LOCK-01). */
 export const SHOP_GRACE_MS = 250;
 /** The other player gets this long to press End Combat once one has (`versus_combat_ready`). */
@@ -83,6 +84,23 @@ export class CoreError extends Error {
 const fail = (code: string): never => {
   throw new CoreError(code);
 };
+
+/** One seated player in the room listing (R-VERSUS-LOBBY-INSPECTOR-01). */
+export interface SummarySeat {
+  seat: GSeat;
+  userId: string;
+  name: string;
+  /** The member's profile picture id (`profile.avatar`), or null. */
+  avatar: string | null;
+}
+
+/** The listing's seats: the seated players in seat order (the stands are only counted). */
+export function summarySeats(members: readonly Pick<CoreMember, 'userId' | 'role' | 'displayName' | 'profile'>[]): SummarySeat[] {
+  return members
+    .filter((m): m is typeof m & { role: GSeat } => m.role !== 'spectator')
+    .map((m) => ({ seat: m.role, userId: m.userId, name: m.displayName, avatar: typeof m.profile?.avatar === 'string' && m.profile.avatar ? m.profile.avatar.slice(0, 120) : null }))
+    .sort((a, b) => a.seat.localeCompare(b.seat));
+}
 
 // ── State ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -328,7 +346,8 @@ export function seededPick(seed: number, label: string, n: number): number {
 }
 
 /** `versus_turn_seconds`: the round's shop length for the room's mode (the 1v1 here; the group modes read the same
- *  `versusTurnSeconds` in groupMatch). Owner 2026-10-30: +15% Versus / Group, +30% Duos / Ranked Duos. */
+ *  `versusTurnSeconds` in groupMatch). Owner 2026-10-30: +15% Versus / Group, +30% Duos / Ranked Duos; 2026-11-28: the
+ *  whole round x1.20 on top (R-VERSUS-TURN-TIME-03). */
 export function turnSeconds(round: number, mode: string = 'duel'): number {
   return versusTurnSeconds(round, mode);
 }
@@ -345,6 +364,9 @@ export function newRoomState(input: CreateRoomInput, now: number): CoreState {
   if (input.protocol !== VERSUS_PROTOCOL) fail('version_mismatch');
   if (input.contentRevision !== engineContentRevision()) fail('version_mismatch');
   if (jsonBytes(input.profile) > PROFILE_BYTES) fail('profile_too_large');
+  // A room name the filter blocks (a slur) never opens a room (R-NAME-FILTER-01). A flagged one opens and is reported
+  // to the moderation queue by the room object (room.ts, `moderation_cf_flag`).
+  if (isBlockedName(clampName(input.name, 'Versus'))) fail(NAME_BLOCKED);
   return {
     v: 1,
     room: {
@@ -559,16 +581,32 @@ export class RoomCore {
     this.fx.events.push({ kind, round: this.state.match?.round ?? this.state.group?.match.round ?? 0, ...(detail ? { detail } : {}) });
   }
 
-  /** `userId` holds no open socket any more (its last one closed or went stale). */
-  disconnect(userId: string, now: number): CoreEffects {
+  /**
+   * `userId` holds no open socket any more (its last one closed or went stale). `silentFor`: how long the socket had
+   * ALREADY been silent when the room noticed (a stale socket: no keep-alive for 15 s, `staleSilenceCredit`); the seat
+   * counts as gone from that much earlier, so a silent drop is not given a second full reconnect grace on top of the
+   * 15 s it took to notice (R-RANKED-DUOS-AWAY-GRACE-01). A clean close passes nothing: gone from now.
+   */
+  disconnect(userId: string, now: number, silentFor = 0): CoreEffects {
     this.begin(now);
     this.sockets.delete(userId);
     const m = this.member(userId);
     if (m && m.disconnectedAt == null) {
-      m.disconnectedAt = now;
+      m.disconnectedAt = now - Math.max(0, silentFor);
       this.touchRoom();
     }
     return this.end();
+  }
+
+  /**
+   * What a STALE socket's 15 s of silence counts for (R-RANKED-DUOS-AWAY-GRACE-01). Ranked Duos waits
+   * `RANKED_AWAY_GRACE_MS` (12 s) before a seat is away, so a clean drop can reconnect; a socket found stale has been
+   * silent longer than that whole grace already. It is credited all of it but the room's own 3 s socket grace, so the
+   * seat is away 3 s after the room notices, exactly as before the longer grace (15 + 3 s, not 15 + 12 s). Every other
+   * mode: nothing (their pause timing is unchanged).
+   */
+  staleSilenceCredit(): number {
+    return this.ranked ? Math.max(0, RANKED_AWAY_GRACE_MS - DISCONNECT_GRACE_MS) : 0;
   }
 
   /** After a wake from hibernation or a restart: which users still hold sockets. A member with none starts its grace now. */
@@ -698,6 +736,12 @@ export class RoomCore {
       createdAt: iso(r.created_at), currentMatchId: r.current_match_id, hostName: host?.displayName ?? null,
       hostProfile: host?.profile ?? null, players: r.members.filter((m) => m.role !== 'spectator').length,
       spectators: r.members.filter((m) => m.role === 'spectator').length, maxPlayers: this.modeRoles().length, options: r.options, friendsOnly: r.friends_only,
+      /** THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01): who sits where, so the browser can preview a room without joining
+       *  it. Lean on purpose (the directory keeps every summary in one stored value): the seat, the account, the name and
+       *  the profile picture only; records, titles and ranks are read by the client for the one room it previews. Optional
+       *  on the wire: an older client ignores both, a newer client reading an older Worker shows the host only. */
+      hostUserId: r.host_user_id,
+      seats: summarySeats(r.members),
       /** Fresh = someone connected in the last two minutes (the open-room count's rule). */
       fresh: r.members.some((m) => m.disconnectedAt == null || this.now - m.disconnectedAt < MEMBER_PRUNE_MS),
       closed: r.closed,
@@ -1101,7 +1145,7 @@ export class RoomCore {
       id, room_id: r.id, seed: this.deps.random31(), set_id: r.set_id, content_revision: r.content_revision, protocol: r.protocol,
       phase: 'hero_select', revision: 1, round: 0, p1_user: p1.userId, p2_user: p2.userId, p1_name: p1.displayName, p2_name: p2.displayName,
       p1_health: null, p1_armor: null, p2_health: null, p2_armor: null, p1_hero: null, p2_hero: null, heroes_revealed: false,
-      hero_deadline: this.now + VERSUS_HERO_SELECT_SECONDS * 1000, shop_starts_at: null, shop_deadline: null, combat_deadline: null,
+      hero_deadline: this.now + versusHeroSelectMs(r.set_id), shop_starts_at: null, shop_deadline: null, combat_deadline: null,
       p1_locked: false, p2_locked: false, p1_ready: false, p2_ready: false, p1_intro: false, p2_intro: false, intro_deadline: null,
       paused_seat: null, paused_at: null, pause_grace_until: null, resume_at: null, p1_auto: false, p2_auto: false, p1_missed: 0, p2_missed: 0,
       winner_seat: null, end_reason: null, options: normalizeVersusOptions(r.options) as unknown as Record<string, unknown>,
@@ -1149,7 +1193,7 @@ export class RoomCore {
     const seat = this.requireSeat(m, userId);
     if (m.phase !== 'hero_select') fail('wrong_phase');
     if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 2) fail('bad_index');
-    if (this.now >= (m.hero_deadline ?? 0)) {
+    if (this.heroClockAt(m) >= (m.hero_deadline ?? 0)) {
       this.maybeStart();
       fail('hero_deadline_passed');
     }
@@ -1171,7 +1215,7 @@ export class RoomCore {
     const seat = this.requireSeat(m, userId);
     if (m.phase !== 'hero_select') fail('wrong_phase');
     if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 2) fail('bad_index');
-    if (this.now >= (m.hero_deadline ?? 0)) fail('hero_deadline_passed');
+    if (this.heroClockAt(m) >= (m.hero_deadline ?? 0)) fail('hero_deadline_passed');
     const p = this.state.priv[seat]!;
     if (!p.hero_offer) fail('no_offer');
     if (p.hero_index != null) fail('already_picked');
@@ -1210,12 +1254,18 @@ export class RoomCore {
     return out;
   }
 
+  /** Where the Hero Select clock stands: frozen at the pause while paused (`resume` moves the deadline later by the
+   *  pause), so a pick made during a pause is judged by the clock the players see (R-VERSUS-PAUSE-HERO-01). */
+  private heroClockAt(m: { paused_at: number | null }): number {
+    return m.paused_at ?? this.now;
+  }
+
   /** `versus__maybe_start`: both picked (or the deadline): reveal the heroes and open round 1's shop. */
   private maybeStart(): void {
     const m = this.state.match!;
     if (m.phase !== 'hero_select') return;
     const unpicked = SEATS.some((s) => this.state.priv[s]!.hero_index == null);
-    if (this.now < (m.hero_deadline ?? 0) && unpicked) return;
+    if (this.heroClockAt(m) < (m.hero_deadline ?? 0) && unpicked) return;
     for (const s of SEATS) {
       const p = this.state.priv[s]!;
       if (p.hero_index == null) {

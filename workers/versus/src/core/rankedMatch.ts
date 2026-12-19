@@ -22,13 +22,31 @@ import {
   type RankedDuosSeatStore,
 } from '@game/sim/versus/server';
 import { buildDuosHistory, duosBoardOfSide, duosBoardOfSnapshot, type DuosHistoryRecord } from '@game/sim/versus/duosHistory';
-import { VERSUS_HERO_SELECT_SECONDS } from '@game/sim/versus/server';
+import { versusHeroSelectMs } from '@game/sim/versus/server';
 import { dealGroupOffers, GroupEngine, GSEATS, type GOutReason, type GroupHost, type GroupState, type GSeat, type GSeatRow } from './groupMatch';
 
 const SHOP_GRACE_MS = 250;
 const OVERTIME_MS = 30_000;
 const ABANDON_MS = 10 * 60_000;
 const SEAT_RETRY_MS = 5_000;
+/**
+ * A SHORT DROP IS NOT AN ABSENCE (R-RANKED-DUOS-AWAY-GRACE-01, netcode audit F1, 2026-11-10). Ranked Duos has no pause: a
+ * live player with no socket goes on auto, and an auto seat counts as "ended its turn", so the teammate's End Turn closes
+ * the round at once. At the room's 3 s socket grace (`DISCONNECT_GRACE_MS`) any wifi hiccup, phone app switch or reload
+ * did that, and the round fought without the player. A seat is now away only after this long without a socket.
+ * The value is the client's own worst ordinary reconnect (`client.ts`): one handshake watchdog (8 s) + the backoff cap
+ * (3 s) + 1 s for the upgrade and the hello. It never holds a round past its own clock: a seat inside the grace is simply
+ * "not ready yet", and the round still closes at 0:00 + the 30 s overtime (`closeAt`), as for a present player.
+ */
+export const RANKED_AWAY_GRACE_MS = 12_000;
+/**
+ * THE TABLE NEVER HOLDS A FIGHT FOR GOOD (R-RANKED-DUOS-SEAT-CAP-01, netcode audit F10). Seating reads recordings from
+ * Supabase; a failed read is retried every `SEAT_RETRY_MS` with no cap, and a round that closed before the table was
+ * seated waits on it (`settle`). With Supabase down both players sat on a closed round for as long as it stayed down.
+ * After this many failed reads, a round that is WAITING on the table is seated with generated teams (the same fill an
+ * empty sample gets, and unrated the same way). While nothing waits (Hero Select, the shop) the retries just go on.
+ */
+export const RANKED_SEAT_MAX_FAILS = 3;
 /** OPPONENTS FIRST (R-RANKED-OPPONENTS-FIRST-01): how long the party waits for its table before its heroes are dealt
  *  the old way (no table yet, so nothing to exclude; the table is then seated after Hero Select, around the picks). */
 export const RANKED_DEAL_FALLBACK_MS = 12_000;
@@ -97,6 +115,8 @@ export interface RankedExtra {
   /** Asked the shell for the team / the table and not answered yet (runtime-ish, kept to avoid double asks). */
   team_asked: boolean;
   seat_retry_at: number | null;
+  /** Seating reads that failed in a row (R-RANKED-DUOS-SEAT-CAP-01). Absent on older matches (= 0). */
+  seat_fails?: number;
   /** OPPONENTS FIRST (owner 2026-10-31, R-RANKED-OPPONENTS-FIRST-01): while set, the party's offers are not dealt yet
    *  (the table is being seated); at this time they are dealt the old way. Null / absent = dealt (and every older match). */
   deal_by?: number | null;
@@ -203,10 +223,19 @@ export class RankedEngine extends GroupEngine {
     const m = this.m;
     if (!this.running()) return [];
     const out: (number | null)[] = [this.r.seat_retry_at, this.r.deal_by ?? null];
+    // The moment a live seat with no socket counts as away (R-RANKED-DUOS-AWAY-GRACE-01).
+    for (const s of this.stillIn()) {
+      const gone = s.auto || s.left_at != null ? 0 : this.rh.goneFor(s.user_id);
+      if (gone > 0 && gone < RANKED_AWAY_GRACE_MS) out.push(this.rh.now() - gone + RANKED_AWAY_GRACE_MS);
+    }
     if (m.phase === 'hero_select') out.push(m.hero_deadline);
     else if (m.phase === 'shop') out.push(m.shop_deadline == null ? m.intro_deadline : this.closeAt());
     else if (m.phase === 'combat') out.push(m.combat_deadline);
-    // The abandon backstop: every live player silent for 10 minutes.
+    // The abandon backstop: every live player silent for 10 minutes (R-RANKED-DUOS-ALARM-01: it needs its own alarm, or
+    // a room nobody is connected to only ever learns it is abandoned from some other wake).
+    const silent = this.liveSeats().filter((s) => s.left_at == null);
+    const goneFor = silent.map((s) => this.rh.goneFor(s.user_id));
+    if (silent.length && goneFor.every((g) => g > 0)) out.push(this.rh.now() - Math.min(...goneFor) + ABANDON_MS);
     return out;
   }
 
@@ -223,7 +252,7 @@ export class RankedEngine extends GroupEngine {
     for (const s of this.m.seats) this.rh.touchPriv(s.seat);
     this.r.deal_by = null;
     this.r.dealt = how;
-    this.m.hero_deadline = this.rh.now() + VERSUS_HERO_SELECT_SECONDS * 1000;
+    this.m.hero_deadline = this.rh.now() + versusHeroSelectMs(this.m.set_id);
     this.rh.event('dealt', { how });
     this.touch();
   }
@@ -265,6 +294,9 @@ export class RankedEngine extends GroupEngine {
     // the offers were dealt the old way meanwhile (the fallback), since it may hold a hero the party was dealt; the
     // retry after Hero Select then seats around the picks, as before.
     const first = this.dealing();
+    // R-RANKED-DUOS-SEAT-CAP-01: a round is waiting on the table and the reads keep failing: seat generated teams.
+    const giveUp = m.phase === 'resolving' && (this.r.seat_fails ?? 0) >= RANKED_SEAT_MAX_FAILS;
+    if (giveUp) { service = EMPTY_SAMPLES; this.rh.event('seat_generated', { fails: this.r.seat_fails }); }
     const store: RankedDuosSeatStore = {
       match: async () => ({ id: m.id, phase: m.phase, seed: m.seed, set_id: m.set_id, options: m.options as never, ranked_team: this.r.ranked_team, seated_at: null }),
       liveHeroes: async () => this.liveSeats().sort((a, b) => a.seat.localeCompare(b.seat)).map((s) => s.hero),
@@ -278,8 +310,13 @@ export class RankedEngine extends GroupEngine {
       },
       log: (msg, detail) => console.warn(msg, detail),
     };
-    const res = await handleRankedDuosSeat(m.seats[0]!.user_id, { matchId: m.id, ...(first ? { opponentsFirst: true } : {}) }, store);
-    if (res.status !== 200) throw new Error(`seat ${res.status} ${JSON.stringify(res.body)}`);
+    try {
+      const res = await handleRankedDuosSeat(m.seats[0]!.user_id, { matchId: m.id, ...(first ? { opponentsFirst: true } : {}) }, store);
+      if (res.status !== 200) throw new Error(`seat ${res.status} ${JSON.stringify(res.body)}`);
+    } catch (e) {
+      if (this.r.seated_at == null) { this.r.seat_fails = (this.r.seat_fails ?? 0) + 1; this.rh.dirty('meta'); }
+      throw e;
+    }
   }
 
   /** `versus_ranked_duos_seat`: store the three recorded teams (whole recordings) and mark the match seated. */
@@ -302,6 +339,7 @@ export class RankedEngine extends GroupEngine {
     this.rh.dirty('rserved');
     this.r.seated_at = this.rh.now();
     this.r.seat_retry_at = null;
+    this.r.seat_fails = 0;
     if (table.unrated === true) this.r.unrated = 'generated';
     this.touch();
     // OPPONENTS FIRST: the table is in, so the party's heroes are dealt around it now.
@@ -500,7 +538,8 @@ export class RankedEngine extends GroupEngine {
     return fitFinishRow({
       match: { ...j, room_id: null, ranked_team: this.r.ranked_team, unrated: this.r.unrated, seated_at: this.r.seated_at == null ? null : new Date(this.r.seated_at).toISOString() },
       seats: m.seats.map(wireSeat), teams: this.r.teams, served: this.g.served ?? [],
-      rounds: Object.values(this.r.rounds).sort((a, b) => a.round - b.round), submissions: subs, placement,
+      // The display-only odds inputs never reach the archive, nor count against its budget (R-ODDS-ALL-MODES-01).
+      rounds: Object.values(this.r.rounds).sort((a, b) => a.round - b.round).map(withoutOddsInputs), submissions: subs, placement,
       // DUOS MATCH HISTORY (R-DUOS-HISTORY-01): built from memory BEFORE the fit, so a trimmed recording never empties it.
       history: this.rankedHistory(),
     });
@@ -572,11 +611,16 @@ export class RankedEngine extends GroupEngine {
     const now = this.rh.now();
     for (const s of this.stillIn()) {
       if (!s.auto && s.left_at == null && this.rh.userGone(s.user_id)) {
+        // R-RANKED-DUOS-AWAY-GRACE-01: a short drop is not an absence. (0 = no socket and no known moment it closed:
+        // away now, as before.)
+        const gone = this.rh.goneFor(s.user_id);
+        if (gone > 0 && gone < RANKED_AWAY_GRACE_MS) continue;
         s.auto = true; s.auto_since = now;
         this.rh.event('auto_on', { seat: s.seat });
         this.touch();
       }
     }
+    this.expirePasses(); // R-DUOS-PASS-EXPIRE-01: a pass waiting on a seat that is away goes back to its sender
     const silent = this.liveSeats().filter((s) => s.left_at == null);
     if (silent.length && silent.every((s) => this.rh.goneFor(s.user_id) >= ABANDON_MS)) {
       this.placeTeam(this.livingRanked(), 'abandoned');
@@ -589,7 +633,12 @@ export class RankedEngine extends GroupEngine {
     else if (m.phase === 'shop' && m.shop_deadline == null) {
       if (now >= (m.intro_deadline ?? 0)) this.startClock(); else this.maybeClock();
     } else if (m.phase === 'shop') this.maybeResolve();
-    else if (m.phase === 'combat' && now >= (m.combat_deadline ?? Infinity)) this.openShop(m.round + 1);
+    else if (m.phase === 'combat' && now >= (m.combat_deadline ?? Infinity)) {
+      this.openShop(m.round + 1);
+      // R-RANKED-DUOS-ALARM-01: with every live seat on auto (or gone) the new shop's close time is already past, so no
+      // alarm would ever be set for it: close it now, in this same wake, or the match stalls in the shop for good.
+      this.maybeResolve();
+    }
   }
 
   /** `versus_ranked_duos__json`. */
@@ -653,6 +702,13 @@ export class RankedEngine extends GroupEngine {
 
 const toIso = (ms: number | null | undefined): string | null => (ms == null ? null : new Date(ms).toISOString());
 
+/** No recordings at all: the seating handler fills the table with generated teams (and marks the match unrated). */
+const EMPTY_SAMPLES: RankedService = {
+  ensureTeam: async () => ({ teamId: null, name: null, division: 0 }),
+  soloSample: async () => [],
+  duoSample: async () => ({ rows: [], names: {} }),
+};
+
 /** A seat's out reasons the `versus_group_seats` check allows (a team's own 'abandoned' is a seat that left). */
 const SEAT_OUT = new Set(['hearts', 'forfeit', 'left', 'missed']);
 
@@ -707,6 +763,28 @@ export function fitFinishRow(row: Record<string, unknown>, budget = RANKED_FINIS
     }
   }
   return out;
+}
+
+/** A row with every fight result's `oddsInput` dropped: the 1v1 round's `p1_result` / `p2_result`, a group round's
+ *  fights' `a_result` / `b_result`, a Ranked Duos finish's rounds' `live_result`. Never mutates; other keys untouched. */
+export function withoutOddsInputs<T>(row: T): T {
+  const strip = (r: unknown): unknown => {
+    if (!r || typeof r !== 'object' || !('oddsInput' in r)) return r;
+    const rest = { ...(r as Record<string, unknown>) };
+    delete rest.oddsInput;
+    return rest;
+  };
+  const fights = (fs: unknown): unknown => Array.isArray(fs)
+    ? fs.map((f) => (f && typeof f === 'object' ? { ...f, ...('a_result' in f ? { a_result: strip(f.a_result) } : {}), ...('b_result' in f ? { b_result: strip(f.b_result) } : {}), ...('live_result' in f ? { live_result: strip(f.live_result) } : {}) } : f))
+    : fs;
+  if (!row || typeof row !== 'object') return row;
+  const o = row as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...o };
+  if ('p1_result' in o) out.p1_result = strip(o.p1_result);
+  if ('p2_result' in o) out.p2_result = strip(o.p2_result);
+  if ('fights' in o) out.fights = fights(o.fights);
+  if (Array.isArray(o.rounds)) out.rounds = o.rounds.map((r) => (r && typeof r === 'object' && 'fights' in r ? { ...r, fights: fights((r as { fights: unknown }).fights) } : r));
+  return out as T;
 }
 
 /** A queued `ranked_finish` row made wire-safe at write time (a job queued by an older build still lands). */

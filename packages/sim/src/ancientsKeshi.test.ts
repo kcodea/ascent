@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
 import {
-  ANCIENT_CROWN_FLAG, ANCIENT_IDS, ancientAvengeCountdown, ancientCombatMods, ancientCrownDueNow, ancientOfferText, createRun, enableAncients,
+  ANCIENT_CROWN_FLAG, ANCIENT_IDS, ancientAvengeCountdown, discoverOfferCard, ancientCombatMods, ancientCrownDueNow, ancientOfferText, createRun, enableAncients,
   heroPowerText, offerBuyPrice, reduce, type AncientId, type BoardCard, type BoardSnapshot, type RunState,
 } from './index';
 import { destroyMinionInShop, makeContext } from './recruit';
@@ -63,8 +63,8 @@ describe('Keshi × DEATH: "Avenge (4): Advance Keshi\'s Crown by 4"', () => {
     expect(rewards(s)).toBe(1);
     expect(s.keshiTierPoints).toBe(0);
   });
-  it('combat: the carried count pulses mid-fight, and settle advances the Crown by 4 per pulse', () => {
-    let s = picked('death', { board: [card('a', N(0), { attack: 1, health: 1 })], keshiTierPoints: 3 });
+  it('combat: the 4th death in the fight pulses mid-fight, and settle advances the Crown by 4 per pulse (per combat, R-AVENGE-PER-COMBAT-01: the Shop count never comes in)', () => {
+    let s = picked('death', { board: ['a', 'b', 'c', 'd'].map((u) => card(u, N(0), { attack: 1, health: 1 })), keshiTierPoints: 3 });
     s = { ...s, ancients: { ...s.ancients!, keshiDeaths: 3 } };
     expect(ancientCombatMods(s).ancientAvengePulse).toEqual({ every: 4, tick: 3, flag: ANCIENT_CROWN_FLAG, label: 'Ancient of Death' });
     expect(ancientAvengeCountdown(s)).toBe(1);
@@ -76,24 +76,42 @@ describe('Keshi × DEATH: "Avenge (4): Advance Keshi\'s Crown by 4"', () => {
   });
 });
 
-describe('Keshi × FORTUNE: "Minions of your Tier cost 1 less."', () => {
-  it('a minion of your Shop tier costs 1 Gold less; other tiers and spells do not', () => {
-    const s = picked('fortune', { tier: 3 });
-    expect(heroPowerText(s)).toBe(`${BASE} Minions of your Tier (Tier **3**) cost **1 Gold** less.`);
-    expect(offerBuyPrice(s, { cardId: minionOfTier(3) }).cost).toBe(2);
-    expect(offerBuyPrice(s, { cardId: minionOfTier(2) }).cost).toBe(3);
+describe('Keshi × FORTUNE (ancient pass 2, owner 2026-11-16): "opening a Triple Reward gives 3 extra Gold"', () => {
+  it('playing a Triple Reward opens its Discover AND gains 3 Gold; the text keeps the running total', () => {
+    let s = picked('fortune', { tier: 3, hand: [reward('r1', 3), reward('r2', 3, true)] });
+    expect(heroPowerText(s)).toBe(`${BASE} Opening a **Triple Reward** gives you **3** extra Gold (**0 Gold** so far).`);
     const before = s.embers;
-    const t = buyFromRow(s, minionOfTier(3));
-    expect(t.embers).toBe(before - 2);
+    s = reduce(s, { type: 'play', uid: 'r1' });
+    expect(s.discover?.length).toBeGreaterThan(0);
+    expect(s.embers).toBe(before + 3);
+    s = reduce(s, { type: 'discover', index: 0 });
+    s = reduce(s, { type: 'play', uid: 'r2' });
+    expect(s.embers, "a Crown's reward counts too").toBe(before + 6);
+    expect(heroPowerText(s)).toContain('(**6 Gold** so far)');
+  });
+  it('getting a Triple Reward pays nothing (only opening it does), and the old Tier discount is gone', () => {
+    const s = picked('fortune', { tier: 3 });
+    expect(offerBuyPrice(s, { cardId: minionOfTier(3) }).cost).toBe(3);
+  });
+  it('without Fortune opening pays nothing', () => {
+    let s = picked('war', { tier: 3, hand: [reward('r1', 3)] });
+    const before = s.embers;
+    s = reduce(s, { type: 'play', uid: 'r1' });
+    expect(s.embers).toBe(before);
   });
 });
 
-describe('Keshi × WAR: "Minions discovered from Triple Rewards gain a random effect."', () => {
-  it('the pick of a Triple Reward gains one keyword from the pool', () => {
-    let s = picked('war', { tier: 3, hand: [reward('r', 3)] });
+describe('Keshi × WAR (owner 2026-11-16): "minions discovered from Keshi’s Crown’s rewards have a random keyword", shown in the Discover', () => {
+  it('prints the owner’s sentence', () => {
+    const s = picked('war');
+    expect(heroPowerText(s)).toContain('Minions discovered from Keshi’s Crown’s rewards have a random keyword');
+    expect(ancientOfferText('keshi', 'war')).toMatch(/^Minions discovered from Keshi’s Crown’s rewards have a random keyword/);
+  });
+  it('the pick of a CROWN Triple Reward gains one keyword from the pool', () => {
+    let s = picked('war', { tier: 3, hand: [reward('r', 3, true)] });
     s = reduce(s, { type: 'play', uid: 'r' });
     expect(s.discover?.length).toBeGreaterThan(0);
-    expect(s.ancients!.discoverTag).toBe('triple');
+    expect(s.ancients!.discoverTag).toBe('crown');
     const id = s.discover![0]!;
     s = reduce(s, { type: 'discover', index: 0 });
     const got = s.hand.find((c) => c.cardId === id)!;
@@ -101,6 +119,40 @@ describe('Keshi × WAR: "Minions discovered from Triple Rewards gain a random ef
     expect(added.length).toBe(1);
     expect(KEYS).toContain(added[0]);
     expect(s.ancients!.discoverTag).toBeUndefined();
+  });
+  it('a plain Triple Reward (a triple’s, not the Crown’s) gains nothing', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let s = picked('war', { tier: 3, hand: [reward('r', 3)] });
+      s = reduce({ ...s, rngCursor: seed * 7919 }, { type: 'play', uid: 'r' });
+      expect(s.ancients!.discoverTag).toBe('triple');
+      for (let i = 0; i < s.discover!.length; i++) {
+        const id = s.discover![i]!;
+        expect(discoverOfferCard(s, i)!.keywords, 'the offer shows nothing').toEqual(CARD_INDEX[id]!.keywords);
+      }
+      const id = s.discover![0]!;
+      s = reduce(s, { type: 'discover', index: 0 });
+      expect(s.hand.find((c) => c.cardId === id)!.keywords, 'the pick gets nothing').toEqual(CARD_INDEX[id]!.keywords);
+    }
+  });
+  it('the keyword is rolled as the offer opens: every option SHOWS its keyword, and the pick gets exactly that one', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = picked('war', { tier: 3, hand: [reward('r', 3, true)] });
+      s = reduce({ ...s, rngCursor: seed * 7919 }, { type: 'play', uid: 'r' });
+      const n = s.discover!.length;
+      const shown = Array.from({ length: n }, (_, i) => discoverOfferCard(s, i)!);
+      shown.forEach((c, i) => {
+        const added = c.keywords.filter((k) => !CARD_INDEX[s.discover![i]!]!.keywords.includes(k));
+        expect(added.length, `option ${i} shows one keyword`).toBe(1);
+        expect(KEYS).toContain(added[0]);
+      });
+      // Reading the preview twice changes nothing (a preview never rolls).
+      expect(discoverOfferCard(s, 0)!.keywords).toEqual(shown[0]!.keywords);
+      const index = seed % n;
+      const id = s.discover![index]!;
+      const after = reduce(s, { type: 'discover', index });
+      const got = after.hand.find((c) => c.cardId === id && !s.hand.some((h) => h.uid === c.uid))!;
+      expect(got.keywords, 'what you see is what you get').toEqual(shown[index]!.keywords);
+    }
   });
   it('a non-Triple-Reward Discover gains nothing', () => {
     let s = picked('war', { tier: 3, hand: [card('b', 'beyondsummit')] });
@@ -161,7 +213,7 @@ describe('Keshi × BONDS: "Buying a minion of your shop tier counts twice."', ()
     expect(s.keshiTierPoints).toBe(6);
     s = buyFromRow(s, minionOfTier(2));
     expect(s.keshiTierPoints).toBe(8);
-    expect(heroPowerText(s)).toBe(`${BASE} Buying a minion of your Tier (Tier **3**) counts **twice**.`);
+    expect(heroPowerText(s)).toBe(`${BASE} Buying a minion of your Shop tier (Tier **3**) counts **twice**.`);
   });
 });
 

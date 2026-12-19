@@ -62,7 +62,7 @@ export function LbTeam({ board, empty = 'No board recorded' }: { board: BoardSna
       {Array.from({ length: LB_BOARD_SLOTS }, (_, i) => {
         const m = minions[i];
         return m
-          ? <div className="lb-tile" key={i}><div className="lb-tile-scale"><Card card={storedCardView(m)} suppressPop /></div></div>
+          ? <div className="lb-tile" key={i}><div className="lb-tile-scale"><Card card={storedCardView(m)} suppressPop onBoard /></div></div>
           : <div className="lb-tile empty" key={i} aria-hidden="true" />;
       })}
     </div>

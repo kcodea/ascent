@@ -114,8 +114,10 @@ export function useRankSource(): RankSource | null {
 
 /** Why the end screen says "Unrated" (shown as "Unrated · <reason>"). Practice is always unrated; a ranked lobby
  *  whose opponents were all generated is unrated too (owner 2026-09-28: "offline = unrated"). */
-export function unratedReasonOf(mode: string | undefined, noOpponents: boolean): string | undefined {
+export function unratedReasonOf(mode: string | undefined, noOpponents: boolean, unranked = false): string | undefined {
   if (mode === 'practice') return 'Practice';
+  // UNRANKED (R-UNRANKED-01): unrated by choice, whoever sat at the table.
+  if (unranked) return 'Unranked';
   if (noOpponents) return 'No opponents reached';
   return undefined;
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACHIEVEMENTS, ACHIEVEMENTS_150, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_HEROES, ACHIEVEMENT_INDEX, COLLECTION_METRIC, META_METRIC, RUN_METRICS, RUN_METRIC_KEYS, SERVER_METRICS,
-  achievementCatalogHash, achievementCatalogPayload, achievementGatePasses, achievementXpOf, divisionName, evaluateAchievements, sanitizeRunMetrics,
+  ACHIEVEMENTS, ACHIEVEMENTS_150, ACHIEVEMENTS_TRIBES_MECHANICS, ASCENDANT_DIVISION, DIVISIONS_PER_MEDAL, TRIBE_GROUPS, ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_HEROES, ACHIEVEMENT_INDEX, COLLECTION_METRIC, META_METRIC, RUN_METRICS, RUN_METRIC_KEYS, SERVER_METRICS,
+  SECRET_ACHIEVEMENTS, achievementCatalogHash, achievementCatalogPayload, achievementGatePasses, achievementXpOf, divisionName, evaluateAchievements, sanitizeRunMetrics,
   type AchievementDef, type AchievementSettlement,
 } from './achievements';
 import { factsAsV1, sanitizeProgressionFacts, type ProgressionRunFactsV2 } from './rules';
-import { COSMETICS, PLUSHIE_PLATE_ID, cosmeticOf, heroMasterTitleId, heroTitleId } from './cosmetics';
+import { COSMETICS, PLUSHIE_PLATE_ID, SECRET_TITLE_NAMES, cosmeticOf, heroMasterTitleId, heroTitleId, secretTitleId } from './cosmetics';
 
 /**
  * ACHIEVEMENTS batch 1 (owner 2026-09-28: "let's just get the normal xp related achievements in for now though").
@@ -17,15 +17,15 @@ const count = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category ===
 const xpOf = (cat: string): number => ACHIEVEMENTS.filter((a) => a.category === cat).reduce((s, a) => s + a.rewards.xp, 0);
 
 describe('the batch 1 registry', () => {
-  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP)', () => {
-    expect(ACHIEVEMENTS).toHaveLength(483);
+  it('ships 483 achievements: counts and XP per category (the Plushie Collector 2026-10-27: +1, 0 XP; hero titles 2026-09-29 added 33 Titled tiers, 4,950 XP; Runesmith + Guardian back 2026-10-01: +10; the 2026-10-03 150: +61,375 XP; the owner-approved long-term re-tune: +7,000 XP; Pete, Foreman Flint, Emissary, Underdweller, Membrance + Gorun back 2026-10-15: +36, +5,700 XP; the secret titles 2026-11-20: +48 hidden, +20,550 XP; the tribe batch: +40; the v2 pass: +3 Spell feats and new bars, 91 hidden, 45,950 XP in all; Regicide re-aimed at 41+ damage in one fight (350 -> 500 XP) 2026-11-20: 46,100; tribes and mechanics 2026-11-20: +100 visible, +33,000 XP; the MMR ladder 2026-11-28: the Reach family on 23 divisions, +6, XP per medal unchanged; Rossler 2026-12-03: +6, +950 XP; Cindara back 2026-12-05: +6, +950 XP)', () => {
+    expect(ACHIEVEMENTS).toHaveLength(692);
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, count(c)]))).toEqual({
-      career: 17, ranked: 28, heroes: 258, economy: 15, mechanics: 7, runes: 5, set2: 82, combat: 36, milestones: 34, collection: 1,
+      career: 19, ranked: 34, heroes: 271, economy: 29, mechanics: 29, runes: 9, set2: 82, tribes: 50, combat: 43, milestones: 34, collection: 1, secret: 91,
     });
     expect(Object.fromEntries(ACHIEVEMENT_CATEGORIES.map((c) => [c, xpOf(c)]))).toEqual({
-      career: 3050, ranked: 4300, heroes: 42850, economy: 1925, mechanics: 1125, runes: 675, set2: 22450, combat: 13175, milestones: 22100, collection: 0,
+      career: 3750, ranked: 4300, heroes: 45000, economy: 5975, mechanics: 9225, runes: 2325, set2: 22450, tribes: 16100, combat: 15325, milestones: 22100, collection: 0, secret: 46100,
     });
-    expect(ACHIEVEMENTS.reduce((s, a) => s + a.rewards.xp, 0)).toBe(111_650);
+    expect(ACHIEVEMENTS.reduce((s, a) => s + a.rewards.xp, 0)).toBe(192_650);
     // owner 2026-10-03 ("yes apply these achievement changes"): the batch 1 long-term tiers on the new curve
     expect(Object.fromEntries(['career.games.100', 'career.top_four.50', 'career.firsts.25', 'career.comebacks.10', 'career.heroes_played.15', 'career.hero_wins.15', 'career.achievements.25', 's2.kobold.rubies_life_500', 'hero.warden.mastery']
       .map((id) => [id, ACHIEVEMENT_INDEX[id]!.rewards.xp]))).toEqual({
@@ -45,6 +45,8 @@ describe('the batch 1 registry', () => {
       expect(a.rewards.xp, a.id).toBeGreaterThan(0);
       expect(Object.keys(a.rewards).sort()).toEqual(['titleId', 'xp']);
       if (a.family === 'hero.titled') expect(a.rewards.titleId, a.id).toBe(heroTitleId(a.heroId!));
+      else if (a.category === 'secret') expect(a.rewards.titleId, a.id).toBe(secretTitleId(a.id.slice('secret.'.length)));
+      else if (a.id === 'career.firsts.100') expect(a.rewards.titleId, a.id).toBe('title_ascenteerianologist'); // owner 2026-11-20
       else if (a.family === 'hero.mastery') expect(a.rewards.titleId, a.id).toBe(heroMasterTitleId(a.heroId!));
       else expect(a.rewards.titleId, a.id).toBeNull();
       if (a.rewards.titleId) {
@@ -55,8 +57,9 @@ describe('the batch 1 registry', () => {
     }
   });
 
-  it('nothing hidden ships yet, nothing prestige, nothing from batch 2', () => {
-    expect(ACHIEVEMENTS.filter((a) => a.hidden)).toEqual([]);
+  it('only the secret titles are hidden (owner 2026-11-20); nothing prestige, nothing from batch 2', () => {
+    expect(ACHIEVEMENTS.filter((a) => a.hidden).map((a) => a.id)).toEqual(SECRET_ACHIEVEMENTS.map((a) => a.id));
+    expect(SECRET_ACHIEVEMENTS.every((a) => a.category === 'secret' && a.id.startsWith('secret.'))).toBe(true);
     expect(ACHIEVEMENTS.filter((a) => a.trust === 'P')).toEqual([]);
     expect(ACHIEVEMENTS.filter((a) => a.batch !== 1)).toEqual([]);
   });
@@ -95,8 +98,8 @@ describe('the batch 1 registry', () => {
     expect(ACHIEVEMENTS.filter((a) => a.category !== 'set2').every((a) => a.setId === null)).toBe(true);
   });
 
-  it('hero templates: 42 heroes x 5; Debut and Top 4 count any game, the win tiers are Ranked only (owner default 5)', () => {
-    expect(ACHIEVEMENT_HEROES).toHaveLength(42);
+  it('hero templates: 44 heroes x 5; Debut and Top 4 count any game, the win tiers are Ranked only (owner default 5)', () => {
+    expect(ACHIEVEMENT_HEROES).toHaveLength(44); // + Rossler 2026-12-03, + Cindara 2026-12-05
     for (const h of ACHIEVEMENT_HEROES) {
       const [debut, top, win, titled, mastery] = ['debut', 'top_four', 'victory', 'titled', 'mastery'].map((t) => ACHIEVEMENT_INDEX[`hero.${h.id}.${t}`]!);
       expect([debut!.mode, top!.mode, win!.mode, titled!.mode, mastery!.mode]).toEqual(['any', 'any', 'ranked', 'ranked', 'ranked']);
@@ -113,13 +116,41 @@ describe('the batch 1 registry', () => {
 
   it('rank achievements use the ascending UI numerals (owner default 3) and read the Career best (owner default 2)', () => {
     const reach = ACHIEVEMENTS.filter((a) => a.family === 'ranked.reach');
-    expect(reach).toHaveLength(17);
-    expect(reach.map((a) => a.name).slice(0, 4)).toEqual(['Bronze 2', 'Bronze 3', 'Silver 1', 'Silver 2']);
-    expect(reach.at(-1)!.name).toBe('Ascendant 3');
+    // The MMR ladder (owner 2026-11-28, "Reword + rebuild"): 6 medals x 4 divisions, one per division index 1..23.
+    expect(reach).toHaveLength(23);
+    expect(reach.map((a) => a.name).slice(0, 5)).toEqual(['Bronze 2', 'Bronze 3', 'Bronze 4', 'Silver 1', 'Silver 2']);
+    expect(reach.at(-1)!.name).toBe('Ascendant 4');
     expect(reach.every((a) => a.metric === 'highestDivision' && a.mode === 'account')).toBe(true);
-    expect(reach.map((a) => a.target)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+    expect(reach.map((a) => a.target)).toEqual(Array.from({ length: 23 }, (_, i) => i + 1));
     expect(divisionName(0)).toBe('Bronze 1');
-    expect(ACHIEVEMENT_INDEX['ranked.reach_ascendant_1']!.target).toBe(15);
+    expect(divisionName(9)).toBe('Gold 2');
+    expect(DIVISIONS_PER_MEDAL).toBe(4);
+    expect(ACHIEVEMENT_INDEX['ranked.reach_ascendant_1']!.target).toBe(ASCENDANT_DIVISION);
+    expect(ASCENDANT_DIVISION).toBe(20);
+    // every OLD id (_1.._3, the 3-per-medal family) is still in the family, so a completion already earned keeps its def
+    for (const medal of ['silver', 'gold', 'platinum', 'diamond', 'ascendant']) for (const k of [1, 2, 3]) expect(ACHIEVEMENT_INDEX[`ranked.reach_${medal}_${k}`], `${medal}_${k}`).toBeDefined();
+    // XP per medal is the old table's (Bronze 100 ... Ascendant 1050), the entry division the biggest step inside a medal
+    // below the apex, and Ascendant 4 the top prize
+    const perMedal = [0, 1, 2, 3, 4, 5].map((m) => reach.filter((a) => Math.floor(a.target / DIVISIONS_PER_MEDAL) === m).reduce((n, a) => n + a.rewards.xp, 0));
+    expect(perMedal).toEqual([100, 175, 250, 350, 450, 1050]);
+    for (const m of [1, 2, 3, 4]) {
+      const xs = reach.filter((a) => Math.floor(a.target / DIVISIONS_PER_MEDAL) === m).map((a) => a.rewards.xp);
+      expect(xs[0], `medal ${m}`).toBe(Math.max(...xs));
+    }
+    expect(reach.at(-1)!.rewards.xp).toBe(Math.max(...reach.map((a) => a.rewards.xp)));
+  });
+
+  it('the MMR ladder: rank-ups replace promotion games; the demotion escapes are retired, kept for the players who earned them', () => {
+    const ups = ACHIEVEMENTS.filter((a) => a.family === 'ranked.promotions');
+    expect(ups.map((a) => [a.id, a.target])).toEqual([['ranked.promotion_win', 1], ['ranked.promotions_5', 5], ['ranked.promotions_10', 10], ['ranked.promotions_25', 25]]);
+    expect(ups.every((a) => a.metric === 'promoted' && !a.retired && /^Rank up /.test(a.requirement))).toBe(true);
+    expect(ACHIEVEMENT_INDEX['ranked.promotion_win']!.name).toBe('Rank Up');
+    const retired = ACHIEVEMENTS.filter((a) => a.retired).map((a) => a.id).sort();
+    expect(retired).toEqual(['ranked.demotion_escape', 'ranked.demotion_escapes_10']);
+    // a retired def never completes, whatever the metric says
+    const r = evaluateAchievements(ACHIEVEMENTS, { mode: 'ranked', eligibleRun: true, setId: 'set2', heroId: 'warden', placement: 1, metrics: { game: 1, demotionEscape: 10 } }, {});
+    expect(r.completed.filter((id) => retired.includes(id))).toEqual([]);
+    expect(Object.keys(r.progress).filter((id) => retired.includes(id))).toEqual([]);
   });
 
   it('the tutorial keeps only the graduation achievement (owner 2026-09-28: cut the step achievements)', () => {
@@ -135,14 +166,14 @@ describe('the batch 1 registry', () => {
 
 describe('the 2026-10-03 150 (owner: "add 150 more achievements"; themes Tribes & cards, Heroes deeper, Combat feats, Long-term grind)', () => {
   const theme = (a: AchievementDef): string => (a.category === 'set2' ? 'tribes' : a.category === 'heroes' ? 'heroes' : a.category);
-  // 156 since 2026-10-15: each re-enabled hero (Pete, Foreman Flint, Emissary, Underdweller, Membrance, Gorun) adds its Devoted tier (+6, +1,200 XP)
-  it('150 new (156 with the 2026-10-15 heroes), by theme: 38 / 48 / 36 / 34, 62,575 XP, XP only, never hidden', () => {
-    expect(ACHIEVEMENTS_150).toHaveLength(156);
+  // 157 since 2026-12-03 (+ Rossler's Devoted tier). 156 since 2026-10-15: each re-enabled hero (Pete, Foreman Flint, Emissary, Underdweller, Membrance, Gorun) adds its Devoted tier (+6, +1,200 XP)
+  it('150 new (158 with the 2026-10-15 heroes, Rossler and Cindara), by theme: 38 / 50 / 36 / 34, 62,975 XP, XP only (Warlord gained the 100 wins title 2026-11-20), never hidden', () => {
+    expect(ACHIEVEMENTS_150).toHaveLength(158); // + Cindara's Devoted tier 2026-12-05
     const by = ACHIEVEMENTS_150.reduce<Record<string, number>>((m, a) => ({ ...m, [theme(a)]: (m[theme(a)] ?? 0) + 1 }), {});
-    expect(by).toEqual({ tribes: 38, heroes: 48, combat: 36, milestones: 34 });
-    expect(ACHIEVEMENTS_150.reduce((s, a) => s + a.rewards.xp, 0)).toBe(62_575);
+    expect(by).toEqual({ tribes: 38, heroes: 50, combat: 36, milestones: 34 });
+    expect(ACHIEVEMENTS_150.reduce((s, a) => s + a.rewards.xp, 0)).toBe(62_975);
     for (const a of ACHIEVEMENTS_150) {
-      expect(a.rewards.titleId, a.id).toBeNull();
+      expect(a.rewards.titleId, a.id).toBe(a.id === 'career.firsts.100' ? 'title_ascenteerianologist' : null); // owner 2026-11-20: the 100 wins title
       expect(a.hidden, a.id).toBe(false);
       expect(ACHIEVEMENTS, a.id).toContain(a);
     }
@@ -150,7 +181,7 @@ describe('the 2026-10-03 150 (owner: "add 150 more achievements"; themes Tribes 
 
   it('XP scales steeply with difficulty (owner: "some of the larger longer term ones should easily be 500+ xp")', () => {
     const band = (lo: number, hi: number): number => ACHIEVEMENTS_150.filter((a) => a.rewards.xp >= lo && a.rewards.xp <= hi).length;
-    expect([band(25, 100), band(101, 300), band(301, 499), band(500, 749), band(750, 1500)]).toEqual([10, 83, 13, 24, 26]); // 77 before the six Devoted tiers of 2026-10-15
+    expect([band(25, 100), band(101, 300), band(301, 499), band(500, 749), band(750, 1500)]).toEqual([10, 85, 13, 24, 26]); // 85 with Cindara (2026-12-05), 84 with Rossler's Devoted tier (2026-12-03); 77 before the six Devoted tiers of 2026-10-15
     expect(Math.max(...ACHIEVEMENTS_150.map((a) => a.rewards.xp))).toBe(1500);
     // the biggest milestones sit clearly above 500
     for (const id of ['career.games.1000', 'ranked.games.1000', 'career.firsts.250', 'career.top_four.500', 'combat.kills_life_5000']) {
@@ -163,6 +194,11 @@ describe('the 2026-10-03 150 (owner: "add 150 more achievements"; themes Tribes 
     expect(new Set(ACHIEVEMENTS.map((a) => lower(a.name))).size).toBe(ACHIEVEMENTS.length);
     const cosmetics = new Set(COSMETICS.map((c) => lower(c.name)));
     expect(ACHIEVEMENTS_150.filter((a) => cosmetics.has(lower(a.name))).map((a) => a.name)).toEqual([]);
+    // a secret title shares its name with ONLY the hidden achievement that grants it
+    const secretNames = new Set(SECRET_TITLE_NAMES.map(([, n]) => lower(n)));
+    expect(secretNames.size).toBe(SECRET_TITLE_NAMES.length);
+    expect(ACHIEVEMENTS.filter((a) => a.category !== 'secret' && secretNames.has(lower(a.name))).map((a) => a.name)).toEqual([]);
+    expect(COSMETICS.filter((c) => !c.id.startsWith('title_secret_') && secretNames.has(lower(c.name))).map((c) => c.id)).toEqual([]);
   });
 
   it('a lifetime tier of a batch 1 family keeps that family and its metric (so the family reads as one ladder)', () => {
@@ -210,7 +246,7 @@ describe('the evaluator (the TS mirror of settle_progression)', () => {
   });
   const d = (over: Partial<AchievementDef>): AchievementDef => ({
     id: 'x.test', version: 1, name: 'T', requirement: 'T.', category: 'career', group: null, family: null, mode: 'any', setId: null, heroId: null,
-    placementMax: null, metric: 'game', agg: 'max', target: 1, rewards: { xp: 10, titleId: null }, hidden: false, trust: 'O', batch: 1, showProgress: false, ...over,
+    placementMax: null, metric: 'game', agg: 'max', target: 1, rewards: { xp: 10, titleId: null }, hidden: false, trust: 'O', batch: 1, showProgress: false, retired: false, ...over,
   });
 
   it('gates: mode, set, hero, placement', () => {
@@ -267,12 +303,13 @@ describe('the evaluator (the TS mirror of settle_progression)', () => {
   });
 
   it('the whole catalog: a first Ranked win as Warden at Silver 1 completes exactly the expected set', () => {
-    const r = evaluateAchievements(ACHIEVEMENTS, ranked({ metrics: { game: 1, highestDivision: 3, heroesPlayed: 1, heroesWon: 1, goldSpentTurnMax: 21 } }), {});
+    const r = evaluateAchievements(ACHIEVEMENTS, ranked({ metrics: { game: 1, highestDivision: 4, heroesPlayed: 1, heroesWon: 1, goldSpentTurnMax: 21 } }), {});
     expect(r.completed.sort()).toEqual([
       'career.games.1', 'economy.spend_turn_20', 'ranked.first_game', 'ranked.first_top_four', 'ranked.first_win',
-      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_silver_1', 'hero.warden.victory',
+      'ranked.reach_bronze_2', 'ranked.reach_bronze_3', 'ranked.reach_bronze_4', 'ranked.reach_silver_1', 'hero.warden.victory',
+      'career.achievements.10', // the meta family, evaluated last: Silver 1 is now the 4th Reach step, so this is the 10th completion
     ].sort());
-    expect(r.xp).toBe(25 + 50 + 25 + 50 + 100 + 50 + 50 + 75 + 100);
+    expect(r.xp).toBe(25 + 50 + 25 + 50 + 100 + 25 + 25 + 50 + 75 + 100 + 50);
     expect(r.progress['hero.warden.debut']).toBe(1);
     expect(r.progress['hero.warden.mastery']).toBe(1);
   });
@@ -283,10 +320,128 @@ describe('the catalog payload', () => {
     const p = achievementCatalogPayload();
     expect(p.items).toHaveLength(ACHIEVEMENTS.length);
     expect(p.items.map((i) => i.achievementId)).toEqual([...p.items.map((i) => i.achievementId)].sort());
-    expect(p.items.every((i) => i.active)).toBe(true);
+    // every def is live except the retired ones (the MMR ladder's demotion escapes, 2026-11-28)
+    expect(p.items.filter((i) => !i.active).map((i) => i.achievementId)).toEqual(ACHIEVEMENTS.filter((a) => a.retired).map((a) => a.id).sort());
     expect(achievementCatalogHash(p)).toBe(achievementCatalogHash(achievementCatalogPayload()));
     const changed = achievementCatalogPayload(ACHIEVEMENTS.map((a) => (a.id === 'career.games.1' ? { ...a, rewards: { xp: 26, titleId: null } } : a)));
     expect(achievementCatalogHash(changed)).not.toBe(achievementCatalogHash(p));
     expect(achievementCatalogHash(p)).toMatch(/^a1-[0-9a-f]{16}$/);
+  });
+});
+
+describe('the secret titles (owner 2026-11-20: "50 new SECRET titles ... tied to hidden achievements")', () => {
+  const base: AchievementSettlement = { mode: 'ranked', eligibleRun: true, setId: 'set2', heroId: 'warden', placement: 3, metrics: {} };
+  const one = (id: string): AchievementDef[] => [ACHIEVEMENT_INDEX[id]!];
+
+  it('91 built (48, Avenger and Indecisive left out, plus 5 per tribe theme, plus the v2 Spell trio), each hidden, paying 250 to 800 XP and its own Secret title granted by it', () => {
+    expect(SECRET_ACHIEVEMENTS).toHaveLength(91);
+    expect(SECRET_TITLE_NAMES).toHaveLength(91);
+    for (const a of SECRET_ACHIEVEMENTS) {
+      expect(a.hidden, a.id).toBe(true);
+      expect(a.rewards.xp, a.id).toBeGreaterThanOrEqual(250);
+      expect(a.rewards.xp, a.id).toBeLessThanOrEqual(800);
+      const t = cosmeticOf(a.rewards.titleId)!;
+      expect(t, a.id).toMatchObject({ category: 'title', rarity: 'secret', acquisition: { type: 'achievement', id: a.id }, active: true, name: a.name });
+      expect(RUN_METRIC_KEYS, a.id).toContain(a.metric);
+      expect(a.requirement, a.id).not.toMatch(/[—–]|--|\boath\b|\bclimb/i);
+    }
+  });
+
+  it('the evaluator: a one-game feat completes at its target and pays its XP; below it nothing moves for a flag', () => {
+    expect(evaluateAchievements(one('secret.window_shopper'), { ...base, metrics: { refreshesTurnMax: 39 } }, {})).toEqual({ progress: { 'secret.window_shopper': 39 }, completed: [], xp: 0 });
+    expect(evaluateAchievements(one('secret.window_shopper'), { ...base, metrics: { refreshesTurnMax: 40 } }, {})).toEqual({ progress: { 'secret.window_shopper': 40 }, completed: ['secret.window_shopper'], xp: 400 });
+    // every def is 'max': the best game counts, games never add up
+    expect(evaluateAchievements(one('secret.king_brills_jester'), { ...base, metrics: { dwarfPlays: 50 } }, { 'secret.king_brills_jester': { progress: 50, completed: false } }).completed).toEqual([]);
+    // the v2 Spell trio: Yazzus Himself reads the LOWER half of Front to Back
+    expect(evaluateAchievements(one('secret.yazzus_himself'), { ...base, metrics: { frontToBackMin: 500 } }, {})).toMatchObject({ completed: ['secret.yazzus_himself'], xp: 800 });
+    expect(evaluateAchievements(one('secret.hocus_pocus'), { ...base, metrics: { spellBuffs: 299 } }, {}).completed).toEqual([]);
+    expect(SECRET_ACHIEVEMENTS.every((a) => a.agg === 'max')).toBe(true);
+  });
+
+  it('the gates: a "win the game" feat needs 1st in Ranked; a Top 4 feat counts a standard Practice too; a run-only feat counts any eligible game', () => {
+    const win = one('secret.no_rerolls');
+    expect(evaluateAchievements(win, { ...base, metrics: { noRefreshGame: 1 } }, {}).completed).toEqual([]);
+    expect(evaluateAchievements(win, { ...base, placement: 1, metrics: { noRefreshGame: 1 } }, {}).completed).toEqual(['secret.no_rerolls']);
+    expect(evaluateAchievements(win, { ...base, mode: 'practice', placement: 1, metrics: { noRefreshGame: 1 } }, {}).completed).toEqual([]);
+    const roach = one('secret.cockroach');
+    expect(evaluateAchievements(roach, { ...base, mode: 'practice', placement: 4, metrics: { oneHealthRounds: 5 } }, {}).completed).toEqual(['secret.cockroach']);
+    expect(evaluateAchievements(roach, { ...base, placement: 5, metrics: { oneHealthRounds: 9 } }, {}).completed).toEqual([]);
+    expect(evaluateAchievements(one('secret.overkill'), { ...base, mode: 'practice', placement: null, metrics: { hitDamageMax: 1_400 } }, {}).completed).toEqual(['secret.overkill']);
+    expect(evaluateAchievements(one('secret.overkill'), { ...base, eligibleRun: false, metrics: { hitDamageMax: 1_400 } }, {}).completed).toEqual([]);
+  });
+
+  it('each secret feat is stricter than, or different from, the visible achievement on the same metric', () => {
+    for (const a of SECRET_ACHIEVEMENTS) {
+      for (const v of ACHIEVEMENTS.filter((x) => !x.hidden && x.metric === a.metric && x.agg === a.agg)) {
+        const same = v.target === a.target && v.mode === a.mode && v.placementMax === a.placementMax && v.setId === a.setId;
+        expect(same, `${a.id} duplicates ${v.id}`).toBe(false);
+      }
+    }
+  });
+
+  it('the catalog payload carries the hidden flag and the title for the database', () => {
+    const row = achievementCatalogPayload().items.find((i) => i.achievementId === 'secret.starstruck')!;
+    expect(row).toMatchObject({ hidden: true, titleId: 'title_secret_starstruck', metric: 'starformAttackMax', target: 150, xp: 450, category: 'secret', active: true });
+  });
+});
+
+describe('tribes and mechanics (owner 2026-11-20: "come up with another 100 achievements to add as well across tribes and mechanics")', () => {
+  const M = ACHIEVEMENTS_TRIBES_MECHANICS;
+  const base: AchievementSettlement = { mode: 'ranked', eligibleRun: true, setId: 'set2', heroId: 'warden', placement: 3, metrics: {} };
+
+  it('100 visible defs, XP only (100 to 600), 50 per side: the Tribes category holds 6 or 7 per tribe, no Mech', () => {
+    expect(M).toHaveLength(100);
+    expect(M.filter((a) => a.category === 'tribes')).toHaveLength(50);
+    const groups = M.filter((a) => a.category === 'tribes').reduce<Record<string, number>>((m, a) => ({ ...m, [a.group!]: (m[a.group!] ?? 0) + 1 }), {});
+    expect(groups).toEqual({ dwarf: 6, demon: 6, spirit: 6, dragon: 6, beast: 6, undead: 7, kobold: 7, celestial: 6 });
+    expect(Object.keys(groups)).toEqual([...TRIBE_GROUPS]);
+    expect(M.reduce((s, a) => s + a.rewards.xp, 0)).toBe(33_000);
+    for (const a of M) {
+      expect(a.hidden, a.id).toBe(false);
+      expect(a.rewards, a.id).toEqual({ xp: a.rewards.xp, titleId: null });
+      expect(a.rewards.xp, a.id).toBeGreaterThanOrEqual(100);
+      expect(a.rewards.xp, a.id).toBeLessThanOrEqual(600);
+      expect(a.setId, a.id).toBeNull();
+      expect(ACHIEVEMENTS, a.id).toContain(a);
+      expect(a.requirement, a.id).not.toMatch(/\boath\b|\bclimb/i);
+      expect(a.name, a.id).not.toMatch(/\b(bronze|silver|gold|golden|platinum|diamond|ascendant|champion)\b/i);
+    }
+    // a lifetime family shows its bar; a one-game feat does not
+    expect(ACHIEVEMENT_INDEX['tribe.dwarf.plays_1000']!.showProgress).toBe(true);
+    expect(ACHIEVEMENT_INDEX['tribe.dwarf.attack_500']!.showProgress).toBe(false);
+  });
+
+  it('no def in the whole catalog repeats the predicate of another (metric, aggregation, target, mode, placement, set, hero)', () => {
+    const key = (a: AchievementDef): string => [a.metric, a.agg, a.target, a.mode, a.placementMax, a.setId, a.heroId].join('|');
+    const seen = new Map<string, string>();
+    const dupes: string[] = [];
+    for (const a of ACHIEVEMENTS) {
+      const k = key(a);
+      if (seen.has(k) && (M.includes(a) || M.some((x) => x.id === seen.get(k)))) dupes.push(`${a.id} = ${seen.get(k)}`);
+      seen.set(k, a.id);
+    }
+    expect(dupes).toEqual([]);
+  });
+
+  it('names never reuse a cosmetic name (titles included)', () => {
+    const cosmetics = new Set(COSMETICS.map((c) => c.name.toLowerCase()));
+    expect(M.filter((a) => cosmetics.has(a.name.toLowerCase())).map((a) => a.name)).toEqual([]);
+  });
+
+  it('the evaluator: a lifetime def adds up across games, a one-game def keeps the best, the Ranked banner needs 1st', () => {
+    const plays = [ACHIEVEMENT_INDEX['tribe.demon.plays_1000']!];
+    const r1 = evaluateAchievements(plays, { ...base, metrics: { demonPlays: 600 } }, {});
+    expect(r1).toEqual({ progress: { 'tribe.demon.plays_1000': 600 }, completed: [], xp: 0 });
+    expect(evaluateAchievements(plays, { ...base, metrics: { demonPlays: 400 } }, { 'tribe.demon.plays_1000': { progress: 600, completed: false } }))
+      .toEqual({ progress: { 'tribe.demon.plays_1000': 1_000 }, completed: ['tribe.demon.plays_1000'], xp: 300 });
+    const pummel = [ACHIEVEMENT_INDEX['mechanic.pummel_5']!];
+    expect(evaluateAchievements(pummel, { ...base, metrics: { pummelsCombatMax: 4 } }, { 'mechanic.pummel_5': { progress: 4, completed: false } }).completed).toEqual([]);
+    expect(evaluateAchievements(pummel, { ...base, mode: 'practice', metrics: { pummelsCombatMax: 5 } }, {}).completed).toEqual(['mechanic.pummel_5']);
+    const banner = [ACHIEVEMENT_INDEX['tribe.undead.win_banner']!];
+    expect(evaluateAchievements(banner, { ...base, metrics: { finalUndead: 5 } }, {}).completed).toEqual([]);
+    expect(evaluateAchievements(banner, { ...base, placement: 1, metrics: { finalUndead: 5 } }, {}).completed).toEqual(['tribe.undead.win_banner']);
+    // the final-2 ladder is server-known (the settled placement), Ranked only
+    const two = ACHIEVEMENT_INDEX['career.final_two.10']!;
+    expect([two.trust, two.mode, two.placementMax, two.metric]).toEqual(['S', 'ranked', 2, 'game']);
   });
 });

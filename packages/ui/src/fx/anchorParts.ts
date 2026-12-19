@@ -28,8 +28,8 @@ export const FX_ANCHOR_PARTS: readonly FxAnchorPart[] = [
 ];
 
 /** The parts that name a child element of the unit. Everything else derives from the unit's own rect.
- *  `tier` skips the tier-7 `.tierglow` halo (rendered first, so a bare `.tierbadge` would pick it) and lands
- *  on the plaque / stars / text badge — whichever the card renders. */
+ *  `tier` lands on the one `.tierbadge` a card renders: the shield, its text-pill fallback, or a board minion's
+ *  unpainted seat. */
 const PART_SELECTOR: Partial<Record<FxAnchorPart, string>> = {
   'badge.attack': '.badge.atk',
   'badge.health': '.badge.hp',
@@ -38,7 +38,7 @@ const PART_SELECTOR: Partial<Record<FxAnchorPart, string>> = {
   // on HAND cards only), which board minions never render — that mapping resolved every board medallion to
   // the card centre.
   medallion: '.cgem',
-  tier: '.tierbadge:not(.tierglow)',
+  tier: '.tierbadge',
 };
 
 export function isAnchorPart(v: unknown): v is FxAnchorPart {
@@ -119,9 +119,12 @@ function settledCardRect(unit: UnitElementLike, raw: PartRect): PartRect {
  * mid-animation (owner reports 2026-09-18). With no transform (combat, workbench, test stubs) the settled box
  * equals the live rect and the mapping is the identity, so nothing else changes.
  */
-export function readUnitPartPoints(unit: UnitElementLike, parts: readonly FxAnchorPart[]): FxPartPoints {
+export function readUnitPartPoints(unit: UnitElementLike, parts: readonly FxAnchorPart[], live = false): FxPartPoints {
   const raw = unit.getBoundingClientRect();
-  const settled = settledCardRect(unit, raw);
+  // `live`: where the part is drawn RIGHT NOW, transform and all, for a play that rides a moving unit
+  // (`PlayDefOptions.trackUnits`): a rallier leaning back in its wind-up wears its medallion where the card is,
+  // not at the slot it left.
+  const settled = live ? raw : settledCardRect(unit, raw);
   const sx = raw.width > 0 ? settled.width / raw.width : 1;
   const sy = raw.height > 0 ? settled.height / raw.height : 1;
   const toSettled = (r: PartRect): PartRect => ({

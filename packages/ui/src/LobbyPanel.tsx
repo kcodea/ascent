@@ -1,7 +1,12 @@
+import { useShallow } from 'zustand/react/shallow';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { touchUi } from './touchUi';
+import { ReportPlayerLink } from './report/ReportPlayerDialog';
+import { BlockPlayerLink } from './block/BlockPlayerDialog';
+import { seatOwnerId } from './report/reportPlayer';
 import { createPortal } from 'react-dom';
 import {
-  boardIntel, getHero, lastRoundDamage, lobbyRailView, playerOpponent, railSeatIntel, roundLossCap, seatResults, snapshotBoard,
+  boardIntel, getHero, lastRoundDamage, lobbyRailView, playerOpponent, railSeatIntel, roundLossCap, seatResults, seatsAliveOf, snapshotBoard,
   type LobbySeatState, type RunLobby, type RunState, type SeatIntel,
   seatStartingArmor,
   VERSUS_COPY_SEAT_ID,
@@ -19,13 +24,12 @@ import { useDockCfg, useSliceLabel } from './lobbyRailVariant';
 import { useDockedRail } from './useDockedRail';
 import { teamPlatePath, type DockPanel, type Pt } from './lobbyRailDockedLayout';
 import { RuneTipBody, type RuneTipSource } from './runeTipBody';
-import { mdBold } from './Card';
 import { Icon } from './Icon';
 import { ArmorMedal, HealthMedal, MenuMedal } from './menuIcons';
 import { FadeImg } from './FadeImg';
 import { useGame } from './store';
 import { useScreenSwapped, useSwapRef } from './screenSwap';
-import { stageHost, stageViewport, toStage } from './stage';
+import { stageHost, stageViewport, toStage, yToStage, xToStage } from './stage';
 import { useSpectate } from './versus/spectate';
 import { mySeat, useVersus } from './versus/versusStore';
 import { parseRailStatusKey, railStatusKey, versusRailStatuses } from './versus/versusRailStatus';
@@ -35,12 +39,18 @@ import { duosRailTeamOf, duosRailTeams, duosTeamHealthRow, duosTeamPlaces, duosT
 import { isRankedDuosRaw, rankedTeamLabels } from './versus/rankedDuosView';
 import { enterTeammateView } from './versus/teammateView';
 import { LobbyGuides } from './guides/LobbyGuides';
+import { GuidesBook } from './guides/GuidesBook';
 import { canEditGuide, guidesFor, type Guide, type GuidesMode } from './guides/guides';
 import { ownsMine, useGuides } from './guides/guidesStore';
+import { onGuidesKey } from './guides/guidesHotkey';
+import { locationOfSet } from './locationReveal/locations';
+import { useKeyLabel } from './keybinds/keybinds';
 import './lobbyRail.css'; // the Gem / Classic rail looks (switch: `data-lobby-rail`, 🎨 Lobby Rail Look tuner)
 import { railKey } from './pings/pingKeys';
 import { railHeroName } from './railHeroName';
+import { RailScoutShowcase } from './RailScoutShowcase';
 import './lobbyRailDocked.css'; // the Docked rail (owner 2026-10-31): slices set into the board's right side
+import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 // Lobby Rail Tuner 2 (DEV only): applies its saved values before the panel is ever opened. Production never loads it and
 // renders the shipped defaults (the sheet's fallbacks + DOCK_DEFAULTS).
 if (import.meta.env.DEV) void import('./lobbyRailTuner2Config');
@@ -55,39 +65,82 @@ function outlineClip(pts: readonly Pt[]): string {
 
 /** DOCKED: a player name clamped to the rail's line count WITH an ellipsis (owner 2026-10-31: names past 2 lines end in
  *  "…", never a silent cut). CSS `line-clamp` sets the lines; if the browser clamps without drawing the ellipsis (current
- *  Chrome's flow-root clamp), this trims the text to fit and adds it. Measured when the name changes or its box does, never per frame. */
-function ClampedName({ text }: { text: string }): JSX.Element {
+ *  Chrome's flow-root clamp), this trims the text to fit and adds it. Measured when the name changes or its box does, never per frame.
+ *
+ *  NEVER MEASURED INSIDE A COMMIT (the Duos audit of 2026-11-09): the fit used to run in the layout
+ *  effect (write the text, read `clientHeight`, once per seat name), so a commit that rebuilt the rail (the teammate-view
+ *  swap) paid a forced style + layout of the whole new screen inside its own task, name after name. Now the effect only
+ *  WRITES (the last fit of this name when there is one, `nameFits`), and the measuring runs in the ResizeObserver's
+ *  callback: after the frame's own layout, where the reads are free. A name whose text and box are unchanged is not
+ *  measured again at all. */
+export function ClampedName({ text }: { text: string }): JSX.Element {
   // The text is written by the effect alone (React renders no children here), so the measuring writes never fight React.
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     let unfit = false; // the last fit found no box
+    let w = -1; // the width the text on screen was fitted in
     const fit = (): void => {
       el.textContent = text;
+      w = el.clientWidth;
       unfit = el.clientHeight === 0;
       // Not laid out yet (the rail mounted hidden, e.g. under the game-start curtain): leave the whole name and fit it
       // once it has a box (below). Trimming against a zero box cut every name down to a bare "…" (a 1v1 found it).
       // (+2: scrollHeight rounds up and clientHeight down, so two 14.55px lines read 30 over 29; a cut line is ~15px.)
-      if (el.clientHeight === 0 || el.scrollHeight <= el.clientHeight + 2) return;
-      let lo = 0, hi = text.length;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        el.textContent = `${text.slice(0, mid).trimEnd()}…`;
-        if (el.scrollHeight <= el.clientHeight + 2) lo = mid; else hi = mid - 1;
+      if (unfit) return;
+      if (el.scrollHeight > el.clientHeight + 2) {
+        let lo = 0, hi = text.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          el.textContent = `${text.slice(0, mid).trimEnd()}…`;
+          if (el.scrollHeight <= el.clientHeight + 2) lo = mid; else hi = mid - 1;
+        }
+        el.textContent = `${text.slice(0, lo).trimEnd()}…`;
       }
-      el.textContent = `${text.slice(0, lo).trimEnd()}…`;
+      rememberNameFit(text, { w, h: el.clientHeight, out: el.textContent ?? text });
     };
-    fit();
-    // Re-fit only when the name gets its first box or its WIDTH changes (the slice resized): a layout event, never a
-    // frame. Its height follows its own line count, so a height change alone is not a trigger (no fit -> resize loop).
-    if (typeof ResizeObserver === 'undefined') return;
-    let w = el.clientWidth;
-    const ro = new ResizeObserver(() => { if (unfit || el.clientWidth !== w) { w = el.clientWidth; fit(); } });
+    // No ResizeObserver (tests, very old engines): the fit runs here, as it always did.
+    if (typeof ResizeObserver === 'undefined') { fit(); return; }
+    // A write only: the name as it was last fitted (the usual case on a rebuilt rail: same name, same slice), else whole.
+    const known = nameFits.get(text);
+    el.textContent = known ? known.out : text;
+    let first = true;
+    // Fit when the name gets its first box or its WIDTH changes (the slice resized): a layout event, never a frame. Its
+    // height follows its own line count, so a height change alone is not a trigger (no fit -> resize loop). The first
+    // callback comes with the frame that draws the name, before its paint: a name is never shown unfitted.
+    const ro = new ResizeObserver(() => {
+      const cw = el.clientWidth;
+      if (first) {
+        first = false;
+        if (known && cw === known.w && el.clientHeight === known.h) { w = cw; return; } // same text, same box: nothing to measure
+        fit();
+        return;
+      }
+      if (unfit || cw !== w) fit();
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [text]);
   return <span ref={ref} className="lrv-name-t" aria-label={text} />;
+}
+/** The last fit of each name on the rail: the box it was fitted in (px) and the text that fitted. Bounded: a table has
+ *  eight names, and the oldest entries go first. */
+const nameFits = new Map<string, { w: number; h: number; out: string }>();
+const NAME_FITS_MAX = 64;
+function rememberNameFit(text: string, fit: { w: number; h: number; out: string }): void {
+  nameFits.delete(text);
+  nameFits.set(text, fit);
+  if (nameFits.size > NAME_FITS_MAX) nameFits.delete(nameFits.keys().next().value as string);
+}
+
+/**
+ * Which slice wears "You" (the chip and the teal edge; R-DUOS-VIEW-YOU-01). Normally the run's own seat. While I watch my
+ * Duos teammate the rail is drawn from THEIR run, where their seat is the run's own and mine is the teammate seat
+ * (`mateSeat`): "You" stays on mine.
+ */
+export function railWearsYou(rowYou: boolean, seatId: string, viewingMate: boolean, mateSeat: string | null): boolean {
+  return viewingMate && mateSeat ? seatId === mateSeat : rowYou;
 }
 
 /** DOCKED: a slice's outline with its cut edge moved IN by `d` px (the left contour's cut points; the straight edges stay),
@@ -96,13 +149,16 @@ function insetOutline(pts: readonly Pt[], d: number, w: number): Pt[] {
   return pts.map(([x, y]) => [x > 0.5 && x < w * 0.8 ? x + d : x, y] as Pt);
 }
 
-/** DOCKED: the gold edge drawn along a slice's outline (or, `ring`, the next foe's breathing red ring). */
+/** DOCKED: the gold edge drawn along a slice's outline (or, `ring`, the next foe's breathing red ring). The ring's svg
+ *  (its glow is two drop-shadows) stands still inside `.lrv-foering-breath`, the plain box that breathes: an animation
+ *  on the filtered svg itself restyled the page every frame (lobbyRailDocked.css). */
 function SliceEdge({ p, ring }: { p: DockPanel; ring?: boolean }): JSX.Element {
-  return (
+  const edge = (
     <svg className={`lrv-edge${ring ? ' lrv-foering' : ''}`} aria-hidden="true" width={p.w} height={p.h} viewBox={`0 0 ${p.w.toFixed(1)} ${p.h.toFixed(1)}`}>
       <polygon points={p.outline.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} />
     </svg>
   );
+  return ring ? <span className="lrv-foering-breath" aria-hidden="true">{edge}</span> : edge;
 }
 
 /** The max-damage readout on the rail's top edge: "Max dmg 5", or "No cap" once the round is uncapped. It is this
@@ -117,21 +173,6 @@ export function maxDamageLabel(cap: number): string {
  *  now (R-RAIL-DOCKED-ALLMODES-01), and the clients' parity checks still classify a match by it. */
 export function versusDuelLayout(versus: boolean, seats: number, groupMatch: boolean): boolean {
   return versus && seats <= 2 && !groupMatch;
-}
-
-/**
- * Where the Guides panel's foot goes (stage px from the bottom): just above the Duos teammate portrait when one is on
- * screen (its top + 10), else null (the CSS default: just above the Guides button). One layout read, on the press that
- * opens the panel.
- */
-export function guidesFloor(): number | null {
-  if (typeof document === 'undefined') return null;
-  const mate = document.querySelector<HTMLElement>('.duosdock:not(.self)');
-  const r = mate?.getBoundingClientRect();
-  if (!r || !(r.width > 0)) return null;
-  const host = stageHost().getBoundingClientRect();
-  const bottom = host.height > 0 ? host.top + host.height : window.innerHeight;
-  return toStage(bottom - r.top) + 10;
 }
 
 /** The hover tip on the max-damage readout, with the live number (owner ask 2026-10-02). */
@@ -161,8 +202,8 @@ let railViewMemo: { run: string; view: RailView } = { run: '', view: 'opponents'
  *  localStorage (a per-viewer convenience: it falls back to the default whenever storage is unavailable). Default
  *  SIMPLE, because the wide rail covers End Turn and part of Refresh. */
 const GUIDES_MODE_KEY = 'ascent.guidesMode';
-/** How long the bottom-right Guides panel takes to sink back into its button (guidesdockout, lobbyGuides.css). */
-const GUIDES_CLOSE_MS = 160;
+/** How long the Guides overlay takes to fade away (guidesdockout, lobbyGuides.css: the quick Compendium's 190 ms fade). */
+const GUIDES_CLOSE_MS = 190;
 function readGuidesMode(): GuidesMode {
   try { return localStorage.getItem(GUIDES_MODE_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; }
 }
@@ -187,7 +228,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // SKINS: your seat wears your run's recorded skin; every other seat its owner's (default art when "Show
   // opponent skins" is off).
   const runSkins = useRunSkins();
-  const showOppSkins = useGame((st) => st.showOpponentSkins);
+  const showOppSkins = useShowOpponentCosmetics();
   // THE DOCKED RAIL (owner 2026-10-31): its dials (Lobby Rail Tuner 2 in DEV; DOCK_DEFAULTS in production).
   const dockCfg = useDockCfg();
   // What each docked slice's label says (Tuner 2 "Slice label"; production: the player's name).
@@ -228,7 +269,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // at the seats. The Versus 1v1 keeps its own drawer (the rail's Guides face, opened from the opponent block's plate).
   const runKey = useGame((st) => `${st.run.runId ?? ''}:${st.run.seed}`);
   const setId = useGame((st) => st.run.setId);
-  const runTribes = useGame((st) => st.run.tribes);
+  // Shallow: the run is cloned on every dispatch, so the raw array is a new object after every click (R-PERF-LOBBY-STABLE-01).
+  const runTribes = useGame(useShallow((st) => st.run.tribes));
   const guidesOn = useGame((st) => st.run.mode !== 'tutorial');
   // EVERY MODE ON THE RAIL (owner 2026-10-31: "I think we should move all modes to this rail type. 1v1, even 3 and 4 player
   // group games"; R-RAIL-DOCKED-ALLMODES-01): a Versus 1v1 is the rail like every other mode (you and the opponent as two
@@ -283,9 +325,6 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // The corner panel sinks back into its button before it unmounts (`gdClosing` holds it on screen for that).
   const [gdClosing, setGdClosing] = useState(false);
   const gdTimer = useRef(0);
-  // DUOS: the panel's foot sits above the teammate portrait (owner 2026-10-31: the panel must not cover it), read ONCE as
-  // it opens (a layout read on a press, never per frame). Null = just above the Guides button (the CSS default).
-  const [gdFloor, setGdFloor] = useState<number | null>(null);
   useEffect(() => () => window.clearTimeout(gdTimer.current), []);
   useLayoutEffect(() => {
     if (!showGuides) return;
@@ -304,9 +343,15 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
       setView('opponents');
     } else {
       setGdClosing(false);
-      setGdFloor(guidesFloor());
       setView('guides');
     }
+  };
+  /** Fade the overlay away (then it unmounts). */
+  const closeGuides = (): void => {
+    window.clearTimeout(gdTimer.current);
+    setGdClosing(true);
+    gdTimer.current = window.setTimeout(() => setGdClosing(false), GUIDES_CLOSE_MS);
+    setView('opponents');
   };
   // Escape closes the corner panel (capture: the Esc menu does not open under it).
   const closeOnEsc = showGuides && !versusDuelView;
@@ -316,37 +361,36 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      window.clearTimeout(gdTimer.current);
-      setGdClosing(true);
-      gdTimer.current = window.setTimeout(() => setGdClosing(false), GUIDES_CLOSE_MS);
-      setView('opponents');
+      closeGuides();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
+    // closeGuides only sets state and clears a ref's timer: re-binding per render would buy nothing.
   }, [closeOnEsc]);
+  // G (R-GUIDES-KEY-01, guidesHotkey.ts): the Guides square's own toggle, while the square is on screen.
+  const toggleRef = useRef(toggleView);
+  toggleRef.current = toggleView;
+  useEffect(() => {
+    if (!guidesOn || staged) return undefined;
+    const onKey = (e: KeyboardEvent): void => onGuidesKey(e, () => toggleRef.current());
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [guidesOn, staged]);
+  const guidesKey = useKeyLabel('guides');
+  // The game's place, painted dark behind the overlay as the quick Compendium paints it.
+  const gdPlace = useMemo(() => locationOfSet(setId ?? 'set1'), [setId]);
+  // One overlay at a time: the Compendium opening (C, its button) puts the guides away.
+  const bookOpen = useGame((st) => st.showBook);
+  useEffect(() => {
+    if (bookOpen && view === 'guides') closeGuides();
+  }, [bookOpen]);
   const setMode = (m: GuidesMode): void => {
     if (m === mode) return;
     if (railGuides) setSwap(m === 'full' ? 'wide' : 'narrow');
     setModeState(m);
     try { localStorage.setItem(GUIDES_MODE_KEY, m); } catch { /* storage unavailable: the choice lasts this session */ }
   };
-  // DETAILED folds back to SIMPLE on a press anywhere outside the rail (owner 2026-10-12: "clicking outside of the
-  // guide area should automatically collapse back to the simple view"). The rail, its view tab and its header are
-  // "inside". Listening only while Detailed is showing, so the Opponents view and Simple cost nothing and a press
-  // elsewhere never rewrites the saved choice behind the player's back. Capture phase + `pointerdown`: it also folds
-  // when a drag starts on the board, and nothing can swallow the press first. The press itself is left alone.
-  useEffect(() => {
-    if (!showGuides || mode !== 'full') return;
-    const onDown = (e: Event): void => {
-      const t = e.target;
-      if (t instanceof Element && t.closest('.lobbyrail, .lobbyrailhead, .vsfoe-guides, .guidesdock, .guidesbtn')) return;
-      if (railGuides) setSwap('narrow');
-      setModeState('simple');
-      try { localStorage.setItem(GUIDES_MODE_KEY, 'simple'); } catch { /* storage unavailable: the choice lasts this session */ }
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [showGuides, mode, railGuides]);
+  // (The Detailed rail's fold-back on a press outside went with the corner panel: the Guides overlay is always in full, R-GUIDES-QUICKLOOK-01.)
   const railMods = `${railGuides ? ` guidesview guides-${mode}` : ''}${swap ? ` swap-${swap}` : ''}`;
   // THE HOVER CARD CAN BE REACHED (owner ask 2026-11-01, R-RAIL-SCOUT-RUNE-TIP-02: "mouseover on runes here is
   // important"): the pointer can cross from a seat into its card and hover the runes. The card is portaled, but it is
@@ -358,6 +402,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // SCOUT_OPEN_DELAY_MS on that seat, or at once on a click. While a hover card is up the rail is WARM: the next seat's
   // card replaces it at once. The card stays up only while the pointer is over the hover ZONE (the rail, the card, and
   // the strip between the card and its seat); the moment it leaves, the card closes and the rail is cold again.
+  // 2026-12-03 (R-RAIL-SCOUT-DELAY-02): the held time is now a short hover intent (SCOUT_OPEN_DELAY_MS, 80 ms, was 1 s),
+  // and a drag that brushes a seat (a mouse button held) arms nothing, so the board still comes first.
   const openTimer = useRef(0);
   const stagedRef = useRef(staged);
   stagedRef.current = staged;
@@ -413,7 +459,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     if (stagedRef.current || !el.isConnected) return;
     zoneRef.current = null;
     const b = el.getBoundingClientRect();
-    setHovered({ id, top: toStage(b.top + b.height / 2), right: toStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
+    setHovered({ id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) }); // screen -> stage (stage.ts): `at` is CSS px
   };
   const openScout = (e: React.MouseEvent<HTMLDivElement>, id: string): void => {
     if (staged) return;
@@ -421,6 +467,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     window.clearTimeout(openTimer.current);
     const el = e.currentTarget;
     if (hovered) { showScout(el, id); return; } // warm: another seat's card is up, so this one opens at once
+    // A drag that brushes the rail (a button held) opens nothing: the board comes first (R-RAIL-SCOUT-DELAY-02).
+    if (e.buttons !== 0) return;
     openTimer.current = window.setTimeout(() => showScout(el, id), SCOUT_OPEN_DELAY_MS);
   };
   const pinScout = (e: React.MouseEvent<HTMLDivElement>, id: string): void => {
@@ -428,7 +476,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
     window.clearTimeout(openTimer.current);
     if (staged) return;
     const b = e.currentTarget.getBoundingClientRect();
-    setPinned((p) => (p?.id === id ? null : { id, top: toStage(b.top + b.height / 2), right: toStage(b.left) })); // toggle; stage px
+    setPinned((p) => (p?.id === id ? null : { id, top: yToStage(b.top + b.height / 2), right: xToStage(b.left) })); // toggle; stage px
   };
   // Escape closes it, like every other dismissible overlay in the app.
   useEffect(() => {
@@ -507,7 +555,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // this panel last saw FOR THIS RUN, so it fires once per real change (into "No cap" too), never on mount, a reload,
   // a new game or a re-render. Held for the combat -> shop curtain like the damage float, so it plays where the
   // player can see it. `capPop` keys the pill: each bump remounts it, which restarts the one-shot CSS animation.
-  const capNow = lobby ? roundLossCap(lobby.rules, lobby.round) : null;
+  const capNow = lobby ? roundLossCap(lobby.rules, lobby.round, seatsAliveOf(lobby)) : null; // lifted at the mode's threshold (R-LOSS-CAP-LIFT-01)
   const seenCap = useRef<{ run: string; cap: number } | null>(null);
   const [capPop, setCapPop] = useState(0);
   useEffect(() => {
@@ -556,6 +604,8 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // EVERY DUOS VIEW (a spectator too, who has no teammate of their own): the table is in teams, so the docked slices are
   // grouped per team. `mateId`: the viewed player's teammate's slice (s1), drawn distinct.
   const duosTeams = useVersus((st) => versus && !!st.match?.group?.duos);
+  // I am watching my Duos teammate: the rail on screen is their run's (teammateView.tsx).
+  const viewingMate = useSpectate((sp) => sp.teammate === true);
   const mateId = duosMate ?? (duosTeams ? 's1' : null);
   // What each Versus player is doing (Locked in / Ready / Away / Disconnected), on their own docked slice
   // (versusRailStatus.ts). One string per change, so the rail re-renders only when a state flips.
@@ -612,7 +662,10 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
   // team slots on the Gem rail.
   const dockWanted = !railGuides;
   const teamOf = useMemo(() => (duosTeams ? [...liveIds, ...deadIds].map(duosRailTeamOf) : undefined), [duosTeams, liveIds, deadIds]);
-  const dock = useDockedRail(dockWanted, railRef, liveIds, deadIds, dockCfg, staged, teamOf, !!teamLabels);
+  // Phones draw plain rectangles beside the board (owner 2026-12-16); the desktop keeps its cut slices.
+  const phone = touchUi().small;
+  const railCfg = useMemo(() => (phone ? { ...dockCfg, plain: true } : dockCfg), [phone, dockCfg]);
+  const dock = useDockedRail(dockWanted, railRef, liveIds, deadIds, railCfg, staged, teamOf, !!teamLabels);
   const rv = !!dock;
   // Docked's class on the rail, its header and its tab (lobbyRailDocked.css keys off it).
   const vMod = rv ? ' lrv-docked' : '';
@@ -710,17 +763,12 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
         {showGuides ? <Icon name="chevron" /> : <MenuMedal name="guides" className="guidesbtn-ico" />}
       </button>
     )}
-    {guidesOn && !staged && (showGuides || gdClosing) && (
-      <div className={`guidesdock guides-${mode}${showGuides ? '' : ' closing'}`} role="region" aria-label="Build guides"
-        style={gdFloor !== null ? ({ '--gd-bottom': `${gdFloor}px` } as React.CSSProperties) : undefined}>
-        <div className="guidesdock-head">
-          <span className="guidesdock-title">Guides</span>
-          <span className="guidesdock-count">{guideCountLabel}</span>
-        </div>
-        <div className="lobbyview">
-          <LobbyGuides guides={guides} mine={myGuides} bookmarked={bookmarkedGuides} canEdit={canEditInRail} tribes={runTribes} runKey={runKey} mode={mode} onMode={setMode} />
-        </div>
-      </div>
+    {guidesOn && !staged && (showGuides || gdClosing) && createPortal(
+      // THE QUICK COMPENDIUM'S LOOK (owner 2026-11-27; R-GUIDES-QUICKLOOK-01): GuidesBook, always in full. PORTALED to the
+      // stage, where the quick Compendium lives: inside `.app` the HUD's own layers (the hero, the corner buttons) sat over it.
+      <GuidesBook guides={guides} mine={myGuides} bookmarked={bookmarkedGuides} canEdit={canEditInRail} tribes={runTribes} runKey={runKey}
+        count={guideCountLabel} closing={!showGuides} place={gdPlace} keyLabel={guidesKey} onClose={closeGuides} />,
+      stageHost(),
     )}
     {/* `--lby-n`: the seat count, so the Gem rail can hold exactly the height Classic sizes to (lobbyRail.css). */}
     <div ref={railRef} className={`lobbyrail${railMods}${vMod}`} style={{
@@ -742,6 +790,11 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
         const seatRow = (row: (typeof rows)[number], inTeam = false): JSX.Element => {
           const seat = lobby.seats.find((s) => s.id === row.id)!;
           const isYou = row.you;
+          // WHILE I WATCH MY TEAMMATE the rail is drawn from THEIR run (their seat is its s0, mine its s1), but "You"
+          // is still me: the chip and the teal edge stay on my plate, and theirs wears the teammate look
+          // (R-DUOS-VIEW-YOU-01). Everything else about the row (whose numbers, whose skins) follows the run on screen.
+          const wearsYou = railWearsYou(row.you, seat.id, viewingMate, duosMate);
+          const wearsMate = viewingMate && duosMate ? row.you : seat.id === mateId;
           const isFoe = row.next;
           // A GHOST pairing: this round's foe is a fallen seat's board (`playerOpponent`'s `ghost`), marked in teal.
           const isGhost = row.ghost;
@@ -768,7 +821,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
               data-seat={seat.id}
               // LIVE PINGS (R-PING-08): a teammate or mentor pings a seat; the player's own right-click stays the scout pin.
               data-ping={railKey(seat.id)} data-ping-own="" data-ping-at="left"
-              className={`lobbyseat${inTeam ? ' inteam' : ''}${isYou ? ' you' : ''}${isFoe ? ' foe' : ''}${isGhost ? ' ghost' : ''}${seat.alive ? '' : ' dead'}${koIds.includes(seat.id) ? ' ko' : ''}${seat.id === mateId ? ' mate' : ''}${mateReady && seat.id === duosMate ? ` mate-ready${mateSlam ? ' slam' : ''}` : ''}`}
+              className={`lobbyseat${inTeam ? ' inteam' : ''}${wearsYou ? ' you' : ''}${isFoe ? ' foe' : ''}${isGhost ? ' ghost' : ''}${seat.alive ? '' : ' dead'}${koIds.includes(seat.id) ? ' ko' : ''}${wearsMate ? ' mate' : ''}${mateReady && seat.id === duosMate ? ` mate-ready${mateSlam ? ' slam' : ''}` : ''}`}
               {...(seat.id === duosMate ? { 'aria-label': `${seat.label}, your teammate. Click to watch their board.` } : {})}
               // Hover scouting works on EVERY seat, yours included (owner ask 2026-09-24: "add the same mouseover
               // for self as we have for enemies"). Pinning stays opponent-only; the owner asked for the hover.
@@ -810,7 +863,7 @@ export const LobbyPanel = memo(function LobbyPanel({ lobby }: { lobby: RunLobby 
                   {sliceLabel !== 'none' && <span className="lrv-name"><ClampedName text={sliceLabel === 'hero' ? railHeroName(seat.heroId) ?? seat.label : seat.label} /></span>}
                   {/* YOUR slice: YOU in a round teal chip on the top-right corner, the twin of the next foe's swords (owner 2026-10-31:
                       "lets have the players YOU in a circle in the top corner, just like the now facing icon"). */}
-                  {isYou && <span className="lrv-you">You</span>}
+                  {wearsYou && <span className="lrv-you">You</span>}
                   {/* YOUR TEAMMATE IS READY (R-DUOS-MATE-READY-01): a green check chip in the same corner (it says Locked in, so their
                       slice drops the pill meanwhile). */}
                   {mateReady && seat.id === duosMate && (
@@ -1065,8 +1118,11 @@ const boxOf = (el: Element): ScoutBox | null => {
 const inBoxes = (x: number, y: number, boxes: readonly ScoutBox[]): boolean => boxes.some((b) => x >= b.l && x <= b.r && y >= b.t && y <= b.b);
 /** Over a rail seat or a scout card (the hover card stays up). */
 const isScoutTarget = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('.lobbyseat, .lobbyscout');
-/** ms the pointer must stay on a seat before its hover card opens (R-RAIL-SCOUT-DELAY-01); a click opens it at once. */
-export const SCOUT_OPEN_DELAY_MS = 1000;
+/** ms the pointer must stay on a seat before its hover card opens; a click opens it at once. It was 1 s
+ *  (R-RAIL-SCOUT-DELAY-01), which the owner read as the card being slow to show the first time (2026-12-03,
+ *  R-RAIL-SCOUT-DELAY-02): measured on the prod build, that timer was the whole wait (the card mounts and paints in
+ *  ~15 ms). 80 ms is a hover intent only: a pointer passing straight over a seat still opens nothing. */
+export const SCOUT_OPEN_DELAY_MS = 80;
 const OUTCOME_LABEL: Record<string, string> = { win: 'WON', lose: 'LOST', draw: 'DREW' };
 
 /**
@@ -1095,7 +1151,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
     teams ? duosTeamResults(lobby, seat.id, 3) : seatResults(lobby, seat.id, 3);
   // SKINS: a fight-log face is that foe's seat; when the foe was YOU, it is your run's skin.
   const runSkins = useRunSkins();
-  const showOppSkins = useGame((st) => st.showOpponentSkins);
+  const showOppSkins = useShowOpponentCosmetics();
   // Every foe's face in a row: the team's two in a Duos fight, else the one foe.
   const facesOf = (r: { foeId: string; foeHeroId: string; foes?: DuosFightFoe[] }): { id: string; heroId: string }[] =>
     (r.foes?.length ? r.foes : r.foeHeroId ? [{ id: r.foeId, heroId: r.foeHeroId }] : []);
@@ -1122,6 +1178,8 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
     setClamp({ top, right });
   }, [at.top, at.right, seat.id, pinned]);
 
+  // The account behind this seat (null for a bot, a generated opponent, your own seat): looked up only while pinned.
+  const ownerId = useMemo(() => (pinned ? seatOwnerId(seat) : null), [pinned, seat.kind, seat.runKey]);
   const [variant, setVariant] = useState(readScoutVariant);
   const cycleVariant = (): void => {
     const next = (variant % SCOUT_VARIANTS) + 1;
@@ -1134,7 +1192,6 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
   const versusCard = useGame((st) => st.run.mode === 'versus');
   // Shared reads + building blocks; each layout below arranges the SAME data differently.
   const heroName = getHero(seat.heroId).name;
-  const heroPower = getHero(seat.heroId)?.power;
   const tribe = intel?.topTribe;
   const tribeLabel = tribe ? TRIBE_LABEL[tribe] : 'Mixed';
   const tribeCount = intel?.topTribeCount;
@@ -1243,25 +1300,9 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
     });
     body = (
       <>
-        <div className="lrv-sc-top">
-          <span className="lobbyscout-name">{seat.label}</span>
-          {hp?.alive && (
-            <span className="lrv-sc-hp" aria-label={`Health ${hp.resolve}, Armor ${hp.armor}`}>
-              <span className="lrv-sc-heart"><HealthMedal />{hp.resolve}</span>
-              <span className="lrv-sc-arm"><ArmorMedal />{hp.armor}</span>
-            </span>
-          )}
-        </div>
-        {/* THE HERO AND ITS POWER under the name, in every mode (owner 2026-10-31: "we need the hero name and description of
-            what the hero power does here"). The power's STATIC text, as the combat foe's power tip shows it: we do not
-            simulate another player's run state, so there is no live number to fold in. */}
-        <div className="lrv-sc-hero">{heroName}</div>
-        {heroPower && (
-          <div className="lrv-sc-power">
-            <b>{heroPower.name}{heroPower.passive ? ' · Passive' : ''}</b>
-            <span dangerouslySetInnerHTML={{ __html: mdBold(heroPower.text) }} />
-          </div>
-        )}
+        {/* THE HERO, ITS POWER AND ITS ANCIENT in the hero showcase's language (R-RAIL-SCOUT-SHOWCASE-01), then the
+            owner's list (shop tier, Gilded, top tribe, runes, last fights) unchanged beneath it. */}
+        <RailScoutShowcase name={seat.label} heroId={seat.heroId} portrait={faceOf({ foeId: seat.id, foeHeroId: seat.heroId })} hp={hp} ancient={intel?.ancient} rosslerFace={intel?.rosslerFace}>
         <div className="lrv-sc-chips">
           <span className="lrv-sc-chip"><i>Shop tier</i><b><Icon name="up" />{intel ? intel.tier : '—'}</b></span>
           <span className="lrv-sc-chip"><i>Gilded made</i><b><Icon name="star" />{intel ? intel.triples : '—'}</b></span>
@@ -1280,6 +1321,7 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
             </div>
           ))}
         </div>
+        </RailScoutShowcase>
       </>
     );
   } else if (variant === 2) {
@@ -1371,6 +1413,10 @@ function ScoutCard({ lobby, seat, intel, at, pinned, hp, compact, run, teams }: 
           aria-description="Cycle scout-card layout (dev only)">V{variant}</button>
       )}
       {body}
+      {/* REPORT A PLAYER (R-PLAYER-REPORT-01): on a pinned card whose seat is a real player's recorded run. */}
+      {pinned && ownerId && <ReportPlayerLink userId={ownerId} name={seat.label} source="lobby" />}
+      {/* BLOCK ANY PLAYER (R-PLAYER-BLOCK-01): the same seats can be blocked. */}
+      {pinned && ownerId && <BlockPlayerLink userId={ownerId} name={seat.label} source="lobby" />}
     </div>,
     stageHost(),
   );

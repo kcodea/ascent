@@ -14,6 +14,8 @@
  */
 
 import type { RankedGateVariant } from './rankedGateTiming';
+import type { LocationDef } from '../locationReveal/locations';
+import type { LocationRevealRequest } from '../locationReveal/revealPlayer';
 
 /**
  * VERSUS (owner 2026-10-14: "the normal lobby gate close with the crystal") — optional, entry gate only. Absent, the
@@ -23,6 +25,17 @@ import type { RankedGateVariant } from './rankedGateTiming';
  */
 export interface RankedGateOptions {
   onPress?: () => Promise<boolean>;
+  /**
+   * THE LOCATION REVEAL (owner 2026-11-24): the shattered crystal carries the player to the game's location before hero
+   * select. `location` is asked once the doors are shut (so it can be made ready), `request` on the break. Either may
+   * answer null: the doors then open as they always have.
+   */
+  reveal?: { location: () => LocationDef | null; request: () => LocationRevealRequest | null;
+    /** Play the light version whatever this machine can draw (a phone's end of game, R-POSTGAME-PHONE-MEMORY-01). */
+    light?: boolean };
+  /** The painted word under the armed crystal ("ENTER"). False: the crystal alone (owner 2026-11-27, the end of a game: "Remove the
+   *  enter text from the post game gate crystal"). */
+  word?: boolean;
 }
 
 /** Plays the gate. Must call `onShut` once the doors are shut, and resolve when the sequence has ended. */
@@ -41,7 +54,8 @@ export function registerRankedGate(fn: RankedGateFn | null, cancel: (() => void)
 }
 
 /** VERSUS: the gate window closed (the room went back to Open) while the doors were shut: open them quietly on the
- *  screen behind, whether or not the crystal was pressed. A no-op with no gate playing. */
+ *  screen behind, whether or not the crystal was pressed. A location reveal that is playing is cut short. A no-op with no
+ *  gate playing. */
 export function cancelRankedGate(): void {
   canceller?.();
 }
@@ -73,6 +87,11 @@ export function requestRankedGate(onShut: () => void, variant: RankedGateVariant
   inFlight = run
     .catch((err) => { console.warn('[rankedGate] the gate failed; continuing without it', err); })
     .finally(() => { inFlight = null; once(); });
+  return inFlight;
+}
+
+/** The gate playing right now, if any: resolves when it is over. */
+export function rankedGateInFlight(): Promise<void> | null {
   return inFlight;
 }
 

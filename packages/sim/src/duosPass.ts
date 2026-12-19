@@ -3,7 +3,8 @@
  *
  *   "a pass slot: drag a card from your hand/board to your teammate's portrait to give it to them."
  *   "passing should cost 1 gold" (closes at your End Turn).
- *   "Pass is refused if hand is full." (the sender keeps the card and is not charged)
+ *   "A passed minion when a teammates hand is full should actually not fail, and should enter the teammates hand when
+ *   they have space." (owner 2026-11-16, R-DUOS-PASS-WAITS-01: SUPERSEDES 2026-10-25's "Pass is refused if hand is full")
  *   "you should be able to pass cards back to your teammate" (2026-10-25: a card just passed to you can go straight
  *   back, and any card can be passed again later the same turn; every pass costs its 1 Gold).
  *   "you aren't supposed to be able to pass a card off your board, only from hand." (2026-10-25: HAND ONLY.)
@@ -11,17 +12,22 @@
  * Three recorded run actions, so a restore or a replay reproduces them:
  *  - `passCard { uid }` (the SENDER's run): the HAND card leaves, 1 Gold is spent through the one Gold-spend
  *    chokepoint, and the card AS IT LEFT (and where it came from) is appended to `duos.outbox`. The Versus store ships
- *    each entry to the server once (`versus_duos_pass`, which refuses a pass to a hand the teammate reported full).
+ *    each entry to the server once (`versus_duos_pass`; a full hand is never a reason to refuse, R-DUOS-PASS-WAITS-01).
  *  - `receivePass { from, seq, card }` (the RECEIVER's run): with room in the hand the card lands with a fresh uid and
  *    everything it carried, stamped with the pass key it came through (`passKey`, identity for a restore, never a
- *    restriction: it can be passed straight back); a FULL hand refuses it (recorded
- *    in `duos.refused`; the store answers the server, which tells the sender). A pass key lands or is refused once.
- *  - `passRefunded { seq }` (the SENDER's run, when the teammate's hand refused it): the card comes back where it was
- *    and the 1 Gold is given back (the Gold-spent tallies too: the pass was never paid), exactly once.
+ *    restriction: it can be passed straight back). A FULL hand never refuses a card (R-DUOS-PASS-WAITS-01): the pass is
+ *    received (answered as landed, every on-receive effect resolves now, once) and the card WAITS in `duos.waiting`,
+ *    first in first out, until the hand has room. A pass key is received once.
+ *  - `passRefunded { seq }` (the SENDER's run, when the ROOM refused it for another rule: the clock, the round cap, a
+ *    teammate away, a Golden spell pass): the card comes back where it was and the 1 Gold is given back (the Gold-spent
+ *    tallies too: the pass was never paid), exactly once, and what the pass gave the sender comes off again.
  */
 import { CARD_INDEX } from '@game/content';
 import type { TeamEffect, Tribe } from '@game/core';
 import { handCap, type BoardCard, type RunState } from './state';
+import { activePowers } from './heroes';
+import { returnToPool } from './shop';
+import { goldCountMult } from './goldSpent';
 import { duosCatchBump, duosCatchLeft, type DuosRuneState } from './duosRunes';
 
 /** The Gold a pass costs the sender. Pinned against `VERSUS_DUOS_PASS_GOLD` (versus/duos.ts) by test. */
@@ -42,7 +48,8 @@ export interface DuosOutboxEntry {
    *  can take a 'board' minion or a 'shop' one. */
   from: 'hand' | 'board' | 'shop';
   index: number;
-  /** The teammate's full hand refused it: the card and the Gold came back. */
+  /** The ROOM refused it (the clock, the round cap, a teammate away, a Golden spell pass): the card and the Gold came
+   *  back. Never a full hand any more (R-DUOS-PASS-WAITS-01). */
   refunded?: true;
   /** The Gold this pass cost (refunded exactly). Absent = `DUOS_PASS_GOLD` (an older checkpoint). 0 for a free pass
    *  (Brian's Pal), a spell's pass and a team effect. */
@@ -54,6 +61,29 @@ export interface DuosOutboxEntry {
   /** A pass a HERO POWER made (Passaria, R-DUOS-PRIESTESS-01): the slot that fired it. `paid` is the power's Gold; a
    *  refusal gives that Gold and this turn's charge back. */
   power?: 0 | 1;
+  /** MAGICIAN'S MAGIC HAT (R-DUOS-MAGICIAN-01): this entry is a COPY of a card the sender bought (and kept). It travels
+   *  as `via: 'sale'` (free, may be Golden, a refusal returns nothing) with `passHat: true`, and is not a pass for the
+   *  pass watchers on either run. `card` is the copy itself (the as-bought card the hat picked, under its own uid `hat<n>`):
+   *  the screen shows that face rising out of the hat (the hero power), where the stream leaves from. */
+  hat?: true;
+  /** CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): this entry is the GILDED COPY of a minion I bought, owed to my teammate
+   *  (Cindy) because they armed Golden Gratitude. Like a hat copy it travels as `via: 'sale'` (free, Golden, a refusal
+   *  returns nothing) with `passGratitude: true`, and is not a pass for the pass watchers on either run. */
+  gratitude?: true;
+  /** ANCIENTS x the Duos heroes (R-ANCDUOS-01; set only on a run with Ancients on, by `ancientOnPassMade` / `magicHatBuy`):
+   *  - `ancRise`: Priestess x Death gave this passed minion Rise (a refund takes it off again);
+   *  - `bonds`: Priestess x Bonds: the teammate's left-most minion gains this when the card lands (`passBonds` on the wire);
+   *  - `copyUid`: Priestess x Genesis: the plain copy this Passaria pass put in my hand (a refund takes it back);
+   *  - `copies`: Magician x Genesis: a spell copy that arrives as this many copies (`passCopies` on the wire);
+   *  - `ancReset`: Priestess x Time: this Shop spell pass reset a spent Passaria (a refund spends it again). */
+  ancRise?: true;
+  ancReset?: true;
+  bonds?: { attack: number; health: number };
+  /** Priestess x Bonds: MY left-most minion that took the sender's half of `bonds`. A refund takes it off again, so a
+   *  refused pass can never be repeated for a free buff (audit F1, R-DUOS-PASS-WAITS-01). */
+  bondsUid?: string;
+  copyUid?: string;
+  copies?: number;
   /** Put back by a reload's restore replay (R-DUOS-PASS-RESTORE-EFFECT-01): already delivered, so nothing streams it. */
   restored?: true;
   /** Which free allowance a free MANUAL pass spent: Brian's Pal (`'pal'`) or the team's Playing Catch (`'catch'`). A
@@ -90,7 +120,8 @@ export interface DuosRunState {
   outbox: DuosOutboxEntry[];
   /** Every received pass key (`<fromSeat>:<seq>`) that LANDED. */
   received: string[];
-  /** Every received pass key the full hand REFUSED. */
+  /** Every received pass key this run REFUSED. Only a TEAM EFFECT is refused now (a gift with no room); a card pass to
+   *  a full hand waits instead (R-DUOS-PASS-WAITS-01). Older checkpoints may still hold refused card keys. */
   refused: string[];
   /** Brian's Pal (R-DUOS-CARDS-01): free passes spent this turn, and the turn they were counted on. */
   freePassesUsed?: number;
@@ -100,11 +131,19 @@ export interface DuosRunState {
   /** Matchmaker (R-DUOS-CARDS-05): the teammate's board as this run last saw it, minions per tribe of THEIR run
    *  (`noteMateTribes`). Absent = never seen (every tribe ties). */
   mateTribes?: Partial<Record<Tribe, number>>;
-  /** EFFECT PASSES WAITING FOR HAND ROOM (owner 2026-10-30, R-DUOS-EFFECT-PASS-QUEUE-01: "if your teammate's hand is
-   *  full, they get the card once there is space in their hand"). An effect pass (`passFrom: 'spell'`) that arrives to
-   *  a full hand is LANDED (answered, the sender keeps nothing back) and waits here, in arrival order; `landWaitingPasses`
-   *  moves each into the hand the moment there is room (after any action). Persisted with the run, so a reload keeps it. */
+  /** PASSES WAITING FOR HAND ROOM (owner 2026-10-30, R-DUOS-EFFECT-PASS-QUEUE-01: "if your teammate's hand is full,
+   *  they get the card once there is space in their hand"; owner 2026-11-16, R-DUOS-PASS-WAITS-01: the manual pass and
+   *  Passaria too). ANY card pass that arrives to a full hand (or behind cards already waiting) is LANDED (answered, the
+   *  sender keeps nothing back) and waits here, first in first out; `landWaitingPasses` moves each into the hand the
+   *  moment there is room (after any action). Persisted with the run, so a reload keeps it. */
   waiting?: { key: string; card: BoardCard; gift?: true }[];
+  /** CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): my teammate (Cindy) armed it, so my NEXT minion buy sends them a Gilded
+   *  copy of that minion (`gratitudeBuy`) and clears this. Set by their `gratitude` team effect. */
+  gratitude?: true;
+  /** CINDY × ANCIENTS (R-ANCCINDY-04 / 06, dev only): the riders Cindy's arm carried. `gratitudeGild`: the minion I buy
+   *  is Gilded too (Genesis). `gratitudeLink`: it and Cindy's copy become Linked (Bonds). Spent with the arm. */
+  gratitudeGild?: true;
+  gratitudeLink?: true;
 }
 
 /** A team-effect entry's placeholder card (it never lands anywhere). */
@@ -154,9 +193,9 @@ export function duosFreeKind(s: RunState): 'pal' | 'catch' | null {
   return duosCatchLeft(s) ? 'catch' : null;
 }
 
-/** Why `uid` cannot be passed right now (null = it can). `mateHandFull` is the teammate's live hand state when the
- *  caller knows it (the UI, from the teammate's frame). The UI shows the refusal from this. */
-export function duosPassBlocked(s: RunState, uid: string, mateHandFull = false): 'not_duos' | 'phase' | 'no_card' | 'board' | 'gold' | 'hand_full' | null {
+/** Why `uid` cannot be passed right now (null = it can). The UI shows the refusal from this. The teammate's FULL HAND is
+ *  not a reason (owner 2026-11-16, R-DUOS-PASS-WAITS-01): the card waits on their run until they have room. */
+export function duosPassBlocked(s: RunState, uid: string): 'not_duos' | 'phase' | 'no_card' | 'board' | 'gold' | null {
   if (!s.duos) return 'not_duos';
   if (s.phase !== 'recruit') return 'phase';
   // HAND ONLY (owner 2026-10-25: "you aren't supposed to be able to pass a card off your board, only from hand").
@@ -165,7 +204,6 @@ export function duosPassBlocked(s: RunState, uid: string, mateHandFull = false):
   // A GOLDEN minion MAY be passed from hand (owner 2026-10-31, R-DUOS-PASS-GOLDEN-MANUAL-01: "gilded minions can be
   // passed from hand but not targeted by spells that pass"). This REVISES the 2026-10-30 no-golden rule for the manual
   // pass; a pass SPELL still cannot target one (`targetNoGolden`, `effectPassCard`).
-  if (mateHandFull) return 'hand_full';
   if (s.embers < duosPassCost(s)) return 'gold';
   return null;
 }
@@ -224,9 +262,23 @@ export function duosWireCard(card: BoardCard): BoardCard & { passFrom: 'hand' } 
 
 /** An outbox ENTRY as it travels: a drag pass as `duosWireCard` (`passFrom: 'hand'`), a spell's pass as
  *  `passFrom: 'spell'`, a team effect as `passFrom: 'team'` with its `team` payload (R-DUOS-CARDS-01). */
-export function duosWireOf(e: DuosOutboxEntry): BoardCard & { passFrom: 'hand' | 'spell' | 'sale' | 'team'; team?: TeamEffect; teamCatch?: number; passPower?: 0 | 1; passPaid?: number } {
+export function duosWireOf(e: DuosOutboxEntry): BoardCard & { passFrom: 'hand' | 'spell' | 'sale' | 'team'; team?: TeamEffect; teamCatch?: number; passPower?: 0 | 1; passPaid?: number; passHat?: true; passGratitude?: true; passBonds?: { attack: number; health: number }; passCopies?: number } {
   if (e.team) return { ...e.card, passFrom: 'team', team: structuredClone(e.team) };
-  const wire = duosWireCard(e.card);
+  // CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): only a Golden Gratitude copy travels Linked. Any other card that leaves
+  // this run leaves its link behind (the link ends: `duosLinkSync`), so a passed twin never arrives still Linked.
+  if (e.card.duosLink && !e.gratitude) {
+    const { duosLink: _l, ...rest } = e.card;
+    void _l;
+    return duosWireOf({ ...e, card: rest });
+  }
+  // ANCIENTS x the Duos heroes (R-ANCDUOS-01): what rides WITH the card, so it lands exactly when (and only if) the card
+  // does: Priestess x Bonds' gain for the teammate's left-most minion, Magician x Genesis' copy count. Absent on every
+  // run without Ancients, so an ordinary pass travels byte for byte as before.
+  const wire = { ...duosWireCard(e.card), ...(e.bonds ? { passBonds: { attack: e.bonds.attack, health: e.bonds.health } } : {}), ...(e.copies && e.copies > 1 ? { passCopies: e.copies } : {}) };
+  // A Magic Hat copy (R-DUOS-MAGICIAN-01) says so: the receiver's run lands it without the pass watchers.
+  if (e.hat) return { ...wire, passFrom: 'sale', passHat: true };
+  // Cindy's Golden Gratitude copy (R-DUOS-CINDY-01): the same, and the receiver's run marks the power paid.
+  if (e.gratitude) return { ...wire, passFrom: 'sale', passGratitude: true };
   // A hero power's pass names its slot and price, so a reload's replay can pay them again (R-DUOS-PASS-RESTORE-EFFECT-01).
   if (e.via) return { ...wire, passFrom: e.via, ...(e.power != null ? { passPower: e.power, passPaid: e.paid ?? 0 } : {}) };
   // A Playing Catch pass tells the teammate's run, so the team's shared count moves on both runs (R-DUOS-RUNES-01).
@@ -250,47 +302,48 @@ export function receiveDuosPass(state: RunState, from: string, seq: number, card
   if (state.duos.received.includes(key) || state.duos.refused.includes(key)) return state;
   const s = duosDraft(state);
   const duos = s.duos!;
-  // AN EFFECT PASS IS NEVER REFUSED FOR A FULL HAND (owner 2026-10-30, R-DUOS-EFFECT-PASS-QUEUE-01): it is landed (the
-  // sender is told it arrived) and waits for room, behind any effect pass already waiting (in order).
-  // An effect pass travels as `spell` (Handout, CueBee's Pass, Matchmaker) or `sale` (Salesman of the Year).
+  // MAGICIAN x GENESIS (R-ANCDUOS-01): a spell copy that arrives as several (`passCopies`, 3 at most). Only a Magic Hat
+  // copy carries it; each copy past the first lands like the first: into the hand while there is room, else it waits.
   const pf = (card as { passFrom?: unknown }).passFrom;
-  const effectPass = pf === 'spell' || pf === 'sale';
-  if (effectPass && (s.hand.length >= handCap(s) || (duos.waiting?.length ?? 0) > 0)) {
-    duos.received.push(key);
-    (duos.waiting ??= []).push({ key, card: landedCard(card) });
-    return s;
-  }
-  if (s.hand.length >= handCap(s)) {
-    duos.refused.push(key);
-    return s;
-  }
+  const extra = (pf === 'spell' || pf === 'sale') && (card as { passHat?: unknown }).passHat === true ? Math.min(2, Math.max(0, Math.floor(Number((card as { passCopies?: unknown }).passCopies) || 1) - 1)) : 0;
   duos.received.push(key);
-  // The transport's markers (`passFrom`, the server's hand-only check; `teamCatch`) never ride into the hand.
-  const { passFrom: _f, team: _t, teamCatch, passPower: _p, passPaid: _q, ...landed } = structuredClone(card) as BoardCard & { passFrom?: unknown; team?: unknown; teamCatch?: unknown; passPower?: unknown; passPaid?: unknown };
-  void _t;
-  void _f;
-  void _p;
-  void _q;
-  // My teammate's Playing Catch pass of THIS round: one of the team's free passes is gone (R-DUOS-RUNES-01).
+  // My teammate's Playing Catch pass of THIS round: one of the team's free passes is gone (R-DUOS-RUNES-01). Counted
+  // when the pass is received, whether its card lands now or waits.
+  const teamCatch = (card as { teamCatch?: unknown }).teamCatch;
   if (typeof teamCatch === 'number') duosCatchBump(s, 1, teamCatch);
+  // NO CARD PASS IS REFUSED FOR A FULL HAND (owner 2026-10-30 for effect passes, R-DUOS-EFFECT-PASS-QUEUE-01; owner
+  // 2026-11-16 for the manual pass and Passaria, R-DUOS-PASS-WAITS-01: "should enter the teammates hand when they have
+  // space"): it is received (the sender is told it arrived) and waits for room, behind any card already waiting (FIFO).
+  if (s.hand.length >= handCap(s) || (duos.waiting?.length ?? 0) > 0) {
+    (duos.waiting ??= []).push({ key, card: landedCard(card) });
+    for (let i = 1; i <= extra; i++) duos.waiting.push({ key: `${key}#${i}`, card: landedCard(card) });
+    return s;
+  }
+  // The transport's markers (`passFrom`, the server's hand-only check; `teamCatch`, ...) never ride into the hand.
+  const landed = landedCard(card);
   s.hand.push({ ...landed, uid: `b${s.uidSeq++}`, passKey: key });
+  for (let i = 1; i <= extra; i++) {
+    if (s.hand.length < handCap(s)) s.hand.push({ ...structuredClone(landed), uid: `b${s.uidSeq++}`, passKey: `${key}#${i}` });
+    else (duos.waiting ??= []).push({ key: `${key}#${i}`, card: structuredClone(landed) });
+  }
   return s;
 }
 
 /** A wire card as it waits / lands: the transport's markers (`passFrom`, `team`, `teamCatch`) never ride into the hand. */
 function landedCard(card: BoardCard): BoardCard {
-  const { passFrom: _f, team: _t, teamCatch: _g, passPower: _p, passPaid: _q, ...landed } = structuredClone(card) as BoardCard & { passFrom?: unknown; team?: unknown; teamCatch?: unknown; passPower?: unknown; passPaid?: unknown };
-  void _f; void _t; void _g; void _p; void _q;
+  const { passFrom: _f, team: _t, teamCatch: _g, passPower: _p, passPaid: _q, passHat: _h, passGratitude: _r, passBonds: _b, passCopies: _c, ...landed } = structuredClone(card) as BoardCard & { passFrom?: unknown; team?: unknown; teamCatch?: unknown; passPower?: unknown; passPaid?: unknown; passHat?: unknown; passGratitude?: unknown; passBonds?: unknown; passCopies?: unknown };
+  void _f; void _t; void _g; void _p; void _q; void _h; void _r; void _b; void _c;
   return landed;
 }
 
-/** How many effect passes are waiting for hand room (the "waiting" pill, the hand room this run reports). */
+/** How many passed cards are waiting for hand room (the "waiting" pill, the hand room this run reports). */
 export function duosWaitingCount(s: Pick<RunState, 'duos'>): number {
   return s.duos?.waiting?.length ?? 0;
 }
 
 /**
- * Land WAITING effect passes into the hand while there is room (R-DUOS-EFFECT-PASS-QUEUE-01), in arrival order. Pure:
+ * Land WAITING passes into the hand while there is room (R-DUOS-EFFECT-PASS-QUEUE-01, R-DUOS-PASS-WAITS-01), first in
+ * first out. Pure:
  * `state` itself when nothing can land, else a fresh draft. The reducer runs it after every action, so a card lands the
  * moment a play, sale, pass or the turn's flip makes room; deterministic (a function of the run alone).
  */
@@ -308,7 +361,24 @@ export function landWaitingPasses(state: RunState): RunState {
   return s;
 }
 
-/** The sender's refund, when the teammate's full hand refused pass `seq`. Exactly once. */
+/** The buff source Priestess x Bonds writes (`ANCIENTS.bonds.name`; pinned by test). */
+export const DUOS_BONDS_SOURCE = 'Ancient of Bonds';
+
+/** Take a stat gain back off a card (a refunded pass's Bonds): its stats and its buff ledger line. Attack floors at 0,
+ *  Health at 1 (a refund never kills a minion). */
+function takeBackBuff(card: BoardCard, source: string, attack: number, health: number): void {
+  card.attack = Math.max(0, card.attack - attack);
+  card.health = Math.max(1, card.health - health);
+  const b = card.buffs?.find((x) => x.source === source);
+  if (!b) return;
+  b.attack -= attack;
+  b.health -= health;
+  b.count = Math.max(0, b.count - 1);
+  if (b.attack === 0 && b.health === 0 && b.count === 0) card.buffs = card.buffs!.filter((x) => x !== b);
+}
+
+/** The sender's refund, when the ROOM refused pass `seq` for a rule other than hand room (the clock, the round cap, a
+ *  teammate away, a Golden spell pass). Exactly once. A full hand is never a refusal any more (R-DUOS-PASS-WAITS-01). */
 export function refundDuosPass(state: RunState, seq: number): RunState {
   const entry = state.duos?.outbox[seq];
   if (!entry || entry.refunded) return state;
@@ -321,6 +391,24 @@ export function refundDuosPass(state: RunState, seq: number): RunState {
   // Back where it was when there is room (a board card to its slot), else to the hand. A SHOP minion a spell passed
   // goes back to the Shop row while the Shop is open (never into the hand: the spell never bought it).
   const back = structuredClone(e.card);
+  // ANCIENTS x Priestess (R-ANCDUOS-01): the pass never happened, so what it gave comes off again. Death's Rise leaves
+  // the returned minion; Genesis' plain copy leaves my hand when it is still there (played or sold already: it stays).
+  if (e.ancRise) back.keywords = back.keywords.filter((k) => k !== 'R');
+  // Time's reset of a spent Passaria never happened either (this turn only: a new turn recharged it anyway).
+  if (e.ancReset && e.wave === s.wave) {
+    if (activePowers(s)[0]?.kind !== 'passaria' && activePowers(s)[1]?.kind === 'passaria') s.heroReady2 = false;
+    else s.heroReady = false;
+  }
+  // Bonds' own half (+a/+h on my left-most minion) comes off the minion that took it, wherever it is now (audit F1: a
+  // refused pass kept it, so the same card could be passed again and again for a free +10/+10 each time).
+  if (e.bonds && e.bondsUid) {
+    const m = s.board.find((c) => c.uid === e.bondsUid) ?? s.hand.find((c) => c.uid === e.bondsUid);
+    if (m) takeBackBuff(m, DUOS_BONDS_SOURCE, e.bonds.attack, e.bonds.health);
+  }
+  if (e.copyUid) {
+    const ci = s.hand.findIndex((c) => c.uid === e.copyUid);
+    if (ci >= 0) returnToPool(s, s.hand.splice(ci, 1)[0]!.cardId);
+  }
   if (e.from === 'board' && s.board.length < BOARD_MAX) s.board.splice(Math.min(e.index, s.board.length), 0, back);
   else if (e.from === 'shop' && s.phase === 'recruit') {
     const def = CARD_INDEX[back.cardId];
@@ -331,6 +419,8 @@ export function refundDuosPass(state: RunState, seq: number): RunState {
   if (e.power != null && e.wave === s.wave) {
     if (e.power === 1) s.heroReady2 = true;
     else s.heroReady = true;
+    // A power with a per-turn budget (Priestess x Time: twice a turn) gets that use back too.
+    if (e.power === 0 && activePowers(s)[0]?.usesPerTurn) s.heroUsesThisTurn = Math.max(0, (s.heroUsesThisTurn ?? 0) - 1);
   }
   // The pass was never paid: the Gold and the Gold-spent tallies of its turn come back (a free pass: its allowance).
   const paid = e.paid ?? DUOS_PASS_GOLD;
@@ -338,6 +428,12 @@ export function refundDuosPass(state: RunState, seq: number): RunState {
     s.embers += paid;
     s.goldSpent = Math.max(0, (s.goldSpent ?? 0) - paid);
     if (e.wave === s.wave) s.goldSpentThisTurn = Math.max(0, (s.goldSpentThisTurn ?? 0) - paid);
+    // Big Spender's extra count for it comes back too (the multiplier held now; the counted tallies, goldSpent.ts).
+    const extra = paid * (goldCountMult(s) - 1);
+    if (extra > 0) {
+      s.goldSpentExtra = Math.max(0, (s.goldSpentExtra ?? 0) - extra);
+      if (e.wave === s.wave) s.goldSpentExtraThisTurn = Math.max(0, (s.goldSpentExtraThisTurn ?? 0) - extra);
+    }
   } else if (e.free === 'catch') {
     duosCatchBump(s, -1, e.wave); // a Playing Catch pass: the team's allowance comes back
   } else if (!e.via && s.duos!.freePassWave === e.wave && e.wave === s.wave) {

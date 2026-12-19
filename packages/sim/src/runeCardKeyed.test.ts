@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion } from '@game/core';
 import { ARCHIVED_RUNES, CARD_INDEX, EPIC_RUNES, RUNE_INDEX, RUNES } from '@game/content';
 import { createRun, effectiveTargetTribe, reduce, type BoardCard, type RunState } from './index';
+import { withSet3 } from './set3ReviewJoined';
 import { advanceRuneThresholds } from './recruit';
 
 /**
@@ -29,7 +30,7 @@ describe('the five defs ship as specced', () => {
       expect(rune(id).cost, `${id} cost`).toBe(cost);
       expect(!!rune(id).epic, `${id} rarity`).toBe(epic);
       // Full Measure / Mountain Trade carried into set 3 (2026-09-14); Open Appetite (Fodder) stays set-2 only.
-      expect(rune(id).sets, `${id} must be Set-2 scoped — its subject is a Set-2 card`).toEqual(id === 'rune_open_appetite' || id === 'rune_mountain_trade' ? ['set2'] : ['set2', 'set3']); // Mountain Trade CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list)
+      expect(rune(id).sets, `${id} must be Set-2 scoped — its subject is a Set-2 card`).toEqual(withSet3(id, id === 'rune_open_appetite' || id === 'rune_mountain_trade' ? ['set2'] : ['set2', 'set3'])); // Mountain Trade CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list)
     }
   });
 });
@@ -147,5 +148,37 @@ describe('Rune of Mountain Trade', () => {
     advanceRuneThresholds(s, 'cardsPlayed', 1);
     expect([s.board[0]!.attack, s.board[0]!.health], 'left minion took a Ruby').toEqual([3, 3]); // 2/2 + 1/1
     expect([s.board[1]!.attack, s.board[1]!.health], 'right minion took a Ruby').toEqual([4, 4]); // 3/3 + 1/1
+  });
+});
+
+describe('Rune of Open Appetite: the aim really accepts any type (R-RUNE-OPEN-APPETITE-01)', () => {
+  // Player report 2026-12-09: "Open Appetite isn't working on my non-demons again." `effectiveTargetTribe` was right,
+  // but the reducer's own pick check (`shoutAimLegal`) and the "any legal target?" probe (`hasShoutAimTarget`) read the
+  // printed `targetTribe`, so a non-Demon pick was refused and a board with no Demon opened no aim at all.
+  const sandbag = { uid: 'sb', cardId: 'sandbag', tribe: 'neutral', attack: 0, health: 4, keywords: [], golden: false } as BoardCard;
+  const setup = (armed: boolean, board: BoardCard[]): RunState => {
+    const base: Partial<RunState> = { board, hand: [bm('ag', 'dm_agent', 3, 2)], shop: [sandbag] as RunState['shop'], pendingTarget: undefined, discover: undefined };
+    return armed
+      ? { ...withRune('rune_open_appetite'), ...base } as RunState
+      : { ...createRun(3, 'runesmith'), wave: 7, phase: 'recruit', embers: 40, ...base } as RunState;
+  };
+
+  it('a board of non-Demons opens the aim, and a non-Demon pick is taken and fed', () => {
+    const s = setup(true, [bm('beast', 'stray', 1, 1)]);
+    const held = reduce(s, { type: 'play', uid: 'ag' });
+    expect(held.pendingTarget, 'the aim must open with only a non-Demon to feed').toMatchObject({ uid: 'ag' });
+    const done = reduce(held, { type: 'battlecryTarget', targetUid: 'beast' });
+    expect(done, 'the pick must not be refused').not.toBe(held);
+    expect(done.pendingTarget).toBeUndefined();
+    expect(done.board.some((c) => c.uid === 'ag'), 'the Agent is played').toBe(true);
+    expect(done.board.find((c) => c.uid === 'beast')!.health, 'the Beast Consumed the Shop minion').toBeGreaterThan(1);
+    expect(done.shop.some((c) => c.uid === 'sb'), 'the Shop minion is eaten').toBe(false);
+  });
+
+  it('without the rune the Demon rule stands: the same pick is refused', () => {
+    const s = setup(false, [bm('beast', 'stray', 1, 1), bm('dem', 'dm_clerk', 1, 1)]);
+    const held = reduce(s, { type: 'play', uid: 'ag' });
+    expect(held.pendingTarget).toMatchObject({ uid: 'ag' });
+    expect(reduce(held, { type: 'battlecryTarget', targetUid: 'beast' }), 'off-tribe stays refused').toBe(held);
   });
 });

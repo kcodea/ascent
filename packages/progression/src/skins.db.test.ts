@@ -263,7 +263,7 @@ describe('the kill switch (owner 2026-09-28: "remove any rewards from the game")
     expect((await profile(holder)).cosmetics!.sort()).toEqual(['skin_albus_1', 'skin_blackbelt_1']);
 
     await db.exec(RESTORE_CATEGORY);
-    expect((await poolIds(fresh)).filter((id) => id.startsWith('skin_blackbelt')).sort()).toEqual(['skin_blackbelt_1', 'skin_blackbelt_2', 'skin_blackbelt_3', 'skin_blackbelt_4']);
+    expect((await poolIds(fresh)).filter((id) => id.startsWith('skin_blackbelt')).sort()).toEqual(['skin_blackbelt_1', 'skin_blackbelt_2', 'skin_blackbelt_3', 'skin_blackbelt_4', 'skin_blackbelt_5']); // Encore Brian, skins batch 25 (2026-11-27)
     await equip(holder, 'minion_skin', 'blackbelt', 'skin_blackbelt_1');
     expect((await profile(holder)).loadout).toEqual({ heroSkinByHeroId: { albus: 'skin_albus_1' }, minionSkinByCardId: { blackbelt: 'skin_blackbelt_1' } });
   });
@@ -327,7 +327,7 @@ describe('the catalog sync (owner 2026-09-28: "make it automated when i add skin
     // skin_blackbelt_9 is a hypothetical item that is NOT in code (skin_blackbelt_3 became real on 2026-09-28).
     const p = base();
     p.items = [...p.items.map((i) => (i.cosmeticId === 'skin_albus_1' ? { ...i, rarity: 'legendary' } : i)),
-      { cosmeticId: 'skin_blackbelt_9', category: 'minion_skin', rarity: 'rare', acquisitionSource: 'crate', milestoneLevel: null, targetType: 'card', targetId: 'blackbelt', achievementId: null, active: true }];
+      { cosmeticId: 'skin_blackbelt_9', category: 'minion_skin', rarity: 'rare', acquisitionSource: 'crate', milestoneLevel: null, targetType: 'card', targetId: 'blackbelt', achievementId: null, active: true, packStyles: [] }];
     const res = await sync(p, 'test-hash-add-1');
     expect(res).toMatchObject({ status: 'synced', itemsChanged: 2, itemsDeactivated: 0 });
     expect(await itemRow('skin_blackbelt_9')).toMatchObject({ category: 'minion_skin', rarity: 'rare', active: true, admin_off: false });

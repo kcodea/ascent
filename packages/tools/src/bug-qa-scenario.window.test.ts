@@ -11,6 +11,7 @@ import {
   type Action, type BugIncidentCapsule, type BugReportEnvelope, type RecordedActionWindow, type RunState,
 } from '@game/sim';
 import { qaScenarioRepro } from './bug-qa-scenario.lib';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 /** The same greedy accepted-action driver bug-repro.lib.test uses, extended with the ring's rails. */
 function recordRunWithRails(seed: number): { state: RunState; actions: Action[]; window: RecordedActionWindow[] } {
@@ -34,7 +35,7 @@ function recordRunWithRails(seed: number): { state: RunState; actions: Action[];
     if (s.questOffer) { act({ type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { act({ type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { act({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { act({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { act(pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { act({ type: 'resolveCombat' }); continue; }
     if (s.hand.length > 0 && s.board.length < CONFIG.boardMax && act({ type: 'play', uid: s.hand[0]!.uid })) continue;
     if (s.embers >= CONFIG.minionCost && s.shop.length > 0 && s.board.length + s.hand.length < CONFIG.boardMax && act({ type: 'buy', uid: s.shop[0]!.uid })) continue;

@@ -28,7 +28,7 @@ const board = (author: string, heroId: string, seed: number, wave: number): Boar
   seed, origin: 'self', author, setId: SET,
 } as unknown as BoardSnapshot);
 const realRuns = (n: number): BoardSnapshot[] =>
-  playableHeroes().slice(1, 1 + n).flatMap((h, i) => Array.from({ length: 6 }, (_, w) => board(`Real${i}`, h.id, 6100 + i, w + 1)));
+  playableHeroes().slice(1, 1 + n).flatMap((h, i) => Array.from({ length: 7 }, (_, w) => board(`Real${i}`, h.id, 6100 + i, w + 1)));
 
 /** A profile at a ladder division (0 = Bronze I, 3 = Silver I, 6 = Gold I, …). */
 const at = (divisionIndex: number): PlayerProfile => {
@@ -74,7 +74,7 @@ describe('goldClockOf: every mode and medal', () => {
   // R-TIMER-FUSE-02 (owner 2026-11-01): "Bronze = 10 gold, Silver = 10 gold, Gold = 7 gold, Platinum = 5 gold,
   // Diamond = 5 gold, Ascendant = 3 gold". The countdown's length does not change with the medal.
   it('a rated lobby lights at its PINNED medal\'s threshold, then that round\'s standard seconds', () => {
-    for (const [division, medal, gold] of [[0, 'Bronze', 10], [3, 'Silver', 10], [6, 'Gold', 7], [9, 'Platinum', 5], [12, 'Diamond', 5], [15, 'Ascendant', 3]] as const) {
+    for (const [division, medal, gold] of [[0, 'Bronze', 10], [4, 'Silver', 10], [8, 'Gold', 7], [12, 'Platinum', 5], [16, 'Diamond', 5], [20, 'Ascendant', 3]] as const) {
       const run = pinMedalAtStart(ratedLobby(), at(division));
       expect(run.medalAtStart, `division ${division}`).toBe(medal);
       expect(goldClockOf({ ...run, wave: 8 }, 3), medal).toEqual({ gold, seconds: 52 });
@@ -85,7 +85,7 @@ describe('goldClockOf: every mode and medal', () => {
   });
 
   it('the threshold is the medal the game STARTED at: a later rank change and a save round-trip keep it', () => {
-    const run = pinMedalAtStart(ratedLobby(), at(7)); // Gold II
+    const run = pinMedalAtStart(ratedLobby(), at(9)); // Gold II
     expect(run.medalAtStart).toBe('Gold');
     // A promotion elsewhere mid-game never re-stamps the pin (pickHero / newRun only), and a save keeps it.
     const resumed = deserialize(serialize({ ...run, wave: 8 }));

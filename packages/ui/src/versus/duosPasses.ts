@@ -2,25 +2,29 @@
  * VERSUS DUOS — the pass transport (owner 2026-10-25, R-DUOS-PASS-01). Pure plumbing between my run's recorded pass
  * actions and the server's `versus_duos_passes` rows; the run itself stays the authority on its hand and Gold.
  *
- *  - OUT: every new `duos.outbox` entry is sent once (`versus_duos_pass`). A server refusal ("Pass is refused if hand
- *    is full", the clock, the lock) gives the card and the Gold back at once (`passRefunded`).
- *  - IN: a teammate's pass row lands through `receivePass`; my run's answer (landed, or refused by a full hand) goes
+ *  - OUT: every new `duos.outbox` entry is sent once (`versus_duos_pass`). A server refusal (the clock, the lock, the
+ *    round cap, a teammate away) gives the card and the Gold back at once (`passRefunded`). A teammate's FULL HAND is
+ *    not a refusal (owner 2026-11-16, R-DUOS-PASS-WAITS-01): the card waits on their run, and my portrait says so.
+ *  - IN: a teammate's pass row lands through `receivePass` (into my hand, or waiting for room); my run's answer goes
  *    back to the server (`versus_duos_answer_pass`), which tells the sender.
- *  - REFUSED ON ARRIVAL: one of MY passes the teammate's full hand refused comes back through `passRefunded`.
- *  - HAND ROOM: my free hand slots, reported whenever they change, so the server refuses a pass to a full hand up front.
+ *  - REFUSED LATER: one of MY passes the room refused after it was sent (its receiver went away) comes back through
+ *    `passRefunded`.
+ *  - HAND ROOM: my free hand slots, reported whenever they change (informational since R-DUOS-PASS-WAITS-01).
  * Network only off the hot path: nothing here runs per frame; a shop click never waits on it.
  */
 import { duosWaitingCount, duosWireOf, handCap, mateTribeCounts, runReadsMateTribes, type BoardCard, type RunState, type VersusGroupSeat } from '@game/sim';
 import { useGame } from '../store';
 import { playArrival, playEntryFlight } from './passLob';
-import { notePassRefused, passReturnedText } from './duosPassUi';
+import { resetHatLines, speakHatLine } from './hatLines';
+import { resetGratitudeVoice, speakGratitude } from './gratitudeVoice';
+import { PASS_WAITS_TEXT, mateHandFull, notePassRefused, passReturnedText } from './duosPassUi';
 import { sfx } from '../sfx';
 import { ownRunWhileWatching, setMateFrameHook, teammateViewOf } from './spectate';
 import { VersusError, versusRemote, type VersusDuosPassRow } from './versusRemote';
 import { localMate } from './localMate';
 
 /** Server refusals that mean "this pass will never be recorded": refund it now. */
-export const DUOS_PASS_REFUSALS: ReadonlySet<string> = new Set(['hand_full', 'locked', 'not_shop', 'deadline_passed', 'no_teammate', 'too_many_passes', 'bad_card', 'golden', 'not_duos', 'teammate_away']);
+export const DUOS_PASS_REFUSALS: ReadonlySet<string> = new Set(['locked', 'not_shop', 'deadline_passed', 'no_teammate', 'too_many_passes', 'bad_card', 'golden', 'not_duos', 'teammate_away']);
 
 /** A pass came back (the card and the Gold are mine again): say so on the teammate's portrait, with the deny sound, so
  *  a card reappearing is never a silent surprise (phase-3 live test, 2026-10-25). */
@@ -47,6 +51,8 @@ export const duosLastRefusal = (): { seq: number; reason: string } | null => las
 function session(matchId: string, me: VersusGroupSeat): DuosSession {
   if (!ses || ses.matchId !== matchId || ses.me !== me) {
     ses = { matchId, me, inFlight: new Set(), room: null, pulling: false, again: false, ready: false, reconciling: false, seqOf: new Map(), base: 0, firstNew: 0, shipped: new Set() };
+    resetHatLines(); // a new match: its Magic Hat copies are numbered from the start again
+    resetGratitudeVoice();
   }
   return ses;
 }
@@ -112,9 +118,13 @@ export function duosAfterRun(matchId: string, me: VersusGroupSeat, run: RunState
     // teammate portrait. This runs inside the store's commit, before React drops the source, so it is still on screen.
     if (!ownRunWhileWatching()) playEntryFlight(e, run);
     if (!e.team) lastRefusal = null;
+    // My teammate's hand is full right now (their live frame, read before the card arrives): the card will WAIT for
+    // room on their run (R-DUOS-PASS-WAITS-01). Said on their portrait once the room took it, so it is never a surprise.
+    const waits = !e.team && !e.restored && !e.hat && !e.gratitude && !ownRunWhileWatching() && mateHandFull();
     void versusRemote.duosPass(matchId, e.wave, seq, duosWireOf(e)).then(() => {
       s.shipped.add(idx);
       failures = 0;
+      if (waits && ses === s) notePassRefused(PASS_WAITS_TEXT);
     }).catch((err: unknown) => {
       const code = err instanceof VersusError ? err.code : '';
       if (DUOS_PASS_REFUSALS.has(code)) {
@@ -132,7 +142,7 @@ export function duosAfterRun(matchId: string, me: VersusGroupSeat, run: RunState
   }
   duosNoteMate(run);
   // My free hand slots, when they changed.
-  // Effect passes still waiting for room (R-DUOS-EFFECT-PASS-QUEUE-01) take theirs first, so a drag pass is refused up front.
+  // Passes still waiting for room (R-DUOS-PASS-WAITS-01) take theirs first.
   const room = Math.max(0, handCap(run) - run.hand.length - duosWaitingCount(run));
   if (room !== s.room) {
     s.room = room;
@@ -230,7 +240,7 @@ export function atMicros(at: unknown): number | null {
 type ReplayAction =
   | { type: 'receivePass'; from: string; seq: number; card: BoardCard }
   | { type: 'passCard'; uid: string }
-  | { type: 'restoreEffectPass'; uid: string; cardId: string; via: 'spell' | 'sale'; power?: 0 | 1; paid?: number }
+  | { type: 'restoreEffectPass'; uid: string; cardId: string; via: 'spell' | 'sale'; power?: 0 | 1; paid?: number; hat?: true; gratitude?: 'arm' | 'pay' }
   | { type: 'passRefunded'; seq: number };
 
 /**
@@ -289,11 +299,22 @@ export function replayRestore(
     const key = keyOf(r.card);
     const uid = typeof r.card.uid === 'string' ? r.card.uid : null;
     const via = r.card.passFrom;
+    // CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): my own arm row (a team effect) is put back, so a reload can never arm
+    // it twice; the room holds it, and my teammate's run already heard it.
+    if (via === 'team' && (r.card as { team?: { kind?: unknown } }).team?.kind === 'gratitude') {
+      if (r.status === 'refused') continue;
+      const sent = live.duos?.outbox.length ?? 0;
+      act({ type: 'restoreEffectPass', uid: typeof r.card.uid === 'string' ? r.card.uid : '', cardId: String(r.card.cardId), via: 'sale', gratitude: 'arm' });
+      if ((getRun().duos?.outbox.length ?? 0) > sent) { seqOf.set(sent, r.seq); shipped.add(sent); }
+      continue;
+    }
     if (via === 'spell' || via === 'sale') {
       if (r.status === 'refused' || !uid || typeof r.card.cardId !== 'string') continue;
       const sent = live.duos?.outbox.length ?? 0;
       const power = r.card.passPower === 0 || r.card.passPower === 1 ? r.card.passPower : undefined;
-      act({ type: 'restoreEffectPass', uid, cardId: r.card.cardId, via, ...(power != null ? { power, paid: Number(r.card.passPaid) || 0 } : {}) });
+      // (A Magic Hat copy, `passHat`: nothing leaves my run; it counts against the turn's two copies again. R-DUOS-MAGICIAN-01.)
+      // (A Golden Gratitude copy, `passGratitude`: nothing leaves my run; my teammate's arm is spent. R-DUOS-CINDY-01.)
+      act({ type: 'restoreEffectPass', uid, cardId: r.card.cardId, via, ...(power != null ? { power, paid: Number(r.card.passPaid) || 0 } : {}), ...(r.card.passHat === true ? { hat: true as const } : {}), ...((r.card as { passGratitude?: unknown }).passGratitude === true ? { gratitude: 'pay' as const } : {}) });
       if ((getRun().duos?.outbox.length ?? 0) > sent) { seqOf.set(sent, r.seq); shipped.add(sent); }
       continue;
     }
@@ -339,8 +360,14 @@ export function duosPushed(matchId: string, me: VersusGroupSeat, row: VersusDuos
   const s = session(matchId, me);
   // During the restore replay rows land in the server's order only (the pull after it reads this one too).
   if (!s.ready) return;
-  // Watching my teammate: kept, and landed the moment I am back on my own screen.
-  if (ownRunWhileWatching()) { owed.push(row); return; }
+  // Watching my teammate: kept, and landed the moment I am back on my own screen. A later push of the SAME pass replaces
+  // the kept one (R-DUOS-PASS-EXPIRE-01): a pass the room refused meanwhile went back to its sender, so the kept copy,
+  // still marked sent, must not land when I return.
+  if (ownRunWhileWatching()) {
+    const at = owed.findIndex((o) => o.match_id === row.match_id && o.from_seat === row.from_seat && o.seq === row.seq);
+    if (at >= 0) owed[at] = row; else owed.push(row);
+    return;
+  }
   applyRows(s, [row]);
 }
 
@@ -391,6 +418,13 @@ function applyRows(s: DuosSession, rows: readonly VersusDuosPassRow[]): void {
         // The lob in (R-DUOS-PASS-01): the card drops out of my teammate's portrait into my hand. A pass that completed
         // a triple (R-DUOS-PASS-06) shows the Gild instead (Recruit's `triplesMade` watcher: the trails into the golden).
         const after = useGame.getState().run;
+        // MY TEAMMATE'S MAGIC HAT sent me this copy (R-DUOS-MAGICIAN-01, owner 2026-11-12: "The teammate should hear
+        // these lines too"): the Magician's line, the same one their screen played (it is a function of the copy's uid,
+        // which rides the row), as the row is taken. Once per copy: a copy held for hand room speaks now and not when it
+        // lands, a row delivered again was answered above, and a copy I already heard while watching their board is silent.
+        if ((r.card as { passHat?: unknown }).passHat === true && after.duos?.received.includes(key)) speakHatLine((r.card as { uid?: unknown }).uid);
+        // MY TEAMMATE (Cindy) ARMED GOLDEN GRATITUDE (R-DUOS-CINDY-01: "heard by Cindy AND the teammate"): her line, once.
+        if ((r.card as { team?: { kind?: unknown } }).team?.kind === 'gratitude' && after.duos?.received.includes(key)) speakGratitude(`mate:${s.matchId}:${key}`);
         const got = after.hand.find((c) => !before.has(c.uid));
         if (got && (after.triplesMade ?? 0) === triples && !ownRunWhileWatching()) playArrival(got.uid);
       }
@@ -404,7 +438,10 @@ function applyRows(s: DuosSession, rows: readonly VersusDuosPassRow[]): void {
       const e = idx == null ? undefined : run.duos.outbox[idx];
       if (e && !e.refunded) {
         dispatch({ type: 'passRefunded', seq: idx! });
-        if (!e.team) { lastRefusal = { seq: idx!, reason: 'hand_full' }; sayReturned('hand_full'); }
+        // The ROOM says why (`teammate_away`: it expired unanswered, R-DUOS-PASS-EXPIRE-01). A card pass is never
+        // refused by a full hand any more (R-DUOS-PASS-WAITS-01); anything else reads as the generic line.
+        const why = typeof r.reason === 'string' && r.reason ? r.reason : '';
+        if (!e.team) { lastRefusal = { seq: idx!, reason: why }; sayReturned(why); }
       }
     }
   }

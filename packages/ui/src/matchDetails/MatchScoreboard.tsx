@@ -9,14 +9,17 @@ import { StoredTeam } from '../StoredTeam';
 import { RuneEmblem } from '../RuneEmblem';
 import { RUNE_INDEX } from '@game/content';
 import { heroPortrait, internSnapshot, opponentSkins, useSkinEpoch } from '../skins/skins';
-import { useGame } from '../store';
 import { sfx } from '../sfx';
 import { stageHost } from '../stage';
 import { TitleBadge } from '../titles/TitleBadge';
 import { useHallKeys } from './hallKeys';
-import { boardCaption, defaultSeatId, placeLabel, statusText, strengthLabel, summaryText, GAME_STRENGTH_LABEL, GAME_STRENGTH_TIP } from './matchDetailsText';
+import {
+  boardCaption, defaultSeatId, placeLabel, statusText, strengthLabel, seatStrengthParts, summaryText,
+  MID_GAME_NONE_LABEL, MID_GAME_NONE_TIP, MID_GAME_NONE_VALUE, MID_GAME_STRENGTH_LABEL, midGameTip, ROUND_STRENGTH_LABEL, ROUND_STRENGTH_TIP, FINAL_BOARD_STRENGTH_LABEL, finalBoardTip,
+} from './matchDetailsText';
 import { usePhLayer } from '../partyHome/shell/usePhLayer';
 import './matchDetails.css';
+import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /**
  * MATCH DETAILS SCOREBOARD (owner ask 2026-09-28): every seat of a finished lobby in placement order, and the board
@@ -90,7 +93,8 @@ const SeatRow = memo(function SeatRow({ seat, place, status, selected, killer, h
   const heroName = seat.heroId ? getHero(seat.heroId).name : '';
   const standing = seat.eliminatedRound === undefined && !(seat.self && status.startsWith('Out'));
   const winner = status === 'Winner';
-  const strength = strengthLabel(seat);
+  const strength = strengthLabel(seat, ', ');
+  const parts = seatStrengthParts(seat);
   const label = `${place ? `${place}. ` : ''}${seat.name}${seat.self ? ' (you)' : ''}, ${heroName}. ${status}.${killer ? ' Knocked you out.' : ''}${hall ? ' On the Hall of Champions.' : ''}${strength ? ` ${strength}.` : ''}`;
   return (
     <button
@@ -122,7 +126,15 @@ const SeatRow = memo(function SeatRow({ seat, place, status, selected, killer, h
       {/* COMPACT ROW (2026-10-16 polish): strength and status are their own small columns, not two more lines. The
           strength keeps its label for assistive tech and the tip; on screen the number reads under a small caption. */}
       <span className="mds-strcol">
-        {strength && <span className="mds-strength gtip" data-tip={GAME_STRENGTH_TIP}><span className="mds-strength-l">{strength.replace(/\s*\d+$/, '')}</span> <span className="mds-strength-v">{seat.strength}</span></span>}
+        {strength && (
+          <span className="mds-strength">
+            {parts.mid !== null && <span className="mds-str-part mid gtip" data-tip={midGameTip(seat)}><span className="mds-strength-l">{MID_GAME_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.mid}</span></span>}
+            {/* A run that ended before round 9: the number greyed out, with the reason in the tip (owner 2026-12-01). */}
+            {parts.midShort && <span className="mds-str-part mid none gtip" data-tip={MID_GAME_NONE_TIP}><span className="mds-strength-l">{MID_GAME_NONE_LABEL}</span> <span className="mds-strength-v" aria-hidden="true">{MID_GAME_NONE_VALUE}</span></span>}
+            {(parts.mid !== null || parts.midShort) && parts.final !== null && ' '}
+            {parts.final !== null && <span className="mds-str-part final gtip" data-tip={finalBoardTip(seat)}><span className="mds-strength-l">{FINAL_BOARD_STRENGTH_LABEL}</span> <span className="mds-strength-v">{parts.final}</span></span>}
+          </span>
+        )}
       </span>
       {/* Health folds INTO the status tag ("Winner ♥25"), so a standing seat's row never squeezes its name (owner
           2026-10-16: "fix cut off name"). */}
@@ -154,21 +166,18 @@ export function SeatRunes({ runes, live }: { runes: readonly string[] | undefine
   );
 }
 
-/** BOARD STRENGTH (R-LOBBY-09): the selected seat's run strength, and for your own seat each round's board. Renders
- *  nothing for a seat that was not scored (no placeholder). */
+/** The selected seat's strength strip: its board strength each round, for ANY seat that recorded one, labelled "Game
+ *  strength by round". Renders nothing for a seat with no rounds (no placeholder). */
 function SeatStrength({ seat }: { seat: MatchSeat }) {
-  // The seat's overall strength is on its row already (2026-10-16 polish: no duplicate line); here only your own
-  // per-round chips, labelled.
-  const rounds = seat.self ? seat.roundStrength ?? [] : [];
+  // The seat's overall numbers are on its row already (2026-10-16 polish: no duplicate line); here only the chips.
+  const rounds = seat.roundStrength ?? [];
   if (rounds.length === 0) return null;
   return (
     <div className="mds-strength-panel">
-      <span className="cv2-row-label gtip" data-tip={GAME_STRENGTH_TIP}>{GAME_STRENGTH_LABEL} by round</span>
-      {rounds.length > 0 && (
-        <div className="mds-strength-rounds" aria-label="Your board strength by round">
-          {rounds.map((r) => <span className="mds-strength-round" key={r.round}><span className="mds-strength-r">R{r.round}</span>{r.value}</span>)}
-        </div>
-      )}
+      <span className="cv2-row-label gtip" data-tip={ROUND_STRENGTH_TIP}>{ROUND_STRENGTH_LABEL}</span>
+      <div className="mds-strength-rounds" aria-label={`${seat.self ? 'Your' : `${seat.name}'s`} board strength by round`}>
+        {rounds.map((r) => <span className="mds-strength-round" key={r.round}><span className="mds-strength-r">R{r.round}</span>{r.value}</span>)}
+      </div>
     </div>
   );
 }
@@ -186,7 +195,7 @@ function HallCrown() {
 /** The scoreboard itself: rows + the selected seat's board. `own` decides the skin rule (see above). */
 export function MatchScoreboard({ details, own }: { details: MatchDetails; own: boolean }) {
   useSkinEpoch();
-  const showOpponents = useGame((s) => s.showOpponentSkins);
+  const showOpponents = useShowOpponentCosmetics();
   const [selectedId, setSelected] = useState(() => defaultSeatId(details));
   const listRef = useRef<HTMLDivElement>(null);
   const seats = details.seats;

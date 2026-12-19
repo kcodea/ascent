@@ -16,7 +16,7 @@ const TRIBE_SINGULAR: Record<Tribe, string> = { beast: 'Beast', dragon: 'Dragon'
 /** Display name for a `grant.randomFilter` minion class ("a random Echo minion"). */
 const FILTER_NAME: Record<'shout' | 'endOfTurn' | 'echo' | 'rally' | 'attachment', string> = { shout: 'Shout', endOfTurn: 'End of Turn', echo: 'Echo', rally: 'Rally', attachment: 'Attachment' };
 /** Keyword → its Sunward display name (for "a Badgington with Flurry and Ward"). */
-const KEYWORD_NAME: Partial<Record<Keyword, string>> = { W: 'Flurry', DS: 'Ward', V: 'Execute', T: 'Taunt', RL: 'Rally', SL: 'Slaughter', R: 'Rise', C: 'Cleave', ST: 'Stealth', IMM: 'Immune' };
+const KEYWORD_NAME: Partial<Record<Keyword, string>> = { W: 'Flurry', DS: 'Ward', V: 'Execute', T: 'Taunt', RL: 'Rally', SL: 'Slaughter', R: 'Rise', C: 'Cleave', RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune' };
 
 /** Objective one-liner: "Play 3 minions" / "Summon 4 Beasts" / "Slaughter 6 enemies with Beasts" /
  *  "Attack 12 times with Beasts" / "Summon 8 minions in combat" / "Trigger 14 Echoes". */
@@ -142,19 +142,20 @@ const EOT_EFFECT_TEXT: Record<Extract<QuestReward, { kind: 'recurringEndOfTurn' 
   quickStudy: 'End of Turn: get a Gold Font and 2 random Shop spells',
   grantRandomAttachments: 'End of Turn: get 2 random Attachments',
   buffMechsPerAttachment: 'End of Turn: give your Mechs +2/+2 for every Attachment they have',
-  runeSpending: 'End of Turn: give your leftmost minion +1/+2 for each Gold you spent this turn',
+  runeSpending: 'End of Turn: give your left-most minion +2/+3 for each Gold spent this turn',
   runeAction: 'End of Turn: give 3 random friendly minions +2/+2. Repeat for every card played this turn',
   triggerLeftmostEcho: "End of Turn: trigger your leftmost minion's Echo",
   weldMoneyBotsEdgeMechs: 'End of Turn: weld a Money Bot onto your leftmost and rightmost Mech',
   undeadPlayedAtk: 'End of Turn: your Undead gain +3 Attack for each card you played this turn',
   attachClingDrones: 'End of Turn: weld a Cling Drone onto up to 3 of your Mechs',
-  recastFirstSpell: 'End of Turn: cast the first spell you cast this turn again',
+  recastFirstSpell: 'End of Turn: cast the first Shop spell you cast this turn again',
   grantAles: 'End of Turn: get 2 Dwarven Ales',
-  copyFirstSpell: 'End of Turn: get a copy of the first spell you cast this turn',
+  copyFirstSpell: 'End of Turn: get a copy of the first Shop spell you cast this turn',
   grantRuby: 'End of Turn: get a Ruby',
   grantRuby2: 'End of Turn: get 2 Rubies',
   grantFacetwright: 'Start of every turn: get a Facetwright',
   demonEatsRightmostShop: 'End of Turn: your left-most Demon Consumes the right-most Shop minion',
+  runePiggyBank: 'All unspent Gold carries over to next turn. End of Turn: give a minion +1/+3. Repeat for every unspent Gold',
 };
 
 export function questRewardText(r: QuestReward, live?: { completed?: boolean; shoutCharges?: number; repeatTurns?: number }): string {
@@ -353,7 +354,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'friedCircuits':
       return `Each minion you buy buffs shop Mechs +${r.stepAttack}/+${r.stepHealth}, improving by +${r.stepAttack}/+${r.stepHealth} each purchase`;
     case 'undeadSpellAura':
-      return `Casting a Shop spell gives your Undead +${r.attack} Attack (in the shop and combat)`;
+      return `Casting a Shop spell gives your Undead +${r.attack} Attack (in the Recruit phase and in combat)`;
     case 'baneDemonAura':
       return `Your Banes' Shout payoff also gives your Demons +${r.attack}/+${r.health}`;
     case 'openEpicRuneforge':
@@ -396,6 +397,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
       if (r.grantOneOf?.length) parts.push(`get a ${r.grantOneOf.map((id) => CARD_INDEX[id]?.name ?? id).join(' or ')}`);
       if (r.grantRandomTribe) parts.push(`get a random ${TRIBE_SINGULAR[r.grantRandomTribe] ?? r.grantRandomTribe}`);
       for (const id of r.castCards ?? []) parts.push(`cast ${CARD_INDEX[id]?.name ?? id}`);
+      if (r.demonConsumeShop) parts.push('a random Demon consumes a minion in the Shop'); // Gold for Grub
       if (r.buff) {
         const b = r.buff;
         const who = b.target === 'imps' ? 'your Imps'
@@ -414,7 +416,7 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'runeFacetwright':
       return 'Your Facetwright casts give both effects';
     case 'runeSpellstone':
-      return 'Rubies you cast count as Shop spells';
+      return 'Rubies you cast from hand count as Shop spells';
     case 'runeWhiteWolf':
       return 'Once per turn, when you buy a Shop spell, teach it to a Mage-Pup';
     case 'runeProfitSharing':
@@ -428,9 +430,9 @@ export function questRewardText(r: QuestReward, live?: { completed?: boolean; sh
     case 'runeBrokerage':
       return 'Your Ruby Brokers can be triggered endlessly';
     case 'runeSellRubies':
-      return `Get ${r.count === 1 ? 'a random Ruby' : `${r.count} random Rubies`} when you Sell a minion`;
+      return `Get ${r.count === 1 ? 'a Special Ruby' : `${r.count} Special Rubies`} when you Sell a minion`;
     case 'runeRubyDrip':
-      return 'Start of Turn: get a random Ruby';
+      return 'Start of Turn: get a Special Ruby';
     case 'runeOpenMarket':
       return `The first time you Consume a Shop minion each turn, give your Shop +${r.attack}/+${r.health} permanently`;
     case 'motherlode':
@@ -482,6 +484,8 @@ export interface QuestRewardLive {
    *  name the card you are actually about to be handed instead of describing the rule (owner ask
    *  2026-08-03). Absent until something is cast. */
   firstSpellId?: string;
+  /** Elder's Voice: the first Shout card PLAYED this turn (the one its End of Turn repeats). Absent until one is. */
+  eldersVoiceShout?: { cardId: string; golden?: boolean };
 }
 
 /** The reward's LIVE ongoing magnitude for the badge tooltip — the CURRENT value a scaling/stat reward is
@@ -502,6 +506,7 @@ export function questRewardLiveOf(run: {
   shopBuffOnRefresh?: { grown: number; tick: number };
   shopAuraGrow?: { grown: number; tick: number };
   firstSpellThisTurnId?: string;
+  eldersVoiceShout?: { cardId: string; golden?: boolean };
 }, r: QuestReward): QuestRewardLive {
   const scaling = r.kind === 'scalingTribeAura'
     ? (run.questScalingAuras ?? []).find((a) => a.tribe === r.tribe && a.event === r.event)
@@ -515,6 +520,7 @@ export function questRewardLiveOf(run: {
       ? { grown: run.shopBuffOnRefresh.grown, tick: run.shopBuffOnRefresh.tick }
       : run.shopAuraGrow ? { grown: run.shopAuraGrow.grown, tick: run.shopAuraGrow.tick } : undefined,
     firstSpellId: run.firstSpellThisTurnId,
+    ...(run.eldersVoiceShout ? { eldersVoiceShout: { cardId: run.eldersVoiceShout.cardId, ...(run.eldersVoiceShout.golden ? { golden: true } : {}) } } : {}),
   };
 }
 
@@ -529,7 +535,13 @@ export function questRewardLiveText(r: QuestReward, live: QuestRewardLive): stri
       // card, so until you cast something the badge cannot tell you WHAT you are getting. Resolve it live.
       if (r.effect !== 'copyFirstSpell') return null;
       const spell = live.firstSpellId ? CARD_INDEX[live.firstSpellId] : undefined;
-      return spell ? `Now: a copy of ${spell.name}` : 'Now: nothing cast yet this turn';
+      return spell ? `Now: a copy of ${spell.name}` : 'Now: no Shop spell cast yet this turn';
+    }
+    case 'runeEldersVoice': {
+      // Elder's Voice names no card, so the badge resolves WHICH Shout its End of Turn will repeat (live-text rule).
+      const rec = live.eldersVoiceShout;
+      const card = rec ? CARD_INDEX[rec.cardId] : undefined;
+      return card ? `Now: repeats ${rec?.golden ? 'Gilded ' : ''}${card.name}` : 'Now: no Shout played yet this turn';
     }
     case 'shopAuraGrowing': {
       // Rune of the Wheel: the badge shows the aura's CURRENT total and the countdown to the next improve —

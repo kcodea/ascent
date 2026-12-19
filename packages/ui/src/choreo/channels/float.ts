@@ -68,7 +68,7 @@ export interface DeathFloat {
 /** Player-facing labels for granted keywords (the renamed terms — Reborn → Rise, etc.). Shared with
  *  `useCombatReplay.ts`'s narration (`narrate`/`narrateLog`), which imports this back. */
 export const KW_FLOAT: Partial<Record<string, string>> = {
-  R: 'Rise', RB: 'Rebirth', DS: 'Ward', T: 'Taunt', V: 'Execute', W: 'Flurry', C: 'Cleave', ST: 'Stealth', IMM: 'Immune',
+  R: 'Rise', RB: 'Rebirth', DS: 'Ward', T: 'Taunt', V: 'Execute', W: 'Flurry', C: 'Cleave', RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune',
 };
 
 /** A floating number/glyph for the unit the active event acts on. Verbatim extraction of the former
@@ -137,6 +137,9 @@ export function spawnFloats(
   events: CombatEvent[],
   rectOf: (uid: string) => { cx: number; cy: number; w: number; h: number } | null,
   attackerUid: string | null,
+  /** Does this rallier play its own effect on the ally it triggers? Then that effect is the announcement, and the stock ☠
+   *  stays off: one announcement per Echo trigger (R-ECHO-LAUNCH-02). */
+  announcesItself: (rallier: string) => boolean = () => false,
 ): { floats: Float[]; deathFloats: DeathFloat[] } {
   const dying = new Set<string>();
   for (let i = moment.start; i < moment.end; i++) { const e = events[i]; if (e?.type === 'death') dying.add(e.target); }
@@ -147,6 +150,7 @@ export function spawnFloats(
     // Every combat buff is now a directed FX, not a float: buff-OTHER (source !== target) → tendril,
     // self-buff (source === target) → pulse. Both flash the badge to the new value. So suppress ALL buff floats.
     if (e?.type === 'buff') continue;
+    if (e?.type === 'rally' && announcesItself(e.source)) continue;
     const f = floatFor(e);
     if (!f) continue;
     if (f.kind === 'dmg' && f.uid === attackerUid) continue;

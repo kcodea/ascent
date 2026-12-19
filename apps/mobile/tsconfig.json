@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "pack", "mobileRuntime.ts", "runtime.test.ts", "release.test.ts", "vite.config.ts", "capacitor.config.ts", "env.d.ts"]
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { combatSide, makeRng, simulate, RUBY_TYPE_IDS, type BoardMinion, type CombatEvent } from '@game/core';
+import { combatSide, makeRng, simulate, type BoardMinion, type CombatEvent, SPECIAL_RUBY_IDS } from '@game/core';
 import { CARD_INDEX, poolFor } from '@game/content';
 import { createRun, reduce, type Action, type BoardCard, type RunState } from './index';
 import { fireRecruitDeathrattlesForTest, fireShopRally } from './recruit';
@@ -36,56 +36,59 @@ const stats = (id: string) => { const d = CARD_INDEX[id]!; return [d.tribe, d.ti
 describe('Tunneller Rik: Rally: get a random Ruby (2026-10-24, was 2)', () => {
   it('keeps its body; text says one random Ruby (Gilded 2)', () => {
     expect(stats('k_tunnelcharger')).toEqual(['kobold', 3, 3, 4, ['RL']]);
-    expect(CARD_INDEX['k_tunnelcharger']!.text).toBe('**Rally:** Get a random **Ruby**.');
-    expect(CARD_INDEX['k_tunnelcharger']!.goldenText).toBe('**Rally:** Get **2** random **Rubies**.');
+    expect(CARD_INDEX['k_tunnelcharger']!.text).toBe('**Rally:** Get a **Special Ruby**.');
+    expect(CARD_INDEX['k_tunnelcharger']!.goldenText).toBe('**Rally:** Get **2 Special Rubies**.');
   });
   it.each([[false, 1], [true, 2]] as const)('COMBAT (golden=%s): one Rally mints %i random Ruby type(s)', (golden, n) => {
     const r = simulate([{ cardId: 'k_tunnelcharger', attack: 3, health: 300, sourceUid: 'T', keywords: ['RL'], golden } as BoardMinion],
       [{ cardId: 'sandbag', attack: 0, health: 3 }], makeRng(2), CARD_INDEX, combatSide({ tier: 6 }), combatSide({ tier: 1 }));
     expect(r.playerRubyGrantIds ?? []).toHaveLength(n);
-    for (const id of r.playerRubyGrantIds ?? []) expect(RUBY_TYPE_IDS).toContain(id);
+    for (const id of r.playerRubyGrantIds ?? []) expect(SPECIAL_RUBY_IDS).toContain(id);
     expect(r.playerRubyGrants ?? 0, 'no plain-Ruby mints').toBe(0);
   });
   it.each([[false, 1], [true, 2]] as const)('SHOP (golden=%s): a Rally replay gets %i random Ruby(ies)', (golden, n) => {
     const s = run({ board: [body('T', 'k_tunnelcharger', { golden })] });
     fireShopRally(s, s.board[0]!);
     expect(rubiesInHand(s)).toHaveLength(n);
-    for (const c of rubiesInHand(s)) expect(RUBY_TYPE_IDS).toContain(c.cardId);
+    for (const c of rubiesInHand(s)) expect(SPECIAL_RUBY_IDS).toContain(c.cardId);
   });
 });
 
-describe('Cave Cutter: Choose One: give your Rubies +1/+1, or get 4 Rubies (2026-10-24)', () => {
+// The Ruby branch became 2 Special Rubies on 2026-11-29 (owner card notes, every set; it was 4 plain Rubies).
+describe('Cave Cutter: Choose One: give your Rubies +1/+1, or get 2 Special Rubies', () => {
   it.each([[false, { attack: 1, health: 1 }], [true, { attack: 2, health: 2 }]] as const)('golden=%s: the strength branch is %o', (golden, gain) => {
     let s = act(run({ hand: [body('c', 'k_veinbreaker', { golden })] }), { type: 'play', uid: 'c' });
     s = act(s, { type: 'chooseOne', index: 0 });
     expect(s.rubyBonus).toEqual(gain);
   });
-  it.each([[false, 4], [true, 8]] as const)('golden=%s: the Ruby branch is still %i plain Rubies', (golden, n) => {
+  it.each([[false, 2], [true, 4]] as const)('golden=%s: the Ruby branch is %i Special Rubies', (golden, n) => {
     let s = act(run({ hand: [body('c', 'k_veinbreaker', { golden })] }), { type: 'play', uid: 'c' });
     s = act(s, { type: 'chooseOne', index: 1 });
-    expect(rubiesInHand(s).map((c) => c.cardId)).toEqual(Array(n).fill('ruby'));
+    expect(rubiesInHand(s)).toHaveLength(n);
+    for (const c of rubiesInHand(s)) expect(SPECIAL_RUBY_IDS, c.cardId).toContain(c.cardId);
   });
   it('text and body', () => {
     const d = CARD_INDEX['k_veinbreaker']!;
     expect(stats('k_veinbreaker')).toEqual(['kobold', 4, 5, 3, []]);
-    expect(d.text).toBe('**Choose One:** give your Rubies **+1/+1**, or get **4 Rubies**.');
-    expect(d.goldenText).toBe('**Choose One:** give your Rubies **+2/+2**, or get **8 Rubies**.');
+    expect(d.text).toBe('**Choose One:** give your Rubies **+1/+1**, or get **2 Special Rubies**.');
+    expect(d.goldenText).toBe('**Choose One:** give your Rubies **+2/+2**, or get **4 Special Rubies**.');
   });
 });
 
-describe('Scrapper: T2 3/1, Echo: your Rubies gain +1 Attack (2026-10-24)', () => {
-  it('is a buyable T2 3/1 Kobold in Set 2 with the new text', () => {
-    expect(stats('k_faultline')).toEqual(['kobold', 2, 3, 1, []]);
+// Owner card notes 2026-11-29 (every set): T3 5/1, +2 Attack (Gilded +4). It was T2 3/1, +1 Attack from 2026-10-24.
+describe('Scrapper: T3 5/1, Echo: your Rubies gain +2 Attack (2026-11-29)', () => {
+  it('is a buyable T3 5/1 Kobold in Set 2 with the new text', () => {
+    expect(stats('k_faultline')).toEqual(['kobold', 3, 5, 1, []]);
     expect(set2Pool.has('k_faultline')).toBe(true);
-    expect(CARD_INDEX['k_faultline']!.text).toBe('**Echo:** Your Rubies gain **+1 Attack**.');
-    expect(CARD_INDEX['k_faultline']!.goldenText).toBe('**Echo:** Your Rubies gain **+2 Attack**.');
+    expect(CARD_INDEX['k_faultline']!.text).toBe('**Echo:** Your Rubies gain **+2 Attack**.');
+    expect(CARD_INDEX['k_faultline']!.goldenText).toBe('**Echo:** Your Rubies gain **+4 Attack**.');
   });
-  it.each([[false, 1], [true, 2]] as const)('SHOP (golden=%s): a Shop Echo raises Ruby Attack by %i, Health untouched', (golden, a) => {
+  it.each([[false, 2], [true, 4]] as const)('SHOP (golden=%s): a Shop Echo raises Ruby Attack by %i, Health untouched', (golden, a) => {
     const s = run({ board: [body('sc', 'k_faultline', { golden })] });
     fireRecruitDeathrattlesForTest(s, s.board[0]!);
     expect(s.rubyBonus ?? { attack: 0, health: 0 }).toEqual({ attack: a, health: 0 });
   });
-  it.each([[false, 1], [true, 2]] as const)('COMBAT (golden=%s): dying carries +%i Ruby Attack back', (golden, a) => {
+  it.each([[false, 2], [true, 4]] as const)('COMBAT (golden=%s): dying carries +%i Ruby Attack back', (golden, a) => {
     const r = fight([bm('k_faultline', 3, 1, { golden, sourceUid: 'S' })], [bm('sandbag', 5, 50)]);
     expect(r.playerRubyBonusGain).toEqual({ attack: a, health: 0 });
   });
@@ -122,19 +125,19 @@ describe('Beev: when a Beast attacks, give it and this +2/+1 (2026-10-24, was +2
   });
 });
 
-describe('Big Huggies: Taunt. Echo: get 2 Staves of Guel (2026-10-24, was 2 Picnics)', () => {
+describe('Big Huggies: Taunt. Echo: get a Staff of Guel (owner 2026-12-10, was 2; 2026-10-24, was 2 Picnics)', () => {
   it('body and text', () => {
     expect(stats('dm_velvet')).toEqual(['demon', 4, 5, 2, ['T']]);
-    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
-    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **4 Staves of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get a **Staff of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
   });
-  it.each([[false, 2], [true, 4]] as const)('SHOP (golden=%s): an Echo hands over %i Staves of Guel', (golden, n) => {
+  it.each([[false, 1], [true, 2]] as const)('SHOP (golden=%s): an Echo hands over %i Staves of Guel', (golden, n) => {
     const s = run({ board: [body('v', 'dm_velvet', { golden })] });
     fireRecruitDeathrattlesForTest(s, s.board[0]!);
     expect(s.hand.filter((c) => c.cardId === 'staffofguel')).toHaveLength(n);
     expect(s.hand.some((c) => c.cardId === 'sp_picnic')).toBe(false);
   });
-  it.each([[false, 2], [true, 4]] as const)('COMBAT (golden=%s): dying grants %i Staves of Guel to the hand', (golden, n) => {
+  it.each([[false, 1], [true, 2]] as const)('COMBAT (golden=%s): dying grants %i Staves of Guel to the hand', (golden, n) => {
     const r = fight([bm('dm_velvet', 5, 2, { golden, sourceUid: 'V' })], [bm('sandbag', 5, 50)]);
     expect((r.playerHandGrants ?? []).filter((id) => id === 'staffofguel')).toHaveLength(n);
   });

@@ -32,27 +32,33 @@ export function useVersusDown(): boolean {
   const [down, setDown] = useState(() => lastDown || (typeof navigator !== 'undefined' && navigator.onLine === false));
   useEffect(() => {
     let live = true;
-    let timer = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The probe in flight, aborted on unmount so it never resolves into a closed page (or a torn-down test: this was
+    // the CI flake "window is not defined" in partyCardMenu.test.tsx, R-VERSUS-HEALTH-PROBE-01). The timers are the
+    // global ones, never `window.*`, for the same reason.
+    let inflight: AbortController | null = null;
     const check = async (): Promise<void> => {
-      window.clearTimeout(timer);
-      if (document.hidden) return;
+      clearTimeout(timer);
+      if (!live || document.hidden) return;
       let ok = false;
       if (navigator.onLine !== false) {
         const ctl = new AbortController();
-        const t = window.setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-        try { ok = (await fetch(`${versusWorkerUrl().replace(/\/$/, '')}/health`, { signal: ctl.signal })).ok; } catch { ok = false; } finally { window.clearTimeout(t); }
+        inflight?.abort();
+        inflight = ctl;
+        const t = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
+        try { ok = (await fetch(`${versusWorkerUrl().replace(/\/$/, '')}/health`, { signal: ctl.signal })).ok; } catch { ok = false; } finally { clearTimeout(t); if (inflight === ctl) inflight = null; }
       }
       if (!live) return;
       lastDown = !ok;
       setDown(!ok);
       if (ok) { if (useVersus.getState().error) useVersus.setState({ error: null }); return; }
-      if (navigator.onLine !== false) timer = window.setTimeout(() => { void check(); }, DOWN_RECHECK_MS);
+      if (navigator.onLine !== false) timer = setTimeout(() => { void check(); }, DOWN_RECHECK_MS);
     };
     const again = (): void => { if (!document.hidden) void check(); };
     void check();
     window.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
-    return () => { live = false; window.clearTimeout(timer); window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again); };
+    return () => { live = false; clearTimeout(timer); inflight?.abort(); inflight = null; window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again); };
   }, []);
   return down;
 }

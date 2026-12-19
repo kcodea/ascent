@@ -206,6 +206,17 @@ describe('Ancients × Indy — the six pairings', () => {
     expect([r.attack, r.health]).toEqual([CARD_INDEX.gnash!.attack, CARD_INDEX.gnash!.health]);
   });
 
+  it('TIME + Engraved: an Engraved right-most minion keeps the Gild after the fight, stats AND status (R-ANCFIX-05)', () => {
+    let s = picked('time', { board: [card('a', 'sandbag', { health: 50 }), card('r', 'gnash', { keywords: [...CARD_INDEX.gnash!.keywords, 'EG'] })] });
+    s = { ...s, servedBoards: { [s.wave]: dummies(s.wave, 0, 5) } };
+    const gilds0 = s.ancients!.gilds ?? 0;
+    s = reduce(reduce(s, { type: 'faceOmen' }), { type: 'resolveCombat' });
+    const r = s.board.find((c) => c.uid === 'r')!;
+    expect(r.golden).toBe(true);
+    expect(r.attack).toBeGreaterThanOrEqual(CARD_INDEX.gnash!.attack * 2);
+    expect(s.ancients!.gilds).toBe(gilds0 + 1);
+  });
+
   it('BONDS: Masterwork gilds AND grants +20/+20 per gild this run, the gild it just made included', () => {
     let s = picked('bonds', { board: [card('a', 'gnash')] });
     expect(s.ancients!.gilds ?? 0).toBe(0);
@@ -293,5 +304,20 @@ describe('Ancients — serialisable', () => {
     const s = picked('war');
     const back = deserialize(serialize(s));
     expect(back?.ancients?.picked).toBe('war');
+  });
+});
+
+describe('Ancients × Indy GENESIS (Ancient pass 2, owner 2026-11-16: "Plain copies")', () => {
+  it('the offer says plain, and the two copies are the printed card: no buffs, no gild', () => {
+    expect(ancientOfferText('indy', 'genesis')).toBe('Masterwork gets **2** plain copies of a chosen minion instead.');
+    let s = picked('genesis', { board: [card('a', 'sandbag', { attack: 40, health: 40, golden: true })] });
+    s = reduce(s, { type: 'heroPower', uid: 'a' });
+    const copies = s.hand.filter((c) => c.cardId === 'sandbag');
+    expect(copies).toHaveLength(2);
+    for (const c of copies) {
+      expect(c.golden).toBe(false);
+      expect(c.attack).toBe(CARD_INDEX.sandbag!.attack);
+      expect(c.health).toBe(CARD_INDEX.sandbag!.health);
+    }
   });
 });

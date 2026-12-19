@@ -1,10 +1,19 @@
 import { isWardHeld, subscribeWardHolds } from './fx/wardHold';
+import { CadenceGem } from './TurnPips';
+import { AvengeTally } from './AvengeTally';
+import { GoldPlate } from './GoldPlate';
+import { HitMarks, QuestPlate, StepDiamonds } from './StepCounters';
+import { isExecuteHeld, subscribeExecuteHolds } from './fx/executeHold';
+import { isRiseHeld, subscribeRiseHolds } from './fx/riseHold';
+import { isFlurryHeld, subscribeFlurryHolds } from './fx/flurryHold';
+import { isTauntHeld, subscribeTauntHolds } from './fx/tauntHold';
 import { openCardPingMenu } from './pings/PingLayer';
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { QUEST_FX } from './questFx/questFxConfig';
+import type { CSSProperties, DragEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode } from 'react';
 import { damageMeterOf, type Keyword, type RiseTint, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
+import { CARD_INDEX, SET3_HAND_SPELLS } from '@game/content';
 import { bindingFor } from './choreo/bindings';
 import type { StepProgress } from './cardText';
 import { formatStat, statFit } from './formatStat';
@@ -13,15 +22,21 @@ import {
 } from './cardArtConfig';
 import { CardArtEditor } from './CardArtEditor';
 import { perfMonitor } from './perfMonitor';
-import { heldFor, holdStat, statHoldKey, subscribeStatHolds } from './fx/statHold';
+import { heldFor, holdStat, settledQuietly, subscribeStatHolds } from './fx/statHold';
 import { resolveMech } from './mechIcon';
 import type { GrantedTrigger } from './grantedTriggers';
 import { mechMedallionArtId, mechMedallionArtRotate, mechMedallionArtScale, mechMedallionArtTint, mechMedallionSrc } from './mechMedallion';
 import { epicMedallionSrc, isEpicUnit } from './epicMedallion';
-import { crossedUp, tierOf } from './choreo/statMilestones';
+import { tierOf, wornTier } from './choreo/statMilestones';
 import { fireStatMilestone } from './fx/statMilestone';
 import { useMilestoneBadgeFx } from './fx/milestoneBadgeFx';
+import { claimPopSlot, popsOn, type PopSlot } from './fx/popStack';
 import { publicArt } from './phoneArt';
+import { startGlassPlate } from './glassPlate';
+import { minionFrameFile, tauntFrameFile, tierBadgeFile } from './minionFrame/minionFrame';
+import { useBoardTierBadgesOn } from './boardTierBadges';
+import { useTierBadgeStyle } from './tierBadgeStyle';
+import { useMinionFrameStyle } from './minionFrameStyle';
 
 /** The badge's scale-pop: how far it swells and over how long. See `useBadgePop`. */
 const BADGE_POP_SCALE = 1.35;
@@ -49,11 +64,11 @@ const BADGE_POP_MS = 180;
  * a swell that only gets partway before the next digit lands, so the badge rides slightly enlarged for the
  * length of the roll and then completes one full pop as it settles.
  */
-function useBadgePop(value: number, screen: string): RefObject<HTMLSpanElement> {
-  const ref = useRef<HTMLSpanElement>(null);
+function useBadgePop(ref: RefObject<HTMLSpanElement>, value: number, screen: string, uid?: string): void {
   /** The value as of the last frame that actually reached the screen — see the rAF below. */
   const painted = useRef(value);
   const anim = useRef<Animation | null>(null);
+  const slot = useRef<PopSlot | null>(null);
   const raf = useRef(0);
   // A Duos teammate swap (R-DUOS-VIEW-NOREMOUNT-01) is not a change of this badge: the other screen's card with the same
   // uid just took over the component. Its number is adopted silently.
@@ -79,22 +94,42 @@ function useBadgePop(value: number, screen: string): RefObject<HTMLSpanElement> 
     raf.current = requestAnimationFrame(() => {
       if (painted.current === value) return;   // the frame settled back to where it started
       painted.current = value;
+      // A QUIET SETTLE (R-COMBAT-END-STATS-01): the fight is over and this number was just set to its true value. It
+      // is adopted with no pop, so nothing bounces on a finished board (`settleAllStats`, fx/statHold.ts).
+      if (uid !== undefined && settledQuietly(uid)) return;
       const el = ref.current;
       if (el === null) return;
       // Cancel before re-launching. WAAPI animations under `composite: 'add'` ACCUMULATE, and a roll
       // changes the number every few frames — a dozen live pops on one badge would scale it off the card.
+      slot.current?.release(); // free it now: the cancel event lands a frame later, after the claim below
       anim.current?.cancel();
       try {
-        anim.current = el.animate([
+        // ON THE COMPOSITOR WHEN IT IS THE ONLY POP (R-PERF-BADGE-POP-01, 2026-11-19). An additive animation
+        // (`composite: 'add'`) cannot run on the compositor: Chrome ticked every badge pop on the main thread, and
+        // each frame of it was a style recalculation, a rebuild of the page's layer list and a re-raster of the whole
+        // card under the badge. An engine board pops fourteen badges on every play. A badge has no base `transform`
+        // (its phone / Versus sizing is the `scale` and `translate` PROPERTIES, which sit outside `transform`), so on
+        // a badge nothing else is popping, the same keyframes in the default replace mode draw the identical pop and
+        // run on the compositor: no main-thread frame, and the card is painted twice (badge lifted out, badge back).
+        // While an authored `react` pop is live on this badge, or built and waiting to land (a Ruby gem), it stays
+        // additive so the two scales still multiply exactly as before; a `react` pop built later adds onto this one
+        // either way (`popsOn`, fx/popStack.ts).
+        const alone = !popsOn(el);
+        const a = el.animate([
           { transform: 'scale(1)' },
           { transform: `scale(${BADGE_POP_SCALE})`, offset: 0.35 },
           { transform: 'scale(1)' },
-        ], { duration: BADGE_POP_MS, easing: 'ease-out', composite: 'add' });
+        ], alone ? { duration: BADGE_POP_MS, easing: 'ease-out' } : { duration: BADGE_POP_MS, easing: 'ease-out', composite: 'add' });
+        anim.current = a;
+        // Shared with the `react` layer's badge pops (a Ruby gem): at most two scales stack on this badge.
+        const claimed = claimPopSlot(el, a);
+        slot.current = claimed;
+        a.addEventListener('finish', claimed.release);
+        a.addEventListener('cancel', claimed.release);
       } catch { /* WAAPI composite unsupported: skip the pop rather than clobber the badge's transform */ }
     });
     return () => cancelAnimationFrame(raf.current);
-  }, [value, screen]);
-  return ref;
+  }, [value, screen, ref, uid]);
 }
 // Side-effect import: `cardPillsConfig` applies the pill layout vars (`--cpl-*-t`) to :root at module
 // load. Imported HERE rather than only from the dev tuner because the tuner is stripped from production —
@@ -102,9 +137,12 @@ function useBadgePop(value: number, screen: string): RefObject<HTMLSpanElement> 
 import './cardPillsConfig';
 import { GIFT_MEDALLION_SRC, POWER_MEDALLION_SRC, RUBY_MEDALLION_SRC, SPELL_MEDALLION_SRC, WHISPER_MEDALLION_SRC } from './spellMedallion';
 import { artFor, artVariantKey } from './art';
-import { useArtFade } from './artPreload';
+import { requestArt, useArtFade } from './artPreload';
+import { GLASS_EDGE_ON, glassEdgeFilter } from './glassEdge';
 import { FadeImg } from './FadeImg';
 import { useMinionSkinMap } from './skins/skinArt';
+import { SkinFinishFor } from './skinFinish/SkinFinish';
+import { absoluteCssUrl } from './floatConfig';
 import { useCardPlateLook } from './cardPlate/cardPlateLook';
 import { renameTerms } from './terms';
 import { getRebirthConfig } from './rebirthConfig';
@@ -121,13 +159,18 @@ import { spriteForTribe } from './sprites';
 import { useGame } from './store';
 import { ScreenContext } from './screenSwap';
 import { lastPointerWasTouch, tapInspectAllowed } from './touchInput';
-import { FLURRY_RINGS, flurryBoxStyle, flurryWrapStyle, flurryRingStyle, flurryRingPaintStyle } from './flurryConfig';
+import { FLURRY, FLURRY_RINGS, flurryBoxStyle, flurryWrapStyle, flurryRingStyle, flurryRingPaintStyle } from './flurryConfig';
 import { pixiFx } from './pixiFx';
 import { getStepProcFxConfig, isStepProcTick } from './stepProcFxConfig';
 import { getExecuteSnapshot, subscribeExecute } from './executeConfig';
+import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
+
+/** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
+ *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
+const HAND_SPELL_IDS: ReadonlySet<string> = new Set(SET3_HAND_SPELLS.map((c) => c.id));
 
 /** The card NAME on the full card: always ONE line, gilded by an SVG filter sized to it. `trackCardName`
  *  (cardNameFilter.ts) fits an over-long name by shrinking its font and hands the matching filter to CSS as
@@ -142,102 +185,53 @@ function CardName({ name }: { name: string }) {
   return <div ref={ref} className="cn"><span className="cn-t">{name}</span></div>;
 }
 
-// TAUNT frame — pipeline layer 2 (the authored shield). Prefer an authored raster PNG (painterly, drops into
-// `apps/web/public/frames/`); until it exists the SVG placeholder renders instead. `tauntFrameAvailable` flips
-// false after the first 404 this session so we don't re-request a missing asset on every Taunt card.
-// NB: BASE_URL-relative, NOT root-absolute — itch serves the game from a CDN sub-path, where '/frames/…' 404s
-// and the graceful fallback silently rendered the OLD pre-frame look (owner's mobile itch test). Vite rewrites
-// CSS url(/…) to relative at build, but it can't rewrite JS string literals — these must carry the base
-// themselves (BASE_URL is '/' in dev, './' in the build).
-const TAUNT_FRAME_SRC = publicArt(`frames/taunt-shield.png`);
-/* PER-TRIBE TAUNT SHIELDS (owner-authored, 2026-07-26) — the heater equivalent of `TRIBE_OVALS` below, so a
-   Taunt minion is themed like its non-Taunt kin instead of falling back to the shared gold shield. Same
-   1086×1448 dims and window silhouette as `taunt-shield.png`, so the `--heater` clip + geometry are unchanged. */
-const TRIBE_TAUNTS: Partial<Record<Tribe, { base: string; gold: string }>> = {
-  beast: { base: 'taunt-beast.webp', gold: 'taunt-beast-gilded.webp' },
-  dragon: { base: 'taunt-dragon.webp', gold: 'taunt-dragon-gilded.webp' },
-  mech: { base: 'taunt-mech.webp', gold: 'taunt-mech-gilded.webp' },
-  undead: { base: 'taunt-undead.webp', gold: 'taunt-undead-gilded.webp' },
-  demon: { base: 'taunt-demon.webp', gold: 'taunt-demon-gilded.webp' },
-  neutral: { base: 'taunt-neutral.webp', gold: 'taunt-neutral-gilded.webp' },
-  kobold: { base: 'taunt-kobold.webp', gold: 'taunt-kobold-gilded.webp' },
-  dwarf: { base: 'taunt-dwarf.webp', gold: 'taunt-dwarf-gilded.webp' },
-  celestial: { base: 'taunt-celestial.webp', gold: 'taunt-celestial-gilded.webp' },
-  spirit: { base: 'taunt-spirit.webp', gold: 'taunt-spirit-gilded.webp' },
-};
-/** The heater a Taunt card should wear: its tribe's shield (gilded variant when golden), else the shared gold. */
-function tauntFrameSrcFor(tribe: Tribe | undefined, golden: boolean): string {
-  const t = tribe && TRIBE_TAUNTS[tribe];
-  if (!t) return TAUNT_FRAME_SRC;
-  return publicArt(`frames/${golden ? t.gold : t.base}`);
+// TAUNT frame — the built heater shield (owner 2026-12-01): silver or gilded, with the minion's tribe gems on its side
+// blocks (`tauntFrameFile`, minionFrame.ts; `npm run frames:build`). `tauntFrameAvailable` flips false after the
+// first failed load this session, so a missing shield is not re-requested on every Taunt card; the card then shows
+// its art with no frame, as the oval does.
+// NB: BASE_URL-relative, NOT root-absolute: itch serves the game from a CDN sub-path, where '/frames/…' 404s. Vite
+// rewrites CSS url(/…) to relative at build, but it can't rewrite JS string literals, so these carry the base
+// themselves through `publicArt` (BASE_URL is '/' in dev, './' in the build).
+/** A HAND card's own compositor layer (R-PERF-HAND-LAYER-01, styles.css "A SHARP LAYER PER HAND CARD"): two wrappers
+ *  around the card's body. The outer one is the layer and is drawn at 1 / --hand-ss; the inner one scales the body
+ *  back up, so the layer's texture holds the card at --hand-ss times its size and the fan tilt and the hover pop are
+ *  drawn from it without going soft. Only in the hand (the one caller that passes `fanRot`); anywhere else, and in a
+ *  cloned ghost outside the hand row, the wrappers are `display: contents` and change nothing. */
+function HandLayer({ on, children }: { on: boolean; children: ReactNode }): ReactElement {
+  return on ? <div className="card-ssl"><div className="card-ss">{children}</div></div> : <>{children}</>;
 }
-const hasTribeTaunt = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_TAUNTS[tribe]);
 let tauntFrameAvailable = true;
 // STANDARD frame (every non-Taunt MINION) — the authored gold OVAL, and SPELL frame — the authored purple SQUARE.
 // Same pipeline as Taunt (portrait clipped to the frame's window → PNG over it → per-tribe tint → DOM data). Each
 // class is applied ONLY when its PNG loads; on a 404 the availability flag flips false (so we stop re-requesting)
 // and the card falls back to the original arched / spell look. See styles.css "AUTHORED FRAMES" for the geometry.
-// New silver-oval art (owner-supplied, session 42). Swapped by filename so reverting is a one-line change back
-// to `standard-oval.png` (the original PNG stays on disk, untouched). Same 1059×1427 dims + window as the
-// original, so the "AUTHORED FRAMES" geometry drops in unchanged; rendered SILVER via `--frame-tone:
-// grayscale(...)` on `.stdframe` (Gilded minions still show it gold).
-const STD_FRAME_SRC = publicArt(`frames/standard-oval-v2.png`);
+// THE OVAL IS BUILT FROM LAYERS (owner 2026-11-30): a polished ring (silver, or gold when Gilded) with a gem in the
+// minion's tribe colour on each side, one pre-built image per look (`minionFrame/minionFrame.ts` picks it;
+// `npm run frames:build` makes them). A two-tribe minion shows both tribes as a pair of gems on each side.
+// The frames are painted in their final colours, so every oval carries `.tribeframe`, which switches off the old
+// silver tone filter and brown overlay. Taunt minions keep their heater shield, spells their square.
 let stdFrameAvailable = true;
-/* PER-TRIBE OVAL FRAMES (owner-authored, 2026-07-26). Each tribe has its own coloured oval plus a dedicated
-   GILDED variant, all 1059×1427 with the same window as `standard-oval-v2.png`, so the "AUTHORED FRAMES"
-   geometry drops in unchanged. A card with a tribe frame also gets the `.tribeframe` class, which neutralises
-   BOTH recolour passes the shared silver oval relies on (`--frame-tone: grayscale(0.92)…` and the baked
-   `--fovl` brown overlay) — without that the authored colour is desaturated and washed brown. Taunt minions
-   keep the shared heater shield and spells the square, per the frame precedence below. */
-const TRIBE_OVALS: Partial<Record<Tribe, { base: string; gold: string }>> = {
-  beast: { base: 'oval-beast.webp', gold: 'oval-beast-gilded.webp' },
-  dragon: { base: 'oval-dragon.webp', gold: 'oval-dragon-gilded.webp' },
-  mech: { base: 'oval-mech.webp', gold: 'oval-mech-gilded.webp' },
-  undead: { base: 'oval-undead.webp', gold: 'oval-undead-gilded.webp' },
-  demon: { base: 'oval-demon.webp', gold: 'oval-demon-gilded.webp' },
-  neutral: { base: 'oval-neutral.webp', gold: 'oval-neutral-gilded.webp' },
-  kobold: { base: 'oval-kobold.webp', gold: 'oval-kobold-gilded.webp' },
-  dwarf: { base: 'oval-dwarf.webp', gold: 'oval-dwarf-gilded.webp' },
-  celestial: { base: 'oval-celestial.webp', gold: 'oval-celestial-gilded.webp' },
-  spirit: { base: 'oval-spirit.webp', gold: 'oval-spirit-gilded.webp' },
-};
-/** The oval a card should wear: its tribe's frame (gilded variant when golden), else the shared silver oval. */
-function stdFrameSrcFor(tribe: Tribe | undefined, golden: boolean): string {
-  const t = tribe && TRIBE_OVALS[tribe];
-  if (!t) return STD_FRAME_SRC;
-  return publicArt(`frames/${golden ? t.gold : t.base}`);
-}
-const hasTribeOval = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_OVALS[tribe]);
-// New spell frame art (owner-supplied, session 42). Filename-swapped for one-line revert (original untouched).
-// Same 1122×1346 dims + window as the original → geometry unchanged. NOTE: spells carry NO `--frame-tone`
-// (it's a no-op `brightness(1)`), so this renders as-authored — the new art is GOLD w/ purple gems. Add the
-// grayscale tone to `.spellframe` if a silver spell frame is wanted (to match the minion oval).
-const SPELL_FRAME_SRC = publicArt(`frames/spell-frame-arch.webp`);
+// THE SPELL ARCH (owner 2026-12-01): a bare silver arch, built by `npm run frames:build` from
+// assets-src/card-frames/spell/silver.png and measured like the oval (styles.css "SPELL ARCH", --sf* numbers).
+const SPELL_FRAME_SRC = publicArt(`frames/spell/silver.webp`);
 // SET 4 WHISPER arch (owner 2026-10-14: "add this to the whisper spell frames"): the owner's painted blue-violet
-// version of the spell arch, the SAME geometry (705x862 master, window and gems measured identical to
-// spell-frame-arch.webp), so it swaps in with no CSS change. Shipped at 768 px tall. Named outside `spell-*` so the
-// preload plan keeps it off the chrome lane while Set 4 is disabled.
+// version of the OLD spell arch (705x862 master, window and gems measured identical to spell-frame-arch.webp). It
+// keeps the old arch's numbers through the `whisperframe` class. Shipped at 768 px tall. Named outside `spell-*` so
+// the preload plan keeps it off the chrome lane while Set 4 is disabled.
 const WHISPER_SPELL_FRAME_SRC = publicArt(`frames/whisper-spell-frame.webp`);
 let spellFrameAvailable = true;
 // HAND CARD BACKPLATE — the ornate stone/gold card body behind a card in hand (and on the dragged copy).
 // Same load pattern as the frames above: BASE_URL-relative (root-absolute 404s on itch's CDN sub-path) with a
 // module-level availability flag flipped on the first 404, so a missing asset degrades to today's look.
-/* TIER STARS — the tier is shown as N steel stars (owner art, 2026-07-26) instead of a "TIER N" text pill.
-   One image per tier, 78px tall and 55px wider per star (81→410), so the badge's WIDTH scales with tier and
-   the height is what we pin. Rendered with the `tierbadge` class as well as `tierstars`, so it inherits every
-   already-tuned per-frame-type anchor (oval / heater / plain) and only the pill chrome is overridden in CSS.
-   Falls back to the text pill if the asset 404s, same degrade-gracefully pattern as the frames. */
-const tierStarsSrc = (tier: number): string =>
-  publicArt(`frames/tier-stars-${tier}.webp`);
-let tierStarsAvailable = true;
-/* TIER PLATE — the steel plaque the stars sit ON. Rendered immediately BEFORE the stars so tree order paints
-   it behind them (both are positioned, so tree order is what decides — see the note on `.tierplate`). Gilded
-   cards get the gold variant. Shows on every card type: minion oval, spell square and Taunt heater alike. */
-const tierPlateSrc = (golden: boolean): string =>
-  publicArt(`frames/tierplate${golden ? '-gilded' : ''}.webp`);
+/* TIER BADGE — the tier is one numbered shield (owner art, 2026-12-01), silver or gold when Gilded, in place of the
+   steel plaque, its stars and the Tier 7 halo. `tierBadgeFile` names it (minionFrame/minionFrame.ts) and
+   `npm run frames:build` makes it. It carries the `tierbadge` class, so it inherits each frame family's seat (oval /
+   heater / spell); only the pill chrome is overridden in CSS. Falls back to the text pill if the image fails to
+   load, and remembers that for the session so a missing image is not re-requested by every card. */
+let tierArtAvailable = true;
 /** The gilded (tripled) corner badge — authored art replacing the old CSS gold-circle + crown glyph (owner ask
  *  2026-09-22). Shown top-left on a golden card. */
-const GILDED_BADGE_SRC = publicArt(`frames/gilded.webp`);
+const GILDED_BADGE_SRC = publicArt(`frames/gilded-flat.webp`); // the flat-based crown (owner 2026-12-02); menus keep frames/gilded.webp
 /** The dark shape seated behind the rules-text panel (see `.descbox`). Owner art, a full card-body silhouette. */
 const DESC_BOX_SRC = publicArt(`frames/desc-backbox.webp`);
 /** The darkening for the NEW standard plate (owner 2026-10-15: "the standard card needs the new darkening section, as
@@ -255,7 +249,7 @@ const GILDED_PLATE_SRC = publicArt(`frames/cardplate-gilded.webp`);
 // Milestone frame art — the disc a stat badge sits in once it crosses a value tier (see choreo/statMilestones.ts).
 // One per stat (`atk` sword motif / `hp` heart motif) per tier 1..5; tier 0 (below the first threshold) has no
 // frame and keeps the flat plate. BASE_URL-relative like every other public/frames asset (itch serves from a CDN
-// sub-path where a root-absolute '/frames/…' 404s — see the note on TAUNT_FRAME_SRC).
+// sub-path where a root-absolute '/frames/…' 404s — see the note on the Taunt frame).
 const msFrameSrc = (stat: 'atk' | 'hp', tier: number): string =>
   publicArt(`frames/milestone-${stat}-${tier}.webp`);
 // The tribes whose name prints on the plate's bottom edge (`.plate-tribe`, no icon) instead of in the text drawer:
@@ -270,8 +264,8 @@ const WHISPER_PLATE_SRC = publicArt(`frames/cardplate-whisper.webp`);
 // the same painted plate (951x1478 master, overlay-checked identical to whisperFrame.png). `cardplate-whisper-*` keeps
 // it off the preload chrome lane ("whisper" is not a live tribe) while Set 4 is disabled.
 const WHISPER_GILDED_PLATE_SRC = publicArt(`frames/cardplate-whisper-gilded.webp`);
+const NO_BAD_PLATES: readonly string[] = [];
 const isTribePlated = (tribe: Tribe | undefined): boolean => !!(tribe && TRIBE_PLATED.has(tribe));
-let cardPlateAvailable = true;
 
 const TRIBE_LABEL: Record<Tribe, string> = {
   beast: 'Beast', dragon: 'Dragon', mech: 'Mech', undead: 'Undead', demon: 'Demon', neutral: 'Neutral', kobold: 'Kobold', dwarf: 'Dwarf',
@@ -465,6 +459,119 @@ const statCls = (cur: number, base?: number, floor?: number): string => {
 export const inspectViewOf = (card: CardView, scopeSkin: string | undefined): CardView =>
   card.artUrl !== undefined || card.skinArt !== undefined ? card : { ...card, skinArt: scopeSkin ?? '' };
 
+/**
+ * The milestone frame a badge WEARS, and the medallion's flight when it reaches a new one (R-MILESTONE-LOCKIN-01).
+ *
+ * The frame follows the number the player can SEE, not the settled stat: while a roll or an effect still withholds a
+ * buff, the badge keeps its old frame, and it reaches the milestone on the same beat as the number, in every phase. A
+ * jump over several milestones flies once, straight to the last. Each milestone flies once per badge on screen: a stat
+ * that is knocked down and buffed back over the same line mid-fight only swaps its frame.
+ *
+ * It decides in a MICROTASK, after React has settled the commit: a Shop buff first commits its final number and only
+ * then is the hold placed (`Card`'s own layout effect runs after this child's), so deciding in the layout effect would
+ * fly on a number nobody has seen. A microtask still runs before the browser paints.
+ */
+function useWornMilestone({ popRef, stat, uid, cardId, shown, settled, text, screen, fight }: {
+  popRef: RefObject<HTMLSpanElement>;
+  stat: 'attack' | 'health';
+  uid?: string;
+  cardId: string | null;
+  shown: number;
+  settled: number;
+  text: string;
+  screen: string;
+  fight: boolean;
+}): number {
+  const key = `${uid ?? ''}|${screen}`;
+  const was = useRef({ key, tier: settled, best: settled, text });
+  // A component taken over by another unit (or another screen's card) wears that unit's frame with no ceremony.
+  const worn = uid === undefined || was.current.key !== key ? settled : wornTier(stat, shown, settled, was.current.tier);
+  const now = useRef({ key, worn, text });
+  useLayoutEffect(() => {
+    now.current = { key, worn, text };
+    queueMicrotask(() => {
+      const w = was.current;
+      const n = now.current;
+      if (w.key !== n.key) { was.current = { key: n.key, tier: n.worn, best: n.worn, text: n.text }; return; }
+      const from = { tier: w.tier, text: w.text };
+      const up = n.worn > w.best;
+      was.current = { key: n.key, tier: n.worn, best: Math.max(w.best, n.worn), text: n.text };
+      const badge = popRef.current;
+      if (!up || uid === undefined || !badge || settledQuietly(uid)) return;
+      fireStatMilestone({ cardId, stat, badge, tier: n.worn, from: from.tier, fromText: from.text, speed: fight ? useGame.getState().combatSpeed : 1 });
+    });
+  }, [key, worn, text, popRef, stat, uid, cardId, fight]);
+  return worn;
+}
+
+/**
+ * ONE STAT BADGE (plate + number), and the only thing that re-renders while a number rolls (R-PERF-STAT-ROLL-01).
+ *
+ * A stat change can be WITHHELD from the badge until an effect delivers it (see `fx/statHold.ts`): the cue holds the
+ * delta, the roll reveals it, so the digits change on the effect's clock instead of the reducer's. `Card` used to own
+ * that subscription, so every step of a roll re-rendered the whole 1,700-line card (art, frame, keyword auras, text):
+ * a big buff shows a new value every frame for 650 ms, per buffed unit. The badge owns it now. Its snapshot is this
+ * stat's own withheld remainder (a primitive), so a card with nothing held, or with only its other stat rolling,
+ * never re-renders.
+ *
+ * What it prints: the live value MINUS whatever has not been shown yet, so the number stays correct under anything
+ * else that touches the unit mid-hold (see statHold.ts on why it is a delta). Floored at 0 as a last line of defence:
+ * an AUTHORED `react` layer sets `reel` by hand in a def, and a mid-roll frame may overshoot, but it may not print a
+ * negative stat.
+ */
+const StatBadge = memo(function StatBadge({ stat, uid, cardId, value, base, floor, ms, screen, fight, popRef }: {
+  stat: 'attack' | 'health';
+  uid?: string;
+  cardId: string | null;
+  /** The unit's TRUE current value (`card.attack` / `card.health`). */
+  value: number;
+  base?: number;
+  floor?: number;
+  /** Milestone tier of the SETTLED stat (0 = no frame disc). */
+  ms: number;
+  screen: string;
+  /** In a fight: a milestone plays at the fight's speed. */
+  fight: boolean;
+  /** Owned by `Card`: the milestone FX measures this element. */
+  popRef: RefObject<HTMLSpanElement>;
+}) {
+  const heldNow = useSyncExternalStore(subscribeStatHolds, () => (uid ? heldFor(uid)?.[stat] ?? 0 : 0), () => 0);
+  const shown = heldNow !== 0 ? Math.max(0, value - heldNow) : value;
+  // The printed number (abbreviated from 100k) and its shrink-to-fit bucket (`statFit`): a 4+ glyph value steps its
+  // font down so it stays inside the badge's disc instead of spilling over it (owner report 2026-10-16).
+  const text = formatStat(shown);
+  // Each badge pops independently, so a buff that only moves attack leaves the health badge alone.
+  useBadgePop(popRef, shown, screen, uid);
+  const worn = useWornMilestone({ popRef, stat, uid, cardId, shown, settled: ms, text, screen, fight });
+  const short = stat === 'attack' ? 'atk' : 'hp';
+  return (
+    <span ref={popRef} data-milestone={worn} data-ms-wait={worn < ms ? '' : undefined} className={`badge ${short}${statCls(shown, base, floor)}`}>
+      {worn >= 1 && <span className="msglow" aria-hidden="true" />}
+      {worn >= 1 && <span className="mstint" aria-hidden="true" />}
+      {worn >= 1 && <FadeImg className="msframe" src={msFrameSrc(short, worn)} alt="" aria-hidden="true" />}
+      <span className="plate" aria-hidden="true" />
+      <span className="value" data-fit={statFit(text)}>{text}</span>
+    </span>
+  );
+});
+
+/**
+ * THE TIER AURA (owner 2026-12-02, R-TIER-AURA-01): light behind the tier shield from Tier 5 up, after the pack
+ * opening's rip glow. Tier 5 is faint, Tier 6 stronger, Tier 7 brighter with a prismatic ring in the Ancient colours.
+ * STATIC since 2026-12-16 (owner: "Go to static"): no breathing, no spin, no motes. The moving version cost about a
+ * third of the Shop's late frames. Never give it an animation or its own layer back (docs/performance.md 3t).
+ */
+const TierAura = memo(function TierAura({ tier, golden, tstyle }: { tier: number; golden: boolean; tstyle: string }) {
+  return (
+    <span className={`tierbadge tieraura${golden ? ' gilded' : ''}`} data-tier={tier} data-tstyle={tstyle} aria-hidden="true">
+      <i className="ta-glow" />
+      {/* the same glow again, ADDED on top: twice the light (owner 2026-12-02: "amplify the glow effects by 100%") */}
+      <i className="ta-boost" />
+      {tier >= 7 && <i className="ta-prism" />}
+    </span>
+  );
+});
+
 export const Card = memo(function Card({
   card,
   uid,
@@ -476,12 +583,7 @@ export const Card = memo(function Card({
   battlecry,
   electrify,
   karwind,
-  pulse,
-  pulseCrit,
-  pulseRally,
-  pulseWatcher,
   pulseFrame,
-  glow,
   popDelay,
   refCards,
   dragging,
@@ -491,6 +593,7 @@ export const Card = memo(function Card({
   onDragOver,
   onDrop,
   suppressPop,
+  dealIndex,
   noReveal,
   tripleReady,
   mateTriple,
@@ -506,6 +609,8 @@ export const Card = memo(function Card({
   locked,
   lockLabel,
   plated,
+  onBoard,
+  shopWarband,
   autoRoll = true,
   own = true,
   align,
@@ -539,29 +644,9 @@ export const Card = memo(function Card({
   /** Battlecry-trigger proc flash: `'flame'` = a Dragon just buffed by Karwind (orange); `'haze'` = Bane
    *  just enchanted Fodder (purple). On top of the normal buff flash. */
   karwind?: 'flame' | 'haze' | false;
-  /** Pulse the trigger medallion — a brief glow + a slow ring of energy when this unit's effect
-   *  *officially* fires (a Deathrattle, a Battlecry, a cadence card paying off, …). */
-  pulse?: boolean;
-  /** Pulse the trigger medallion RED — this unit's effect CRIT (Karwind's 20% doubled buff). Same ring as
-   *  `pulse`, forced red, and the HIGHEST precedence: a crit is the most significant proc, so it wins over
-   *  the plain trigger pulse (and the combat rally/watcher colours it never co-occurs with). A per-fire NONCE
-   *  (used as the medallion `key`, like `pulseRally`) so a repeat crit restarts the animation. */
-  pulseCrit?: number;
-  /** Pulse the trigger medallion YELLOW — a Rally fired as this unit attacks. Same ring as `pulse`, forced
-   *  yellow; takes precedence over `pulse`. A per-fire NONCE (truthy = pulsing): it's used as the medallion's
-   *  `key` so the element remounts each Rally and the CSS pulse restarts, even when `.pulsing` is already on
-   *  from the unit's own trigger glow (a plain class re-add wouldn't replay the animation). */
-  pulseRally?: number;
-  /** Pulse the trigger medallion LIGHT BLUE — a watcher answered an ally's attack. Same ring as `pulse`,
-   *  forced light blue; sits between `pulseRally` (yellow) and `pulse` (white) in precedence. A per-fire NONCE
-   *  (used as the medallion `key`, like `pulseRally`) so a repeat watcher pulse restarts the animation. */
-  pulseWatcher?: number;
   /** Bloom the CARD FRAME light blue — the watcher's frame surface (CSS fallback when the Pixi `watcher-pulse`
    *  def can't play). A per-fire nonce keyed onto the `.framepulsering` overlay so each fire replays. */
   pulseFrame?: number;
-  /** Glow the trigger medallion only (no ring) — a multi-turn mechanic made *progress* this turn but
-   *  hasn't officially fired yet (e.g. Frontdrake ticking toward its every-3-turns grant). */
-  glow?: boolean;
   /** Hold this card's mount pop for ~0.2s before it appears — a battlecry-summoned token waits a beat
    *  after the trigger pulse fires, so you see the pulse THEN the token (e.g. Alleycat → Stray). */
   popDelay?: boolean;
@@ -577,6 +662,9 @@ export const Card = memo(function Card({
   /** Suppress the one-shot mount pop (used when the warband re-mounts on return from combat). Read
    *  once at mount and frozen, so toggling it later can't re-trigger the animation. */
   suppressPop?: boolean;
+  /** Shop REFRESH deal: this card drops in with a `--deal-i` stagger (rightmost = 0). A number suppresses the mount
+   *  pop. Deliberately NOT frozen at mount: Recruit clears it to finish a deal early. */
+  dealIndex?: number;
   /** No hover reveal (the floating full card): a board shown only to look at, where it floated behind the page
    *  (owner 2026-11-06, the party home's game view: "we dont need that at all"). Right-click Inspect still works. */
   noReveal?: boolean;
@@ -619,24 +707,45 @@ export const Card = memo(function Card({
   /** Render the ornate card BACKPLATE behind this card — the full card body used in hand and on the card
    *  dragged out of hand. Board / shop / combat cards are never plated. */
   plated?: boolean;
+  /** This card is a minion shown as part of a BOARD (the live board in the Shop or in combat, or any other view
+   *  of a board: scouting, a saved team, the ladder, an end screen). It never shows its tier badge
+   *  (R-TIER-BADGE-BOARD-01, owner 2026-12-01); an unpainted seat of the same size stays in its place so the FX
+   *  that anchor to the tier (the damage formation, the quest emblem) stand where the badge would be. */
+  onBoard?: boolean;
+  /** This board card is the player's own warband in the SHOP (Recruit's warband row, and a warband card being dragged):
+   *  the only board card the "Board tier medallions" setting dresses (R-TIER-BADGE-BOARD-02, owner 2026-12-02: "just in
+   *  shop on the players warband when they play them"). Combat, the foe and the end screens keep the bare seat. */
+  shopWarband?: boolean;
   /** Off switch for the intrinsic roll below (default on, so every existing `<Card>` is unaffected). Combat
    *  passes `false`: a combat badge's changes are either damage (instant by decision) or buffs (driven by the
    *  replay's own `effect` holds), so an intrinsic roll on top would double-drive damage. */
   autoRoll?: boolean;
 }) {
+  const boardTiersOn = useBoardTierBadgesOn(); // Settings: tier medallions on board minions (R-TIER-BADGE-BOARD-02)
+  const tierStyle = useTierBadgeStyle(); // Settings: which medallion art draws the tier (R-TIER-BADGE-STYLE-01)
+  const frameStyle = useMinionFrameStyle(); // Settings: the thin ring or the Classic oval (R-MINION-FRAME-STYLE-01)
+  // How many whole Cards rendered this second (perf HUD). `unit renders` counts the combat wrapper only, and a render
+  // that starts inside the card (a hold, a keyword wait) never showed there. One branch when the monitor is off.
+  perfMonitor.count('card renders');
   const inspectCard = useGame((s) => s.inspectCard);
   // A hand card getting stronger plays the owner-authored `hand-buff` def ON the card (`handBuffFx.ts`, 2026-09-15)
   // — a `react` layer pops this element through `unitSelector`, so the card itself carries no cue state.
-  // A stat change can be WITHHELD from the badge until an effect delivers it (see `fx/statHold.ts`): the
-  // cue holds the delta, a `react` layer with "carries the number" releases it at its peak, so the digits
-  // change on the effect's clock instead of the reducer's. Subscribed per-uid so a card with nothing held
-  // reads 0 and never re-renders when some other card is gemmed.
   // A Ward given by an "On Ward given" effect waits for that effect to arrive (fx/wardHold).
   const wardHeld = useSyncExternalStore(subscribeWardHolds, () => (uid ? isWardHeld(uid) : false), () => false);
-  const statHoldSeq = useSyncExternalStore(subscribeStatHolds, () => (uid ? statHoldKey(uid) : 0), () => 0);
-  // `statHoldSeq` IS the dependency here: it encodes the held delta, and re-reading `heldFor` is what turns
-  // that primitive back into the pair of numbers. `uid` alone would never invalidate.
-  const held = useMemo(() => (uid && statHoldSeq !== 0 ? heldFor(uid) : null), [uid, statHoldSeq]);
+  // …and an Execute given by an "On Execute given" effect waits the same way (fx/executeHold).
+  const executeHeld = useSyncExternalStore(subscribeExecuteHolds, () => (uid ? isExecuteHeld(uid) : false), () => false);
+  // …and a Rise given by an "On Rise given" effect (fx/riseHold).
+  const riseHeld = useSyncExternalStore(subscribeRiseHolds, () => (uid ? isRiseHeld(uid) : false), () => false);
+  // …and a Flurry whose beam is still travelling (fx/flurryHold).
+  const flurryHeld = useSyncExternalStore(subscribeFlurryHolds, () => (uid ? isFlurryHeld(uid) : false), () => false);
+  // ...and a Taunt whose beam is still travelling keeps the ordinary frame until it lands (fx/tauntHold).
+  const tauntHeld = useSyncExternalStore(subscribeTauntHolds, () => (uid ? isTauntHeld(uid) : false), () => false);
+  const tauntShown = card.keywords.includes('T') && !tauntHeld;
+  // WARM THE SHIELD FRAME WHILE THE BEAM FLIES (owner 2026-11-13: "the card is switching over to the taunt frame a
+  // bit late"). The frame image is only mounted once the hold lifts, so without this its fetch and decode START at
+  // the landing and the frame shows a beat after it.
+  useEffect(() => { if (tauntHeld) requestArt(publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden)), 'now'); }, [tauntHeld, card.tribe, card.tribe2, card.golden]);
+  // (The stat hold itself is read by `StatBadge`, not here: a roll re-renders the two badges, never this card.)
   /**
    * ANY stat change rolls the badge — a shop buff, a gem, a Shout, a hero power, up or down, with nothing
    * authored anywhere.
@@ -681,42 +790,15 @@ export const Card = memo(function Card({
     // NO local loop and no failsafe timer. `fx/statHold.ts` owns the clock for every hold no effect claimed
     // — one rAF for the whole board instead of one per card, and it survives this card unmounting mid-roll.
     // Its schedule-aware TTL is what force-delivers a hold nobody finished.
+  }, [uid, screen, card.attack, card.health, autoRoll]);
 
-    // Milestone celebration: fire the per-tier def when a badge crosses a fixed value tier UPWARD. Guarded by
-    // the same conditions as the roll above — a real stat change on a uid-bearing (recruit) surface, never on
-    // spawn (prev.uid !== uid returned already) — so it is shop/hand-only for free and combat-ready via Unit.
-    const atkTier = crossedUp('attack', prev.attack, card.attack);
-    const hpTier = crossedUp('health', prev.health, card.health);
-    if (atkTier !== null) {
-      const r = atkPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'attack', atkTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-    if (hpTier !== null) {
-      const r = hpPopRef.current?.getBoundingClientRect();
-      if (r) fireStatMilestone(card.cardId, 'health', hpTier, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    }
-  }, [uid, screen, card.attack, card.health, autoRoll, card.cardId]);
-
-  // What the badges actually print. Live value MINUS whatever hasn't been shown yet, so the number stays
-  // correct under anything else that touches the unit mid-hold (see statHold.ts on why it is a delta).
-  //
-  // Floored at 0 as a last line of defence. The intrinsic roll fits its own reel to the room underneath it
-  // (see above), but an AUTHORED `react` layer sets `reel` by hand in a def, and nothing stops a dial from
-  // being turned past what the minion has room for. A mid-roll frame is allowed to overshoot; it is not
-  // allowed to print a negative stat.
-  const shownAttack = held ? Math.max(0, card.attack - held.attack) : card.attack;
-  const shownHealth = held ? Math.max(0, card.health - held.health) : card.health;
-  // The printed badge numbers (abbreviated from 100k) and their shrink-to-fit bucket (`statFit`): a 4+ glyph value
-  // steps its font down so it stays inside the badge's disc instead of spilling over it (owner report 2026-10-16).
-  const atkText = formatStat(shownAttack);
-  const hpText = formatStat(shownHealth);
   // Milestone tier of each SETTLED stat (0 = below the first threshold → no frame; 1..5 → a frame disc). Drives
   // the badge frame art AND the data-milestone attribute below.
   const atkMs = tierOf('attack', card.attack);
   const hpMs = tierOf('health', card.health);
-  // Each badge pops independently, so a buff that only moves attack leaves the health badge alone.
-  const atkPopRef = useBadgePop(shownAttack, screen);
-  const hpPopRef = useBadgePop(shownHealth, screen);
+  // The two badge elements. `StatBadge` renders and pops them; this card only measures them (milestones).
+  const atkPopRef = useRef<HTMLSpanElement>(null);
+  const hpPopRef = useRef<HTMLSpanElement>(null);
   // A persistent Pixi effect rides each badge that has reached the FINAL milestone tier (≥5000), everywhere —
   // shop, warband and combat (combat units render through this same Card). Latches on for the unit's life.
   useMilestoneBadgeFx(uid, 'attack', atkMs, () => atkPopRef.current, own);
@@ -731,7 +813,7 @@ export const Card = memo(function Card({
   const compactCards = useGame((s) => s.compactCards);
   const showText = forceFull || (!forceCompact && !compactCards);
   // Decide the mount-pop exactly once, at mount, so a later prop change never restarts the animation.
-  const [popin, setPopin] = useState(() => !suppressPop);
+  const [popin, setPopin] = useState(() => !suppressPop && dealIndex === undefined);
   /* Re-render when this card's art framing is dialled in the tuner. `useSyncExternalStore` rather than a
      store subscription: this module must not pull in Zustand, and the counter never moves in production
      (nothing there can write an override), so a shipped card subscribes to something permanently silent. */
@@ -739,10 +821,11 @@ export const Card = memo(function Card({
   // Drop the `popin` class once the mount-pop has played. It must not linger: `.card.popin` carries the
   // `cardpop` animation, and when a board REORDER physically moves a card's DOM node the browser RE-TRIGGERS
   // that animation — so an untouched neighbour "popped" as if it were just played (most obvious on a Battlecry
-  // card like Alleycat). 500ms covers the pop (0.15s) plus the summon-delay variant (0.2s delay) with margin.
+  // card like Alleycat). 500ms covers the pop (0.15s) plus the summon-delay variant (0.2s delay) with margin; a held pop
+  // (`popDelay`, whose delay a destroy beat can stretch to its window, `--pop-delay`) keeps it 1.2s.
   useEffect(() => {
     if (!popin) return;
-    const t = window.setTimeout(() => setPopin(false), 500);
+    const t = window.setTimeout(() => setPopin(false), popDelay ? 1200 : 500);
     return () => window.clearTimeout(t);
   }, [popin]);
   // STEP PROC FX (owner ask 2026-07-21) — this unit's step counter just FILLED, so its effect fired: burst the
@@ -773,14 +856,47 @@ export const Card = memo(function Card({
   // The counter's last laid-out CENTRE. Kept because one card fires its flourish as the counter DISAPPEARS
   // (see below), by which point the element is unmounted and has no rect of its own to read.
   const lastStepPtRef = useRef<{ x: number; y: number } | null>(null);
-  const stepCur = card.stepProgress?.current;
-  const stepTotal = card.stepProgress?.total;
+  // QUEST (minion keyword): a PAID Quest's tally is not drawn (`StepProgress.done`), so everything below reads the
+  // LIVE counter only. `stepQuest` marks a Quest tally: it has its own completion (the done flare below and the
+  // exclamation point over the minion, `questFx.ts`), so the every-N step burst stands down for it.
+  const liveStep = card.stepProgress && !card.stepProgress.done ? card.stepProgress : undefined;
+  // A plain count (no pips, tally, Gold plate or text override): it wears one of the three counter looks.
+  const plainStep = !!liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !liveStep.label;
+  const stepCur = liveStep?.current;
+  const stepTotal = liveStep?.total;
+  const stepQuest = !!card.stepProgress?.quest;
+  const prevStepQuestRef = useRef(false);
+  // THE DONE FLARE: the moment a Quest is paid its tally reads N/N once more, flares gold and lifts away
+  // (`.stepcounter.questdone`: one-shot, transform / opacity only). Fired on the change itself, in both phases, off
+  // the one signal: a live Quest tally on this card became a paid one, or the card evolved out from under it. A tally
+  // that simply stops (its body died mid-fight) leaves quietly. Layout effect, so the flare is in the same paint the
+  // live tally leaves in.
+  const [questFlare, setQuestFlare] = useState<number | null>(null);
+  const questLiveRef = useRef<{ total: number; cardId: string } | null>(null);
+  const questScreenRef = useRef(screen);
+  const stepDone = !!card.stepProgress?.done;
+  const hasStep = !!card.stepProgress;
+  useLayoutEffect(() => {
+    const swappedIn = questScreenRef.current !== screen; // another screen's card took this component over: a first sight
+    questScreenRef.current = screen;
+    const was = questLiveRef.current;
+    questLiveRef.current = stepQuest && !stepDone && stepTotal !== undefined ? { total: stepTotal, cardId: card.cardId } : null;
+    if (!was || swappedIn || questLiveRef.current) return;
+    if (stepDone || (!hasStep && card.cardId !== was.cardId)) setQuestFlare(was.total);
+  }, [stepQuest, stepDone, hasStep, stepTotal, card.cardId, screen]);
+  useEffect(() => {
+    if (questFlare === null) return;
+    const t = window.setTimeout(() => setQuestFlare(null), QUEST_FX.tallyFlareMs);
+    return () => window.clearTimeout(t);
+  }, [questFlare]);
   useEffect(() => {
     // Another screen's card took this component over (a Duos teammate swap): its counter is a first sight, not a tick.
     const swappedIn = stepScreenRef.current !== screen;
     stepScreenRef.current = screen;
     const prev = swappedIn ? null : prevStepRef.current;
     prevStepRef.current = stepCur ?? null;
+    const wasQuest = prevStepQuestRef.current;
+    prevStepQuestRef.current = stepQuest && stepCur !== undefined;
     const el = stepCounterRef.current;
     if (el) {
       const r = el.getBoundingClientRect();
@@ -791,13 +907,14 @@ export const Card = memo(function Card({
     // Fire the same flourish from where the counter just was, so becoming ready still reads as an event.
     // Guarded on `prev !== null` so a card that mounts already charged doesn't burst.
     if (stepCur === undefined) {
-      if (prev !== null && lastStepPtRef.current) {
+      if (prev !== null && lastStepPtRef.current && !wasQuest) { // a Quest tally leaving has its own flare, never this burst
         const { x, y } = lastStepPtRef.current;
         pixiFx.spellPower(x, y, getStepProcFxConfig());
       }
       return;
     }
     if (stepTotal === undefined) return;
+    if (stepQuest) return; // a Quest filling is the Quest-complete effect's moment, not an every-N proc
     if (!isStepProcTick(prev, stepCur, stepTotal)) return;      // see the rule (+ its tests) in stepProcFxConfig
     // A PUMMEL card (Han Gover, Goldvein — the damage-meter keyword, 2026-09-21) whose fire has an
     // authored def bound at the `pummelTrigger` kind: the replay plays that def on the medallion off the
@@ -809,7 +926,7 @@ export const Card = memo(function Card({
     const r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;             // not laid out (hidden/unmounted) — nothing to fire from
     pixiFx.spellPower(r.left + r.width / 2, r.top + r.height / 2, getStepProcFxConfig());
-  }, [stepCur, stepTotal, screen]);
+  }, [stepCur, stepTotal, stepQuest, screen]);
   // The golden-aware rules text — doubled numbers (or explicit goldenText) when shown golden.
   const shownText = card.golden ? (card.goldenText ?? doubleNums(card.text)) : card.text;
   // The rules HTML, memoized on the text it renders (perf audit 2026-08-06). Unmemoized, every Card render
@@ -820,7 +937,11 @@ export const Card = memo(function Card({
   // The card's primary mechanic glyph for the medallion — the first mechanic the card itself has (see
   // mechIcon.ts). `null` → a blank badge. Never the tribe.
   // Printed + GRANTED triggers (R-MEDAL-GRANTED-01), memoized on exactly what the resolver reads.
-  const mech = useMemo(() => resolveMech(card), [card.cardId, card.keywords, card.text, card.grantedTriggers]);
+  // A travelling "On Execute given" effect holds the dagger with the aura: the gem changes when the beam lands.
+  const mech = useMemo(
+    () => resolveMech(executeHeld ? { ...card, keywords: card.keywords.filter((k) => k !== 'V') } : card),
+    [card.cardId, card.keywords, card.text, card.grantedTriggers, executeHeld],
+  );
   // Hover reveal (portalled to <body> so it floats over neighbours). In compact mode, hovering shows
   // the FULL card (art + name + rules text); any referenced cards (the token it summons / Fodder it
   // buffs / its Stray) trail off to the right of it. In full-text mode the card already shows its text,
@@ -900,7 +1021,7 @@ export const Card = memo(function Card({
   const artFade = useArtFade(artUrl);
   // TAUNT frame: render the raster shield if the asset loads; on 404 fall back to the SVG placeholder.
   const [frameOk, setFrameOk] = useState(tauntFrameAvailable);
-  const [starsOk, setStarsOk] = useState(tierStarsAvailable);
+  const [tierArtOk, setTierArtOk] = useState(tierArtAvailable);
   // STANDARD / SPELL frames: same load-or-fallback guard. A card wears exactly one authored frame — Taunt wins
   // for a Taunt minion; every spell-like card gets the purple square; every other minion gets the oval. On 404
   // the flag flips and the card renders its original arch/spell look. The Triple Reward (`discoverspell`) is an
@@ -908,11 +1029,9 @@ export const Card = memo(function Card({
   // exactly like a shop spell card ... the frame, the pill location, everything" (2026-09-25).
   const [sframeOk, setSframeOk] = useState(stdFrameAvailable);
   const [pframeOk, setPframeOk] = useState(spellFrameAvailable);
-  const [plateOk, setPlateOk] = useState(cardPlateAvailable);
-  const usePlate = !!plated && plateOk;
   // Size the rules text from the LIVE text string (values already folded in), never by measuring the DOM.
   const txtBucket = plateTextBucket(shownText);
-  const isTaunt = card.keywords.includes('T');
+  const isTaunt = tauntShown;
   // A Ruby (set 2) is a spell-LIKE card: it wears the SPELL treatment (purple square frame, spell pill, no
   // stat footer / tribe line) even though it's its own class mechanically. `spellLike` gates the visual only.
   const spellLike = !!card.spell || !!card.ruby;
@@ -931,7 +1050,6 @@ export const Card = memo(function Card({
   // exclusion existed only because the gem printed `TRIBE_LABEL[card.tribe]`, which reads NEUTRAL for these
   // cards — the gem now prints ALL instead, so the exclusion is obsolete and the label sits where the eye
   // already looks for it.
-  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
   // A spell's KIND prints where a minion's tribe does (owner ask 2026-10-09): a Ruby is not a Shop Spell, and a
   // Gift (a rune/hero hand-out, never in the shop) is neither. Every other spell — token spells like Ruby Blast
   // and the Triple Reward included — reads Shop Spell. Gift is read off the DEF, like `universalTribe`, so no
@@ -943,7 +1061,22 @@ export const Card = memo(function Card({
   // The Whisper LOOK is read off the def, like `universalTribe`, so every surface (hand, Compendium, Scene Builder,
   // cast preview) wears the Whisper plate, not only a hand instance that carries `whisperKey`.
   const whisperLook = !!card.whisperKey || isWhisper;
-  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
+  // A plate that will not load costs only ITSELF (R-MOBILE-ART-01): an equipped one gives way to the standard plate, and
+  // only a missing standard plate leaves this card bare. It used to switch every plate off for the rest of the session.
+  const [badPlates, setBadPlates] = useState<readonly string[]>(NO_BAD_PLATES);
+  const plateLookCtx = useCardPlateLook();
+  const plateLook = plateLookCtx && !card.golden && !whisperLook && !badPlates.includes(plateLookCtx.plate) ? plateLookCtx : null;
+  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
+    : card.golden ? GILDED_PLATE_SRC
+    : plateLook ? plateLook.plate
+    : STANDARD_PLATE_SRC;
+  const usePlate = !!plated && !badPlates.includes(plateSrc);
+  // The tribe name goes on the plate's bottom gem (the rule is above).
+  const tribePlated = usePlate && isTribePlated(card.tribe) && !spellLike;
+  // A card-minted HAND SPELL (Tower Shield, Clue: `SET3_HAND_SPELLS`) reads as a Shop Spell with the Shop spell medallion,
+  // never a Gift (owner 2026-12-02, R-HANDSPELL-LABEL-01). Its rules are unchanged: it still triggers Shop-spell effects.
+  const isHandSpell = HAND_SPELL_IDS.has(card.cardId);
+  const spellKindAttr = card.heroPowerOf ? 'power' : card.ruby ? 'ruby' : isWhisper || isHandSpell ? 'spell' : CARD_INDEX[card.cardId]?.gift ? 'gift' : 'spell';
   const spellKind = spellKindAttr === 'power' ? card.heroPowerOf! : spellKindAttr === 'ruby' ? 'Ruby' : spellKindAttr === 'gift' ? 'Gift' : isWhisper ? 'Whisper' : 'Shop Spell';
   const useSpellFrame = spellLike && pframeOk;
   const spellFrameSrc = whisperLook ? WHISPER_SPELL_FRAME_SRC : SPELL_FRAME_SRC;
@@ -951,19 +1084,17 @@ export const Card = memo(function Card({
   // The FRAME and the hand PLATE obey the same rule as the art (art pop-in fix 2026-09-29): until decoded they are
   // invisible (the dark art-window stand-in shows) and fade in once, instead of the card flashing a bare white
   // window. Already-decoded frames — every one after the first seconds of a session — render exactly as before.
-  const frameSrc = card.keywords.includes('T')
-    ? (frameOk ? tauntFrameSrcFor(card.tribe, !!card.golden) : undefined)
-    : useStdFrame ? stdFrameSrcFor(card.tribe, !!card.golden) : useSpellFrame ? spellFrameSrc : undefined;
+  // The oval follows the minion's own tribe(s) only (never "all tribes"): see minionFrame.ts.
+  const stdFrameSrc = publicArt(minionFrameFile(card.tribe, card.tribe2, !!card.golden, frameStyle));
+  const tauntFrameSrc = publicArt(tauntFrameFile(card.tribe, card.tribe2, !!card.golden));
+  const frameSrc = tauntShown
+    ? (frameOk ? tauntFrameSrc : undefined)
+    : useStdFrame ? stdFrameSrc : useSpellFrame ? spellFrameSrc : undefined;
   const frameFade = useArtFade(frameSrc);
   // CARD PLATE cosmetic (owner 2026-10-14): the nearest skin scope's equipped plate replaces every standard plate,
   // whatever the tribe ("replace all plates"), and brings its own rules-text darkening. NEVER on a gilded card
   // ("nothing should ever changed for gilded cards") and never on a Whisper, whose plate is its Set 4 identity.
-  const plateLookCtx = useCardPlateLook();
-  const plateLook = plateLookCtx && !card.golden && !whisperLook ? plateLookCtx : null;
-  const plateSrc = whisperLook ? (card.whisperGilded ? WHISPER_GILDED_PLATE_SRC : WHISPER_PLATE_SRC)
-    : card.golden ? GILDED_PLATE_SRC
-    : plateLook ? plateLook.plate
-    : STANDARD_PLATE_SRC;
+  if (plateLook?.frosted) startGlassPlate(); // Simple Glass: bend the board behind the plate (glassPlate.ts); one boolean check after the first card
   const plateFade = useArtFade(usePlate ? plateSrc : undefined);
   // (BOTH) MARKER (remade 2026-10-22, owner: "it's really sloppy right now"). A card whose Choose One will resolve as
   // BOTH branches wears a glow that traces its OWN silhouette (the plate in hand / Discover / Inspect, the frame in
@@ -975,7 +1106,7 @@ export const Card = memo(function Card({
   const bothFrameGlow = bothGlow ? <div className="cglow bothglow" aria-hidden="true"><span className="cglow-rim" /></div> : null;
   return (
     <div
-      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${card.keywords.includes('T') ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${(useStdFrame && hasTribeOval(card.tribe)) || (isTaunt && frameOk && hasTribeTaunt(card.tribe)) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
+      className={`card compact${showText ? ' showtext' : ''}${popin ? ' popin' : ''}${dealIndex !== undefined ? ' deal' : ''}${popDelay ? ' popdelay' : ''}${highlight ? ' armed' : ''}${targeted ? ' targeted' : ''}${card.golden ? ' golden' : ''}${dimmed ? ' dragsrc' : ''}${spent ? ' spent' : ''}${battlecry ? ' bcasting' : ''}${tauntShown ? ' taunt' : ''}${card.keywords.includes('ST') ? ' stealth' : ''}${card.keywords.includes('DS') && !wardHeld ? ' dscard' : ''}${card.keywords.includes('R') ? ` reborncard${card.riseTint ? ` risetint-${card.riseTint}` : ''}` : ''}${card.keywords.includes('RB') ? ' rebirthcard' : ''}${card.keywords.includes('V') ? ' venomcard' : ''}${card.keywords.includes('W') ? ' flurrycard' : ''}${spellLike ? ' spellcard' : ''}${card.ruby ? ' rubycard' : ''}${useStdFrame ? ' stdframe' : ''}${useStdFrame && frameStyle === 'classic' ? ' classicframe' : ''}${useStdFrame || (isTaunt && frameOk) ? ' tribeframe' : ''}${useSpellFrame ? ' spellframe' : ''}${useSpellFrame && whisperLook ? ' whisperframe' : ''}${electrify ? ' electrify' : ''}${tripleReady ? ' tripready' : ''}${mateTriple && !tripleReady ? ' matetrip' : ''}${contraband ? ' contraband' : ''}${enchanted ? ' enchanted' : ''}${card.starform ? ' starform' : ''}${card.tribe2 ? ' dual' : ''}${locked ? ' locked' : ''}${card.onLoanKey ? ' onloan' : ''}${whisperLook ? ' whispercard' : ''}${usePlate ? ` plated plate-txt-${txtBucket}` : ''}${dissipate !== undefined ? ' whisperdissipate' : ''}`}
       data-uid={uid}
       data-tribe={card.tribe}
       /* Marks the Triple Reward for its gold ARRIVAL coalesce only (plateCoalesce.ts) — no styling keys on it;
@@ -986,6 +1117,7 @@ export const Card = memo(function Card({
       data-whisper={card.whisperKey}
       style={{ '--c': `var(--t-${card.tribe})`, '--c2': `var(--t-${card.tribe2 ?? card.tribe})`,
         '--fan-rot': `${fanRot ?? 0}deg`,
+        ...(dealIndex !== undefined ? { '--deal-i': dealIndex } : {}),
         ...(dissipate !== undefined ? { '--wd-delay': `${dissipate}ms` } : {}),
         /* PER-CARD art framing (🖼️ Card Art tuner). Spread inline so it beats the frame family's own
            `--artY`/`--artZoom` on specificity; a card with no override contributes nothing at all here. */
@@ -993,7 +1125,7 @@ export const Card = memo(function Card({
         // the card's own entry — the base and the branch are different pictures (owner ask 2026-08-28).
         ...(cardArtVars(card.cardId ? artVariantKey(card.cardId, card.chosenOption) : undefined, card.cardId) ?? {}),
         /* A card plate's own darkening (2026-10-14): inline, so it beats the Card Text tuner's :root values on THIS card. */
-        ...(plateLook ? { '--ctx-box-a': plateLook.boxA, '--ctx-box-blend': plateLook.boxBlend, '--ctx-box-y': plateLook.boxY, ...(plateLook.frameX ? { '--plate-frame-x': plateLook.frameX } : {}), ...(plateLook.frameY ? { '--plate-frame-y': plateLook.frameY } : {}), ...(plateLook.interiorX ? { '--plate-interior-x': plateLook.interiorX } : {}), ...(plateLook.interiorSx ? { '--plate-interior-sx': plateLook.interiorSx } : {}), ...(plateLook.interiorSy ? { '--plate-interior-sy': plateLook.interiorSy } : {}), ...(plateLook.interiorY ? { '--plate-interior-y': plateLook.interiorY } : {}), ...(plateLook.artScale ? { '--plate-art-s': plateLook.artScale } : {}), ...(plateLook.frosted ? { '--plate-frost-mask': `url("${plateLook.plate}")` } : {}) } : {}),
+        ...(plateLook ? { '--ctx-box-a': plateLook.boxA, '--ctx-box-blend': plateLook.boxBlend, '--ctx-box-y': plateLook.boxY, ...(plateLook.frameX ? { '--plate-frame-x': plateLook.frameX } : {}), ...(plateLook.frameY ? { '--plate-frame-y': plateLook.frameY } : {}), ...(plateLook.interiorX ? { '--plate-interior-x': plateLook.interiorX } : {}), ...(plateLook.interiorSx ? { '--plate-interior-sx': plateLook.interiorSx } : {}), ...(plateLook.interiorSy ? { '--plate-interior-sy': plateLook.interiorSy } : {}), ...(plateLook.interiorY ? { '--plate-interior-y': plateLook.interiorY } : {}), ...(plateLook.artScale ? { '--plate-art-s': plateLook.artScale } : {}), ...(plateLook.frosted ? { '--plate-frost-mask': absoluteCssUrl(plateLook.plate) } : {}) } : {}),
         transform: handSlidePx
           ? `translateX(${handSlidePx}px) translateY(var(--hand-tuck, 0px)) rotate(var(--fan-rot, 0deg))` /* hand reorder: keep the tuck + fan tilt while parting */
           : slideDir ? `translateX(calc((var(--ccw) + 22px) * ${slideDir}))` : undefined } as CSSProperties}
@@ -1050,6 +1182,7 @@ export const Card = memo(function Card({
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
+      <HandLayer on={fanRot !== undefined}>
       {/* CELESTIAL alignment crescent — FIRST child so it paints behind the card body, whose opaque frame
           conceals the ring's upper half: what remains reads as an arc wrapping beneath the minion. */}
       {align && <div className={`alignarc aa-${align}`} aria-hidden="true" />}
@@ -1074,20 +1207,19 @@ export const Card = memo(function Card({
             draggable={false}
             ref={plateFade.ref}
             onLoad={plateFade.onLoad}
-            onError={() => { plateFade.onError(); cardPlateAvailable = false; setPlateOk(false); }}
+            onError={() => { plateFade.onError(); setBadPlates((b) => [...b, plateSrc]); }}
           />
           {/* Tribe NAME on the plate's bottom gem — the tribe-plated card's tribe label lives here (no icon)
               instead of in the drawer (owner 2026-07-25). Positioned over the plate's bottom diamond. */}
-          {spellLike && <div className="plate-tribe spellkind" data-kind={spellKindAttr} data-wkt={spellKind} aria-hidden="true">{spellKind}</div>}
+          {spellLike && <div className="plate-tribe spellkind" data-kind={spellKindAttr} aria-hidden="true">{spellKind}</div>}
           {tribePlated && (
             <div className="plate-tribe" aria-hidden="true">
               {/* ALL replaces the printed tribe for an every-type card — NEUTRAL would say the opposite of
                   what it does. Plain text, no icon, exactly like every other tribe on this gem. */}
-              {/* Each word carries `data-wkt`, its iPhone outline + glow copy (webkitText.ts, R-WEBKIT-SHADOW-01). */}
-              {universalTribe ? <span data-wkt="ALL">ALL</span> : (
+              {universalTribe ? <span>ALL</span> : (
                 <>
-                  <span data-wkt={TRIBE_LABEL[card.tribe]}>{TRIBE_LABEL[card.tribe]}</span>
-                  {card.tribe2 && <> <span className="ctype-sep" data-wkt="/">/</span> <span data-wkt={TRIBE_LABEL[card.tribe2]}>{TRIBE_LABEL[card.tribe2]}</span></>}
+                  <span>{TRIBE_LABEL[card.tribe]}</span>
+                  {card.tribe2 && <> <span className="ctype-sep">/</span> <span>{TRIBE_LABEL[card.tribe2]}</span></>}
                 </>
               )}
             </div>
@@ -1097,15 +1229,55 @@ export const Card = memo(function Card({
       {/* Step-progress counter below step-based scalers — either "X/N to next step" (Guel 1/4, Monk 2/5, …) or a
           `label` override for cadence cards ("2 Turns" until Money Maker fires). Keyed on the shown value so each
           tick replays the compositor-only bump. Board minions only (populated by the caller). */}
-      {card.stepProgress && (
+      {/* TURN PIPS (R-TEXT-TURN-PIPS-01): an End of Turn cadence draws its countdown as pips in the same seat. */}
+      {liveStep?.turns && (
         <span
-          key={card.stepProgress.label ?? card.stepProgress.current}
+          key={`tp${liveStep.turns.period}:${liveStep.turns.turnsLeft}`}
           ref={stepCounterRef}
-          className={`stepcounter${card.stepProgress.label ? ' turns' : ''}${card.stepEphemeral ? ' ephemeral' : ''}`}
-          aria-label={card.stepProgress.label ?? `Step progress ${card.stepProgress.current} of ${card.stepProgress.total}`}
+          className="stepcounter cseat"
         >
-          {card.stepProgress.label ?? `${card.stepProgress.current}/${card.stepProgress.total}`}
+          <CadenceGem countdown={liveStep.turns} name={card.name} />
         </span>
+      )}
+      {/* AVENGE TALLY (R-TEXT-AVENGE-TALLY-01): a stable key, so the tally itself animates each new mark as it lands. */}
+      {liveStep?.avenge && !liveStep.turns && (
+        <span key="avt" ref={stepCounterRef} className="stepcounter cseat">
+          <AvengeTally have={liveStep.current} need={liveStep.total} name={card.name} />
+        </span>
+      )}
+      {/* GOLD PLATE (R-TEXT-GOLD-PLATE-01): a Gold spend meter fills a plate and counts the Gold left DOWN. A stable key, so the fill slides. */}
+      {liveStep?.gold && !liveStep.turns && !liveStep.avenge && (
+        <span key="gp" ref={stepCounterRef} className="stepcounter cseat">
+          <GoldPlate have={liveStep.current} need={liveStep.total} held={liveStep.goldHeld} name={card.name} />
+        </span>
+      )}
+      {/* THE COUNTER LOOKS (R-TEXT-COUNTER-LOOKS-01): a Quest is the parchment plate, Pummel is hit marks, and every other
+          count is diamonds. In combat the seat is keyed on the value, so each tick replays the fade in (`.ephemeral`);
+          in the Shop the key is stable, so the fill slides. */}
+      {plainStep && liveStep && (
+        <span
+          key={card.stepEphemeral ? `cl${liveStep.current}` : 'cl'}
+          ref={stepCounterRef}
+          className={`stepcounter cseat${card.stepEphemeral ? ' ephemeral' : ''}`}
+        >
+          {liveStep.quest ? <QuestPlate have={liveStep.current} need={liveStep.total} name={card.name} />
+            : liveStep.pummel ? <HitMarks have={liveStep.current} need={liveStep.total} name={card.name} />
+            : <StepDiamonds have={liveStep.current} need={liveStep.total} name={card.name} />}
+        </span>
+      )}
+      {liveStep && !liveStep.turns && !liveStep.avenge && !liveStep.gold && !plainStep && (
+        <span
+          key={liveStep.label ?? liveStep.current}
+          ref={stepCounterRef}
+          className={`stepcounter${liveStep.label ? ' turns' : ''}${card.stepEphemeral ? ' ephemeral' : ''}`}
+          aria-label={liveStep.label ?? `Step progress ${liveStep.current} of ${liveStep.total}`}
+        >
+          {liveStep.label ?? `${liveStep.current}/${liveStep.total}`}
+        </span>
+      )}
+      {/* QUEST: the done flare (see `questFlare` above). The same counter element, full, for one short one-shot. */}
+      {!liveStep && questFlare !== null && (
+        <span className="stepcounter cseat questdone" aria-hidden="true"><QuestPlate have={questFlare} need={questFlare} done /></span>
       )}
       {/* Hover hit-pad — sits ahead of every real element so they all paint over it. (The decorative
           backplate is the only thing before it; that's inert — same z-index 0, but `pointer-events: none`,
@@ -1114,29 +1286,23 @@ export const Card = memo(function Card({
           A plain element rather than a pseudo-element: `::before` is already the keyword-glow layer on
           Venomous / Reborn / triple-ready cards, and `::after` is the drawer bridge. */}
       <span className="handpad" aria-hidden="true" />
-      {card.tier !== undefined && (starsOk && card.tier >= 1 && card.tier <= 7 ? (
+      {/* A board minion draws only the unpainted seat, except the Shop warband with the setting on (R-TIER-BADGE-BOARD-02). */}
+      {card.tier !== undefined && (onBoard && !(shopWarband && boardTiersOn) ? (
+        <span className="tierbadge tierseat" aria-hidden="true" />
+      ) : tierArtOk && card.tier >= 1 && card.tier <= 7 ? (
         <>
-        {/* TIER 7 ONLY — a soft pulsing halo marking the top tier. It carries `tierbadge`, so it inherits the
-            very same per-family transform the stars use and tracks them for free. Rendered FIRST and stacked
-            lowest, so it sits BEHIND the plaque (owner 2026-07-26) and reads as light radiating out from
-            behind it rather than washing over its face. Opacity is the only animated property (`.tierglow`). */}
-        {card.tier === 7 && <span className="tierbadge tierglow" aria-hidden="true" />}
-        <FadeImg
-          className="tierbadge tierplate"
-          src={tierPlateSrc(!!card.golden)}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-        />
-        <FadeImg
-          className="tierbadge tierstars"
-          data-tier={card.tier}
-          src={tierStarsSrc(card.tier)}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          onError={() => { tierStarsAvailable = false; setStarsOk(false); }}
-        />
+          <FadeImg
+            className="tierbadge tiershield"
+            data-tier={card.tier}
+            data-tstyle={tierStyle}
+            src={publicArt(tierBadgeFile(card.tier, !!card.golden, tierStyle))}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            onError={() => { tierArtAvailable = false; setTierArtOk(false); }}
+          />
+          {/* AFTER the shield: FX that anchor on the first `.tierbadge` must still find the shield. */}
+          {card.tier >= 5 && <TierAura tier={card.tier} golden={!!card.golden} tstyle={tierStyle} />}
         </>
       ) : (
         <span className="tierbadge" data-tier={card.tier}>Tier {card.tier}</span>
@@ -1181,29 +1347,27 @@ export const Card = memo(function Card({
             /* decoding="sync": paint the art WITH the frame in the same frame. `async` let the browser
                commit the card before the (already-preloaded, cached) image finished decoding — the residual
                per-mount pop-in the boot preloader couldn't fix. Decode cost is small (≤512px webp). */
-            <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+            <>
+              {/* MIRRORED EDGES (spike 2026-12-09): the same picture flipped on every side and corner of itself (eight copies), BEHIND it, so a minion's art (oval frame or Taunt
+                  shield) can be drawn smaller than its window with no flat edge showing. See styles.css `.artmirror`. */}
+              {(useStdFrame || isTaunt) && <span className={`artmirror${artFade.cls}`} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <img key={i} src={artUrl} alt="" draggable={false} decoding="sync" />)}</span>}
+              <img ref={artFade.ref} className={`artimg${artFade.cls}`} src={artUrl} alt="" draggable={false} decoding="sync" onLoad={artFade.onLoad} onError={artFade.onError} />
+              {/* GLASS EDGE (spike 2026-12-09): a second copy of the same picture, shown only in the band inside the ring and
+                  bent toward the rim by one shared, static SVG filter (glassEdge.ts). See styles.css `.artwarp`. */}
+              {useStdFrame && GLASS_EDGE_ON && <span className={`artwarp${artFade.cls}`} style={{ filter: glassEdgeFilter() }} aria-hidden="true"><img src={artUrl} alt="" draggable={false} decoding="sync" /></span>}
+            </>
           ) : (
             <Sprite name={spriteForTribe(card.tribe)} scale={5} />
           )}
+          {/* SKIN FINISH (2026-12-04): the holo / gloss / emboss / sparkle layers a skin with a finish wears over its art.
+              Renders nothing for any other art (one Map.get). */}
+          <SkinFinishFor art={artUrl} />
           {/* Reborn — a faint ethereal aqua-green dome + rising randomized wisps (CSS, replacing the old Pixi
               wisp), clipped to the oval window. Each wisp carries its own random position/size/rise/drift. */}
           {/* REBIRTH (`RB`) — the VEIL: soft blue fire licking up over the portrait's lower edge (clipped to the window,
               z2 like Rise's dome), the over-the-card half of its look; the crown on the frame is RebirthCrown below. */}
           {card.keywords.includes('RB') && <div className="rebirth-veil" aria-hidden="true"><div className="rbv" /></div>}
-          {card.keywords.includes('R') && (
-            <div className="reborn" aria-hidden="true">
-              <div className="reborn-dome" />
-              <div className="reborn-wisps">
-                {REBORN_WISPS.map((w, i) => (
-                  <div
-                    key={i}
-                    className="wisp"
-                    style={{ left: w.left, bottom: w.bottom, animationDelay: w.delay, '--wisp-size': w.size, '--wisp-rise': w.rise, '--wx': w.wx } as CSSProperties}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          {card.keywords.includes('R') && !riseHeld && <RiseAura />}
         </div>
         {/* Card Art transform session (dev). Mounted on the CARD ROOT, not inside `.art`: the art window
             clips, so buttons parented there could never sit outside the card. The drag maths still measures
@@ -1227,37 +1391,28 @@ export const Card = memo(function Card({
             Lives in the archbox (NOT `.art`, which clips) at z2 — above the art, below the frame — so the
             swirl orbits AROUND the card like the preview. Static gradient/mask paint from flurryConfig; only
             transform (spin + wrapper squash) and opacity (breathe) animate. Rides drag + the lunge for free. */}
-        {card.keywords.includes('W') && (
-          <div className="flurry" aria-hidden="true" style={flurryBoxStyle()}>
-            <div className="fl-breathe">
-              {FLURRY_RINGS.map((r, i) => (
-                <div key={i} className="fl-ring-wrap" style={flurryWrapStyle(r)}>
-                  <div className="fl-ring" style={flurryRingStyle(r)}><div className="fl-ring-paint" style={flurryRingPaintStyle(r)} /></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {card.keywords.includes('W') && !flurryHeld && <FlurryAura />}
         {/* Execute (V) — a swirling ring of rage: smoke, comet arcs, glints and drifting shards. Sits at z4,
             over the art AND the frame but under the badges, exactly like the Ward shell (owner ruling) — not
             Flurry's z2. Every gradient/mask/blur is static paint precomputed in executeConfig; only transform
             and opacity animate. Replaced the old lime venom rim + drip globs (2026-07-21). */}
-        {card.keywords.includes('V') && <ExecuteAura />}
-        {/* TAUNT frame layer (pipeline prototype) — an authored shield laid OVER the portrait, tracing the exact
-            `--heater` silhouette so it aligns with the art's clip. Prefers the raster PNG (painterly); falls back
-            to the SVG placeholder until that asset exists. The real frame drops into this same layer unchanged. */}
-        {card.keywords.includes('T') && frameOk && (
+        {card.keywords.includes('V') && !executeHeld && <ExecuteAura />}
+        {/* TAUNT frame — the built shield laid OVER the portrait, whose clip (`--heater`) is traced from the same
+            shield's window. If it fails to load the card shows its art with no frame. */}
+        {tauntShown && frameOk && (
           <>
+            {/* INNER SHADOW on the shield, as on the oval (`.cinner`). */}
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW"): a black, blurred copy of the frame seated
                 behind the art, so the shield reads as sitting on the board rather than floating. */}
-            <img decoding="sync" className={`tframe tframe-img cshadow${frameFade.cls}`} src={tauntFrameSrcFor(card.tribe, !!card.golden)} alt="" aria-hidden="true" />
+            <img decoding="sync" className={`tframe tframe-img cshadow${frameFade.cls}`} src={tauntFrameSrc} alt="" aria-hidden="true" />
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
             {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`tframe tframe-img${frameFade.cls}`}
-              src={tauntFrameSrcFor(card.tribe, !!card.golden)}
+              src={tauntFrameSrc}
               alt=""
               aria-hidden="true"
               ref={frameFade.ref}
@@ -1270,44 +1425,25 @@ export const Card = memo(function Card({
             />
           </>
         )}
-        {card.keywords.includes('T') && !frameOk && (
-          <svg className="tframe" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="tf-gold" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#f9e19a" />
-                <stop offset="0.5" stopColor="#c89a3c" />
-                <stop offset="1" stopColor="#7d5a1e" />
-              </linearGradient>
-              <linearGradient id="tf-gem" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#ff7b7b" />
-                <stop offset="1" stopColor="#93101a" />
-              </linearGradient>
-            </defs>
-            {/* gold frame ring — a thick stroke on the heater outline (half over the portrait edge, half proud) */}
-            <path className="tf-ring" fill="none" stroke="url(#tf-gold)" strokeWidth="11" strokeLinejoin="round"
-              d="M8 0 L92 0 L97 5 L100 15 L100 40 L96 60 L86 78 L66 92 L50 100 L34 92 L14 78 L4 60 L0 40 L0 15 L3 5 Z" />
-            {/* tribe-tinted inner band (thin stroke inside the gold — the tint layer, driven by var(--c)) */}
-            <path className="tf-band" fill="none" strokeWidth="4" strokeLinejoin="round"
-              d="M8 0 L92 0 L97 5 L100 15 L100 40 L96 60 L86 78 L66 92 L50 100 L34 92 L14 78 L4 60 L0 40 L0 15 L3 5 Z" />
-            {/* top + bottom gems (static setting) */}
-            <path className="tf-gem" fill="url(#tf-gem)" stroke="#7d5a1e" strokeWidth="1.4" d="M50 -6 L61 5 L50 16 L39 5 Z" />
-            <path className="tf-gem" fill="url(#tf-gem)" stroke="#7d5a1e" strokeWidth="1.4" d="M50 94 L57 101 L50 109 L43 101 Z" />
-          </svg>
-        )}
         {/* STANDARD OVAL frame (every non-Taunt minion) — the authored gold oval laid OVER the portrait, which is
             clipped to the frame's elliptical window. Neutral gold on every tribe. See styles.css "AUTHORED FRAMES". */}
         {useStdFrame && (
           <>
+            {/* INNER SHADOW (owner 2026-11-30: "a layer between the minion frame and the minion art"): one shared
+                image per metal, painted by CSS (`.cinner`), above the portrait and below the ring; it wears the frame's
+                fade class so it never shows before its ring has decoded. NOT a `.cframe`:
+                glows and tone filters key on that class and are cast from the frame's own outline. */}
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW") — a black, blurred copy of the oval seated
                 behind the art so the card sits on the board. */}
-            <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={stdFrameSrcFor(card.tribe, !!card.golden)} alt="" aria-hidden="true" />
+            <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={stdFrameSrc} alt="" aria-hidden="true" />
             {/* hover glow (see styles.css ".cglow"): a pure-teal SILHOUETTE of the frame seated behind the art
                 (z0) — a masked child (the bright rim) inside a parent that casts the soft bloom. Not a frame-PNG
                 copy, so it's always teal and W/H-scalable with no gold/silver frame ever showing. */}
             {bothFrameGlow}<div className="cglow" aria-hidden="true"><span className="cglow-rim" /></div>
             <img decoding="sync"
               className={`cframe cframe-img${frameFade.cls}`}
-              src={stdFrameSrcFor(card.tribe, !!card.golden)}
+              src={stdFrameSrc}
               alt=""
               aria-hidden="true"
               ref={frameFade.ref}
@@ -1323,10 +1459,11 @@ export const Card = memo(function Card({
             <span className="cframe-tint" aria-hidden="true" />
           </>
         )}
-        {/* SPELL SQUARE frame (regular spells) — the authored purple square. No tint layer: spells have no tribe,
-            and the frame carries its own purple accent. */}
+        {/* SPELL ARCH frame (regular spells; the Set 4 Whisper keeps its painted arch). */}
         {useSpellFrame && (
           <>
+            {/* INNER SHADOW on the arch, as on the oval (`.cinner`; the Whisper arch hides it). */}
+            <span className={`cinner${frameFade.cls}`} aria-hidden="true" />
             {/* grounding shadow (see styles.css "GROUNDING SHADOW") — a black, blurred copy of the square seated
                 behind the art so the spell sits on the board. */}
             <img decoding="sync" className={`cframe cframe-img cshadow${frameFade.cls}`} src={spellFrameSrc} alt="" aria-hidden="true" />
@@ -1355,7 +1492,7 @@ export const Card = memo(function Card({
         {/* REBIRTH (`RB`) — soft blue-white fire burning ON the frame (z4, over the art and the gold like Ward's
             shell, under the badges), a faint glow and rising embers. Pre-rendered, pre-blurred SVG frames
             cross-faded by opacity; the shield variant follows Taunt's heater. See `RebirthCrown` + styles.css. */}
-        {card.keywords.includes('RB') && <RebirthCrown shield={card.keywords.includes('T')} />}
+        {card.keywords.includes('RB') && <RebirthCrown shield={tauntShown} />}
         {/* Golden (tripled) marker — authored gilded badge PNG (was a CSS gold-circle + crown glyph); pairs with
             the gold arch frame so a tripled minion is instantly findable in a row. */}
         {card.golden && <span className="goldcrown" aria-hidden="true"><FadeImg className="goldcrown-img" src={GILDED_BADGE_SRC} alt="" aria-hidden="true" /></span>}
@@ -1368,20 +1505,8 @@ export const Card = memo(function Card({
             {/* Stat badges — three nodes each so FX can target them separately (docs/fx-vocabulary.md):
                 the `.badge` wrapper seats the pair, `.plate` is the shape, `.value` is the digit. Plate and
                 value are SIBLINGS, not nested, so the plate can scale without dragging the number. */}
-            <span ref={atkPopRef} data-milestone={atkMs} className={`badge atk${statCls(shownAttack, card.baseAttack, card.floorAttack)}`}>
-              {atkMs >= 1 && <span className="msglow" aria-hidden="true" />}
-              {atkMs >= 1 && <span className="mstint" aria-hidden="true" />}
-              {atkMs >= 1 && <FadeImg className="msframe" src={msFrameSrc('atk', atkMs)} alt="" aria-hidden="true" />}
-              <span className="plate" aria-hidden="true" />
-              <span className="value" data-fit={statFit(atkText)}>{atkText}</span>
-            </span>
-            <span ref={hpPopRef} data-milestone={hpMs} className={`badge hp${statCls(shownHealth, card.baseHealth, card.floorHealth)}`}>
-              {hpMs >= 1 && <span className="msglow" aria-hidden="true" />}
-              {hpMs >= 1 && <span className="mstint" aria-hidden="true" />}
-              {hpMs >= 1 && <FadeImg className="msframe" src={msFrameSrc('hp', hpMs)} alt="" aria-hidden="true" />}
-              <span className="plate" aria-hidden="true" />
-              <span className="value" data-fit={statFit(hpText)}>{hpText}</span>
-            </span>
+            <StatBadge stat="attack" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.attack} base={card.baseAttack} floor={card.floorAttack} ms={atkMs} screen={screen} popRef={atkPopRef} />
+            <StatBadge stat="health" uid={uid} cardId={card.cardId} fight={!autoRoll} value={card.health} base={card.baseHealth} floor={card.floorHealth} ms={hpMs} screen={screen} popRef={hpPopRef} />
             {/* mechanic medallion — the card's primary mechanic glyph, eclipsing the arch's base centre. Rendered
                 ONLY when a mechanic resolves: no icon → no gem at all (owner ask 2026-09-22), never an empty circle.
                 Epic units wear the epic badge INSTEAD of a mechanic gem, so suppress the gem for them (owner ask
@@ -1392,7 +1517,7 @@ export const Card = memo(function Card({
               const medSrc = mechMedallionSrc(mech.id);
               const medTint = mechMedallionArtTint(mech.id); // per-mechanic colour sheen (Execute → red multiply)
               return (
-                <span key={`cgem-${pulseCrit ?? 0}-${pulseRally ?? 0}-${pulseWatcher ?? 0}`} className={`cgem${pulseCrit ? ' pulsing crit' : pulseRally ? ' pulsing rally' : pulseWatcher ? ' pulsing watcher' : pulse ? ' pulsing' : glow ? ' glowing' : ''}`} aria-hidden="true">{medSrc
+                <span className="cgem" aria-hidden="true">{medSrc
                   ? <><FadeImg className="cgem-img" src={medSrc} alt="" aria-hidden="true" style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg` } as CSSProperties} /><span className="cgem-tint" data-art={mechMedallionArtId(mech.id) ?? undefined} style={{ '--cgem-art-mech': mechMedallionArtScale(mech.id), '--cgem-art-rot': `${mechMedallionArtRotate(mech.id)}deg`, ...(medTint ? { '--cgem-tint': medTint.color, '--cgem-tint-amt': medTint.amt, '--cgem-tint-blend': medTint.blend } : {}) } as CSSProperties} aria-hidden="true" /></>
                   : <Icon name={mech.glyph} />}</span>
               );
@@ -1437,19 +1562,18 @@ export const Card = memo(function Card({
             <span dangerouslySetInnerHTML={{ __html: rulesHtmlMemo }} />
           </div>
         )}
-        {spellLike && !usePlate && <div className="dtribe spellkind" data-kind={spellKindAttr} data-wkt={spellKind}>{spellKind}</div>}
+        {spellLike && !usePlate && <div className="dtribe spellkind" data-kind={spellKindAttr}>{spellKind}</div>}
         {!spellLike && !tribePlated && (
           <div className="dtribe">
             {/* An "All" type prints ALL rather than its printed tribe — Lab Experiment reads `neutral` in data
                 but counts as every tribe, and showing NEUTRAL made it look like it took no tribal buffs. */}
             {universalTribe ? (
-              <><Icon name="star" /> <span data-wkt="All">All</span></>
+              <><Icon name="star" /> <span>All</span></>
             ) : (
               <>
-                {/* The words carry `data-wkt`, their iPhone outline + glow copy (webkitText.ts, R-WEBKIT-SHADOW-01). */}
-                <Icon name={TRIBE_ICON[card.tribe]} /> <span data-wkt={TRIBE_LABEL[card.tribe]}>{TRIBE_LABEL[card.tribe]}</span>
+                <Icon name={TRIBE_ICON[card.tribe]} /> <span>{TRIBE_LABEL[card.tribe]}</span>
                 {card.tribe2 && (
-                  <> <span className="ctype-sep" data-wkt="/">/</span> <Icon name={TRIBE_ICON[card.tribe2]} /> <span data-wkt={TRIBE_LABEL[card.tribe2]}>{TRIBE_LABEL[card.tribe2]}</span></>
+                  <> <span className="ctype-sep">/</span> <Icon name={TRIBE_ICON[card.tribe2]} /> <span>{TRIBE_LABEL[card.tribe2]}</span></>
                 )}
               </>
             )}
@@ -1497,7 +1621,7 @@ export const Card = memo(function Card({
           the element a combat lunge is transforming. */}
       {refPos && hasPopup && createPortal(
         <div className="cardref" ref={popRef} style={{ left: refPos.left, top: refPos.top } as CSSProperties}>
-          <div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
+          <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${refPos.origin} center` } as CSSProperties}>
             {/* When the reveal opens LEFT (flipped, origin 'right'), the cards sit nearest the hovered tile and
                 the defs go on the far (outward) side, so the column never laps back over the source. Opening
                 right, it's the reverse: cards first, defs on the far right. */}
@@ -1506,10 +1630,11 @@ export const Card = memo(function Card({
               <Card key={`${rc.cardId ?? i}-${i}`} card={rc} forceFull plated />
             ))}
             {refPos.origin === 'left' && <KeywordDefs card={card} mech={mech} />}
-          </div>
+          </div></div>
         </div>,
         stageHost(),
       )}
+      </HandLayer>
     </div>
   );
 });
@@ -1636,8 +1761,13 @@ function whisperRipple(card: Element): void {
   art.addEventListener('animationend', done);
 }
 
+// KWFX-LIVE-BEGIN (the authored aura markup: a change here needs a re-bake, scripts/kwfx/capture.mjs)
 const ExecuteAura = memo(function ExecuteAura() {
-  const { layers, box } = useSyncExternalStore(subscribeExecute, getExecuteSnapshot, getExecuteSnapshot);
+  const { cfg, layers, box } = useSyncExternalStore(subscribeExecute, getExecuteSnapshot, getExecuteSnapshot);
+  // The BAKED aura (kwfx/kwfx.ts): one picture on one layer, captured from the live markup below.
+  const live = useAuraLive('execute');
+  const baked = useMemo<CSSProperties>(() => ({ ...KWFX_BOX.execute, top: `${cfg.y}%` }), [cfg.y]);
+  if (!live) return <div className="kwfx kwfx-execute" aria-hidden="true" style={baked} />;
   return (
     <div className="execute" aria-hidden="true" style={box}>
       <div className="ex-breathe">
@@ -1677,19 +1807,37 @@ const ExecuteAura = memo(function ExecuteAura() {
   );
 });
 
-/** Rebirth embers — a fixed randomized set (module load; presentation-only jitter), capped by the tuner's count.
+/** A seeded generator for the auras' scatter (mulberry32, a local copy: presentation only). SEEDED, not Math.random, so
+ *  the wisps and embers are the same set on every load: the baked pictures (kwfx/kwfx.ts) are a capture of exactly this
+ *  set, and `scripts/kwfx/compare.mjs` can difference the live aura against its picture frame for frame. */
+function auraRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Rebirth embers — a fixed scattered set (seeded; presentation-only jitter), capped by the tuner's count.
  *  Each rises off the crown's upper arc (`left` across the top, `top` near the rim) and drifts sideways by `ex`. */
+const emberRnd = auraRng(0x52424d42);
 const REBIRTH_EMBERS = Array.from({ length: 12 }, (_, i) => ({
-  left: (50 + (((i * 37) % 12) / 11 - 0.5) * 40 + (Math.random() - 0.5) * 6).toFixed(1) + '%',
-  top: (28 + Math.random() * 10).toFixed(1) + '%',
-  delay: (-Math.random() * 2.6).toFixed(2) + 's',
-  dur: (1.7 + Math.random() * 1.1).toFixed(2) + 's',
-  ex: ((Math.random() - 0.5) * 22).toFixed(0) + '%',
+  left: (50 + (((i * 37) % 12) / 11 - 0.5) * 40 + (emberRnd() - 0.5) * 6).toFixed(1) + '%',
+  top: (28 + emberRnd() * 10).toFixed(1) + '%',
+  delay: (-emberRnd() * 2.6).toFixed(2) + 's',
+  dur: (1.7 + emberRnd() * 1.1).toFixed(2) + 's',
+  ex: ((emberRnd() - 0.5) * 22).toFixed(0) + '%',
 }));
 
 /** The REBIRTH crown: a glow, CROWN_FRAMES pre-rendered flame frames (`--rb-crown-N`, or `--rb-crown-s-N` on a
  *  Taunt shield; rebirthConfig.ts) that cross-fade in turn, and a few embers. Memoised on its one prop. */
 const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean }) {
+  // The BAKED crown (kwfx/kwfx.ts): glow, flame frames and embers as one picture on one layer.
+  const live = useAuraLive('rebirth');
+  if (!live) return <div className={`kwfx kwfx-rebirth${shield ? ' shield' : ''}`} aria-hidden="true" style={shield ? KWFX_BOX.rebirthShield : KWFX_BOX.rebirth} />;
   return (
     <div className={`rebirth-crown${shield ? ' shield' : ''}`} aria-hidden="true">
       <div className="rbc-glow" />
@@ -1710,13 +1858,56 @@ const RebirthCrown = memo(function RebirthCrown({ shield }: { shield: boolean })
 /** Reborn wisps — a fixed randomized set (generated once at module load) of rising ethereal spirit wisps. Each
  *  carries its own position / size / rise / sideways-drift so they read as an organic cloud, not a line. Count +
  *  ranges mirror the tuner (fx/reborn-css-preview.html): count 27, spread 38%, size 27%±35%, rise 320%±, wx ±22px.
- *  Math.random is presentation-only jitter (the ban is scoped to core/content/sim). */
+ *  The jitter is presentation-only and SEEDED (`auraRng`): the same cloud on every load. */
+const wispRnd = auraRng(0x52495345);
 const REBORN_WISPS = Array.from({ length: 27 }, () => ({
-  left: (50 + (Math.random() - 0.5) * 38).toFixed(1) + '%',
-  bottom: (Math.random() * 16).toFixed(1) + '%',
-  delay: (-Math.random() * 10.3).toFixed(2) + 's',
-  size: (27 * (0.65 + Math.random() * 0.7)).toFixed(1) + '%',
-  rise: (320 * (0.8 + Math.random() * 0.45)).toFixed(0) + '%',
-  wx: ((Math.random() - 0.5) * 44).toFixed(0) + 'px',
+  left: (50 + (wispRnd() - 0.5) * 38).toFixed(1) + '%',
+  bottom: (wispRnd() * 16).toFixed(1) + '%',
+  delay: (-wispRnd() * 10.3).toFixed(2) + 's',
+  size: (27 * (0.65 + wispRnd() * 0.7)).toFixed(1) + '%',
+  rise: (320 * (0.8 + wispRnd() * 0.45)).toFixed(0) + '%',
+  wx: ((wispRnd() - 0.5) * 44).toFixed(0) + 'px',
 }));
+
+/** RISE (`R`) aura: the dome and its rising wisps. Players see the BAKED capture (kwfx/kwfx.ts: one picture, one
+ *  layer, no CSS animation); the live markup below is the authored look the capture is made from, and what renders
+ *  on a phone or while retuning. Lives inside `.art`, so the portrait's window clips either one. */
+const RiseAura = memo(function RiseAura() {
+  const live = useAuraLive('rise');
+  if (!live) return <div className="kwfx kwfx-rise" aria-hidden="true" style={KWFX_BOX.rise} />;
+  return (
+    <div className="reborn" aria-hidden="true">
+      <div className="reborn-dome" />
+      <div className="reborn-wisps">
+        {REBORN_WISPS.map((w, i) => (
+          <div
+            key={i}
+            className="wisp"
+            style={{ left: w.left, bottom: w.bottom, animationDelay: w.delay, '--wisp-size': w.size, '--wisp-rise': w.rise, '--wx': w.wx } as CSSProperties}
+          />
+        ))}
+      </div>
+    </div>
+  );
+});
+
+/** FLURRY (`W`) aura: the wind-blade ring stack. Baked for players exactly like `RiseAura`; the live rings below are
+ *  the authored look (flurryConfig). */
+const FLURRY_BAKED_STYLE: CSSProperties = { ...KWFX_BOX.flurry, top: `${FLURRY.y}%` };
+const FlurryAura = memo(function FlurryAura() {
+  const live = useAuraLive('flurry');
+  if (!live) return <div className="kwfx kwfx-flurry" aria-hidden="true" style={FLURRY_BAKED_STYLE} />;
+  return (
+    <div className="flurry" aria-hidden="true" style={flurryBoxStyle()}>
+      <div className={FLURRY.pulse > 0 ? 'fl-breathe' : 'fl-breathe steady'}>
+        {FLURRY_RINGS.map((r, i) => (
+          <div key={i} className="fl-ring-wrap" style={flurryWrapStyle(r)}>
+            <div className="fl-ring" style={flurryRingStyle(r)}><div className="fl-ring-paint" style={flurryRingPaintStyle(r)} /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+// KWFX-LIVE-END
 

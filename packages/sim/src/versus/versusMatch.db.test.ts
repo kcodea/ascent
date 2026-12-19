@@ -94,9 +94,12 @@ describe('Versus: two scripted clients, one match', () => {
   it('plays to 0 Health with one fight per round (the lobby damage + cap, Armor first), landed identically on both clients; a reconnect converges', async () => {
     // PIN the database's random(): the match seed and both seats' hero/run seeds are drawn from it. Unpinned, every
     // run played a different match, and the greedy pilot never tiers up, so two Tier 1 boards trade 2-3 damage a
-    // round with many draws: about 3% of seeds were still in the shop after the 39 rounds this loop plays (the CI
-    // "expected 'shop' to be 'complete'" flake). Pinned, the match is the same every run (27 rounds today).
-    await db.query('select setseed($1)', [0.5]);
+    // round with many draws: about 3% of seeds were still in the shop after the 39 rounds this loop then played (the CI
+    // "expected 'shop' to be 'complete'" flake). Pinned, the match is the same every run UNTIL content changes what
+    // the seed plays: seed 0.5 ran 26 rounds, then 41 once rune offers went tribe only (#3119), past the old bound of
+    // 39 and red on main. Re-pinned 2026-12-11 to 0.3 (18 rounds today), and the loop now plays up to 79 rounds so a
+    // content change has to more than quadruple the match before this goes red again.
+    await db.query('select setseed($1)', [0.3]);
     const room = await as<any>(USER.p1, `select public.versus_create_room('E2E', 'Ann', '{}', 'set2', $1, 1)`, [contentRevision()]);
     await as(USER.p2, `select public.versus_join_room($1, 'player', 'Bob', '{}', $2, 1)`, [room.id, contentRevision()]);
     await as(USER.p1, 'select public.versus_start_game($1)', [room.id]);
@@ -126,7 +129,7 @@ describe('Versus: two scripted clients, one match', () => {
     const results: Record<VersusSeat, Map<number, CombatResult>> = { p1: new Map(), p2: new Map() };
     const checkpoints: Partial<Record<number, string>> = {};
     let rounds = 0;
-    for (let round = 1; round < 40; round++) {
+    for (let round = 1; round < 80; round++) {
       m = await matchRow(matchId);
       if (m.phase === 'complete') break;
       expect([m.phase, m.round]).toEqual(['shop', round]);

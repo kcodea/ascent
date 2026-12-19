@@ -54,9 +54,9 @@ describe('Rope Wrangler + Rune of Lassoing (the pinned known gap, flipped)', () 
  * Each caster, beside a "when you cast a spell" RUNE (Rune of Kindling: the ends of the board +3/+4 per cast) and
  * CARD (Runescale Drake: `spellProgress` ticks once per cast). Before the fix neither heard an End-of-Turn cast.
  */
-// `n` = the casts one End of Turn makes: Soul Defiler casts Staff of Guel AND Picnic since the owner balance 2026-10-10.
+// `n` = the casts one End of Turn makes: Soul Defiler casts Staff of Guel only since the owner balance 2026-12-10.
 describe.each([
-  ['Soul Defiler (Staff of Guel + Picnic)', 'dm_curator', 2],
+  ['Soul Defiler (Staff of Guel)', 'dm_curator', 1],
   ['Arnold (Beefy on itself)', 'dw_arnold', 1],
   ['the escalating caster (Growth)', ESCALATOR.id, 1],
 ])('%s at End of Turn is a full cast', (_name, casterId, n) => {

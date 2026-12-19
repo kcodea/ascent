@@ -35,9 +35,10 @@ const nextTurn = (s: RunState): RunState => {
 };
 
 describe('roster', () => {
-  it('Calibration Master and Rig ship in set 3 (Shredder was archived 2026-10-22); Tauntbreaker left it (and still resolves for the other sets)', () => {
+  it('Rig ships in set 3 (Shredder was archived 2026-10-22, Calibration Master 2026-12-10 with the Amplified state); Tauntbreaker left it (and still resolves for the other sets)', () => {
     const ids = poolFor('set3').buyable.map((c) => c.id);
-    for (const id of ['n3_calibration', 'n3_rig']) expect(ids, id).toContain(id);
+    expect(ids).toContain('n3_rig');
+    expect(ids, 'Calibration Master archived 2026-12-10').not.toContain('n3_calibration');
     expect(ids, 'Shredder archived 2026-10-22').not.toContain('n3_shredder');
     expect(ids).not.toContain('tauntbreaker');
     expect(poolFor('set2').buyable.map((c) => c.id), 'set 2 keeps it').toContain('tauntbreaker');
@@ -81,7 +82,7 @@ describe('Shredder — End of Turn: your minions gain +2/+3 per Equipment UNUSED
   it('using one before End of Turn → +2/+3 (only the unused one counts)', () => {
     let s = armed();
     s = select(s, 'bloodpot');
-    s = activate(s, 'g'); // Frank cannot Bloodpot himself (R-TARGET-03); the Sculptor is a fine target
+    s = activate(s, 'g'); // the Sculptor is the target here
     expect(unusedEquipmentCount(s)).toBe(1);
     const [fa, fh] = statsOf(s, 'f'), [ga, gh] = statsOf(s, 'g');
     applyEndOfTurn(s);

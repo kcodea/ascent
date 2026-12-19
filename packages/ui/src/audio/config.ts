@@ -20,14 +20,18 @@ export interface AudioConfig {
  *  alongside masterGain → 0.61; masterGain → 0.50 in the owner's 2026-09-23 mix). `buff` is a synth-only cue so its gain is inert (see buildCategories) but kept
  *  to match the exported config. */
 export const CATEGORY_GAINS: Record<string, number> = {
-  buy: 0.5, sell: 0.27, consume: 0.5, runeBreak: 0.35, smack: 0.33, crit: 0.34, attack: 0.29, death: 0.26, shield: 0.37, triple: 0.47, cast: 0.5, maxgold: 0.22, cardlanding: 0.33, castspell: 0.68, discover: 0.5, discoverSelect: 0.375, taunt: 0.3,
+  buy: 0.5, sell: 0.27, consume: 0.5, runeBreak: 0.35, smack: 0.33, crit: 0.34, attack: 0.29, death: 0.26, shield: 0.37, triple: 0.47, cast: 0.5, maxgold: 0.22, cardlanding: 0.33, shopdeal: 0.08, castspell: 0.68, discover: 0.5, discoverSelect: 0.375, taunt: 0.3,
   reorder: 0.225, deny: 0.5, freeze: 0.31, unfreeze: 0.35, pulse: 0.5, triggerpulse: 0.21, triggerglow: 0.45,
-  gemapply: 0.35, clickthock: 0.39, cardtouch: 0.27, divineshieldbreak: 0.29, rebornshatter: 0.24, rebornsummon: 0.24,
+  gemapply: 0.18, rubypower: 0.3, clickthock: 0.39, cardtouch: 0.27, divineshieldbreak: 0.29, rebornshatter: 0.24, rebornsummon: 0.24,
   skullburst: 0.06, inspect: 0.5, upgrade: 0.37, roll: 0.88, combatStart: 0.64, cardVoice: 0.11,
-  cardEffect: 0.18, cardDeath: 0.18, heroSelect: 1.4, heroPower: 0.5, summon: 0.2, buff: 0.46, turncharge: 0.5, turnexplosion: 0.5,
+  cardEffect: 0.18, cardDeath: 0.18, heroSelect: 1.4, heroLine: 2.9, heroPower: 0.5, summon: 0.2, buff: 0.46, turncharge: 0.5, turnexplosion: 0.5,
+  // gemapply 0.35 -> 0.245 (owner 2026-11-10: "reduce the new gem apply sound level by 30%", the 3-layer Ruby clip).
+  // gemapply 0.245 -> 0.18 (owner 2026-11-11, set by ear on the Mixing Desk fader: ".18 is good").
   // heroSelect 0.5 -> 1.3 (owner 2026-10-09, raised in steps: 0.6, 0.9, then "from .9 to 1.3"); -> 1.56 (owner
   // 2026-10-11: "bump the hero voicelines by another 20%"); -> 1.4 (owner 2026-10-12: "reduce the hero voicelines
   // by 10%": 1.56 x 0.9 = 1.404).
+  // heroLine (the line said at hero select) left that fader and went 1.4 -> 2.9 (owner 2026-11-25: "make sure the hero select lines are
+  // all loud enough / equally loud to match sounds of the travel animations"): -17 LUFS out, like the announcer's. R-LOCATION-12.
   // The final-countdown clock tick at 5..1 left (owner 2026-10-07); the per-tick build rides on top (sfx TURN_TICK_BUILD).
   turntick: 0.5,
   // The crystal fuse appearing at 0:21 (owner 2026-10-27): the owner's magic-twinkle clip (fuseappear.mp3), kept soft.
@@ -35,13 +39,26 @@ export const CATEGORY_GAINS: Record<string, number> = {
   flurrylunge: 0.375, flurryhit: 0.375, cleave: 0.11,
   felSpikeEcho: 0.5, felSpikeEchoLand: 0.5,
   uihover: 0.08,
+  // The chat message pop (owner 2026-11-09): a starting level, tune by ear on the desk.
+  chatpop: 0.2, // halved (owner 2026-11-09: "reduce the pop sound by 50%")
+  // The ACHIEVEMENT toast's chime as it ducks in (owner 2026-11-20, R-ACH-TOAST-01): an ElevenLabs clip, a starting
+  // level to tune by ear on the desk.
+  achievement: 0.5,
   runeArrival: 0.6,
   // The Duos teammate-ready ding (owner 2026-11-02: "have this louder than the other two"): its own fader, over the
   // rune arrival it plays with (played at half there) and the thud.
   mateready: 1,
+  // THE DUOS BEATS (2026-11-10, "make the beats much stronger for duos"): the hand-off's landing thud, the pass's
+  // landing, and the team cues. Starting levels, never heard by anyone yet: tune by ear on the desk. (Their `fx/`
+  // clips play through the layer's own gain, and their synth notes carry their own level, so these faders move
+  // the sourced core clips only.)
+  duostag: 0.6, duosfall: 0.5, duospass: 0.4, duoscue: 0.5,
   // Clips that used to ride the generic `ui` fallback (0.6) with no fader of their own — seeded at that exact
   // level so the mix is unchanged; now visible/tunable. `ceremony` bundles the hero-select stingers.
   ceremony: 0.6, auctioneerhp: 0.6, runeselect: 0.6,
+  // The launcher emblem's whoosh and boom (owner's clips 2026-12-08). The clips carry their own levels
+  // (audio/enterEmblem.ts), so this fader starts at 1.
+  launcher: 1,
   // The Gamble die (owner 2026-09-17): one authored cue as the die launches — the Gambler's power and the Gamble spell alike.
   gamble: 0.6,
   // The post-game MEDAL RANK cues (2026-09-20): progress / gate / promotion / medal, one fader. Synth-only until
@@ -99,19 +116,22 @@ export const CATEGORY_GAINS: Record<string, number> = {
 /** Which bus each category feeds (seeded default; reassignable live in the desk). */
 export const CATEGORY_BUS: Record<string, BusName> = {
   buy: 'ui', sell: 'ui', consume: 'ui', runeBreak: 'ui', roll: 'ui', freeze: 'ui', unfreeze: 'ui', discover: 'ui', discoverSelect: 'ui', inspect: 'ui',
-  clickthock: 'ui', cardtouch: 'ui', reorder: 'ui', upgrade: 'ui', deny: 'ui', pulse: 'ui', uihover: 'ui',
-  cardlanding: 'ui', castspell: 'ui', triple: 'ui', combatStart: 'ui', turncharge: 'ui', turnexplosion: 'ui', turntick: 'ui', fuseappear: 'ui',
+  clickthock: 'ui', cardtouch: 'ui', reorder: 'ui', upgrade: 'ui', deny: 'ui', pulse: 'ui', uihover: 'ui', chatpop: 'ui', achievement: 'ui',
+  cardlanding: 'ui', shopdeal: 'ui', castspell: 'ui', triple: 'ui', combatStart: 'ui', turncharge: 'ui', turnexplosion: 'ui', turntick: 'ui', fuseappear: 'ui',
   smack: 'combat', crit: 'combat', attack: 'combat', death: 'combat', cast: 'combat', divineshieldbreak: 'combat', rebornshatter: 'combat', rebornsummon: 'combat',
-  gemapply: 'combat', skullburst: 'combat', triggerpulse: 'combat', triggerglow: 'combat', buff: 'combat', maxgold: 'combat',
+  gemapply: 'combat', rubypower: 'combat', skullburst: 'combat', triggerpulse: 'combat', triggerglow: 'combat', buff: 'combat', maxgold: 'combat',
   summon: 'combat', taunt: 'combat', shield: 'combat', flurrylunge: 'combat', flurryhit: 'combat', cleave: 'combat',
   felSpikeEcho: 'combat', felSpikeEchoLand: 'combat',
   cardVoice: 'voice', cardEffect: 'voice', cardDeath: 'voice',
-  heroSelect: 'hero', heroPower: 'hero',
+  heroSelect: 'hero', heroLine: 'hero', heroPower: 'hero',
   runeArrival: 'ui',
   mateready: 'ui',
+  // The hand-off and the fallen board are part of the fight (they stop with it); the pass and the team cues are not.
+  duostag: 'combat', duosfall: 'combat', duospass: 'ui', duoscue: 'ui',
   // Bus routing is inert today (every bus is gain 1, no comp), so this only changes where they GROUP on the
   // desk, not the sound: the hero-select stingers + the Auctioneer power sit on the hero bus, rune-select on ui.
   ceremony: 'hero', auctioneerhp: 'hero', runeselect: 'ui',
+  launcher: 'ui',
   gamble: 'ui',
   rank: 'ui',
   goodLuckShine: 'ui', goodLuckSpark: 'ui',
@@ -137,9 +157,15 @@ export const CATEGORY_BUS: Record<string, BusName> = {
  * a category with no label simply shows its key, exactly as every existing one does.
  */
 export const CATEGORY_LABEL: Record<string, string> = {
+  achievement: 'Achievement unlocked chime (the toast ducking in)',
   runeArrival: 'Rune arrival — implosion on the badge',
   mateready: 'Duos — teammate ready ding',
+  duostag: 'Duos — hand-off (the teammate board lands)',
+  duosfall: 'Duos — a board has fallen',
+  duospass: 'Duos — pass sent / pass received',
+  duoscue: 'Duos — team cues (view swap, teammate joins, team out, team result)',
   ceremony: 'Ceremony — hero-select stingers',
+  launcher: 'Launcher — the emblem whoosh and boom on entering',
   auctioneerhp: 'Auctioneer — hero power',
   runeselect: 'Rune select — frame clang',
   gamble: 'Gamble — die roll (power + spell)',
@@ -222,7 +248,9 @@ export const DEFAULT_AUDIO_CONFIG: AudioConfig = {
   master: { threshold: -6, knee: 0, ratio: 20, attack: 0.001, release: 0.25 },
   buses: { ui: { gain: 1, comp: null }, combat: { gain: 1, comp: null }, voice: { gain: 1, comp: null }, hero: { gain: 1, comp: null }, equipment: { gain: 1, comp: null } },
   categories: buildCategories(),
-  clips: {},
+  // rubywhoosh 1 -> 0.2 of the `rubypower` group (owner 2026-11-11: "reduce the woosh to .2"); the strikes stay at 1.
+  // Two hero lines recorded about 1 dB hotter than the rest (all the others measure -20.2 LUFS within 0.4).
+  clips: { rubywhoosh: 0.2, 'heroes/gambler': 0.88, 'heroes/cindy': 0.91 },
 };
 
 /** Deep-merge a saved (partial) config over the defaults: saved scalars/entries win; missing fields filled. */

@@ -64,10 +64,11 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     goldenText: 'When a Dragon attacks, cast a **Gilded Runebind** on it. **(3 times per combat)**',
   },
   {
-    // T5 7/8 (owner 2026-10-14): "Your Spells cast an additional time in combat." Owner: "counts all spells, rubies, shop
-    // spells, whispers etc". A PASSIVE read live by the one combat cast path (`spellCastRepsFor`, +1 per living Morro,
-    // +2 Gilded, additive with Runebloom / Ancient of War) and by the combat Ruby primitive (`playRubyOn`). Shop-phase
-    // casts are untouched ("in combat").
+    // OWNER 2026-12-11: "your shop spells cast an additional time in combat". A PASSIVE read live by the one combat
+    // cast path (`castInCombat`): +1 per living Morro, +2 Gilded, ADDED like every "additional time" source. Shop spells
+    // only (a spell of the side's Shop pool, an Ale or a card-minted Shop spell): never a Ruby, a Whisper or a Gift.
+    // Nothing in the Shop. History: 2026-10-14 every spell in combat, Rubies included; 2026-12-10 Shop spells cast
+    // from hand in the Shop (`shopSpellExtraCast`, which stays in the engine, unused).
     id: 'd3_morro',
     name: 'Queen Morro',
     tribe: 'dragon',
@@ -76,8 +77,8 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     health: 8,
     keywords: [],
     effects: [{ on: 'passive', do: 'combatSpellsCastExtra', params: { extra: 1 } }],
-    text: 'Your spells cast an additional time in combat.',
-    goldenText: 'Your spells cast **2** additional times in combat.',
+    text: 'Your Shop spells cast an additional time in combat.',
+    goldenText: 'Your Shop spells cast **2** additional times in combat.',
   },
   {
     // T4 5/4 (owner 2026-10-14): "Equip: Jar of Secrets (2): Get 3 random Whispers." The Equip convention (Alchemist
@@ -139,9 +140,10 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     attack: 4,
     health: 12,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'spellCastBuffAll', params: { attack: 0, health: 3, includeRubies: true } }],
-    text: 'When you cast a spell, give your minions **+3 Health**.',
-    goldenText: 'When you cast a spell, give your minions **+6 Health**.',
+    // Owner card notes 2026-11-29 (every set): +4 Health (was +3); Gilded +8.
+    effects: [{ on: 'spellCast', do: 'spellCastBuffAll', params: { attack: 0, health: 4, includeRubies: true } }],
+    text: 'When you cast a spell, give your minions **+4 Health**.',
+    goldenText: 'When you cast a spell, give your minions **+8 Health**.',
   },
   {
     // T3 5/3: "Avenge (3): Get 2 Whispers." Random draws from the whole Whisper pool (Jar of Secrets' pool). Avenge is a
@@ -275,8 +277,9 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     health: 8,
     keywords: [],
     effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'royal_edict' } }],
-    text: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+2/+2**. Your next **3** spells cast from hand this turn cast an additional time.',
-    goldenText: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+4/+4**. Your next **3** spells cast from hand this turn cast **2** additional times.',
+    // Owner balance 2026-12-11: one Shop spell casts twice (it was the next 3 spells of any kind).
+    text: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+2/+2**. Your next **Shop spell** this turn casts twice.',
+    goldenText: '**Equip Royal Edict (2):** Improve your **Shop spells** by **+4/+4**. Your next **Shop spell** this turn casts **3** times.',
   },
   {
     // NITROGEN (owner 2026-10-23), T5 Dragon 6/6: "When a Dragon attacks, Cast Growth." Warflame's trigger
@@ -321,9 +324,9 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     id: 'd3_choosey',
     name: 'Picky Dragon',
     tribe: 'dragon',
-    tier: 3,
-    attack: 3,
-    health: 4,
+    tier: 4, // owner balance 2026-12-15: Tier 3 3/4 to Tier 4 4/5
+    attack: 4,
+    health: 5,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyCastNamedSpellOnRight', params: { spellId: 'tribeschoice' } }],
     text: '**Rally:** Cast **Tribes Choice** on the minion to the right of this.',
@@ -357,6 +360,13 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     //    spell in the minion row in place of a minion, so the total offer count never grows. Capped at one extra
     //    spell however many copies (or a Gilded one) you have.
     // NAME + STATS ARE PLACEHOLDERS (owner to set). No art wired.
+    // OWNER RULING 2026-11-10 (supersedes the PRICE half above; the OFFERS half is unchanged): "change scrollz -> the
+    // first spell you buy each turn is 1 less instead of every spell". The discount now applies to the FIRST Shop spell
+    // bought each turn only: -1 per copy on the board, -2 Gilded, copies still stacking on that one spell, floor 0.
+    // "First" is counted for the TURN (`shopSpellsBoughtThisTurn`, the run's `shopSpellBuys`, ticked by
+    // `applySpellBought` on both buy paths), not per Scrollz: a spell bought earlier this turn, before Scrollz reached
+    // the board, already used it. A new turn reads 0 again. Emissary x Fortune's free first spell reads the same count.
+    // The card prints "Ready this turn." / "Used this turn." on every recruit surface (`firstShopSpellDiscountText`).
     id: 'd3_scrolldrake',
     name: 'Scrollz',
     tribe: 'dragon',
@@ -366,7 +376,7 @@ export const SET3_DRAGONS: readonly CardDef[] = [
     health: 4,
     keywords: [],
     effects: [],
-    text: '**Shop spells** cost **1** less. Each Shop has an extra spell in place of a minion.',
-    goldenText: '**Shop spells** cost **2** less. Each Shop has an extra spell in place of a minion.',
+    text: 'The first **Shop spell** you buy each turn costs **1** less. Each Shop has an extra spell in place of a minion.',
+    goldenText: 'The first **Shop spell** you buy each turn costs **2** less. Each Shop has an extra spell in place of a minion.',
   },
 ];

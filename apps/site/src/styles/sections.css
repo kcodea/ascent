@@ -1,0 +1,2151 @@
+/* Sections, top to bottom. Mobile first: the base rules are the phone layout, `min-width` queries add columns.
+   No literal colours here: every colour is a token from tokens.css. */
+
+/* -- #top: the title screen ----------------------------------------------------------------------------------- */
+
+/* --u is one hundredth of the widest 16:9 stage that fits the window, so the painted teams keep their size against
+   each other at any window shape. The scene is designed at 1920 x 1080. */
+.top {
+  --u: min(1vw, 1.7778vh);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 80vw var(--gutter) clamp(4rem, 10vh, 6rem);
+  overflow: hidden;
+  text-align: center;
+}
+
+/* The painted scene: a sky, then two teams charging in from the sides, each team a far pair and a near pair. Every
+   piece is its own layer so the mouse can slide the near ones further than the far (parallax.ts). */
+.top__scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.top__scene > img {
+  position: absolute;
+  max-width: none;
+  will-change: transform;
+}
+
+/* Larger than the stage on every side, so a slide never shows its edge. */
+.top__sky {
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+/* The layer for a wash over the sky ONLY: over the sky and UNDER the characters, the logo and the words. Empty: the
+   current sky is painted dark enough to carry the words on its own (owner 2026-11-22: no overlay). */
+.top__tint {
+  position: absolute;
+  inset: 0;
+}
+
+/* Phone: the teams meet in a band across the top, above the words. */
+.top__team {
+  height: auto;
+}
+
+.top__team--left-back {
+  top: 2vw;
+  left: -4vw;
+  width: 42vw;
+}
+
+.top__team--right-back {
+  top: 1vw;
+  right: -5vw;
+  width: 46vw;
+}
+
+/* The near pairs are painted running off the bottom of their canvas; on a phone that edge is in view, so it fades. */
+.top__team--left-front,
+.top__team--right-front {
+  -webkit-mask-image: linear-gradient(180deg, var(--black) 72%, transparent 98%);
+  mask-image: linear-gradient(180deg, var(--black) 72%, transparent 98%);
+}
+
+.top__team--left-front {
+  top: 30vw;
+  left: -10vw;
+  width: 54vw;
+}
+
+.top__team--right-front {
+  top: 24vw;
+  right: -9vw;
+  width: 52vw;
+}
+
+/* The only thing drawn over the characters: a short fade at the very bottom, which hides where the near pairs are
+   painted running off their canvas and joins the scene to the night page below. */
+.top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, transparent 92%, var(--night) 100%);
+}
+
+.top__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 900px;
+}
+
+.top__crest {
+  width: clamp(72px, 19vw, 104px);
+  height: auto;
+  margin-bottom: var(--s1);
+  /* A soft gold glow round the mark. */
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--gold-light) 40%, transparent));
+}
+
+/* The game's name: white letters inside the download button rim's metallic gold edge.
+   It is an SVG word, not styled HTML text, because only SVG can round the corners of a letter's outline: an HTML text
+   stroke spikes out at sharp points such as the N's. The h1 sets the size; the word is drawn at 100 units and scaled. */
+.top__headline {
+  font-size: var(--fs-name);
+  line-height: 1;
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--gem-rim) 60%, transparent))
+    drop-shadow(0 3px 4px color-mix(in srgb, var(--night-deep) 42%, transparent));
+}
+
+.top__name {
+  display: block;
+  width: auto;
+  /* The word is drawn 86 units tall at a 100-unit font size, so this height shows it at exactly the h1 font size. */
+  height: 0.86em;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.top__name text {
+  font-family: var(--font-title);
+  font-size: 100px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  fill: var(--title-face);
+  stroke: url('#name-edge');
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+/* The button rim's gold, top to bottom (the --edge gradient, stop for stop). */
+#name-edge stop:nth-child(1) {
+  stop-color: var(--gold-hi);
+}
+
+#name-edge stop:nth-child(2) {
+  stop-color: var(--gold-light);
+}
+
+#name-edge stop:nth-child(3) {
+  stop-color: var(--gold-deep);
+}
+
+#name-edge stop:nth-child(4) {
+  stop-color: var(--gold);
+}
+
+#name-edge stop:nth-child(5) {
+  stop-color: var(--gold-lo);
+}
+
+.top__pitch {
+  max-width: 52ch;
+  margin-top: var(--s5);
+  font-size: var(--fs-lede);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--white);
+  text-shadow: 0 1px 3px color-mix(in srgb, var(--night-deep) 85%, transparent);
+}
+
+.top .download {
+  margin-top: var(--s5);
+}
+
+/* On a Windows computer the top and the foot of the page keep to the button: the platform line and the installer note
+   are still there for a screen reader (the button is described by the note) but are not shown (owner 2026-12-14).
+   A phone or another computer keeps them in view, because there they say why the button is not a download. */
+html:not(.is-other, .is-mobile) :is(.top, .get) :is(.download__platform, .download__note) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.top .download__note {
+  color: color-mix(in srgb, var(--text) 72%, var(--muted));
+  text-shadow: 0 1px 8px var(--night);
+}
+
+/* A quiet cue that the page carries on below: three stacked chevrons in faded gold at the foot of the top section,
+   each a little stronger than the one above it, which also jump to the next section. Faint until hovered. */
+.top__more {
+  position: absolute;
+  bottom: clamp(1rem, 3vh, 2.25rem);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  margin-left: -22px;
+  color: var(--gold-light);
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+
+.top__more:hover,
+.top__more:focus-visible {
+  opacity: 0.95;
+}
+
+.top__more path:nth-child(1) {
+  opacity: 0.35;
+}
+
+.top__more path:nth-child(2) {
+  opacity: 0.65;
+}
+
+.top__more:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+  border-radius: var(--r-card);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .top__more svg {
+    animation: more-bob 2.4s ease-in-out infinite;
+  }
+
+  @keyframes more-bob {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+}
+
+/* -- Section backgrounds: night, with alternate sections lifted a step and each lit from where its art sits ---- */
+
+.section--async {
+  background: radial-gradient(70% 40% at 50% 0%, color-mix(in srgb, var(--gem-deep) 9%, transparent), transparent 70%), var(--night);
+}
+
+.section--runeforge,
+.section--tracking {
+  background:
+    radial-gradient(55% 60% at 68% 55%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--night), color-mix(in srgb, var(--panel) 85%, var(--night)) 50%, var(--night));
+}
+
+.section--ancients,
+.section--earn {
+  background: radial-gradient(55% 60% at 32% 55%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 72%), var(--night);
+}
+
+.section--modes {
+  background: linear-gradient(180deg, var(--night), color-mix(in srgb, var(--panel) 70%, var(--night)) 55%, var(--night));
+}
+
+/* Every capture sits below its heading on a phone. */
+.section > .capture {
+  margin-top: var(--s5);
+  padding: 6px;
+}
+
+.capture img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--r-chip);
+  background: var(--night-deep);
+}
+
+/* Block boxes: an inline image or video leaves a strip of line space under it, which showed as padding in the frame. */
+.capture img:not([hidden]),
+.capture__video {
+  display: block;
+}
+
+/* The clip fills the poster's box. Until it is playing it is kept out of the layout so the poster holds the space. */
+.capture__video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--r-chip);
+  background: var(--night-deep);
+}
+
+.capture__video:not([data-playing]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* -- #async: four points down a gold spine, each a struck medallion with its words beside it ----------------- */
+
+/* On a phone the spine runs down the left through the medallions; from tablet up it runs down the middle and the
+   points step from one side to the other. */
+.points {
+  --medal: 72px;
+  position: relative;
+  display: grid;
+  gap: var(--s6);
+  margin-top: var(--s6);
+}
+
+.points::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--medal) / 2);
+  bottom: calc(var(--medal) / 2);
+  left: calc(var(--medal) / 2);
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(180deg, transparent, var(--gold) 12%, var(--gold) 88%, transparent);
+  opacity: 0.55;
+}
+
+.point {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--medal) minmax(0, 1fr);
+  column-gap: var(--s4);
+  align-items: center;
+}
+
+/* The medallion: a night plate in a turned gold rim, holding one of the game's own gold medallions. */
+.point__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--medal);
+  height: var(--medal);
+  border: 3px solid transparent;
+  border-radius: 50%;
+  color: var(--gold-light);
+  background: var(--sheen) padding-box, var(--plate) padding-box, var(--edge) border-box;
+  box-shadow: var(--bevel), 0 0 0 3px var(--night-deep), 0 0 26px -2px color-mix(in srgb, var(--gold) 45%, transparent), var(--contact);
+}
+
+.point__icon img {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.point__text h3 {
+  margin-bottom: var(--s2);
+  font-size: var(--fs-point);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.point__text p {
+  max-width: 30em;
+  color: var(--muted);
+}
+
+/* Each point's clip, on the far side of the spine from its words. */
+.point .capture {
+  grid-column: 2;
+  margin-top: var(--s4);
+  padding: 6px;
+}
+
+/* -- #runeforge: the game's whole forge in the same gilded plate as every other capture -------------------- */
+
+/* The clip is 3:2, not 16:9, so the forge's own frame, title and buttons all fit with nothing cut off. */
+.section--runeforge > .capture :is(img, .capture__video[data-playing]) {
+  aspect-ratio: 3 / 2;
+}
+
+/* -- #ancients: the six portraits, each with a name plaque mounted on its lower edge ------------------------ */
+
+.ancients {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5) var(--s3);
+  margin-top: var(--s6);
+}
+
+.ancient {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:is(.ancient[data-ancient='bonds'], .ashow__panel[data-ancient-panel='bonds']) {
+  --anc: var(--anc-bonds);
+}
+
+:is(.ancient[data-ancient='death'], .ashow__panel[data-ancient-panel='death']) {
+  --anc: var(--anc-death);
+}
+
+:is(.ancient[data-ancient='fortune'], .ashow__panel[data-ancient-panel='fortune']) {
+  --anc: var(--anc-fortune);
+}
+
+:is(.ancient[data-ancient='genesis'], .ashow__panel[data-ancient-panel='genesis']) {
+  --anc: var(--anc-genesis);
+}
+
+:is(.ancient[data-ancient='time'], .ashow__panel[data-ancient-panel='time']) {
+  --anc: var(--anc-time);
+}
+
+:is(.ancient[data-ancient='war'], .ashow__panel[data-ancient-panel='war']) {
+  --anc: var(--anc-war);
+}
+
+/* The rune tiles under the forge reuse the portrait row and the showcase card, each in its rune's own colour. */
+:is(.ancient[data-rune='chimerus'], .ashow__panel[data-rune-panel='chimerus']) {
+  --anc: var(--rune-chimerus);
+}
+
+:is(.ancient[data-rune='voidmother'], .ashow__panel[data-rune-panel='voidmother']) {
+  --anc: var(--rune-voidmother);
+}
+
+:is(.ancient[data-rune='bucky'], .ashow__panel[data-rune-panel='bucky']) {
+  --anc: var(--rune-bucky);
+}
+
+:is(.ancient[data-rune='portrait'], .ashow__panel[data-rune-panel='portrait']) {
+  --anc: var(--rune-portrait);
+}
+
+:is(.ancient[data-rune='yazzus'], .ashow__panel[data-rune-panel='yazzus']) {
+  --anc: var(--rune-yazzus);
+}
+
+:is(.ancient[data-rune='gemsage'], .ashow__panel[data-rune-panel='gemsage']) {
+  --anc: var(--rune-gemsage);
+}
+
+.runes__lead {
+  margin-top: var(--s6);
+  font-size: var(--fs-small);
+  text-align: center;
+  color: var(--muted);
+}
+
+.runes,
+.runes__lead + .ancients {
+  margin-top: var(--s4);
+}
+
+/* A rune tile is one gilded plate: the rune on top, and under it a navy foot that fades up into the art and carries
+   the rune's name and what it does. */
+.rune {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  background: linear-gradient(var(--showcase), var(--showcase)) padding-box, var(--edge) border-box;
+  box-shadow: 0 0 0 2px var(--night-deep), var(--contact);
+}
+
+.ancient.rune img,
+.ancient.rune[aria-pressed='true'] img {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  /* The art itself thins out over its lower half, so the plate's navy shows through with no edge to see. */
+  -webkit-mask-image: linear-gradient(180deg, var(--black) 48%, color-mix(in srgb, var(--black) 62%, transparent) 68%, color-mix(in srgb, var(--black) 22%, transparent) 86%, transparent);
+  mask-image: linear-gradient(180deg, var(--black) 48%, color-mix(in srgb, var(--black) 62%, transparent) 68%, color-mix(in srgb, var(--black) 22%, transparent) 86%, transparent);
+}
+
+.rune[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--anc), 0 0 26px 5px color-mix(in srgb, var(--anc) 55%, transparent), var(--contact);
+}
+
+.rune__cap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 0;
+  padding: 0 var(--s3) var(--s4);
+  text-align: center;
+}
+
+.rune__name {
+  font-family: var(--font-title);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+
+/* A short rule in the rune's colour parts the name from what the rune does. */
+.rune__name::after {
+  content: '';
+  display: block;
+  width: 60%;
+  height: 1px;
+  margin: var(--s2) auto;
+  background: linear-gradient(90deg, transparent, var(--anc), transparent);
+}
+
+.rune__text {
+  font-size: var(--fs-label);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.rune__text b {
+  color: color-mix(in srgb, var(--anc) 55%, var(--white));
+  font-weight: 800;
+}
+
+/* The reward card's title: a small "Card Reward" tag in the rune's colour, then the card's name. */
+.ashow__name--reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15em var(--s3);
+}
+
+.ashow__kicker {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: none;
+  color: color-mix(in srgb, var(--anc) 55%, var(--white));
+}
+
+.ashow__meta {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--anc) 45%, var(--muted));
+}
+
+.ashow__meta b {
+  font-weight: 900;
+}
+
+/* The stats line is a row: tier and tribe, a dot set well apart, then Attack and Health parted by a drawn line. */
+.ashow__name.ashow__name--reward::after {
+  height: 1px;
+}
+
+.ashow__meta {
+  margin-bottom: var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.7em;
+}
+
+.ashow__dot {
+  margin-inline: 0.5em;
+}
+
+/* On a narrow card the stats drop to their own row, so the dot would be left dangling. */
+@media (max-width: 759px) {
+  .ashow__dot {
+    display: none;
+  }
+
+  .ashow__meta b {
+    flex-basis: 100%;
+  }
+}
+
+.ashow__bar {
+  align-self: stretch;
+  width: 1px;
+  margin-block: 0.15em;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.ashow__blurb b {
+  color: color-mix(in srgb, var(--anc) 55%, var(--white));
+  font-weight: 800;
+}
+
+/* The chosen portrait wears its Ancient's colour, as the game's medallions do. */
+.ancient[aria-pressed='true'] img {
+  box-shadow: 0 0 0 2px var(--anc), 0 0 26px 5px color-mix(in srgb, var(--anc) 55%, transparent), var(--contact);
+}
+
+.ancient:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 6px;
+  border-radius: var(--r-control);
+}
+
+.ancient img {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--edge) border-box;
+  box-shadow: 0 0 0 2px var(--night-deep), var(--contact);
+}
+
+.ancient__name,
+.rank__name,
+.pack__name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ancient__name {
+  position: relative;
+  margin-top: -0.95rem;
+  padding: 0.35rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  letter-spacing: 0.03em;
+  background: var(--sheen) padding-box, var(--plate) padding-box, var(--edge) border-box;
+  box-shadow: var(--bevel), 0 4px 10px -4px var(--night-deep);
+}
+
+/* The showcase card, in the style of the game's hero showcase: a navy card with a gilded edge, the portrait on the
+   left fading into the card, and a blurred wash of the same art behind the words. Every panel shares one grid cell,
+   so the card keeps one height whichever Ancient is up. */
+/* The hero the Ancient examples are about, and the power those examples change: shown once, between the six Ancients
+   and the showcase. */
+.herobase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s5);
+  padding: var(--s4);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--r-panel);
+  background: var(--showcase);
+}
+
+.herobase__hero,
+.herobase__icon {
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--showcase);
+}
+
+.herobase__hero {
+  width: 72px;
+  height: 72px;
+  object-position: 50% 20%;
+}
+
+.herobase__icon {
+  width: 56px;
+  height: 56px;
+  justify-self: center;
+}
+
+.herobase__label {
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.herobase__name {
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+}
+
+.herobase__text {
+  margin-top: var(--s1);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.herobase__pname {
+  display: block;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.herobase__text b {
+  color: var(--gold-light);
+  font-weight: 800;
+}
+
+.ashow {
+  display: grid;
+  margin-top: var(--s5);
+}
+
+.ashow__panel {
+  position: relative;
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(104px, 34%) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--showcase);
+  box-shadow: 0 24px 72px -20px color-mix(in srgb, var(--black) 60%, transparent);
+}
+
+/* A card that is not up still takes its space (beating the site-wide [hidden] rule), so the showcase is always as
+   tall as its tallest card and the page never shifts as you browse. */
+.ashow__panel[hidden] {
+  display: grid !important;
+  visibility: hidden;
+}
+
+.ashow__panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold) 85%, transparent),
+    inset 0 2.5px 0 -1px color-mix(in srgb, var(--gold-hi) 45%, transparent),
+    inset 0 -2.5px 0 -1px color-mix(in srgb, var(--black) 60%, transparent);
+}
+
+.ashow__wash {
+  position: absolute;
+  left: -25%;
+  top: -25%;
+  width: 150%;
+  height: 150%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: blur(40px) saturate(1.4);
+  pointer-events: none;
+}
+
+.ashow__art {
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, var(--black) 72%, transparent 100%);
+  mask-image: linear-gradient(90deg, var(--black) 72%, transparent 100%);
+}
+
+.ashow__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.ashow__info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s4) var(--s4) var(--s4) var(--s3);
+}
+
+.ashow__name {
+  position: relative;
+  padding-bottom: var(--s2);
+  font-family: var(--font-title);
+  font-size: clamp(1.35rem, 1rem + 1.9vw, 2.75rem);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--white);
+  text-shadow: 0 3px 14px color-mix(in srgb, var(--black) 70%, transparent);
+}
+
+/* The showcase's rule under the name, here in the Ancient's own colour. */
+.ashow__name::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--anc), transparent);
+}
+
+.ashow__blurb {
+  max-width: 34em;
+  font-size: var(--fs-lede);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/* The in-game example: a labelled break, then the hero's portrait beside what this Ancient does for them. */
+.ashow__eg {
+  max-width: 34em;
+  margin-top: var(--s2);
+}
+
+.ashow__eg-label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--anc) 55%, var(--white));
+}
+
+.ashow__eg-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--anc) 60%, transparent), transparent);
+}
+
+.ashow__eg-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+
+.ashow__eg-hero {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  box-shadow: 0 0 0 2px var(--gold), 0 4px 12px color-mix(in srgb, var(--black) 65%, transparent);
+}
+
+.ashow__eg-text {
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.ashow__eg-name {
+  display: block;
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.ashow__eg-text b {
+  color: color-mix(in srgb, var(--anc) 55%, var(--white));
+  font-weight: 800;
+}
+
+/* -- #tracking: the ladder medals --------------------------------------------------------------------------- */
+
+.ranks {
+  margin-top: var(--s6);
+}
+
+.ranks__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5) var(--s3);
+}
+
+.rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* Each medal is a shaped cutout, shown whole with a soft shadow under it. */
+.rank img {
+  width: min(100%, 144px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--night-deep) 80%, transparent));
+}
+
+.rank__name,
+.pack__name {
+  font-size: var(--fs-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-lo);
+}
+
+.packs__caption {
+  margin-top: var(--s4);
+  font-size: var(--fs-small);
+  text-align: center;
+  color: var(--muted);
+}
+
+/* -- #earn: the five pack tiers ---------------------------------------------------------------------------- */
+
+.packs {
+  margin-top: var(--s6);
+}
+
+.packs__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s5) var(--s3);
+}
+
+.packs__list {
+  align-items: flex-end;
+}
+
+.packs__list > li {
+  flex: 1 1 136px;
+  max-width: 220px;
+}
+
+.pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.pack:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 6px;
+  border-radius: var(--r-chip);
+}
+
+/* How high each tier hops (the game's own numbers). */
+.pack.t-common {
+  --h: 6;
+}
+
+.pack.t-rare {
+  --h: 10;
+}
+
+.pack.t-epic {
+  --h: 15;
+}
+
+.pack.t-legendary {
+  --h: 21;
+}
+
+.pack.t-ancient {
+  --h: 28;
+}
+
+.pack__art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--night-deep) 80%, transparent));
+}
+
+.pack__art img {
+  width: 74%;
+  height: auto;
+}
+
+/* The themed packs: one row that scrolls sideways, with an arrow at each end (reel.ts). It also drags and swipes. */
+.reelfig {
+  margin-top: var(--s6);
+}
+
+.reel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.reel__track {
+  display: flex;
+  gap: var(--s4);
+  overflow-x: auto;
+  padding-block: var(--s3);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* The row fades out at both ends, so a pack leaving the view does not stop at a hard edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--black) 5%, var(--black) 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--black) 5%, var(--black) 95%, transparent);
+}
+
+.reel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.reel__track:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+  border-radius: var(--r-chip);
+}
+
+.themed {
+  flex: 0 0 clamp(104px, 30%, 150px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  scroll-snap-align: center;
+}
+
+.themed img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--night-deep) 80%, transparent));
+}
+
+/* The arrows: small round plates in the page's own gold edge. */
+.reel__arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: var(--gold-light);
+  background: var(--sheen) padding-box, var(--plate) padding-box, var(--edge) border-box;
+  box-shadow: var(--bevel), var(--contact);
+  transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+}
+
+.reel__arrow:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.2);
+}
+
+.reel__arrow:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.reel__arrow:disabled {
+  opacity: 0.3;
+  cursor: url('/art/cursors/gauntlet_default.svg') 6 2, auto;
+}
+
+.reel__arrow:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+
+/* The click burst: rings, sparks and rising motes, added by packs.ts and removed when they finish. */
+.pack__burst {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pack-ring {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 70px;
+  height: 70px;
+  margin: -35px 0 0 -35px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 12px var(--c), inset 0 0 10px var(--c);
+}
+
+.pack-spark {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--c);
+  box-shadow: 0 0 8px 1px var(--c);
+  transform: rotate(45deg);
+}
+
+.pack-mote {
+  position: absolute;
+  bottom: 30%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  opacity: 0;
+  background: var(--c);
+  box-shadow: 0 0 8px 2px var(--c);
+}
+
+/* -- #modes: one stage, six tabs. With scripts off the tabs are hidden and every panel shows, stacked. ----------- */
+
+.stage {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s5);
+}
+
+.stage__tabs {
+  display: none;
+}
+
+.stage.is-live .stage__tabs {
+  position: relative;
+  display: flex;
+  gap: var(--s1);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+/* -- The about links: a quiet row at the top centre of the top scene, for the reading pages ---------------------- */
+
+.top__links {
+  position: absolute;
+  z-index: 2;
+  top: var(--s3);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+:is(.top__links, .page__links) > ul,
+.page__links {
+  display: flex;
+  gap: var(--s4);
+  white-space: nowrap;
+}
+
+:is(.top__links, .page__links) a {
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--white) 82%, transparent);
+  text-shadow: 0 1px 2px var(--shade);
+  transition: color 0.18s ease;
+}
+
+:is(.top__links, .page__links) a:is(:hover, [aria-current]) {
+  color: var(--gold-hi);
+}
+
+:is(.top__links, .page__links) a:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+}
+
+/* -- The reading pages: a slim bar with the logo home link, then one column of words ----------------------------- */
+
+.page__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--gutter);
+  border-bottom: 1px solid var(--ring);
+}
+
+.page__home {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-title);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  color: var(--white);
+}
+
+.page__home > img {
+  width: 2rem;
+  height: auto;
+}
+
+.page__main {
+  max-width: 68ch;
+  margin-inline: auto;
+  padding: var(--s7) var(--gutter);
+}
+
+/* A second headline inside the words, in the page heading's own size, weight and centring. */
+.page__main > h1,
+.page__sub {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.page__words {
+  display: grid;
+  gap: var(--s4);
+  margin-block: var(--s5);
+  font-size: var(--fs-lede);
+  line-height: 1.65;
+}
+
+.page__words > ol {
+  display: grid;
+  gap: var(--s4);
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+
+.page__words > ol > li::marker {
+  font-family: var(--font-title);
+  font-weight: 800;
+  color: var(--gold-light);
+}
+
+.page__words li > p + p {
+  margin-top: var(--s2);
+}
+
+.page__sub {
+  margin-top: var(--s5);
+}
+
+.page__words strong {
+  color: var(--white);
+}
+
+.page__back {
+  color: var(--gold-light);
+}
+
+/* -- The section links: one row under the top scene that stays at the top of the window while the page scrolls ---- */
+
+.jump {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  padding: var(--s2) var(--gutter);
+  border-bottom: 1px solid var(--ring);
+  background: color-mix(in srgb, var(--night) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.jump__list {
+  position: relative;
+  display: flex;
+  gap: var(--s2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.jump__list::-webkit-scrollbar {
+  display: none;
+}
+
+/* With scripts on, the row leaves the page: it is hidden at the top and fades in, fixed to the top of the window, once
+   the top scene has scrolled away. Hidden, it cannot be clicked or tabbed to. */
+.jump.is-live {
+  position: fixed;
+  inset: 0 0 auto;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.jump.is-live.is-shown {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Every link is the same width, whatever its label. */
+.jump__list > li {
+  flex: 0 0 12.5rem;
+}
+
+.jump__link {
+  display: block;
+  padding: 0.55em 1em;
+  text-align: center;
+  border: 1px solid var(--ring);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--muted);
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.jump__link:hover {
+  color: var(--text);
+  border-color: var(--gold);
+}
+
+.jump__link[aria-current] {
+  border-color: var(--gold-light);
+  background: var(--plate);
+  box-shadow: var(--bevel), 0 0 18px -6px var(--gold-light);
+  color: var(--gold-hi);
+}
+
+/* Download wears the main download button's gold: the same lit face, turned gold rim and hard bottom edge, smaller. */
+.jump__link--get,
+.jump__link--get:hover {
+  border: 2px solid transparent;
+  color: var(--white);
+  text-shadow: 0 1px 0 var(--btn-dark), 0 0 8px color-mix(in srgb, var(--btn-dark) 70%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--white) 22%, transparent) 0 22%, transparent 22% 100%) padding-box,
+    radial-gradient(120% 90% at 50% 0%, var(--btn-hi) 0%, var(--btn) 34%, var(--btn-mid) 60%, var(--btn-deep) 82%, var(--btn-dark) 100%) padding-box,
+    var(--edge) border-box;
+  box-shadow:
+    0 0 0 1px var(--gem-rim),
+    inset 0 1px 0 color-mix(in srgb, var(--white) 70%, transparent),
+    inset 0 -5px 8px -4px color-mix(in srgb, var(--btn-dark) 85%, transparent),
+    0 2px 0 1px var(--gem-rim);
+}
+
+.jump__link--get:hover {
+  filter: brightness(1.08) saturate(1.05);
+}
+
+.jump__link:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+
+/* A section jumped to stops below the row, not under it. */
+:is(.section, .get) {
+  scroll-margin-top: 3.75rem;
+}
+
+@media (min-width: 760px) {
+  .jump__list {
+    justify-content: center;
+  }
+}
+
+.stage__tab {
+  flex: none;
+  padding: 0.6em 1.1em;
+  border: 1px solid var(--ring);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  font-family: var(--font-title);
+  font-size: var(--fs-button-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  scroll-snap-align: center;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.stage__tab:hover {
+  color: var(--text);
+  border-color: var(--gold);
+}
+
+.stage__tab[aria-selected='true'] {
+  border-color: var(--gold-light);
+  background: var(--plate);
+  box-shadow: var(--bevel), 0 0 18px -6px var(--gold-light);
+  color: var(--gold-hi);
+}
+
+.stage__tab:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+
+/* The panels, with a round arrow at each side (the themed packs' arrow plate). On a phone the arrows sit over the
+   picture's two edges, level with its middle; with scripts off there is nothing to step through, so they are hidden. */
+.stage__deck {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  container-type: inline-size;
+}
+
+.stage__nav {
+  display: none;
+}
+
+.stage.is-live .stage__nav {
+  position: absolute;
+  z-index: 1;
+  top: calc(6px + (100cqw - 12px) * 0.28125);
+  display: grid;
+  margin-top: -22px;
+}
+
+.stage__nav--prev {
+  left: var(--s2);
+}
+
+.stage__nav--next {
+  right: var(--s2);
+}
+
+.mode {
+  display: grid;
+  gap: var(--s4);
+  padding: 6px;
+}
+
+.mode[hidden] {
+  display: none;
+}
+
+/* Live Games, under the medals of "Every game on record", set out as that section is: a label, a heading and a lede,
+   with a framed picture. */
+.live {
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+
+/* The frame's inset, as on a section's own capture: without it the picture covers the plate's inner ring. */
+.live > .capture {
+  padding: 6px;
+}
+
+.live__title {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  text-align: center;
+}
+
+.live .mode__facts {
+  max-width: 60ch;
+  margin: var(--s4) auto 0;
+}
+
+.mode__art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--r-chip);
+}
+
+.mode__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: 0 var(--s3) var(--s3);
+}
+
+.mode h3 {
+  font-size: var(--fs-h2-sm);
+}
+
+.mode__hook {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--gold-light);
+}
+
+.mode__text {
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.mode__facts {
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.mode__facts > li {
+  position: relative;
+  padding-left: 1.3em;
+}
+
+.mode__facts > li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0.2em;
+  width: 0.45em;
+  height: 0.45em;
+  transform: rotate(45deg);
+  background: var(--gold);
+}
+
+.mode__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-top: var(--s1);
+}
+
+.mode__stats > li {
+  padding: 0.3em 0.8em;
+  border: 1px solid var(--ring);
+  border-radius: var(--r-chip);
+  font-family: var(--font-title);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-lo);
+}
+
+/* -- #get: the closing call, back on the title art ---------------------------------------------------------- */
+
+.get {
+  position: relative;
+  padding: calc(var(--s7) * 1.15) var(--gutter) var(--s6);
+  text-align: center;
+  background:
+    linear-gradient(180deg, var(--night) 0%, color-mix(in srgb, var(--night) 72%, transparent) 38%, color-mix(in srgb, var(--night) 92%, transparent) 100%),
+    url('/art/hero.webp') 50% 35% / cover no-repeat,
+    var(--night);
+}
+
+.get > h2 {
+  text-shadow: 0 0 40px color-mix(in srgb, var(--gem) 28%, transparent), 0 4px 22px var(--night);
+}
+
+.get .download {
+  margin-top: var(--s5);
+}
+
+/* Terms and privacy (R-LEGAL-PAGES-01): quiet links at the very bottom of the page. */
+.get__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s6);
+  font-size: var(--fs-small);
+}
+
+.get__legal a {
+  color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.get__legal a:hover {
+  color: var(--gold-light);
+}
+
+/* -- Wider screens ------------------------------------------------------------------------------------------ */
+
+@media (min-width: 420px) {
+  .ancients {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  /* The spine moves to the middle and the points step left, right, left, right. */
+  .points {
+    --medal: 96px;
+    gap: var(--s6);
+  }
+
+  .points::before {
+    left: 50%;
+  }
+
+  .point {
+    grid-template-columns: minmax(0, 1fr) var(--medal) minmax(0, 1fr);
+    column-gap: var(--s5);
+  }
+
+  .point__icon {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .point__text {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .point .capture {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .point:nth-child(odd) .point__text {
+    grid-column: 1;
+    text-align: right;
+  }
+
+  .point:nth-child(odd) .point__text p {
+    margin-left: auto;
+  }
+
+  .point:nth-child(odd) .capture {
+    grid-column: 3;
+  }
+
+  .ancients,
+  .ranks__list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .ancients {
+    gap: var(--s3);
+  }
+
+  .packs__list {
+    flex-wrap: nowrap;
+  }
+
+  .stage.is-live .stage__tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .mode {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s5);
+  }
+
+  .mode__body {
+    padding: var(--s3) var(--s4) var(--s3) 0;
+  }
+
+  /* Beside the words the arrows straddle the panel's two edges, level with its middle. */
+  .stage.is-live .stage__nav {
+    top: 50%;
+  }
+
+  .stage__nav--prev {
+    left: -22px;
+  }
+
+  .stage__nav--next {
+    right: -22px;
+  }
+
+  /* Every panel is as tall as the tallest, so the page does not jump as the stage turns. */
+  .stage.is-live .mode {
+    min-height: 27rem;
+  }
+}
+
+/* From here, four sections set their words beside their capture, alternating sides. The lists below each span the
+   full width under both. */
+@media (min-width: 1024px) {
+  .section--runeforge,
+  .section--ancients,
+  .section--tracking,
+  .section--earn {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > .eyebrow {
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > .eyebrow::before {
+    display: none;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > h2 {
+    grid-row: 3;
+    text-align: left;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > .lede {
+    grid-row: 4;
+    margin-inline: 0;
+    text-align: left;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > .capture {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > :is(.eyebrow, h2, .lede) {
+    grid-column: 1;
+  }
+
+  :is(.section--runeforge, .section--ancients, .section--tracking, .section--earn) > :is(.ancients, .ranks, .packs) {
+    grid-column: 1 / -1;
+    grid-row: 6;
+  }
+
+  .section--tracking > .live {
+    grid-column: 1 / -1;
+    grid-row: 7;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  /* Mirrored against the Career block above it: picture on the left, words on the right. */
+  .live > .capture {
+    order: -1;
+  }
+
+  .live .eyebrow {
+    justify-content: flex-start;
+  }
+
+  .live .eyebrow::before {
+    display: none;
+  }
+
+  .live__title,
+  .live .lede {
+    text-align: left;
+  }
+
+  .live :is(.lede, .mode__facts) {
+    margin-inline: 0;
+  }
+
+  :is(.section--runeforge, .section--ancients) > .ashow {
+    grid-column: 1 / -1;
+    grid-row: 7;
+  }
+
+  /* The themed packs: a full-width row under the five rarities. */
+  .section--earn > .reelfig {
+    grid-column: 1 / -1;
+    grid-row: 7;
+  }
+
+  .themed {
+    flex-basis: clamp(120px, 13%, 168px);
+  }
+
+  /* The rune row sits under a one-line lead-in, so its three rows shift down by one. */
+  :is(.section--runeforge, .section--ancients) > .runes__lead {
+    grid-column: 1 / -1;
+    grid-row: 6;
+  }
+
+  .section--runeforge > .runes,
+  .section--ancients > .ancients {
+    grid-row: 7;
+  }
+
+  :is(.section--runeforge, .section--ancients) > .ashow {
+    grid-row: 8;
+  }
+
+  .section--ancients > .ashow {
+    grid-row: 9;
+  }
+
+  .section--ancients > .herobase {
+    grid-column: 1 / -1;
+    grid-row: 8;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    padding: var(--s4) var(--s5);
+  }
+
+  .herobase__who {
+    padding-right: var(--s5);
+    border-right: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  }
+
+  .ashow__panel {
+    grid-template-columns: 300px minmax(0, 1fr);
+    min-height: 300px;
+  }
+
+  .ashow__info {
+    padding: var(--s5) var(--s6) var(--s5) var(--s5);
+  }
+
+  /* Mirrored: capture on the left, words on the right. */
+  .section--ancients,
+  .section--earn {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  :is(.section--ancients, .section--earn) > .capture {
+    grid-column: 1;
+  }
+
+  :is(.section--ancients, .section--earn) > :is(.eyebrow, h2, .lede) {
+    grid-column: 2;
+  }
+}
+
+/* -- #top from tablet up: one full screen, the teams down the two sides and the words between them ----------- */
+
+@media (min-width: 760px) {
+  .top {
+    padding: clamp(2rem, 5vh, 4rem) var(--gutter) clamp(3.5rem, 10vh, 7rem);
+  }
+
+  /* The button and the pitch sit well below the name, as a second group. The room comes out of the space under the
+     block, so the logo and the name stay where they were. */
+  .top .download {
+    margin-top: calc(var(--s5) + 4.5vh);
+  }
+
+  /* The button was nudged up; the pitch takes the difference, so it stays where it was. */
+  .top__pitch {
+    margin-top: calc(var(--s5) + 1.5vh);
+  }
+
+  /* The logo and the name sit a little lower. The same amount comes off the gap above the button, so the button and
+     the pitch do not move. */
+  .top__inner {
+    padding-top: 7vh;
+  }
+
+  /* Sizes and places below are the owner's, set in the ?tune panel (tuner.ts) on 2026-11-22. */
+  .top__crest {
+    width: calc(12.5 * var(--u));
+    min-width: 104px;
+    /* Room between the mark and the name (owner 2026-12-11: the title sat too close to the icon). */
+    margin-bottom: 1.5vh;
+  }
+
+  .top__team--left-back {
+    top: calc(0.5 * var(--u));
+    left: calc(-2.7 * var(--u));
+    width: calc(29 * var(--u));
+  }
+
+  .top__team--right-back {
+    top: calc(-0.25 * var(--u));
+    right: calc(-4 * var(--u));
+    width: calc(24.5 * var(--u));
+  }
+
+  .top__team--left-front,
+  .top__team--right-front {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .top__team--left-front {
+    top: auto;
+    bottom: calc(-5.9 * var(--u));
+    left: calc(-5.4 * var(--u));
+    width: calc(43.8 * var(--u));
+  }
+
+  .top__team--right-front {
+    top: auto;
+    bottom: calc(-1.5 * var(--u));
+    right: calc(-3.2 * var(--u));
+    width: calc(34.4 * var(--u));
+  }
+
+  .top::before {
+    background: linear-gradient(180deg, transparent 0%, transparent 88%, var(--night) 100%);
+  }
+}
+
+/* -- Motion: one gentle crest float (the button's glow lives in base.css). transform / opacity only. -------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .jump.is-live {
+    transform: translateY(-8px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+  }
+
+  .jump.is-live.is-shown {
+    transform: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .top__crest {
+    animation: crest-float 6s ease-in-out infinite;
+  }
+
+  /* The whole item lifts, so the name plaque moves with its picture. */
+  @media (hover: hover) {
+    .ancient,
+    .rank,
+    .pack {
+      transition: transform 0.2s ease;
+    }
+
+    .ancient:hover,
+    .rank:hover,
+    .pack:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  /* The showcase card's entrance, as in the game: the portrait settles from a slight zoom and the words rise. */
+  .ashow__panel.is-on .ashow__art img {
+    animation: ashow-art 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .ashow__panel.is-on .ashow__info > * {
+    animation: ashow-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .ashow__panel.is-on .ashow__info > .ashow__blurb {
+    animation-delay: 0.07s;
+  }
+
+  .ashow__panel.is-on .ashow__info > .ashow__eg {
+    animation-delay: 0.14s;
+  }
+
+  @keyframes ashow-art {
+    from {
+      transform: scale(1.12);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes ashow-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* The pack's click reaction, from the game's pack shop: the pack hops (the richer tiers wiggle as they do),
+     the two best tiers shake, and the burst flies out. */
+  .pack[data-pop] .pack__art {
+    animation: pack-hop 0.65s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .pack.t-epic[data-pop] .pack__art {
+    animation: pack-hopwiggle 0.75s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .pack:is(.t-legendary, .t-ancient)[data-pop] .pack__art {
+    animation: pack-hopwiggle 0.85s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .pack.t-legendary[data-pop] {
+    animation: pack-shake-s 0.4s ease-out;
+  }
+
+  .pack.t-ancient[data-pop] {
+    animation: pack-shake-l 0.55s ease-out;
+  }
+
+  .pack-ring {
+    animation: pack-ring 0.7s ease-out forwards;
+  }
+
+  .pack-spark {
+    animation: pack-spark 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+  }
+
+  .pack-mote {
+    animation: pack-rise 1.2s ease-out forwards;
+  }
+
+  @keyframes pack-hop {
+    0% {
+      transform: none;
+    }
+    35% {
+      transform: translateY(calc(var(--h) * -1px)) scale(calc(1 + var(--h) * 0.006));
+    }
+    65% {
+      transform: translateY(2px) scale(1.03, 0.96);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes pack-hopwiggle {
+    0% {
+      transform: none;
+    }
+    25% {
+      transform: translateY(calc(var(--h) * -1px)) scale(calc(1 + var(--h) * 0.006)) rotate(-4deg);
+    }
+    45% {
+      transform: translateY(calc(var(--h) * -0.8px)) scale(calc(1 + var(--h) * 0.006)) rotate(4deg);
+    }
+    70% {
+      transform: translateY(2px) scale(1.04, 0.95) rotate(0);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes pack-shake-s {
+    0%,
+    100% {
+      transform: translateY(-4px);
+    }
+    20% {
+      transform: translate(-3px, -4px);
+    }
+    40% {
+      transform: translate(3px, -5px);
+    }
+    60% {
+      transform: translate(-2px, -4px);
+    }
+    80% {
+      transform: translate(2px, -4px);
+    }
+  }
+
+  @keyframes pack-shake-l {
+    0%,
+    100% {
+      transform: translateY(-4px);
+    }
+    12% {
+      transform: translate(-7px, -6px) rotate(-1deg);
+    }
+    26% {
+      transform: translate(7px, -2px) rotate(1deg);
+    }
+    40% {
+      transform: translate(-5px, -6px);
+    }
+    55% {
+      transform: translate(5px, -3px);
+    }
+    70% {
+      transform: translate(-3px, -5px);
+    }
+    85% {
+      transform: translate(2px, -4px);
+    }
+  }
+
+  @keyframes pack-ring {
+    0% {
+      opacity: 1;
+      transform: scale(0.3);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(var(--rs));
+    }
+  }
+
+  @keyframes pack-spark {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(45deg) scale(1.2);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) rotate(225deg) scale(0.2);
+    }
+  }
+
+  @keyframes pack-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.6);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-150px) scale(1.1);
+    }
+  }
+
+  @keyframes crest-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+/* -- #modes on a wide screen: the arrows stand clear of the panel, in the page's margin ---------------------- */
+
+@media (min-width: 1340px) {
+  .stage__nav--prev {
+    left: -72px;
+  }
+
+  .stage__nav--next {
+    right: -72px;
+  }
+}

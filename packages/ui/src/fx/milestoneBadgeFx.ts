@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { StatKind } from '../choreo/statMilestones';
+import { medallionAway } from './milestoneCoin';
 import { playDef } from './playDef';
 
 /**
@@ -66,6 +67,7 @@ function startBadgeLoop(
   stat: StatKind,
   uid: string,
   at: () => { x: number; y: number } | null,
+  follow: () => { x: number; y: number } | null,
 ): (() => void) | null {
   const start = at();
   if (!start) return null;
@@ -76,8 +78,8 @@ function startBadgeLoop(
   // `shareFilters` (perf report 2026-09-30): every badge loop of one stat draws through ONE Bloom + Glow pass
   // instead of its own per cycle (`fx/sharedFilters.ts`) — a 7-wide board over 5,000 held 42 filtered layers.
   return stat === 'attack'
-    ? playDef('test-ascent-frame-attack', anchors, { uids: { source: uid }, loop: true, follow: at, shareFilters: 'milestone' })
-    : playDef('test-ascent-frame-health', anchors, { uids: { source: uid }, loop: true, follow: at, shareFilters: 'milestone' });
+    ? playDef('test-ascent-frame-attack', anchors, { uids: { source: uid }, loop: true, follow, shareFilters: 'milestone' })
+    : playDef('test-ascent-frame-health', anchors, { uids: { source: uid }, loop: true, follow, shareFilters: 'milestone' });
 }
 
 /**
@@ -118,7 +120,13 @@ export function useMilestoneBadgeFx(
         }
         return centreOf(own);
       };
-      disposeRef.current = startBadgeLoop(stat, uid, at);
+      // Nothing to ride while the medallion is in the air, or while the badge still wears its old frame because its
+      // number has not arrived yet (R-MILESTONE-LOCKIN-01): the loop waits, unseen, and comes back with the slap.
+      const seen = (): { x: number; y: number } | null => {
+        const badge = getBadge();
+        return medallionAway(badge) || badge?.hasAttribute('data-ms-wait') ? null : at();
+      };
+      disposeRef.current = startBadgeLoop(stat, uid, at, seen);
     } else if (!active && disposeRef.current) {
       disposeRef.current();
       disposeRef.current = null;

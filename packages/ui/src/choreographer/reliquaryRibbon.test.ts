@@ -24,16 +24,16 @@ describe('the commit after the beats replays nothing', () => {
   it('advances every legacy per-action FX tracker past the committed seqs (the Rubies / tendrils already played on their beats)', () => {
     const i = REPLAY.indexOf('eotPadFiredRef.current = true;'); // the authoritative End-of-Turn completion
     expect(i).toBeGreaterThan(-1);
-    const block = REPLAY.slice(i, i + 2800); // the completion block (its settle is wrapped for the watch screen's hold, 2026-10-15)
+    const block = REPLAY.slice(i, i + 3400); // the completion block (its settle is wrapped for the watch screen's hold, 2026-10-15; widened 2026-12-03 for the Cascades quest-tally settle)
     expect(block.includes('captureRecruitSeqs(committed, prevRecruitSeqs.current)'), 'the moment-cue runner (Ruby cascades) must not replay at commit').toBe(true);
     expect(block.includes('prevFxSeq.current = committed.recruitFxSeq'), 'the buff tendril watcher must not replay at commit').toBe(true);
     expect(block.includes('prevShopFxSeq.current = committed.shopFxSeq'), 'nor the Echo-skull stamp (a body that fired twice)').toBe(true);
   });
 
   it('a buff FROM another minion draws on its beat what the commit replay used to draw (bound def, else the tendril)', () => {
-    const i = REPLAY.indexOf('statGain: (uid, _zone, _attack, _health, from) => {');
+    const i = REPLAY.indexOf('statGain: (uid, _zone, attack, health, from) => {');
     expect(i, 'statGain is no longer a no-op for a minion-sourced buff').toBeGreaterThan(-1);
-    const block = REPLAY.slice(i, i + 1400);
+    const block = REPLAY.slice(i, i + 2600);
     expect(block.includes("bindingFor(from.cardId, 'minionBuffed')"), 'the authored def wins').toBe(true);
     expect(block.includes('fireBuffFx({'), 'else the stock tendril').toBe(true);
   });

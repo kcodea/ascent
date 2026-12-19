@@ -33,6 +33,12 @@ const THRESHOLD = /(?:Every|every|When you|Whenever you|After you|After every|im
  * effect that fires every time — there is no "progress toward" anything to show.
  */
 const NOT_A_METER: Record<string, string> = {
+  rune_mama_drake: 'pays on EVERY Shop spell cast; the 4 is the Health, not a count-up (owner batch 2026-12-10)',
+  rune_bone_pile: 'a Start of Combat COUNT (a Skeleton per 2 Undead, read once when it fires); nothing accrues toward a threshold (Set 3 Undead runes, 2026-11-23)',
+  rune_bounty_board: 'pays on EVERY completed minion Quest; the 3 is the Gold, not a count-up (each Quest minion prints its own counter)',
+  rune_drunk_shopkeeper: 'pays on EVERY Ale cast; the 2/2 is the step, and the running total is printed in its live text ("(Now +X/+X.)")',
+  rune_spell_appetite: 'bites on EVERY spell cast (a per: 1 meter); nothing to count toward, so runeTally returns null',
+  rune_end_of_quarter: 'the 30% is a per-card chance and the 1 a price cut; nothing counts up (each card shows its own green price)',
   rune_rubywire: 'the 2 is how many Kobolds each Shop spell gives a Ruby to; it pays on EVERY cast, nothing to count toward',
   rune_roseys_garden: 'fires on EVERY Ruby cast; the digits are the +4/+5 grant, not a count-up (Set 3 Kobold runes, 2026-10-22)',
   rune_motherlode: 'the 2 is how many minions a Ruby copies onto, not a count-up',
@@ -45,7 +51,7 @@ const NOT_A_METER: Record<string, string> = {
   q_the_old_hunt: 'fires on every Beast attack — no threshold to be part-way toward',
   q_feeding_line: 'fires on every Beast Slaughter',
   q_motherlode: 'the 2 is how many Kobolds a Ruby copies onto',
-  rune_glider: 'fires on EVERY card played; the digits are the +6/+5 grant, not a count-up',
+  rune_glider: 'fires on EVERY card played; the digits are the +4/+4 grant, not a count-up',
   rune_lorekeeping: 'fires on EVERY targeted cast; the digits are the +3/+3 grant, not a count-up (balance 9/23)',
   rune_runic_hoard: 'fires on EVERY spell cast; the 3 is how many Dragons take the +2/+3, not a count-up (balance 9/23)',
   rune_drake_skull: 'fires on EVERY Shout; the digits are the +6/+6 grant, not a count-up (balance 9/23)',
@@ -59,11 +65,14 @@ const NOT_A_METER: Record<string, string> = {
   rune_golden_splinter: 'a one-shot latch (reach 15 Gold) — the Gold counter IS the meter',
   rune_enchantment: 'fires on EVERY combat Shop-spell cast; the digits are the +6/+8 grant (balance 9/23)',
   // ── the 2026-08-20 batch ──
-  rune_returning_pack: 'combat-local — the Beast-summon count ticks during the replay, not across turns',
-  rune_grave_refreshment: 'combat-local — the Echo count ticks during the replay, not across turns',
   rune_heavy_payroll: 'fires on EVERY Dwarf gained; the digits are the +12/+12 grant, not a count-up',
   rune_deep_currents: 'fires on EVERY Spirit played; the digits are the 2-target +2/+2 grant, not a count-up',
   rune_spell_fed_scales: 'fires on EVERY Shop Spell cast; the digits are the +6/+7 grant, not a count-up (2026-10-21)',
+  // ── Set 2 batch, Basic neutral (2026-11-12) ──
+  rune_hazard_pay: 'fires on EVERY lost combat; the digits are the 4 Gold grant, not a count-up',
+  rune_golden_handshake: 'fires on EVERY Gild; the digits are the +2/+2 grant, not a count-up',
+  rune_late_bloomer: 'fires on EVERY Shop upgrade; the digits are the 2 Gold and +3/+3 grant, not a count-up',
+  rune_top_shelf: 'the 1 is how many offers each Refresh gets from the Tier above; it pays on EVERY Refresh, nothing to count toward (Set 2 Epic, 2026-11-13)',
 };
 
 /** A run with every meter armed, so `questTally` has something to report for each quest under test. */
@@ -80,7 +89,7 @@ const armedRun = (): RunState => ({
   questGoldTribeBuff: { tribe: 'dwarf', per: 5, attack: 3, health: 3, tick: 3 },
   questScalingAuras: [{ tribe: 'beast', per: 5, event: 'summon', stepAttack: 4, stepHealth: 4, progress: 2 }],
   runeSlayingKills: 4,
-  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true }, // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
+  questFlags: { runeSlaying: true, runePackcraft: true, runeClearVoices: true, runeSpellTempering: true, runeLoyalCustomer: true, runeRoyalTreasury: true, runeSequencing: true, runeWizenedGems: true, runeSleightOfHand: true, runeLooseChange: true /* Cascades Kobold runes: n/3 and n/4 */, runeReturningPack: 5 /* 0/5 outside combat (owner 2026-12-03) */, runeGraveRefreshment: 2 /* 0/2 outside combat */ }, // + Sequencing's n/3 (Set 2 Epic, 2026-11-14) // + Loyal Customer's N/4 (Set 2 batch 2026-11-12) // Packcraft prints its live per-summon grant (owner rework 2026-09-23); the two Set 3 Dragon meters (2026-10-21)
   clearVoicesIds: ['w4_tome'],
   runeSpellTemperingTick: 2,
   runeScale: { count: 3, attack: 3, health: 3, per: 5, tick: 2 },
@@ -108,6 +117,7 @@ const armedRun = (): RunState => ({
     { cardId: 'lanternofsouls', everyTurns: 2, tick: 1, sourceId: 'rune_lantern_keeper' }, // Set 3 design pass (2026-09-27)
     { cardId: 'crescendo', everyTurns: 2, tick: 1, sourceId: 'rune_overture' }, // Set 3 design pass tranche 3
     { cardId: 'k_veinbreaker', everyTurns: 2, tick: 1, sourceId: 'rune_unbroken_vein' }, // cadenced by the owner balance 2026-11-06
+    { cardId: 'sp_again', everyTurns: 2, tick: 1, sourceId: 'rune_questie' }, // Questie (owner 2026-12-15)
   ],
   runeSeasonedLedger: { attack: 1, health: 1, per: 5, played: 2 },
   runeEchoedArrival: { per: 5, tick: 2 },

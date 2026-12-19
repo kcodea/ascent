@@ -7,4 +7,6 @@
 export const ART_ALIAS: Readonly<Record<string, string>> = {
   // Empty since 2026-09-16: its one entry (`n3_yazzus` → `yazzus`) went when the set-3 Yazzus fork became THE
   // Yazzus. Keep the map — the next shared face goes here, not in a second file.
+  // Empty again since 2026-12-14: the two Cascades Quest "becomes" forms (Flashover, Stopwatch) got their own
+  // masters in the owner's Final Picks, so each id wears its own file.
 };

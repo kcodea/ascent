@@ -85,7 +85,7 @@ export const RUNES: RuneDef[] = [
     text: 'Get a **Pillager**. Your **Gold Pouches** are worth **2 Gold** for the rest of the run.',
     previewCards: ['emberpouch'], // text names it — the forge hover shows the card
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['pillager'] }, { kind: 'goldPouchValue', value: 2 }] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     id: 'rune_fury',
@@ -129,7 +129,7 @@ export const RUNES: RuneDef[] = [
     // Owner rework 2026-09-25: "When you spend 10 gold, give 4 friendly minions +4/+4." Was every 5 Gold, 3
     // random allies +3/+3. Still a running counter that banks the remainder across turns (the `per` contract),
     // 4 random friendly minions per payout, or every one of them when fewer are on the board.
-    text: 'Every **10 Gold** you spend, give **4 random friendly minions +4/+4**.',
+    text: 'Every **10 Gold** spent, give **4 random friendly minions +4/+4**.',
     reward: { kind: 'runeScale', count: 4, attack: 4, health: 4, per: 10 },
   },
   {
@@ -137,7 +137,7 @@ export const RUNES: RuneDef[] = [
     id: 'rune_recollection',
     name: 'Recollection',
     cost: 2, // balance 9/23 (was 3)
-    text: '**End of Turn:** get a **copy** of the first spell you cast this turn.',
+    text: '**End of Turn:** get a **copy** of the first **Shop spell** you cast this turn.', // owner 2026-12-09: "it should say first shop spell" (a Gift never counts)
     reward: { kind: 'recurringEndOfTurn', effect: 'copyFirstSpell' },
     sets: ['set2', 'set3'], // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
   },
@@ -166,7 +166,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['dwarf'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
     name: 'Overtime',
     cost: 1,
-    text: 'When you spend **12 Gold**, get a **Dwarven Ale**.', // balance 9/23: 15 → 12 (the badge counts x/12g)
+    text: 'Every **12 Gold** spent, get a **Dwarven Ale**.', // balance 9/23: 15 → 12 (the badge counts x/12g)
     reward: { kind: 'runeThreshold', meter: 'gold', per: 12, grantAle: 1 },
     sets: ['set2', 'set3'], // Ales // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
   },
@@ -187,7 +187,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     // Owner 2026-08-11: the buff is now PERMANENT (accumulates on the right-most slot across refreshes, like
     // Market Tormentor) rather than decorating only the current row. See the shopRightmost branch in payRuneThreshold.
-    text: 'When you spend **10 Gold**, give the **right-most minion** in the Shop **+4/+4 permanently**.',
+    text: 'Every **10 Gold** spent, give the **right-most minion** in the Shop **+4/+4 permanently**.',
     reward: { kind: 'runeThreshold', meter: 'gold', per: 10, buff: { target: 'shopRightmost', attack: 4, health: 4 } },
   },
   {
@@ -216,7 +216,7 @@ export const RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: 'Minions summoned in **combat** have **+5/+5** and **Taunt**.', // owner rework 2026-08-03 (was Echo-only); +5/+5 owner balance 2026-09-23 (was +3/+3)
     reward: { kind: 'combatFlag', flag: 'runeHatchery' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // Reworked 2026-08-06 (owner): first TWO Rubies each turn double, 2 Rubies per turn, and buying it pays
@@ -228,7 +228,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['kobold'], // TRIBE GATE (owner 2026-09-18): a Ruby rune is Kobold-related — Rubies come from Kobolds
     name: 'Resonance',
     cost: 2, // owner balance 2026-11-06 (was 1); balance 9/23 (was 3)
-    text: '**Start of Turn:** get a random **Ruby**. Your **Rubies** cast twice from hand.', // owner 2026-09-25: reordered (text only)
+    text: '**Start of Turn:** get a **Special Ruby**. Your **Rubies** cast twice from hand.', // owner 2026-09-25: reordered (text only)
     previewCards: ['ruby'], // text names it — the forge hover shows the card
     reward: { kind: 'multi', rewards: [{ kind: 'rubyExtraCasts', amount: 1, scope: 'always' }, { kind: 'runeRubyDrip' }] },
     sets: ['set2', 'set3'], // Rubies // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
@@ -248,7 +248,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: '**Avenge (4):** gain **3 Gold** next turn.', // balance 9/23: Avenge (4) (was 5; owner 2026-08-11 had moved it 4 -> 5)
     reward: { kind: 'combatFlag', flag: 'runeBloodAndCoin', amount: 3 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // A COMBAT-SUMMON trigger whose payoff lands in the Shop: the badge pulses on every friendly summon, and the
@@ -310,7 +310,7 @@ export const RUNES: RuneDef[] = [
     text: 'Get a **Facetwright**. Repeats at **end of turn**. They give **both** effects.',
     previewCards: ['facetwright'], // text names it — the forge hover shows the card
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['facetwright'] }, { kind: 'runeFacetwright' }, { kind: 'recurringEndOfTurn', effect: 'grantFacetwright' }] },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     // Owner ruling 2026-07-30: only offered when the rune system is on, and an Epic forge is then guaranteed —
@@ -351,11 +351,11 @@ export const RUNES: RuneDef[] = [
   },
   {
     id: 'rune_pair',
-    name: 'Pair',
+    name: 'Tempo', // renamed from Pair (owner 2026-11-23, Set 3 rune review); id kept
     cost: 2, // owner 2026-10-23 -1 (was 3); balance 9/23 (was 5)
     text: 'Get a random **Tier 5** minion and a random **Tier 4** minion.', // owner balance 2026-11-06 (was 2 Tier 4s)
     reward: { kind: 'multi', rewards: [{ kind: 'grant', randomTier: 5, randomCount: 1 }, { kind: 'grant', randomTier: 4, randomCount: 1 }] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
   },
   {
     id: 'rune_menagerie',
@@ -417,7 +417,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Get **7 Gold** immediately.',
     reward: { kind: 'gainGold', amount: 7, immediate: true },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // Balance 9/23 (rune reworks A): a Quick Study SPELL + a Gold Font NOW, and the same pair again next turn
@@ -437,9 +437,9 @@ export const RUNES: RuneDef[] = [
     id: 'rune_summit',
     name: 'Summit',
     cost: 4, // owner 2026-10-23 -1 (was 5); owner balance 2026-10-07 (was 3)
-    text: '**In 2 turns:** **Discover** a **Tier 7** minion. Repeats every **2 turns**.', // balance 9/23 (was 3 turns)
+    text: '**On turns 9 and 11:** **Discover** a **Tier 7** minion.', // owner 2026-11-23 (Set 3 rune review; was "In 2 turns ... Repeats every 2 turns", balance 9/23 was 3 turns)
     reward: { kind: 'runeSummit' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_scout',
@@ -503,7 +503,7 @@ export const RUNES: RuneDef[] = [
     cost: 1, // balance 9/23 (was 3)
     text: '**Start of Combat:** give a random friendly minion **Rebirth**.',
     reward: { kind: 'combatFlag', flag: 'runeRebirth' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_tempering',
@@ -520,7 +520,7 @@ export const RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: 'Triggering an **Echo** gives your minions **+4/+4** this combat.',
     reward: { kind: 'combatFlag', flag: 'runeAftershocks' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     id: 'rune_refrain',
@@ -536,13 +536,13 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3); owner balance 2026-08-07
     text: 'Get a copy of the first minion you **kill** in combat.',
     reward: { kind: 'combatFlag', flag: 'runeTrophy' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   // ── the 2026-08-07 owner batch (16 Basic runes) ──
   {
     id: 'rune_coffers',
     name: 'Coffers',
-    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
+    cost: 2, // planner balance 2026-12-01 (was 3); owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
     text: '**End of Turn:** increase your **maximum Gold** by **1**.',
     reward: { kind: 'runeCoffers' },
   },
@@ -552,7 +552,7 @@ export const RUNES: RuneDef[] = [
     cost: 2,
     text: 'When you reach **Shop Tier 5**, gain **10 Gold**.',
     reward: { kind: 'runeVault' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // Immediate, destructive on purpose: the whole board cashes out at a premium. The sell goes through the
@@ -562,7 +562,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3); balance 9/23 (was 1)
     text: '**Sell** your **entire board**. Gain **3 Gold** for each minion sold.',
     reward: { kind: 'runeAltar', goldPer: 3 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_lorekeeping',
@@ -626,7 +626,7 @@ export const RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: '**Start of Combat:** double the stats of your **two lowest-Attack** minions.',
     reward: { kind: 'combatFlag', flag: 'runeUnderdog' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_top_hat',
@@ -638,7 +638,7 @@ export const RUNES: RuneDef[] = [
       { kind: 'grant', randomTier: 2, randomCount: 2 },
       { kind: 'grant', randomTier: 3, randomCount: 2 },
     ] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_evolution',
@@ -646,7 +646,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Transform your minions into random **Tier 4** minions.',
     reward: { kind: 'runeEvolution', tier: 4 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_transcription',
@@ -661,7 +661,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3); balance 9/23 (was 2)
     text: 'In **2 turns**, gain **10 Gold**.',
     reward: { kind: 'runeTreasureMap', turns: 2, gold: 10 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_golden_splinter',
@@ -706,7 +706,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // balance 9/23 (was 3)
     text: 'The first **Dwarven Ale** you cast from hand each turn casts an **additional time**.',
     reward: { kind: 'runeSharedPour' },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     id: 'rune_aftermarket',
@@ -773,9 +773,11 @@ export const RUNES: RuneDef[] = [
     // Balance 9/23: per spell CAST (every spell — Shop spells, Gifts, Rubies), 3 random Dragons +2/+3 (was: per
     // Shop-spell copy added to hand, all Dragons +1/+1). See `fireRunicHoard`. Owner 2026-10-07: +3/+4 (was
     // +2/+3) — the numbers are params now, read by `fireRunicHoard`.
-    text: 'When you cast a **Spell**, give **3 random Dragons +3/+4**.',
-    reward: { kind: 'runeRunicHoard', attack: 3, health: 4 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+    // Planner balance 2026-12-01: SHOP spells only (R-SHOPSPELL-01; a Ruby pays only when Rune of the Spellstone makes it
+    // count as a Shop spell), +3/+3 (was every spell, +3/+4).
+    text: 'When you cast a **Shop Spell**, give **3 random Dragons +3/+3**.',
+    reward: { kind: 'runeRunicHoard', attack: 3, health: 3 },
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
 
   // ── the 2026-08-07 owner card-keyed batch (all Set 2 — each names a Set-2 card) ──
@@ -802,7 +804,7 @@ export const RUNES: RuneDef[] = [
     text: 'After you play **5 cards**, cast a **Ruby** on your minions.',
     previewCards: ['ruby'],
     reward: { kind: 'runeThreshold', meter: 'cardsPlayed', per: 5, rubyAll: true },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_open_appetite',
@@ -901,7 +903,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Your first **3 Refreshes** each turn are **free**.',
     reward: { kind: 'runeWindowShopping' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_fresh_pages',
@@ -976,7 +978,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Get a **Dragon**. Repeat every **Start of Turn**.',
     reward: { kind: 'runeTribeDrip', tribe: 'dragon', count: 1 },
-    sets: ['set2'],
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
   },
   {
     id: 'rune_basic_beast',
@@ -1031,9 +1033,9 @@ export const RUNES: RuneDef[] = [
     id: 'rune_glider',
     tribes: ['dragon'], // TRIBE GATE (2026-09-10): the text names dragons on the board
     name: 'Glider',
-    cost: 1,
-    text: 'Whenever you play a card, give a **Dragon +6/+5**.', // balance 9/23: +4/+4 → +6/+5
-    reward: { kind: 'runeGlider', attack: 6, health: 5 },
+    cost: 3, // owner balance 2026-11-30: 1 -> 3
+    text: 'Whenever you play a card, give a **Dragon +4/+4**.', // owner balance 2026-11-30: +6/+5 -> +4/+4 (balance 9/23: +4/+4 -> +6/+5)
+    reward: { kind: 'runeGlider', attack: 4, health: 4 },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
@@ -1060,7 +1062,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: '**Start of Turn:** make a random friendly minion **Tier 4 or below Gilded**.',
     reward: { kind: 'runePendant', maxTier: 4 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // `scheduleRuneforge` carries the Gold, so this is one reward rather than a `multi`. `onWave` is resolved
@@ -1099,9 +1101,9 @@ export const RUNES: RuneDef[] = [
     // 1 or 0 for this rune independently.
     id: 'rune_war_drum',
     name: 'War Drum',
-    cost: 4, // owner balance 2026-11-06 (was 2)
-    text: 'The first **Shout** you trigger each turn triggers **2** more times.', // reworded (owner 2026-09-27, Set 3 rune design pass); behaviour unchanged
-    reward: { kind: 'runeWarDrum', extra: 2 },
+    cost: 3, // planner balance 2026-12-01 (was 4); owner balance 2026-11-06 (was 2)
+    text: 'The first **Shout** you trigger each turn triggers an additional time.', // planner balance 2026-12-01 (was 2 more times)
+    reward: { kind: 'runeWarDrum', extra: 1 },
   },
   {
     // The tally lives on the RUNE, not on a card — a sell payoff whose counter died with the body it was
@@ -1196,7 +1198,7 @@ export const RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: '**Once per turn**, after you cast a spell, get a **copy** of it.',
     reward: { kind: 'runeSpellEcho', uses: 1 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
   },
   {
     id: 'rune_draconic_curiosity',
@@ -1205,7 +1207,7 @@ export const RUNES: RuneDef[] = [
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: 'When you buy a **Dragon**, get a random **spell**.', // balance 9/23: on BUY (was: on a Dragon Discover pick)
     reward: { kind: 'runeDraconicCuriosity' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
     // A `cardsPlayed`-shaped threshold on a new `playDragon` meter, so the remainder BANKS across turns
@@ -1226,7 +1228,9 @@ export const RUNES: RuneDef[] = [
     tribes: ['beast'], // TRIBE GATE (2026-09-10): the text names beasts on the board
     name: 'Returning Pack',
     cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: 'After you summon **5 Beasts** in combat, get a random **Beast**.', // balance 9/23 (was 6)
+    // Owner 2026-12-03 (was 6): "whenever you summon 5 Beasts in combat, get a random Beast", so it can pay several
+    // times a fight. Its x/5 meter ticks live off the `runeMeter` event (resets each combat, so the Shop shows 0/5).
+    text: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.',
     reward: { kind: 'combatFlag', flag: 'runeReturningPack', amount: 5 },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
@@ -1244,8 +1248,9 @@ export const RUNES: RuneDef[] = [
     id: 'rune_seasoned_ledger',
     name: 'Seasoned Ledger',
     cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
-    text: 'Whenever you play a minion, give it **+1/+1**. Improves by **+1/+1** after every **5** minions played.',
-    reward: { kind: 'runeSeasonedLedger', attack: 1, health: 1, per: 5 },
+    // Owner 2026-11-13: improves after EVERY minion played (was every 5).
+    text: 'Whenever you play a minion, give it **+1/+1**. Improves by **+1/+1** after every minion played.',
+    reward: { kind: 'runeSeasonedLedger', attack: 1, health: 1, per: 1 },
   },
   {
     id: 'rune_echoed_arrival',
@@ -1300,7 +1305,8 @@ export const RUNES: RuneDef[] = [
     name: 'Compounding Wages',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     text: 'Every **10 Gold** spent, give your **Dwarves +2/+2** and improve this by **+2/+2**.', // balance 9/23 (was +1/+1 / +1/+1)
-    reward: { kind: 'runeThreshold', meter: 'gold', per: 10, buff: { target: 'tribe', tribe: 'dwarf', attack: 2, health: 2, step: { attack: 2, health: 2 } } },
+    // Planner balance 2026-12-01: board Dwarves only, never the hand (`tribeBoard`, R-WAGES-BOARD-01).
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 10, buff: { target: 'tribeBoard', tribe: 'dwarf', attack: 2, health: 2, step: { attack: 2, health: 2 } } },
     sets: ['set2', 'set3'], // Dwarves // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
   },
   {
@@ -1313,18 +1319,6 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'runeThreshold', meter: 'gold', per: 7, castStatSpell: 1 },
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
-  {
-    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
-    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
-    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
-    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
-    id: 'rune_amplification',
-    name: 'Amplification',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: '**Equipment** you do not use becomes **Amplified**.',
-    reward: { kind: 'runeAmplification' },
-    sets: ['set3'],
-  },
   {
     // The token counts as Undead (`starformStandIn` carries `addedTribes: ['undead']`): Undead consume watchers and
     // tribe predicates see an Undead, Undead-aimed friendly spells may aim it, and the Undead Aura + "your Undead"
@@ -1498,7 +1492,7 @@ export const RUNES: RuneDef[] = [
     cost: 2, // owner 2026-10-23 -1 (was 3)
     text: 'Your first **Equipment** activation each turn costs **2** less.',
     reward: { kind: 'runeEfficientTooling', less: 2 },
-    sets: ['set3'],
+    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // Armed by the sell path, spent by the next activation of an OTHER Equipment (owner 2026-09-18: the sold minion's
@@ -1528,7 +1522,7 @@ export const RUNES: RuneDef[] = [
     name: 'Last Rites',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     tribes: ['undead'],
-    text: 'The first **Undead** you destroy during the Shop phase each turn returns a plain copy to your hand.',
+    text: 'The first **Undead** you destroy in the Recruit phase each turn returns a plain copy to your hand.',
     reward: { kind: 'runeLastRites' },
     sets: ['set3'],
   },
@@ -1539,7 +1533,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['undead'], // RE-TAG Neutral -> Undead (owner 2026-09-27, Set 3 rune design pass): in Set 3 only Undead print Overflow
     name: 'Crowded Crypt',
     cost: 3, // owner 2026-10-23 -1 (was 4)
-    text: '**Overflow:** give your minions **+1/+1 permanently**. Triggers **twice** in the Shop.',
+    text: '**Overflow:** give your minions **+1/+1 permanently**. Triggers **twice** in the Recruit phase.',
     reward: { kind: 'multi', rewards: [
       { kind: 'combatFlag', flag: 'runeOverflow', amount: 1 },
       { kind: 'runeCrowdedCrypt', attack: 1, health: 1, times: 2 },
@@ -1632,7 +1626,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['kobold'],
     name: 'Refreshing Rubies',
     cost: 2,
-    text: 'When you **Refresh 4 times**, get a random **Ruby**.',
+    text: 'When you **Refresh 4 times**, get a **Special Ruby**.',
     previewCards: ['ruby'],
     reward: { kind: 'runeThreshold', meter: 'refresh', per: 4, grantRandomRuby: 1 },
     sets: ['set3'],
@@ -1644,7 +1638,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['kobold'],
     name: 'Ruby Sales',
     cost: 1,
-    text: 'When you **Sell 3 minions**, get a random **Ruby**.',
+    text: 'When you **Sell 3 minions**, get a **Special Ruby**.',
     previewCards: ['ruby'],
     reward: { kind: 'runeThreshold', meter: 'sell', per: 3, grantRandomRuby: 1 },
     sets: ['set3'],
@@ -1723,8 +1717,68 @@ export const RUNES: RuneDef[] = [
     tribes: ['undead'],
     name: 'Gravedigger',
     cost: 2, // owner 2026-10-23 -1 (was 3)
-    text: 'After you destroy a friendly minion in the **Shop**, give your **Undead +2/+2**.',
+    text: 'After you destroy a friendly minion in the **Recruit phase**, give your **Undead +2/+2**.',
     reward: { kind: 'combatFlag', flag: 'runeGravedigger' },
+    sets: ['set3'],
+  },
+  // ── SET 3 NEW-CONCEPT RUNES, UNDEAD BASICS (owner review 2026-11-23). All Set-3-only, Undead-gated. The Shop halves
+  //    live in packages/sim/src/set3UndeadRunes.ts, the combat halves in simulate.ts ("SET 3 UNDEAD RUNES"), the numbers
+  //    in packages/core/src/set3UndeadRunes.ts. ──
+  {
+    // OWNER NOTE: only the FIRST Undead bought each turn (the buy chokepoint, `fireOnBuyWatchers`). A card that already
+    // has Rise does not spend the turn's charge (the Open Grave rule). The latch resets at turn setup.
+    id: 'rune_shallow_graves',
+    tribes: ['undead'],
+    name: 'Shallow Graves',
+    cost: 3,
+    text: 'The first **Undead** you buy each turn gains **Rise**.',
+    reward: { kind: 'combatFlag', flag: 'runeShallowGraves' },
+    sets: ['set3'],
+  },
+  {
+    // OWNER NOTE ("When 3 minions rise gain 2g next turn"): the 3rd friendly Rise of a fight banks 2 Gold for the next
+    // turn (`grantBonusGold`, so the replay shows it on that Rise), once per combat, per copy held. Combat only.
+    id: 'rune_grave_tithe',
+    tribes: ['undead'],
+    name: 'Grave Tithe',
+    cost: 2,
+    text: 'After **3** friendly minions **Rise** in a combat, gain **2 Gold** next turn. (Once per combat.)',
+    reward: { kind: 'combatFlag', flag: 'runeGraveTithe' },
+    sets: ['set3'],
+  },
+  {
+    // Every friendly Overflow, both phases (the shared `summonOverflow` moment): the Lantern channel +2 Attack per copy,
+    // permanent from either phase (R-AURA-02). The Ending's shape, on Attack.
+    id: 'rune_dead_weight',
+    tribes: ['undead'],
+    name: 'Dead Weight',
+    cost: 3,
+    text: '**Overflow:** give your **Undead Aura +2 Attack**.',
+    reward: { kind: 'combatFlag', flag: 'runeDeadWeight' },
+    sets: ['set3'],
+  },
+  {
+    // A keyword graft: every friendly Footman and Spear Warden (board and hand, every later arrival, every combat
+    // summon and Rise return) carries Taunt.
+    id: 'rune_rank_and_file',
+    tribes: ['undead'],
+    name: 'Rank and File',
+    cost: 2,
+    text: '**Footmen** and **Spear Wardens** you summon have **Taunt**.',
+    previewCards: ['footman', 'knit'],
+    reward: { kind: 'combatFlag', flag: 'runeRankAndFile' },
+    sets: ['set3'],
+  },
+  {
+    // A Start of Combat rune (Twilight repeats it): floor(living friendly Undead / 2) Skeletons, counted once when it
+    // fires, per copy held. Plain summons (a full board overflows them). Shop twin: the Start of Combat replays.
+    id: 'rune_bone_pile',
+    tribes: ['undead'],
+    name: 'Bone Pile',
+    cost: 3,
+    text: '**Start of Combat:** summon a **Skeleton** for every **2 Undead** you control.',
+    previewCards: ['u3_skeleton'],
+    reward: { kind: 'combatFlag', flag: 'runeBonePile' },
     sets: ['set3'],
   },
   // ── SET 3 RUNE DESIGN PASS (owner 2026-09-27), tranche 2: Celestial Basics. All Set-3-only, Celestial-gated. ──
@@ -1836,6 +1890,30 @@ export const RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeKindredHand' },
     sets: ['set3'],
   },
+  // ── SET 3 NEW-CONCEPT RUNES, Spirits (owner review board 2026-11-23): two Basics. Set-3-only, Spirit-gated. ──
+  {
+    // Every Reveler SOLD (`fireOnMinionSold`, after the body has left) gives the left-most Spirit on your BOARD
+    // +3/+3 per copy held. A Shop buff, so permanent. No Spirit on the board: nothing.
+    id: 'rune_last_dance',
+    tribes: ['spirit'],
+    name: 'Last Dance',
+    cost: 2,
+    text: 'After you **Sell** a **Reveler**, give your left-most Spirit **+3/+3** permanently.',
+    previewCards: ['sp3_flamereveler', 'sp3_tidereveler', 'sp3_grovereveler'],
+    reward: { kind: 'combatFlag', flag: 'runeLastDance' },
+    sets: ['set3'],
+  },
+  {
+    // The first Spirit BOUGHT each turn costs 1 Gold less per copy (`offerBuyPrice`, so the cost coin shows it). A
+    // buy that was free anyway (Festival Wages, Freedom) does not spend it.
+    id: 'rune_welcome_party',
+    tribes: ['spirit'],
+    name: 'Welcome Party',
+    cost: 2,
+    text: 'Your first Spirit each turn costs **1** less.',
+    reward: { kind: 'combatFlag', flag: 'runeWelcomeParty' },
+    sets: ['set3'],
+  },
   {
     // Every Dwarf PLAYED gives your OTHER board Dwarves +1 Attack per copy: "gains Attack" events for Kneel,
     // Tankerchief and the Anvil.
@@ -1856,7 +1934,7 @@ export const RUNES: RuneDef[] = [
     tribes: ['kobold', 'dwarf'],
     name: 'Minted Gems',
     cost: 2,
-    text: 'When you spend **8 Gold**, get a random **Ruby**.',
+    text: 'Every **8 Gold** spent, get a **Special Ruby**.',
     previewCards: ['ruby'],
     reward: { kind: 'runeThreshold', meter: 'gold', per: 8, grantRandomRuby: 1 },
     sets: ['set3'],
@@ -1906,6 +1984,32 @@ export const RUNES: RuneDef[] = [
     text: 'When you **Sell** a **Reveler**, get a **Dwarven Ale**.',
     previewCards: ['sp3_flamereveler', 'sp3_tidereveler', 'sp3_grovereveler'],
     reward: { kind: 'combatFlag', flag: 'runeClosingTime' },
+    sets: ['set3'],
+  },
+  // ── SET 3 NEW HYBRID RUNES (owner review board 2026-11-23): Basic. Set-3-only, gated to both tribes. Shop halves in
+  //    packages/sim/src/recruit.ts ("SET 3 NEW HYBRID RUNES"), combat halves in simulate.ts under the same heading. ──
+  {
+    // Kobold + Dragon: every Whisper CAST that lands on a friendly minion (any caster, both phases: a hand cast, a Yazzus
+    // repeat, Whisp's echo, Twin Tongues' copy, Whaloo in combat) also casts one plain Ruby on that minion per copy, through
+    // the one Ruby chokepoint of each phase (live Ruby strength, Ruby watchers). The Ruby is not a Whisper: no loop.
+    id: 'rune_gem_whispers',
+    tribes: ['kobold', 'dragon'],
+    name: 'Gem Whispers',
+    cost: 2,
+    text: '**Whispers** you cast on a minion also cast a **Ruby** on it.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeGemWhispers' },
+    sets: ['set3'],
+  },
+  {
+    // Dwarf + Dragon: every Dwarven Ale CAST (Shop, End of Turn, combat; each cast of a multicast its own) gets one random
+    // Whisper per copy from the gated pool (R-WHISPER-TIER-01: your tier and below, owners in the run's set).
+    id: 'rune_brewed_whispers',
+    tribes: ['dwarf', 'dragon'],
+    name: 'Brewed Whispers',
+    cost: 2,
+    text: 'After you cast a **Dwarven Ale**, get a random **Whisper**.',
+    reward: { kind: 'combatFlag', flag: 'runeBrewedWhispers' },
     sets: ['set3'],
   },
   // ── SET 3 RUNE DESIGN PASS (owner 2026-09-27), tranche 5: the Neutral Pummel rune. ──
@@ -2182,6 +2286,514 @@ export const RUNES: RuneDef[] = [
     text: "When you trigger a **Shout**, give your teammate's **left-most** minion **+2/+3**.",
     reward: { kind: 'duosRune', rune: 'pepTalk' },
   },
+  // ── SET 2 RUNE BATCH, BASIC NEUTRAL (owner review 2026-11-12, docs/design/2026-11-12-set2-rune-batch.md). Set 2 only.
+  //    Shop halves: packages/sim/src/set2RunesBasicNeutral.ts; combat halves: simulate.ts ("SET 2 BASIC NEUTRAL RUNES").
+  //    Numbers: SET2_BASIC_NEUTRAL in @game/core. Rulings: docs/devlog/2026-11-13-set2-runes-basic-neutral.md. ──
+  {
+    // Carry-over (no cap, owner ruling): the Gold left when the turn ends is banked into next turn's opening. The End of
+    // Turn half is the REPEAT form (R-REPEAT-01): the base tick plus one per unspent Gold, a fresh random friendly per tick.
+    id: 'rune_piggy_bank',
+    name: 'Piggy Bank',
+    cost: 2,
+    text: 'All unspent Gold carries over to next turn. **End of Turn:** give a minion **+1/+3**. Repeat for every unspent Gold.',
+    reward: { kind: 'recurringEndOfTurn', effect: 'runePiggyBank' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Paid as the next Shop opens (a Start of Turn beat): 4 Gold and 2 banked free Refreshes, per copy held. Owner
+    // 2026-11-15: also 5 Armor the moment it is taken (`armorOnPick`).
+    id: 'rune_hazard_pay',
+    name: 'Hazard Pay',
+    cost: 0,
+    armorOnPick: 5,
+    text: 'Gain **5 Armor**. After you lose a combat, gain **4 Gold** and **2** free Refreshes.',
+    reward: { kind: 'combatFlag', flag: 'runeHazardPay' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // The Discover happens ONCE, when the rune is taken, from the Shop's Tier (owner ruling 2026-11-12), and already offers
+    // the extra option. Every Discover after offers 1 more per copy held (`discoverOptionCount`).
+    id: 'rune_second_opinion',
+    name: 'Second Opinion',
+    cost: 3,
+    text: 'Your **Discovers** offer **1** more option. **Discover** a minion.',
+    reward: { kind: 'discover' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // A Start of Combat rune (Twilight repeats it; Combat Prowess replays it in the Shop, permanently there).
+    id: 'rune_shield_wall',
+    name: 'Shield Wall',
+    cost: 2,
+    text: '**Start of Combat:** give your **Taunt** minions **+4/+6**.',
+    reward: { kind: 'combatFlag', flag: 'runeShieldWall' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Every Ward loss, no per-combat limit (owner ruling). Permanent: `permaGain`, carried back at settle.
+    id: 'rune_shatterproof',
+    name: 'Shatterproof',
+    cost: 2,
+    text: 'When a minion of yours loses **Ward**, give it **+5/+5** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeShatterproof' },
+    sets: ['set2'],
+  },
+  {
+    // A SIDE-WIDE Pummel meter over every friendly minion's landed damage, a lifetime tally carried across fights (the
+    // keyword's carry-over rule); the first two crossings each fight bank 2 Gold each for next turn (owner 2026-11-21: 180, twice; was 150, once). Heavy Hand doubles the tally.
+    id: 'rune_warm_up',
+    name: 'Warm-Up',
+    cost: 2,
+    text: '**Pummel (180):** gain **2 Gold** next turn. Counts all your minions. Twice per combat.',
+    reward: { kind: 'combatFlag', flag: 'runeWarmUp' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Every Gild (a triple, a Gild effect; in combat Auric Runemaster / Ancient of Time). Shop: permanent; combat: this fight.
+    id: 'rune_golden_handshake',
+    name: 'Golden Handshake',
+    cost: 1,
+    text: 'When you **Gild** a minion, give your minions **+2/+2**.',
+    reward: { kind: 'combatFlag', flag: 'runeGoldenHandshake' },
+    sets: ['set2'],
+  },
+  {
+    // Every Shop Tier step (a paid upgrade and a free one: Summit Passage, a Citadel commission).
+    id: 'rune_late_bloomer',
+    name: 'Late Bloomer',
+    cost: 2,
+    text: 'When you upgrade your Shop, gain **2 Gold** and give your minions **+3/+3**.',
+    reward: { kind: 'combatFlag', flag: 'runeLateBloomer' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // A running count of minions bought (the Starform included); the 4th, 8th, … costs 0.
+    id: 'rune_loyal_customer',
+    name: 'Loyal Customer',
+    cost: 3,
+    text: 'Every **4th** minion you buy is free.',
+    reward: { kind: 'combatFlag', flag: 'runeLoyalCustomer' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  // ── Set 2 rune batch, Basic tribal (owner review 2026-11-12, docs/devlog/2026-11-13-set2-runes-basic-tribal.md). ──
+  // Shop hooks: packages/sim/src/set2RunesBasicTribal.ts. Combat halves: simulate.ts "SET 2 RUNES, BASIC TRIBAL".
+  {
+    // The `gold` meter as a per-TURN window (`resetEachTurn`) that pays once a turn (`oncePerTurn`).
+    id: 'rune_deep_pockets',
+    tribes: ['dwarf'],
+    name: 'Deep Pockets',
+    cost: 3,
+    text: 'The first time you spend **8 Gold** each turn, get a random **Dwarf**.',
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 8, grantRandomTribe: 'dwarf', resetEachTurn: true, oncePerTurn: true },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // "Your Dwarves" = the board's Dwarves (`tribeBoard`, the Gator's Bite ruling), permanent (a Shop buff).
+    // Owner 2026-11-22: a running count across turns that pays EVERY 4 cards (was once per turn, +2/+2); the
+    // badge's x/4 meter is the countdown, the Mountain Trade shape.
+    id: 'rune_rowdy_crowd',
+    tribes: ['dwarf'],
+    name: 'Rowdy Crowd',
+    cost: 2,
+    text: 'When you play **4** cards, give your **Dwarves +2/+3**.',
+    reward: { kind: 'runeThreshold', meter: 'cardsPlayed', per: 4, buff: { target: 'tribeBoard', tribe: 'dwarf', attack: 2, health: 3 } },
+    sets: ['set2'],
+  },
+  {
+    // A kill = a Slaughter (the attacking Beast felled an enemy), the Rune of the Trophy reading. Permanent: `permaGain`.
+    id: 'rune_bloodscent',
+    tribes: ['beast'],
+    name: 'Bloodscent',
+    cost: 1,
+    text: 'When a **Beast** kills a minion, it gains **+4/+4** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeBloodscent' },
+    sets: ['set2'],
+  },
+  {
+    // Once per combat per side: the base card body (gilded = doubled base) with its Echo, grafted Echoes included.
+    id: 'rune_last_howl',
+    tribes: ['beast'],
+    name: 'Last Howl',
+    cost: 3,
+    text: 'Resummon the first **Beast** with an **Echo** that dies each combat.',
+    reward: { kind: 'combatFlag', flag: 'runeLastHowl' },
+    sets: ['set2'],
+  },
+  {
+    id: 'rune_trophy_hunter',
+    tribes: ['beast'],
+    name: 'Trophy Hunter',
+    cost: 2,
+    text: 'When a **Beast** kills a minion, gain **1 Gold** next turn. (3 per combat.)',
+    reward: { kind: 'combatFlag', flag: 'runeTrophyHunter' },
+    sets: ['set2'],
+  },
+  {
+    id: 'rune_pitchforks',
+    tribes: ['demon'],
+    name: 'Pitchforks',
+    cost: 4,
+    text: '**Imps** deal **3** damage to **2** enemies when summoned.',
+    previewCards: ['impscrap'],
+    reward: { kind: 'combatFlag', flag: 'runePitchforks' },
+    sets: ['set2'],
+  },
+  {
+    // An aura-style graft (the Echoing Kobolds shape): every friendly Imp carries the Echo, board, hand and combat summons.
+    // The dying Imp deals the hit, so it is Demon damage (owner 2026-11-13), and Pitchforks' hits are the Imp's too.
+    id: 'rune_imp_legion',
+    tribes: ['demon'],
+    name: 'Imp Legion',
+    cost: 3,
+    text: 'Your **Imps** gain "**Echo:** deal **3** damage to the lowest-Health enemy."',
+    previewCards: ['impscrap'],
+    reward: { kind: 'combatFlag', flag: 'runeImpLegion' },
+    sets: ['set2'],
+  },
+  {
+    // The recurring-grant shape (Dragon Breath): one now, then one every Start of Turn.
+    id: 'rune_guels_apprentice',
+    tribes: ['demon'],
+    name: "Guel's Apprentice",
+    cost: 2,
+    text: 'Get a **Staff of Guel**. Repeat every turn.',
+    previewCards: ['staffofguel'],
+    reward: { kind: 'recurringGrant', cards: ['staffofguel'] },
+    sets: ['set2'],
+  },
+  {
+    // "Permanently" = the permanent Shop buff channel Staff of Guel feeds (`applyRunShopBuff`).
+    id: 'rune_collections',
+    tribes: ['demon'],
+    name: 'Collections',
+    cost: 3,
+    text: 'When you **Sell** a **Demon**, give minions in the Shop **+3/+2** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeCollections' },
+    sets: ['set2'],
+  },
+  {
+    id: 'rune_flamekeeper',
+    tribes: ['dragon'],
+    name: 'Flamekeeper',
+    cost: 1,
+    text: 'After you cast a **Dragonflame**, give your **Dragons +2/+2** permanently.',
+    previewCards: ['sp_dragonflame'],
+    reward: { kind: 'combatFlag', flag: 'runeFlamekeeper' },
+    sets: ['set2'],
+  },
+  {
+    // A set price (never raises a cheaper one); discounts still stack on top. Any Tier.
+    id: 'rune_hatchling_roost',
+    tribes: ['dragon'],
+    name: 'Hatchling Roost',
+    cost: 2,
+    text: '**Dragons** with a **Shout** cost **1 Gold**.',
+    reward: { kind: 'combatFlag', flag: 'runeHatchlingRoost' },
+    sets: ['set2'],
+  },
+  {
+    // Owner rework 2026-11-13 (was "End of Turn: if you cast 3 or more Shop spells this turn, get a Dragonflame."). The
+    // REPEATING `gold` meter (Rune of Spellslinging's shape): every 3 Gold spent gets a Dragonflame, the remainder carries
+    // across turns, and it hears Big Spender's doubled count like every "spend Gold" trigger. The badge prints x/3.
+    id: 'rune_dragon_hoard',
+    tribes: ['dragon'],
+    name: 'Dragon Hoard',
+    cost: 1,
+    text: 'Every **3 Gold** spent, get a **Dragonflame**.',
+    previewCards: ['sp_dragonflame'],
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 3, grantCards: ['sp_dragonflame'] },
+    sets: ['set2'],
+  },
+  {
+    // "A minion with Rubies" = a FRIENDLY minion carrying Ruby stats (its Shop Rubies or this fight's).
+    id: 'rune_ruby_dust',
+    tribes: ['kobold'],
+    name: 'Ruby Dust',
+    cost: 2,
+    text: 'When a minion with **Rubies** dies, cast a permanent **Ruby** on a random friendly **Kobold**.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeRubyDust' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // The extra Ruby lands on a random friendly non-Kobold (All-types bodies are Kobolds), so it never chains.
+    id: 'rune_rough_cut',
+    tribes: ['kobold'],
+    name: 'Rough Cut',
+    cost: 2,
+    text: 'When you cast a **Ruby** on a **Kobold**, also cast one on a non-**Kobold**.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeRoughCut' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  // ── CASCADES, Dwarf + Kobold Basic runes (owner roster 2026-11-29). Numbers: core `CASCADES_DK_RUNES`;
+  //    Shop engines: sim `cascadesDwarvesKobolds.ts`. The owner gave no Gold costs: these are placeholders. ──
+  {
+    // Both phases, once per Attack gain on a BOARD Dwarf, +2 Health per copy. Health-only and latched, so it cannot loop
+    // with Kneel / Tankerchief (they answer the Attack gain, never the Health). Set 3's Anvil is its cousin (Health equal
+    // to the Attack gained); Anvil is not in Cascades.
+    id: 'rune_sharpened',
+    tribes: ['dwarf'],
+    name: 'Sharpened',
+    cost: 2,
+    text: 'When a **Dwarf** gains Attack, it also gains **+2 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeSharpened' },
+    sets: ['set5'], // Cascades only
+  },
+  {
+    // Shop-only flag, read by the one sell-value helper (`sellValueOf`), so the sell coin shows it. On top of every
+    // other sell value.
+    id: 'rune_pawn_ticket',
+    tribes: ['dwarf'],
+    name: 'Pawn Ticket',
+    cost: 1,
+    text: 'Your **Dwarves** **Sell** for **1** more Gold.',
+    reward: { kind: 'combatFlag', flag: 'runePawnTicket' },
+    sets: ['set5'], // Cascades only
+  },
+  {
+    // Shop-only flag. Counts Ruby CARDS cast from hand (one per card, however many times it casts). The 3rd comes back
+    // as the same card. The badge prints x/3.
+    id: 'rune_sleight_of_hand',
+    tribes: ['kobold'],
+    name: 'Sleight of Hand',
+    cost: 2,
+    text: 'Every **3rd Ruby** you cast from your hand returns to your hand.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeSleightOfHand' },
+    sets: ['set5'], // Cascades only
+  },
+  {
+    // Shop-only flag. The same count as Sleight of Hand, on its own meter. The badge prints x/4.
+    id: 'rune_loose_change',
+    tribes: ['kobold'],
+    name: 'Loose Change',
+    cost: 1,
+    text: 'Every **4th Ruby** you cast from your hand gives you **1 Gold**.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeLooseChange' },
+    sets: ['set5'], // Cascades only
+  },
+  {
+    // Owner addition 2026-11-13 (Set 2 batch). Shop-only. On pickup: +3/+3 to the permanent run-wide Shop buff (every
+    // offer now and every one that enters later, per copy). While held the row holds 6 MINIONS at every Tier and refills
+    // the moment a minion leaves (packages/sim/src/shop.ts `refillShopMadness`), so a Hydraskus feast never runs dry.
+    id: 'rune_shop_madness',
+    name: 'Shop Madness',
+    cost: 1,
+    text: 'Minions in your Shop have **+3/+3**. Your Shop always has **6** minions.',
+    reward: { kind: 'combatFlag', flag: 'runeShopMadness' },
+    sets: ['set2'],
+  },
+  {
+    // Owner addition 2026-11-13 (Set 2 batch): Indy's Golden Monkey as a rune. The `refresh` threshold is Indy's meter
+    // exactly (the player pressing Refresh, a free one included; the turn's fresh row does not count), cumulative and
+    // repeating; each trip REPLACES a random Shop minion with the Golden Monkey token (`replaceShopWith`). One meter per
+    // copy held. The badge prints the live x/5.
+    id: 'rune_golden_monkey',
+    name: 'Golden Monkey',
+    cost: 2,
+    text: 'Every **5** Refreshes, replace a minion in your Shop with a **Golden Monkey**.',
+    previewCards: ['n3_goldenmonkey'],
+    reward: { kind: 'runeThreshold', meter: 'refresh', per: 5, replaceShopWith: 'n3_goldenmonkey' },
+    sets: ['set2'],
+  },
+  {
+    // Owner design 2026-11-13 (named Infernal at 6 Gold in the first draft; owner renamed it and moved it to 7). Dragon Hoard's REPEATING `gold` meter (remainder carried, Big Spender's doubled count
+    // heard) with a Hydraskus-style bite as the payout: a seeded-random friendly Demon eats a seeded-random Shop minion
+    // through `consumeShopMinion`, so every consume watcher hears it and Shop Madness refills the slot. No Demon or no
+    // Shop minion: the 7 Gold still counts (the meter resets) and nothing is eaten. The badge prints x/7.
+    id: 'rune_gold_for_grub',
+    tribes: ['demon'],
+    name: 'Gold for Grub',
+    cost: 4,
+    text: 'Every **7 Gold** spent, a random **Demon** consumes a minion in the Shop.',
+    reward: { kind: 'runeThreshold', meter: 'gold', per: 7, demonConsumeShop: 1 },
+    sets: ['set2'],
+  },
+  {
+    // Owner design 2026-11-13. Shop-only. Every card that ENTERS the Shop (any roll, refill, top-up, swap-in, the spell
+    // slot) rolls once per copy held, 30% each, for 1 Gold off (`ShopCard.quarterCut`, stamped in `stampNewShopOffers`);
+    // the cards already in the Shop roll when the rune is taken. A card never re-rolls while it stays (a frozen card keeps
+    // its cut). Stacks with every other discount, floored at 0. Opponent snapshots are unaffected.
+    id: 'rune_end_of_quarter',
+    name: 'End of Quarter',
+    cost: 3,
+    text: 'Every card in your Shop has a **30%** chance to cost **1** less.',
+    reward: { kind: 'combatFlag', flag: 'runeEndOfQuarter' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Owner design 2026-11-13; rework 2026-11-14 ("buffs the Shop"). Shop-only (an Ale is only cast in the Shop). Every Ale
+    // CAST (each repetition of a multiplied cast: Edward, Bottomless Cask, Shared Pour, Last Call) adds +2/+2 per copy to the
+    // (+1/+1 until the owner's 2026-11-15 balance pass)
+    // run-wide permanent Shop buff (`applyRunShopBuff`), so the Shop minions now AND every minion that enters the Shop later
+    // carry the running total. The text prints that total live ("(Now +X/+X.)", `liveRuneText`).
+    id: 'rune_drunk_shopkeeper',
+    tribes: ['dwarf'],
+    name: 'Drunk Shopkeeper',
+    cost: 2,
+    text: 'When you cast an **Ale**, Shop minions get **+2/+2** permanently.',
+    reward: { kind: 'combatFlag', flag: 'runeDrunkShopkeeper' },
+    sets: ['set2'],
+  },
+  {
+    // Counted through a narrow helper, NOT `noteSpellCast` — the Ruby path already fires the Ruby+Spell umbrella
+    // and spends the Grimoire charge, so reusing that function would double-fire every "every 3 casts" card.
+    id: 'rune_spellstone',
+    tribes: ['kobold'], // TRIBE GATE (owner 2026-09-18): a Ruby rune is Kobold-related — Rubies come from Kobolds
+    name: 'Spellstone',
+    cost: 1, // balance 9/23 (was 3)
+    // MOVED Epic → Basic (owner 2026-11-23, Set 3 rune review: "Basic rune"); pool membership is the array.
+    // Owner ask 2026-08-14: "counts as a Shop spell" now means it too — a Ruby picks up your Shop-spell buffs
+    // on top of your Ruby buffs, and everything downstream of a Ruby's stats inherits that (combat-played
+    // Rubies, Veinstorm's shop stamp, Motherlode, Mountainbond). Before this the rune made a Ruby count as a
+    // spell for every purpose except the one thing a spell is actually worth. See `rubyStatBonus`.
+    // HAND-CAST ONLY (owner 2026-12-01, R-SPELLSTONE-01: "make it hand-cast only, blazer stops counting"): "you cast" is
+    // the player, so only a Ruby cast from hand is a Shop spell. A Ruby a minion or rune casts (Blazer, Mountainbond,
+    // Assembler, Attacking Gems) never counts, in any phase. The bonuses half is every Ruby's, so it is its own sentence.
+    text: '**Rubies** you cast from hand count as **Shop spells**. Your **Rubies** gain your **Shop spell** bonuses.',
+    previewCards: ['ruby'], // names Rubies — forge hover shows the live Ruby (audit 2026-08-06)
+    reward: { kind: 'runeSpellstone' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+  },
+  // ── WIZENED GEMS + PETAH, owner design 2026-11-23 (R-WIZENED-1123-01 / -02). Append only. ──
+  {
+    // A RUNNING meter (`runeWizenedGemsTick`), one count across turns and phases: 3 Shop spells cast (R-SHOPSPELL-01, any
+    // caster, each repeat; a hand-cast Ruby too while the Spellstone is held) improve your Rubies +1/+1 for the run and mint one,
+    // both once per copy held. Shop / End of Turn: `wizenedGemsOnCast` (packages/sim/src/wizenedGems.ts); combat:
+    // `wizenedGemsCombat` (simulate.ts), paid mid-fight, the count carried home.
+    id: 'rune_wizened_gems',
+    tribes: ['kobold'], // TRIBE GATE (the standing Ruby ruling, owner 2026-09-18): a Ruby rune is Kobold-related
+    name: 'Wizened Gems',
+    cost: 3,
+    text: 'When you cast **3 Shop spells**, improve your **Rubies** by **+1/+1** and get a **Ruby**.',
+    previewCards: ['ruby'], // text names it: the forge hover shows the card
+    reward: { kind: 'combatFlag', flag: 'runeWizenedGems' },
+    sets: ['set2', 'set3'],
+  },
+  {
+    // A Petah token (`b2_petah`, cards/set2/beasts.ts). Set 2 only, Beast runs (owner ruling 2026-11-23).
+    id: 'rune_petah',
+    tribes: ['beast'],
+    name: 'Petah',
+    cost: 3,
+    text: 'Get a **Petah**.',
+    previewCards: ['b2_petah'],
+    reward: { kind: 'grant', cards: ['b2_petah'] },
+    sets: ['set2'],
+  },
+  // ── CASCADES, DRAGONS (owner batch 2026-11-29) ──
+  {
+    // Data only: the `playDragon` meter at `per: 1` paying the `tribeBoard` buff (Gator's Bite's shape). Every Dragon
+    // PLAYED from hand gives the Dragons on your BOARD +1/+2 (the played Dragon included, it has landed), permanent.
+    // Play is a Shop-only action, so there is no combat half. The cost is a placeholder (the owner gave none).
+    id: 'rune_roost',
+    tribes: ['dragon'],
+    name: 'Roost',
+    cost: 2,
+    text: 'After you play a **Dragon**, give your Dragons **+1/+2**.',
+    reward: { kind: 'runeThreshold', meter: 'playDragon', per: 1, buff: { target: 'tribeBoard', tribe: 'dragon', attack: 1, health: 2 } },
+    sets: ['set5'], // Cascades only
+  },
+  // ── CASCADES, Neutrals (owner roster 2026-11-29) ──
+  {
+    // One more OWN charge on every Equipment each turn, per copy held. A term of the one charge rule
+    // (`equipmentOwnCapacity` in sim/equipment.ts), beside Grand Architect's aura; the shared bonus pool and
+    // Overcharge's free activation sit on top, unchanged.
+    id: 'rune_tool_belt',
+    name: 'Tool Belt',
+    cost: 2,
+    text: 'Each of your **Equipment** can be used **1** more time each turn.',
+    reward: { kind: 'combatFlag', flag: 'runeToolBelt' },
+    sets: ['set5'], // Cascades only
+  },
+  {
+    // A MINION Quest (the keyword), paid where a Quest completes (`settleMinionQuests`): 3 Gold per copy held. A Quest
+    // that completes at End of Turn or in a fight pays its Gold at the start of the next Shop.
+    id: 'rune_bounty_board',
+    name: 'Bounty Board',
+    cost: 2,
+    text: 'When you complete a **Quest**, gain **3 Gold**.',
+    reward: { kind: 'combatFlag', flag: 'runeBountyBoard' },
+    sets: ['set5'], // Cascades only
+  },
+  // ── OWNER BALANCE 2026-12-10: two runes moved here from the Epic forge, then four new Basic runes. Append only. ──
+  {
+    id: 'rune_delayed_duplication',
+    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
+    name: 'Delayed Duplication',
+    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
+    // BASIC since 2026-12-10 (owner: "delayed duplication rune -> basic"): the def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Stonehorn Archivist**.',
+    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    id: 'rune_ascension',
+    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
+    name: 'Ascension',
+    cost: 3, // owner 2026-12-10: Basic and 3 Gold (was Epic, 2); balance 9/23 (was 5). The def moved from EPIC_RUNES to RUNES.
+    text: 'Get a **Skybounder**.',
+    reward: { kind: 'grant', cards: ['d2_ascendant'] },
+    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+  },
+  {
+    // EARTHQUAKING: an Earthbreaker now, and every Earthbreaker the run owns pays its Shop-spell buff twice (both phases).
+    id: 'rune_earthquaking',
+    tribes: ['dragon'],
+    name: 'Earthquaking',
+    cost: 3,
+    text: 'Get an **Earthbreaker**. Your **Earthbreakers** trigger twice.',
+    previewCards: ['d2_scalechanter'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['d2_scalechanter'] }, { kind: 'combatFlag', flag: 'runeEarthquaking' }] },
+    sets: ['set2'],
+  },
+  {
+    // WALK THE PLANK: a Gangplank now, and every Gangplank buffs 3 different random Dwarves instead of 1 (both phases).
+    id: 'rune_walk_the_plank',
+    tribes: ['dwarf'],
+    name: 'Walk the Plank',
+    cost: 3,
+    text: 'Get a **Gangplank**. Your **Gangplanks** buff **3** friendly **Dwarves**.',
+    previewCards: ['dw_gangplank'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_gangplank'] }, { kind: 'combatFlag', flag: 'runeWalkThePlank' }] },
+    sets: ['set2'],
+  },
+  {
+    // ORCHESTRA: the recurring-grant shape (Guel's Apprentice): a Conductor now, then one every Start of Turn.
+    id: 'rune_orchestra',
+    name: 'Orchestra',
+    cost: 2,
+    text: 'Get a **Conductor**. Repeat every turn.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'recurringGrant', cards: ['n2_conductor'] },
+    sets: ['set2'],
+  },
+  {
+    // GOOD BOY: a Kennelmaster now, and every Kennelmaster's summon buff gives Health equal to its Attack (both phases).
+    id: 'rune_good_boy',
+    tribes: ['beast'],
+    name: 'Good Boy',
+    cost: 4,
+    text: 'Get a **Kennelmaster**. Your **Kennelmasters** also give Health.',
+    previewCards: ['kennel'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['kennel'] }, { kind: 'combatFlag', flag: 'runeGoodBoy' }] },
+    sets: ['set2'],
+  },
+  // ── OWNER 2026-12-15: Questie. Append only. ──
+  {
+    // QUESTIE (owner 2026-12-15): "new basic rune: Questie - Discover a Quest minion. Get an Again! every 2 turns."
+    // The Discover opens on purchase (Quest minions up to your Shop tier). The first Again! arrives 2 turns later, then
+    // every 2 turns (the shared `recurringGrant` cadence); none is given on purchase, as the text says.
+    id: 'rune_questie',
+    name: 'Questie',
+    cost: 3,
+    text: '**Discover** a **Quest** minion. Get an **Again!** every **2 turns**.',
+    previewCards: ['sp_again'],
+    reward: { kind: 'multi', rewards: [{ kind: 'discover', filter: 'quest' }, { kind: 'recurringGrant', cards: ['sp_again'], everyTurns: 2 }] },
+    sets: ['set5'], // Cascades only: Quest minions are Cascades cards
+  },
 ];
 
 /**
@@ -2223,7 +2835,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**End of Turn:** trigger your **2 left-most Echoes**.', // owner 2026-08-19: was one
     reward: { kind: 'recurringEndOfTurn', effect: 'triggerLeftmostEcho' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   // ── Batch 3: combat runes (Start of Combat + Avenge) ──
   {
@@ -2242,7 +2854,9 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Broodpit',
     cost: 3,
     epic: true,
-    text: '**Avenge (4):** summon **2 Imps with Taunt**.', // owner rebalance 2026-08-03 (was 3)
+    // Avenge (5) since owner 2026-12-03 (R-RUNE-BROODPIT-AVENGE5-01, was 4): two copies made 4 Imps per 4 deaths, an
+    // endless loop that could not lose. Owner rebalance 2026-08-03 had it at 4 (was 3).
+    text: '**Avenge (5):** summon **2 Imps with Taunt**.',
     previewCards: ['impscrap'], // text names it — the forge hover shows the card
     reward: { kind: 'combatFlag', flag: 'runeBroodpit' },
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
@@ -2265,7 +2879,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Avenge (3):** improve your Shop spells by **+1/+1**.',
     reward: { kind: 'combatFlag', flag: 'runeAppraisal' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   // ── Batch 4: grant runes (existing cards + a Gilded-grant option) ──
   {
@@ -2317,7 +2931,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Avenge (4):** gain **+1 max Gold**. Get **Souls Man**.',
     reward: { kind: 'multi', rewards: [{ kind: 'combatFlag', flag: 'runeSoulTaxes' }, { kind: 'grant', cards: ['soulsman'] }] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set1', 'set3'], // OUT OF SET 2 (owner 2026-11-23: "remove soul taxes from set 2's offerings"); + set3 the same day (owner Set 3 rune review board)
   },
   // ── Batch 5: recruit-phase runes ──
   {
@@ -2377,7 +2991,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'When your **left-most minion dies**, your **right-most minion** gains its stats.',
     reward: { kind: 'combatFlag', flag: 'runeInheritance' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // Owner sheet 2026-07-31 (was: Discover a Greater-Quest reward minion).
@@ -2466,7 +3080,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Start of Combat:** when you have room, summon a **copy of your left-most minion**.',
     reward: { kind: 'combatFlag', flag: 'runeMirrorMarch' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_recurrence',
@@ -2475,7 +3089,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**End of Turn:** cast the **first Shop spell** you cast this turn again, **twice**.',
     reward: { kind: 'recurringEndOfTurn', effect: 'recastFirstSpell' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
   },
   {
     id: 'rune_replication',
@@ -2502,7 +3116,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'The first **4** minions summoned in combat gain **Ward**.',
     reward: { kind: 'combatFlag', flag: 'runeUndertow', amount: 4 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_mastery',
@@ -2544,10 +3158,10 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Gemspam',
     cost: 3, // owner 2026-10-23 -1 (was 4); owner balance 2026-08-11
     epic: true,
-    text: 'When you spend **15 Gold**, improve your **Rubies +1/+2** and get a **Ruby**.',
+    text: 'Every **15 Gold** spent, improve your **Rubies +1/+2** and get a **Ruby**.',
     previewCards: ['ruby'], // text names it — the forge hover shows the card
     reward: { kind: 'runeThreshold', meter: 'gold', per: 15, grantRuby: 1, improveRuby: { attack: 1, health: 2 } },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // Owner add 2026-08-02: a GIFT spell (not a Shop spell — see the token-gift branch in the reducer) that
@@ -2589,8 +3203,12 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'High King',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: 'Get a **Dwarf King, Brill**.',
-    reward: { kind: 'grant', cards: ['dw_brill'] },
+    // Owner 2026-11-29 ("make the high king rune give a brill and brills only require 8 gold to trigger"), for every set
+    // that offers the rune: it also makes EVERY Brill the run owns pay on 8 Gold spent instead of 10
+    // (`goldSpentEvery`, the same rule Deep Bond uses for Mountainbond).
+    text: 'Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger.',
+    previewCards: ['dw_brill'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_brill'] }, { kind: 'combatFlag', flag: 'runeHighKing' }] },
     // Left set 3 on 2026-10-21 (owner: "add dwarf king brill to set 3's dwarf pool, archive the rune from set 3"): Brill
     // is buyable there now. Still a set-2 rune; an old set-3 run holding it resolves it by id through RUNE_INDEX.
     sets: ['set2'], // Rubies / Ales / set-2 cards
@@ -2616,7 +3234,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Baal**.',
     previewCards: ['dw_baal'], // text names it — the forge hover shows the card
     reward: { kind: 'grant', cards: ['dw_baal'] },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     id: 'rune_brisbane',
@@ -2626,7 +3244,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'Get a **High King Mykel**.',
     reward: { kind: 'grant', cards: ['dw_brisbane'] },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: named in the Set 3 rune cut list)
   },
   {
     // 3 RANDOM Ales (owner 2026-07-29), not a fixed trio — the variety is the point.
@@ -2648,7 +3266,7 @@ export const EPIC_RUNES: RuneDef[] = [
     cost: 4, // owner 2026-10-23 -1 (was 5)
     epic: true,
     text: '**Dwarven Ales** you cast from hand trigger an **additional time**.',
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
     reward: { kind: 'aleExtraCasts', amount: 1 },
   },
   {
@@ -2698,7 +3316,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Start of Combat:** give your **three left-most** minions **Critical Strike** and **Ward**.',
     reward: { kind: 'combatFlag', flag: 'runeVanguard' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // The Warded sibling of Pit Without End — its own latch, so holding both pays both.
@@ -2829,23 +3447,6 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeOverflow', amount: 4 },
   },
   {
-    // Counted through a narrow helper, NOT `noteSpellCast` — the Ruby path already fires the Ruby+Spell umbrella
-    // and spends the Grimoire charge, so reusing that function would double-fire every "every 3 casts" card.
-    id: 'rune_spellstone',
-    tribes: ['kobold'], // TRIBE GATE (owner 2026-09-18): a Ruby rune is Kobold-related — Rubies come from Kobolds
-    name: 'Spellstone',
-    cost: 1, // balance 9/23 (was 3)
-    epic: true,
-    // Owner ask 2026-08-14: "counts as a Shop spell" now means it too — a Ruby picks up your Shop-spell buffs
-    // on top of your Ruby buffs, and everything downstream of a Ruby's stats inherits that (combat-played
-    // Rubies, Veinstorm's shop stamp, Motherlode, Mountainbond). Before this the rune made a Ruby count as a
-    // spell for every purpose except the one thing a spell is actually worth. See `rubyStatBonus`.
-    text: '**Rubies** you cast count as **Shop spells**, and gain your **Shop spell** bonuses.',
-    previewCards: ['ruby'], // names Rubies — forge hover shows the live Ruby (audit 2026-08-06)
-    reward: { kind: 'runeSpellstone' },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
-  },
-  {
     id: 'rune_counterpoint',
     name: 'Counterpoint',
     cost: 4, // owner 2026-10-23 -1 (was 5); balance 9/23 (was 7)
@@ -2882,7 +3483,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'After you cast **6 Shop spells**, your Shop spells give an extra **+4/+4**.',
     reward: { kind: 'runeCrown', per: 6, attack: 4, health: 4 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_lapidary',
@@ -2961,7 +3562,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'Whenever a friendly **Dragon** attacks, give it **Ward**. **3 times** per combat.',
     reward: { kind: 'combatFlag', flag: 'runeDragonscale', amount: 3 },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   {
     id: 'rune_tempered_time',
@@ -2970,7 +3571,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: '**Start of Combat:** give each of your minions **Health** equal to **half its Attack**.',
     reward: { kind: 'combatFlag', flag: 'runeTemperedTime' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_savagery',
@@ -2987,7 +3588,8 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Crucible',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, **resummon** them.',
+    // Owner 2026-12-03 (R-RUNE-CRUCIBLE-EXACT-01): "Make this rune say summon exact copies instead of resummon them."
+    text: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.',
     reward: { kind: 'combatFlag', flag: 'runeCrucible', amount: 3 },
   },
   {
@@ -3012,7 +3614,7 @@ export const EPIC_RUNES: RuneDef[] = [
   {
     id: 'rune_guiding_candle',
     name: 'Guiding Candle',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
+    cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
     text: 'Your first **2 Shop refreshes** each turn contain only **Tier 6** minions.',
     reward: { kind: 'runeGuidingCandle', count: 2, tier: 6 },
@@ -3053,7 +3655,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Your **Rubies** all bounce an additional time.',
     previewCards: ['ruby'], // text names it — the forge hover shows the card
     reward: { kind: 'runeConduit' },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_bucky',
@@ -3112,7 +3714,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'The first minion you **buy** each turn gives its stats to **2 random** friendly minions.',
     epic: true,
     reward: { kind: 'runeBanquetHall' },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     id: 'rune_crucible_choir',
@@ -3156,7 +3758,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: "Get a **Sylus**. Your **Sylus** gain **Start of Combat:** double this minion's **Health**.",
     previewCards: ['sylus'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['sylus'] }, { kind: 'combatFlag', flag: 'runeSylus' }] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
+    sets: ['set1', 'set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-27, Set 3 rune design pass: tranche 0 cut list; keeps its other sets, never archived)
   },
   {
     id: 'rune_kobold_bebes',
@@ -3223,7 +3825,7 @@ export const EPIC_RUNES: RuneDef[] = [
     id: 'rune_jungle',
     tribes: ['beast'], // TRIBE GATE (2026-09-10): the text names beasts on the board
     name: 'Jungle',
-    cost: 2, // balance 9/23 (was 6)
+    cost: 3, // planner balance 2026-12-01 (was 2); balance 9/23 (was 6)
     epic: true,
     text: 'Your **Beasts** gain **double their Health** when summoned in combat.',
     reward: { kind: 'combatFlag', flag: 'runeJungle' },
@@ -3254,7 +3856,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Get a **Beardsley**. Your **Beardsleys** trigger **1 more time** for every summon in combat.',
     previewCards: ['b2_beardsley'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_beardsley'] }, { kind: 'combatFlag', flag: 'runeZoo' }] },
-    sets: ['set2'],
+    sets: ['set2'], // not in Cascades (no Beardsley there): `SETS.set5.runes.exclude`
   },
 
   // ── 2026-08-19 owner rune batch: EPIC ─────────────────────────────────────────────────────────────────
@@ -3278,7 +3880,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'Get **2 Dragons**. Repeat every **Start of Turn**.',
     reward: { kind: 'runeTribeDrip', tribe: 'dragon', count: 2 },
-    sets: ['set2'],
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
   },
   {
     id: 'rune_epic_beast',
@@ -3341,9 +3943,9 @@ export const EPIC_RUNES: RuneDef[] = [
     id: 'rune_blart',
     tribes: ['demon'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
     name: 'Blart',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
+    cost: 4, // planner balance 2026-12-01 (was 3; owner 2026-10-23 -1, was 4)
     epic: true,
-    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to **adjacent minions**, too.',
+    text: 'Get a **Bob Blart**. Whenever your **Bob Blarts** trigger, grant the stats to an **adjacent minion**, too.', // owner 2026-12-10: one neighbour (was both)
     previewCards: ['dm_gourmand'],
     reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dm_gourmand'] }, { kind: 'runeBlart' }] },
     sets: ['set2'],
@@ -3448,26 +4050,6 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'grant', cards: ['n2_muster'] },
   },
   {
-    id: 'rune_delayed_duplication',
-    tribes: ['beast'], // TRIBE GATE (owner tag pass 2026-09-18): the text names the tribe / its Rubies, Ales, Attachments, Imps, or it grants that tribe's minion
-    name: 'Delayed Duplication',
-    cost: 3, // owner 2026-10-23 -1 (was 4); balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Stonehorn Archivist**.',
-    reward: { kind: 'grant', cards: ['b2_stonehorn'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
-  },
-  {
-    id: 'rune_ascension',
-    // NEUTRAL (owner 2026-10-07: "not a Dragon rune") — the tribe gate is removed, so it is offered whatever tribes rolled.
-    name: 'Ascension',
-    cost: 2, // balance 9/23 (was 5)
-    epic: true,
-    text: 'Get a **Skybound Ascendant**.',
-    reward: { kind: 'grant', cards: ['d2_ascendant'] },
-    sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
-  },
-  {
     // END OF TURN, as the owner's sheet always said. It shipped as Start of Combat only because there was no
     // recruit-phase Rally dispatch in the engine (Rally is an `onAttack` COMBAT trigger). The Effect Arena's
     // Rally family (Step 3 item 4) put every Rally body on one shared implementation, and `fireRallies` /
@@ -3503,7 +4085,7 @@ export const EPIC_RUNES: RuneDef[] = [
     text: '**Avenge (3):** improve your **Rubies** by **+1/+1** and cast a **Ruby** on every friendly **Kobold**.',
     previewCards: ['ruby'],
     reward: { kind: 'combatFlag', flag: 'runeDeepeningVein' },
-    sets: ['set2'], // CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover) | was: CUT FROM SET 3 (owner 2026-09-25: not on the owner's Set 3 rune list)
   },
   {
     // RENAMED from the owner's "Rune of Evolution" (2026-08-20) - Rune of Evolution already exists and is the
@@ -3526,16 +4108,6 @@ export const EPIC_RUNES: RuneDef[] = [
     sets: ['set1', 'set2'], // CUT FROM SET 3 (owner 2026-09-24: its tribe is not in Set 3)
   },
   // ── Set 3 batch 2 (2026-09-16) — tranche C ──
-  {
-    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
-    id: 'rune_grand_workshop',
-    name: 'Grand Workshop',
-    cost: 5, // owner 2026-10-23 -1 (was 6)
-    epic: true,
-    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
-    reward: { kind: 'runeGrandWorkshop' },
-    sets: ['set3'],
-  },
   {
     // Rolled per Starform consume opportunity (seeded `rngCursor`); the spell slot first, else the right-most spell
     // offer in the row — see `redGiantSpellBite` in `sim/starform.ts`.
@@ -3794,7 +4366,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: "Your first **Equipment** activation each turn is **free** and doesn't consume its charge.",
     reward: { kind: 'runeOvercharge' },
-    sets: ['set3'],
+    sets: ['set3'], // Cascades offers it too, through `SETS.set5.runes.include`
   },
   {
     // The sell path fires the sold minion's Equipment through `fireEquipmentTriggers` — no Gold, no charge — a
@@ -3818,19 +4390,6 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: 'After activating **3** different Equipment, trigger them again.',
     reward: { kind: 'runeCounterrotation', count: 3 },
-    sets: ['set3'],
-  },
-  {
-    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
-    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
-    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
-    // (`equipmentAmplifiedCards`, read beside the per-id stack).
-    id: 'rune_empty_hands',
-    name: 'Empty Hands',
-    cost: 3, // owner 2026-10-23 -1 (was 4)
-    epic: true,
-    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
-    reward: { kind: 'runeEmptyHands' },
     sets: ['set3'],
   },
   {
@@ -3895,6 +4454,46 @@ export const EPIC_RUNES: RuneDef[] = [
     reward: { kind: 'combatFlag', flag: 'runeWakingReserve' },
     sets: ['set3'],
   },
+  // ── SET 3 NEW-CONCEPT RUNES, Spirits (owner review board 2026-11-23): three Epics. Set-3-only, Spirit-gated. ──
+  {
+    // The Reveler payout (`revelerSell`) also lands on the minions in your hand, with the SAME audience rule: Flame /
+    // Tide pay the Spirits in hand, Grove every minion in hand. A hand buff is permanent (R-HAND-02).
+    id: 'rune_bonfire',
+    tribes: ['spirit'],
+    name: 'Bonfire',
+    cost: 4,
+    epic: true,
+    text: 'Your **Reveler** bonuses also apply to the minions in your hand.',
+    previewCards: ['sp3_flamereveler', 'sp3_tidereveler', 'sp3_grovereveler'],
+    reward: { kind: 'combatFlag', flag: 'runeBonfire' },
+    sets: ['set3'],
+  },
+  {
+    // Combat only (the text says so): every minion that LANDS from your hand (the `pendingHandSummon` moment the Open
+    // Hand reads) fires your left-most Rally once per copy, a free Rally with every Rally multiplier folded. Bounded:
+    // a hand card summons once per combat.
+    id: 'rune_kindred_rally',
+    tribes: ['spirit'],
+    name: 'Kindred Rally',
+    cost: 4,
+    epic: true,
+    text: 'When you summon a minion from your hand in combat, trigger your left-most **Rally**.',
+    reward: { kind: 'combatFlag', flag: 'runeKindredRally' },
+    sets: ['set3'],
+  },
+  {
+    // Every stat gain on a minion in your hand is paid again (once more per copy), as it lands: `addBuff` outside combat
+    // (Shop, End of Turn, Start of Turn, settle), `buffHand` in combat. It fires no trigger, so it cannot loop. Starting
+    // stats, a Gild and a SET are not gains (`withoutDeepSlumber`).
+    id: 'rune_deep_slumber',
+    tribes: ['spirit'],
+    name: 'Deep Slumber',
+    cost: 4,
+    epic: true,
+    text: 'Minions in your hand gain **double** stats from every source.',
+    reward: { kind: 'combatFlag', flag: 'runeDeepSlumber' },
+    sets: ['set3'],
+  },
   {
     // Moved Basic -> EPIC (owner Ruby batch 2026-09-24; Epic because it lives in EPIC_RUNES, `epic: true` is the
     // kicker). "When you sell 4 minions, get 2 random Rubies and improve your Rubies by +1/+1." — the payout draws
@@ -3904,7 +4503,7 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Investment',
     cost: 4, // owner 2026-10-23 -1 (was 5); balance 9/23 (was 3)
     epic: true,
-    text: 'When you **Sell 4 minions**, get **2 random Rubies** and improve your **Rubies** by **+1/+1**.',
+    text: 'When you **Sell 4 minions**, get **2 Special Rubies** and improve your **Rubies** by **+1/+1**.',
     previewCards: ['ruby'], // names Rubies — forge hover shows the live Ruby (audit 2026-08-06)
     reward: { kind: 'runeSellRubies', count: 2 },
     sets: ['set2', 'set3'], // Rubies // + set3 2026-09-14 (rune roster handoff: mechanically compatible carryover)
@@ -4025,8 +4624,62 @@ export const EPIC_RUNES: RuneDef[] = [
     name: 'Open Grave',
     cost: 3, // owner 2026-10-23 -1 (was 4)
     epic: true,
-    text: 'The first friendly minion you destroy in the **Shop** each turn gains **Rise** before it dies.',
+    text: 'The first friendly minion you destroy in the **Recruit phase** each turn gains **Rise** before it dies.',
     reward: { kind: 'combatFlag', flag: 'runeOpenGrave' },
+    sets: ['set3'],
+  },
+  // ── SET 3 NEW-CONCEPT RUNES, UNDEAD EPICS (owner review 2026-11-23). All Set-3-only, Undead-gated. ──
+  {
+    // A body that already Rose (combat: this fight's Rise returns; Shop: a Rise return this run) dies, any death: a
+    // Skeleton with the body's Attack at death (the Anvilshade `attackFloor`, Auras on top), beside it, per copy held.
+    id: 'rune_second_burial',
+    tribes: ['undead'], // owner-ruled (Rise is the Undead keyword), see tribeGate.test.ts
+    name: 'Second Burial',
+    cost: 4,
+    epic: true,
+    text: 'When a friendly minion that already **Rose** dies, summon a **Skeleton** with its **Attack**.',
+    previewCards: ['u3_skeleton'],
+    reward: { kind: 'combatFlag', flag: 'runeSecondBurial' },
+    sets: ['set3'],
+  },
+  {
+    // A Start of Combat rune (Twilight repeats it): a plain Spear Warden summon whose death-count bonus counts twice
+    // (the run's Warden enchant at summon, and every Warden death this fight). Shop twin: the Start of Combat replays.
+    id: 'rune_night_watch',
+    tribes: ['undead'],
+    name: 'Night Watch',
+    cost: 3,
+    epic: true,
+    text: '**Start of Combat:** summon a **Spear Warden**. It gets double its bonus.',
+    previewCards: ['knit'],
+    reward: { kind: 'combatFlag', flag: 'runeNightWatch' },
+    sets: ['set3'],
+  },
+  {
+    // Every Undead Aura rise, both phases (each writer of the Aura's Attack or Health, never the Soul Furnace's derived
+    // term): the friendly Undead gain +1/+1 permanently per copy. CAP (builder call, flagged to the owner): 5 times per
+    // turn, the Shop and that turn's combat together. A plain buff, never an Aura rise, so it cannot loop.
+    id: 'rune_requiem',
+    tribes: ['undead'],
+    name: 'Requiem',
+    cost: 4,
+    epic: true,
+    text: 'Whenever your **Undead Aura** improves, give your **Undead +1/+1** permanently. (5 times per turn.)',
+    reward: { kind: 'combatFlag', flag: 'runeRequiem' },
+    sets: ['set3'],
+  },
+  {
+    // OWNER REWORK: a combat Avenge (5) rune (`runeAvenge`, so Rune of Fury repeats it). A random Undead from the run's
+    // pool at or below your tier reaches the combat hand (the Body Counting grant), then a copy is summoned from hand
+    // through the Spirit hand-summon path (`summonCopyFromHand`); the card stays in hand. A full hand or board: the
+    // card is still granted (hand cap at settle), nothing is summoned.
+    id: 'rune_undying_legion',
+    tribes: ['undead'],
+    name: 'Undying Legion',
+    cost: 4,
+    epic: true,
+    text: '**Avenge (5):** get a random **Undead** minion and summon it from hand.',
+    reward: { kind: 'combatFlag', flag: 'runeUndyingLegion' },
     sets: ['set3'],
   },
   // ── SET 3 RUNE DESIGN PASS (owner 2026-09-27), tranche 2: Celestial Epics. No Event Horizon (owner); its slot is
@@ -4136,6 +4789,20 @@ export const EPIC_RUNES: RuneDef[] = [
     text: 'Your **Rubies** also cast on the left-most minion in your hand.',
     previewCards: ['ruby'],
     reward: { kind: 'combatFlag', flag: 'runeKeepsakeGem' },
+    sets: ['set3'],
+  },
+  // ── SET 3 NEW HYBRID RUNES (owner review board 2026-11-23): Epic. ──
+  {
+    // Undead + Spirit: each minion in your hand that gains stats (Shop: the reducer's per-action hand diff, the Dream Mirror
+    // boundary; combat: `buffHand`) raises the Undead Aura +1 Attack per copy (the Lantern channel, permanent, R-AURA-02).
+    // The first 5 gains each turn pay (Shop through that turn's combat; combat reads what is left, the Gem Star shape).
+    id: 'rune_haunted_hand',
+    tribes: ['undead', 'spirit'],
+    name: 'Haunted Hand',
+    cost: 3,
+    epic: true,
+    text: 'When a minion in your hand gains stats, give your **Undead Aura +1 Attack**. **(5 times per turn)**',
+    reward: { kind: 'combatFlag', flag: 'runeHauntedHand' },
     sets: ['set3'],
   },
   // ── SET 3 RUNE DESIGN PASS (owner 2026-09-27), tranche 5: the Menagerie capstone. ──
@@ -4267,14 +4934,15 @@ export const EPIC_RUNES: RuneDef[] = [
   {
     // A `shout` THRESHOLD paying a named card (`grantCards`, the Deep Feast shape). Cross-phase like the Chorus:
     // combat Shout fires advance the same meter and a mid-fight trip pays the Whelp into the hand.
+    // A Brood Whelp's own Shout never counts (owner 2026-12-11, `exceptShoutsFrom`): the Whelps no longer feed themselves.
     id: 'rune_whelps',
     tribes: ['dragon'], // TRIBE GATE: it grants a Dragon
     name: 'Whelps',
     cost: 3,
     epic: true,
-    text: 'When you trigger **3 Shouts**, get a **Brood Whelp**.',
+    text: "When you trigger **3 Shouts**, get a **Brood Whelp**. (Doesn't count Brood Whelps)",
     previewCards: ['d2_broodwhelp'], // text names it — the forge hover shows the card
-    reward: { kind: 'runeThreshold', meter: 'shout', per: 3, grantCards: ['d2_broodwhelp'] },
+    reward: { kind: 'runeThreshold', meter: 'shout', per: 3, grantCards: ['d2_broodwhelp'], exceptShoutsFrom: ['d2_broodwhelp'] },
     sets: ['set2'],
   },
   {
@@ -4311,7 +4979,7 @@ export const EPIC_RUNES: RuneDef[] = [
     epic: true,
     text: "**Equip Dragon's Egg (2):** Discover a **Dragon**.",
     reward: { kind: 'runeEquip', equipmentId: 'dragons_egg' },
-    sets: ['set2'],
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
   },
   {
     // RUNE-OWNED EQUIPMENT (`runeEquip`). No tribe: spells are every run's.
@@ -4430,6 +5098,405 @@ export const EPIC_RUNES: RuneDef[] = [
     previewCards: ['duo_megamimic'],
     reward: { kind: 'grant', cards: ['duo_megamimic'] },
   },
+  // ── SET 2 RUNE BATCH, EPIC NEUTRAL (owner 2026-11-12, docs/design/2026-11-12-set2-rune-batch.md). Set 2 only. ──
+  {
+    // Shop: after every Refresh (the Refresh button, the Open Enrollment site), one minion offer is from the Tier above
+    // your Shop (`offerTopShelf`, reducer.ts), per copy held. At the top Tier it does nothing (owner ruling 2026-11-12).
+    id: 'rune_top_shelf',
+    name: 'Top Shelf',
+    cost: 3,
+    epic: true,
+    text: 'Every Refresh offers **1** minion from the Tier above your Shop. At your top Tier, your **2** right-most offers are always that Tier.', // owner 2026-11-23 (Set 3 rune review): the top-Tier guarantee (was nothing at the top)
+    reward: { kind: 'combatFlag', flag: 'runeTopShelf' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Combat (Start of Combat rune pass, Twilight repeats it) + its Combat Prowess Shop replay. Renamed from "Opening
+    // Act" (owner 2026-11-12: that name belongs to Fi's hero quests).
+    id: 'rune_double_bill',
+    name: 'Double Bill',
+    cost: 4,
+    epic: true,
+    text: '**Start of Combat:** trigger your left-most and right-most **Shouts**.',
+    reward: { kind: 'combatFlag', flag: 'runeDoubleBill' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    id: 'rune_bulwark_line',
+    name: 'Bulwark Line',
+    cost: 3,
+    epic: true,
+    text: '**Start of Combat:** give your **Taunt** minions **Ward**.',
+    reward: { kind: 'combatFlag', flag: 'runeBulwarkLine' },
+    sets: ['set2'],
+  },
+  {
+    // `offerBuyPrice` (reducer.ts): -1 per copy held on every Shop MINION offer (the Starform included), floored at 0.
+    id: 'rune_wholesale',
+    name: 'Wholesale',
+    cost: 4,
+    epic: true,
+    text: 'Minions in the Shop cost **1** less.',
+    reward: { kind: 'combatFlag', flag: 'runeWholesale' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Start of Turn after a LOST combat (a draw is not a loss): a minion Discover from your Shop Tier + 1, capped at 7.
+    // Owner 2026-11-15: free (was 3 Gold) and 10 Armor the moment it is taken (`armorOnPick`).
+    id: 'rune_grudge',
+    name: 'Grudge',
+    cost: 0,
+    epic: true,
+    armorOnPick: 10,
+    text: 'Gain **10 Armor**. After you lose a combat, **Discover** a minion from the Tier above your Shop. (Up to Tier 7.)',
+    reward: { kind: 'combatFlag', flag: 'runeGrudge' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Combat: a side-wide budget (1 per copy) per fight; the Ward comes back at once as a normal Ward, so every
+    // Ward-loss trigger (Mirror Sheen, Shatterproof) hears it lose again (owner ruling 2026-11-12).
+    id: 'rune_bastion',
+    name: 'Bastion',
+    cost: 4,
+    epic: true,
+    text: 'The first minion of yours to lose **Ward** each combat gains **Ward**.',
+    reward: { kind: 'combatFlag', flag: 'runeBastion' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    id: 'rune_mirror_sheen',
+    name: 'Mirror Sheen',
+    cost: 3,
+    epic: true,
+    text: 'When a minion of yours loses **Ward**, it deals damage equal to its Attack to a random enemy.',
+    reward: { kind: 'combatFlag', flag: 'runeMirrorSheen' },
+    sets: ['set2'],
+  },
+  // ── SET 2 RUNE BATCH, EPIC TRIBAL (owner 2026-11-12, docs/design/2026-11-12-set2-rune-batch.md). Append only. ──
+  {
+    // Shop: every mechanic that counts Gold spent counts each Gold x2 (x3 with two copies), owner 2026-11-17 ("all spend
+    // mechanics should function in the same way"): the "spend N Gold" meters, the "for each Gold spent this turn" readers
+    // (Baby Gastrid, Rope Wrangler, Patch Job, Spending, Ancients), the run counts (Wanderer, Indy, Summit's lock) and the
+    // "Spend N Gold" quests. One place: `spendGold` + `countedGoldSpent*` (packages/sim/src/goldSpent.ts). Only the Gold
+    // paid and the real economy stats stay real.
+    id: 'rune_big_spender',
+    tribes: ['dwarf'],
+    name: 'Big Spender',
+    cost: 4,
+    epic: true,
+    text: 'Each Gold you spend counts **twice** for everything that counts Gold spent.',
+    reward: { kind: 'combatFlag', flag: 'runeBigSpender' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Shop: every Dwarf minion bought ticks a run-long meter; each 5th raises max Gold by 1 per copy (`maxGoldBonus`,
+    // above the cap). Repeats (owner 2026-11-12). The badge prints the meter and the max Gold given so far.
+    id: 'rune_royal_treasury',
+    tribes: ['dwarf'],
+    name: 'Royal Treasury',
+    cost: 4,
+    epic: true,
+    text: 'When you buy **5** **Dwarves**, gain **+1** maximum Gold.',
+    reward: { kind: 'combatFlag', flag: 'runeRoyalTreasury' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Combat: Start of Combat, the left-most Beast without Rise gains Rise (Twilight repeats it). Both phases: a Beast
+    // that Rises gains +5/+5 (combat-only in a fight, permanent in the Shop).
+    id: 'rune_feral_return',
+    tribes: ['beast'],
+    name: 'Feral Return',
+    cost: 4,
+    epic: true,
+    text: '**Start of Combat:** give your left-most **Beast** **Rise**. **Beasts** that **Rise** gain **+5/+5**.',
+    reward: { kind: 'combatFlag', flag: 'runeFeralReturn' },
+    sets: ['set2'],
+  },
+  {
+    // Combat: a Beast with a Rally that is chosen as an attack's target fires its Rally (a free Rally, every Rally
+    // multiplier folded) as the swing winds up, before the hit.
+    id: 'rune_pack_tactics',
+    tribes: ['beast'],
+    name: 'Pack Tactics',
+    cost: 4,
+    epic: true,
+    text: "Your **Beasts'** **Rallies** also trigger when that Beast is attacked.",
+    reward: { kind: 'combatFlag', flag: 'runePackTactics' },
+    sets: ['set2'],
+  },
+  {
+    // Combat: a friendly Beast that kills an enemy minion by attacking (the Slaughter kill) fires the left-most Rally.
+    id: 'rune_blood_frenzy',
+    tribes: ['beast'],
+    name: 'Blood Frenzy',
+    cost: 4,
+    epic: true,
+    text: 'When a **Beast** kills a minion, trigger your left-most **Rally**.',
+    reward: { kind: 'combatFlag', flag: 'runeBloodFrenzy' },
+    sets: ['set2'],
+  },
+  {
+    // Combat: a friendly Demon's attack (as it winds up) or death sends 1 damage to every enemy minion, DEALT BY THAT
+    // DEMON (owner 2026-11-13: "Hellfire only counts as Demon damage"): one Demon-damage reaction per landed hit (Rad
+    // Rachel, Impossible Todd, Ruinous Lord, Rune of Ruins), the Demon's Pummel, its Execute. The Fel Spikes spray rule.
+    id: 'rune_hellfire',
+    tribes: ['demon'],
+    name: 'Hellfire',
+    cost: 3,
+    epic: true,
+    text: 'When a **Demon** attacks or dies, deal **1** damage to all enemies. This counts as **Demon** damage.',
+    reward: { kind: 'combatFlag', flag: 'runeHellfire' },
+    sets: ['set2'],
+  },
+  {
+    // Combat (owner rework 2026-11-13): an enemy minion killed by one of YOUR minions (the minion credited with the
+    // lethal hit: an attack, Cleave, an Echo / Rally / Bleed it deals, a Hellfire volley) sends its Attack as damage to
+    // ONE random enemy minion. 3 times per combat per copy. Its own hit has no minion source, so it cannot chain; a
+    // 0-Attack death spends nothing. Not Demon damage.
+    id: 'rune_wildfire',
+    // Demon tag DROPPED (owner 2026-11-23, Set 3 rune review): any warband's kills feed it, so it is offered in every run.
+    name: 'Wildfire',
+    cost: 4,
+    epic: true,
+    text: "When one of your minions kills an enemy, deal that enemy's **Attack** as damage to a random enemy minion. (**3** times per combat.)",
+    reward: { kind: 'combatFlag', flag: 'runeWildfire' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Owner rework 2026-11-21 (was "Your first Shout each turn also triggers at Start of Combat"): the Shop records the
+    // first Shout CARD played from hand this turn (`eldersVoiceShout`: card id, gild, a snapshot of the body). At End
+    // of Turn that Shout fires twice through `replayBattlecry`, the body on board if it is still there, else a
+    // stand-in whose self-part fizzles. Two ticks per copy, each its own beat; Drakko folds inside the replay, Chronos
+    // repeats the End of Turn. Shop-only (no End of Turn runs in combat).
+    id: 'rune_elders_voice',
+    tribes: ['dragon'],
+    name: "Elder's Voice",
+    cost: 3,
+    epic: true,
+    text: '**End of Turn:** Repeat the first **Shout** played from hand this turn twice.',
+    reward: { kind: 'runeEldersVoice' },
+    sets: ['set2'],
+  },
+  {
+    // The `refresh` meter (the player's Refresh presses) at `per: 3`, paying the Mountain Trade Ruby shower.
+    id: 'rune_vein_finder',
+    tribes: ['kobold'],
+    name: 'Vein Finder',
+    cost: 3,
+    epic: true,
+    text: 'After every **3rd** Refresh, cast a **Ruby** on all your minions.',
+    previewCards: ['ruby'],
+    reward: { kind: 'runeThreshold', meter: 'refresh', per: 3, rubyAll: true },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Combat: Start of Combat, 2 PERMANENT Rubies (`playRubyOn(..., permanent)`, the Red Start shape) on every living
+    // friendly minion, per copy. Twilight repeats it.
+    id: 'rune_gem_rain',
+    tribes: ['kobold'],
+    name: 'Gem Rain',
+    cost: 4,
+    epic: true,
+    text: '**Start of Combat:** cast **2** permanent **Rubies** on all your minions.',
+    previewCards: ['ruby'],
+    reward: { kind: 'combatFlag', flag: 'runeGemRain' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  {
+    // Owner addition 2026-11-13 (Set 2 batch): the Badger shape. One Immune Iggy (the Set 3 Dragon `d3_iggy`; CARD_INDEX
+    // is global, so a Set 2 rune may hand it out) granted ONCE, on pickup, with Ward stamped on THAT copy only
+    // (`grantKeywords` writes the fresh BoardCard, never the shared CardDef). A full hand overflows like every grant rune.
+    id: 'rune_iggy_iggy',
+    tribes: ['dragon'],
+    name: 'Iggy Iggy',
+    cost: 3,
+    epic: true,
+    text: 'Get an **Immune Iggy** with **Ward**.',
+    previewCards: ['d3_iggy'],
+    reward: { kind: 'grant', cards: ['d3_iggy'], grantKeywords: ['DS'] },
+    sets: ['set2'],
+  },
+  {
+    // Owner design 2026-11-14 (an EPIC rune, owner change the same day). Gold for Grub's bite on the `anySpell` meter at `per: 1`: every spell cast (a Shop spell, a
+    // Gift, a Ruby, the same "spells" the Bubble Crown counts) trips it once, and the payout is the shared
+    // `demonConsumeShop` bite (a seeded-random friendly Demon eats a seeded-random Shop minion through `consumeShopMinion`).
+    // No Demon or no Shop minion: nothing is eaten and the rune does not fire. One meter per copy held.
+    id: 'rune_spell_appetite',
+    tribes: ['demon'],
+    name: 'Spell Appetite',
+    cost: 3,
+    epic: true,
+    text: 'When you cast a spell, a random friendly **Demon** consumes a minion in the Shop.',
+    reward: { kind: 'runeThreshold', meter: 'anySpell', per: 1, demonConsumeShop: 1 },
+    sets: ['set2'],
+  },
+  {
+    // Owner design 2026-11-14 (Set 2 Epic Dragon rune). ONE sequence of DIFFERENT spells on the run, shared by the Shop,
+    // End of Turn and combat (core `advanceSequence`; the Shop hook `sequencingOnCast`, combat's `spellResolved`). A repeat
+    // neither counts nor resets; the 3rd different spell hands over a copy of the FIRST (one per copy held, normal hand
+    // cap) and the sequence starts over. Gifts, tokens and Second Draft never join (never copy food).
+    id: 'rune_sequencing',
+    tribes: ['dragon'],
+    name: 'Sequencing',
+    cost: 3,
+    epic: true,
+    text: 'When you cast **3** different spells, get a **copy** of the first one.',
+    reward: { kind: 'combatFlag', flag: 'runeSequencing' },
+    sets: ['set2', 'set3'], // + set3 2026-11-23 (owner Set 3 rune review board: approved carryover)
+  },
+  // ── SET 2 EPIC RUNES, owner design 2026-11-23 (R-SET2-EPIC-1123-01..06). Set 2 only. Append only. ──
+  {
+    // A Mountainbond now, and a RUN-WIDE threshold: every Mountainbond you own (board, hand, found later) pays every 5
+    // Gold spent instead of 8 (`goldSpentEvery`, packages/sim/src/recruit.ts, read by `applyGoldSpent` and by both
+    // live-text chains). A second copy adds a second Mountainbond; the threshold stays 5.
+    id: 'rune_deep_bond',
+    tribes: ['dwarf', 'kobold'],
+    name: 'Deep Bond',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Mountainbond**. Your **Mountainbonds** only need **5 Gold** spent to trigger.',
+    previewCards: ['dw_mountainbond'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_mountainbond'] }, { kind: 'combatFlag', flag: 'runeDeepBond' }] },
+    sets: ['set2'],
+  },
+  {
+    // A GILDED Bellringer Voss stamped `noTripleReward` on THAT copy (the BoardCard, never the CardDef): playing it skips
+    // `grantGildedPlayRewards` (the Triple Reward and everything that rides it: Midas' Pouch, Membrance x Bonds).
+    id: 'rune_golden_bell',
+    name: 'Golden Bell',
+    cost: 3,
+    epic: true,
+    text: 'Get a **Gilded Bellringer Voss**. It does not give a **Triple Reward** when played.',
+    previewCards: ['n2_bellringer', 'discoverspell'], // the Triple Reward its text names
+    reward: { kind: 'grant', grantGolden: ['n2_bellringer'], noTripleReward: true },
+    sets: ['set2'],
+  },
+  {
+    // A Party Crasher now, and a RUN-WIDE widen: every Party Crasher this side owns casts its Avenge Rubies on its
+    // Kobolds AND its Beasts (a Kobold Beast once). Combat (`avengePlayRubies` reads `uninvitedGuestsFor`); rides the
+    // snapshot's `questMods`, so an opponent's Party Crasher widens too.
+    id: 'rune_uninvited_guests',
+    tribes: ['kobold', 'beast'],
+    name: 'Uninvited Guests',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Party Crasher**. **Party Crashers** also cast their **Rubies** on your **Beasts**.',
+    previewCards: ['k_gemstorm'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['k_gemstorm'] }, { kind: 'combatFlag', flag: 'runeUninvitedGuests' }] },
+    sets: ['set2'],
+  },
+  {
+    // Golden Bell's shape on the Dragon side: a Gilded Transcendant with no Triple Reward on play.
+    id: 'rune_gilded_wings',
+    tribes: ['dragon'],
+    name: 'Gilded Wings',
+    cost: 3,
+    epic: true,
+    text: 'Get a **Gilded Transcendant**. It does not give a **Triple Reward** when played.',
+    previewCards: ['d2_transcendence', 'discoverspell'], // the Triple Reward its text names
+    reward: { kind: 'grant', grantGolden: ['d2_transcendence'], noTripleReward: true },
+    sets: ['set2'],
+  },
+  {
+    // Shop: the first 3 TARGETED spells cast from hand each turn (a Shop spell with a target, a Ruby, an aimed Clue /
+    // Tower Shield / Whisper: Yazzus' set) cast twice, one extra cast per copy held. The Hunch x Bonds shape
+    // (`doubleTapCastMult` / `noteDoubleTapCast`, packages/sim/src/recruit.ts). From hand only, like every cast
+    // multiplier (the from-hand gate, owner 2026-09-24), so it has no combat half.
+    id: 'rune_double_tap',
+    name: 'Double Tap',
+    cost: 4,
+    epic: true,
+    text: 'The first **3** targeted spells you cast each turn cast **twice**.',
+    reward: { kind: 'combatFlag', flag: 'runeDoubleTap' },
+    sets: ['set2'],
+  },
+  {
+    // A Spellmaiden token (`n2_spellmaiden`, cards/set2/neutral.ts): selling it multiplies the run's Shop spell power.
+    id: 'rune_spellmaiden',
+    name: 'Spellmaiden',
+    cost: 3,
+    epic: true,
+    text: 'Get a **Spellmaiden**.',
+    previewCards: ['n2_spellmaiden'],
+    reward: { kind: 'grant', cards: ['n2_spellmaiden'] },
+    sets: ['set2'],
+  },
+  // ── FURLBOGGEN + HUNTSMAN, owner design 2026-11-23 (R-WIZENED-1123-03 / -04). Set 2 and Set 3. Append only. ──
+  {
+    // A Furlboggen token (`k_furlboggen`, cards/set2/kobolds.ts).
+    id: 'rune_furlboggen',
+    tribes: ['kobold'], // TRIBE GATE (the standing Ruby ruling, owner 2026-09-18): a Ruby rune is Kobold-related
+    name: 'Furlboggen',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Furlboggen**.',
+    previewCards: ['k_furlboggen'],
+    reward: { kind: 'grant', cards: ['k_furlboggen'] },
+    sets: ['set2', 'set3'],
+  },
+  {
+    // A Huntsman token (`n2_huntsman`, cards/set2/neutral.ts).
+    id: 'rune_huntsman',
+    name: 'Huntsman',
+    cost: 3,
+    epic: true,
+    text: 'Get a **Huntsman**.',
+    previewCards: ['n2_huntsman'],
+    reward: { kind: 'grant', cards: ['n2_huntsman'] },
+    sets: ['set2', 'set3'],
+  },
+  // ── CASCADES, BEASTS (owner design 2026-11-29). Cascades only. Append only. ──
+  {
+    // A Griff now (`b2_griff`, cards/set5/beasts.ts: it summons itself from your hand when a friendly Beast dies in
+    // combat), and a RUN-WIDE widen: every Griff in your hand may be summoned TWICE per combat instead of once
+    // (`handSummonOnDeath` in simulate.ts reads the flag; it rides the snapshot's `questMods`, so an opponent's Griff
+    // gets it too). A second copy adds a second Griff; the cap stays two.
+    id: 'rune_griffs_nest',
+    tribes: ['beast'],
+    name: "Griff's Nest",
+    cost: 3,
+    epic: true,
+    text: 'Get a **Griff**. **Griff** can be summoned **twice** per combat.',
+    previewCards: ['b2_griff'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['b2_griff'] }, { kind: 'combatFlag', flag: 'runeGriffsNest' }] },
+    sets: ['set2', 'set5'], // Cascades, and The Outskirts since 2026-12-10 (owner: "add the griff rune to the outskirts")
+  },
+  // ── OWNER DESIGN 2026-12-10: three new Epic runes. The Outskirts (and Cascades through its rules). Append only. ──
+  {
+    // MAMA DRAKE: every Shop spell cast (R-SHOPSPELL-01, the Runic Hoard's call sites) gives every minion on your board
+    // +4 Health, per copy. Shop only.
+    id: 'rune_mama_drake',
+    name: 'Mama Drake',
+    cost: 3,
+    epic: true,
+    text: 'When you cast a **Shop Spell**, give your minions **+4 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeMamaDrake' },
+    sets: ['set2'],
+  },
+  {
+    // SHARPENED MUGS: Sharpened's rule (Cascades Basic, +2) at +3, for The Outskirts. Both phases, once per Attack gain on
+    // a BOARD Dwarf, per copy; Health-only and latched, so it cannot loop. Withheld from Cascades (`SETS.set5.runes.exclude`),
+    // which has Sharpened.
+    id: 'rune_sharpened_mugs',
+    tribes: ['dwarf'],
+    name: 'Sharpened Mugs',
+    cost: 3,
+    epic: true,
+    text: 'When a **Dwarf** gains Attack, give it **+3 Health**.',
+    reward: { kind: 'combatFlag', flag: 'runeSharpenedMugs' },
+    sets: ['set2'],
+  },
+  {
+    // SYMPHONY: a Conductor now, and every Conductor Shout the run fires resolves twice (both phases).
+    id: 'rune_symphony',
+    name: 'Symphony',
+    cost: 4,
+    epic: true,
+    text: 'Get a **Conductor**. Your **Conductors** trigger twice.',
+    previewCards: ['n2_conductor'],
+    reward: { kind: 'multi', rewards: [{ kind: 'grant', cards: ['n2_conductor'] }, { kind: 'combatFlag', flag: 'runeSymphony' }] },
+    sets: ['set2'],
+  },
 ];
 
 /**
@@ -4439,6 +5506,49 @@ export const EPIC_RUNES: RuneDef[] = [
  * Brokerage went in alongside its subject: Ruby Broker was archived the same day.
  */
 export const ARCHIVED_RUNES: RuneDef[] = [
+  // ── 2026-12-10 owner balance: the AMPLIFIED Equipment state is shelved for now, so every rune that grants it is
+  //    archived (Amplification, Grand Workshop, Empty Hands). The Amplified machinery stays in the engine. ──
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // AMPLIFIED is a new Equipment STATE (owner design 2026-09-16): the charge indicator turns BLUE while an
+    // Equipment holds a stack; the stack is spent by the next activation, which then triggers twice. The End-of-Turn
+    // pass marks every held Equipment the player did not activate (`amplifyUnactivated`). The text is the owner's
+    // one-liner (2026-09-18) — what Amplified MEANS (triggers twice, no extra Gold, max 1) is the glossary pill's job.
+    id: 'rune_amplification',
+    name: 'Amplification',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    text: '**Equipment** you do not use becomes **Amplified**.',
+    reward: { kind: 'runeAmplification' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // Amplify = the Amplified state Rune of Amplification introduces (one stack per Equipment; triggers twice).
+    id: 'rune_grand_workshop',
+    name: 'Grand Workshop',
+    cost: 5, // owner 2026-10-23 -1 (was 6)
+    epic: true,
+    text: '**Amplify** your Equipment. **Start of Turn:** repeat this.',
+    reward: { kind: 'runeGrandWorkshop' },
+    sets: [], // archived; was: sets: ['set3']
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now ... archive any cards/minions/runes that amplify
+    // equipment"). Moved verbatim apart from `sets: []`. Its id still resolves for a saved run that owns it.
+    // The Discover is filtered to Equip minions; the PICK's card id joins `equipmentFreeCards`, so that card's
+    // Equipment costs 0 for the run — sold and re-bought included (owner note 2026-09-16: by CARD) — and is
+    // PERMANENTLY Amplified (owner 2026-09-18): every activation triggers twice, no stack ever spent
+    // (`equipmentAmplifiedCards`, read beside the per-id stack).
+    id: 'rune_empty_hands',
+    name: 'Empty Hands',
+    cost: 3, // owner 2026-10-23 -1 (was 4)
+    epic: true,
+    text: '**Discover** an Equip minion. Its Equipment costs **0** and is **Amplified** permanently.',
+    reward: { kind: 'runeEmptyHands' },
+    sets: [], // archived; was: sets: ['set3']
+  },
   // ── 2026-10-13 owner Set 3 batch: Rune of the Red Storm and Rune of Storming Veins archived (both Set-3-only; their
   //    Veinstorm left set 3). Rune of the Living Geode is shared with live Set 2, so it only left Set 3 (`sets`). ──
   {
@@ -5026,6 +6136,12 @@ export const RUNE_DUP_SWEETENER: ReadonlySet<string> = new Set([
   'rune_unity',
   // …and Lasting Words (Set 3 Dragon Epic B, 2026-10-21): a Whisper cast is either permanent or not.
   'rune_lasting_words',
+  // …and Loyal Customer (Set 2 batch, 2026-11-12): a buy is either free or not; a second copy has no second free buy.
+  'rune_loyal_customer',
+  // …and Bulwark Line (Set 2 Epic neutral, 2026-11-12): a Taunt minion either has Ward or not.
+  'rune_bulwark_line',
+  // …and the Bonfire (Set 3 new-concept Spirit Epic, 2026-11-23): the Reveler payout either reaches the hand or not.
+  'rune_bonfire',
 ]);
 
 /** Duplicates that do NOTHING — owner ruled unique ("rune of the ornate clock should do nothing if

@@ -12,6 +12,59 @@ import type { CardDef } from '@game/core';
  * one, move it back. Set counts in tests change by exactly the cards moved.
  */
 export const ARCHIVED_CARDS: CardDef[] = [
+  // -- 2026-12-10 owner balance: the Amplified Equipment state is shelved, so the two minions that Amplify are archived. --
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now"). Moved verbatim from set3/neutral.ts.
+    // Owner handoff 2026-09-18. Equip minion: the Calibration Wrench (1 Gold) arms the run so the NEXT Equipment
+    // activation — any Equipment but the Wrench itself — resolves Amplified (triggers twice), riding the same
+    // `amplified` machinery Rune of Amplification / the Grand Workshop feed (`packages/sim/src/equipment.ts`,
+    // `calibrationPending`). Gilded: the next TWO activations.
+    id: 'n3_calibration',
+    name: 'Calibration Master',
+    tribe: 'neutral',
+    tier: 4, // T5 9/6 until 2026-10-13 (owner Set 3 batch)
+    attack: 6,
+    health: 4,
+    keywords: [],
+    effects: [{ on: 'equip', do: 'grantEquipment', params: { equipmentId: 'calibration_wrench' } }],
+    text: '**Equip Calibration Wrench (1):** your next **Equipment** activation is **Amplified**.',
+    goldenText: '**Equip Calibration Wrench (1):** your next **2 Equipment** activations are **Amplified**.',
+  },
+  {
+    // ARCHIVED 2026-12-10 (owner: "drop the amplified effect for now"). Moved verbatim from set3/neutral.ts.
+    // Owner Set 3 batch 2026-10-13. A PASSIVE marker (never dispatched): while this is on your board, EVERY Equipment
+    // activation resolves Amplified (triggers twice), read at activation by `equipmentAmplifiedByAura`. Nothing is
+    // spent: a banked Amplified stack or a pending Calibration stays for later. Only while on the board (owner).
+    // Amplified is ×2 at most, so a gilded copy cannot do more: the gilded card is the same rule on a doubled body.
+    id: 'n3_agnus',
+    name: 'Amplification Agnus',
+    tribe: 'neutral',
+    tier: 7,
+    attack: 10,
+    health: 10,
+    keywords: [],
+    effects: [{ on: 'passive', do: 'equipmentAmplifyAll' }],
+    text: 'All **Equipment** is **Amplified**.',
+    goldenText: 'All **Equipment** is **Amplified**.',
+  },
+  // -- 2026-12-01 owner planner balance plan: Summoning Bulwark archived from Spells (Pre-emptive Assault returned to The Outskirts 2026-12-02). --
+  {
+    // Owner add 2026-08-19. A pre-combat setup spell: it buys nothing NOW, it arms the next fight. Banked on
+    // the run rather than on a body, because the minions it pays out to have not been summoned yet.
+    // ARCHIVED 2026-12-01 (owner planner balance plan: "ARCHIVE from Spells"). Moved verbatim from set1/spells.ts; it
+    // left every set that sold it (Scrapyard, The Outskirts, Cascades). Its id still resolves for old saves and replays.
+    id: 'summoningbulwark',
+    name: 'Summoning Bulwark',
+    tribe: 'neutral',
+    tier: 3,
+    attack: 0,
+    health: 1,
+    keywords: [],
+    spell: true,
+    cost: 3,
+    effects: [{ on: 'cast', do: 'spellTauntNextSummons', params: { count: 2 } }],
+    text: 'The first **2 minions** you summon in combat gain **Taunt**.',
+  },
   // -- 2026-10-27 owner ask: Falx archived (Set 3 only, so it leaves every set). --
   {
     // ARCHIVED 2026-10-27 (owner Set 3 list: "archive falx"). Moved verbatim from set3/dragons.ts; belongs to no set
@@ -1365,21 +1418,6 @@ export const ARCHIVED_CARDS: CardDef[] = [
   // ── 2026-08-18 owner archive batch (Set 2 Kobold / Dwarf / Demon cull) ───────────────────────────────────
   {
     // ARCHIVED 2026-08-18. Moved verbatim from set2/kobolds.ts.
-    // Owner rework 2026-08-11: from a Ruby-bounce passive to a ruby-gain reactor. `rubyGainedCast` (no tribe
-    // filter) casts a Ruby on ONE random friendly minion each time you get a Ruby; golden casts 2.
-    id: 'k_candleconduit',
-    name: 'Candle Conduit',
-    tribe: 'kobold',
-    tier: 6,
-    attack: 7,
-    health: 7,
-    keywords: [],
-    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast' }],
-    text: 'When you get a **Ruby**, cast a **Ruby** on a random friendly minion.',
-    goldenText: 'When you get a **Ruby**, cast a **Ruby** on **2** random friendly minions.',
-  },
-  {
-    // ARCHIVED 2026-08-18. Moved verbatim from set2/kobolds.ts.
     // "When a Ruby is played on THIS minion" trigger — the buff bounces on to random friends. Owner rework
     // 2026-07-27: Ward, and random targets instead of the two neighbours (so position no longer gates it).
     id: 'k_resonance',
@@ -1525,8 +1563,8 @@ export const ARCHIVED_CARDS: CardDef[] = [
     health: 8,
     keywords: [],
     effects: [{ on: 'goldSpent', do: 'goldSpentBuffRightmostSlot', params: { every: 10, attack: 8, health: 8 } }],
-    text: 'When you spend **10 Gold**, give the **right-most Shop minion +8/+8** permanently.',
-    goldenText: 'When you spend **10 Gold**, give the **right-most Shop minion +16/+16** permanently.',
+    text: 'Every **10 Gold** spent, give the **right-most Shop minion +8/+8** permanently.',
+    goldenText: 'Every **10 Gold** spent, give the **right-most Shop minion +16/+16** permanently.',
   },
   {
     // ARCHIVED 2026-08-18. Moved verbatim from set2/demons.ts (SET2_DEMONS). Name: Endless Overseer.

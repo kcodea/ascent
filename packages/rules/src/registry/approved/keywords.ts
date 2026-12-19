@@ -182,7 +182,7 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallyGrantKeywordRandomTribe; packages/core/src/effects/factories.ts rallyGrantKeywordRandomTribe / avengeGrantKeywordRandomTribe; packages/sim/src/recruit.ts rallyGrantKeywordRandomTribe' },
     ],
     contentIds: ['b2_raven', 'b2_tort'],
-    currentBehaviour: 'Conforms (built with the cards, 2026-09-24).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-02: Tort now has Ward and its Avenge is 5. Conforms (built with the cards, 2026-09-24).',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/beastDragonBatch0924.test.ts'],
@@ -191,27 +191,30 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-ECHOKW-01',
-    title: 'Wolvie: "Echo: Give a Beast +2/+4 and Rise" lands both on ONE random other Beast; gilded gives 1 Beast +4/+8',
+    title: 'Wolvie: "Echo: give a different friendly Beast Rise" picks ONE random other Beast that is not a Wolvie; gilded picks 2',
     statement:
-      'Wolvie\'s Echo gives a RANDOM other friendly Beast +2/+4 and Rise, in combat and wherever an Echo fires (the Shop, '
-      + 'End of Turn, borrowed plays, proc\'d Echoes). A Beast that lacks Rise is preferred so the keyword is not wasted; the '
-      + 'stats still land when every Beast already has it. No other Beast means nothing happens. Gilded: ONE Beast takes '
-      + '+4/+8 and Rise (owner ruling 2026-09-24; it used to pick 2). A combat Rise is live that fight; a Shop Rise is '
-      + 'the permanent keyword.',
+      'Wolvie\'s Echo gives a RANDOM other friendly Beast Rise, in combat and wherever an Echo fires (the Shop, End of Turn, '
+      + 'borrowed plays, proc\'d Echoes). Another Wolvie (plain or Gilded) is NEVER a target, so Wolvies cannot chain Rise into '
+      + 'each other (owner 2026-12-06). A Beast that lacks Rise is preferred so the keyword is not wasted. No eligible Beast '
+      + 'means nothing happens. No stats since 2026-10-07. Gilded: 2 different eligible Beasts (the house keyword-grant gild). '
+      + 'A combat Rise is live that fight; a Shop Rise is the permanent keyword. The text says "a different friendly Beast" '
+      + '(the wording of "random different Beasts"; owner 2026-12-06), not "non-Wolvie".',
     domain: 'keywords',
     status: 'approved',
     evidence: [
       { kind: 'owner-handoff', ref: 'Owner Beast/Dragon batch 2026-09-24 (Wolvie correction)', quote: 'Wolvie becomes: "Taunt. Echo: Give a Beast +2/+4 and Rise."' },
-      { kind: 'owner-handoff', ref: 'Owner rulings 2026-09-24 (Gilded Wolvie)', quote: 'give 1 beast +4/+8' },
-      { kind: 'code', ref: 'packages/core/src/effects/arena.ts deathrattleBuffRandomTribe (keyword rider); packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts deathrattleBuffRandomTribe wrappers' },
+      { kind: 'owner-handoff', ref: 'Owner 2026-10-07 (Wolvie rework)', quote: 'Taunt. Echo: Give a friendly Beast Rise.' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06', quote: 'Change wolvie to be different beast so it cannot give another wolvie rise' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (the wording)', quote: 'wolvie needs a "different" text so wolvie cant give wolvies beasts' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts deathrattleBuffRandomTribe (keyword rider, excludeSameCard); packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts deathrattleBuffRandomTribe wrappers' },
     ],
-    cardText: '**Taunt. Echo:** give a **Beast** **+2/+4** and **Rise**.',
+    cardText: '**Taunt. Echo:** give a different friendly **Beast** **Rise**.',
     contentIds: ['b2_wolvie'],
-    currentBehaviour: 'Conforms (built with the rework, 2026-09-24). Replaced the next-summon +2/+4 version. Gilded narrowed from 2 Beasts to 1 via `goldenTargets: 1` (owner rulings 2026-09-24).',
+    currentBehaviour: 'Conforms. 2026-12-06: `excludeSameCard` keeps other Wolvies out of the target pool. Stats dropped 2026-10-07; gilded follows the house 2-body gild.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/beastDragonBatch0924.test.ts', 'packages/sim/src/beastBatchAug12.test.ts', 'packages/sim/src/borrowedEcho.test.ts', 'packages/ui/src/choreo/echoTendrils.test.ts'],
-      lastVerifiedAt: '2026-09-24',
+      refs: ['packages/sim/src/wolvieNoChain.test.ts', 'packages/sim/src/beastDragonBatch0924.test.ts', 'packages/sim/src/beastBatchAug12.test.ts', 'packages/sim/src/borrowedEcho.test.ts', 'packages/ui/src/choreo/echoTendrils.test.ts'],
+      lastVerifiedAt: '2026-12-06',
     },
   },
   {
@@ -328,9 +331,11 @@ export const KEYWORDS_RULES: GameRule[] = [
   },
   {
     id: 'R-PUMMEL-03',
-    title: 'Tauntbreaker: Rally strips Taunt and Rise from its target; Pummel (25) gets a random Shop Spell, once per combat',
+    title: 'Tauntbreaker: Rally strips Taunt and Rise from its target (its Pummel was removed 2026-12-10)',
     statement:
-      'Tauntbreaker reads "Rally: Remove Taunt and Rise from the target. Pummel (25): Get a random Shop Spell. (Once per '
+      'SINCE 2026-12-10 (owner, R-BALANCE-1210-01) Tauntbreaker is an 8/2 with Flurry, Ward and "Rally: Remove Taunt and Rise '
+      + 'from the target." and has NO Pummel; the Pummel sentences below describe the card from 2026-10-03 to that date. '
+      + 'Tauntbreaker read "Rally: Remove Taunt and Rise from the target. Pummel (25): Get a random Shop Spell. (Once per '
       + 'combat)". Each attack removes Taunt AND Rise from the minion it strikes (with no target, as in a Shop Rally replay, '
       + 'nothing happens and no friendly is disarmed). Its Pummel is the shared lifetime damage meter (R-PUMMEL-01) and pays a '
       + 'random Shop Spell (the run\'s set pool, at or below the shop tier, never a reward-only token) the moment the meter '
@@ -425,8 +430,8 @@ export const KEYWORDS_RULES: GameRule[] = [
       'Every once-per-combat or N-per-combat limit that belongs to one minion is spent per BODY. When that minion dies and '
       + 'comes back through Rise or Rebirth, the returned body starts all of those limits fresh, then spends them until '
       + 'the next removal and return; each removal and return resets them again. Covered: every Pummel cap (Tauntbreaker, '
-      + 'Impossible Todd, Kobe, Han Gover, Goldvein, Maestro Lux), Evolving Abomination\'s Rally double, Brood Matron\'s Imp '
-      + 'cap, Whaloo\'s Runebind casts, Immune Iggy and Bounty Bot\'s immune swings (the immune shield shows again on the '
+      + 'Impossible Todd, Kobe, Han Gover, Goldvein, Maestro Lux), Evolving Abomination\'s Rally double, '
+      + 'Whaloo\'s Runebind casts, Immune Iggy and Bounty Bot\'s immune swings (the immune shield shows again on the '
       + 'fresh swings), Gryphon\'s free refreshes, Yeti\'s reflection and Foamguard (R-DWARF-1021-02). The Pummel damage '
       + 'tally itself is not a limit and keeps counting (R-PUMMEL-01). Unchanged: side-wide budgets (Deathtouched Apple, '
       + 'Dragonscale, Author\'s Hand, the hero Pummel latch), per-TURN limits (Candleback Bulwark, Tamby, Reflector) '
@@ -439,9 +444,209 @@ export const KEYWORDS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner ruling 2026-10-21 on Foamguard (R-DWARF-1021-02)', quote: "no it should rise and gain ward, then reset when it's removed again" },
       { kind: 'code', ref: 'packages/core/src/combat/minion.ts resetPerCombatLimits / freshAttackImmune; packages/core/src/combat/simulate.ts killOrReborn (Rebirth and Rise branches); packages/ui/src/useCombatReplay.ts computeFrame (reborn branch)' },
     ],
-    contentIds: ['tauntbreaker', 'dm_todd', 'k_kobe', 'dw3_hangover', 'k3_goldvein', 'ce3_starcharter', 'n2_abomination', 'brood', 'd3_whaloo', 'd3_iggy', 'bountybot', 'gryphon', 'n3_yeti', 'dw3_foamguard'],
+    contentIds: ['tauntbreaker', 'dm_todd', 'k_kobe', 'dw3_hangover', 'k3_goldvein', 'ce3_starcharter', 'n2_abomination', 'd3_whaloo', 'd3_iggy', 'bountybot', 'gryphon', 'n3_yeti', 'dw3_foamguard'],
     currentBehaviour:
-      'Conforms (2026-10-21). Before, only Foamguard re-armed; every other per-body cap stayed spent after a Rise or Rebirth.',
+      'Conforms (2026-10-21). Before, only Foamguard re-armed; every other per-body cap stayed spent after a Rise or Rebirth. '
+      + 'Brood Matron left the list on 2026-11-20: her rework to an Avenge (2) card removed the Imp cap.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/riseResetLimits.test.ts', 'packages/ui/src/riseResetLiveText.test.ts'], lastVerifiedAt: '2026-10-21' },
+  },
+  {
+    id: 'R-AVENGE-PER-COMBAT-01',
+    title: 'An Avenge (N) counts one phase only: its progress never carries into a fight or from one fight to the next',
+    statement:
+      'Avenge (N) fires each time N friendly minions have died in the CURRENT fight. Every fight starts the count at 0 and '
+      + 'whatever partial progress is left when the fight ends is discarded. This holds for every Avenge in the game: a '
+      + 'minion (its counter lives on the combat body, new every fight), a rune or a hero power such as Hoard (the fight '
+      + 'death count of the side), and every hero Avenge an Ancient of Death pairing adds. Those pairings also count '
+      + 'Shop deaths (R-ANCFIX-10 and the per-pairing rules): a Shop death ticks the count and the Nth Shop death of '
+      + 'that Shop phase fires right then, but the Shop count is discarded as the fight starts and the fight count is '
+      + 'discarded as it settles, so no progress ever crosses a phase boundary. One shared mechanism: `simulate` tests '
+      + 'every hero Avenge with `avengeDue` (the fight death count alone; a carried `tick` on a stored snapshot is '
+      + 'ignored, for both sides) and the run zeroes every Avenge count with `ancientAvengeReset` at the two boundaries. '
+      + 'A counter worded "When N friendly minions die" is NOT an Avenge and keeps carrying over (Rune of Body Counting, '
+      + 'Braum with the Ancient of Death). Real time: the countdown and everything the Avenge moves print the value the '
+      + 'engine has resolved by the beat on screen, so Gambler with the Ancient of Death shows the Dice lock dropping '
+      + 'the moment the Avenge fires (the power text, the pill on the power and the locked line all read '
+      + '`ancientDiceLockTurns`), and settle lands on that same number. Supersedes the "one running count across the '
+      + 'Shop and combat" clause of: R-ANCXEROX-01, R-ANCPASS3-13, R-ANCTRADES-01, R-ANCGORR-01, R-ANCNADJA-01, R-ANCRAYSE-01, R-ANCCASSEN-01, R-ANCPASS2-08, R-ANCKESHI-01, R-ANCRASCAL-01, R-ANCGAMBLER-01, R-ANCPETE-01, R-ANCFLINT-01, R-ANCJUGGLER-01, R-ANCMERRIN-01, R-ANCVALE-01, R-ANCCINDY-01, R-ANCPASS1-03, R-ANCPASS1-17, R-ANCFIX-10.',
+    domain: 'keywords',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report 2026-11-18 (Hunch x Death and the Dice (Death) power text)', quote: "bug - avenge (x): do not carry over combat to combat. if it were 'when x minions die' that carries over, but avenge means it needs to happen in combat. we also need to make sure that we show real time values for this kind of metric as well, so the locked number should drop in combat from the avenge triggers etc." },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts avengeDue; packages/sim/src/ancients.ts AVENGE_COUNT_FIELDS / ancientAvengeReset / ancientDiceLockTurns / ancientAfterCombat; packages/sim/src/reducer.ts preparePlayerCombatSide; packages/ui/src/StatusBar.tsx diceLock' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-11-18. Before, every Ancient of Death hero Avenge ran ONE count across the Shop and every fight '
+      + '(3 deaths in one fight and 1 in the next fired an Avenge (4)), and the Dice lock pill did not move during a fight. '
+      + 'OPEN for the owner: whether Shop deaths should count at all (the keyword wiki said they do not; the 2026-11-16 '
+      + 'ruling says the Ancient Avenges count them, kept here within one Shop phase). Gildmaster and Cindy with the '
+      + 'Ancient of Death are no longer Avenges (R-ANCIENT-CARRYOVER-01, 2026-11-19: "When N friendly minions die", '
+      + 'carried like Braum); Cassen is Avenge (5) (R-ANCIENT-CARRYOVER-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/avengePerCombat.test.ts', 'packages/sim/src/avengePerCombat.test.ts'], lastVerifiedAt: '2026-11-18' },
+  },
+  {
+    id: 'R-HECKLER-SHOWN-01',
+    title: 'A "give Taunt" effect shows even when the target already Taunts',
+    statement:
+      "When Arena Heckler's Start of Combat gives the minion opposite it Taunt and that minion already has Taunt, the "
+      + "effect still shows exactly as it does on a minion without Taunt: the Heckler's own trigger effect and the Taunt "
+      + "arriving on the target both play, and the Heckler still attacks it immediately. Nothing about the target changes "
+      + "and it never holds a second Taunt. The same holds for the adjacent minion a Gilded Heckler also reaches.",
+    domain: 'keywords',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-19', quote: "for arena heckler, if the unit he is meant to target already has taunt, the medallion effect nor the taunt apply effect occurs. can we have this effect happen regardless of whether the unit has taunt or not?" },
+      { kind: 'code', ref: 'fx/trigger-pulse-replacements: packages/core/src/effects/arena.ts (scGrantEnemyTaunt, the showKeywordGrant verb); packages/core/src/effects/factories.ts (the combat adapter logs the keyword event); packages/sim/src/recruit.ts (the shop adapter no-ops)' },
+    ],
+    currentBehaviour: "LIVE from 2026-11-19. The engine logs the same keyword event a real grant logs, with the Heckler as "
+      + "its source and its Start of Combat stamp, and leaves the target's keywords alone; before this it logged nothing, "
+      + "so the fight had no event for either effect to play on. Arena Heckler only: every other effect that gives a "
+      + "keyword a target may already have still shows nothing in that case. The test pins the engine's event, not the "
+      + "two effects on screen.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/reworks0918.test.ts', 'packages/ui/src/fx/tauntBeam.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  // ── QUEST, the minion keyword (owner design 2026-11-25; rulings confirmed in the session of 2026-11-29 and 2026-11-30) ──
+  {
+    id: "R-MINIONQUEST-01",
+    title: "Quest (minion keyword): one goal counted on the copy on your board, one Reward paid once",
+    statement: "A Quest minion tracks one behaviour toward a printed count and pays its Reward one time. Progress belongs to the copy: it starts at 0 when the minion enters your board, counts only while that minion is on your board (never in hand, never in the Shop), and persists across turns and fights. The minion never counts its own arrival: its own play, its own Shout and the buffs it received on the way in do not count. Another copy of the card starts its own Quest at 0. Once it has paid, more of the same behaviour pays nothing. Both sides work the same way: an enemy Quest minion counts, completes and evolves in a fight exactly like yours. This is not the run-level quest system.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Owner ruling 2026-11-25 (Quest keyword design): a Quest minion that dies stops tracking for that fight, what it counted stays, and a Risen copy does not track. Recorded in docs/GAME-RULES.md, \"Quest (minion keyword)\"" },
+      { kind: "code", ref: "packages/core/src/types.ts CardDef.quest; packages/sim/src/minionQuest.ts (syncMinionQuests, tickMinionQuests, settleMinionQuests); packages/core/src/combat/simulate.ts tickMinionQuests" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The cards are its sixteen Quest minions. Not built: the goals that only happen in the Shop (play, Consume, Sell, Gold spent) have no combat half (Rubies got one 2026-12-03, R-MINIONQUEST-RUBIES-01), a recorded or bot seat has no logic for a Shop-side reward, and a Duos reserve board that tags in mid-fight does not track.",
+    example: "Hibernator (\"Quest: play 6 Beasts. Reward: get Griff.\") is played with two Beasts already on the board: its tally reads 0/6. Four Beasts played later it reads 4/6. A second Hibernator played now reads 0/6.",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/core/src/combat/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-MINIONQUEST-02",
+    title: "A Quest minion that dies stops tracking for that fight; what it counted is kept; a Risen body or a copy does not track",
+    statement: "A Quest minion that dies in a fight stops counting for the rest of that fight. What it counted before dying is kept and written back to the board card, whether the fight was won or lost. A Risen or Rebirth body does not track, and neither does a copy or a summoned body: only the body that came from the board card counts.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Owner ruling 2026-11-25 (Quest keyword design): a Quest minion that dies stops tracking for that fight, what it counted stays, and a Risen copy does not track. Recorded in docs/GAME-RULES.md, \"Quest (minion keyword)\"" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts tickMinionQuests (only a body seeded with a counter tracks); packages/sim/src/minionQuest.ts carryBackMinionQuests" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",
+    example: "Sparky (\"Quest: this deals 60 damage.\") is at 41, deals 9 and dies. It comes home at 50. If it Rises in that fight, the hits of the Risen body add nothing.",
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/minionQuest.test.ts", "packages/sim/src/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-MINIONQUEST-03",
+    title: "A Quest Reward lands at once in the Shop; out of the Shop only an evolve does, and the rest waits for the next Shop",
+    statement: "An evolve happens the moment the Quest completes: in the Shop, at End of Turn or mid-fight. Every other Reward (a Discover, max Gold, a card, a Shop buff, a Triple Reward) is given at once when the Quest completes with the Shop open. When it completes at End of Turn or in a fight it waits, and is paid at the start of the next Shop, once. A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights. Gold that a completed Quest pays through Bounty Board follows the same timing.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts settleMinionQuests (shopOpen), bountyBoardOnQuest; packages/sim/src/reducer.ts (the Start of Turn settle)" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",
+    example: "Pack Mother fills \"summon 15 Beasts in combat\" during a fight: nothing opens in the fight, and the Tier 6 Beast Discover opens at the start of the next Shop. Silverback fills \"trigger 10 Rallies\" in the same fight: it becomes Kong right there.",
+    contentIds: ["rune_bounty_board"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/minionQuest.test.ts", "packages/core/src/combat/minionQuest.test.ts", "packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-MINIONQUEST-04",
+    title: "Evolve keeps the body: stats, buffs, Gilded and keywords stay, and it happens mid-fight",
+    statement: "A Quest evolve changes the card and keeps the body. Current stats, buffs, Gilded and keywords stay; the new form's printed keywords and text are added. It happens where the Quest completes, mid-fight included, on the fighting body, and the board card follows. A Reward that changes what the minion does is always an evolve and is worded \"**Reward:** **Evolve** into **X**.\" (R-EVOLVE-TEXT-01), never \"becomes\"; it plays the evolve animation like any other. The evolved card carries no Quest.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "Come up with a name for flashovers base form. Flashover will be evolved. Make stopwatch an evolved form" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30 (on Flashover)", quote: "a minion like should \"becomes xyz\" should always be considered evolve, instead." },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts evolveBoardCard (the same swap as an ascend); packages/core/src/combat/simulate.ts (the ascension queue)" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it.",
+    example: "A 14/20 Silverback with Ward triggers its tenth Rally mid-fight: it is now a 14/20 Kong with Ward, Flurry and Cleave, and it is a 14/20 Kong on the board after the fight.",
+    contentIds: ["b2_silverback", "b2_kong", "dm_sparky", "dm_pitlord", "d2_towncrier", "d2_herald", "d2_flashover", "d2_flashover_lit", "dw_youngthane", "dw_warthane", "dw_vaultguard", "dw_vaultlord", "n2_stopwatch", "n2_stopwatch_done"],
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/minionQuest.test.ts", "packages/sim/src/minionQuest.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-MINIONQUEST-05",
+    title: "A \"minions of its type\" Quest rolls its type when the card shows up",
+    statement: "A Quest that counts \"minions of its type\" (Triple Seeker) rolls its type when the copy shows up: on its Shop offer, where the type is printed before you buy, or the moment it reaches your hand another way. The type comes from the types in the game, on the seeded run cursor. Each copy rolls its own. The roll survives the buy, the hand, the board and a save, is never rolled again, and does not change the minion's own type. Only minions of that type played from hand count.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "Has a random type every time it shows up" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "remove the \"has a different type every time it shows up\" text so it just says the quest" },
+      { kind: "card-text", ref: "n2_tripleseeker", quote: "**Quest:** play **6** minions of its type. **Reward:** get a **Triple Reward**. (This card can't be Gilded.)" },
+      { kind: "code", ref: "packages/sim/src/minionQuest.ts syncMinionQuestTypes" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder reading the owner has not confirmed: a copy that reaches the hand without a Shop offer rolls there.",
+    contentIds: ["n2_tripleseeker"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts", "packages/sim/src/minionQuest.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-MINIONQUEST-SURVIVE-01",
+    title: "\"Survive a turn\" counts only when the minion did not die in that turn's combat",
+    statement: "A \"survive a turn\" Quest (Time Capsule) counts one at Start of Turn for a minion on your board that did not die in the combat before. If it died, nothing is counted and nothing is paid: it keeps its count and tries again next turn. A minion that died and came back through Rise or Rebirth did die.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15", quote: "time capsule bug -> it needs to NOT die the combat before. it is currently just triggering next turn no matter what" },
+      { kind: "card-text", ref: "n2_timecapsule", quote: "**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts minionQuests (died); packages/sim/src/minionQuest.ts carryBackMinionQuests, tickMinionQuestTurns" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before, it counted every Start of Turn on the board, so it always paid the next turn. Builder reading the owner has not confirmed: a Rise or Rebirth counts as dying.",
+    contentIds: ["n2_timecapsule"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesNeutrals.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-MINIONQUEST-RUBIES-01",
+    title: "A \"get N Rubies\" Quest counts a Ruby won in a fight on that Ruby's beat, once",
+    statement: "A Ruby that reaches your hand during a fight (a Rally, an Avenge, a re-fired Shout, a random Ruby, a Gem Sage's copy) counts toward a \"get N Rubies\" Quest the moment it flies to your hand, one count per Ruby, and the tally moves on that beat. The Ruby is still added to your hand when the fight settles, and that does not count it again. Like every combat count, a Quest minion that died earlier in the fight does not count it (R-MINIONQUEST-02).",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "I'm pretty sure some of our cascades evolve minions also aren't tracking data in real time and we definitely need them to. That is our standard is real time updating." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the onGetRuby listener beside tickMinionQuests); packages/sim/src/minionQuest.ts withMinionQuestKindHeld; packages/sim/src/reducer.ts (the three combat Ruby mints at settle)" },
+    ],
+    currentBehaviour: "Conforms, FIXED 2026-12-03: the goal had no combat half, so the tally stood still for the whole fight and caught up at settle, and a Ruby won after the Quest minion died still counted. Builder reading the owner has not confirmed: a Ruby the full hand drops at settle still counted when it flew to the hand. Cascades only (Set 5, not live).",
+    example: "Rookie is at 2 of 10. Tunneller Rik Rallies twice in the fight: the tally reads 3 on the first Ruby and 4 on the second, and it is 4 after the fight.",
+    contentIds: ["k_rookieminer"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesRubyQuestCombat.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  {
+    id: "R-EVOLVE-TEXT-01",
+    title: "An evolve Reward prints only \"Evolve into X\"; Evolve is a keyword pill and the evolved card is the hover reference",
+    statement: "Every Quest minion whose Reward is an evolve prints exactly \"**Quest:** <goal>. **Reward:** **Evolve** into **<Name>**.\" (any keyword it already has, such as Taunt, stays in front). The Reward never restates what the evolved form does, on the plain or the Gilded card: the evolved card shows as the hover reference beside the Quest minion and carries that text. The live Quest counter and countdown still print as before. Evolve is a keyword: its pill and its Compendium glossary row read \"The minion permanently changes into the referenced evolution.\"",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-03", quote: "all evolve minions should just say Reward: Evolve into X. and then the reference is the evolution. Evolve should be a keyword that says 'The minion permanently changes into the referenced evolution.'" },
+      { kind: "card-text", ref: "b2_silverback", quote: "**Quest:** trigger **10 Rallies**. **Reward:** **Evolve** into **Kong**." },
+      { kind: "code", ref: "packages/content/src/cards/set5/*.ts (the seven evolve Quest texts); packages/ui/src/keywordGlossary.ts (the evolve entry); packages/ui/src/rulesWiki/kwBuild.ts (the evolve answer)" },
+    ],
+    currentBehaviour: "Conforms as of 2026-12-03. Every evolve Quest minion is Cascades (Set 5, not live): Silverback, Sparky, Earphones, Suulo, Young Thane, Vault Guard and Pocket Watch.",
+    example: "Suulo reads \"Quest: cast 12 Shop spells in combat. Reward: Evolve into Flashover.\" Hovering it shows the Flashover card beside it and an Evolve pill.",
+    contentIds: ["b2_silverback", "dm_sparky", "d2_towncrier", "d2_flashover", "dw_youngthane", "dw_vaultguard", "n2_stopwatch"],
+    enforcement: { kind: "scenario", refs: ["packages/ui/src/detectCardKeywords.test.ts"], lastVerifiedAt: "2026-12-03" },
+  },
+  {
+    id: "R-RICOCHET-01",
+    title: "Ricochet: when this attacks, half its damage (rounded up) also hits 2 random other enemy minions, in the swing's clash",
+    statement: "Ricochet (badge RC) triggers when its minion attacks, once per swing. Half the damage the swing deals its target (Attack, doubled by a Critical Strike), rounded up, is also dealt to 2 distinct random enemy minions still standing, never the swing's target and never the hero, picked on the fight's seeded stream. With one other enemy it hits that one; with none, nothing. Each hit is ordinary damage dealt by the attacker: a Ward absorbs it, the struck minions do not hit back, and a kill is the attacker's. It is part of the swing's simultaneous clash, like Cleave: its hits land after the main hit and the retaliation, and its deaths resolve with the clash's, where Cleave's sit (splash victims, then the target, then the attacker). Combat only, both sides alike. Pit Lord has it instead of Cleave; it is in no keyword grant pool.",
+    domain: "keywords",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "i want a new type of keyword - collateral damage -> half of this minion's damage is also dealt to 2 random enemy minions. give pitlord collateral damage instead of cleave, adn make an animation for this effect as it'll be re-used." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "call the keyword Quake instead of collateral damage" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "let's try ricochet" },
+      { kind: "card-text", ref: "dm_pitlord", quote: "**Ricochet.**" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "remove the deals 4 dmg to all enemies thing from pit lord, so he's just Ricochet." },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts (the Ricochet block in the clash, `tagRicochetHit`); packages/core/src/types.ts (RICOCHET_TARGETS, ricochetSplashAmount); packages/ui/src/ricochetFx/; packages/ui/src/choreo/channels/ricochetHits.ts" },
+    ],
+    currentBehaviour: "Conforms. Built 2026-11-30 for Cascades (Set 5, not live). Builder readings the owner has not confirmed: the glossary wording; it triggers on attacking only; the amount is half the swing's damage (Crit included) rounded up, read before the target's Ward; it never hits the target or the hero; the targets are minions still standing when the splash lands (a neighbour Cleave already felled is not picked; one Cleave hit and left standing can be, and takes both); Execute rides it as it rides Cleave's splash; its deaths resolve with the clash's, splash victims first; Engraved keeps it like Cleave; it is in no grant pool, Discover, rune or hero power.",
+    example: "A 7 Attack Pit Lord attacks a Taunt with four other enemies on the board: the Taunt takes 7, and two of the other four, picked at random, take 4 each. Neither hits back.",
+    contentIds: ["dm_pitlord", "dm_sparky"],
+    enforcement: { kind: "scenario", refs: ["packages/core/src/combat/ricochet.test.ts", "packages/ui/src/choreo/ricochetBeat.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-30" },
   },
 ];

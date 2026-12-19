@@ -5,7 +5,7 @@
  * The room (`roomCore.ts`) owns members, seats, the gate and presence; this engine owns one group match: hero select,
  * the shop clock, End Turn as a ready signal, the round-robin round (pairings incl. Copy boards and ghosts, from
  * `versusGroupPairings`, resolved by the Edge Function's own `handleVersusGroupFinalize` over an in-memory store),
- * Health/Armor with the lobby cap, knockouts (together, sharing a placement; the wipeout guard), missed rounds, pauses
+ * Health/Armor with the lobby cap, knockouts (together, sharing the best place the tie covers; the wipeout guard), missed rounds, pauses
  * with auto-resume, `void` on an unresolvable round, and the end. Row shapes are the SQL's (`versus_group__match_json`,
  * `versus_group_rounds` + `versus_group_fights`), so the existing Group client reads them unchanged.
  *
@@ -20,7 +20,7 @@ import {
   versusArmorFloorMax,
   versusFreshSide,
   VERSUS_COMBAT_VIEW_CAP_SECONDS,
-  VERSUS_HERO_SELECT_SECONDS,
+  versusHeroSelectMs,
   VERSUS_INTRO_CAP_SECONDS,
   VERSUS_LIMITS,
   VERSUS_MISSED_ROUNDS_FORFEIT,
@@ -30,6 +30,7 @@ import {
   versusDisjointHeroOffers,
   versusModeIsDuos,
   versusRerollCandidatesFree,
+  tiedKnockoutPlacement,
   type VersusDuosFinalizeStore,
   type VersusGroupFinalizeStore,
 } from '@game/sim/versus/server';
@@ -43,6 +44,8 @@ export const teamOf = (seat: GSeat): GTeamId => (seat === 'p1' || seat === 'p2' 
 export const mateOf = (seat: GSeat): GSeat => ({ p1: 'p2', p2: 'p1', p3: 'p4', p4: 'p3' } as const)[seat];
 export const teamSeats = (team: GTeamId): [GSeat, GSeat] => (team === 'a' ? ['p1', 'p2'] : ['p3', 'p4']);
 /** Passes a seat may send per round (`VERSUS_DUOS_PASS_CAP`), and a passed card's size cap. */
+/** A closed socket is given this long to come back before its seat counts as gone (a reload, a network hand-over). */
+export const DISCONNECT_GRACE_MS = 3_000;
 export const DUOS_PASS_CAP = 10;
 const PASS_CARD_BYTES = 16_384;
 /**
@@ -87,6 +90,8 @@ export interface GPass {
   status: 'sent' | 'landed' | 'refused';
   created_at: string;
   answered_at: string | null;
+  /** Why the ROOM refused it (absent when the receiver's own run did): `teammate_away` = it expired unanswered. */
+  reason?: 'teammate_away';
 }
 
 export type GSeat = 'p1' | 'p2' | 'p3' | 'p4';
@@ -117,7 +122,7 @@ export interface GSeatRow {
   eliminated_round: number | null;
   out_reason: GOutReason | null;
   placement: number | null;
-  /** VERSUS DUOS: the seat's team, and its free hand slots (the pass refusal, `versus_duos_hand_room`). */
+  /** VERSUS DUOS: the seat's team, and its free hand slots (`versus_duos_hand_room`; informational since R-DUOS-PASS-WAITS-01). */
   team?: GTeamId | null;
   hand_room?: number | null;
   /** RANKED DUOS: when the seat ended its turn, went auto, left the party for good. */
@@ -278,7 +283,7 @@ export function newGroupState(host: GroupHost, room: { id: string; set_id: strin
   const match: GMatch = {
     id, room_id: room.id, seed: host.random31(), set_id: room.set_id, content_revision: room.content_revision, protocol: room.protocol,
     options: normalizeVersusOptions(room.options) as unknown as Record<string, unknown>, phase: 'hero_select', revision: 1, round: 0,
-    seat_count: seats.length, heroes_revealed: false, hero_deadline: opts.deferOffers ? null : now + VERSUS_HERO_SELECT_SECONDS * 1000, shop_starts_at: null,
+    seat_count: seats.length, heroes_revealed: false, hero_deadline: opts.deferOffers ? null : now + versusHeroSelectMs(room.set_id), shop_starts_at: null,
     shop_deadline: null, intro_deadline: null, combat_deadline: null, paused_seat: null, paused_at: null, pause_grace_until: null,
     resume_at: null, winner_seat: null, end_reason: null, created_at: now, updated_at: now, completed_at: null,
     seats: seats.map((s) => ({
@@ -422,7 +427,7 @@ export class GroupEngine {
     if (!seat) this.h.fail('not_a_player');
     if (this.m.phase !== 'hero_select') this.h.fail('wrong_phase');
     if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 2) this.h.fail('bad_index');
-    if (this.h.now() >= (this.m.hero_deadline ?? 0)) { this.maybeStart(); this.h.fail('hero_deadline_passed'); }
+    if (this.heroClockAt() >= (this.m.hero_deadline ?? 0)) { this.maybeStart(); this.h.fail('hero_deadline_passed'); }
     const p = this.g.priv[seat!]!;
     if (p.hero_index == null) {
       // A hero another player holds is refused (R-VERSUS-UNIQUE-HEROES-01; dealt offers never overlap, so this only
@@ -459,7 +464,7 @@ export class GroupEngine {
     if (!seat) this.h.fail('not_a_player');
     if (this.m.phase !== 'hero_select') this.h.fail('wrong_phase');
     if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) > 2) this.h.fail('bad_index');
-    if (this.h.now() >= (this.m.hero_deadline ?? 0)) this.h.fail('hero_deadline_passed');
+    if (this.heroClockAt() >= (this.m.hero_deadline ?? 0)) this.h.fail('hero_deadline_passed');
     const p = this.g.priv[seat!]!;
     if (!p.hero_offer) this.h.fail('no_offer');
     if (p.hero_index != null) this.h.fail('already_picked');
@@ -479,12 +484,18 @@ export class GroupEngine {
     return { offer: [...p.hero_offer], reroll: { ...p.hero_reroll } };
   }
 
+  /** Where the Hero Select clock stands: frozen at the pause while paused (`resume` moves the deadline later by the
+   *  pause), so a pick made during a pause is judged by the clock the players see (R-VERSUS-PAUSE-HERO-01). */
+  protected heroClockAt(): number {
+    return this.m.paused_at ?? this.h.now();
+  }
+
   /** `versus_group__maybe_start`: every seat still in picked (or the deadline): reveal, open round 1. */
   protected maybeStart(): void {
     const m = this.m;
     if (m.phase !== 'hero_select') return;
     const waiting = this.stillIn().some((s) => this.g.priv[s.seat]!.hero_index == null);
-    if (this.h.now() < (m.hero_deadline ?? 0) && waiting) return;
+    if (this.heroClockAt() < (m.hero_deadline ?? 0) && waiting) return;
     for (const s of m.seats) {
       const p = this.g.priv[s.seat]!;
       // Never another player's hero (R-VERSUS-UNIQUE-HEROES-01; this also covers the Duos teammate): the seeded
@@ -644,15 +655,13 @@ export class GroupEngine {
     const s = this.row(seat);
     const last = this.g.lastLocked[seat] ?? null;
     const cur = this.g.subs[seat]?.round === m.round ? this.g.subs[seat] : undefined;
-    if (auto) {
-      if (cur) {
-        const had = cur.prepared_side != null;
-        cur.prepared_side = last ?? cur.prepared_side;
-        cur.source = had ? 'deadline' : last == null ? 'empty' : 'auto';
-        cur.final = true;
-      } else {
-        this.g.subs[seat] = { round: m.round, seat, user_id: s.user_id, candidate_seq: 0, prepared_side: last, final: true, source: last == null ? 'empty' : 'auto', checkpoint: null, scout: null };
-      }
+    // THE NEWEST BOARD THE ROOM HOLDS FIGHTS (R-VERSUS-AUTO-NEWEST-BOARD-01, netcode audit F1, 2026-11-10): a seat closed
+    // on auto (absent past its grace, or gone for good) fights the board of THIS round when the room has one (its last
+    // candidate, sent as the player shopped), and only falls back to the last board it locked in an earlier round when
+    // it sent nothing this round. Before, an auto seat's current candidate was REPLACED by last round's board, so a
+    // short drop while the teammate ended the turn threw away everything bought this turn.
+    if (auto && !(cur && cur.prepared_side != null)) {
+      this.g.subs[seat] = { round: m.round, seat, user_id: s.user_id, candidate_seq: cur?.candidate_seq ?? 0, prepared_side: last, final: true, source: last == null ? 'empty' : 'auto', checkpoint: null, scout: cur?.scout ?? null };
     } else if (cur && cur.prepared_side != null) {
       cur.final = true;
       cur.source = 'deadline';
@@ -815,7 +824,8 @@ export class GroupEngine {
 
   // ── VERSUS DUOS: passing a card to the teammate (R-DUOS-PASS-01) ─────────────────────────────────────────────────
 
-  /** `versus_duos_pass`: exactly once per seq; refused when the teammate's hand is full, they are away, or past the cap. */
+  /** `versus_duos_pass`: exactly once per seq; refused when the teammate is away, out, or past the cap. Never for a full
+   *  hand (owner 2026-11-16, R-DUOS-PASS-WAITS-01): the receiver's run holds the card until it has room. */
   pass(userId: string, round: unknown, seq: unknown, card: unknown): GPass {
     const m = this.m;
     if (!this.teamPasses) this.h.fail('not_duos');
@@ -843,13 +853,10 @@ export class GroupEngine {
       if (mr.eliminated_round != null) this.h.fail('no_teammate');
       if (mr.auto || (m.paused_at != null && m.paused_seat === mate)) this.h.fail('teammate_away');
     }
-    // An EFFECT pass (`'spell'`: Handout, CueBee's Pass, Matchmaker; `'sale'`: Salesman of the Year) is never refused for a full hand (owner 2026-10-30,
-    // R-DUOS-EFFECT-PASS-QUEUE-01: "they get the card once there is space in their hand"): the receiver's run holds it
-    // until there is room. Only the manual drag keeps the hand-room refusal.
-    if (!teamFx && c?.passFrom !== 'spell' && c?.passFrom !== 'sale') {
-      const inFlight = Object.values(all).flat().filter((p) => p.to_seat === mate && p.status === 'sent' && p.card.passFrom !== 'team').length;
-      if (mr.hand_room != null && mr.hand_room - inFlight <= 0) this.h.fail('hand_full');
-    }
+    // NO CARD PASS IS REFUSED FOR A FULL HAND: an effect pass since 2026-10-30 (R-DUOS-EFFECT-PASS-QUEUE-01: "they get
+    // the card once there is space in their hand"), the manual drag and Passaria since 2026-11-16 (R-DUOS-PASS-WAITS-01:
+    // "should enter the teammates hand when they have space"). The receiver's run holds it until there is room, so
+    // `hand_room` (still reported) no longer refuses anything.
     // A card pass travels from the hand (`'hand'`, the drag) or from a Duos spell (`'spell'`, Handout: a Shop or board
     // minion); a team effect carries its `team` object. Anything else is refused as before.
     // `'sale'`: a minion Salesman of the Year passed as it was sold (Duos rune, R-DUOS-RUNES-01).
@@ -888,6 +895,34 @@ export class GroupEngine {
       this.h.passChanged?.(row!);
     }
     return row!;
+  }
+
+  /**
+   * AN UNANSWERED PASS EXPIRES (R-DUOS-PASS-EXPIRE-01, netcode audit F3, 2026-11-10). A card pass stays `sent` until the
+   * receiver's run answers it. A pass sent in the receiver's first seconds offline (before the room counts them away and
+   * refuses new ones) was never answered if they did not come back: the card and its Gold were gone for good. So the
+   * moment the receiver's seat is away (on auto), has left for good or is out, every card pass still waiting on them is
+   * REFUSED by the room, through the same row and push a full hand's refusal uses, so the sender's run gives the card and
+   * the Gold back (`passRefunded`). A receiver who returns later reads the row as refused and never lands it.
+   * A TEAM EFFECT (`passFrom: 'team'`) is never expired: it took nothing from the sender and lands on reconnect.
+   * Runs with every reconcile; a no-op unless a seat is away with passes waiting.
+   */
+  protected expirePasses(): void {
+    const all = this.g.passes;
+    if (!all || !this.running()) return;
+    const away = new Set(this.m.seats.filter((s) => s.auto || s.left_at != null || s.eliminated_round != null).map((s) => s.seat));
+    if (!away.size) return;
+    for (const list of Object.values(all)) {
+      for (const p of list) {
+        if (p.status !== 'sent' || !away.has(p.to_seat) || p.card.passFrom === 'team') continue;
+        p.status = 'refused';
+        p.reason = 'teammate_away';
+        p.answered_at = new Date(this.h.now()).toISOString();
+        this.h.dirty(`gpass:${p.round}`);
+        this.h.passChanged?.(p);
+        this.h.event('pass_expired', { from: p.from_seat, to: p.to_seat, seq: p.seq });
+      }
+    }
   }
 
   /** `versus_duos_hand_room`: my free hand slots. */
@@ -930,15 +965,17 @@ export class GroupEngine {
       const v = vit[s.seat];
       if (v) { s.health = v.health; s.armor = v.armor; }
     }
-    // Health 0: out together, sharing a placement; ordered by Health + Armor going in, then seat (the wipeout tiebreak).
+    // Health 0: out together, sharing the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01); ordered by Health +
+    // Armor going in, then seat (the wipeout tiebreak).
     let dead = this.stillIn().filter((s) => (s.health ?? 1) <= 0)
       .sort((a, b) => (vit[b.seat]?.before ?? 0) - (vit[a.seat]?.before ?? 0) || GSEATS.indexOf(a.seat) - GSEATS.indexOf(b.seat))
       .map((s) => s.seat);
     const living = this.living();
     if (dead.length > 0 && dead.length >= living) dead = dead.slice(1); // never a round with nobody standing
+    const tiedPlace = tiedKnockoutPlacement(living - dead.length);
     for (const seat of dead) {
       const s = this.row(seat);
-      s.eliminated_round = args.p_round; s.out_reason = 'hearts'; s.auto = false; s.placement = living;
+      s.eliminated_round = args.p_round; s.out_reason = 'hearts'; s.auto = false; s.placement = tiedPlace;
       this.h.toStands(s.user_id);
     }
     let reason: GEndReason = 'hearts';
@@ -1049,8 +1086,21 @@ export class GroupEngine {
     if (this.h.now() < (m.pause_grace_until ?? 0)) this.h.fail('grace_running');
     this.row(m.paused_seat!).auto = true;
     this.h.event('auto_on', { seat: m.paused_seat });
+    // R-VERSUS-GROUP-UNPAUSE-01: ONE unpause covers every absence whose own 30 s grace is over (two players who dropped
+    // together). Before, the match re-paused on the next absent player at once, with a fresh 30 s grace, and nobody could
+    // play until a second unpause. A player gone for less keeps the rest of their own grace (the re-pause below).
+    for (const s of this.stillIn()) {
+      if (s.auto || s.seat === seat || !this.h.userGone(s.user_id) || this.graceEndOf(s.user_id) > this.h.now()) continue;
+      s.auto = true;
+      this.h.event('auto_on', { seat: s.seat, with: m.paused_seat });
+    }
     m.resume_at = this.h.now() + RESUME_COUNTDOWN_MS;
     this.touch();
+  }
+
+  /** When `userId`'s pause grace ends: 30 s from the moment they counted as gone (their socket's close + its 3 s). */
+  protected graceEndOf(userId: string): number {
+    return this.h.now() - this.h.goneFor(userId) + DISCONNECT_GRACE_MS + VERSUS_PAUSE_GRACE_SECONDS * 1000;
   }
 
   requestResume(userId: string): void {
@@ -1140,6 +1190,7 @@ export class GroupEngine {
   reconcile(): void {
     const m = this.m;
     if (!this.running()) return;
+    this.expirePasses();
     const now = this.h.now();
     const gone = this.stillIn().filter((s) => !s.auto && this.h.userGone(s.user_id)).map((s) => s.seat);
     const allGone = this.stillIn().every((s) => this.h.userGone(s.user_id));
@@ -1154,7 +1205,11 @@ export class GroupEngine {
       } else return;
     }
     if (gone.length) {
-      m.paused_seat = gone[0]!; m.paused_at = now; m.pause_grace_until = now + VERSUS_PAUSE_GRACE_SECONDS * 1000; m.resume_at = null;
+      // The grace runs from when THIS player went (R-VERSUS-GROUP-UNPAUSE-01): a seat that has been gone through another
+      // seat's pause is not given a fresh 30 s on top (never past now + 30 s, never before now).
+      const first = this.row(gone[0]!);
+      m.paused_seat = first.seat; m.paused_at = now; m.resume_at = null;
+      m.pause_grace_until = Math.max(now, Math.min(now + VERSUS_PAUSE_GRACE_SECONDS * 1000, this.graceEndOf(first.user_id)));
       this.h.event('pause', { seat: m.paused_seat, phase: m.phase });
       this.touch();
       return;

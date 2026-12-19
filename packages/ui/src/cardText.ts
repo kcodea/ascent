@@ -1,9 +1,9 @@
-import { aleGrantCount, damageMeterOf, damageMeterReading, improvingGrant, rubyCastGainOf, shopSpellGrowth, type Tribe } from '@game/core';
-import { CARD_INDEX } from '@game/content';
-import { chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue } from '@game/sim';
+import { eotArmed, aleGrantCount, damageMeterOf, damageMeterReading, handSummonOnDeathCap, improvingGrant, rubyCastGainOf, shopSpellGrowth, warColtGrant, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
+import { CARD_INDEX, equipmentOf } from '@game/content';
+import { boardBuffImproveGrant, chooseOneBranchText, hatcherTier, whisperSpellsToNext, whisperValue, goldSpentEvery, MOUNTAINBOND_ID, BRILL_ID, endOfTurnCadenceCountdown, type TurnCountdown } from '@game/sim';
 
 /** Effect `do` names that summon a fresh Imp (the `impscrap` token) — the gate for the live "(X/Y)" Imp-stat
- *  annotation below. `deathrattleSummon` / `onFriendDeathSummon` are generic summoners, so they only count when
+ *  annotation below. `deathrattleSummon` / `avengeBuffImps` are generic summoners, so they only count when
  *  their `tokenId` is the Imp. */
 const IMP_SUMMON_DOS = new Set(['summonImps', 'rallySummonImpBuffImps', 'deathrattleImpsOverflowGrant', 'spellSummonImpsNextCombat']);
 
@@ -18,7 +18,7 @@ export function cardSummonsImp(id: string): boolean {
   if (!def) return false;
   return def.effects.some((e) =>
     IMP_SUMMON_DOS.has(e.do)
-    || ((e.do === 'deathrattleSummon' || e.do === 'onFriendDeathSummon') && (e.params as { tokenId?: string } | undefined)?.tokenId === 'impscrap'));
+    || ((e.do === 'deathrattleSummon' || e.do === 'avengeBuffImps') && (e.params as { tokenId?: string } | undefined)?.tokenId === 'impscrap'));
 }
 
 /**
@@ -84,20 +84,24 @@ export function summonFlatZooText(cardId: string, golden: boolean, zooSummons: n
  * +N/+N (leaving the "Improves +N/+N" step as printed) and appends the countdown to the next step. Only for the
  * escalating shape (an `improve` param); returns null otherwise so the flat/zoo helpers handle their cases.
  */
-export function summonEscalatingText(cardId: string, golden: boolean, summonBonus: number | null | undefined): string | null {
+export function summonEscalatingText(cardId: string, golden: boolean, summonBonus: number | null | undefined, zooSummons?: number | null): string | null {
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.do === 'onSummonTribeBuffFlat' && (e.params as { improve?: number } | undefined)?.improve);
   if (!def || !eff) return null;
-  const p = eff.params as { attack?: number; health?: number; improve?: number; every?: number };
+  const p = eff.params as { attack?: number; health?: number; improve?: number; improveHealth?: number; every?: number };
   const seen = Math.max(0, summonBonus ?? 0);
   const base = Number(p?.attack ?? 3);
   const baseHealth = Number(p?.health ?? base); // Beardsley's grant is uneven since 2026-11-06 (+2/+1)
   const improve = Number(p?.improve ?? 3);
   const every = Math.max(1, Number(p?.every ?? 3));
   // Every-1 reads the count raw: an in-place gild halves it (GOLD_SCALED_ACCRUAL_CARDS), so a half-count is legal here.
-  const steps = improve * (every <= 1 ? seen : Math.floor(seen / every));
-  const cur = (base + steps) * (golden ? 2 : 1);
-  const curHealth = (baseHealth + steps) * (golden ? 2 : 1);
+  const count = every <= 1 ? seen : Math.floor(seen / every);
+  // The Health step can differ from the Attack step (Beardsley improves +2/+1 since 2026-11-18).
+  const improveHealth = Number(p?.improveHealth ?? improve);
+  // Rune of the Zoo (combat only): the NEXT summon's grant is scaled by its ordinal, as the engine does.
+  const reps = zooSummons == null ? 1 : Math.max(1, zooSummons + 1);
+  const cur = (base + improve * count) * (golden ? 2 : 1) * reps;
+  const curHealth = (baseHealth + improveHealth * count) * (golden ? 2 : 1) * reps;
   const toNext = every - (seen % every);
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   const live = src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${cur}/+${curHealth}}}`);
@@ -114,7 +118,9 @@ export function summonBuffText(cardId: string, summonBonus: number, golden = fal
   // injects into the printed "+N/+N". Golden must be folded in here: the injected value is wrapped in `{{…}}`,
   // which the Card EXCLUDES from its generic golden `doubleNums` pass — so an un-doubled inject under-showed a
   // golden copy's real grant (owner-caught on golden Trophy Stalker: effect gave +10/+10, text read +5/+5).
-  const eff = def?.effects.find((e) => e.do === 'buffOnSummon' || e.do === 'scBeastAura' || e.do === 'rallyTribeAuraGrowing');
+  const eff = def?.effects.find((e) => e.do === 'buffOnSummon' || e.do === 'scBeastAura' || e.do === 'rallyTribeAuraGrowing'
+    // Paragon (owner 2026-12-14): the same (base + summonBonus) x golden grant, only when the card prints an improve.
+    || (e.do === 'onRallyBuffOnePerTribe' && typeof (e.params as { improve?: unknown } | undefined)?.improve === 'number'));
   if (!def || !eff) return null;
   const p = eff.params as { attack?: number; health?: number; stepAttack?: number; stepHealth?: number };
   const base = Number(p?.attack ?? 1);
@@ -164,6 +170,26 @@ export function shopBuffImproveText(cardId: string, summonBonus: number, golden 
   }
   // Replace only the FIRST magnitude — the second is the "improves by" step, which does not change.
   return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${m}/+${m}}}`);
+}
+
+/**
+ * Sunscale (Cascades, 2026-11-29) — "After you trigger a Shout, this gains +2/+2. When you play 4 cards, improve
+ * this by +2/+2." The gain it takes RIGHT NOW is (base + its improve tally) x golden; the tally rides `summonBonus`
+ * (raised by `cardsPlayedImproveSelf`). Replaces only the FIRST magnitude: the second is the improve step, which
+ * never changes. The countdown to the next improve is the cards-played counter on the card. Null until it has
+ * improved (the printed base is accurate until then).
+ */
+export function shoutGainImprovingText(cardId: string, golden: boolean, summonBonus: number): string | null {
+  if (summonBonus <= 0) return null;
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onBattlecryBuffSelfImproving');
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number } | undefined;
+  const mult = golden ? 2 : 1;
+  const a = (Number(p?.attack ?? 1) + summonBonus) * mult;
+  const h = (Number(p?.health ?? 1) + summonBonus) * mult;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
 }
 
 export function summonImproveText(cardId: string, summonBonus: number, golden: boolean): string | null {
@@ -355,6 +381,32 @@ export function transformProgressText(cardId: string, spellProgress: number): st
   return `${def.text} {{${Math.max(0, at - spellProgress)} to go}}`;
 }
 
+/** QUEST (minion keyword): the per-copy state the live text reads. Board / hand cards and combat units both carry it. */
+export interface MinionQuestTextState { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe }
+const minionQuestPlural = (t: Tribe): string => (t === 'undead' ? 'Undead' : t === 'dwarf' ? 'Dwarves' : `${t.charAt(0).toUpperCase()}${t.slice(1)}s`);
+/** The words an `ownType` Quest prints until its copy has rolled a type (then they become that type, "Beasts"). */
+export const MINION_QUEST_OWN_TYPE = 'minions of its type';
+/**
+ * QUEST, THE MINION KEYWORD: a Quest minion's live text on every surface (the post-pass of
+ * `liveCardText`, so the shop, board, hand, Discover, end screen and the combat `Unit` all agree).
+ *
+ * The live count is NOT printed in the text (owner 2026-11-30): the Quest tally badge under the minion shows it. An `ownType`
+ * goal's "minions of its type" becomes the type this copy rolled. Once the Quest has PAID, everything from
+ * `**Quest:**` on is replaced by "**Quest:** complete." (an evolve needs nothing here: the minion is its new form
+ * and prints that form's own text). Returns `text` untouched for a card with no Quest.
+ */
+export function minionQuestText(cardId: string, text: string, p: MinionQuestTextState): string {
+  const q = CARD_INDEX[cardId]?.quest;
+  if (!q) return text;
+  const at = text.indexOf('**Quest:**');
+  if (p.minionQuestDone) return at < 0 ? text : `${text.slice(0, at)}**Quest:** complete.`;
+  let out = text;
+  if (q.goal.kind === 'play' && q.goal.ownType && p.minionQuestTribe) out = out.replace(MINION_QUEST_OWN_TYPE, minionQuestPlural(p.minionQuestTribe));
+  // No x/y counter in the text (owner 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a
+  // tracker at the bottom"): the Quest tally badge under the minion carries the live count on every surface.
+  return out;
+}
+
 /**
  * Tara's ascend countdown: once she accumulates `ascendAt` stat-grants in combat she becomes Taragosa.
  * When `ascendProgress > 0` appends a green "{{N to go}}" so the player can watch the threshold approach.
@@ -403,17 +455,82 @@ export function asymSummonBuffText(cardId: string, summonBonus: number, golden =
  * over whatever live text the chain resolved, so it composes with every value-injecting helper. Green-marked,
  * like every live value.
  */
-export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livingTreasure?: boolean; /** Rune of Gambling: Gamble prints "minion AND spell". */ gambling?: boolean; /** Rune of the Vaultkeeper: each Vaultkeeper gain also lands on an adjacent Dragon. */ vaultkeeper?: boolean }
+export interface RuneTextFlags { matriarch?: boolean; brokerage?: boolean; livingTreasure?: boolean; /** Rune of Gambling: Gamble prints "minion AND spell". */ gambling?: boolean; /** Rune of the Vaultkeeper: each Vaultkeeper gain also lands on an adjacent Dragon. */ vaultkeeper?: boolean;
+  /** Deep Bond (Set 2 Epic, 2026-11-23): Mountainbond prints its live 5 Gold threshold (`runeRewrittenText`). */ deepBond?: boolean;
+  /** High King (owner 2026-11-29): Dwarf King, Brill prints its live 8 Gold threshold (`runeRewrittenText`). */ highKing?: boolean;
+  /** Uninvited Guests (Set 2 Epic, 2026-11-23): Party Crasher prints "your Kobolds and Beasts" (`runeRewrittenText`). */ uninvitedGuests?: boolean;
+  /** Spellmaiden (Set 2, 2026-11-23): the run's banked Shop spell power, so the card prints what its sale gives NOW.
+   *  Rides this channel because every surface (shop, board, hand, combat) already threads it. */ bankedSpellPower?: { attack: number; health: number };
+  /** Griff's Nest (Cascades Epic Beast rune): Griff prints "(Twice per combat)" (`handSummonCapText`, R-GRIFF-TEXT-01). */ griffsNest?: boolean;
+  /** Set 2 runes, owner 2026-12-10. Walk the Plank: Gangplank prints "3 random friendly Dwarves". Good Boy: Kennelmaster
+   *  prints its grant as +N/+N. Earthquaking / Symphony: Earthbreaker / Conductor carry a "Triggers twice" note. */
+  walkThePlank?: boolean; goodBoy?: boolean; earthquaking?: boolean; symphony?: boolean }
 export function runeModifiedNote(cardId: string, flags: RuneTextFlags | undefined): string | null {
   if (!flags) return null;
   if (flags.vaultkeeper && cardId === 'd2_herzog') return '{{Also gives its gains to an adjacent Dragon (Vaultkeeper).}}';
   if (flags.matriarch && cardId === 'b2_runebloom') return '{{Triggers twice (Matriarch).}}';
+  if (flags.earthquaking && cardId === 'd2_scalechanter') return '{{Triggers twice (Earthquaking).}}';
+  if (flags.symphony && cardId === 'n2_conductor') return '{{Triggers twice (Symphony).}}';
   if (flags.brokerage && cardId === 'k_rubybroker') return '{{No per-turn limit (Brokerage).}}';
   if (flags.livingTreasure && cardId === 'gemheart-shard') return '{{Rebirth (Living Treasure).}}';
   // (Facetwright's "gives both effects" note used to live here. It is now the general (Both) rendering below,
   // which every "does both branches" source shares — a card that does both must READ as doing both, not carry
   // a footnote under a "Choose One:" label that is no longer true.)
   return null;
+}
+
+/**
+ * RUNE REWRITES (Set 2 Epic runes, owner 2026-11-23): a rune that changes a NUMBER or a TARGET in a card's own rule
+ * rewrites that part of the printed text in place (green), on both variants, instead of a footnote, so the card says
+ * what it does right now (the live-text rule). Applied by `liveCardText`'s post-pass on every surface:
+ *  · Deep Bond: Mountainbond's "Every **8 Gold**" reads "Every 5 Gold" (`goldSpentEvery`, the threshold the sim pays on).
+ *  · Uninvited Guests: Party Crasher's "your **Kobolds**" reads "your Kobolds and Beasts".
+ *  · Spellmaiden: its sale's gain at the run's banked spell power right now.
+ */
+export function runeRewrittenText(cardId: string, text: string, flags: RuneTextFlags | undefined, golden = false): string {
+  if (!flags) return text;
+  if (flags.griffsNest) text = handSummonCapText(cardId, text, true); // Griff: a no-op for every other card
+  if (cardId === MOUNTAINBOND_ID && flags.deepBond) {
+    const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 8);
+    const every = goldSpentEvery(cardId, printed, true);
+    return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
+  }
+  if (cardId === BRILL_ID && flags.highKing) {
+    const printed = Number((CARD_INDEX[cardId]?.effects.find((e) => e.on === 'goldSpent')?.params as { every?: number } | undefined)?.every ?? 10);
+    const every = goldSpentEvery(cardId, printed, false, true);
+    return text.replace(/\*\*\d+ Gold\*\* spent/, `{{${every} Gold}} spent`);
+  }
+  // Walk the Plank: "a random friendly Dwarf" is 3 of them.
+  if (cardId === 'dw_gangplank' && flags.walkThePlank) return text.replace('a **random** friendly **Dwarf', '{{3 random}} friendly **Dwarves');
+  // Good Boy: every "+N Attack" Kennelmaster prints (the grant, live or not, and the improve step) is +N/+N.
+  if (cardId === 'kennel' && flags.goodBoy) return text.replace(/(?:\*\*|\{\{)\+(\d+) Attack(?:\*\*|\}\})/g, (_m, n: string) => `{{+${n}/+${n}}}`);
+  if (cardId === 'k_gemstorm' && flags.uninvitedGuests) return text.replace('your **Kobolds**', 'your {{Kobolds and Beasts}}');
+  if (cardId === 'n2_spellmaiden' && flags.bankedSpellPower) {
+    const sp = flags.bankedSpellPower;
+    const k = golden ? 2 : 1; // the gain: x2 adds the current amount once, x3 (Gilded) twice
+    if (sp.attack <= 0 && sp.health <= 0) return text;
+    return `${text} {{(Gain +${sp.attack * k}/+${sp.health * k} now.)}}`;
+  }
+  return text;
+}
+
+/** "Once" / "Twice" / "3 times": a per-combat cap in words. */
+export function perCombatWord(n: number): string {
+  return n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`;
+}
+
+/**
+ * GRIFF'S CAP, PRINTED (owner 2026-12-04, R-GRIFF-TEXT-01): a hand card that summons itself on a friendly death prints
+ * how many times it can do so THIS combat. The number is `handSummonOnDeathCap` from `@game/core`, the very function
+ * combat caps on, so "(Once per combat)" becomes "(Twice per combat)" under Griff's Nest and can never drift from what
+ * the engine does. A changed count is green, like every live value. Any other card is returned untouched.
+ */
+export function handSummonCapText(cardId: string, text: string, griffsNest: boolean): string {
+  const eff = CARD_INDEX[cardId]?.effects.find((e) => e.do === 'handSummonOnTribeDeath');
+  if (!eff) return text;
+  const cap = handSummonOnDeathCap(eff.params, griffsNest);
+  if (cap === handSummonOnDeathCap(eff.params, false)) return text;
+  return text.replace(/\((?:Once|Twice|\d+ times) per combat\)/, `({{${perCombatWord(cap)} per combat}})`);
 }
 
 /**
@@ -446,6 +563,13 @@ export function cadenceProgressText(cardId: string, eotTick: number, golden = fa
   const eff = def?.effects.find((e) => e.on === 'endOfTurn' && (e.params as { every?: number } | undefined)?.every !== undefined);
   if (!def || !eff) return null;
   const every = Math.max(1, Number((eff.params as { every?: number })?.every ?? 3));
+  // BELLRINGER VOSS (R-VOSS-ARMED-01): the live state is ARMED or not, read off core's `eotArmed` (the rule his End of
+  // Turn resolves on, in every phase).
+  // ...and, since the owner's follow-up ruling, every End of Turn cadence minion (Frontdrake, Money Maker, Stonehorn).
+  if (eff.do === 'endOfTurnCopyNeighbour' || eff.do === 'endOfTurnGrantTribe' || eff.do === 'endOfTurnGrantSpellChoice' || eff.do === 'endOfTurnCopyLeftmostHandCard') {
+    const base = golden ? (def.goldenText ?? def.text) : def.text;
+    return `${base} {{${eotArmed(eotTick, every) ? 'Armed now.' : 'Not armed now.'}}}`;
+  }
   const toNext = every - (eotTick % every);
   const note = toNext === 1 ? 'End of this turn.' : `Next in ${toNext} turns.`;
   // Golden-aware: a gilded Bellringer copies ADJACENT minions, not just the left one — reading `def.text`
@@ -469,6 +593,35 @@ export function summonScalingText(cardId: string, spellsThisTurn: number, golden
   const per = base * (1 + spellsThisTurn);
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   return src.replace(`+${base}/+${base}`, `{{+${per}/+${per}}}`); // first "+base/+base" = the per-play grant
+}
+
+/**
+ * CINDERCHEF (`rallyBuffSelf` with `perShopSpell`, owner 2026-11-15): "Rally: gain +1/+1 for each Shop spell cast this turn".
+ * The "for each" LUMP form (R-REPEAT-01), so the printed rate stays and the ONE grant its next Rally lands right now is
+ * appended green, Humphry's house style: `(+N/+N)` with N = rate × Shop spells this turn (golden doubles the rate).
+ * Printed at zero too ("(+0/+0)"): the card does nothing until a Shop spell is cast, and the text says so. In combat
+ * the count is live (the fight's Shop casts included). Null for every other card.
+ */
+export function shopSpellRallyText(cardId: string, golden: boolean, shopSpellsThisTurn: number): string | null {
+  const def = CARD_INDEX[cardId];
+  // The REPEAT form (planner balance 2026-12-01, R-REPEAT-01): "Rally: gain +1/+1. Repeat for each Shop spell cast this
+  // turn." The printed step stays; how many times the next Rally lands is folded into the Repeat sentence, `(×N)` with
+  // N = 1 + Shop spells this turn, once a spell has been cast (before that the printed text is the whole truth).
+  const rep = def?.effects.find((e) => e.do === 'rallyBuffSelf' && (e.params as { repeatPerShopSpell?: unknown } | undefined)?.repeatPerShopSpell === true);
+  if (def && rep) {
+    if (shopSpellsThisTurn <= 0) return null;
+    const src = golden ? (def.goldenText ?? def.text) : def.text;
+    const live = `{{(×${1 + shopSpellsThisTurn})}}`;
+    const m = /(Repeat for each [^.]*?)(\.)/.exec(src);
+    return m ? src.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${src} ${live}`;
+  }
+  const eff = def?.effects.find((e) => e.do === 'rallyBuffSelf' && (e.params as { perShopSpell?: unknown } | undefined)?.perShopSpell === true);
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number } | undefined;
+  const g = golden ? 2 : 1;
+  const n = Math.max(0, shopSpellsThisTurn);
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return `${src} {{(+${Number(p?.attack ?? 1) * g * n}/+${Number(p?.health ?? 1) * g * n})}}`;
 }
 
 /**
@@ -519,6 +672,20 @@ export function scTribeBuffPerPlayedText(cardId: string, golden: boolean, played
  * whose charge is still unspent (`unusedEquipmentCount`). The count is what changes as the player presses the slot,
  * so it is always shown; the rate stays in the parenthetical so the card still explains itself.
  */
+/**
+ * Gilligan (owner 2026-12-15): a Quest whose Reward improves each time it pays this run. Prints the grant the NEXT
+ * payout gives: (base + improve x payouts so far) x Gilded, the same formula the payout uses (`boardBuffImproveGrant`).
+ * Null until it has improved, so a fresh card keeps its printed text.
+ */
+export function questBuffImproveText(cardId: string, golden: boolean, steps: number | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const reward = def?.quest?.reward;
+  if (!def || reward?.kind !== 'boardBuffImprove' || !steps) return null;
+  const g = boardBuffImproveGrant(reward, steps, golden ? 2 : 1);
+  const printed = (golden ? def.goldenText : undefined) ?? def.text;
+  return printed.replace(/\*\*\+\d+\/\+\d+\*\*/, `**{{+${g.attack}/+${g.health}}}**`);
+}
+
 export function shredderText(cardId: string, golden: boolean, unusedEquipment: number | undefined): string | null {
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.do === 'endOfTurnBuffEndsPerUnusedEquipment');
@@ -533,17 +700,33 @@ export function shredderText(cardId: string, golden: boolean, unusedEquipment: n
 }
 
 /**
+ * SCROLLZ (owner 2026-11-10) — "The first Shop spell you buy each turn costs 1 less." The discount is counted for the
+ * TURN (`shopSpellsBoughtThisTurn`), so the card says whether this turn's is still there: "Ready this turn." until a
+ * Shop spell is bought, then "Used this turn." (the wording Emissary's free first spell prints on the hero power).
+ * Every recruit surface passes the count (a held or offered copy would arrive with the turn's discount already
+ * spent). Combat passes none (no Shop there, and the next turn starts ready), so the printed text stands.
+ */
+export function firstShopSpellDiscountText(cardId: string, golden: boolean, shopSpellsBought: number | undefined): string | null {
+  if (cardId !== 'd3_scrolldrake' || shopSpellsBought === undefined) return null;
+  const def = CARD_INDEX[cardId];
+  if (!def) return null;
+  const base = golden ? def.goldenText ?? def.text : def.text;
+  return `${base} ${shopSpellsBought === 0 ? 'Ready this turn.' : 'Used this turn.'}`;
+}
+
+/**
  * GOLDEN MONKEY (`onSellDiscover` with `tierOffset`, owner Set 3 batch 2026-10-13): "Discover a minion from the Tier
- * above yours (up to Tier 7)" — the tier it will ACTUALLY offer depends on the live Shop tier, so the printed text
- * names it: the current Shop tier + the offset, capped at 7 (the same cap the factory applies).
+ * above yours (up to Tier 6)" — the tier it will ACTUALLY offer depends on the live Shop tier, so the printed text
+ * names it: the current Shop tier + the offset, capped at the card's `maxTier` (default 7; the same cap the factory
+ * applies).
  */
 export function sellDiscoverTierText(cardId: string, golden: boolean, tier: number | undefined): string | null {
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.on === 'onSell' && e.do === 'onSellDiscover' && typeof e.params?.tierOffset === 'number');
   if (!def || !eff || tier === undefined) return null;
-  const at = Math.min(7, tier + Number(eff.params?.tierOffset));
+  const at = Math.min(typeof eff.params?.maxTier === 'number' ? eff.params.maxTier : 7, tier + Number(eff.params?.tierOffset));
   const src = golden ? (def.goldenText ?? def.text) : def.text;
-  return src.replace(/ \(up to Tier 7\)/, '').replace(/\.$/, ` {{(Tier ${at})}}.`);
+  return src.replace(/ \(up to Tier \d\)/, '').replace(/\.$/, ` {{(Tier ${at})}}.`);
 }
 
 /**
@@ -650,6 +833,27 @@ export function runescaleText(cardId: string, golden: boolean, spellProgress: nu
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let done = false;
   return src.replace(/\+\d+\/\+\d+/g, (m) => (done ? m : ((done = true), `{{+${rate}/+${rate}}}`)));
+}
+
+/**
+ * PETAH (owner 2026-12-10, R-PETAH-IMPROVE-01): its spell-cast grant grows by `stepAttack`/`stepHealth` for every
+ * `improveEvery` Shop spells cast while THIS instance was on the board (`spellProgress`). Print the grant it gives
+ * right now (green) in place of the first "+A/+B"; the improve clause's own "+A/+B" stays. Null until it has improved.
+ * The countdown to the next step is the step counter under the card (`stepProgress`).
+ */
+export function spellImproveGrantText(cardId: string, golden: boolean, spellProgress: number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number; improveEvery?: number; stepAttack?: number; stepHealth?: number };
+  const steps = Math.floor(Math.max(0, spellProgress) / Math.max(1, Number(p.improveEvery ?? 3)));
+  if (steps <= 0) return null; // not improved yet: the printed grant is accurate
+  const mult = golden ? 2 : 1;
+  const a = (Number(p.attack ?? 0) + steps * Number(p.stepAttack ?? 0)) * mult;
+  const h = (Number(p.health ?? 0) + steps * Number(p.stepHealth ?? 0)) * mult;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  let done = false;
+  return src.replace(/\+\d+\/\+\d+/g, (m) => (done ? m : ((done = true), `{{+${a}/+${h}}}`)));
 }
 
 /**
@@ -770,12 +974,31 @@ export function guelProgressText(cardId: string, golden: boolean, spellProgress:
   const cur = (base + Math.floor(spellProgress / 4)) * mult; // the current grant size
   const per = base * mult; // the per-4-spells improvement size (golden ×2)
   const toNext = 4 - (spellProgress % 4); // on-board spells until the next step
-  return `After a spell is cast (shop or combat), give ${count} other friendly minions {{+${cur}/+${cur}}}. Improves by **+${per}/+${per}** per 4 spells with this on board, {{${toNext} to go}}.`;
+  return `After a spell is cast (in the Recruit phase or in combat), give ${count} other friendly minions {{+${cur}/+${cur}}}. Improves by **+${per}/+${per}** per 4 spells with this on board, {{${toNext} to go}}.`;
 }
 
-// (herzogText, Vaultkeeper's spell-scaled per-Dragon grant, was removed 2026-10-10: the owner replaced the effect with
-// "When this gains Attack, give adjacent Dragons +3/+4", whose printed numbers are exact; the rune's widening is a
-// rune note, `runeModifiedNote`.)
+/**
+ * VAULTKEEPER (`onTribePlayedBuffSelfPerSpell`; removed 2026-10-10, RESTORED 2026-11-14 with the owner's revert,
+ * R-VAULT-02): "Gain +2/+2 whenever you play a Dragon. Improves +2/+2 for every 4 spells cast this game." The per-Dragon
+ * grant SCALES with the run's lifetime spell count: base x (1 + floor(spells / per)) x golden, read live (retroactive).
+ * Injects the current grant into the FIRST printed "+A/+H" (the "Improves" step stays the base rate) and appends the
+ * countdown to the next step. `spells` is the UMBRELLA the factory reads (Shop Spells + Rubies). `{{…}}` renders green
+ * and is excluded from the golden doubling, so golden is folded in here.
+ */
+export function herzogText(cardId: string, golden: boolean, spells: number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onTribePlayedBuffSelfPerSpell');
+  if (!def || !eff) return null;
+  const per = Math.max(1, Number((eff.params as { per?: number } | undefined)?.per ?? 4));
+  const base = Number((eff.params as { base?: number } | undefined)?.base ?? 1);
+  // Match the FACTORY exactly: grant = base x (1 + step), so a base-2 Vaultkeeper improves +2/+2 per step
+  // (2 -> 4 -> 6), gilded 4 -> 8 -> 12.
+  const n = Math.max(0, spells);
+  const cur = base * (1 + Math.floor(n / per)) * (golden ? 2 : 1);
+  const toNext = per - (n % per);
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${cur}/+${cur}}}`) + ` {{${toNext} ${toNext === 1 ? 'spell' : 'spells'} to next step}}`;
+}
 
 /**
  * HUMPHRY (R-HUMPHRY-01): "+2/+2, plus +2/+2 for every other Dragon played this turn (+X/+Y)". Generic over a
@@ -926,6 +1149,25 @@ export function watcherText(_cardId: string, _golden: boolean, _spellBonusAttack
   // in, as for a Ruby). Restating the number on the caster was the drift this rule ends. Kept as a no-op so the
   // live-text chain and its callers need no edit; a future caster wanting a restated value is a rule change.
   return null;
+}
+
+/**
+ * Grim (owner 2026-11-29: "Improves with Spell Power"): an Echo tribe buff that adds the side's Shop-spell power to its
+ * base grant (`deathrattleBuffTribe` with `spellPower: true`; Gilded doubles the total). Prints the grant the Echo
+ * would make RIGHT NOW in place of the printed "+8/+8", on every surface: the Shop chain passes the run's spell power,
+ * the combat chain the fighting side's live value. Null for other cards, and at zero spell power (the print is exact).
+ */
+export function spellPowerEchoText(cardId: string, golden: boolean, spellBonusAttack: number, spellBonusHealth: number): string | null {
+  if (!spellBonusAttack && !spellBonusHealth) return null;
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'deathrattleBuffTribe' && (e.params as { spellPower?: boolean } | undefined)?.spellPower === true);
+  if (!def || !eff) return null;
+  const p = eff.params as { attack?: number; health?: number };
+  const g = golden ? 2 : 1;
+  const a = (Number(p?.attack ?? 0) + spellBonusAttack) * g;
+  const h = (Number(p?.health ?? 0) + spellBonusHealth) * g;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return src.replace(/\*\*\+\d+\/\+\d+\*\*/, `{{+${a}/+${h}}}`);
 }
 
 /**
@@ -1127,21 +1369,20 @@ export function squirlScoutText(cardId: string, golden: boolean, squirlScoutBuff
  * place of the FIRST printed "+A/+B"; the SECOND (the step) is rewritten under Rune of Mastery (`reps` > 1).
  * Null when neither moved (the printed text is accurate).
  */
-export function conductorText(cardId: string, golden: boolean, improvement: number, reps = 1): string | null {
-  if (cardId !== 'n2_conductor' || (improvement <= 0 && reps <= 1)) return null;
+// `_reps` (Rune of Mastery) used to rewrite the printed step; since 2026-12-05 the text names no step (R-CONDUCTOR-PER-PLAYED-01).
+export function conductorText(cardId: string, golden: boolean, improvement: number, _reps = 1): string | null {
+  if (cardId !== 'n2_conductor' || improvement <= 0) return null;
   const def = CARD_INDEX[cardId];
   if (!def) return null;
-  const params = (def.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params ?? {}) as { attack?: number; health?: number; step?: number };
+  const params = (def.effects.find((e) => e.do === 'battlecryConductorAdjacent')?.params ?? {}) as { attack?: number; health?: number };
   const g = golden ? 2 : 1;
   const a = (Number(params.attack ?? 3) + improvement) * g;
   const h = (Number(params.health ?? 3) + improvement) * g;
-  const step = Number(params.step ?? 3) * reps;
   const src = golden ? (def.goldenText ?? def.text) : def.text;
   let i = 0;
   return src.replace(/\+\d+\/\+\d+/g, (m) => {
     const k = i++;
     if (k === 0) return improvement > 0 ? `{{+${a}/+${h}}}` : m;
-    if (k === 1) return reps > 1 ? `{{+${step}/+${step}}}` : m;
     return m;
   });
 }
@@ -1257,6 +1498,21 @@ export function shopSpellGrowthText(cardId: string, golden: boolean, inHand: boo
   return `When you cast a **Shop spell**, gain **{{+${g.attack}/+${g.health}}}** (${hm}x while in hand).`;
 }
 
+/**
+ * Huntsman (rune-only token, owner 2026-11-23): "When any minion dies, gain +6/+6 permanently. Gains double in the Shop."
+ * The live value is the PHASE: on the Shop's board a death pays the doubled gain, so it prints that number
+ * beside the rule ({{+12/+12 now}}, gilded {{+24/+24 now}}). In combat the printed +6/+6 is exact (null).
+ */
+export function deathGainText(cardId: string, golden: boolean, inShop: boolean | undefined): string | null {
+  if (!inShop) return null;
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'onAnyDeathGainSelf');
+  if (!def || !eff) return null;
+  const n = Number(eff.params?.shopTimes ?? 1) * (golden ? 2 : 1);
+  const base = golden ? def.goldenText ?? def.text : def.text;
+  return base.replace(/ in the Shop\.$/, ` in the Shop {{(+${Number(eff.params?.attack ?? 0) * n}/+${Number(eff.params?.health ?? 0) * n} now)}}.`);
+}
+
 export function perGoldSpentText(cardId: string, goldSpentThisTurn: number, golden = false): string | null {
   const def = CARD_INDEX[cardId];
   const eff = def?.effects.find((e) => e.do === 'battlecryBuffTargetPerGoldSpent');
@@ -1268,7 +1524,7 @@ export function perGoldSpentText(cardId: string, goldSpentThisTurn: number, gold
   // only, owner 2026-08-04), so the live text must not widen it back to "a friendly minion" (owner report 2026-10-06).
   const tribe = def.targetTribe;
   const noun = tribe ? `**${tribe.charAt(0).toUpperCase()}${tribe.slice(1)}**` : 'minion';
-  return `**Shout:** give a friendly ${noun} **{{+${total} Health}}** (+${per} per Gold spent this turn).`;
+  return `**Shout:** give a friendly ${noun} **{{+${total} Health}}** (+${per} for each Gold spent this turn).`;
 }
 
 /**
@@ -1298,6 +1554,26 @@ export interface StepProgress {
    *  (owner 2026-10-22: "we dont want to show 'refreshes' etc in our counter text"). `current`
    *  still drives the keyed re-bump + the shop hide-at-0 gate, so keep it the value that changes per tick. */
   label?: string;
+  /** QUEST (minion keyword): this counter is a Quest's tally. It counts up once and is gone when the Quest is paid, so
+   *  `Card` plays the done flare as it leaves instead of the every-N step burst. */
+  quest?: true;
+  /** QUEST: the Quest on this copy is PAID. Nothing is drawn at rest (a done tally is gone); `Card` plays the done
+   *  flare once, on the change from a live tally to this, and that is the only thing it is for. */
+  done?: true;
+  /** A TURN cadence (Bellringer Voss, Frontdrake, Money Maker, Stonehorn Archivist): `Card` draws this as pips
+   *  (`TurnPips`) instead of the x/N text (R-TEXT-TURN-PIPS-01). From the engine's `endOfTurnCadenceCountdown`.
+   *  `current` / `total` stay the old cyclic meter, so the step-proc burst still lands on the End of Turn it fires. */
+  turns?: TurnCountdown;
+  /** An AVENGE meter: `Card` draws `current` of `total` as a tally (`AvengeTally`) instead of x/N text
+   *  (R-TEXT-AVENGE-TALLY-01). Cyclic like the text was: N of N on the death that fires, then 1. */
+  avenge?: true;
+  /** A GOLD SPEND meter: `Card` draws it as the filling plate (`GoldPlate`) instead of x/N text (R-TEXT-GOLD-PLATE-01).
+   *  `current` of `total` is Gold spent toward the next fire, cyclic like the text was. */
+  gold?: true;
+  /** A PUMMEL damage meter: `Card` draws it as hit marks (`HitMarks`) instead of x/N text (R-TEXT-COUNTER-LOOKS-01). */
+  pummel?: true;
+  /** GOLD SPEND: the Gold in hand, set by the Shop caller, so the plate can show it is within reach. */
+  goldHeld?: number;
 }
 
 /**
@@ -1311,12 +1587,25 @@ export interface StepProgress {
  */
 export function stepProgress(
   cardId: string,
-  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number },
+  p: { spellProgress?: number; spiritTally?: number; summonBonus?: number; ascendProgress?: number; eotTick?: number; attackSeen?: number; avengeSeen?: number; bleedAttacks?: number; goldTick?: number; buyTick?: number; playTick?: number; shoutTick?: number; soldProgress?: number; grimoireCharged?: boolean; orbitTick?: number; rubyCastTick?: number; damageDealt?: number; goldSpentTurn?: number; /** Deep Bond held: a Mountainbond's meter counts to 5 (`goldSpentEvery`). */ deepBond?: boolean; highKing?: boolean; /** QUEST (minion keyword): this copy's counter, ONLY for a copy that tracks (undefined = no tally), and its paid mark. */ minionQuestProgress?: number; minionQuestDone?: boolean; /** COMBAT: the body's End of Turn count, read ONLY by Bellringer Voss's armed gem. */ combatEotTick?: number },
 ): StepProgress | null {
   const def = CARD_INDEX[cardId];
   if (!def) return null;
   const n = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
   const cyc = (v: number, total: number): StepProgress => ({ current: v <= 0 ? 0 : ((v - 1) % total) + 1, total });
+
+  // QUEST (minion keyword, owner ask 2026-11-29: "quest minions need their tallies below them like avenge and other
+  // counters"): the Quest's own counter, current / goal, on every surface that shows a step counter. Only for a copy
+  // that TRACKS: the caller passes `minionQuestProgress` for the instance that owns its Quest and leaves it undefined
+  // for a copy that does not (a Risen, Rebirth or summoned body, a card not on the board yet), which then shows none.
+  // A paid Quest draws none either: it reports `done`, which `Card.tsx` uses only to play the done flare once as the
+  // tally leaves. Counts up once and clamps at the goal, like Tara's ascend. First, so a Quest minion's tally is never hidden behind another meter; a copy
+  // with no tally falls through to whatever other counter the card has.
+  if (def.quest && p.minionQuestProgress !== undefined) {
+    const total = Math.max(1, def.quest.goal.count);
+    if (p.minionQuestDone) return { current: total, total, quest: true, done: true };
+    return { current: Math.min(Math.max(0, p.minionQuestProgress), total), total, quest: true };
+  }
 
   // Living Grimoire: the Shout meter toward its next charge (owner ask 2026-07-24 — 0/3 once SPENT, counting up
   // to 3). While CHARGED there is no counter at all (owner correction: a 3/3 read as a meter you still had to
@@ -1333,6 +1622,9 @@ export function stepProgress(
   }
 
   if (def.effects.some((e) => e.do === 'spellCastBuffOthers')) return cyc(p.spellProgress ?? 0, 4); // Guel
+  // Petah (owner 2026-12-10): Shop spells toward the next improve of its grant.
+  const improving = def.effects.find((e) => e.do === 'onSpellCastBuffRandomTribe' && typeof (e.params as { improveEvery?: number } | undefined)?.improveEvery === 'number');
+  if (improving) return cyc(p.spellProgress ?? 0, Math.max(1, n((improving.params as { improveEvery?: number }).improveEvery, 3)));
   // PUMMEL (X) — the DAMAGE meter ("Pummel (40): Get a Dwarven Ale. (Once per combat)" — Han Gover; "Pummel (6):
   // Gain 3 Gold next turn. (Once per combat)" — Goldvein): the running per-instance tally toward X. Tracker, not a
   // fraction in the text (owner 2026-09-11). The READING is core's `damageMeterReading` (owner rule 2026-09-19,
@@ -1345,7 +1637,7 @@ export function stepProgress(
   // gets its badge on every surface with no edit here. The rendered-text lane mirrors this gate structurally
   // (`renderedText.test.tsx`'s `structuralSubject`), and `pummelBadge.test.ts` guards every printed Pummel.
   const dmgMeter = damageMeterOf(def);
-  if (dmgMeter) return damageMeterReading(p.damageDealt ?? 0, dmgMeter);
+  if (dmgMeter) return { ...damageMeterReading(p.damageDealt ?? 0, dmgMeter), pummel: true }; // drawn as hit marks
   // Astral Spellcore: every N Shop spells cast while on the board — the same per-copy `spellProgress` meter as
   // Guel, counting up; Avenge-style N/3 (owner 2026-09-11: the counter, never the text). Keyed on the effect's
   // SHAPE (a `spellCast` watcher with an `every` cadence and a `tribe` payout) rather than its factory id on
@@ -1372,10 +1664,19 @@ export function stepProgress(
   // return null there (no combat counter), mirroring `goldSpent` below. The recruit path always passes it.
   const cadence = def.effects.find((e) => e.on === 'endOfTurn' && (e.params as { every?: number } | undefined)?.every !== undefined);
   if (cadence) {
-    if (p.eotTick === undefined) return null; // combat: cadence is irrelevant, no counter
-    // The plain integer N/every, counting the turns UP like every other meter (owner 2026-10-22: "we dont want to show
-    // 'refreshes' etc in our counter text"). This was a worded "2 Turns" countdown; now it is 1/2, 2/2 (fired), 1/2.
-    return cyc(p.eotTick, Math.max(1, n((cadence.params as { every?: number })?.every, 3)));
+    // COMBAT (R-VOSS-ARMED-01): every cadence minion's gem shows there too, filled while ARMED (its combat End of Turn
+    // fires only then).
+    if (p.eotTick === undefined && p.combatEotTick !== undefined) {
+      const e = Math.max(1, n((cadence.params as { every?: number })?.every, 2));
+      return { ...cyc(p.combatEotTick, e), turns: { period: e, turnsLeft: eotArmed(p.combatEotTick, e) ? 0 : 1 } };
+    }
+    // THE CADENCE GEM (owner 2026-12-03, R-TEXT-TURN-PIPS-01): grey on a turn it does not fire, gold and pulsing on the
+    // turn whose End of Turn fires it. The countdown is the engine's (`endOfTurnCadenceCountdown`, the factories' rule).
+    // `current` / `total` keep the cyclic meter so the step-proc burst still lands as it fires. Shop only: combat passes
+    // no `eotTick`, and the gem does not show there (owner 2026-12-03: "this pill does not need to stay in combat").
+    if (p.eotTick === undefined) return null;
+    const every = Math.max(1, n((cadence.params as { every?: number })?.every, 3));
+    return { ...cyc(p.eotTick, every), turns: endOfTurnCadenceCountdown(p.eotTick, every) };
   }
   // CELESTIAL Orbit (N) / "after N Orbits" (audit 2026-08-06 — Star Cartographer, Worldseed Gardener,
   // Orrery, Astral Shopkeeper shipped with a bare cadence and no counter). `orbitTick` is the per-instance
@@ -1391,14 +1692,15 @@ export function stepProgress(
   // Shows on the board too (`avengeSeen` is undefined outside a fight → 0/N), so a shop unit advertises its Avenge
   // threshold; it ticks up in combat as your units die.
   const avenge = def.effects.find((e) => e.on === 'avenge');
-  if (avenge) return cyc(p.avengeSeen ?? 0, Math.max(1, n((avenge.params as { count?: number })?.count, 2)));
+  // Drawn as a TALLY (`AvengeTally`, R-TEXT-AVENGE-TALLY-01): one mark per death needed, filling as they land.
+  if (avenge) return { ...cyc(p.avengeSeen ?? 0, Math.max(1, n((avenge.params as { count?: number })?.count, 2))), avenge: true };
   // Bloodbinder: the armed Bleed fires every N GLOBAL combat attack swings (either side). Shows 0/N on the board, ticks in combat.
   const bleed = def.effects.find((e) => e.do === 'scArmBleed');
   if (bleed) return cyc(p.bleedAttacks ?? 0, Math.max(1, n((bleed.params as { every?: number })?.every, 4)));
   // Gold-meter payoffs re-fire every N Gold SPENT while on the board (the `goldTick` meter). SHOP-phase —
   // `goldTick` is a recruit accrual (undefined in combat, where no Gold is spent), so it shows on the shop board.
   const goldSpent = def.effects.find((e) => e.on === 'goldSpent' && (e.params as { every?: number } | undefined)?.every !== undefined);
-  if (goldSpent) return p.goldTick === undefined ? null : cyc(p.goldTick, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)));
+  if (goldSpent) return p.goldTick === undefined ? null : { ...cyc(p.goldTick, goldSpentEvery(cardId, Math.max(1, n((goldSpent.params as { every?: number })?.every, 7)), !!p.deepBond, !!p.highKing)), gold: true };
   // Rope Wrangler (any End-of-Turn `castSpell` with a `perGold` repeat): "Repeat for every 10 Gold spent this turn".
   // The readout under the minion is the turn's Gold spent toward the NEXT repeat, N/10, cyclic like the gold
   // meter above (owner ask 2026-10-13: "needs a gold spent counter under him in recruit phase"). Read off the run's
@@ -1408,8 +1710,14 @@ export function stepProgress(
   if (perGold) {
     if (p.goldSpentTurn === undefined) return null; // combat: no Gold is spent mid-fight
     const step = cyc(Math.max(0, p.goldSpentTurn), Math.max(1, n((perGold.params as { perGold?: number }).perGold, 10)));
-    return { ...step, label: `${step.current}/${step.total}` }; // owner 2026-10-13: plain "x/y", no "Gold"
+    return { ...step, label: `${step.current}/${step.total}`, gold: true }; // drawn as the Gold plate (R-TEXT-GOLD-PLATE-01); the label is the text fallback
   }
+  // Hot Hands (Cascades, 2026-11-29): "Every 4th Ruby you cast from your hand", counted per copy while it stands
+  // on the board (its own `rubyCastTick`), N/4. A Shop accrual: combat passes no tick (no Ruby is cast from hand
+  // mid-fight) and shows none. Keyed on the effect SHAPE (a passive marker with an `every` cadence and a `tribe`), the
+  // Astral Spellcore reason: this card's live surface is the counter, not its text.
+  const handRuby = def.effects.find((e) => e.on === 'passive' && typeof (e.params as { every?: unknown } | undefined)?.every === 'number' && typeof (e.params as { tribe?: unknown } | undefined)?.tribe === 'string');
+  if (handRuby) return p.rubyCastTick === undefined ? null : cyc(p.rubyCastTick, Math.max(1, n((handRuby.params as { every?: number })?.every, 4)));
   // Gemgorge Fiend: its Consume re-fires every N spell+Ruby casts witnessed WHILE ON THE BOARD — a
   // per-instance meter (`rubyCastTick`), so a freshly bought copy reads 0/3 instead of inheriting the run.
   const rubyCast = def.effects.find((e) => e.on === 'rubyCast');
@@ -1588,6 +1896,27 @@ export function withGrantedRise(cardId: string, text: string, keywords: readonly
   return text.trim() ? `${text.trimEnd()} **Rise.**` : '**Rise.**';
 }
 
+/** The granted keywords with NO mark on the card body (Rise has its veil, Taunt its frame, Ward its glass, …; these
+ *  have none), so a granted one would be invisible. Each ends the text in the bold keyword style, after any Rise. */
+const UNMARKED_GRANTS: ReadonlyArray<readonly [Keyword, string]> = [['CR', 'Critical Strike'], ['EG', 'Engraved']];
+
+/**
+ * GRANTED KEYWORDS (owner 2026-11-16, R-DISCOVER-PREVIEW-01: Keshi × War's keyword "should SHOW"). `withGrantedRise`,
+ * plus a granted Critical Strike / Engraved the printed card does not have (no body mark shows them) ending the text as
+ * "**Critical Strike.**" / "**Engraved.**". Driven by the instance's CURRENT keywords, like Rise. Spells never carry it.
+ */
+export function withGrantedKeywords(cardId: string, text: string, keywords: readonly string[] | undefined): string {
+  const out = withGrantedRise(cardId, text, keywords);
+  const def = CARD_INDEX[cardId];
+  if (!keywords?.length || !def || def.spell || def.ruby) return out;
+  let t = out;
+  for (const [k, name] of UNMARKED_GRANTS) {
+    if (!keywords.includes(k) || def.keywords.includes(k) || new RegExp(String.raw`^\*\*[^*]*\b${name}\b`).test(def.text)) continue;
+    t = t.trim() ? `${t.trimEnd()} **${name}.**` : `**${name}.**`;
+  }
+  return t;
+}
+
 /**
  * SET 4 — a WHISPER GRANTER (Galas, Tolan) prints its Whisper's CURRENT value in place (the live-text rule, owner
  * 2026-10-13: "played on turn 10 it shows the current value, e.g. +16/+16"): the same `whisperValue` the cast reads,
@@ -1636,6 +1965,28 @@ export function whisperGranterText(cardId: string, golden: boolean, run: { spell
   const toNext = whisperSpellsToNext(tallies, w);
   if (toNext !== undefined) text = text.replace(/spells cast this game\.$/, `spells cast this game, {{${toNext} to go}}.`);
   return text;
+}
+
+/**
+ * BROOD MATRON (owner 2026-11-22, R-BROOD-01): "Avenge (2): Summon an Imp ... (Max 3 Imps per combat.)". In combat the
+ * cap counts DOWN live, "(2 Imps left this combat)", green, once this body's Avenge has summoned. The engine's count
+ * (`avengeBuffImps` on `bredCount`) is a pure function of this body's Avenge count: every `count` friendly deaths
+ * it summons `summon` Imps (x2 gilded) until `max` (x2 gilded) are spent, and both restart on a Rise / Rebirth
+ * return. `avengeSeen` is that count from the replay; undefined / too few deaths = the printed text (the Shop, or
+ * before its first Avenge). Null for a card with no capped Avenge summon.
+ */
+export function avengeSummonCapText(cardId: string, golden: boolean, avengeSeen: number | undefined): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'avengeBuffImps' && Number(e.params?.max ?? 0) > 0);
+  if (!def || !eff) return null;
+  const g = golden ? 2 : 1;
+  const every = Math.max(1, Number(eff.params?.count ?? 3));
+  const cap = Number(eff.params?.max) * g;
+  const used = Math.min(cap, Math.floor((avengeSeen ?? 0) / every) * Number(eff.params?.summon ?? 0) * g);
+  if (used <= 0) return null;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  const left = cap - used;
+  return src.replace(`(Max ${cap} Imps per combat.)`, `{{(${left} ${left === 1 ? 'Imp' : 'Imps'} left this combat)}}`);
 }
 
 /**
@@ -1698,4 +2049,79 @@ export function duosTurnCapText(cardId: string, golden: boolean, uses: number | 
 export function seedEchoNote(stacks: number | undefined): string {
   if (!stacks || stacks <= 0) return '';
   return `[[Echo: Summon a 3/3 Drake Pup with Taunt${stacks > 1 ? ` (x${stacks})` : ''}.]]`;
+}
+
+/** The keyword a granted summon Echo's token gets, as cards print it. */
+const ECHO_TOKEN_KEYWORD: Readonly<Record<string, string>> = {
+  T: 'Taunt', DS: 'Ward', RW: 'Resilient Ward', V: 'Execute', W: 'Flurry', R: 'Rise', RB: 'Rebirth', C: 'Cleave',
+  RC: 'Ricochet', ST: 'Stealth', IMM: 'Immune', CR: 'Critical Strike', RL: 'Rally', SL: 'Slaughter',
+};
+const pluralName = (name: string): string => (/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
+
+/**
+ * GRANTED SUMMON ECHOES (owner report 2026-12-01, R-TEXT-GRANTED-ECHO-01: "this sea urchin has the echo summon a baby t
+ * rex from beetle - it needs this shown"): every grafted / copied `deathrattleSummon` Echo a body carries beyond its
+ * print (a Runic Beetle's), as a blue note in the Seed note's style: "Echo: Summon a T-Rex Baby with Taunt." A Gilded
+ * graft names the Gilded token; identical Echoes fold into one note with "(x2)"; different ones each print. Takes the
+ * entries `grantedEchoSummonOf` resolved (Shop: from `grantedEffects` / `copiedEcho`; combat: the snapshot's
+ * `grantedEchoSummons`), so both chains print the same words. Empty for none.
+ */
+export function grantedEchoSummonNote(echoes: readonly GrantedEchoSummon[] | undefined): string {
+  if (!echoes?.length) return '';
+  const groups: { g: GrantedEchoSummon; n: number }[] = [];
+  for (const g of echoes) {
+    const hit = groups.find((x) => x.g.tokenId === g.tokenId && x.g.count === g.count && !!x.g.gilded === !!g.gilded && x.g.keyword === g.keyword);
+    if (hit) hit.n++;
+    else groups.push({ g, n: 1 });
+  }
+  return groups.map(({ g, n }) => {
+    const base = CARD_INDEX[g.tokenId]?.name ?? g.tokenId;
+    const name = g.gilded ? `Gilded ${base}` : base;
+    const what = g.count > 1 ? `${g.count} ${pluralName(name)}` : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+    const kw = g.keyword ? ECHO_TOKEN_KEYWORD[g.keyword] : undefined;
+    return `[[Echo: Summon ${what}${kw ? ` with ${kw}` : ''}${n > 1 ? ` (x${n})` : ''}.]]`;
+  }).join(' ');
+}
+
+/**
+ * WAR COLT (`rallyBuffHandTribePerTribePlayedTurn`, owner 2026-12-11): "Rally: give a Beast in your hand +2/+2
+ * permanently for every Beast you played this turn". The "for every" LUMP form (R-REPEAT-01), so the printed rate stays
+ * and the ONE grant its next Rally lands right now is appended green, Humphry's and Cinderchef's house style:
+ * `(+2N/+2N)`, N = Beasts played this turn (`playedOf`, the count Fetch's Treat Bag reads; golden doubles the rate).
+ * Printed at zero too ("(+0/+0)"): the card gives nothing until a Beast has been played this turn, and the text says
+ * so. Null for every other card. (Until 2026-12-11 it counted Beasts played this game, from the run tally.)
+ */
+export function warColtText(cardId: string, golden: boolean, playedOf: (tribe: Tribe) => number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eff = def?.effects.find((e) => e.do === 'rallyBuffHandTribePerTribePlayedTurn');
+  if (!def || !eff) return null;
+  const grant = warColtGrant(eff.params, golden, playedOf((typeof eff.params?.tribe === 'string' ? eff.params.tribe : 'beast') as Tribe));
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  return `${src} {{(+${grant.attack}/+${grant.health})}}`;
+}
+
+/** How many times a "give. Repeat for every <tribe> you played this turn" Equipment lands right now: 1 + plays. The
+ *  tribe it counts, or null for an Equipment of another shape. Shared by the granting card's text and the slot's. */
+export function equipRepeatTribe(effectId: string | undefined, params: Record<string, unknown> | undefined): Tribe | null {
+  return effectId === 'equipmentBuffTribeTargetPerPlayed' && typeof params?.tribe === 'string' ? (params.tribe as Tribe) : null;
+}
+
+/**
+ * FETCH (Equip Treat Bag, `equipmentBuffTribeTargetPerPlayed`, Cascades Beasts, owner 2026-11-29): "give a friendly
+ * Beast +4/+3. Repeat for every Beast you played this turn": the REPEAT form (R-REPEAT-01), so the per-tick rate stays
+ * as printed and how many times it lands right now is folded into the Repeat sentence, `(xN)` with N = 1 + Beasts
+ * played this turn (Rocket Power's and Mother Moss's house style), once a Beast has been played; null before (the
+ * printed text is the whole truth). Generic over any card whose Equipment has this shape.
+ */
+export function equipRepeatPerPlayedText(cardId: string, golden: boolean, played: (tribe: Tribe) => number): string | null {
+  const def = CARD_INDEX[cardId];
+  const eq = equipmentOf(def);
+  const tribe = equipRepeatTribe(eq?.effectId, eq?.params);
+  if (!def || !tribe) return null;
+  const n = Math.max(0, played(tribe));
+  if (n <= 0) return null;
+  const src = golden ? (def.goldenText ?? def.text) : def.text;
+  const live = `{{(\u00d7${1 + n})}}`;
+  const m = /(Repeat for every [^.]*?)(\.)(?!.*Repeat for every)/.exec(src);
+  return m ? src.replace(m[0], `${m[1]} ${live}${m[2]}`) : `${src} ${live}`;
 }

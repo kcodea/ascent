@@ -19,8 +19,9 @@ export const SET2_SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 3,
-    effects: [{ on: 'cast', do: 'buffOnePerTribe', params: { attack: 4, health: 4 } }],
-    text: 'Give a minion of each type **+4/+4**.',
+    // Planner balance 2026-12-01: spell power counts TWICE on each grant (`spellPowerMult`, R-SPELLPOWER-MULT-01).
+    effects: [{ on: 'cast', do: 'buffOnePerTribe', params: { attack: 4, health: 4, spellPowerMult: 2 } }],
+    text: 'Give a minion of each type **+4/+4**. This spell gains double spell power benefits.',
   },
   {
     // Ruby Shipment — cast: mint 2 RANDOM Rubies into your hand (owner Ruby batch 2026-09-24: cost 1 → 2, "Get 2
@@ -36,7 +37,7 @@ export const SET2_SPELLS: CardDef[] = [
     spell: true,
     cost: 2,
     effects: [{ on: 'cast', do: 'getRandomRubies', params: { count: 2 } }],
-    text: 'Get **2** random **Rubies**.',
+    text: 'Get **2 Special Rubies**.',
   },
   {
     // Facetwright ("Facetwright's Choice" until 2026-09-24; owner rename, id + art unchanged) — Choose One: your Rubies gain +1 Attack, or +1 Health (`rubyStatGain` → run
@@ -142,8 +143,8 @@ export const SET2_SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 2,
-    effects: [{ on: 'cast', do: 'spellBuffLeftmost', params: { attack: 6, health: 6 } }],
-    text: 'Give your **left-most** minion **+6/+6**.',
+    effects: [{ on: 'cast', do: 'spellBuffLeftmost', params: { attack: 5, health: 5 } }],
+    text: 'Give your **left-most** minion **+5/+5**.',
   },
   {
     id: 'wo_health',
@@ -155,8 +156,8 @@ export const SET2_SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 2,
-    effects: [{ on: 'cast', do: 'spellBuffRandomFriendlies', params: { count: 3, attack: 0, health: 4 } }],
-    text: 'Give **3 random** friendly minions **+4 Health**.',
+    effects: [{ on: 'cast', do: 'spellBuffRandomFriendlies', params: { count: 3, attack: 0, health: 3 } }],
+    text: 'Give **3 random** friendly minions **+3 Health**.',
   },
   {
     id: 'wo_attack',
@@ -168,8 +169,8 @@ export const SET2_SPELLS: CardDef[] = [
     keywords: [],
     spell: true,
     cost: 2,
-    effects: [{ on: 'cast', do: 'spellBuffRandomFriendlies', params: { count: 3, attack: 4, health: 0 } }],
-    text: 'Give **3 random** friendly minions **+4 Attack**.',
+    effects: [{ on: 'cast', do: 'spellBuffRandomFriendlies', params: { count: 3, attack: 3, health: 0 } }],
+    text: 'Give **3 random** friendly minions **+3 Attack**.',
   },
   {
     // SET 2 ONLY (owner correction 2026-07-31): Ales are a set-2 currency, so this lives here rather than in
@@ -289,5 +290,28 @@ export const SET2_SPELLS: CardDef[] = [
     cost: 1,
     effects: [{ on: 'cast', do: 'spellBuffShopRightmost', params: { attack: 8, health: 8 } }],
     text: 'Give the right-most Shop minion **+8/+8** permanently.',
+  },
+];
+
+/**
+ * RETURNED to The Outskirts (owner 2026-12-02: "Put pre emptive assault back in the outskirts"). Archived the day before
+ * with the planner balance plan; back in The Outskirts ONLY: not Scrapyard (Set 1), and Cascades excludes it. Its own
+ * group, APPENDED at the very end of Set 2's `own`, so no existing Set 2 pool position moves.
+ */
+export const SET2_SPELLS_RETURNED_1202: CardDef[] = [
+  {
+    // Combat initiative: your board attacks first in the next fight, overriding the more-minions rule
+    // (ties included). One fight only — the flag clears when the combat settles. T4 (owner dial 2026-07-05).
+    id: 'preemptive',
+    name: 'Pre-emptive Assault',
+    tribe: 'neutral',
+    tier: 4,
+    attack: 0,
+    health: 1,
+    keywords: [],
+    spell: true,
+    cost: 3,
+    effects: [{ on: 'cast', do: 'spellAttackFirst' }],
+    text: 'You attack **first** next fight.',
   },
 ];

@@ -31,6 +31,7 @@ import { MinionBook } from '../../MinionBook';
 import { PATCH_NOTES } from '../../patchNotes';
 import { matchesWords, patchEntries, PhPatchNotes, playerLabel } from './PhPatchNotes';
 import { PhSettings, SETTINGS_TABS } from './PhSettings';
+import { countNounFor } from '../../MinionBook';
 import { PhCompendium } from './PhCompendium';
 import { usePhShell } from '../shell/shellStore';
 
@@ -94,8 +95,14 @@ describe('the gate: shell pages only with the switch on, on the menus', () => {
     expect(usePhShell.getState().compendiumPage, 'the page the shell route (PhBookNav) mounts').toBe(PhCompendium);
     expect(ui.container.querySelector('.book-ov'), 'no window on the menus').toBeNull();
     ui.unmount();
-    // In a game the same page sits over the match, with Back; with the switch off it is the old window.
+    // In a game the book is the quick one (R-COMPENDIUM-QUICK-01); the same page sits over the match when it is asked for, with
+    // Back; with the switch off it is the old window.
     act(() => { useGame.setState({ showTitle: false } as never); });
+    ui = mount(<MinionBook />);
+    await settle('.qb');
+    expect(ui.container.querySelector('.phb-ov')).toBeNull();
+    ui.unmount();
+    act(() => { useGame.getState().expandBook(); });
     ui = mount(<MinionBook />);
     await settle('.phb-ov');
     expect(ui.container.querySelector('.phb-ov .phb .phb-book'), 'in a game: the same page').not.toBeNull();
@@ -141,14 +148,15 @@ describe('Patch Notes in the shell', () => {
     expect(playerLabel(undefined)).toBeUndefined();
   });
 
-  it('renders the newest patch first, an index row per patch, and remembers the tab', () => {
+  it('renders the newest patch first, an index row per patch, and reopens on the leftmost tab (R-PH-TAB-DEFAULT-01)', () => {
     ui = mount(<PhPatchNotes />);
     const first = ui.container.querySelector('.phpn-patch h2')?.textContent;
     const newestBalance = PATCH_NOTES.find((n) => n.changes.some((c) => c.category === 'Balance'))!;
     expect(first).toContain(newestBalance.date.slice(0, 4));
     expect(ui.container.querySelectorAll('.phpn-idx').length).toBe(ui.container.querySelectorAll('.phpn-patch').length);
+    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Game');
     click([...ui.container.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Systems'));
-    expect(localStorage.getItem('ascent.patchnotes.tab')).toBe('Systems');
+    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Systems');
     // Detailed opens the sub-bullets.
     const before = ui.container.querySelectorAll('.phpn-sub').length;
     click([...ui.container.querySelectorAll('.phk-segbtn')].find((b) => b.textContent === 'Detailed'));
@@ -179,12 +187,13 @@ describe('Settings in the shell', () => {
     ui = mount(<PhSettings />);
     const shell = controls(ui.container, true);
     expect(old.length).toBeGreaterThan(8);
-    expect(shell).toEqual(old);
+    // Every old control is here; the shell has more (Cosmetics, Hover sounds: shell only since 2026-11-20).
+    expect(shell).toEqual(expect.arrayContaining(old));
   });
 
   it('a switch (the kit PhSwitch: On / Off on it) writes the same store as before; its note is outside it', () => {
     act(() => { useGame.setState({ showOpponentSkins: true } as never); });
-    ui = mount(<PhSettings initialTab="social" />);
+    ui = mount(<PhSettings initialTab="cosmetics" />);
     const sw = [...ui.container.querySelectorAll<HTMLButtonElement>('button[role="switch"]')].find((b) => b.getAttribute('aria-label') === 'Show opponent cosmetics')!;
     expect(sw.getAttribute('aria-checked')).toBe('true');
     expect(sw.textContent, 'the word on the switch').toBe('On');
@@ -195,13 +204,13 @@ describe('Settings in the shell', () => {
     expect(useGame.getState().showOpponentSkins).toBe(false);
   });
 
-  it('remembers the last tab on this device', () => {
+  it('R-PH-TAB-DEFAULT-01: every open starts on the leftmost tab, whatever was picked last', () => {
     ui = mount(<PhSettings />);
     click([...ui.container.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Audio'));
-    expect(localStorage.getItem('ascent.settings.tab')).toBe('audio');
+    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Audio');
     ui.unmount();
     ui = mount(<PhSettings />);
-    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Audio');
+    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe(SETTINGS_TABS[0]!.label);
   });
 });
 
@@ -243,12 +252,12 @@ describe('the Compendium in the shell', () => {
     expect(lit()).toEqual(['All minions']);
   });
 
-  it('reopens on the last view, unless a view was asked for', () => {
+  it('R-PH-TAB-DEFAULT-01: always reopens on Cards, unless a view was asked for', () => {
     ui = mount(<PhCompendium />);
     click([...ui.container.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Glossary'));
     ui.unmount();
     ui = mount(<PhCompendium />);
-    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Glossary');
+    expect(ui.container.querySelector('.phk-tab.on')?.textContent).toBe('Cards');
     ui.unmount();
     act(() => { useGame.setState({ bookOpensTo: 'rules' } as never); });
     ui = mount(<PhCompendium />);
@@ -267,6 +276,25 @@ describe('the Compendium in the shell', () => {
     expect(grid().scrollTop).toBe(0);
   });
 
+  it('R-COMPENDIUM-COUNT-01: the filter row says how many are on screen, with their noun, and Guides say their own', () => {
+    ui = mount(<PhCompendium />);
+    const tab = (t: string): void => click([...ui!.container.querySelectorAll('.book-cat')].find((b) => b.textContent === t));
+    const count = (): string | undefined => ui!.container.querySelector('.book-count')?.textContent ?? undefined;
+    const cells = (): number => ui!.container.querySelectorAll('.book-grid > *').length;
+    for (const [t, noun] of [['Demons', 'minions'], ['Spells', 'spells'], ['Runes', 'runes'], ['Heroes', 'heroes']] as const) {
+      tab(t);
+      expect(count(), t).toBe(`${cells()} ${noun}`);
+    }
+    tab('Demons');
+    const all = cells();
+    click(ui.container.querySelector('.book-tier'));
+    expect(cells()).toBeLessThan(all);
+    expect(count()).toBe(`${cells()} ${countNounFor(cells(), 'minions')}`);
+    expect([countNounFor(1, 'heroes'), countNounFor(1, 'matches'), countNounFor(1, 'runes'), countNounFor(2, 'runes')]).toEqual(['hero', 'match', 'rune', 'runes']);
+    click([...ui.container.querySelectorAll('.phk-tab')].find((b) => b.textContent === 'Guides'));
+    expect(count()).toBeUndefined();
+  });
+
   it('R-COMPENDIUM-GUIDES-FILTER-01: Guides shows its own tribe filter even with Runes lit before it', () => {
     ui = mount(<PhCompendium />);
     click([...ui.container.querySelectorAll('.book-cat')].find((b) => b.textContent === 'Runes'));
@@ -278,7 +306,7 @@ describe('the Compendium in the shell', () => {
 
 describe('the UI rules', () => {
   it('no native tooltips, no own cursor, no looping animation, no em dashes, never Oath or climb', () => {
-    const tsx = ['./PhPatchNotes.tsx', './PhSettings.tsx', './PhCompendium.tsx'].map(here).join('\n');
+    const tsx = ['./PhPatchNotes.tsx', './PhSettings.tsx', './PhSettingsKeybinds.tsx', './phSettingsParts.tsx', './PhCompendium.tsx'].map(here).join('\n');
     const css = ['./phPatchNotes.css', './phSettings.css', './phCompendium.css'].map(here).join('\n');
     expect(tsx).not.toMatch(/<[a-z][a-z0-9]*\s[^>]*\stitle=/);
     // Only the gauntlet URL form (CLAUDE.md): a bare keyword cursor swaps the game cursor for the OS arrow.

@@ -19,7 +19,7 @@ const body = (uid: string, cardId: string): BoardCard => {
 
 describe('stat / tier changes (owner 2026-09-24)', () => {
   it.each([
-    ['k3_splitpick', 'Pickles', 2, 3, 3],
+    ['k3_splitpick', 'Pickles', 3, 3, 4], // T2 3/3 -> T3 3/4 (owner card notes 2026-11-29, every set)
     ['k3_forksong', 'Flagrunner', 3, 5, 4],
     ['dw3_tromboneer', 'Tromboneer', 3, 4, 3],
     ['dw_brunni', 'Brunni', 3, 3, 2], // T2 → T3 (owner 2026-10-07)

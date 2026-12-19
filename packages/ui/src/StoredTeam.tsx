@@ -36,7 +36,7 @@ export function StoredTeam({ minions, skins, label = 'Final team', compact, view
         {Array.from({ length: BOARD_SLOTS }, (_, i) => {
           const v = views[i];
           return v
-            ? <div className="cv2-tile" key={i}><Card card={v} suppressPop forceCompact={compact} noReveal={noReveal} /></div>
+            ? <div className="cv2-tile" key={i}><Card card={v} suppressPop forceCompact={compact} noReveal={noReveal} onBoard /></div>
             : <div className="cv2-tile empty" key={i} aria-hidden="true" />;
         })}
       </div>

@@ -229,4 +229,256 @@ export const COMBAT_RULES: GameRule[] = [
     currentBehaviour: 'Conforms (built 2026-10-28).',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/bodyGuard.test.ts', 'packages/core/src/combat/tagTeam.test.ts'], lastVerifiedAt: '2026-10-28' },
   },
+  {
+    id: 'R-FINAL-HIT-01',
+    title: 'The final kill, death or hit of a fight finishes every trigger it sets off, exactly as it would mid-fight',
+    statement:
+      'A fight ends only once everything its last event set off has resolved: the end is judged at the attack loop head, '
+      + 'after the last swing\x27s deaths, Echoes, Avenges, Slaughters, summons, immediate attacks and space fills have all '
+      + 'settled, so a trigger that summons keeps the fight going. Every trigger family pays on the final event the same as '
+      + 'it would with the fight still running (the probe matrix pins Pummel, Slaughter, Avenge, rune Avenges, Echo summons, '
+      + 'kill records, rune on-kill and damage watchers, each against a twin fight that keeps going). Flash with Ancient of '
+      + 'War ("Pummel (400): get a copy of a random enemy minion. Twice per combat.") copies a living enemy when one '
+      + 'remains; when the crossing hit itself felled the last enemy, it copies the body that hit just struck, and a payout '
+      + 'is spent only when a copy is given. Symmetric for both sides.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-11-16 (final hit bug)', quote: 'The final kill or death etc still needs to finish all triggers' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts noteAncientPummel (struck-body fallback); the attack loop head + settleBetweenAttacks' },
+    ],
+    contentIds: [],
+    currentBehaviour: 'Conforms as of 2026-11-16.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/finalHitTriggers.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: 'R-SLAUGHTER-MUTUAL-01',
+    title: 'Every Slaughter extra fires when the killer dies in the same clash (a mutual kill), exactly like its own Slaughter',
+    statement:
+      'A minion that kills by attacking and dies to the retaliation in the same clash still triggers its own Slaughter '
+      + '(owner 2026-07-17), and every effect that adds to or repeats that Slaughter fires too, mid-fight and on the final '
+      + 'hit, for both sides. Law of Teeth (a Beast), War Council (its tribe), Author\x27s Hand (the first Slaughter each '
+      + 'combat) and any "Slaughters trigger an additional time" board multiplier re-run the dead killer\x27s own Slaughter '
+      + 'effects, resolved on the dead body exactly as its first Slaughter is. Blood Trail still conjures its Beast. Feeding '
+      + 'Line still gives the next living Beast after the killer\x27s slot an immediate attack. Bloodscent\x27s permanent '
+      + '+4/+4 lands on the dead Beast and carries home to its card. Each extra fire keeps its own beat and counts toward '
+      + '"Trigger N Slaughters" as on a normal kill.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-11-17, asked "should Law of Teeth and similar Slaughter effects fire when the killer also dies?"', quote: 'yes' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts performAttack on-kill block (Law of Teeth / War Council / Author\x27s Hand / Blood Trail / Feeding Line) + set2TribalOnKill (Bloodscent)' },
+    ],
+    contentIds: ['q_law_of_teeth', 'q_war_council', 'q_blood_trail', 'q_feeding_line', 'rune_bloodscent'],
+    currentBehaviour: 'Conforms as of 2026-11-17. Before, all six skipped their payout when the killer died in the clash, while its own Slaughter still fired.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/slaughterExtrasMutualKill.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-ODDS-ALL-MODES-01',
+    title: 'The Combat Summary odds re-run the exact fight inputs in every mode, from the viewer\x27s own side',
+    statement:
+      'The win / draw / loss chance and the typical damage in the Combat Summary come from re-running the SAME inputs the '
+      + 'real fight ran on (both boards, both run contexts including every hero, rune, quest and Ancient combat mod, the '
+      + 'tie-break, and any Duos reserves) on separate odds seeds, read from the viewer\x27s chair. Solo, Practice, Ranked and '
+      + 'the Scene Builder stash them in the reducer; Versus 1v1, Versus group, Versus Duos and Ranked Duos stamp them on '
+      + 'each seat\x27s view of the one server fight (`perspective: enemy` for the seat that fought as simulate\x27s enemy). A '
+      + 'tag-team fight\x27s odds are the TEAM\x27s, for both members. A damage multiplier the real fight applies to the '
+      + 'viewer\x27s loss (Practice bots) rides the input, so the typical loss is the real blow. Spectators receive the '
+      + 'player\x27s numbers over the spectate tap and never run a probe. The inputs are display only: never archived in '
+      + 'Supabase.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask 2026-11-17', quote: 'can we also add summary chance to win etc for duos and our lobby modes?' },
+      { kind: 'code', ref: 'packages/sim/src/odds.ts createOddsProbe; packages/sim/src/reducer.ts faceOmen resolveCombatVs; packages/sim/src/versus/combat.ts versusOddsInput; workers/versus/src/core/rankedMatch.ts withoutOddsInputs' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-11-17. Before, only the solo modes showed odds (every server-resolved Versus / Duos fight and the Scene Builder tag-team fight showed none), and a Practice bot fight\x27s typical loss ignored the bot damage multiplier. Solo odds were already exact with Ancients (every Ancient combat effect rides the side mods the input captures).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/oddsParity.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-GENESIS-INHERIT-01',
+    title: 'An extra copy of a summon is a copy of what was summoned, inherited stats included',
+    statement:
+      'When an effect makes extra copies of a summon (Ancient of Genesis, Echo Warden), each copy arrives as the same '
+      + 'body the summon produced, including any stats the summoned body inherits from its summoner. Anvilshade\x27s '
+      + 'Charging Soldier takes Anvilshade\x27s Attack, so every extra copy of that Soldier takes it too, never the '
+      + 'printed 3/1 token.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-11-21 (67-Attack Anvilshade died with Undying + Ancient of Genesis)', quote: 'the first unit was 67 attack (as it should be) but the other copies were only 3/1. they should have also been 67 attack' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts summonMinion `attackFloor` + placeSummon passing `inheritedAttack` to Echo Warden and summonGenesisExtras; packages/core/src/effects/arena.ts echoSummonInheritAttackAndCharge' },
+    ],
+    contentIds: ['dw_anvilshade', 'echowarden'],
+    currentBehaviour: 'Conforms as of 2026-11-21. Before, Anvilshade raised the Soldier\x27s Attack after the summon returned, so the extra copies (made inside the summon) landed at the printed 3/1.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRisen.test.ts', 'packages/sim/src/set2Dwarves.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  {
+    id: 'R-HIT-CLATTER-01',
+    title: 'A struck card clatters by the damage it took; large and massive hits send an aftershock; a big kill rings out before it dies',
+    statement:
+      'Every card that takes damage tumbles on several axes and rings out, harder and longer the more damage THAT card '
+      + 'took (never the Flurry swing index, never the Attack shown), except an attacker taking the counter-blow of its '
+      + 'own swing, which by default does not react to it. Hits come in four sizes by damage: small up to 49, '
+      + 'medium 50 to 149, large 150 to 499, massive 500 and up. A large hit also rattles the two cards next to the '
+      + 'struck one; a massive hit sends a much larger aftershock through both rows. A Cleave clatters exactly like any '
+      + 'other hit. A swing is as big as the ATTACKER hits: the size of an attack (its aftershock, shake and sounds) comes '
+      + 'from what the attacker dealt, never from the counter-blow it took, so a 10 Attack unit swinging into a 5,000 '
+      + 'Attack unit is a small hit. A kill by a large or massive hit rings out briefly before its death plays, and the beat waits with '
+      + 'it. All of it is presentation: damage still lands at contact, the event order and the result never change, no '
+      + 'new freeze is added, and a seek, a Skip, End Combat or leaving the fight returns every card to rest.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask 2026-11-30 (the hit and be-hit animations)', quote: 'we will want to incorporate multiple axis of rotation to create  a real "clattering" effect. we will also have increased effects as damage dealt increases.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the four sizes)', quote: 'Small is up to 49. Medium is 50-149. Large is 150-499. Massive is 500.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (aftershocks)', quote: 'Large and massive should both have aftershocks. But of varying sizes obviously. Large should only affect the two units adjacent to it. Massive will be much larger' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (the attacker sets the size)', quote: 'if a 10 attack unit attacks into a 5000 attack unit, it hsould be a small hit, not a massive one' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (Cleave)', quote: 'I think cleave should clatter just the same as non cleave.' },
+      { kind: 'owner-chat', ref: 'Owner 2026-11-30 (death timing)', quote: "As far as death timing goes. I'd be willing to delay a bit to let the effect ring out first" },
+      { kind: 'code', ref: 'packages/ui/src/hitClatter/ (clatterPose, clatterPlan, clatterPlayer, playMoment, hitClatterConfig); packages/ui/src/choreo/deathWait.ts + compile.ts Moment.deathWaitMs; packages/ui/src/choreo/engine.ts hitDamage; packages/ui/src/useCombatReplay.ts' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-11-30 (branch feat/hit-clatter). Before, hit effects were sized by the attack event\x27s `swing`, which is the Flurry swing index, so every hit played at the same size, and a struck card only squashed. The pink / purple / blue hit effects (attacker at 500 / 2,000 / 5,000 Attack) stay on, with their own sounds (owner 2026-11-30); on those hits they replace the stock spark burst, and the clatter, aftershock and layered sounds play with them. The dial defaults are the first tuning pass the owner made by eye.',
+    enforcement: {
+      kind: 'scenario',
+      refs: [
+        'packages/ui/src/hitClatter/clatterPose.test.ts',
+        'packages/ui/src/hitClatter/clatterPlan.test.ts',
+        'packages/ui/src/hitClatter/clatterPlayer.test.ts',
+        'packages/ui/src/hitClatter/playMoment.test.ts',
+        'packages/ui/src/choreo/deathWait.test.ts',
+        'packages/ui/src/choreo/engine.test.ts',
+      ],
+      lastVerifiedAt: '2026-11-30',
+    },
+  },
+  {
+    id: 'R-FX-ECHO-FOLLOW-01',
+    title: 'The Echo skull follows the dying minion as its row slides',
+    statement:
+      'When a minion with an Echo dies in combat, the skull and the whole burst it ends in move with that minion\'s slot as '
+      + 'the row closes up or makes room for a summon. Once the minion has left the board they stay at its last place, with '
+      + 'no jump. The same on both sides, for several deaths at once, and for a minion that returns.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike (LEMON), 2026-12-17, relayed by the owner as something to try', quote: 'can you try having the echo effect follow the unit as it travels?' },
+      { kind: 'code', ref: 'packages/ui/src/slotFollow.ts (followSlot); packages/ui/src/pixiFx.ts (deathrattle, Ride)' },
+    ],
+    currentBehaviour: 'From 2026-12-17 (feat/echo-follows-unit). Before, the skull stayed where the minion stood when it died. The Shop skull is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/slotFollow.test.ts'], lastVerifiedAt: '2026-12-17' },
+  },
+  {
+    id: 'R-COMBAT-SLOT-HOLD-01',
+    title: 'A death that ends in a summon never closes its slot (Cleave aside), and dying cards stay where they stood',
+    statement:
+      'When a minion dies and its own Echo or Deathrattle summons in its place, its slot stays open: the card fades in '
+      + 'place, and the first minion it summons appears in that slot without the row closing and opening again. Later '
+      + 'summons from the same death open slots of their own; a death and its own summon in the SAME beat close and open '
+      + 'together instead. A kill by a Cleave attacker closes the slot as before. '
+      + 'A Rise minion returns into the slot it held while dead, without the row moving, and the tokens it summoned '
+      + 'while dead stand where they will stay. A dead minion that still deals damage later (Fel Spikes) keeps its '
+      + 'slot from its death to its last hit. Every dying card shrinks '
+      + 'centred on its own slot at its own size, a plain death waits a moment after the killing hit before it plays, '
+      + 'and a closing slot closes exactly one row gap. Summons open their slot at combat speed. Presentation only: the '
+      + 'event order, damage and result never change.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "there should never be a \"closing\" animation on an event that ultimately results in summoning a minion except for cleave" },
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'something with echo summon dies and the warband holds the opening and then JUST before the summon they close and then snap back open' },
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'certain things like die right away too ... holding for a moment before the death animation' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (slotSummonsOf, heldSlots, killedByCleave, ghostHolds, frameOf, the holdslot / inslot anims); packages/ui/src/styles.css (.unit.dying, dyingcollapse, summonexpand, .unit.reborn, holdslot, inslot); packages/ui/src/floatConfig.ts (summoned is speed-timed)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before: a plain dying card drifted ~80px sideways under its neighbour (pinned to the full-size card width, left-aligned) and its slot jumped 24px wider on the first frame; a closing slot overshot by a hard-coded 22px; a Deathrattle summoner closed its slot, then its summon reopened it; a Rise return regrew its held slot from zero (neighbours jumped ~65px in one frame).',
+    enforcement: {
+      kind: 'scenario',
+      refs: [
+        'packages/ui/src/combatSmoothness.test.ts',
+        'packages/ui/src/combatSpeedRestyle.test.ts',
+        'packages/ui/src/deathCssSpeed.test.ts',
+      ],
+      lastVerifiedAt: '2026-12-01',
+    },
+  },
+  {
+    id: 'R-COMBAT-GHOST-CLOSE-01',
+    title: 'A held slot that is released closes smoothly',
+    statement:
+      'A dead minion whose slot was held open (Fel Spikes spraying after it died, or any other held body) closes its '
+      + 'slot like a death when the hold ends, instead of vanishing in one frame and jumping the row. A slot handed over '
+      + 'to the summon that takes it never closes. Presentation only.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness, before/after recordings)', quote: "another area of some jank is like.... triggering fel spikes with multipliers and enemies dying and whatnot, we want the entire experience to feel really smooth and cleanly" },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (frameOf ghostLeaving, prevBeatStart); packages/ui/src/Unit.tsx (ghostleave class); packages/ui/src/styles.css (.unit.ghostleave)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, Fel Spikes held slot dropped in one frame after its last volley and three neighbours jumped 65px.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-SHOP-DESTROY-FX-01',
+    title: 'A friendly minion destroyed in the Shop plays a clear death, the same one combat plays',
+    statement:
+      'Whenever one of your board minions is destroyed in the Shop (Graverobber, a Shop spray such as Fel Spikes, Devour, '
+      + 'a devour on arrival, an Ancient or rune that destroys), the card stays in its slot for one short beat and dies '
+      + 'on screen: it dips as if struck, then flashes, swells and shrinks away grey, with combat\'s death smoke under it '
+      + '(an Echo body pops under its purple skull instead of the smoke). About half a second in all; the neighbours then '
+      + 'slide in to close the gap. A body that will Rise fades in place, since it comes straight back. Selling, tripling, '
+      + 'returning to hand and transforming never play it. Reduced motion: a plain fade. Presentation only: the board '
+      + 'commits exactly as before. THE DESTROY BEAT (owner follow-up, same day): the death gets its own short window '
+      + '(360 ms, plus 110 ms for each extra destroy in the same moment, which stagger one by one), and whatever that '
+      + 'moment produced after it waits for the window to end: a summon into the freed slot (its pop and landing dust), '
+      + 'a buff and its numbers, an Echo payout, a nested reaction in the End of Turn timeline. Each popping death rings '
+      + 'the death sound from combat once, as its ghost starts (a Rising body is silent). Rapid input reserves no window; '
+      + 'reduced motion reserves the fade.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask, 2026-12-04', quote: 'make a destroy animation for things that destroy a friendly minion in shop phase. it needs to be clean, simple, but be obvious that it destroyed the unit. right now they kinda just go away.' },
+      { kind: 'owner-chat', ref: 'Owner review of PR #3028, 2026-12-04', quote: 'the destroy effect is good but it overlaps with summons etc, where it probably needs a quick beat and little sound effect for it' },
+      { kind: 'code', ref: 'packages/ui/src/fx/shopDestroyFx.ts (planShopDestroys, playShopDestroyGhost); packages/ui/src/Recruit.tsx (RowFlip cue effect + box cache); packages/sim/src/recruit.ts (fireOnFriendDeath stamps the death cue, spellDevour); packages/ui/src/choreographer/destroyBeat.ts + compileTimeline.ts (the destroy window)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-04 (feat/shop-destroy-fx). Before, the death cue fired after the body had left the DOM, so '
+      + 'its smoke found no anchor and never played, and the card was simply gone in the next frame. A spray death, a '
+      + 'devour on arrival and Devour stamped no cue at all. An End of Turn destroy is unchanged (its body stays on '
+      + 'screen until the turn commits).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/shopDestroyCue.test.ts', 'packages/ui/src/fx/shopDestroyFx.test.ts', 'packages/ui/src/choreographer/destroyBeat.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-COMBAT-ROW-CAP-01',
+    title: 'A combat row never shows more than seven minions',
+    statement:
+      'Minions already at 0 Health die before anything is summoned beside them, so a row never draws more than its '
+      + 'seven slots, even when a volley drops several minions at once and one of them summons. Presentation order only: '
+      + 'the simulation order and result never change.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike (LEMON) 2026-12-01, relayed by the owner', quote: 'ive seen some random moments where like the start of turn board (useually opponent) will expand beyond 7 minions momentarily before fixing itself' },
+      { kind: 'code', ref: 'packages/ui/src/choreo/doomedDeaths.ts (hoistDoomedDeaths), wired first in packages/ui/src/choreo/replayOrder.ts' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, a Start of Combat volley that left four bodies at 0, followed by a Deathrattle summoning five, drew 11 minions in a row for several beats (found by folding 300 random full-board fights).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-COMBAT-ANIM-LIFETIME-01',
+    title: 'A death, summon or Rise animation always plays to its end',
+    statement:
+      'A dying minion stays on screen until its slot has finished closing, and a summon or a Rise return keeps its '
+      + 'entrance until it has finished playing, even when the next beat comes sooner (a summon right after a death, the '
+      + 'combat speed ramping up). Nothing is cut off mid-animation and the row never jumps to catch up. A seek, a Skip or '
+      + 'the end of the fight drops anything still playing. Presentation only.',
+    domain: 'combat',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01 (combat smoothness pass 2)', quote: 'look at the REST of combat and find any other potential jank that can be smoothed out' },
+      { kind: 'owner-chat', ref: 'Owner 2026-12-01', quote: 'Fix the combat stuff' },
+      { kind: 'code', ref: 'packages/ui/src/useCombatReplay.ts (dyingCollapseMs, entranceToken, entranceMs, the lifeRef linger / entrance holds; visibleFrame is the held frame)' },
+    ],
+    currentBehaviour: 'Conforms as of 2026-12-01 (branch fix/combat-smoothness). Before, measured live with the speed ramp on: a Deathrattle death removed at 0.45 of 0.67 s snapped its neighbours 51px, a summon opening cut by a buff beat snapped 41px, a Rise return pop was cut by its own next swing at 0.36 of 0.7 s.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/combatSmoothness.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
 ];

@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { HEROES, type PreparedCombatSide } from '@game/sim';
-import { engineContentRevision, VERSUS_HERO_SELECT_SECONDS, VERSUS_PROTOCOL } from '@game/sim/versus/server';
+import { engineContentRevision, versusHeroSelectMs, VERSUS_PROTOCOL } from '@game/sim/versus/server';
 import { parseDuosHistory } from '@game/sim/versus/duosHistory';
 import { DISCONNECT_GRACE_MS, newRoomState, RoomCore, turnSeconds, type CoreDeps, type CoreEffects, type CoreState } from '../src/core/roomCore';
-import { memberBoard, RANKED_DEAL_FALLBACK_MS, type RankedService } from '../src/core/rankedMatch';
+import { memberBoard, RANKED_AWAY_GRACE_MS, RANKED_DEAL_FALLBACK_MS, type RankedService } from '../src/core/rankedMatch';
 import { LocalRankedService } from '../src/rankedService';
 import { stateFromEntries, valueOfKey } from '../src/core/storage';
 
@@ -138,6 +138,9 @@ describe('Ranked Duos room (Cloudflare) — absence, leaving, the end', () => {
     h.core.disconnect(U2, h.now);
     await h.advance(DISCONNECT_GRACE_MS);
     expect(h.g.paused_at).toBeNull();
+    // A short drop is not an absence (R-RANKED-DUOS-AWAY-GRACE-01): away only after the reconnect grace.
+    expect(h.g.seats.find((s) => s.seat === 'p2')!.auto).toBe(false);
+    await h.advance(RANKED_AWAY_GRACE_MS - DISCONNECT_GRACE_MS);
     expect(h.g.seats.find((s) => s.seat === 'p2')!.auto).toBe(true);
     await lock(h, U1, STRONG);
     expect(h.g.phase).toBe('combat'); // an auto seat counts as ended
@@ -273,7 +276,7 @@ describe('Ranked Duos room (Cloudflare) — absence, leaving, the end', () => {
     await h.advance(RANKED_DEAL_FALLBACK_MS);
     expect(h.r.r.dealt).toBe('fallback');
     expect(h.r.g.priv.p1!.hero_offer).toHaveLength(3);
-    expect(h.g.hero_deadline).toBe(h.now + VERSUS_HERO_SELECT_SECONDS * 1000);
+    expect(h.g.hero_deadline).toBe(h.now + versusHeroSelectMs(h.g.set_id));
     for (const u of [U1, U2]) await h.op(u, 'pick_hero', { matchId: h.id, index: 0 });
     for (const u of [U1, U2]) await h.op(u, 'intro_done', { matchId: h.id });
     await lock(h, U1, MID);
@@ -345,8 +348,8 @@ describe('memberBoard (versus_ranked_duos__member_board)', () => {
   });
 });
 
-describe('Ranked Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02)', () => {
-  it('the server deadline gives rounds 6 and 9 25 more seconds; 5 and 10 are unchanged', async () => {
+describe('Ranked Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02), +20% (R-VERSUS-TURN-TIME-03)', () => {
+  it('the server deadline is the +20% Versus clock: rounds 6 and 9 keep their bonus on top', async () => {
     const h = await inShop();
     const lengths: number[] = [];
     for (let round = 1; round <= 10; round++) {
@@ -358,6 +361,34 @@ describe('Ranked Duos room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-
       await h.op(U1, 'combat_ready', { matchId: h.id, round });
       await h.op(U2, 'combat_ready', { matchId: h.id, round });
     }
-    expect(lengths).toEqual([27, 29, 34, 39, 44, 82, 62, 68, 98, 78]);
+    expect(lengths).toEqual([32, 35, 41, 47, 53, 98, 74, 82, 118, 94]);
+  });
+});
+
+describe('Ranked Duos room (Cloudflare) — both players gone for good, alarms only (R-RANKED-DUOS-ALARM-01)', () => {
+  /** What the Durable Object does on its own: sleep to `nextAlarm`, tick, repeat. Nothing else wakes the room. */
+  async function alarmsOnly(h: H, forMs: number): Promise<void> {
+    const end = h.now + forMs;
+    for (;;) {
+      const next = h.core.nextAlarm(h.now);
+      if (next == null || next > end) return;
+      h.now = next;
+      h.log.push(await h.core.tick(h.now));
+    }
+  }
+
+  it('the rounds keep playing on auto and the match still ends (no stall in a shop whose close is already past)', async () => {
+    const h = await inShop();
+    await lock(h, U1, STRONG);
+    await lock(h, U2, MID);
+    expect(h.g.phase).toBe('combat');
+    h.core.disconnect(U1, h.now);
+    h.core.disconnect(U2, h.now);
+    await alarmsOnly(h, 15 * 60_000);
+    // Before the fix, the shop after the first all-auto combat view never closed: its close time was already in the
+    // past, so no alarm was set for it, and the 10 minute abandon backstop had no alarm of its own.
+    expect(h.g.round).toBeGreaterThan(2);
+    expect(h.g.phase).toBe('complete');
+    expect(h.persisted().filter((j) => j.kind === 'ranked_finish')).toHaveLength(1);
   });
 });

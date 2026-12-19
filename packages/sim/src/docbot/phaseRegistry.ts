@@ -41,8 +41,9 @@ export const TRIGGER_PHASES: Readonly<Record<string, 'recruit' | 'combat' | 'bot
   // recruit-only, so a missing combat factory was never a hole. Combat emits it from `ctx.grantToHand` and
   // `ctx.grantRubies`. See `combatEmitAgreement.test.ts`, the oracle that now derives this from source.
   onGainCard: 'both',
-  onGetRuby: 'recruit',
+  onGetRuby: 'both',
   cardsBought: 'recruit',
+  cardsPlayed: 'recruit', // Cascades (Sunscale): a card PLAYED from hand, the reducer's `play` -> `applyCardsPlayed`; nothing is played in combat
   goldSpent: 'recruit',
   minionSold: 'recruit',
   onRise: 'both', // a friendly Rise — combat's `bus.emit('onRise')` and the shop's `fireOnRise` (owner 2026-09-09)
@@ -120,14 +121,15 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   armChooseBoth: { phase: 'combat', kind: 'no-surface', why: "SHOP_ONLY_SHOUTS: Double Dealer arms her own 'first Choose One "
     + "this turn' latch; Choose One is played from HAND in the SHOP. A combat re-fire logs its line live; settle arms "
     + 'her run card once (Start of Turn re-arms her anyway)' },
-  combatSpellsCastExtra: { phase: 'recruit', kind: 'no-surface', why: 'Queen Morro (Set 3, 2026-10-14): "Your spells cast an additional time IN COMBAT"; a passive read by the combat cast path, and by its own text never in the Shop' },
+  onTribeDeathDamageRandomEnemy: { phase: 'recruit', kind: 'no-surface', why: 'Backdraft (rework 2026-12-10): "When a friendly Demon dies, deal 3 damage to a random enemy"; the Shop has no enemy minions, so a Shop death has nothing to hit' },
   onDragonAttackCastWhisper: { phase: 'recruit', kind: 'no-surface', why: 'Whaloo (Set 3, 2026-10-14) answers a Dragon ATTACKING; no attack happens in the Shop (a shop-side Rally pass is not an attack), and "3 times per combat" is a fight cap' },
   friendlyAttacksPlayRubiesSelf: { phase: 'recruit', kind: 'no-surface', why: 'Frack Attack (Set 3, 2026-10-22) counts friendly ATTACKS in a per-combat meter; no attack happens in the Shop (a shop-side Rally pass is not an attack), the Whaloo reading' },
   rallyGrantFirstSpellCopy: { phase: 'recruit', kind: 'no-surface', why: 'Comet Conductor is "once per COMBAT" by its text; a shop Rally pass (Chef) is not a fight, and the copy is the payout of the fight' },
   // ── Set 3 Celestials, THE STARFORM ROSTER (2026-09-12): the token lives IN THE SHOP; no shop exists mid-fight ──
   battlecryCreateStarformOrBuff: { phase: 'combat', kind: 'no-surface', why: 'SHOP_ONLY_SHOUTS: Star Seed creates / feeds the Starform, a SHOP token (starform.ts). A combat re-fire logs its line live; settle feeds the token once' },
   battlecryStarformConsumeShop: { phase: 'combat', kind: 'no-surface', why: 'SHOP_ONLY_SHOUTS: the Starform eats a Shop minion. A combat re-fire logs its line live; settle applies the meal once' },
-  battlecryReplayTargetEndOfTurn: { phase: 'combat', kind: 'no-surface', why: 'SHOP_ONLY_SHOUTS: Roomworks triggers an End of Turn effect, which only resolves in the Shop. A combat re-fire logs its line live; settle replays it once (owner 2026-10-10)' },
+  combatSpellsCastExtra: { phase: 'recruit', kind: 'no-surface', why: 'Queen Morro (owner 2026-12-11): "Your Shop spells cast an additional time IN COMBAT"; a passive read by the combat cast path (`castInCombat`), and by its own text never in the Shop' },
+  equipmentUsesAndDiscount: { phase: 'combat', kind: 'no-surface', why: "Grand Architect's passive MARKER (Cascades), read by `equipmentAuraOf` for the Equipment charge and cost rules, SHOP-only (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   equipmentAmplifyAll: { phase: 'combat', kind: 'no-surface', why: "Amplification Agnus's passive MARKER, read by `equipmentAmplifiedByAura` when an Equipment is ACTIVATED, a SHOP-only action (no Equipment is used mid-fight); the recruit map holds a never-dispatched stub" },
   collapseExtraTargets: { phase: 'combat', kind: 'no-surface', why: "Nova Herald's passive MARKER — read by `collapseExtraTargetsOf` at Collapse time, a SHOP-only moment (the Starform is a shop offer); the recruit map holds a never-dispatched stub" },
   // Trouble's self-Ruby. Combat DOES implement it — just not through the factory map: `rubyPlayedAnywhere`
@@ -165,6 +167,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
 
   // ── more onSummon-family gaps surfaced by this test's own first run (2026-08-26) ──
   onTribePlayedConsumeShop: { phase: 'combat', kind: 'no-surface', why: 'Consumes from the SHOP on a tribe play; no shop mid-fight' },
+  onTribePlayedBuffSelfPerSpell: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — Vaultkeeper does not gain stats from combat summons. (Restored with the owner revert 2026-11-14, R-VAULT-02.)' },
   summonBuffTribeImprove: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — Den Mother does not feed from combat summons.' },
   countTribeSummon: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — "played" means from hand in the shop; combat summons do not feed the counter (Pack Leader text clarified to say "in the Shop").' },
   onTribeSummonedBuffTribe: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — "when you play a Dwarf" is a shop event.' },
@@ -173,6 +176,7 @@ export const PHASE_EXCUSED: Readonly<Record<string, PhaseExcuse>> = {
   rubyPlayedGold: { phase: 'combat', kind: 'no-surface', why: 'OWNER RULED 2026-08-26: correct — no Gold from combat-played Rubies.' },
 
   // ── passive markers ──
+  handSummonOnTribeDeath: { phase: 'recruit', kind: 'no-surface', why: 'Griff (Cascades Beasts, 2026-11-29): a passive MARKER combat\'s death site reads off the HAND (simulate.ts `handSummonOnDeath`); its text is "(Once per combat)", so a Beast destroyed in the Shop does not summon it. The combat map holds a never-dispatched stub' },
   goldSpentScaleSelf: { phase: 'combat', kind: 'other-channel', why: 'stats are synced at shop time (syncGoldSpentScalers); combat receives the already-scaled body' },
 
   // ── startOfCombat factories are fully dual-covered today; onAttack too. Nothing to excuse. ──

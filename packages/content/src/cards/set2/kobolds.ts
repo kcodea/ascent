@@ -95,8 +95,8 @@ export const SET2_KOBOLDS: CardDef[] = [
     // Owner balance 2026-10-10: "Rally: Get 2 random Rubies" (was 3 plain). `random` draws each Ruby's type.
     // Owner balance 2026-10-24: "tunneller rik -> rally: get a random ruby" (2 -> 1; Gilded 4 -> 2).
     effects: [{ on: 'onAttack', do: 'rallyGetRubies', params: { count: 1, random: true } }],
-    text: '**Rally:** Get a random **Ruby**.',
-    goldenText: '**Rally:** Get **2** random **Rubies**.',
+    text: '**Rally:** Get a **Special Ruby**.',
+    goldenText: '**Rally:** Get **2 Special Rubies**.',
   },
   {
     // Avenge (combat): every 3 friendly deaths, raise your Ruby strength — grows held + future Rubies (carried
@@ -119,11 +119,13 @@ export const SET2_KOBOLDS: CardDef[] = [
         effects: [{ on: 'onPlay', do: 'rubyStatGain', params: { attack: 1, health: 1 } }] },
       // Owner balance 2026-10-20: "cave cutter needs to change to 4 rubies. they should not be the random rubies, but
       // just the standard rubies." Plain Rubies (`battlecryGetRubies`, its pre-10-10 burst primitive); Gilded 8.
-      { text: 'Get **4 Rubies**.', goldenText: 'Get **8 Rubies**.',
-        effects: [{ on: 'onPlay', do: 'battlecryGetRubies', params: { count: 4 } }] },
+      // Owner card notes 2026-11-29 (every set): "get 2 Special Rubies" (was 4 plain Rubies). The shared `getRandomRubies`
+      // mint Ruby Shipment, Beggy and Dealski use (each drawn separately on the run cursor); Gilded 4.
+      { text: 'Get **2 Special Rubies**.', goldenText: 'Get **4 Special Rubies**.',
+        effects: [{ on: 'onPlay', do: 'getRandomRubies', params: { count: 2 } }] },
     ],
-    text: '**Choose One:** give your Rubies **+1/+1**, or get **4 Rubies**.',
-    goldenText: '**Choose One:** give your Rubies **+2/+2**, or get **8 Rubies**.',
+    text: '**Choose One:** give your Rubies **+1/+1**, or get **2 Special Rubies**.',
+    goldenText: '**Choose One:** give your Rubies **+2/+2**, or get **4 Special Rubies**.',
   },
   {
     // Two Rally effects (both fire on this minion's attack): buff your Rubies AND play a Ruby on 2 Kobolds.
@@ -149,13 +151,14 @@ export const SET2_KOBOLDS: CardDef[] = [
     name: 'Scrapper', // was 'Faultline Scrapper' (owner 2026-10-09); id unchanged
     tribe: 'kobold',
     // Owner balance 2026-10-24: "Scrapper -> T2, stats to 3/1 echo: your rubies gain +1 attack" (was T3 5/1, +1/+1).
-    tier: 2,
-    attack: 3,
+    // Owner card notes 2026-11-29 (every set): back to T3 5/1, and the Echo is +2 Attack (Gilded +4).
+    tier: 3,
+    attack: 5,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 1, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack
-    text: '**Echo:** Your Rubies gain **+1 Attack**.',
-    goldenText: '**Echo:** Your Rubies gain **+2 Attack**.',
+    effects: [{ on: 'onDeath', do: 'deathrattleRubyStatGain', params: { attack: 2, health: 0 } }], // owner balance 2026-10-10: +1 Attack -> +1/+1; 2026-10-24: back to +1 Attack; 2026-11-29: +2 Attack
+    text: '**Echo:** Your Rubies gain **+2 Attack**.',
+    goldenText: '**Echo:** Your Rubies gain **+4 Attack**.',
   },
   {
     // Owner add 2026-10-11, REPLACING Frenzied Excavator (archived the same day; see `cards/archive.ts`). It sits
@@ -288,16 +291,18 @@ export const SET2_KOBOLDS: CardDef[] = [
   {
     // Owner rework 2026-11-06: the Avenge pair is gone. Every friendly Kobold attack, its own included, takes a
     // PERMANENT Ruby. Gilded casts two.
+    // Owner balance plan 2026-12-02: back to an Avenge. Avenge (3): give your Rubies +2/+1 (Gilded +4/+2), the run-wide
+    // Ruby strength (`avengeRubyStatGain`, carried back to rubyBonus); 6/7 -> 3/8.
     id: 'k_portsmith',
     name: 'Portsmith', // was 'Gem Portsmith' (owner 2026-10-09); id unchanged
     tribe: 'kobold',
     tier: 5,
-    attack: 6,
-    health: 7,
+    attack: 3,
+    health: 8,
     keywords: ['DS'],
-    effects: [{ on: 'onAttack', do: 'onFriendlyAttackPlayRubies', params: { tribe: 'kobold', count: 1 } }],
-    text: '**Ward.** When a **Kobold** attacks, cast a permanent **Ruby** on it.',
-    goldenText: '**Ward.** When a **Kobold** attacks, cast **2** permanent **Rubies** on it.',
+    effects: [{ on: 'avenge', do: 'avengeRubyStatGain', params: { count: 3, attack: 2, health: 1 } }],
+    text: '**Ward.** **Avenge (3):** give your Rubies +2/+1.',
+    goldenText: '**Ward.** **Avenge (3):** give your Rubies +4/+2.',
   },
   {
     // Owner rework 2026-09-18: "When this takes damage" (was Start of Combat) — every landed hit plays PERMANENT
@@ -315,8 +320,8 @@ export const SET2_KOBOLDS: CardDef[] = [
     // Gover / Goldvein use): every 15 damage this deals gets a random Ruby (any of the six types), at most TWICE
     // per combat. Gilded: 2 random Rubies per payout, still twice. The Rubies ride the combat carry-back to hand.
     effects: [{ on: 'passive', do: 'dealtDamageGetRandomRuby', params: { every: 15, count: 1, maxPerCombat: 2 } }],
-    text: '**Taunt.** **Ward.** **Pummel (15):** Get a random **Ruby**. (Twice per combat)',
-    goldenText: '**Taunt.** **Ward.** **Pummel (15):** Get **2** random **Rubies**. (Twice per combat)',
+    text: '**Taunt.** **Ward.** **Pummel (15):** Get a **Special Ruby**. (Twice per combat)',
+    goldenText: '**Taunt.** **Ward.** **Pummel (15):** Get **2 Special Rubies**. (Twice per combat)',
   },
   {
     // Rally: each attack plays PERMANENT Rubies on itself. Golden doubles the count.
@@ -343,8 +348,8 @@ export const SET2_KOBOLDS: CardDef[] = [
     keywords: [],
     // Owner balance 2026-10-10: "Sell: Get a random Ruby" (was 2 plain; the drop to one is confirmed).
     effects: [{ on: 'onSell', do: 'onSellGetRubies', params: { count: 1, random: true } }],
-    text: '**Sell:** Get a random **Ruby**.',
-    goldenText: '**Sell:** Get **2** random **Rubies**.',
+    text: '**Sell:** Get a **Special Ruby**.',
+    goldenText: '**Sell:** Get **2 Special Rubies**.',
   },
   {
     // Flurry + Rally: every attack (twice, with Flurry) plays a PERMANENT Ruby on your whole board.
@@ -377,11 +382,64 @@ export const SET2_KOBOLDS: CardDef[] = [
     keywords: [],
     token: true, // forge-only: Source = Rune
     // Owner Ruby batch 2026-09-24: "When you get a Ruby, also get a random Ruby" — every Ruby that reaches your
-    // hand, from any source in any phase (a combat-won Ruby lands at settle through the same mint), pays one
+    // hand, from any source in any phase (a combat-won Ruby pays LIVE, mid-fight, from the living Sage: R-RUBY-03), pays one
     // random Ruby (all six types). A Ruby a Gem Sage granted never re-triggers a Gem Sage (the factory's own
     // re-entrancy latch). Gilded: 2 random Rubies (judgement call, flagged in the PR).
     effects: [{ on: 'onGetRuby', do: 'onGetRubyRandomRuby', params: { count: 1 } }],
-    text: 'When you get a **Ruby**, also get a random **Ruby**.',
-    goldenText: 'When you get a **Ruby**, also get **2** random **Rubies**.',
+    text: 'When you get a **Ruby**, also get a **Special Ruby**.',
+    goldenText: 'When you get a **Ruby**, also get **2 Special Rubies**.',
+  },
+  {
+    // FURLBOGGEN (owner design 2026-11-23, R-WIZENED-1123-03): the Furlboggen rune's token (Set 2 and Set 3). Every Ruby
+    // CAST on it, any source and any phase, casts a Ruby on one OTHER friendly minion of each type (Fatecarver's
+    // random selection, itself skipped). A Ruby that lands while any Furlboggen is casting never triggers one
+    // (owner ruling 2026-11-23), so two of them cannot loop. Combat Rubies are combat-only (R-BUFF-PERM). Gilded: 2 each.
+    id: 'k_furlboggen',
+    name: 'Furlboggen',
+    tribe: 'kobold',
+    tier: 6,
+    attack: 8,
+    health: 6,
+    keywords: [],
+    token: true, // forge-only: Source = Rune
+    effects: [{ on: 'onRubyPlayed', do: 'onRubyPlayedRubyEachType', params: { count: 1 } }],
+    text: 'When a **Ruby** is cast on this, cast a **Ruby** on another minion of **each type**.',
+    goldenText: 'When a **Ruby** is cast on this, cast **2 Rubies** on another minion of **each type**.',
+  },
+];
+
+/** Set 2 Kobolds added after the roster was laid out. A list of its own, APPENDED in `sets.ts`, so no existing set-2
+ *  position moves (the `SET2_BEASTS_LATE` shape). */
+export const SET2_KOBOLDS_LATE: CardDef[] = [
+  {
+    // REFLEKTION (owner design 2026-11-25, R-REFLEKTION-01): every Ruby CAST on it, any source and any phase, bounces once to a
+    // random other friendly minion. The hop is the Ruby's stats and its Ward rider, never a cast (R-RUBY-02): nothing hears it,
+    // so it never chains, and it inherits the landing's permanence. Gilded: bounces twice, each to a random other minion.
+    id: 'k_reflektion',
+    name: 'Reflektion',
+    tribe: 'kobold',
+    tier: 3,
+    attack: 3,
+    health: 5,
+    keywords: [],
+    effects: [{ on: 'onRubyPlayed', do: 'rubyPlayedBounce', params: { hops: 1, goldenHops: 2 } }],
+    text: 'When a **Ruby** is cast on this, it bounces **once**.',
+    goldenText: 'When a **Ruby** is cast on this, it bounces **twice**.',
+  },
+  {
+    // CANDLE CONDUIT (back in Set 2, owner 2026-11-25; archived 2026-08-18): every Ruby you get, any kind from any source,
+    // casts a plain Ruby on a random OTHER friendly Kobold (owner, same day: "random friendly kobold instead of random friendly minion"), in the Shop and live in a fight (R-CONDUIT-01). Gilded: on two.
+    id: 'k_candleconduit',
+    name: 'Candle Conduit',
+    tribe: 'kobold',
+    tier: 6,
+    attack: 8, // planner balance 2026-12-01 (was 7/7)
+    health: 7,
+    keywords: [],
+    // Planner balance 2026-12-01: TWO other Kobolds (was one); Gilded casts TWO Rubies on each (it used to reach two
+    // Kobolds with one Ruby each). `targets` = how many other Kobolds; Gilded doubles the Rubies per target.
+    effects: [{ on: 'onGetRuby', do: 'rubyGainedCast', params: { tribe: 'kobold', targets: 2 } }],
+    text: 'When you get a **Ruby**, cast a **Ruby** on **2** other friendly **Kobolds**.',
+    goldenText: 'When you get a **Ruby**, cast **2** **Rubies** on **2** other friendly **Kobolds**.',
   },
 ];

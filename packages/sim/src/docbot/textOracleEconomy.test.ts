@@ -55,7 +55,7 @@ describe('Doc Bot — text as oracle tranche 3 (printed economy)', () => {
     expect(parsePrintedEconomy('**Sell:** get **6 Gold**. **End of Turn:** get a random Tier 1 Spell or Minion.')).toEqual({ sellGet: 6 });
     // Rates, thresholds and schedules never become axes (§7.5).
     expect(parsePrintedEconomy('Give a minion **+1/+1**, plus **+2/+2** for every **6 Gold** spent this turn.')).toBeNull();
-    expect(parsePrintedEconomy('When you spend **10 Gold**, get a **Dwarven Ale**.')).toBeNull();
+    expect(parsePrintedEconomy('Every **10 Gold** spent, get a **Dwarven Ale**.')).toBeNull();
     expect(parsePrintedEconomy('Has **+1/+1** for every **3 Gold** you have spent this run.')).toBeNull();
     expect(parsePrintedEconomy('Sell your **entire board**. Gain **3 Gold** for each minion sold.')).toBeNull();
   });
@@ -105,7 +105,14 @@ describe('Doc Bot — text as oracle tranche 3 (printed economy)', () => {
     // ornate_clock GRADUATED on 2026-09-22: its 2 Gold lives inside `scheduleRuneforge`, which
     // runeEconomySubjects now reads as an immediate leaf for the Epic branch, and the reducer now pays it.
     // +2 → 8 on 2026-11-01: hand_me_downs + gild_pact (Duos batch 2) pay the TEAMMATE (a team effect), outside the grammar.
-    expect(skipped.length, `runes mentioning a flat Gold gain that the grammar did not parse: ${skipped.join(', ')}`).toBeLessThanOrEqual(8);
+    // +3 → 11 on 2026-11-13 (Set 2 batch, Basic neutral): hazard_pay (after a LOST combat, paid as the next Shop opens),
+    // warm_up (a side-wide Pummel in combat), late_bloomer (per Shop upgrade): event shapes outside the grammar, each
+    // pinned by its own test in sim/src/set2RunesBasicNeutral.test.ts.
+    // +1 → 12 on 2026-11-13 (combined with the Basic neutral +3): trophy_hunter (Set 2 rune batch) banks 1 Gold per Beast kill in combat, capped 3 per combat (per-each in combat, the ashen_payroll shape).
+    // +1 → 13 on 2026-11-23: grave_tithe (Set 3 Undead runes) banks 2 Gold next turn on the 3rd friendly Rise of a combat (once per combat; the trophy_hunter shape).
+    // +1 → 14 on 2026-11-29 (Cascades): bounty_board pays 3 Gold when a minion Quest completes (an event shape outside
+    // the grammar: "When you complete a Quest"), pinned by sim/src/cascadesNeutrals.test.ts.
+    expect(skipped.length, `runes mentioning a flat Gold gain that the grammar did not parse: ${skipped.join(', ')}`).toBeLessThanOrEqual(14);
     expect(skipped, 'Ornate Clock is IN the oracle (its Gold is paid on resolve)').not.toContain('rune_ornate_clock');
   });
 

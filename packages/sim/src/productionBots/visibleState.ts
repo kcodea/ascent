@@ -4,6 +4,7 @@ import { offerBuyPrice, refreshCostOf, upgradeCostOf } from '../reducer';
 import { ancientEnchantedSpellCut } from '../ancients';
 import { effectiveTargetTribe, isTribe, offerBuyStats, spellAttackBonus, spellCostReduction, spellHealthBonus } from '../recruit';
 import { equipmentChargesOf, equipmentCostOf, equipmentState } from '../equipment';
+import { equipmentAimTargets } from '../equipmentAim';
 import type { BoardCard, RunState, ShopCard } from '../state';
 import { friendlyCombatSideOf } from './combatContext';
 import type {
@@ -59,7 +60,7 @@ const offerView = (s: RunState, o: ShopCard): BotOfferView => {
   // The price actually payable now, not the printed one — Lazarus, Tradesman, Layaway, Cadence, Trade-In, the
   // Starform's ticking price and a free first buy all move it. `offerBuyPrice` is the reducer's own source.
   const cost = spell
-    ? Math.max(0, (def?.cost ?? 0) - spellCostReduction(s, def) - ancientEnchantedSpellCut(s, o) - (o.cartCut ? 1 : 0))
+    ? Math.max(0, (def?.cost ?? 0) - spellCostReduction(s, def) - ancientEnchantedSpellCut(s, o) - (o.cartCut ? 1 : 0) - (o.quarterCut ?? 0))
     : offerBuyPrice(s, o).cost;
   return {
     uid: o.uid,
@@ -121,6 +122,9 @@ function mandatoryOf(s: RunState): BotMandatoryDecision | null {
     };
   }
   if (s.scoutedNextOpponent?.length) return { kind: 'scout' };
+  // ANCIENTS (R-ANCIENTS-RELEASE-02): the awakening offer blocks End Turn. Last, because the reducer only takes the pick
+  // once every other modal is answered.
+  if (s.ancientsEnabled && s.ancients?.offer?.length) return { kind: 'ancient', options: [...s.ancients.offer] };
   return null;
 }
 
@@ -162,6 +166,7 @@ function equipmentOf(s: RunState): BotEquipmentView[] {
   return e.available.flatMap((g): BotEquipmentView[] => {
     const def = EQUIPMENT_INDEX[g.equipmentId];
     if (!def) return [];
+    const aims = equipmentAimTargets(s, def, g.sourceUids); // the ONE aim rule, the reducer's own
     return [{
       equipmentId: g.equipmentId,
       name: def.name,
@@ -170,6 +175,8 @@ function equipmentOf(s: RunState): BotEquipmentView[] {
       charges: equipmentChargesOf(s, g.equipmentId),
       targetMode: def.targetMode,
       sourceUids: [...g.sourceUids], // R-TARGET-03: an aimed Equipment never lands on its own granting body
+      aimUids: aims.first,
+      ...(def.secondTarget ? { aim2Uids: aims.second } : {}),
       effectId: def.effectId,
       chooseOne: (def.chooseOne ?? []).map((o) => o.effectId),
       selected: e.selectedEquipmentId === g.equipmentId,

@@ -14,9 +14,9 @@
  *    Settings switch that hides lobby chat entirely (`setLobbyChatEnabled`, on by default, saved on this device).
  *
  *  - READ WHEN SEEN (owner 2026-10-30, R-LOBBY-CHAT-02: "lobby chat needs the same quality of life that dm's have", the
- *    DMs' R-DM-READ-01 rule): a message counts as unread unless the panel is open AND the page is visible and focused.
- *    Coming back to the page (visibilitychange / focus), pressing or focusing into the panel, typing or sending clears
- *    the count (`noteLobbyChatSeen`).
+ *    DMs' R-DM-READ-01 rule): a message counts as unread unless the chat view is open AND the page is visible and
+ *    focused. Coming back to the page (visibilitychange / focus), pressing in the view, typing or sending clears the
+ *    count (`noteLobbyChatSeen`).
  *  - REPLIES (R-LOBBY-CHAT-02): a send may answer a stored message (`replyTo`); the object stamps the quote. Mine shows
  *    the quote while it is sending; the object's echo then decides (an older Worker sends none).
  *  - CATCH-UP (R-LOBBY-CHAT-02): when the game's socket comes back (`resyncLobbyChat`, called on every reconnect), the
@@ -30,16 +30,24 @@
  *    the swear filter work per tab exactly as they do for the lobby. A team chat belongs to its match: a full team
  *    answer (not a catch-up) REPLACES what I hold, so a new match's team chat starts empty. Spectators never get one.
  *
+ *  - SPECTATORS AND THE PLAYER (owner 2026-12-03: "talk with players if they opt in"; R-LOBBY-CHAT-OPTIN-01): a PLAYER
+ *    sees spectators' messages only with "Let spectators message me during games" on (Settings > Social; OFF by
+ *    default, saved on this device). Off, a live lobby game's chat (the player and their stands only) is hidden from the
+ *    player entirely, and in a Versus room a seated player sees the other players but never a spectator's message,
+ *    bubble or typing dots. Spectators always see each other; the listing tells them whether the player reads.
+ *  - NO LINKS (R-LOBBY-CHAT-LINKS-01): a message with a link is refused before it is sent (and by the Worker).
+ *
  * COST: messages are tiny and rare next to the game's own frames; a message re-renders the chat panel only (its own
  * store), never the game. Nothing here runs per frame.
  */
 import { create } from 'zustand';
 import {
   LOBBY_CHAT_BACKLOG, LOBBY_CHAT_EVENT, LOBBY_CHAT_RATE, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TYPING_EVENT, parseLobbyChatMsg, parseLobbyChatSync, parseLobbyChatTyping,
-  LOBBY_CHAT_REPLY_SNIPPET, type LobbyChatChannel, type LobbyChatMsg, type LobbyChatRefusal, type LobbyChatSync,
+  LOBBY_CHAT_LINK, LOBBY_CHAT_REPLY_SNIPPET, type LobbyChatChannel, type LobbyChatMsg, type LobbyChatRefusal, type LobbyChatSync,
 } from '@game/versus-cf/lobbyChat';
 import { cleanDmBody } from '@game/versus-cf/hub';
 import { pageSeen } from '../chat/pageSeen';
+import { mutedNotice } from '../moderation/sanctions';
 import { CHAT_TYPING_TTL_MS, clearChatSpeech, markRailAwake, noteChatSaid, noteChatTyping } from './chatSpeech';
 
 export { LOBBY_CHAT_MAX_CHARS } from '@game/versus-cf/lobbyChat';
@@ -53,6 +61,8 @@ export interface ShownChatMsg extends LobbyChatMsg {
 
 export const LOBBY_CHAT_ERROR_TEXT: Record<LobbyChatRefusal | 'offline', string> = {
   guest: 'Sign in to chat.',
+  muted: 'You are muted.',
+  link: 'Links are not allowed in chat.',
   rate: 'Slow down a little.',
   malformed: 'That message cannot be sent.',
   not_member: 'You are not in this game.',
@@ -63,17 +73,21 @@ export const LOBBY_CHAT_GUEST_TEXT = 'Sign in to chat.';
 export const LOBBY_CHAT_TEAM_GONE_TEXT = 'You are not on a team now.';
 
 const ENABLED_KEY = 'ascent.lobbyChat';
-const OPEN_KEY = 'ascent.lobbyChatOpen';
+const SPECTATORS_KEY = 'ascent.lobbyChat.spectatorMsgs';
+
+/** A web link or a bare domain (R-LOBBY-CHAT-LINKS-01): the Worker's own pattern. Pure. */
+export const hasChatLink = (text: string): boolean => LOBBY_CHAT_LINK.test(text);
+
+/** How a player's chat treats spectators (R-LOBBY-CHAT-OPTIN-01). `hide-chat`: a live lobby game (only the player and
+ *  their stands): the whole chat is hidden from the player unless they opted in. `hide-spectators`: a Versus room while
+ *  `seated()`: spectators' messages are hidden unless opted in. Absent: a spectator's own chat (sees everyone). */
+export type ChatGate = { kind: 'hide-chat' } | { kind: 'hide-spectators'; seated: () => boolean };
+const HUSHED_KEY = 'ascent.lobbyChat.hushed';
 const loadFlag = (key: string, dflt: boolean): boolean => {
   try { const v = localStorage.getItem(key); return v == null ? dflt : v !== 'false'; } catch { return dflt; }
 };
 const saveFlag = (key: string, on: boolean): void => {
   try { localStorage.setItem(key, String(on)); } catch { /* private mode: this session only */ }
-};
-
-/** A phone held sideways: the chat starts collapsed there (it would take a big share of a small screen). */
-const smallTouch = (): boolean => {
-  try { return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse) and (max-height: 500px)').matches; } catch { return false; }
 };
 
 export interface LobbyChatState {
@@ -86,7 +100,7 @@ export interface LobbyChatState {
   /** Someone else is here to chat with (a lone player with nobody watching sees no panel). */
   company: boolean;
   msgs: ShownChatMsg[];
-  /** Messages from others that arrived while I was not looking (the panel collapsed, the page away, the other tab). */
+  /** Messages from others that arrived while I was not looking (the view closed, the page away, the other tab). */
   unread: number;
   /** TEAM CHAT (R-LOBBY-CHAT-TEAM-01): the object says I hold a team seat (its lobby sync answer's `team`). */
   team: boolean;
@@ -97,21 +111,48 @@ export interface LobbyChatState {
   teamUnread: number;
   /** The tab I picked (the Lobby one whenever there is no team chat; see `lobbyChatTab`). */
   tab: LobbyChatChannel;
-  /** The panel is expanded (kept on this device). */
-  open: boolean;
+  /** THE CHAT VIEW (owner 2026-11-09): Enter's focused view, the game dimmed and blurred behind the history and the bar. */
+  focus: boolean;
   /** The Settings switch (on by default): off hides lobby chat entirely. */
   enabled: boolean;
+  /** HUSHED (owner 2026-11-09: right-click the chat button "should put a red cross over it and mute all chat bubbles"):
+   *  no bubbles or typing dots over anyone's face, no incoming pops, no unread badge. The chat itself stays readable
+   *  (the button / Enter still open the view). Saved on this device until the next right-click. */
+  hushed: boolean;
   /** Senders I muted in this game. */
   muted: Readonly<Record<string, true>>;
+  /** Players I BLOCKED (R-PLAYER-BLOCK-01): hidden like a muted sender, but in every game and not undone by Unmute.
+   *  Fed from the friends list by BlockPlayerHost; a new game never clears it. */
+  blocked: Readonly<Record<string, true>>;
   me: string | null;
+  /** "Let spectators message me during games" (OFF by default, saved on this device). */
+  spectatorMsgs: boolean;
+  /** This session's gate (null: I am a spectator, I see everyone). */
+  gate: ChatGate['kind'] | null;
 }
 
 const TEAM_RESET = { team: false, teamAvailable: false, teamCanSend: false, teamMsgs: [] as ShownChatMsg[], teamUnread: 0, tab: 'lobby' as LobbyChatChannel };
 
 export const useLobbyChat = create<LobbyChatState>(() => ({
   gameKey: null, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET,
-  open: loadFlag(OPEN_KEY, !smallTouch()), enabled: loadFlag(ENABLED_KEY, true), muted: {}, me: null,
+  focus: false, enabled: loadFlag(ENABLED_KEY, true), hushed: loadFlag(HUSHED_KEY, false), muted: {}, blocked: {}, me: null,
+  spectatorMsgs: loadFlag(SPECTATORS_KEY, false), gate: null,
 }));
+
+/** The opt-in switch (Settings > Social). */
+export function setSpectatorMessagesOn(on: boolean): void {
+  saveFlag(SPECTATORS_KEY, on);
+  useLobbyChat.setState({ spectatorMsgs: on });
+}
+
+/** The lobby chat is hidden from me as a player who has not opted in (a live lobby game: only spectators to talk to). */
+export const lobbyChatHiddenForPlayer = (s: Pick<LobbyChatState, 'gate' | 'spectatorMsgs'>): boolean => s.gate === 'hide-chat' && !s.spectatorMsgs;
+
+/** A message (or typing notice) from `role` that this reader must not see. Pure apart from the session's seat check. */
+export function hiddenRole(role: string | undefined): boolean {
+  if (role !== 'spectator' || !session?.gate || useLobbyChat.getState().spectatorMsgs) return false;
+  return session.gate.kind === 'hide-chat' || session.gate.seated();
+}
 
 /** The tab the panel shows: the one I picked, but only while a team chat exists (else the lobby). */
 export const lobbyChatTab = (s: Pick<LobbyChatState, 'team' | 'teamAvailable' | 'tab'>): LobbyChatChannel => (s.team && s.teamAvailable ? s.tab : 'lobby');
@@ -137,6 +178,7 @@ interface Session {
   owner: string;
   send: (event: string, payload: unknown) => void;
   gameKey: string;
+  gate?: ChatGate;
 }
 let session: Session | null = null;
 /** Coming back to the page reads what arrived while I was away (installed while a session is). */
@@ -180,13 +222,15 @@ let clock: () => number = () => Date.now();
 export function setLobbyChatClockForTests(fn: (() => number) | null): void { clock = fn ?? (() => Date.now()); }
 
 const fresh = (gameKey: string | null, me: string | null): Partial<LobbyChatState> =>
-  ({ gameKey, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET, muted: {}, me });
+  ({ gameKey, available: false, canSend: false, company: true, msgs: [], unread: 0, ...TEAM_RESET, muted: {}, me, gate: null });
 
 /**
  * Install the game's socket (or clear it: `null` with the same owner). The same game re-installed (a Versus channel
  * swap, a reconnect) keeps its messages and re-syncs; a new game starts empty.
  */
-export function setLobbyChatSession(owner: string, next: { send: Session['send']; gameKey: string; me: string | null } | null): void {
+export function setLobbyChatSession(owner: string, next: { send: Session['send']; gameKey: string; me: string | null; gate?: ChatGate } | null): void {
+  // The DEV chat sandbox holds the chat: the game's own socket waits aside until the sandbox lets go.
+  if (devClaim && owner !== DEV_CHAT_OWNER) { heldReal = next ? { owner, next } : heldReal?.owner === owner ? null : heldReal; return; }
   clearChatSpeech();
   typing = null;
   if (!next) {
@@ -199,9 +243,10 @@ export function setLobbyChatSession(owner: string, next: { send: Session['send']
     return;
   }
   const same = useLobbyChat.getState().gameKey === next.gameKey;
-  session = { owner, send: next.send, gameKey: next.gameKey };
+  session = { owner, send: next.send, gameKey: next.gameKey, ...(next.gate ? { gate: next.gate } : {}) };
   if (!same) { bucket = { tokens: LOBBY_CHAT_RATE.burst, at: 0 }; useLobbyChat.setState(fresh(next.gameKey, next.me?.toLowerCase() ?? null)); }
   else if (next.me) useLobbyChat.setState({ me: next.me.toLowerCase() });
+  useLobbyChat.setState({ gate: next.gate?.kind ?? null });
   synced.lobby = false;
   synced.team = false;
   clearSyncTimer('team');
@@ -223,19 +268,51 @@ export function resyncLobbyChat(): void {
 
 /** Whether anyone else is in the game (the lobby publisher's stands; Versus and watching always have company). */
 export function setLobbyChatCompany(on: boolean): void {
+  if (devClaim) { heldCompany = on; return; }
   if (useLobbyChat.getState().company !== on) useLobbyChat.setState({ company: on });
+}
+
+// ── DEV chat sandbox (`devChatSandbox.ts`, never in a player's build) ──
+/** The sandbox's session owner: the one owner a claim lets through. */
+export const DEV_CHAT_OWNER = 'devchat';
+let devClaim = false;
+let heldReal: { owner: string; next: { send: Session['send']; gameKey: string; me: string | null } } | null = null;
+let heldCompany: boolean | null = null;
+
+/** DEV: the sandbox takes the chat (on) or hands it back to the game's own socket, as that socket last asked (off). */
+export function setLobbyChatDevClaim(on: boolean): void {
+  if (on === devClaim) return;
+  if (on) {
+    const s = useLobbyChat.getState();
+    heldReal = session && session.owner !== DEV_CHAT_OWNER ? { owner: session.owner, next: { send: session.send, gameKey: session.gameKey, me: s.me } } : null;
+    heldCompany = s.company;
+    devClaim = true;
+    return;
+  }
+  devClaim = false;
+  if (session?.owner === DEV_CHAT_OWNER) setLobbyChatSession(DEV_CHAT_OWNER, null);
+  if (heldReal) setLobbyChatSession(heldReal.owner, heldReal.next);
+  if (heldCompany != null) setLobbyChatCompany(heldCompany);
+  heldReal = null;
+  heldCompany = null;
 }
 
 const isMine = (m: LobbyChatMsg, me: string | null): boolean => !!me && m.from.toLowerCase() === me;
 
-/** I am looking at channel `c` right now: the panel is open on its tab and the page is in front of me. */
-const viewing = (s: LobbyChatState, c: LobbyChatChannel): boolean => s.open && s.enabled && lobbyChatTab(s) === c && pageSeen();
+/** A sender I do not hear: muted in this game, or blocked (R-PLAYER-BLOCK-01). */
+export const lobbyChatSilenced = (s: Pick<LobbyChatState, 'muted' | 'blocked'>, from: string): boolean => {
+  const k = from.toLowerCase();
+  return !!s.muted[k] || !!s.blocked[k];
+};
+
+/** I am looking at channel `c` right now: the chat view is open on its tab and the page is in front of me. */
+const viewing = (s: LobbyChatState, c: LobbyChatChannel): boolean => s.focus && s.enabled && lobbyChatTab(s) === c && pageSeen();
 
 function counts(s: LobbyChatState, m: LobbyChatMsg, c: LobbyChatChannel): boolean {
-  return !isMine(m, s.me) && !s.muted[m.from.toLowerCase()] && !viewing(s, c);
+  return !isMine(m, s.me) && !lobbyChatSilenced(s, m.from) && !viewing(s, c);
 }
 
-/** Something says I am looking at the open panel (the page came back, a press, focus or typing in it): read its tab. */
+/** Something says I am looking at the chat view (the page came back, a press or typing in it): read its tab. */
 export function noteLobbyChatSeen(): void {
   const s = useLobbyChat.getState();
   const c = lobbyChatTab(s);
@@ -260,7 +337,7 @@ function applySync(c: LobbyChatChannel, sync: LobbyChatSync): void {
   const held = replace ? [] : ch.msgs;
   const had = new Set(held.map((m) => m.id));
   const stored = held.filter((m) => !m.state && !m.id.startsWith('local:'));
-  const incoming = sync.msgs.filter((m) => !had.has(m.id));
+  const incoming = sync.msgs.filter((m) => !had.has(m.id) && !hiddenRole(m.role));
   const confirmed = new Set(incoming.filter((m) => m.cid && isMine(m, s.me)).map((m) => m.cid!));
   const pending = ch.msgs.filter((m) => (m.state || m.id.startsWith('local:')) && !(m.cid && confirmed.has(m.cid)));
   const merged = [...stored, ...incoming].sort((x, y) => x.at - y.at);
@@ -275,6 +352,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
   if (event === LOBBY_CHAT_EVENT) {
     const m = parseLobbyChatMsg(payload);
     if (!m || !session) return true;
+    if (hiddenRole(m.role)) return true; // a player who has not opted in never sees a spectator's message
     const c: LobbyChatChannel = m.channel === 'team' ? 'team' : 'lobby';
     const s = useLobbyChat.getState();
     if (c === 'team' && !s.team) return true; // never shown to a reader the object did not name a team member
@@ -286,14 +364,18 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
     else msgs.push(m);
     useLobbyChat.setState(chanPatch(c, { msgs: trim(msgs), unread: ch.unread + (pending < 0 && counts(s, m, c) ? 1 : 0) }));
     // CHAT BUBBLES (R-CHAT-BUBBLE-01): what they said, beside their face. Chat off or a muted sender shows nothing.
-    if (s.enabled && !s.muted[m.from.toLowerCase()]) noteChatSaid(m.from, m.role, m.body);
+    if (s.enabled && !s.hushed && !lobbyChatSilenced(s, m.from)) {
+      // Its bubble(s) pop in, each with the chat pop (mine popped once already as I sent it).
+      noteChatSaid(m.from, m.role, m.body, isMine(m, s.me));
+    }
     return true;
   }
   if (event === LOBBY_CHAT_TYPING_EVENT) {
     const t = parseLobbyChatTyping(payload);
     const s = useLobbyChat.getState();
-    if (!t || !session || !s.enabled || s.muted[t.from.toLowerCase()] || (s.me && t.from.toLowerCase() === s.me)) return true;
+    if (!t || !session || !s.enabled || s.hushed || lobbyChatSilenced(s, t.from) || (s.me && t.from.toLowerCase() === s.me)) return true;
     if (t.channel === 'team' && !s.team) return true;
+    if (hiddenRole(t.role)) return true;
     noteChatTyping(t.from, t.role, t.on);
     return true;
   }
@@ -326,7 +408,7 @@ export function receiveLobbyChatEvent(event: string, payload: unknown): boolean 
     const reason = (typeof p?.reason === 'string' && p.reason in LOBBY_CHAT_ERROR_TEXT ? p.reason : 'malformed') as LobbyChatRefusal;
     const team = p?.channel === 'team';
     const s = useLobbyChat.getState();
-    if (reason === 'guest' && s.canSend) useLobbyChat.setState({ canSend: false, teamCanSend: false });
+    if ((reason === 'guest' || reason === 'muted') && s.canSend) useLobbyChat.setState({ canSend: false, teamCanSend: false });
     if (team && reason === 'not_member') useLobbyChat.setState({ teamCanSend: false });
     if (typeof p?.cid !== 'string') return true;
     const text = team && reason === 'not_member' ? LOBBY_CHAT_TEAM_GONE_TEXT : LOBBY_CHAT_ERROR_TEXT[reason];
@@ -377,11 +459,12 @@ export function noteLobbyChatDraft(text: string, channel?: LobbyChatChannel): vo
 export function sendLobbyChat(raw: string, replyTo: ShownChatMsg | null = null, channel?: LobbyChatChannel): string | null {
   const body = cleanDmBody(raw);
   if (body == null) return raw.trim() ? LOBBY_CHAT_ERROR_TEXT.malformed : null;
+  if (hasChatLink(body)) return LOBBY_CHAT_ERROR_TEXT.link;
   const s = useLobbyChat.getState();
   const c = channel ?? lobbyChatTab(s);
   const ch = chanOf(s, c);
   if (!session || !ch.available || (c === 'team' && !s.team)) return LOBBY_CHAT_ERROR_TEXT.offline;
-  if (!ch.canSend) return c === 'team' && s.canSend ? LOBBY_CHAT_TEAM_GONE_TEXT : LOBBY_CHAT_GUEST_TEXT;
+  if (!ch.canSend) return c === 'team' && s.canSend ? LOBBY_CHAT_TEAM_GONE_TEXT : mutedNotice() ?? LOBBY_CHAT_GUEST_TEXT;
   const now = clock();
   bucket.tokens = Math.min(LOBBY_CHAT_RATE.burst, bucket.tokens + (bucket.at ? Math.max(0, now - bucket.at) / 1000 : 0) * LOBBY_CHAT_RATE.per);
   bucket.at = now;
@@ -416,11 +499,11 @@ export function retryLobbyChat(cid: string): void {
   sendLobbyChat(m.body, orig, c);
 }
 
-export function setLobbyChatOpen(open: boolean): void {
-  saveFlag(OPEN_KEY, open);
-  if (!open) { useLobbyChat.setState({ open }); return; }
-  // Opening reads the tab it opens on; the other tab keeps its own count.
-  useLobbyChat.setState({ open, ...chanPatch(lobbyChatTab(useLobbyChat.getState()), { unread: 0 }) });
+/** Open or leave the chat view. Opening it reads the tab it shows. */
+export function setLobbyChatFocus(focus: boolean): void {
+  if (useLobbyChat.getState().focus === focus) return;
+  if (!focus) { useLobbyChat.setState({ focus }); return; }
+  useLobbyChat.setState({ focus, ...chanPatch(lobbyChatTab(useLobbyChat.getState()), { unread: 0 }) });
 }
 
 /** Pick the Lobby or Team tab (R-LOBBY-CHAT-TEAM-01): looking at it reads it. */
@@ -433,6 +516,22 @@ export function setLobbyChatTab(tab: LobbyChatChannel): void {
 export function setLobbyChatEnabled(on: boolean): void {
   saveFlag(ENABLED_KEY, on);
   useLobbyChat.setState(on ? { enabled: on, unread: 0, teamUnread: 0 } : { enabled: on });
+}
+
+/** Hush (or unhush) the chat's bubbles (right-click the chat button): whatever is on screen goes at once. */
+export function setLobbyChatHushed(on: boolean): void {
+  saveFlag(HUSHED_KEY, on);
+  useLobbyChat.setState({ hushed: on });
+  if (on) clearChatSpeech();
+}
+
+/** The players I blocked, as a lower-cased lookup (R-PLAYER-BLOCK-01). Same lookup in, nothing written. */
+export function setLobbyChatBlocked(blocked: Readonly<Record<string, true>>): void {
+  const cur = useLobbyChat.getState().blocked;
+  const a = Object.keys(cur);
+  const b = Object.keys(blocked);
+  if (a.length === b.length && b.every((k) => cur[k])) return;
+  useLobbyChat.setState({ blocked });
 }
 
 /** Mute (or unmute) a sender in this game: their messages are hidden on my screen only (both tabs). */

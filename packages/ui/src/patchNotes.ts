@@ -1,28 +1,32 @@
 /**
- * PATCH NOTES — the player-facing, gameplay-only changelog shown on the Patch Notes page (PatchNotesPage.tsx).
+ * PATCH NOTES: the player-facing, gameplay-only changelog shown on the Patch Notes page (PatchNotesPage.tsx).
  *
- * ONE ENTRY PER PATCH, NEWEST FIRST. Each entry is a date (the patch's ship date, absolute) with an optional
- * short version label, and a flat list of changes tagged by category. The viewer renders these verbatim, so
- * the text here IS what the player reads — keep it plain-English and spoiler-light (say "reworked", not the
- * internal id).
+ * ADD A NOTE AS ITS OWN FILE (2026-12-05). Every new change is one small file in `./patch-notes/`, named
+ * `YYYY-MM-DD-short-slug.ts` (see `./patch-notes/README.md`):
  *
- * ⚠ NO DUPLICATES (2026-09-29, after merge resolutions left three copies of 2026-09-28): at most ONE block per
- * date + label (so one unlabeled block per date: add to it, never open a second), and every change `text` appears
- * exactly once in the whole list. When a merge conflicts here, keep ONE copy of each change. `patchNotes.test.ts`
- * fails on a repeat.
+ *     import { patchNote } from '../patchNoteFile';
+ *     export default patchNote({ date: '2026-12-06', category: 'Balance', text: 'One plain sentence.', details: ['...'] });
  *
- * ⚠ MAINTENANCE CONTRACT (owner 2026-08-24): whenever a GAMEPLAY change ships — a new/changed hero, card or
- * rune, or an in-game UI/information change — ADD IT HERE in the same PR, at the top, tagged `Balance` or
- * `Systems` (see `PatchCategory` below). Non-gameplay work (build, tests, docs, refactors, dev tools) does NOT
- * belong here. See `.claude/skills/ascent-content` and `ascent-gameplay`, which both carry this instruction,
- * and CLAUDE.md's documentation section.
+ * The files are collected here and merged into the archive below by date, so two PRs on the same day never edit the
+ * same lines (the old one-list file made every same-day pair of PRs conflict, and each conflict cost a rebuild and
+ * another CI run). DO NOT add to `ARCHIVE` any more: it is the history through 2026-12-04, kept as it was.
  *
- * TWO READING LEVELS (owner ask 2026-08-24): each change has a one-line `text` (the SUMMARY, shown by default)
- * and may carry `details: string[]` — the granular, per-change specifics revealed by the title screen's
- * **Detailed** toggle. When you add a change, write the summary AND, whenever the change has real substance
- * (exact numbers, several sub-parts, a list of cards/heroes touched), the `details` bullets too. Keep both
- * player-facing and spoiler-light. A change with no `details` simply shows its summary in both modes.
+ * The viewer renders these verbatim, so the text IS what the player reads: plain English, spoiler-light (say
+ * "reworked", not the internal id). No em dashes, never "Oath" or "climb".
+ *
+ * NO DUPLICATES: at most ONE block per date + label after the merge, and every change `text` once in the whole list.
+ * `patchNotes.test.ts` fails on a repeat. A file note joins that date's unlabeled block (opening one if needed).
+ *
+ * MAINTENANCE CONTRACT (owner 2026-08-24): whenever a GAMEPLAY change ships (a new/changed hero, card or rune, or an
+ * in-game UI/information change) add a note file in the same PR, tagged `Balance` or `Systems` (see `PatchCategory`).
+ * Non-gameplay work (build, tests, docs, refactors, dev tools) does NOT belong here.
+ *
+ * TWO READING LEVELS (owner ask 2026-08-24): each change has a one-line `text` (the SUMMARY, shown by default) and may
+ * carry `details: string[]`, revealed by the **Detailed** toggle. Write the details whenever the change has real
+ * substance (exact numbers, several sub-parts, a list of cards or heroes touched).
  */
+import type { PatchNoteFile } from './patchNoteFile';
+import { PATCH_NOTE_MODULES } from './patchNoteFiles';
 
 /** THE TWO BUCKETS (owner ask 2026-09-21, replacing the seven per-kind tags):
  *  - `Balance` — anything that reflects a card, spell, hero or rune change or addition, AND every ranked-ladder
@@ -53,8 +57,2586 @@ export interface PatchNote {
   changes: PatchChange[];
 }
 
-/** Newest first. PREPEND new entries. */
-export const PATCH_NOTES: PatchNote[] = [
+/** THE ARCHIVE through 2026-12-04, newest first. Closed: new notes are files in `./patch-notes/` (see the header). */
+const ARCHIVE: PatchNote[] = [
+  {
+    date: '2026-12-04',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Runes that pay every few turns, like Muckbroker, now light up the turn before they pay. Their tooltip says "Next turn" or "In 2 turns".',
+      },
+      {
+        category: 'Systems',
+        text: 'Other spectators now show their portraits while you watch a game together.',
+      },
+      {
+        category: 'Systems',
+        text: 'Menus on desktop have a new rail on the right for Mode, Friends, Chat, Alerts and Settings.',
+        details: [
+          'Each button opens its panel right beside it. Only one panel is open at a time.',
+          'Press the button again, press Escape, or click away to close it.',
+          'On the home, the side panel shows your mode options. Friends, Chat or Alerts swap it, and it never leaves the screen.',
+          'Friends shows your own card, your party, and each friend grouped by what they are doing, like the round of their game.',
+          'Search or add a friend right under the tabs. Your party only shows when you are in one. Alone, a small Invite sits on your card.',
+          'Direct messages now look like the lobby chat: names in colour, the same chat bar, and your conversations still in tabs.',
+          'Chat lists your conversations, newest first. Alerts shows friend requests and invites.',
+          'The mode panel has a fresh look: your mode as a card, your rank as a card, and every option on its own plate.',
+          'The Settings and Friends buttons at the bottom left are gone on desktop. Phones are unchanged.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "In combat, an opponent's Avenge counter now sits closer to its minion, so your minions no longer cover it.",
+      },
+      {
+        category: 'Systems',
+        text: 'The Versus lobby list is new. Pick a lobby to see who is in it before you join.',
+        details: [
+          'Open rooms in the Versus panel now opens a full lobby browser.',
+          'Lobbies are grouped: Friends first, then open seats, then games in progress.',
+          'The selected lobby shows each player with their record, title, rank and the Host badge.',
+          'You also see the mode, the modifier and how many are watching.',
+          'Join takes the open seat. In Duos it names the team you join.',
+          'Games in progress offer Watch instead.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Minion skins now have a rare holographic version, found in packs.',
+        details: [
+          'When a pack gives you a minion skin you already own, it has a 1 in 100 chance to be that skin\x27s holographic version instead of Aether.',
+          'Each skin\x27s holographic version can be found once. After that the skin is an ordinary duplicate again.',
+          'A found version adds a Holographic switch to that skin in the Collection.',
+          'For now only you see your holographic skins.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The hero power tooltip now shows over your Equipment.',
+      },
+      {
+        category: 'Systems',
+        text: 'Scales and Flagship now buff only the Dragons and Dwarves on your board, not the ones in your hand.',
+      },
+      {
+        category: 'Systems',
+        text: 'Swap now keeps Shop buffs. A minion it brings in keeps the buffs it showed in the Shop, like Demon Horse.',
+        details: ['A minion Swap sends to the Shop now gets Shop buffs cast while it waits there, like Staff of Guel.'],
+      },
+      {
+        category: 'Systems',
+        text: 'In a game, Enter now only opens chat. It no longer presses the last button you clicked.',
+      },
+      {
+        category: 'Systems',
+        text: 'Rune tooltips match hero power tooltips. Counters now sit in a strip at the bottom.',
+      },
+      {
+        category: 'Systems',
+        text: 'After opening a pack, the shop comes back behind your cards, so you can pick up your next pack from the counter straight away.',
+        details: [
+          'Once the last card is revealed, the dark backdrop fades and your counter rises with the packs you own.',
+          'Duplicate Aether now flies straight into your wallet.',
+          'After a moment your new cards fly into a deck in the corner of the shop with a burst of light, and the shelf drops back into place.',
+          'Click the deck to see every reward from this visit, each pack on its own coloured band, and equip anything right from there.',
+          'The Close button is gone from pack openings (Esc still skips to the end).',
+          'Pick up any pack on the counter to send the cards off straight away.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "While spectating, the player's hand no longer shows over Settings or the menu.",
+      },
+      {
+        category: 'Systems',
+        text: 'Switching games while spectating is smoother.',
+        details: [
+          'A panel with the new player sweeps across the game, then slides away to show their board.',
+          'The Live Games rail stays in view and marks the new game right away.',
+          'Hovering a game on the rail no longer opens a preview card. Click it to watch.',
+          'On the Live Games page, click anywhere on a game in All games to watch it. The Watch word is gone.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'When the game you watch ends, you go back to Live Games.',
+        details: [
+          'With Auto on, you go straight to another live game instead.',
+          'If no other game is on, you land on Live Games.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Spectating is cleaner. Live Games, the rail and pop-ups show just the numbers.',
+        details: [
+          'Each game shows its round, Shop or Fight, Health, Armor, tier and watchers, with a tag for big moments.',
+          'The long lines about places and fights are gone. A Final 2 shows its place as a number.',
+          'The game you watch looks exactly as it does in play, just a little smaller, in the top-right corner.',
+          "The Live Games rail sits on the left, away from the lobby rail. Each game shows its hero's art.",
+          'A bar along the bottom shows who you watch and their game so far.',
+          'Every fight is a tile: green for a win with the damage dealt, red for a loss with the damage taken. The round being played glows.',
+          'Under the fights: wins, losses, ties and any streak.',
+          'Live stats: APM, Gold spent, Refreshes, minions bought and sold, damage dealt and taken, Triples and their latest Tier.',
+          'The rail and the bar glide in and out together. Tab opens and closes them.',
+          'The shadow behind the hero sits in the right spot.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Auto-director: pick what Auto-follow watches.',
+        details: [
+          'Settings > Social > Auto-director: games in a fight or in the shop, Final 2s, highest rank, most watched, most action, most Gold spent, strongest board, or close games.',
+          'An Auto switch on the rail turns it on and off.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'More spectator pop-ups, all off to start.',
+        details: [
+          'New: rune picks, Ancient picks, Tier 6 and 7, win streaks, and a friend starting a game.',
+          'Every pop-up now starts off. Turn on the ones you want in Settings > Social.',
+        ],
+      },
+      { category: 'Systems', text: "The Themed Packs tab in the Pack Shop is open: Scribble, Plushie, 8 Bit, Voxel, Low Poly, Sketchbook, Encore, Crayon, Sports, Stained Glass and Sci-Fi packs are all on sale. Each pack's last card is always from its style." },
+    ],
+  },
+  {
+    date: '2026-12-03',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs now cost twice as much, and Common and Rare duplicates give back less Aether.',
+        details: [
+          'Rarity packs: Common 200, Rare 350, Epic 600, Legendary 1000, Ancient 1700.',
+          'Category and themed packs: 400. Card Plate packs 700, Attack Animation packs 1600.',
+          'A duplicate Common now gives 10 Aether and a duplicate Rare 20. Epic, Legendary and Ancient duplicates are unchanged.',
+          'Packs you already bought keep what you paid for them.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The Shop now refreshes every 3 hours instead of every 6, with a new free Rare pack and new deals each time.',
+        details: [
+          'New shop windows start at 12am, 3am, 6am, 9am, 12pm, 3pm, 6pm and 9pm Eastern.',
+          'Each window has its own free Rare pack, so you can claim up to 8 a day.',
+        ],
+      },
+      { category: 'Systems', text: "On a Duos game's page in Recent Games, picking any player now shows both boards of their team. The game's stats now sit above the boards, like a Ranked game's page." },
+      { category: 'Systems', text: "When something destroys one of your minions in the Shop, you now see it happen. The minion flinches, flashes and breaks away, the same way it does in a fight, with its death sound, instead of just disappearing. Anything it summons or buffs waits a moment so you see the death first." },
+      { category: 'Systems', text: 'The Ranked Duos leaderboard now lists real players only, and shows each player by their chosen portrait, the same as Solo.' },
+      {
+        category: 'Balance',
+        text: 'Griff is now Engraved. When a friendly Beast dies in combat, it summons itself from your hand, once per combat.',
+        details: [
+          'On the board, Griff keeps the stats it gains in combat.',
+          'The Griff it summons from your hand is Engraved too. The stats that copy gains go back to the Griff in your hand after the fight.',
+          "With Griff's Nest, its text now reads Twice per combat.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: "New hero: Rossler, with 16 Armor. On turn 4 his power, The Light, offers two of three faces. He keeps the one he picks for the game.",
+        details: [
+          'Handsome: Avenge (3): fully heal your damaged minions. Twice per combat.',
+          'Intelligent: End of Turn: get a copy of the last Shop spell you cast this turn.',
+          'Charming: Start of Combat: give 2 friendly minions Ward.',
+          'The power shows his face art once you pick.',
+        ],
+      },
+      { category: 'Systems', text: 'Fixed: Tower Shield and Clue now get every Shop spell buff. Spell power, "next Shop spell" bonuses and extra casts all apply. Casting one also counts as casting a Shop spell, and its text shows the boosted value.' },
+      { category: 'Systems', text: "Buying back a minion you swapped into the Shop now counts as a normal buy. It triggers every buy effect, like Transcription's free copy, and gets your discounts from runes, Ancients and other rules. It does not get discounts that were already on other Shop cards. A minion you get with a Swap still does not count as bought." },
+      { category: 'Systems', text: 'Invite friends to watch your game with one button on the Friends list or in your chat. Watching a game? Invite them to watch it with you.' },
+      {
+        category: 'Systems',
+        text: "Recent Games now shows everyone's Ranked Duos games. Use Mine to see only yours.",
+        details: [
+          'The Duos tab now looks like the Ranked tab, with the same summary bar at the top.',
+          'Top 2 counts a finish in the top half of the table. The chart shows recent placements, 1st to 4th.',
+          'You can filter Duos games by hero.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Messages from friends now pop up in game as a speech bubble at the top of the screen. Press it to reply.',
+        details: [
+          'New settings in Social: Show direct messages in game, and Do not disturb.',
+          "Mute in a friend's chat stops their pop-ups. Their messages still arrive.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Bellringer Voss, Frontdrake, Money Maker and Stonehorn Archivist now arm first, then fire. They fire only while armed.',
+        details: [
+          'They are not armed on the turn you play them. They arm at the End of Turn before they fire.',
+          'While armed, their End of Turn fires. Then they disarm.',
+          'Frontdrake still fires every 3 turns. It arms on the turn before.',
+          'If their End of Turn fires in combat while they are armed, it works and they stay armed. If not, nothing happens.',
+          'A diamond under them shows it. Gold and pulsing means armed, in the Shop and in combat.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Avenge counters are now tally marks that fill up as minions die, then clear after they trigger.',
+        details: [
+          'Hero powers show their counters just above the power: turn pips, Avenge tallies, Pummel progress and uses left.',
+          "Counters from your Ancient sit after the power's own, in the Ancient's colour.",
+          "The power's cost sits on the power. Its name is in the tooltip.",
+          'An Ancient picked for your hero shows its name in the tooltip title.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Turn countdowns are now pips that fill. You can see the whole wait and how much is left at a glance.',
+        details: [
+          'One pip per turn of the wait. One more lights each turn.',
+          'On the turn it fires, every pip is lit and glows.',
+          'Hero powers use them, like Second Hand, the Runeforges, the Dice lock and commissions.',
+          'Runes and quests that count turns use them too.',
+          'Minions that count turns, like Bellringer Voss, show them in the Shop and in combat.',
+          'A wait longer than 6 turns shows its last 6 pips and the turns left.',
+          'A minion whose countdown fires this turn glows softly under its card.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hero power tooltips are cleaner. The bottom strip says what kind of power it is and what it is doing now.',
+        details: [
+          'Passive, Once per turn or Once per game sits on the left.',
+          'The live state sits on the right: the turn pips, Used, or the price.',
+          'The separate status pill and the extra Passive tag are gone.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Spectators can chat while they watch. Players choose whether to read it.',
+        details: [
+          "New setting: Let spectators message me during games. It is off, so your game stays quiet unless you turn it on.",
+          'Spectators see whether the player is reading their chat.',
+          'Links are not allowed in chat. Report a message to send it to the moderators. It also mutes that person for you.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New Spectating settings in Social. Choose which moments from other games pop up while you watch.',
+        details: [
+          'Pop-ups for a final two, a knockout, a triple or a big fight, each with a Watch button. Turn any of them off.',
+          'Jump to Final 2s takes you to a game the moment it reaches its final two.',
+          'When the game you watch ends, Watch next offers the hottest game. With Auto-follow on it takes you there.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game now has a Live Games rail beside it. Switch games without leaving.',
+        details: [
+          'The rail lists every live game with its round, Health, place and what just happened. Hover one for a preview.',
+          'Q and E go to the previous and next game. Keys 1 to 9 jump straight to one. Tab hides the rail.',
+          'Under the game you see knockouts, triples and final twos in other games as they happen, with a Watch button.',
+          'Turn on Jump to Final 2s or Auto-follow the hottest game to let the director pick for you.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Live Games is new. The hottest game leads on a big banner, with the moments happening right now below it.',
+        details: [
+          'The featured game is the one closest to the end: a final two first, then the fewest players left, the highest round and the highest rank.',
+          'Hot right now shows knockouts, triples, the most watched game and big fights as they happen.',
+          'Auto-Director watches the featured game and keeps following the hottest one.',
+          'Every live game is listed below in a compact grid with a Watch button.',
+        ],
+      },
+      { category: 'Systems', text: 'Fixed: you can rearrange minions in your hand again. Drag one sideways and let go in the hand, just like a spell.' },
+      {
+        category: 'Balance',
+        text: 'Rune of the Returning Pack: now 5 Beasts (was 6), and it pays every 5 Beasts in a fight. It shows its count.',
+        details: [
+          'New text: Whenever you summon 5 Beasts in combat, get a random Beast.',
+          'It can pay several times in one fight: at 5, 10, 15 Beasts and so on.',
+          'Its badge and text show the count toward the next Beast. It ticks on each Beast summon and starts at 0 each fight.',
+        ],
+      },
+      { category: 'Systems', text: 'Rune of Grave Refreshment now shows its count of Echoes toward the next free refresh. It ticks live in a fight.' },
+      { category: 'Systems', text: 'Hovering a player on the lobby rail now shows their card almost at once. Dragging a card past the rail still opens nothing.' },
+      { category: 'Systems', text: "Spectating: when the player you watch loses a fight, their Health drops the moment the blow lands. It no longer lags a few seconds behind." },
+      { category: 'Systems', text: "A finished game's page now shows the player's Final Health, and their Armor if they had any." },
+      { category: 'Balance', text: 'Broodpit: Avenge (5), was 4.' },
+      { category: 'Systems', text: 'Crucible now summons exact copies of the minions it destroyed. They keep their buffs, Rubies, Echoes and counters. A Gem Carver comes back with its Rubies.' },
+      { category: 'Balance', text: 'Roomworks moves to Tier 6 and is now a 6/8 (was Tier 4, 4/3).' },
+      { category: 'Systems', text: 'The end screen now shows the counters under your final minions, like Avenge counts. Before, they were hidden there.' },
+      { category: 'Systems', text: 'Finished games reach your Career, Recent Games and XP sooner. The game no longer waits on numbers it does not need.' },
+      { category: 'Systems', text: "Career pages show each player's equipped title beside their name, and the stats across the top are larger." },
+      { category: 'Balance', text: 'Aether Cup prizes are much bigger: top 1% wins 15,000 Aether, top 10% 7,500, top 25% 4,000, top 50% 2,500, and everyone who plays 500.' },
+      { category: 'Systems', text: 'New setting: Tier medallions. Choose how cards show their tier: Numbered shield (the default), Metal Numbers, Orb, Plate or Pip shield.' },
+      {
+        category: 'Systems',
+        text: 'Card pack odds are retuned. Epic and Legendary Packs now have their own odds for the last card.',
+        details: [
+          'Every card in every pack: Common 55%, Rare 35%, Epic 7.5%, Legendary 2%, Ancient 0.5%.',
+          'Epic Pack, last card: Epic 85%, Legendary 12%, Ancient 3%.',
+          'Legendary Pack, last card: Legendary 93%, Ancient 7%.',
+          'Rare Pack, last card: Rare 77.8%, Epic 16.7%, Legendary 4.4%, Ancient 1.1%.',
+          'Each Rarity Pack tag shows these exact odds.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Fixed: Chronos now repeats every End of Turn effect.',
+        details: [
+          'Four End of Turn effects ignored Chronos. Now they repeat like the rest.',
+          'Re-Pete\'s Second Hand: 2 copies with Chronos.',
+          'Aevor\'s Tempest: both ends get the buff twice with Chronos.',
+          'Rune of the Coffers: +2 max Gold with Chronos.',
+          'Rune of Shopkeep: the upgrade cost drops by 6 with Chronos.',
+          'Gilded Chronos makes it 3 times. Two Chronos still make it 2.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: Re-Pete\'s Second Hand countdown now matches when it fires with the Ancient of Time.',
+        details: [
+          'The badge counted every 3rd turn. With the Ancient of Time it fires every 2nd turn, and the badge now shows that.',
+          'The badge and the tooltip always agree. "now" means it fires at the end of this turn.',
+          'During a fight, the count runs to the next trigger.',
+        ],
+      },
+      { category: 'Systems', text: 'The pack shop no longer sells an Announcer Pack. Announcers can still drop from Rarity Packs.' },
+      { category: 'Systems', text: 'Fixed: the Reactive Cursor setting now changes your cursor in the desktop app.' },
+      {
+        category: 'Systems',
+        text: 'A Carnival Coin in your hand now shows its real Gold and buff with an Ancient picked.',
+        details: ['With the Ancient of War or Time, the Coin shows its bigger buff. With the Ancient of Fortune, it shows its 2 Gold.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Rune tooltips open again when you hover your runes in the Shop. This works when you watch someone play, too.',
+        details: [
+          'The empty part of your board no longer blocks the mouse over your runes and hero power.',
+          'When you watch a game and the player hovers a rune, its tooltip now shows on top of the board.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hovering an opponent on the lobby rail shows their scout card again.',
+        details: [
+          'The top seats on the rail work in the Shop again. The shop row no longer blocks the mouse there.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Styled player titles on the Leaderboard now read clearly in every row, not just the top three.',
+      },
+      {
+        category: 'Systems',
+        text: 'Ranked games only face opponents recorded in Ranked games.',
+      },
+      {
+        category: 'Systems',
+        text: 'The minion from Funeral on Loan now counts as dying. Huntsman, Avenge and other death effects trigger on it.',
+      },
+      {
+        category: 'Systems',
+        text: 'Refreshing the shop now deals the new offers into the Shop one by one, right to left.',
+      },
+      {
+        category: 'Systems',
+        text: 'The lit tier pips on the Tavern stone now glow, and sit on their slots at every tier.',
+      },
+      {
+        category: 'Systems',
+        text: 'New landing dust: when a minion lands on the board, dust now billows out from under it, swirls over its neighbours and fades away.',
+        details: ['The dust stays off the landing card itself, so its art and stats stay readable.', 'A hard hit that throws a card back down kicks up the same dust, more of it for a bigger hit.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Tower Shield and Clue now show as Shop Spells, with the Shop spell icon.',
+      },
+      {
+        category: 'Balance',
+        text: 'Tradesman with the Ancient of Fortune: the first minion you buy from each Shop now gives you a free Refresh.',
+        details: ['It adds to your free Refresh count, at most one per Shop. It replaces "your next Refresh costs 0", which did not show on the count.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Conductor now gives adjacent minions +2/+2 and improves all Conductors by +2/+2, down from +3/+3.',
+        details: ['Gilded Conductor doubles both: +4/+4 to adjacent minions, and all Conductors improve by +4/+4.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a game while the player picks an Ancient now shows the choice right away.',
+        details: ['Before, the watch screen could hide the Shop and wait until the player picked.'],
+      },
+      {
+        category: 'Systems',
+        text: 'A bounce is not a cast. Bounced Rubies carry their stats only.',
+        details: ['A Warding Ruby that bounces no longer gives Ward to the minion it bounces onto. Cards that bounce now show a Bounce keyword that explains this.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Players knocked out in the same round now share the better placement.',
+        details: ['For example, two players out together with six still in are both 7th, not both 8th. This applies in every mode.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Portsmith reworked: Avenge (3): give your Rubies +2/+1. Now a 3/8.',
+        details: ['Gilded gives your Rubies +4/+2. It no longer casts a Ruby when a Kobold attacks.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Unranked is coming soon. Its tab is on the Play screen, but it is not open yet.',
+      },
+      {
+        category: 'Systems',
+        text: 'New: the Aether Cup. A weekly race where every Ranked game earns points, and everyone who plays wins Aether.',
+        details: [
+          'A 1st place is worth 3 points. 2nd to 4th is worth 1. Duos games count too.',
+          'Each week runs from Tuesday 10:00 to Monday 23:59, Eastern time.',
+          'Prizes go by how high you finish: top 1%, 10%, 25%, 50%, and everyone else. They pay out on their own when the week ends.',
+          'Ties share the higher rank. One game is enough to enter.',
+          'See your week on the Ranked tab. The full standings are on the Leaderboard, under Aether Cup.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Practice now lives in Learn.',
+        details: [
+          'Practice and all its settings are under Learn, next to the tutorials.',
+          'The modes are now Ranked, Unranked, Versus, Gauntlet and Learn.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new meter under your board shows how full your hand is. It turns yellow, then orange as you near the 10-card limit, and red when your hand is full, and glows brighter as you run out of room.',
+      },
+      {
+        category: 'Systems',
+        text: 'A card you get from buying a card now goes to the right of the card you bought, not the left.',
+        details: ['For example, the Dragonflame from Dragon Hoard now lands after the card that paid for it.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The Equipment picker is much easier to use. It stays open while you move your mouse across to it and between the options.',
+      },
+      {
+        category: 'Balance',
+        text: 'Pre-emptive Assault is back in the Shop in The Outskirts.',
+      },
+    ],
+  },
+  {
+    date: '2026-12-02',
+    label: 'Card Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Cards have new frames, and a numbered shield shows the tier.',
+        details: [
+          'The large gem at the top of the minion frame is gone.',
+          'A minion with two tribes shows both as a pair of gems on each side of its frame, including a tribe it gains during the game.',
+          'A numbered shield, silver or gold for Gilded, shows the tier in place of the stars. Minions on the board no longer show it.',
+          'Spells have a new silver frame.',
+          'Taunt minions have a new shield frame set with their tribe gems. The Immune shield and Rebirth\'s flames fit the new shield; Ward is the same bubble as on every other minion.',
+          'The tier shield sits in front of Ward and the Shop\'s ice.',
+          'Tier 5 and up glow behind the tier shield: faint at Tier 5, with motes rising at Tier 6, and a prismatic light at Tier 7.',
+          'The honeycomb on Ward clears completely in the middle, so the minion shows through.',
+          'A darker shadow runs round the inside of every frame.',
+          'The Execute aura sits a little lower on the card and is a little stronger.',
+          'Tribe gems are smaller, and every card is a little bigger.',
+          'New setting: Board tier medallions. Turn it on to see each minion\x27s tier medallion on your warband in the Shop too. It starts off.',
+          'After a fight, the gem at the top of the combat board glows yellow: click it for the fight Summary. The Summary button is gone.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-01',
+    label: 'New Minion Frames',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions have a new frame: a polished silver ring set with gems in their tribe\'s colour, and a gold ring when Gilded.',
+        details: [
+          'A minion with two tribes shows both: the large top gem is its first tribe and the two side gems are its second.',
+          'A soft shadow now runs round the inside of the ring, so the art sits behind the frame.',
+          'Taunt minions keep their shield frame, and tier stars are where they were.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-12-01',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 500 most recently played games, up from 250.',
+        details: [
+          'You meet a wider mix of players and boards.',
+          'Opponent strength and the rank brackets are measured among those 500 games.',
+          'Games you have already started are not affected.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Collection: the Minions and Heroes tabs have a new Sort By dropdown with a search box. Tick minions or heroes to see every skin made for them.',
+        details: [
+          'It lists the skins you own and the ones you are missing, side by side.',
+          'Tick as many as you like. Each row shows the minion or hero\'s art and how many of its skins you have.',
+          'On Minions, list them A to Z, by tribe or by tier. Tick a tribe or a tier to tick every minion in it. Each tribe is split by tier, so you can tick just its Tier 3 minions.',
+          'By tribe, a row of tribe pills sits above the list. Press one or several to tick whole tribes at once.',
+          'Type a name, or the name of one of its skins, to find it.',
+          'Press the X in the dropdown, or choose All minions or All heroes, to see the whole album again.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Spellstone now counts only the Rubies you cast from your hand as Shop spells.',
+        details: [
+          'A Ruby that one of your minions or runes casts no longer counts as a Shop spell. Blazer counted one for every minion it hit in combat; Mountainbond and Assembler never counted.',
+          'So Earthbreaker, Enchantment and other "when you cast a Shop spell" effects no longer trigger from those Rubies.',
+          'Every Ruby still gains your Shop spell bonuses, whoever casts it.',
+          'New text: "Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'A round of card and rune changes. Two Shop spells leave the game. Every hero has more Armor, and late fights hit harder.',
+        details: [
+          'Every hero now starts with 10 more Armor.',
+          'Lobby games: once 4 or fewer players are left, losing a fight deals its full damage. There is no cap.',
+          'Ranked Duos: once 2 or fewer teams are left, there is no damage cap.',
+          'Versus modes: there is no damage cap from round 12.',
+          'Cinderchef: Rally now gains +1/+1, then repeats once for each Shop spell cast this turn. It always gains at least once.',
+          'Candle Conduit is now 8/7. Each Ruby you get casts a Ruby on 2 other Kobolds. Gilded casts 2 Rubies on each.',
+          'High King Mykel now triggers every 5 Shop spells (was 8).',
+          'Great Pot now gets double the benefit from spell power.',
+          'Call of the Wild now costs 3 Gold (was 1).',
+          'Summoning Bulwark and Pre-emptive Assault are no longer in the Shop.',
+          'Runic Hoard now triggers on Shop spells only and gives +3/+3 (was any spell, +3/+4).',
+          'Compounding Wages now buffs the Dwarves on your board only, not the ones in your hand.',
+          'Returning Pack now needs 6 Beasts summoned (was 5).',
+          'War Drum now costs 3 (was 4) and its Shout triggers 1 extra time (was 2).',
+          'Rune costs: Blart 4 (was 3), Coffers 2 (was 3), Guiding Candle 4 (was 3), Jungle 3 (was 2).',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watching a Ranked game to the end now earns Aether: 100, or 200 if the player you watched finishes 1st.',
+        details: [
+          'You need to be watching when the game ends, and for at least half of it. 5 minutes is always enough.',
+          'It pays once per game, on top of the Account XP for watching. Your own games never count.',
+          'Watching a Versus match still earns Account XP only.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Combat deaths and summons are smoother. The board no longer jumps when minions die, come back or get summoned.',
+        details: [
+          'A dying minion fades where it stood instead of sliding sideways under its neighbour, after a short pause so the hit lands first.',
+          'When an Echo summons a minion in place of the one that died, the spot stays open and the summon appears right there. Cleave kills still close the spot.',
+          'A minion with Rise comes back in its own spot without the row jumping.',
+          'The spot Fel Spikes leaves closes smoothly after its last volley.',
+          'A row never shows more than seven minions, even when several die at once and one of them summons.',
+          'Death, summon and Rise animations always finish, even when the fight speeds up, so the row never jumps to catch up.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Career Trends is rebuilt. Your rating, placements and best heroes now tell the story of each window at a glance.',
+        details: [
+          'Six headline numbers show how each one moved against the window before it, in green or red.',
+          'Your rating is the big chart, with your rank zones, the moment you reached each new medal, and your peak.',
+          'A new placements chart shows how often you finished 1st through 8th.',
+          'Highlights show your best hero, best tribe, current and best Top 4 streak, and most played hero.',
+          'Recent games show each hero, your place and the rating you gained or lost. Click one to open it in Match History.',
+          'Form and Activity show your Top 4 rate and how much you played each day. Hover any chart for that game, or click to pin it.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ranked opponents are now picked by Mid Game Strength and Final Board Strength, the two numbers a game\'s results show.',
+        details: [
+          'A past game sits at your table only if both of its numbers are at or under your medal\'s limit.',
+          'Bronze: 40 and 40. Silver: 55 and 55. Gold: 70 and 70. Platinum: 80 and 85. Diamond: 90 and 95. The first number is Mid Game Strength, the second Final Board Strength.',
+          'Ascendant can meet any game.',
+          'There is no lower limit: every medal can meet weaker games.',
+          'A game that ended before round 9 has no Mid Game Strength and is picked by its Final Board Strength alone.',
+          'Practice with Opponent Rank set to a medal seats opponents the same way.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Game results now show Mid Game Strength and Final Board Strength, in place of Relevant Strength and Run Strength. Both count fights won.',
+        details: [
+          'Mid Game Strength: each of a player\'s boards on rounds 7, 8 and 9 fights 100 random boards from the same round. The number is how many it won or tied, averaged over the three rounds.',
+          'Example: 50 of 100 on round 7, 90 on round 8 and 100 on round 9 is a Mid Game Strength of 80.',
+          'A game that ended before round 9 has no Mid Game Strength. It shows greyed out.',
+          'Final Board Strength: the board shown for a player fights 100 random boards from the same round. The number is how many it won or tied.',
+          'A game that went past round 15 is scored by its round 15 board.',
+          'The 100 boards come from the 500 most recent games, the same games you can be matched against.',
+          'Hover either number to see what it was scored against.',
+          'Games finished before this update show neither number.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A minion given an Echo now shows it. Its text lists the Echo and its icon turns to Echo.',
+        details: [
+          'Runic Beetle\'s "Echo: Summon a T-Rex Baby with Taunt" now shows on the minion that got it, in the Shop and in combat.',
+          'A Gilded Beetle\'s Echo names the Gilded T-Rex Baby. Two of the same Echo show as (x2).',
+          'The Echo icon replaces the minion\'s own icon while it has the Echo. A Watcher keeps its eye.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Tripling now keeps the buffs from all three copies. Cards that grow keep all three copies\' growth too.',
+        details: [
+          'A Gilded minion gets double the card\'s base stats, plus every buff from every copy that went in.',
+          'Three 200/200 copies of a 3/3 now make a 597/597. Before, the weakest copy\'s buffs were lost and it made a 400/400.',
+          'Attack and Health are counted separately. A Gilded minion never ends up below double its base stats.',
+          'Rubies on every copy come over too, along with other carried bonuses like banked Imp stats, welded Attachments and extra types.',
+          'Cards that improve themselves work the same way. Three Kennelmasters at +16, +10 and +4 now make a Gilded one at +29.',
+          'This covers every growing card, like Trophy Stalker, Den Mother, Pack Leader, Hunter, Karthus and Flowing Monk.',
+          'The same goes for a Gild made from two copies.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    label: 'Look Inside Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Pack Shop: hover a pack and press its eye, or right-click it, to see everything its last card can be.',
+        details: [
+          'Items you own are lit and the rest are greyed out, with how many you have.',
+          'Rarity packs show their own rarity. Category and style packs show everything in their theme, rarest first.',
+          'It works on the sealed packs on your counter too. On a touch screen, press and hold a pack.',
+          'The hover card on a pack is shorter: it no longer repeats the price, sale and stock shown on the pack.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    label: 'Hits That Land',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Minions now tumble and rattle when they are hit, and the bigger the hit, the harder they go.',
+        details: [
+          'A struck minion is thrown back by the blow, tips up on its edge and rattles flat again. The bigger the hit the attacker lands, the bigger the reaction.',
+          'Hits of 150 damage or more also shake the two minions next to the one that was struck.',
+          'Hits of 500 damage or more send a shockwave through both boards, with a ring of dust, a board shake and a heavy thud.',
+          'A minion killed by a hit of 150 or more rattles for a moment before it dies.',
+          'The sparks and dust of a hit now grow with the damage dealt.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    label: 'Outskirts Balance',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Hero changes: Gorun, Midas, Emerald Warden and Drakko.',
+        details: [
+          'Gorun: Blade Mastery now gives +1 Attack (was +3), and improves by +1 every 5 attacks (was +3 every 8).',
+          'Midas now starts with 8 Armor (was 11).',
+          'Emerald Warden now starts with 1 Armor (was 3).',
+          'Drakko now starts with 10 Armor (was 8), and Drumline needs 6 Shout minion buys (was 5).',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Glider rune now costs 3 (was 1) and gives a Dragon +4/+4 (was +6/+5) whenever you play a card.',
+      },
+      {
+        category: 'Balance',
+        text: 'The Outskirts balance: Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Grim and Runic Beetle.',
+        details: [
+          'Vicious now gives a summoned Beast +3/+4 (was +5/+5). Each improve adds +3/+4.',
+          'Tort gains Ward. Its Avenge is now 5 (was 4).',
+          'Derenor now pays every 5 minions bought (was 4).',
+          'Pickles moves to Tier 3 and is now a 3/4 (was Tier 2, 3/3).',
+          'Scrapper moves to Tier 3 and is now a 5/1 (was Tier 2, 3/1). Its Echo gives your Rubies +2 Attack (was +1).',
+          'Cave Cutter: the second option is now 2 Special Rubies (was 4 Rubies).',
+          "Dawnclaw: its Echo now triggers both adjacent minions' Shouts (was one). Gilded triggers each twice. The Dawnclaw rune follows the card.",
+          'Grim: its Echo now improves with Spell Power.',
+          'Runic Beetle: Choose One is now Rise and +2/+1 (was +1/+1), or give a Beast "Echo: summon a T-Rex Baby with Taunt". The Flurry option is gone.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Rune of the High King is stronger: your Brills now trigger every 8 Gold spent (was 10). It still gives you a Dwarf King, Brill.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    label: 'More Variety In Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Packs give a better mix: minion skins are now at most 45% of the cards of any rarity, so you see more card plates, portrait frames, hero skins, titles, emotes and attack animations.",
+        details: [
+          "Minion skins are by far the biggest group of cosmetics, so picking evenly from everything made about three quarters of all cards minion skins.",
+          "Inside minion skins, and inside everything else, every item of a rarity is still equally likely. The rarity odds are unchanged.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-30',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Swapping in a minion with Equip now gives you its Equipment right away, just like playing it.",
+        details: [
+          "Works for Darah's Swap and the Displacement spell.",
+          'A Gilded minion swapped in gives the Gilded Equipment.',
+          'Its Shout still does not trigger. A swap is not a play.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "Right Hand Hank's buff now lands on the right-most Shop minion after a frozen Shop refills.",
+        details: [
+          'Freeze a Shop with empty slots and the minion that fills the right-most slot gets the buff.',
+          'If your frozen Shop is full, the frozen right-most minion gets it instead.',
+          'Market Tormentor, Picnic, Showcase and Display Case follow the same rule.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "If you let go of a pack halfway through tearing it, the torn strip is now much easier to grab again. Press anywhere on or near it. The glowing ring comes back to show you where.",
+      },
+      {
+        category: 'Systems',
+        text: "If a pack purchase does not go through, the pack now flies back to its place on the shelf instead of vanishing.",
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes white.',
+        details: [
+          'The screen could go fully white for an instant up to three times: as hero select appeared, as your hero\'s frame opened onto the board, and as the Good Luck words ended.',
+          'None of the animations change. They just end cleanly now.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Equip From Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "After opening a pack, each new item has an Equip button under it, so you can wear it straight away.",
+        details: [
+          "Works for hero and minion skins, titles, hero attacks, portrait frames, card plates and announcers.",
+          "Duplicates have no button. A new emote has an Assign emote button instead, which takes you to your new emotes in the Collection.",
+          "A new emote now shows as New in the Collection even when it went straight into an empty slot of your emote menu.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'New Card Plates',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Twenty new card plates in packs, most of them Common, so plain plates are finally easy to come by.',
+        details: [
+          "Common (14): Driftwood, Hearth Brick, Tanned Leather, Iron Banded, Slate, Wicker, Cobblestone, Parchment Scroll, Pine Log, Sandstone, Old Bone, Copper Pipe, Clay Pot and Toadstool.",
+          "Rare: Coral Reef, Autumn Leaves and Blacksmith's Forge. Epic: Stained Glass and Clockwork. Ancient: Starfall.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Fairer Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Every cosmetic of a rarity is now equally likely to come out of a pack, so you stop pulling the same few items again and again.",
+        details: [
+          "Before, a pack card picked a category first and then an item inside it, so a category with only one or two items at a rarity handed those out far more often (the Common card plate 8 Bit Storm turned up in almost every pack).",
+          "Now the card picks straight from every item of its rarity. The rarity odds themselves are unchanged by this.",
+          "Category and themed packs still guarantee their last card from their own category or theme.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Pack Odds',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs now roll Legendary and Ancient cosmetics less often, so the big pulls feel rarer.',
+        details: [
+          'Cards 1-4 of every pack: Common 45%, Rare 32%, Epic 15%, Legendary 6%, Ancient 2% (were 35%, 31%, 22%, 9%, 3%).',
+          "A Rarity pack's last card still guarantees its rarity or better, at these odds above that rarity: an Epic pack's last card is now Epic 65.2%, Legendary 26.1%, Ancient 8.7%.",
+          "The odds on each Rarity pack's tag in the Pack Shop show the new numbers.",
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Pack Charge-Up',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you drop on the pedestal now charges up before it opens: it rises and sways as it glows in its rarity colour, then pulses, sends a warping wave across the shop and settles into the opening.',
+        details: [
+          'While it charges, the other packs on the shelf and the counter fade away and the pack hovers in the shop; the shop gives way to the opening only as it pulses.',
+          'The whole wind-up takes under two seconds.',
+          'The pulse lands with a deep cinematic boom, and a Legendary or Ancient card now booms as it lands face up.',
+          'If a pack you just bought is still going through, it hovers at the top of its rise and pulses the moment it is ready.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    label: 'Instant Pack Buys',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'A pack you buy in the Pack Shop now lands on your counter the moment you let go, and the Aether leaves your wallet straight away.',
+        details: [
+          'You can buy the next pack right away, without waiting for the last one to go through.',
+          'A pack you just bought can be opened once its purchase goes through, usually well under a second. Drop it on the pedestal early and it opens by itself when it is ready.',
+          'If a purchase does not go through (sold out, a new price, the shop refreshed), the pack leaves your counter, your Aether comes back, and the shop tells you why.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-29',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'With the Swap hero, Equipment can now target your Gilded minions. Before, only Swap itself was meant to skip them, but Equipment like Bloodpot was blocked too.',
+      },
+      {
+        category: 'Systems',
+        text: 'Pulling a Legendary or Ancient card from a pack no longer plays the heavy swoosh-impact sound. The reveal keeps its shimmer, and Ancient keeps its own slam.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
+    label: 'Ranked Ladder',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'A new ranked ladder: every medal now has four divisions of 250 MMR, so each medal is 1000 MMR, and there are no more promotion or demotion games.',
+        details: [
+          'Divisions now go I, II, III, IV inside each medal. Bronze is 0 to 999 MMR, Silver 1000 to 1999, Gold 2000 to 2999, Platinum 3000 to 3999, Diamond 4000 to 4999 and Ascendant 5000 and up. Ascendant IV has no cap.',
+          'Cross a 250 MMR line and you move up a division straight away, whatever place got you there. Drop below the start of your division and you go straight back down one, even out of a medal (Diamond I can drop to Platinum IV). Bronze I at 0 is the only floor.',
+          'What each place is worth now depends on the medal you started the game in. 1st and 8th: Bronze +100 and -60, Silver +90 and -70, Gold +80 and -80, Platinum +70 and -90, Diamond +60 and -100, Ascendant +50 and -110. The full table for every place is in the Rules wiki.',
+          'There is no lobby-strength bonus any more. Only your place and your medal move your MMR.',
+          'Your rank has been moved to the same spot on the new ladder: the same medal, the same distance through it.',
+          'Ranked Duos uses the same ladder, with four team places: 1st and 4th are Bronze +85 and -51, Silver +77 and -60, Gold +68 and -68, Platinum +60 and -77, Diamond +51 and -85, Ascendant +43 and -94.',
+          'Rank achievements are updated: the Reach set covers every new division, the promotion achievements now count ranking up a division, and Held the Line is retired (players who earned it keep it).',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
+    label: 'Card Packs',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Card packs replace chests. Every pack holds 5 cards, and you buy them in the Shop.',
+        details: [
+          'Rarity packs cost Common 100, Rare 175, Epic 300, Legendary 500 and Ancient 850 Aether. Themed packs, one for each category and style, cost 200.',
+          'A Rarity pack rolls its first four cards at the usual odds, and its last card is guaranteed to be that rarity or better. The last card of a themed pack comes from its theme.',
+          'Any card can be one you already own. A card you already own pays back Aether by its rarity: Common 20, Rare 35, Epic 60, Legendary 100, Ancient 170.',
+          'The odds are shown on Rarity packs.',
+          'The shop refreshes every 6 hours, with a free Rare pack in every window and a few discounted packs to snap up.',
+          'Every 15 packs you buy earns you a free Epic pack.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Playing pays five times the Aether it did.',
+        details: [
+          'Ranked pays 250 Aether per game, win or lose, plus a placement bonus: 1st +700, 2nd +400, 3rd +225, 4th +175, 5th +125, 6th +75, 7th +50.',
+          'Versus pays 125 for a finished match, and the winner gets 225 more.',
+          'The first clear of each Gauntlet stage pays 1,000.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New accounts start with nine packs, and you earn a Legendary pack every 5 levels from now on.',
+        details: [
+          'The nine starting packs are 5 Common, 2 Rare, 1 Epic and 1 Legendary.',
+          'Level packs start with the levels you reach from now on; the levels you had already passed do not count.',
+          'Players here at launch also get a one-time Aether gift.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Chests you already hold are kept, sealed, until they are exchanged in a later update.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-28',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'New setting, Reactive Cursor: your cursor takes the look of the tribe you have the most of on your board.',
+        details: [
+          'Turn it on in Settings (Cosmetics). It is off by default.',
+          'Every tribe has its own painted pointer, from a Dragon claw to a Dwarf with his mug.',
+          'When your cursor changes to a new tribe, it flashes with a small burst in that tribe\'s colour.',
+          'A tie goes to whichever tied tribe has the minion furthest left. Dual-tribe minions count for both tribes, and All-types minions count for every tribe.',
+          'Menus, replays and spectating keep the normal gauntlet.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Versus rounds now give you 20% more time to shop, in every Versus mode.',
+        details: [
+          'Versus and Versus Group: round 1 is now 29 seconds (was 24), round 6 is 91 (was 76), round 9 is 107 (was 89).',
+          'Versus Duos and Ranked Duos: round 1 is now 32 seconds (was 27), round 6 is 98 (was 82), round 9 is 118 (was 98).',
+          'Ranked solo games and Practice keep their usual timer.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: in Versus, picking a hero while the game was paused could be refused and give everyone a random hero.',
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: a Ranked Duos game where both players lost their connection could get stuck and never finish.',
+      },
+      {
+        category: 'Systems',
+        text: 'Going back to a saved ranked game no longer shows a false "Your game moved" message and sends you back to the round you left.',
+        details: [
+          'Leaving a game for the menu (or another mode) and pressing Continue keeps your progress, round after round.',
+          'Switching windows while you play no longer pops up "Your game moved" either.',
+          'A game you come back to is live again, so friends can watch it.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: the start of a game no longer flashes. The board stays softly dimmed from the moment your hero\'s frame opens until the Good Luck words are done.',
+        details: [
+          'The board under your hero\'s frame is already dimmed when the frame opens, instead of lighting up and then going dark.',
+          'The players\' line-up hands straight over to the Good Luck words, with no bright moment in between.',
+          'The light at the edges of the screen fades out as the frame opens, and the halo around your hero fades smoothly.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-27',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Fixed: Rune of Combat Prowess now replays your Ancient\'s Start of Combat effect at End of Turn.',
+        details: [
+          'Before, no Ancient Start of Combat effect triggered at End of Turn, so Combat Prowess did nothing for them.',
+          'Like every Shop effect, the result is permanent: stats and keywords stay, a Gild is a real Gild, Shouts really trigger, and a copy is a real card.',
+          'A copy that would be summoned onto a full board goes to your hand instead.',
+          'Magician with the Ancient of War is the one exception, since it needs your teammate\'s board.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'A new ending: when your game ends, the gate closes on a crystal. Break it to travel to Terys Gate, where your results wait.',
+        details: [
+          'The same journey as the start of a game takes you to a new place, Terys Gate. It glows gold for a win, green for the top four, and red otherwise.',
+          'A brand new results screen: your place, your rank change and your Account XP, then Match Info to see every player\'s final board, runes, hero power and Ancient, and when they went out.',
+          'The announcer has new lines for every place, in every announcer voice.',
+          'Arriving at Terys Gate, the portal flares awake and its runes light up.',
+          'Terys Gate is also the new backdrop of the main menu.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed: a spell granted while your hand was full (for example a Dragonflame from Rune of Dragon Hoard) could land on your board in a minion slot.',
+      },
+      {
+        category: 'Systems',
+        text: 'Press G in a game to open the Guides. Press G again to close them.',
+        details: [
+          'The Guides now look like the in-game Compendium: your guides hang down the right side, and the one you pick fills the page.',
+          'Every guide shows in full: its write-up and its Core and Enablers cards, as big as in the Compendium. No more Simple or Detailed.',
+          'Up and Down switch between guides.',
+          'Esc, the X or a click outside also closes them.',
+          'You can change the key in Settings, under Keybindings.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Nine new sets of minion skins in chests, 330 skins in all: Voxel, Sketchbook, Crayon, Encore, 8 Bit, Low Poly, Sports, Stained Glass and Sci-Fi.',
+        details: [
+          'Forty skins in each set, twenty in Crayon and thirty in Sports.',
+          'A skin\'s rarity follows its minion\'s tavern tier: Tier 1-2 Common, Tier 3-4 Rare, Tier 5-6 Epic, Tier 7 Legendary.',
+          'Among them: Voxel Yazzus, Sketch Orivax, Crayon Zyff, Encore Uron, 8 Bit Brisbane, Low Poly McKlusky, Bowling Enigma, Golf McKlusky, Surfer Orivax, Sci-Fi Malphas and Sci-Fi Uron. Auric Runemaster gets its first skins.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Watch replay can always be skipped: the diamond offers Skip Combat again, even for a fight you already skipped.',
+        details: [
+          'Before, if you had skipped a fight and then pressed Watch replay in the Fight Recap, the diamond stayed dim and you had to sit through the whole fight.',
+          'Skipping the rewatch fast-forwards it the same way and brings you back to the recap.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The Rules page in the Compendium is up to date, with 71 new questions answered.',
+        details: [
+          'Answers now match the current menus: the top bar, the Play screen tabs, Settings on Esc and the gear menu.',
+          'New questions cover Ancients, Versus (1v1, Group and Duos), Ranked Duos, Live Games, Friends, God Mode, Match details and Game strength.',
+          'Many keyword answers gained the edge cases players ask about, like Ward against Destroy, Rise with a full board, and Spell Power.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-25',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Set 2 balance: Kennelmaster, Demon Horse, Contract Butcher, Gasket, Raven and Drunk Daniel.',
+        details: [
+          'Kennelmaster is now a 1/5 and improves on Avenge (3).',
+          'Demon Horse is now a 4/5.',
+          'Contract Butcher is now a 3/2.',
+          'Gasket is now a 6/3.',
+          'Raven is now a 3/4.',
+          'Drunk Daniel moves to Tier 5.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Pickles, Alchemist Frank, Defender and Indy join The Outskirts. They stay in The Underbelly too.',
+      },
+      {
+        category: 'Balance',
+        text: 'New Set 2 minion: Aleus (Dwarf and Demon, Tier 4, 1/7). When you cast an Ale, give minions in the Shop +2/+2.',
+      },
+      {
+        category: 'Balance',
+        text: 'Candle Conduit is back (Set 2 Kobold, Tier 6, 7/7): when you get a Ruby, it casts a Ruby on another friendly Kobold.',
+      },
+      {
+        category: 'Balance',
+        text: 'A random Ruby is now called a Special Ruby, and it is never the plain one: Warding, Golden, Splintered, Ripple or Dark.',
+      },
+      {
+        category: 'Systems',
+        text: 'The Compendium says how many cards, runes or heroes you are looking at.',
+      },
+      {
+        category: 'Systems',
+        text: 'Hero select lines are louder, and level with the announcer.',
+      },
+      {
+        category: 'Balance',
+        text: 'New Set 2 Kobold: Reflektion (Tier 3, 3/5). When a Ruby is cast on it, the Ruby bounces once to another friendly minion.',
+      },
+      {
+        category: 'Balance',
+        text: 'Cassen: finishing a commission no longer gives max Gold.',
+      },
+      {
+        category: 'Balance',
+        text: 'Chimerus now gives its Health to 2 different friendly Dragons: never another Chimerus.',
+      },
+      {
+        category: 'Systems',
+        text: 'The sound of the location now carries on through hero select, and its water is softer behind the blur.',
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed Ranked Duos breaking on the second game of a party: it replayed fights from the game before and never came back to the Shop.',
+      },
+      { category: 'Systems', text: 'The trip back to the Shop after a fight has freshly painted scenery: new sky, hills, Shop and flowers.' },
+    ],
+  },
+  {
+    date: '2026-11-24',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Your player card has a cleaner look and more ways in: press its art to change your avatar, its title to change your title, and its rank to open your Career.',
+        details: [
+          'The card now matches the hero cards: a thin gold edge, a soft fade from the art, and a deep navy plate.',
+          'The four tabs under your card sit behind it, glow when you point at them, and click like every other button.',
+          'The same presses work on your own card in a Versus room.',
+          'In the customize window each section shows its medallion, and the sample card on the Card plate tab now fits.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Every Ranked, Ranked Duos, Versus and Practice game now opens at its location. Shatter the crystal and its magic carries you to The Outskirts, with the tribes in your game waiting for you.',
+        details: [
+          'The announcer greets you as the name appears, then a parchment drops open for each tribe in that game.',
+          'Hero select stands in the same place, and it stays alive around you. The tribe parchments hang on the right: press one to see its minions in the Compendium.',
+          'Select Hero ripples out to your hero in their frame. They say their line, then the frame opens onto the board: there is no Start button any more.',
+          'Good Luck is new: a comet leaves your hero, lights the words across the board, and carries them into the End Turn crystal as your first turn starts.',
+          'Practice now starts through the gate too.',
+          'In a game and at hero select the Compendium is now a quick overlay: the tribe parchments are its tabs, with one search for every card and rune in your game. The full Compendium is one press away.',
+          'In Versus and Duos it plays for everyone at once, and the hero clock waits until it is over.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The gate now tells you when it is ready: the word ENTER fades in under the crystal once it can be shattered.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-23',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'New Set 2 Beast: Derenor, Tier 6 9/9. When you buy 4 minions, get a random Beast.',
+      },
+      {
+        category: 'Balance',
+        text: 'Enigma now gives minions in the Shop +6/+7 for this turn when you consume a minion (was +3/+3 permanently). Gilded: +12/+14.',
+      },
+      {
+        category: 'Balance',
+        text: 'Soul Taxes is no longer offered in Set 2.',
+      },
+      {
+        category: 'Systems',
+        text: 'Change your avatar, portrait frame, title and card plate right from your player card: four tabs under it open one window.',
+      },
+      {
+        category: 'Systems',
+        text: 'Versus rooms use the new player cards: every seat shows its rank, and the two sides face each other across the VS mark.',
+      },
+      {
+        category: 'Systems',
+        text: "The Play page shows each player as a new showcase card with their portrait, title and rank, including your teammate's rank.",
+      },
+      {
+        category: 'Balance',
+        text: 'Four new runes in Set 2, and three new minions that come only from runes.',
+        details: [
+          'Wizened Gems (Basic, 3 Gold, Kobold): When you cast 3 Shop spells, improve your Rubies by +1/+1 and get a Ruby.',
+          'Petah (Basic, 3 Gold, Beast): Get a Petah, a Tier 4 4/3 Beast. When you cast a spell, give 2 other random Beasts +3/+3.',
+          'Furlboggen (Epic, 4 Gold, Kobold): Get a Furlboggen, a Tier 6 8/6 Kobold. When a Ruby is cast on it, it casts a Ruby on another minion of each type.',
+          'Huntsman (Epic, 3 Gold): Get a Huntsman, a Tier 6 12/12. When any minion dies, it gains +6/+6 permanently. It gains double in the Shop.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Six new Epic runes in Set 2, and a new minion that comes only from a rune.',
+        details: [
+          'Deep Bond (4 Gold, Dwarf or Kobold): Get a Mountainbond. Your Mountainbonds only need 5 Gold spent to trigger.',
+          'Golden Bell (3 Gold): Get a Gilded Bellringer Voss. It does not give a Triple Reward when played.',
+          'Uninvited Guests (4 Gold, Kobold or Beast): Get a Party Crasher. Party Crashers also cast their Rubies on your Beasts.',
+          'Gilded Wings (3 Gold, Dragon): Get a Gilded Transcendant. It does not give a Triple Reward when played.',
+          'Double Tap (4 Gold): The first 3 targeted spells you cast each turn cast twice.',
+          'Spellmaiden (3 Gold): Get a Spellmaiden, a Tier 4 3/3. When sold, double your Shop spell power.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Those six runes have their art, and the Sylus rune has new art.',
+      },
+      {
+        category: 'Balance',
+        text: 'Rune changes.',
+        details: [
+          'Summit: now Discovers a Tier 7 minion on turns 9 and 11. It used to repeat every 2 turns.',
+          'Top Shelf: at your top Tier, your 2 right-most offers are always that Tier. It used to do nothing there.',
+          'Spellstone is now a Basic rune.',
+          'Pair is now called Tempo. It works the same.',
+          'Wildfire is no longer a Demon rune, so any warband can be offered it.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-22',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Brood Matron now summons at most 3 Imps per combat.',
+        details: [
+          'Its Avenge (2) still gives your Imps +1/+1 this game every time, even after the 3 Imps are spent.',
+          'A Gilded Brood Matron summons at most 6.',
+          'Each Brood Matron counts its own Imps, and in combat the card shows how many it has left.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New main menu art: a painted map of the world.',
+      },
+      {
+        category: 'Systems',
+        text: 'Outlined text now has smooth, round outlines, with no small spikes at the letter corners.',
+        details: [
+          'The big numbers in a hero attack, damage numbers in combat, tribe labels on cards, hero and player names, and the Now Facing announcement.',
+          'On iPhone, player names on the home screen and hero names in hero select now show their shadow too.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Steel style titles, like Absolute Unit, no longer show a small red diamond after the name.',
+      },
+      {
+        category: 'Systems',
+        text: 'If the desktop game crashes, it now asks to reload instead of leaving a blank window.',
+        details: [
+          'Pick Reload to keep playing, or Quit to close the game.',
+          'Crashes and errors on desktop and in the browser now send us a short report automatically, so we can fix them faster.',
+          'Reports never include your email or your messages.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Titles on your home banner are bigger and easier to read.',
+      },
+      {
+        category: 'Systems',
+        text: 'Player names, Duos team names and Versus room names are now checked for slurs and hate terms.',
+        details: [
+          'A name with a slur or a hate term (like nazi or hitler) cannot be saved. You see "That name is not allowed. Please pick another one." and can pick another.',
+          'Other rude names may be looked at by the team, and may be reset to Player.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed a finished match sometimes showing up as a saved match you could continue.',
+        details: [
+          'After a match ended, the main menu on another device or browser could still offer it at its last round.',
+          'A match that has ended is now never saved to your account, so it is gone from every device.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Recent Games now lists the last 200 games.',
+      },
+      {
+        category: 'Balance',
+        text: 'Enigma now gives minions in the Shop +3/+3 when you consume a minion (was +4/+5). Gilded: +6/+6 (was +8/+10).',
+      },
+      {
+        category: 'Balance',
+        text: 'Rowdy Crowd now pays every 4 cards you play, even across turns, and gives your Dwarves +2/+3 (was once a turn, +2/+2).',
+      },
+      {
+        category: 'Systems',
+        text: 'Emerald Warden with the Ancient of War: hovering Vanguard now shows the Waking Rift card it casts.',
+      },
+    ],
+  },
+  {
+    date: '2026-11-21',
+    changes: [
+      {
+        category: 'Systems',
+        text: "Fixed: extra copies of Anvilshade's Charging Soldier now gain Anvilshade's Attack too, instead of arriving as a plain 3/1.",
+        details: [
+          'Applies to the extra copies from Ancient of Genesis and from Echo Warden.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: "Elder's Voice reworked: at End of Turn it repeats the first Shout you played from hand this turn, twice.",
+        details: [
+          'The minion does not need to still be on your board. If it is gone, any part of the Shout that targets the minion itself does nothing, and the rest still happens.',
+          'A Gilded Shout repeats Gilded. Shout repeaters like Drakko and End of Turn repeaters like Chronos repeat it more.',
+          'The rune tooltip names the Shout it will repeat this turn.',
+          'It no longer does anything at Start of Combat.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Warm-Up is now Pummel (180) and pays up to twice per combat (was Pummel (150), once per combat).',
+      },
+      {
+        category: 'Systems',
+        text: 'Fixed minion numbers moving after a fight was over.',
+        details: [
+          'The Health of a minion that survived the last hit no longer jumps back up and counts down a second time.',
+          'A buff from the last hit no longer drops to its old number and returns a moment later.',
+          'Pressing End Combat sets every number to its final value at once.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-20',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Golden Monkey now Discovers from the Tier above yours up to Tier 6. It no longer offers Tier 7 minions.',
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients picked in the middle of a turn: a "first minion you buy each turn" bonus now pays on your next buy instead of showing as already used.',
+        details: [
+          'Gorr with the Ancient of Genesis or Fortune.',
+          'The same fix covers the other one-time "first buy each turn" Ancient bonuses (Gambler, Foreman Flint, Membrance and Emissary pairings).',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: '100 new achievements for tribes and mechanics, all paying XP.',
+        details: [
+          'A new Tribes section with 6 or 7 achievements for each tribe: Dwarves, Demons, Spirits, Dragons, Beasts, Undead, Kobolds and Celestials.',
+          'New feats for Echo, Rally, Shout, Ward, Execute, Pummel, End of Turn, Discover, Choose One and spells in Mechanics.',
+          'More for Gilding, Freezing, refreshing, selling, Gold and Shop Tiers in Economy and Build, plus new Runes, Combat and Career goals.',
+          'Some are one big game or turn. Others add up across all your games.',
+          'Spirit, Undead and Celestial feats unlock when those tribes are in play.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Achievements now pop in from the left side of the screen the moment you earn them, mid-game.',
+        details: [
+          'Shows the achievement name, its XP and any title it grants, with a short chime, then slides away after a few seconds.',
+          'Achievements that need the whole game, like placements and your final board, pop in when the game ends.',
+          'Counts in Ranked, and in Practice with Normal Health and a turn timer.',
+          'Turn them off in Settings, Game tab: Achievement pop-ups.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'When the Ascent team gifts you Aether, a message tells you how much and why the next time you log in.',
+      },
+      {
+        category: 'Systems',
+        text: 'Settings has a new Cosmetics tab: turn each kind of cosmetic on or off, in your games, replays and while spectating.',
+        details: [
+          'Switches for minion skins, card plates, hero skins, portrait frames, hero attacks, titles, player emotes and the announcer pack.',
+          'Off shows the default look for everyone. Nothing is unequipped.',
+          'Show opponent cosmetics moved here from the Social tab.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Settings has a new Keybindings tab: change any game key, like the Compendium, the Duos teammate peek and lobby chat.',
+        details: [
+          'Click a key, then press the new one. A key already in use is swapped. Reset puts one key or all of them back.',
+          'Spectating: E watches the next player and Q the previous one, as well as 1 to 4.',
+          'Replay keys can be changed too. Esc always stays Esc.',
+        ],
+      },
+      { category: 'Systems', text: 'New settings: Hover sounds (Audio) turns off the tick when the mouse moves onto a button, and Show FPS counter (Video) shows your frame rate.' },
+      { category: 'Systems', text: 'Disco Dan can now Freeze the Shop on turn 1. His other turn-1 Shop actions stay locked.' },
+      {
+        category: 'Systems',
+        text: 'Secret titles are hidden in the game. Find them by doing unusual things.',
+        details: [
+          'Each one is a hidden achievement in the new Secrets section of your Achievements.',
+          'Unlocking one grants XP and a Secret title.',
+          'Every tribe has its own secrets, and so do big spell builds.',
+          'Each Secret title has its own colours and a little motion, themed on the tribe or feat that earns it.',
+        ],
+      },
+      { category: 'Systems', text: 'Finishing 1st in 100 Ranked games (the Warlord achievement) now also grants the Ascenteerianologist title. Players who already have it get the title too.' },
+      { category: 'Systems', text: 'Hovering the Runeforge Re-roll button no longer pops up a stray gold block.' },
+      { category: 'Systems', text: 'Hero power Discovers (Power Shifter, Mimic, Void) now show each power as your Ancient changes it, and results, scouting and the foe power tip show the power a player held at the time, not their starting one.' },
+      { category: 'Systems', text: 'The Live Games tab now glows green while ranked games are being played, and shows how many are playing.' },
+      { category: 'Balance', text: 'Rank crests no longer carry a separate division number pill; the division still shows in the rank name.' },
+      { category: 'Systems', text: 'You can now open the Compendium from hero select. Press C or use the View Compendium button under the heroes.' },
+      { category: 'Systems', text: 'The Compendium key is now C (it was Tab). Tab no longer opens it.' },
+      {
+        category: 'Balance',
+        text: 'Brood Matron reworked: Avenge (2): Summon an Imp and give your Imps +1/+1 this game.',
+        details: [
+          'She no longer summons an Imp each time a friend dies.',
+          'The Imp is summoned first, so it gets the +1/+1 too.',
+          'Gilded: summon 2 Imps and give your Imps +2/+2 this game.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "Echohorn and other 'trigger an Echo' effects no longer pick Ashen Heir, or an Echo Mimic that has not gained an Echo yet. They trigger your next real Echo instead.",
+      },
+      {
+        category: 'Systems',
+        text: 'Your Shop tier and your Gold now stay on screen during combat.',
+        details: [
+          'The tier stone shows your tier but cannot be pressed in combat.',
+          'The Gold pill shows the Gold you had left. Hover it to see your Gold for the next two turns.',
+          'Any Gold you gain for next turn during a fight shows up in that forecast the moment it happens.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "Game results now show each opponent's Relevant Strength: how strong they were during the rounds you played them, next to their Run Strength.",
+        details: [
+          'Relevant Strength comes first and is larger. Run Strength, how strong their whole run was, sits beside it.',
+          'Click any player in the results to see their Relevant Strength round by round, not only yours.',
+          'Games finished before this update show Run Strength only, under that name.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-19',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'An Ancient that awakens from a fight just before a rune turn is now revealed before you choose your rune.',
+      },
+      {
+        category: 'Systems',
+        text: 'A new awakening. When an Ancient awakens, all six Ancients now slam onto the screen before three are offered.',
+        details: [
+          'Your hero power explodes and the Shop darkens.',
+          'Six tall panels pop in from left to right, one colour for each Ancient.',
+          'Each Ancient slides in from off the screen and slams to a stop, with sparks and a shake.',
+          'The three you can choose from shake and their edges light up. The other three fall away.',
+          'The choice itself is unchanged.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The portrait menu is rebuilt, and any hero or minion skin you own can now be your portrait.',
+        details: [
+          'Pick a portrait to preview it on your banner, then press Use portrait.',
+          'Portraits are sorted into tabs (My Skins, Heroes, Minions, Hero Powers) and you can search by name.',
+          'Minions are grouped by tribe, and a filter narrows My Skins to hero or minion skins and Minions to one tribe.',
+          "A skin's edge shows its rarity colour.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Darah: two Ancient pairings changed.',
+        details: [
+          'Ancient of Fortune: minions you Swap into the Shop now cost 2 Gold to buy back (was free).',
+          'Ancient of Time: Lasso is now cast at Start of Turn as well as End of Turn.',
+        ],
+      },
+      { category: 'Systems', text: 'Match history lobby: hovering a player now blurs their hero portrait and Ancient too, and the hero portrait is the same size as the Ancient.' },
+      { category: 'Systems', text: 'Start of Combat, Avenge, End of Turn and Rally now show a new effect on the minion when they trigger. The old badge pulse is gone from every minion.' },
+      { category: 'Systems', text: 'Arena Heckler now shows its Start of Combat and the Taunt landing even when the minion opposite it already has Taunt.' },
+      { category: 'Systems', text: 'New rank medals: Bronze through Ascendant each have new medal art.' },
+      {
+        category: 'Systems',
+        text: 'A Shout minion played with nothing to target still triggers its Shout. Karwind and other Shout watchers now react.',
+        details: [
+          'Baby Gastrid with no other Dwarf, or Appetite Agent with no other Demon, still counts as a Shout.',
+          'This covers every Shout that needs a target, and Drakko still makes it count twice.',
+          'Backing out of a target choice still plays nothing.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "Each Ancient's name now shows in one soft colour everywhere: hero power tips, results and the Compendium.",
+        details: [
+          'The tag beside a hero power\'s name, like "(Bonds)", now matches the Ancient\'s name below it.',
+          "In a game's results, each player's tile shows their Ancient at the top right, in a hero power frame the size of the hero portrait, instead of a small badge over the hero.",
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Buying, playing and selling in the Shop costs less work per move, so a fast turn on a big board stays smoother.',
+        details: ['Nothing looks or plays different.'],
+      },
+      {
+        category: 'Systems',
+        text: 'Fast turns stay smoother. Buying or playing a card no longer redraws your whole hand.',
+        details: [
+          'Each card in your hand is now drawn once and then only moved.',
+          'Your hand looks exactly as it did.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-18',
+    changes: [
+      { category: 'Systems', text: 'Smoother combat: background calculations no longer interrupt the fight.' },
+      {
+        category: 'Balance',
+        text: 'Ancient of Death: Gildmaster and Cindy now count friendly deaths across fights and the Shop, and Cassen needs 5 deaths instead of 7.',
+        details: [
+          'Gildmaster: When 17 friendly minions die, get a Goldcrafter. It used to be Avenge (17), which needed all 17 in one fight.',
+          'Cindy: When 15 friendly minions die, give your teammate a Goldcrafter. It used to be Avenge (15).',
+          'Both keep counting from one fight to the next and through the Shop, like Braum. The power shows how many more deaths to go.',
+          'Cassen: Avenge (5): your commission pays out 1 turn sooner. It was Avenge (7). It still counts one fight at a time.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The lobby rail card for each player now shows their hero power and Ancient, in a new look.',
+        details: [
+          "Hover a player on the rail (tap on touch) to see their hero art, Health and Armor, and their hero power with its full text.",
+          'If they have picked an Ancient, the power shows it cracked open, with the Ancient named and what it does for that hero.',
+          'Shop tier, Gilded made, top tribe, runes and the last three fights are all still there.',
+          "In combat, your opponent's hero power icon now shows their Ancient too.",
+        ],
+      },
+      { category: 'Systems', text: "Another player's Career page now has an Add friend button at the top. One press sends the request." },
+      { category: 'Systems', text: 'Settings, Account now shows your name and tag (like Name#1234) with a Copy button, so you can share it with friends.' },
+      {
+        category: 'Systems',
+        text: 'A Gilded minion now keeps the progress its copies had. A Billings at 9/10 Gold spent stays at 9/10 when it is Gilded.',
+        details: [
+          'The Gilded minion starts at the furthest progress of the copies that combined. It used to start again from 0.',
+          'This covers every counter under a minion: Gold spent, cards bought, cards played, minions sold, spells and Rubies cast, Shouts, Orbits, Refreshes and Spirits played.',
+          'Combining never pays the effect out. The next step pays it as normal.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Beardsley now improves by +2/+1 for every Beast, up from +1/+1.',
+        details: [
+          'The grant now runs +2/+1, then +4/+2, then +6/+3.',
+          'Gilded Beardsley gives +4/+2 and improves by +4/+2.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Beardsley and Vicious now show their current buff during combat. The number grows as each Beast is summoned.',
+      },
+      {
+        category: 'Balance',
+        text: 'Avenge now counts one fight at a time. Leftover progress no longer carries into the next fight.',
+        details: [
+          'An Avenge (4) needs 4 of your minions to die in the same fight. 3 deaths in one fight and 1 in the next no longer trigger it.',
+          'This fixes the hero Avenges the Ancient of Death adds, which were keeping one count across the Shop and every fight.',
+          'Those Avenges still count minions that die in the Shop. That count ends when the fight starts, and each fight starts from 0.',
+          'Effects worded "When X friendly minions die" are not Avenges. They still keep their count between turns.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Gambler with the Ancient of Death: the Dice lock now drops during the fight, the moment its Avenge triggers.',
+        details: [
+          'The lock number on the hero power, the locked line under the hero name and the power text all update as the Avenge fires.',
+          'The number you see when the fight ends is the number you keep.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Spectators can no longer press the End Turn gem, Freeze, Refresh or Tier up on the game they are watching.',
+        details: [
+          'Before, a spectator could press the gem after a fight and their own screen left the fight early, even after the player was knocked out.',
+          'The same holds while watching a replay or your Duos teammate.',
+          'When the player you are watching is knocked out, their last fight stays up, then the game closes with their place as before.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The end of a fight and the trip back to the Shop are smoother.',
+        details: [
+          'The game no longer freezes for a moment as a fight ends. It was reloading the pictures for the trip back to the Shop every round.',
+          'The dive through the Shop door no longer stutters as it starts.',
+          'Nothing looks different. This is speed only, on desktop.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The Rise, Flurry, Execute and Rebirth effects on minions are much lighter to draw, so boards full of them no longer slow the game down.',
+        details: [
+          'Each effect is now one picture made from the original effect, instead of dozens of moving pieces per minion.',
+          'They should look the same as before. Tell us if one looks different.',
+          'Phones still use the original effects for now.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The crystal fuse at the end of a turn costs far less to draw, and buying, selling and rolling no longer redraw the player rail. Nothing looks different.',
+      },
+      {
+        category: 'Systems',
+        text: 'Glowing effects cost far less to draw, most of all when a whole board is buffed at once.',
+        details: [
+          'A buff that flies to every minion on your board no longer slows the Shop while its trails are in flight.',
+          'Strike bursts, the 5,000 stat rings and other glowing sparks are lighter in long fights.',
+          'These effects look the same as before.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fights run smoother, most of all late in the game with big boards and big numbers.',
+        details: [
+          'A minion dying or a spell being cast mid-fight no longer redraws every card on the board.',
+          'A rolling stat number now redraws only its own badge, not the whole card.',
+          'Long fights no longer get heavier as they go on.',
+          'Nothing looks or plays differently.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Mech and Spirit have new tribe colors that match the gems on their card frames.',
+        details: [
+          'Mech is now indigo instead of sky blue.',
+          'Spirit is now copper orange instead of pale peach.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Playing very fast on a big engine board is smoother. Stat numbers land at once and effects keep pace with you instead of piling up.',
+        details: [
+          'This applies when you make three or more moves a second in the Shop: buying, playing, selling, casting, refreshing.',
+          'Stat numbers show their new value at once with one pop. They used to roll, and on a fast turn they fell seconds behind.',
+          'Buff effects from your earlier moves that have not started yet are skipped. Effects already playing finish.',
+          'A minion shows one copy of an effect at a time. Effects play a little faster and lighter the faster you go.',
+          'A card added to your hand appears at once, ready to grab.',
+          'At normal speed nothing changes. Your stats and results are the same either way.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The shop stays smoother late in the game. Buying, selling, playing a card or refreshing no longer redraws every card on screen.',
+        details: [
+          'Each card in the shop and on your board is now drawn once and then only moved.',
+          'A stat change redraws that one card, not its neighbours.',
+          'Your hand is drawn on its own, apart from the rest of the screen.',
+          'Nothing looks different.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Midas with the Ancient of War now reads: Start of Combat: give a friendly minion Ward for every Gilded minion you control.',
+        details: [
+          'It counts the Gilded minions on your own board. Enemy Gilded minions no longer matter.',
+          'Each Ward goes to a different random friendly minion that does not have Ward yet.',
+          'It used to give 2 random friendly minions Ward for each Gilded enemy minion.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Game results now show the hero power and the Ancient picked with it, for you and for every player in the lobby.',
+        details: [
+          'The hero power sits beside the runes under the final board. Hover it to read the power and what its Ancient adds.',
+          'Pick a player in the lobby to see their hero power and Ancient.',
+          'Lobby tiles show a small Ancient badge on the hero portrait.',
+          'Games from before Ancients show the plain hero power.',
+        ],
+      },
+      { category: 'Systems', text: 'When an Ancient awakens, you can now Peek at the board before you choose, like a Discover. Press Return to Ancients to bring the choice back.' },
+      { category: 'Systems', text: 'The Ancient choice now sits on the same dark backdrop as the Runeforge, so the Ancients stand out from the board.' },
+      {
+        category: 'Systems',
+        text: 'Reverb sounds, hovering a card and damage numbers all cost less. They look and sound the same.',
+        details: [
+          'Sounds with reverb now share a few reverb units, so a busy late turn no longer piles them up.',
+          'The soft glow around a hovered card is no longer redrawn on every frame.',
+          'The shadow under a damage number is no longer redrawn on every frame.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-17',
+    changes: [
+      { category: 'Systems', text: 'Spectating: the players you can switch between now sit in a row along the top. Click one, or press its number. Watching a single player no longer shows an extra name plate.' },
+      {
+        category: 'Systems',
+        text: 'Duos and Versus fights now show your chance to win in the Combat Summary.',
+        details: [
+          'Versus, Versus group games, Versus Duos and Ranked Duos all show the win, draw and loss chance, plus the typical damage.',
+          'In Duos the chance is your team\'s, for both teammates.',
+          'Spectators see the same numbers as the player they watch.',
+          'In Practice against bots, the typical loss now counts the extra damage bots deal.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Three Ancient of Fortune pairings changed: Soren, Gorun and the Auctioneer.',
+        details: [
+          'Soren: Reclaim becomes "Target a friendly minion to destroy it and gain 1 Gold." No copy comes back.',
+          'Gorun: Gold now comes every 4 attacks, down from 5.',
+          'Auctioneer: every 2 Shouts you trigger in the Recruit phase give 1 Gold next turn, instead of every Shout. The count carries over between turns, and the power shows how many more you need.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Card text that meant the part of your turn where you shop now says "Recruit phase" instead of "in the Shop".',
+        details: [
+          '"in the Shop" still means the row of cards you can buy.',
+          'Changed on: Pack Leader, Archmagus Guel, Last Rites, Crowded Crypt, Gravedigger, Open Grave, the Forsaken Will quest, the Start of Turn, End of Turn and Aura glossary entries, and a tutorial tip.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Spectating Duos: switching players during a fight no longer restarts it, and cards passed mid-fight show as they happen.',
+        details: [
+          'Switching to another player in the same fight picks up at the same moment, from their side.',
+          'In Versus Group, switching to a player in the other fight starts it near where that player is.',
+          'A card a teammate passes or gifts during a fight now lands in the watched hand at that moment, with its animation.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Hero Select has a new look. Pick a hero tile to read about them, then press Select Hero.',
+        details: [
+          'Three hero tiles sit at the top. The selected hero shows large below, with their hero power and their Ancients.',
+          'Left and Right step through the heroes. Up and Down step through the Ancients.',
+          'The re-roll button is on the corner of each tile.',
+          'The screen that shows every hero (Practice and Gauntlet) is now a grid of the same tiles. Click a hero to open their card, then press Select Hero. The X, a click outside the card, or Escape closes it.',
+          'Phones keep the earlier layout for now.',
+        ],
+      },
+      { category: 'Systems', text: 'New art for Shrieker. Big Spender now flashes once per turn instead of on every Gold spent.' },
+      {
+        category: 'Systems',
+        text: 'Platinum, Diamond and Ascendant now face different opponents. The higher your rank, the stronger the past games you can meet.',
+        details: [
+          'Platinum: you never meet a past game whose Game strength is above 80 out of 100.',
+          'Diamond: you never meet a past game whose Game strength is above 90 out of 100.',
+          'Ascendant: you can meet any past game.',
+          'Practice set to Platinum follows the Platinum rule.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients are here. The ancient gods have awoken.',
+        details: [
+          'Every game now has an Ancients meter around your hero power. Each Refresh adds 1 point and each combat adds 2. It fills at 16.',
+          'When it fills, an Ancient awakens. Choose one of three. It pairs with your hero power for the rest of the game.',
+          'There are six Ancients: Death, Fortune, War, Genesis, Time and Bonds. Each one changes every hero in its own way.',
+          "You can see every hero's Ancients in the Compendium, and try them in the new Ancients tutorial in Learn.",
+          'Ancients are in every mode except the tutorial. Runesmith and Guardian are resting until their Ancients are ready.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients that trigger now flash your hero power, the same way runes flash when they go off.',
+        details: [
+          'It plays every time the Ancient fires, in the Shop, at the start and end of your turn, and in combat.',
+          "For example, Warden's Ancient of Fortune flashes each time one of your Wards breaks.",
+          'In Duos, Priestess, Magician and Cindy Ancients flash too.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'New art for 123 Set 2 minions and 23 rune reward cards.',
+      },
+      {
+        category: 'Systems',
+        text: "The Compendium's large hero view has a clearer look and a livelier hero power.",
+        details: [
+          'The hero art is slightly larger and fades more smoothly into the panel.',
+          'Health and Armor show the painted medallions.',
+          'Hovering the hero power circle makes it and its text spring, with a soft gold glow.',
+          'The Ancients are a little larger. The one you are looking at glows in its own colour.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Slaughter boosts now work when the killer dies in the same hit.',
+        details: [
+          'A minion that kills and dies at the same time already triggered its own Slaughter. Now everything that adds to that Slaughter triggers too.',
+          'This covers Law of Teeth, War Council, Blood Trail, Feeding Line and Bloodscent.',
+          'Bloodscent gives its +4/+4 to the Beast that died, so it keeps the stats for the next fight.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Cards that trigger on Gold spent now all read "Every N Gold spent". How they work is unchanged.',
+        details: [
+          'Coinfire, Tapkeeper, Mountainbond, Billings, Dwarf King Brill and Stardust Peddler.',
+          'The runes Overtime, Showcase, Minted Gems, Dragon Hoard, Gold for Grub and Gemspam.',
+          "Brackus and Cindy's Ancient of Fortune pairings.",
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Some Ancient of Bonds buffs now start from the minion that set them off.',
+        details: [
+          'Frank: the buff travels from the sold minion.',
+          'Warden: the buff travels from the Ward minion that gained stats.',
+          'Midas: the buff travels from the Gilded minion that gained stats.',
+          'Drakko: each Drakko now shows its own buff effect, with no tendril.',
+          'Albus: still comes from the hero power.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: "A fight's last effects now finish before you return to the Shop, at every speed.",
+        details: [
+          'Avenge buffs and summons, cards added to your hand and Gold gains all play out and show their result first.',
+          'Fights with nothing left to show end just as fast as before.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-16',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Big Spender now works with everything that counts Gold spent. Each Gold you spend counts twice.',
+        details: [
+          'Big Spender: "Each Gold you spend counts twice for everything that counts Gold spent." Two copies count it three times.',
+          'This now includes cards that count Gold spent this turn: Rope Wrangler, Baby Gastrid, Patch Job and the Rune of Spending.',
+          "It also counts for Ancient Wanderer, Indy's recharge, Summit's lock, the Ancient pairings and the Spend Gold quests.",
+          'Card texts show the counted number. The Gold you actually pay is unchanged.',
+          'Wording: Baby Gastrid, Dragon Hoard, Gold for Grub, Bulk Order and two Ancient pairings now word Gold spent the same way.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Cassen reworked: four new commissions, and every finished commission gives +1 max Gold.',
+        details: [
+          'Shed: Discover a Shop spell. Takes 1 turn.',
+          'House: gain 4 Gold. Takes 2 turns.',
+          'Bridge: Discover a minion from your Shop Tier. Takes 3 turns.',
+          'Castle: upgrading your Shop costs 3 less. Takes 3 turns.',
+          'At Shop Tier 6 the Castle becomes the Zeppelin: Discover a Tier 7 minion. Takes 2 turns.',
+          'You are still offered 3 each turn, but never the same commission twice in a row.',
+          'Every commission that finishes also gives you +1 max Gold, for the rest of the game.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients test mode: when an Ancient gives your minions stats, a buff trail now flies from your hero power to each one.',
+        details: [
+          'This happens in the Shop, at Start of Turn, at End of Turn and in combat, the moment the stats land.',
+          'Gorun keeps his own Blade Mastery effect.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Every hero portrait and hero power picture has been repainted: the same heroes and powers, with cleaner and brighter art.',
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients test mode: fixes to several Ancient powers so each one does what its text says.',
+        details: [
+          'An Ancient now counts what already happened this turn when you awaken it: a hero power you used, minions you bought, spells you cast, minions you archived and progress toward a reward.',
+          'Hunch with Bonds: Rubies, Clues and Tower Shield count as targeted spells, so they cast twice.',
+          'Hunch with Death: minions that die in the Shop now count toward its Avenge (4).',
+          'Indy with Time: an Engraved right-most minion stays Gilded after combat.',
+          'Ancient powers with a limit per combat or per turn now show how many are left, and count down during combat.',
+          'Power texts now show the real numbers, Chronos included, and say Shop tier everywhere.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Duos: passing to a teammate with a full hand now works. The card waits and joins their hand as soon as they have room.',
+        details: [
+          'Before, a pass to a full hand was refused and came back to you.',
+          'Now the pass goes through. You pay for it and every effect of passing happens once.',
+          'Their portrait shows how many cards are waiting. Yours says their hand is full and the card waits for room.',
+          'Waiting cards join their hand in the order they were passed.',
+          'A pass can still come back for other reasons, like the round limit or an away teammate. Then anything the pass gave you is taken back too.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Learn has a new lesson: Ancients. A two minute game that shows you how an Ancient awakens and how to use it.',
+        details: [
+          'You start mid game as Warden with a board of Dragons and the Ancient meter almost full.',
+          'Refresh twice to awaken it, pick an Ancient, use it, then win the fight.',
+          'When Ancients go live, you will be offered the lesson once on the main menu. It stays in Learn after that.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The last hit of a fight now finishes all of its effects, just like any other hit.',
+        details: [
+          'Ancients test mode: Flash with Ancient of War now gives its copy when the hit that reaches 400 damage also kills the last enemy. It copies the minion that hit just killed, and no use is spent without a copy.',
+          'Every effect set off by the final kill or death still happens before the fight ends.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Game strength is measured more sharply, and games that ended early are never opponents.',
+        details: [
+          'Each board is now tested against 40 real boards of its round, four fights each (it was 30 boards, two fights), including more of the very strongest, so strong boards are told apart better.',
+          'A past game is ranked every round with the board it would really put in front of you. If it was knocked out early, its last board is tested against the later rounds too.',
+          'Your Game strength and round percentiles are measured against the 250 most recent games, so the numbers can shift from what you saw before. Being knocked out early never lowers your Game strength.',
+          'A past game that ended before round 7 is never used as an opponent.',
+          'Bronze, Silver and Gold: you only meet past games that have been fully measured.',
+          'At the end of a ranked game, Continue is greyed out for a moment under "Calculating Score" while your game is measured. A bar shows the progress, and it never takes more than 5 seconds.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Bronze, Silver and Gold: you no longer meet a past game that had one runaway board, even if the rest of that game was ordinary.',
+        details: [
+          'Every past game now has a peak: its best board from round 4 on, ranked against the other boards of that round.',
+          'A past game whose peak ranks above 90 out of 100 is never an opponent in Bronze, Silver or Gold. Practice set to one of those ranks follows the same rule.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Opponents: more variety at every table, and fewer stacked tables at the top ranks.',
+        details: [
+          'You now meet at most 2 past games from the same player in one game, your own included (it was 4). A third appears only when there are not enough players to fill the table.',
+          'A table holds at most two opponents with a Game strength of 90 or more, and at most two in the 80s.',
+          'Platinum, Diamond and Ascendant all draw opponents the same way: no rank is given stronger opponents on purpose.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Ancients fixes: a hero power you gain after the pick now works as its text says, every Refresh effect counts, and more counters tick during combat.',
+        details: [
+          'A hero power gained after you pick your Ancient (Power Shifter) now gets that pairing in full: its cost, its uses each turn, passive or not, and its starting values.',
+          "Grand Larceny, Sigil of Kinship, Spell Cart, Membrance's power and Gorr's End of Turn refresh now count as a Refresh for the Ancient meter and for Refresh pairings.",
+          'Drakko, Emerald Warden and Gorun Ancient counters now update the moment they change in combat.',
+          'Cindy with the Ancient of Fortune: a refresh earned before you use Golden Gratitude is kept for after your next use.',
+          'Mimic: continuing a saved game no longer offers the power pick a second time.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Discover cards now show what you will get. A keyword, Gilded or stat change your pick gains is already on the card you see.',
+        details: [
+          'Ancients test mode: Keshi with Ancient of War now gives its random keyword only to minions from Keshi’s Crown’s rewards, not every Triple Reward.',
+          'That keyword is rolled when the Discover opens and shown on each option. The one you take gets exactly that keyword.',
+          'Also shown on the offer: a Gilded Discover, Rising Echoes and other keyword grants, Second Path stats, and Ancient grants from Quillen, Disco Dan, Underdweller and Albus.',
+          'A granted Critical Strike or Engraved now shows in the card text, like a granted Rise.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: a big review pass. 59 Ancient powers across 34 heroes are reworked or retuned.',
+        details: [
+          'New effects for Auctioneer, Brackus, Braum, Cassen, Darah, Flash, Gambler, Hunch, Juggler, Membrance, Nadja, Pete, Priestess, Quillen, Rascal, Re-Pete and Warden, among others.',
+          'Number changes, for example: Gildmaster Death is now Avenge (17), Frantic Frank War is Pummel (300), Juggler Coins give 2 Gold, Xerox pairs give 3 Gold.',
+          'New limits: Gorun Death works twice per turn, Emerald Warden Death once per turn, Lord of the Risen Genesis makes at most 3 extra copies per combat.',
+          'Each Ancient power card shows its new text in game.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Compendium: hero tiles are larger and show what each Ancient does for that hero.',
+        details: [
+          'Each hero shows six Ancient medallions under its hero power. Pick one to read its text for that hero.',
+          'The large hero view has the same medallions. Press Up or Down to step through the Ancients, and Left or Right to step through heroes.',
+          'Ancients are a preview. Some heroes do not have every Ancient written yet.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Match History: the Shop buffs button is now a Show Buffs button. It shows every buff you had when the game ended.',
+        details: [
+          'It lists the same buffs as the Buffs panel you open from your hero portrait in a game: Spell power, Ruby power, Auras, Shop Stats, Max Gold and the rest.',
+          'The biggest buff is listed first.',
+          'Games played before this update show only the buffs they saved.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-15',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'New Legendary hero attack: Void. Your hero throws dark orbs that drag light into them.',
+        details: [
+          'Small hits throw one dark orb with a bright rim. Bigger hits throw two, then five.',
+          'The biggest hits and knockouts pull the orbs into a black hole over the enemy hero. It drags both heroes toward it, collapses to a point and blasts outward.',
+          'Found in crates. Equip it in the Collection.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Minion art is 5% larger inside its frame, so the straight bottom edge of the picture no longer shows.',
+      },
+      {
+        category: 'Balance',
+        text: 'Opponents are now drawn from the 250 most recently played games, so you stop meeting boards built before recent balance changes.',
+        details: [
+          'Each new game played pushes the oldest one out of the pool.',
+          'Opponent strength and the rank brackets are measured among those 250 games.',
+          'A game you already started keeps its opponents.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: '248 runes have new art.',
+        details: [
+          'Each rune is now a polished gem in a carved setting made to match it.',
+          'What the runes do has not changed.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Cinderchef now feeds on Shop spells, and Earthbreaker gives your Dragons more Health.',
+        details: [
+          'Cinderchef: Rally now gains +1/+1 for each Shop spell cast this turn (Gilded: +2/+2 for each). With no Shop spell cast, it gains nothing.',
+          'Cinderchef counts Shop spells cast during combat the moment they land, and its text shows its current gain.',
+          'Rubies, Clues and other Gifts are not Shop spells, so they do not count.',
+          'Earthbreaker: now gives your Dragons +2/+2 per Shop spell (was +2/+1). Gilded: +4/+4.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Rune changes: Grudge, Hazard Pay, Collections and Drunk Shopkeeper are stronger.',
+        details: [
+          'Grudge now costs 0 and gives you 10 Armor when you take it. After you lose a combat, it still lets you Discover a minion from the Tier above your Shop.',
+          'Hazard Pay gives you 5 Armor when you take it. After you lose a combat, you now gain 4 Gold and 2 free Refreshes.',
+          'Collections: selling a Demon now gives Shop minions +3/+2 permanently, up from +2/+2.',
+          'Drunk Shopkeeper: each Ale you cast now gives Shop minions +2/+2 permanently, up from +1/+1. Minions that show up in the Shop later get it too.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer no longer hints at who will win a fight before it plays.',
+        details: [
+          'Removed the two start-of-combat lines that spoke about your chances ("The odds are against you." and "This should be comfortable.").',
+          'The lines for winning or losing against the odds still play, after the fight is over.',
+          'Start-of-combat lines now come in 3 seconds after the fight begins (was 1.6).',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer has eight new lines for the final two.',
+        details: ['Four for when only you and one other player are left, and four for the start of the last fight.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer now counts the players left correctly.',
+        details: [
+          'It used to say "Only three remain" when five players were left, and then nothing at three. Five and three now each have their own lines.',
+          'The final four lines only play when exactly four players are left.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer has 50 new lines, in every announcer voice.',
+        details: ['41 moments that only ever had one line now have two or three: close wins and losses, streaks ending, big hits, selling sprees, rune re-rolls and more.'],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer repeats itself less and talks a little less often.',
+        details: [
+          'Lines are now dealt like a shuffled deck that carries over between games: you hear every line for a moment before any of them comes back.',
+          'The quiet gap between two announcer lines is now 15 seconds (was 12). Big moments, like fight results, knockouts and triples, only wait 10.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The announcer cleaned up its language.',
+        details: ['Removed 15 lines with strong or out-of-place language, in every announcer voice: 6 game start lines, 6 low on time warnings, and one each from Ale casts, entering combat and knockouts.'],
+      },
+    ],
+  },
+  {
+    date: '2026-11-14',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Kennelmaster reworked: When you summon a Beast, give it +1 Attack. Avenge (4): Improve this by +1 Attack.',
+        details: [
+          'Kennelmaster is now a 1/3. It is no longer a Start of Combat card.',
+          'In the Shop, a Beast you play or summon keeps the buff. In combat, a Beast summoned mid-fight gets it for that fight.',
+          'Each Avenge improvement is permanent and works right away, even mid-fight. Gilded gives +2 and improves by +2.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: Cindy now has all six Ancient powers written.',
+        details: [
+          'Ancients are not in Versus Duos or Ranked Duos yet. These are built and waiting.',
+          'Death: Avenge (15) gives your teammate a Goldcrafter. Fortune: spending 40 Gold refreshes Golden Gratitude. War: Start of Combat, your left-most minion is Gilded.',
+          "Genesis: your teammate's minion is Gilded too. Time: you and your teammate each get a Goldcrafter next turn. Bonds: the two copies are Linked, and when one gains stats, the other does too.",
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'New Duos hero: Cindy. Golden Gratitude: the next minion your teammate buys gives you a Gilded copy of it. Once per game.',
+        details: [
+          'Cindy has 30 Health and 10 Armor. Her power costs 0 and can be used once per game.',
+          'After you use it, it waits, across turns if needed, for your teammate to buy a minion. Spells do not count.',
+          'You get a plain Gilded copy of that minion. Your teammate keeps the one they bought.',
+          'While it waits, your teammate sees a golden glow on your portrait.',
+          'Only in Versus Duos and Ranked Duos.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: "Ales buff a little less: Champion's Ale gives +5/+5, Defensive Ale +3 Health and Bloody Ale +3 Attack.",
+        details: ['Each was 1 higher. This balances the stronger Edward Keg-hands.'],
+      },
+      {
+        category: 'Balance',
+        text: 'Edward Keg-hands reworked: Dwarven Ales you cast from hand now have double effect, instead of casting twice.',
+        details: [
+          'The Ale is cast once, with its numbers doubled (tripled with a Gilded Edward).',
+          "With Edward: Golden Ale gives 4 Gold. Champion's Ale gives +10/+10. Defensive and Bloody Ale give 3 random minions +6. Reinforcing Ale gets 2 minions.",
+          'Only the best Edward counts. More copies add nothing.',
+          'Ales cast by runes, minions or other effects are not doubled.',
+          'An Ale in your hand shows its doubled numbers while Edward is on your board.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Vaultkeeper is back to its old form: gain +2/+2 whenever you play a Dragon, improving +2/+2 for every 4 spells cast this game.',
+        details: [
+          'Vaultkeeper is a Dragon again (no longer a Dwarf). Tier 6, 6/10.',
+          'Gilded: +4/+4, improving +4/+4.',
+          'The card shows its current gain and how many spells until the next step.',
+        ],
+      },
+      { category: 'Systems', text: 'New art for 63 runes, including Ornate Clock, Epic Forge, Fury and Top Shelf.' },
+      {
+        category: 'Balance',
+        text: 'Underdweller: Soulkeeper now counts every death from last combat.',
+        details: [
+          'A minion that died and then Rose still counts.',
+          'A minion that died twice is twice as likely to be offered.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'New Set 2 Dragon Epic rune: Sequencing. When you cast 3 different spells, get a copy of the first one.',
+        details: [
+          'Sequencing (Dragon, Epic, 3 Gold): every different spell you cast joins the sequence. Casting one that is already in it does nothing.',
+          'The third different spell gives you a copy of the first one, then the sequence starts over. It repeats all game.',
+          'It counts spells cast in the Shop, at End of Turn and in combat, and one sequence carries between them. A copy earned in combat goes to your hand right away.',
+          'The rune shows the spells in your sequence so far and how many more you need.',
+          'Gifts never count. Two copies of the rune give two copies.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Drunk Shopkeeper now buffs your Shop for the rest of the game. Each Ale you cast adds +1/+1.',
+        details: [
+          'Minions that arrive in your Shop later, after a Refresh or on a new turn, have the bonus too.',
+          'It used to buff only the minions in your Shop at the time.',
+          'The rune shows the total it has added so far.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'New Set 2 Epic rune: Spell Appetite.',
+        details: [
+          'Spell Appetite (Epic, Demon, 3 Gold): when you cast a spell, a random Demon on your board consumes a random minion in your Shop.',
+          'Rubies are spells, so they count too.',
+          'With no Demon or no Shop minion, nothing happens.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-13',
+    changes: [
+      { category: 'Balance', text: 'Seasoned Ledger now improves by +1/+1 after every minion you play (was every 5).' },
+      {
+        category: 'Balance',
+        text: 'Three new Set 2 runes: Gold for Grub, End of Quarter and Drunk Shopkeeper.',
+        details: [
+          'Gold for Grub (Demon, 4 Gold): every 7 Gold you spend, a random Demon on your board consumes a random minion in your Shop. Leftover Gold carries over, and Big Spender counts it twice.',
+          'Gold for Grub with no Demon or no Shop minion: the Gold still counts, but nothing is eaten.',
+          'End of Quarter (3 Gold): every card that enters your Shop, spells included, has a 30% chance to cost 1 less. It stacks with other discounts, and a frozen card keeps its discount.',
+          'Two copies of End of Quarter roll separately, so a card can cost up to 2 less.',
+          'Drunk Shopkeeper (Dwarf, 2 Gold): each Ale you cast gives the minions in your Shop +1/+1 permanently. Cards that arrive later do not get it, and a frozen card keeps it.',
+        ],
+      },
+      { category: 'Systems', text: 'New art for 57 spells, including Dragonflame, Golden Touch, Clue and four of the Ales.' },
+      { category: 'Systems', text: 'A new Ancient minion skin in chests: Dad Kobebe, for Kobebes.' },
+      { category: 'Systems', text: 'When you are given an item directly, a pop-up now tells you the next time the game loads.' },
+      { category: 'Systems', text: 'Inspecting a rune in the Compendium now lines the rune and the cards it gives up side by side, centred, with no overlap.' },
+      {
+        category: 'Balance',
+        text: 'Hellfire and Wildfire are reworked. Hellfire, Pitchforks and Imp Legion now count as Demon damage, and Wildfire turns your kills into one big hit.',
+        details: [
+          'Hellfire: the Demon that attacks or dies deals the damage, so every hit that lands counts as Demon damage. Rad Rachel, Impossible Todd, Ruinous Lord and Rune of Ruins react to each hit.',
+          "Wildfire: when one of your minions kills an enemy, that enemy's Attack is dealt as damage to a random enemy minion. 3 times per combat.",
+          'Wildfire no longer chains off its own damage.',
+          'Pitchforks and Imp Legion: the Imp deals the damage, so every hit that lands counts as Demon damage too, and a kill they make counts for Wildfire.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Pitchforks, Imp Legion, Hellfire, Wildfire and Mirror Sheen now throw fel spikes at the enemies they hit, and the damage lands as the spikes connect.',
+      },
+      {
+        category: 'Balance',
+        text: 'Hellfire and Wildfire are reworked. Hellfire now counts as Demon damage, and Wildfire turns your kills into one big hit.',
+        details: [
+          'Hellfire: the Demon that attacks or dies deals the damage, so every hit that lands counts as Demon damage. Rad Rachel, Impossible Todd, Ruinous Lord and Rune of Ruins react to each hit.',
+          "Wildfire: when one of your minions kills an enemy, that enemy's Attack is dealt as damage to a random enemy minion. 3 times per combat.",
+          'Wildfire no longer chains off its own damage.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Taunt given to a minion by a spell, a hero power or a rune now arrives on a beam of its own, and the shield frame appears as it lands.',
+      },
+      {
+        category: 'Balance',
+        text: 'Traveling Salesman now offers a Golden minion when it is the only copy you control. It used to leave Golden minions out.',
+      },
+      {
+        category: 'Systems',
+        text: 'Shop Madness now shows each eaten or bought Shop minion being replaced in its slot as it happens, and Demons that eat at End of Turn gain their stats one bite at a time.',
+      },
+      {
+        category: 'Systems',
+        text: 'Critical Strike given by a spell, a hero power or a rune now arrives on a beam of its own, in the Shop and in combat.',
+      },
+      {
+        category: 'Systems',
+        text: 'Minions no longer light up under the pointer while you pick a target for a card effect, the same as when you aim a spell.',
+      },
+      {
+        category: 'Systems',
+        text: 'Flurry now arrives on a beam of its own, with a gust of air and a flurry of blade swings. Runic Beetle sends it to the Beast he picks, and a spell, a hero power or a rune sends it the same way as Rise, Execute and Ward.',
+      },
+      {
+        category: 'Systems',
+        text: 'Card and rune text now names the Golden Monkey correctly. It used to read "Gilded Monkey", a card that does not exist.',
+        details: [
+          'Any card, rune or quest with "Golden" in its name keeps its name in text: Golden Monkey, Golden Ruby, Golden Touch, Golden Ale, Golden Splinter, Golden Handshake and The Golden Ledger.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Set 2 gets 43 new runes. Look for them in the Runeforge: 25 Basic and 18 Epic, for every tribe and for any board.',
+        details: [
+          'Basic: Piggy Bank, Hazard Pay, Second Opinion, Shield Wall, Shatterproof, Warm-Up, Golden Handshake, Late Bloomer, Loyal Customer, Shop Madness, Golden Monkey.',
+          "Basic: Deep Pockets, Rowdy Crowd, Bloodscent, Last Howl, Trophy Hunter, Pitchforks, Imp Legion, Guel's Apprentice, Collections, Flamekeeper, Hatchling Roost, Dragon Hoard, Ruby Dust, Rough Cut.",
+          'Epic: Top Shelf, Double Bill, Bulwark Line, Wholesale, Grudge, Bastion, Mirror Sheen.',
+          "Epic: Big Spender, Royal Treasury, Feral Return, Pack Tactics, Blood Frenzy, Hellfire, Wildfire, Elder's Voice, Vein Finder, Gem Rain, Iggy Iggy.",
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Eight new hero attacks are in crates. Equip one in the Collection to change how your hero strikes.',
+        details: [
+          'Checkmate (Epic): chess pieces move by their own rules and take the enemy hero.',
+          'Grand Finale (Epic): fireworks, ending in one huge shell over the enemy hero.',
+          'Fourth Wall (Epic): the screen is a pane of glass, and the hit breaks it.',
+          'Top Rope (Legendary): the two heroes wrestle, all the way to a three count.',
+          'Flawless (Legendary): a fighting game combo, with a counter that ends on the real damage.',
+          'Warhost (Ancient): an army of tiny soldiers. It has its own knockout version.',
+          'The Reaping (Ancient): the scythe cuts the colour out of the enemy hero.',
+          'Written in the Stars (Ancient): constellations come alive and strike.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-12',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Magician: the Magic Hat now fires on your third buy. Your teammate gets a copy of a random one of those three cards.',
+        details: [
+          'It used to take 5 buys, and then copy the next card you bought.',
+          'Minions and spells can both come out of the hat. Each of the three cards has the same chance.',
+          'The copy is the card as you bought it. You keep all three, and what you do with them later does not change the copy.',
+          'The copy now rises out of the Magic Hat, so you can see which card was picked, and flies to your teammate from there.',
+          'Still at most 2 copies per turn. After that your buys fill the hat up to 3, and it sends on your first buy next turn.',
+          'The power shows its count out of 3, and glows when your next buy will send a copy.',
+          'Magician now says one of five lines when the hat sends a copy. Your teammate hears it too.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Raven and Tort now send a beam to the Beast they give Execute, and its Execute appears when the beam lands. Raven does the same when his Rally triggers at End of Turn.',
+      },
+      {
+        category: 'Systems',
+        text: 'A minion that is given Execute now shows the red Execute dagger on its medallion.',
+      },
+      {
+        category: 'Systems',
+        text: 'Mumi, Wolvie, Anubis, Gravewarden and Runic Beetle now send a ghostly beam to each minion they give Rise, in combat and in the Shop. The Rise appears when the beam lands, and several at once go out one after another.',
+      },
+      {
+        category: 'Systems',
+        text: 'Rise, Execute and Ward given by a spell, a hero power or a rune now arrive on a beam too: from your pointer for an aimed spell, from your hero portrait for any other spell, from the hero power for Lord of the Risen, and from the rune itself for a rune.',
+      },
+      {
+        category: 'Systems',
+        text: 'Gasket\'s Rally has a new look and sound: his cannon belches as the Rally medallion flashes, then a burst of gas rolls across the board as the damage lands.',
+      },
+      { category: 'Systems', text: 'Duos fights now show whoever is fighting. The left portrait, the runes and the hand are the player whose board is up; the other player waits in the teammate spot, and the two slide to swap places. A player whose board has fallen is greyed out.' },
+      { category: 'Systems', text: 'Three Priestess hero skins in chests: Hand Drawn Priestess, Minecraft Priestess and Priestess Sweeney.' },
+      { category: 'Systems', text: 'More of the 8 Bit set in chests: six 8 Bit portrait frames (Cyber, Electric, Jade Energy, Pearl, Ruby and Water) and the 8 Bit Wrangler skin.' },
+      { category: 'Systems', text: 'The 8 Bit set arrives in chests: seven 8 Bit card plates (Storm, Flame, Void, Arcane, Earth, Frost and Standard) and 8 Bit skins for Beggy, Dawnclaw, Orin, Echohorn and Sylus.' },
+      { category: 'Systems', text: 'Four more minion skins in chests: Storybook Beggy, Graffiti Scrapper, Blown Glass Yazzus and Retro Boulderdash.' },
+      { category: 'Systems', text: 'Duos: a teammate’s board stepping in is cleaner. Minions drop into place with a small bounce and a soft landing sound each, the ring and the dark shadow are gone, and the pause before they arrive is shorter.' },
+      { category: 'Systems', text: 'Five more minion skins in chests: three for Yazzus, one for Salvatore McKlusky and one for Uron.' },
+    ],
+  },
+  {
+    date: '2026-11-11',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Gem Sage now gives its random Ruby during combat, the moment you win a Ruby, instead of after the fight.',
+        details: [
+          'A Gem Sage that has died in the fight gives nothing for Rubies won after its death.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Duos: when a teammate’s board steps in, its minions now drop cleanly into their slots instead of sliding in from the side.',
+      },
+      {
+        category: 'Systems',
+        text: 'Rubies look and sound new. A Ruby landing shatters into shards with a ringing sound, and when your Rubies get stronger you now see a dagger or heart with the amount gained.',
+        details: [
+          'When your Rubies gain Attack or Health, a gem effect plays on the card that caused it, and a dagger (Attack) or heart (Health) floats up beside the amount.',
+          'That moment has its own sound: a whoosh and a pickaxe strike. The usual Shout sound no longer plays over it.',
+          'The Ruby landing sound has a short echo and its pitch varies a little each time.',
+          'A Ruby that gives Ward (Warding Ruby on a Kobold) now plays the Ward sound just after the gem, so you hear both.',
+          'Rubies no longer play the generic spell burst on their target.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fifty-five more minion skins in chests, for the Demons, Neutrals and Dragons that had none.',
+        details: [
+          'Among them: Baby Voicekeeper (Ancient), Cookie Chomper, DJ Conductor, Purple Reign Orivax, Lich Grobbus and Double O Agent.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Fifty-eight new minion skins in chests, for Kobolds, Dwarves and Dragons that had none.',
+        details: [
+          'Among them: Mecha Boulderdash, Toonstar Kobe, Don Brunni, Boxing Brewer, Bubble Mirrorwing and Dunebreaker.',
+        ],
+      },
+      { category: 'Systems', text: 'Eight new titles in chests: Banana, Beastmaster, Dwarven Warlord, Leader of the Pack, Doom, Gem-stoned, Dragonborn and Re-Blarted.' },
+      { category: 'Systems', text: 'The chat window can be moved by pressing and holding anywhere in it, not only its top strip.' },
+      { category: 'Systems', text: 'Compendium: opening a hero now shows their full portrait beside their Health, Armor and power, with how the power is used and what it costs. Use the arrows or the arrow keys to flip through heroes.' },
+    ],
+  },
+  {
+    date: '2026-11-10',
+    changes: [
+      { category: 'Balance', text: 'Scrollz now makes only the first Shop spell you buy each turn cost 1 less (2 less when Gilded), not every spell. It still adds an extra spell to each Shop. The card shows whether the discount is ready or used this turn.' },
+      { category: 'Systems', text: 'The desktop app now checks for updates on the loading screen. It tells you when you are up to date, and when a new version is downloaded you can click to restart and install it right away.' },
+      { category: 'Systems', text: 'When a new version is found, the loading screen now waits while it downloads, with its own progress bar, so you can install it before playing. "Not now" skips it.' },
+    ],
+  },
+  {
+    date: '2026-11-10',
+    label: 'Duos update',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: Rascal, Gambler, Pete, Foreman Flint and Juggler now have all six Ancient powers.',
+        details: [
+          'Ancients are only in the Scene Builder test mode for now.',
+          'Rascal: a third All In with an Avenge that adds Gold to it, a faster growing All In, a board buff for each Gold it pays, Discovers for each 5 Gold it pays, 4 Gold every turn, and a buff to your outer minions when you spend Gold.',
+          'Gambler: an Avenge that shortens the Dice lock, two dice at once, a board buff for each pip, a Gamble on the same roll, a cheaper first minion while Dice is locked, and a Discover of the rolled Tier.',
+          'Pete: an Avenge for free Refreshes, a free Refresh for buying the Contrabanana minion, a random keyword on it, two Contrabanana minions, a Contrabanana every 2 Refreshes, and Contrabanana minions of your most common type.',
+          'Foreman Flint: an Avenge for Dwarves, a free Dwarf each turn, a Start of Combat buff for your Dwarves, a first Refresh full of Dwarves, an End of Turn buff for each Dwarf bought, and a buff to your other Dwarves when you buy one.',
+          'Juggler: an Avenge for Carnival Coins, 3 Gold Coins, Coins that improve as you cast them, a Coin every 2 buys, Coins for your first 2 buys each turn, and double counting for your most common type.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: Kindness, Merrin, Emissary and Emerald Warden now have all six Ancient powers.',
+        details: [
+          'Ancients are only in the Scene Builder test mode for now.',
+          'Kindness: a Grave Invitation or a Champion\'s Regalia with every Great Presence, 2 Royal Allowances, two Gift picks, 2 Shop spells each End of Turn, and Gifts that also land on a neighbour.',
+          'Merrin: an Avenge that gets a Shop spell, a free Pocket Magic twice a turn, Pocket Magic spells that cast twice, a spell Discover, a recharge every 3 spells, and +3/+4 to a minion of each type per spell.',
+          'Emissary: an Avenge that triggers United Front, a free first Shop spell each turn, United Front twice, a Shop spell every 5 spells, United Front at End of Turn for good, and United Front on every minion.',
+          'Emerald Warden: an Avenge that gets a minion of your Tier, 2 Gold minions of your Tier, a Tier 6 Vanguard button (Waking Rift, a Tier 7 Discover, or a minion of your top type), and a minion of your Tier each End of Turn.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Duos fixes: on a phone, one tap on "Back to your board" now brings you back, and your teammate portrait shows their hero. Several Duos screens and texts were corrected.',
+        details: [
+          'Phones: a tap on "Back to your board" no longer puts you straight back on your teammate\'s board.',
+          'Phones: the teammate portrait shows the hero inside its ring. It was an empty ring.',
+          'Phones: the Guides, Compendium and Settings buttons now sit against the right edge of the screen, in every mode.',
+          'Phones: the teammate portrait sits just left of those buttons.',
+          'Phones: your hero name and your Health plate no longer overlap. The name sits just above the Health plate.',
+          'Concede now says what it costs in the mode you are in. In Versus Duos your whole team goes out. In Ranked Duos you leave for good and your teammate plays on.',
+          'The Pass keyword text is correct: you can pass a Gilded minion from your hand. Only spells that pass cannot target one.',
+          'Party screen: the mode description is no longer drawn on top of your team name.',
+          'Tag-team fights: your teammate\'s portrait now sits whole on screen at the top left of your hero, clear of your hero\'s face and name.',
+          'Hero select: your teammate\'s choices are titled "Your Teammate\'s Heroes", and the screen no longer shifts when you swap between their heroes and yours.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Versus and Duos handle a bad connection better: a short drop no longer costs you the round, and the game now tells you when you are reconnecting.',
+        details: [
+          'Ranked Duos: a drop of a few seconds no longer counts as being away. Your teammate ending the turn waits for you for up to 12 seconds.',
+          'If you are away when a round closes, your side fights with your newest board, not the one from the turn before.',
+          'A small "Reconnecting" notice shows when your own connection drops, then "Connection lost" with what happens next.',
+          'Opening the game in a second tab or window now says so in the first one, with Play here and Back to menu.',
+          'A card passed to a teammate who dropped comes back to you with its Gold if they do not return.',
+          'Coming back to the game from another app or tab reconnects faster.',
+          'A Ranked Duos rating that is slow to save now says it is still saving.',
+        ],
+      },
+      { category: 'Systems', text: 'Fixed: in Duos, holding Tab to peek at your teammate no longer opens the Compendium at the same time.' },
+      { category: 'Systems', text: 'Fixed: in Duos, the "You" badge on the rail stays on your own plate while you watch your teammate.' },
+      {
+        category: 'Systems',
+        text: 'Duos fights and team moments now have their own sounds and effects.',
+        details: [
+          'When a board falls and your teammate tags in, you hear it and see it. The new board lands with dust, a slam and a shake.',
+          'The tag-in now keeps up at 2x speed and when you skip. The new board no longer fights while it is still flying in.',
+          'The last 5 seconds before the next shop opens now tick down out loud.',
+          'In Ranked Duos, the wait after 0:00 now shows how many seconds are left.',
+          'Passing a card has its own sound. Sending and receiving sound different.',
+          'The announcer now speaks in Ranked Duos for knockouts, the final fight and your result.',
+          'Your team going out and your team result now show both of you together.',
+          'Soft sounds were added for viewing your teammate, a teammate joining, and the round locking in.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'Seven hero powers now tell you when they are about to pay out. Re-Pete, Gorr, Juggler, Pete, Ayse and Drakko glow when your next action, or the end of this turn, fires the power. The counter on Quillen turns gold when the next Archive fills it.',
+        details: [
+          'Re-Pete glows on the turn Second Hand fires, while it has a card to copy.',
+          'Gorr glows at 2 minions bought this turn. Juggler glows at 2 of 3. Ayse glows at 2 of 3 Enchanted cards.',
+          'Pete glows when your next refresh is the third one.',
+          'Drakko glows at 4 of 5 Shout minions. It stops for good once Drakko joins you.',
+          'The glow goes out the moment the power fires. It never shows in combat.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'New Duos hero: Magician. After you buy 5 cards, the Magic Hat activates. The next card you buy, your teammate gets a copy.',
+        details: [
+          'Magician starts with 8 Armor and only appears in Versus Duos and Ranked Duos.',
+          'Minions and spells bought from the Shop count. The count carries over between turns.',
+          'The copy is the card as you bought it, and it is free for both of you. If your teammate\'s hand is full, it waits for room.',
+          'The hat sends at most 2 copies per turn. After that your buys still count up to 5, and the hat is active at the start of your next turn.',
+          'The power shows its count, and glows while the hat is active.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: Underdweller, Membrance, Gorun and Mimic now have all six Ancient powers.',
+        details: [
+          'Ancients are only in the Scene Builder test mode for now.',
+          'Underdweller: Rise on Soulkeeper Echo minions, a free Soulkeeper, minions that keep what they died with, a spare copy, a copy of the first enemy to fall, and matching copies that grow together.',
+          'Membrance: Rise on Memory Echo minions, 2 Gold Memory minions, exact copies for 6 Gold, a spare copy of the first Memory buy, a copy from your last opponent each turn, and Gilded minions that grow when you buy a copy.',
+          'Gorun: fallen minions pass on their Attack, Gold for attacking, Blade Mastery Health, Ward and Flurry up front, a Blade Mastery head start, and a bonus that carries to the next attacker.',
+          'Mimic: its Ancient powers stay on whatever power it wields. Reclaim, Spoils, United Front and Four Peat as extras, a four option Mimicry you press yourself, and a copy of a fallen minion each turn.',
+        ],
+      },
+      {
+        category: 'Balance',
+        text: 'Ancients test mode: the two Duos heroes, Priestess and Magician, now have all six Ancient powers written.',
+        details: [
+          'Ancients are not in Versus Duos or Ranked Duos yet. These are built and waiting.',
+          'Priestess: Rise on passed Echo minions, a free Passaria, +2/+2 in combat for each card you passed, a spare copy for 4 Gold, two uses a turn, and +4/+4 for both left-most minions when you pass.',
+          'Magician: Rise or Taunt on Echo copies, a cheaper Shop upgrade per copy, shared minions that trade stats in combat, an 8 buy hat that sends a Gilded minion or 3 spells, a copy of a passed card each turn, and no limit each turn.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-09',
+    changes: [
+      {
+        category: 'Systems',
+        text: 'Selling a minion with a Sell ability now plays a coin effect where you drop it, and so does the sale that cashes the bonus Gold from Quick Sale.',
+      },
+      {
+        category: 'Systems',
+        text: 'Beardsley, Vicious and Kennelmaster now bite the Beasts they buff, with a beam from the buffer to each one. Several buffers on one Beast take quick turns.',
+      },
+      { category: 'Systems', text: 'Fixed: pressing Tab on the main menu opens the Compendium again (it did nothing in the desktop app).' },
+      {
+        category: 'Systems',
+        text: 'Lobby chat has a new look: press Enter (or click the chat button) to open it over the dimmed game, type, and press Enter to send.',
+        details: [
+          'Enter with nothing typed, Escape, or a click on the game closes it.',
+          'Everyone in the chat has their own colour, with their name at the start of each message. A reply\'s quote shows the original speaker in their colour.',
+          'The chat button is now a chat icon in the bottom-left corner, just above Friends in a game.',
+          'Long messages show as up to three bubbles, and the spectator list makes room for them so every bubble stays beside its speaker.',
+          'Emotes are off in the lobby chat for now.',
+        ],
+      },
+      { category: 'Systems', text: 'Right-click the chat button, or press Mute chat in the chat, to mute chat bubbles and their sounds. Do it again to unmute.' },
+      { category: 'Systems', text: 'Hero select: the navy fade behind the hover Health and Armor is level, fits inside the gold frame and reaches a little lower.' },
+      { category: 'Systems', text: 'Fixed: the hero you pick keeps its name, Health and power on the banner until it turns into the portrait.' },
+      { category: 'Systems', text: 'Hero select: the picked hero\'s portrait always fills its ring, with no gap, and the name banner stops at the circle.' },
+      { category: 'Systems', text: 'Fixed: the "update downloaded" notice now always shows under START on the main screen, and stays until you close the game.' },
+    ],
+  },
+  {
+    date: '2026-11-08',
+    changes: [
+      { category: 'Systems', text: 'Hero select: on a hover, the top of the Hero Power art fades from navy so the Health and Armor are easy to read.' },
+      { category: 'Systems', text: 'Fixed: Attack and Health medallions no longer swell huge when lots of buffs land at once. They still bounce on every change.' },
+      { category: 'Systems', text: 'Fixed: End of Turn Ruby and buff animations no longer fly to cards in your hand that they did not change.' },
+      { category: 'Systems', text: 'Fixed: Watch in the friends chat window now takes you into your friend\'s game.' },
+      { category: 'Systems', text: 'The "update downloaded" notice is bigger and sits under the START button.' },
+      { category: 'Systems', text: 'Match History: a Shop buffs button shows the buffs your Shop minions were getting when the game ended, and where they came from.' },
+      { category: 'Systems', text: 'Settings has a Save and Quit Match button in a game, right above Quit game. Press it twice to save and return to the menu.' },
+      { category: 'Systems', text: 'Hero select: hovering a hero still shows its Health and Armor at the top of the banner.' },
+      { category: 'Systems', text: 'Collection: the New tab glows green while the category you are viewing has something new.' },
+      { category: 'Systems', text: 'Every page now opens on its first tab: Play on Ranked, the Compendium on Cards, Career on Match History.' },
+      { category: 'Systems', text: 'Press Escape on any screen to open Settings, in a game too; press it again to close it. Anything already open closes first.' },
+      { category: 'Systems', text: 'The Friends button glows green when a friend is online, and a green bubble shows how many messages you have unread.' },
+      { category: 'Systems', text: 'The Ranked and Duos confirmation now sits centred over the START button.' },
+      { category: 'Systems', text: 'Versus Group and Duos: when two players drop at once, one Unpause now covers both, so the game goes on right away.' },
+      { category: 'Systems', text: 'Versus: a reconnect that stalls on a weak network is retried after a few seconds instead of leaving your screen frozen.' },
+      {
+        category: 'Balance',
+        text: 'Braum: Investment now pays out after investing 4 (was 5).',
+      },
+      {
+        category: 'Balance',
+        text: 'Rune of the Empty Plate: every Consume now counts toward its Shop spell, not only Fodder.',
+        details: [
+          'A Demon eating a Shop minion counts, so the rune now works with Set 2 Demons.',
+          'The Starform eating a Shop minion, a Demon eating the Starform, and a Celestial taking the Starform when you buy it all count.',
+          'Progress carries over from turn to turn.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '2026-11-07',
+    changes: [
+      {
+        category: 'Balance',
+        text: 'Roomworks: when triggered in combat, it now fires the End of Turn right away instead of when the Shop opens.',
+        details: [
+          'Works from any combat trigger, like Dawnclaw. It picks a random friendly minion with an End of Turn effect, with its own animation.',
+          'Stats from these triggers last for that combat, like other combat triggers. Cards and Gold are yours to keep.',
+          'Effects that need the Shop, like Consume or casting Lasso, do nothing in combat.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'The Collection has a New tab: everything still marked New, in each category.',
+        details: [
+          'New sits after Show All, Owned and Missing, and works with the rarity filters.',
+          'An item you click stays on the New list until you change tab, so nothing jumps away while you look.',
+        ],
+      },
+      {
+        category: 'Systems',
+        text: 'You can change your name from your own banner on the home screen: open its menu and pick Change name.',
+      },
+      { category: 'Systems', text: 'Not signed in? A Sign in button now sits at the top right of the menu bar.' },
+      { category: 'Systems', text: 'Recent Games: game rows and lobby players make the menu hover and click sounds again.' },
+      { category: 'Systems', text: 'Recent Games: a lobby player\x27s gold edge stays sharp over the Game strength blur.' },
+    ],
+  },
+  {
+    date: '2026-11-06',
+    changes: [
+      { category: 'Systems', text: 'Hero select: each hero banner\x27s portrait and text now sit centred on the banner.' },
+      { category: 'Systems', text: 'Hero select: each banner now shows just the hero, its Health and Armor, and its Hero Power. Hover a banner to bring the Hero Power forward and read what it does. The difficulty sits above the banner, and the hover glow no longer shows a hard edge.' },
+    ],
+  },
   {
     date: '2026-11-06',
     label: 'Spectators and Chat',
@@ -250,6 +2832,15 @@ export const PATCH_NOTES: PatchNote[] = [
       {
         category: 'Systems',
         text: 'Game lobbies: a player still standing when the game ended now reads Still in once, not twice.',
+      },
+      {
+        category: 'Systems',
+        text: 'Choosing a hero power (Mimic, Void, Power Shifter): each option now shows its Gold cost and whether it is Active or Passive.',
+        details: [
+          'Active powers wear a larger Gold coin marked PER USE: what each use costs on the turn you pick them (picking is free). Passive powers have no coin.',
+          'The rules text leads with how the power is used: Passive, once per turn, once per game, uses left, or already used.',
+          'The text shows the current numbers for the power, the same as your hero panel will after the pick.',
+        ],
       },
       {
         category: 'Systems',
@@ -10014,3 +12605,26 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
 ];
+
+/** Merge note files into the archive: each joins its date's unlabeled block (file notes first, in file name
+ *  order), a date with no block gets a new one, and the result stays newest first. Pure, for the tests. */
+export function mergePatchNotes(archive: readonly PatchNote[], files: Readonly<Record<string, { default: PatchNoteFile }>>): PatchNote[] {
+  const out = archive.map((n) => ({ ...n, changes: [...n.changes] }));
+  const byDate = new Map<string, PatchNoteFile[]>();
+  for (const [path, mod] of Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const f = mod.default;
+    if (!f || typeof f.date !== 'string') throw new Error(`patch note file ${path} has no default patchNote(...) export`);
+    byDate.set(f.date, [...(byDate.get(f.date) ?? []), f]);
+  }
+  for (const [date, notes] of byDate) {
+    const changes = notes.map(({ category, text, details }) => ({ category, text, ...(details?.length ? { details } : {}) }));
+    const block = out.find((n) => n.date === date && !n.label);
+    if (block) block.changes.unshift(...changes);
+    else out.push({ date, changes });
+  }
+  // Newest first; a stable sort keeps same-date blocks (a labeled patch beside the unlabeled one) in their order.
+  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+/** Newest first: the archive plus every note file. */
+export const PATCH_NOTES: PatchNote[] = mergePatchNotes(ARCHIVE, PATCH_NOTE_MODULES);

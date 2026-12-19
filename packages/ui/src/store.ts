@@ -1,13 +1,23 @@
+import { noteShopActionOrigin, shopKeywordOrigin } from './fx/keywordOrigin';
+import { noteShopAction } from './fx/actionPressure';
+import { KEYWORD_BEAMS } from './fx/keywordBeam';
+import { canPlayDefs } from './fx/playDef';
+import { getDef } from './fx/fxDefs';
 import { create } from 'zustand';
 import { loadFpsCap, saveFpsCap } from './fpsCap';
 import { CARD_INDEX, activeSet, gauntletStage, type SetId } from '@game/content';
-import { type CombatOdds, HEROES, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, initialProfile, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, createTutorialRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeat, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby } from '@game/sim';
+import { type CombatOdds, HEROES, playableHeroes, practiceHeroChoiceIds, rollHeroReroll, applyHeroReroll, type HeroReroll, runTribesForSeed, OPPONENT_POOL, OPPONENT_POOL_DATA, registerOpponents, createRun, deserialize, initialProfile, resolveServerRank, adoptServerRank, legacyRatingChangeOf, type RankResult, type RankedProfile, isPlayerAction, missingCardIds, parseQaScenario, reconstructRunTelemetry, recordTelemetryAction, ancientTelemetryOf, offerTelemetryOf, emptyTelemetryLog, lobbyRunTelemetry, currentRegime, rankAtStartForTelemetry, telemetrySourceOf, setIdOf, type TelemetryLog, beginDerive, observeAction, finishDerive, progressionFactsOf, type DeriveState, reduce, reduceWithPresentation, serialize, snapshotBoard, type Action, type BoardSnapshot, type PlayerProfile, type RatingChange, type Replay, type RunMode, type RunState, combatFrameOf, eotRecordOf, type EotRecord, deltaShopFrameOf, shopFrameOf, runRecord, type DragPath, type ReplayFrame, type ReplayV2, type ReplayStream, type ShopView, appendInspectEvent, type InspectEvent, type InspectSnapshot, createLobbyRun, DEFAULT_HERO_ID, enableAncients, ancientsSetSupported, ancientSnapshotOf, createTutorialRun, createCourseRun, type TutorialCourse, type PracticeConfig, type BotLevel, DEFAULT_PRACTICE_CONFIG, normalizeBotDifficulty, normalizePracticeTribes, practiceRunTribes, practiceSetOf, isPracticeDevSetRun, warmLobbySeat, prepareActionWithPresentation, type PreparedPresentationAction, resetLobbyDrivers, lobbySeatRuns, lobbyHybridRecordings, runKeyOfRun, parseLobbySeatRecordings, restoreLobbySeatRecordings, lobbyStandIns, type LobbySeatRecordings, fightRowsOf, opponentFightKeys, type LobbyStrength, type FightRow, buildMatchDetails, type MatchDetails, lobbyPoolTelemetryOf, lobbyIsUnrated, createGauntletRun, gauntletOutcome, makeGodModeRun, godPracticeConfig, GOD_MODE_MAX_ROUNDS, GOD_MODE_GOLD, createLobbyTable, lobbyTableHeroes, rankedHeroOffer, freeRankedHeroes, type RunLobby, trialById, UNRANKED_OPEN, lobbyIsUnranked, recordsBoards, lobbyQueueOf } from '@game/sim';
 import type { PresentationBatch } from '@game/core';
 import { combatTimelineFrom } from './choreographer/combatTimeline';
 import type { RuneLockInCard } from './RuneLockIn';
 import { setCombatDraftProvider, setCombatLiveProvider } from './choreographer/combatHolds';
 import type { CompiledTimeline } from './choreographer/timelineTypes';
 import type { BoardMinion, Tribe } from '@game/core';
+/** The sets whose Scene Builder rig offers the Ancients toggle (owner: Set 3 since 2026-09-25, Set 2 added 2026-11-16). */
+export function sceneAncientsSet(setId: string | undefined): boolean {
+  return ancientsSetSupported(setId); // the release switch's own set rule (R-ANCIENTS-RELEASE-01)
+}
+
 /** The player whose Career is being viewed, when it is not your own. This is the leaderboard row verbatim —
  *  `userId` is what the run history is fetched by, and `author` is display-only. */
 /** When a Career is opened from a specific game (a Recent Games row), this pins WHICH run to expand + scroll to.
@@ -93,6 +103,20 @@ export interface CombatQuestDelta {
   rallyFires?: number;
   /** Darah × Ancient of War: Swap charges its Pummel gained so far this fight (`questTrigger` flags), live. */
   swapCharges?: number;
+  /** A capped Ancient pairing's per-combat budget spent so far this fight (`ANCIENT_CAP_SPENT_FLAG`), live. */
+  capSpent?: number;
+  /** Drakko × Ancient of Bonds: friendly Shout fires so far this fight (`questTrigger` flags), live (R-ANCSYS-04). */
+  shoutFires?: number;
+  /** Emerald Warden × Ancient of Death: its once-per-turn Avenge paid so far this fight (`questTrigger` flags), live. */
+  ewAvengeFired?: number;
+  /** Gorun × Ancient of Death: Attack gifts made so far this fight (`questTrigger` flags), live. */
+  attackGifts?: number;
+  /** Rossler's Handsome: heals fired so far this fight (`questTrigger` flags), live. */
+  handsomeFires?: number;
+  /** Rossler's Charming: Wards granted so far this fight (`questTrigger` flags), live. */
+  charmingFires?: number;
+  /** Every friendly death so far this fight, Rise / Rebirth deaths included (the simulator's Avenge ticks), live. */
+  avengeDeaths?: number;
 }
 import { sfx } from './sfx';
 import { ancientMeterOverride } from './ancients/ancientsConfig';
@@ -109,19 +133,25 @@ import { goldClockOf, goldClockReading, pinMedalAtStart } from './goldClock';
 import { type AnnouncedSlice, type AnnouncerEvent, announcedFor, emptyAnnounced, withAnnounced } from './announcerSlice';
 import { perfMonitor } from './perfMonitor';
 import { rankedEntryPoolGate } from './opponentPool/lobbyPoolGate';
-import { boardStrengthScorer, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
-import { normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
+import { finalWinsOf, forgetRoundScores, midGameRoundsOf, queueFinalBoards, queueKnockedOutFinalBoards, queueMidGameOpponents, queueOwnBoard, ownRoundWinsOf, roundScoresSettled, boardStrengthScorer, carriedUploadOf, finalBoardOf, lobbyBandFor, pendingPracticeRank, poolBandFor, seatExclusionsFor, setStrengthHold, shouldScoreRunEnd, STRENGTH_LATE_UPLOAD_WAIT_MS, STRENGTH_RUN_END_WAIT_MS } from './boardStrength';
+import { roundSetsVersionOf, strengthRefVersionOf, STRENGTH_REF_LAST_ROUND, normalizePracticeRank, practiceStrengthBand, runStrengthFromScores, type LobbySeatOptions, type StrengthScore } from '@game/sim';
 import { withRecordedEmotes } from '@game/sim';
 import type { RuneCombatProgress } from '@game/sim';
 import { takeShopEmotes } from './emotes/emoteRecording';
-import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
+import { pushProfileAvatar, backfillProfileAvatar, fetchRankedProfile, remoteEnabled, setPoolBandFallback, setPoolBandProvider, strengthHistogram, runStrengthHistogram, refreshStrengthHistogram, fetchAndRegisterPool, ensureTrialPool, opponentPoolLoader, recordLobbyFights, fetchLobbyStrength, refreshOpponentPoolAndRecords, supabaseAuthProvider, uploadBoards, uploadPlayerProfile, uploadRunHistory, uploadRunTelemetry, uploadVictory, uploadPracticeGame, fetchCareerTotals, claimHandle, flushUploadQueue, supabaseClient } from './remoteBoards';
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { practiceGameOf } from './practiceGames';
 import { initIdentity, currentIdentity, currentUserId as currentProgressionUserId, type Identity } from './identity';
 import { createAccountStartupGate } from './identityGate';
-import { createCloudSave, deviceId, noteLocalClear, noteLocalSave, runKeyOf, type CloudRow, type CloudRowMeta } from './cloudSave';
+import { createCloudSave, deviceId, loadLease, noteLocalClear, noteLocalSave, runKeyOf, saveProgress, type CloudRow, type CloudRowMeta } from './cloudSave';
+import { reportEvent } from './errorReport';
 import { supabaseCloudSaveApi } from './cloudSaveRemote';
+import { createSettingsSync, installSettingsSyncTriggers } from './settingsSync/settingsSync';
+import { supabaseSettingsSyncApi } from './settingsSync/settingsSyncRemote';
+import { boolSetting, numberSetting, syncedSettings } from './settingsSync/syncedSettings';
+import { noteSettingsApplied } from './settingsSync/settingsSyncEpoch';
 import { sessionCloudSaveApi } from './session/sessionCloudSave';
+import { sessionGameForRunKey } from './session/sessionRemote';
 import { setSessionSeatProvider } from './session/seatProvider';
 import { notifyTutorialActions } from './tutorial/actionBus';
 import { gateBlocks, notifyGateNudge } from './tutorial/gateBus';
@@ -138,7 +168,7 @@ import { loadGuides } from './guides/guidesStore';
 import { turnClock } from './turnClock';
 import { BUG_REPORT_TX_TOAST, bugReportAvailability, buildBugReportEnvelope, buildClientContext, captureIncidentCapsule, captureMenuCapsule, exportBugReportJson } from './bug-report/bugReportCapture';
 import { recordActionEntry } from './bug-report/actionRing';
-import { createDeferredWriter } from './idleWork';
+import { browserIdle, createDeferredWriter } from './idleWork';
 import { ACTIVE_HEARTBEAT_MS, createActivePlayClock, documentIsActive } from './activePlayClock';
 import { validateBugReportDraft } from './bug-report/bugReportValidation';
 import { attemptBugReportUpload, enqueueBugReport, flushBugReportQueue, initBugReportUploads } from './bug-report/bugReportUpload';
@@ -146,9 +176,10 @@ import type { BugClientContext, BugIncidentCapsule, BugReportDraft } from './bug
 import { parseBugScenario } from './bug-report/bugScenario';
 import { spectatorTapOn, tapAct, tapEndTurn } from './versus/spectateTap';
 import { holdUntilVersusFight, versusAction, versusAfterCommit, versusFreeze, versusLand, versusRefuses } from './versus/versusHooks';
-import { localMateRefuses } from './versus/localMate';
+import { localMateAction, localMateAfterCommit, localMateRefuses } from './versus/localMate';
 import { HALL_VISIBLE } from './hallFlag';
 import { openDockOn } from './friends/dock/dockStore';
+import type { CosmeticsTab } from './cosmetics/cosmeticsPending';
 
 
 // Serve real, buildable boards as enemies: load the COMMITTED opponent pool (`OPPONENT_POOL_DATA`, baked by
@@ -252,6 +283,8 @@ function dropBoardFx(): void {
 /** Fire the sound for a dispatched action (+ a sparkle when a triple just formed).
  *  EXPORTED (2026-09-19) so replay playback fires the SAME mapping when it applies a recorded shop frame —
  *  one table of action → cue, never two (see `replayPlayer.ts`'s `fireFrameSfx`). */
+/** How long after a Ruby lands its granted Ward sound plays (ms). */
+export const RUBY_WARD_SOUND_DELAY_MS = 220;
 export function actionSfx(action: Action, prev: RunState, next: RunState): void {
   // The reducer returns the *same* reference for a rejected action (can't afford, board/hand
   // full, timer up). For the actions a player actively triggers expecting something to happen,
@@ -321,11 +354,20 @@ export function actionSfx(action: Action, prev: RunState, next: RunState): void 
   // A friendly minion was just GIVEN Taunt — it existed on the board WITHOUT Taunt and now has it (so this
   // skips minions bought/played already-Taunt; only granted Taunt, e.g. Bulwark/a hero power, fires it).
   const wasTaunt = new Map(prev.board.map((m) => [m.uid, m.keywords.includes('T')]));
-  if (next.board.some((m) => m.keywords.includes('T') && wasTaunt.get(m.uid) === false)) sfx.taunt();
+  // ...unless its Taunt beam is on the way (a spell or a hero power: `fx/keywordBeam.ts`), which rings it as it LANDS
+  // (R-FX-TAUNT-GIVEN-01, owner 2026-11-13: "i already have the taunt sound for when the taunt is applied").
+  const tauntBeamComing = !!shopKeywordOrigin() && canPlayDefs() && !!getDef(KEYWORD_BEAMS.T.def);
+  if (!tauntBeamComing && next.board.some((m) => m.keywords.includes('T') && wasTaunt.get(m.uid) === false)) sfx.taunt();
   // A friendly minion was just GIVEN Ward ('DS') in the shop — it was on the board WITHOUT Ward and now has it
   // (skips minions bought/played already-warded, handled on-play above). Plays the same shield cue as combat.
   const wasWard = new Map(prev.board.map((m) => [m.uid, m.keywords.includes('DS')]));
-  if (next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) sfx.shield();
+  if (next.board.some((m) => m.keywords.includes('DS') && wasWard.get(m.uid) === false)) {
+    // A Ruby-granted Ward (Warding Ruby on a Kobold) rings a beat AFTER the gem's own landing sound, so the Ward
+    // reads as its own hit instead of being buried under the gem (owner 2026-11-10).
+    const rubyPlay = action.type === 'play' && !!CARD_INDEX[prev.hand.find((c) => c.uid === action.uid)?.cardId ?? '']?.ruby;
+    if (rubyPlay) setTimeout(() => sfx.shield(), RUBY_WARD_SOUND_DELAY_MS);
+    else sfx.shield();
+  }
   // A triple made at Start of Turn lands with `resolveCombat`, under the return wipe: the Shop parks that gild and plays
   // its sound when the gild actually plays (R-SOT-GILD-01, `turnStartGild.ts`), so it never rings over the transition.
   // Same test the Shop parks on (`gildMustWait`): the recruit phase with the wipe still moving.
@@ -347,7 +389,7 @@ export interface ReplaySession {
   total: number;
   /** Playing vs paused. */
   playing: boolean;
-  /** Playback speed multiplier (0.5–10×). */
+  /** Playback speed multiplier (0.25–5×). */
   speed: number;
   /** The run round (`wave`) currently shown — for the progress label + the round rail's highlight. */
   round: number;
@@ -492,6 +534,12 @@ interface GameStore {
   setPlayerAvatar: (id: string | null) => void;
   /** Whether the avatar picker overlay is open (openable from the Title chip + Career profile card). */
   avatarPickerOpen: boolean;
+  /** Which tab of the cosmetics window (Avatar / Frame / Title / Card plate) is showing. `avatarPickerOpen` stays the
+   *  window's one open flag, so every existing reset still closes it. */
+  cosmeticsTab: CosmeticsTab;
+  /** Open the cosmetics window on `tab` (default Avatar). */
+  openCosmetics: (tab?: CosmeticsTab) => void;
+  /** Open the cosmetics window on its Avatar tab (= `openCosmetics('avatar')`). */
   openAvatarPicker: () => void;
   closeAvatarPicker: () => void;
   /** Combat replay speed multiplier (0.5×–5×). 1 = the tuned default. Set by the in-combat slider; persisted. */
@@ -557,7 +605,9 @@ interface GameStore {
   /** REPLAY VIEWER — the drag ghost currently in flight: a recorded DragPath the ghost layer animates over
    *  `durMs` (already speed-adjusted by the player) before the frame it produced lands. `key` retriggers the
    *  animation across consecutive ghosts. Null whenever no ghost is flying; meaningless outside `replaying`. */
-  replayDragGhost: (DragPath & { key: number; view?: CardView; fromHand?: boolean }) | null;
+  /** `fromBoard`: the flight starts on the board (a sell or a reorder), so the ghost is a board minion and shows no
+   *  tier badge (R-TIER-BADGE-BOARD-01). */
+  replayDragGhost: (DragPath & { key: number; view?: CardView; fromHand?: boolean; fromBoard?: boolean }) | null;
   /** The last FINISHED run's v2 state replay, stashed at run end so "Rewatch last game" has something to play. */
   lastReplay: ReplayV2 | null;
   /** MATCH DETAILS (owner ask 2026-09-28): the whole table at the moment the last finished lobby run ended, recorded
@@ -662,6 +712,11 @@ interface GameStore {
   /** Boards this run contributed to the pool (captured on run-end) — shown on the post-run summary (A6).
    *  0 until the deferred capture runs; stays 0 for Practice (read-only). */
   lastRunBoards: number;
+  /** "CALCULATING SCORE" (strength v2, owner 2026-11-16): fights done / fights to do while a finished lobby game's
+   *  boards (and its final board's carried rounds) are scored before the upload. Non-null = the end screen's Continue
+   *  is locked and shows this as a bar. Null the moment the work is done, and after 5 seconds at the latest
+   *  (`STRENGTH_RUN_END_WAIT_MS`): the button must never stay locked. */
+  runScoring: { done: number; total: number } | null;
   /** The player's career profile (rating + Line + high-water marks). Loaded at boot, updated on each scored
    *  run's finish. The run's par is set from `profile.currentLine` at start. See `@game/sim` playerRating. */
   profile: PlayerProfile;
@@ -742,6 +797,9 @@ interface GameStore {
   pendingSeed?: number;
   /** The Gauntlet stage the open hero picker will start (set by `startGauntlet`, consumed by `pickHero`). */
   pendingGauntletStage?: number;
+  /** UNRANKED (R-UNRANKED-01): the trial the open hero picker will start (set by `startUnranked`, consumed by `pickHero`).
+   *  Read only while `pendingMode` is 'lobby'; `startLobby` clears it, so a Ranked pick can never become a trial. */
+  pendingTrial?: string;
   /** Title → Practice: open an ALL-hero picker for a practice run (Ascent's full course, unlimited health). */
   startPractice: () => void;
   /** Title → Play, AFTER the ranked confirmation: commits a ranked entry (or resumes the live one, same heroes)
@@ -757,6 +815,9 @@ interface GameStore {
   /** Title → Gauntlet stage `stage`: open an ALL-hero picker for it. A no-op unless the stage is playable here
    *  (`isStagePlayable` — a draft only in a DEV build). */
   startGauntlet: (stage: number) => void;
+  /** Unranked tab -> START: open a three-hero picker for the trial `trialId` (R-UNRANKED-01). No ranked entry, no
+   *  abandon penalty: the game moves no rank. A no-op for an unknown trial. */
+  startUnranked: (trialId: string) => void;
   /** Title → Learn: launch the scripted tutorial course (Learn Ascent). Bypasses the hero picker entirely
    *  (the course forces its own hero, Aster) and builds an authored `tutorial`-mode lobby run directly, exactly
    *  like the Scene Builder skips the picker. The coaching layer keys off `run.mode === 'tutorial'`. */
@@ -892,6 +953,12 @@ interface GameStore {
   /** Which panel the Compendium opens on: the card gallery (Tab) or the Rules wiki (the title's Rules button). */
   bookOpensTo: 'cards' | 'rules';
   toggleBook: () => void;
+  /** The tribe whose minions the Compendium opens on, and the set it shows (a parchment at hero select), or null. */
+  bookTribe: { tribe: Tribe; setId: SetId } | null;
+  openBookTribe: (tribe: Tribe, setId: SetId) => void;
+  /** The full Compendium was asked for from the quick one (R-COMPENDIUM-QUICK-01). */
+  bookFull: boolean;
+  expandBook: () => void;
   closeBook: () => void;
   /** Open the Compendium straight onto its Rules page (the title menu's Rules plaque). */
   openRules: () => void;
@@ -1071,7 +1138,7 @@ function loadPracticeConfig(): PracticeConfig {
  *  defined set, else `{}`. A player build NEVER carries one, whatever storage or a draft holds, so a player can never
  *  start a game on an unreleased set. */
 function devPracticeSet(cfg: Pick<PracticeConfig, 'setId'> | null | undefined): Pick<PracticeConfig, 'setId'> {
-  if (!import.meta.env.DEV || !cfg?.setId) return {};
+  if (!(import.meta.env.DEV || import.meta.env.VITE_PERF_BENCH === '1') || !cfg?.setId) return {};
   return practiceSetOf(cfg) === cfg.setId ? { setId: cfg.setId } : {};
 }
 /** A Practice draft with any Set pick a player build must not honour removed (see `devPracticeSet`). */
@@ -1147,7 +1214,11 @@ const activeNow = (): number => (typeof performance !== 'undefined' ? performanc
  */
 export function isResumableRun(run: RunState): boolean {
   // VERSUS (2026-10-14) carries a display lobby (`versusLobby`) but never holds the slot: the match server owns recovery.
-  return !!run.lobby && !run.sandbox && run.mode !== 'versus' && run.phase !== 'gameover' && run.phase !== 'victory';
+  if (!run.lobby || run.sandbox || run.mode === 'versus' || run.phase === 'gameover' || run.phase === 'victory') return false;
+  // A game whose table is over, or whose own seat is out or placed, is over whatever its phase says (R-SESSION-CLEAR-02,
+  // owner 2026-11-22): `advanceCombat` ends such a run, so a save that holds one is never a live match to Continue.
+  const me = run.lobby.seats[0];
+  return !run.lobby.finished && me?.alive !== false && me?.placement == null;
 }
 interface SavedGame { run: RunState; actions: Action[]; boards: BoardSnapshot[]; telemetry?: TelemetryLog; derive?: DeriveState; turnRemaining?: number; announced?: AnnouncedSlice; /** Active play ms so far (R-MATCH-LENGTH-01); absent on saves from before the clock. */ activeMs?: number; }
 function loadSave(): SavedGame | null {
@@ -1172,7 +1243,7 @@ function parseSave(raw: string): SavedGame | null {
     // (a pre-fix phantom from quitting the hero picker, or a genuinely old run). Continue must never resume it,
     // so it is discarded here and no Continue is offered. Replays never read this slot, so they are untouched.
     if (!isResumableRun(run)) {
-      console.warn('[ascent] discarding a saved run in the retired course format (no lobby)');
+      console.warn('[ascent] discarding a saved run that is not a live lobby game (the retired course format, or a game that ended)');
       return null;
     }
     // A save can reference a card this build no longer has — a card deleted or renamed during content work, a
@@ -1307,11 +1378,27 @@ const cloudSave = createCloudSave({
   seatRuns: () => seatRunsFor(useGame.getState().savedRun),
   seatHybrids: () => seatRecordingsFor(useGame.getState().savedRun)?.hybrids,
   onMoved: (current) => onCloudMoved(current),
+  heldBySession: (runKey) => sessionGameForRunKey(runKey) !== null, // R-SESSION-CLEAR-02: its end always sends the clear
+  progressOf: saveProgress, // R-SESSION-SAVE-MOVED-01: the title never adopts an older copy of this device's own game
 });
 // THE GAME SESSION's table pin (R-SESSION-CF-01) sends the same bundle the save carries.
 setSessionSeatProvider((run) => { const r = seatRecordingsFor(run); return r ? { runs: r.runs, hybrids: r.hybrids } : undefined; });
 /** Tests: the live sync service. */
 export const cloudSaveForTests = (): typeof cloudSave => cloudSave;
+// ── SETTINGS THAT FOLLOW THE ACCOUNT (R-SETTINGS-SYNC-01; see settingsSync/settingsSync.ts) ─────────────────
+// The list is syncedSettings.ts plus the three settings this store holds. Read lazily (the store is not built yet here).
+const settingsSync = createSettingsSync({
+  api: supabaseSettingsSyncApi(supabaseClient),
+  userId: cloudUserId,
+  settings: () => [
+    ...syncedSettings(),
+    numberSetting('game.combatSpeed', 1, 0.5, 5, () => useGame.getState().combatSpeed, (v) => useGame.getState().setCombatSpeed(v)),
+    boolSetting('game.combatRampUp', true, () => useGame.getState().combatRampUp, (v) => useGame.getState().setCombatRampUp(v)),
+    boolSetting('cosmetics.showOpponents', true, () => useGame.getState().showOpponentSkins, (v) => useGame.getState().setShowOpponentSkins(v)),
+  ],
+  onApplied: noteSettingsApplied,
+});
+if (typeof window !== 'undefined') installSettingsSyncTriggers(settingsSync);
 /**
  * THE PHASE-BOUNDARY AUTOSAVE, OFF THE FRAME (perf 2026-09-17). `writeSave` serializes the whole run + the
  * action log + the captured boards + the telemetry to JSON and pushes it through localStorage — and it ran
@@ -1732,7 +1819,12 @@ function matchDetailsOf(
     const titleId = mirrorFor(currentProgressionUserId(), useProgression.getState().mirror)?.equippedTitleId ?? null;
     return buildMatchDetails(run.lobby, {
       name: author, placement, selfBoard: finalBoard, selfCosmetics: finalBoard?.cosmetics ?? run.cosmetics ?? null, titleId, selfRunKey,
+      selfAncient: ancientSnapshotOf(run) ?? null, // R-ANCIENTS-RELEASE-04: the picked Ancient rides the match record
       ...(selfStrength ? { selfStrength } : {}),
+      strengthHistogram: (setId) => strengthHistogram(setId ?? run.setId), // opponents' round strip: each board ranked among its own Location's
+      // MID GAME STRENGTH and FINAL BOARD STRENGTH (R-RESULTS-STRENGTH-MID-01, -FINAL-01): what the background scorer has.
+      midRounds: midGameRoundsOf(run.seed),
+      finalWins: finalWinsOf(run.seed),
     });
   } catch (e) {
     if (import.meta.env.DEV) console.warn('[run-end] match details could not be assembled', e);
@@ -1874,6 +1966,9 @@ function commitResolvedAction(
     // deferred, and the end screen must not keep adding to it). Null = unknown (resumed from a pre-clock save).
     const endedActiveMs = (next.phase === 'gameover' || next.phase === 'victory') && s.run.phase !== 'gameover' && s.run.phase !== 'victory'
       ? activePlay.freeze(activeNow()) : null;
+    // "Calculating Score": set (in the slice this commit returns) when this action ended a lobby game whose scoring is
+    // still running; see the run-end block below.
+    let runScoringStart: { done: number; total: number } | null = null;
     // EMOTES (owner 2026-10-13): the shop emotes used this turn ride the round's board (emotes/emoteRecording.ts).
     const capturedBoards = action.type === 'faceOmen' && next !== s.run && next.lastCombat && next.mode === 'lobby'
       ? [...s.capturedBoards, withRecordedEmotes(snapshotBoard(next), next.sandbox ? [] : takeShopEmotes(next.wave))]
@@ -1884,6 +1979,27 @@ function commitResolvedAction(
     if (capturedBoards !== s.capturedBoards && !next.sandbox) {
       const scorer = boardStrengthScorer();
       for (const b of capturedBoards) scorer.enqueue(next.seed, { ...b, setId: next.setId });
+      // MID GAME + FINAL BOARD STRENGTH: each of your boards also fights the 100 boards of its round's set (rounds
+      // 1 to 15; a board already queued is skipped), so your final board is scored whenever the game ends.
+      for (const b of capturedBoards) queueOwnBoard(next.seed, { ...b, setId: next.setId });
+    }
+    // MID GAME STRENGTH: the recorded opponents' round 7, 8 and 9 boards are known from the start, so they are queued
+    // at the first End Turn of the game (or of a resumed session) and scored in the background long before the game
+    // ends. Once per game; off this click (the lookups are cheap, but nothing rides an End Turn that need not).
+    if (action.type === 'faceOmen' && next !== s.run && next.lobby && !next.sandbox) {
+      const lobby = next.lobby;
+      const seed = next.seed;
+      setTimeout(() => { try { queueMidGameOpponents(seed, lobby); } catch { /* a seat that cannot be read has no Mid Game Strength */ } }, 0);
+    }
+    // FINAL BOARD STRENGTH, EARLY (R-PERF-RUN-END-RECORD-01): a seat knocked out this round has its final board for
+    // good, so it is queued now, in idle time (reading a seat's board can cost a driver rebuild, and the fight's end is
+    // on screen), and scored in the background. The game end then only has the seats still standing left to score,
+    // which is all the run-end record waits for. Lobby and Practice games (the two that score), never a sandbox.
+    if (next.lobby && next.lobby !== s.run.lobby && !next.sandbox && (next.mode === 'lobby' || next.mode === 'practice')
+      && next.lobby.seats.some((seat, i) => i > 0 && seat.eliminatedRound !== undefined && s.run.lobby?.seats[i]?.eliminatedRound === undefined)) {
+      const lobby = next.lobby;
+      const seed = next.seed;
+      browserIdle.schedule(() => { try { perfMonitor.measure('strength:final-early', () => queueKnockedOutFinalBoards(seed, lobby)); } catch { /* a seat that cannot be read has no number */ } }, 2000);
     }
     // A run just ended → capture its boards into the library (loaded into the opponent pool next
     // startup, so you face boards you actually built). Deferred so it never hitches the end screen.
@@ -1929,28 +2045,99 @@ function commitResolvedAction(
       // the end screen; all best-effort and never throw.
       // OFFLINE = UNRATED (owner 2026-09-28): a lobby with no recorded player run at the table ranks nothing.
       const unratedLobby = next.mode === 'lobby' && !!next.lobby && lobbyIsUnrated(next.lobby);
+      // UNRANKED (R-UNRANKED-04): the queue this game was played in rides every record of it (boards, Career, telemetry),
+      // so the weekly Aether Cup can tell Ranked from Unranked. Null for anything that is not a lobby game.
+      const queue = lobbyQueueOf(next);
+      const unrankedGame = queue === 'unranked' || lobbyIsUnranked(next.lobby);
       // BOARD STRENGTH (R-LOBBY-09): the uploads below carry each board's score and the history freezes the run's
       // percentile, so they go out once the scores are in. That is at once in practice (every board but the last
       // was scored rounds ago, the last one during its combat); a slow machine waits at most
       // STRENGTH_RUN_END_WAIT_MS, then goes without the missing scores (those boards stay unscored, nothing shows).
       const strengthSeed = next.seed;
       // Any captured board not offered yet (normally none) joins the queue first.
-      if (lobbyBoards) for (const b of lobbyBoards) boardStrengthScorer().enqueue(strengthSeed, { ...b, setId });
-      const scoring = lobbyBoards && !next.sandbox
-        ? boardStrengthScorer().settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS)
-        : Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>);
-      setTimeout(() => { void scoring.then((strengthScores) => {
-        boardStrengthScorer().forget(strengthSeed);
+      const strengthScorer = boardStrengthScorer();
+      if (lobbyBoards) for (const b of lobbyBoards) strengthScorer.enqueue(strengthSeed, { ...b, setId });
+      // STRENGTH V2 (owner 2026-11-16): a game that reached round 7 is scored IN FULL before it uploads. Its final
+      // board keeps being fielded after its recording ends, so it is also scored against every later reference round
+      // (the carried scores). The game is over, so the work leaves the idle queue for short back-to-back slices, and
+      // the end screen holds Continue behind "Calculating Score" (`runScoring`) until it is done or the cap passes.
+      const scoreInFull = shouldScoreRunEnd(next, lobbyBoards);
+      const lastCaptured = finalBoardOf(lobbyBoards);
+      if (scoreInFull && lastCaptured) strengthScorer.enqueueCarried(strengthSeed, { ...lastCaptured, setId }, STRENGTH_REF_LAST_ROUND);
+      if (lobbyBoards) strengthScorer.rush(strengthSeed);
+      let stopScoringProgress = (): void => {};
+      if (scoreInFull && strengthScorer.pending(strengthSeed) > 0) {
+        runScoringStart = strengthScorer.progress(strengthSeed);
+        const tick = setInterval(() => set({ runScoring: strengthScorer.progress(strengthSeed) }), 100);
+        stopScoringProgress = () => clearInterval(tick);
+      }
+      // MID GAME STRENGTH: anything still to fight (a game that ended on rounds 7 to 9, or a seat queued late) runs now;
+      // the record below waits for it, capped. Normally there is nothing left.
+      if (lobbyBoards && !next.sandbox) for (const b of lobbyBoards) queueOwnBoard(strengthSeed, { ...b, setId });
+      if (next.lobby && !next.sandbox) { try { queueMidGameOpponents(strengthSeed, next.lobby); } catch { /* see above */ } }
+      // FINAL BOARD STRENGTH: which board each seat shows is only known now, so the final boards are queued here
+      // (100 fights a seat), a task later: reading a generated seat's board can cost a driver rebuild, which must
+      // not ride the click that ended the game.
+      const ownBoards = lobbyBoards ? lobbyBoards.map((b) => ({ ...b, setId })) : null;
+      const endLobby = next.lobby ?? null;
+      const midReady = next.sandbox ? Promise.resolve() : new Promise<void>((resolve) => {
+        setTimeout(() => {
+          try { queueFinalBoards(strengthSeed, endLobby, ownBoards); } catch { /* a seat that cannot be read has no number */ }
+          void roundScoresSettled(strengthSeed).then(resolve);
+        }, 0);
+      });
+      const noScores = Promise.resolve(new Map<number, StrengthScore>() as ReadonlyMap<number, StrengthScore>);
+      const scoring = (lobbyBoards && !next.sandbox ? strengthScorer.settled(strengthSeed, STRENGTH_RUN_END_WAIT_MS) : noScores)
+        .then((scores) => midReady.then(() => scores));
+      // Unlock the moment the scores are in (or the cap passes), not a timer tick later.
+      void scoring.then(() => { stopScoringProgress(); set({ runScoring: null }); });
+      // THE RECORD WAITS ONLY FOR WHAT IT READS (R-PERF-RUN-END-RECORD-01, owner report 2026-12-03: "a bit of delay
+      // after a game ends and it showing up in lists/rewarding xp"). The Career row, the rank, the XP and Match details
+      // read your boards' own scores and the seats' round scores, never the carried rounds (those ride the boards
+      // upload alone, which waits for them below). It used to wait for the whole run-end scoring, carried rounds first,
+      // so every game's record sat behind up to 8 x 160 fights it never reads. The Continue lock above is unchanged.
+      const recordReady = (lobbyBoards && !next.sandbox ? strengthScorer.settledBoards(strengthSeed, STRENGTH_RUN_END_WAIT_MS) : noScores)
+        .then((scores) => midReady.then(() => scores));
+      setTimeout(() => { void recordReady.then((strengthScores) => {
+        // SLOW DEVICE (owner 2026-11-16: "Yes, finish scoring"): the cap passed with scoring still to do. Continue is
+        // unlocked and everything below goes out now with the scores that are in, EXCEPT the boards: those wait for the
+        // scoring to finish behind the unlocked screen and then go up once, complete (`sendBoards`), so the game is
+        // scored like anyone else's instead of being left unscored.
+        const lateBoards = scoreInFull && strengthScorer.pending(strengthSeed) > 0;
+        // THE ROUND SCORES (R-LOBBY-23): each of your boards' fights won or tied against its round's 100, read now
+        // (the run-end record below drops them). They ride the board upload; the server derives the recorded game's
+        // Mid Game and Final Board Strength, which is what a medal's table is drawn by.
+        const roundWins = ownRoundWinsOf(strengthSeed);
+        const carriedAtCap = new Map(strengthScorer.carried(strengthSeed));
+        if (!lateBoards) strengthScorer.forget(strengthSeed);
         // The frozen numbers: each round's percentile against the pool's boards as it stands now, and the run's
         // strength (their round-weighted average ranked among the pool's runs; R-LOBBY-12, restored 2026-10-06, the
-        // same number the matchmaking bands use).
-        const boardStrength = lobbyBoards ? runStrengthFromScores(strengthScores, strengthHistogram(), runStrengthHistogram()) : null;
-        const fresh = lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);
+        // number the Career and Recent Games lists show; the medals themselves match on the two round scores, R-LOBBY-23).
+        const boardStrength = lobbyBoards ? runStrengthFromScores(strengthScores, strengthHistogram(setId), runStrengthHistogram(setId), strengthRefVersionOf(setId)) : null;
+        // AN UNRANKED GAME RECORDS NO BOARDS (owner 2026-12-11, R-UNRANKED-08): nothing saved to the library, nothing uploaded.
+        const recording = recordsBoards(next);
+        const fresh = !recording ? [] : lobbyBoards ? saveCapturedBoards(lobbyBoards, setId, author) : saveRunBoards(replay, author, next.cosmetics);
         set({ lastRunBoards: fresh.length }); // A6: surface "you contributed N boards" on the end screen
-        void uploadBoards(fresh.map((b) => {
-          const score = strengthScores.get(b.wave);
-          return score ? { ...b, strengthScore: score } : b;
-        }), unratedLobby ? { unrated: true } : undefined);
+        // `scores` and the scorer's carried map are read when the boards are SENT (they fill in while a late game is
+        // still being scored). The carried scores go up only when every round is there.
+        const sendBoards = (scores: ReadonlyMap<number, StrengthScore>, carried: ReadonlyMap<number, number>): void => {
+          const carriedUpload = scoreInFull && lastCaptured ? carriedUploadOf(lastCaptured.wave, carried, setId) : null;
+          void uploadBoards(fresh.map((b) => {
+            const score = scores.get(b.wave);
+            const wins = b.minions.length > 0 ? roundWins.get(b.wave) : undefined;
+            const scored = { ...b, ...(score ? { strengthScore: score } : {}), ...(wins !== undefined ? { roundScore: { ref: roundSetsVersionOf(setId), wins } } : {}) };
+            return carriedUpload && lastCaptured && b.wave === lastCaptured.wave ? { ...scored, strengthCarried: carriedUpload } : scored;
+          }), unratedLobby || queue ? { ...(unratedLobby ? { unrated: true } : {}), ...(queue ? { queue } : {}) } : undefined);
+        };
+        if (!recording) { if (lateBoards) void strengthScorer.settled(strengthSeed, STRENGTH_LATE_UPLOAD_WAIT_MS).then(() => strengthScorer.forget(strengthSeed)); }
+        else if (lateBoards) {
+          void strengthScorer.settled(strengthSeed, STRENGTH_LATE_UPLOAD_WAIT_MS).then((scores) => {
+            const done = new Map(scores);
+            const carried = new Map(strengthScorer.carried(strengthSeed));
+            strengthScorer.forget(strengthSeed);
+            sendBoards(done, carried);
+          });
+        } else sendBoards(strengthScores, carriedAtCap);
         // Between-runs pool + win-rate refresh (owner ask 2026-07-18): the NEXT run in this session sees
         // fresh remote boards (registerOpponents dedupes) + fresh ledger weights. Delayed a beat so this
         // run's own uploads above land first and can flow back in. Never mid-run — the run just ended.
@@ -2012,13 +2199,14 @@ function commitResolvedAction(
         // of Champions wears the crown in its own Match details too.
         const match = next.mode === 'lobby' ? matchDetailsOf(next, author, finalBoard, lobbyPlacement, `${author}|${next.heroId}|${next.seed}`, boardStrength) : null;
         set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+        forgetRoundScores(next.seed); // the record holds the round scores now
         // THE FIGHT LEDGER + LOBBY STRENGTH (owner 2026-09-22). Every fight this table resolved — the ones this
         // player witnessed plus, when they fell early, the rounds a deterministic play-out resolves on a CLONE
         // (never the reducer's lobby, never `run.lobby`: see `playOutRunLobby`) — goes up as ONE batched upsert,
         // both sides named by run key. The reporter's own key is `author|heroId|seed`, the same shape the pool
         // groups this run under once its boards land. Then the seven opponent keys: they ride with the rank
-        // request (the SERVER recomputes the strength and applies the top-4 bonus) and feed ONE fetch of the
-        // view here for the strength the Career and Recent Games rows print — never the post-game screen, never
+        // request (the SERVER recomputes the strength and applies the top-4 bonus) and feed ONE background fetch of the
+        // view here, which stamps only the local lastReplay (R-RECENT-GAMES-NO-WAIT-01) — never the post-game screen, never
         // the rail. Real lobbies only, never a sandbox or the tutorial (neither uploads anything).
         let seatKeys: string[] = [];
         let ownRows: FightRow[] = [];
@@ -2033,8 +2221,8 @@ function commitResolvedAction(
           } catch (e) {
             if (import.meta.env.DEV) console.warn('[run-end] the fight ledger could not be assembled', e);
           }
-          // Time-boxed inside `fetchLobbyStrength` (FETCH_TIMEOUT_MS): a dead view costs at most that wait on
-          // the history + telemetry uploads below, never the rank submission and never the end screen.
+          // Time-boxed inside `fetchLobbyStrength` (FETCH_TIMEOUT_MS). Nothing waits on it: it only stamps the local
+          // `lastReplay` below (R-RECENT-GAMES-NO-WAIT-01).
           // Fed this lobby's own rows so the stamp is the field GOING IN (the server excludes them by seed too).
           strengthPromise = seatKeys.length > 0 ? fetchLobbyStrength(seatKeys, ownRows).catch(() => null) : Promise.resolve(null);
         }
@@ -2052,7 +2240,9 @@ function commitResolvedAction(
         // rides along (the same value the run's pool key and fight-ledger key carry) so the Hall can join a
         // run's own career row by its full run key, never by seed + hero alone.
         const entry = buildRunHistoryEntry(next, { date, at: nowIso, boardsContributed: fresh.length, board: finalBoard, apt, cardsPlayed });
-        void uploadRunHistory({ ...entry, ...(endedActiveMs != null ? { activeMs: endedActiveMs } : {}), ...(match ? { match } : {}), ...(unratedLobby ? { unrated: 'all-generated' } : {}), ...(boardStrength?.value != null ? { boardStrength: boardStrength.value } : {}), author, placement: lobbyPlacement ?? undefined, mode: next.mode, patch: `${__APP_VERSION__}+${__BUILD_SHA__}` })
+        // `peak` (dev dashboard fun stats, 2026-11-28): the biggest minion the board held at any point, a fact only.
+        const peak = deriveState.ach?.peak;
+        void uploadRunHistory({ ...entry, ...(peak ? { peak } : {}), ...(endedActiveMs != null ? { activeMs: endedActiveMs } : {}), ...(match ? { match } : {}), ...(unratedLobby ? { unrated: unrankedGame ? 'unranked' : 'all-generated' } : {}), ...(queue ? { queue } : {}), ...(next.trialId ? { trialId: next.trialId } : {}), ...(boardStrength?.value != null ? { boardStrength: boardStrength.value } : {}), author, placement: lobbyPlacement ?? undefined, mode: next.mode, patch: `${__APP_VERSION__}+${__BUILD_SHA__}` })
           .then(() => fetchCareerTotals())
           .then((career) => {
             // A FAILED read returns null, and we skip the profile write entirely rather than upserting
@@ -2077,7 +2267,7 @@ function commitResolvedAction(
         // (the server's ranked XP keys off an accepted rank result, which this game never has).
         const rankedRunId = rankedRunIdForFinish(next, lobbyPlacement);
         if (rankedRunId && lobbyPlacement != null) beginRankSubmission(rankedRunId, lobbyPlacement, next.seed, seatKeys);
-        else set({ lastRating: null, rankResult: null, rankSubmission: 'unrated', rankSubmissionError: unratedLobby ? 'all_generated' : null, rankRunId: null });
+        else set({ lastRating: null, rankResult: null, rankSubmission: 'unrated', rankSubmissionError: unratedLobby && !unrankedGame ? 'all_generated' : null, rankRunId: null });
         // ACCOUNT PROGRESSION (2026-09-27): queued AFTER the rank request (the server reads the ranked placement
         // from the ACCEPTED rank result, so the progression queue holds this item until that settles). The facts
         // come off the run observer; the XP is the server's to compute.
@@ -2100,14 +2290,16 @@ function commitResolvedAction(
         // on-disk draft has done its job. Dropping it here is what keeps IndexedDB from accumulating one
         // several-hundred-KB draft per finished run.
         discardReplayDraft();
-        // The client's strength stamp rides on the v2 replay result inside the TELEMETRY row (→ the Recent Games
-        // row, which reads run_telemetry and can never be back-stamped: that table is insert-only for clients,
-        // and the server never touches it). So the telemetry upload — and only it — waits for the strength fetch,
-        // at most the fetch timeout, and uploads without a stamp when the view could not be read. The history
-        // row went up above without waiting; the server stamps its strength at settle time.
+        // THE RECENT GAMES ROW GOES UP AT ONCE (R-RECENT-GAMES-NO-WAIT-01, owner 2026-12-03). It used to wait up to the
+        // fetch timeout (4 s) for the client's Lobby Strength stamp, because run_telemetry is insert-only for clients and
+        // the stamp could never be added later. That number is shown nowhere (SHOW_LOBBY_STRENGTH is off since
+        // 2026-09-30), and `settle_rank` computes and stamps it on the run_history row on the server. So the row no longer
+        // carries it and no longer waits: a finished game shows in Recent Games as soon as its row lands. The lookup still
+        // runs in the background and stamps only this session's local copy (`lastReplay`).
         void strengthPromise.then((strength) => {
-          const v2Stamped: ReplayV2 = strength ? { ...v2, result: { ...v2.result, lobbyStrength: strength } } : v2;
-          if (strength) set((cur) => (cur.lastReplay === v2 ? { lastReplay: v2Stamped } : {}));
+          if (strength) set((cur) => (cur.lastReplay === v2 ? { lastReplay: { ...v2, result: { ...v2.result, lobbyStrength: strength } } } : {}));
+        });
+        {
           // Player Balance Report: reconstruct this run's offers/picks from its replay (deterministic, deferred so
           // it never hitches the end screen) + upload one telemetry row. `lastHeroOffer` = the picked hero's trio.
           // Balance-report telemetry: LOBBY runs only (owner rework 2026-07-31) — the report is a read on the
@@ -2142,7 +2334,7 @@ function commitResolvedAction(
               // this RATED game started, so the real Bronze top-4 rate is measurable (`npm run newcomer:rate`).
               // Undefined on an unrated table (and on every non-lobby run). Rides in `derived` like `regime`.
               const rankAtStart = rankAtStartForTelemetry(next);
-              const telemetry = { ...base, mode: 'lobby', won: lobbyWon, placement: lobbyPlacement ?? undefined, setId: stampSet, source: stampSource, lobbyPool, regime, ...(rankAtStart ? { rankAtStart } : {}) };
+              const telemetry = { ...base, ...(queue ? { queue } : {}), mode: 'lobby', won: lobbyWon, placement: lobbyPlacement ?? undefined, setId: stampSet, source: stampSource, lobbyPool, regime, ...(rankAtStart ? { rankAtStart } : {}) };
               // The BALANCE DERIVATION rides alongside the legacy summary: `derived` is the observed-live
               // streams (offers / acquisitions-by-source / Gold ledger / upgrades / combats / Avenge details),
               // and `replay` is the raw material to RE-derive them later — a metric we haven't thought of yet
@@ -2150,18 +2342,19 @@ function commitResolvedAction(
               const derivedBase = finishDerive(deriveState, next, {
                 heroId: next.heroId, mode: 'lobby', seed: next.seed, won: lobbyWon, setId: stampSet, source: stampSource,
               });
-              const derived = { ...derivedBase, ...(lobbyPool ? { lobbyPool } : {}), capture: base.capture, regime, ...(rankAtStart ? { rankAtStart } : {}) };
+              // ANCIENTS (R-ANCIENTS-RELEASE-04): on/off and the picked Ancient ride `derived` too (jsonb, no SQL).
+              const derived = { ...derivedBase, ...(queue ? { queue } : {}), ...(next.trialId ? { trialId: next.trialId } : {}), ...(lobbyPool ? { lobbyPool } : {}), capture: base.capture, regime, ...(rankAtStart ? { rankAtStart } : {}), ...ancientTelemetryOf(next, telemetryLog), ...offerTelemetryOf(next, telemetryLog) };
               // REPLAY V2 rides INSIDE the same `replay` jsonb as the v1 action log (which balance
               // re-derivation still reads — both stay). Viewers gate on `replay.v2?.version === 2`.
               // `v2` itself is assembled above (it also feeds "Rewatch last game" for non-lobby runs).
               void uploadRunTelemetry(telemetry, {
-                author, patch: `${__APP_VERSION__}+${__BUILD_SHA__}`, derived, replay: { ...replay, v2: v2Stamped },
+                author, patch: `${__APP_VERSION__}+${__BUILD_SHA__}`, derived, replay: { ...replay, v2 },
                 // The row's idempotency key (R-NET-OUTBOX-01): the same seed|finish-time the Career row is keyed by.
                 uploadKey: `${next.seed}|${nowIso}`,
               });
             } catch { /* best-effort — telemetry must never disrupt the end screen */ }
           }
-        });
+        }
         // Hall of Champions: WINNING LOBBY BOARDS only (owner rework 2026-07-31) — placement #1 finishes.
         // Gated on `lobbyWon`, NOT `won`: a lobby never sets phase 'victory' (see above), so the original
         // `won &&` here meant the Hall could never populate at all (owner report 2026-07-31).
@@ -2210,23 +2403,32 @@ function commitResolvedAction(
       const localKey = String(next.seed);
       expectRunProgression(localKey, 'practice');
       setTimeout(() => {
-        try {
-          const finalBoard = endStateBoard(next);
-          const patch = `${__APP_VERSION__}+${__BUILD_SHA__}`;
-          const row = practiceGameOf(next, { author, patch, finalBoard, frames, activeMs: endedActiveMs });
-          // The recorded outcome is the placement the practice end screen showed (the row's own placement).
-          const v2 = assembleReplayV2(next, { author, partial, frames, inspectTrail, cursorTrail, stream, placement: row.placement ?? 0, finalBoard, activeMs: endedActiveMs });
-          // MATCH DETAILS (owner ask 2026-09-28): the table at this game's end, for the end screen now and the
-          // Practice tab later. It rides inside the row's `replay` jsonb (`replay.match`), so no new column.
-          const match = matchDetailsOf(next, author, finalBoard, row.placement);
-          set({ lastMatch: match ? { seed: next.seed, details: match } : null });
-          const facts = progressionFactsOf(deriveState, next, { runId: '', mode: 'practice', patch });
-          void uploadPracticeGame({ ...row, replay: { seed: next.seed, heroId: next.heroId, mode: next.mode, actions, v2, ...(match ? { match } : {}) } })
-            .then((id) => {
-              if (typeof id !== 'number') markRunProgressionUnavailable(localKey);
-              else beginRunProgression(localKey, { ...facts, runId: practiceRunId(id) }, id);
-            });
-        } catch { markRunProgressionUnavailable(localKey); /* best-effort: a practice row must never disrupt the end screen */ }
+        // FINAL BOARD STRENGTH (and any Mid Game score still running): the seats' final boards are queued now, and the
+        // record waits for them, capped. Practice captures no boards of yours, so only the other seats are scored.
+        let ready: Promise<void> = Promise.resolve();
+        if (!next.sandbox) {
+          try { queueFinalBoards(next.seed, next.lobby ?? null, null); ready = roundScoresSettled(next.seed); } catch { /* no numbers */ }
+        }
+        void ready.then(() => {
+          try {
+            const finalBoard = endStateBoard(next);
+            const patch = `${__APP_VERSION__}+${__BUILD_SHA__}`;
+            const row = practiceGameOf(next, { author, patch, finalBoard, frames, activeMs: endedActiveMs });
+            // The recorded outcome is the placement the practice end screen showed (the row's own placement).
+            const v2 = assembleReplayV2(next, { author, partial, frames, inspectTrail, cursorTrail, stream, placement: row.placement ?? 0, finalBoard, activeMs: endedActiveMs });
+            // MATCH DETAILS (owner ask 2026-09-28): the table at this game's end, for the end screen now and the
+            // Practice tab later. It rides inside the row's `replay` jsonb (`replay.match`), so no new column.
+            const match = matchDetailsOf(next, author, finalBoard, row.placement);
+            set({ lastMatch: match ? { seed: next.seed, details: match } : null });
+            forgetRoundScores(next.seed); // the record holds the round scores now
+            const facts = progressionFactsOf(deriveState, next, { runId: '', mode: 'practice', patch });
+            void uploadPracticeGame({ ...row, replay: { seed: next.seed, heroId: next.heroId, mode: next.mode, actions, v2, ...(match ? { match } : {}) } })
+              .then((id) => {
+                if (typeof id !== 'number') markRunProgressionUnavailable(localKey);
+                else beginRunProgression(localKey, { ...facts, runId: practiceRunId(id) }, id);
+              });
+          } catch { markRunProgressionUnavailable(localKey); /* best-effort: a practice row must never disrupt the end screen */ }
+        });
       }, 0);
     }
     // ACCOUNT PROGRESSION (2026-09-27): finishing the Learn Ascent course earns its one-time XP. The server dedupes
@@ -2299,6 +2501,7 @@ function commitResolvedAction(
     return {
       run: next,
       savedRun,
+      ...(runScoringStart ? { runScoring: runScoringStart } : {}),
       heroArmed: false, // any action clears targeting
       equipArmed: false,
       inspect: null, // …and closes the inspect overlay
@@ -2345,6 +2548,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   pendingResumeSeconds: null,
   clearPendingResume: () => set({ pendingResumeSeconds: null }),
   lastRunBoards: 0,
+  runScoring: null,
   profile: loadProfile(),
   lastRating: null,
   rankResult: null,
@@ -2509,7 +2713,9 @@ export const useGame = create<GameStore>((rawSet, get) => {
     set({ playerAvatar: id });
   },
   avatarPickerOpen: false,
-  openAvatarPicker: () => set({ avatarPickerOpen: true }),
+  cosmeticsTab: 'avatar',
+  openCosmetics: (tab) => set({ avatarPickerOpen: true, cosmeticsTab: tab ?? 'avatar' }),
+  openAvatarPicker: () => set({ avatarPickerOpen: true, cosmeticsTab: 'avatar' }),
   closeAvatarPicker: () => set({ avatarPickerOpen: false }),
   practiceTimer: loadPracticeTimer(),
   practiceSetupOpen: false,
@@ -2594,6 +2800,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
     // VERSUS (R-VERSUS-EARLY-EOT-01): an End Turn started at the round's close commits once its fight is in.
     if (holdUntilVersusFight(get().run, action, () => get().dispatch(action))) return;
     action = versusAction(get().run, action); // VERSUS: End Turn parks the side for the server
+    action = localMateAction(get().run, action); // SCENE BUILDER DUOS (dev): End Turn is the team fight
     // The run BEFORE the action — the tutorial bus reads it to resolve a buy/play/sell uid back to its cardId
     // (the card is gone from the committed run). Captured only to hand to the bus; the reducer never sees it.
     const prev = get().run;
@@ -2634,6 +2841,16 @@ export const useGame = create<GameStore>((rawSet, get) => {
           ?? s.run.shop.find((o) => o.uid === action.uid)?.cardId
         : undefined;
       const label = acted ? `reduce:${action.type}:${acted}` : `reduce:${action.type}`;
+      // Where a keyword this action gives should send its beam from (R-FX-KEYWORD-ORIGIN-01): a targeted spell =
+      // the pointer, an untargeted spell = the hero portrait, a hero power = its slot. A deferred pick (Choose One,
+      // an aimed Shout or spell) names its card on the run, not on the action.
+      {
+        const a = action as { type: string; targetUid?: string; uid?: string; slot?: number };
+        const pendingSpell = a.type === 'battlecryTarget' ? !!s.run.pendingTarget?.spell : a.type === 'chooseOne' ? !!s.run.chooseOne?.spell : false;
+        const spell = pendingSpell || (!!acted && !!CARD_INDEX[acted]?.spell);
+        const targeted = typeof a.targetUid === 'string' || (a.type === 'heroPower' && typeof a.uid === 'string');
+        noteShopActionOrigin(a.type, spell, targeted, a.slot ?? 0);
+      }
       const beat = perfMonitor.measure(label, () =>
         captureBeats ? reduceWithPresentation(s.run, action, true) : { state: reduce(s.run, action), batch: null },
       );
@@ -2641,10 +2858,15 @@ export const useGame = create<GameStore>((rawSet, get) => {
       // prepared End-of-Turn transaction commits identically to an ordinary dispatch.
       return commitResolvedAction(s, action, beat.state, beat.batch, captureBeats, set);
     });
+    // HOW FAST THE PLAYER IS ACTING (R-PERF-APM-01): every ACCEPTED Shop action is noted before React renders it, so
+    // its presentation can ask whether input is rapid (`fx/actionPressure.ts`). Presentation only: nothing the
+    // reducer, a replay or a snapshot reads.
+    if (prev.phase === 'recruit' && get().run !== prev) noteShopAction(action.type);
     // Feed the tutorial action bus AFTER the commit — a no-op (one set-size check) on every non-tutorial run,
     // so it's safe on the hot path. Only the tutorial controller subscribes, and only while a course is live.
     notifyTutorialActions(action, prev, get().run);
     versusAfterCommit(action, prev, get().run);
+    localMateAfterCommit(action, get().run);
     // LIVE RANKED LOBBY: the watchers replay it (a no-op with nobody watching). A REJECTED action (the reducer returned
     // the same run: no Gold, a full board) is not tagged: the stands would ring its success sound for nothing.
     if (get().run.mode !== 'versus' && get().run !== prev) tapAct(action);
@@ -2664,6 +2886,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
     if (versusRefuses(s.run, action)) return null; // VERSUS: a paused match takes no End Turn either
     if (localMateRefuses(action)) return null; // SCENE BUILDER DUOS (dev): nor the placeholder teammate's screen
     action = versusAction(s.run, action); // VERSUS: End Turn parks the side for the server
+    action = localMateAction(s.run, action); // SCENE BUILDER DUOS (dev): End Turn is the team fight
     const prepared = prepareActionWithPresentation(s.run, action);
     // SPECTATORS (owner 2026-10-15): the End Turn press and the beats it is about to play, tapped NOW so the stands
     // play the same recorded beats in step with this screen (a no-op with nobody watching).
@@ -2695,6 +2918,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
     // stalls forever. No-op on every non-tutorial run.
     notifyTutorialActions(tx.action, prev, get().run);
     versusAfterCommit(tx.action, prev, get().run);
+    localMateAfterCommit(tx.action, get().run);
     if (get().run.mode !== 'versus' && get().run !== prev) tapAct(tx.action);
   },
   /**
@@ -2801,7 +3025,10 @@ export const useGame = create<GameStore>((rawSet, get) => {
       // GOD MODE (owner 2026-10-08): God Mode's own fixed config (every hero, Unlimited health, every tribe, no timer;
       // the player's Sandbox settings are untouched), no round cap, then stamped sandbox + godMode + 999 Gold.
       const god = mode === 'practice' && !stage && s.practiceDraft.godMode === true;
-      const built = stage ? createGauntletRun(seed, heroId, stage) : createLobbyRun(seed, heroId, god ? { maxRounds: GOD_MODE_MAX_ROUNDS } : {}, mode,
+      // UNRANKED (R-UNRANKED-01): a trial picked on the Unranked tab. Seated like Ranked (the player's medal band, the
+      // session's exclusions), with Unranked runs tried first (`createLobbyRun` reads the trial).
+      const trial = mode === 'lobby' && !stage ? trialById(s.pendingTrial) : null;
+      const built = stage ? createGauntletRun(seed, heroId, stage) : trial ? createLobbyRun(seed, heroId, {}, 'lobby', undefined, undefined, ratedSeatOptions(s.profile), { trialId: trial.id }) : createLobbyRun(seed, heroId, god ? { maxRounds: GOD_MODE_MAX_ROUNDS } : {}, mode,
         mode === 'practice' ? (god ? godPracticeConfig(s.practiceDraft) : practiceDraftForRun(s.practiceDraft)) : undefined, undefined,
         // MATCHMAKING BAND (R-LOBBY-09): a RATED lobby draws its recorded seats from the band of the player's medal.
         // Your own runs are seated like anyone else's (owner 2026-09-30). A PRACTICE game draws the band of the
@@ -2815,7 +3042,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       // THE RANKED ENTRY (R-RANK-06): the id was already minted at the Play confirmation, so the game that follows
       // carries it; an abandon and a finish can then never both settle for one entry.
       const entry = s.rankedEntry && s.rankedEntry.seed === seed ? s.rankedEntry : null;
-      if (mode === 'lobby' && !stage) run.runId = entry?.runId ?? mintRunId(); // a Gauntlet stage is never rated
+      if (mode === 'lobby' && !stage && !trial) run.runId = entry?.runId ?? mintRunId(); // a Gauntlet stage or an Unranked game is never rated
       // RANK AT START (R-TELEMETRY-RANK-01): pin the medal + rank this rated game starts in, once; telemetry reads it.
       pinMedalAtStart(run, s.profile);
       // POOL TELEMETRY (fix 2026-09-28): note where the live pool came from when this table was seated.
@@ -2831,7 +3058,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
       if (run.lobby) warmLobbyDrivers(run);
       writeSave(run, []); // the new run is now the resumable save (a no-op for a God Mode run: `sandbox`)
       // GOD MODE: Continue keeps offering the player's real saved run, never the God Mode game.
-      return { run, savedRun: god ? s.savedRun : run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, heroReroll: null, pendingSeed: undefined, pendingGauntletStage: undefined, lastHeroOffer: s.heroChoices ?? [heroId], showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET, ...(run.runId ? { rankedEntry: null } : {}) };
+      return { run, savedRun: god ? s.savedRun : run, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, heroReroll: null, pendingSeed: undefined, pendingGauntletStage: undefined, pendingTrial: undefined, lastHeroOffer: s.heroChoices ?? [heroId], showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...freshObservers(run), ...RANK_SLICE_RESET, ...(run.runId ? { rankedEntry: null } : {}) };
     }));
     // A rated game now holds the entry's id (and is the save), so the entry record is spent. Outside the updater (storage).
     if (get().rankedEntry === null) clearRankedEntry();
@@ -2903,7 +3130,7 @@ export const useGame = create<GameStore>((rawSet, get) => {
   // closed on hero select, or the opponent wait cancelled) is RESUMED, never re-rolled: same id, same heroes.
   startLobby: () => {
     const open = (entry: RankedEntry): void => {
-      set({ showTitle: false, pendingMode: 'lobby', pendingSeed: entry.seed, heroChoices: entry.heroChoices, heroReroll: entry.heroReroll ?? null, rankedEntry: entry, avatarPickerOpen: false });
+      set({ showTitle: false, pendingMode: 'lobby', pendingTrial: undefined, pendingSeed: entry.seed, heroChoices: entry.heroChoices, heroReroll: entry.heroReroll ?? null, rankedEntry: entry, avatarPickerOpen: false });
     };
     const live = get().rankedEntry;
     if (live) { open(live); return Promise.resolve(true); }
@@ -2942,6 +3169,17 @@ export const useGame = create<GameStore>((rawSet, get) => {
     const seed = randomSeed();
     set({ showTitle: false, pendingMode: 'gauntlet', pendingGauntletStage: stage, pendingSeed: seed, heroChoices: practiceHeroChoiceIds('all', tribesForSeed(seed)), heroReroll: null, avatarPickerOpen: false });
   },
+  // UNRANKED (owner 2026-12-02, R-UNRANKED-01): the trial's three-hero offer, rolled the way a lobby's is (playable heroes of
+  // the run's tribes). The table is picked at the hero pick, behind the launch curtain's pool gate, like Practice's.
+  startUnranked: (trialId) => {
+    const trial = trialById(trialId);
+    if (!trial || !UNRANKED_OPEN) return; // Unranked is not open yet (owner 2026-12-02): no door starts one
+    const seed = randomSeed();
+    const { offer } = rankedHeroOffer(runTribesForSeed(seed, trial.setId), new Set(), Math.random);
+    set({ showTitle: false, pendingMode: 'lobby', pendingTrial: trial.id, pendingSeed: seed, heroChoices: offer, heroReroll: null, avatarPickerOpen: false });
+    // THE TRIAL'S OWN POOL (R-UNRANKED-05): fetched while the hero picker is open, awaited under the launch curtain.
+    void ensureTrialPool(trial.id);
+  },
   startTutorial: (course) => {
     dropBoardFx();
     // A brand-new tutorial run starts fresh at wave 1, so the coaching cursor must start at step 0 too — clear
@@ -2963,7 +3201,10 @@ export const useGame = create<GameStore>((rawSet, get) => {
       // The authored Runeforge offers, keyed by WAVE (the reducer reads `tutorialRuneScript[s.wave]`).
       const runeScript: Record<number, { runes: string[]; epic?: boolean }> = {};
       for (const t of course.turns) if (t.runeOffer) runeScript[t.turn] = t.runeOffer;
-      const run = createTutorialRun(seed, course.heroId, course.id, authoredBoards, course.opponentNames, course.rounds, shopScript, attackFirst, forceEnemyTarget, course.discoverTribe, course.seatsRemaining);
+      // A MID-GAME course (Learn Ancients) starts on its own pinned seed, wave, board and table (`createCourseRun`).
+      const run = course.midGame
+        ? createCourseRun(course)
+        : createTutorialRun(seed, course.heroId, course.id, authoredBoards, course.opponentNames, course.rounds, shopScript, attackFirst, forceEnemyTarget, course.discoverTribe, course.seatsRemaining);
       if (Object.keys(runeScript).length > 0) run.tutorialRuneScript = runeScript;
       recordRunCosmetics(run);
       if (run.lobby) warmLobbyDrivers(run); // authored drivers are cheap; keep the warm path uniform
@@ -2986,10 +3227,11 @@ export const useGame = create<GameStore>((rawSet, get) => {
       // GOD rules start on 999 Gold (the panel keeps it topped up); NORMAL rules start on the real opening Gold.
       const level = botLevel ?? s.sbBotLevel;
       const config: PracticeConfig = { opponents: 'bots', botDifficulty: level, health: 'unlimited', timeMult: 1, tribes: [] };
-      const base = createLobbyRun(randomSeed(), heroId, {}, 'practice', config, setId, undefined, s.sbDuos ? { duos: true } : undefined);
+      // `ancients: false`: the rig ignores the release switch and applies ITS OWN toggle below (R-ANCIENTS-RELEASE-01).
+      const base = createLobbyRun(randomSeed(), heroId, {}, 'practice', config, setId, undefined, { ...(s.sbDuos ? { duos: true } : {}), ancients: false });
       const plain: RunState = { ...base, sandbox: true, tier: 1, ...(s.sbRules === 'god' ? { embers: 999 } : {}) };
-      // ANCIENTS (owner ruling 2026-09-25): Scene Builder + Set 3 only, behind the rig's toggle.
-      const run: RunState = recordRunCosmetics(s.sbAncients && setId === 'set3' ? enableAncients(plain, ancientMeterOverride()) : plain);
+      // ANCIENTS (owner ruling 2026-09-25; Set 2 added 2026-11-16): Scene Builder, Sets 2 and 3, behind the rig's toggle.
+      const run: RunState = recordRunCosmetics(s.sbAncients && sceneAncientsSet(setId) ? enableAncients(plain, ancientMeterOverride()) : plain);
       warmLobbyDrivers(run); // build the bot seats while the shop opens, not on the first End Turn
       if (level !== s.sbBotLevel) try { localStorage.setItem(SB_BOT_KEY, String(level)); } catch { /* ignore */ }
       return { run, sbBotLevel: level, savedRun: null, lastRunBoards: 0, presentationTx: null, heroArmed: false, endTurnAnimating: false, sellTick: 0, inspect: null, heroChoices: null, showTitle: false, avatarPickerOpen: false, replayActions: [], capturedBoards: [], replayFrames: beginReplayCapture(run), replayPartial: false, ...RANK_SLICE_RESET, sandboxReplay: false };
@@ -3143,8 +3385,12 @@ export const useGame = create<GameStore>((rawSet, get) => {
   setCareerCache: (key, runs) => set({ careerCache: { key, runs } }),
   showBook: false,
   bookOpensTo: 'cards',
-  toggleBook: () => set((s) => ({ showBook: !s.showBook, bookOpensTo: 'cards' })),
-  closeBook: () => set({ showBook: false, bookOpensTo: 'cards' }),
+  bookTribe: null,
+  bookFull: false,
+  expandBook: () => set({ bookFull: true }),
+  openBookTribe: (tribe, setId) => set({ showBook: true, bookOpensTo: 'cards', bookTribe: { tribe, setId }, bookFull: false }),
+  toggleBook: () => set((s) => ({ showBook: !s.showBook, bookOpensTo: 'cards', bookTribe: null, bookFull: false })),
+  closeBook: () => set({ showBook: false, bookOpensTo: 'cards', bookTribe: null, bookFull: false }),
   openRules: () => set({ showBook: true, bookOpensTo: 'rules' }),
   showBalance: false,
   openBalance: () => set({ showBalance: true }),
@@ -3325,6 +3571,10 @@ export const useGame = create<GameStore>((rawSet, get) => {
   },
   });
 });
+
+// BOARD STRENGTH FALLBACK (R-PERF-SIM-WORKER-01): boards are scored in the sim worker. Where there is none they are
+// scored on this thread in idle time, and never in a forced slice while a fight is playing.
+setStrengthHold(() => useGame.getState().run?.phase === 'combat');
 
 // The autosave writes at turn boundaries (see `dispatch`), so leaving mid-turn needs an explicit flush or the
 // shop turn in progress would roll back on Continue. Two events, deliberately both:
@@ -3683,6 +3933,24 @@ export async function syncCloudAtTitle(): Promise<void> {
 function onCloudMoved(current: CloudRowMeta | null): void {
   if (atTitle()) { void syncCloudAtTitle(); return; }
   if (useGame.getState().showTitle) return; // a menu over the title: the next title visit reconciles
+  // TELEMETRY (R-SESSION-SAVE-MOVED-01): the screen opening is reported (`client_crash_reports`, kind `cloud_moved`) with
+  // what this device knew, so a false "Your game moved" is visible without a player report. Ids never leave the device:
+  // only whether the row was this device's and this run's.
+  try {
+    const run = useGame.getState().run;
+    const lease = loadLease();
+    const key = runKeyOf(run);
+    reportEvent('cloud_moved', current ? 'moved' : 'ended', {
+      ended: current === null,
+      cloudRevision: current?.revision ?? -1,
+      leaseRevision: lease?.runKey === key ? lease.revision : -1,
+      sameDevice: !!current && current.deviceId === deviceId(),
+      sameRun: !!current && current.runKey === key,
+      sessionGame: sessionGameForRunKey(key) !== null,
+      round: run.wave,
+      phase: run.phase,
+    });
+  } catch { /* best-effort */ }
   cloudMovedLock = true;
   autosave.cancel();
   useGame.setState({ cloudMoved: { ended: current === null } });
@@ -3732,6 +4000,7 @@ function runAccountStartup(id: Identity | null): void {
   void flushBugReportQueue(); // …and any bug reports stranded offline / pre-handshake (§6.2 auth trigger)
   if (!id.anonymous) {
     void syncCloudAtTitle(); // CROSS-DEVICE SAVES: a real account just landed — offer its cloud Continue
+    void settingsSync.sync(); // SETTINGS THAT FOLLOW THE ACCOUNT: take its settings, send this device's changes
     syncProfileFromServer(loadPlayerName()); // a real account just landed — pull its authoritative row
   }
   // Ensure this account carries a `#tag` (and its author/email are current), and mirror the tag back.

@@ -4,6 +4,7 @@ import { triggerBorrowedEcho } from './recruit';
 import { CARD_INDEX } from '@game/content';
 import type { BoardCard } from './state';
 import type { SourceTriggerEvent, ResourceChangedConsequence } from '@game/core';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * Rune of the Coffers - "End of Turn: increase your maximum Gold by 1." - must pay EVERY End of Turn.
@@ -22,7 +23,7 @@ const clearModals = (s: RunState): RunState => {
     if (s.discover) s = reduce(s, { type: 'discover', index: 0 });
     else if (s.questOffer) s = reduce(s, { type: 'buyQuest', index: 0 });
     else if (s.chooseOne) s = reduce(s, { type: 'chooseOne', index: 0 });
-    else if (s.pendingTarget) s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid });
+    else if (s.pendingTarget) s = reduce(s, pendingAimAnswer(s)!);
     else if (s.runeforgeOffer) s = reduce(s, { type: 'skipRuneforge' });
   }
   return s;

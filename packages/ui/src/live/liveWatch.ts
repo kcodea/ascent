@@ -13,9 +13,9 @@
  */
 import { create } from 'zustand';
 import { contentRevision } from '@game/content';
-import { playerRunsFrom, resetLobbyDrivers, runKeyOf, setWatchedSeatRuns, type RunLobby } from '@game/sim';
+import { heldPlayerRuns, resetLobbyDrivers, runKeyOf, setWatchedSeatRuns, type RunLobby } from '@game/sim';
 import { useGame } from '../store';
-import { installSpectateIo, liveSync, receiveSpectate, receiveSpectatorCursor, refreshSpectatorSeats, SPECTATE_KEY_EVENT, useSpectate } from '../versus/spectate';
+import { dropSpectateSnapshot, installSpectateIo, liveSync, receiveSpectate, receiveSpectatorCursor, refreshSpectatorSeats, SPECTATE_KEY_EVENT, useSpectate } from '../versus/spectate';
 import { SPECTATE_CURSOR_EVENT } from '../versus/spectateTap';
 import { myWatcherIdentity, othersInStands, setWatchers } from '../versus/watchers';
 import { currentUserId } from '../identity';
@@ -61,7 +61,7 @@ let session: {
 export function missingSeatRunKeys(lobby: Pick<RunLobby, 'seats' | 'setId'>): string[] {
   const keys = lobby.seats.filter((s) => s.kind === 'snapshot' && s.runKey).map((s) => s.runKey!);
   if (keys.length === 0) return [];
-  const held = new Set(playerRunsFrom(undefined, undefined, lobby.setId).map((r) => r.key));
+  const held = new Set(heldPlayerRuns(undefined, undefined, lobby.setId).map((r) => r.key));
   return keys.filter((k) => !held.has(k));
 }
 
@@ -133,8 +133,36 @@ async function liveHostOf(gameId: string, hint?: Pick<LiveGameRow, 'live_host'> 
 /**
  * Watch a live game. Resolves once joined (the screen opens on the player's first frame).
  */
+/**
+ * A WATCH ENDS WHEN THE PLAYER PLAYS (R-LIVE-WATCH-OWN-GAME-01, player report 2026-12-05). A watch left any way but Leave
+ * (Escape, the nav) kept its socket; when the watched game later ended, it sent the player to Live Games over their own
+ * Hero Select. The player's own game on screen: their Hero Select, or a run with the title down that is not the watch.
+ */
+export function ownGameOnScreen(): boolean {
+  const g = useGame.getState();
+  return !!g.heroChoices || (!g.showTitle && !g.replaying && !useSpectate.getState().active);
+}
+let ownGameGuard: (() => void) | null = null;
+/** Starting a game of your own closes any watch, open or still joining, and leaves your screen alone. */
+function guardOwnGame(): void {
+  if (ownGameGuard) return;
+  ownGameGuard = useGame.subscribe((st, prev) => {
+    if (!watchPending && !session) return;
+    const ownStart = (!!st.heroChoices && !prev.heroChoices) || (prev.showTitle && !st.showTitle && !st.replaying);
+    if (ownStart) leaveLiveGame(false);
+  });
+}
+/** A Watch is joining: no session yet, but one may arrive. */
+let watchPending = false;
+
 export async function watchLiveGame(gameId: string, hint?: Pick<LiveGameRow, 'live_host'> | null): Promise<boolean> {
   leaveLiveGame(false);
+  guardOwnGame();
+  watchPending = true;
+  try { return await watchLiveGameNow(gameId, hint); } finally { watchPending = false; }
+}
+
+async function watchLiveGameNow(gameId: string, hint?: Pick<LiveGameRow, 'live_host'> | null): Promise<boolean> {
   useLiveWatch.setState({ error: null, ended: null });
   const seq = watchSeq;
   const host = await liveHostOf(gameId, hint);
@@ -270,14 +298,43 @@ async function watchOnCf(gameId: string, liveHost: string): Promise<boolean> {
  * THE GAME ENDED for its player (owner 2026-10-24): the end gate shuts over the watch screen and opens on the Play menu
  * with their placement and the XP for watching it (R-SPECTATE-END-01). Behind the doors the session is left for the menu.
  */
+/**
+ * WHERE A WATCHED GAME'S END TAKES ME (owner 2026-12-04: "when a spectator's game ends they should be taken back to the
+ * live games area if they dont have auto director on, which would take them to another game if possible";
+ * R-SPECTATE-END-04). The next game comes from liveSwitch.ts (registered there, so this module never imports the switch):
+ * with Auto-follow on and another game watchable, the switch path takes me there behind the theater's cut (the XP for the
+ * game that ended still settles); otherwise the end gate opens on the Live Games page with the end notice.
+ */
+export interface LiveEndHandoff {
+  /** The game to go on to when `endedId` ends (Auto-follow on and one is watchable), else null. */
+  next: (endedId: string) => LiveGameRow | null;
+  /** Watch it (the one switch path). Resolves false when it could not be joined. */
+  go: (r: LiveGameRow) => Promise<boolean>;
+}
+let endHandoff: LiveEndHandoff | null = null;
+export function setLiveEndHandoff(h: LiveEndHandoff | null): void { endHandoff = h; }
+
+/** The Live Games page (the hub). */
+const toLiveGames = (): void => { if (!ownGameOnScreen()) useGame.setState({ showTitle: true, titleView: 'menu', showLiveGames: true }); };
+
 function gameEnded(s: NonNullable<typeof session>, row: LiveGameRow): void {
+  liveGameOver(s.gameId, row, () => { if (session === s) leaveLiveGame(false); });
+}
+
+/** The end of the watched game `gameId` (its final `row`); `leaveSession` tears the watch down. Exported for the dev
+ *  capture hook (liveRoomDev.ts), which has no real session. */
+export function liveGameOver(gameId: string, row: LiveGameRow, leaveSession: () => void): void {
   useLiveWatch.setState({ ended: row });
+  const leave = (): void => {
+    leaveSession();
+    toLiveGames();
+  };
+  const h = endHandoff;
+  const next = h?.next(gameId) ?? null;
   void endWatchedGame({
-    kind: 'lobby', target: s.gameId, name: row.display_name, placement: row.placement ?? null,
-    leave: () => {
-      if (session === s) leaveLiveGame(false);
-      useGame.setState({ showTitle: true, titleView: 'modes', showLiveGames: false });
-    },
+    kind: 'lobby', target: gameId, name: row.display_name, placement: row.placement ?? null, leave,
+    // Auto-follow: straight on to the next game (no gate, no notice); a join that fails lands on Live Games.
+    ...(h && next ? { handoff: () => { void h.go(next).then((ok) => { if (!ok) leave(); }); } } : {}),
   });
 }
 
@@ -286,6 +343,9 @@ export function leaveLiveGame(back = true): void {
   watchSeq++;
   const s = session;
   if (!s) return;
+  // The player's own game is up: tear the watch down behind it, never restore or navigate over it.
+  const own = ownGameOnScreen();
+  if (own) dropSpectateSnapshot();
   session = null;
   stopSpectatorBeat();
   s.seatsUnsub?.();
@@ -301,7 +361,7 @@ export function leaveLiveGame(back = true): void {
   installSpectateIo(null);
   useSpectate.setState({ name: null });
   useLiveWatch.setState({ game: null, ended: null, joining: false });
-  if (back && !useGame.getState().showLiveGames) useGame.setState({ showTitle: true, titleView: 'menu', showLiveGames: true });
+  if (back && !own && !useGame.getState().showLiveGames) useGame.setState({ showTitle: true, titleView: 'menu', showLiveGames: true });
 }
 
 /** Watching a live lobby game right now (the bar, the Esc menu's Leave). */

@@ -58,7 +58,7 @@ function guardsOn(def: CardDef): string[] {
   if (dos.length > 0 && dos.every((d) => TABLE_DOS.has(d))) via.push('fizzle-table'); // spellFizzles' own rule
   for (const d of dos) if (INLINE_DOS.has(d)) via.push(`inline:${d}`);
   if (def.targetTribe) via.push('inline:targetTribe');
-  if (def.targetNoGolden) via.push('inline:targetNoGolden');
+  if (def.targetNoGolden || def.targetNotCards) via.push('inline:spellRefusesTarget');
   return via;
 }
 
@@ -144,6 +144,16 @@ const FIXTURES: Record<string, Fixture> = {
     arms: 'spellGildRandomTavern: a minion offer in the tavern',
     make: () => ({ s: base({ shop: [asOffer(anyMinion(), 'of1')] }) }),
     proof: (next) => expect(next.shop.some((o) => o.golden), 'an offer was gilded').toBe(true),
+  },
+  sp_pocketchange: {
+    arms: 'spellGainGoldIfTypes: minions of 3 different types on the board',
+    make: () => ({ s: base({ board: [onBoard(dwarf(), 'm1'), onBoard(demon(), 'm2'), onBoard(findMinion('a Beast', (d) => d.tribe === 'beast' && !d.tribe2), 'm3')] }) }),
+    proof: (next, prev) => expect(next.embers - prev.embers, 'Pocket Change paid its 3 Gold').toBe(3),
+  },
+  sp_tuneup: {
+    arms: 'spellTuneUp: an Equipment held (its own charge spent)',
+    make: () => ({ s: base({ equipment: { available: [{ equipmentId: 'bloodpot', version: 'plain', sourceUids: ['f'], grantedTurn: 1, ownChargeSpent: true }], selectedEquipmentId: 'bloodpot', bonusActivations: 0, bonusSpent: 0, temporaryCostReduction: 0 } }) }),
+    proof: (next) => expect(next.equipment?.available[0]?.ownChargeSpent, 'the charge is back').toBe(false),
   },
   sp_picnic: {
     arms: 'spellBuffShopRightmost: a minion offer in the tavern to receive the +8/+8',
@@ -231,7 +241,7 @@ const FIXTURES: Record<string, Fixture> = {
     proof: (next) => expect(next.pendingTarget?.spellFirstUid, 'the two-step aim is armed').toBe('m1'),
   },
   seconddraft: {
-    arms: 'inline targetNoGolden: a non-golden target (returns it to hand)',
+    arms: 'inline spellRefusesTarget: a non-golden, non-Recaller target (returns it to hand)',
     make: () => ({ s: base({ board: [onBoard(anyMinion(), 'm1')] }), targetUid: 'm1' }),
     proof: (next) => expect(next.hand.some((c) => c.uid === 'm1'), 'the target was returned to hand').toBe(true),
   },
@@ -264,7 +274,7 @@ describe('Doc Bot — guard reachability (every refusal guard has a state where 
     // The two predicate guards are matched by hand above — pin the source text they encode so a rename here
     // fails THIS line (update guardsOn) instead of silently dropping targetTribe/targetNoGolden spells.
     expect(reducerSrc, 'targetTribe guard moved/renamed — update guardsOn()').toContain('aimTribe && !isTribe(boardTarget, aimTribe)');
-    expect(reducerSrc, 'targetNoGolden guard moved/renamed — update guardsOn()').toContain('def.targetNoGolden && boardTarget.golden');
+    expect(reducerSrc, 'targetNoGolden guard moved/renamed — update guardsOn()').toContain('boardTarget && spellRefusesTarget(def, boardTarget)');
     expect(GUARDED.length, 'no guarded spells found — the derivation broke').toBeGreaterThanOrEqual(15);
   });
 

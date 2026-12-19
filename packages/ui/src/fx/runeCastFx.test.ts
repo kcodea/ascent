@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playDef } from './playDef';
 import {
   playCombatSpellCastFx, playRecordedCastFx, playRuneCastBuffFx, playSpellCastFx, resetSpellCastSoundGate,
-  runeNodeCentre, spellCastSoundAllowed,
+  runeNodeCentre, spellCastSoundAllowed, releaseCastFx, waitingCastFx,
 } from './spellCastFx';
 import { castFxReplacesTendril, spellCastFanOutFor } from '../choreo/bindings';
 import { presentConsequence } from '../choreographer/consequencePresenters';
@@ -92,7 +92,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     const target = { x: 300, y: 400 };
     expect(castFxReplacesTendril('spiritfire')).toBe(false);
     expect(playRuneCastBuffFx({ runeId: 'rune_gilded_ledger', spellId: 'spiritfire', target, targetUid: 'a' })).toBe(true);
-    const trail = mockPlayDef.mock.calls.filter((c) => String(c[0]).startsWith('tendril-trail'));
+    const trail = mockPlayDef.mock.calls.filter((c) => String(c[0]) === 'rune-buff-trail');
     expect(trail).toHaveLength(1);
     expect(anchorsOf(trail[0]!)).toMatchObject({ source: NODE, target });
   });
@@ -136,6 +136,7 @@ describe('a rune cast plays the spell\'s own effect, stemming from the rune\'s n
     ] as CombatEvent[]);
     expect(casts.map((c) => [c.rune, c.side])).toEqual([['rune_spellhide', 'player'], ['rune_spellhide', 'enemy']]);
     expect(playCombatSpellCastFx(casts)).toBe(2);
+    releaseCastFx('growth'); // Growth's seeds leave when its buffs land (R-GROWTH-SEEDS-01)
     const [mine, theirs] = plays('growth-effect');
     expect(anchorsOf(mine!)).toMatchObject({ source: NODE, target: { x: 500, y: 500 } });
     expect(anchorsOf(theirs!).source).toEqual({ x: 500, y: 500 });
@@ -159,6 +160,7 @@ describe('one sound per burst of the same spell effect (the Undead Aura rule)', 
       { type: 'sc', source: 'FC2', text: 'Fatecarver casts Growth', spellId: 'growth' },
     ] as CombatEvent[]);
     expect(playCombatSpellCastFx(casts)).toBe(2);
+    releaseCastFx('growth'); // Growth's seeds leave when its buffs land (R-GROWTH-SEEDS-01)
     const p = plays('growth-effect');
     expect(p).toHaveLength(2);
     expect(optsOf(p[0]!).muteSound).toBeUndefined();

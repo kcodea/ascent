@@ -15,6 +15,9 @@ import type { AtRule, Declaration, Plugin, Rule } from 'postcss';
  *    `:hover` one may be the only way a finger opens it, so it stays as authored.
  *    A purely DECORATIVE target is still guarded even when it animates opacity: a glow, swirl, pulse, sheen or shine
  *    layer, or a `::before` / `::after` that is not a tip (the breathing-glow pattern fades a pseudo-element in).
+ *  - a selector that names `.tt-on` ITSELF, beside `:hover` (`:has(.a:hover, .a.tt-on)`, `:is(:hover, .tt-on)`): it cannot be
+ *    split on its commas, and guarding it whole would take the tap half away too (a tapped rune's tip opened under the
+ *    minions, owner 2026-12-17).
  *  - anything already inside an `@media (hover…)` / `(any-hover…)` / `(pointer…)` query, and `@keyframes`.
  *
  * A rule whose selector list mixes hovered and plain selectors is split in place: the plain selectors stay where they
@@ -43,6 +46,8 @@ export function splitSelectors(sel: string): string[] {
 }
 
 const HOVER_RE = /:hover\b/;
+/** A selector only a hover matches: one that also names the tap twin `.tt-on` inside it stays as authored. */
+const hoverOnly = (s: string): boolean => HOVER_RE.test(s) && !s.includes('.tt-on');
 /** Is this rule already conditioned on the input device (so it needs no guard)? */
 function insideDeviceQuery(rule: Rule): boolean {
   for (let p = rule.parent; p; p = p.parent) {
@@ -77,7 +82,7 @@ export function decorativeTarget(sel: string): boolean {
 
 /** Should the hovered selectors of this rule be guarded? (pure, see the header) */
 export function shouldGuard(selectors: string[], props: string[]): boolean {
-  const hovered = selectors.filter((s) => HOVER_RE.test(s));
+  const hovered = selectors.filter(hoverOnly);
   if (!hovered.length) return false;
   const reveals = props.some((p) => REVEAL_PROPS.has(p));
   if (!reveals) return true;
@@ -96,8 +101,8 @@ export function hoverGuardPlugin(): Plugin {
         const sels = splitSelectors(rule.selector);
         const props = (rule.nodes ?? []).filter((n): n is Declaration => n.type === 'decl').map((d) => d.prop.toLowerCase());
         if (!shouldGuard(sels, props)) continue;
-        const hovered = sels.filter((s) => HOVER_RE.test(s));
-        const plain = sels.filter((s) => !HOVER_RE.test(s));
+        const hovered = sels.filter(hoverOnly);
+        const plain = sels.filter((s) => !hoverOnly(s));
         const guard = atRule({ name: 'media', params: HOVER_MEDIA });
         if (plain.length) {
           const copy = rule.clone({ selector: hovered.join(', ') });

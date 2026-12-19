@@ -39,12 +39,9 @@
          parsed — a React-rendered splash cannot appear until after that, which on a cold load is the exact
          second the screen is blank. -->
     <link rel="preload" as="image" href="./ascenticon.png" fetchpriority="high" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel+Decorative:wght@400;600;700&family=Cinzel:wght@700;900&family=Fraunces:opsz,wght,SOFT@9..144,900,100&display=swap"
-      rel="stylesheet"
-    />
+    <!-- The fonts ship with the page (scripts/fetch-fonts.mjs): nothing is fetched from Google, so no visitor's
+         address goes there to draw text, and the fonts work offline. -->
+    <link rel="stylesheet" href="./fonts/fonts.css" />
   </head>
   <body>
     <!-- THE BOOT SPLASH lives in the document, not in React, for one reason: it must paint on the FIRST frame.
@@ -58,8 +55,12 @@
          viewport on every frame of the transition. -->
     <div id="bootsplash">
       <img id="bootsplash-img" src="./ascenticon.png" alt="" aria-hidden="true" draggable="false" />
+      <img id="bootsplash-enter" data-src="./enter-logo.webp" alt="" aria-hidden="true" draggable="false" />
       <div id="bootsplash-bar"><i></i></div>
       <div id="bootsplash-note" aria-live="polite"></div>
+      <div id="bootsplash-update" aria-live="polite"></div>
+      <div id="bootsplash-dl" aria-hidden="true"><i></i></div>
+      <div id="bootsplash-skip" role="button" tabindex="0">Not now</div>
     </div>
     <script>
       /* Fade the splash IN once the image has actually DECODED (owner ask 2026-08-22: "fade in from a black
@@ -157,9 +158,64 @@
         opacity: 0; transition: opacity 700ms ease-out;
       }
       #bootsplash.is-in #bootsplash-note { opacity: 1; }
+      /* The desktop app's update check (updateCheck.ts, owner 2026-11-10): "Checking for updates", "up to date", or
+         "New version found. Click here to restart and install". Empty in the browser. Only the click line takes the
+         pointer; updateCheck.ts gives it role="button", so the game's global rule paints the gauntlet cursor. */
+      #bootsplash-update {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(var(--ls-bar-bottom, 22.5vh) - 66px);
+        font: 600 15px/1.2 system-ui, sans-serif; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.7);
+        font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+        opacity: 0; transition: opacity 700ms ease-out;
+      }
+      #bootsplash.is-in #bootsplash-update { opacity: 1; }
+      #bootsplash-update.is-click {
+        pointer-events: auto;
+        color: #ffd9a8; font-weight: 700; padding: 9px 18px; border-radius: 999px;
+        border: 1px solid rgba(240, 144, 46, 0.85); background: rgba(240, 144, 46, 0.16);
+        bottom: calc(var(--ls-bar-bottom, 22.5vh) - 78px);
+      }
+      /* The update's own download bar (owner 2026-11-10: "a secondary load bar that shows the download progress"), under
+         the update line and only while it downloads. Same compositor-only scaleX fill as the art bar, in blue so the two
+         never read as one. */
+      #bootsplash-dl {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(var(--ls-bar-bottom, 22.5vh) - 86px);
+        width: var(--ls-bar-w, min(413px, 46vw)); height: 6px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+        display: none;
+      }
+      #bootsplash-dl.is-on { display: block; }
+      #bootsplash-dl > i {
+        display: block; height: 100%; border-radius: 999px; background: #6fb6ff;
+        transform: scaleX(0); transform-origin: left center; transition: transform 380ms linear;
+      }
+      /* "Not now": shown only beside the downloaded line, which holds the loading screen (R-UPDATE-HOLD-LOADING-01). */
+      #bootsplash-skip {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: calc(var(--ls-bar-bottom, 22.5vh) - 112px);
+        font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.55);
+        text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; padding: 6px 10px;
+        display: none;
+      }
+      #bootsplash-skip.is-on { display: block; }
+      #bootsplash-skip:hover, #bootsplash-skip:focus-visible { color: #fff; outline: none; }
+      #bootsplash-update.is-click:hover, #bootsplash-update.is-click:focus-visible { background: rgba(240, 144, 46, 0.32); color: #fff; outline: none; }
+      /* THE LAUNCHER'S LIGHT (desktop launcher hand-off, launcherBoot.ts): behind the launcher the splash never fades on
+         ready; at Enter it becomes a solid sheet of the light colour (set inline) over the whole window, its logo, bars
+         and notes hidden, and then recedes on opacity only. Desktop launcher mode only; nothing else adds the class. */
+      #bootsplash.is-light { inset: 0; opacity: 1; transition: none; }
+      #bootsplash.is-light > * { visibility: hidden; }
+      /* THE EMBLEM ON THE BLACK (launcherBoot.ts playEnterLogo): out of the flow and see-through always; only the
+         light shows it, and only its opacity is ever animated. */
+      #bootsplash-enter {
+        position: absolute; left: 50%; top: 50%; height: 36%; width: auto;
+        transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+      }
+      #bootsplash.is-light > #bootsplash-enter { visibility: visible; }
       /* The bar is progress feedback, not decoration — freeze motion for anyone who asked for less. */
       @media (prefers-reduced-motion: reduce) {
-        #bootsplash, #bootsplash-img, #bootsplash-bar, #bootsplash-note, #bootsplash-bar > i { transition: none; }
+        #bootsplash, #bootsplash-img, #bootsplash-bar, #bootsplash-note, #bootsplash-update, #bootsplash-bar > i, #bootsplash-dl > i { transition: none; }
       }
     </style>
     <div id="root"></div>

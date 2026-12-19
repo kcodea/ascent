@@ -117,7 +117,9 @@ describe('the wiring (source pins)', () => {
   const src = (f: string): string => readFileSync(join(__dirname, f), 'utf8');
   it('Recruit is keyed on the held key; the StatusBar and the EmoteLayer stay on the live one', () => {
     const game = src('Game.tsx');
-    expect(game).toMatch(/runKeyRef\.current = heldScreenKey\(runKeyRef\.current, liveRunKey, watchingMate\)/);
+    expect(game).toMatch(/runKeyRef\.current = heldScreenKey\(runKeyRef\.current, liveRunKey, watchingMate \|\| watchFight\)/);
+    // R-SPECTATE-DUOS-SWITCH-01: the watch screen holds it through a fight too (a seat switch never remounts the fight).
+    expect(game).toMatch(/const watchFight = watchActive && runInFight;/);
     expect(game).toMatch(/<Recruit key=\{runKey\} \/>/);
     expect(game).toMatch(/<StatusBar key=\{`sb:\$\{liveRunKey\}`\} \/>/);
     expect(game).toMatch(/<EmoteLayer key=\{`em:\$\{liveRunKey\}`\} \/>/);
@@ -141,7 +143,8 @@ describe('the wiring (source pins)', () => {
     expect(r).toContain('<ScreenContext.Provider value={screenId}>');
     const card = src('Card.tsx');
     expect(card).toMatch(/if \(prev\.uid !== uid \|\| prev\.screen !== screen \|\|/);
-    expect(card).toContain('useBadgePop(shownAttack, screen)');
+    // the badge pop lives in `StatBadge` (R-PERF-STAT-ROLL-01); `uid` lets a quiet settle skip it (R-COMBAT-END-STATS-01)
+    expect(card).toContain('useBadgePop(popRef, shown, screen, uid)');
   });
   it('the teammate portrait keeps one identity across the swap (its mount measures the hero disc: a forced layout)', () => {
     const hud = src('versus/VersusHud.tsx');

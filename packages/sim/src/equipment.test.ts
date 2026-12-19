@@ -293,6 +293,60 @@ describe('duplicate and Gilded sources', () => {
   });
 });
 
+// Owner 2026-12-15: "playing more equipment minions of equipment already equipped adds a charge to it. so if i have a blood pot
+// and play another alchemist frank, i should have 2 charges. if i then gild it and play it, i would have 3 charges of a gilded
+// blood pot." Next turn: "1 per copy on board".
+describe('every copy adds a charge (R-EQUIP-COPIES-01)', () => {
+  const franks = (n: number, over: Partial<BoardCard> = {}): BoardCard[] => Array.from({ length: n }, (_, i) => body(`f${i + 1}`, 'e3_frank', i === n - 1 ? over : {}));
+  const pot = (s: RunState): number => equipmentChargesOf(s, 'bloodpot');
+
+  it('a second Frank makes 2 Bloodpot charges at once, and both can be used', () => {
+    let s = run({ hand: franks(2), board: [body('t', 'sandbag')] });
+    s = play(s, 'f1', 1);
+    expect(pot(s)).toBe(1);
+    s = play(s, 'f2', 2);
+    expect(pot(s)).toBe(2);
+    expect(equipmentPool(s), 'its own charges, not the shared pool').toBe(0);
+    s = activate(activate(s, 't'), 't');
+    expect(pot(s)).toBe(0);
+    expect(activate(s, 't'), 'a third use is refused').toBe(s);
+  });
+
+  it('a spent Bloodpot gets one charge back from the next copy', () => {
+    let s = run({ hand: franks(2), board: [body('t', 'sandbag')] });
+    s = activate(play(s, 'f1', 1), 't');
+    expect(pot(s)).toBe(0);
+    expect(pot(play(s, 'f2', 2))).toBe(1);
+  });
+
+  it('then a Gilded Frank: 3 charges of a Gilded Bloodpot', () => {
+    let s = run({ hand: [...franks(2), body('g', 'e3_frank', { golden: true })] });
+    s = play(play(s, 'f1'), 'f2', 1);
+    // The real triple takes both bodies off the board before the Gilded one is played; the charges stay this turn.
+    s = play({ ...s, board: [] }, 'g');
+    expect(equipmentState(s).available[0]!.version).toBe('gilded');
+    expect(pot(s)).toBe(3);
+    s = nextTurn(s);
+    expect([pot(s), equipmentState(s).available[0]!.version], 'one copy on board').toEqual([1, 'gilded']);
+  });
+
+  it('next turn it has one charge per copy on the board; selling a copy takes nothing back this turn', () => {
+    let s = run({ hand: franks(2) });
+    s = nextTurn(play(play(s, 'f1'), 'f2', 1));
+    expect(pot(s)).toBe(2);
+    s = act(s, { type: 'sell', uid: 'f2' });
+    expect(pot(s), 'kept for the turn').toBe(2);
+    expect(pot(nextTurn(s))).toBe(1);
+  });
+
+  it('only that Equipment gains it, and a saved run keeps it', () => {
+    let s = run({ hand: [...franks(2), body('h', 'e3_sculptor')] });
+    s = play(play(play(s, 'f1'), 'f2', 1), 'h', 2);
+    expect([pot(s), equipmentChargesOf(s, 'titan_hammer')]).toEqual([2, 1]);
+    expect(pot(deserialize(serialize(s)))).toBe(2);
+  });
+});
+
 describe('selection', () => {
   it('swapping is free — no Gold, no charge', () => {
     let s = run({ hand: [body('f', 'e3_frank')] });
@@ -396,20 +450,21 @@ describe('no valid target', () => {
     expect(equipmentState(s).available, 'and the Equipment is still held').toHaveLength(1);
   });
 
-  it('Bloodpot MAY target its own source — the owner exempted it from R-TARGET-03 (2026-09-18: "Bloodpot should be usable on Alchemist Frank")', () => {
-    // `mayTargetSelf` on the definition: a lone Frank Bloodpots himself; the aim UI + bot view light him up too.
+  it('Bloodpot MAY target its own source (R-EQUIP-AIM-03, owner 2026-12-15: every Equipment may)', () => {
+    // A lone Frank Bloodpots himself; the aim UI + bot view light him up too.
     let s = run({ hand: [body('f', 'e3_frank')] });
     s = play(s, 'f');
     s = activate(s, 'f');
     expect(statsOf(s, 'f'), 'Frank buffed himself').toEqual([6, 6]);
     expect(equipmentUsesLeft(s)).toBe(0);
   });
-  it('the Deathfibrillator is still refused on its own source (R-TARGET-03 stays the default)', () => {
+  it('the Deathfibrillator lands on its own source: EMS is an Undead, so it is a viable target (R-EQUIP-AIM-03)', () => {
     let s = run({ hand: [body('e', 'u3_ems')] });
     s = play(s, 'e');
     const before = s;
     s = activate(s, 'e');
-    expect(s, 'refused: no `mayTargetSelf` on the definition').toBe(before);
+    expect(s, 'accepted').not.toBe(before);
+    expect(equipmentUsesLeft(s)).toBe(0);
   });
 });
 

@@ -14,14 +14,16 @@
  * HIBERNATION: between messages the object may be evicted while sockets stay open. The meta is in storage, every socket
  * carries its account and role in its attachment (`restore`), and keep-alive pings are answered by the runtime.
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
+import { LIVE_END_LINGER_MS, liveAlarmAt } from './core/liveAlarm';
 import { LiveCore, LiveError, lobbyListingKey, type LiveMeta, type LobbyListing } from './core/liveCore';
 import { LIVE_STORAGE_KEY, LiveSlot, type LiveSink } from './live';
 import { LIVE_CF_PROTOCOL, LIVE_MAX_KEY_CHARS, type LiveHello, type LiveHelloAnswer, type LivePush, type LiveRole } from './liveProtocol';
 import { VERSUS_CF_CLOSE, VERSUS_CF_PING, VERSUS_CF_PONG, VERSUS_CF_STALE_MS, VERSUS_CF_SUBPROTOCOL, parseClientMessage } from './protocol';
 import { MAX_FRAME_CHARS, takeToken, type Bucket } from './rate';
 import { WatchReporter, type SpectateSink } from './spectate';
-import { GUEST_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LobbyChat, lobbyChatChannelOf, type LobbyChatSender } from './lobbyChat';
+import { GUEST_HEADER, MUTED_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LobbyChat, lobbyChatChannelOf, type LobbyChatSender } from './lobbyChat';
 import { livePingRoom, PING_CLEAR_EVENT, PING_CLEAR_RATE, PING_EVENT, PING_MENTOR_EVENT, PingRateLimiter, routePing, routePingClear, routePingMentor } from './pings';
 
 export const LIVE_GAME_HEADER = 'X-Live-Game';
@@ -43,6 +45,8 @@ export interface Attachment {
   at: number;
   /** A guest account (stamped by the Worker): reads the lobby chat, never posts (R-LOBBY-CHAT-01). */
   guest?: boolean;
+  /** Muted by a moderator (stamped by the Worker): reads the lobby chat, never posts (R-MOD-SANCTION-01). */
+  muted?: boolean;
 }
 
 /** Counters for the DEV metrics route and the measurement test. */
@@ -54,10 +58,14 @@ export interface LiveMetrics {
   rowWrites: number;
   beatWrites: number;
   beats: number;
+  /** Alarms run (R-SESSION-ALARM-01: an object with nothing due must not keep waking itself). */
+  alarms: number;
 }
 
 /** Storage key of the player's promoted mentor (LIVE PINGS, `relayPing`). */
 const PING_MENTOR_KEY = 'pingMentor';
+/** DEV only: the alarms run, kept in storage (`metricsSnapshot`). */
+const DEV_ALARMS_KEY = 'dev:alarms';
 
 /** An `end` push waits at most this long for the final watch beat to land (the spectator's settlement follows it). */
 const END_BEAT_WAIT_MS = 4_000;
@@ -78,7 +86,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
   private readonly pingClearLimit = new PingRateLimiter(PING_CLEAR_RATE);
   /** LOBBY CHAT (R-LOBBY-CHAT-01): the game's chat, read from storage on its first use after a wake. */
   private chat: LobbyChat | null = null;
-  private readonly metrics: LiveMetrics = { msgsIn: 0, msgsOut: 0, bytesIn: 0, bytesOut: 0, rowWrites: 0, beatWrites: 0, beats: 0 };
+  private readonly metrics: LiveMetrics = { msgsIn: 0, msgsOut: 0, bytesIn: 0, bytesOut: 0, rowWrites: 0, beatWrites: 0, beats: 0, alarms: 0 };
 
   constructor(ctx: DurableObjectState, env: E) {
     super(ctx, env);
@@ -106,6 +114,8 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
   protected async onAlarm(_now: number): Promise<void> { /* none */ }
   /** When the host's own work is next due, or null. */
   protected extraDue(_now: number): number | null { return null; }
+  /** May the owner reopen a game that ended abandoned (a resumed save)? Off here; the game session's host says yes. */
+  protected async reopensAbandoned(): Promise<boolean> { return false; }
   /** The object holds state beyond the live game (it must not forget itself while this is true). */
   protected keepsState(): boolean { return false; }
   /** Forget the host's own in-memory state (the idle self-destruct just cleared storage). */
@@ -163,8 +173,9 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
 
   async metricsSnapshot(): Promise<LiveMetrics & { watchers: number; owner: string | null; ended: boolean; rows: unknown[]; beatLog: unknown[] }> {
     const core = await this.load(null);
+    const alarms = this.env.DEV_AUTH === '1' ? (await this.ctx.storage.get<number>(DEV_ALARMS_KEY)) ?? this.metrics.alarms : this.metrics.alarms;
     return {
-      ...this.metrics, watchers: core?.watchers.size ?? 0, owner: core?.meta.owner ?? null, ended: !!core?.meta.end,
+      ...this.metrics, alarms, watchers: core?.watchers.size ?? 0, owner: core?.meta.owner ?? null, ended: !!core?.meta.end,
       rows: (this.rowSink as { written?: unknown[] }).written ?? [],
       beatLog: (this.beatSink as { written?: unknown[] }).written ?? [],
     };
@@ -183,7 +194,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server, [userId]);
     const at = Date.now();
-    server.serializeAttachment({ userId, role: null, at, guest: req.headers.get(GUEST_HEADER) === '1' } satisfies Attachment);
+    server.serializeAttachment({ userId, role: null, at, guest: req.headers.get(GUEST_HEADER) === '1', muted: req.headers.get(MUTED_HEADER) === '1' } satisfies Attachment);
     // One live socket per account per game: an older one (a reload, a second tab) is closed as replaced.
     for (const ws of this.ctx.getWebSockets(userId)) {
       if (ws !== server && this.att(ws).at <= at) { try { ws.close(VERSUS_CF_CLOSE.replaced, 'replaced'); } catch { /* closing */ } }
@@ -218,7 +229,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
       if (msg.event === LOBBY_CHAT_EVENT || msg.event === LOBBY_CHAT_SYNC_EVENT) { await this.lobbyChat(core, ws, a, msg.event, msg.payload); return; }
       // "I am typing" (R-CHAT-BUBBLE-01): stamped here and passed on, never stored. A live game has no team chat.
       if (msg.event === LOBBY_CHAT_TYPING_EVENT) {
-        const notice = lobbyChatTypingNotice({ userId: a.userId, role: a.role === 'publish' ? 'player' : 'spectator', guest: !!a.guest }, msg.payload);
+        const notice = lobbyChatTypingNotice({ userId: a.userId, role: a.role === 'publish' ? 'player' : 'spectator', guest: !!a.guest, muted: !!a.muted }, msg.payload);
         if (!notice || notice.channel) return;
         const typing = JSON.stringify({ t: 'bc', event: msg.event, payload: notice, from: a.userId } satisfies LivePush);
         for (const other of this.liveSockets()) if (other !== ws && this.att(other).role) this.send(other, typing);
@@ -284,6 +295,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
         ws.close(VERSUS_CF_CLOSE.versionMismatch, 'version_mismatch');
         return;
       }
+      if (core.meta.end && (await this.reopensAbandoned())) core.reopenAbandoned(a.userId, now);
       core.publish(a.userId, now);
       ws.serializeAttachment({ ...a, role: 'publish' } satisfies Attachment);
       await this.saveMeta();
@@ -311,10 +323,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     let recorded = false;
     const beats = this.reporter.take(now, core.beats());
     if (beats.length) {
-      recorded = await Promise.race([
-        this.writeBeats(beats).then(() => true, () => false),
-        new Promise<boolean>((r) => setTimeout(() => r(false), END_BEAT_WAIT_MS)),
-      ]);
+      recorded = await raceTimeout(this.writeBeats(beats).then(() => true, () => false), END_BEAT_WAIT_MS, false);
     }
     const end = core.meta.end!;
     this.toRole('watch', { t: 'end', placement: end.placement, abandoned: end.abandoned, row: core.row() });
@@ -388,7 +397,7 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     }
     const role = a.role === 'publish' && a.userId === core.meta.owner ? 'player' : a.role === 'watch' && core.watchers.has(a.userId) ? 'spectator' : null;
     const name = role === 'player' ? core.meta.info?.name ?? 'Player' : core.watchers.get(a.userId)?.display_name ?? 'Spectator';
-    const sender: LobbyChatSender = { userId: a.userId, role, name, guest: !!a.guest };
+    const sender: LobbyChatSender = { userId: a.userId, role, name, guest: !!a.guest, muted: !!a.muted };
     // A lobby / Practice game has no teams (R-LOBBY-CHAT-TEAM-01): a team request is never posted to the lobby.
     if (lobbyChatChannelOf(payload) === 'team') {
       const cid = (payload as { cid?: unknown } | null)?.cid;
@@ -423,11 +432,14 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
   }
 
   async alarm(): Promise<void> {
+    this.metrics.alarms += 1;
+    // DEV only (the measurement, R-SESSION-ALARM-01): the count survives an eviction, so a sleeping object reads true.
+    if (this.env.DEV_AUTH === '1') void this.ctx.storage.put(DEV_ALARMS_KEY, ((await this.ctx.storage.get<number>(DEV_ALARMS_KEY)) ?? 0) + 1).catch(() => undefined);
     const core = await this.load(null);
     if (!core) {
       // No live game here (a session that never had a publisher): only the host's own work.
       await this.onAlarm(Date.now());
-      await this.rearm();
+      await this.rearm(true);
       return;
     }
     const now = Date.now();
@@ -458,10 +470,10 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
       return;
     }
     // An ended game: anyone still connected is let go after the end has had its moment.
-    if (core.meta.end && now - core.meta.end.at > 2 * 60_000) {
+    if (core.meta.end && now - core.meta.end.at >= LIVE_END_LINGER_MS) {
       for (const ws of this.liveSockets()) { try { ws.close(VERSUS_CF_CLOSE.roomClosed, 'game_over'); } catch { /* gone */ } }
     }
-    await this.rearm();
+    await this.rearm(true);
   }
 
   // ── Writers ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -519,31 +531,26 @@ export abstract class LiveGameHost<E extends LiveHostEnv = LiveHostEnv> extends 
     return Math.max(last, this.att(ws).at) + VERSUS_CF_STALE_MS + 1;
   }
 
-  protected async rearm(): Promise<void> {
+  /** Arm the alarm for the next clock that matters (R-SESSION-ALARM-01: `liveAlarmAt`); none when nothing is due.
+   *  `fromAlarm`: called at the end of the alarm handler (a re-arm then never lands sooner than the floor). */
+  protected async rearm(fromAlarm = false): Promise<void> {
     const core = this.core;
     const now = Date.now();
-    if (!core) {
-      const x = this.extraDue(now);
-      if (x == null) return;
-      const at0 = Math.max(now, x);
-      const cur0 = await this.ctx.storage.getAlarm();
-      if (cur0 == null || cur0 > at0 || cur0 < now) await this.ctx.storage.setAlarm(at0);
-      return;
-    }
-    const sockets = this.liveSockets();
-    const due: number[] = [];
-    const x = this.extraDue(now);
-    if (x != null) due.push(x);
-    const c = core.nextAt(sockets.length);
-    if (c != null) due.push(c);
-    const r = this.reporter.nextAt(core.watchers.size > 0);
-    if (r != null) due.push(r);
-    const s = this.slot?.nextAt(now);
-    if (s != null) due.push(s);
-    for (const ws of sockets) due.push(this.staleAt(ws));
-    if (core.meta.end) due.push(core.meta.end.at + 2 * 60_000);
-    if (!due.length) return;
-    const at = Math.max(now, Math.min(...due));
+    const sockets = core ? this.liveSockets() : [];
+    const at = liveAlarmAt({
+      now, fromAlarm,
+      extra: this.extraDue(now),
+      grace: core?.graceAt() ?? null,
+      idle: core?.idleAt(sockets.length) ?? null,
+      keepsState: this.keepsState(),
+      reporter: core ? this.reporter.nextAt(core.watchers.size > 0) : null,
+      listing: core ? this.slot?.nextAt(now) ?? null : null,
+      stale: sockets.map((ws) => this.staleAt(ws)),
+      endedAt: core?.meta.end?.at ?? null,
+      sockets: sockets.length,
+    });
+    // Nothing due: no new alarm (the object sleeps until a message, a socket or an HTTP call wakes it).
+    if (at == null) return;
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur > at || cur < now) await this.ctx.storage.setAlarm(at);
   }

@@ -33,6 +33,9 @@ const NUM: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
   pipX:           ['Tier pips · horizontal', 'px', 'Nudges the tier pips sideways.', 'Face parts'],
   pipY:           ['Tier pips · vertical', 'px', 'Nudges the tier pips vertically.', 'Face parts'],
   pipS:           ['Tier pips · size', '×', 'Size of the tier pips.', 'Face parts'],
+  pipGlowBlur:    ['Lit pips · glow size', 'px', 'How far the glow spreads around each lit pip. 0 = no glow.', 'Face parts'],
+  pipGlowAlpha:   ['Lit pips · glow strength', undefined, 'How strong the lit pips glow is.', 'Face parts'],
+  pipFlicker:     ['Lit pips · flicker', undefined, 'How much each pip glow flickers (each on its own clock). 0 = steady.', 'Face parts'],
 
   pip1X: ['Tier 1 · x', 'px', 'Nudge the tier-1 pip horizontally.', 'Per-tier pips'],
   pip1Y: ['Tier 1 · y', 'px', 'Nudge the tier-1 pip vertically.', 'Per-tier pips'],
@@ -87,7 +90,7 @@ const NUM: Record<NumKey, [string, TunerUnit | undefined, string, string]> = {
  */
 const BEFORE_COLOUR: NumKey[] = [
   'x', 'y', 'scale',
-  'gemX', 'gemY', 'gemS', 'pipX', 'pipY', 'pipS',
+  'gemX', 'gemY', 'gemS', 'pipX', 'pipY', 'pipS', 'pipGlowBlur', 'pipGlowAlpha', 'pipFlicker',
   'pip1X', 'pip1Y', 'pip1S', 'pip2X', 'pip2Y', 'pip2S', 'pip3X', 'pip3Y', 'pip3S',
   'pip4X', 'pip4Y', 'pip4S', 'pip5X', 'pip5Y', 'pip5S', 'pip6X', 'pip6Y', 'pip6S',
   'costX', 'costY', 'costS',

@@ -12,7 +12,7 @@
  *   release/ASCENT-win32-x64/
  *     ASCENT.exe            ← node_modules/electron/dist/electron.exe, renamed
  *     …Electron runtime…    ← the rest of node_modules/electron/dist verbatim
- *     resources/app/        ← bundled main.cjs + preload.cjs + icon.png + a minimal package.json (the shell)
+ *     resources/app/        ← bundled main.cjs + preload.cjs + icon.png + launcher/ + a minimal package.json (the shell)
  *     resources/dist/       ← apps/web/dist (the game), where main.cjs looks when app.isPackaged
  *
  * The exe's icon + version info ARE stamped, via `rcedit` (the same tool electron-builder uses for it) — see
@@ -54,12 +54,13 @@ await mkdir(appDir, { recursive: true });
 // The shell comes from `scripts/bundle-shell.mjs` (esbuild-bundled main.cjs + preload + icon in apps/desktop/build/).
 const shellBuild = path.join(root, 'apps', 'desktop', 'build');
 if (!existsSync(path.join(shellBuild, 'main.cjs'))) die('Bundled shell missing — run `node scripts/bundle-shell.mjs`.');
-for (const f of ['main.cjs', 'preload.cjs', 'icon.png']) {
+for (const f of ['boot.cjs', 'main.cjs', 'packWorker.cjs', 'preload.cjs', 'icon.png']) {
   await cp(path.join(shellBuild, f), path.join(appDir, f));
 }
+await cp(path.join(shellBuild, 'launcher'), path.join(appDir, 'launcher'), { recursive: true });
 await writeFile(
   path.join(appDir, 'package.json'),
-  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, main: 'main.cjs' }, null, 2)}\n`,
+  `${JSON.stringify({ name: 'ascent', productName: 'ASCENT', version, main: 'boot.cjs' }, null, 2)}\n`,
 );
 
 console.log('• copying the game build');

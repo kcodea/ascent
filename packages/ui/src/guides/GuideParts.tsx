@@ -121,13 +121,13 @@ export function GuideUnits({ label, ids, views, refs, missing }: {
             return (
               <div className="lobbyguide-unit missing" key={`${id}-${i}`} role="img" aria-label={v ? `${v.name}: missing or removed` : 'Missing or removed card'}>
                 {v
-                  ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop /></div>
+                  ? <div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop onBoard /></div>
                   : <div className="lobbyguide-blank" />}
                 <span className="lobbyguide-missing" aria-hidden="true">Missing or removed</span>
               </div>
             );
           }
-          return <div className="lobbyguide-unit" key={`${id}-${i}`}><div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop refCards={refs.get(id)} /></div></div>;
+          return <div className="lobbyguide-unit" key={`${id}-${i}`}><div className="lobbyguide-unitscale"><Card card={v} forceCompact suppressPop refCards={refs.get(id)} onBoard /></div></div>;
         })}
       </div>
     </div>
@@ -184,9 +184,9 @@ function GuideCardLink({ view, refs, children }: { view: CardView; refs?: CardVi
       {children}
       {pos && createPortal(
         <div className="cardref" ref={popRef} style={{ left: pos.left, top: pos.top } as CSSProperties}>
-          <div className="cardref-inner" style={{ transformOrigin: `${pos.origin} center` } as CSSProperties}>
+          <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${pos.origin} center` } as CSSProperties}>
             {cards.map((c, i) => <Card key={`${c.cardId ?? i}-${i}`} card={c} forceFull plated />)}
-          </div>
+          </div></div>
         </div>,
         stageHost(),
       )}

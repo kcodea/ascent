@@ -27,14 +27,14 @@ type Excluded = { excluded: string };
 
 const SIDE_FIELDS: { [K in keyof Required<CombatSideState>]: Carried | Excluded } = {
   poolIds: { excluded: "both sides draw from the LIVE run's pinned pool by design (see sideFromSnapshot's doc)" },
-  wildHuntGrown: 'carried', whisperImprove: 'carried', spellsThisTurn: 'carried', firstSpellThisTurnId: 'carried',
+  wildHuntGrown: 'carried', whisperImprove: 'carried', spellsThisTurn: 'carried', shopSpellsThisTurn: 'carried', firstSpellThisTurnId: 'carried',
   spellsCast: 'carried', deathrattles: 'carried', spellPowerAtk: 'carried', spellPowerHp: 'carried',
   undeadAtk: 'carried', undeadHp: 'carried', undeadBuyAtk: 'carried', impAtk: 'carried', impHp: 'carried',
   conductorBuff: 'carried', fodderConsumedAtk: 'carried', fodderConsumedHp: 'carried', beastBuyAtk: 'carried',
-  beastsPlayed: 'carried', spiritsPlayed: 'carried', tribesPlayed: 'carried', cardTribes: 'carried', rubyCasts: 'carried',
+  beastsPlayed: 'carried', spiritsPlayed: 'carried', tribesPlayed: 'carried', tribeUnionPlays: 'carried', cardTribes: 'carried', rubyCasts: 'carried',
   revelerX: 'carried', cardsBoughtThisTurn: 'carried', magneticAtk: 'carried', magneticHp: 'carried', rubyBonus: 'carried',
   handSpellIds: 'carried', alesLastTurn: 'carried', spellEscalation: 'carried', lastSpellCastId: 'carried',
-  rememberedSpellIds: 'carried', spellhide: 'carried', growthBonus: 'carried', goldSpentThisTurn: 'carried',
+  rememberedSpellIds: 'carried', spellhide: 'carried', growthBonus: 'carried', goldSpentThisTurn: 'carried', cardsPlayedThisTurn: 'carried', unusedEquipment: 'carried',
   lastSpellThisTurnId: 'carried', squirlScoutBuff: 'carried', handMinions: 'carried', handRoom: 'carried', beastHuntExtra: 'carried',
   beastRitualExtra: 'carried', tier: 'carried', tribes: 'carried', cardBuffs: 'carried', questMods: 'carried',
   pendingQuests: 'carried',
@@ -52,6 +52,7 @@ const MINION_FIELDS: { [K in keyof Required<BoardMinion>]: Carried | Excluded } 
   overflowBonus: 'carried', hpGrantBonus: 'carried', ascendProgress: 'carried', spellProgress: 'carried', spiritTally: 'carried',
   damageDealt: 'carried', soldProgress: 'carried', boardFirstSpellId: 'carried', sourceUid: 'carried', resummon: 'carried',
   partingCry: 'carried', closedCasket: 'carried', buffs: 'carried',
+  minionQuestProgress: 'carried', minionQuestDone: 'carried', minionQuestTribe: 'carried', // QUEST (minion keyword)
   text: { excluded: 'display-only, baked on the final leaderboard / Career board, never on a combat board' },
   goldenText: { excluded: 'display-only (see text)' },
   name: { excluded: 'display-only (see text)' },
@@ -73,6 +74,7 @@ const fullCard = (): BoardCard => ({
   copiedEcho: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   grantedEffects: [{ on: 'onDeath', do: 'dsSummon', params: { cardId: 'pup' } }],
   impBank: { attack: 2, health: 1 }, seedEchoes: 1, seedEchoesTemp: 1, whisperTick: 2,
+  minionQuestProgress: 4, minionQuestDone: true, minionQuestTribe: 'beast', minionQuestOwner: 'a', // QUEST: owned by this uid
   buffs: [{ source: 'Growth', attack: 1, health: 1, count: 1 }],
 } as unknown as BoardCard);
 
@@ -84,10 +86,10 @@ const staged = (): RunState => ({
     { uid: 'h1', cardId: 'growth', tribe: 'neutral', attack: 0, health: 0, keywords: [], golden: false },
     { uid: 'h2', cardId: 'stray', tribe: 'beast', attack: 4, health: 5, keywords: ['T'], golden: true },
   ],
-  spellsThisTurn: 3, spellsCast: 17, deathrattlesTriggered: 5, spellBonus: { attack: 2, health: 3 },
+  spellsThisTurn: 3, shopSpellsThisTurn: 2, spellsCast: 17, deathrattlesTriggered: 5, spellBonus: { attack: 2, health: 3 },
   undeadAttackBonus: 4, undeadHealthBonus: 2, undeadBuyAtk: 1, impBuff: { attack: 2, health: 1 },
   fodderConsumedThisTurn: { attack: 3, health: 3 }, beastBuyAtk: 2, playedThisTurn: ['gnash', 'stray', 'sp3_tidebud'],
-  rubyCasts: 6, revelerX: 3, cardsBoughtThisTurn: 4, magneticBuyAtk: 1, magneticBuyHp: 2,
+  rubyCasts: 6, revelerX: 3, cardsBoughtThisTurn: 4, magneticBuyAtk: 1, magneticBuyHp: 2, tribeUnionPlays: { beast: 5 },
   rubyBonus: { attack: 4, health: 4 },
   runeSpellstone: true, // the reported case: the owner's fight folds spell power into its Rubies (R-SNAPSHOT-RUBY-01)
   runeWildHuntGrown: 6, cardBuffs: { whelpling: { attack: 2, health: 2 } }, beastHuntExtra: 1, beastRitualExtra: 1,
@@ -96,6 +98,7 @@ const staged = (): RunState => ({
   whisperImprove: { growth: 2 }, conductorBuff: 2, cardTribes: { gnash: ['dragon'] }, alesCastThisTurn: 2,
   frontToBackBonus: 2, frontToBackBonusH: 1, lastSpellCastId: 'growth', rememberedSpellIds: ['growth'], growthBonus: 3,
   goldSpentThisTurn: 9, lastSpellThisTurnId: 'growth', squirlScoutBuff: 2,
+  equipment: { available: [{ equipmentId: 'parity-tool', sourceUids: [], usedThisTurn: false }], bonusActivations: 0, bonusSpent: 0, temporaryCostReduction: 0 }, // one unused Equipment (Shredder)
 } as unknown as RunState);
 
 const carried = <T extends object>(t: T): (keyof T)[] => (Object.keys(t) as (keyof T)[]).filter((k) => t[k] === 'carried');

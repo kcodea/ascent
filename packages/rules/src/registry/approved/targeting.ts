@@ -66,15 +66,16 @@ export const TARGETING_RULES: GameRule[] = [
     id: 'R-TARGET-03',
     title: 'No card targets itself — every CHOSEN friendly recipient excludes the source',
     statement:
-      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, an aimed Equipment (its granting body), '
+      'Wherever a card\'s effect CHOOSES a friendly minion — an aimed Shout, '
       + 'a random-friendly picker, a minion-cast targeted spell, an un-aimed re-fire\'s auto-pick — the source is '
       + 'never in the pool, whether or not the text prints "other". No fallback to self: with no other eligible body '
       + 'the effect finds no recipient and does nothing (an aimed Shout alone on the board plays as a plain body and '
       + 'is never prompted to aim). Positional and identity reads are NOT choices and keep their membership: '
       + '"adjacent", "left-most / right-most", "on this", "your minions", and Paragon\'s "a minion of every type" '
       + '(which it is — the owner\'s worked example has it collecting its own payout).' 
-      + 'OWNER EXEMPTION (2026-09-18): an Equipment definition may opt out with `mayTargetSelf` — Bloodpot is '
-      + 'usable on Alchemist Frank himself.',
+      + ' AIMED EQUIPMENT IS OUTSIDE THIS RULE since 2026-12-15 (R-EQUIP-AIM-03): the player may aim an Equipment at '
+      + 'the minion that granted it whenever that minion is a viable target. An Equipment\'s RANDOM second pick '
+      + '(the Culling Knife\'s Beast) is still a random picker and still skips its granter.',
     domain: 'targeting',
     status: 'approved',
     evidence: [
@@ -222,6 +223,27 @@ export const TARGETING_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/onePerTribeAllTypes.test.ts'], lastVerifiedAt: '2026-10-18' },
   },
   {
+    id: 'R-ONE-PER-TRIBE-RANDOM-01',
+    title: '"A minion of each type" always means a random minion of that type',
+    statement:
+      'Every effect that gives something to "a minion of each type" picks a random minion of each type, in the Shop and in '
+      + 'combat: Standard Bearer, Paragon, Brackus with the Ancient of Bonds, Fatecarver, Furlboggen, Great Pot, Five '
+      + 'Banners, Shared Table, United Front, Merrin with the Ancient of Bonds and Mimic with the Ancient of War. It is never '
+      + 'the left-most minion. Each trigger picks again. The pick is seeded, so a replay picks the same minions. All-types '
+      + 'minions still take their own slot on top (R-ONE-PER-TRIBE-ALL-01).',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-16 (replaces the same-day "change to left most for those 3")', quote: 'we want the "a minion of each type" mechanic to be random, not left most' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts randomClaimOrder / oneOfEachType; packages/core/src/combat/simulate.ts unitedFrontRecipients; packages/sim/src/recruit.ts onePerTribeTargets, bannerRecipientsOf' },
+    ],
+    contentIds: ['n2_standardbearer', 'n2_paragon', 'n2_fatecarver', 'greatpot', 'rune_shared_table', 'rune_five_banners'],
+    currentBehaviour:
+      'Conforms, FIXED 2026-12-16: only Standard Bearer, Paragon and the Brackus grant were random; every other effect took '
+      + 'the left-most minion of each type. All four pickers now claim types in one seeded random order (`randomClaimOrder`).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/eachTypeRandom.test.ts'], lastVerifiedAt: '2026-12-16' },
+  },
+  {
     id: 'R-WRIT-ALL-TYPES-01',
     title: 'Deep Delve Writ steals an All-types minion as a Dwarf',
     statement:
@@ -329,5 +351,134 @@ export const TARGETING_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms (2026-11-03). Before, `pendingTarget` was one of the decisions that held the clock.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/aimClock.test.ts', 'packages/sim/src/aimCancel.test.ts'], lastVerifiedAt: '2026-11-03' },
+  },
+  {
+    id: 'R-AIM-HOVER-01',
+    title: 'No card hover while a card effect waits for its target',
+    statement:
+      'While a card effect is aimed (a targeted Shout such as Runic Beetle, a spell that asks for a second target), the '
+      + 'minions it could land on show no hover effect: no hover glow and no reference tip. It looks the same as aiming '
+      + 'a targeted spell dragged from hand. The aimed minion still shows its target highlight, and the controls the aim '
+      + 'leaves usable (End Turn) stay usable.',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-13', quote: 'when targeting a unit with an action like selecting which unit to apply runic beetle\'s effect, i dont want the card hover effect to happen. it doesnt happen when targeting a unit with a targeted spell. it should be the same for card effect targeting' },
+      { kind: 'code', ref: 'fx/flurry-given: packages/ui/src/styles.css (body.aimpick); packages/ui/src/Recruit.tsx (the pending-target aim effect sets the flag)' },
+    ],
+    currentBehaviour: 'PARTIAL from 2026-11-13: covers the warband and Shop minions under a card-effect aim (`pendingTarget`). '
+      + 'The hand still pops on hover under the aim, and the hero power and Equipment aims are unchanged (no owner '
+      + 'ruling on those). Pinned at the source (the rule, the flag, the rect-based pick); not seen in game by the '
+      + 'author when it was written.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aimHover.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-TARGET-CHIMERUS-01',
+    title: 'Chimerus gives its Health to 2 DIFFERENT friendly Dragons: never itself, never another Chimerus',
+    statement:
+      'Chimerus\x27s Rally picks 2 friendly Dragons that are not a Chimerus (R-TARGET-02, "different": no copy of the same-named card, the source '
+      + 'included, Gilded or not), in a fight and in the Shop. A Gilded Chimerus hands out twice from the same pool. With no other Dragon it '
+      + 'gives nothing.',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25 (balance)', quote: 'chimerus - add "different" so that it cannot buff another chimerus or itself.' },
+      { kind: 'code', ref: 'packages/content/src/cards/set1/dragons.ts (chimerus, excludeId); packages/core/src/effects/arena.ts rallyGiveHealthToDragons' },
+    ],
+    contentIds: ['chimerus'],
+    currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Before, two Chimerus fed each other; a Chimerus never fed itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/chimerusDifferent.test.ts'], lastVerifiedAt: '2026-11-25' },
+  },
+  {
+    id: 'R-TARGET-EQUIP-GOLDEN-01',
+    title: 'A hero power that cannot target Gilded minions never blocks an Equipment aim',
+    statement:
+      'Swap cannot target a Gilded minion. That restriction belongs to the aim of Swap itself. While an Equipment is the armed aim, every friendly '
+      + 'minion the Equipment may legally target can be picked, Gilded or not, whichever hero you play.',
+    domain: 'targeting',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-29 (the owner forwarded a player report from Discord)', quote: 'for some reason I cannot cast bloodpot on my gilded dragon. is it only allowed once per minion now?' },
+      { kind: 'code', ref: 'packages/ui/src/aimTargetRules.ts (heroAimRefusesGolden); packages/ui/src/Recruit.tsx (minionAt in the shared aim)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-11-29 (fix/equip-aim-golden). Before, the shared aim ran the Gilded check of Swap for every aim, so with the Swap hero no '
+      + 'Equipment could be aimed at a Gilded minion. The reducer never refused it; only the picker did.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/aimTargetRules.test.ts'], lastVerifiedAt: '2026-11-29' },
+  },
+  // ── Cascades, 2026-11-29: the one Equipment aim rule, and scripted players answering an aim ──
+  {
+    id: "R-EQUIP-AIM-01",
+    title: "One rule says what an Equipment may be aimed at, and the picker, the reducer and the bots all ask it",
+    statement: "What an aimed Equipment may be pointed at is decided in one place. The reducer, the aim picker, the bots' view and a fire with nothing aimed all ask it, so the picker lights exactly what the reducer accepts. A friendly aim takes a minion on your board, of the type the Equipment names when it names one (All-types minions and added types count), never of a type the Equipment rules out (`targetNotTribe`, the Culling Knife's non-Beast), with no exclusion for the minion that granted the Equipment (R-EQUIP-AIM-03). A Shop aim takes a minion in the Shop row, never a spell or a Ruby. A two-step aim (`secondTarget`) takes a first pick, then a different friendly minion of any type, and nothing is paid until both are picked; no Equipment uses it since 2026-11-30. The Culling Knife aims only a non-Beast to destroy; the Umbra that granted it takes its stats (R-EQUIP-AIM-02). An Equipment that returns a card to hand (Leash) has no legal aim while the hand is full. An illegal or missing aim is no activation at all: no Gold, no charge. A fire with nothing aimed picks a random legal target.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_fetch", quote: "**Equip Treat Bag (1):** give a friendly **Beast** **+4/+3**. Repeat for every **Beast** you played this turn." },
+      { kind: "card-text", ref: "dm_finedining", quote: "**Equip Napkin (1):** choose a minion in the Shop. A random friendly **Demon Consumes** it." },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal, resolveEquipmentAim, equipmentAimLegal, equipmentRandomSecondPool; packages/content/src/equipment.ts EquipmentDefinition (targetMode, targetTribe, targetNotTribe, secondTarget, randomSecond, needsHandRoom, mayTargetSelf); packages/sim/src/reducer.ts activateEquipment" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. The Equipment that already existed keep their aims (R-TARGET-03, R-TARGET-EQUIP-GOLDEN-01). Builder readings the owner has not confirmed: Soul Jar may be aimed at Jargus itself; an Amplified second trigger with nothing left to aim at picks a random legal target.",
+    contentIds: ["b2_fetch", "b2_houndmaster", "b2_packelder", "dm_finedining", "dm_pitwarden"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/cascadesDemonsDragons.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  {
+    id: "R-EQUIP-AIM-03",
+    title: "An Equipment may always be aimed at the minion that granted it, when that minion is a viable target",
+    statement: "The minion that granted an Equipment is judged like any other minion on your board. If it passes the Equipment's own checks (the type it names, the type it rules out, not Gilded for the Leash, a free hand slot, a minion in the Shop) the player may aim at it, the picker lights it, and the bots see it as legal. If it fails one, it is refused like any other minion would be: Umbra is a Beast, so the Culling Knife, which takes a non-Beast, never aims at Umbra. The one exception is the Leash, which never takes a minion that granted it (R-EQUIP-COPIES-01). Fetch may Treat Bag itself, EMS may Deathfibrillate itself, Titan Sculptor may hammer itself. This covers the AIM only: a random second pick (the Culling Knife's Beast) still skips the granter (R-TARGET-03).",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (after player feedback: 'Fetch cannot target himself')", quote: "Equipment should always be able to aim at its own minion if they are a viable target" },
+      { kind: "code", ref: "packages/sim/src/equipmentAim.ts equipmentAimStepLegal (no self-exclusion); equipmentRandomSecondPool (still skips the granter)" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before, an aim never landed on the granter (R-TARGET-03, owner 2026-09-18) unless the Equipment carried the opt-out (Bloodpot, Napkin, Soul Jar). Builder reading the owner has not confirmed: the random second pick keeps skipping the granter.",
+    contentIds: ["b2_fetch", "b2_houndmaster", "u3_ems", "e3_sculptor", "e3_frank", "dm_finedining", "dm_pitwarden"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/docbot/noSelfTarget.test.ts", "packages/sim/src/equipment.test.ts", "packages/sim/src/equipmentAim.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-EQUIP-AIM-02",
+    title: "The Culling Knife aims only a friendly non-Beast; a random other friendly Beast takes the stats",
+    statement: "Using the Culling Knife you pick one friendly minion that is not a Beast, nothing else. A Beast is never a legal aim: that includes an All-types minion, a dual-type Beast and a minion with Beast added, and Umbra itself. One random friendly Beast takes the picked minion's current Attack and Health (double when Gilded): one seeded pick per use, from every Beast on your board except the picked minion and the Umbra that granted the Knife (R-TARGET-03: a random pick never lands on its source). All-types minions and added types count as Beasts. With no such Beast, or no non-Beast, nothing lights and nothing is paid. A fire outside the slot names no granter, so any Beast on the board may be the pick. The stats land first, then the picked minion dies a real Shop death (its Echo fires, death watchers hear it, a Rise or Rebirth body returns).",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-15 (balance / adjustments)", quote: "culling knife - destroy a friendly non-Beast and give its stats to a random Beast." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (asked: is the chosen minion destroyed?)", quote: "Destroyed (Recommended)" },
+      { kind: "card-text", ref: "b2_packelder", quote: "**Equip Culling Knife (3):** destroy a friendly non-**Beast** and give its stats to a random **Beast**." },
+      { kind: "code", ref: "packages/content/src/equipment.ts CULLING_KNIFE (targetNotTribe, randomSecond, randomSecondTribe); packages/sim/src/equipmentAim.ts equipmentAimStepLegal + equipmentRandomSecondPool; packages/sim/src/recruit.ts equipmentDestroyGiveStats" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-15. Before (2026-12-10) the granting Umbra took the stats; before that (2026-11-30) a random other friendly minion of any type did. Builder reading the owner has not confirmed: the random Beast is never the granting Umbra (the standing R-TARGET-03), so the Knife needs another Beast on the board. Cascades (Set 5) is not live.",
+    contentIds: ["b2_packelder"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/equipmentAim.test.ts", "packages/sim/src/cascadesBeasts.test.ts"], lastVerifiedAt: "2026-12-15" },
+  },
+  {
+    id: "R-AMPLIFIED-SHELVED-01",
+    title: "The Amplified Equipment state is shelved: nothing that grants it is offered in any set",
+    statement: "No set offers a way to Amplify an Equipment. The runes Amplification, Grand Workshop and Empty Hands are archived (in neither forge, offered in no set), and the minions Calibration Master and Amplification Agnus are archived (in no pool, never drawn, offered or Discovered). All five still resolve by id, and the Amplified machinery stays in the engine, so a saved run or a replay that already holds one keeps working exactly as before. Cascades' own rune list no longer adds Empty Hands.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (Cascades balance notes)", quote: "let's actually drop the amplified effect for now as well, archive any cards/minions/runes that amplify equipment for now." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-12-10 (asked: how far should the archive go?)", quote: "All sets (Recommended)" },
+      { kind: "code", ref: "packages/content/src/runes.ts ARCHIVED_RUNES; packages/content/src/cards/archive.ts ARCHIVED_CARDS; packages/content/src/sets.ts SETS.set5.runes.include" },
+    ],
+    currentBehaviour: "Conforms from 2026-12-10. Before, Set 3 offered all five and Cascades offered Empty Hands. The Calibration Wrench Equipment definition stays (its granter is archived, so nothing grants it).",
+    contentIds: ["rune_amplification", "rune_grand_workshop", "rune_empty_hands", "n3_calibration", "n3_agnus"],
+    enforcement: { kind: "scenario", refs: ["packages/content/src/setsUnchangedFromMain.test.ts", "packages/sim/src/set3RuneList.test.ts", "packages/content/src/cascadesRoster.test.ts"], lastVerifiedAt: "2026-12-10" },
+  },
+  {
+    id: "R-AIM-ANSWER-01",
+    title: "A scripted player answers an open aim with a target the game accepts",
+    statement: "Every scripted player (the lobby seat recorder, the tools harnesses, the test play-outs) answers an open aim through one function: the first body the reducer accepts, board left to right, then the Shop, then the hand; with none, it backs out of the aim. It draws no random number. The left-most body is still tried first, so recordings that worked do not move. The seat recorder also stops replaying a card whose aim found nothing this turn.",
+    domain: "targeting",
+    status: "approved",
+    evidence: [
+      { kind: "fix-pr", ref: "feat/outskirts-32 commit 5a1c2e731: autoplayRun answered every aim with the left-most board body; an aim with its own rule (Baby Gastrid: a friendly Dwarf) refused it, the state did not move, and the recording ended (autoplayRun(11, soren) stopped at wave 6)" },
+      { kind: "code", ref: "packages/sim/src/aimAnswer.ts pendingAimAnswer; packages/sim/src/snapshot.ts autoplayRun" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. This reaches live games through generated lobby seats: a seat that used to stall on such an aim now plays on.",
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/autoplayAim.test.ts"], lastVerifiedAt: "2026-11-29" },
   },
 ];

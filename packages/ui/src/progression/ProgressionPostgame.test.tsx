@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import type { ProgressionResult } from '@game/progression';
 import { mount, type Mounted } from '../renderedText.mount';
-import { ProgressionPostgame } from './ProgressionPostgame';
-import { aetherText, placeOrdinal } from './progressionFormat';
+import { AetherPostgame, ProgressionPostgame } from './ProgressionPostgame';
+import { aetherLines, aetherText, placeOrdinal } from './progressionFormat';
 import { resetProgressionForTests, useProgression, wasProgressionPresented, type CurrentRunProgression } from './progressionStore';
 import { useGame } from '../store';
 
@@ -28,7 +28,7 @@ const result = (over: Partial<ProgressionResult> = {}): ProgressionResult => ({
   runId: 'run-1', mode: 'ranked', rulesVersion: 1, placement: 1, comeback: true,
   xp: { base: 100, topFour: 40, firstPlace: 60, comeback: 25, total: 225 },
   before: { lifetimeXp: 100, level: 1 }, after: { lifetimeXp: 325, level: 2 }, unlockedTitles: ['alpha_tester'], cratesAwarded: 0, crateIds: [], revisionAfter: 1,
-  settledAt: new Date().toISOString(), achievements: [], achievementXp: 0, aether: null, aetherBalance: null, ...over,
+  settledAt: new Date().toISOString(), achievements: [], achievementXp: 0, aether: null, aetherBalance: null, packsAwarded: 0, packIds: [], ...over,
 });
 function setCurrent(over: Partial<CurrentRunProgression> = {}, capability: 'on' | 'off' | 'unknown' = 'on'): void {
   useProgression.setState({
@@ -234,6 +234,19 @@ describe('Aether earned (Aether + Crate Shop, Task 8)', () => {
     render();
     expect(all('.acctxp-aether .acctxp-line')).toEqual(['Played+25', 'Win+45']);
   });
+  // Owner 2026-12-01: "lets make spectating a game award the spectator with 100 aether. 100 aether bonus if the player
+  // comes in first" (R-PROG-SPECTATE-AETHER-01). A watch result has no placement of its own.
+  it('a watched ranked game reads "Watched to the end", and "Player finished 1st" when the bonus paid', () => {
+    setCurrent(aetherOf({ base: 100, placement: 100, total: 200 }, { mode: 'spectate', runId: 'watch:lobby:run-1', placement: null }));
+    render();
+    expect(text('.acctxp-aether')).toContain('+200 Aether');
+    expect(all('.acctxp-aether .acctxp-line')).toEqual(['Watched to the end+100', 'Player finished 1st+100']);
+  });
+  it('a watched ranked game the player did not win shows only the watch line', () => {
+    setCurrent(aetherOf({ base: 100, placement: 0, total: 100 }, { mode: 'spectate', runId: 'watch:lobby:run-1', placement: null }));
+    render();
+    expect(all('.acctxp-aether .acctxp-line')).toEqual(['Watched to the end+100']);
+  });
   it('no native title tooltips, no em dashes', () => {
     setCurrent(aetherOf({ base: 50, placement: 80, total: 130 }, { placement: 2 }));
     render();
@@ -247,5 +260,78 @@ describe('Aether format helpers', () => {
   it('aetherText and placeOrdinal', () => {
     expect(aetherText(190)).toBe('+190 Aether');
     expect([1, 2, 3, 4, 5, 6, 7, 8].map(placeOrdinal)).toEqual(['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']);
+  });
+  it('aetherLines: the flat part always, the result part only when it paid', () => {
+    expect(aetherLines({ mode: 'ranked', placement: 3 }, { base: 250, placement: 225 }).map((l) => l.label)).toEqual(['Played', '3rd place']);
+    expect(aetherLines({ mode: 'ranked', placement: 8 }, { base: 250, placement: 0 }).map((l) => l.label)).toEqual(['Played']);
+    expect(aetherLines({ mode: 'versus', placement: 1 }, { base: 125, placement: 225 }).map((l) => l.label)).toEqual(['Played', 'Win']);
+    expect(aetherLines({ mode: 'spectate', placement: null }, { base: 100, placement: 100 })).toEqual([
+      { key: 'base', label: 'Watched to the end', aether: 100 }, { key: 'result', label: 'Player finished 1st', aether: 100 },
+    ]);
+    expect(aetherLines({ mode: 'spectate', placement: null }, { base: 100, placement: 0 }).map((l) => l.label)).toEqual(['Watched to the end']);
+  });
+});
+
+// Owner 2026-12-07: "make the aether gain its own beat in the placement reveal. lets shift to three columns" (R-POSTGAME-02).
+describe('the Aether plate (the post-game screen\'s third column)', () => {
+  const paid = (over: Partial<ProgressionResult> = {}): Partial<CurrentRunProgression> =>
+    ({ result: result({ aether: { base: 250, placement: 700, total: 950 }, aetherBalance: 12950, ...over }) });
+  const plate = (props: Partial<Parameters<typeof AetherPostgame>[0]> = {}): Mounted => (ui = mount(<AetherPostgame localKey="42" active reducedMotion {...props} />));
+
+  it('the XP panel leaves the Aether out when the screen gives it its own plate, and says when its own sequence is over', () => {
+    setCurrent(paid());
+    const onDone = vi.fn();
+    render({ aether: 'separate', onDone });
+    expect(ui!.container.querySelector('.acctxp-aether')).toBeNull();
+    expect(ui!.container.querySelector('[aria-label="Aether earned"]')).toBeNull();
+    expect(all('.acctxp-line')).toEqual(['Game complete+100 XP', 'Top 4+40 XP', 'First place+60 XP', 'Comeback+25 XP']);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+  it('shows the total, each line and the new balance', () => {
+    setCurrent(paid());
+    plate();
+    expect(ui!.container.querySelector('section.acctxp-ae[aria-label="Aether earned"]')).not.toBeNull();
+    expect(text('.acctxp-eyebrow')).toBe('Aether');
+    expect(text('.acctxp-ae-total')).toBe('+950');
+    expect(ui!.container.querySelector('.acctxp-ae-total')!.getAttribute('aria-label')).toBe('+950 Aether');
+    expect(all('.acctxp-ae .acctxp-line')).toEqual(['Played+250', '1st place+700']);
+    expect(text('.acctxp-ae-balance')).toBe('Balance12,950');
+    expect(ui!.container.querySelector('.acctxp-ae [title]')).toBeNull();
+    expect(text('.acctxp-ae')).not.toMatch(/[\u2014\u2013]/);
+  });
+  it('waits its turn, and shows nothing for a game that paid no Aether or has not settled', () => {
+    setCurrent(paid());
+    plate({ active: false });
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+    ui!.unmount();
+    setCurrent({ result: result({ aether: { base: 0, placement: 0, total: 0 }, mode: 'practice', placement: null }) });
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+    ui!.unmount();
+    setCurrent({ state: 'pending', result: null });
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae')).toBeNull();
+  });
+  it('an older server with no balance in its answer: the plate has no balance row', () => {
+    setCurrent(paid({ aetherBalance: null }));
+    plate();
+    expect(ui!.container.querySelector('.acctxp-ae-balance')).toBeNull();
+    expect(text('.acctxp-ae-total')).toBe('+950');
+  });
+  it('plays once: lines, then the total, then the balance; a return shows it settled', () => {
+    vi.useFakeTimers();
+    setCurrent(paid());
+    plate({ reducedMotion: false });
+    const cls = (): string => ui!.container.querySelector('.acctxp-ae')!.className;
+    expect(cls()).toContain('animated');
+    expect(cls()).toContain('ae-lines');
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(cls()).toContain('ae-total');
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(cls()).toContain('ae-done');
+    ui!.unmount();
+    plate({ reducedMotion: false });
+    expect(cls()).not.toContain('animated');
+    expect(cls()).toContain('ae-done');
   });
 });

@@ -1,16 +1,29 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useAncientProcFx } from './ancientProcFx';
+import { ANCIENT_PROC_KEY } from './choreo/triggerCounts';
 import { createPortal } from 'react-dom';
-import { AncientMeter, AncientPill, AncientSplit } from './ancients/AncientMeter';
+import { AncientMeter, AncientSplit } from './ancients/AncientMeter';
 import { AncientGate } from './ancients/AncientGate';
-import { ancientColor } from './ancients/ancientsConfig';
+import { ancientTextColor, ancientVars } from './ancients/ancientsConfig';
 import { renameTerms } from './terms';
+import { magicHatBadge } from './magicHatUi';
+import './versus/hatSend'; // registers the Magic Hat's send (the copy's face rising out of this button) with the pass module
+import { activePowerPayout, passivePowerReady } from './powerArmedUi';
 import { Card, mdBold } from './Card';
 import { instView } from './instView';
-import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, commissionOffer, COMMISSION_NAME, COMMISSION_REWARD, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
-import { ancientArchiveNeed, ancientArchivePassive, passariaHasTarget } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2; Time: passive)
-import { heroGrantOf, shopLocked, henchmanOffer, ancientAvengeCountdown, ancientCopyCharges, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
+import { ANCIENTS, dragonTamerCostOf, heroPowerCostOf, INDY_GILD_RECHARGE_GOLD, KESHI_CROWN_THRESHOLD, roundedSpellbookCostOf, allInPayoutOf, exhibitionGrantOf, tempestGrantOf, bladeMasteryGrantOf, hoardWhelpStatsOf, TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, heroPowerText, heroPowerParts, commissionOffer, COMMISSION_NAME, commissionRewardOf, commissionDelayOf, ancientDrumlineNeed, getHero, spellAmplifyBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, rubyStatBonus, heroPowerLockTurns, activePowers, type RunState, type HeroPower } from '@game/sim';
+import { countedGoldSpent, rosslerActiveFace, rosslerPowerArtKey, ROSSLER_FACE_NAME, ROSSLER_HANDSOME } from '@game/sim';
+import { rosslerBadges } from './rossler/rosslerBadges'; // Rossler's live "N left" pill + Avenge tally
+import { RosslerPowerPreview } from './rossler/RosslerFaces'; // Rossler's paged face card on his power (owner 2026-12-03)
+import { ancientArchiveNeed, passariaHasTarget, gratitudeView } from '@game/sim'; // Quillen × Ancients (Genesis: fills at 2)
+import { ancientCounters, type AncientCounter, ancientContrabandEvery, ancientCoinNeed, heroPowerTurnCountdown, runeTurnCountdown, type TurnCountdown } from '@game/sim'; // Pete / Juggler × Ancients (the live cadence)
+import { ancientLuckySeatNeed, ancientCommissionSecond } from '@game/sim'; // Ayse × Bonds (needs 2), Cassen × Time (two slots)
+import { ancientVanguardSpellId, heroGrantOf, shopLocked, henchmanOffer, ancientDiceLockTurns, ancientCopyCharges, ancientCopyChargeReady, ancientClearanceStacks, ancientClearanceUsesBadge, ancientInvestmentTally, ancientSwapCharges, ancientSwapUsesBadge } from '@game/sim';
 import { useEotAmplified } from './choreographer/equipmentFx';
-import { equipmentWillAmplify, equipmentCostOf, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { equipmentWillAmplify, equipmentCostOf, equipmentPrintedCost, equipmentPool, equipmentState, equipmentText, equipmentUsesLeft, selectedEquipment, selectedEquipmentDef } from '@game/sim';
+import { playedThisTurnFor } from '@game/sim';
+import { useEquipRailHover } from './equipRailHover';
+import { equipRepeatTribe } from './cardText'; // Treat Bag's live repeat count
 import { CARD_INDEX, EQUIPMENT_INDEX } from '@game/content';
 import type { Keyword } from '@game/core';
 import { equipmentArtFor } from './art';
@@ -24,6 +37,10 @@ import { liveRuneText } from './runeText';
 import { usePlayerRuneLive } from './useRuneLive';
 import { gatherRunBuffs } from './runBuffs';
 import { questObjectiveText, questProgressText, questRewardText, questRewardLiveText, questRewardLiveOf } from './questText';
+import { TurnPips } from './TurnPips';
+import { AvengeTally } from './AvengeTally';
+import { AncientCounterView } from './PowerCounters';
+import { PowerTipFoot, powerKindLabel } from './PowerTipFoot';
 import { runeTally } from './runeTally';
 import { QUEST_INDEX, RUNE_INDEX } from '@game/content';
 import { getEquipFxConfig } from './equipFxConfig';
@@ -35,6 +52,8 @@ import { goldClockOf } from './goldClock';
 import { sfx } from './sfx';
 import { onPressCue } from './pressCue';
 import { useWatchedName } from './versus/spectate';
+import { useDuosCombat } from './versus/duosCombat';
+import { duosMateRunNow } from './versus/duosMateRun';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { useAmplifiedReleaseFx } from './useAmplifiedSlotFx';
 import { DiceRoll } from './DiceRoll';
@@ -45,11 +64,12 @@ import { pixiFx } from './pixiFx';
 import { getAimFxConfig } from './aimFxConfig'; // also reflects the --hpb-* vars at load (side-effect)
 import './amplifiedSlot.css'; // the Amplified Equipment look (.eq-amp-set): compositor-only loops
 import './heroPanelConfig'; // side-effect: reflects the --hpn-* hero-panel transform vars at load
-import { onStageChange, rectToStage, stageHost, stageViewport, toStage } from './stage';
+import { onStageChange, rectToStage, stageHost, stageViewport, yToStage, xToStage } from './stage';
 import { openEmoteMenu } from './emotes/emoteRuntime';
 import { useFitRefPopup, type RefPopupPos } from './useFitRefPopup';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
 import { publicArt } from './phoneArt';
+import { touchUi } from './touchUi';
 import { PING_EQUIP, PING_HERO, PING_HEROPOWER2 } from './pings/pingKeys';
 
 
@@ -107,44 +127,39 @@ function heroPowerCenterOf(power: HeroPower, run: RunState, combatEnemyDeaths: n
     default: return null;
   }
 }
-function heroPowerTallyOf(
+export function heroPowerTallyOf(
   power: HeroPower, run: RunState,
   o: { spent: boolean; uses: number; combatEnemyDeaths: number; diceLock: number },
 ): string | null {
-  const { spent, uses, combatEnemyDeaths, diceLock } = o;
+  const { spent, uses, combatEnemyDeaths } = o;
   const withinUses = power.maxUses ? uses < power.maxUses : true;
   const gildSpent = spent && run.indyGildRearmAt != null
-    ? Math.max(0, Math.min(INDY_GILD_RECHARGE_GOLD, (run.goldSpent ?? 0) - (run.indyGildRearmAt - INDY_GILD_RECHARGE_GOLD)))
+    ? Math.max(0, Math.min(INDY_GILD_RECHARGE_GOLD, (countedGoldSpent(run)) - (run.indyGildRearmAt - INDY_GILD_RECHARGE_GOLD)))
     : 0;
   switch (power.kind) {
     case 'gild': return spent ? `${gildSpent}/${INDY_GILD_RECHARGE_GOLD}g` : null; // Indy — recharging
     case 'spellAmplify': return `${(run.spellsCast + (run.fxSpellsCastPreview ?? 0)) % 10}/10`; // Yirin
     case 'collision': return `${Math.min(5, run.cassenKills + combatEnemyDeaths)}/5`; // Cassen
-    case 'quest': return spent ? null : `${run.drakkoBuys}/${ancientDrumlineNeed(run)}`; // Drakko (Ancient of Genesis: 5, 4, 3)
+    case 'quest': return spent ? null : `${run.drakkoBuys}/${ancientDrumlineNeed(run)}`; // Drakko (Ancient of Genesis: 6, 5, 4)
     case 'questChronos': return spent ? null : `${run.eotMinionBuys ?? 0}/4`; // Chronos
     case 'sellGold': return (run.bonusEmbersNextTurn ?? 0) > 0 ? `${run.bonusEmbersNextTurn}g` : null; // Robin
-    case 'recurringGoldcrafter': return run.wave % 4 === 0 ? 'now' : `${4 - (run.wave % 4)}t`; // Gildmaster
     case 'scalingGold': return spent ? null : `${1 + run.wave}g`; // Bagger Ben
-    case 'lesserQuest': return run.wave < 4 ? `${4 - run.wave}t` : null; // retired Fi
-    case 'runeforge': return run.wave < 5 && !spent ? `${5 - run.wave}t` : null; // Runesmith
-    case 'epicRuneforge': return run.epicForgeWave != null && run.wave < run.epicForgeWave ? `${run.epicForgeWave - run.wave}t` : null; // Runeguard
-    case 'pathfinder': return run.wave < 10 ? `${10 - run.wave}t` : null; // Coran
+    // Turn countdowns (Runesmith, Runeguard, Re-Pete, Gambler, Aster, Cassen and the retired Fi / Coran / Gildmaster)
+    // are not text: they draw as pips off `heroPowerCountdownOf` below (R-TEXT-TURN-PIPS-01).
     case 'dynamiteDig': return `Tier ${run.tier}`; // Jenkins
-    case 'secondHand': return run.wave % 3 === 0 ? 'now' : `${3 - (run.wave % 3)}t`; // Re-Pete
     case 'fourPeat': return `${Math.min(3, run.gorrBuys?.length ?? 0)}/3`; // Gorr
-    case 'dice': case 'preparation': return diceLock > 0 ? `${diceLock}t` : null; // Gambler / Aster
-    case 'contraband': return `${(run.refreshCount ?? 0) % 3}/3`; // Pete
-    case 'archive': return ancientArchivePassive(run) ? null : `${(run.archivedTribes?.length ?? 0)}/${ancientArchiveNeed(run)}`; // Quillen
+    case 'contraband': { const every = ancientContrabandEvery(run); return every <= 1 ? null : `${(run.refreshCount ?? 0) % every}/${every}`; } // Pete (Ancient of Time: every Shop, no count)
+    case 'archive': return `${(run.archivedTribes?.length ?? 0)}/${ancientArchiveNeed(run)}`; // Quillen
     case 'investment': { // Bram — an Ancient pairing may reshape it (Death: deaths toward 16, live; Time: no bank)
       const ancient = run.ancientsEnabled ? ancientInvestmentTally(run, run.fxFriendlyDeathPreview ?? 0) : undefined;
-      return ancient !== undefined ? ancient : `${run.bramInvested ?? 0}/5`;
+      return ancient !== undefined ? ancient : `${run.bramInvested ?? 0}/4`;
     }
-    case 'luckySeat': return `${run.ciaEnchantedBought ?? 0}/3`; // Cia
+    case 'luckySeat': return `${run.ciaEnchantedBought ?? 0}/${ancientLuckySeatNeed(run)}`; // Cia (Ancient of Bonds: 2)
     case 'exhibition': return `${(run.cardsPlayedTotal ?? 0) % 4}/4`; // Odelle
     case 'allIn': return withinUses ? `${allInPayoutOf(run)}g` : null; // Rascal
     case 'soulbind': return `${Math.max(0, 3 - uses)} left`; // Sable
-    case 'baldgecoin': return `${run.jugglerBuys ?? 0}/3`; // Juggler
-    case 'commission': return run.commission ? `${Math.max(0, run.commission.dueWave - run.wave)}t` : null; // Cassen
+    case 'baldgecoin': return `${run.jugglerBuys ?? 0}/${ancientCoinNeed(run)}`; // Juggler (Ancient of Genesis: every 2)
+    case 'magicHat': return magicHatBadge(run)?.tally ?? null; // Magician: buys toward the hat (R-DUOS-MAGICIAN-01)
     case 'crownTally': return `${run.keshiTierPoints}/${KESHI_CROWN_THRESHOLD}`; // Keshi
     // Aevor — kills toward the next +4/+4 step, climbing live via `combatEnemyDeaths`; below 15 it counts to the UNLOCK.
     case 'tempest': {
@@ -159,8 +174,37 @@ function heroPowerTallyOf(
     case 'rubyWealth': return `${Math.max(0, (power.usesPerTurn ?? 0) - (run.heroUsesThisTurn ?? 0))} left`;
     // Nadja × Ancient of Fortune: Goldspring twice a turn (the pairing's `usesPerTurn` override) — uses left this turn.
     case 'gainMaxMana': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
+    // Merrin × Ancient of Fortune: Pocket Magic twice a turn (the same override) — uses left this turn.
+    case 'pocketMagic': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
+    // Priestess × Ancient of Time (Duos, R-ANCPRIESTESS-05): Passaria twice a turn (the same override) — uses left this turn.
+    case 'passaria': return power.usesPerTurn ? `${Math.max(0, power.usesPerTurn - (run.heroUsesThisTurn ?? 0))} left` : null;
     default: return null;
   }
+}
+
+/**
+ * THE TURN COUNTDOWN of a power (owner ask 2026-12-03, R-TEXT-TURN-PIPS-01): the pips that replace the old "2t" / "now"
+ * pill. Straight from the engine's `heroPowerTurnCountdown`, the same numbers the reducer opens and fires on (Re-Pete's
+ * Second Hand reads `ancientSecondHandCountdown` through it). `diceLock` is the live lock the caller already computed.
+ */
+export function heroPowerCountdownOf(power: HeroPower, run: RunState, o: { spent: boolean; diceLock: number }): TurnCountdown | null {
+  return heroPowerTurnCountdown(run, power.kind, { spent: o.spent, lockTurns: o.diceLock });
+}
+
+/**
+ * A power's live VALUE printed on its art (R-HUD-POWER-COUNTERS-01): x/y progress, banked Gold ("3g", the g in gold), a
+ * stored value or a tier. Longer text steps the size down so it never outgrows the face. Keyed by the caller on the
+ * text, so a change replays the one-shot pop.
+ */
+function FaceValue({ text, sub, payout, name }: { text: string; sub?: boolean; payout?: boolean; name: string }): JSX.Element {
+  const gold = /^\d+g$/.test(text);
+  const len = text.replace(/g$/, '').length;
+  return (
+    <span className={`hpb-face-xy${sub ? ' sub' : ''}${payout ? ' payout' : ''}${gold ? ' gold' : ''}`} data-len={len > 5 ? 'long' : len > 3 ? 'mid' : undefined}
+      role="img" aria-label={`${name}: ${gold ? `${text.slice(0, -1)} Gold` : text.replace('/', ' of ')}`}>
+      {gold ? <>{text.slice(0, -1)}<small className="hpb-face-g">g</small></> : text}
+    </span>
+  );
 }
 
 /** Bottom bar, rooted across the whole round: Embers and Resolve flank the hero. */
@@ -181,7 +225,16 @@ const AMP_MOTES: { x: string; y: string; dx: string; d: string }[] = [
 ];
 
 export function StatusBar() {
-  const run = useGame((s) => s.run);
+  const ownRun = useGame((s) => s.run);
+  // DUOS, THE FIGHTER VIEW (owner 2026-11-12, R-DUOS-FIGHTER-VIEW-01, replacing R-DUOS-SLOTS-02's "my slot is always
+  // mine"): "only show the player's portrait that is fighting in the left side area ... it should show the current
+  // hero's hero power etc as well. just keep it 1:1 as if it were their view in a fight". While my TEAMMATE's board
+  // fights on my side this whole cluster is drawn from THEIR run (hero, name, frame, hero power, buffs, runes), read
+  // once as they step in and render-only: nothing here can be pressed in a fight. I stand in the teammate dock
+  // (`DuosMateDock`) until my board is the one up.
+  const duosFighter = useDuosCombat((s) => (s.on && s.mateLive ? s.fighter : null));
+  const duosFighterRun = useMemo(() => (duosFighter ? duosMateRunNow() : null), [duosFighter]);
+  const run = duosFighterRun ?? ownRun;
   // Practice's timer choice: the Gold Fuse's length (and so a parked fuse's Thymepiece reading) folds it in.
   const practiceTimer = useGame((s) => s.practiceTimer);
   // GORUN'S COUNTER, LIVE (owner report 2026-08-31). `run.bladeAttacks` is banked at settle, so during a fight
@@ -206,18 +259,34 @@ export function StatusBar() {
   const combatRallyFires = useGame((s) => s.combatQuestDelta?.rallyFires);
   // DARAH × WAR, LIVE (R-REALTIME-01): Swap charges its Pummel gained so far this fight. Undefined outside a fight.
   const combatSwapCharges = useGame((s) => s.combatQuestDelta?.swapCharges);
+  // DRAKKO × BONDS, EMERALD WARDEN × DEATH, GORUN × DEATH, LIVE (R-ANCSYS-04): Shout fires, the once-per-turn Avenge
+  // payout and Attack gifts so far this fight. Undefined outside a fight.
+  const combatShoutFires = useGame((s) => s.combatQuestDelta?.shoutFires);
+  const combatEwAvenge = useGame((s) => s.combatQuestDelta?.ewAvengeFired);
+  const combatAttackGifts = useGame((s) => s.combatQuestDelta?.attackGifts);
+  // RAYSE / LORD OF THE RISEN capped pairings, LIVE (R-ANCFIX-09): the per-combat budget spent so far this fight.
+  const combatCapSpent = useGame((s) => s.combatQuestDelta?.capSpent);
+  // ROSSLER's Handsome, LIVE: heals fired so far this fight (its "left this combat"). Undefined outside a fight.
+  const combatHandsome = useGame((s) => s.combatQuestDelta?.handsomeFires);
+  const combatCharming = useGame((s) => s.combatQuestDelta?.charmingFires); // ROSSLER's Charming Wards so far this fight
+  const combatAvengeDeaths = useGame((s) => s.combatQuestDelta?.avengeDeaths);
+  const rosslerLive = useMemo(() => ({ friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome, charmingFires: combatCharming }), [combatAvengeDeaths, combatHandsome, combatCharming]);
   // The hero-slot rune (Runesmith / Guardian forge) prints its CURRENT value like a rack rune (R-RUNE-LIVE-TEXT-01).
   const runeLive = usePlayerRuneLive();
-  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges }), [combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges]);
+  const heroPowerLive = useMemo(() => ({ attacks: combatAttacks, summons: combatSummons, friendlyDamage, clearanceStacks, friendlyDeaths: combatFriendlyDeaths, freeRefreshes: combatFreeRefreshes, rallyFires: combatRallyFires, swapCharges: combatSwapCharges, shoutFires: combatShoutFires, ewAvengeFired: combatEwAvenge, attackGifts: combatAttackGifts, capSpent: combatCapSpent, handsomeFires: combatHandsome, charmingFires: combatCharming, avengeDeaths: combatAvengeDeaths }), [combatCharming, combatAttacks, combatSummons, friendlyDamage, clearanceStacks, combatFriendlyDeaths, combatFreeRefreshes, combatRallyFires, combatSwapCharges, combatShoutFires, combatEwAvenge, combatAttackGifts, combatCapSpent, combatHandsome, combatAvengeDeaths]);
+  // ANCIENT TRIGGER PROCS (R-FX-ANCIENT-PROC-01): an event-fired Ancient bursts the hero-power button with the rune-trigger
+  // flourish once per fire, in the Shop (`ancients.procs`) and in combat (the replayed proc count).
+  const combatAncientProcs = useGame((s) => s.combatTriggeredQuests[ANCIENT_PROC_KEY] ?? 0);
+  useAncientProcFx(ownRun?.ancients?.procs ?? 0, combatAncientProcs);
   // While spectating a replay, the hero panel belongs to the RECORDED player, so show their name — not the
   // local account's. Falls back to your own name for normal play (replaySession is null outside playback).
   // A Versus SPECTATOR: the hero panel is the WATCHED player's, so their name, never the spectator's own (live bug
   // 2026-10-14). Their portrait skin and frame already come from the watched run's recorded cosmetics (`useRunSkins`).
   const watchedName = useWatchedName();
   const ownName = useGame((s) => s.replaySession?.authorName ?? s.playerName);
-  // VERSUS DUOS (owner 2026-10-26, R-DUOS-SLOTS-02): my hero slot is ALWAYS mine. While my teammate's board fights on my
-  // side their portrait tags in beside mine instead (`DuosMateDock`'s tag-in copy, bottom left), never in my slot.
-  const playerName = watchedName ?? ownName;
+  const duosFallen = useDuosCombat((s) => s.on && (s.mateLive ? s.mateFallen : s.meFallen));
+  const duosSlide = useDuosCombat((s) => (s.on ? s.slideSeq : 0));
+  const playerName = duosFighter ? duosFighter.name : watchedName ?? ownName;
   const heroArmed = useGame((s) => s.heroArmed);
   const heroArmedSlot = useGame((s) => s.heroArmedSlot);
   const armHero = useGame((s) => s.armHero);
@@ -237,11 +306,16 @@ export function StatusBar() {
   const ownSkins = useRunSkins();
   const runSkins = ownSkins;
   // R-PHONE-HERO-SHARP-01: a phone draws this ~300 device px, so it loads the 512 px master once decoded.
+  // DUOS (R-DUOS-FIGHTER-VIEW-01): my teammate's own portrait (their skin) while their board fights.
   const heroImg = useSharpArt(heroPortrait(hero.id, runSkins));
+  const shownHeroImg = duosFighter ? duosFighter.art ?? heroImg : heroImg;
   // The portrait frame RECORDED on this run, like the skin (owner 2026-10-01), else the portrait-frames tuner's ring
   // (null = today's look). The disc host is `.herolunge`, so the ring lunges too. `socket`: the owner-tuned seat over
   // the board's baked socket, used here only (SOCKET_FIT).
-  const frame = usePortraitFrame('self', frameIdOf(runSkins), 'socket');
+  const ownFrame = usePortraitFrame('self', frameIdOf(runSkins), 'socket');
+  // DUOS (R-DUOS-FIGHTER-VIEW-01): while my teammate fights, the ring is THEIRS (the same surface and seat).
+  const fighterFrame = usePortraitFrame('self', duosFighter ? duosFighter.frameId : null, 'socket');
+  const frame = duosFighter ? fighterFrame : ownFrame;
   const powers = activePowers(run);
   const power = powers[0]!;
   const secondPower = powers[1];
@@ -253,6 +327,7 @@ export function StatusBar() {
   const armEquipment = useGame((s) => s.armEquipment);
   const equipOptions = equipmentState(run).available;
   const selectedEquip = selectedEquipment(run);
+  const equipAt = equipOptions.findIndex((g) => g.equipmentId === selectedEquip?.equipmentId); // which of them the slot shows
   const selectedEquipDef = selectedEquipmentDef(run);
   // The SELECTED Equipment's charges: its own once-per-turn charge + the shared bonus pool (owner ruling
   // 2026-09-11). The pool is what makes the number read GREEN — it is above the Equipment's own baseline.
@@ -272,14 +347,17 @@ export function StatusBar() {
   // Last Tool, a temporary reduction): the coin goes GREEN, the same cue the Rune pivot and the offer price use.
   // The pill ALWAYS renders — a plain 0-cost Equipment shows '0' (owner report 2026-09-18: Bloodpot at 0 showed no
   // coin at all, which read as a missing price rather than a free press).
-  const equipDiscounted = !!selectedEquipDef && equipCost < selectedEquipDef.baseCost;
+  const equipDiscounted = !!selectedEquipDef && equipCost < equipmentPrintedCost(run, selectedEquipDef);
   // Visible but DISABLED when unaffordable or spent — the handoff is explicit that the slot keeps showing the
   // Equipment and explains why it cannot be used, rather than vanishing.
   const equipReady = !!selectedEquipDef && run.phase === 'recruit' && !clockLocked && equipUses > 0 && run.embers >= equipCost;
   // The wording for the version this player actually holds — a Gilded source prints the Gilded rule, and an
   // Amplified clock-window Equipment prints the doubled window it will really open (owner 2026-09-22).
+  // Treat Bag (Cascades Beasts): "Repeat for every Beast you played this turn" prints its live repeat count.
+  const equipRepeatOf = selectedEquipDef ? equipRepeatTribe(selectedEquipDef.effectId, selectedEquipDef.params) : null;
+  const equipRepeatPlays = equipRepeatOf ? playedThisTurnFor(run, equipRepeatOf) : 0;
   const equipRule = selectedEquipDef && selectedEquip
-    ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0 })
+    ? equipmentText(selectedEquipDef, selectedEquip.version, { amplified: equipAmplified > 0, chooseBothCharges: run.chooseBothCharges ?? 0, repeatPlays: equipRepeatPlays })
     : '';
   const equipArt = equipmentArtFor(selectedEquipDef?.id);
   // The HOUSING look (owner ask 2026-10-03): Classic draws the bronze bitmap frame; the CSS looks need no image.
@@ -345,6 +423,9 @@ export function StatusBar() {
   }, [shownEquipId]);
 
   const hasEquip = equipOptions.length > 0 && !!selectedEquip && !!selectedEquipDef;
+  // The rail's hover intent: opens off the art, stays open across the gap to the rail (R-EQUIP-RAIL-HOVER-01).
+  const equipSlotRef = useRef<HTMLDivElement | null>(null);
+  useEquipRailHover(equipSlotRef, hasEquip && equipOptions.length > 1 && !equipArmed);
 
   /**
    * THE AMPLIFIED LOOK (owner ask 2026-09-22): *"it should only play when a usable equipment is equipped/selected.
@@ -477,7 +558,9 @@ export function StatusBar() {
   // Cassen while a commission is in flight: the button is LOCKED but its art must stay bright, because that
   // art is how the player sees which commission is running. Without this the shared "unusable active power"
   // rule dims the art to 10% and the button reads as empty (owner report 2026-08-17).
-  const committed = power.kind === 'commission' && !!run.commission;
+  // Cassen × Ancient of Time: a second slot keeps the button usable while the first runs.
+  const commissionLocked = !!run.commission && !ancientCommissionSecond(run).open;
+  const committed = power.kind === 'commission' && commissionLocked;
   // Once a quest/rune has been granted, the slot IS that grant: its own rule replaces the hero's ("get a quest
   // on turn 3" is no longer true or useful), and a quest also shows its objective progress.
   // `heroGrantOf`, never `run.heroGrantArt`: the grant only counts while the hero's OWN power holds the slot, so a
@@ -494,6 +577,17 @@ export function StatusBar() {
       : questObjectiveText(grantQuestDef.objective))
     : grantRuneDef ? liveRuneText(grantRuneDef.id, grantRuneDef.text, runeLive)
     : heroPowerText(run, 0, heroPowerLive);
+  // THE TWO-SECTION TIP (owner 2026-12-09, R-TEXT-POWER-TIP-SECTIONS-01): with an Ancient picked, the hover shows the
+  // power's own rule, then the Ancient in its own tinted section, and the live readouts only in the footer. The same
+  // words as `powerRule`, cut by the engine (`heroPowerParts`); undefined with no written pairing (one block, as before).
+  const powerParts = !grantQuestDef && !grantRuneDef ? heroPowerParts(run, heroPowerLive) : undefined;
+  // ROSSLER (owner 2026-12-15: his power "looks normal, like the rest of the heroes"): once a face is picked his hover is the
+  // standard tip, titled with that face, so the rule drops the face name the live text starts with. Before the pick it is
+  // the paged card that browses the three faces.
+  const rosslerFace = power.kind === 'rosslerCharm' ? run.rosslerFace : undefined;
+  const rosslerBrowse = power.kind === 'rosslerCharm' && !rosslerFace;
+  const tipRule = powerParts ? renameTerms(powerParts.power) : powerRule;
+  const tipRuleShown = rosslerFace ? tipRule.replace(`**${ROSSLER_FACE_NAME[rosslerFace]}.** `, '') : tipRule;
   // …and the REWARD, on its own line beneath. The objective alone says what to do but not what you get — the
   // half that decides whether the quest is worth steering the run toward (owner ask 2026-08-22). Only while
   // the quest is UNFINISHED: once complete, `powerRule` above has already flipped to the reward, and printing
@@ -518,12 +612,15 @@ export function StatusBar() {
     ? (heroPowerArt(`cia-${run.ciaSuit}`) ?? heroPowerArt(artHeroId))
     : power.kind === 'commission' && run.commission
       ? (heroPowerArt(`cassen-${run.commission.kind}`) ?? heroPowerArt(artHeroId))
-      : heroPowerArt(artHeroId));
+      // ROSSLER (owner 2026-12-03): his default power art until the turn-4 pick, then the picked face's art for good.
+      : (heroPowerArt(rosslerPowerArtKey(artHeroId, rosslerActiveFace(run))) ?? heroPowerArt(artHeroId)));
   // Gambler's Dice locks for as many turns as it rolled — how many turns remain.
   // Turns still owed on a recharge-locked power (Gambler's dice, Aster's Preparation). Shared with the
   // tutorial's readiness predicate via `heroPowerLockTurns` so the button, the coach and the reducer agree —
   // Preparation used to be missing here, so a locked power looked armed and clicking it silently no-opped.
-  const diceLock = heroPowerLockTurns(run, power.kind);
+  // GAMBLER × ANCIENT OF DEATH, LIVE (R-AVENGE-PER-COMBAT-01): each Avenge the fight on screen has fired takes its turn off
+  // the lock right then, so the pill and the "locked Nt" line drop mid-fight and land where settle banks them.
+  const diceLock = power.kind === 'dice' ? ancientDiceLockTurns(run, combatFriendlyDeaths ?? 0) : heroPowerLockTurns(run, power.kind);
   // GAMBLER'S DICE ROLL (owner ask 2026-08-14; 3D die per the 2026-09-17 handoff): the shared `DiceRoll`
   // overlay tumbles a real die and lands it ON the power button, then HANDS OFF to the held face below as it
   // fades — so the number is never taken away. Presentation only — the value is the seeded roll the reducer
@@ -545,7 +642,17 @@ export function StatusBar() {
     const measure = (): void => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const r = rectToStage(el.getBoundingClientRect());
+        // Against the stage as it is drawn RIGHT NOW (its box and its current scale), not the published fit: the
+        // spectate theater eases its scale, so mid-glide the fit is already the target while the portrait is still
+        // drawn at the old size (R-SPECTATE-THEATER-02). Same answer at rest. Theater only (never on a phone, so never
+        // the rotated sideways stage); elsewhere the fit.
+        const st = document.documentElement.hasAttribute('data-lv-theater') ? document.getElementById('stage') : null;
+        const sr = st?.getBoundingClientRect();
+        const cur = st && sr && st.offsetWidth > 0 ? sr.width / st.offsetWidth : 0;
+        const pr = el.getBoundingClientRect();
+        const r = cur > 0 && sr
+          ? { left: (pr.left - sr.left) / cur, top: (pr.top - sr.top) / cur, width: pr.width / cur, height: pr.height / cur }
+          : rectToStage(pr);
         if (!(r.width > 0)) return;
         root.setProperty('--psh-cx', `${r.left + r.width / 2}px`);
         root.setProperty('--psh-cy', `${r.top + r.height / 2}px`);
@@ -591,7 +698,8 @@ export function StatusBar() {
   useEffect(() => {
     const prev = prevDiceLock.current;
     prevDiceLock.current = run.heroDiceLockUntil;
-    if (power.kind !== 'dice' || !run.heroDiceLockUntil || run.heroDiceLockUntil === prev) return;
+    // A NEW roll only ever pushes the lock later. Gambler × Ancient of Death SHORTENS it, which is not a roll: no tumble.
+    if (power.kind !== 'dice' || !run.heroDiceLockUntil || run.heroDiceLockUntil === prev || run.heroDiceLockUntil < (prev ?? 0)) return;
     const rolled = run.heroDiceRoll ?? (run.heroDiceLockUntil - run.wave);
     if (rolled < 1 || rolled > 6) return;
     const r = powerBtnRef.current?.getBoundingClientRect();
@@ -652,6 +760,8 @@ export function StatusBar() {
   // currently, say, a 3/3. Both render from the same live `instView` the shop uses, so the printed value is real.
   const previewCardId = power.kind === 'roundedSpellbook' ? run.lastSpellCastId
     : power.kind === 'rubyWealth' ? 'ruby'
+    // EMERALD WARDEN × WAR (owner ask 2026-11-22): Vanguard names Waking Rift, so its hover shows the spell.
+    : power.kind === 'vanguard' ? ancientVanguardSpellId(run)
     : undefined;
   // A Ruby is a MINION token, so — unlike Hunch's spell — its preview needs real instance stats: the def's
   // base plus the run's LIVE ruby bonus (`rubyStatBonus`, the same value the shop's Ruby offer shows). A spell
@@ -678,7 +788,7 @@ export function StatusBar() {
   // The literal 40 that used to sit here (three times) was the pre-2026-08-07 value and never followed the
   // rebalance, so the pill promised a recharge at 40 Gold that the reducer only granted at 75.
   const gildSpent = power.kind === 'gild' && run.heroPowerSpent && run.indyGildRearmAt != null
-    ? Math.max(0, Math.min(INDY_GILD_RECHARGE_GOLD, (run.goldSpent ?? 0) - (run.indyGildRearmAt - INDY_GILD_RECHARGE_GOLD)))
+    ? Math.max(0, Math.min(INDY_GILD_RECHARGE_GOLD, (countedGoldSpent(run)) - (run.indyGildRearmAt - INDY_GILD_RECHARGE_GOLD)))
     : 0;
   // The price this power ACTUALLY costs right now: a per-hero override when it has one, else the printed cost.
   // Rendered by the coin below and checked by `canHero` — the two must read the same value or they drift.
@@ -693,7 +803,7 @@ export function StatusBar() {
     withinUses &&
     // ANCIENT OF WAR × Frantic Frank: a banked Clearance stack re-arms a spent Clearance (the reducer's `stackUse`).
     // ANCIENT OF GENESIS × Xerox: a banked Copy Machine charge re-arms the spent once-per-game use (the reducer's `chargeUse`).
-    (power.oncePerGame ? !run.heroPowerSpent || (power.kind === 'copyMachine' && ancientCopyCharges(run) > 0) : run.heroReady || (power.kind === 'clearance' && ancientClearanceStacks(run) > 0) || (power.kind === 'displace' && ancientSwapCharges(run) > 0)) &&
+    (power.oncePerGame ? !run.heroPowerSpent || (power.kind === 'copyMachine' && ancientCopyChargeReady(run)) : run.heroReady || (power.kind === 'clearance' && ancientClearanceStacks(run) > 0) || (power.kind === 'displace' && ancientSwapCharges(run) > 0)) &&
     // ONE price, checked once. A shrinking power (Dragon Tamer / Dynamite Dig / Hunch / Buyout) used to be
     // gated by its DISCOUNTED cost *and* its printed base cost, so between the two you could see the real,
     // payable price on the coin while the button read as unaffordable — and the art dimmed to 10% (the
@@ -701,8 +811,24 @@ export function StatusBar() {
     // 2026-08-17). `liveCost` is the same fallback chain the coin renders, so shown price == checked price.
     (!liveCost || run.embers >= liveCost) &&
     diceLock === 0 && // Gambler: the roll is unusable while its lock runs
-    !(power.kind === 'commission' && run.commission) && // Cassen: locked until the running commission pays out
-    !(power.kind === 'passaria' && !passariaHasTarget(run)); // Priestess: no teammate, or nothing she may pass
+    !(power.kind === 'commission' && commissionLocked) && // Cassen: locked until the running commission pays out (Ancient of Time: two slots)
+    !(power.kind === 'passaria' && !passariaHasTarget(run)) && // Priestess: no teammate, or nothing she may pass
+    !(power.kind === 'gratitude' && !run.duos); // Cindy: no teammate to thank
+  // CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): pressed and waiting on the teammate's next minion buy. The button wears a
+  // modest gold glow while it waits (a static shadow breathing by opacity, the kwglow rule), and the line says so.
+  const gratitude = power.kind === 'gratitude' ? gratitudeView(run).state : null;
+  // MAGICIAN'S MAGIC HAT (owner 2026-11-10, R-DUOS-MAGICIAN-01): a PASSIVE power that still calls out. While the next
+  // buy would send the copy (the hat is one buy short of full, 2/3, with a copy left this turn) the panel and the button
+  // wear the existing `ready` classes (the READY CALL, as authored) on top of `passive`, and keep them until that buy. Never in combat (`hat.ready` is Shop only), and never
+  // while this turn's two copies are spent. The same component renders my teammate's view of my board, so they see it too.
+  const hat = magicHatBadge(run);
+  // THE SAME CALL FOR EVERY COUNTING PASSIVE (owner 2026-11-10: "perfect, add it to those too"): Re-Pete, Gorr, Juggler,
+  // Pete, Ayse and Drakko wear it through the one shared predicate the hat now reads too (`passivePowerReady`): armed =
+  // "your next action, or the end of this turn, fires this power". It follows the HELD power (Mimic, Power Shifter).
+  const passiveReady = passivePowerReady(run, 0) && !eotAnimating;
+  // QUILLEN (owner 2026-11-10: "add it to quillen when his is at 2/3 too"): a pressable power already wears the ready call
+  // at every count, so "the next press pays out" is carried by the counter pill reading gold (colour only).
+  const payout = activePowerPayout(run, 0, canHero);
   // Live power TALLY (owner ask 2026-07-16) — the Avenge-style numerals riding ABOVE the diamond for powers
   // that track a value: recharge/quest progress, cadence countdowns, scaling values, Jenkins's dig tier.
   // Null hides it (e.g. a completed quest fades away by unmounting; Robin with nothing banked shows nothing).
@@ -713,7 +839,21 @@ export function StatusBar() {
     : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapUsesBadge(run, combatSwapCharges ?? 0) : null;
   const clearanceStackCount = power.kind === 'clearance' && run.ancientsEnabled ? ancientClearanceStacks(run)
     : power.kind === 'displace' && run.ancientsEnabled ? ancientSwapCharges(run) : 0;
-  const powerTally: string | null = (grantQuest && grantQuestDef)
+  // A TURN countdown draws as pips instead of the text pill (R-TEXT-TURN-PIPS-01): the power's own, or a granted rune's
+  // turn cadence. A granted quest's tracker is never a turn count, so it keeps the slot as text.
+  const powerCountdown: TurnCountdown | null = (grantQuest && grantQuestDef) ? null
+    : grantRuneDef ? runeTurnCountdown(run, grantRuneDef.id)
+    : heroPowerCountdownOf(power, run, { spent: !!run.heroPowerSpent, diceLock });
+  // ROSSLER's Handsome (owner 2026-12-03: "the rossler heal needs an avenge counter when it is selected"): the shared
+  // Avenge tally in the header stack fills with each friendly death and resets on each heal, and the "N left" pill beside
+  // it carries the fires left this combat (2). Before the pick his turn-4 countdown is the power's turn pips
+  // (`heroPowerTurnCountdown`). Read off the fight on screen, so a spectator's view (the watched run) shows the same.
+  const rsBadges = power.kind === 'rosslerCharm'
+    ? rosslerBadges({ face: rosslerActiveFace(run), picked: !!run.rosslerFace, wave: run.wave }, { friendlyDeaths: combatAvengeDeaths, handsomeFires: combatHandsome, charmingFires: combatCharming })
+    : null;
+  const rsAvengeLeft = rsBadges?.avenge ?? null;
+  const rsTally = rsBadges ? rsBadges.pill : undefined;
+  const powerTally: string | null = rsTally !== undefined ? rsTally : (grantQuest && grantQuestDef)
     // A granted QUEST owns the slot while it runs: its objective tracker is the useful number.
     ? questProgressText(grantQuest.progress, grantQuestDef.objective, grantQuest.completed)
     // A granted RUNE (Runesmith / Guardian's forge pick) sits HERE, not in the rack (R-RUNESLOT-01), so the slot
@@ -723,11 +863,23 @@ export function StatusBar() {
   // A live MAGNITUDE printed on the power art itself (the pill above it carries progress). Odelle only, for
   // now — the slot exists because "how much is this giving me" and "how close is the next step" are two
   // different questions, and one pill cannot answer both (owner ask 2026-08-22).
-  // THE HERO AVENGE COUNTDOWN (owner 2026-09-30): Frank × War's Avenge (3) or Hunch × Death's Avenge (4) owns the
-  // centre readout, live through the fight on screen (its friendly deaths so far), back to full after each trigger. One
-  // helper, one disc (`.hpb-avenge`) for both.
-  const avengeLeft = run.ancientsEnabled && (power.kind === 'clearance' || power.kind === 'roundedSpellbook' || power.kind === 'copyMachine' || power.kind === 'cheapMinions' || power.kind === 'summitLock' || power.kind === 'empoweringVines' || power.kind === 'commission' || power.kind === 'gildcrafter') ? ancientAvengeCountdown(run, combatFriendlyDeaths ?? 0) : null;
-  const powerCenter = avengeLeft != null ? String(avengeLeft) : heroPowerCenterOf(power, run, combatEnemyDeaths);
+  // The picked Ancient's live counters (R-HUD-POWER-COUNTERS-01), from the engine, live through the fight on screen.
+  // Bram's own tally already IS his Ancient's Avenge count (`ancientInvestmentTally`), so his is not drawn twice.
+  // WHERE EACH COUNTER GOES (owner 2026-12-03: "this node ... should mostly sit in the hero power as text"): every live
+  // VALUE the power prints (x/y progress, banked Gold, a stored value, a tier) is text ON the art (`faceXY`; an Ancient's
+  // value is a smaller line there). Only what reads as a strip sits above the medallion: the Avenge tally, the turn pips,
+  // and "N left" uses.
+  const faceXY = powerTally && !/ left$/.test(powerTally) ? powerTally : null;
+  const headerTally = powerTally && !faceXY ? powerTally : null;
+  const ancientCounterList = run.ancientsEnabled
+    ? ancientCounters(run, heroPowerLive).filter((c) => !(c.id === 'avenge' && power.kind === 'investment'))
+    : [];
+  const ancientFaceXY = ancientCounterList.filter((c): c is Extract<AncientCounter, { kind: 'xy' }> => c.kind === 'xy');
+  const ancientHeaderCounters = ancientCounterList.filter((c) => c.kind !== 'xy');
+  const powerCenter = heroPowerCenterOf(power, run, combatEnemyDeaths); // (a hero Avenge is a tally in the header stack now)
+  // ROSSLER's Handsome Avenge (3) on the shared tally (R-TEXT-AVENGE-TALLY-01): deaths since the last fire, filling up,
+  // then the reset after the heal. Null once both fires are spent (the pill dims instead).
+  const rosslerTally = rsAvengeLeft != null ? { have: ROSSLER_HANDSOME.every - rsAvengeLeft, need: ROSSLER_HANDSOME.every } : null;
   // The big line under the hero name: what tapping the power does *right now*.
   const powerLine = isPassive
     ? power.kind === 'spellAmplify'
@@ -739,10 +891,12 @@ export function StatusBar() {
           : power.kind === 'collision'
             ? `${power.name} · ${Math.min(5, run.cassenKills + combatEnemyDeaths)}/5`
             : power.kind === 'recurringGoldcrafter'
-                ? `${power.name} · ${run.wave % 4 === 0 ? 'this turn' : `in ${4 - (run.wave % 4)}t`}`
+                ? `${power.name} · ${run.wave % 4 === 0 ? 'this turn' : `in ${4 - (run.wave % 4)} turn${4 - (run.wave % 4) === 1 ? '' : 's'}`}`
                 : power.kind === 'crownTally'
                   ? `${power.name} · ${run.keshiTierPoints}/${KESHI_CROWN_THRESHOLD}`
-                  : `${power.name} · passive`
+                  : hat
+                    ? `${power.name} · ${hat.status}`
+                    : `${power.name} · passive`
     : heroArmed
       ? 'Pick a minion…'
       : !unlocked
@@ -764,8 +918,10 @@ export function StatusBar() {
                       : power.kind === 'roundedSpellbook'
                         ? `${power.name} · ${!run.heroReady ? 'used' : bookCost === 0 ? 'FREE' : run.embers >= bookCost! ? `${bookCost} Gold` : `need ${bookCost} Gold`}`
                         : diceLock > 0
-                          ? `${power.name} · locked ${diceLock}t`
+                          ? `${power.name} · locked for ${diceLock} turn${diceLock === 1 ? '' : 's'}`
                           // A once-per-GAME power must never read "once per turn" (owner report 2026-08-14 — Xerox).
+                          : gratitude
+                            ? `${power.name} · ${gratitude === 'armed' ? 'waiting for your teammate' : gratitude === 'paid' ? 'spent' : run.duos ? 'once per game' : 'needs a teammate'}`
                           : power.oncePerGame
                             // ANCIENT OF GENESIS × Xerox: banked Copy Machine charges read as uses left.
                             ? power.kind === 'copyMachine' && ancientCopyCharges(run) > 0
@@ -783,6 +939,11 @@ export function StatusBar() {
   // The live status line (current magnitude + countdown) shown ON HOVER, with the leading "Name · " stripped
   // (the name is the tip's header). Reuses the same live computations the old always-visible line did.
   const powerStatus = powerLine.startsWith(`${power.name} · `) ? powerLine.slice(power.name.length + 3) : powerLine;
+  // The tip footer's right side (R-TEXT-POWER-TIP-FOOT-01): the live status, unless it only repeats the kind label on
+  // the left ("passive", "once per turn", ...) or says "ready"; a ready ACTIVE power with a price shows the price.
+  const statusSaysKind = !powerStatus || /^(ready|passive|once per turn|once per game|(once|twice|\d+ times) per game)$/i.test(powerStatus);
+  const powerFootState: string | null = !statusSaysKind ? powerStatus.charAt(0).toUpperCase() + powerStatus.slice(1)
+    : !isPassive && liveCost && run.heroReady ? `${liveCost} Gold` : null;
   // REFRESH FLASH (owner note 2026-07-16, mirroring the End Turn diamond's relight): when the power comes
   // back up for usage the face blooms once. The signal is canHero AND the shop being on screen — a re-arm
   // that lands during combat (the reducer preps next-turn state early) defers its bloom to the moment the
@@ -805,8 +966,23 @@ export function StatusBar() {
     pixiFx.heroPowerBurst(r.left + r.width / 2, r.top + r.height / 2, getAimFxConfig());
   }, [run.heroReady, run.heroPowerSpent, run.phase]);
 
+  // MAGICIAN (R-DUOS-MAGICIAN-01): the copy just left (this turn's sent count rose in the Shop): the same activation
+  // burst a used power sprays, under the copy's face as it rises out of the hat (`versus/hatSend.tsx`).
+  const hatSent = hat && run.magicHatSentWave === run.wave ? run.magicHatSent ?? 0 : 0;
+  const prevHatSent = useRef(hatSent);
+  useEffect(() => {
+    const rose = hatSent > prevHatSent.current;
+    prevHatSent.current = hatSent;
+    if (!rose || run.phase !== 'recruit') return;
+    const el = document.querySelector('.heropowerbtn');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    pixiFx.heroPowerBurst(r.left + r.width / 2, r.top + r.height / 2, getAimFxConfig());
+  }, [hatSent, run.phase]);
+
   const [refreshFlash, setRefreshFlash] = useState(false);
-  const flashSignal = canHero && run.phase === 'recruit';
+  // (`passiveReady`: a passive power turning armed blooms once, exactly as a power coming back up does.)
+  const flashSignal = (canHero || passiveReady) && run.phase === 'recruit';
   const prevFlashSignal = useRef(false);
   const flashTimerRef = useRef<number | undefined>(undefined);   // see below — must outlive the effect
   useEffect(() => {
@@ -864,6 +1040,16 @@ export function StatusBar() {
   const combatBuffs = useGame((s) => s.combatBuffs);
   const buffRows = gatherRunBuffs(run, combatBuffs);
   const [buffsOpen, setBuffsOpen] = useState(false);
+  // A PHONE (owner 2026-12-16: "Where can the player see the game wide buffs"): a tap on the portrait always opens the panel,
+  // saying so when there are none yet, and a tap anywhere else closes it.
+  const phone = touchUi().small;
+  const buffsTap = buffRows.length > 0 || phone;
+  useEffect(() => {
+    if (!buffsOpen || !phone) return undefined;
+    const away = (e: PointerEvent): void => { if (!(e.target as Element | null)?.closest?.('.statusbar .hero .f')) setBuffsOpen(false); };
+    window.addEventListener('pointerdown', away, true);
+    return () => window.removeEventListener('pointerdown', away, true);
+  }, [buffsOpen, phone]);
   useEffect(() => {
     if (buffMag > prevBuffMag.current) setBuffFlash((n) => n + 1);
     prevBuffMag.current = buffMag;
@@ -874,7 +1060,7 @@ export function StatusBar() {
     // class alone stays on in combat, where a power cannot be used.
     <div className={`statusbar${run.phase === 'recruit' ? ' shopphase' : ''}`}>
       {/* Completed-quest trophies — a horizontal row of art circles sitting directly above the hero panel. */}
-      <QuestBadges />
+      <QuestBadges run={duosFighterRun ?? undefined} />
       <div className="statusrow">
         {/* `pf-top` (owner report 2026-09-29): with a portrait-frame ring on, the whole hero block ranks ABOVE
             the hero-power diamond (a z41 sibling inside the bar's stacking context), so the ring's overhang
@@ -885,7 +1071,7 @@ export function StatusBar() {
           {/* Run buffs pop-out — expands UPWARD out of the portrait's top edge into the empty top-left board
               space when the portrait is clicked, anchored at the bottom so it grows up (owner rework 2026-08-14;
               it used to be a side drawer with a tab). */}
-          <BuffsFrame open={buffsOpen} rows={buffRows} />
+          <BuffsFrame open={buffsOpen} rows={buffRows} empty={phone ? 'No game-wide buffs yet' : undefined} />
           {/* The portrait holds the hero art; the PLAYER name rides the bottom pill, and CLICKING it toggles the
               run-buffs pop-out (the up-arrow at its top + the dark hover overlay are the cues). */}
           <div
@@ -893,17 +1079,17 @@ export function StatusBar() {
             className={`f${buffRows.length ? ' hasbuffs' : ''}${buffsOpen ? ' buffsopen' : ''}`}
             // LIVE PINGS (R-PING-08): a teammate or mentor pings the hero; the player's own right-click stays the emotes.
             data-ping={PING_HERO} data-ping-own="" data-ping-at="tiny"
-            onClick={() => { if (buffRows.length) setBuffsOpen((o) => !o); }}
+            onClick={() => { if (buffsTap) setBuffsOpen((o) => !o); }}
             // EMOTES (owner 2026-10-13): right-click YOUR portrait for the emote menu. The browser menu is suppressed
             // here only; the left click (Buffs) and the hero power button are untouched. One rect read per open.
             onContextMenu={(e) => {
               e.preventDefault();
               const r = e.currentTarget.getBoundingClientRect();
-              openEmoteMenu({ x: toStage(r.left + r.width / 2), y: toStage(r.top) });
+              openEmoteMenu({ x: xToStage(r.left + r.width / 2), y: yToStage(r.top) });
             }}
-            role={buffRows.length ? 'button' : undefined}
-            aria-expanded={buffRows.length ? buffsOpen : undefined}
-            aria-label={buffRows.length ? (buffsOpen ? 'Hide run buffs' : 'Show run buffs') : undefined}
+            role={buffsTap ? 'button' : undefined}
+            aria-expanded={buffsTap ? buffsOpen : undefined}
+            aria-label={buffsTap ? (buffsOpen ? 'Hide run buffs' : 'Show run buffs') : undefined}
           >
             {/* THE LUNGE TARGET (owner ask 2026-08-25): a transform-clean wrapper GSAP owns for the post-combat
                 hero strike. `.f` itself carries a base `transform: scale(1.2)`, and GSAP animating scale on it
@@ -911,14 +1097,14 @@ export function StatusBar() {
                 This wrapper has NO base transform, so the lunge is clean; the 1.2 lives on `.f` as its ancestor
                 (heroStrike divides by the measured scale, so the geometry is unaffected). Everything visual —
                 the art, name and attack pill — rides it together. */}
-            <div className={`herolunge${pfClass(frame)}`} style={frame?.hostStyle}>
+            <div className={`herolunge${pfClass(frame)}${duosSlide ? ' duosslide' : ''}${duosFallen ? ' duosfallen' : ''}`} style={frame?.hostStyle}>
             {/* Buff flash — remounts on `buffFlash` so the one-shot shard+ripple replays each time a run buff
                 grows. `aria-hidden`, pointer-events none; sits over the art, under the name pill. */}
             {buffFlash > 0 && <span key={buffFlash} className="herobuff-blast" aria-hidden="true" />}
             {/* (The post-combat green attack pill and the red damage-taken number were retired 2026-09-28: the shared
                 damage formation builds the blow and every hero attack punches the same big -N onto the target.) */}
-            {heroImg ? (
-              <img decoding="sync" className="heroimg" src={heroImg} alt={hero.name} draggable={false} />
+            {shownHeroImg ? (
+              <img decoding="sync" className="heroimg" src={shownHeroImg} alt={duosFighter ? duosFighter.name : hero.name} draggable={false} />
             ) : (
               <Icon name="anvil" />
             )}
@@ -956,13 +1142,14 @@ export function StatusBar() {
             (dimmed, no glow, not clickable). The button keeps the `.heropowerbtn` class so Recruit's aim line
             still anchors to it. Clicking the frame does nothing — this button is the ONLY trigger. */}
         <div
-          className={`heropanel${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}`}
+          className={`heropanel${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}${passiveReady ? ' ready' : ''}${gratitude === 'armed' ? ' gratitude-waiting' : ''}`}
+          data-hat={hat ? (hat.active ? 'active' : hat.capped ? 'capped' : 'counting') : undefined}
         >
           <div className="hpwrap">
             <button
               ref={powerBtnRef}
               type="button"
-              className={`heropowerbtn${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}${committed ? ' committed' : ''}`}
+              className={`heropowerbtn${isPassive ? ' passive' : heroArmed ? ' armed' : canHero ? ' ready' : ''}${passiveReady ? ' ready' : ''}${committed ? ' committed' : ''}`}
               data-spec="heropower" // the spectator cursor / hover anchor (versus/cursorSpace.ts)
               disabled={isPassive || (!canHero && !heroArmed)}
               // The forge rune this slot wears (R-RUNESLOT-01): it has no rack badge, so the rune FX anchors
@@ -993,7 +1180,7 @@ export function StatusBar() {
                 // when an option is chosen (below). Untargeted, but not immediate.
                 // …and it is INERT while one is already running (owner ask 2026-08-16) — the reducer refuses
                 // it too, so this just stops the panel opening on a click that could not do anything.
-                if (power.kind === 'commission') { if (!run.commission) { setPickerSlot(0); setPickingCommission(true); } }
+                if (power.kind === 'commission') { if (!commissionLocked) { setPickerSlot(0); setPickingCommission(true); } }
                 else if (power.kind === 'firstOrLast') { setPickerSlot(0); setPickingFlash(true); }
                 else if (power.untargeted) dispatch({ type: 'heroPower' });
                 else armHero();
@@ -1004,6 +1191,7 @@ export function StatusBar() {
                   are now pure-CSS circular glows behind/over the art (no frame pngs), so nothing but the power
                   image shows. The 💠 tuner still moves/scales the art inside the circle via --hpb-art-*. */}
               <span className="hpb-glow" aria-hidden="true" />
+              {gratitude === 'armed' && <span className="hpb-gratitude" aria-hidden="true" />}
               {/* Art sits in a CIRCULAR clipping wrapper so the 💠 tuner's art offset/scale dials move the art
                   INSIDE the circle without moving the clip. */}
               {powerArt
@@ -1015,6 +1203,8 @@ export function StatusBar() {
               {/* The REFRESH bloom — a one-shot circular flash as the power re-arms (never a loop). */}
               {refreshFlash && <span className="hpb-flash" aria-hidden="true" />}
             </button>
+            {/* The GOLD COST coin on the medallion's top-left rim, its seat from before the header column (owner 2026-12-03:
+                "make it so the cost chip is back on the hero power itself"). */}
             {liveCost && !isPassive ? <span className="hpcost"><span className="costn">{liveCost}</span></span> : null}
             {/* ANCIENTS (proof of concept): the segmented meter ring + its points medallion / the awakened badge. */}
             {run.ancientsEnabled && <AncientMeter run={run} />}
@@ -1026,7 +1216,8 @@ export function StatusBar() {
               : dieRoll != null ? null
                 : clearanceUses != null
                   ? <span key={`cu${clearanceUses}`} className="hpb-tally clearance-uses" data-testid="clearance-uses">{clearanceUses}</span>
-                  : powerTally ? <span key={powerTally} className="hpb-tally hpb-pill">{powerTally}</span> : null}
+                  // Every other counter lives in the header stack above the medallion (R-HUD-POWER-COUNTERS-01).
+                  : null}
             {dieRoll && (
               <DiceRoll
                 result={dieRoll.result}
@@ -1041,12 +1232,23 @@ export function StatusBar() {
                 it (which carries the countdown). Odelle's Exhibition is the first: the grant she is giving
                 RIGHT NOW. Suppressed while the Gambler's die owns the centre, so two heroes can never both
                 claim the slot (only reachable at all through a Void holding both). */}
-            {powerCenter && dieRoll == null && diceHeld == null && (
-              <span key={powerCenter} className={`hpb-tally hpb-center${avengeLeft != null ? ' hpb-avenge' : ''}`} data-testid={avengeLeft != null ? 'ancient-avenge' : undefined}>{powerCenter}</span>
+            {/* THE FACE (owner 2026-12-03, R-HUD-POWER-COUNTERS-01: "the 0/6 counter should sit as text over his hero
+                power"): an x/y PROGRESS count prints ON the art, centred, in the stat numerals' look over a soft scrim. A
+                live magnitude (Odelle's grant) keeps the big line and the x/y drops to a second line; the picked
+                Ancient's x/y (a Pummel) is a smaller line in its colour. Never a hit target: the button under it still
+                takes the hover and the click. Each value is keyed, so a tick replays a one-shot pop on that number. */}
+            {(powerCenter || faceXY || ancientFaceXY.length > 0) && dieRoll == null && diceHeld == null && (
+              <span className={`hpb-face${powerCenter ? ' has-main' : ''}`}>
+                {powerCenter && <span key={`m${powerCenter}`} className="hpb-face-main">{powerCenter}</span>}
+                {faceXY && <FaceValue key={`x${faceXY}`} text={faceXY} sub={!!powerCenter} payout={!!payout} name={power.name} />}
+                {ancientFaceXY.map((c) => (
+                  <span key={`a${c.now}/${c.of}`} className="hpb-face-anc" style={pickedAncient ? ancientVars(pickedAncient) as CSSProperties : undefined} role="img" aria-label={`${power.name}: Pummel ${c.now} of ${c.of} damage`}>{c.now}/{c.of}</span>
+                ))}
+              </span>
             )}
             {/* CASSEN'S COMMISSION PICKER — reuses the Discover overlay's shell so it reads as the same kind of
           decision, but its options are plain text tiles rather than cards (a commission is not a card). Only
-          the OFFERED commissions appear, so the one taken last is absent. */}
+          the OFFERED commissions appear, so the one started last is absent (never the same one twice in a row). */}
       {pickingCommission && createPortal(
         <div className="discover-ov commission-ov" role="dialog" aria-label="Choose a commission">
           <div className="disc-panel">
@@ -1069,7 +1271,7 @@ export function StatusBar() {
                   <div className="questcard-body">
                     <div className="questcard-sect reward">
                       <div className="questcard-lbl"><Icon name="gift" /> Reward</div>
-                      <div className="questcard-txt">{COMMISSION_REWARD[kind]}</div>
+                      <div className="questcard-txt">{commissionRewardOf(run, kind)}</div>
                     </div>
                   </div>
                   <span className="questcard-gem" aria-hidden />
@@ -1118,20 +1320,95 @@ export function StatusBar() {
                 uses, so its printed value is the real one. */}
             {hunchPreview && hunchTip && createPortal(
               <div className="cardref" ref={hunchPopRef} style={{ left: hunchTip.left, top: hunchTip.top }}>
-                <div className="cardref-inner" style={{ transformOrigin: `${hunchTip.origin} center` }}>
+                <div className="cardref-shadow"><div className="cardref-inner" style={{ transformOrigin: `${hunchTip.origin} center` }}>
                   <Card card={hunchPreview} forceFull plated />
-                </div>
+                </div></div>
               </div>,
               stageHost(),
             )}
           </div>
           {/* The power NAME now lives in the pill for passives too (mirrors the active-power pill, e.g. Soren's
               Reclaim); the "Passive"/status detail moves to the hover tip below. */}
-          {/* Once a granted quest/rune owns the slot, its NAME owns the plate too — "Errand" under Opening
-              Act's art reads as a mismatch (owner ask 2026-08-21). */}
-          <div className="hplabel">{grantQuestDef?.name ?? grantRuneDef?.name ?? power.name}</div>
+          {/* THE HEADER STACK (owner 2026-12-03, R-HUD-POWER-COUNTERS-01): one column above the medallion, never over its
+              art: a row of COUNTERS. The power's own come first (its turn pips, its x/N or uses); then the picked
+              Ancient's, each in that Ancient's colour (its Avenge tally, Pummel x/y, per-fight uses), so the two sources
+              never share a slot or a value. NO NAME PILL (owner 2026-12-03: "Mouse over doesn't even need to show name
+              cause it shows tooltip anyways"): the hover tip's title band carries the name (a granted quest's or rune's
+              when one owns the slot). The hover tip opens from the top of this stack. */}
+          <div className="hphead">
+            {(powerCountdown || rosslerTally || headerTally || ancientHeaderCounters.length > 0) && (
+              <div className="hpsub">
+                {powerCountdown && <TurnPips key="tp" countdown={powerCountdown} name={grantRuneDef?.name ?? power.name} className="cplate hpc hpsub-pips" />}
+                {rosslerTally && <span key="rt" data-testid="rossler-avenge"><AvengeTally have={rosslerTally.have} need={rosslerTally.need} name={power.name} className="hpc" /></span>}
+                {headerTally && <span key="pt" className={`cplate hpc hpc-text hpb-tally hpb-pill${payout ? ' payout' : ''}${rsBadges?.spent ? ' spent' : ''}`} data-testid={rsBadges ? 'rossler-fires' : undefined}>{headerTally}</span>}
+                {ancientHeaderCounters.map((c) => (
+                  <AncientCounterView key={c.id} c={c} ancient={pickedAncient} name={power.name} />
+                ))}
+              </div>
+            )}
+            {!rosslerBrowse && <div className="herotip" role="tooltip">
+              <div className="herotip-head">
+                <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? (rosslerFace ? ROSSLER_FACE_NAME[rosslerFace] : power.name)}</b>
+                {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
+                {powerParts
+                  ? <span className="hptip-kind">{powerKindLabel(power)}</span>
+                  : pickedAncient && <span className="herotip-anc" style={{ color: ancientTextColor(pickedAncient) }}>{ANCIENTS[pickedAncient].name}</span>}
+              </div>
+              {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
+              <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(tipRuleShown) }} />
+              {powerReward && (
+                <span className="herotip-reward">
+                  <b>Reward</b>
+                  <span dangerouslySetInnerHTML={{ __html: mdBold(powerReward) }} />
+                </span>
+              )}
+              {/* QUILLEN: the archived TYPES, each in its own tribe colour, with unused slots as "Empty". A
+                  plain rule string cannot carry per-word colour, so the live state is rendered here instead of
+                  being folded into the text (owner ask 2026-08-17). */}
+              {power.kind === 'archive' && (
+                <span className="herotip-types">
+                  {Array.from({ length: ancientArchiveNeed(run) }, (_, i) => {
+                    const t = run.archivedTribes?.[i];
+                    return (
+                      <span
+                        key={i}
+                        className={`herotip-type${t ? '' : ' empty'}`}
+                        style={t ? ({ '--tc': `var(--t-${t})` } as CSSProperties) : undefined}
+                      >
+                        {t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Empty'}
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
+              {/* Live status (current magnitude + countdown) on hover — the progress text was removed from the
+                  always-visible hero box, so it reads here instead. */}
+              {/* The status chip only when it tells you something (owner 2026-09-25: "remove the "ready" pill"). */}
+              {/* THE FOOTER (R-TEXT-POWER-TIP-FOOT-01): the kind on the left, the live state on the right, baked into the
+                  panel's bottom edge. Replaces the floating status pill and the title's "passive" tag. */}
+              {/* THE ANCIENT'S SECTION: its name and limit in its colour, then what it adds (or, for a pairing that rewrites
+                  the power, what it changed). Static paint. */}
+              {powerParts && pickedAncient && (
+                <span className="hptip-anc-sec" style={ancientVars(pickedAncient) as CSSProperties}>
+                  <span className="hptip-anc-lab">
+                    <span>{ANCIENTS[pickedAncient].name}</span>
+                    {powerParts.limit && <span>{powerParts.limit}</span>}
+                  </span>
+                  <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(renameTerms(powerParts.ancient)) }} />
+                </span>
+              )}
+              <PowerTipFoot
+                kind={powerParts ? '' : grantQuestDef ? 'Quest' : grantRuneDef ? 'Rune' : powerKindLabel(power)}
+                countdown={powerCountdown}
+                lock={diceLock > 0}
+                state={powerFootState}
+                name={grantRuneDef?.name ?? power.name}
+                ancient={powerParts && pickedAncient ? { color: ancientTextColor(pickedAncient), texts: powerParts.live.map(renameTerms) } :
+                  pickedAncient && ancientCounterList.length > 0 ? { color: ancientTextColor(pickedAncient), texts: ancientCounterList.map((c) => (c.kind === 'tally' ? `Avenge ${c.have}/${c.need}` : c.kind === 'xy' ? `Pummel ${c.now}/${c.of}` : `${c.left} left`)) } : null}
+              />
+            </div>}
+          </div>
           {/* ANCIENTS (proof of concept): the chosen Ancient's pill, under the power's name. */}
-          {run.ancientsEnabled && <AncientPill run={run} />}
           {/* HENCHMAN recruit chip — placeholder presentation (see the `henchman` derivation above). */}
           {henchman && henchmanDef && (
             <button
@@ -1144,45 +1421,9 @@ export function StatusBar() {
               {henchmanDef.name} · {henchman.cost === 0 ? 'FREE' : `${henchman.cost}g`}
             </button>
           )}
-          <div className="herotip" role="tooltip">
-            <div className="herotip-head">
-              <b>{grantQuestDef?.name ?? grantRuneDef?.name ?? power.name}</b>
-              {/* ANCIENTS: "Masterwork (Death)", the tag in the Ancient's colour, so the power reads as modified. */}
-              {pickedAncient && <span className="herotip-anc" style={{ color: ancientColor(pickedAncient) }}>({ANCIENTS[pickedAncient].name.replace(/^Ancient of /, '')})</span>}
-              {isPassive && <span className="herotip-tag">passive</span>}
-            </div>
-            {/* `**word**` = a keyword reference → renders BOLD (mdBold), never raw asterisks. */}
-            <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(powerRule) }} />
-            {powerReward && (
-              <span className="herotip-reward">
-                <b>Reward</b>
-                <span dangerouslySetInnerHTML={{ __html: mdBold(powerReward) }} />
-              </span>
-            )}
-            {/* QUILLEN: the archived TYPES, each in its own tribe colour, with unused slots as "Empty". A
-                plain rule string cannot carry per-word colour, so the live state is rendered here instead of
-                being folded into the text (owner ask 2026-08-17). */}
-            {power.kind === 'archive' && !ancientArchivePassive(run) && (
-              <span className="herotip-types">
-                {Array.from({ length: ancientArchiveNeed(run) }, (_, i) => {
-                  const t = run.archivedTribes?.[i];
-                  return (
-                    <span
-                      key={i}
-                      className={`herotip-type${t ? '' : ' empty'}`}
-                      style={t ? ({ '--tc': `var(--t-${t})` } as CSSProperties) : undefined}
-                    >
-                      {t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Empty'}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
-            {/* Live status (current magnitude + countdown) on hover — the progress text was removed from the
-                always-visible hero box, so it reads here instead. */}
-            {/* The status chip only when it tells you something (owner 2026-09-25: "remove the "ready" pill"). */}
-            {powerStatus && !/^ready$/i.test(powerStatus) && <span className="herotip-live">{powerStatus}</span>}
-          </div>
+          {/* ROSSLER (owner 2026-12-03): before the pick, his power's hover is the Ancients-style paged card (the three
+              faces) in place of the plain tip. After it, he has the plain tip above like every hero (owner 2026-12-15). */}
+          {rosslerBrowse && <RosslerPowerPreview run={run} summary={powerRule} live={rosslerLive} targetRef={powerBtnRef} />}
         </div>
         {/* VOID'S SECOND POWER (owner spec 2026-08-22): the slot-1 wielded power, seated to the right of the
             hero under the main power button. Position/scale are the owner's to place — the 👥 Second Power
@@ -1195,25 +1436,29 @@ export function StatusBar() {
           const passive2 = !!p2.passive;
           const uses2 = run.heroPowerUses2 ?? 0;
           const spent2 = p2.oncePerGame ? !!run.heroPowerSpent2 : p2.maxUses ? uses2 >= p2.maxUses : false;
-          const diceLock2 = heroPowerLockTurns(run, p2.kind);
+          const diceLock2 = p2.kind === 'dice' ? ancientDiceLockTurns(run, combatFriendlyDeaths ?? 0) : heroPowerLockTurns(run, p2.kind);
           // The SAME readouts the main power computes — from slot-1 state — so the second power's coin, tracker
           // and centre magnitude are 1:1 with a regular hero power (owner ask 2026-08-24).
           const liveCost2 = heroPowerCostOf(p2, run, uses2);
           const tally2 = heroPowerTallyOf(p2, run, { spent: !!run.heroPowerSpent2, uses: uses2, combatEnemyDeaths, diceLock: diceLock2 });
+          const countdown2 = heroPowerCountdownOf(p2, run, { spent: !!run.heroPowerSpent2, diceLock: diceLock2 });
           const center2 = heroPowerCenterOf(p2, run, combatEnemyDeaths);
           const ready2 = !passive2 && !spent2 && !clockLocked && (run.heroReady2 ?? true) && run.wave >= (p2.unlockWave ?? 1)
             && (!liveCost2 || run.embers >= liveCost2) && diceLock2 === 0
-            && !(p2.kind === 'commission' && !!run.commission);
+            && !(p2.kind === 'commission' && commissionLocked);
           const armed2 = heroArmed && heroArmedSlot === 1;
+          // A PASSIVE second power (Void) wears the same armed call as the main one (`passivePowerReady`, slot 1).
+          const passiveReady2 = passive2 && passivePowerReady(run, 1) && !eotAnimating;
+          const payout2 = activePowerPayout(run, 1, ready2);
           const art2 = run.voidPowerIds?.[1] ? heroPowerArt(run.voidPowerIds[1]) : undefined;
           return (
-            <div className={`heropanel heropanel2${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}`}>
+            <div className={`heropanel heropanel2${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}${passiveReady2 ? ' ready' : ''}`}>
               {/* The SAME `.hpwrap` wrapper the main power uses — its absolutely-positioned pill / centre /
                   cost only pick up their styling under `.hpwrap`, so without it the second power's tracker
                   rendered as bare static text (owner bug 2026-08-25). Keeps the two powers 1:1. */}
               <div className="hpwrap" data-ping={PING_HEROPOWER2}>
               <button
-                className={`heropowerbtn${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}`}
+                className={`heropowerbtn${passive2 ? ' passive' : armed2 ? ' armed' : ready2 ? ' ready' : ''}${passiveReady2 ? ' ready' : ''}`}
                 data-spec="heropower2" // the spectator cursor / hover anchor
                 disabled={passive2 || (!ready2 && !armed2)}
                 aria-label={`${p2.name}: ${renameTerms(heroPowerText(run, 1, heroPowerLive)).replace(/\*\*/g, '')}`}
@@ -1223,7 +1468,7 @@ export function StatusBar() {
                   sfx.pulse();
                   // The choice-powers open their pickers exactly as the main button does — a slot-1 Commission
                   // fired bare would reach the reducer with no `commission` chosen and no-op.
-                  if (p2.kind === 'commission') { if (!run.commission) { setPickerSlot(1); setPickingCommission(true); } }
+                  if (p2.kind === 'commission') { if (!commissionLocked) { setPickerSlot(1); setPickingCommission(true); } }
                   else if (p2.kind === 'firstOrLast') { setPickerSlot(1); setPickingFlash(true); }
                   else if (p2.untargeted) dispatch({ type: 'heroPower', slot: 1 });
                   else armHero(1); // targeted: arm slot 1 — Recruit fires { slot: heroArmedSlot } on the pick
@@ -1237,13 +1482,25 @@ export function StatusBar() {
               {/* Cost coin, tracker pill and centre magnitude — the same three the main power shows, from
                   slot-1 state. `liveCost2` (not `p2.cost`) so an escalating/shrinking cost reads its live price. */}
               {liveCost2 ? <span className="hpcost"><span className="costn">{liveCost2}</span></span> : null}
-              {tally2 ? <span key={tally2} className="hpb-tally hpb-pill">{tally2}</span> : null}
+              {countdown2
+                ? <TurnPips key={`tp${countdown2.period}:${countdown2.turnsLeft}`} countdown={countdown2} name={p2.name} className={`hpb-tally hpb-pill hpb-pips${payout2 ? ' payout' : ''}`} />
+                // An x/y progress count prints on the art, as on the main power (R-HUD-POWER-COUNTERS-01).
+                : tally2 && !/ left$/.test(tally2)
+                  ? <span className="hpb-face"><FaceValue key={`x${tally2}`} text={tally2} payout={!!payout2} name={p2.name} /></span>
+                : tally2 ? <span key={tally2} className={`hpb-tally hpb-pill${payout2 ? ' payout' : ''}`}>{tally2}</span> : null}
               {center2 && <span key={center2} className="hpb-tally hpb-center">{center2}</span>}
               </div>
               <div className="hplabel">{p2.name}</div>
               <div className="herotip" role="tooltip">
-                <b>{p2.name}</b>{passive2 ? ' · passive' : ''}
+                <div className="herotip-head"><b>{p2.name}</b></div>
                 <span className="herotip-rule" dangerouslySetInnerHTML={{ __html: mdBold(heroPowerText(run, 1, heroPowerLive)) }} />
+                <PowerTipFoot
+                  kind={powerKindLabel(p2)}
+                  countdown={countdown2}
+                  lock={diceLock2 > 0}
+                  state={countdown2 ? null : tally2 ?? (!passive2 && spent2 ? 'Spent' : !passive2 && !(run.heroReady2 ?? true) ? 'Used' : !passive2 && liveCost2 ? `${liveCost2} Gold` : null)}
+                  name={p2.name}
+                />
               </div>
             </div>
           );
@@ -1279,7 +1536,7 @@ export function StatusBar() {
           </div>
         )}
         {hasEquip && selectedEquip && selectedEquipDef && (
-          <div className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
+          <div ref={equipSlotRef} className={`heropanel equipslot entering${equipArmed ? ' armed' : equipReady ? ' ready' : ''}${equipUses === 0 ? ' spent' : ''}`}>
             <div className="hpwrap" data-ping={PING_EQUIP}>
               {/* THE FRAME (owner art 2026-08-28: "add the equipment frame around the equipment"). A sibling
                   of the button rather than a background ON it: the button is a square box whose art is
@@ -1386,6 +1643,18 @@ export function StatusBar() {
                 Reveal is CSS (`:hover`/`:focus-within` on the slot) rather than React state — no re-render on
                 a mouse crossing a button, and the transition is transform + opacity only. The rail is a child
                 of the slot so the pointer never leaves the hover target crossing into it. */}
+            {/* A PHONE has no hover to open the rail with, and a tap uses the Equipment, so the count is a button under it: each
+                tap shows the next one, with its description (owner 2026-12-17, R-PHONE-EQUIP-SWAP-01). */}
+            {phone && equipOptions.length > 1 && !equipArmed && (
+              <button type="button" className="eqnext" aria-label={`Next Equipment. Showing ${equipAt + 1} of ${equipOptions.length}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sfx.equipmentSelect(getEquipSlotConfig().selectVolume);
+                  dispatch({ type: 'selectEquipment', equipmentId: equipOptions[(equipAt + 1) % equipOptions.length].equipmentId });
+                }}>
+                <Icon name="refresh" />{equipAt + 1}/{equipOptions.length}
+              </button>
+            )}
             {equipOptions.length > 1 && !equipArmed && (
               <div className="equiprail">
                 {/* The outer box carries the hoverable GAP as padding; this inner one is the visible panel.

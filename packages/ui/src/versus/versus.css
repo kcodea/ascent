@@ -74,7 +74,7 @@
   --vs-seat-k: 1.6;
   --vsb-k: 0.72;
   --vsb-s: calc(var(--vsb-k) / var(--vs-seat-k));
-  --vsb-ccw: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--vsb-k) * 0.752 * 0.85);
+  --vsb-ccw: calc(var(--ch-base) * var(--card-scale, 0.81) * var(--vsb-k) * 0.752 * 0.85);
   --vsb-zoom: 2; }
 /* THE GRADE: a static vignette over the backdrop (gradients only, no blur, no animation). It dims the busy arena so
    the cards read first, keeps a soft pool of light on the two seats, and darkens the floor the hand rests on. */
@@ -94,7 +94,7 @@
 .vspcard > .vspcard-hold { position: absolute; left: 50%; top: 11.4%; translate: -50% 0; }
 .vspcard-hold {
   --vspcard-k: var(--vs-seat-k, 1.6);
-  --ch: calc(var(--ch-base) * var(--card-scale, 0.75) * var(--vspcard-k)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
+  --ch: calc(var(--ch-base) * var(--card-scale, 0.81) * var(--vspcard-k)); --cw: calc(var(--ch) * 0.752); --ccw: calc(var(--cw) * 0.85);
   --plate-k: var(--vspcard-k);
   position: relative; display: grid; place-items: center;
 }
@@ -455,6 +455,58 @@ html[data-touch-ui] .mdd-panel.vsoptions { zoom: var(--touch-p, 1); width: min(7
 @keyframes vscountpop { from { transform: scale(1.35); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .vscount-num { animation: none; } }
 
+/* THE COUNTDOWN BEAT (countdownBeat.tsx): the seconds after the End Turn gem's pill text
+   (the 5 s End Combat window; Ranked Duos overtime). The number is re-keyed each second, so it pops ONCE per second
+   (transform / opacity only, one-shot); the last five, the ones that tick aloud, pop harder and turn gold. */
+.vscd { white-space: nowrap; }
+.vscd-num { display: inline-block; min-width: 1.6em; text-align: left; font-variant-numeric: tabular-nums; transform-origin: 30% 60%; animation: vscdpop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.vscd-num.hot { color: #ffd98a; animation-name: vscdpophot; }
+@keyframes vscdpop { from { transform: scale(1.25); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+@keyframes vscdpophot { from { transform: scale(1.9); opacity: 0.5; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vscd-num, .vscd-num.hot { animation: none; } }
+
+/* A TEAM, PRESENTED AS A TEAM (TeamFaces.tsx): the pair on its result and on its elimination.
+   The row keeps the result screen's own classes (`.vsduosresult-*`, below) and adds the moment: larger portraits, the
+   two coming in from either side to meet (transform / opacity, one-shot), a soft gold light behind a win, and a
+   one-shot drain to grey on a team that is out (a filter TRANSITION on the still portrait, after its parent has
+   landed: never a filter on a moving layer). */
+.vsteam { position: relative; isolation: isolate; }
+.vsteam .lb-heroframe { zoom: 1.3; } /* static: the leaderboard's own portrait, a third larger (its ring scales with it) */
+.vsteam-face { animation: vsteaminl 0.52s cubic-bezier(0.2, 0.9, 0.25, 1.08) both; }
+.vsteam-face + .vsteam-face { animation-name: vsteaminr; animation-delay: 0.09s; }
+.vsteam.solo .vsteam-face { animation-name: vsteamin; }
+@keyframes vsteaminl { from { opacity: 0; transform: translateX(-72px) scale(0.86); } 70% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes vsteaminr { from { opacity: 0; transform: translateX(72px) scale(0.86); } 70% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes vsteamin { from { opacity: 0; transform: translateY(18px) scale(0.86); } to { opacity: 1; transform: none; } }
+/* The win's light: a static glow whose opacity rises once and stays. */
+.vsteam.won::before { content: ''; position: absolute; left: 50%; top: 46%; width: 420px; height: 240px; margin: -120px 0 0 -210px; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 214, 120, 0.42) 0%, rgba(255, 196, 86, 0.16) 40%, rgba(255, 196, 86, 0) 70%);
+  animation: vsteamglow 0.9s ease-out 0.3s both; }
+@keyframes vsteamglow { from { opacity: 0; transform: scale(0.6); } 55% { opacity: 1; transform: scale(1.08); } to { opacity: 0.8; transform: scale(1); } }
+/* Out: the portraits drain once the pair has landed. */
+.vsteam.out .lb-heroframe { filter: grayscale(0.9) brightness(0.72); transition: filter 0.7s ease-out 0.65s; }
+@starting-style { .vsteam.out .lb-heroframe { filter: none; } }
+.vsteam.out .vsteam-name { color: rgba(244, 238, 226, 0.72); }
+
+/* MY TEAM IS OUT (SpectatorBar.tsx `KnockoutNotice`): the panel rises in, the team lands, then the place under it,
+   then the words. All one-shot, transform / opacity. */
+.vsko .vsko-panel { animation: vskopanel 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.08) both; }
+.vsko .vsteam { display: flex; justify-content: center; align-items: flex-start; margin: 0 0 calc(6 * var(--u)); }
+.vsko .vsko-place .endplace-num { display: inline-block; animation: vskoplace 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.62s both; }
+.vsko .vsko-place .endplace-of { animation: fadein 0.3s ease 0.95s both; }
+.vsko .vsko-sub { animation: fadein 0.3s ease 1.05s both; }
+.vsko .vsko-actions { animation: fadein 0.3s ease 1.2s both; }
+@keyframes vskopanel { from { opacity: 0; transform: translateY(22px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes vskoplace { from { opacity: 0; transform: scale(1.7); } 45% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+/* The result screen's team name drops in ahead of the pair. */
+.vsduosresult .vsduosresult-team { animation: vsteamin 0.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .vsteam-face, .vsteam-face + .vsteam-face, .vsteam.solo .vsteam-face, .vsko .vsko-panel, .vsko .vsko-place .endplace-num,
+  .vsko .vsko-place .endplace-of, .vsko .vsko-sub, .vsko .vsko-actions, .vsduosresult .vsduosresult-team { animation: none; }
+  .vsteam.won::before { animation: none; opacity: 0.8; }
+  .vsteam.out .lb-heroframe { transition: none; }
+}
+
 /* Previous match stats: VICTORY / DEFEAT in the lobby end screen's gold numeral (its `.endplace-num`); a win takes the
    end screen's brighter first-place gradient, a loss stays on the base one. */
 .vsms-verdict { margin: 2px 0 -4px; }
@@ -630,33 +682,16 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
    plates are BUTTONS (the global gauntlet cursor paints them). ── */
 .vsspec { position: fixed; z-index: 70; left: calc(var(--edge-l, 0px) + 20 * var(--u)); top: calc(var(--edge-t, 0px) + 12 * var(--u));
   display: flex; align-items: center; gap: calc(12 * var(--u)); pointer-events: auto; }
-.vsspec-label { font-family: var(--font-ui); font-weight: 800; font-size: calc(11 * var(--u)); letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--ui-title, #ffd98a); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); writing-mode: vertical-rl; transform: rotate(180deg); }
 .vsspec-seats { display: flex; gap: calc(10 * var(--u)); }
 .vsspec-seat { position: relative; display: inline-flex; align-items: center; gap: calc(6 * var(--u)); padding: 0; margin: 0;
   background: none; border: none; opacity: 0.62; transition: opacity 0.14s ease, transform 0.14s ease; }
 .vsspec-seat:hover { opacity: 0.9; transform: translateY(-1px); }
 .vsspec-seat.on { opacity: 1; }
 .vsspec-seat:focus-visible { outline: 2px solid var(--ui-title, #ffd98a); outline-offset: 3px; border-radius: 999px; }
-.vsspec-ring { --ring: calc(54 * var(--u)); }
-.vsspec-seat.on .vsspec-ring { filter: drop-shadow(0 0 calc(5 * var(--u)) rgba(255, 214, 120, 0.85)); }
-.vsspec-info { display: flex; flex-direction: column; align-items: flex-start; gap: calc(3 * var(--u)); }
 .vsspec-name { max-width: calc(140 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: calc(1.5 * var(--u)) calc(9 * var(--u)); border-radius: 999px; font-family: var(--font-ui); font-weight: 800; font-size: calc(13 * var(--u)); line-height: 1.15;
   background: linear-gradient(180deg, #fff, #f3ead4); color: var(--ink); border: 2px solid var(--gold); }
 :root[data-hp-look="gem"] .vsspec-seat.on .vsspec-name.hudpill-name { color: #fff; background: var(--pill-plate-hover) padding-box; border-color: var(--pill-edge-hover); }
-.vsspec-hp { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); padding: calc(2 * var(--u)) calc(8 * var(--u));
-  border: 2px solid color-mix(in srgb, var(--gold) 55%, #000); border-radius: calc(8 * var(--u)); background: linear-gradient(180deg, #241a13, #17110c);
-  font-family: var(--font-ui); font-weight: 800; font-size: calc(13 * var(--u)); line-height: 1; color: #ff9db0; }
-.vsspec-hp svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); color: var(--threat); }
-/* VERSUS GROUP's fight picker (R-VERSUS-GROUP-04): who each player fights this round, and the players already out. */
-.vsspec-vs { max-width: calc(140 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: var(--font-ui); font-weight: 700; font-size: calc(11 * var(--u)); color: #f3ead4; text-shadow: 0 1px 2px #000; }
-.vsspec-seat.out { opacity: 0.45; }
-.vsspec-seat.out:hover { opacity: 0.45; transform: none; }
-.vsspec-key { position: absolute; left: calc(40 * var(--u)); top: calc(-3 * var(--u)); z-index: 3;
-  display: grid; place-items: center; width: calc(15 * var(--u)); height: calc(15 * var(--u)); border-radius: 50%;
-  font-family: var(--font-ui); font-weight: 900; font-size: calc(9 * var(--u)); color: var(--ink); background: linear-gradient(180deg, #fff, #f3ead4); border: 1.5px solid var(--gold); }
 .vsspec-leave { font-size: calc(13 * var(--u)); }
 /* A member's face in the portrait ring (MemberRing.tsx): the initial when they have no art. */
 .vsring .vsring-initial { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--font-ui); font-weight: 900;
@@ -721,16 +756,45 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
 
 /* THE SPECTATOR'S OWN HUD (SpectatorHud.tsx, owner 2026-10-16, R-SPECTATE-HUD-01). TOP LEFT (`.vsspec.vsself`, the
    `.vsspec` anchor): me as a spectator, the same plate the player sees for me, then the rest of the stands, then Leave.
-   BOTTOM RIGHT (`.vswatchpanel`): who I watch, the Versus switcher or one compact name + rank plate, sitting ABOVE the
-   corner's Settings / book / rules buttons and the version line. Static paint; no cursor rule (buttons take the global
-   gauntlet, everything else inherits the body's). */
+   Static paint; no cursor rule (buttons take the global gauntlet, everything else inherits the body's). */
 .vsself .vsself-seat { opacity: 1; }
-.vswatchpanel { left: auto; top: auto; right: calc(var(--edge-r, 0px) + 20 * var(--u));
-  bottom: calc(var(--edge-b, 0px) + 16px + 40 * var(--u) + 30px); }
-.vswatchpanel-one .vsspec-info { align-items: flex-end; }
-/* DUOS (R-SPECTATE-DUOS-MATEDOCK-01): the bottom-right corner is the watched player's teammate portrait, as on their own
-   screen, so the switcher runs along the top edge, right of my own plate and clear of the tier gem and the clock. */
-.vswatchpanel.vswatchpanel-top { right: auto; bottom: auto; left: calc(var(--edge-l, 0px) + 150 * var(--u)); top: calc(var(--edge-t, 0px) + 10 * var(--u)); }
+/* THE WATCH SWITCHER (`.vswatchbar`, owner 2026-11-17, R-SPECTATE-WATCHBAR-01): who I watch, only when there is a choice
+   (Versus, Versus Group, Duos). One row of chips along the TOP edge, right of my own top-left plate, above the tier gem
+   and left of the clock: never over the Duos teammate portrait (bottom right) or the lobby rail (right). Each chip is the
+   Docked rail's cut: the navy plate, a hairline gold edge, the portrait ring, the name over Health / Armor. The watched one
+   is lit (bright edge, the hover plate, a gold foot); a player who is out sits back, greyed, not pickable. Static paint;
+   hover moves only `transform` / `opacity`. */
+.vsspec.vswatchbar { left: calc(var(--edge-l, 0px) + 128 * var(--u)); top: calc(var(--edge-t, 0px) + 10 * var(--u));
+  gap: calc(6 * var(--u)); align-items: stretch; }
+.vswatchchip { position: relative; display: inline-flex; align-items: center; gap: calc(7 * var(--u)); margin: 0;
+  height: calc(54 * var(--u)); padding: 0 calc(14 * var(--u)) 0 calc(6 * var(--u)); border-radius: calc(3 * var(--u));
+  background: var(--pill-plate); border: calc(1.5 * var(--u)) solid color-mix(in srgb, var(--ui-edge-main) 60%, transparent);
+  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.55);
+  opacity: 0.78; transition: opacity 0.14s ease, transform 0.14s ease; }
+.vswatchchip:hover { opacity: 1; transform: translateY(calc(-1 * var(--u))); }
+.vswatchchip:focus-visible { outline: 2px solid var(--ui-title, #ffd98a); outline-offset: 2px; }
+.vswatchchip.on { opacity: 1; background: var(--pill-plate-hover); border-color: var(--pill-edge-hover); }
+.vswatchchip.on::after { content: ""; position: absolute; left: calc(6 * var(--u)); right: calc(6 * var(--u)); bottom: calc(-2 * var(--u));
+  height: calc(3 * var(--u)); border-radius: calc(2 * var(--u)); background: var(--ui-title, #ffd98a); }
+.vswatchchip.out, .vswatchchip.out:hover { opacity: 0.42; transform: none; }
+.vswatchchip.out .vswatchchip-ring { filter: grayscale(1); }
+.vswatchchip-ring { --ring: calc(42 * var(--u)); flex: none; }
+.vswatchchip-key { position: absolute; left: calc(1 * var(--u)); top: calc(1 * var(--u)); z-index: 3; display: grid; place-items: center;
+  width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: calc(2 * var(--u)); font-family: var(--font-ui); font-weight: 900;
+  font-size: calc(10 * var(--u)); line-height: 1; color: var(--ink, #1b1410); background: var(--ui-title, #ffd98a); }
+.vswatchchip-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(2 * var(--u)); min-width: 0; }
+.vswatchchip-name { max-width: calc(120 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-title), sans-serif; font-weight: 800; font-size: calc(16 * var(--u)); line-height: 1.1; letter-spacing: 0.02em;
+  color: var(--pill-text); text-shadow: var(--pill-text-shadow); }
+.vswatchchip.on .vswatchchip-name { color: var(--ui-title, #ffd98a); }
+.vswatchchip-stats { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); font-family: var(--font-ui); font-weight: 800;
+  font-size: calc(13.5 * var(--u)); line-height: 1; color: #f3ead4; }
+.vswatchchip-hp, .vswatchchip-arm { display: inline-flex; align-items: center; gap: calc(2 * var(--u)); }
+.vswatchchip-hp svg, .vswatchchip-arm svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
+.vswatchchip-hp svg { color: var(--threat); }
+.vswatchchip-arm { color: #cfe0ff; }
+.vswatchchip-vs { max-width: calc(90 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700;
+  font-size: calc(12 * var(--u)); color: color-mix(in srgb, var(--pill-text) 70%, transparent); }
 /* A spectator's plate takes a right-click (mute their emotes) and a hover (the tip), on either screen. A muted one sits
    back and reads "Muted". */
 .vswatch .vswatch-seat, .vsself .vswatch-seat { pointer-events: auto; }
@@ -739,19 +803,18 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
 /* A SPECTATOR'S OWN LOCAL PANELS (owner 2026-10-16, R-SPECTATE-LOCAL-01): the watch screen is `.app.viewing` (every
    button inert, so nothing the spectator presses reaches the watched game), but these are the SPECTATOR's own and
    change nothing of the player's: their HUD, the lobby rail (pin a seat's scout card), the Guides button and its panel (read and fold their
-   guides), Versus's Guides plate, and the fight's Summary pill + recap. While the rail is slid away (`.staged`) it
+   guides), Versus's Guides plate, and the fight's Summary gem + recap (the gem's hit layer stays live for a spectator: hitShapes.css). While the rail is slid away (`.staged`) it
    stays inert as for a player; the Versus Guides plate stays inert while its drawer is open, as for a player. */
 .app.viewing.spectating :is(.vsspec) :is(button, [role="button"]),
 .app.viewing.spectating:not(.staged) :is(.lobbyrail, .lobbyrailhead) :is(button, [role="button"]),
 .app.viewing.spectating:not(.staged) :is(.guidesbtn, .guidesdock button, .guidesdock [role="button"]),
 .app.viewing.spectating:not(.staged) .vsfoe:not(.guides-open) .vsfoe-guides,
-.app.viewing.spectating .combatsummary,
 .app.viewing.spectating .fr-ov :is(button, [role="button"]) { pointer-events: auto; }
 
 /* A SPECTATOR HOVERS RUNES (owner 2026-10-16, R-SPECTATE-RUNEHOVER-01): the Runeforge's offer cards take the
    spectator's hover (its preview) but never a pick (RuneCard refuses a viewer's press), so they don't lift like a
    button and wear the gauntlet's default, not its "open" hand. */
-.app.viewing.spectating .runecard { pointer-events: auto; cursor: url('/cursors/gauntlet_default.svg') 6 2, default; }
+.app.viewing.spectating .runecard { pointer-events: auto; cursor: var(--cursor-default), default; }
 .app.viewing.spectating .runecard:is(:hover, :focus-visible) { transform: none; }
 
 /* A SPECTATOR HOVERS DISCOVER CARDS (owner 2026-10-18: the watched player's Discover choices, Gift picks among them,
@@ -760,7 +823,7 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
    no hover, no preview. Every offer row's cards (Discover, the hero-power Discover, Choose One, the Quest pick, the
    scout) take the spectator's hover again, exactly like a card in hand; a press still does nothing (the store refuses a
    viewer's dispatch, and the pick sound skips a viewer). The gauntlet's default hand: it reads, it never picks. */
-.app.viewing.spectating .discover-ov .card { pointer-events: auto; cursor: url('/cursors/gauntlet_default.svg') 6 2, default; }
+.app.viewing.spectating .discover-ov .card { pointer-events: auto; cursor: var(--cursor-default), default; }
 
 /* VERSUS DUOS (R-DUOS-TAGTEAM-01, owner 2026-10-26): NO "steps in" plate ("dont show the 'xyz swoops in' ... just have
    the current portrait of the player side or opponent side swap to the player who's board is live"). The hero slot on
@@ -794,7 +857,15 @@ body:has(.vsms-scrim) .inspect-ov { z-index: 590; }
   box-shadow: inset 0 0 0 10px rgba(70, 205, 230, 0.9), inset 0 0 0 12px rgba(10, 40, 50, 0.6), inset 0 0 90px 24px rgba(40, 190, 220, 0.5);
   animation: duosviewfade 0.24s ease both; }
 @keyframes duosviewfade { from { opacity: 0; } to { opacity: 1; } }
-body.duos-viewing .etbwrap, body.duos-viewing .rfbwrap, body.duos-viewing .actiontray { opacity: 0.42; transition: opacity 0.2s ease; }
+/* The Shop no longer caps the board at z1 under the bar at z40 (R-HUD-BOARD-OVER-BAR-01, 2026-12-02: `.app` is `auto`, the
+   bar z0, the rows z1 / z40). While the team frame is up and no fight is staged, the old Shop order comes back so the frame
+   still sits over the WHOLE board and under the whole hero cluster (R-DUOS-VIEW-04). Keyed on the frame's own element, so
+   it only switches when the teammate view opens or closes. */
+:where(body:has(.duosview-vignette:not(.hsvignette))) .app:not(.staged) { z-index: 1; }
+:where(body:has(.duosview-vignette:not(.hsvignette)):not(:has(.app.staged))) .statusbar { z-index: 40; }
+/* The class is on the three controls themselves (duosViewing.ts), not on `body`: a body class made the browser walk the
+   whole page on the swap's task. `html` in front keeps the old rule's weight (it was `body.duos-viewing .etbwrap`). */
+html .etbwrap.duos-viewing, html .rfbwrap.duos-viewing, html .actiontray.duos-viewing { opacity: 0.42; transition: opacity 0.2s ease; }
 
 /* VERSUS DUOS: THE TEAMMATE PORTRAIT, bottom right (DuosMateDock; R-DUOS-VIEW-01, R-DUOS-VIEW-03, R-DUOS-PASS-01). THE
    MIRROR of the player's hero bottom left (owner 2026-10-25: "make the teammate portrait as large as the player's"):
@@ -813,12 +884,12 @@ body.duos-viewing .etbwrap, body.duos-viewing .rfbwrap, body.duos-viewing .actio
    R-DUOS-VIEW-06). Their Runeforge, Discover, Quest, hero-power offer, Choose One and scouted board are all the full-screen
    `.discover-ov` scrim (z160, at root under `body.modalup`), and the Ancients gate is z105: at z75 the portrait sat under
    the scrim and the click back landed on it. z180: over those, under the swap's ghost (z190) and the pixi FX (z200). */
-.duosdock.self { z-index: 180; pointer-events: auto; cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; } /* the whole portrait is the way back */
+.duosdock.self { z-index: 180; pointer-events: auto; cursor: var(--cursor-open), pointer; } /* the whole portrait is the way back */
 /* The watch screen makes every [role=button] inert (`.app.viewing [role="button"]`); MY portrait is the one control
    that must stay live there (owner 2026-10-25: "Clicking your portrait should take you back to your board"). Before
    this rule the inert rule out-ranked the portrait and the click back did nothing. */
 .app.viewing .duosdock.self, .app.viewing .duosdock.self[role="button"] { pointer-events: auto; }
-.duosdock-hold { position: absolute; inset: 0; pointer-events: auto; border-radius: 50%; cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+.duosdock-hold { position: absolute; inset: 0; pointer-events: auto; border-radius: 50%; cursor: var(--cursor-open), pointer; }
 .duosdock .duosdock-disc { width: 100%; height: 100%; box-sizing: border-box; border-width: calc(4 * var(--u)); }
 .duosdock-glow, .duosdock-no { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 3; }
 .duosdock-glow { box-shadow: 0 0 calc(34 * var(--u)) calc(12 * var(--u)) rgba(64, 214, 236, 0.95), 0 0 0 calc(5 * var(--u)) rgba(96, 226, 244, 0.95); will-change: opacity; }
@@ -878,7 +949,7 @@ body.duos-viewing .etbwrap, body.duos-viewing .rfbwrap, body.duos-viewing .actio
   background: linear-gradient(180deg, #fff, #f3ead4); color: var(--ink); border: 2px solid var(--gold); animation: duosviewfade 0.18s ease both; }
 :root[data-hp-look="gem"] :is(.duosdock, .duostagin) .hudpill-name { color: var(--ui-title); }
 /* The rail row stays a second way in to the teammate view (a click), not a pass target. */
-.lobbyseat.mate { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+.lobbyseat.mate { cursor: var(--cursor-open), pointer; }
 
 /* VERSUS DUOS: THE SWAP CROSS-FADE between my board and my teammate's (teammateView.turn; R-DUOS-VIEW-01). The GHOST is a
    frozen clone of `#root` (the screen being left) laid exactly over the live one; only its opacity animates (one-shot),
@@ -895,14 +966,14 @@ html.duos-vt::view-transition-old(root), html.duos-vt::view-transition-new(root)
   animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
 /* The pointer is on the portrait you just clicked while the fade runs, and the transition hit-tests `html` (R-CURSOR-ROOT-01):
    the open gauntlet, the portrait's own cursor, so nothing changes under the hand. */
-html.duos-vt { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+html.duos-vt { cursor: var(--cursor-open), pointer; }
 
 /* THE VERSUS BOTS + DUOS DEV TUNER (DEV only, the dev menu's panel): the dev panel's own pieces, laid out as rows of
    small buttons. The game's gauntlet cursor on every control (the dev panel button class sets a bare pointer). */
 .duostuner { width: 380px; max-height: calc(84 * var(--vh)); overflow-y: auto; }
 .duostuner .duostuner-btns { flex-wrap: wrap; padding: 6px 12px 10px; gap: 6px; }
 .duostuner .duostuner-btns .sfxmix-copy { width: auto; flex: 1 0 auto; padding: 5px 8px; font-size: 12px; }
-.duostuner :is(.sfxmix-copy, select, input, label) { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+.duostuner :is(.sfxmix-copy, select, input, label) { cursor: var(--cursor-open), pointer; }
 .duostuner .sfxmix-copy:disabled { opacity: 0.45; }
 .duostuner-line { flex: 1 0 100%; font-size: 12px; color: var(--ink2, #555); }
 .duostuner-bot { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -913,32 +984,41 @@ html.duos-vt { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
 .duostuner-select { flex: 1 0 100%; font-size: 12px; padding: 4px; }
 /* IN COMBAT the teammate portrait stays as a face only (owner 2026-10-25): no click, no pass target. */
 .duosdock.combat .duosdock-hold { pointer-events: none; }
-/* THE TAG-IN (owner 2026-10-26: "the player frame doesn't need to swap to the teammate's when they come in to attack. we
-   can fade out their frame from the bottom right, and fade it in eclipsing the player hero in the bottom left or slightly
-   offset"; R-DUOS-SLOTS-02). While my teammate's board fights on my side the bottom-right portrait fades out
-   (`.tagged`: an opacity TRANSITION, one-shot) and its copy (`.duostagin`, DuosMateDock) fades in over my own hero, up
-   and to the left by `--duos-tag-x` / `--duos-tag-y` of the disc, a touch smaller (`--duos-tag-s`), in front of it.
-   Back the same way. Opacity and the individual `scale` property only (the offset is a static transform), no loops. */
-.duosdock { transition: opacity 0.22s ease; }
-.duosdock.tagged { opacity: 0; }
-/* Owner 2026-10-26: "Move it more to the left so it isn't covering the hero so much": the copy now sits up and to the LEFT. */
-.duostagin { --duos-tag-x: -0.5; --duos-tag-y: 0.22; --duos-tag-s: 0.82; position: fixed; z-index: 41; pointer-events: none;
-  width: var(--duos-d); height: var(--duos-d);
-  transform: translate(calc(var(--duos-d) * var(--duos-tag-x)), calc(var(--duos-d) * var(--duos-tag-y) * -1)) scale(var(--duos-tag-s));
-  transform-origin: 50% 50%; animation: duostagin 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.duostagin.out { animation: duostagout 0.24s ease both; }
-.duostagin-hold { position: absolute; inset: 0; }
-.duostagin .duosdock-disc { width: 100%; height: 100%; box-sizing: border-box; border-width: calc(4 * var(--u)); }
-@keyframes duostagin { from { opacity: 0; scale: 0.88; } to { opacity: 1; scale: 1; } }
-@keyframes duostagout { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 0.88; } }
-@media (prefers-reduced-motion: reduce) { .duostagin, .duostagin.out { animation-duration: 0.01s; } .duosdock { transition: none; } }
+/* THE FIGHTER VIEW (owner 2026-11-12, R-DUOS-FIGHTER-VIEW-01, replacing the 2026-10-26 tag-in copy): "only show the
+   player's portrait that is fighting in the left side area. keep the teammate/player not fighting in the teammate pass
+   area ... when the teammates swap, have them slide/drop into their places. if a teammate is dead, grey out their
+   portrait". The hero slot (StatusBar) shows whoever's board is up and this dock shows the other one.
+   THE SWAP: on a hand-off each portrait starts where the OTHER stood (the offsets are measured once per swap by
+   DuosMateDock and set on the root as `--duos-swap-*`) and slides home with a small dip and settle. One-shot,
+   transform only, `backwards` fill so nothing is held after it ends (the hero's lunge owns its transform again).
+   460 ms = `DUOS_SLIDE_MS` in DuosMateDock.tsx. */
+.statusbar .hero .herolunge.duosslide { animation: duosslidehero 0.46s cubic-bezier(0.3, 0.9, 0.35, 1) backwards; z-index: 3; }
+.duosdock.duosslide .duosdock-hold { animation: duosslidedock 0.46s cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
+@keyframes duosslidehero {
+  0% { transform: translate(var(--duos-swap-hx, 0px), var(--duos-swap-hy, 0px)) scale(var(--duos-swap-hs, 1)); }
+  78% { transform: translate(0, 3%) scale(1.04, 0.96); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes duosslidedock {
+  0% { transform: translate(var(--duos-swap-dx, 0px), var(--duos-swap-dy, 0px)) scale(var(--duos-swap-ds, 1)); }
+  78% { transform: translate(0, 3%) scale(1.04, 0.96); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+/* A FALLEN BOARD'S PLAYER: greyed and dimmed wherever they stand (the dock, or the hero slot if the fight ends on
+   them). A static filter with a one-shot transition, never animated in a loop. */
+.duosdock .duosdock-disc, .statusbar .hero .herolunge .heroimg { transition: filter 0.3s ease, opacity 0.3s ease; }
+.duosdock.fallen .duosdock-disc { filter: grayscale(1) brightness(0.62); opacity: 0.86; }
+.statusbar .hero .herolunge.duosfallen .heroimg { filter: grayscale(1) brightness(0.62); }
+@media (prefers-reduced-motion: reduce) {
+  .statusbar .hero .herolunge.duosslide, .duosdock.duosslide .duosdock-hold { animation-duration: 0.01s; }
+}
 
 /* HERO SELECT, WATCHED (owner 2026-10-26; R-SPECTATE-HEROSELECT-01, R-DUOS-HEROSELECT-01): another player's Hero Select
    drawn with the real screen (`HeroSelect` watch mode, `.hswatch`), read only. Its cards still lift on hover so their
    powers can be read, but they take no pick: the gauntlet's DEFAULT hand on them (never the "open" pointer of a control),
    and the re-roll buttons are shown inert. It sits over a Duos player's own Hero Select (same z, later in the DOM); the
    spectator chrome, the team frame and the teammate portrait come up above both. Nothing here animates. */
-.heroselect.hswatch .herocard, .heroselect.hswatch .hcreroll { cursor: url('/cursors/gauntlet_default.svg') 6 2, auto; }
+.heroselect.hswatch .herocard, .heroselect.hswatch .hcreroll { cursor: var(--cursor-default), auto; }
 .heroselect.hswatch .hcreroll { pointer-events: none; }
 body:has(.heroselect.hswatch) .vsspec { z-index: 410; }
 .duosview-vignette.hsvignette { z-index: 405; }

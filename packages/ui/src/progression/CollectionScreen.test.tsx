@@ -48,7 +48,10 @@ vi.mock('./progressionRemote', async (orig) => ({
 
 import { CollectionPage, CollectionScreen } from './CollectionScreen';
 import { refreshSeenList, resetProgressionForTests, useProgression } from './progressionStore';
-import { queueNewCrate, resetNewRewardsForTests } from './newRewards';
+import { queueNewCrate, queueNewRewards, resetNewRewardsForTests } from './newRewards';
+import { FROZEN_CHESTS_NOTE } from './collectionModel';
+import { PACKS_EARNED_NOTE, TO_PACK_SHOP } from './NewRewardsPopup';
+import { usePhShell } from '../partyHome/shell/shellStore';
 import { setCrateFxFactoryForTests } from './crateFx/crateFxPixi';
 import { chestArtFor, setChestArtLoaderForTests } from './crateFx/chestArt';
 import { useGame } from '../store';
@@ -126,8 +129,8 @@ describe('the Collection screen: routing', () => {
 describe('the Collection screen: the album', () => {
   it('shows every title, owned or not, rarest first; owned bright, missing dimmed with a lock, the equipped one ribboned', () => {
     open();
-    expect(tileNames()).toHaveLength(58);
-    expect(tileNames()[0]).toBe('The Unbroken'); // Legendary leads the album
+    expect(tileNames()).toHaveLength(69);
+    expect(tileNames().slice(0, 2)).toEqual(['Banana', 'Ascenteerianologist']); // the Ancients lead the album (Banana 2026-11-11, Ascenteerianologist 2026-11-20), then the Legendaries
     expect(tile('Alpha Tester').className).toMatch(/\bowned\b/);
     expect(tile('Alpha Tester').className).toMatch(/\bworn\b/);
     expect(tile('Alpha Tester').querySelector('.colls-tile-ribbon')?.textContent).toBe('Equipped');
@@ -142,8 +145,8 @@ describe('the Collection screen: the album', () => {
     // "N / M collected" counts every live item: 16 titles + the 6 skins + 8 hero attacks (2026-09-28: Quake made it 24,
     // Arcana and Phantom Blades 26, Enraged Strike 27, Venom Volley 28, Frost Nova 29, Consecration 30; skins batch 2 +13 minion skins, 43)
     // + 33 hero titles (2026-09-29; each hero's golden master replaces its title once owned, so it never adds a slot), 76; Inferno (2026-09-29), 77; Grave Call (2026-09-29), 78; the Stampede (2026-09-29), 79; Oona's Banana Cannon (2026-09-29), 80; Hemorrhage (2026-09-29), 81; the Epics Card Shark and Storm Call (2026-09-29), 83; skins batch 3 (2026-09-29, +4 minion skins and a Frantic Frank hero skin) +5; skins batch 4 (2026-09-30, +16 minion and +16 hero skins) +32; skins batch 5 (2026-09-30, +11 minion skins and Influencer Indy) +12; skins batch 6 (2026-10-01, +9 minion skins) +9; skins + frames batch 3 (2026-10-01, +3 hero skins and +10 portrait frames) +13; frames batch 4 (2026-10-01, +5 portrait frames) +5; frames batch 5 (2026-10-02, Simple Ring and Void) +2; frames batch 6 (2026-10-02, Cherry Blossom) +1; Rayse's hero title (2026-10-02, un-archived) +1; the six Ancient frames (2026-10-02) +6; skins batch 8 + frames batch 7 (2026-10-03, +11 hero skins and +7 portrait frames) +18; frames batch 8 (2026-10-06, Cosmic Glass) +1; skins batch 9 (2026-10-07, Canyon Drake and Thunderchorus Drake) +2; frames batch 9 (2026-10-07, Blossom, Neonpunk, Solar Flare, Color Doodle, Neon Ring) +5
-    expect(text('.colls-meter-num')).toBe('8 / 423'); // 2026-11-02: skins batch 14 (eight minion skins) made it 8 / 423. 2026-11-02: Golazo (attack_soccer) made it 8 / 415. 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (twenty-two minion skins) made it 8 / 359. 2026-10-22: the five Comms emotes, owned by everyone, made it 8 / 337. 2026-10-21: skins batch 10 (fourteen skins) made it 332. 2026-10-18: nine more crate emotes made it 299. 2026-10-17: Phoenix removed made it 290; Goop made it 291; three more card plates made it 290; thirteen before that made it 287. 2026-10-16: the Chrome card plate made it 274. 2026-10-16: seven more card plates made it 273. 2026-10-15: Sad Wrangler retired made it 266. 2026-10-15: thirteen more card plates made it 267. 2026-10-15: Zen Brian back as the one starter emote, owned by all, 3 / 254. 2026-10-15: emotes became crate drops (no starters owned; thirteen crate emotes in the total) and Angry Mushy retired, 2 / 254. 2026-10-15: the six Legendary card plates made it 245. 2026-10-15: six re-enabled heroes' titles made it 6 / 239. 2026-10-13: the four starter emotes, owned by everyone, made it 6 / 233. 2026-10-11: the first announcer (Lemon) made the total 227
-    expect(text('.colls-tab.on .colls-tab-count')).toBe('2/58');
+    expect(text('.colls-meter-num')).toBe('8 / 1193'); // 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (forty minion skins) made it 8 / 916. 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (seventy minion skins) made it 8 / 876. 2026-11-27: skins batches 22-27, six style sets (220 minion skins) made it 8 / 806. 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3 Priestess hero skins). 2026-11-12: frames batch 10 (+6) and skins batch 19 (+1). 2026-11-12: skins batch 18 (+9) and card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (fifty-five minion skins) made it 8 / 544. 2026-11-11: skins batch 15 (fifty-eight minion skins) made it 8 / 489. 2026-11-11: titles batch 2 (one Ancient, seven Legendary titles) made it 8 / 431. 2026-11-02: skins batch 14 (eight minion skins) made it 8 / 423. 2026-11-02: Golazo (attack_soccer) made it 8 / 415. 2026-11-02: Charge the Mound (+1).  2026-10-26: skins batch 11 (twenty-two minion skins) made it 8 / 359. 2026-10-22: the five Comms emotes, owned by everyone, made it 8 / 337. 2026-10-21: skins batch 10 (fourteen skins) made it 332. 2026-10-18: nine more crate emotes made it 299. 2026-10-17: Phoenix removed made it 290; Goop made it 291; three more card plates made it 290; thirteen before that made it 287. 2026-10-16: the Chrome card plate made it 274. 2026-10-16: seven more card plates made it 273. 2026-10-15: Sad Wrangler retired made it 266. 2026-10-15: thirteen more card plates made it 267. 2026-10-15: Zen Brian back as the one starter emote, owned by all, 3 / 254. 2026-10-15: emotes became crate drops (no starters owned; thirteen crate emotes in the total) and Angry Mushy retired, 2 / 254. 2026-10-15: the six Legendary card plates made it 245. 2026-10-15: six re-enabled heroes' titles made it 6 / 239. 2026-10-13: the four starter emotes, owned by everyone, made it 6 / 233. 2026-10-11: the first announcer (Lemon) made the total 227
+    expect(text('.colls-tab.on .colls-tab-count')).toBe('2/69');
     clean();
   });
 
@@ -155,21 +158,21 @@ describe('the Collection screen: the album', () => {
 
   it('filters: Owned, Missing and a rarity, with counts; no match offers Show all', () => {
     open();
-    expect(text('.colls-seg .colls-chip.on')).toBe('All58');
+    expect(text('.colls-seg .colls-chip.on')).toBe('All69');
     act(() => chip('Owned').click());
     expect(tileNames()).toEqual(['Alpha Tester', 'Star Chaser']);
     act(() => chip('Missing').click());
-    expect(tileNames()).toHaveLength(56);
+    expect(tileNames()).toHaveLength(67);
     expect(tileNames()).not.toContain('Alpha Tester');
     act(() => chip('All').click());
     act(() => chip('Legendary').click());
-    expect(tileNames()).toEqual(['The Unbroken']);
-    expect(text('.colls-chip-r.r-legendary .colls-chip-n')).toBe('0/1');
+    expect(tileNames()).toEqual(['The Unbroken', 'Beastmaster', 'Dwarven Warlord', 'Leader of the Pack', 'Doom', 'Gem-stoned', 'Dragonborn', 'Re-Blarted']);
+    expect(text('.colls-chip-r.r-legendary .colls-chip-n')).toBe('0/8');
     act(() => chip('Owned').click()); // owned + legendary: none
     expect($('.colls-nomatch')).not.toBeNull();
     expect(text('.colls-nomatch div')).toBe('Nothing matches these filters.');
     act(() => button('Show all')!.click());
-    expect(tileNames()).toHaveLength(58);
+    expect(tileNames()).toHaveLength(69);
   });
 });
 
@@ -186,9 +189,9 @@ describe('hero titles in the Collection (owner 2026-09-29; the master look since
     const warded = tile('Warded');
     expect(warded.querySelector('.titlebadge.tb-master')).not.toBeNull();
     expect(warded.className).toMatch(/\bworn\b/);
-    expect(tileNames()).toHaveLength(58); // the master took the title's slot
-    expect(tileNames().slice(0, 2)).toEqual(['The Unbroken', 'Warded']); // the Legendaries lead the album
-    expect(text('.colls-meter-num')).toBe('8 / 423'); // 2026-11-02: skins batch 14 (eight minion skins) made it 8 / 423. 2026-11-02: Golazo (attack_soccer) made it 8 / 415. 2026-11-02: Charge the Mound (+1).  Alpha Tester + Warded (the master stands for both tiers) + Zen Brian (2026-10-15) + the five Comms emotes (2026-10-22)
+    expect(tileNames()).toHaveLength(69); // the master took the title's slot
+    expect(tileNames().slice(0, 2)).toEqual(['Banana', 'Ascenteerianologist']); // the Ancients lead the album, then the Legendaries
+    expect(text('.colls-meter-num')).toBe('8 / 1193'); // 2026-12-12: thirty-four 32 Bit skins, skins batch 35 (+34). 2026-12-07: a hundred style-pack hero skins, skins batch 34 (+100). 2026-12-07: twenty Chibi minion skins, skins batch 33 (+20). 2026-12-07: twenty-four crate emotes, emotes batch 3 (+24). 2026-12-07: forty Chibi skins, skins batch 32 (+40). 2026-12-06: the seven hero attacks (+7). 2026-12-06: thirty Watercolor minion skins, skins batch 31 (+30). 2026-12-05: Cindara's hero title (+1). 2026-12-03: Rossler's hero title (+1). 2026-11-29: card plates batch 9 (+20). 2026-11-27: skins batch 30, the Sci-Fi set (forty minion skins) made it 8 / 916. 2026-11-27: skins batches 28-29, the Sports and Stained Glass sets (seventy minion skins) made it 8 / 876. 2026-11-27: skins batches 22-27, six style sets (220 minion skins) made it 8 / 806. 2026-11-20: Ascenteerianologist (+1). // 2026-11-13: Dad Kobebe (+1). 2026-11-13: the batch of eight hero attacks (+8). 2026-11-12: skins batch 20 (+3 Priestess hero skins). 2026-11-12: frames batch 10 (+6) and skins batch 19 (+1). 2026-11-12: skins batch 18 (+9) and card plates batch 8 (+7). 2026-11-12: skins batch 17 (+5). 2026-11-11: skins batch 16 (fifty-five minion skins) made it 8 / 544. 2026-11-11: skins batch 15 (fifty-eight minion skins) made it 8 / 489. 2026-11-11: titles batch 2 (one Ancient, seven Legendary titles) made it 8 / 431. 2026-11-02: skins batch 14 (eight minion skins) made it 8 / 423. 2026-11-02: Golazo (attack_soccer) made it 8 / 415. 2026-11-02: Charge the Mound (+1).  Alpha Tester + Warded (the master stands for both tiers) + Zen Brian (2026-10-15) + the five Comms emotes (2026-10-22)
     // the detail panel's nameplate and the preview under your name wear the master look too
     expect($('.colls-plate-name .titlebadge.tb-master')?.textContent).toBe('Warded');
     expect($('.colls-preview-title .titlebadge.tb-master')?.textContent).toBe('Warded');
@@ -217,7 +220,7 @@ describe('the Collection screen: categories', () => {
     expect($('.colls-bay')).not.toBeNull();
     expect(button('Open')).toBeTruthy();
     act(() => tab('Titles').click());
-    expect(tileNames()).toHaveLength(58);
+    expect(tileNames()).toHaveLength(69);
     clean();
   });
   it('an OWNED announcer can be equipped', () => {
@@ -364,7 +367,7 @@ describe('the Collection screen: the crate bay', () => {
     open({}, { cratesOn: 'off' });
     expect(text('.colls-bay-sub')).toBe('Chests are coming soon.');
     expect($('.colls-bay-odds')).toBeNull(); // no odds while crates are off
-    expect(tileNames()).toHaveLength(58); // the album still shows
+    expect(tileNames()).toHaveLength(69); // the album still shows
     ui!.unmount();
     open({}, { crates: null });
     expect(text('.colls-bay-sub')).toBe('Loading');
@@ -436,6 +439,28 @@ describe('the Collection screen: NEW', () => {
     expect($$('.colls-tile.fresh')).toHaveLength(0);
   });
 
+  // Owner 2026-11-07: "we need a tab for NEW items. any item marked new should be part of that filter".
+  it('the NEW tab lists exactly the items wearing NEW, in every category, with the rarity chips; a pick keeps it listed (R-COLLECTION-NEW-TAB-01)', () => {
+    open({ titles: three, cosmetics: [...three, 'skin_albus_1'] }, { seen: ['alpha_tester'] });
+    act(() => chip('New').click());
+    expect(text('.colls-seg .colls-chip.on')).toBe('New2');
+    expect(tileNames().sort()).toEqual(['Kingbreaker', 'Star Chaser']); // owned + unseen; Alpha Tester (seen, worn) is not
+    act(() => tile('Kingbreaker').click()); // its badge clears, but it stays on the list while you look
+    expect(tile('Kingbreaker').querySelector('.colls-new')).toBeNull();
+    expect(tileNames().sort()).toEqual(['Kingbreaker', 'Star Chaser']);
+    act(() => chip('Legendary').click()); // combines with rarity like Owned and Missing
+    expect(text('.colls-nomatch div')).toBe('Nothing matches these filters.');
+    act(() => chip('Any rarity').click());
+    act(() => tab('Heroes').click()); // every category: the Show tab carries over
+    expect(text('.colls-seg .colls-chip.on')).toBe('New1');
+    expect(tileNames()).toHaveLength(1);
+    expect($$('.colls-tile.fresh')).toHaveLength(1);
+    act(() => button('Mark all as seen')!.click()); // nothing is new any more: the empty state says so
+    expect(tileNames()).toEqual([]);
+    expect(text('.colls-nomatch div')).toBe('Nothing new here. New items from chests and rewards show up here.');
+    clean();
+  });
+
   it('the EQUIPPED item never wears NEW, and its tab does not count it', () => {
     open({ titles: three, equippedTitleId: 'title_kingbreaker' }, { seen: ['alpha_tester'] });
     expect(tile('Kingbreaker').querySelector('.colls-new')).toBeNull();
@@ -447,14 +472,14 @@ describe('the Collection screen: NEW', () => {
   // tiers between rare and legendary", then "all emotes are crate only except give all players the zen brian emote and
   // show the empty emote slots", then "remove the sad wrangler". The Emotes tab lists the twenty-one, rarest first; only owned
   // ones are bright. A retired emote the player OWNS (Sad Wrangler here) is hidden and left out of the counts.
-  it('the Emotes tab: twenty-six emotes, rarest first; Zen Brian and the five Comms owned by everyone; Angry Mushy and an owned Sad Wrangler gone', () => {
+  it('the Emotes tab: fifty emotes (twenty-four more 2026-12-07), rarest first; Zen Brian and the five Comms owned by everyone; Angry Mushy and an owned Sad Wrangler gone', () => {
     open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', 'emote_sad_wrangler'] });
     act(() => tab('Emotes').click());
-    expect(tileNames()).toHaveLength(26);
+    expect(tileNames()).toHaveLength(50);
     expect(tileNames()).not.toContain('Angry Mushy');
     expect(tileNames()).not.toContain('Sad Wrangler');
     expect(tileNames().slice(0, 3)).toEqual(['Rich Pimm', 'Baby Rubies', 'Mad Tormentor']);
-    expect(text('.colls-tab.on .colls-tab-count')).toBe('6/26');
+    expect(text('.colls-tab.on .colls-tab-count')).toBe('6/50');
     expect(tile('Zen Brian').className).toMatch(/\bowned\b/);
     for (const n of ['Hi', 'Good Choice', 'Too Nasty', "It's Beasts", 'Lemon Approved']) expect(tile(n).className, n).toMatch(/\bowned\b/);
     expect(tile('Flirty Midas').className).toMatch(/\bmissing\b/);
@@ -931,7 +956,7 @@ describe('the Collection screen: Aether and the Chest Shop (2026-10-18)', () => 
 
     it('with nothing sealed it draws the Epic chest (dimmed) when Aether is on, the Standard chest when off', () => {
       open({ aether: 1200 }, { aether: true, crates: [crateList[0]!] });
-      expect($('.colls-bay')!.className).not.toMatch(/ready/); // the stylesheet dims .colls-bay:not(.ready) .colls-bay-chest
+      expect($('.colls-bay')!.className).not.toMatch(/\bready\b/); // the stylesheet dims .colls-bay:not(.ready) .colls-bay-chest
       expect(bodySrc('.colls-bay')?.endsWith(epicBody)).toBe(true);
       ui!.unmount();
       open({}, { crates: [crateList[0]!] });
@@ -1046,5 +1071,126 @@ describe('the Collection screen: stage and performance tripwires', () => {
       expect(rule, sel).not.toMatch(/blur\(/);
     }
     expect(css).not.toMatch(/transition:[^;]*filter/);
+  });
+});
+
+describe('the Collection screen with packs on (the pack economy, 2026-12-01)', () => {
+  const packsOn = (): void => { useProgression.setState({ packsCapability: 'on' }); };
+
+  it('the chest bay holds the sealed chests with no Open or Open all, no odds, and the exchanged-later line', () => {
+    packsOn();
+    open({ aether: 1200 }, { aether: true });
+    expect($('.colls-bay-frozen')).not.toBeNull();
+    expect(text('.colls-bay-frozen-note')).toBe(FROZEN_CHESTS_NOTE);
+    expect(button('Open')).toBeUndefined();
+    expect(button('Open all (2)')).toBeUndefined();
+    expect($('.colls-bay-odds')).toBeNull();
+    clean();
+  });
+
+  it('with no sealed chest held, the frozen bay is not shown at all', () => {
+    packsOn();
+    open({ aether: 1200 }, { aether: true, crates: [crateList[0]!] });
+    expect($('.colls-bay')).toBeNull();
+  });
+
+  it('the Chest Shop button shows with packs off and is gone with packs on', () => {
+    open({ aether: 1200 }, { aether: true });
+    expect($('.colls-shopbtn')).not.toBeNull();
+    ui!.unmount(); ui = null;
+    packsOn();
+    open({ aether: 1200 }, { aether: true });
+    expect($('.colls-shopbtn')).toBeNull();
+    expect(button('Chest Shop')).toBeUndefined();
+  });
+
+  it('the New rewards pop-up lists a chest with no Open and the frozen line; an earned pack links to the Pack Shop', () => {
+    resetNewRewardsForTests();
+    packsOn();
+    queueNewCrate('u-1', { crateId: 'c-2', earnedLevel: 2 });
+    queueNewRewards('u-1', { achievements: [], unlockedTitles: [], crateIds: [], after: { lifetimeXp: 0, level: 2 }, packIds: ['pk-1'] });
+    open({ aether: 1200 }, { aether: true });
+    expect($('.nrw-panel')).not.toBeNull();
+    const inPanel = (label: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>('.nrw-panel button')].find((b) => b.textContent === label);
+    expect(inPanel('Open')).toBeUndefined();
+    expect(text('.nrw-frozen')).toBe(FROZEN_CHESTS_NOTE);
+    expect(text('.nrw-packs .nrw-kicker')).toBe('Pack earned');
+    expect(text('.nrw-packs .nrw-note')).toBe(PACKS_EARNED_NOTE);
+    const door = usePhShell.getState().packShopDoor;
+    act(() => inPanel(TO_PACK_SHOP)!.click());
+    expect(usePhShell.getState().packShopDoor).toBe(door + 1);
+    expect($('.nrw-panel')).toBeNull();
+    resetNewRewardsForTests();
+    clean();
+  });
+
+  it('the New rewards pop-up lists only packs still sealed: one opened in the Pack Shop drops out', () => {
+    resetNewRewardsForTests();
+    packsOn();
+    queueNewRewards('u-1', { achievements: [], unlockedTitles: [], crateIds: [], after: { lifetimeXp: 0, level: 2 }, packIds: ['pk-1', 'pk-2'] });
+    const look = { kind: 'rarity' as const, id: 'rarity-common', name: 'Common Pack', guaranteedFloor: 'common' as const };
+    // the Pack Shop has been read: pk-1 was opened there, only pk-2 is still in the hand
+    useProgression.setState({ packShop: { userId: 'u-1', status: 'ready', shop: { packs: [{ packId: 'pk-2', look }] } as never } });
+    try {
+      open({ aether: 1200 }, { aether: true });
+      expect(text('.nrw-packs .nrw-kicker')).toBe('Pack earned');
+      expect(text('.nrw-packs .nrw-note')).toBe(PACKS_EARNED_NOTE);
+      ui!.unmount(); ui = null;
+      // both opened: nothing is waiting in the Pack Shop, so no pack line
+      useProgression.setState({ packShop: { userId: 'u-1', status: 'ready', shop: { packs: [] } as never } });
+      open({ aether: 1200 }, { aether: true });
+      expect($('.nrw-packs')).toBeNull();
+    } finally {
+      useProgression.setState({ packShop: null });
+      act(() => { resetNewRewardsForTests(); });
+      clean();
+    }
+  });
+
+  it('with packs off, an earned pack id is never listed and the chest keeps its Open', () => {
+    resetNewRewardsForTests();
+    queueNewCrate('u-1', { crateId: 'c-2', earnedLevel: 2 });
+    queueNewRewards('u-1', { achievements: [], unlockedTitles: [], crateIds: [], after: { lifetimeXp: 0, level: 2 }, packIds: ['pk-1'] });
+    open({ aether: 1200 }, { aether: true });
+    expect($('.nrw-packs')).toBeNull();
+    expect([...document.querySelectorAll<HTMLButtonElement>('.nrw-panel button')].some((b) => b.textContent === 'Open')).toBe(true);
+    act(() => { resetNewRewardsForTests(); });
+  });
+});
+
+describe('the pack end screen\x27s Assign emote lands here (R-PROG-PACK-19)', () => {
+  afterEach(() => { usePhShell.setState({ collectionIntent: null }); });
+  const PULLED = ['Nervous Jensen', 'Depressed Hank', 'Nervous Voss', 'Tara Sad'];
+  const EMOTES = ['emote_nervous_jensen', 'emote_depressed_hank', 'emote_nervous_voss', 'emote_tara_sad'];
+  it('opens on the Emotes tab with the New filter, and clears the request', () => {
+    usePhShell.setState({ collectionIntent: 'newEmotes' });
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', ...EMOTES] }, { seen: ['alpha_tester', 'emote_zen_brian', ...COMMS_IDS] });
+    expect(tab('Emotes').getAttribute('aria-selected')).toBe('true');
+    expect(text('.colls-seg .colls-chip.on')).toMatch(/^New/);
+    // the pulled emotes the menu had no room for (one that filled an empty position is worn, so not NEW)
+    expect(tileNames().length).toBeGreaterThan(0);
+    for (const n of tileNames()) expect(PULLED).toContain(n);
+    expect(usePhShell.getState().collectionIntent).toBeNull();
+  });
+  it('switches an already open page to the new emotes', () => {
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', 'emote_nervous_jensen'] }, { seen: ['alpha_tester'] });
+    expect(tab('Emotes').getAttribute('aria-selected')).not.toBe('true');
+    act(() => { usePhShell.setState({ collectionIntent: 'newEmotes' }); });
+    expect(tab('Emotes').getAttribute('aria-selected')).toBe('true');
+    expect(text('.colls-seg .colls-chip.on')).toMatch(/^New/);
+    expect(usePhShell.getState().collectionIntent).toBeNull();
+  });
+});
+
+// Owner 2026-11-29: "yes make the new tab show them too" (a new emote that dropped into an empty menu position by itself).
+describe('NEW counts an emote in the menu, never a starter (R-PROG-COLLECTION-05)', () => {
+  it('a new emote that filled an empty position wears NEW and is on the New tab; unseen starters are not', () => {
+    open({ titles: ['alpha_tester'], cosmetics: ['alpha_tester', 'emote_nervous_jensen'] }, { seen: ['alpha_tester'] });
+    act(() => tab('Emotes').click());
+    expect(tile('Nervous Jensen').className).toMatch(/\bworn\b/); // it is in the menu
+    expect(tile('Nervous Jensen').className).toMatch(/\bfresh\b/); // and still NEW
+    expect(tile('Zen Brian').className).not.toMatch(/\bfresh\b/);
+    act(() => chip('New').click());
+    expect(tileNames()).toEqual(['Nervous Jensen']);
   });
 });

@@ -21,6 +21,7 @@ import {
 import { lobbyReveal, lobbyRevealEnabled, useLobbyRevealActive, useLobbyRevealSeq, type RevealPlay } from './lobbyRevealStore';
 import { beginLobbyRevealFor } from './beginLobbyReveal';
 import './lobbyReveal.css';
+import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
 
 /**
  * THE LOBBY REVEAL — the overlay (owner ask 2026-10-31: "after the player locks in a hero and hits start game ... all
@@ -97,7 +98,7 @@ export function LobbyReveal(): JSX.Element | null {
   const seq = useLobbyRevealSeq();
   const showTitle = useGame((s) => s.showTitle);
   const runSkins = useRunSkins();
-  const showOppSkins = useGame((s) => s.showOpponentSkins);
+  const showOppSkins = useShowOpponentCosmetics();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const dimRef = useRef<HTMLDivElement | null>(null);
@@ -345,7 +346,11 @@ export function LobbyReveal(): JSX.Element | null {
       // The dim lifts from the round slice to the last lock, so the rail builds on the live board.
       const lastLock = t.lockAt.length ? t.lockAt[t.lockAt.length - 1]! : t.endAt;
       const dimSpan = reduced ? 300 : Math.max(200, lastLock - t.dimOutAt);
-      push(anim(dimRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: dimSpan, delay: Math.max(0, t.dimOutAt - offset), easing: 'ease-in-out', fill: 'forwards' }));
+      const dimDelay = Math.max(0, t.dimOutAt - offset);
+      push(anim(dimRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: dimSpan, delay: dimDelay, easing: 'ease-in-out', fill: 'forwards' }));
+      // The Good Luck intro's own dim comes up under this one as it lifts (a crossfade), so the board is never lit between the
+      // two (R-START-FLASH-01). The player's own copy only: the stands play no Good Luck.
+      if (!play.spectator) lobbyReveal.liftDim(performance.now() + dimDelay, dimSpan);
 
       // THE ROUND SLICE FIRST (owner 2026-10-31: "the round button should be the first piece to appear, then the heroes
       // slot in"): it opens out of the Refresh pill (scaleX from its left edge, where it ties into the pill) as the
@@ -372,14 +377,18 @@ export function LobbyReveal(): JSX.Element | null {
     // shows a blank disc) AND it stands in rail order. At most ~500 ms; the cards sit invisible meanwhile.
     const urls = play.entries.map((e) => portraitOf(e)).filter((u): u is string => !!u);
     const t0 = performance.now();
-    let waits = 2;
+    // THE FRAME OPENS (R-LOCATION-06): held, the line-up waits for the ring to open. The dim does NOT wait: it stands from the
+    // first frame, under the launch canvas, so the ring opens onto a board that is already dimmed. A board shown lit and then
+    // dimmed a moment later read as a flash (R-START-FLASH-01).
+    const held = lobbyReveal.isHeld();
+    let waits = held ? 3 : 2;
     let started = false;
     const ready = (): void => {
       if (started || dead || --waits > 0) return;
       started = true;
       begin(Math.min(t.enterAt[0]!, performance.now() - t0));
     };
-    const giveUp = (): void => { if (started || dead) return; waits = 1; ready(); };
+    const giveUp = (): void => { if (started || dead || lobbyReveal.isHeld()) return; waits = 1; ready(); };
     if (urls.every((u) => artReady(u))) ready();
     else {
       for (const u of urls) requestArt(u, 'now');
@@ -397,6 +406,13 @@ export function LobbyReveal(): JSX.Element | null {
       requestAnimationFrame(retry);
     }
     at(500, giveUp);
+    if (held) {
+      lobbyReveal.whenReleased(() => {
+        if (dead) return;
+        at(500, giveUp);
+        ready();
+      });
+    }
 
     return () => {
       dead = true;

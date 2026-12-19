@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import { dockedLayout, type Box, type DockAnchors, type DockCfg, type DockLayout } from './lobbyRailDockedLayout';
+import { onStageChange } from './stage';
 
 /**
  * THE DOCKED RAIL'S MEASUREMENT (owner review 2026-10-31, DEV only). The panels are anchored to the board's own Refresh
@@ -13,6 +14,13 @@ import { dockedLayout, type Box, type DockAnchors, type DockCfg, type DockLayout
 const same = (a: Box, b: Box): boolean => Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.right - b.right) < 0.5 && Math.abs(a.bottom - b.bottom) < 0.5;
 const sameAnchors = (a: DockAnchors | null, b: DockAnchors | null): boolean =>
   !!a && !!b && same(a.refresh, b.refresh) && same(a.gem, b.gem) && same(a.gold, b.gold) && same(a.view, b.view);
+
+/** The stage's drawn box while the spectate theater is up (one rect read, with the anchors' own reads), else null. */
+function theaterView(): { left: number; top: number; right: number; bottom: number } | null {
+  if (!document.documentElement.hasAttribute('data-lv-theater')) return null;
+  const r = document.getElementById('stage')?.getBoundingClientRect();
+  return r && r.width > 0 ? r : null;
+}
 
 export function measureDockAnchors(layer: HTMLElement): DockAnchors | null {
   const rf = document.querySelector('.rfbwrap');
@@ -35,7 +43,10 @@ export function measureDockAnchors(layer: HTMLElement): DockAnchors | null {
     refresh: conv(rf.getBoundingClientRect()),
     gem: conv(g),
     gold: conv(gold.getBoundingClientRect()),
-    view: conv({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
+    // The window the game is drawn in: in the spectate theater, the stage's own box as it is drawn RIGHT NOW (smaller, at
+    // the top-right, R-SPECTATE-THEATER-03; mid-glide too), in the same units as the anchors, so the docked layout is
+    // the one it has at full size and never falls back to the tile column for a frame while the theater eases.
+    view: conv(theaterView() ?? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }),
   };
 }
 
@@ -60,7 +71,10 @@ export function useDockedRail(on: boolean, layerRef: RefObject<HTMLElement | nul
     const t1 = window.setTimeout(later, 400);
     const t2 = window.setTimeout(later, 1500);
     window.addEventListener('resize', later);
+    // A stage change with no window resize (the spectate theater opening or closing; heard again once its ease ends).
+    const offStage = onStageChange(later);
     return () => {
+      offStage();
       cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.clearTimeout(t2);

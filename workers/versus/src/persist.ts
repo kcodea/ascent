@@ -17,7 +17,7 @@
  * The writer is the limited RPC `versus_cf_persist` (see SupabaseRpcSink), never the service role.
  */
 import type { PersistJob } from './core/roomCore';
-import { rankedFinishWire } from './core/rankedMatch';
+import { rankedFinishWire, withoutOddsInputs } from './core/rankedMatch';
 
 export interface PersistEnv {
   SUPABASE_URL?: string;
@@ -27,6 +27,19 @@ export interface PersistEnv {
   VERSUS_WRITER_SECRET?: string;
   PERSIST?: string;
 }
+
+/**
+ * NO SUPABASE CALL WAITS FOR EVER (R-VERSUS-CF-FETCH-TIMEOUT-01, netcode audit F10, 2026-11-10). A bare `fetch` has no
+ * deadline of its own: a connection Supabase accepted and never answered held the caller for as long as the runtime let
+ * it. Every Supabase call the Worker makes now gives up after these and fails like any other error (each caller already
+ * retries: the outbox with backoff, the table every 5 s, the JWKS on the next token).
+ *  - READ 5 s: the seating reads and the JWKS. Two of them (the team, then the table) fit inside the 12 s the party waits
+ *    for its table (`RANKED_DEAL_FALLBACK_MS`), and one fits inside the 8 s a client gives its handshake.
+ *  - WRITE 15 s: a result row can be 1.5 MB (`RANKED_FINISH_BUDGET`); the write is idempotent, so a retry after a
+ *    timeout that did land is harmless.
+ */
+export const SUPABASE_READ_TIMEOUT_MS = 5_000;
+export const SUPABASE_WRITE_TIMEOUT_MS = 15_000;
 
 export interface PersistSink {
   readonly live: boolean;
@@ -57,15 +70,19 @@ export class SupabaseRpcSink implements PersistSink {
       method: 'POST',
       headers: { apikey: this.anonKey, Authorization: `Bearer ${this.anonKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_key: this.secret, p_kind: job.kind, p_row: wireRow(job) }),
+      signal: AbortSignal.timeout(SUPABASE_WRITE_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`persist ${job.kind} ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
 }
 
-/** The row as the writer sends it: a `ranked_finish` queued before the wire fix is made safe here too (R-VERSUS-CF-PERSIST-01). */
+/** The row as the writer sends it: a `ranked_finish` queued before the wire fix is made safe here too (R-VERSUS-CF-PERSIST-01).
+ *  Every fight result loses its `oddsInput` on the way (R-ODDS-ALL-MODES-01): the client's display-only odds probe input
+ *  (both whole sides, ~8 KB a fight, ~17 KB a tag-team one) is never archived in Supabase. */
 export function wireRow(job: PersistJob): unknown {
-  return job.kind === 'ranked_finish' ? rankedFinishWire(job.row) : job.row;
+  return withoutOddsInputs(job.kind === 'ranked_finish' ? rankedFinishWire(job.row) : job.row);
 }
+
 
 export function sinkFor(env: PersistEnv): PersistSink {
   if (env.PERSIST === '1' && env.SUPABASE_URL && env.SUPABASE_ANON_KEY && env.VERSUS_WRITER_SECRET) {

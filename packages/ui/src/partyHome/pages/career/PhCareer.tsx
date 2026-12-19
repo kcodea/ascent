@@ -11,13 +11,14 @@
  *            cleaner"): who (portrait fading in, level + XP, favourite hero), the rank + MMR, the best Ranked Duos team
  *            (arrows step through them), the career numbers. Thin rules, no boxes.
  *   BODY     the open view at full width. Match History and Practice wear Recent Games' list + detail (../gameView.tsx);
- *            Heroes is a grid of portrait cards (Valorant's agent grid); Trends has the room the old column never gave it.
+ *            Heroes is a grid of portrait cards (Valorant's agent grid); Trends has the room the old column never gave it;
+ *            Achievements wears the Collection's rail / album / detail columns (../../../progression/ph/AchievementsPh.tsx).
  *
  * Nothing is lost from the old page: Performance Trends moved from the right column into its own tab (judgement call,
  * flagged in the PR). Static paint; no looping animation; no layout reads.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getHero } from '@game/sim';
+import { RANK_SEASON_NAME, getHero } from '@game/sim';
 import { RankBar } from '../../../rank/RankBar';
 import { scalarCaption } from '../../../rank/rankFormat';
 import type { RankPosition } from '../../../rank/types';
@@ -29,6 +30,7 @@ import { versusRemote, type DuosTeamOfRow } from '../../../versus/versusRemote';
 import { MenuMedal } from '../../../menuIcons';
 import { MenuSidebar, SidebarHost } from '../../../MenuSidebar';
 import { HERO_SORTS, HERO_SORT_LABEL, TREND_WINDOWS, trendWindowLabel, type HeroCareer, type HeroSort, type TrendWindow } from '../../../careerData';
+import { isPhone } from '../../../deviceClass';
 import { PhButton, PhEmpty, PhPage, PhSegmented, PhStat, PhSwitch, PhTabs } from '../../kit';
 import { GameSplitGhost, GameSplitPh, type GameSplitView } from '../gameView';
 import './phCareer.css';
@@ -47,8 +49,11 @@ export interface PhCareerProps {
   ready: boolean;
   /** A way back to the page it was opened from. */
   back: { label: string; onClick: () => void } | null;
-  /** The equipped title, already rendered. Not shown on this page (owner 2026-11-06: "remove the tag from the top right"). */
+  /** The equipped title, already rendered: it sits right after the name in the page header, the way a title sits beside a
+   *  name on the Leaderboard (owner 2026-12-03: "where can we put the player's equipped title here?"). It is not the old
+   *  top-right tag (owner 2026-11-06: "remove the tag from the top right"). */
   title: ReactNode;
+  /** The Add friend control for another player's page (`PhAddFriend`), null on your own. */
   addFriend: ReactNode;
   /** A whole-page state instead of the career (no backend, signed out, loading, offline). */
   pageState: PhState | null;
@@ -90,7 +95,7 @@ function RankCell({ rank, mmr, rankPending, userId }: { rank: RankPosition | nul
   // The best team's rank only (owner 2026-11-06: the team name / partner line was cut off: "can we just remove it?").
   const t = showDuos ? teams[0]! : null;
   return (
-    <div className="phc-cell phc-rankcell" role="group" aria-label={showDuos ? 'Ranked Duos teams' : 'Seasonal Ranked'}>
+    <div className="phc-cell phc-rankcell" role="group" aria-label={showDuos ? 'Ranked Duos teams' : `Ranked, ${RANK_SEASON_NAME}`}>
       {t ? (
         <div className="phc-rankbody">
           <RankBar position={{ divisionIndex: t.division, points: t.points }} size="row" showGate={false} />
@@ -98,7 +103,8 @@ function RankCell({ rank, mmr, rankPending, userId }: { rank: RankPosition | nul
       ) : (
         <div className="phc-rankbody">
           {rank ? <RankBar position={rank} size="row" /> : rankPending ? <span className="phc-wait" aria-busy="true" aria-label="Loading rank" /> : null}
-          {!rankPending && <span className="phc-mmr"><b>{rank ? scalarCaption(rank) : mmr}</b>MMR</span>}
+          {/* The season the number belongs to (owner 2026-12-14, R-RANK-SEASON-01): one small line under it. */}
+          {!rankPending && <span className="phc-mmr"><b>{rank ? scalarCaption(rank) : mmr}</b>MMR<span className="phc-season">{RANK_SEASON_NAME}</span></span>}
         </div>
       )}
       {teams.length > 0 && <PhSwitch className="phc-duostoggle" label="Duos" checked={showDuos} onChange={(v) => { sfx.pulse(); setDuos(v); }} />}
@@ -140,21 +146,28 @@ function HeroCard({ h, art, onPick }: { h: HeroCareer; art: string | undefined; 
 }
 
 export function PhCareer(p: PhCareerProps) {
+  // PHONES (R-PHONE-MENUS-05, owner 2026-12-15: "elements still encroaching on each other, taking up too much space"): who
+  // they are, the rank and the numbers are a first tab of their own, so every other tab has the screen's height to itself.
+  const phone = isPhone();
+  const [overview, setOverview] = useState(phone && p.tab === 'history');
+  const tabSeen = useRef(p.tab);
+  useEffect(() => { if (tabSeen.current !== p.tab) { tabSeen.current = p.tab; setOverview(false); } }, [p.tab]); // a hero picked, a link in
+  const onOverview = phone && overview;
   const tabs: { id: PhCareerTab; label: string }[] = [
-    { id: 'history', label: 'Match History' },
+    { id: 'history', label: phone ? 'Matches' : 'Match History' },
     { id: 'heroes', label: 'Heroes' },
     { id: 'trends', label: 'Trends' },
     { id: 'practice', label: 'Practice' },
     ...(p.achievementsOn ? [{ id: 'achievements' as const, label: 'Achievements' }] : []),
   ];
-  // Another player's career shows no "Last 50 runs" note and no Friends control (owner 2026-11-06: "remove the friends and last 50
-  // runs text"); it closes with the Settings X instead (phCareer.css).
+  // Another player's career shows no "Last 50 runs" note (owner 2026-11-06); it closes with the Settings X instead (phCareer.css).
+  // Its header carries the one-press Add friend button, left of that X (owner 2026-11-18, R-CAREER-ADD-FRIEND-01).
   const viewingOther = !p.own;
-  const scope = !viewingOther && !p.pageState && (p.tab === 'history' || p.tab === 'practice') ? p.tabSub : '';
+  const scope = !phone && !viewingOther && !p.pageState && (p.tab === 'history' || p.tab === 'practice') ? p.tabSub : '';
   const actions = (
     <>
       {scope && <span className="phc-scope">{scope}</span>}
-      {!viewingOther && p.addFriend}
+      {viewingOther && !p.pageState && p.addFriend}
       {p.onCreateAccount && (
         <span className="gtip" data-tip="Playing as a guest. Create an account to save your progress.">
           <PhButton size="s" onClick={p.onCreateAccount}>Create account</PhButton>
@@ -204,6 +217,7 @@ export function PhCareer(p: PhCareerProps) {
         <div className="phc-toolbar">
           <span className="phc-sub">Performance over time</span>
           <PhSegmented label="Window" value={p.trends.window} onPick={p.trends.onWindow} options={TREND_WINDOWS.map((w) => ({ value: w, label: trendWindowLabel(w) }))} />
+          {phone && p.trends.window !== 'all' && <span className="phc-vsnote">Arrows compare with the {p.trends.window} days before</span>}
         </div>
         <div className="phc-trends cv2-trends">{p.trends.body}</div>
       </div>
@@ -215,7 +229,8 @@ export function PhCareer(p: PhCareerProps) {
       </div>
     );
   } else if (p.tab === 'achievements') {
-    view = <div className="phc-view phc-achview cv2-list cv2-achlist">{p.achievements}</div>;
+    // The Collection's three columns (rail / album / detail) under the player strip (owner 2026-11-06; AchievementsPh.tsx).
+    view = <div className="phc-view phc-achview">{p.achievements}</div>;
   } else {
     const f = p.history.filter;
     view = (
@@ -234,6 +249,18 @@ export function PhCareer(p: PhCareerProps) {
     );
   }
 
+  const statTiles = (
+    <>
+      <PhStat label="Games" value={stats.games} />
+      <PhStat label={<span className="phc-sv"><MenuMedal name="first" />1st Place</span>} value={stats.firsts} tone="gold" />
+      <PhStat label={<span className="phc-sv"><MenuMedal name="top4" />Top 4</span>} value={stats.top4Pct === null ? '-' : `${stats.top4Pct}%`} />
+      <PhStat label={<span className="phc-sv"><MenuMedal name="losses" />Losses</span>} value={stats.losses} />
+      <PhStat label={<span className="phc-sv"><MenuMedal name="avgplacement" />Avg Place</span>} value={stats.avgPlacement === null ? '-' : stats.avgPlacement} />
+      <PhStat label={<span className="phc-sv">{stats.tribeMedal}Tribe</span>} value={stats.tribe ?? '-'} />
+    </>
+  );
+  const rankCell = <RankCell rank={p.rank} mmr={p.mmr} rankPending={p.rankPending} userId={p.userId} />;
+
   return (
     <SidebarHost className="lbpage cv2-page phc-page">
       <MenuSidebar current={p.own ? 'career' : null} />
@@ -242,25 +269,37 @@ export function PhCareer(p: PhCareerProps) {
         className={`phc-pg rgp${!arrived ? ' hold' : held.current ? ' arrive' : ''}`}
         back={p.back ?? undefined}
         eyebrow={p.own ? 'Your Career' : 'Career'}
-        title={p.name}
-        tabs={p.pageState ? undefined : <PhTabs tabs={tabs} value={p.tab} onChange={p.onTab} label="Career view" />}
-        actions={actions}
+        title={p.title && !phone ? <span className="phc-namerow">{p.name}{p.title}</span> : p.name}
+        tabs={p.pageState ? undefined : phone
+          ? <PhTabs tabs={[{ id: 'overview' as const, label: 'Overview' }, ...tabs]} value={onOverview ? 'overview' : p.tab} label="Career view"
+              onChange={(id) => { if (id === 'overview') { setOverview(true); return; } setOverview(false); if (id !== p.tab) p.onTab(id); }} />
+          : <PhTabs tabs={tabs} value={p.tab} onChange={p.onTab} label="Career view" />}
+        actions={phone ? undefined : actions}
       >
-        {p.pageState ? <StateView s={p.pageState} /> : (
+        {p.pageState ? <StateView s={p.pageState} /> : onOverview ? (
+          <section className={`phc-ov${p.loading ? ' loading' : ''}`} aria-label="Overview" role="tabpanel">
+            <div className="phc-ovwho">
+              {p.profileArt && <img className="phc-ovart" src={p.profileArt} alt="" draggable={false} decoding="sync" />}
+              <div className="phc-ovname"><h2>{p.name}</h2>{p.title}</div>
+              {rankCell}
+            </div>
+            <div className="phc-ovside">
+              <div className="phc-ovstats">{statTiles}</div>
+              {(viewingOther || p.onCreateAccount) && <div className="phc-ovacts">{actions}</div>}
+            </div>
+          </section>
+        ) : phone ? (
+          <section className={`phc-main${stateShown ? ' fit' : ''}${fade}`} aria-label={tabs.find((t) => t.id === p.tab)?.label} role="tabpanel">{view}</section>
+        ) : (
           <>
             <section className={`rgp-strip phc-strip${p.loading ? ' loading' : ''}`} aria-label="Profile">
               <div className="rgp-most phc-who" aria-hidden="true">
                 {p.profileArt && <img className="rgp-mostart" src={p.profileArt} alt="" draggable={false} decoding="sync" />}
                 {/* The portrait only: the Level / Favorite hero / XP block is gone (owner 2026-11-06: "remove the level 142 section"). */}
               </div>
-              <RankCell rank={p.rank} mmr={p.mmr} rankPending={p.rankPending} userId={p.userId} />
+              {rankCell}
               <div className="rgp-stats">
-                <PhStat label="Games" value={stats.games} />
-                <PhStat label={<span className="phc-sv"><MenuMedal name="first" />1st Place</span>} value={stats.firsts} tone="gold" />
-                <PhStat label={<span className="phc-sv"><MenuMedal name="top4" />Top 4</span>} value={stats.top4Pct === null ? '-' : `${stats.top4Pct}%`} />
-                <PhStat label={<span className="phc-sv"><MenuMedal name="losses" />Losses</span>} value={stats.losses} />
-                <PhStat label={<span className="phc-sv"><MenuMedal name="avgplacement" />Avg Place</span>} value={stats.avgPlacement === null ? '-' : stats.avgPlacement} />
-                <PhStat label={<span className="phc-sv">{stats.tribeMedal}Tribe</span>} value={stats.tribe ?? '-'} />
+                {statTiles}
               </div>
             </section>
             <section className={`phc-main${stateShown ? ' fit' : ''}${fade}`} aria-label={tabs.find((t) => t.id === p.tab)?.label} role="tabpanel">{view}</section>

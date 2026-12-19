@@ -227,7 +227,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'never writes it, so an unstamped row reads null and is skipped. Plotting the line raw rather than as a '
       + 'running mean is the implementation\'s reading of "tracks mmr over time" (a rating is a state, not a rate; '
       + 'the 2026-09-20 smoothing ruling was for the three rate lines), decided 2026-09-22 and open to the '
-      + 'owner\'s correction. The axis is snapped to whole 100-point divisions around the window\'s ratings. All '
+      + 'owner\'s correction. The axis is snapped to whole divisions (250 MMR since the MMR ladder, 2026-11-28; 100 before) around the window\'s ratings. All '
       + 'time reads the newest 1000 light rows the page fetches (FETCH_LIMIT), which is every run any account has '
       + 'today. A season reset inside a window is drawn as the drop it is.',
     example:
@@ -239,6 +239,27 @@ export const PERSISTENCE_RULES: GameRule[] = [
       refs: ['packages/ui/src/careerData.test.ts', 'packages/ui/src/Career.test.tsx', 'packages/ui/src/careerFetch.test.ts'],
       lastVerifiedAt: '2026-09-22',
     },
+  },
+  {
+    id: 'R-STATS-TRIBE-01',
+    title: 'A final board is a tribe\'s board only with a majority; otherwise it is a menagerie',
+    statement:
+      'The label a run is filed under in the balance stats (the saved dominantTribe) is the tribe that holds a majority of the '
+      + 'final board: more than half of its minions (4 of 7, 3 of 5). A two-tribe minion counts for both tribes. An all-types '
+      + 'minion counts for every tribe that has a real member on the board. Neutral minions count toward the board size and no '
+      + 'tribe. A board with minions and no majority tribe is filed under "menagerie". An empty board is filed under nothing. '
+      + 'The Career never shows menagerie as a tribe. The label is stamped once when the run ends; runs recorded before this '
+      + 'rule keep the old label (the biggest tribe, no minimum).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (the question)', quote: 'How does our balance stats recognize a demon board or a dragon board etc' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (the ruling)', quote: 'I feel like it should be majority of board by tribe. If it is split, maybe it should count as menagerie?' },
+      { kind: 'code', ref: 'packages/ui/src/runHistory.ts (tribalBoardTribe, MENAGERIE)' },
+    ],
+    currentBehaviour: 'Conforms, built 2026-12-10 (feat/stats-tribal-board-bar). Old rows are not relabelled.',
+    example: '2 Demons, a Dragon and 2 neutral minions: a menagerie (it was a Demon board before). 4 Demons of 7: a Demon board. 3 Demons and 3 Dragons: a menagerie.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tribalBoardBar.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
   {
     id: 'R-CAREER-02',
@@ -742,6 +763,55 @@ export const PERSISTENCE_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/telemetryRankAtStart.test.ts', 'packages/ui/src/balanceFetch.test.ts', 'packages/tools/src/newcomer/newcomerRate.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
+    id: 'R-TELEMETRY-ANCIENT-01',
+    title: 'Every ladder game with Ancients records the three Ancients it was offered, the turn, and the pick',
+    statement:
+      'Each uploaded ladder game played with Ancients on records, inside its telemetry, the three Ancients its awakening '
+      + 'offer showed (in offer order), the turn the offer opened, and the Ancient picked with the hero whose pairing it was. '
+      + 'A game that never filled the meter records Ancients on and no offer. A row uploaded before the offer was recorded '
+      + 'has its offer rebuilt from the run seed and pick turn (the offer is seeded) and is labelled rebuilt; a row with '
+      + 'neither reads as no Ancient data, never as a choice. The Balance Report compares each Ancient and each hero x '
+      + 'Ancient pairing picked against offered and picked another, within the same round band of the offer, with the '
+      + 'standard evidence labels.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ask 2026-11-19 (Balance Report lost in the party-home UI change)', quote: 'add ancient data capture' },
+      { kind: 'code', ref: 'packages/sim/src/runTelemetry.ts (TelemetryLog.ancientOffer, recordTelemetryAction, ancientTelemetryOf); packages/sim/src/ancients.ts ancientOfferFor; packages/ui/src/store.ts the lobby telemetry upload (derived); packages/ui/src/remoteBoards.ts BALANCE_ANCIENT_SCALARS + parseAncientScalars; packages/sim/src/reportOutliers.ts (ancientFactsOf, ancientReach, ancientOutliers)' },
+    ],
+    currentBehaviour:
+      'Conforms for uploads from this change. No backend change: the offer, its turn and the seed ride inside the existing '
+      + 'derived jsonb and are read as JSON paths. Rows from 2026-11-16 to this change carry the pick (and the seed inside '
+      + 'derived), so their offers are rebuilt.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/reportOutliers.test.ts', 'packages/ui/src/balanceFetch.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-TELEMETRY-OFFERS-01',
+    title: 'Telemetry counts every offer, buy and sale per event, and the Balance Report reads rates the same way in every category',
+    statement:
+      'Each uploaded ladder game records card offers and buys PER EVENT (every Shop sighting, every Discover option, every '
+      + 'buy and Discover pick; a card bought, sold and bought again counts twice), every SALE with its wave, how many '
+      + 'distinct Runeforge and quest offers showed each rune and quest (a re-roll is a new offer), and the hero the picker '
+      + 'showed that the player re-rolled away. Final-board presence is never used as "bought". The Balance Report shows, '
+      + 'for every category (minions, spells, heroes, runes, quests, Ancients, hero x Ancient), the same columns: Offered '
+      + '(runs), Shown (times), Bought / Chosen / Picked (times), Take rate per offer, and the finish comparison; the finish '
+      + 'comparison stays one decision per run. A placement difference is always written as places better or worse (better '
+      + '= closer to 1st), never as a bare signed number, and reads "no clear difference" when its 95% interval crosses '
+      + 'zero or the evidence is thin. Pick-rate outliers compare each item with its peer group (same Shop tier, same forge, '
+      + 'same quest tier, all heroes, all Ancients, the pairings of the same hero) pooled without the item, from 20 offers.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner asks 2026-11-19 on PR #2809', quote: 'Minions etc should be counting times bought and not just times it shows on a board because cycling cards is common' },
+      { kind: 'code', ref: 'packages/sim/src/runTelemetry.ts (TelemetryLog.sellEvents / runeOfferTimes / questOfferTimes, offerTelemetryOf); packages/ui/src/remoteBoards.ts parseAncientScalars; packages/sim/src/reportOutliers.ts (OutlierItem shown / takenEvents / takeRate, rateRows, rankRates); packages/ui/src/balance/BalanceOverview.tsx; packages/ui/src/BalancePanel.tsx placeWords / clearHeat' },
+    ],
+    currentBehaviour:
+      'Conforms for uploads from this change. Sells, per-offer rune and quest counts and the re-rolled hero ride inside the '
+      + 'existing derived jsonb (no SQL). Older rows: card offers and buys were already per event; sells read from the derived '
+      + 'acquisitions where the payload is loaded; rune and quest offers count one per offered run (a lower bound).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/reportOutliers.test.ts', 'packages/ui/src/balanceFetch.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
     id: 'R-GAME-RANK-01',
     title: 'Every finished ranked game shows the rank it was played at, from a stored division, never a guessed one',
     statement:
@@ -751,7 +821,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       + 'stored division: a Career row reads the position settle_rank settled the game from (run_history entry.rank.before, '
       + 'stamped by the server since medals, 2026-09-20); a Recent Games row (any player) reads the rank pinned when the '
       + 'lobby started (run_telemetry derived.rankAtStart, R-TELEMETRY-RANK-01, uploads from 2026-10-06). It is never '
-      + 'derived from a bare rating (100 x division + points is ambiguous at the promotion gate). A row without a stored '
+      + 'derived from a bare rating (100 x division + points was ambiguous at the old promotion gate; under the MMR ladder of 2026-11-28 it no longer is, but the stored division stays the source). A row without a stored '
       + 'division (an older game, a stamp that missed, a medal-only stamp) shows no rank, and Practice, Versus and unrated '
       + 'tables never show one.',
     domain: 'persistence',
@@ -816,7 +886,7 @@ export const PERSISTENCE_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/cards/set2/beasts.ts b2_florida; packages/sim/src/recruit.ts onSummonTribeBuffFlat (shop half); packages/core/src/effects/factories.ts onSummonTribeBuffFlat (combat half); packages/core/src/combat/simulate.ts carryBacksFor summonBonus; packages/sim/src/reducer.ts settleCombat playerSummonBonus; packages/sim/src/recruit.ts GOLD_SCALED_ACCRUAL_CARDS + gildMinion; packages/core/src/combat/simulate.ts riseCarry (R-RISE-06)' },
     ],
     currentBehaviour:
-      'Conforms from 2026-10-08. The engine already persisted the improve (per-instance summonBonus, carried back from '
+      'PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-01: the grant is now +3/+4, improving by +3/+4. Conforms from 2026-10-08. The engine already persisted the improve (per-instance summonBonus, carried back from '
       + 'combat); the printed text gained the word "permanently". Two fixes landed with it: an in-place gild used to double '
       + 'earned growth, and a risen body that saw no Beast afterwards carried back nothing, so the board card kept its '
       + 'pre-combat count (the carry-back now includes every risen body, for every summonBonus card). AMENDED 2026-10-12 '
@@ -1199,6 +1269,30 @@ export const PERSISTENCE_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/cloudSave.test.ts', 'workers/versus/test/it/session.it.ts'], lastVerifiedAt: '2026-11-02' },
   },
   {
+    id: 'R-SESSION-CLEAR-02',
+    title: 'A game session never writes the save of a game that ended, and every session game sends its end clear',
+    statement:
+      'When a ranked, casual or Practice game that runs on a game session ends, the client always sends the end\x27s save '
+      + 'clear to that session, even when it never learned a cloud revision (a session game\x27s save is held by the '
+      + 'session, which answers the row\x27s revision without bumping it, so the client\x27s lease is 0 all game). Once a '
+      + 'session game has ended (its clear or its rating arrived) the session never writes the save it holds to the '
+      + 'account\x27s cloud row. And a saved game is only ever offered as Continue while it is a live lobby game: one whose '
+      + 'own seat is out or placed, or whose table finished, is dropped like a finished one.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-11-22', quote: 'this bug is back (SAVED MATCH, Ranked, Round 14, CONTINUE, for a match that already ended)' },
+      { kind: 'code', ref: 'packages/ui/src/cloudSave.ts (endRun: heldBySession); packages/ui/src/store.ts (cloudSave heldBySession, isResumableRun); workers/versus/src/core/sessionCore.ts (rate, saveDue, settled, nextAt)' },
+    ],
+    currentBehaviour:
+      'Conforms from this PR (2026-11-22). Before it, a session game\x27s end skipped the clear because the lease was 0 '
+      + '("never synced"), so the session kept the last shop\x27s save. About a minute after the game ended (the player\x27s '
+      + 'live socket gone) it wrote that save to the cloud row, and any other device or browser profile adopted the ended '
+      + 'game as Continue at its last round. The device that played it was spared only by its list of ended games.',
+    example: 'Ann plays a ranked game on her desktop app and is knocked out in round 14. Later she opens the game in her browser. There is no saved match: the session was told the game ended, so it never wrote round 14\x27s save to her account.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/cloudSave.test.ts', 'workers/versus/test/sessionCore.test.ts', 'packages/ui/src/continueNoLegacyCourse.test.ts'], lastVerifiedAt: '2026-11-22' },
+  },
+  {
     id: 'R-RUBY-ENGRAVED-01',
     title: 'An Engraved Ruby carries home as a Ruby',
     statement:
@@ -1241,5 +1335,236 @@ export const PERSISTENCE_RULES: GameRule[] = [
       'Conforms from 2026-11-03. Before, every kept combat gain on an Engraved body was folded into one "Engraved" buff, '
       + 'losing its source, and a permanent gift on a Transcendant-adjacent Dragon was carried home twice.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/rubyEngravedAttribution.test.ts', 'packages/sim/src/run.test.ts'], lastVerifiedAt: '2026-11-03' },
+  },
+  {
+    id: "R-ANCSYS-02",
+    title: "A resolved hero-power pick stays resolved across a save (Mimic's turn-1 offer never re-opens)",
+    statement:
+      "`deserialize` forces the SAVED `powerOffer` and `pendingPowerOffer` (absent = cleared), like the Discover family, instead of letting the fresh-run skeleton's values leak back through the merge. A Mimic who has taken the turn-1 power pick and continues a saved game is not offered it again, and a second pick is refused; an offer that was open when saved is still open.",
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ancients system audit fix brief via the lead, 2026-11-16 (F2)', quote: 'Mimic save/restore re-opens the power pick: heal powerOffer / pendingPowerOffer in deserialize like the Discover heals' },
+      { kind: 'code', ref: 'packages/sim/src/state.ts deserialize' },
+    ],
+    currentBehaviour: "Conforms from 2026-11-16. Before, createRun('mimic') seeded the offer and the merge put it back on every Continue.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSystem.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: 'R-ANCIENTS-RELEASE-01',
+    title: 'Ancients have ONE release switch (shipped OFF), read only at run creation and pinned on the run',
+    statement:
+      '`ANCIENTS_LIVE` (packages/sim/src/ancientsRelease.ts) is the single switch; it ships OFF until the owner says. It is read only when a run is created '
+      + '(`releaseAncients`, from createLobbyRun, createVersusRun, createGauntletRun and the generated-seat runs in autoplayRun '
+      + 'and botSeat) and the run carries `ancientsEnabled` + its meter, so a flip never changes an in-flight, saved, restored or '
+      + 'replayed run (deserialize merges a save over a plain createRun, which never reads the switch). When on, every player '
+      + 'door is on: ranked and casual lobby, Practice (God Mode too), Gauntlet, Versus 1v1, Group, Duos and Ranked Duos. Never '
+      + 'on: the Tutorial, a set without Ancients (only Sets 2 and 3, `ancientsSetSupported`), a hero without all six pairings '
+      + 'written (`heroHasAncientPairings`: Runesmith and Guardian today). The Scene Builder ignores the switch and keeps its toggle. '
+      + 'Flipping it ON must bump VERSUS_CF_PROTOCOL past 4 in the same PR (4 since R-DUOS-PASS-WAITS-01) (R-VERSUS-WORKER-RULES-01; a tripwire test enforces it).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner via the lead, 2026-11-16 (release for the 2026-11-17 trailer)', quote: "Ancients will go live everywhere, so build the flip to turn them on/off as needed. When on, they're live everywhere" },
+      { kind: 'owner-chat', ref: 'Owner via the lead, 2026-11-16 (later the same day)', quote: "Ship the ancient switch off. I'll tell you when to turn it on." },
+      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts; packages/sim/src/lobby/runLobby.ts createLobbyRun; packages/sim/src/versus/run.ts createVersusRun' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-16 (feat/ancients-release-switch). Switch turned ON 2026-11-17 (owner: "okay turn on ancients"): every new player run in a supported set has Ancients. Before, only the Scene Builder and a DEV Duos seam could turn Ancients on.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRelease.test.ts', 'packages/ui/src/versus/ancientsReleaseProtocol.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: 'R-OPS-RETENTION-01',
+    title: 'A daily, batched retention cleanup deletes only stale leftovers, never a match row or a user who owns anything',
+    statement:
+      'pg_cron runs `ops.retention_run(false)` daily at 03:37 UTC (`ops-retention`). Each enabled `ops.retention_rules` row deletes at most its '
+      + '`batch_limit` rows per table: perf runs older than 60 days; the submissions and rounds of 1v1 Versus matches COMPLETE more than 30 days; '
+      + 'the submissions, fights and rounds of Group / Duos matches COMPLETE more than 30 days; and anonymous auth users idle 30 days whose id is '
+      + 'in no user-linked column. The match rows (versus_matches, versus_group_matches) and the Group seats are never deleted, nor any child row '
+      + 'of a live or recently ended match, nor any non-anonymous user. The user-linked columns are read from the catalog at every run (every uuid '
+      + 'or uuid[] column with a foreign key to auth.users, plus every uuid column named like a user reference), so a table added later is covered '
+      + 'without editing the function. `ops.retention_run(true)` (the default) is a dry run: counts only. Only service_role / postgres may call it.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Lead brief 2026-11-22, relaying the owner approval (the brief words, not the owner words)', quote: 'owner approved building it 2026-11-22' },
+      { kind: 'code', ref: 'supabase/migrations/2026-11-27-ops-retention.sql; docs/ops/retention.md' },
+    ],
+    currentBehaviour: 'Conforms once the lead applies 2026-11-27-ops-retention.sql (not applied by this PR). Before, perf runs, finished Versus child rows and empty guests only grew.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/opsRetention.db.test.ts'], lastVerifiedAt: '2026-11-22' },
+  },
+  {
+    id: 'R-OPS-ANALYTICS-EXCLUDE-01',
+    title: 'Dev analytics leave out test accounts: registered Versus bots, Claudebots, and anonymous accounts with no handle',
+    statement:
+      'analytics.excluded_users() is the single filter every dev-dashboard read goes through. It returns the registered Versus test bots, every '
+      + 'profile whose handle starts with "claudebot", and every anonymous auth user with no profile handle (the accounts our headless test runs '
+      + 'create). An anonymous guest who picks any handle is counted again. The dashboard health card counts failing checks by name whether '
+      + 'ops.health_status sends them as an array or as one comma-joined string.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner report 2026-11-23 on New players 15', quote: 'we have only had 5 players play this game in the last 30 days' },
+      { kind: 'code', ref: 'supabase/migrations/2026-11-30-analytics-exclude-test-guests.sql; apps/dash/src/sections.ts' },
+    ],
+    currentBehaviour: 'Conforms once 2026-11-30-analytics-exclude-test-guests.sql is applied. Before, 44 nameless test guests showed as new and ranked players, and the health card read "52 checks failing" for 4.',
+    enforcement: { kind: 'scenario', refs: ['apps/dash/src/server/analytics.db.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SESSION-SAVE-MOVED-01',
+    title: 'A resumed game is never told it moved to another device when only this device played it',
+    statement:
+      'A saved ranked, casual or Practice game that this device left and resumed is never stopped with "Your game moved" '
+      + 'and never rolled back, unless another device really continued it. The account\x27s cloud row of the same run that '
+      + 'THIS device wrote (directly, or through the game\x27s session, which writes it under this device\x27s id) is this '
+      + 'device\x27s own: its revision is taken, never reported as a move. Continue\x27s claim is passed on to the game\x27s '
+      + 'session at once, and a session whose write is refused by a row this same device wrote on the same run takes that '
+      + 'revision and writes again. A session that did mark the run moved lets it go as soon as the client saves at or past '
+      + 'the revision it moved to. The title never adopts a cloud copy this device wrote over a local save that is further on '
+      + 'in the game (it pushes the local one). The owner of a game that ended abandoned (left on the title) may reopen its '
+      + 'live link on Continue, so the resumed game is live and watchable again. Every "Your game moved" screen is reported '
+      + '(client_crash_reports, kind cloud_moved).',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Rooks, Discord), 2026-11-28', quote: 'I played a few rounds then it essentially errored out ... took me back to the few rounds before' },
+      { kind: 'owner-chat', ref: 'Owner via coordinator, 2026-11-28', quote: 'Owner approved: fix the Rooks issue.' },
+      { kind: 'code', ref: 'packages/ui/src/cloudSave.ts (adoptOwnLostWrite, claim, checkAtTitle, saveProgress); packages/ui/src/store.ts (onCloudMoved); workers/versus/src/core/sessionCore.ts (save, flushed, ownLineage); workers/versus/src/core/liveCore.ts (reopenAbandoned); workers/versus/src/session.ts (reopensAbandoned)' },
+    ],
+    currentBehaviour:
+      'Conforms from this PR (client) once the hub worker is deployed (the session and live-link parts). Before it, a '
+      + 'session game\x27s save was held on the hub, which answered the row\x27s old revision, while Continue\x27s claim bumped '
+      + 'the row on Supabase past it. The session\x27s next write was refused, it marked the run moved for good, and every '
+      + 'later save of the game showed "Your game moved"; loading "the newer game" brought back the row, which still held '
+      + 'the save from when the player left. Leaving to the title also ended the live link for good, so the resumed game '
+      + 'was never watchable and the session wrote every save to Supabase a minute after it arrived.',
+    example: 'Ann leaves her ranked game at round 6 to play Versus, then presses Continue. She plays rounds 7 to 12 with no interruption, and if she alt-tabs to chat between rounds nothing pops up. Her saved game is at round 12, never back at round 6.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sessionSaveMoved.test.ts', 'workers/versus/test/sessionCore.test.ts', 'workers/versus/test/liveCore.test.ts', 'packages/ui/src/errorReport.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: 'R-GAME-RANK-02',
+    title: 'The rank of a game reads on the current ladder in every game view, whichever ladder it was stamped on',
+    statement:
+      'When the rank ladder changes shape, a game recorded on the old ladder shows the division it maps to on the '
+      + 'current ladder, by the same conversion applied to the rank and Career history, so one game never shows '
+      + 'two different ranks in Recent Games and the Career. A stored rank stamp names the ladder it was written on '
+      + '(run_telemetry derived.rankAtStart v: 2 = the MMR ladder of 2026-11-28, 24 divisions of 250; v: 1 or no v = the '
+      + 'old 18-division ladder), and an old stamp is converted when it is read, never shown raw against the new divisions. '
+      + 'An old stamp that does not fit the old ladder shows no rank (never a guessed one). The stamped medal is the medal '
+      + 'the game was played in and is never rewritten.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner reply 2026-11-28, on the reported MMR-ladder bug (old Recent Games rows read raw on the new ladder: old Gold II as Silver IV)', quote: 'Yes, fix it' },
+      { kind: 'owner-chat', ref: 'MMR ladder rulings 2026-11-28 (R-RANK-MMR-02): existing ranks and history convert in place', quote: 'Convert history too' },
+      { kind: 'fix-pr', ref: 'PR #2914 (feat/mmr-ladder): packages/sim/src/rankAtStart.ts (rankAtStartOf stamps v: 2; parseRankAtStart converts a v: 1 stamp with convertV1Position); packages/ui/src/gameRankData.ts (telemetryGameRankOf reads through parseRankAtStart)' },
+    ],
+    currentBehaviour:
+      'Conforms from PR #2914 (2026-11-28). Before the fix, Recent Games read derived.rankAtStart.divisionIndex raw against '
+      + 'the 4-division medals, so an old Gold II (index 7) showed as Silver IV and an old Ascendant III (17) as Diamond II, '
+      + 'while the Career row of the same game (run_history, converted by the migration) was right. The telemetry rows '
+      + 'themselves are not rewritten; the balance export (playerReport) still exports the raw stamp, documented as old-ladder before 2026-11-28.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/gameRank.test.tsx', 'packages/ui/src/telemetryRankAtStart.test.ts'], lastVerifiedAt: '2026-11-28' },
+  },
+  {
+    id: "R-GRIFF-ENGRAVED-01",
+    title: "Griff is not Engraved: it keeps no combat gains. An Engraved copy summoned from hand still carries its gains home",
+    statement: "Griff has no keyword (owner 2026-12-10; it was Engraved from 2026-12-04). A Griff on the board keeps nothing it gains in a fight, and the copy a Griff in hand summons keeps nothing either: the card in hand is the same after combat. The engine rule built for the Engraved Griff stays for any body that is Engraved: a copy summoned from the hand that is Engraved (the keyword granted to the hand card) carries the gains it kept home to that hand card after combat (the hand carry-back, R-HAND-02), each under its own source (R-ENGRAVE-05). Both combat sides work the same way.",
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10', quote: "Remove engraved from Griff." },
+      { kind: 'card-text', ref: 'b2_griff', quote: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
+      { kind: 'code', ref: 'packages/content/src/cards/set5/beasts.ts b2_griff keywords []; packages/core/src/combat/simulate.ts summonCopyFromHand stamps fromHandUid, carryBacksFor engravedHandCopy; packages/sim/src/reducer.ts playerHandBuffs label' },
+    ],
+    currentBehaviour: "Conforms since 2026-12-10. From 2026-12-04 Griff carried Engraved natively (owner: \"give Griff the Engraved keyword\"), so a board Griff and a hand copy both kept their combat gains. Griff comes from Griff's Nest (The Outskirts and Cascades) and Hibernator's Quest (Cascades).",
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/griffEngraved.test.ts'], lastVerifiedAt: '2026-12-10' },
+  },
+  {
+    id: 'R-SETTINGS-SYNC-01',
+    title: 'Settings follow the signed-in account from one computer to the next',
+    statement:
+      "A signed-in player's settings are the same on every computer they sign in on. A setting is still saved on the device first, so offline play and guests are unchanged; "
+      + "a guest's settings never leave the device. Each setting carries when it was last changed: when two computers disagree the most recent change wins, setting by setting, "
+      + 'so two computers that changed different settings both keep their change. A computer whose setting is still at its default never overwrites the account. '
+      + 'Settings about one machine or screen stay with that machine: the Video tab, key bindings and the per-person mute lists. '
+      + 'A value the game does not accept, or a setting this build does not know, is left alone and never applied.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-08, relaying player feedback', quote: "I play on different computers and my settings don't save between computers. I turned on spectator messages on one computer but then it didn't carry over to this computer." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-08, on the proposed split (Social + audio synced, video settings per machine)', quote: 'Yes, build it' },
+      { kind: 'code', ref: 'packages/ui/src/settingsSync/settingsSync.ts (scanSettings, applyRemote, createSettingsSync); packages/ui/src/settingsSync/syncedSettings.ts (the list); packages/ui/src/store.ts (the three store settings, the account-startup sync); supabase/migrations/2026-12-30-account-settings.sql (account_settings, sync_account_settings)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-08 (feat/settings-sync). The server half is the migration 2026-12-30-account-settings.sql, which the owner runs in Supabase: until it is run every call answers absent and the feature is off for the session, so settings stay per device as before. '
+      + 'The Game and Cosmetics tabs and the Spectating switches are synced as well (a builder reading of the ruling, which named Social and audio). '
+      + 'PARTIAL: the in-game Esc menu copies the audio levels when it opens, so settings that land while it is open show on its next open.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/settingsSync/settingsSync.test.ts', 'packages/ui/src/settingsSync/syncedSettings.test.ts', 'packages/ui/src/settingsSync/accountSettings.db.test.ts'], lastVerifiedAt: '2026-12-08' },
+  },
+  {
+    id: 'R-ACCOUNT-DELETE-01',
+    title: 'A player can delete their account from Settings; it is erased after 14 days unless they cancel',
+    statement:
+      'Any player, a guest included, can ask to delete their account from Settings > Account. The game makes them type their name (the word DELETE when they have none) first. '
+      + 'Nothing is erased for 14 days: during that time the same row shows the date and a "Keep my account" button, and asking again never moves the date. '
+      + 'After 14 days the account and everything on it is erased for good: name, rank, progress, Aether, skins, packs, friends, messages, guides and the saved game. '
+      + 'Boards the player already played stay in the opponent pool and in other players\' match history under an alias ("Deleted player #a1b2c3") that cannot be traced back to them. '
+      + 'The game never shows a delete button it cannot honour: with the server side missing or unreachable the row is not there.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-13, on the four proposed choices (keep past boards without the name, "Deleted player" in history, a 14-day grace period, type the name to confirm)', quote: 'Use recommendations' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-02-account-deletion.sql (request_account_deletion, cancel_account_deletion, account_deletion_status, maint.account_purge_run, the scrub map); packages/ui/src/accountDeletion.ts; packages/ui/src/partyHome/DeleteAccount.tsx; packages/ui/src/partyHome/pages/PhSettings.tsx (AccountTab)' },
+    ],
+    currentBehaviour:
+      'Conforms in the client from 2026-12-13 (feat/account-deletion). The server half is the migration 2027-01-02-account-deletion.sql, which the owner runs in Supabase: until it is run every call answers absent and the row is left out. '
+      + 'PARTIAL, each listed in docs/design/2026-12-13-account-deletion.md (replay files and the friends-hub record are covered by R-ACCOUNT-DELETE-02): '
+      + 'text keys that hold the old name with no player id beside them (lobby_fights run keys, moderation log rows) keep it; copies inside other players\' saved runs and replays keep it; '
+      + 'the name filter does not yet stop a living player from naming themselves "Deleted player". A pending deletion is shown only in Settings, not at sign-in.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountDeletion.db.test.ts', 'packages/ui/src/partyHome/deleteAccount.test.tsx'], lastVerifiedAt: '2026-12-13' },
+  },
+  {
+    id: 'R-ACCOUNT-DELETE-02',
+    title: 'A deleted account\'s replays are erased; its snapshots stay under the alias',
+    statement:
+      'When an account is erased, every replay of that player\'s own games goes with it: the recording can no longer be watched by anyone, and the stored file is removed. '
+      + 'The game itself stays in the records with its result and final board, and the player\'s snapshots stay in the opponent pool, all under the alias. '
+      + 'The account\'s id survives the erasure only on a server-side queue, and only until the parts held outside the database (the replay files, the friends-hub record) are gone. '
+      + 'Nothing outside a deleted account\'s own folder can ever be removed by that clean-up.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on "Should a deleted player\'s replays be erased, or kept watchable with the name removed?"', quote: 'Erase them' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, confirming snapshots are unaffected', quote: 'confirming - we will keep a deleted players snapshots' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-03-account-erasure.sql (maint.account__erase_replays, maint.account_erasure_queue, account_erase_cf_due / account_erase_cf_done, the two Storage policies); workers/versus/src/accountErase.ts; workers/versus/src/hub.ts (eraseAccount); workers/versus/src/hubWorker.ts (the hourly cron)' },
+    ],
+    currentBehaviour:
+      'Conforms in code from 2026-12-14 (feat/account-deletion-erase), proven against PGlite and with a faked Storage and hub. NOT yet proven against the live Storage API: the owner applies the migration and the hub Worker ships with the next release; until both, the queue is not drained (the purge still clears the replay from the rows). '
+      + 'PARTIAL: a sign-in token issued before the erasure stays valid for up to an hour, so a still-open game could reconnect to the hub and leave a fresh presence record after the clean-up; '
+      + 'a replay another player recorded of their own game keeps the boards they fought (R-ACCOUNT-DELETE-01 lists it). '
+      + 'The same migration also fixes the purge failing on a database that lacks duo_runs or duos_match_history (an untyped text append).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasure.db.test.ts', 'workers/versus/test/accountErase.test.ts'], lastVerifiedAt: '2026-12-14' },
+  },
+  {
+    id: 'R-ACCOUNT-DELETE-03',
+    title: 'An erased account leaves its id in no report, moderation or diagnostics record; crash reports expire',
+    statement:
+      'When an account is erased, its id must not survive in any record kept about it, whether or not that record is tied to the account by the database: crash and error reports, bug reports, message reports, name flags, the moderation log and the write-failure log. '
+      + 'A record that is still useful with nobody attached (a crash report, a bug report, a moderation action) stays without the id and without the player\'s name; a record that is only about that player (a report against them, a flag on their name) is deleted. '
+      + 'Diagnostics are not kept for ever: crash, error and phone performance reports are deleted after 180 days. '
+      + 'Any new table that stores a player id must either be tied to the account so it is erased with it, or be added to the erasure step.',
+    domain: 'persistence',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-14, on "Do you want me to fix items 1 to 3 in the game so the policy can promise full deletion, or word the policy around them for now?" (crash and bug reports kept for ever and surviving deletion; report and moderation records keeping the id; fonts loaded from Google)', quote: 'Fix them' },
+      { kind: 'code', ref: 'supabase/migrations/2027-01-04-account-erasure-reports.sql (maint.account__erase_reports, maint.diagnostics_prune, the diagnostics-prune cron job)' },
+    ],
+    currentBehaviour:
+      'Conforms in SQL from 2026-12-14 (feat/account-erasure-reports), proven in PGlite; takes effect when the owner applies the migration. '
+      + 'PARTIAL: bug reports have no expiry (they are the bug board\'s work queue) and keep the description the player typed and the game state, which can hold names; '
+      + 'a report filed by ANOTHER player keeps up to 12 lines of chat context that can include the erased player\'s name until that report expires at 180 days; '
+      + 'the "any new table" clause is not machine-checked.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/accountErasureReports.db.test.ts'], lastVerifiedAt: '2026-12-14' },
   },
 ];

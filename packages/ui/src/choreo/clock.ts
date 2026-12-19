@@ -18,6 +18,9 @@ export const KEYED_HOLD_KINDS = new Set([
   'tribeAura', 'hpGrant', 'toHand', 'handBuff', 'maxGold', 'spellProgress',
 ]);
 import { getChoreoConfig, beatDelay } from './choreoConfig';
+import { tagEntranceMs } from './channels/duosHandoffTiming';
+import { QUEST_FX, isQuestEvolveForm } from '../questFx/questFxConfig';
+import { HAND_SUMMON_LEAD_MS, handSummonBeatMs } from '../handSummonConfig';
 
 /**
  * The replay clock (choreographer phase 2, weld retired in phase 3b) — the pure hold formula that decides
@@ -38,7 +41,53 @@ import { getChoreoConfig, beatDelay } from './choreoConfig';
  *  untouched. */
 const OVERLAP_INTO = new Set<string>(['summon', 'reborn', 'improve']);
 
+/**
+ * QUEST (minion keyword): the Quest-complete beat and the evolve beat each get their REAL length
+ * (`questFxConfig.ts` `QUEST_FX`, one table for the Shop and combat). A hold is the wait before `next`, so a beat's
+ * own screen time is keyed on `shown`:
+ *   - into a Quest-complete beat: a short lead, so the hit that filled the counter reads first;
+ *   - a Quest-complete beat on screen: its whole length (the mark pops, holds, bursts) before anything follows,
+ *     its own evolve included;
+ *   - a Quest EVOLVE on screen (an `ascend` into a Quest form): the whole flip (shake, lift, flip, land). Nothing
+ *     else resolves while the card is in the air. Tara's ascension and Spirit Pup's transform are not Quest forms
+ *     and keep the pacing they had.
+ * Null = not a Quest transition.
+ */
+export function questHoldMs(next: Moment, shown: Moment | undefined, spd: number): number | null {
+  if (!shown) return null;
+  if (shown.kind === 'minionQuestComplete') return QUEST_FX.completeMs / spd;
+  const p = shown.primary;
+  if (p.type === 'ascend' && !p.gild && isQuestEvolveForm(p.into)) return QUEST_FX.evolveMs / spd;
+  if (next.kind === 'minionQuestComplete') return QUEST_FX.leadMs / spd;
+  return null;
+}
+
+/**
+ * A MINION SUMMONED FROM THE HAND IS ITS OWN BEAT (R-HANDSUMMON-BEAT-01, owner 2026-11-30: "it should have its own
+ * beat in combat and be very clean when it triggers"). A hold is the wait before `next`, so:
+ *   - a hand-summon beat ON SCREEN holds for the effect's whole length (`handSummonBeatMs`: the hand card
+ *     acknowledges, the light travels, the minion lands and settles). Nothing else resolves in that window: not the
+ *     next swing, not a second hand summon, not the buffs its landing set off;
+ *   - INTO a hand-summon beat: at least `HAND_SUMMON_LEAD_MS`, so the beat before it (the death, the Echo's summons,
+ *     the Rise return) reads first instead of the summon riding it. Never shorter than the ordinary hold.
+ * Two hand summons in one death step are two `summon` events, so two beats, in log order.
+ */
+export function handSummonShownMs(shown: Moment | undefined, spd: number): number | null {
+  return shown?.kind === 'handSummon' ? handSummonBeatMs() / spd : null;
+}
+
 export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: number): number {
+  const spd = combatSpeed > 0 ? combatSpeed : 1;
+  // Checked first: whatever follows a hand summon (a Quest completion's short lead included) waits for all of it.
+  const hand = handSummonShownMs(shown, spd);
+  if (hand != null) return hand;
+  const quest = questHoldMs(next, shown, spd);
+  if (quest != null) return quest;
+  const base = baseHoldMs(next, shown, combatSpeed);
+  return shown && next.kind === 'handSummon' ? Math.max(base, HAND_SUMMON_LEAD_MS / spd) : base;
+}
+
+function baseHoldMs(next: Moment, shown: Moment | undefined, combatSpeed: number): number {
   const cfg = getChoreoConfig();
   const c = getLungeConfig();
   const spd = combatSpeed > 0 ? combatSpeed : 1;
@@ -58,6 +107,18 @@ export function holdMs(next: Moment, shown: Moment | undefined, combatSpeed: num
     ? combatKeyedHoldMs(shown.primary as { type: string; flag?: string })
     : null;
   if (keyedShown != null) return keyedShown / spd;
+  // THE DUOS HAND-OFF HAS LANDED BEFORE ANYTHING FOLLOWS IT (R-DUOS-HANDOFF-BEAT-01). A hold is the wait BEFORE `next`
+  // shows, so the time a tag-in spends on screen is whatever the NEXT beat's kind allows: 360 ms for a swing, 240 ms
+  // for a summon riding it, against an entrance of up to 880 ms. The `tagIn` key's 960 ms was meant to cover the
+  // fly-in but sat BEFORE it, as dead air after the fallen board, so the new board's first swing wound up while its
+  // bodies were still in the air, at every speed. The entrance's own length (for the bodies that actually arrive) is
+  // now the floor under whatever follows a tag-in or a fly-in, and the lead-in before the tag-in gave the same time
+  // back (`choreoConfig.ts` `tagIn`), so no fight is longer. Checked before the ride-the-previous rules: a summon
+  // must not ride a board that has not landed.
+  if (shown && (shown.kind === 'tagIn' || shown.kind === 'flyIn') && (shown.primary.type === 'tagIn' || shown.primary.type === 'flyIn')) {
+    const base = OVERLAP_INTO.has(next.primary.type) ? cfg.overlapMs : beatDelay(next.primary.type) * cfg.speed;
+    return Math.max(base, tagEntranceMs(shown.primary.minions.length, 1)) / spd;
+  }
   // A wave pass's REACTION beat (R-DEMON-DMG-BEATS-01): it starts right after the pass lands, and nothing after it
   // (the next pass, the parked swing's strike) starts until its tendrils have reached their targets.
   if (shown && next.hitReaction) return HIT_REACTION_LEAD_MS / spd;

@@ -1,4 +1,14 @@
-import type { RuneLiveState } from '@game/sim';
+import { HAUNTED_HAND_CAP, type RuneLiveState } from '@game/sim';
+import { CARD_INDEX } from '@game/content';
+import { SEQUENCING_DISTINCT } from '@game/core';
+
+/** Rune of Sequencing's live readout (owner design 2026-11-14): the spells in the current sequence, by name, and how
+ *  many more different ones complete it. Plain words, no dashes (R-TEXT-STYLE). */
+export function sequencingReadout(seq: readonly string[]): string {
+  if (seq.length === 0) return '(Sequence: none yet.)';
+  const names = seq.map((id) => CARD_INDEX[id]?.name ?? id).join(', ');
+  return `(Sequence: ${names}. ${Math.max(0, SEQUENCING_DISTINCT - seq.length)} more.)`;
+}
 
 /**
  * LIVE RUNE TEXT (owner report 2026-10-16, R-RUNE-LIVE-TEXT-01): "this rune should show the current value in real
@@ -15,6 +25,9 @@ import type { RuneLiveState } from '@game/sim';
  */
 const PAIR = /\+\d+\/\+\d+/;
 const ATTACK = /\*\*\+\d+ Attack\*\*/;
+const TURN_CAP = /\*\*\(\d+ times per turn\)\*\*/;
+const BEASTS_N = /\*\*\d+ Beasts\*\*/;
+const ECHOES_N = /\*\*\d+\*\* friendly/;
 
 const pair = (text: string, a: number, h: number): string => text.replace(PAIR, `+${a}/+${h}`);
 
@@ -46,6 +59,31 @@ export function liveRuneText(runeId: string, text: string, st: RuneLiveState | n
     // "Whenever you cast a Whisper on a Dragon, give it +1/+1 and improve this." (Set 3 Dragon runes, 2026-10-21)
     case 'rune_borrowed_flame':
       return st.borrowedFlame != null ? pair(text, st.borrowedFlame, st.borrowedFlame) : text;
+    // "When you cast an Ale, Shop minions get +1/+1 permanently." The step stays printed; the running total is appended.
+    case 'rune_drunk_shopkeeper':
+      return st.drunkShopkeeper ? `${text} (Now +${st.drunkShopkeeper.attack}/+${st.drunkShopkeeper.health}.)` : text;
+    // "When you cast 3 different spells, get a copy of the first one." (Set 2 Epic, 2026-11-14): the sequence so far.
+    case 'rune_sequencing':
+      return st.sequence ? `${text} ${sequencingReadout(st.sequence)}` : text;
+    // "When a minion in your hand gains stats, give your Undead Aura +1 Attack. (5 times per turn)" (Set 3 hybrid,
+    // 2026-11-23): once a use is spent this turn, the printed cap counts down (the Duos per-turn cap shape).
+    case 'rune_haunted_hand':
+      return st.hauntedHandLeft != null && st.hauntedHandLeft < HAUNTED_HAND_CAP ? text.replace(TURN_CAP, `**(${st.hauntedHandLeft} left this turn)**`) : text;
+    // "The first 3 targeted spells you cast each turn cast twice." (Set 2 Epic, 2026-11-23): the doubles left this turn.
+    // "Whenever you summon 5 Beasts in combat, get a random Beast." (owner 2026-12-03): the threshold this rune ACTUALLY
+    // uses (a run that armed it before 2026-12-03 holds 6, so it must say 6), and the count toward the next one.
+    case 'rune_returning_pack':
+      return st.returningPack
+        ? `${text.replace(BEASTS_N, `**${st.returningPack.per} Beasts**`)} (${st.returningPack.count}/${st.returningPack.per})`
+        : text;
+    // "For every 2 friendly Echoes triggered in combat, gain a free refresh next turn.": same shape, its held threshold
+    // and the Echoes counted toward the next refresh (owner standard: real-time counters, 2026-12-03).
+    case 'rune_grave_refreshment':
+      return st.graveRefreshment
+        ? `${text.replace(ECHOES_N, `**${st.graveRefreshment.per}** friendly`)} (${st.graveRefreshment.count}/${st.graveRefreshment.per})`
+        : text;
+    case 'rune_double_tap':
+      return st.doubleTapLeft != null ? `${text} (${st.doubleTapLeft} left this turn.)` : text;
     default:
       return text;
   }

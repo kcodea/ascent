@@ -2,6 +2,8 @@
 
 Date: 2026-11-04 · Owner: Mike · Status: draft for owner approval
 
+> Update (2026-12-08): ordinary updates now go through downloaded game packs inside the launcher; the Windows installer is the fallback. See `2026-12-08-launcher-self-update-design.md`.
+
 ## Why
 
 Today a new build reaches friends as a zip (`npm run release:desktop` → itch zip) or a Netlify upload
@@ -54,6 +56,7 @@ them what changed. Netlify goes away entirely. Steam is the long-term home, but 
 3. **Next launch:** if a downloaded update is waiting, the shell shows a full-window **"Installing update vX…"**
    screen (game logo, version, progress/spinner) *before* the game loads, installs silently, and relaunches into
    the new version. This is the signal the owner asked for.
+   *The install-at-launch screen described here was replaced by the launcher; see `2026-12-07-desktop-launcher-design.md`.*
 4. **First boot of the new version:** the title screen shows an "Updated to vX" panel with the patch notes for
    everything shipped since the version they had before. Dismissing it marks it seen.
 5. **Offline or GitHub unreachable:** the game starts normally; the check is silent and retried next launch.

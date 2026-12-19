@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { CARD_INDEX } from '@game/content';
 import type { BoardMinion } from '@game/core';
 import { grantedTriggersOfBoard } from './grantedTriggers';
-import { buildTags, CONFIG, getHero, isCalibrationRound, isPlayerAction, lineResult, metLine, replayRun, runMvp, runRecord, TAG_INFO, topMechanic, playerLobbySeat, lobbyIsUnrated, type RunState } from '@game/sim';
+import { buildTags, CONFIG, getHero, isCalibrationRound, isPlayerAction, lineResult, metLine, replayRun, runMvp, runRecord, TAG_INFO, topMechanic, playerLobbySeat, lobbyIsUnrated, lobbyIsUnranked, type RunState } from '@game/sim';
 import { Card, type CardView } from './Card';
 import { liveBoardView } from './instView';
 import { heroPortrait, useRunSkins } from './skins/skins';
@@ -11,11 +11,13 @@ import { Icon } from './Icon';
 import { useGame } from './store';
 import { sfx } from './sfx';
 import { startReplay } from './replay/replayPlayer';
-import { RankScreen } from './rank/RankScreen';
 import { unratedReasonOf, useRankSource } from './rank/rankSource';
 import { ProgressionPostgame } from './progression/ProgressionPostgame';
 import { MatchDetailsDialog } from './matchDetails/MatchScoreboard';
 import { GauntletEndScreen } from './gauntlet/GauntletEndScreen';
+import { PostGameGround, postGameLocation } from './locationReveal/postGame';
+import { PostGameScreen } from './postGame/PostGameScreen';
+import { clearSimEnding, useSimEnding } from './postGame/simEnding';
 
 /** A live `CardView` for a final-warband minion — shared with the final-board capture (see `liveBoardView`),
  *  so scaling cards show their *accumulated* magnitude at run's end, not the printed base. */
@@ -76,6 +78,8 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
   // MATCH DETAILS (owner ask 2026-09-28): the table at the moment this run ended, recorded by the run-end block a
   // tick after the phase flips (so the button pops in once it lands). Keyed by seed: never another run's record.
   const match = useGame((s) => (s.lastMatch && s.lastMatch.seed === run.seed ? s.lastMatch.details : null));
+  // "Calculating Score" (strength v2): Continue waits while this finished game is scored for the pool.
+  const scoring = useGame((s) => s.runScoring);
   const [showMatch, setShowMatch] = useState(false);
   const closeMatch = useCallback(() => setShowMatch(false), []);
   const openMatch = useCallback(() => { sfx.tick(); setShowMatch(true); }, []);
@@ -86,43 +90,45 @@ function LobbyEndScreen({ lobby, run, onPlayAgain }: {
       <div className="endboard">
         {run.board.length === 0
           ? <span className="endempty">— empty —</span>
-          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)}
+          : run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)}
       </div>
     </>
   );
   // OFFLINE = UNRATED (owner 2026-09-28): a ranked lobby with no recorded player run at the table ranks nothing,
   // and says why, the way Practice does.
   const noOpponents = run.mode === 'lobby' && lobbyIsUnrated(lobby);
-  if (run.mode === 'practice' || noOpponents || rankSource) {
-    const practice = run.mode === 'practice' || noOpponents;
+  // THE POST-GAME SCREEN stands at the place the game was played (postGame.tsx), as hero select did.
+  const at = postGameLocation(run);
+  const ground = at ? <PostGameGround key={at.id} location={at} /> : null;
+  // A SIMULATED ENDING (DEV, the Scene Builder's "Play ending", postGame/simEnding.ts): its made-up rank in place of the real one.
+  const sim = useSimEnding();
+  if (run.mode === 'practice' || noOpponents || rankSource || sim.active) {
+    const practice = sim.active ? !sim.rank : run.mode === 'practice' || noOpponents;
+    // THE POST-GAME SCREEN (owner 2026-11-27, postGame/PostGameScreen.tsx): the result (placement, rank, Account XP), then the
+    // whole lobby, at Terys Gate. The rank sequence and the Account XP inside it are RankScreen's, as before.
     return (
-      <div className={`heroselect endscreen lobbyend rankend${won ? ' won' : ''}`}>
-        <div className="hsbox endbox">
-          <RankScreen
-            placement={place}
-            seatCount={lobby.seats.length}
-            submission={practice ? 'unrated' : rankSource!.submission}
-            result={practice ? null : rankSource!.result}
-            current={practice ? null : rankSource!.current}
-            error={practice ? undefined : rankSource!.error}
-            unratedReason={unratedReasonOf(run.mode, noOpponents)}
-            runId={rankSource?.runId ?? rankSource?.result?.runId ?? String(run.seed)}
-            onContinue={onPlayAgain}
-            onRetry={practice ? undefined : rankSource!.retry}
-            // ACCOUNT XP waits its turn: not while the rank is still settling (its sequence would re-arm and hide
-            // the panel again) and not while the rank celebration plays.
-            extra={(settled) => (
-              <ProgressionPostgame localKey={String(run.seed)} active={settled && (practice || rankSource!.submission !== 'pending')} />
-            )}
-            onMatchDetails={match ? openMatch : undefined}
-          />
-        </div>
-        {matchDialog}
-      </div>
+      <PostGameScreen
+        run={run}
+        place={place}
+        seatCount={lobby.seats.length}
+        practice={practice}
+        submission={practice ? 'unrated' : sim.active ? 'confirmed' : rankSource!.submission}
+        result={practice ? null : sim.active ? sim.rank : rankSource!.result}
+        current={practice ? null : sim.active ? sim.rank!.before : rankSource!.current}
+        error={practice || sim.active ? undefined : rankSource!.error}
+        unratedReason={unratedReasonOf(run.mode, noOpponents, lobbyIsUnranked(lobby))}
+        runId={sim.active ? sim.rank?.runId ?? `sim-${run.seed}` : rankSource?.runId ?? rankSource?.result?.runId ?? String(run.seed)}
+        onRetry={practice || sim.active ? undefined : rankSource!.retry}
+        match={match}
+        scoring={scoring}
+        onContinue={() => { clearSimEnding(); onPlayAgain(); }} // a simulated ending's made-up rank and XP leave with it
+        onRewatch={canRewatch ? () => startReplay(lastReplay!) : undefined}
+      />
     );
   }
   return (
-    <div className={`heroselect endscreen lobbyend${won ? ' won' : ''}`}>
+    <div className={`heroselect endscreen lobbyend${won ? ' won' : ''}${at ? ' at-place' : ''}`}>
+      {ground}
       <div className="hsbox endbox">
         <div className="endplace" aria-label={`Finished ${ordinal(place)} of ${lobby.seats.length}`}>
           <span className="endplace-num">{ordinal(place)}</span>
@@ -166,7 +172,7 @@ function TutorialGraduationScreen({ run, onDone }: { run: RunState; onDone: () =
         <div className="endboard">
           {run.board.length === 0
             ? <span className="endempty">— empty —</span>
-            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)}
+            : run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)}
         </div>
         <ProgressionPostgame localKey={String(run.seed)} active />
         <button className="endplay pressable" onClick={onDone}>Enter Ascent</button>
@@ -343,11 +349,11 @@ function CourseEndScreen({ won, run }: { won: boolean; run: RunState }) {
           {viewBoard !== undefined ? (
             viewBoard.length === 0
               ? <span className="endempty">— empty —</span>
-              : viewBoard.map((m, j) => <Card key={j} card={snapshotView(m)} suppressPop />)
+              : viewBoard.map((m, j) => <Card key={j} card={snapshotView(m)} suppressPop onBoard />)
           ) : run.board.length === 0 ? (
             <span className="endempty">— empty —</span>
           ) : (
-            run.board.map((m) => <Card key={m.uid} card={boardView(m, run)} suppressPop />)
+            run.board.map((m) => <Card key={m.uid} card={boardView(m, run, true)} suppressPop onBoard />)
           )}
         </div>
 

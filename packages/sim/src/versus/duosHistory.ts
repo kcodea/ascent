@@ -16,6 +16,7 @@
  */
 import type { BoardMinion, Keyword, Tribe } from '@game/core';
 import type { MatchBoard } from '../lobby/matchDetails';
+import type { RuneLiveState } from '../runeLiveState';
 
 export const DUOS_HISTORY_VERSION = 1;
 /** Hard cap on the serialized record (JSON bytes). Eight full boards measure ~4-6 KB; the SQL column allows 32 KB. */
@@ -96,11 +97,34 @@ function runesOf(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && ID_RE.test(id)).slice(0, RUNE_CAP) : [];
 }
 
-function boardOf(minions: unknown, tier: unknown, round: number, runes?: unknown): MatchBoard {
+/** The combat-local THRESHOLD meters a stored Duos board must print at the value its owner held (live card-text rule,
+ *  owner 2026-12-03): Rune of the Returning Pack and Grave Refreshment keep the threshold armed at purchase, so a run that
+ *  bought the Pack at 6 must read "6 Beasts" here too. Read off the side's `questMods` (capture) or a stored `runeLive`
+ *  (read back), defensively. Kept local and dependency-free on purpose (this module rides the Worker bundle, so it cannot
+ *  import `runeLiveState`, which pulls in content); the count is combat-local, so it is always 0 on a stored board. */
+const METER_KEYS = [['returningPack', 'runeReturningPack'], ['graveRefreshment', 'runeGraveRefreshment']] as const;
+const perIn = (v: unknown): number | undefined => {
+  const n = num(v);
+  return n !== undefined && n >= 1 && n <= 100 ? Math.round(n) : undefined;
+};
+function meterLiveOf(questMods: unknown, stored: unknown): RuneLiveState | undefined {
+  const q = obj(questMods);
+  const s = obj(stored);
+  const out: RuneLiveState = {};
+  for (const [key, flag] of METER_KEYS) {
+    const per = perIn(q?.[flag]) ?? perIn(obj(s?.[key])?.per);
+    if (per) out[key] = { count: 0, per };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function boardOf(minions: unknown, tier: unknown, round: number, runes?: unknown, questMods?: unknown, storedLive?: unknown): MatchBoard {
   const list = Array.isArray(minions) ? minions.slice(0, BOARD_CAP).map(compactDuosMinion).filter((m): m is BoardMinion => m !== null) : [];
   const out: MatchBoard = { round, tier: Math.max(1, Math.min(7, Math.round(num(tier) ?? 1))), minions: list };
   const r = runesOf(runes);
   if (r.length) out.runes = r;
+  const live = r.length ? meterLiveOf(questMods, storedLive) : undefined;
+  if (live) out.runeLive = live;
   return out;
 }
 
@@ -108,14 +132,15 @@ function boardOf(minions: unknown, tier: unknown, round: number, runes?: unknown
 export function duosBoardOfSide(side: unknown, round: number, runes?: unknown): MatchBoard | null {
   const s = obj(side);
   if (!s || !Array.isArray(s.board)) return null;
-  return boardOf(s.board, obj(s.state)?.tier, round, runes);
+  const state = obj(s.state);
+  return boardOf(s.board, state?.tier, round, runes, state?.questMods);
 }
 
 /** A recorded run's board snapshot (`{ minions, tier, runes }`) as a stored board; null when it is not one. */
 export function duosBoardOfSnapshot(snap: unknown, round: number): MatchBoard | null {
   const s = obj(snap);
   if (!s || !Array.isArray(s.minions)) return null;
-  return boardOf(s.minions, s.tier, round, s.runes);
+  return boardOf(s.minions, s.tier, round, s.runes, s.questMods);
 }
 
 /** Teams in table order: by placement (a standing team, placement unknown, after the placed ones above it). */
@@ -173,7 +198,7 @@ export function buildDuosHistory(input: {
 function parseBoard(v: unknown): MatchBoard | null {
   const o = obj(v);
   if (!o || !Array.isArray(o.minions)) return null;
-  return boardOf(o.minions, o.tier, num(o.round) ?? 0, o.runes);
+  return boardOf(o.minions, o.tier, num(o.round) ?? 0, o.runes, undefined, o.runeLive);
 }
 
 function parseMember(v: unknown): DuosHistoryMember | null {

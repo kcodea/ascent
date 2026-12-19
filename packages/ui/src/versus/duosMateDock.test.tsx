@@ -18,8 +18,8 @@ const { useVersus } = await import('./versusStore');
 const { dragStore } = await import('../dragStore');
 const view = await import('./teammateView');
 const { playDrop, playEmerge, playArrival, isPassArrival, mateDoor, coinPoses, catchFrames } = await import('./passLob');
-const { mirrorOfHero, fitDock, fitFoot, DOCK_CAP_SHARE, DOCK_MIN_SHARE, DOCK_RAIL_GAP, DOCK_FOOT_MAX, DOCK_HAND_SPILL } = await import('./DuosMateDock');
-const { useDuosCombat } = await import('./duosCombat');
+const { mirrorOfHero, fitDock, fitFoot, DOCK_CAP_SHARE, DOCK_MIN_SHARE, DOCK_RAIL_GAP, DOCK_FOOT_MAX, DOCK_FOOT_MIN, DOCK_HAND_SPILL } = await import('./DuosMateDock');
+const { useDuosCombat, duosLiveAt } = await import('./duosCombat');
 
 const seat = (s: string, userId: string, name: string, hero: string) => ({ seat: s, userId, name, hero });
 function setMatch(): void {
@@ -64,6 +64,30 @@ describe('the teammate portrait, bottom right', () => {
       act(() => { ui.container.querySelector('[data-duos-mate]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
       expect(view.exitTeammateView).toHaveBeenCalledTimes(1);
     } finally { ui.unmount(); }
+  });
+
+  it('R-DUOS-BACK-TAP-01: a finger tap on "Back to your board" comes back once; the click that follows the tap never re-enters', () => {
+    const clock = vi.spyOn(performance, 'now');
+    let ui = mount(<DuosMateDock watching />);
+    try {
+      clock.mockReturnValue(100_000);
+      const up = new Event('pointerup', { bubbles: true });
+      Object.defineProperty(up, 'pointerType', { value: 'touch' });
+      act(() => { ui.container.querySelector('.duosdock')!.dispatchEvent(up); });
+      expect(view.exitTeammateView).toHaveBeenCalledTimes(1);
+      // The view is left: the portrait re-renders as the TEAMMATE's (a click on it watches them)...
+      ui.unmount();
+      ui = mount(<DuosMateDock watching={false} />);
+      // ...and the tap's own click arrives 40 ms later, on that fresh portrait. It is the same gesture: swallowed.
+      clock.mockReturnValue(100_040);
+      act(() => { ui.container.querySelector('[data-duos-mate]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+      expect(view.enterTeammateView).not.toHaveBeenCalled();
+      expect(view.exitTeammateView).toHaveBeenCalledTimes(1);
+      // A later, separate tap or click does enter.
+      clock.mockReturnValue(100_900);
+      act(() => { ui.container.querySelector('[data-duos-mate]')!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+      expect(view.enterTeammateView).toHaveBeenCalledTimes(1);
+    } finally { ui.unmount(); clock.mockRestore(); }
   });
 
   it('a drag over it: the teal glow for a pass, a red ring and the reason for a refusal', () => {
@@ -147,29 +171,59 @@ describe('the teammate portrait, bottom right', () => {
     expect(read('../Recruit.tsx')).not.toMatch(/DuosTagInPlate/);
     expect(read('versus.css')).not.toMatch(/\.duostag\b/);
     // The foe slot keys its art by the live foe, and the new face fades in.
-    expect(read('../CombatOpponent.tsx')).toMatch(/artKey=\{duosOn && duosFoe && !gauntlet \? `duos:\$\{seat\.id\}` : undefined\}/);
+    // 2026-11-12: also when the fight alone says their second board is up (no match: the Scene Builder), and the slot
+    // takes that player's BOARD too (runes, buffs, tier), not only the face.
+    expect(read('../CombatOpponent.tsx')).toMatch(/artKey=\{duosOn && \(duosFoe \|\| foeTagged\) && !gauntlet \? `duos:\$\{seat\.id\}` : undefined\}/);
+    expect(read('../CombatOpponent.tsx')).toContain('board: seatBoardThisRound(lobby, duosSeat) ?? forcedFoe.board');
     expect(read('versus.css')).toMatch(/@keyframes duosswapin \{ from \{ opacity: 0; scale: 0\.94; \}/);
   });
 
-  it('R-DUOS-SLOTS-02 (owner 2026-10-26: "the player frame doesn\'t need to swap to the teammate\'s when they come in to attack"): my slot never swaps; the teammate tags in over it', () => {
+  // R-DUOS-FIGHTER-VIEW-01 (owner 2026-11-12, replacing R-DUOS-SLOTS-02): "only show the player's portrait that is
+  // fighting in the left side area. keep the teammate/player not fighting in the teammate pass area ... when the
+  // teammates swap, have them slide/drop into their places. if a teammate is dead, grey out their portrait".
+  it('R-DUOS-FIGHTER-VIEW-01: the hero slot follows the fighter, the dock holds the other one, greyed when their board fell', () => {
     const read = (f: string) => readFileSync(join(__dirname, f), 'utf8');
     const bar = read('../StatusBar.tsx');
-    expect(bar).not.toMatch(/useDuosCombat|duosSelf/);
-    expect(bar).toMatch(/heroPortrait\(hero\.id, runSkins\)/);
-    // The tag-in: one-shot opacity / scale animations, nothing looping.
+    expect(bar).toContain('useDuosCombat((s) => (s.on && s.mateLive ? s.fighter : null))');
+    expect(bar).toContain('<QuestBadges run={duosFighterRun ?? undefined} />');
+    // The slide: one-shot, transform only, nothing looping; the old overlay copy is gone.
     const css = read('versus.css');
-    expect(css).toMatch(/@keyframes duostagin \{ from \{ opacity: 0; scale: 0\.88; \} to \{ opacity: 1; scale: 1; \} \}/);
-    expect(css).toMatch(/\.duosdock\.tagged \{ opacity: 0; \}/);
-    expect(css).not.toMatch(/duostag(in|out)[^;{]*infinite/);
-    // Live: while my teammate's board fights on my side, the bottom-right portrait fades out; then it comes back.
+    expect(css).toContain('.statusbar .hero .herolunge.duosslide { animation: duosslidehero 0.46s');
+    expect(css).toContain('.duosdock.duosslide .duosdock-hold { animation: duosslidedock 0.46s');
+    expect(css).not.toMatch(/duosslide(hero|dock)[^;{]*infinite/);
+    expect(css).not.toContain('.duostagin {');
+    expect(css).toContain('.duosdock.fallen .duosdock-disc { filter: grayscale(1)');
+    expect(read('DuosMateDock.tsx')).not.toContain('function DuosTagIn');
+    // Live: the dock stays on screen through a fight (a pass needs its target) and greys when its player's board fell.
     const ui = mount(<DuosMateDock watching={false} inCombat />);
+    const idle = { on: false, selfSeatId: null, foeSeatId: null, tag: null, mateLive: false, meFallen: false, mateFallen: false, swaps: 0, slideSeq: 0 };
     try {
-      expect(ui.container.querySelector('.duosdock.tagged')).toBeNull();
-      act(() => { useDuosCombat.setState({ on: true, selfSeatId: 's1', foeSeatId: null, tag: null }); });
-      expect(ui.container.querySelector('.duosdock.tagged')).not.toBeNull();
-      act(() => { useDuosCombat.setState({ on: true, selfSeatId: null, foeSeatId: null, tag: null }); });
-      expect(ui.container.querySelector('.duosdock.tagged')).toBeNull();
-    } finally { ui.unmount(); useDuosCombat.setState({ on: false, selfSeatId: null, foeSeatId: null, tag: null }); }
+      expect(ui.container.querySelector('.duosdock [data-duos-mate]')).not.toBeNull();
+      expect(ui.container.querySelector('.duosdock.fallen')).toBeNull();
+      // my teammate led and their board fell: they wait here, greyed, while mine fights
+      act(() => { useDuosCombat.setState({ ...idle, on: true, mateFallen: true, swaps: 1 }); });
+      expect(ui.container.querySelector('.duosdock.fallen')).not.toBeNull();
+      expect(ui.container.querySelector('.duosdock [data-duos-mate]')).not.toBeNull();
+      // my board fell and theirs is up: I stand here, greyed (the pass target is still here)
+      act(() => { useDuosCombat.setState({ ...idle, on: true, mateLive: true, meFallen: true, swaps: 1 }); });
+      expect(ui.container.querySelector('.duosdock.fallen')).not.toBeNull();
+      act(() => { useDuosCombat.setState({ ...idle, on: true, mateLive: true, swaps: 1 }); });
+      expect(ui.container.querySelector('.duosdock.fallen')).toBeNull();
+    } finally { ui.unmount(); useDuosCombat.setState({ ...idle, fighter: null }); }
+  });
+
+  it('duosLiveAt: who is fighting on my side, from the result alone (no match needed)', () => {
+    const tag = (member: number) => ({ type: 'tagIn', side: 'player', member, minions: [] });
+    const fell = (member: number) => ({ type: 'boardFallen', side: 'player', member });
+    const foe = { type: 'tagIn', side: 'enemy', member: 1, minions: [] };
+    const ev = [fell(0), tag(1), foe] as never[];
+    expect(duosLiveAt({ duosMember: undefined, tagTeam: undefined }, ev, 3)).toBeNull(); // not a tag-team fight
+    // my board fought first (member 0): before the hand-off I am live; after it my teammate is, and I have fallen
+    expect(duosLiveAt({ duosMember: 0, tagTeam: undefined }, ev, 0)).toEqual({ mateLive: false, meFallen: false, mateFallen: false, swaps: 0, foeTagged: false });
+    expect(duosLiveAt({ duosMember: 0, tagTeam: undefined }, ev, 3)).toEqual({ mateLive: true, meFallen: true, mateFallen: false, swaps: 1, foeTagged: true });
+    // I was the reserve (member 1): my teammate opens, then their board falls and mine steps in
+    expect(duosLiveAt({ duosMember: 1, tagTeam: undefined }, ev, 0)).toEqual({ mateLive: true, meFallen: false, mateFallen: false, swaps: 0, foeTagged: false });
+    expect(duosLiveAt({ duosMember: 1, tagTeam: undefined }, ev, 3)).toEqual({ mateLive: false, meFallen: false, mateFallen: true, swaps: 1, foeTagged: true });
   });
 
   it('R-DUOS-VIEW-05 (owner 2026-10-26: "we dont need the health there"): no Health box under the teammate', () => {
@@ -267,5 +321,41 @@ describe(`R-DUOS-DOCK-FOOT-01: larger, at the rail's foot (owner 2026-10-31: "la
     expect(fitFoot(null, foot, stage, id)).toBeNull();
     // No room at all (the hand's row reaches the stage edge): null, never a speck.
     expect(fitFoot(hero, { ...foot, hand: b(366, 770, 1500, 254) }, stage, id)).toBeNull();
+  });
+  it('R-DUOS-DOCK-INBOARD-01 (owner 2026-11-10: "The menu etc buttons should not be before the teammate circle. They should be fully cornered."): on a phone the disc sits just left of the corner squares, never in the corner outside them', () => {
+    // The phone game the headless pass measured (layout 2208 x 1021), the squares out at the screen's wall
+    // (R-PHONE-CORNER-WALL-01): Compendium 2053..2119, gear 2127..2193, Guides above the gear; the rail's last tile ends
+    // at y 770, a full hand's row at x 1733.
+    const pStage = { left: 0, top: 0, width: 2208, height: 1021 };
+    const pHero = b(171, 694, 266, 266);
+    const pFoot = { seats: b(1750, 715, 250, 55), coin: b(1668, 645, 113, 113), tab: b(2127, 811, 66, 66), book: b(2053, 885, 66, 66), gear: b(2127, 885, 66, 66), hand: b(545, 722, 1188, 255) };
+    const box = (g: { d: number; right: number; bottom: number }) => { const right = 2208 - g.right; return { left: right - g.d, right, cx: right - g.d / 2, cy: 1021 - g.bottom - g.d / 2 }; };
+    const g = fitFoot(pHero, pFoot, pStage, id, 'squares')!;
+    expect(g).not.toBeNull();
+    const at = box(g);
+    expect(at.right).toBeLessThanOrEqual(2053 - DOCK_RAIL_GAP + 0.01); // left of the Compendium square, the gap kept
+    expect(at.right).toBeGreaterThan(2053 - DOCK_RAIL_GAP - 4.01); // ...and right beside it (the slide's 4 px step)
+    expect(at.left).toBeGreaterThanOrEqual(545 + 1188 + DOCK_HAND_SPILL + 100); // a full hand's last card is well clear
+    expect(1021 - g.bottom).toBeCloseTo(951, 6); // on the squares' baseline
+    for (const k of [pFoot.seats, pFoot.coin, pFoot.tab, pFoot.book, pFoot.gear]) {
+      const dx = Math.max(k.left - at.cx, 0, at.cx - (k.left + k.width));
+      const dy = Math.max(k.top - at.cy, 0, at.cy - (k.top + k.height));
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(g.d / 2 + DOCK_RAIL_GAP - 0.01);
+    }
+    // As large as the room under the rail allows: about its old corner size (157), far above the floor.
+    expect(g.d).toBeGreaterThan(150);
+    expect(g.d).toBeGreaterThanOrEqual(266 * DOCK_FOOT_MIN);
+    expect(DOCK_FOOT_MIN).toBe(0.4);
+    // The same room hugged from the hand's side (the desktop rule) is the same size, on the other side of it.
+    const h = fitFoot(pHero, pFoot, pStage, id)!;
+    expect(h.d).toBeCloseTo(g.d, 1);
+    expect(box(h).left).toBeLessThan(at.left - 100);
+    // Squares still at the play box's edge with the screen's corner free beyond them (before the wall move): never out there.
+    const old = fitFoot(pHero, { ...pFoot, tab: b(1964, 811, 66, 66), book: b(1890, 885, 66, 66), gear: b(1964, 885, 66, 66) }, pStage, id, 'squares');
+    if (old) expect(box(old).right).toBeLessThanOrEqual(1890);
+    // DESKTOP is untouched: the default is the hand's side, and the fit there was already left of the squares.
+    const d = fitFoot(hero, foot, stage, id)!;
+    expect(1920 - d.right).toBeLessThanOrEqual(1817);
+    expect(readFileSync(join(__dirname, 'DuosMateDock.tsx'), 'utf8')).toContain("document.documentElement.hasAttribute('data-phone-zoom') ? 'squares' : 'hand'");
   });
 });

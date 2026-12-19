@@ -301,8 +301,8 @@ html[data-ph-shell] .gearbtn { display: none; }
 .ph-navhost > .ph-top { position: relative; }
 html[data-ph-shell] :is(.lbpage, .modepick, .ph, .ph-booknav) .ph-top { visibility: hidden; }
 /* Labels wear the game's cursor; a text field keeps the I-beam, in the gauntlet form. */
-html[data-ph-shell] :is(.phk-field, .phk-seglbl, .ph-fadd) { cursor: url('/cursors/gauntlet_default.svg') 6 2, auto; }
-html[data-ph-shell] :is(.ph-finput, .phk-fieldinput, .phk-search, input[type="text"], input[type="search"], textarea) { cursor: url('/cursors/gauntlet_default.svg') 6 2, text; }
+html[data-ph-shell] :is(.phk-field, .phk-seglbl, .ph-fadd) { cursor: var(--cursor-default), auto; }
+html[data-ph-shell] :is(.ph-finput, .phk-fieldinput, .phk-search, input[type="text"], input[type="search"], textarea) { cursor: var(--cursor-default), text; }
 
 
 /* PHONE NAV: every label whole with the Aether and Level pills up: the tabs sit tight and the wallet gives up its slack. */
@@ -491,6 +491,8 @@ html[data-ph-shell]:not([data-ph-compact]) .devmenu { left: calc(150 * var(--phu
 html:not([data-ph-compact]) .ph-devtools .ph-devrow { flex-direction: column; }
 html[data-ph-shell] .ph-dock .ph-scenebtn { width: calc(48 * var(--phu)); height: calc(48 * var(--phu)); padding: 0; justify-content: center; font-size: calc(11 * var(--phu)); }
 html[data-ph-shell] .ph-devslot .cornerdev { width: calc(48 * var(--phu)); height: calc(48 * var(--phu)); }
+/* The Balance Report sits above Scene in the same column (owner 2026-11-19); its longer word takes a hair less size. */
+html[data-ph-shell] .ph-dock .ph-balbtn { font-size: calc(10 * var(--phu)); letter-spacing: 0; }
 html[data-ph-shell]:not([data-ph-compact]) .devmenu { left: calc(100 * var(--phu)); }
 
 /* The friends drawer's exit (owner 2026-11-06: "when clicking it again, it should slide away"): the same slide as its entrance,
@@ -555,3 +557,80 @@ html[data-ph-shell] .ph-top .ph-navtab.ph-play.on .ph-navlbl { color: #dcebff !i
 html[data-ph-shell]:not([data-ph-compact]) .ph-top .ph-navgrp > .ph-navtab { font-size: calc(13 * var(--phu)) !important; letter-spacing: 0.06em !important; font-weight: 600 !important; }
 html[data-ph-shell]:not([data-ph-compact]) .ph-top .ph-navgrp > .ph-navtab .ph-navlbl { text-transform: uppercase !important; }
 html:not([data-ph-compact]) .ph-navgrp > .ph-navtab { width: auto; padding: 0 calc(18 * var(--phu)); }
+
+/* SIGN IN (owner 2026-11-07, R-PH-SIGNIN-NAV-01): shown only when signed out, last in the bar's top-right, in Play's gold pill
+   paint at the wallet's height. Static paint; hover is the same small scale as Play (transform only). */
+.ph-signin { flex: none; display: inline-flex; align-items: center; height: calc(36 * var(--phu)); padding: 0 calc(22 * var(--phu)); margin: 0; border: 0; border-radius: 999px;
+  background: linear-gradient(180deg, #fff1b8 0%, #f6cf5a 38%, #d9a12c 70%, #a8741a 100%); color: #2a1a06;
+  font-family: var(--ph-font); font-weight: 900; font-size: calc(15 * var(--phu)); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 241, 184, 0.6);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--phu)) rgba(120, 78, 14, 0.85), inset 0 calc(2 * var(--phu)) 0 rgba(255, 248, 214, 0.7), 0 calc(3 * var(--phu)) calc(6 * var(--phu)) rgba(0, 0, 0, 0.5);
+  transition: transform 0.18s var(--ph-spring); }
+.ph-signin:hover { transform: scale(1.05); }
+.ph-signin:active { transform: scale(0.98); transition-duration: 0.05s; }
+.ph-signin:focus-visible { outline: 2px solid rgba(255, 214, 110, 0.9); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ph-signin:is(:hover, :active) { transform: none; } }
+
+/* FRIENDS ONLINE + UNREAD (owner 2026-11-08, R-PH-FRIENDS-BADGE-01): a friend online lights the Friends medallion green
+   (a static drop-shadow, never animated: paint properties do not loop), and unread messages show a green bubble with
+   the count at its top right. */
+.ph-friendsbtn.f-online .ph-navicon { filter: drop-shadow(0 0 calc(3 * var(--phu)) rgba(74, 222, 128, 0.95)) drop-shadow(0 0 calc(9 * var(--phu)) rgba(34, 197, 94, 0.7)); }
+.ph-funread { position: absolute; top: calc(6 * var(--phu)); right: calc(2 * var(--phu)); min-width: calc(20 * var(--phu)); height: calc(20 * var(--phu)); box-sizing: border-box;
+  padding: 0 calc(5 * var(--phu)); border-radius: 999px; display: grid; place-items: center; pointer-events: none;
+  font-family: var(--ph-body); font-size: calc(12 * var(--phu)); font-weight: 900; line-height: 1; letter-spacing: 0; color: #fff;
+  background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 0 0 calc(2 * var(--phu)) rgba(4, 8, 20, 0.9), 0 calc(2 * var(--phu)) calc(6 * var(--phu)) rgba(0, 0, 0, 0.5); }
+
+/* ── LIVE GAMES GLOWS GREEN (owner 2026-11-20: "can we also have this glow green when someone is playing a game? and can we
+   have a number value reflecting how many are playing currently?", with the count as an 'N PLAYING' pill on the icon's top-right). `.ph-live` while the shared menu poll
+   (liveCount.ts) counts any ranked game in play. The glow is a STATIC green radial on `.ph-livefx` (the party home allows no
+   looping animation, partyHome.test.ts). */
+.ph-navtab.ph-live { color: var(--ph-ink); }
+.ph-livefx { position: absolute; inset: 0 calc(-10 * var(--phu)); pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(80, 245, 130, 0.36), rgba(60, 220, 110, 0.12) 60%, transparent 100%); }
+.ph-navtab.ph-live > :is(.ph-liveic, .ph-navlbl) { position: relative; z-index: 1; }
+.ph-navtab.ph-live .ph-navlbl { text-shadow: var(--ph-shadow), 0 0 calc(8 * var(--phu)) rgba(80, 240, 130, 0.7); }
+.ph-navtab.ph-live .ph-navicon { filter: drop-shadow(0 0 calc(5 * var(--phu)) rgba(80, 240, 130, 0.85)); }
+.ph-liveic { position: relative; display: inline-flex; flex: none; }
+/* The count: "N PLAYING" in green on a navy pill with a green rim, off the icon's top-right shoulder and growing rightward
+   above the word, so it never covers the label (owner 2026-11-20). */
+.ph-livecount { position: absolute; top: calc(2 * var(--phu)); left: 135%;
+  height: calc(16 * var(--phu)); padding: 0 calc(6 * var(--phu)); box-sizing: border-box; white-space: nowrap;
+  display: grid; place-items: center; border-radius: 999px;
+  font-family: var(--ph-name-font); font-style: normal; font-weight: 900; font-size: calc(10 * var(--phu)); line-height: 1; letter-spacing: 0.06em;
+  color: #6be592; background: var(--ph-navy); border: calc(1.5 * var(--phu)) solid #4fd27a;
+  box-shadow: 0 calc(1 * var(--phu)) calc(3 * var(--phu)) rgba(0, 0, 0, 0.6); font-variant-numeric: tabular-nums; }
+html[data-ph-compact] .ph-livecount { top: calc(1 * var(--phu)); left: 110%; height: calc(20 * var(--phu)); font-size: calc(13 * var(--phu)); }
+/* The top nav's hover/press bounce reaches the icon inside its count wrapper too. */
+.ph-top .ph-navtab:not(.ph-play) > .ph-liveic { transform-origin: center; transition: transform 0.16s ease-out; }
+.ph-top .ph-navtab:not(.ph-play):hover > .ph-liveic { transform: scale(1.1); transition: transform 0.32s cubic-bezier(0.34, 1.9, 0.5, 1); }
+.ph-top .ph-navtab:not(.ph-play):active > .ph-liveic { transform: scale(0.9); transition: transform 0.08s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ph-top .ph-navtab > .ph-liveic { transition: none; }
+  .ph-top .ph-navtab:not(.ph-play):is(:hover, :active) > .ph-liveic { transform: none; }
+}
+
+/* THE AETHER COUNT wears the pack shop counter's look on every screen (owner 2026-11-26: "i love this counter for aether.
+   lets see how we can actually modify the home screen nav to have this"): a navy pill with a blue edge, the crystal
+   standing taller than the pill at its left, a large pale-blue number. Static paint (the glow is a static shadow). */
+html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin { height: calc(40 * var(--phu)); padding: 0 calc(18 * var(--phu)) 0 calc(4 * var(--phu)); gap: calc(8 * var(--phu));
+  background: linear-gradient(180deg, rgba(40, 50, 96, 0.82), rgba(14, 18, 38, 0.9)); box-shadow: none; border: calc(1.5 * var(--phu)) solid rgba(120, 190, 255, 0.4); overflow: visible; }
+html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin .ph-aether { width: calc(46 * var(--phu)); height: calc(46 * var(--phu)); margin: calc(-6 * var(--phu)) 0;
+  filter: drop-shadow(0 0 calc(6 * var(--phu)) rgba(90, 170, 255, 0.75)); }
+html:not([data-ph-compact]) .ph-top .ph-wallet > .ph-coin b { font-size: calc(26 * var(--phu)); color: #dcf3ff; text-shadow: 0 0 calc(10 * var(--phu)) rgba(110, 190, 255, 0.55), 0 calc(2 * var(--phu)) calc(3 * var(--phu)) rgba(0, 0, 0, 0.7); }
+
+/* ── THE PICKED SECTION: BLUE LIFT + GOLD LINE (owner 2026-12-11: "i want to change the highlight effect to look like this
+   instead") ── The top nav's picked section, and the one under the pointer, drop the gold band for a soft blue light rising from the tab's foot, over a thin
+   gold line that is brightest at its centre and fades out at both ends. The mode tabs keep their gold band. Static paint. */
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover)::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0;
+  background:
+    radial-gradient(70% 78% at 50% 100%, rgba(80, 150, 255, 0.42) 0%, rgba(50, 115, 240, 0.2) 48%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgba(45, 100, 220, 0.1) 55%, rgba(60, 125, 245, 0.24) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); }
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover)::after { content: '' !important; position: absolute; left: 0; right: 0; bottom: 0; height: calc(2 * var(--phu)); pointer-events: none;
+  background:
+    radial-gradient(22% 100% at 50% 50%, #fff6d2 0%, rgba(255, 246, 210, 0) 100%),
+    linear-gradient(90deg, transparent 0%, rgba(214, 150, 50, 0.75) 16%, #f5c85e 38%, #ffe39a 50%, #f5c85e 62%, rgba(214, 150, 50, 0.75) 84%, transparent 100%);
+  box-shadow: 0 0 calc(8 * var(--phu)) rgba(255, 196, 92, 0.65), 0 0 calc(18 * var(--phu)) rgba(255, 176, 70, 0.35); }
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):is(.on, :hover) { color: #ffffff; text-shadow: var(--ph-shadow), 0 0 calc(12 * var(--phu)) rgba(120, 180, 255, 0.55); }
+/* Under the pointer the blue is dimmer than on the picked section (owner 2026-12-11: "when hovering, can we have the blue glow less bright?"). */
+html[data-ph-shell] .ph-top .ph-navtab:not(.ph-play):hover:not(.on)::before { opacity: 0.45; }

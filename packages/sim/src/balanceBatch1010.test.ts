@@ -67,14 +67,14 @@ describe('2026-10-10 set membership: Striker, Drunk Daniel and Hydraskus appende
     // Later adds (Gasket, 2026-10-10) append AFTER these three, so pin their run, not the tail.
     const at = own.indexOf('dw3_striker');
     expect(own.slice(at, at + 3)).toEqual(['dw3_striker', 'dw_drunkdaniel', 'dm_hydraskus']);
-    expect(own.slice(-3)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel']); // then the rune-only Ruinous Lord, then Gasket + Rad Rachel
+    expect(own.slice(-12)).toEqual(['dm_ruinouslord', 'dm_gasket', 'dm_radrachel', 'b2_derenor', 'k_reflektion', 'k_candleconduit', 'dw_aleus', 'k3_splitpick', 'e3_frank', 'n3_defender', 'n3_indy', 'preemptive']); // + Pre-emptive Assault returned 2026-12-02, appended last // then the rune-only Ruinous Lord, then Gasket + Rad Rachel
     const buyable = poolFor('set2').buyable.map((c) => c.id);
     for (const id of ['dw3_striker', 'dw_drunkdaniel', 'dm_hydraskus']) expect(buyable, id).toContain(id);
   });
 
-  it('the new cards: Drunk Daniel T6 6/6 Dwarf, Hydraskus T6 6/8 Demon', () => {
+  it('the new cards: Drunk Daniel 6/6 Dwarf (T5 since 2026-11-25), Hydraskus T6 6/8 Demon', () => {
     const d = CARD_INDEX['dw_drunkdaniel']!;
-    expect([d.tribe, d.tier, d.attack, d.health, d.token ?? false]).toEqual(['dwarf', 6, 6, 6, false]);
+    expect([d.tribe, d.tier, d.attack, d.health, d.token ?? false]).toEqual(['dwarf', 5, 6, 6, false]);
     const h = CARD_INDEX['dm_hydraskus']!;
     expect([h.tribe, h.tier, h.attack, h.health, h.token ?? false]).toEqual(['demon', 6, 6, 8, false]);
   });
@@ -172,58 +172,58 @@ describe('Impossible Todd: "When a friendly Demon deals damage, give your Imps +
   });
 });
 
-describe('Kennelmaster: "+2 Attack. Avenge (4): Improve this." (+2 per improve; gilded +4 improving +4; Avenge 3 -> 4 owner 2026-11-06)', () => {
+describe('Kennelmaster: "When you summon a Beast, give it +1 Attack. Avenge (3): Improve this by +1 Attack." (owner rework 2026-11-14; Avenge (3) since 2026-11-25)', () => {
   it('params and text', () => {
     const c = CARD_INDEX['kennel']!;
-    expect(c.effects[0]!.params).toMatchObject({ attack: 2, stepAttack: 2 });
-    expect(c.effects[1]!.params).toEqual({ count: 4 });
-    expect(c.text).toBe('**Start of Combat:** Give all Friendly and summoned Beasts **+2 Attack**. **Avenge (4):** Improve this.');
+    expect(c.effects[0]!.params).toMatchObject({ attack: 1, stepAttack: 1, health: 0, stepHealth: 0 });
+    expect(c.effects[1]!.params).toEqual({ count: 3 });
+    expect(c.text).toBe('When you summon a **Beast**, give it **+1 Attack**. **Avenge (3):** Improve this by **+1 Attack**.');
   });
 });
 
-describe('Dawnclaw: "Taunt. Echo: Trigger an adjacent minion\'s Shout." (owner balance 2026-11-06)', () => {
-  it('picks one neighbour, and keeps Taunt', () => {
-    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: { one: true } }]);
+describe('Dawnclaw: "Taunt. Echo: trigger adjacent minions\' Shouts." (owner card notes 2026-11-29, every set; one neighbour from 2026-11-06)', () => {
+  it('fires both neighbours, and keeps Taunt', () => {
+    expect(CARD_INDEX['b2_dawnclaw']!.effects).toEqual([{ on: 'onDeath', do: 'deathrattleReplayAdjacentBattlecry', params: {} }]);
     expect(CARD_INDEX['b2_dawnclaw']!.keywords).toEqual(['T']);
   });
 
-  it('SHOP Echo: one neighbouring Shout fires; gilded fires both neighbours, once each', () => {
+  it('SHOP Echo: both neighbouring Shouts fire; gilded fires each twice', () => {
     const fire = (left: string, golden: boolean): number => {
       const s = recruit({ board: [body(left, 'l'), body('b2_dawnclaw', 'd', { golden }), body('dw_pimm', 'r')], bonusEmbersNextTurn: 0 });
       fireRecruitDeathrattlesForTest(s, s.board[1]!);
       return s.bonusEmbersNextTurn ?? 0;
     };
     // Pimm on both sides: each Shout that fires is +1 Gold next turn, so the Gold IS the fire count.
-    expect(fire('dw_pimm', false), 'plain: ONE of the two Pimms fires').toBe(1);
-    expect(fire('dw_pimm', true), 'gilded: both Pimms').toBe(2);
-    // One Shout neighbour: gilded widens to both neighbours, it never fires a neighbour twice.
-    expect(fire('sandbag', false), 'the lone Shout is the pick').toBe(1);
-    expect(fire('sandbag', true), 'gilded: still once').toBe(1);
+    expect(fire('dw_pimm', false), 'plain: both Pimms fire').toBe(2);
+    expect(fire('dw_pimm', true), 'gilded: both Pimms, twice each').toBe(4);
+    // One Shout neighbour: it fires once plain, twice gilded.
+    expect(fire('sandbag', false), 'the lone Shout fires once').toBe(1);
+    expect(fire('sandbag', true), 'gilded: twice').toBe(2);
   });
 });
 
 describe('Demon numbers', () => {
   it('Tormentor +8/+8, Enigma +4/+5, Butcher +2/+2, Hank +4/+3, Grobbus 1 Demon', () => {
     expect(CARD_INDEX['dm_tormentor']!.effects[0]!.params).toEqual({ attack: 8, health: 8 });
-    expect(CARD_INDEX['dm_jumbo']!.effects[0]!.params).toEqual({ attack: 4, health: 5 });
+    expect(CARD_INDEX['dm_jumbo']!.effects[0]!.params).toEqual({ attack: 4, health: 5 }); // 2026-12-10: +4/+5; 2026-11-23: +6/+7 for this turn (2026-11-22: +3/+3)
     expect(CARD_INDEX['dm_butcher']!.effects[0]!.params).toEqual({ attack: 2, health: 2 });
     expect(CARD_INDEX['dm_hank']!.effects[0]!.params).toEqual({ attack: 4, health: 3 });
     expect(CARD_INDEX['dm_grobbus']!.effects[0]!.params).toMatchObject({ grant: 1 });
   });
 
-  it('Big Huggies: Taunt (owner ruling) and Echo: 2 Staves of Guel (4 gilded; Picnics until 2026-10-24)', () => {
+  it('Big Huggies: Taunt (owner ruling) and Echo: a Staff of Guel (2 gilded, owner 2026-12-10; Picnics until 2026-10-24)', () => {
     expect(CARD_INDEX['dm_velvet']!.keywords).toEqual(['T']);
-    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
-    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **4 Staves of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.text).toBe('**Taunt.** **Echo:** get a **Staff of Guel**.');
+    expect(CARD_INDEX['dm_velvet']!.goldenText).toBe('**Taunt.** **Echo:** get **2 Staves of Guel**.');
     const grant = (golden: boolean): number => {
       const s = recruit({ hand: [], board: [body('dm_velvet', 'v', { golden })] });
       fireRecruitDeathrattlesForTest(s, s.board[0]!);
       return s.hand.filter((c) => c.cardId === 'staffofguel').length;
     };
-    expect([grant(false), grant(true)]).toEqual([2, 4]);
+    expect([grant(false), grant(true)]).toEqual([1, 2]);
   });
 
-  it('Soul Defiler casts Staff of Guel AND Picnic at End of Turn (both twice gilded)', () => {
+  it('Soul Defiler casts Staff of Guel at End of Turn, twice gilded (owner 2026-12-10: the Picnic is gone)', () => {
     const cast = (golden: boolean): RunState => {
       const s = recruit({ board: [body('dm_curator', 's', { golden })], shop: [{ uid: 'o1', cardId: 'dm_knocked' }] } as Partial<RunState>);
       applyEndOfTurn(s);
@@ -231,8 +231,8 @@ describe('Demon numbers', () => {
     };
     const plain = cast(false);
     const gilded = cast(true);
-    expect(plain.spellsThisTurn, 'two casts').toBe(2);
-    expect(gilded.spellsThisTurn, 'four casts').toBe(4);
+    expect(plain.spellsThisTurn, 'one cast').toBe(1);
+    expect(gilded.spellsThisTurn, 'two casts').toBe(2);
   });
 });
 
@@ -247,7 +247,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     expect(s.shopEaten?.map((e) => e.eaterUid)).toEqual(['h', 'k1', 'k2']);
     expect(s.shop.length).toBe(2);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health], 'Knocked ate a 2/2').toEqual([4, 4]);
+    expect([k1.attack, k1.health], 'Knocked (2/1 since 2026-12-10) ate a 2/1').toEqual([4, 2]);
   });
 
   it('the Shop running dry ends the feast: later Demons eat nothing', () => {
@@ -261,7 +261,7 @@ describe('Hydraskus: "End of Turn: Your Demons consume a minion in the Shop."', 
     const s = recruit({ board: [body('dm_hydraskus', 'h', { golden: true }), body('dm_knocked', 'k1')], shop: shop(3) } as Partial<RunState>);
     applyEndOfTurn(s);
     const k1 = s.board.find((c) => c.uid === 'k1')!;
-    expect([k1.attack, k1.health]).toEqual([2 + 4, 2 + 4]);
+    expect([k1.attack, k1.health]).toEqual([2 + 4, 1 + 2]);
   });
 
   it('each bite is its OWN End-of-Turn beat (one projected step per Demon), landing on the committed board', () => {

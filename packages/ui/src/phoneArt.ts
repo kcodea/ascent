@@ -18,6 +18,7 @@
  *   4. A SHORTER GATE (`preloadPlan.ts` / `Boot.tsx`): only the title + menu art gates the splash; the rest streams
  *      in the background, hero select and the run's shop first.
  */
+import { isMobileShell } from './mobileShell';
 
 /** The build's list of phone copies (null in dev and tests: no copies exist, every lookup is the original). */
 export interface PhoneArtManifest {
@@ -43,6 +44,8 @@ export const PHONE_ART_DIR = `m${PHONE_ART_VERSION}`;
 export const PHONE_ASSET_CAPS: Readonly<Record<string, number>> = {
   minions: 256, spells: 256, runes: 256, equipment: 256, quests: 256, powers: 256, ranks: 256,
   heroes: 384, skins: 384, ancients: 384,
+  // The awakening's six panels (R-ANCIENT-PHONE-MEMORY-01): the figures stand about 1050 device px tall on an iPhone.
+  'ancients/panels': 1024,
   modes: 1024, // the title's mode tiles: drawn far larger than a card
 };
 
@@ -52,12 +55,17 @@ export function phonePublicCap(rel: string): number | null {
   if (rel === 'playingboard.webp' || rel === 'playingboard-combat.webp') return 1920;
   // The menu backdrop plates (1920 x 1080 masters, drawn behind every menu): about a phone screen's own width
   // (R-TOUCH-GPU-MEMORY-01). `hall-dim` is already 960 wide and a stylesheet names it.
-  if (rel === 'backdrops/hall-soft.webp' || rel === 'backdrops/hall.webp') return 1280;
+  if (rel === 'backdrops/hall-soft.webp' || rel === 'backdrops/hall.webp' || rel === 'backdrops/world-soft.webp' || rel === 'backdrops/terys-soft.webp') return 1280;
   // The return trip's vista on a phone (owner 2026-10-24: "Phone-sized return-trip images: yea send em"): the one
   // flattened picture, a 2560 x 1440 master decoded on Shop mount and held for the run. About a phone screen's width;
   // a CSS custom property `applyPhoneCssArt` re-points. (The door's cut-out was a second one until 2026-10-25: it is a
   // vector clip now, vistaDoor.ts, R-PRESENT-36.)
   if (rel === 'vista-flat.webp') return 1280;
+  // The falling gate, its poster, and the board's two soft shadows (R-MOBILE-GAME-MEMORY-01): 13, 5 and 2 x 8 MB decoded
+  // as originals. The shadows are blurs, so half the board's size shows the same thing.
+  if (rel === 'transition-gate.webp') return 1600;
+  if (rel === 'transition-poster.webp') return 1024;
+  if (rel === 'playingboard-shadow.webp' || rel === 'playingboard-combat-shadow.webp') return 960;
   // Card frames, plates, desc boxes, tier stars, the shop buttons. NOT the title logo (drawn huge on the title), the
   // Compendium frame (a border-image sliced in image pixels) or the ranked gate (CSS-painted).
   if (/^frames\/(?!title-logo|compendium-|ranked-gate)/.test(rel)) return 512;
@@ -102,14 +110,19 @@ export interface DeviceProbe {
   shortSide: number;
   /** `?art=` or the stored override, when set */
   override?: string | null;
+  /** Running inside the iOS / Android app shell (mobileShell.ts). */
+  shell?: boolean;
 }
 
-export type LiteReason = 'override' | 'ios' | 'touch-small-screen' | null;
+export type LiteReason = 'override' | 'app' | 'ios' | 'touch-small-screen' | null;
 
 /** Pure: is this device a "lite art" device, and why. Exported for its test. */
 export function detectLiteArt(p: DeviceProbe): { lite: boolean; reason: LiteReason } {
   if (p.override === 'lite') return { lite: true, reason: 'override' };
-  if (p.override === 'full') return { lite: false, reason: 'override' };
+  if (p.override === 'full' && !p.shell) return { lite: false, reason: 'override' };
+  // The app shell's pack ships NO full-size art (R-MOBILE-SHELL-01), so the app is always on the phone path, whatever
+  // the device reports and whatever override is stored.
+  if (p.shell) return { lite: true, reason: 'app' };
   // iPhone / iPod / iPad, and iPadOS 13+ which reports a desktop Mac UA (it is the only "Macintosh" with touch).
   if (/iPhone|iPod|iPad/.test(p.ua) || (/Macintosh/.test(p.ua) && p.maxTouchPoints > 1)) return { lite: true, reason: 'ios' };
   // Android phones and other small touch screens. A coarse pointer alone is not enough: a touch laptop or a big
@@ -136,7 +149,7 @@ export function probeDevice(): DeviceProbe {
   let coarse = false;
   try { coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
   const sw = typeof screen !== 'undefined' ? Math.min(screen.width || 0, screen.height || 0) : 0;
-  return { ua: navigator.userAgent || '', maxTouchPoints: navigator.maxTouchPoints || 0, coarse, shortSide: sw, override: readOverride() };
+  return { ua: navigator.userAgent || '', maxTouchPoints: navigator.maxTouchPoints || 0, coarse, shortSide: sw, override: readOverride(), shell: isMobileShell() };
 }
 
 const DETECTED = detectLiteArt(probeDevice());
@@ -232,6 +245,29 @@ export const PHONE_CSS_VARS: ReadonlyArray<readonly [string, string]> = [
   ['--board-combat', 'playingboard-combat.webp'],
   // The return trip's vista (R-TOUCH-RUN-MEMORY-02): `.wipevista-flat` reads this.
   ['--vista-flat', 'vista-flat.webp'],
+  // R-MOBILE-GAME-MEMORY-01: full-size only because a stylesheet names them.
+  ['--gate-art', 'transition-gate.webp'],
+  ['--poster-art', 'transition-poster.webp'],
+  ['--board-shadow-shop', 'playingboard-shadow.webp'],
+  ['--board-shadow-combat', 'playingboard-combat-shadow.webp'],
+  ['--minion-shadow-silver', 'frames/minion/shadow-silver.webp'],
+  ['--minion-shadow-gilded', 'frames/minion/shadow-gilded.webp'],
+  ['--taunt-shadow-silver', 'frames/taunt/shadow-silver.webp'],
+  ['--taunt-shadow-gilded', 'frames/taunt/shadow-gilded.webp'],
+  ['--spell-shadow-silver', 'frames/spell/shadow-silver.webp'],
+  // The frames' outlines, arches and ice (6 to 7 MB each as originals). A name ending `-mask` is a CSS mask, whose URL
+  // carries `?mask` (R-PERF-ART-MASKS-HELD-01).
+  ['--pa-freeze-ice-spell', 'frames/freeze-ice-spell.webp'],
+  ['--pa-freeze-ice', 'frames/freeze-ice.webp'],
+  ['--pa-minion-classic-outline-mask', 'frames/minion-classic/outline.webp'],
+  ['--pa-minion-classic-shadow-gilded', 'frames/minion-classic/shadow-gilded.webp'],
+  ['--pa-minion-classic-shadow-silver', 'frames/minion-classic/shadow-silver.webp'],
+  ['--pa-minion-outline-mask', 'frames/minion/outline.webp'],
+  ['--pa-spell-art-window-arch-mask', 'frames/spell-art-window-arch.webp'],
+  ['--pa-spell-frame-arch-mask', 'frames/spell-frame-arch.webp'],
+  ['--pa-spell-silver-mask', 'frames/spell/silver.webp'],
+  ['--pa-spell-window-mask', 'frames/spell/window.webp'],
+  ['--pa-taunt-outline-mask', 'frames/taunt/outline.webp'],
 ];
 
 /**
@@ -245,7 +281,7 @@ export function applyPhoneCssArt(): void {
   root.classList.add('lite-art');
   for (const [name, rel] of PHONE_CSS_VARS) {
     const u = phonePublicUrl(rel);
-    if (u.endsWith(`${MANIFEST.dir}/${rel}`)) root.style.setProperty(name, `url("${new URL(u, document.baseURI).href}")`);
+    if (u.endsWith(`${MANIFEST.dir}/${rel}`)) root.style.setProperty(name, `url("${new URL(u, document.baseURI).href}${name.endsWith('-mask') ? '?mask' : ''}")`);
   }
 }
 

@@ -123,14 +123,20 @@ describe('the primitives ship (gates 2 and 3: ensureDefsReady + its caller)', ()
       'burst',
       'custom',
       'emitter',
+      'knock',
+      'landHo',
+      'lens',
       'lightning',
+      'lockIn',
       'react',
       'ribbon',
       'screen',
       'shockwave',
+      'skewer',
       'smoke',
       'sound',
       'targeting',
+      'wardGlass',
     ]);
   });
 

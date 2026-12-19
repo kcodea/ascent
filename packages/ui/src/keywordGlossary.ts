@@ -67,8 +67,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'shout', name: 'Shout', aliases: ['Battlecry'], section: 'triggers', mechanic: 'shout', def: 'Triggers when you play this minion from your hand.' },
   { id: 'echo', name: 'Echo', aliases: ['Deathrattle', 'Deathrattles', 'Echoes'], section: 'triggers', mechanic: 'echo', def: 'Triggers when this minion dies.' },
   { id: 'startofcombat', name: 'Start of Combat', aliases: [], badge: 'SC', section: 'triggers', mechanic: 'startCombat', def: 'Triggers immediately when combat begins, before any attacks.' },
-  { id: 'startofturn', name: 'Start of Turn', aliases: [], section: 'triggers', icon: 'refresh', def: 'Triggers at the start of each of your shop turns.' },
-  { id: 'endofturn', name: 'End of Turn', aliases: [], section: 'triggers', mechanic: 'endTurn', def: 'Triggers at the end of each of your shop turns, before you fight.' },
+  { id: 'startofturn', name: 'Start of Turn', aliases: [], section: 'triggers', icon: 'refresh', def: 'Triggers at the start of each of your turns, as the Recruit phase opens.' },
+  { id: 'endofturn', name: 'End of Turn', aliases: [], section: 'triggers', mechanic: 'endTurn', def: 'Triggers at the end of each Recruit phase, before you fight.' },
   { id: 'avenge', name: 'Avenge', aliases: [], section: 'triggers', mechanic: 'avenge', def: 'Avenge (N): triggers each time N of your minions have died this combat.' },
   // Pummel (owner keyword 2026-09-21): the damage-dealt threshold trigger — "**Pummel (40):** …" on Han Gover,
   // "**Pummel (6):** …" on Goldvein. Declared like Avenge (N): the name matches the printed "Pummel (X)" on its
@@ -104,6 +104,8 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'rise', name: 'Rise', aliases: ['Reborn'], badge: 'R', section: 'combat', mechanic: 'rise', def: 'Returns once when destroyed with 1 health.' },
   { id: 'rebirth', name: 'Rebirth', aliases: [], badge: 'RB', section: 'combat', mechanic: 'rebirth', def: 'Returns once when destroyed with all of its stats, buffs and keywords.' },
   { id: 'cleave', name: 'Cleave', aliases: [], badge: 'C', section: 'combat', mechanic: 'cleave', def: 'Its attack also strikes the minions on both sides of its target.' },
+  // RICOCHET (owner 2026-11-30, R-RICOCHET-01; Pit Lord). Compendium glyph: the generic target icon (no medallion art yet).
+  { id: 'ricochet', name: 'Ricochet', aliases: [], badge: 'RC', section: 'combat', icon: 'target', def: 'When this attacks, half its damage is also dealt to 2 random other enemy minions.' },
   { id: 'immune', name: 'Immune', aliases: [], badge: 'IMM', section: 'combat', mechanic: 'immune', def: 'Takes no damage.' },
   { id: 'stealth', name: 'Stealth', aliases: [], badge: 'ST', section: 'combat', mechanic: 'stealth', def: "Can't be attacked until it attacks, then loses Stealth." },
   // Owner wording verbatim (2026-10-24, R-ENGRAVE-04). "Effects" here are the keywords it gains (R-ENGRAVE-03).
@@ -118,17 +120,22 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'consume', name: 'Consume', aliases: ['Consumes'], badge: 'CN', section: 'build', mechanic: 'consume', def: 'Devours a minion from shop to gain their stats.' },
   { id: 'fodder', name: 'Fodder', aliases: [], badge: 'FD', section: 'build', mechanic: 'fodder', def: 'A minion that is automatically consumed by a random friendly demon when it appears in shop.' },
   { id: 'discover', name: 'Discover', aliases: [], section: 'build', mechanic: 'discover', def: 'Choose one of three offered cards to keep.' },
-  // Card text spells this lower-case ("When you spend 5 Gold, …"), never as the capitalised term, so the name
-  // match never fires — `detectRe` is the only hit (Coinfire Forewoman, Tapkeeper, and the other gold-sink cards).
-  { id: 'spend', name: 'Spend', aliases: [], section: 'build', mechanic: 'spend', detectRe: /\bspend\b/i, def: 'Triggers an effect based on how much Gold you spend. The Gold you spend adds up across turns.' },
+  // EVOLVE (owner 2026-12-03, R-EVOLVE-TEXT-01): every evolve Quest prints "**Reward:** **Evolve** into **<Name>**."
+  // and nothing more. The evolved form's own text lives on the hover reference card. Wording is the owner's verbatim.
+  { id: 'evolve', name: 'Evolve', aliases: ['Evolves'], section: 'build', icon: 'up', def: 'The minion permanently changes into the referenced evolution.' },
+  // Card text never prints the capitalised term, so the name match never fires: `detectRe` is the only hit. Spend
+  // triggers read "Every **5 Gold** spent, …" (owner ruling 2026-11-17, one wording for every repeating spend
+  // trigger: Coinfire Forewoman, Tapkeeper, and the other gold-sink cards); the bare verb ("Whenever you spend
+  // Gold") still counts. The comma keeps "for every 6 Gold spent this turn" scalers (Patch Job) out, as before.
+  { id: 'spend', name: 'Spend', aliases: [], section: 'build', mechanic: 'spend', detectRe: /\bspend\b|\bGold\**\s+spent,/i, def: 'Triggers an effect based on how much Gold you spend. The Gold you spend adds up across turns.' },
   // Aura — the run-wide scope noun (owner ruling 2026-08-28): "your <Tribe> Aura". Wording is the owner's
   // verbatim (2026-09-21).
-  { id: 'aura', name: 'Aura', aliases: ['Auras'], section: 'build', icon: 'up', def: 'A run wide bonus for every minion that it suits. Carries through shop and combat phases.' },
+  { id: 'aura', name: 'Aura', aliases: ['Auras'], section: 'build', icon: 'up', def: 'A run wide bonus for every minion that it suits. Carries through the Recruit phase and combat.' },
   // The Spirits' hand-summon (owner design 2026-09-09): an exact copy at the moment of summon, the card stays.
   { id: 'summonfromhand', name: 'Summon from hand', aliases: [], section: 'build', icon: 'house', detectRe: /\bsummon(?:ed|s)?\b[^.]*?\bfrom your hand\b/, def: 'Summons an exact copy of a minion in your hand into combat. The card stays in your hand and can be summoned this way once per combat.' },
   // Equipment minions print "**Equip <Name> (cost):**" — the word "Equip" is the text hit that raises the pill
   // (no schema badge: `on: 'equip'` is an effect trigger, not a keyword). Runes that say "Equip minion" raise it too.
-  { id: 'equip', name: 'Equip', aliases: [], section: 'build', mechanic: 'equip', def: 'Can be triggered once per turn, per equipment, for a cost.' },
+  { id: 'equip', name: 'Equip', aliases: [], section: 'build', mechanic: 'equip', def: 'Can be triggered once per turn, per equipment, for a cost. Each extra copy you play adds a charge.' },
   { id: 'equipment', name: 'Equipment', aliases: [], section: 'build', icon: 'anvil', def: 'An ability granted by an Equip minion, held in a slot beside your hero power. Rebuilt every Start of Turn from the minions you still have.' },
   // Wording is the owner's verbatim (2026-09-18).
   { id: 'amplified', name: 'Amplified', aliases: ['Amplify', 'Amplifies'], section: 'build', icon: 'gear', def: 'An Amplified Equipment will trigger its effect twice for no additional gold.' },
@@ -136,7 +143,11 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
 
   // ── Spells & tokens ────────────────────────────────────────────────────────────────────────────────────────
   { id: 'shopspell', name: 'Shop spell', aliases: ['Shop spells', 'Shop Spell', 'Shop Spells'], section: 'tokens', icon: 'mana', def: 'A spell offered from the shop. Cannot be sold.' },
-  { id: 'ruby', name: 'Ruby', aliases: ['Rubies'], section: 'tokens', icon: 'ember', def: 'A Kobold spell that can be applied to minions to permanently increase their stats. Not a shop spell.' },
+  { id: 'ruby', name: 'Ruby', aliases: ['Rubies'], match: /(?<![A-Za-z])(?<!Special )(?:Ruby|Rubies)(?![A-Za-z])/, section: 'tokens', icon: 'ember', def: 'A Kobold spell that can be applied to minions to permanently increase their stats. Not a shop spell.' },
+  { id: 'specialruby', name: 'Special Ruby', aliases: ['Special Rubies'], section: 'tokens', icon: 'ember', def: 'A Ruby that is not the plain one: Warding, Golden, Splintered, Ripple or Dark, each as likely. It does something extra on a Kobold.' },
+  // BOUNCE (owner 2026-12-02, R-RUBY-01): Reflektion, Splintered Ruby, Candle Conduit and the Conduit runes
+  // print "bounces". A bounce is never a cast. Lower-case in card text, so `detectRe` raises it.
+  { id: 'bounce', name: 'Bounce', aliases: ['Bounces'], section: 'tokens', icon: 'refresh', detectRe: /\bbounce(?:s|d)?\b/i, def: 'The stats land again on another friendly minion. A bounce does not count as a cast of the spell or effect.' },
   { id: 'ale', name: 'Dwarven Ale', aliases: ['Ale', 'Ales'], section: 'tokens', icon: 'flame', def: 'A set of Dwarf spells that provide various benefits. Count as shop spells.' },
   // Gifts (owner design 2026-08-26): a spell class of its own — see `cards/gifts.ts`.
   { id: 'gift', name: 'Gift', aliases: ['Gifts'], section: 'tokens', icon: 'gift', def: 'A free spell put into your hand by a rune, hero or card. It casts like any spell but is never a Shop spell: never in the Shop and never copied, and only a rune that says so can Discover one.' },
@@ -152,7 +163,9 @@ export const KEYWORD_GLOSSARY: KeywordDef[] = [
   { id: 'collapse', name: 'Collapse', aliases: ['Collapses'], section: 'tokens', icon: 'skull', def: "Grant 50% of your Starform's stats to 3 Celestials and destroy it." },
   // DUOS-ONLY CARDS (owner design 2026-10-30, R-DUOS-CARDS-01): the Duos verb (Handout, CueBee). The lower-case phrases
   // ("passes a card", "first pass each turn") raise it too, so every pass card explains it.
-  { id: 'pass', name: 'Pass', aliases: [], section: 'build', icon: 'gift', detectRe: /\bpass(?:es)? (?:a card|a Shop Spell|each turn)\b/, def: "Give a card to your teammate. It goes to their hand. Golden minions can't be passed." },
+  // GILDED AND PASSING (owner 2026-10-31, R-DUOS-PASS-GOLDEN-MANUAL-01, `duosPassBlocked`): a Gilded minion CAN be passed
+  // from hand; only a spell that passes cannot take one (`targetNoGolden`). The text says exactly that.
+  { id: 'pass', name: 'Pass', aliases: [], section: 'build', icon: 'gift', detectRe: /\bpass(?:es)? (?:a card|a Shop Spell|each turn)\b/, def: "Give a card from your hand to your teammate. It goes to their hand. Spells that pass can't target a Gilded minion." },
 ];
 
 /** Glossary entries that can raise a hover pill (everything but the Compendium-only rows). */

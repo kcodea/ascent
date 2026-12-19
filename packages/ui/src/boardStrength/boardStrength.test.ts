@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { OPPONENT_POOL, STRENGTH_BANDS, createLobbyRun, loadStrengthReference, playableHeroes, registerOpponentRuns, scoreBoard, strengthBandForDivision, type BoardSnapshot, type StrengthReference } from '@game/sim';
-import { activeSet } from '@game/content';
+import type { SetId } from '@game/content';
 import { createStrengthScorer, STRENGTH_SLICE_FIGHTS, type IdleDeadlineLike } from './strengthScorer';
 import { lobbyBandFor } from './index';
 import { fetchPoolRuns, type PoolApi, type SampleArgs, type SampleRow } from '../opponentPool/poolFetch';
@@ -28,12 +28,18 @@ function manualSlices(): { request: (fn: (d?: IdleDeadlineLike) => void) => () =
   };
 }
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+/** A clock on which every reading costs half a millisecond, so a fight "costs" 0.5 ms and the cost-sized step
+ *  (R-PERF-SIM-WORKER-01: about 2 ms, at most STRENGTH_SLICE_FIGHTS) is the same size on every machine: one fight to
+ *  measure, then four. */
+const halfMsClock = (): (() => number) => { let t = 0; return () => (t += 0.5); };
+/** Steps a job of `total` fights takes on that clock. */
+const stepsFor = (total: number): number => 1 + Math.ceil((total - 1) / STRENGTH_SLICE_FIGHTS);
 
 describe('the background scorer', () => {
   it('runs a bounded slice of fights per idle callback, and scores exactly what the one-shot scorer does', async () => {
     const ref = await refP;
     const slices = manualSlices();
-    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
+    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, now: halfMsClock(), setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
     const a = boardOf(ref, 5, 3); const b = boardOf(ref, 6, 20);
     scorer.enqueue(42, a);
     scorer.enqueue(42, b);
@@ -46,7 +52,7 @@ describe('the background scorer', () => {
     const noIdle: IdleDeadlineLike = { didTimeout: true, timeRemaining: () => 0 };
     let before = scorer.fightsRun();
     slices.tick(noIdle);
-    expect(scorer.fightsRun() - before).toBe(STRENGTH_SLICE_FIGHTS);
+    expect(scorer.fightsRun() - before).toBe(1); // a job's first step is one fight: it measures what a fight costs
     let slicesRun = 1;
     while (scorer.pending(42) > 0) {
       before = scorer.fightsRun();
@@ -54,7 +60,7 @@ describe('the background scorer', () => {
       expect(scorer.fightsRun() - before).toBeLessThanOrEqual(STRENGTH_SLICE_FIGHTS);
       slicesRun++;
     }
-    expect(slicesRun).toBe(Math.ceil((ref.waves['5']!.length * 2) / STRENGTH_SLICE_FIGHTS) + Math.ceil((ref.waves['6']!.length * 2) / STRENGTH_SLICE_FIGHTS));
+    expect(slicesRun).toBe(stepsFor(ref.waves['5']!.length * ref.fightsPerRef) + stepsFor(ref.waves['6']!.length * ref.fightsPerRef));
     expect(scorer.scores(42).get(5)).toEqual(scoreBoard(a, ref));
     expect(scorer.scores(42).get(6)).toEqual(scoreBoard(b, ref));
     expect(slices.pending()).toBe(false); // nothing left: no more callbacks requested
@@ -63,12 +69,12 @@ describe('the background scorer', () => {
   it('uses the idle time it is given, and stops when it runs low', async () => {
     const ref = await refP;
     const slices = manualSlices();
-    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
+    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, now: halfMsClock(), setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
     scorer.enqueue(1, boardOf(ref, 3, 1));
     slices.tick(); await flush();
     let budget = 3; // three steps' worth of idle time, then it runs low
     slices.tick({ didTimeout: false, timeRemaining: () => (budget-- > 0 ? 10 : 0) });
-    expect(scorer.fightsRun()).toBe(STRENGTH_SLICE_FIGHTS * 4);
+    expect(scorer.fightsRun()).toBe(1 + STRENGTH_SLICE_FIGHTS * 3); // the measuring fight, then three full steps
   });
 
   it('settles at once when done, and never waits past its cap', async () => {
@@ -90,6 +96,33 @@ describe('the background scorer', () => {
     expect(scorer.scores(7).size).toBe(0);
   });
 
+  it('settledBoards waits for the boards only, and a board is fought before any carried round (R-PERF-RUN-END-RECORD-01)', async () => {
+    const ref = await refP;
+    const slices = manualSlices();
+    const scorer = createStrengthScorer({ loadReference: () => refP, requestSlice: slices.request, now: halfMsClock(), setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
+    const final = boardOf(ref, 7, 2);
+    // Run end: the carried rounds are queued FIRST, then the last board lands.
+    scorer.enqueueCarried(5, final, 9);
+    scorer.enqueue(5, boardOf(ref, 6, 4));
+    expect(scorer.pending(5)).toBe(3);
+    let boardsDone = false;
+    const boards = scorer.settledBoards(5, 60_000).then((s) => { boardsDone = true; return s; });
+    const all = scorer.settled(5, 60_000);
+    slices.tick(); await flush();
+    // Step until the board's score lands: no carried round may have finished before it.
+    while (!scorer.scores(5).has(6)) {
+      expect(scorer.carried(5).size).toBe(0);
+      expect(slices.tick({ didTimeout: true, timeRemaining: () => 0 })).toBe(true);
+    }
+    expect((await boards).get(6)).toEqual(scoreBoard(boardOf(ref, 6, 4), ref));
+    expect(boardsDone).toBe(true);
+    expect(scorer.pending(5)).toBe(2); // the carried rounds are still to come
+    while (slices.tick({ didTimeout: false, timeRemaining: () => 50 })) { /* drain */ }
+    await all;
+    expect(scorer.carried(5).get(8)).toBe(scoreBoard(final, ref, 8)!.raw);
+    expect(scorer.carried(5).get(9)).toBe(scoreBoard(final, ref, 9)!.raw);
+  });
+
   it('gives up cleanly when the reference cannot load (nothing scored, nobody left waiting)', async () => {
     const slices = manualSlices();
     const scorer = createStrengthScorer({ loadReference: () => Promise.reject(new Error('offline')), requestSlice: slices.request, setTimer: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } });
@@ -103,26 +136,33 @@ describe('the background scorer', () => {
 });
 
 describe('the rank band', () => {
-  it('follows the medal: Bronze early-only 0-20 capped at 40, Silver 80% early 10-30 capped at 60, Gold 60% early 10-50 capped at 75, open from Platinum (R-LOBBY-13 + R-LOBBY-15)', () => {
+  it('follows the medal: Bronze early-only 0-20 capped at 40, Silver 80% early 10-30 capped at 60, Gold 60% early 10-50 capped at 75, Platinum the cap 80 alone, Diamond the cap 90 alone, Ascendant open (R-LOBBY-13 + R-LOBBY-15 + R-LOBBY-22)', () => {
     const at = (divisionIndex: number) => lobbyBandFor({ rank: { position: { divisionIndex, points: 0 } } } as never);
-    expect(at(0)).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40 });
-    expect(at(2)).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40 });
-    expect(at(3)).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60 });
-    expect(at(8)).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75 });
-    expect(at(9)).toBeNull();
-    expect(at(11)).toBeNull();
-    expect(at(12)).toBeNull();
-    expect(at(14)).toBeNull();
-    expect(at(15)).toBeNull();
-    expect(at(17)).toBeNull();
+    expect(at(0)).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 });
+    // Four divisions per medal (2026-11-28): Bronze 0–3, Silver 4–7, Gold 8–11, Platinum 12–15, Diamond 16–19, Ascendant 20–23.
+    expect(at(3)).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 });
+    expect(at(4)).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 });
+    expect(at(11)).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90, midCap: 70, finalCap: 70 });
+    expect(at(12)).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
+    expect(at(15)).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
+    expect(at(16)).toEqual({ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 });
+    expect(at(19)).toEqual({ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 });
+    expect(at(20)).toBeNull();
+    expect(at(23)).toBeNull();
     expect(lobbyBandFor(null)).toBeNull();
     expect(at(5)).toEqual(strengthBandForDivision(5));
   });
 });
 
 describe('the pool fetch with a band', () => {
-  /** A fake sample over runs of known strength: honours the band like the SQL (unscored = inside). */
-  function api(runs: Array<{ key: string; strength: number | null; user: string; early?: number | null; late?: number | null }>, opts: { bands: boolean; split?: boolean; caps?: boolean }): PoolApi & { calls: SampleArgs[] } {
+  /** A fake sample over runs of known strength: honours the band as the SQL did before strength v2 (unscored = inside;
+   *  the real SQL is pinned by the db tests, not by this fake). */
+  function api(runs: Array<{ key: string; strength: number | null; user: string; early?: number | null; late?: number | null; peak?: number | null; mid?: number | null; final?: number | null }>, opts: { bands: boolean; split?: boolean; caps?: boolean; peaks?: boolean | 'ignored'; rounds?: boolean }): PoolApi & { calls: SampleArgs[] } {
+    // A server with the caps SQL has the peak SQL too, unless a test says otherwise (`peaks: false` = no p_peak_cap;
+    // 'ignored' = it has no p_peak_cap but its rows carry a peak, to pin the client-side count on its own).
+    const peaks = opts.peaks ?? !!opts.caps;
+    // A server with the peak SQL has the round score SQL too (R-LOBBY-23), unless a test says otherwise.
+    const rounds = opts.rounds ?? peaks === true;
     const calls: SampleArgs[] = [];
     return {
       calls,
@@ -139,15 +179,35 @@ describe('the pool fetch with a band', () => {
         if (!opts.caps && args.p_strength_cap !== undefined) {
           return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.pool_runs_sample(p_early_weight, p_exclude_user, p_strength_cap, ...)' } };
         }
+        // A server before the peak SQL (R-LOBBY-21) has no p_peak_cap.
+        if (peaks !== true && args.p_peak_cap !== undefined) {
+          return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.pool_runs_sample(p_early_weight, p_exclude_user, p_peak_cap, ...)' } };
+        }
+        // A server before the round score SQL (R-LOBBY-23) has no p_mid_cap / p_final_cap.
+        if (!rounds && (args.p_mid_cap !== undefined || args.p_final_cap !== undefined)) {
+          return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.pool_runs_sample(p_early_weight, p_exclude_user, p_final_cap, p_mid_cap, ...)' } };
+        }
         const w = args.p_early_weight;
         const cap = args.p_strength_cap;
+        const peakCap = args.p_peak_cap;
         const score = (r: typeof runs[number]): number | null => (w === undefined ? r.strength
           : typeof r.early === 'number' && typeof r.late === 'number' ? w * r.early + (1 - w) * r.late : r.early ?? r.late ?? r.strength);
-        const inBand = runs.filter((r) => { const s = score(r); return s === null || ((args.p_strength_min ?? 0) <= s && s <= (args.p_strength_max ?? 100)); })
-          .filter((r) => cap === undefined || r.strength === null || r.strength <= cap);
+        // With a round score cap, a run that has a Final Board Strength is judged by the two caps alone.
+        const byRounds = (r: typeof runs[number]): boolean => (args.p_mid_cap !== undefined || args.p_final_cap !== undefined) && typeof r.final === 'number';
+        const older = (r: typeof runs[number]): boolean => {
+          const sc = score(r);
+          return (sc === null || ((args.p_strength_min ?? 0) <= sc && sc <= (args.p_strength_max ?? 100)))
+            && (cap === undefined || r.strength === null || r.strength <= cap)
+            && (peakCap === undefined || (typeof r.peak === 'number' && r.peak <= peakCap));
+        };
+        const inBand = runs.filter((r) => (byRounds(r)
+          ? (args.p_final_cap === undefined || r.final! <= args.p_final_cap) && (args.p_mid_cap === undefined || typeof r.mid !== 'number' || r.mid <= args.p_mid_cap)
+          : older(r)));
         return {
           data: inBand.map((r): SampleRow => ({
             ...(opts.split ? { strength_early: r.early ?? null, strength_late: r.late ?? null } : {}),
+            ...(peaks ? { strength_peak: r.peak ?? null } : {}),
+            ...(rounds ? { strength_mid: r.mid ?? null, strength_final: r.final ?? null } : {}),
             run_key: r.key, author: r.key.split('|')[0]!, user_id: r.user, wave_count: 1, strength: r.strength === null ? null : String(r.strength),
             boards: [{ v: 1, wave: 1, heroId: r.key.split('|')[1]!, author: r.key.split('|')[0]!, seed: Number(r.key.split('|')[2]), minions: [{ cardId: 'pack', attack: 1, health: 1 }] } as unknown as BoardSnapshot],
           })),
@@ -158,7 +218,7 @@ describe('the pool fetch with a band', () => {
       boardsForSeeds: async () => ({ data: [], error: null }),
     };
   }
-  const opts = (band: { min: number; max: number; earlyWeight?: number; overallCap?: number } | null) => ({ setId: 'set2' as const, patchPrefix: '0.1.0+', random: Math.random, band });
+  const opts = (band: { min: number; max: number; earlyWeight?: number; overallCap?: number; peakCap?: number } | null) => ({ setId: 'set2' as const, patchPrefix: '0.1.0+', random: Math.random, band });
   const runs = Array.from({ length: 20 }, (_, i) => ({ key: `P${i}|h${i}|${i}`, strength: (i + 1) * 5, user: `u${i}` }));
 
   it('asks for the band, and stops there when it can seat a table', async () => {
@@ -219,7 +279,7 @@ describe('the pool fetch with a band', () => {
 
   it('sends a capped band\'s overall cap (R-LOBBY-15): the server drops runs over it, and the cap rides every widening step', async () => {
     // EARLY 5 for everyone (deep inside Bronze's 0-20), overall strength 5..100: only the cap decides.
-    const capped = runs.map((r) => ({ ...r, early: 5, late: 50 }));
+    const capped = runs.map((r) => ({ ...r, early: 5, late: 50, peak: 60 }));
     const a = api(capped, { bands: true, split: true, caps: true });
     const session = { rpcMissing: false };
     const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, session);
@@ -243,17 +303,113 @@ describe('the pool fetch with a band', () => {
     const session = { rpcMissing: false };
     const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, session);
     expect(got.path).toBe('rpc');
-    expect(a.calls.map((c) => [c.p_early_weight, c.p_strength_max, c.p_strength_cap])).toEqual([[1, 20, 40], [1, 20, undefined]]);
-    expect(session).toEqual({ rpcMissing: false, capsMissing: true });
+    // (A server that old has no peak cap either: that is dropped first, then the overall cap.)
+    // (...and no round score caps: those are dropped before both.)
+    expect(a.calls.map((c) => [c.p_early_weight, c.p_strength_max, c.p_strength_cap, c.p_peak_cap, c.p_mid_cap, c.p_final_cap])).toEqual([
+      [1, 20, 40, 90, 40, 40], [1, 20, 40, 90, undefined, undefined], [1, 20, 40, undefined, undefined, undefined], [1, 20, undefined, undefined, undefined, undefined]]);
+    expect(session).toEqual({ rpcMissing: false, capsMissing: true, peakCapsMissing: true, roundCapsMissing: true });
     // The over-cap runs arrive WITH their strength, so seat selection can refuse them (the cap holds client-side).
     expect(got.runs.map((r) => r.strength)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
     await fetchPoolRuns(a, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, session);
-    expect(a.calls.slice(2).every((c) => c.p_strength_cap === undefined)).toBe(true); // not asked again
+    expect(a.calls.slice(4).every((c) => c.p_strength_cap === undefined && c.p_peak_cap === undefined && c.p_mid_cap === undefined)).toBe(true); // not asked again
 
     // Widening counts only runs under the cap: 10 delivered, but just 6 are at or under a cap of 30, so it widens.
     const b = api(mixed, { bands: true, split: true, caps: false });
     const got2 = await fetchPoolRuns(b, opts({ min: 0, max: 20, earlyWeight: 1, overallCap: 30 }), new AbortController().signal, { rpcMissing: false });
     expect(got2.widenings).toBeGreaterThan(0);
+  });
+
+  it('sends a band\'s peak cap (R-LOBBY-21): the server drops runs over it, the cap rides every widening step, and each run keeps its peak', async () => {
+    // Everyone deep inside Silver by score and under its overall cap; peaks 5..100: only the peak cap decides.
+    const peaked = runs.map((r, i) => ({ ...r, strength: 20, early: 20, late: 20, peak: (i + 1) * 5 }));
+    const a = api(peaked, { bands: true, split: true, caps: true });
+    const session = { rpcMissing: false };
+    const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Silver), new AbortController().signal, session);
+    expect(a.calls.map((c) => [c.p_strength_min, c.p_strength_max, c.p_strength_cap, c.p_peak_cap])).toEqual([[10, 30, 60, 90]]);
+    expect(got.runs.map((r) => r.peak)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90]); // exactly 90 is in
+    expect(session).toEqual({ rpcMissing: false });
+    // A thin band widens with the peak cap on every request, ending on the caps alone, never uncapped.
+    const thin = runs.map((r, i) => ({ ...r, strength: 20, early: 5 + i * 5, late: 5 + i * 5, peak: 95 }));
+    const b = api(thin, { bands: true, split: true, caps: true });
+    const none = await fetchPoolRuns(b, opts(STRENGTH_BANDS.Silver), new AbortController().signal, { rpcMissing: false });
+    expect(none.runs).toEqual([]);
+    expect(b.calls.every((c) => c.p_peak_cap === 90 && c.p_strength_cap === 60)).toBe(true);
+    expect(b.calls.at(-1)).toMatchObject({ p_strength_min: 0, p_strength_max: 100, p_strength_cap: 60, p_peak_cap: 90 });
+    // A band with no peak cap sends none.
+    const c = api(peaked, { bands: true, split: true, caps: true });
+    await fetchPoolRuns(c, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60 }), new AbortController().signal, { rpcMissing: false });
+    expect(c.calls.every((x) => x.p_peak_cap === undefined)).toBe(true);
+  });
+
+  it('before the peak SQL, drops ONLY the peak cap for the session and keeps the band and the overall cap', async () => {
+    const plain = runs.map((r) => ({ ...r, strength: 20, early: 20, late: 20 }));
+    const a = api(plain, { bands: true, split: true, caps: true, peaks: false });
+    const session = { rpcMissing: false };
+    const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Silver), new AbortController().signal, session);
+    expect(got.path).toBe('rpc');
+    expect(a.calls.map((c) => [c.p_early_weight, c.p_strength_min, c.p_strength_max, c.p_strength_cap, c.p_peak_cap, c.p_mid_cap])).toEqual([
+      [0.8, 10, 30, 60, 90, 55], [0.8, 10, 30, 60, 90, undefined], [0.8, 10, 30, 60, undefined, undefined]]);
+    expect(session).toEqual({ rpcMissing: false, peakCapsMissing: true, roundCapsMissing: true });
+    expect(got.runs.length).toBe(20);
+    expect(got.runs.every((r) => r.peak === undefined)).toBe(true); // such a server delivers no peak
+    await fetchPoolRuns(a, opts(STRENGTH_BANDS.Silver), new AbortController().signal, session);
+    expect(a.calls.slice(3).every((c) => c.p_peak_cap === undefined && c.p_strength_cap === 60)).toBe(true); // not asked again
+  });
+
+  it('sends a band\'s Mid Game and Final Board caps (R-LOBBY-23): a run with a Final Board Strength is drawn by those two alone, and each run keeps its two scores', async () => {
+    // Every run is far OUTSIDE Bronze by the earlier limits (early 60, strength 95, peak 99); Final Board Strength
+    // 5..100, Mid Game Strength 30 except one run at 41 and one run that ended before round 9 (none).
+    const scored = runs.map((r, i) => ({ ...r, strength: 95, early: 60, late: 60, peak: 99, final: (i + 1) * 5, mid: i === 1 ? 41 : i === 3 ? null : 30 }));
+    const a = api(scored, { bands: true, split: true, caps: true });
+    const session = { rpcMissing: false };
+    const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, session);
+    expect(a.calls.map((c) => [c.p_strength_min, c.p_strength_max, c.p_strength_cap, c.p_peak_cap, c.p_mid_cap, c.p_final_cap])).toEqual([[0, 20, 40, 90, 40, 40]]);
+    // Final at or under 40 (exactly 40 is in), minus the one with a Mid Game Strength over 40; the run with no Mid Game
+    // Strength is judged on its final board alone.
+    expect(got.runs.map((r) => [r.final, r.mid])).toEqual([[5, 30], [15, 30], [20, undefined], [25, 30], [30, 30], [35, 30], [40, 30]]);
+    expect(session).toEqual({ rpcMissing: false });
+    // A run WITHOUT a Final Board Strength keeps the earlier limits, in the same draw.
+    const mixed = runs.map((r, i) => (i % 2 === 0 ? { ...r, strength: 20, early: 5, late: 5, peak: 50 } : { ...r, strength: 95, early: 60, late: 60, peak: 99, final: 10, mid: 10 }));
+    const b = api(mixed, { bands: true, split: true, caps: true });
+    const both = await fetchPoolRuns(b, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, { rpcMissing: false });
+    expect(both.runs.length).toBe(20);
+    expect(both.runs.filter((r) => r.final === undefined).every((r) => r.strength === 20)).toBe(true);
+    // The caps ride every widening step, and a band with none sends none.
+    const thin = runs.map((r) => ({ ...r, strength: 95, early: 60, late: 60, peak: 99, final: 90, mid: 90 }));
+    const c = api(thin, { bands: true, split: true, caps: true });
+    const none = await fetchPoolRuns(c, opts(STRENGTH_BANDS.Bronze), new AbortController().signal, { rpcMissing: false });
+    expect(none.runs).toEqual([]);
+    expect(c.calls.length).toBe(9);
+    expect(c.calls.every((x) => x.p_mid_cap === 40 && x.p_final_cap === 40)).toBe(true);
+    const d = api(scored, { bands: true, split: true, caps: true });
+    await fetchPoolRuns(d, opts({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90 }), new AbortController().signal, { rpcMissing: false });
+    expect(d.calls.every((x) => x.p_mid_cap === undefined && x.p_final_cap === undefined)).toBe(true);
+  });
+
+  it('before the round score SQL, drops ONLY the two round caps for the session: the draw is the one of before', async () => {
+    const plain = runs.map((r) => ({ ...r, strength: 20, early: 20, late: 20, peak: 50 }));
+    const a = api(plain, { bands: true, split: true, caps: true, rounds: false });
+    const session = { rpcMissing: false };
+    const got = await fetchPoolRuns(a, opts(STRENGTH_BANDS.Silver), new AbortController().signal, session);
+    expect(got.path).toBe('rpc');
+    expect(a.calls.map((c) => [c.p_early_weight, c.p_strength_min, c.p_strength_max, c.p_strength_cap, c.p_peak_cap, c.p_mid_cap, c.p_final_cap])).toEqual([
+      [0.8, 10, 30, 60, 90, 55, 55], [0.8, 10, 30, 60, 90, undefined, undefined]]);
+    expect(session).toEqual({ rpcMissing: false, roundCapsMissing: true });
+    expect(got.runs.length).toBe(20);
+    expect(got.runs.every((r) => r.final === undefined && r.mid === undefined)).toBe(true); // such a server delivers neither
+    await fetchPoolRuns(a, opts(STRENGTH_BANDS.Silver), new AbortController().signal, session);
+    expect(a.calls.slice(2).every((c) => c.p_mid_cap === undefined && c.p_final_cap === undefined && c.p_peak_cap === 90)).toBe(true); // not asked again
+  });
+
+  it('counts only runs under the peak cap when deciding to widen', async () => {
+    // The server ignores the cap but its rows carry a peak: 20 delivered, 4 under a cap of 20, so the band widens.
+    const peaked = runs.map((r, i) => ({ ...r, strength: 20, early: 20, late: 20, peak: (i + 1) * 5 }));
+    const a = api(peaked, { bands: true, split: true, caps: true, peaks: 'ignored' });
+    const got = await fetchPoolRuns(a, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 20 }), new AbortController().signal, { rpcMissing: false });
+    expect(got.widenings).toBeGreaterThan(0);
+    const b = api(peaked, { bands: true, split: true, caps: true, peaks: 'ignored' });
+    const wide = await fetchPoolRuns(b, opts({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90 }), new AbortController().signal, { rpcMissing: false });
+    expect(wide.widenings).toBe(0); // 18 under the cap: a table is seatable at once
   });
 
   it('treats unscored runs as inside the band', async () => {
@@ -326,7 +482,9 @@ describe('the overall cap before the caps SQL, end to end (R-LOBBY-15)', () => {
   afterEach(() => { OPPONENT_POOL.length = 0; });
 
   it('a server without p_strength_cap delivers over-cap runs; the loader stamps their strength and a Bronze lobby never seats one', async () => {
-    const SET = activeSet().id;
+    // Pinned to The Outskirts: a set with NO snapshot fallback, where a band's caps and exclusions hold absolutely. The live set
+    // (Cascades) names one, and R-LOBBY-FALLBACK-01 seats its own games with no band exclusion while it has few.
+    const SET: SetId = 'set2';
     const heroes = playableHeroes().map((h) => h.id).slice(1, 15);
     // 14 eight-wave runs on distinct heroes, all inside Bronze's early band (EARLY 5); overall strength 10..140 step 10
     // clamped to 100, so 4 are at or under 40 and 10 are over it.
@@ -364,6 +522,52 @@ describe('the overall cap before the caps SQL, end to end (R-LOBBY-15)', () => {
       const seated = run.lobby!.seats.filter((x) => x.kind === 'snapshot').map((x) => strengthOf.get(x.runKey!));
       expect(seated.length).toBe(4); // the four runs at or under 40
       for (const st of seated) expect(st!).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
+describe('the peak cap, end to end (R-LOBBY-21)', () => {
+  afterEach(() => { OPPONENT_POOL.length = 0; });
+
+  it('the loader stamps each run\'s peak on its boards, and a Bronze lobby never seats a run whose peak is over 90', async () => {
+    // Pinned to The Outskirts: a set with NO snapshot fallback, where a band's caps and exclusions hold absolutely. The live set
+    // (Cascades) names one, and R-LOBBY-FALLBACK-01 seats its own games with no band exclusion while it has few.
+    const SET: SetId = 'set2';
+    const heroes = playableHeroes().map((h) => h.id).slice(1, 15);
+    // 14 eight-wave runs, all inside Bronze by score and under its overall cap; 4 with a peak of 90 or less, 10 over.
+    const pool = heroes.map((h, i) => ({ key: `K${i}|${h}|${8800 + i}`, peak: i < 4 ? 60 + i * 10 : 91 + (i - 4), hero: h, seed: 8800 + i }));
+    const calls: SampleArgs[] = [];
+    // A server that answers the capped call but does not apply the cap (the worst case): the client must hold it.
+    const fakeApi: PoolApi = {
+      async sample(args) {
+        calls.push(args);
+        return {
+          data: pool.map((r): SampleRow => ({
+            run_key: r.key, author: r.key.split('|')[0]!, user_id: null, wave_count: 8, strength: '10', strength_early: 5, strength_late: 5, strength_peak: String(r.peak),
+            boards: Array.from({ length: 8 }, (_, w) => ({ v: 1, wave: w + 1, heroId: r.hero, resolve: 30, tier: 1, triples: 0, tribes: [], threat: 'glass', power: 10, seed: r.seed, origin: 'self', author: r.key.split('|')[0]!, setId: SET, minions: [{ cardId: 'pack', attack: 3, health: 3, keywords: [], golden: false }] } as unknown as BoardSnapshot)),
+          })),
+          error: null,
+        };
+      },
+      lightPage: async () => ({ data: [], error: null }),
+      boardsForSeeds: async () => ({ data: [], error: null }),
+    };
+    const band = lobbyBandFor({ rank: { position: { divisionIndex: 0, points: 0 } } } as never);
+    expect(band?.peakCap).toBe(90);
+    const loader = createPoolLoader({
+      fetchRuns: (signal) => fetchPoolRuns(fakeApi, { setId: SET, patchPrefix: '0.1.0+', random: Math.random, band }, signal, { rpcMissing: false }),
+      registerRuns: registerOpponentRuns, cache: memoryPoolCache(), setId: () => SET, patchPrefix: '0.1.0+', now: () => 0, sleep: async () => {}, schedule: () => () => {},
+      band: () => band,
+    });
+    const s = await loader.load({ perRequestMs: 5000, attempts: 1, retryBaseMs: 0 });
+    expect(s.runs).toBe(14);
+    expect(calls[0]!.p_peak_cap).toBe(90);
+    expect(OPPONENT_POOL.filter((b) => b.seed === 8800).every((b) => b.runStrengthPeak === 60)).toBe(true);
+    const peakOf = new Map(pool.map((r) => [r.key, r.peak]));
+    for (let seed = 1; seed <= 8; seed++) {
+      const run = createLobbyRun(2000 + seed, playableHeroes()[0]!.id, {}, 'lobby', undefined, SET, { strengthBand: band });
+      const seated = run.lobby!.seats.filter((x) => x.kind === 'snapshot').map((x) => peakOf.get(x.runKey!)!);
+      expect(seated.sort((x, y) => x - y), `seed ${seed}`).toEqual([60, 70, 80, 90]); // exactly 90 is in
     }
   });
 });

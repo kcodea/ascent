@@ -5,6 +5,9 @@
  * lets make it so hovering requires 1 second of hovering before the hero card shows up. or you can click it to
  * immediately open it"). A rail seat's scout card opens only after the pointer has stayed on that seat for 1 s; passing
  * over (or sweeping down) the rail opens nothing; a click opens it at once.
+ * R-RAIL-SCOUT-DELAY-02 (owner 2026-12-03: "mousing over a lobby opponent takes like 1.5s before it shows the first time,
+ * please fix"): the held time is now an 80 ms hover intent (the 1 s timer was the whole wait on the prod build), and a
+ * drag that brushes a seat (a mouse button held) opens nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
@@ -28,10 +31,13 @@ const mountRail = (): HTMLElement => {
   return ui.container;
 };
 
-describe('R-RAIL-SCOUT-DELAY-01: the rail scout card waits for a held hover', () => {
-  it('the delay is 1 second', () => { expect(SCOUT_OPEN_DELAY_MS).toBe(1000); });
+describe('R-RAIL-SCOUT-DELAY-01/02: the rail scout card waits for a short held hover', () => {
+  it('the delay is a short hover intent (80 ms), never a wait the player feels', () => {
+    expect(SCOUT_OPEN_DELAY_MS).toBe(80);
+    expect(SCOUT_OPEN_DELAY_MS).toBeLessThanOrEqual(120);
+  });
 
-  it('opens only after 1 s on the seat', () => {
+  it('opens only after the hover intent on the seat', () => {
     const c = mountRail();
     const foe = c.querySelector('.lobbyseat:not(.you)')!;
     fire(foe, 'mouseover');
@@ -44,9 +50,9 @@ describe('R-RAIL-SCOUT-DELAY-01: the rail scout card waits for a held hover', ()
   it('your own seat waits too', () => {
     const c = mountRail();
     fire(c.querySelector('.lobbyseat.you')!, 'mouseover');
-    wait(500);
+    wait(SCOUT_OPEN_DELAY_MS / 2);
     expect(card()).toBeNull();
-    wait(500);
+    wait(SCOUT_OPEN_DELAY_MS / 2);
     expect(card()).not.toBeNull();
   });
 
@@ -54,7 +60,15 @@ describe('R-RAIL-SCOUT-DELAY-01: the rail scout card waits for a held hover', ()
     const c = mountRail();
     const seats = [...c.querySelectorAll('.lobbyseat:not(.you)')];
     expect(seats.length).toBeGreaterThan(2);
-    for (const s of seats) { fire(s, 'mouseover'); wait(600); fire(s, 'mouseout'); }
+    for (const s of seats) { fire(s, 'mouseover'); wait(SCOUT_OPEN_DELAY_MS * 0.6); fire(s, 'mouseout'); }
+    wait(2000);
+    expect(card()).toBeNull();
+  });
+
+  it('a drag that brushes a seat (a button held) opens nothing, however long it rests there', () => {
+    const c = mountRail();
+    const foe = c.querySelector('.lobbyseat:not(.you)')!;
+    act(() => { foe.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body, buttons: 1 })); });
     wait(2000);
     expect(card()).toBeNull();
   });

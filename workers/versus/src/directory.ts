@@ -24,6 +24,10 @@ export interface RoomSummary {
   maxPlayers: number;
   options: Record<string, unknown>;
   friendsOnly: boolean;
+  /** THE LOBBY INSPECTOR (R-VERSUS-LOBBY-INSPECTOR-01, 2026-12-04): the host's account and who sits where. Optional: a
+   *  summary stored by an older room build has neither until that room next changes. */
+  hostUserId?: string;
+  seats?: { seat: string; userId: string; name: string; avatar: string | null }[];
   fresh: boolean;
   closed: boolean;
   /** Who is in it (for one-room-per-account). */

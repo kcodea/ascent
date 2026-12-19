@@ -14,9 +14,10 @@
  *   1. `uploadRunHistory` is called before the rank request is queued / flushed;
  *   2. it is called while the strength fetch is still pending, with the `author` stamp and no `lobbyStrength`
  *      (the server's settle stamps that);
- *   3. only the TELEMETRY row waits: `uploadRunTelemetry` is not called until the strength resolves, and then
- *      carries the client's stamp on the v2 replay result (Recent Games reads that row and can never be
- *      back-stamped).
+ *   3. the TELEMETRY row (Recent Games) does not wait either (R-RECENT-GAMES-NO-WAIT-01, owner 2026-12-03): it goes
+ *      in the same run-end tick with no Lobby Strength stamp. That number is shown nowhere (SHOW_LOBBY_STRENGTH is
+ *      off) and `settle_rank` stamps it on the history row on the server. The fetch still runs, in the background,
+ *      and stamps only the local `lastReplay`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatResult } from '@game/core';
@@ -94,7 +95,7 @@ describe('the run-end uploads: the history insert goes first and never waits on 
   });
   afterEach(() => { resolveStrength(null); });
 
-  it('history is issued in the run-end tick, ahead of the rank request, while the strength fetch is still open; only telemetry waits for the stamp', async () => {
+  it('history is issued in the run-end tick, ahead of the rank request, while the strength fetch is still open; telemetry does not wait either', async () => {
     useGame.getState().dispatch({ type: 'resolveCombat' });
     const after = useGame.getState().run;
     expect(after.phase).toBe('gameover');
@@ -117,27 +118,30 @@ describe('the run-end uploads: the history insert goes first and never waits on 
     // The rank request rode the seven seat keys.
     const req = vi.mocked(enqueuePendingRank).mock.calls[0]![0];
     expect(req.seatKeys).toHaveLength(7);
-    // Telemetry has NOT gone yet: it is the one upload that waits for the stamp.
-    expect(vi.mocked(uploadRunTelemetry)).not.toHaveBeenCalled();
+    // THE RECENT GAMES ROW DOES NOT WAIT (R-RECENT-GAMES-NO-WAIT-01): telemetry is out while the fetch is still open,
+    // with no client stamp.
+    expect(vi.mocked(uploadRunTelemetry), 'the telemetry row waited for the strength fetch').toHaveBeenCalledTimes(1);
+    expect(calls.indexOf('telemetry')).toBeGreaterThan(calls.indexOf('history'));
+    const meta = vi.mocked(uploadRunTelemetry).mock.calls[0]![1] as { replay: { v2: { result: Record<string, unknown> } } };
+    expect(meta.replay.v2.result).not.toHaveProperty('lobbyStrength');
 
+    // The fetch lands later: only the local copy is stamped; nothing is uploaded again.
     resolveStrength({ value: 74, tier: 'Brutal', inputs: [] });
     await sleep(30);
-    expect(vi.mocked(uploadRunTelemetry)).toHaveBeenCalledTimes(1);
-    const meta = vi.mocked(uploadRunTelemetry).mock.calls[0]![1] as { replay: { v2: { result: { lobbyStrength?: LobbyStrength } } } };
-    expect(meta.replay.v2.result.lobbyStrength).toEqual({ value: 74, tier: 'Brutal', inputs: [] });
     expect(useGame.getState().lastReplay?.result.lobbyStrength).toEqual({ value: 74, tier: 'Brutal', inputs: [] });
-    // And the history row was never re-sent with the stamp.
+    expect(vi.mocked(uploadRunTelemetry)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(uploadRunHistory)).toHaveBeenCalledTimes(1);
   });
 
-  it('a strength fetch that yields nothing (dead view) still lets the telemetry row go, unstamped', async () => {
+  it('a strength fetch that never answers (dead view) costs the telemetry row nothing', async () => {
     useGame.getState().dispatch({ type: 'resolveCombat' });
     await sleep(30);
     expect(vi.mocked(uploadRunHistory)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(uploadRunTelemetry)).not.toHaveBeenCalled();
+    expect(vi.mocked(uploadRunTelemetry)).toHaveBeenCalledTimes(1); // the fetch is still open
     resolveStrength(null);
     await sleep(30);
     expect(vi.mocked(uploadRunTelemetry)).toHaveBeenCalledTimes(1);
+    expect(useGame.getState().lastReplay?.result).not.toHaveProperty('lobbyStrength');
     const meta = vi.mocked(uploadRunTelemetry).mock.calls[0]![1] as { replay: { v2: { result: Record<string, unknown> } } };
     expect(meta.replay.v2.result).not.toHaveProperty('lobbyStrength');
   });

@@ -48,8 +48,9 @@ sets the default, and one rule gives `.card, .btn, button, [role="button"]` the 
 **never put a bare `cursor: pointer` (or any plain keyword cursor) on an interactive element** — a class
 selector out-specifies the global `button` rule and swaps the game cursor back to the OS arrow, which reads as
 the cursor "breaking" on that control (owner report 2026-08-24, hit on the Patch Notes ✕). Let the global rule
-paint it, or, when an element genuinely needs its own cursor, use the gauntlet URL form
-(`cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer`). Check any new button/overlay for this before
+paint it, or, when an element genuinely needs its own cursor, use the shared cursor variable
+(`cursor: var(--cursor-open), pointer` — or `--cursor-default` / `--cursor-closed`; never a raw cursor `url()`, which
+would escape the Reactive Cursor setting, R-CURSOR-REACTIVE-01). Check any new button/overlay for this before
 shipping.
 
 **HUD controls take the pointer only through their drawn shape** (R-HIT-SHAPE-01): a board/HUD control whose art is not
@@ -144,14 +145,19 @@ boundary leaked.
 
 ### Repo skills (`.claude/skills/ascent-*`)
 
-Four skills carry the depth this file deliberately leaves out — they load only when the work matches, so this
+Seven skills carry the depth this file deliberately leaves out — they load only when the work matches, so this
 file stays short:
 
 - **`ascent-gameplay`** — effects, keywords, hero powers, reducer/simulator paths, and especially **effect
   wiring** (one ability fired through another's trigger), with the interaction matrix.
 - **`ascent-content`** — authoring cards/runes/quests/heroes, pool + set membership, art wiring.
 - **`ascent-lobby`** — the 8-seat lobby, pairing, placement/Rating, snapshots, and replay v2.
+- **`ascent-locations`** — the gate reveal, living hero select, hero ripple, parchments, quick Compendium and Good Luck;
+  how to add a location ([`docs/locations.md`](docs/locations.md)).
 - **`ascent-choreography`** — beats, the Choreographer, Pixi FX, and consequence timing.
+- **`ascent-fx-concepts`** — moving concept sheets for a new effect (4 or 5 playable ideas to pick from), before it is built.
+- **`ascent-gift-aether`** — gifting a player Aether: ask the owner what it is for, then write the one
+  `aether_gift(...)` line for the Supabase SQL Editor (the player sees the reason in a pop-up on next login).
 
 They are **source, tracked in git**, unlike installed skill packages (which `.gitignore` still excludes). When
 a rule in a skill stops being true, fix it in the same PR as the behaviour change.
@@ -180,9 +186,34 @@ from: it needs `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, refuses unless 
 the hub and Versus Worker, builds the installer in CI, and publishes the GitHub release only after the CI smoke test
 passes. Details: `scripts/ship.mjs`, `docs/superpowers/specs/2026-11-04-desktop-auto-update-design.md`.
 
+**Every ship brings the launcher's two update pictures** (R-LAUNCHER-11, owner 2026-12-09: "whenever we ship ascent, this
+should be baked in going forward. if none are provided, you should make the judgement calls, and generate them
+yourself"). The launcher's Latest column has a wide Patch notes tile and a small Cosmetics tile; each release gets a new
+picture for each. So on "Ship Ascent", BEFORE `npm run ship`:
+
+1. `git log <latest release tag>..origin/main` and the new files in `packages/ui/src/patch-notes/`: pick the one note
+   each tile should read from (the update's headline change; the newest cosmetics note, an older one when the update
+   has no new cosmetics).
+2. Edit `scripts/launcher-art.json`: a new `label` (today's date), each tile's `note`, and its picture. If Mike or
+   Kevin handed over an image, use it (`"layout": "image"`, any size, it is cropped to the tile). If not, do not ask:
+   compose one from the game's own art (`"panels"` for heroes, skins and packs; `"minions"` for minions in their real
+   frames), and look at the result before you commit it.
+3. `npm run launcher:art`, then PR, merge, and wait for `verify` on `origin/main`. Show both pictures in the same
+   message as the ship result.
+
+`npm run ship` refuses a commit whose pictures are the previous release's; `--keep-launcher-art` ships with the old ones
+and is only for when Mike or Kevin says to.
+
 **Exit code 3 means PAUSED for the SQL step:** a new Worker's writer secret needs its one SQL line run in Supabase. Relay
 the printed SQL line(s) to the developer, and run `npm run ship -- --resume` only after they confirm it ran. Never run a
 ship (or `--resume`) on your own initiative; `npm run ship -- --dry-run` is safe and only prints the plan.
+
+**A ship ends with the pool re-score** (R-STRENGTH-RESCORE-01, owner 2026-12-01). A recorded board's strength score is
+saved at upload, so after a release that changes combat the ship fights every live recorded board again (its strength
+score AND its round score, which the medal limits read) and writes the scores that moved, plus a full re-rating, to `supabase/backfill/rescore-v<version>.sql`. It runs after the release is published, can take half an
+hour, and never fails the ship (exit code stays 0). **If the output ends with `ONE STEP LEFT`, relay its
+`npm run db:apply -- ... --yes` line to the developer: an owner applies it, never Claude.** No file means nothing moved.
+`--no-rescore` skips it; `npm run strength -- rescore` runs it by hand.
 
 ## Releasing: every Netlify package ships its Versus Worker (Versus is Cloudflare only)
 
@@ -295,8 +326,10 @@ each doc when the thing it describes actually changes:
 - **Content counts are GENERATED, never hand-maintained** — see [`docs/CONTENT.md`](docs/CONTENT.md).
 - **`packages/ui/src/patchNotes.ts` — the PLAYER-FACING gameplay changelog** (title-screen Patch Notes button).
   Whenever a GAMEPLAY change ships — a new/changed hero, card or rune, or an in-game UI/information change —
-  PREPEND a plain-English, spoiler-light entry in the SAME PR (owner ask 2026-08-24). Non-gameplay work
-  (build, tests, docs, refactors, dev tools) does NOT go here. This is enforced by convention, not a test.
+  add a plain-English, spoiler-light note in the SAME PR (owner ask 2026-08-24). **Each note is its own file**
+  in `packages/ui/src/patch-notes/` (`YYYY-MM-DD-slug.ts`, see its README); never edit the archive list in
+  `patchNotes.ts`, which is closed (2026-12-05: same-day PRs all prepending to it conflicted every time).
+  Non-gameplay work (build, tests, docs, refactors, dev tools) does NOT go here. Enforced by convention.
 
 summary → commit them together.
 

@@ -35,6 +35,11 @@ const FILES = [
 ];
 const BASE = FILES.map((f) => readFileSync(join(root, 'supabase/migrations', f), 'utf8')).join('\n');
 const RANKED = readFileSync(join(root, 'supabase/migrations/2026-10-29-ranked-duos.sql'), 'utf8');
+/** The MMR ladder's Duos half (owner 2026-11-28, R-RANK-MMR-01): what settle_duos_rank is in production now. */
+const RETUNE = readFileSync(join(root, 'supabase/migrations/2026-12-25-mmr-table-retune.sql'), 'utf8');
+const MMR_DUOS = readFileSync(join(root, 'supabase/migrations/2026-12-02-mmr-ladder-duos.sql'), 'utf8')
+  // the table retune (owner 2026-12-05, R-RANK-MMR-01 amended): its settle_duos_rank half only (settle_rank needs the solo tables)
+  + RETUNE.slice(RETUNE.indexOf('create or replace function public.settle_duos_rank'));
 const CLIENT = readFileSync(join(root, 'supabase/migrations/2026-10-30-ranked-duos-client.sql'), 'utf8')
   + readFileSync(join(root, 'supabase/migrations/2026-10-31-ranked-duos-live-fixes.sql'), 'utf8')
   // The ready signal (R-VERSUS-READY-01) and BOTH READY at 0:00 (R-RANKED-DUOS-GATE-02, owner 2026-10-27).
@@ -130,6 +135,7 @@ beforeAll(async () => {
   await db.exec(RANKED); // idempotent
   await db.exec(CLIENT);
   await db.exec(CLIENT); // idempotent
+  await db.exec(MMR_DUOS);
   // The 2026-11-02 reliability migration changes no behaviour these tests pin (R-VERSUS-CLOSE-ONCE-01 and friends).
   await db.exec(readFileSync(join(root, 'supabase/migrations/2026-11-02-versus-server-reliability.sql'), 'utf8'));
   // The live project HAS the test-bots table (2026-10-25-versus-test-bots.sql), so every placement reads it: the suite
@@ -229,7 +235,7 @@ describe('the team rating (R-RANKED-DUOS-RATING-01)', () => {
     let rng = 12345;
     const next = (): number => { rng = (Math.imul(rng, 1103515245) + 12345) >>> 0; return rng; };
     for (let i = 0; i < 160; i++) {
-      // Bias up so the walk reaches gates, promotions and demotions.
+      // Bias up so the walk crosses division lines both ways.
       const placement = [1, 1, 2, 2, 3, 4][next() % 6]!;
       const match = `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
       const out = await as<any>(null, 'select public.settle_duos_rank($1, $2, $3)', [team, match, placement]);
@@ -248,7 +254,8 @@ describe('the team rating (R-RANKED-DUOS-RATING-01)', () => {
 
 describe('the table seating (R-RANKED-DUOS-SEATING-01)', () => {
   const soloRows: RankedDuosSoloRow[] = ['keshi', 'nadja', 'drumline', 'mimic', 'yazzus', 'fi', 'tamby'].map((h, i) => ({
-    run_key: `P${i}|${h}|${i}`, author: `P${i}`, user_id: null, strength: null, strength_early: null, strength_late: null,
+    // Scored, inside the Bronze band: an unscored run is outside every band since strength v2 (2026-11-16).
+    run_key: `P${i}|${h}|${i}`, author: `P${i}`, user_id: null, strength: 10, strength_early: 10, strength_late: 10,
     boards: [{ heroId: h, wave: 1, minions: [] }, { heroId: h, wave: 2, minions: [{ cardId: 'sandbag' }] }],
   }));
   const store = (_m: string): RankedDuosSeatStore => ({
@@ -275,6 +282,24 @@ describe('the table seating (R-RANKED-DUOS-SEATING-01)', () => {
     expect((await matchRow(m)).seated_at).not.toBeNull();
     expect((await handleRankedDuosSeat(B, { matchId: m }, store(m))).body).toMatchObject({ already: true });
     expect((await q<any>('select count(*)::int n from public.versus_ranked_duos_served where match_id = $1', [m]))[0].n).toBe(6);
+  });
+
+  it('a solo run whose peak is over 90 is never seated at a Bronze team\'s table; one at 90 is (R-LOBBY-21)', async () => {
+    // The Duos draw does not send the peak cap: the peak each solo row carries is what holds it, at seat selection.
+    const [, m] = await startRanked();
+    await toShop(m);
+    const spiked = new Set(['keshi', 'nadja', 'drumline']);
+    const capped: RankedDuosSeatStore = {
+      ...store(m),
+      async soloSample() { return soloRows.map((r) => ({ ...r, strength_peak: spiked.has(r.run_key.split('|')[1]!) ? 95 : 90 })); },
+      async duoSample() { return []; },
+    };
+    const res = await handleRankedDuosSeat(A, { matchId: m }, capped);
+    expect(res.body).toMatchObject({ seated: true });
+    const served = await q<any>('select kind, hero from public.versus_ranked_duos_served where match_id = $1', [m]);
+    const solos = served.filter((s) => s.kind === 'solo').map((s) => s.hero as string);
+    expect(solos.length).toBe(4); // the four runs at 90; generated seats fill the rest
+    expect(solos.some((h) => spiked.has(h))).toBe(false);
   });
 
   it('the commit validates the table and refuses a client', async () => {
@@ -482,7 +507,9 @@ describe('the round (R-RANKED-DUOS-ROUND-01, R-LOBBY-SERVE-01 for served teams)'
     };
     const strong = (tag: string) => sideOf(Array.from({ length: 7 }, (_, i) => ({ cardId: 'sandbag', attack: 20, health: 20, sourceUid: `${tag}${i}` })));
     let round = 1;
-    for (; round <= 25; round++) {
+    // 25 -> 45 (2026-12-01): +10 hero Armor puts 20 more Armor in every team pool, so the weak teams take a few more
+    // hits to fall (the lobby's own stalemate backstop is 60).
+    for (; round <= 45; round++) {
       await beat();
       await submit(A, m, round, true, 1, strong('a'));
       await submit(B, m, round, true, 1, strong('b'));
@@ -514,7 +541,7 @@ describe('the round (R-RANKED-DUOS-ROUND-01, R-LOBBY-SERVE-01 for served teams)'
     const seats = await seatRows(m);
     expect([seats.p1.placement, seats.p2.placement]).toEqual([1, 1]);
     expect(seats.p1.health).toBe(teams[0].health);
-    expect((await q<any>('select placement, applied_delta from public.duos_rank_results where match_id = $1', [m]))).toEqual([{ placement: 1, applied_delta: 34 }]);
+    expect((await q<any>('select placement, applied_delta from public.duos_rank_results where match_id = $1', [m]))).toEqual([{ placement: 1, applied_delta: 75 }]);
     const run = (await q<any>('select * from public.duo_runs where match_id = $1', [m]))[0];
     expect(run.round_count).toBe(round);
     const firsts = (await q<any>('select first from public.duo_run_rounds where duo_run_id = $1 order by round', [run.id])).map((r) => r.first);
@@ -572,7 +599,7 @@ describe('leaving and placement (R-RANKED-DUOS-LEAVE-01, R-RANKED-DUOS-RATING-01
     const after = await matchRow(m);
     expect([after.phase, after.winner_seat, after.unrated]).toEqual(['complete', 'p1', null]);
     const rank = (await q<any>('select division, points from public.duos_team_ranks where team_id = $1', [row.ranked_team]))[0];
-    expect(rank).toEqual({ division: 0, points: 34 });
+    expect(rank, 'a Bronze 1st pays +75 on the MMR ladder (retune 2026-12-05)').toEqual({ division: 0, points: 75 });
     await q(`select public.versus_ranked_duos__place_team(m, 'a', 1, 'hearts') from public.versus_group_matches m where id = $1`, [m]);
     expect((await q<any>('select count(*)::int n from public.duos_rank_results where match_id = $1', [m]))[0].n).toBe(1);
     const run = (await q<any>('select * from public.duo_runs where match_id = $1', [m]))[0];

@@ -1,0 +1,335 @@
+/**
+ * QUEST, THE MINION KEYWORD (owner design 2026-11-25; rulings confirmed 2026-11-29).
+ *
+ * NOT the run-level quests (`QUEST_DEFS`, `activeQuests`, hero quests, the `journey` counter). A Quest MINION carries
+ * `CardDef.quest`: one goal counted per board instance, one reward paid exactly once. Everything here is named
+ * `minionQuest*` so the two systems never get confused. Rules as built: docs/GAME-RULES.md, "Quest (minion keyword)".
+ *
+ * The run half has three jobs, each one function:
+ *  - `syncMinionQuests`   ARMS a Quest minion when it enters the board (progress 0, its rolled type), at the action
+ *                         boundary. Until then it does not count, so its own play / Shout / arrival buffs never do.
+ *  - `tickMinionQuests`   COUNTS, called from the one place each event already happens (the play chokepoint, the sale
+ *                         settle, `spendGold`, the Ruby mint, the Consume sites, the Shout / Shop Rally fire counters,
+ *                         Start of Turn). `tickMinionQuestBuffed` is the same for `addBuff`, which has no run in hand.
+ *  - `settleMinionQuests` PAYS every Quest whose counter is full: an `evolve` at once, in any phase; every other
+ *                         reward only while the Shop is open (a Quest filled at End of Turn or in a fight is paid at
+ *                         the start of the next Shop, as its own Start of Turn beat).
+ * Combat counts its own goals in `simulate.ts` (`tickMinionQuests` there) and reports each body's counter back
+ * (`CombatResult.playerMinionQuests`); `carryBackMinionQuests` writes it onto the board card.
+ */
+import { minionQuestTribe, makeRng } from '@game/core';
+import type { CardDef, MinionQuestDef, MinionQuestGoal, MinionQuestReward, Tribe } from '@game/core';
+import { CARD_INDEX } from '@game/content';
+import { procRuneId, type BoardCard, type RunState } from './state';
+import { CONFIG, hasTier7Access } from './config';
+import { addBuff, applyRunShopBuff, gainGold, grantMinionToHandOrBoard, isTribe, queueDiscover } from './recruit';
+import { currentCollector } from './activeCollector';
+
+/** The Quest this board / hand card's def carries, if any. */
+export function minionQuestOf(card: Pick<BoardCard, 'cardId'>): MinionQuestDef | undefined {
+  return CARD_INDEX[card.cardId]?.quest;
+}
+
+/** Is this copy counting right now? Armed for THIS instance (a copy carries another uid) and not yet paid. */
+export function minionQuestArmed(card: BoardCard): boolean {
+  return card.minionQuestOwner === card.uid && !card.minionQuestDone && !!minionQuestOf(card);
+}
+
+/** Does this card's Quest count "minions of its type" (an `ownType` goal: Triple Seeker)? */
+const hasOwnTypeQuest = (cardId: string): boolean => {
+  const goal = CARD_INDEX[cardId]?.quest?.goal;
+  return goal?.kind === 'play' && !!goal.ownType;
+};
+
+/**
+ * "HAS A RANDOM TYPE EVERY TIME IT SHOWS UP" (Triple Seeker, owner 2026-11-29): an `ownType` Quest's type is rolled
+ * the moment the card SHOWS UP, not when it enters the board, so the Shop card already prints which type it wants
+ * and the player sees it before buying. Every Shop offer, hand card and board card of such a card that has no type yet
+ * rolls one from the run's types on the run cursor (Shop row first, then hand, then board, each left to right). The
+ * buy carries the offer's type onto the minion (`minionQuestTribe`), and it stays through hand and board. A card that
+ * arrives another way (a Discover, a grant) rolls here at the same action boundary. A card that already has a type is
+ * never re-rolled; a fresh Shop offer of the same card is another showing and rolls its own. O(shop + hand + board).
+ */
+export function syncMinionQuestTypes(state: RunState): void {
+  const pool = state.tribes.filter((t) => t !== 'neutral');
+  if (pool.length === 0) return;
+  let rng: ReturnType<typeof makeRng> | undefined;
+  const roll = (c: { cardId: string; minionQuestTribe?: Tribe }): void => {
+    if (c.minionQuestTribe || !hasOwnTypeQuest(c.cardId)) return;
+    rng ??= makeRng(state.rngCursor);
+    c.minionQuestTribe = pool[rng.int(pool.length)]!;
+  };
+  for (const o of state.shop) roll(o);
+  for (const c of state.hand) roll(c);
+  for (const c of state.board) roll(c);
+  if (rng) state.rngCursor = rng.state();
+}
+
+/** Arm every Quest minion that entered the board since the last boundary: progress 0 and the paid mark cleared. An
+ *  `ownType` goal keeps the type the card rolled when it showed up (`syncMinionQuestTypes`, which also runs here so a
+ *  card that reached the board with no type gets one). A card already armed (or a Gilded one a triple stamped) is left
+ *  alone, so progress persists across turns and fights. O(board). */
+export function syncMinionQuests(state: RunState): void {
+  syncMinionQuestTypes(state);
+  for (const card of state.board) {
+    const q = minionQuestOf(card);
+    if (!q || card.minionQuestOwner === card.uid) continue;
+    card.minionQuestOwner = card.uid;
+    card.minionQuestProgress = 0;
+    card.minionQuestDone = undefined;
+    if (!hasOwnTypeQuest(card.cardId)) card.minionQuestTribe = undefined;
+  }
+}
+
+/**
+ * THE TALLY TICKS ON ITS BEAT (owner 2026-12-03: "I'm pretty sure some of our cascades evolve minions also aren't
+ * tracking data in real time and we definitely need them to. That is our standard is real time updating.",
+ * R-MINIONQUEST-TALLY-02). Every count also logs a `counterChanged` consequence named `minionQuest:<uid>` into the
+ * resolution's presentation batch, attributed to whatever trigger counted it. The End of Turn presentation renders the
+ * board as it was BEFORE End of Turn and layers each delivered consequence on at its beat, so without this a Quest
+ * tally sat on its old number through every End of Turn beat and jumped at the commit. A no-op when no collector is
+ * active (bots, sims, a plain `reduce`). The prefix is the one name the screen reads (`questTallyDeltasOf`).
+ *
+ * ONLY INSIDE A TRIGGER SCOPE (R-MINIONQUEST-TALLY-03). A count made by the player's own action (a sale, a play, Gold
+ * spent) or by the settle after a fight runs under no trigger, so it has no beat to ride: the screen shows the new
+ * number from the committed state at once. Logged there it was an orphan consequence, which beat conservation refuses
+ * (found the day Cascades became the default set of the sweep, 2026-12-14).
+ */
+export const MINION_QUEST_COUNTER = 'minionQuest:';
+function logMinionQuestTick(card: BoardCard, n: number): void {
+  const collector = currentCollector();
+  if (!collector.enabled || !collector.inScope()) return;
+  collector.emit({ type: 'counterChanged', counter: `${MINION_QUEST_COUNTER}${card.uid}`, amount: n, valueAfter: card.minionQuestProgress ?? 0 });
+}
+
+/**
+ * Goal kinds whose count the FIGHT already made (R-MINIONQUEST-RUBIES-01). A Ruby won in combat counts on its
+ * `onGetRuby` signal mid-fight (simulate.ts), and the counter comes home through `carryBackMinionQuests`; the
+ * settle's real mint of that same Ruby must not count it a second time. Held only around those settle mints.
+ */
+const heldKinds = new Set<MinionQuestGoal['kind']>();
+export function withMinionQuestKindHeld<T>(kind: MinionQuestGoal['kind'], fn: () => T): T {
+  const was = heldKinds.has(kind);
+  heldKinds.add(kind);
+  try { return fn(); } finally { if (!was) heldKinds.delete(kind); }
+}
+
+/**
+ * Count `n` of `kind` for every armed Quest minion on the board. `isType` answers "is the counted minion (the one
+ * played / sold) this type?" for a goal that names one; `exceptUid` is the body the event is about (a minion never
+ * counts its own play). Counting only: nothing is paid here (see `settleMinionQuests`). O(board).
+ */
+export function tickMinionQuests(
+  state: RunState,
+  kind: MinionQuestGoal['kind'],
+  n = 1,
+  isType?: (tribe: Tribe) => boolean,
+  exceptUid?: string,
+): void {
+  if (n <= 0 || heldKinds.has(kind)) return;
+  for (const card of state.board) {
+    if (card.uid === exceptUid || !minionQuestArmed(card)) continue;
+    const q = minionQuestOf(card)!;
+    if (q.goal.kind !== kind || (kind === 'turns' && card.minionQuestDied)) continue;
+    const want = minionQuestTribe(q.goal, card.minionQuestTribe);
+    if (want === false || (want !== undefined && isType && !isType(want))) continue;
+    card.minionQuestProgress = (card.minionQuestProgress ?? 0) + n;
+    logMinionQuestTick(card, n);
+  }
+}
+
+/** `addBuff`'s half: a stat gain landed on `card`. Counts one toward its own "buff this minion N times" Quest. */
+export function tickMinionQuestBuffed(card: BoardCard): void {
+  if (!minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'buffed') return;
+  card.minionQuestProgress = (card.minionQuestProgress ?? 0) + 1;
+  logMinionQuestTick(card, 1);
+}
+
+/** `fireOnRubyPlayed`'s half: `rubies` Rubies were just CAST on `card` (any source; never a bounce hop). Counts them
+ *  toward its own "cast N Rubies on this" Quest (Little Batty). */
+export function tickMinionQuestRubyOnSelf(card: BoardCard, rubies: number): void {
+  if (rubies <= 0 || !minionQuestArmed(card) || minionQuestOf(card)!.goal.kind !== 'rubyOnSelf') return;
+  card.minionQuestProgress = (card.minionQuestProgress ?? 0) + rubies;
+  logMinionQuestTick(card, rubies);
+}
+
+/**
+ * EVOLVE a board card into `into`, keeping everything it has earned: stats, buffs, Gilded, keywords. Only the identity
+ * changes, and the new form's printed keywords are added (the same rule combat's `ascendMinion` applies). The ONE
+ * run-side evolve: Tara's ascend at settle and a Quest's `evolve` reward both call it. Its Quest state is cleared, so a
+ * form with a Quest of its own starts that one from 0 at the next boundary.
+ */
+export function evolveBoardCard(card: BoardCard, into: string): boolean {
+  const def: CardDef | undefined = CARD_INDEX[into];
+  if (!def || card.cardId === into) return false;
+  card.cardId = into;
+  card.tribe = def.tribe;
+  for (const k of def.keywords) if (!card.keywords.includes(k)) card.keywords = [...card.keywords, k];
+  card.minionQuestProgress = undefined;
+  card.minionQuestDone = undefined;
+  card.minionQuestTribe = undefined;
+  card.minionQuestOwner = undefined;
+  return true;
+}
+
+/** BOUNTY BOARD's Gold per completed Quest, per copy of the rune held. */
+export const BOUNTY_BOARD_GOLD = 3;
+
+/**
+ * BOUNTY BOARD (Cascades Basic rune): "When you complete a Quest, gain 3 Gold." A MINION Quest, paid here at the
+ * one place a Quest completes, once per completion (a Gilded Quest minion still completes once), times the copies of
+ * the rune held. With the Shop open the Gold arrives now. A Quest that completes at End of Turn or in a fight (only an
+ * `evolve` settles then) banks it for the start of the next Shop (`bonusEmbersNextTurn`, the next-turn Gold channel).
+ */
+export function bountyBoardOnQuest(state: RunState, shopOpen: boolean): void {
+  if (!state.questFlags?.runeBountyBoard) return;
+  const gold = BOUNTY_BOARD_GOLD * Math.max(1, state.flagCopies?.runeBountyBoard ?? 1);
+  procRuneId(state, 'rune_bounty_board');
+  if (shopOpen) gainGold(state, gold);
+  else state.bonusEmbersNextTurn = (state.bonusEmbersNextTurn ?? 0) + gold;
+}
+
+export interface MinionQuestSettleOpts {
+  /** Is the Shop open? Only then are the non-evolve rewards paid; otherwise they stay due. */
+  shop: boolean;
+  /** Grant one Triple Reward (the reducer's one Triple Reward path, passed in so this module never forks it). */
+  tripleReward: (state: RunState) => void;
+  /** Run one completion as its own beat (Start of Turn wraps it in `recordSotBeat`). Default: run it inline. */
+  wrap?: (card: BoardCard, pay: () => void) => void;
+}
+
+/** Each reward kind is one small named resolver. `g` = 2 for a Gilded Quest minion, else 1. */
+const REWARDS: { [K in MinionQuestReward['kind']]: (state: RunState, card: BoardCard, reward: Extract<MinionQuestReward, { kind: K }>, g: number, opts: MinionQuestSettleOpts) => void } = {
+  /** Get the named card. A Gilded Quest minion gives GILDED copies, one per plain copy, never double the count
+   *  (owner 2026-11-29). A spell has no Gilded form, so a Gilded source doubles its count instead. Never lost to a
+   *  full hand (the earned-reward rule). */
+  card: (state, _card, reward, g) => {
+    const def = CARD_INDEX[reward.cardId];
+    if (!def) return;
+    const gildable = !def.spell && !def.ruby;
+    const copies = (reward.count ?? 1) * (gildable ? 1 : g);
+    for (let i = 0; i < copies; i++) grantMinionToHandOrBoard(state, def, gildable && g > 1, true);
+  },
+  /** Discover a minion: an exact tier (or the Shop tier), or a tier range `minTier`..`tier` whatever the Shop tier
+   *  (Pack Mother), optionally one tribe. Gilded: twice as many Discovers. */
+  discover: (state, _card, reward, g) => {
+    const range = reward.tier !== undefined && reward.minTier !== undefined;
+    // "The tier above you" (Time Capsule): read when it PAYS, capped at the run's top tier (6, or 7 with Tier 7 access).
+    const above = reward.aboveShopTier !== undefined ? Math.min(state.tier + reward.aboveShopTier, hasTier7Access(state) ? 7 : CONFIG.maxTier) : undefined;
+    for (let i = 0; i < (reward.count ?? 1) * g; i++) {
+      // White Belt Walter (owner 2026-12-15): "Discover a Spell and Minion". The spell first, then the minion.
+      if (reward.withSpell) queueDiscover(state, { kind: 'spell' });
+      queueDiscover(state, {
+        kind: 'minion',
+        tier: above ?? reward.tier ?? state.tier,
+        ...(above !== undefined ? { exactTier: above } : range ? { minTier: reward.minTier, maxTier: reward.tier } : reward.tier !== undefined ? { exactTier: reward.tier } : {}),
+        ...(reward.tribe ? { tribe: reward.tribe } : {}),
+      });
+    }
+  },
+  /** Become the named form (stats, buffs and keywords kept). Paid in any phase. */
+  evolve: (_state, card, reward) => { evolveBoardCard(card, reward.into); },
+  /** "Give minions in the Shop +A/+H": the permanent Shop channel (this row and every later offer). Gilded doubles. */
+  shopBuff: (state, card, reward, g) => {
+    applyRunShopBuff(state, reward.attack * g, reward.health * g, CARD_INDEX[card.cardId]?.name ?? card.cardId, card.cardId);
+  },
+  /** +max Gold, above the cap (`maxGoldBonus`, the Coffers / Gold Font channel). Gilded doubles. */
+  maxGold: (state, _card, reward, g) => { state.maxGoldBonus = (state.maxGoldBonus ?? 0) + reward.amount * g; },
+  /** Gilligan: your board minions get the CURRENT grant (`boardBuffImproveGrant`), then the run's tally for this card
+   *  goes up, so the next payout of this card (another copy, or this one reset by Again!) gives `improve` more. Gilded
+   *  doubles the grant and counts as two improvements. */
+  boardBuffImprove: (state, card, reward, g) => {
+    const { attack, health } = boardBuffImproveGrant(reward, state.questBuffImprove?.[card.cardId] ?? 0, g);
+    const source = CARD_INDEX[card.cardId]?.name ?? card.cardId;
+    for (const c of state.board) addBuff(c, source, attack, health);
+    (state.questBuffImprove ??= {})[card.cardId] = (state.questBuffImprove[card.cardId] ?? 0) + g;
+  },
+  /** What the game gives for a triple: the reducer's one Triple Reward grant. Gilded doubles. */
+  tripleReward: (state, _card, reward, g, opts) => { for (let i = 0; i < (reward.count ?? 1) * g; i++) opts.tripleReward(state); },
+};
+
+/** A `boardBuffImprove` Reward's grant after `steps` earlier payouts: (base + improve x steps) x Gilded. The ONE formula,
+ *  read by the payout and by the card text. */
+export function boardBuffImproveGrant(reward: Extract<MinionQuestReward, { kind: 'boardBuffImprove' }>, steps: number, g: number): { attack: number; health: number } {
+  return { attack: (reward.attack + reward.improve * steps) * g, health: (reward.health + reward.improve * steps) * g };
+}
+
+/**
+ * Pay every board Quest whose counter is full. One time each: an `evolve` swaps the card (and clears its Quest state),
+ * every other reward stamps `minionQuestDone`. With the Shop closed only the evolves resolve; the rest stay due and
+ * are paid by the next call that has the Shop open. Stamps `minionQuestFx` for the screen. O(board).
+ */
+export function settleMinionQuests(state: RunState, opts: MinionQuestSettleOpts): void {
+  const done: NonNullable<RunState['minionQuestFx']> = [];
+  for (const card of [...state.board]) {
+    if (!minionQuestArmed(card)) continue;
+    const q = minionQuestOf(card)!;
+    if ((card.minionQuestProgress ?? 0) < q.goal.count) continue;
+    const reward = q.reward;
+    if (reward.kind !== 'evolve' && !opts.shop) continue;
+    const pay = (): void => {
+      if (reward.kind !== 'evolve') card.minionQuestDone = true; // marked first: a reward can never pay itself again
+      (REWARDS[reward.kind] as (s: RunState, c: BoardCard, r: MinionQuestReward, g: number, o: MinionQuestSettleOpts) => void)(state, card, reward, card.golden ? 2 : 1, opts);
+    };
+    if (opts.wrap) opts.wrap(card, () => { pay(); bountyBoardOnQuest(state, opts.shop); }); else { pay(); bountyBoardOnQuest(state, opts.shop); }
+    done.push({ uid: card.uid, cardId: card.cardId, reward: reward.kind });
+  }
+  if (done.length > 0) {
+    state.minionQuestFx = done;
+    state.minionQuestFxSeq = (state.minionQuestFxSeq ?? 0) + 1;
+  }
+}
+
+/** A fight's counters land on the board cards that fought (`CombatResult.playerMinionQuests`). The counter only ever
+ *  moves forward, and a card that left the board, was copied over, or already paid is skipped. */
+export function carryBackMinionQuests(state: RunState, carried: readonly { sourceUid: string; progress: number; died?: true }[] | undefined): void {
+  for (const { sourceUid, progress, died } of carried ?? []) {
+    const card = state.board.find((c) => c.uid === sourceUid);
+    if (!card || !minionQuestArmed(card)) continue;
+    card.minionQuestProgress = Math.max(card.minionQuestProgress ?? 0, progress);
+    if (died) card.minionQuestDied = true;
+  }
+}
+
+/** Start of Turn: every armed Quest minion on the board that did not die in the last combat has survived one more turn
+ *  (`turns` goals; owner 2026-12-15, R-MINIONQUEST-SURVIVE-01). One that died keeps its count and tries again next turn. */
+export function tickMinionQuestTurns(state: RunState): void {
+  tickMinionQuests(state, 'turns', 1);
+  for (const card of state.board) if (card.minionQuestDied) card.minionQuestDied = undefined;
+}
+
+/**
+ * A triple of Quest minions: the Gilded card starts at the FURTHEST copy's progress (and that copy's rolled type),
+ * and it is already complete, never to pay again, if ANY copy had paid. Stamped for the new card's own uid, so it
+ * keeps the progress while it waits in hand and counts again once it is on the board.
+ */
+export function minionQuestGildCarry(def: CardDef, combined: readonly BoardCard[], goldenUid: string): Partial<BoardCard> {
+  if (!def.quest) return {};
+  let best: BoardCard | undefined;
+  for (const c of combined) {
+    if (c.minionQuestOwner !== c.uid) continue; // a copy that never stood on the board has no progress of its own
+    if (!best || (c.minionQuestProgress ?? 0) > (best.minionQuestProgress ?? 0)) best = c;
+  }
+  const paid = combined.some((c) => c.minionQuestOwner === c.uid && c.minionQuestDone);
+  return {
+    minionQuestOwner: goldenUid,
+    minionQuestProgress: best?.minionQuestProgress ?? 0,
+    ...(paid ? { minionQuestDone: true } : {}),
+    ...(best?.minionQuestTribe ? { minionQuestTribe: best.minionQuestTribe } : {}),
+  };
+}
+
+/** What a combat `BoardMinion` / a board snapshot carries for this card: the counter, the paid mark and the rolled
+ *  type, only for an instance that owns its progress (`minionQuestOwner`; a copy that never armed carries nothing, so
+ *  it does not track in a fight). `{}` for a card with no Quest. Combat decides from these who counts. */
+export function minionQuestCombatFields(card: BoardCard): { minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe } {
+  if (card.minionQuestOwner !== card.uid) return {};
+  return {
+    minionQuestProgress: card.minionQuestProgress ?? 0,
+    ...(card.minionQuestDone ? { minionQuestDone: true } : {}),
+    ...(card.minionQuestTribe ? { minionQuestTribe: card.minionQuestTribe } : {}),
+  };
+}
+
+/** The `isType` predicate for a counted board / hand card (All-types bodies, added tribes and Rune of Unity count). */
+export const minionQuestTypeOf = (card: BoardCard) => (tribe: Tribe): boolean => isTribe(card, tribe);

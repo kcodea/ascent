@@ -31,3 +31,21 @@ export function breakdownLines(r: Pick<ProgressionResult, 'mode' | 'xp' | 'place
   if (r.xp.comeback > 0) lines.push({ key: 'comeback', label: 'Comeback', xp: r.xp.comeback });
   return lines;
 }
+
+export interface AetherLine { key: 'base' | 'result'; label: string; aether: number }
+
+/**
+ * The Aether rows for a settled result, in reading order: the flat part, then the result part when it paid.
+ *  - Ranked: "Played", then the place ("1st place").
+ *  - Versus pays the winner, not a lobby place: "Win", never "1st place".
+ *  - Spectate (owner 2026-12-01, R-PROG-SPECTATE-AETHER-01): "Watched to the end", then "Player finished 1st". A watch
+ *    result carries no placement of its own, so the bonus being paid is what says the player won.
+ */
+export function aetherLines(r: Pick<ProgressionResult, 'mode' | 'placement'>, a: { base: number; placement: number }): AetherLine[] {
+  const spectate = r.mode === 'spectate';
+  const lines: AetherLine[] = [{ key: 'base', label: spectate ? 'Watched to the end' : 'Played', aether: a.base }];
+  if (a.placement <= 0) return lines;
+  if (spectate) lines.push({ key: 'result', label: 'Player finished 1st', aether: a.placement });
+  else if (r.placement !== null) lines.push({ key: 'result', label: r.mode === 'versus' ? 'Win' : `${placeOrdinal(r.placement)} place`, aether: a.placement });
+  return lines;
+}

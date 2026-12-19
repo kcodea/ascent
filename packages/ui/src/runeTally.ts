@@ -1,6 +1,8 @@
-import { RETURN_CUSTOMERS_PER_TURN, CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, kindredHandValue, grimToastFold, GEM_STAR_CAP, unityTypeCount, runeStacksOf, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, REVELER_METER, SLAYING_KILLS, INVESTMENT_SELLS, ANCESTRAL_ROAR_STEP, recurringTickCount, duosRuneTally, type RunState } from '@game/sim';
+import { RETURN_CUSTOMERS_PER_TURN, CLEAR_VOICES_DISTINCT, SPELL_TEMPERING_PER, kindredHandValue, grimToastFold, GEM_STAR_CAP, unityTypeCount, runeStacksOf, PACKCRAFT_STEP, REINVESTMENT_PER_SUMMON, REVELER_METER, SLAYING_KILLS, INVESTMENT_SELLS, ANCESTRAL_ROAR_STEP, recurringTickCount, duosRuneTally, SUMMIT_TURNS, type RunState, type RuneLiveState } from '@game/sim';
+import { countedGoldSpentThisTurn } from '@game/sim';
+import { requiemLeftThisTurn } from '@game/sim';
 import { CARD_INDEX } from '@game/content';
-import { COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE } from '@game/core';
+import { CASCADES_DK_RUNES, COMBATATIVE_RUBIES_ATTACKS, BODY_COUNTING_DEATHS, DRAGON_RUNES_BASIC, GOLEMING_AVENGE, BROODPIT_AVENGE, SET2_BASIC_NEUTRAL, SET2_TRIBAL_RUNES, ROYAL_TREASURY_PER, SEQUENCING_DISTINCT, SET3_UNDEAD_RUNES, WIZENED_GEMS } from '@game/core';
 
 /**
  * LIVE RUNE TALLIES (owner ask 2026-08-03: "make sure our runes/quests all have tally trackers like the
@@ -44,6 +46,8 @@ export function runeTally(run: RunState, runeId: string): string | null {
     const v = run.tavernBuyBonusSources?.['Reinvestment'];
     return v && (v.atk > 0 || v.hp > 0) ? `+${v.atk}/+${v.hp}` : null;
   }
+  // SPELL APPETITE (Set 2, 2026-11-14) bites on EVERY spell (`per: 1`): an x/1 meter would always read 0/1, so no badge.
+  if (runeId === 'rune_spell_appetite') return null;
   // Threshold runes (Gemspam, Spending, Action, …) — `sourceId` is stamped when the meter is armed.
   const t = run.runeThresholds?.find((x) => x.sourceId === runeId);
   // RUNE OF COMPOUNDING WAGES (2026-08-20) escalates, so the countdown alone under-sells it: the badge names
@@ -68,15 +72,26 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // RUNE OF UNITY (tranche 5): the minion types the board controls right now, out of the active 5 (the full house is on
   // at 5/5). Plain integers, no "types" word (owner 2026-10-22: "we dont want to show 'refreshes' etc in our counter text").
   if (runeId === 'rune_unity' && run.questFlags?.runeUnity) { const u = unityTypeCount(run); return `${u.have}/${u.of}`; }
+  // CASCADES, Kobold Basic runes (2026-11-29): Ruby cards cast from hand toward the next payout.
+  if (runeId === 'rune_sleight_of_hand' && run.questFlags?.runeSleightOfHand) return `${run.runeSleightOfHandTick ?? 0}/${CASCADES_DK_RUNES.sleightOfHandEvery}`;
+  if (runeId === 'rune_loose_change' && run.questFlags?.runeLooseChange) return `${run.runeLooseChangeTick ?? 0}/${CASCADES_DK_RUNES.looseChangeEvery}`;
+  // WIZENED GEMS: Shop spells cast toward the next +1/+1 and Ruby (it carries across turns and fights).
+  if (runeId === 'rune_wizened_gems' && run.questFlags?.runeWizenedGems) return `${run.runeWizenedGemsTick ?? 0}/${WIZENED_GEMS.per}`;
   // RUNE OF THE GEM STAR: the turn's Rubies that already fed the Starform, out of the cap ("the first 4 each turn").
   if (runeId === 'rune_gem_star' && run.questFlags?.runeGemStar) return `${Math.min(GEM_STAR_CAP, run.gemStarThisTurn ?? 0)}/${GEM_STAR_CAP}`;
   // RUNE OF THE OPEN GRAVE: its one charge a turn, as the War Drum shows it (1 ready, 0 spent).
   if (runeId === 'rune_open_grave' && run.questFlags?.runeOpenGrave) return run.openGraveUsedThisTurn ? '0/1' : '1/1';
+  // SET 3 UNDEAD RUNES (2026-11-23). Shallow Graves: its one charge a turn (1 ready, 0 spent). Requiem: what is left of
+  // its 5 a turn (the live-value rule: the cap is part of the printed text).
+  if (runeId === 'rune_shallow_graves' && run.questFlags?.runeShallowGraves) return run.shallowGravesUsedThisTurn ? '0/1' : '1/1';
+  if (runeId === 'rune_requiem' && run.questFlags?.runeRequiem) return `${requiemLeftThisTurn(run)}/${SET3_UNDEAD_RUNES.requiemPerTurn}`;
   // ── Set 3 Dragon runes, Basic (owner 2026-10-21): the N/X integer counter convention. ──
   // Rune of Clear Voices: distinct Whispers cast from hand this turn, toward the 3 that pay (full once paid this turn).
   if (runeId === 'rune_clear_voices' && run.questFlags?.runeClearVoices) {
     return run.clearVoicesPaid ? `${CLEAR_VOICES_DISTINCT}/${CLEAR_VOICES_DISTINCT}` : `${Math.min(CLEAR_VOICES_DISTINCT, run.clearVoicesIds?.length ?? 0)}/${CLEAR_VOICES_DISTINCT}`;
   }
+  // Rune of Sequencing (Set 2 Epic, 2026-11-14): different spells in the current sequence, toward the 3 that pay.
+  if (runeId === 'rune_sequencing' && run.questFlags?.runeSequencing) return `${Math.min(SEQUENCING_DISTINCT, run.runeSequence?.length ?? 0)}/${SEQUENCING_DISTINCT}`;
   // Rune of Spell Tempering: Whispers cast toward the next improve (a running meter across turns and fights).
   if (runeId === 'rune_spell_tempering' && run.questFlags?.runeSpellTempering) return `${Math.min(SPELL_TEMPERING_PER, run.runeSpellTemperingTick ?? 0)}/${SPELL_TEMPERING_PER}`;
   // Rune of the Open Treasury: its one copy a turn (1 ready, 0 spent), as the Open Grave shows it.
@@ -133,10 +148,10 @@ export function runeTally(run: RunState, runeId: string): string | null {
   if (runeId === 'rune_spellslinging' && run.spellDripPer) {
     return `${Math.min(run.spellDripTick ?? 0, run.spellDripPer)}/${run.spellDripPer}g`;
   }
-  // Rune of the Summit counts SHOPS OPENED, and fires every SECOND one (balance 9/23, was every third; audit fix 2026-08-06: the badge
-  // counted x/2 against a fires-every-3rd implementation, so it read 1/2 on the turn it actually fired).
-  if (runeId === 'rune_summit' && run.runeSummitTick != null) {
-    return `${run.runeSummitTick % 2}/2`;
+  // Owner 2026-11-23: it pays on FIXED turns (9 and 11), so the badge counts the turn toward the next payout.
+  if (runeId === 'rune_summit' && run.runeSummit) {
+    const next = SUMMIT_TURNS.find((w) => w >= run.wave);
+    return next == null ? null : `${run.wave}/${next}`;
   }
   // Rune of the Deep (owner 2026-10-07: "Repeat every 2 turns"): turn setups since the last Tier 7 minion, of the
   // cadence. A run that bought it before the cadence existed pays every turn and shows no countdown.
@@ -190,6 +205,11 @@ export function runeTally(run: RunState, runeId: string): string | null {
   }
   // SET 3 RUNE BATCH 3 (owner 2026-09-25): the two RUNNING meters, carried across fights (and, for Body Counting,
   // the Shop's deaths too) — the countdown to the next payout, the card-text live-accuracy rule on the badge.
+  // RUNE OF THE RETURNING PACK (owner ask 2026-12-03): its Beast count resets every combat, so outside one it reads
+  // 0 of its threshold; mid-fight `runeLiveTally` answers first with the replay's `runeMeter` count.
+  if (runeId === 'rune_returning_pack' && run.questFlags?.runeReturningPack) return `0/${run.questFlags.runeReturningPack}`;
+  // Grave Refreshment: the same combat-local shape (Echoes toward the next free refresh), 0 outside a fight.
+  if (runeId === 'rune_grave_refreshment' && run.questFlags?.runeGraveRefreshment) return `0/${run.questFlags.runeGraveRefreshment}`;
   if (runeId === 'rune_combatative_rubies' && run.questFlags?.runeCombatativeRubies) {
     return `${Math.min(run.runeCombatativeTick ?? 0, COMBATATIVE_RUBIES_ATTACKS)}/${COMBATATIVE_RUBIES_ATTACKS}`;
   }
@@ -227,6 +247,8 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // RUNE OF THE COFFERS (owner report 2026-10-06, R-COFFERS-EVERY-EOT-01): the max Gold it has added so far, so each
   // End of Turn's raise is visible on the badge (the live-value rule).
   if (runeId === 'rune_coffers' && run.runeCoffers) return `+${run.runeCoffersGold ?? 0} max Gold`;
+  // ROYAL TREASURY (Set 2 Epic tribal runes, owner 2026-11-12): the Dwarf meter and the max Gold it has given so far.
+  if (runeId === 'rune_royal_treasury' && run.questFlags?.runeRoyalTreasury) return `${run.royalTreasuryTick ?? 0}/${ROYAL_TREASURY_PER} · +${run.royalTreasuryGold ?? 0} max Gold`;
   if (runeId === 'rune_lapidary' && run.runeLapidary) {
     const n = (run.playedThisTurn ?? []).length;
     return `${n} card${n === 1 ? '' : 's'}`;
@@ -237,7 +259,7 @@ export function runeTally(run: RunState, runeId: string): string | null {
     return `×${recurringTickCount(run, 'runeAction')}`;
   }
   if (runeId === 'rune_spending' && run.questRecurringEndOfTurn?.includes('runeSpending')) {
-    return `${run.goldSpentThisTurn ?? 0}g`;
+    return `${countedGoldSpentThisTurn(run)}g`;
   }
   // Rune of Bulk Order keeps its own Gold meter on `runeScale` rather than joining `runeThresholds`.
   // RUNE OF BUCKY (owner ask 2026-08-07): the Ales cast THIS turn — i.e. what you are currently banking for
@@ -293,6 +315,8 @@ export function runeTally(run: RunState, runeId: string): string | null {
   // THE SEASONED LEDGER escalates: the live grant AND the countdown to the next step, per the live-text rule.
   const ledger = run.runeSeasonedLedger;
   if (runeId === 'rune_seasoned_ledger' && ledger) {
+    // It improves on every play (owner 2026-11-13), so there is no countdown to print: a "0/1" would say nothing.
+    if (ledger.per <= 1) return `+${ledger.attack}/+${ledger.health}`;
     return `+${ledger.attack}/+${ledger.health} · ${ledger.played % ledger.per}/${ledger.per}`;
   }
   // ECHOED ARRIVAL: Echo minions played toward the next free Echo.
@@ -306,6 +330,13 @@ export function runeTally(run: RunState, runeId: string): string | null {
   if (runeId === 'rune_shifting_facets' && run.questFlags?.runeShiftingFacets) {
     return (run.runeShiftingFacetsTick ?? 0) % 2 === 0 ? '+1 Hp' : '+1 Atk';
   }
+  // ── Set 2 rune batch, Basic neutral (owner 2026-11-12): the N/X integer counter convention. ──
+  // Piggy Bank, the REPEAT form: how many times the +1/+3 lands this End of Turn (the base plus one per unspent Gold).
+  if (runeId === 'rune_piggy_bank' && run.questRecurringEndOfTurn?.includes('runePiggyBank')) return `×${recurringTickCount(run, 'runePiggyBank')}`;
+  // Loyal Customer: minions bought toward the free one (3/4 = the next minion is free).
+  if (runeId === 'rune_loyal_customer' && run.questFlags?.runeLoyalCustomer) return `${(run.loyalCustomerBuys ?? 0) % SET2_BASIC_NEUTRAL.loyalCustomerEvery}/${SET2_BASIC_NEUTRAL.loyalCustomerEvery}`;
+  // Warm-Up: the side-wide Pummel tally toward the next multiple of 150 (it carries across fights).
+  if (runeId === 'rune_warm_up' && run.questFlags?.runeWarmUp) return `${(run.runeWarmUpDealt ?? 0) % SET2_BASIC_NEUTRAL.warmUp.every}/${SET2_BASIC_NEUTRAL.warmUp.every}`;
   return null;
 }
 
@@ -320,7 +351,7 @@ export function runeTally(run: RunState, runeId: string): string | null {
  * the Brood / Living Echoes (space-triggered, no player-facing count), Finality (a one-shot latch).
  */
 const RUNE_DEATHS_PER: Record<string, number> = {
-  rune_broodpit: 4, rune_spearline: 4, rune_appraisal: 3, rune_last_call: 4, rune_cinder_ledger: 3, // Last Call: Avenge (4) — owner 2026-08-11
+  rune_broodpit: BROODPIT_AVENGE, rune_spearline: 4, rune_appraisal: 3, rune_last_call: 4, rune_cinder_ledger: 3, // Last Call: Avenge (4) — owner 2026-08-11
   rune_hunting_bell: 3, rune_gemstorm: 2, rune_procession: 4, rune_soul_taxes: 4,
   rune_blood_and_coin: 4, rune_engraving: 3, // Blood and Coin: Avenge (4) — balance 9/23 (owner 2026-08-11 had 5); Engraving: Avenge (3)
   rune_carrion_coin: 3, // Carrion Coin: Avenge (3) — balance 9/23 (was 4) — a random Shop spell per proc
@@ -330,12 +361,38 @@ const RUNE_DEATHS_PER: Record<string, number> = {
   rune_soul_toll: 4, // Set 3 design pass (2026-09-27): Avenge (4) raises the Undead Aura
   rune_final_utterance: DRAGON_RUNES_BASIC.finalUtteranceAvenge, // Set 3 Dragon runes (2026-10-21): Avenge (4), a Whisper and a Shop Spell
   rune_goleming: GOLEMING_AVENGE, // Set 3 Kobold runes (2026-10-22): Avenge (5), a Gemheart Golem with 6 Rubies cast on it
+  rune_undying_legion: SET3_UNDEAD_RUNES.undyingLegionAvenge, // Set 3 Undead runes (2026-11-23): Avenge (5), a random Undead summoned from hand
 };
 const RUNE_SUMMONS_PER: Record<string, number> = { rune_remains: 5 };
 
 /** The live `x/N` combat tally for a rune, or null. `deaths` / `summons` come from the replay's per-beat
  *  quest delta, so the badge ticks in lockstep with the unit Avenge counters. Cyclic 1..N, like theirs. */
-export function runeCombatTally(runeId: string, deaths: number, summons: number, reinvestCopies = 1): string | null {
+/**
+ * A meter read off a rune's LIVE state (`RuneLiveState`: the run, a captured board, either advanced by the replay), so
+ * it ticks mid-fight on every surface and on an opponent's rail too. Null when the rune keeps no such meter.
+ */
+export function runeLiveTally(runeId: string, live: RuneLiveState | null | undefined): string | null {
+  // Rune of Sequencing: the sequence's length out of 3, the moment each combat cast moves it (R-REALTIME-01).
+  if (runeId === 'rune_sequencing' && live?.sequence) return `${Math.min(SEQUENCING_DISTINCT, live.sequence.length)}/${SEQUENCING_DISTINCT}`;
+  // Wizened Gems: the same x/3, the moment each combat Shop spell moves it.
+  if (runeId === 'rune_wizened_gems' && live?.wizenedGems != null) return `${live.wizenedGems}/${WIZENED_GEMS.per}`;
+  // Rune of the Returning Pack (owner ask 2026-12-03): Beasts summoned this fight toward the next payout. 0/5 in the Shop
+  // (it resets each combat); mid-fight it ticks per Beast summon and drops to 0 on the beat it pays.
+  if (runeId === 'rune_returning_pack' && live?.returningPack) return `${live.returningPack.count}/${live.returningPack.per}`;
+  // Grave Refreshment (2026-12-03): friendly Echoes this fight toward the next free refresh, the same way.
+  if (runeId === 'rune_grave_refreshment' && live?.graveRefreshment) return `${live.graveRefreshment.count}/${live.graveRefreshment.per}`;
+  return null;
+}
+
+export function runeCombatTally(runeId: string, deaths: number, summons: number, reinvestCopies = 1, fires = 0, run?: RunState): string | null {
+  // REQUIEM (Set 3 Undead rune, 2026-11-23): what is left of its 5 a turn, live: the Shop's leftover budget less this
+  // fight's fires (each fire is one paid Aura rise).
+  if (runeId === 'rune_requiem' && run?.questFlags?.runeRequiem) return `${Math.max(0, requiemLeftThisTurn(run) - fires)}/${SET3_UNDEAD_RUNES.requiemPerTurn}`;
+  // GRAVE TITHE: its once-per-combat payout, spent (1/1) once the fight's 3rd Rise paid it.
+  if (runeId === 'rune_grave_tithe') return `${Math.min(fires, 1)}/1`;
+  // TROPHY HUNTER (Set 2 rune batch, 2026-11-13): "(3 per combat.)" Its paid kills this fight out of the 3 (the replay's
+  // own trigger count for the badge, `fires`), so the cap is visible as it fills.
+  if (runeId === 'rune_trophy_hunter') return `${Math.min(fires, SET2_TRIBAL_RUNES.trophyHunterPerCombat)}/${SET2_TRIBAL_RUNES.trophyHunterPerCombat}`;
   // RUNE OF REINVESTMENT: not a countdown — the Shop buff this fight has EARNED so far (+3/+4 per friendly summon
   // per copy held, `REINVESTMENT_PER_SUMMON` — the same constant settle pays), ticking with the replay's summon
   // delta (owner ask 2026-09-10; amounts owner balance 2026-09-23).

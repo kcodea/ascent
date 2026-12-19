@@ -57,6 +57,12 @@
         "wanderScale": 0.2,
         "drain": 3020,
         "segments": 32,
+        "glass": 0.295,
+        "glassWidth": 1,
+        "glassLook": "wake",
+        "glassFringe": 0.25,
+        "glassFrost": 0,
+        "glassDepth": "overEffects",
         "blur": 0,
         "blurCurve": [
           [
@@ -68,6 +74,7 @@
             1
           ]
         ],
+        "filterOrder": [],
         "advancedBloomOn": false,
         "advancedBloomAmt": 2.96,
         "advancedBloomCurve": [
@@ -611,6 +618,14 @@
         ],
         "blendMode": "add",
         "glow": 0.69,
+        "glass": 0,
+        "glassWidth": 3,
+        "glassLook": "wake",
+        "glassFringe": 0,
+        "glassFrost": 0,
+        "glassDepth": "underEffects",
+        "glassSize": 320,
+        "glassMs": 450,
         "blur": 0,
         "blurCurve": [
           [
@@ -627,6 +642,7 @@
         "scroll": 1.4,
         "erode": 0.97,
         "gain": 1.7,
+        "filterOrder": [],
         "advancedBloomOn": false,
         "advancedBloomAmt": 1.3,
         "advancedBloomCurve": [
@@ -1065,13 +1081,13 @@
       "anchor": "target",
       "at": 210,
       "params": {
-        "count": 136,
+        "count": 200,
         "interval": 600,
         "spread": 1,
         "aimMode": "travel",
         "angle": -90,
-        "speed": 700,
-        "speedVar": 0.22,
+        "speed": 1225,
+        "speedVar": 0.34,
         "reverse": false,
         "speedCurve": [
           [
@@ -1161,6 +1177,14 @@
         ],
         "blendMode": "add",
         "glow": 0.25,
+        "glass": 0,
+        "glassWidth": 3,
+        "glassLook": "wake",
+        "glassFringe": 0,
+        "glassFrost": 0,
+        "glassDepth": "underEffects",
+        "glassSize": 320,
+        "glassMs": 450,
         "blur": 0,
         "blurCurve": [
           [
@@ -1177,6 +1201,7 @@
         "scroll": 1.4,
         "erode": 0.35,
         "gain": 1.4,
+        "filterOrder": [],
         "advancedBloomOn": false,
         "advancedBloomAmt": 1.3,
         "advancedBloomCurve": [

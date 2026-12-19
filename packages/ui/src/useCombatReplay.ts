@@ -1,70 +1,114 @@
+import { playRosslerHealFx } from './rosslerHeal/rosslerHealFx'; // Rossler's Handsome restoration
+import { rosslerHealLengthMs } from './rosslerHeal/rosslerHealConfig';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { playCastFanOutBuffFx, playGenericCastSound } from './fx/spellCastFx';
+import { castFxTravels, clearWaitingCastFx, playCastFanOutBuffFx, playGenericCastSound, releaseCastFx, runeNodeCentre } from './fx/spellCastFx';
+import { runeIdForBuffLabel } from './fx/runeBuffLabel';
 import { perfMonitor } from './perfMonitor';
-import { toScreen } from './stage';
+import { toScreen, toStage } from './stage';
 import gsap from 'gsap';
 import { damageMeterOf, type CombatEvent, type CombatResult, type Keyword, type MinionBuff, type MinionSnapshot, type RiseTint, type Side, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { whisperCombatBuffLabel } from './buffExpiry';
 import { runeProgress, runeProgressKey, triggerCounts } from './choreo/triggerCounts';
 import { getSpellPowerFxConfig, floatSpellPowerNumber } from './spellPowerFxConfig';
-import { getRubyPowerFxConfig, floatRubyPowerNumber } from './rubyPowerFxConfig';
+import { floatRubyPowerNumber, playRubyBuffFx } from './rubyPowerFxConfig';
 import { fireHandBuff, fireHandBuffOnHandSpells, fireHandBuffOnHandRubies } from './handBuffFx';
 import { useGame } from './store'; // `useGame.getState()` — read the live hand for the mid-combat spell/Ruby buff cue
 import { pixiFx } from './pixiFx';
 import { sfx, setSkipTurboAudio, endSkipTurboAudio } from './sfx';
 import { getChoreoConfig } from './choreo/choreoConfig';
-import { applyFloatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
+import { applyFloatSpeed, liveCombatSpeed, setLiveCombatSpeed, speedVars } from './floatConfig';
+import { tagAnimClass } from './choreo/channels/duosHandoffTiming';
+import { followSlot } from './slotFollow';
 import { buildAuthoredTimeline, getCombatRampConfig, rampSpeed } from './combatRampConfig';
 import { decisiveBeatIndex, remainingNow, skipTurboSpeed, turboAmount } from './skipTurbo';
 import { RESULT_TYPES, attackerOfImpact, meleePairOfImpact, type Beat } from './combatBeats';
 import { holdMs } from './choreo/clock';
-import { finalHoldMs, pummelReadMs, pummelRemainingMs, type PummelFire } from './choreo/finalHold';
+import { ConsequenceLedger, defReadMs, finalHoldMs, pummelReadMs, pummelRemainingMs, type PummelFire } from './choreo/finalHold';
+import { getPlateCoalesceConfig } from './plateCoalesce';
 import { PUMMEL_STACK_MS } from './choreo/channels/pummelFired';
 import type { Moment } from './choreo/compile';
+import { playBuffSourceWatcher } from './choreo/buffWatcher';
 import { epicFiresOf, replayBeats, replayOrder } from './choreo/replayOrder';
 import { undeliveredRollPlan } from './choreo/buffDelivery';
 import { prefoldedShareOf } from './choreo/clashOrder';
-import { rallyDeliveredUids, runMomentCues } from './choreo/score';
+import { getScore, rallyDeliveredUids, runMomentCues } from './choreo/score';
 import { CastPreviewMemory } from './choreo/channels/castPreview';
 import { bankedCastPlayerAnchor, clearCastPreviews, showBankedCastPreviews, showCombatCastPreviews } from './castPreview';
 import { inHandRange, ownHandRange, WHOLE_LOG, type HandRange } from './ownHandRange';
+import { hasRicochetHit, ricochetHitsIn, ricochetLeadMs } from './choreo/channels/ricochetHits';
+import { buffsAnImp, isImpCard, lonelyImpAuras } from './choreo/impBuffs';
+import { clearGrins, grin, grinAlone } from './impGrin/grinFx';
+import { GRIN, grinStep } from './impGrin/grinDraw';
+import { clearBreaths } from './dragonBreath/breathFx';
+import { BREATH } from './dragonBreath/breathDraw';
+import { clearSeeds } from './growthSeeds/seedFx';
+import { SEED } from './growthSeeds/seedDraw';
+import { clearStars } from './riftStars/starFx';
+import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
+import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
+import { STAR } from './riftStars/starDraw';
+import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
+import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
 import { clearHandSummonFx, combatHandSummonOrigins, handSummonRemainingMs, isHandSummonInFlight, launchHandSummonFlights, type HandCardLike, type HandSummonFlight } from './handSummonFx';
 import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons, releaseSummons, subscribeSummonHolds, summonHoldVersion } from './fx/summonHold';
 import { notifyTutorialPresented } from './tutorial/presentationBus';
-import { RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
+import { RALLY_PULSE_READ_MS, RALLY_PROC_STRIDE_MS, attackSummonUids, isOwnNarration, ownRallyBindingFor, ownRallyFloatDelayMs, ownStrikeAt, rallyProcsFor, strikeFollowsWindup } from './choreo/channels/rallyFired';
 import { getLungeConfig } from './lungeConfig';
+import { getCleaveFxConfig } from './cleaveFxConfig';
 import { shoutsAheadOf } from './choreo/channels/shoutFired';
-import { wavesAheadOf } from './choreo/channels/windupWaves';
+import { hasRuneHit, runeHitsIn, runeOfHit, throwsThroughHits, type RuneHitGroup } from './choreo/channels/runeHits';
+import { passSettleMs, scenePassOf, wardGainAheadOf, wavesAheadOf } from './choreo/channels/windupWaves';
 import { HIT_REACTION_LEAD_MS, chainEligible, chainTendrilPlan, chainTickCount, hitReactionStart, reactionChainMs, reactionTickStrideMs, reactionTicks, type ReactionTick } from './choreo/hitReactions';
 import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
+import { ancientOfLabel, ancientTendrilDef, pickedAncientOf } from './fx/ancientTendrils';
+import type { AncientId } from '@game/sim';
 import { groupSelfBuffs, type SelfBuff } from './choreo/channels/buffSelf';
-import { runAttackExchangeCues, runRiseReturn } from './choreo/engine';
+import { RALLY_PAUSE_MS, runAttackExchangeCues, runRiseReturn } from './choreo/engine';
 import { killLiveLunges, setTransition } from './choreo/channels/lunge';
+import { WARD_FLIGHT_RUNE, WardLauncher, isWardPulse, planWardFlights, wardFlightHold, type WardFlight } from './choreo/channels/wardFlights';
 import { burstDeathAuras, breakShieldAura, crackResilientWard, reformReborn, reformRebirth } from './choreo/channels/aura';
 import { type Float, type DeathFloat, KW_FLOAT } from './choreo/channels/float';
-import { combatBuffDelta, combatPreviewFold, type CombatBuffDelta, type CombatPreviewFold } from './runBuffs';
 import type { CombatQuestDelta } from './store'; // type-only (erased) — no runtime edge back to the store
 import { PULSE_PRESETS, pulsePreset } from './pulsePresets';
 import { ASCEND_PRESETS, ascendPreset } from './ascendPresets';
-import { fireBuffFx, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
+import { QUEST_FX, isQuestEvolveForm, questEvolveSource } from './questFx/questFxConfig';
+import { evolveCardElement, playEvolve, playQuestComplete } from './questFx/questFx';
+import { claimEvolveSwap, releaseEvolveHold, releaseEvolveSwap } from './questFx/evolveHold';
+import { fireBuffFx, playRuneBuffTrail, TENDRIL_TRAIL_TRAVEL_MS as TENDRIL_LAND_MS } from './buffFxRender';
 import { isShoutChainTrigger } from './choreo/shoutChain';
 import { resolveBuffSource } from './choreo/buffSource';
 import { cardFxScale } from './fx/cardScale';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { createSettlingPoint, settledSlotCenter } from './fx/settledSlot';
 import { SOURCE_CASCADE_MS, sourceCascadeRanks, steppedRevealPlan, type RevealStep } from './choreo/sourceCascade';
-import { authoredBuffDefFor, bindingDefIds, bindingFor, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
-import { ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
-import { anchorsForUnits } from './fx/combatAnchors';
+import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
+import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
+import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
+import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
+import { startExecutesGiven } from './fx/executeGivenLaunch';
+import { startRisesGiven, launchRisesGiven } from './fx/riseGivenLaunch';
+import { startRuneKeywordBeams } from './fx/runeKeywordBeams';
 import { spellPowerNarrationAnchor } from './choreo/spellPowerAnchor';
 import { getDef } from './fx/fxDefs';
 import { WATCHER_PULSE_DEF_ID, watcherPixiReady } from './fx/watcherPulse';
 import { watcherPulseUids } from './choreo/channels/watcherPulse';
+import { triggerPulseScan } from './choreo/channels/triggerPulse';
+import { triggerFxFor } from './choreo/stockTriggerFx';
 import { combatBuffDeltas, combatDamageDeltas, driveRoll, driveRollSegment } from './fx/combatBuffRoll';
-import { HOLD_GRACE_MS, heldFor, holdStat, releaseStat, replaceHold } from './fx/statHold';
+import { HOLD_GRACE_MS, heldFor, holdStat, quietStats, releaseStat, replaceHold, settleAllStats } from './fx/statHold';
+import { onCombatHardStop } from './combatHardStop';
+import { hitDamageOf, planClatter, type SlotRect } from './hitClatter/clatterPlan';
+import { deathWaitHoldMs } from './choreo/deathWait';
+import { combatHeld } from './combatHold';
+import { cancelClatters } from './hitClatter/clatterPlayer';
+import { leadCorner, playMomentClatter } from './hitClatter/playMoment';
 import { fightBodies } from './fightRoster';
+import { useStableValue } from './combatRun';
+import { eventsOfType, makePrefixFold, type PrefixFoldSpec } from './choreo/prefixFold';
+import { COMBAT_BUFF_FOLD, COMBAT_PREVIEW_FOLD, type CombatBuffDelta, type CombatPreviewFold } from './runBuffs';
 
 /** Card display name from its id (for combat-log lines about generated cards). */
 const cardName = (id: string): string => CARD_INDEX[id]?.name ?? id;
@@ -94,6 +138,18 @@ function notifyPresented(e: CombatEvent): void {
  *  cast is absorbed into the wind-up is that its numbers should reconcile while the attacker is still held
  *  (owner ask 2026-09-01). */
 const AUTHORED_BUFF_ROLL_MS = 140;
+/** When a spell's own per-buff effect delivers the number: Dragonflame's waits for its breath (R-DRAGONFLAME-BREATH-01). */
+const authoredRollMs = (spellId?: string): number => (spellId === 'sp_dragonflame' ? BREATH.land : spellId === 'growth' ? SEED_ROLL_MS : spellId === 'sparkplug' ? STAR_ROLL_MS : AUTHORED_BUFF_ROLL_MS);
+/** Waking Rift's number starts rolling a little before its first star lands and climbs through the second (R-WAKING-RIFT-STARFALL-01). */
+const STAR_ROLL_MS = STAR.land - 30;
+/** Growth's number starts rolling a little before its seeds land, so a +1 flips as they do (R-GROWTH-SEEDS-01). */
+const SEED_ROLL_MS = SEED.land - 210;
+/** The same for a STEPPED roll (one step per throw, when Growth is cast more than once in a moment): a step shows sooner. */
+const SEED_STEP_MS = SEED.land - 150;
+/** When throw `k`'s step starts (1x). A later step's roll is cut to the gap, so it shows sooner: it starts a little later. */
+const seedStepAt = (k: number): number => SEED_STEP_MS + k * SEED.again + (k > 0 ? 50 : 0);
+/** How long (1x) a beat that buffs an Imp stays: until the grin lands plus a first look at the number, the reaction beat's own read. */
+const GRIN_READ_MS = GRIN.hit + 120;
 /** How often an in-flight travel effect re-measures its target's settled slot, and the longest it keeps doing so
  *  (a backstop — the play's own `onDone` normally stops it). See `settleTarget`. */
 const SETTLE_REMEASURE_MS = 100;
@@ -170,6 +226,8 @@ export interface UnitFrame {
    *  board doesn't reflow into the gap until the effect finishes. Set by `computeFrame`'s damage-source
    *  retention; never on a live unit. */
   ghost?: boolean;
+  /** A ghost released on this beat: kept one more beat, invisible, while its slot CLOSES (R-COMBAT-GHOST-CLOSE-01). */
+  ghostLeaving?: true;
   golden: boolean;
   /** Live summon-buff bonus (Kennelmaster) — climbs via `improve` events mid-fight. */
   summonBonus: number;
@@ -186,6 +244,14 @@ export interface UnitFrame {
   bleedAttacks?: number;
   /** Tara: how many stat-grants have accumulated toward ascension this combat. */
   ascendProgress?: number;
+  /** QUEST (minion keyword): the counter (seeded from the snapshot, then each `minionQuestProgress` event), the paid
+   *  mark (`minionQuestComplete`) and the rolled type, for the live combat text. */
+  minionQuestProgress?: number;
+  minionQuestDone?: boolean;
+  minionQuestTribe?: MinionSnapshot['minionQuestTribe'];
+  /** QUEST: this body no longer tracks (it died this fight, or it arrived as a summoned copy). Its counter is kept
+   *  for the card text, but the tally under the card is gone: only a counting body wears one. */
+  minionQuestStopped?: true;
   /** Guel: spells cast while on the run board (seeded from the snapshot) — for the live combat text. */
   spellProgress?: number;
   /** Spells this unit's SIDE has cast so far THIS combat (stamped on every unit by `computeFrame` from the
@@ -193,6 +259,9 @@ export interface UnitFrame {
    *  "N spells to next step" tick AS the casts land (owner report 2026-09-18: "Vaultkeeper's text doesn't update
    *  in real time in combat") — the run's counter only takes the carry-back at settle. */
   spellsCastCombat?: number;
+  /** Cinderchef: this unit's SIDE's Shop spells cast THIS TURN so far, from the latest `shopSpellTally` marker (the
+   *  recruit-turn count plus the fight's Shop casts). Undefined until a Shop spell resolves in this fight. */
+  shopSpellsLive?: number;
   /** Whaloo (Set 3): Whispers it has cast so far THIS fight (its "3 times per combat" cap, printed live). */
   whisperCastsUsed?: number;
   /** Immune Iggy (Set 3, 2026-10-15): this body's swings so far this fight, for its live immune countdown. */
@@ -201,6 +270,8 @@ export interface UnitFrame {
   seedEchoes?: number;
   /** The triggers it carries beyond its print (the snapshot's `grantedTriggers`, by reference), for the medallion. */
   grantedTriggers?: MinionSnapshot['grantedTriggers'];
+  /** Its grafted / copied summon Echoes (the snapshot's `grantedEchoSummons`, by reference), for the text (R-TEXT-GRANTED-ECHO-01). */
+  grantedEchoSummons?: MinionSnapshot['grantedEchoSummons'];
   /** Hatcher (Set 3, 2026-10-15): its Whisper's tier progression, from the snapshot (display-only). */
   whisperTick?: number;
   /** Set 3 Whispers: this unit's SIDE's per-Whisper improvement as the fight has raised it so far (a combat Runebind),
@@ -247,6 +318,8 @@ export interface UnitFrame {
   grantedRallyShout?: boolean;
   /** Ancients × Lord of the Risen: the body's Rise wears a tinted look (War red, Death's regained blue). Display-only. */
   riseTint?: RiseTint;
+  /** Cindy × Ancient of Bonds: one of a Linked pair, so the combat card prints "Linked" (R-ANCCINDY-06). Display-only. */
+  linked?: true;
 }
 
 // Stable empty list for the hand-grant memo — a fresh [] each render would churn every downstream memo.
@@ -260,6 +333,9 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   golden: s.golden ?? false, summonBonus: s.summonBonus ?? 0, overflowBonus: s.overflowBonus,
   hpGrantBonus: s.hpGrantBonus, // Sergeant: seed the live combat text from the run-board accrual (frame 1)
   ascendProgress: s.ascendProgress, // Tara: seed the ascend tracker from the run-board total, then count up
+  ...(s.minionQuestProgress !== undefined ? { minionQuestProgress: s.minionQuestProgress } : {}), // QUEST (minion keyword)
+  ...(s.minionQuestDone ? { minionQuestDone: true } : {}),
+  ...(s.minionQuestTribe ? { minionQuestTribe: s.minionQuestTribe } : {}),
   spellProgress: s.spellProgress, // Guel: seed his on-board spell tally for the live combat text
   spiritTally: s.spiritTally, // Set 3 Spirits: the carried tally, so Forest Colossus / Keeper / Aspect print live in combat
   damageDealt: s.damageDealt, // Pummel (Han Gover, Goldvein): the snapshot's seed (the run card's lifetime tally), then count each landed hit it deals on top
@@ -275,8 +351,10 @@ const fromSnap = (s: MinionSnapshot): UnitFrame => ({
   grantedRallyShout: s.grantedRallyShout, // Auctioneer × War: the combat card prints the granted Rally
   seedEchoes: s.seedEchoes, // Seed (Set 3): the Drake Pup Echo stacks print in combat too
   grantedTriggers: s.grantedTriggers, // granted triggers beyond the print: the medallion shows them (R-MEDAL-GRANTED-01)
+  grantedEchoSummons: s.grantedEchoSummons, // a Runic Beetle's grafted Echo prints in combat too (R-TEXT-GRANTED-ECHO-01)
   whisperTick: s.whisperTick, // Hatcher: its Whisper's tier prints in combat too
   riseTint: s.riseTint, // Risen × War: the Undying target's Rise is red from the first frame
+  ...(s.linked ? { linked: true as const } : {}), // Cindy × Bonds: the combat card prints "Linked"
   // Clone the recruit-buff breakdown so the per-beat fold can merge in combat buffs without mutating the snapshot.
   buffs: s.buffs ? s.buffs.map((b) => ({ ...b })) : undefined,
 });
@@ -295,10 +373,16 @@ export function countsFriendlyAttacks(cardId: string): boolean {
 
 /** Merge one buff into a per-source breakdown (find-and-sum by source, else push) — the combat counterpart
  *  of sim's recruit `bumpBuff`, used to fold `buff` events into a unit's inspect breakdown. */
-function recordBuff(buffs: MinionBuff[], source: string, attack: number, health: number): void {
-  const e = buffs.find((b) => b.source === source);
-  if (e) { e.attack += attack; e.health += health; e.count += 1; }
-  else buffs.push({ source, attack, health, count: 1 });
+/** COPY-ON-WRITE: returns a NEW list (and a new row for the one it changed). A frame already handed to React shares
+ *  the old list, so editing it in place would change a frame that is still on screen (see the frame fold's ONE RULE). */
+function recordBuff(buffs: MinionBuff[] | undefined, source: string, attack: number, health: number): MinionBuff[] {
+  const list = buffs ?? [];
+  const at = list.findIndex((b) => b.source === source);
+  if (at < 0) return [...list, { source, attack, health, count: 1 }];
+  const e = list[at]!;
+  const next = list.slice();
+  next[at] = { ...e, attack: e.attack + attack, health: e.health + health, count: e.count + 1 };
+  return next;
 }
 
 /**
@@ -321,7 +405,12 @@ export function grantsShownThrough(events: CombatEvent[], beats: Beat[], beatIdx
   const through = beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.end ?? events.length);
   // YOUR hand only: since R-SYMMETRY-01 (2026-10-13) the foe's grants fly to ITS hand in the log too (side-tagged).
   // And in Duos YOUR board's only, not your teammate's (`own`, R-DUOS-HAND-OWN-01).
-  return events.slice(0, through).flatMap((e, i) => (e.type === 'toHand' && e.side === 'player' && inHandRange(i, own) ? [e.cardId] : []));
+  const out: string[] = [];
+  for (const { i, e } of eventsOfType(events, 'toHand')) { // the fight's `toHand` events only, in log order
+    if (i >= through) break;
+    if (e.side === 'player' && inHandRange(i, own)) out.push(e.cardId);
+  }
+  return out;
 }
 
 /**
@@ -333,8 +422,9 @@ export function grantsShownThrough(events: CombatEvent[], beats: Beat[], beatIdx
 export function handBuffsShownThrough(events: CombatEvent[], beats: Beat[], beatIdx: number, own: HandRange = WHOLE_LOG): Record<string, { attack: number; health: number }> {
   const through = beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.end ?? events.length);
   const out: Record<string, { attack: number; health: number }> = {};
-  for (const [i, e] of events.slice(0, through).entries()) {
-    if (e.type !== 'handBuff' || e.side !== 'player' || !inHandRange(i, own)) continue;
+  for (const { i, e } of eventsOfType(events, 'handBuff')) {
+    if (i >= through) break;
+    if (e.side !== 'player' || !inHandRange(i, own)) continue;
     const cur = out[e.uid] ?? { attack: 0, health: 0 };
     out[e.uid] = { attack: cur.attack + e.attack, health: cur.health + e.health };
   }
@@ -361,8 +451,11 @@ export function handBuffUidsIn(beat: { start: number; end: number }, events: rea
 export function handSummonedShownThrough(events: CombatEvent[], beats: Beat[], beatIdx: number, withheld?: (boardUid: string) => boolean, side: Side = 'player'): ReadonlySet<string> {
   const through = beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.end ?? events.length);
   const out = new Set<string>();
-  for (const e of events.slice(0, through)) {
-    if (e.type === 'summon' && e.side === side && e.fromHandUid && !withheld?.(e.minion.uid)) out.add(e.fromHandUid);
+  for (const { i, e } of eventsOfType(events, 'summon')) {
+    if (i >= through) break;
+    if (e.side !== side || !e.fromHandUid || withheld?.(e.minion.uid)) continue;
+    // A card with summons left this fight (Griff's Nest: `fromHandLeft`) is not spent yet: it greys on its LAST one.
+    if (e.fromHandLeft && e.fromHandLeft > 0) out.delete(e.fromHandUid); else out.add(e.fromHandUid);
   }
   return out;
 }
@@ -378,320 +471,495 @@ function foeHandMinions(): readonly HandCardLike[] {
 }
 
 /**
- * Fold the event log up to `upto` into the live board state. Deaths from *before*
- * the current beat (index < `beatStart`) are removed outright; a minion dying in
- * the current beat is kept one beat (rendered with its death pop, no grey) so the
- * killing blow reads, then it's gone next beat.
+ * THE FRAME FOLD (R-PERF-COMBAT-FOLD-01, perf 2026-11-18): the event log folded into the live board, as a state that
+ * can be CONTINUED. `computeFrame` used to rebuild every body from the starting snapshot and replay events
+ * `0..upto` on every beat: a fight cost O(events x beats), and every beat threw the whole board away and built it
+ * again. The fold now has three parts:
+ *
+ *   newFrameFold(initial)                 the starting boards and empty tallies
+ *   stepFrameFold(f, e, i, names)         ONE event applied to the state (everything the old loop body did)
+ *   frameOf(f, events, upto, beatStart)   the frame to draw: fresh copies of the bodies on screen, stamped with the
+ *                                         live tallies. Reads the state, never writes it.
+ *
+ * `computeFrame` is the three run from scratch (the reference, and what a backward seek falls back to).
+ * `makeFrameFolder()` keeps one fold alive and steps it forward from where it stopped.
+ *
+ * THE ONE RULE for anyone editing `stepFrameFold`: the state's bodies are handed out as SHALLOW copies, so a nested
+ * array or object on a body (`keywords`, `buffs`, `permaGain`, `impBank`) is REPLACED, never edited in place. An
+ * in-place `push` would also change the frame React is still holding from the previous beat, and the unit would not
+ * re-render. `frameFold.test.ts` holds both halves: the continued fold equals the from-scratch fold at every beat, and
+ * no frame already handed out ever changes.
  */
-export function computeFrame(
-  initial: { player: MinionSnapshot[]; enemy: MinionSnapshot[] },
-  events: CombatEvent[],
-  upto: number,
-  beatStart: number,
-  names: Map<string, string>,
-): { player: UnitFrame[]; enemy: UnitFrame[] } {
-  const player = initial.player.map(fromSnap);
-  const enemy = initial.enemy.map(fromSnap);
+interface FrameFold {
+  /** The log being folded (set by the folder): per-fight lookups such as `riseLeftTokens` read it. */
+  log?: CombatEvent[];
+  player: UnitFrame[];
+  enemy: UnitFrame[];
   // ASHEN HEIR banks a dying Imp's MAX Health, not the 0 it has left after the killing blow — so the replay
   // has to know each body's max. `UnitFrame` doesn't carry one, and adding it would widen a hot per-beat
   // structure for one card, so it is tracked here instead: seeded from the starting/summoned body and grown
   // by every Health buff, which is exactly how the sim's `maxHealth` moves.
-  const maxHp = new Map<string, number>();
-  for (const u of [...player, ...enemy]) maxHp.set(u.uid, u.health);
+  maxHp: Map<string, number>;
   // Per-uid Avenge floors, stamped on Rise AND on every mid-combat summon — a risen body's counter restarts at 0
   // and a summoned body counts from its own arrival (mirrors the sim's `avengeBaseline`; subtracted where
-  // `avengeSeen` is stamped at the bottom).
-  const avengeBase = new Map<string, number>();
-  const find = (uid: string) => player.find((u) => u.uid === uid) ?? enemy.find((u) => u.uid === uid);
-  const gone = new Set<string>();
+  // `avengeSeen` is stamped in `frameOf`).
+  avengeBase: Map<string, number>;
+  /** uid -> the index of its EARLIEST death since it last returned (absent = standing, or risen again). */
+  deathAt: Map<string, number>;
+  /** uids with a rise-flagged death since their last `reborn` (a body that may be on its way back). */
+  risePending: Set<string>;
   // Running tallies for the live Avenge / Bleed step counters: FRIENDLY deaths per side (a Rise death counts too,
   // owner 2026-07-27 — matches the sim's Avenge gate) and total GLOBAL attack swings (Bloodbinder's Bleed fires
   // every N, either side).
-  const deaths: Record<'player' | 'enemy', number> = { player: 0, enemy: 0 };
-  let attackCount = 0;
+  deaths: Record<'player' | 'enemy', number>;
+  attackCount: number;
   // Spells cast per side THIS combat (Vaultkeeper's live umbrella). Counted here rather than read off the event's
   // `count`, which the sim seeds with the player's run-lifetime total (and 0 for the enemy) — the run already
   // supplies that half, so the frame carries only the in-fight delta.
-  const spellCasts: Record<'player' | 'enemy', number> = { player: 0, enemy: 0 };
+  spellCasts: Record<'player' | 'enemy', number>;
+  // Cinderchef: each side's live "Shop spells cast this turn" (the sim's own running total, last marker wins).
+  shopTally: Record<'player' | 'enemy', number | undefined>;
   // Set 3 Whispers: each side's live per-Whisper improvement (the `sc.whisperImprove` totals) and each caster's Whisper
   // cast count (Whaloo's cap), folded from the combat Whisper casts so far.
-  const whisperImp: Record<'player' | 'enemy', Record<string, number> | undefined> = { player: undefined, enemy: undefined };
-  const whisperCasts = new Map<string, number>();
-  const attacksBy = new Map<string, number>(); // Immune Iggy: each body's swings so far (its immune countdown)
-  const whisperTriggerSeen = new Set<string>();
+  whisperImp: Record<'player' | 'enemy', Record<string, number> | undefined>;
+  whisperCasts: Map<string, number>;
+  attacksBy: Map<string, number>; // Immune Iggy: each body's swings so far (its immune countdown)
+  whisperTriggerSeen: Set<string>;
   /** uid → how far below 0 its last hit took it (see the `dmg` branch). */
-  const overkill = new Map<string, number>();
-  for (let i = 0; i < Math.min(upto, events.length); i++) {
-    const e = events[i];
-    if (e.type === 'attack') {
-      attackCount++; attacksBy.set(e.attacker, (attacksBy.get(e.attacker) ?? 0) + 1);
-      // FRACK ATTACK's meter (owner report 2026-10-22: "frack attack's counter isnt working in combat"). The sim ticks
-      // `attackSeen` on every living Frack on the attacker's side per swing (`friendlyAttacksPlayRubiesSelf`, the onAttack
-      // bus fires once per `attack` event, Flurry swings included), but nothing crossed the event boundary, so the
-      // combat counter sat on the snapshot's value all fight. Mirror the same rule off the log: the N/3 under the card
-      // ticks on the swing's beat, and the Ruby repeat lands on its own `ownBeat` right after.
-      const arr = player.some((u) => u.uid === e.attacker) ? player : enemy.some((u) => u.uid === e.attacker) ? enemy : null;
-      if (arr) for (const u of arr) if (u.alive && u.health > 0 && countsFriendlyAttacks(u.cardId)) u.attackSeen = (u.attackSeen ?? 0) + 1;
+  overkill: Map<string, number>;
+}
+
+function newFrameFold(initial: { player: MinionSnapshot[]; enemy: MinionSnapshot[] }): FrameFold {
+  const player = initial.player.map(fromSnap);
+  const enemy = initial.enemy.map(fromSnap);
+  const maxHp = new Map<string, number>();
+  for (const u of [...player, ...enemy]) maxHp.set(u.uid, u.health);
+  return {
+    player, enemy, maxHp, avengeBase: new Map(), deathAt: new Map(), risePending: new Set(),
+    deaths: { player: 0, enemy: 0 }, attackCount: 0, spellCasts: { player: 0, enemy: 0 },
+    shopTally: { player: undefined, enemy: undefined }, whisperImp: { player: undefined, enemy: undefined },
+    whisperCasts: new Map(), attacksBy: new Map(), whisperTriggerSeen: new Set(), overkill: new Map(),
+  };
+}
+
+/** Apply event `i` of the log to the fold. See THE ONE RULE above: replace a body's nested values, never edit them. */
+function stepFrameFold(f: FrameFold, e: CombatEvent, i: number, names: Map<string, string>): void {
+  const { player, enemy, maxHp, avengeBase, deathAt, risePending, deaths, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, whisperTriggerSeen, overkill } = f;
+  const find = (uid: string) => player.find((u) => u.uid === uid) ?? enemy.find((u) => u.uid === uid);
+  // A RISING body (see `frameOf`): a rise-flagged death since its last return. Any `reborn` clears it.
+  if (e.type === 'death' && e.rise) risePending.add(e.target);
+  else if (e.type === 'reborn') risePending.delete(e.target);
+  if (e.type === 'attack') {
+    f.attackCount++; attacksBy.set(e.attacker, (attacksBy.get(e.attacker) ?? 0) + 1);
+    // FRACK ATTACK's meter (owner report 2026-10-22: "frack attack's counter isnt working in combat"). The sim ticks
+    // `attackSeen` on every living Frack on the attacker's side per swing (`friendlyAttacksPlayRubiesSelf`, the onAttack
+    // bus fires once per `attack` event, Flurry swings included), but nothing crossed the event boundary, so the
+    // combat counter sat on the snapshot's value all fight. Mirror the same rule off the log: the N/3 under the card
+    // ticks on the swing's beat, and the Ruby repeat lands on its own `ownBeat` right after.
+    const arr = player.some((u) => u.uid === e.attacker) ? player : enemy.some((u) => u.uid === e.attacker) ? enemy : null;
+    if (arr) for (const u of arr) if (u.alive && u.health > 0 && countsFriendlyAttacks(u.cardId)) u.attackSeen = (u.attackSeen ?? 0) + 1;
+  }
+  if (e.type === 'spellcast') spellCasts[e.side]++;
+  if (e.type === 'shopSpellTally') shopTally[e.side] = e.count;
+  if (e.type === 'sc' && e.spellId && e.target && CARD_INDEX[e.spellId]?.whisper) {
+    // One TRIGGER per (caster, step): a Queen Morro repeat is the same trigger cast again (same step), so Whaloo's
+    // "3 times per combat" counts its triggers, never the extra casts.
+    const key = `${e.source}@${(e as { step?: number }).step ?? i}`;
+    if (!whisperTriggerSeen.has(key)) { whisperTriggerSeen.add(key); whisperCasts.set(e.source, (whisperCasts.get(e.source) ?? 0) + 1); }
+    if (e.whisperImprove !== undefined && e.side) whisperImp[e.side] = { ...(whisperImp[e.side] ?? {}), [e.spellId]: e.whisperImprove };
+  }
+  if (e.type === 'dmg') {
+    const u = find(e.target);
+    if (u) {
+      // OVERKILL DEBT (R-DEMON-DMG-DEATH-01): `remainingHp` is floored at 0, but a body a pass takes BELOW 0 is not
+      // dead yet: the pass's Demon-damage reactions (Rad Rachel) buff it before its death check, and the sim adds
+      // that Health to the true (negative) value. Remember how far under 0 it went, so those buffs pay the debt
+      // first and the badge reads the engine's number (3 - 4 + 5 = 4, not 0 + 5).
+      const under = e.remainingHp <= 0 ? Math.max(0, e.amount - Math.max(0, u.health)) : 0;
+      if (under > 0) overkill.set(u.uid, under); else overkill.delete(u.uid);
+      u.health = e.remainingHp;
     }
-    if (e.type === 'spellcast') spellCasts[e.side]++;
-    if (e.type === 'sc' && e.spellId && e.target && CARD_INDEX[e.spellId]?.whisper) {
-      // One TRIGGER per (caster, step): a Queen Morro repeat is the same trigger cast again (same step), so Whaloo's
-      // "3 times per combat" counts its triggers, never the extra casts.
-      const key = `${e.source}@${(e as { step?: number }).step ?? i}`;
-      if (!whisperTriggerSeen.has(key)) { whisperTriggerSeen.add(key); whisperCasts.set(e.source, (whisperCasts.get(e.source) ?? 0) + 1); }
-      if (e.whisperImprove !== undefined && e.side) whisperImp[e.side] = { ...(whisperImp[e.side] ?? {}), [e.spellId]: e.whisperImprove };
+    // The PUMMEL meters (Han Gover, Goldvein — core's `DAMAGE_METER_MARKERS`): a meter is the sum of every
+    // landed hit its body dealt — the `dmg` events stamped with it as `source`, the same amounts the sim's
+    // `noteDamageDealt` added — on top of the seeded value (the run card's lifetime tally, so the badge picks
+    // up where the shop left it and `damageMeterReading` prints `total mod X`). Keyed off the card's MARKER, not an id: the
+    // id gate (`dw3_hangover` only) is why Goldvein's badge never moved in combat (owner report 2026-09-19).
+    // This fold runs to the END of the beat being cued, so the badge ticks on the beat the damage lands —
+    // the same moment the damage number pops — including the blow that ends the fight (the `done` frame
+    // folds the whole log, so the last increment stays on the badge through the end-of-combat sequence).
+    if (e.source) {
+      const src = find(e.source);
+      if (src && damageMeterOf(CARD_INDEX[src.cardId])) src.damageDealt = (src.damageDealt ?? 0) + e.amount;
     }
-    if (e.type === 'dmg') {
-      const u = find(e.target);
-      if (u) {
-        // OVERKILL DEBT (R-DEMON-DMG-DEATH-01): `remainingHp` is floored at 0, but a body a pass takes BELOW 0 is not
-        // dead yet: the pass's Demon-damage reactions (Rad Rachel) buff it before its death check, and the sim adds
-        // that Health to the true (negative) value. Remember how far under 0 it went, so those buffs pay the debt
-        // first and the badge reads the engine's number (3 - 4 + 5 = 4, not 0 + 5).
-        const under = e.remainingHp <= 0 ? Math.max(0, e.amount - Math.max(0, u.health)) : 0;
-        if (under > 0) overkill.set(u.uid, under); else overkill.delete(u.uid);
-        u.health = e.remainingHp;
+  } else if (e.type === 'heal') {
+    // ROSSLER's Handsome: the body is restored to its max Health (absolute, like a `dmg`'s `remainingHp`). Any overkill
+    // debt is spent (the body is whole again); its max-Health track is untouched.
+    for (const h of e.heals) {
+      const u = find(h.target);
+      if (u) { u.health = h.health; overkill.delete(u.uid); }
+    }
+  } else if (e.type === 'sc' && e.setHealth !== undefined) {
+    // A cast that SETS a body's Health (Weaken -> 1): absolute, like a `dmg`'s `remainingHp`. Without this fold
+    // the card kept its full Health on screen until the next hit (owner report 2026-10-13).
+    const u = find(e.source);
+    if (u) { u.health = e.setHealth; maxHp.set(u.uid, e.setHealth); }
+  } else if (e.type === 'shield') {
+    const u = find(e.target);
+    if (u) { u.divineShield = false; u.keywords = u.keywords.filter((k) => k !== 'DS' && k !== 'RW'); }
+  } else if (e.type === 'wardDowngrade') {
+    // A Resilient Ward took its first hit: it drops to a plain Ward (the card's orange layer cracks away).
+    const u = find(e.target);
+    if (u) u.keywords = u.keywords.filter((k) => k !== 'RW');
+  } else if (e.type === 'shieldUp') {
+    const u = find(e.target);
+    if (u) { u.divineShield = true; if (!u.keywords.includes('DS')) u.keywords = [...u.keywords, 'DS']; }
+  } else if (e.type === 'poison') {
+    const u = find(e.target);
+    if (u) u.health = 0;
+  } else if (e.type === 'reborn') {
+    // Returns at base stats: overwrite attack/health/keywords/shield (not a delta) so the buffed
+    // body sheds its combat buffs + granted keywords and the blue Reborn aura drops (no more 'R').
+    const u = find(e.target);
+    if (u) {
+      u.health = e.hp;
+      u.attack = e.attack;
+      // The returned body is a fresh one: the overkill debt of the blow that killed it is spent (the sim set its
+      // Health outright), and its max-Health track restarts. A stale debt swallowed the first Health buffs the
+      // risen body took, so they never showed (owner report 2026-10-14, R-REALTIME-STATS-01).
+      overkill.delete(u.uid);
+      maxHp.set(u.uid, e.hp);
+      u.keywords = [...e.keywords];
+      u.riseTint = undefined; // the tinted Rise is spent by this return (a regained one re-tints on its `keyword` beat)
+      u.divineShield = e.keywords.includes('DS');
+      // A risen body's Avenge restarts (owner ruling 2026-08-08) — the sim stamps its baseline AFTER its
+      // own rise-death was tallied, and the reborn event lands after that death here too, so the current
+      // side tally IS the baseline. The counter below subtracts it, mirroring `avengeCountFor`.
+      avengeBase.set(u.uid, player.includes(u) ? deaths.player : deaths.enemy);
+      u.baseAttack = e.attack; // a returned minion is "fresh" — its stats become the new baseline
+      u.baseHealth = e.hp;
+      u.buffs = undefined; // back at base stats — the old buff breakdown no longer applies
+      // A returned body (Rise AND Rebirth) starts its per-combat caps fresh (owner 2026-10-21, R-RETURN-RESET-01): the
+      // live "N left this combat" counters (Whaloo's casts, Immune Iggy / Bounty Bot's immune swings) restart.
+      whisperCasts.delete(u.uid);
+      attacksBy.delete(u.uid);
+      // Frack Attack's 3-attack meter starts over on a return too (`resetPerCombatLimits`, R-KOBOLD-1022-02). Crypt
+      // Drake's `attackSeen` is a cadence, not a limit, and keeps running in the sim, so it keeps running here.
+      if (countsFriendlyAttacks(u.cardId)) u.attackSeen = undefined;
+      // A RISE returns the fresh printed copy (R-RISE-01): mirror the sim's per-instance reset so the combat card
+      // text prints the risen body's reset value, not the original's stacks. Combat only: the Shop card keeps
+      // the original's stacks (R-RISE-06). A Rebirth is the full body and keeps them.
+      if (!e.rebirth) {
+        u.summonBonus = 0;
+        u.hpGrantBonus = undefined;
+        u.eotBonus = undefined;
+        u.sellBonus = undefined;
+        u.overflowBonus = undefined;
       }
-      // The PUMMEL meters (Han Gover, Goldvein — core's `DAMAGE_METER_MARKERS`): a meter is the sum of every
-      // landed hit its body dealt — the `dmg` events stamped with it as `source`, the same amounts the sim's
-      // `noteDamageDealt` added — on top of the seeded value (the run card's lifetime tally, so the badge picks
-      // up where the shop left it and `damageMeterReading` prints `total mod X`). Keyed off the card's MARKER, not an id: the
-      // id gate (`dw3_hangover` only) is why Goldvein's badge never moved in combat (owner report 2026-09-19).
-      // This fold runs to the END of the beat being cued, so the badge ticks on the beat the damage lands —
-      // the same moment the damage number pops — including the blow that ends the fight (the `done` frame
-      // folds the whole log, so the last increment stays on the badge through the end-of-combat sequence).
-      if (e.source) {
-        const src = find(e.source);
-        if (src && damageMeterOf(CARD_INDEX[src.cardId])) src.damageDealt = (src.damageDealt ?? 0) + e.amount;
-      }
-    } else if (e.type === 'sc' && e.setHealth !== undefined) {
-      // A cast that SETS a body's Health (Weaken -> 1): absolute, like a `dmg`'s `remainingHp`. Without this fold
-      // the card kept its full Health on screen until the next hit (owner report 2026-10-13).
-      const u = find(e.source);
-      if (u) { u.health = e.setHealth; maxHp.set(u.uid, e.setHealth); }
-    } else if (e.type === 'shield') {
-      const u = find(e.target);
-      if (u) { u.divineShield = false; u.keywords = u.keywords.filter((k) => k !== 'DS' && k !== 'RW'); }
-    } else if (e.type === 'wardDowngrade') {
-      // A Resilient Ward took its first hit: it drops to a plain Ward (the card's orange layer cracks away).
-      const u = find(e.target);
-      if (u) u.keywords = u.keywords.filter((k) => k !== 'RW');
-    } else if (e.type === 'shieldUp') {
-      const u = find(e.target);
-      if (u) { u.divineShield = true; if (!u.keywords.includes('DS')) u.keywords.push('DS'); }
-    } else if (e.type === 'poison') {
-      const u = find(e.target);
-      if (u) u.health = 0;
-    } else if (e.type === 'reborn') {
-      // Returns at base stats: overwrite attack/health/keywords/shield (not a delta) so the buffed
-      // body sheds its combat buffs + granted keywords and the blue Reborn aura drops (no more 'R').
-      const u = find(e.target);
-      if (u) {
-        u.health = e.hp;
-        u.attack = e.attack;
-        // The returned body is a fresh one: the overkill debt of the blow that killed it is spent (the sim set its
-        // Health outright), and its max-Health track restarts. A stale debt swallowed the first Health buffs the
-        // risen body took, so they never showed (owner report 2026-10-14, R-REALTIME-STATS-01).
-        overkill.delete(u.uid);
-        maxHp.set(u.uid, e.hp);
-        u.keywords = [...e.keywords];
-        u.riseTint = undefined; // the tinted Rise is spent by this return (a regained one re-tints on its `keyword` beat)
-        u.divineShield = e.keywords.includes('DS');
-        // A risen body's Avenge restarts (owner ruling 2026-08-08) — the sim stamps its baseline AFTER its
-        // own rise-death was tallied, and the reborn event lands after that death here too, so the current
-        // side tally IS the baseline. The counter below subtracts it, mirroring `avengeCountFor`.
-        avengeBase.set(u.uid, player.includes(u) ? deaths.player : deaths.enemy);
-        u.baseAttack = e.attack; // a returned minion is "fresh" — its stats become the new baseline
-        u.baseHealth = e.hp;
-        u.buffs = undefined; // back at base stats — the old buff breakdown no longer applies
-        // A returned body (Rise AND Rebirth) starts its per-combat caps fresh (owner 2026-10-21, R-RETURN-RESET-01): the
-        // live "N left this combat" counters (Whaloo's casts, Immune Iggy / Bounty Bot's immune swings) restart.
-        whisperCasts.delete(u.uid);
-        attacksBy.delete(u.uid);
-        // Frack Attack's 3-attack meter starts over on a return too (`resetPerCombatLimits`, R-KOBOLD-1022-02). Crypt
-        // Drake's `attackSeen` is a cadence, not a limit, and keeps running in the sim, so it keeps running here.
-        if (countsFriendlyAttacks(u.cardId)) u.attackSeen = undefined;
-        // A RISE returns the fresh printed copy (R-RISE-01): mirror the sim's per-instance reset so the combat card
-        // text prints the risen body's reset value, not the original's stacks. Combat only: the Shop card keeps
-        // the original's stacks (R-RISE-06). A Rebirth is the full body and keeps them.
-        if (!e.rebirth) {
-          u.summonBonus = 0;
-          u.hpGrantBonus = undefined;
-          u.eotBonus = undefined;
-          u.sellBonus = undefined;
-          u.overflowBonus = undefined;
-        }
-        u.alive = true; // a Rise dies FIRST (a `rise` death precedes this) → bring the body back to life…
-        gone.delete(e.target); // …and un-remove it if that death landed in an earlier beat
-        // Re-slot to the RIGHT of `after` — the token its Deathrattle summoned into its old slot — so the
-        // risen body returns to that token's right (mirrors the sim's board move). No `after` → it stays put.
-        if (e.after) {
-          const arr = player.includes(u) ? player : enemy;
-          const from = arr.indexOf(u);
-          if (from >= 0) {
-            arr.splice(from, 1);
-            const anchor = arr.findIndex((x) => x.uid === e.after);
-            arr.splice(anchor >= 0 ? anchor + 1 : arr.length, 0, u);
-          }
+      u.alive = true; // a Rise dies FIRST (a `rise` death precedes this) → bring the body back to life…
+      deathAt.delete(e.target); // …and un-remove it if that death landed in an earlier beat
+      // Re-slot to the RIGHT of `after` — the token its Deathrattle summoned into its old slot — so the
+      // risen body returns to that token's right (mirrors the sim's board move). No `after` → it stays put.
+      if (e.after) {
+        const arr = player.includes(u) ? player : enemy;
+        const from = arr.indexOf(u);
+        if (from >= 0) {
+          arr.splice(from, 1);
+          const anchor = arr.findIndex((x) => x.uid === e.after);
+          arr.splice(anchor >= 0 ? anchor + 1 : arr.length, 0, u);
         }
       }
-    } else if (e.type === 'reveal') {
-      const u = find(e.target);
-      if (u) u.keywords = u.keywords.filter((k) => k !== 'ST'); // Stealth lost on attack
-    } else if (e.type === 'keyword') {
-      // A combat effect granted a keyword (Mumi → Rise, a Ryme-replayed keyword battlecry) — the
-      // pill appears on the card from this beat on. DS also raises the shield flag (bubble).
-      const u = find(e.target);
-      if (u && !u.keywords.includes(e.keyword)) {
-        u.keywords = [...u.keywords, e.keyword];
-        if (e.keyword === 'DS') u.divineShield = true;
-      }
-      if (u && e.keyword === 'R' && e.tint) u.riseTint = e.tint; // Risen × Death: the regained Rise is blue
-    } else if (e.type === 'keywordLost') {
-      // A combat effect STRIPPED a keyword (Tauntbreaker → Taunt/Rise off the enemy it hit) — drop the pill.
-      const u = find(e.target);
-      if (u) u.keywords = u.keywords.filter((k) => k !== e.keyword);
-    } else if (e.type === 'venomLost') {
-      const u = find(e.target);
-      if (u) u.keywords = u.keywords.filter((k) => k !== 'V'); // Venomous spent on its first proc
-    } else if (e.type === 'death') {
-      const u = find(e.target);
-      if (u) { u.alive = false; u.health = 0; }
-      // ASHEN HEIR's bank, re-derived from the log exactly the way Crypt Drake's `attackSeen` is. The sim banks
-      // a dying friendly Imp's stats onto each friendly Heir, and empties the bank when an Imp arrives — both
-      // halves are mirrored here (the summon half below) so the Heir's printed text can show what the NEXT Imp
-      // would actually inherit. Nothing new crosses the event boundary; the replay just applies the same rule.
-      if (u && CARD_INDEX[u.cardId]?.imp) {
-        // `u.health` is already 0 by now, so the banked Health comes from the max-Health track — the Heir
-        // passes on what the Imp WAS, which is the `maxHealth` the sim read.
-        const arr = e.side === 'player' ? player : enemy;
-        const banked = { attack: Math.max(0, u.attack), health: Math.max(0, maxHp.get(e.target) ?? 0) };
-        // Only a death with NO living Imp left to receive it reaches the bank — otherwise the stats went
-        // straight to that Imp as a normal buff event, which the replay already applies. Mirrors the sim's
-        // rule exactly; a mirror that banked unconditionally would show a bank the fight doesn't have.
-        const anyImpAlive = arr.some((m) => m !== u && m.alive && CARD_INDEX[m.cardId]?.imp);
-        if (!anyImpAlive && (banked.attack > 0 || banked.health > 0)) {
-          for (const h of arr) if (h.cardId === 'ashen_heir' && h.alive) {
-            h.impBank = { attack: (h.impBank?.attack ?? 0) + banked.attack,
-              health: (h.impBank?.health ?? 0) + banked.health };
-          }
-        }
-      }
-      // A RISE death counts (owner ruling 2026-07-27, and `killOrReborn` in the sim calls `emitAvenge` for it).
-      // This skipped `e.rise`, so the DISPLAYED Avenge counter disagreed with the tally that actually fires the
-      // effect — a Kennelmaster/Solaris behind a Rise minion looked stuck while its Avenge really was advancing
-      // (owner report 2026-07-29). The replay must mirror the sim, not hold its own older rule.
-      if (e.side === 'player' || e.side === 'enemy') deaths[e.side] += 1; // friendly-death tally → Avenge counter
-      if (i < beatStart) gone.add(e.target);
-    } else if (e.type === 'buff') {
-      const u = find(e.target);
-      // A buff the replay slid past an event that already CARRIES its stats (a later hit's absolute `remainingHp`, its
-      // own body's `summon` snapshot) folds only the share that event does not hold (`prefoldedShareOf`, R-REALTIME-STATS-01).
-      const pre = prefoldedShareOf(e);
-      if (u && pre !== 'all') {
-        u.attack += e.attack;
-        const gainHp = pre === 'health' ? 0 : e.health;
-        const debt = gainHp > 0 ? overkill.get(u.uid) ?? 0 : 0;
-        if (debt > 0) {
-          const paid = Math.min(debt, gainHp);
-          if (debt - paid > 0) overkill.set(u.uid, debt - paid); else overkill.delete(u.uid);
-          u.health += gainHp - paid;
-        } else u.health += gainHp;
-        if (e.health > 0) maxHp.set(u.uid, (maxHp.get(u.uid) ?? u.health) + e.health); // Ashen Heir's max-Health track
-        // Itemize the buff under its source for the inspect panel (combat buffs merge alongside recruit ones).
-        if (e.attack !== 0 || e.health !== 0) {
-          u.buffs ??= [];
-          // A source is EITHER a minion uid (resolved through `names`) or an authored label a rune passed in
-          // ("Rune of Savagery"). Collapsing the second kind to 'Combat' hid which rune granted what — every
-          // rune buff read as anonymous in the inspect panel. Combat uids are `m<n>` / `e<n>`, so anything
-          // that doesn't match that shape is a label and is kept verbatim.
-          const isUid = /^[me]\d+$/.test(e.source ?? '');
-          // A combat WHISPER cast (Whaloo's Runebind, a Whisp echo) is its own named row, "Runebind" (owner 2026-10-14:
-          // Runebind is a tracked buff, and "doesnt need to say 'this combat'"), not the caster's name.
-          recordBuff(u.buffs, whisperCombatBuffLabel(e.spellId) ?? names.get(e.source) ?? (!isUid && e.source ? e.source : 'Combat'), e.attack, e.health);
-        }
-        // Tara: tally stat-grants on minions with ascendAt toward their ascend threshold.
-        if ((e.attack !== 0 || e.health !== 0) && CARD_INDEX[u.cardId]?.ascendAt) {
-          u.ascendProgress = (u.ascendProgress ?? 0) + 1;
-        }
-        // Thundering Abomination (EG): accumulate permanent stat gains for live card text.
-        if (u.keywords.includes('EG') && (e.attack !== 0 || e.health !== 0)) {
-          u.permaGain = {
-            attack: (u.permaGain?.attack ?? 0) + e.attack,
-            health: (u.permaGain?.health ?? 0) + e.health,
-          };
-        }
-      }
-      // Crypt Drake: detect its self-buff (source === target, attack > 0) to count ally-attack triggers.
-      // Its onAllyAttackBuffAll buffs all friends including itself — this event is uniquely self-sourced.
-      if (e.source === e.target && e.attack > 0) {
-        const src = find(e.source);
-        if (src?.cardId === 'cryptdrake') src.attackSeen = (src.attackSeen ?? 0) + 1;
-      }
-    } else if (e.type === 'hpGrant') {
-      const u = find(e.target);
-      if (u) u.hpGrantBonus = e.amount; // Sergeant: absolute cumulative HP-grant bonus → live card text
-    } else if (e.type === 'spellProgress') {
-      const u = find(e.target);
-      if (u) u.spellProgress = e.amount; // Archmagus Guel: on-board spell tally after a combat cast → live countdown
-    } else if (e.type === 'improve') {
-      const u = find(e.target);
-      if (u) u.summonBonus += e.amount; // Kennelmaster's aura climbs mid-fight → live card text
-    } else if (e.type === 'tagIn') {
-      // VERSUS DUOS (R-DUOS-TAGTEAM-01): the teammate's board steps in. The side's row becomes its bodies (the fallen
-      // board's dead are gone), and its Avenge tally restarts with it, as the sim's does (its own fight starts now).
+    }
+  } else if (e.type === 'reveal') {
+    const u = find(e.target);
+    if (u) u.keywords = u.keywords.filter((k) => k !== 'ST'); // Stealth lost on attack
+  } else if (e.type === 'keyword') {
+    // A combat effect granted a keyword (Mumi → Rise, a Ryme-replayed keyword battlecry) — the
+    // pill appears on the card from this beat on. DS also raises the shield flag (bubble).
+    const u = find(e.target);
+    if (u && !u.keywords.includes(e.keyword)) {
+      u.keywords = [...u.keywords, e.keyword];
+      if (e.keyword === 'DS') u.divineShield = true;
+    }
+    if (u && e.keyword === 'R' && e.tint) u.riseTint = e.tint; // Risen × Death: the regained Rise is blue
+  } else if (e.type === 'keywordLost') {
+    // A combat effect STRIPPED a keyword (Tauntbreaker → Taunt/Rise off the enemy it hit) — drop the pill.
+    const u = find(e.target);
+    if (u) u.keywords = u.keywords.filter((k) => k !== e.keyword);
+  } else if (e.type === 'venomLost') {
+    const u = find(e.target);
+    if (u) u.keywords = u.keywords.filter((k) => k !== 'V'); // Venomous spent on its first proc
+  } else if (e.type === 'death') {
+    const u = find(e.target);
+    if (u) { u.alive = false; u.health = 0; if (u.minionQuestProgress !== undefined) u.minionQuestStopped = true; } // QUEST: death stops the tally for the fight
+    // ASHEN HEIR's bank, re-derived from the log exactly the way Crypt Drake's `attackSeen` is. The sim banks
+    // a dying friendly Imp's stats onto each friendly Heir, and empties the bank when an Imp arrives — both
+    // halves are mirrored here (the summon half below) so the Heir's printed text can show what the NEXT Imp
+    // would actually inherit. Nothing new crosses the event boundary; the replay just applies the same rule.
+    if (u && CARD_INDEX[u.cardId]?.imp) {
+      // `u.health` is already 0 by now, so the banked Health comes from the max-Health track — the Heir
+      // passes on what the Imp WAS, which is the `maxHealth` the sim read.
       const arr = e.side === 'player' ? player : enemy;
-      arr.length = 0;
-      for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, 0); }
-      deaths[e.side] = 0;
-      spellCasts[e.side] = 0;
-    } else if (e.type === 'flyIn') {
-      // DUOS (R-DUOS-FLYIN-01): the fight is won and the unfought teammate board flies into the empty slots, after the
-      // survivors, left to right. They trigger nothing; they stand there so the damage formation counts them.
-      const arr = e.side === 'player' ? player : enemy;
-      for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, deaths[e.side]); }
-    } else if (e.type === 'summon') {
-      const arr = e.side === 'player' ? player : enemy;
-      arr.splice(Math.min(e.index, arr.length), 0, fromSnap(e.minion));
-      maxHp.set(e.minion.uid, e.minion.health);
-      // A SUMMONED body's Avenge counts from its own arrival (rule R-AVWIN-01 "Late entry starts at zero"): the
-      // sim stamps `avengeBaseline = deaths[side]` in `placeSummon`, AFTER the death that summoned it was
-      // tallied, and the log carries that death before this summon, so the current side tally IS the baseline.
-      // Only the Rise branch stamped it before, so a Dunkey that Bullseye's Echo summoned after two friendly
-      // deaths landed reading 2/4 while the sim's own window for it read 0/4 (owner report 2026-09-21).
-      avengeBase.set(e.minion.uid, deaths[e.side]);
-      // Ashen Heir, the paying half: an arriving Imp inherits the bank, so the bank empties (see the death branch).
-      if (CARD_INDEX[e.minion.cardId]?.imp) {
-        for (const h of arr) if (h.cardId === 'ashen_heir' && h.alive) h.impBank = undefined;
+      const banked = { attack: Math.max(0, u.attack), health: Math.max(0, maxHp.get(e.target) ?? 0) };
+      // Only a death with NO living Imp left to receive it reaches the bank — otherwise the stats went
+      // straight to that Imp as a normal buff event, which the replay already applies. Mirrors the sim's
+      // rule exactly; a mirror that banked unconditionally would show a bank the fight doesn't have.
+      const anyImpAlive = arr.some((m) => m !== u && m.alive && CARD_INDEX[m.cardId]?.imp);
+      if (!anyImpAlive && (banked.attack > 0 || banked.health > 0)) {
+        for (const h of arr) if (h.cardId === 'ashen_heir' && h.alive) {
+          h.impBank = { attack: (h.impBank?.attack ?? 0) + banked.attack,
+            health: (h.impBank?.health ?? 0) + banked.health };
+        }
       }
-    } else if (e.type === 'ascend') {
-      // A mid-combat transform (Tara → Taragosa, Spirit Pup → Spirit Worgen): adopt the new form's identity so
-      // the card's art / name / tribe / rule text / new-form keyword pills update live, exactly as the sim does
-      // in `ascendMinion` (the stat buffs keep landing on the same uid via `buff` events). Without this the card
-      // kept its pre-ascension face for the rest of the replay.
-      const u = find(e.target);
-      const def = CARD_INDEX[e.into];
-      // ANCIENT OF TIME: an in-fight GILD rides this event (`gild`, same card) — the body turns golden for the
-      // fight; its doubled stats land as the `buff` that follows.
-      if (u && e.gild) u.golden = true;
-      if (u && def) {
-        u.cardId = e.into;
-        u.name = def.name;
-        u.tribe = def.tribe;
-        for (const k of def.keywords) if (!u.keywords.includes(k)) u.keywords.push(k);
-        if (def.keywords.includes('DS')) u.divineShield = true;
+    }
+    // A RISE death counts (owner ruling 2026-07-27, and `killOrReborn` in the sim calls `emitAvenge` for it).
+    // This skipped `e.rise`, so the DISPLAYED Avenge counter disagreed with the tally that actually fires the
+    // effect — a Kennelmaster/Solaris behind a Rise minion looked stuck while its Avenge really was advancing
+    // (owner report 2026-07-29). The replay must mirror the sim, not hold its own older rule.
+    if (e.side === 'player' || e.side === 'enemy') deaths[e.side] += 1; // friendly-death tally → Avenge counter
+    // The EARLIEST death since the body's last return: `frameOf` reads it as gone once that death is before the beat
+    // on screen (a death IN the current beat is kept one beat, so the killing blow reads).
+    if (!deathAt.has(e.target)) deathAt.set(e.target, i);
+  } else if (e.type === 'buff') {
+    const u = find(e.target);
+    // A buff the replay slid past an event that already CARRIES its stats (a later hit's absolute `remainingHp`, its
+    // own body's `summon` snapshot) folds only the share that event does not hold (`prefoldedShareOf`, R-REALTIME-STATS-01).
+    const pre = prefoldedShareOf(e);
+    if (u && pre !== 'all') {
+      u.attack += e.attack;
+      const gainHp = pre === 'health' ? 0 : e.health;
+      const debt = gainHp > 0 ? overkill.get(u.uid) ?? 0 : 0;
+      if (debt > 0) {
+        const paid = Math.min(debt, gainHp);
+        if (debt - paid > 0) overkill.set(u.uid, debt - paid); else overkill.delete(u.uid);
+        u.health += gainHp - paid;
+      } else u.health += gainHp;
+      // The held gain was already on the body when the later hit landed, so that hit's overkill debt was measured against
+      // a Health that was short by it. Take it off the debt, or the next gains pay for damage that never happened.
+      if (pre === 'health' && e.health > 0) {
+        const over = (overkill.get(u.uid) ?? 0) - e.health;
+        if (over > 0) overkill.set(u.uid, over); else overkill.delete(u.uid);
       }
+      if (e.health > 0) maxHp.set(u.uid, (maxHp.get(u.uid) ?? u.health) + e.health); // Ashen Heir's max-Health track
+      // Itemize the buff under its source for the inspect panel (combat buffs merge alongside recruit ones).
+      if (e.attack !== 0 || e.health !== 0) {
+        // A source is EITHER a minion uid (resolved through `names`) or an authored label a rune passed in
+        // ("Rune of Savagery"). Collapsing the second kind to 'Combat' hid which rune granted what — every
+        // rune buff read as anonymous in the inspect panel. Combat uids are `m<n>` / `e<n>`, so anything
+        // that doesn't match that shape is a label and is kept verbatim.
+        const isUid = /^[me]\d+$/.test(e.source ?? '');
+        // A combat WHISPER cast (Whaloo's Runebind, a Whisp echo) is its own named row, "Runebind" (owner 2026-10-14:
+        // Runebind is a tracked buff, and "doesnt need to say 'this combat'"), not the caster's name.
+        u.buffs = recordBuff(u.buffs, whisperCombatBuffLabel(e.spellId) ?? names.get(e.source) ?? (!isUid && e.source ? e.source : 'Combat'), e.attack, e.health);
+      }
+      // Tara: tally stat-grants on minions with ascendAt toward their ascend threshold.
+      if ((e.attack !== 0 || e.health !== 0) && CARD_INDEX[u.cardId]?.ascendAt) {
+        u.ascendProgress = (u.ascendProgress ?? 0) + 1;
+      }
+      // Thundering Abomination (EG): accumulate permanent stat gains for live card text.
+      if (u.keywords.includes('EG') && (e.attack !== 0 || e.health !== 0)) {
+        u.permaGain = {
+          attack: (u.permaGain?.attack ?? 0) + e.attack,
+          health: (u.permaGain?.health ?? 0) + e.health,
+        };
+      }
+    }
+    // Crypt Drake: detect its self-buff (source === target, attack > 0) to count ally-attack triggers.
+    // Its onAllyAttackBuffAll buffs all friends including itself — this event is uniquely self-sourced.
+    if (e.source === e.target && e.attack > 0) {
+      const src = find(e.source);
+      if (src?.cardId === 'cryptdrake') src.attackSeen = (src.attackSeen ?? 0) + 1;
+    }
+  } else if (e.type === 'hpGrant') {
+    const u = find(e.target);
+    if (u) u.hpGrantBonus = e.amount; // Sergeant: absolute cumulative HP-grant bonus → live card text
+  } else if (e.type === 'spellProgress') {
+    const u = find(e.target);
+    if (u) u.spellProgress = e.amount; // Archmagus Guel: on-board spell tally after a combat cast → live countdown
+  } else if (e.type === 'minionQuestProgress') {
+    const u = find(e.target);
+    if (u) u.minionQuestProgress = e.progress; // QUEST (minion keyword): the absolute counter → live card text
+  } else if (e.type === 'minionQuestComplete') {
+    const u = find(e.target);
+    if (u) u.minionQuestDone = true; // QUEST: it paid (an `evolve` then swaps the card on the `ascend` that follows)
+  } else if (e.type === 'improve') {
+    const u = find(e.target);
+    if (u) u.summonBonus += e.amount; // Kennelmaster's aura climbs mid-fight → live card text
+  } else if (e.type === 'tagIn') {
+    // VERSUS DUOS (R-DUOS-TAGTEAM-01): the teammate's board steps in. The side's row becomes its bodies (the fallen
+    // board's dead are gone), and its Avenge tally restarts with it, as the sim's does (its own fight starts now).
+    const arr = e.side === 'player' ? player : enemy;
+    arr.length = 0;
+    for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, 0); }
+    deaths[e.side] = 0;
+    spellCasts[e.side] = 0;
+    shopTally[e.side] = undefined; // the teammate's own count takes over (its snapshot value)
+  } else if (e.type === 'flyIn') {
+    // DUOS (R-DUOS-FLYIN-01): the fight is won and the unfought teammate board flies into the empty slots, after the
+    // survivors, left to right. They trigger nothing; they stand there so the damage formation counts them.
+    const arr = e.side === 'player' ? player : enemy;
+    for (const m of e.minions) { arr.push(fromSnap(m)); maxHp.set(m.uid, m.health); avengeBase.set(m.uid, deaths[e.side]); }
+  } else if (e.type === 'summon') {
+    const arr = e.side === 'player' ? player : enemy;
+    const arrived = fromSnap(e.minion);
+    if (arrived.minionQuestProgress !== undefined) arrived.minionQuestStopped = true; // QUEST: a summoned copy does not track
+    // A token a dead RISE body summons goes to its LEFT: the body returns to the token's right (the `reborn` re-slot
+    // below), so placing the token there now means the held slot and the return never swap places (combat
+    // smoothness 2026-12-01: two minions visibly swapped in one frame).
+    const lefts = e.source && risePending.has(e.source) ? riseLeftTokens(f.log ?? []) : null;
+    let riser = lefts?.has(e.minion.uid) ? arr.findIndex((x) => x.uid === e.source) : -1;
+    // newest leftmost, as the sim stacks them: in front of the tokens already placed on the body's left
+    while (riser > 0 && lefts!.has(arr[riser - 1]!.uid)) riser--;
+    arr.splice(riser >= 0 ? riser : Math.min(e.index, arr.length), 0, arrived);
+    maxHp.set(e.minion.uid, e.minion.health);
+    // A SUMMONED body's Avenge counts from its own arrival (rule R-AVWIN-01 "Late entry starts at zero"): the
+    // sim stamps `avengeBaseline = deaths[side]` in `placeSummon`, AFTER the death that summoned it was
+    // tallied, and the log carries that death before this summon, so the current side tally IS the baseline.
+    // Only the Rise branch stamped it before, so a Dunkey that Bullseye's Echo summoned after two friendly
+    // deaths landed reading 2/4 while the sim's own window for it read 0/4 (owner report 2026-09-21).
+    avengeBase.set(e.minion.uid, deaths[e.side]);
+    // Ashen Heir, the paying half: an arriving Imp inherits the bank, so the bank empties (see the death branch).
+    if (CARD_INDEX[e.minion.cardId]?.imp) {
+      for (const h of arr) if (h.cardId === 'ashen_heir' && h.alive) h.impBank = undefined;
+    }
+  } else if (e.type === 'ascend') {
+    // A mid-combat transform (Tara → Taragosa, Spirit Pup → Spirit Worgen): adopt the new form's identity so
+    // the card's art / name / tribe / rule text / new-form keyword pills update live, exactly as the sim does
+    // in `ascendMinion` (the stat buffs keep landing on the same uid via `buff` events). Without this the card
+    // kept its pre-ascension face for the rest of the replay.
+    const u = find(e.target);
+    const def = CARD_INDEX[e.into];
+    // ANCIENT OF TIME: an in-fight GILD rides this event (`gild`, same card) — the body turns golden for the
+    // fight; its doubled stats land as the `buff` that follows.
+    if (u && e.gild) u.golden = true;
+    if (u && def) {
+      u.cardId = e.into;
+      u.name = def.name;
+      u.tribe = def.tribe;
+      for (const k of def.keywords) if (!u.keywords.includes(k)) u.keywords = [...u.keywords, k];
+      if (def.keywords.includes('DS')) u.divineShield = true;
     }
   }
-  // Stamp the live step-counter tallies onto every frame: each unit sees its OWN side's death count (Avenge) and
-  // the global attack count (Bleed). stepProgress only reads these for the qualifying cards; others ignore them.
-  for (const u of player) { u.avengeSeen = deaths.player - (avengeBase.get(u.uid) ?? 0); u.bleedAttacks = attackCount; u.spellsCastCombat = spellCasts.player; }
-  for (const u of enemy) { u.avengeSeen = deaths.enemy - (avengeBase.get(u.uid) ?? 0); u.bleedAttacks = attackCount; u.spellsCastCombat = spellCasts.enemy; }
-  if (whisperCasts.size > 0) for (const u of [...player, ...enemy]) { const n = whisperCasts.get(u.uid); if (n) u.whisperCastsUsed = n; }
-  // Only the bodies whose text reads it (Immune Iggy), so no other unit's memo churns on every swing.
-  for (const u of [...player, ...enemy]) { if (CARD_INDEX[u.cardId]?.attackImmuneTurns) { const n = attacksBy.get(u.uid); if (n) u.attacksMade = n; } }
-  if (whisperImp.player) for (const u of player) u.whisperImproveLive = whisperImp.player;
-  if (whisperImp.enemy) for (const u of enemy) u.whisperImproveLive = whisperImp.enemy;
+}
+
+/**
+ * A DEATH THAT ENDS IN A SUMMON NEVER CLOSES ITS SLOT (owner ruling 2026-12-01, R-COMBAT-SLOT-HOLD-01: "there should
+ * never be a closing animation on an event that ultimately results in summoning a minion except for cleave"). Mike's
+ * report was the shape: the Echo minion dies, the warband holds the opening, closes it just before the summon, then
+ * the summon snaps it back open.
+ *
+ * Every non-Rise death whose body later SOURCES a summon (a Deathrattle / Echo summon names the dying body as
+ * `source`, and lands beside it) maps to that first summon. The body's slot is then held — its death fades in place
+ * (`holdslot`), its invisible ghost keeps the width — until that summon lands and takes the slot over in place
+ * (`summoned inslot`). Later summons from the same death genuinely add bodies and open their own slots. Built once
+ * per fight log.
+ */
+/** How long (ms at 1x) a dying body's SLOT keeps closing, mirroring styles.css: the collapse's delay + its length.
+ *  0 = its slot does not close (a Rise fade, a held slot): nothing to wait for. R-COMBAT-ANIM-LIFETIME-01. */
+export function dyingCollapseMs(cls: string): number {
+  const c = cls.split(' ');
+  if (c.includes('rising') || c.includes('holdslot') || c.includes('holdecho')) return 0;
+  if (c.includes('dr')) return (c.includes('returning') ? 720 : 380) + 320;
+  if (c.includes('returning')) return 480 + 320;
+  return 140 + 320; // --death-hold + --death-dur
+}
+/** The entrance token an anim class carries (kept through later beats until it has played), or null. */
+export function entranceToken(cls: string): string | null {
+  const c = cls.split(' ');
+  if (c.includes('summoned')) return c.includes('inslot') ? 'summoned inslot' : 'summoned';
+  if (c.includes('reborn')) return cls.slice(cls.indexOf('reborn'));
+  return null;
+}
+/** How long an entrance plays (ms): a summon is speed-true (0.34s), a Rise pop is 0.7s, a Rebirth re-form 0.9s. */
+export function entranceMs(tok: string, spd: number): number {
+  if (tok.startsWith('summoned')) return 340 / spd;
+  if (tok.includes('rebirthing')) return 900 / spd;
+  return 700;
+}
+/** The tokens a dead RISE body summons that it later returns BESIDE: its `reborn` re-slots it right of `after`, so
+ *  `after` and every summon it sourced after `after` go to its left, in the sim's order (newest leftmost); earlier
+ *  ones, and a hand summon anchored on the body afterwards, keep the sim's place. Per fight, memoised. */
+const riseLeftMemo = new WeakMap<CombatEvent[], Set<string>>();
+function riseLeftTokens(events: CombatEvent[]): Set<string> {
+  let s = riseLeftMemo.get(events);
+  if (s) return s;
+  s = new Set();
+  const since = new Map<string, string[]>(); // dead rising body -> summons it sourced since its death
+  for (const e of events) {
+    if (e.type === 'death' && e.rise) since.set(e.target, []);
+    else if (e.type === 'summon' && e.source && since.has(e.source)) since.get(e.source)!.push(e.minion.uid);
+    else if (e.type === 'reborn') {
+      const list = since.get(e.target);
+      since.delete(e.target);
+      if (!list || !e.after) continue;
+      const k = list.indexOf(e.after);
+      // The sim stacks each token just right of the body (newest nearest), then returns the body right of `after`: so
+      // `after` and every token summoned after it end on the body's left, newest leftmost.
+      if (k >= 0) for (const uid of list.slice(k)) s.add(uid);
+    }
+  }
+  riseLeftMemo.set(events, s);
+  return s;
+}
+/** uid -> the index of the LAST damage it sources in the log (per fight, memoised). */
+const lastDealtMemo = new WeakMap<CombatEvent[], Map<string, number>>();
+function lastDealtOf(events: CombatEvent[]): Map<string, number> {
+  let m = lastDealtMemo.get(events);
+  if (m) return m;
+  m = new Map();
+  for (let i = 0; i < events.length; i++) { const e = events[i]!; if (e.type === 'dmg' && typeof e.source === 'string') m.set(e.source, i); }
+  lastDealtMemo.set(events, m);
+  return m;
+}
+export interface SlotSummon { death: number; summon: number }
+const slotSummonMemo = new WeakMap<CombatEvent[], Map<string, SlotSummon>>();
+export function slotSummonsOf(events: CombatEvent[]): Map<string, SlotSummon> {
+  const hit = slotSummonMemo.get(events);
+  if (hit) return hit;
+  const out = new Map<string, SlotSummon>();
+  const pending = new Map<string, number>(); // dead uid -> its death index, awaiting the summon it sources
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]!;
+    if (e.type === 'death' && !e.rise) pending.set(e.target, i);
+    else if (e.type === 'reborn') pending.delete(e.target);
+    else if (e.type === 'summon' && e.source && pending.has(e.source)) {
+      out.set(e.source, { death: pending.get(e.source)!, summon: i });
+      pending.delete(e.source);
+    }
+  }
+  slotSummonMemo.set(events, out);
+  return out;
+}
+/** …except a CLEAVE kill (the same ruling): a death whose killing blow came from a Cleave attacker closes as before. */
+export function killedByCleave(events: CombatEvent[], deathIdx: number, victim: string, cleaves: (uid: string) => boolean): boolean {
+  const step = events[deathIdx]?.step;
+  for (let i = deathIdx - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (step !== undefined && e.step !== undefined && e.step !== step) break;
+    if (e.type === 'dmg' && e.target === victim && typeof e.source === 'string') return cleaves(e.source);
+  }
+  return false;
+}
+/** The held-slot pairs of this log that are not Cleave kills, plus the summon indexes that take a held slot over. */
+function heldSlots(events: CombatEvent[], cleaves: (uid: string) => boolean): { byDead: Map<string, SlotSummon>; bySummon: Map<number, number> } {
+  const byDead = new Map<string, SlotSummon>();
+  const bySummon = new Map<number, number>(); // summon index -> its death index
+  for (const [uid, s] of slotSummonsOf(events)) {
+    if (killedByCleave(events, s.death, uid, cleaves)) continue;
+    byDead.set(uid, s);
+    bySummon.set(s.summon, s.death);
+  }
+  return { byDead, bySummon };
+}
+
+/**
+ * The frame to draw from a fold that has consumed `events[0, upto)`. Deaths from *before* the current beat (index <
+ * `beatStart`) are removed outright; a minion dying in the current beat is kept one beat (rendered with its death
+ * pop, no grey) so the killing blow reads, then it's gone next beat. READ-ONLY on the fold.
+ */
+/** The dead bodies a frame keeps as invisible GHOSTS (slot holders), for the window `[beatStart, upto)`; see `frameOf`. */
+function ghostHolds(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number): { held: Set<string>; handedOver: Set<string> } {
+  const { deathAt, risePending } = f;
+  const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
   // Keep a DEAD unit on screen for the beat in which it is still DEALING damage — a Deathrattle whose Echo
   // sprays the board (Fel Spikes) fires its volley one beat AFTER its body would have left, and a source→target
   // FX anchored to that body needs it present to launch from. Only the CURRENT beat's damage ([beatStart, upto))
@@ -706,42 +974,261 @@ export function computeFrame(
   // to one of the sprayer's waves (same wave id) keeps the ghost, so the row reflows ONCE, after the spray.
   const dealingSources = new Set<string>();
   const beatWaves = new Set<number>();
-  for (let i = beatStart; i < Math.min(upto, events.length); i++) {
+  const end = Math.min(upto, events.length);
+  for (let i = beatStart; i < end; i++) {
     const e = events[i];
     if (e?.type === 'dmg' && typeof e.source === 'string') dealingSources.add(e.source);
     if (e?.wave !== undefined) beatWaves.add(e.wave);
   }
   if (beatWaves.size > 0) {
-    for (let i = 0; i < Math.min(upto, events.length); i++) {
-      const e = events[i];
-      if (e?.type === 'dmg' && typeof e.source === 'string' && e.wave !== undefined && beatWaves.has(e.wave)) dealingSources.add(e.source);
-    }
+    // Every sourced hit of those waves played so far, from the per-fight index (not a scan of the whole log).
+    const byWave = logIndexOf(events).waveHits;
+    for (const w of beatWaves) for (const h of byWave.get(w) ?? []) { if (h.i >= end) break; dealingSources.add(h.source); }
   }
   // A RISING body's slot is HELD from its (rise-flagged) death until its `reborn` lands (owner report 2026-10-14, Eatah:
   // "it janks the board around when it rises"). Between the two the sim fires its Echo (Eatah's hits, the reactions,
   // the +Health), and without the hold the survivors slid into the empty slot on the first beat that was not the body's
   // own damage, then slid back out when it rose. Only a death whose Rise really returns LATER in the log holds (a Rise
   // that found no room stays dead, and its slot closes as before); the held body is a ghost, invisible.
+  // …AND FROM ITS DEATH TO ITS LAST HIT (combat smoothness 2026-12-01): a sprayer whose first volley is a beat or more
+  // after its death (a quiet beat between) was dropped on that beat and re-held on the volley, so its slot closed and
+  // reopened. A gone body that still SOURCES damage at or after this beat keeps its slot until then.
+  const lastDealt = lastDealtOf(events);
+  for (const [uid, li] of lastDealt) if (li >= beatStart && gone(uid)) dealingSources.add(uid);
   const risingHeld = new Set<string>();
-  if (gone.size > 0) {
-    const pending = new Set<string>();
-    for (let i = 0; i < Math.min(upto, events.length); i++) {
-      const e = events[i];
-      if (e?.type === 'death' && e.rise && gone.has(e.target)) pending.add(e.target);
-      else if (e?.type === 'reborn') pending.delete(e.target);
-    }
-    for (let i = Math.min(upto, events.length); i < events.length && pending.size > 0; i++) {
-      const e = events[i];
-      if (e?.type === 'reborn' && pending.has(e.target)) { risingHeld.add(e.target); pending.delete(e.target); }
-      else if (e?.type === 'death' && pending.has(e.target)) pending.delete(e.target);
+  if (risePending.size > 0) {
+    // The body's NEXT life event at or after the cursor decides: a `reborn` holds the slot, another death does not.
+    const life = logIndexOf(events).life;
+    for (const uid of risePending) {
+      if (!gone(uid)) continue;
+      const next = life.get(uid)?.find((x) => x.i >= end);
+      if (next?.reborn) risingHeld.add(uid);
     }
   }
-  const keep = (u: UnitFrame): boolean => {
-    if (!gone.has(u.uid)) return true;
-    if (dealingSources.has(u.uid) || risingHeld.has(u.uid)) { u.ghost = true; return true; } // kept ONLY to hold its slot / anchor its FX → invisible
-    return false;
+  // A body whose death ends in a summon keeps its (invisible) slot until that summon lands in it
+  // (R-COMBAT-SLOT-HOLD-01, `slotSummonsOf`). The summon itself is processed at `< end`: from that frame on the
+  // summon stands in the slot and the ghost is gone, in one commit, so the row never moves.
+  const slotHeld = new Set<string>();
+  const handedOver = new Set<string>();
+  const pairs = slotSummonsOf(events);
+  if (pairs.size > 0) {
+    const byUid = new Map<string, UnitFrame>();
+    for (const u of f.player) byUid.set(u.uid, u);
+    for (const u of f.enemy) byUid.set(u.uid, u);
+    const cleaves = (uid: string): boolean => !!byUid.get(uid)?.keywords.includes('C') || !!CARD_INDEX[byUid.get(uid)?.cardId ?? '']?.keywords?.includes('C');
+    for (const [uid, s] of heldSlots(events, cleaves).byDead) {
+      if (!gone(uid)) continue;
+      if (s.summon >= end) slotHeld.add(uid);
+      else handedOver.add(uid); // its summon has landed in the slot: released WITHOUT a close
+    }
+  }
+  const held = new Set<string>();
+  for (const set of [dealingSources, risingHeld, slotHeld]) for (const uid of set) if (gone(uid)) held.add(uid);
+  return { held, handedOver };
+}
+
+
+/**
+ * The frame to draw (see the doc above `slotSummonsOf` for the holds). A ghost RELEASED on this beat — held on the
+ * previous beat, not on this one, and not handed over to a summon that took its slot — is kept ONE more beat as
+ * `ghostLeaving`, so its slot CLOSES (`.unit.ghostleave`, styles.css) instead of vanishing in one frame. Owner
+ * report 2026-12-01 (R-COMBAT-GHOST-CLOSE-01): Fel Spikes' held slot after its last volley snapped the row ~65px in a
+ * single frame.
+ */
+function frameOf(f: FrameFold, events: CombatEvent[], upto: number, beatStart: number, prevBeatStart?: number): { player: UnitFrame[]; enemy: UnitFrame[] } {
+  const { deathAt } = f;
+  const gone = (uid: string): boolean => { const d = deathAt.get(uid); return d !== undefined && d < beatStart; };
+  const { held, handedOver } = ghostHolds(f, events, upto, beatStart);
+  const leaving = new Set<string>();
+  if (prevBeatStart !== undefined && prevBeatStart < beatStart && upto > beatStart) {
+    for (const uid of ghostHolds(f, events, beatStart, prevBeatStart).held) {
+      if (!held.has(uid) && !handedOver.has(uid) && gone(uid)) leaving.add(uid);
+    }
+  }
+  const { deaths, attackCount, spellCasts, shopTally, whisperImp, whisperCasts, attacksBy, avengeBase } = f;
+  /** One side's bodies to draw: a fresh COPY of each (the fold's own objects are never handed out), stamped with the
+   *  live step-counter tallies: its OWN side's death count (Avenge) and the global attack count (Bleed). stepProgress
+   *  only reads these for the qualifying cards; others ignore them. */
+  const draw = (arr: UnitFrame[], side: 'player' | 'enemy'): UnitFrame[] => {
+    const out: UnitFrame[] = [];
+    for (const src of arr) {
+      let ghost = false;
+      if (gone(src.uid)) {
+        if (!held.has(src.uid) && !leaving.has(src.uid)) continue;
+        ghost = true; // kept ONLY to hold its slot / anchor its FX → invisible
+      }
+      const u: UnitFrame = { ...src };
+      u.avengeSeen = deaths[side] - (avengeBase.get(u.uid) ?? 0); u.bleedAttacks = attackCount; u.spellsCastCombat = spellCasts[side]; u.shopSpellsLive = shopTally[side];
+      if (whisperCasts.size > 0) { const n = whisperCasts.get(u.uid); if (n) u.whisperCastsUsed = n; }
+      // Only the bodies whose text reads it (Immune Iggy), so no other unit's memo churns on every swing.
+      if (CARD_INDEX[u.cardId]?.attackImmuneTurns) { const n = attacksBy.get(u.uid); if (n) u.attacksMade = n; }
+      const imp = whisperImp[side];
+      if (imp) u.whisperImproveLive = imp;
+      if (ghost) u.ghost = true;
+      if (leaving.has(u.uid)) u.ghostLeaving = true;
+      out.push(u);
+    }
+    return out;
   };
-  return { player: player.filter(keep), enemy: enemy.filter(keep) };
+  return { player: draw(f.player, 'player'), enemy: draw(f.enemy, 'enemy') };
+}
+
+
+/**
+ * Fold the event log up to `upto` into the live board state, FROM SCRATCH. Deaths from *before*
+ * the current beat (index < `beatStart`) are removed outright; a minion dying in
+ * the current beat is kept one beat (rendered with its death pop, no grey) so the
+ * killing blow reads, then it's gone next beat.
+ */
+export function computeFrame(
+  initial: { player: MinionSnapshot[]; enemy: MinionSnapshot[] },
+  events: CombatEvent[],
+  upto: number,
+  beatStart: number,
+  names: Map<string, string>,
+  /** The previous beat's start: a ghost released on this beat closes its slot (`ghostLeaving`). */
+  prevBeatStart?: number,
+): { player: UnitFrame[]; enemy: UnitFrame[] } {
+  const f = newFrameFold(initial);
+  f.log = events;
+  const n = Math.min(upto, events.length);
+  for (let i = 0; i < n; i++) stepFrameFold(f, events[i]!, i, names);
+  return frameOf(f, events, upto, beatStart, prevBeatStart);
+}
+
+/**
+ * `computeFrame`, CONTINUED (R-PERF-COMBAT-FOLD-01): the returned function has `computeFrame`'s signature and result,
+ * but keeps its fold between calls and only applies the events past where it stopped. Stepping forward (the replay
+ * playing, at any speed, or a Skip to the end) costs the new events only. Anything else starts over from the snapshot:
+ * a different fight (`initial` / `events` / `names` by identity) or a cursor that went BACKWARD (a seek, a rewatch, a
+ * spectator resume). One folder per replay hook.
+ */
+export function makeFrameFolder(): typeof computeFrame {
+  let fold: FrameFold | null = null;
+  let pos = 0;
+  let kInitial: unknown = null, kEvents: unknown = null, kNames: unknown = null;
+  return (initial, events, upto, beatStart, names, prevBeatStart) => {
+    const n = Math.max(0, Math.min(upto, events.length));
+    if (fold === null || initial !== kInitial || events !== kEvents || names !== kNames || n < pos) {
+      fold = newFrameFold(initial);
+      fold.log = events;
+      pos = 0;
+      kInitial = initial; kEvents = events; kNames = names;
+    }
+    for (; pos < n; pos++) stepFrameFold(fold, events[pos]!, pos, names);
+    return frameOf(fold, events, upto, beatStart, prevBeatStart);
+  };
+}
+
+/**
+ * PER-FIGHT LOOKUPS over one event log, built once (one pass) and kept for as long as the log is alive. They answer
+ * the questions the frame used to scan the whole log for on every beat.
+ */
+interface LogIndex {
+  /** wave id -> every sourced hit of that wave, in log order (a dead sprayer's ghost is kept through its waves). */
+  waveHits: Map<number, { i: number; source: string }[]>;
+  /** uid -> its deaths and returns, in log order (is a fallen Rise body coming back?). */
+  life: Map<string, { i: number; reborn: boolean }[]>;
+}
+const logIndexes = new WeakMap<readonly CombatEvent[], LogIndex>();
+function logIndexOf(events: readonly CombatEvent[]): LogIndex {
+  let ix = logIndexes.get(events);
+  if (ix) return ix;
+  ix = { waveHits: new Map(), life: new Map() };
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
+    if (!e) continue;
+    if (e.type === 'dmg' && typeof e.source === 'string' && e.wave !== undefined) {
+      let a = ix.waveHits.get(e.wave);
+      if (!a) ix.waveHits.set(e.wave, a = []);
+      a.push({ i, source: e.source });
+    } else if (e.type === 'death' || e.type === 'reborn') {
+      let a = ix.life.get(e.target);
+      if (!a) ix.life.set(e.target, a = []);
+      a.push({ i, reborn: e.type === 'reborn' });
+    }
+  }
+  logIndexes.set(events, ix);
+  return ix;
+}
+
+/** Enemy minions killed so far: enemy-side deaths, matching simulate's `minion.side === 'enemy'` tally exactly (the
+ *  death event carries `side`), so the live count agrees with the settled total. A Rise's death isn't a kill (it
+ *  returns), as in the sim's `enemyDeaths`. */
+const ENEMY_DEATHS_FOLD: PrefixFoldSpec<{ n: number }, number> = {
+  init: () => ({ n: 0 }),
+  step: (s, e) => { if (e.type === 'death' && e.side === 'enemy' && !e.rise) s.n++; },
+  read: (s) => s.n,
+};
+
+/** The LOG half of the live quest tally (`questDelta`): friendly damage landed so far (Albus × War's hero Pummel
+ *  readout: a `dmg` whose dealer is a player body, and the player's bodies are the starting board plus every
+ *  player-side summon replayed so far), the Ancient pairings' per-fight flags, and friendly deaths. `ctx` = the
+ *  fight's starting player board. `read` hands back a whole fresh tally with the step-tagged half still at zero. */
+interface QuestEventAcc {
+  mine: Set<string>;
+  friendlyDamage: number; clearanceStacks: number; friendlyDeaths: number; freeRefreshes: number; rallyFires: number;
+  swapCharges: number; capSpent: number; shoutFires: number; ewAvengeFired: number; attackGifts: number; handsomeFires: number; charmingFires: number; avengeDeaths: number;
+}
+const QUEST_EVENT_FOLD: PrefixFoldSpec<QuestEventAcc, ReturnType<typeof emptyQuestDelta>, readonly MinionSnapshot[] | undefined> = {
+  init: (board) => ({
+    mine: new Set((board ?? []).map((m) => m.uid)),
+    friendlyDamage: 0, clearanceStacks: 0, friendlyDeaths: 0, freeRefreshes: 0, rallyFires: 0, swapCharges: 0, capSpent: 0, shoutFires: 0, ewAvengeFired: 0, attackGifts: 0, handsomeFires: 0, charmingFires: 0, avengeDeaths: 0,
+  }),
+  step: (d, e) => {
+    if (e.type === 'summon') { if (e.side === 'player') d.mine.add(e.minion.uid); }
+    else if (e.type === 'dmg' && e.source && e.amount > 0 && d.mine.has(e.source)) d.friendlyDamage += e.amount;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CLEARANCE_STACK_FLAG) d.clearanceStacks += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_REFRESH_AVENGE_FLAG) d.freeRefreshes += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_RALLY_GOLD_FLAG) d.rallyFires += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_SWAP_CHARGE_FLAG) d.swapCharges += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CAP_SPENT_FLAG) d.capSpent += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_DRAKKO_SHOUT_FLAG) d.shoutFires += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_EW_AVENGE_FLAG) d.ewAvengeFired += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_GORUN_GIFT_FLAG) d.attackGifts += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_HANDSOME_FLAG) d.handsomeFires += 1;
+    else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ROSSLER_CHARMING_FLAG) d.charmingFires += 1;
+    else if (e.type === 'death' && e.side === 'player') {
+      // Every friendly death, a Rise / Rebirth death included, is an Avenge tick in the simulator (`emitAvenge` on all
+      // three death paths): Rossler's Handsome disc counts these. `friendlyDeaths` keeps its true-deaths meaning.
+      d.avengeDeaths += 1;
+      if (!e.rise) d.friendlyDeaths += 1;
+    }
+  },
+  read: (d) => ({
+    ...emptyQuestDelta(),
+    friendlyDamage: d.friendlyDamage, clearanceStacks: d.clearanceStacks, friendlyDeaths: d.friendlyDeaths, freeRefreshes: d.freeRefreshes,
+    rallyFires: d.rallyFires, swapCharges: d.swapCharges, capSpent: d.capSpent, shoutFires: d.shoutFires, ewAvengeFired: d.ewAvengeFired, attackGifts: d.attackGifts, handsomeFires: d.handsomeFires, charmingFires: d.charmingFires, avengeDeaths: d.avengeDeaths,
+  }),
+};
+
+/** The log half of the live tally at event `upto` of a fight, read fresh (tests, and anything that wants the value at
+ *  one beat without the hook): the SAME fold the replay continues beat by beat. */
+export function questEventDeltaAt(events: readonly CombatEvent[], upto: number, board?: readonly MinionSnapshot[]): ReturnType<typeof emptyQuestDelta> {
+  return makePrefixFold(QUEST_EVENT_FOLD)(events, upto, board);
+}
+
+/** A zeroed live quest tally: same shape as `playerQuestTally` (total + by-tribe per kind) plus the log-half readouts. */
+function emptyQuestDelta() {
+  return {
+    attack: 0, summonCombat: 0, slaughter: 0, slaughterKeyword: 0, deathrattle: 0, friendlyDeath: 0, rally: 0, summonImp: 0,
+    attackByTribe: {} as Partial<Record<Tribe, number>>,
+    summonCombatByTribe: {} as Partial<Record<Tribe, number>>,
+    slaughterByTribe: {} as Partial<Record<Tribe, number>>,
+    friendlyDamage: 0,
+    clearanceStacks: 0,
+    friendlyDeaths: 0,
+    freeRefreshes: 0,
+    rallyFires: 0,
+    swapCharges: 0,
+    capSpent: 0,
+    shoutFires: 0,
+    ewAvengeFired: 0,
+    attackGifts: 0,
+    handsomeFires: 0,
+    charmingFires: 0,
+    avengeDeaths: 0,
+  };
 }
 
 // Per-beat lengths (ms) + the global tempo baseline + float/hold lifetimes all live in `choreo/choreoConfig.ts`,
@@ -749,6 +1236,19 @@ export function computeFrame(
 // (`choreo/clock.ts`) — it reads choreoConfig by primary event type each beat, so retuning applies to the
 // next beat, and welds the `attack` (wind-up) beat to the lunge connection time (from lungeConfig.ts) so the
 // damage float always lands ON contact, independent of pacing.
+
+/** Is this `rally` beat a LATER trigger of a swing still under way (Echohorn with Sylus, Gilded Echohorn)? Its attacker
+ *  already pulsed as the swing opened and pulses once per swing (owner 2026-08-24), so it must not flash again: the flash
+ *  showed on every trigger but the first (R-ECHO-LAUNCH-02). */
+export function midSwingRally(beat: Moment, events: CombatEvent[], at: number): boolean {
+  const e = events[at];
+  if (e?.type !== 'rally' || beat.primary.type !== 'rally') return false;
+  for (let i = beat.start - 1; i >= 0; i--) {
+    const p = events[i];
+    if (p?.type === 'attack') return p.attacker === e.source;
+  }
+  return false;
+}
 
 /** The transient animation class for the unit the active event acts on. */
 export function animFor(e: CombatEvent | undefined): Record<string, string> {
@@ -765,17 +1265,24 @@ export function animFor(e: CombatEvent | undefined): Record<string, string> {
     case 'reborn': return { [e.target]: e.rebirth ? 'reborn rebirthing' : e.tint ? `reborn risetint-${e.tint}` : 'reborn' };
     case 'buff': return { [e.target]: 'buffed' };
     case 'improve': return { [e.target]: 'buffed' };
+    // QUEST (minion keyword): the completion is the exclamation point over the minion (`questFx.ts`, the
+    // `questCompleteFx` cue), so the unit wears no stock pulse.
+    case 'minionQuestComplete': return {};
     case 'keyword': return { [e.target]: 'buffed' }; // a granted keyword pulses like a buff landing
-    case 'keywordLost': return { [e.target]: 'struck' }; // a stripped keyword flinches like a hit
+    case 'keywordLost': return { [e.target]: 'struck stripped' }; // a stripped keyword flinches like a hit
     case 'maxGold': return { [e.target]: 'goldproc' };
     case 'sc': return e.cast ? { [e.source]: 'sccast' } : {}; // only a genuine SoC cast flashes; narration (spell power, etc.) is silent
     case 'death': return { [e.target]: 'dying' };
     case 'summon': return { [e.minion.uid]: 'summoned' };
-    case 'tagIn': return Object.fromEntries(e.minions.map((m) => [m.uid, 'tagin'])); // VERSUS DUOS: the fly-in
-    case 'flyIn': return Object.fromEntries(e.minions.map((m) => [m.uid, 'tagin'])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
+    // VERSUS DUOS: the fly-in. Each body wears its TURN off the edge (`tagi-N`, by its place in the event, mirrored for
+    // the other team), so the stagger follows the arriving bodies and never the slot (R-DUOS-HANDOFF-BEAT-01).
+    case 'tagIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)]));
+    case 'flyIn': return Object.fromEntries(e.minions.map((m, i) => [m.uid, tagAnimClass(e.side, i, e.minions.length)])); // DUOS: the same entrance (R-DUOS-FLYIN-01)
     case 'rally': return { [e.source]: 'sccast', [e.target]: 'flare' }; // Deathsayer pulses; the Deathrattle minion flares
     case 'shout': return { [e.target]: 'sccast' }; // the Shout's owner flashes as it fires; the re-trigger source pulses per proc from `onShoutProc`
-    case 'ascend': return { [e.target]: 'ascendpop' }; // transform: the new card pops in under the flash bloom (fired by onAscend)
+    // transform: the new card pops in under the flash bloom (fired by onAscend). A QUEST evolve is a flip on the
+    // card itself (`questFx.ts` `playEvolve`), so it does not also wear Tara's CSS pop.
+    case 'ascend': return !e.gild && isQuestEvolveForm(e.into) ? {} : { [e.target]: 'ascendpop' };
     case 'reveal': return { [e.target]: 'revealed' }; // Stealth breaks (unit attacks) → a quick de-cloak shimmer into full view
     default: return {};
   }
@@ -807,7 +1314,7 @@ function narrateLog(e: CombatEvent, names: Map<string, string>): { text: string;
     case 'keywordLost': return { text: `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}${e.source ? ` to ${n(e.source)}` : ''}.`, kind: 'dmg' };
     case 'maxGold': return { text: `${n(e.target)}'s Avenge raises ${whose(e.side)} max Gold by ${e.amount}.`, kind: 'buff' };
     case 'rally': return { text: `${n(e.source)}'s Rally triggers ${n(e.target)}'s Echo.`, kind: 'sc' };
-    case 'shout': return { text: `${n(e.source)} triggers ${n(e.target)}'s Shout.`, kind: 'sc' };
+    case 'shout': return { text: `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}.`, kind: 'sc' };
     case 'toHand': return { text: `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`, kind: 'summon' };
     case 'handBuff': return { text: `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`, kind: 'buff' };
     case 'pummelTrigger': return { text: `${n(e.source)}'s Pummel triggers.`, kind: 'sc' };
@@ -835,7 +1342,7 @@ function narrate(e: CombatEvent, names: Map<string, string>): string | null {
     case 'keywordLost': return `${n(e.target)} loses ${KW_FLOAT[e.keyword] ?? e.keyword}!`;
     case 'maxGold': return `${n(e.target)} raises ${whose(e.side)} max Gold by ${e.amount}!`;
     case 'rally': return `${n(e.source)}'s Rally fires ${n(e.target)}'s Echo!`;
-    case 'shout': return `${n(e.source)} triggers ${n(e.target)}'s Shout!`;
+    case 'shout': return `${n(e.source)} triggers ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}!`;
     case 'toHand': return `${cardName(e.cardId)} is added to ${whose(e.side)} hand.`;
     case 'handBuff': return `${cardName(e.cardId)} in ${whose(e.side)} hand grows +${e.attack}/+${e.health}.`;
     case 'pummelTrigger': return `${n(e.source)}'s Pummel triggers!`;
@@ -867,7 +1374,7 @@ function procReport(events: CombatEvent[], names: Map<string, string>): { text: 
     else if (e.type === 'shieldUp') shieldUp++;
     else if (e.type === 'shield') shieldBreak++;
     else if (e.type === 'rally') inc(rally, `${n(e.source)} → ${n(e.target)}'s Echo`);
-    else if (e.type === 'shout') inc(shout, `${n(e.source)} → ${n(e.target)}'s Shout`);
+    else if (e.type === 'shout') inc(shout, `${n(e.source)} → ${n(e.target)}'s ${e.eot ? 'End of Turn' : 'Shout'}`);
     else if (e.type === 'sc') inc(startCombat, n(e.source));
     else if (e.type === 'toHand') inc(generated, e.source ? `${n(e.source)} → ${cardName(e.cardId)}` : cardName(e.cardId));
     else if (e.type === 'summon') {
@@ -987,7 +1494,7 @@ export interface CombatReplay {
    * falls back to `skip`.
    */
   turbo: (onLand?: () => void) => void;
-  /** True from a `turbo` call until the next fight starts. */
+  /** True from a `turbo` call until the next fight starts, or until this one starts over (`seekTo(0)`, a rewatch). */
   turboing: boolean;
   /**
    * DEV (proc harness): jump the replay to `index`, clearing per-beat transient state as a fresh fight would,
@@ -1106,7 +1613,7 @@ export function deathConsequenceLead(
     }
     // summon | buff — only a Deathrattle's OWN consequence waits on its skull/descend. A plain summon (a SoC
     // token) or an unrelated buff wave that merely follows a death doesn't.
-    if (!CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some((f) => f.on === 'onDeath')) continue;
+    if (!CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some(isEchoEffect)) continue;
     const table = summon ? DR_SUMMON_LEAD : DR_BUFF_LEAD;
     lead = Math.max(lead, e.target === attackerUid ? table.attacker : table.defender);
   }
@@ -1158,7 +1665,7 @@ function pulledHomeAttackerHold(
   for (let i = shown.start; i < shown.end; i++) {
     const e = events[i];
     if (e?.type === 'death' && e.target === attackerUid) {
-      const hasDR = !!CARD_INDEX[cardIds.get(attackerUid) ?? '']?.effects?.some((f) => f.on === 'onDeath');
+      const hasDR = !!CARD_INDEX[cardIds.get(attackerUid) ?? '']?.effects?.some(isEchoEffect);
       return hasDR ? PULL_HOME_HOLD_DR : PULL_HOME_HOLD_PLAIN;
     }
   }
@@ -1173,7 +1680,7 @@ function pulledHomeAttackerHold(
 /** The ms into `defId` at which its impact reaches the TARGET — the largest `at` among its target-anchored
  *  layers. Drives the damage beat's travel lead, derived from the def so retuning the beam keeps them in sync.
  *  0 if the def has no target layers (nothing to wait for). */
-function projectileImpactMs(defId: string): number {
+export function projectileImpactMs(defId: string): number {
   const def = getDef(defId);
   if (!def) return 0;
   let at = 0;
@@ -1191,7 +1698,7 @@ export function echoWaves(events: CombatEvent[], dyingUid: string, startIdx: num
   const mine = new Set<number>();
   for (let j = startIdx + 1; j < endIdx; j++) {
     const ev = events[j];
-    if (ev?.wave !== undefined && ev.type === 'dmg' && ev.source === dyingUid) mine.add(ev.wave);
+    if (ev?.wave !== undefined && ev.type === 'dmg' && ev.source === dyingUid && runeOfHit(ev) === null) mine.add(ev.wave); // not its Hellfire or Tyrant hits
   }
   if (mine.size === 0) return [];
   const byWave = new Map<number, { uids: string[]; seen: Set<string> }>();
@@ -1270,6 +1777,11 @@ function waveHitReactionTicks(events: CombatEvent[], wave: number, from: number)
   return split > a ? chainTickCount(events, split, b) : 0;
 }
 
+/** The card's `damage` binding for the ECHO-SPRAY launch paths. Null for a minion whose hits launch through the thrown-hit
+ *  channel instead (Backdraft, `runeHits.ts`), so one hit never throws two spikes. */
+const echoSprayBinding = (cardId: string | undefined): ReturnType<typeof bindingFor> =>
+  (throwsThroughHits(cardId) ? null : bindingFor(cardId ?? null, 'damage'));
+
 /**
  * A FORCED Echo spray with NO launch signal (R-ECHO-LAUNCH-01, bug d3a682a6). Rune of the Herald ("Start of Combat:
  * trigger all your Echoes") fires the Echo of a LIVING body straight from the rune: the log carries the rune's
@@ -1292,10 +1804,10 @@ export function unsignalledEchoLaunch(
   let src: string | null = null;
   for (let i = next.start; i < next.end; i++) {
     const ev = events[i];
-    if (ev?.type === 'dmg' && ev.wave !== undefined && typeof ev.source === 'string') { src = ev.source; break; }
+    if (ev?.type === 'dmg' && ev.wave !== undefined && typeof ev.source === 'string' && runeOfHit(ev) === null) { src = ev.source; break; }
   }
   if (!src) return null;
-  const binding = bindingFor(cardIds.get(src) ?? null, 'damage');
+  const binding = echoSprayBinding(cardIds.get(src));
   if (!binding?.launchOnDeath) return null;
   const srcWaves = new Set<number>();
   for (const ev of events) if (ev.type === 'dmg' && ev.wave !== undefined && ev.source === src) srcWaves.add(ev.wave);
@@ -1323,16 +1835,16 @@ export function unsignalledEchoLaunch(
 
 /** The travel lead (ms, 1× speed) to HOLD before `next` when it is a `launchOnDeath` Echo damage wave whose
  *  spray was launched from a death in `shown` — so the wave's damage lands as the spikes connect. 0 otherwise. */
-function echoDeliveryLead(shown: Moment | undefined, next: Moment, events: CombatEvent[], cardIds: Map<string, string>): number {
+export function echoDeliveryLead(shown: Moment | undefined, next: Moment, events: CombatEvent[], cardIds: Map<string, string>, atkUid: string | null = null): number {
   if (!shown || next.primary.wave === undefined) return 0; // not a wave beat
   // The sprayer = the source of the wave's damage (scanned, so a leading ward pop doesn't hide it).
   let src: string | null = null;
   for (let i = next.start; i < next.end; i++) {
     const ev = events[i];
-    if (ev?.type === 'dmg' && typeof ev.source === 'string') { src = ev.source; break; }
+    if (ev?.type === 'dmg' && typeof ev.source === 'string' && runeOfHit(ev) === null) { src = ev.source; break; }
   }
   if (!src) return 0;
-  const binding = bindingFor(cardIds.get(src) ?? null, 'damage');
+  const binding = echoSprayBinding(cardIds.get(src));
   if (!binding?.launchOnDeath) return 0;
   // FIRST volley — the sprayer DIED in `shown`, so its spikes launched from there. Hold until THIS spike
   // connects (launch + beam travel + a read buffer). Each LATER volley lands as ITS OWN spike connects (the
@@ -1345,12 +1857,13 @@ function echoDeliveryLead(shown: Moment | undefined, next: Moment, events: Comba
     // gap) or a forced trigger (Echohorn's Rally, sprayer still alive: a shorter launch gap, no skull to read,
     // so a golden/Sylus-multiplied burst's waves come faster one after another). Both throw the spike from that
     // beat, so hold until it connects; the number climbs per wave exactly like a death-fired spray per pass.
-    if (e?.type === 'death' && e.target === src) return ECHO_LAUNCH_DELAY_MS + projectileImpactMs(binding.def) + ECHO_IMPACT_BUFFER_MS;
-    if (e?.type === 'rally' && e.target === src) return ECHO_RALLY_LAUNCH_DELAY_MS + projectileImpactMs(binding.def) + ECHO_IMPACT_BUFFER_MS;
+    // A sprayer that died on its own swing is pulled home first and launches from there, so its hold covers that too.
+    if (e?.type === 'death' && e.target === src) return (src === atkUid ? PULL_HOME_MS : 0) + ECHO_LAUNCH_DELAY_MS + impactReadMs(binding.def);
+    if (e?.type === 'rally' && e.target === src) return rallyLaunchDelayMs(shown) + impactReadMs(binding.def);
   }
   // A forced Echo with no launch signal (Rune of the Herald): the volley launches from the living body as `shown`
   // plays (see the cue effect), exactly like a rally-forced one, so hold for the same launch + travel.
-  if (unsignalledEchoLaunch(shown, next, events, cardIds)) return ECHO_RALLY_LAUNCH_DELAY_MS + projectileImpactMs(binding.def) + ECHO_IMPACT_BUFFER_MS;
+  if (unsignalledEchoLaunch(shown, next, events, cardIds)) return ECHO_RALLY_LAUNCH_DELAY_MS + impactReadMs(binding.def);
   // After the previous volley's REACTION beat (R-DEMON-DMG-BEATS-01): hold until its tendrils have read; the spike
   // schedule (`scheduleEchoVolleys`) was pushed back by the same amount, so this volley still lands on its spike.
   if (shown.hitReaction) return reactionChainMs(shown.ticks ?? 1);
@@ -1368,12 +1881,11 @@ const ECHO_LAUNCH_DELAY_MS = 400;
  *  Echo several times, so each rally-fired wave launches sooner and the waves come faster one after another
  *  (owner ask 2026-08-21: speed up the gap between each wave). */
 const ECHO_RALLY_LAUNCH_DELAY_MS = 120;
-/** Extra hold (ms, 1× speed) before the FIRST forced-spray wave when the rally is absorbed into the attacker's
- *  wind-up (Echohorn's held windup): the spikes must not fly while the attacker is still rearing back, so wait
- *  out the rear-back + rally pause and launch as it finishes settling into the held pose (owner ask 2026-08-22:
- *  rear back, pause, THEN the volleys). Matches `windupDur` (540) + the rally pause (440); the wave-beat hold
- *  (`echoDeliveryLead`, measured from the wave beat that plays AFTER the rear-back) is unchanged. */
-const ECHO_WINDUP_HOLD_MS = 980;
+/** From a beat's rally to the volley it throws. The swing's own beat has already shown the signal during its wind-up, so the
+ *  volley follows the park. A LATER trigger of the same swing (Sylus, Gilded) is its own `rally` beat whose signal starts
+ *  with it, so it waits as long as the first one did: every trigger reads the same, the last included (R-ECHO-LAUNCH-02). */
+export const rallyLaunchDelayMs = (beat: Moment): number =>
+  ECHO_RALLY_LAUNCH_DELAY_MS + (beat.primary.type === 'rally' ? RALLY_PAUSE_MS - RALLY_PULSE_READ_MS : 0);
 /** Gap (ms, 1× speed) between a GOLDEN Fel Spikes' two sprays, so the volley reads as two quick taps rather
  *  than one merged cascade (owner report 2026-08-20). */
 const ECHO_PASS_GAP_MS = 240;
@@ -1382,13 +1894,59 @@ const ECHO_PASS_GAP_MS = 240;
  *  the strike's visual peak instead of finishing a touch ahead of it (owner 2026-08-21). Was 150 (number landed
  *  well after the blast, back when a landing number could KILL a unit early); the number only CLIMBS now. */
 const ECHO_IMPACT_BUFFER_MS = 80;
+/** From a volley's launch to its damage number. The fel skewer strikes at full force in one frame, so its number lands
+ *  with it (R-FEL-SKEWER-01); every other volley builds to its peak over the buffer. */
+const impactReadMs = (defId: string): number => projectileImpactMs(defId) + (defId === 'fel-skewer' ? 0 : ECHO_IMPACT_BUFFER_MS);
+/** How long a dying attacker takes to get home, where its Echo launches from (`runRiseReturn`: 0.1 s wait + 0.24 s pull). */
+const PULL_HOME_MS = 340;
+
+/** The fel skewer's crystals shrink when one volley throws more than two, so a full board stays readable
+ *  (R-FEL-SKEWER-01). Every other volley def keeps its authored size. */
+export const volleyScale = (defId: string, targets: number): number => (defId === 'fel-skewer' && targets > 2 ? 0.72 : 1);
+
+/** The fel skewer plays at the combat speed, because its number's wait is divided by it: they still land together at 3x. */
+export const volleySpeed = (defId: string, combatSpeed: number): number => (defId === 'fel-skewer' ? combatSpeed : 1);
+
+/** Where the burst a rally at `at` triggers on `src` ends (exclusive): the next rally to it, its death, or the next attack.
+ *  Whatever `src` sprays after that has its own launch. The LAST rally used to run to the end of the fight, so it also
+ *  threw the volley Fel Spikes throws when it dies later (owner 2026-12-17: "the second double fires quickly"). */
+function rallyBurstEnd(events: CombatEvent[], at: number, src: string): number {
+  for (let j = at + 1; j < events.length; j++) {
+    const n = events[j];
+    if (n?.type === 'attack' || ((n?.type === 'rally' || n?.type === 'death') && n.target === src)) return j;
+  }
+  return events.length;
+}
+
+/** The forced Echo volleys a beat's rallies throw (Echohorn's Rally, Hawkus), one per rally to a sprayer, each bounded to
+ *  its own burst so no volley is ever thrown twice (R-ECHO-LAUNCH-02). */
+export function ralliedVolleys(beat: Moment, events: CombatEvent[], cardIds: Map<string, string>): Array<{ def: string; src: string; at: number; endIdx: number }> {
+  const out: Array<{ def: string; src: string; at: number; endIdx: number }> = [];
+  for (let i = beat.start; i < beat.end; i++) {
+    const e = events[i];
+    if (e?.type !== 'rally' || typeof e.target !== 'string') continue;
+    const binding = echoSprayBinding(cardIds.get(e.target));
+    if (!binding?.launchOnDeath) continue;
+    out.push({ def: binding.def, src: e.target, at: i, endIdx: rallyBurstEnd(events, i, e.target) });
+  }
+  return out;
+}
+
+/** What a PARKED swing throws as it parks, and how long the next beat waits for it (R-ECHO-LAUNCH-02). The wait is the
+ *  volley's own launch + flight, so the number lands with the hit. No volley = no wait. */
+export function parkedVolleys(cur: Moment, next: Moment | undefined, events: CombatEvent[], cardIds: Map<string, string>): { volleys: Array<{ def: string; src: string; at: number; endIdx: number }>; lead: number } {
+  const volleys = ralliedVolleys(cur, events, cardIds);
+  const forced = next ? unsignalledEchoLaunch(cur, next, events, cardIds) : null;
+  if (next && forced) volleys.push({ def: forced.def, src: forced.src, at: next.start - 1, endIdx: forced.endIdx });
+  return { volleys, lead: next && volleys.length > 0 ? echoDeliveryLead(cur, next, events, cardIds) : 0 };
+}
 
 /** Schedule the spike volley(s) a dying `launchOnDeath` unit throws: one per `echoWaves` wave, each launched a
  *  breath after the skull (`ECHO_LAUNCH_DELAY_MS`), and each golden pass a `ECHO_PASS_GAP_MS` after the last so
  *  two sprays read as two taps. Anchors resolve at FIRE time (inside the timer) so a pulled-home attacker's
  *  moved rect is honoured and the still-visible body is the launch point. `register` receives each timer id for
  *  the caller's cleanup. */
-function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, events: CombatEvent[], speed: number, register: (id: number) => void, endIdx?: number, launchDelayMs: number = ECHO_LAUNCH_DELAY_MS): void {
+function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, events: CombatEvent[], speed: number, register: (id: number) => void, endIdx?: number, launchDelayMs: number = ECHO_LAUNCH_DELAY_MS, contacts?: Map<number, number>): void {
   if (!canPlayDefs()) return;
   const s = speed > 0 ? speed : 1;
   const impactMs = projectileImpactMs(defId);
@@ -1406,12 +1964,13 @@ function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, 
     // Did THIS wave deal any actual damage (a number fires)? Gates the land cue — a fully ward-absorbed volley
     // (only `shield` pops, no number) stays silent (see `echoWaveDamagedCount`).
     const dealtDamage = echoWaveDamagedCount(events, dyingUid, wv.wave, startIdx, endIdx) > 0;
+    contacts?.set(wv.wave, performance.now() + (launchDelayMs + w * ECHO_PASS_GAP_MS + shiftNow + impactReadMs(defId)) / s);
     const fire = (): void => {
       // ONE launch cue per volley, fired the instant the projectile pixi launches — not per target.
       sfx.felSpikeEcho();
       wv.uids.forEach((uid, k) => {
         const a = anchorsForUnits(dyingUid, uid);
-        if (a) playDef(defId, a, { uids: { source: dyingUid, target: uid }, index: k });
+        if (a) playDef(defId, a, { uids: { source: dyingUid, target: uid }, index: k, scale: volleyScale(defId, wv.uids.length), speed: volleySpeed(defId, s) });
       });
     };
     const delay = (launchDelayMs + w * ECHO_PASS_GAP_MS + shiftNow) / s;
@@ -1425,6 +1984,95 @@ function scheduleEchoVolleys(defId: string, dyingUid: string, startIdx: number, 
       else register(window.setTimeout(() => sfx.felSpikeEchoLand(), landDelay));
     }
   });
+}
+
+// ── RUNE SPIKES (R-RUNE-SPIKE-FX-01, owner 2026-11-13: "for pitchforks and other similar runes/effects, use the fel
+// spikes animation") ──────────────────────────────────────────────────────────────────────────────────────────────
+// A rune's own hits (Pitchforks, Imp Legion, Hellfire, Wildfire: `choreo/channels/runeHits.ts`; Mirror Sheen has
+// its own, `choreo/channels/wardFlights.ts`) play their `launchOnDeath` binding the way Fel Spikes' forced Echo does: the volley LAUNCHES as the beat before the
+// hits plays (the rune's trigger beat, or the swing that carries it) from the body the rune names, and the hit beat
+// is held for the spike's travel (`runeSpikeLead`, which REPLACES the base hold the way `echoDeliveryLead` does), so
+// each number lands as its spike connects. A whole volley (Hellfire / Wildfire hit every enemy) is ONE spray: one
+// launch cue, one spike per target thrown together, one landing cue. Nothing stacks: each volley is its own beat.
+
+/** Delay (ms, 1x speed) from the rune's trigger beat to its spikes launching: Fel Spikes' forced-Echo timing. */
+const RUNE_SPIKE_LAUNCH_DELAY_MS = ECHO_RALLY_LAUNCH_DELAY_MS;
+
+/** One thrown volley: who it strikes and what draws it (a def, or a hand-built scene in its place). */
+type RuneVolley = RuneHitGroup & { def: string; scene?: ThrownScene };
+/** When a volley connects, from its launch (ms, 1x speed). */
+const volleyImpactMs = (v: RuneVolley): number => (v.scene ? THROWN_IMPACT_MS[v.scene] : projectileImpactMs(v.def));
+
+/** The rune hits in `next` whose binding launches early (`launchOnDeath`), each with its def. Empty for almost every
+ *  moment (the cheap `hasRuneHit` scan first). */
+export function boundRuneVolleys(next: Moment, events: CombatEvent[]): RuneVolley[] {
+  if (!hasRuneHit(next, events)) return [];
+  const out: RuneVolley[] = [];
+  for (const g of runeHitsIn(next, events)) {
+    if (g.runeId === WARD_FLIGHT_RUNE) continue; // its tendril starts on the Ward's break (`wardFlights.ts`)
+    const b = bindingFor(g.runeId, 'damage');
+    if (b?.launchOnDeath && g.targets.length > 0) out.push({ ...g, def: b.def, ...(b.scene && b.scene !== 'gasket' ? { scene: b.scene } : {}) });
+  }
+  return out;
+}
+
+/** The hold (ms, 1x speed) before `next` when it carries rune spikes launched a beat early: launch + travel + the
+ *  same read buffer Fel Spikes uses. 0 when it carries none. */
+export function runeSpikeLead(next: Moment, events: CombatEvent[]): number {
+  let impact = -1;
+  // A scene's impact IS its brightest frame, so its number needs no read buffer after it.
+  for (const v of boundRuneVolleys(next, events)) impact = Math.max(impact, volleyImpactMs(v) + (v.scene ? 0 : ECHO_IMPACT_BUFFER_MS));
+  return impact < 0 ? 0 : RUNE_SPIKE_LAUNCH_DELAY_MS + impact;
+}
+
+/** Where each rune-effect SOURCE stood as it died (a viewport rect), for a volley that launches after its body has
+ *  left the board. Written only for a dying body a later rune trigger names (`from`), dropped once its volley fires
+ *  or the combat resets, so it stays a handful of entries. */
+const runeSourceRects = new Map<string, { left: number; top: number; width: number; height: number }>();
+
+/** At a beat with deaths: remember the rect of every dying body that a rune trigger shortly after names as its
+ *  source (one rect read per such death, none otherwise). */
+function rememberRuneSourceRects(beat: Moment, events: CombatEvent[], findEl: (uid: string) => Element | null): void {
+  if (runeSourceRects.size > 32) runeSourceRects.clear(); // a bound, never a leak across fights
+  for (let i = beat.start; i < beat.end; i++) {
+    const e = events[i];
+    if (e?.type !== 'death') continue;
+    for (let j = i + 1; j < Math.min(events.length, i + 80); j++) {
+      const t = events[j];
+      if (t?.type !== 'questTrigger' || t.from !== e.target) continue;
+      // Its SLOT (`layoutRectOf`), not where a lunge left it: a body that died mid-swing still throws from its own place.
+      const el = findEl(e.target);
+      const r = el ? layoutRectOf(el) : null;
+      if (r && r.w > 0) runeSourceRects.set(e.target, { left: r.cx - r.w / 2, top: r.cy - r.h / 2, width: r.w, height: r.h });
+      break;
+    }
+  }
+}
+
+/** Throw each rune volley: one launch cue per volley, one spike per struck unit from the volley's source body (on the
+ *  struck unit itself when the source has already left the screen: the spike still bursts where it lands), and one
+ *  landing cue timed to the connect when the volley dealt damage. Anchors resolve at FIRE time. */
+function scheduleRuneSpikes(volleys: RuneVolley[], speed: number, register: (id: number) => void, windupMs = 0): void {
+  if (!canPlayDefs() || volleys.length === 0) return;
+  const s = speed > 0 ? speed : 1;
+  for (const v of volleys) {
+    // On a swing (Hellfire) the hits wait for the whole wind-up, so the volley leaves late enough to land as it ends.
+    const delay = Math.max(RUNE_SPIKE_LAUNCH_DELAY_MS, windupMs - volleyImpactMs(v)) / s;
+    const fire = (): void => {
+      sfx.felSpikeEcho();
+      // A source that already left the board (Wildfire's dead enemy, a dead Demon's Hellfire) throws from where it
+      // stood: its rect was remembered as it died (`rememberRuneSourceRects`).
+      const gone = v.from ? runeSourceRects.get(v.from) : undefined;
+      if (v.scene) { throwScene(v.scene, v.from, v.targets, gone, s); return; } // R-FELFIRE-FX-01
+      v.targets.forEach((uid, k) => {
+        const live = v.from ? anchorsForUnits(v.from, uid) : null;
+        const a = live ?? (gone ? anchorsFromRectToUnit(gone, uid) : null) ?? anchorsForUnits(uid, uid);
+        if (a) playDef(v.def, a, { uids: { source: v.from ?? uid, target: uid }, index: k });
+      });
+    };
+    register(window.setTimeout(fire, delay));
+    if (v.damaged > 0) register(window.setTimeout(() => sfx.felSpikeEchoLand(), delay + volleyImpactMs(v) / s));
+  }
 }
 
 /** The player's hero-power button as a flourish anchor (one rect read per narration, never per frame). */
@@ -1461,16 +2109,23 @@ export function useCombatReplay(
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
-  const fireCombatAuraWave = (tribe: string): void => {
+  const fireCombatAuraWave = (tribe: string, side: 'player' | 'enemy' = 'player'): void => {
     // GENERIC AURA-WAVE VISUAL REMOVED 2026-09-02 (owner ask: replace every stock buff cue with an authored
     // pixi effect). The run-wide tribe-aura MOMENT still fires this on the beat it rose (see the `tribeAura`
     // loop below) with the tribe in hand — so a replacement effect anchored to the board region drops straight
     // in here.
     // UNDEAD AURA (owner-authored `undead-aura-buff`, wired 2026-09-16): the same surge the recruit phase plays
     // off `auraFxSeq`, so an Undead Aura rising mid-combat (Ryme-style replays, Lantern of Souls) reads identically.
+    // SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades of soul light down the rim of every Undead on the
+    // side whose Aura rose, meeting at the Attack number. Either side. With no Undead of that side on screen the old
+    // surge still plays for you (it is anchored to the screen, so it was never a foe's cue).
     if (tribe === 'undead') {
       sfx.undeadAura(); // the owner's surge clip, exclusive — never overlaps itself
-      if (canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
+      const units = (side === 'player' ? frameRef.current?.player : frameRef.current?.enemy) ?? [];
+      const els = units.filter((u) => isUndeadCard(cardIds.get(u.uid))).map((u) => findEl(u.uid));
+      const drawn = soulEdges(els, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+      const yours = side === 'player';
+      if (drawn === 0 && yours && canPlayDefs()) playDef('undead-aura-buff', { camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } });
     }
   };
   // User-controlled replay speed (in-combat slider). 1 = the tuned default; >1 faster, <1 slower. Every
@@ -1509,6 +2164,10 @@ export function useCombatReplay(
   // A Skip's fast-forward (R-SKIP-TURBO-01): the beat it eases back down for + the once-only landing callback.
   // Reset with the beat index, so it never carries into the next fight.
   const [turbo, setTurbo] = useState<null | { anchor: number; onLand?: () => void; landed?: boolean }>(null);
+  /** The beat whose waiting deaths have started (`Moment.deathWaitMs`); -1 = none. */
+  const [deathsPlayed, setDeathsPlayed] = useState(-1);
+  const turboRef = useRef(turbo);
+  turboRef.current = turbo;
   // `finished` lags `replayComplete` by a short hold (see the final-hold effect) so the FINAL beat's death animation +
   // damage float fully play before the replay reports `done` (which cleans up the dead + triggers the round-end UI).
   // Without it, the last kill was cut off mid-pop with no number.
@@ -1517,6 +2176,7 @@ export function useCombatReplay(
     setRenderedCombat(combat);
     setBeatIdx(0);
     setTurbo(null);
+    setDeathsPlayed(-1);
     // …and `done` with them (R-SKIP-DIAMOND-01, bug 2026-10-27). Left to the `[combat]` effect (`resetTo`), the FIRST
     // committed frame of every new fight still reported the PREVIOUS fight's `done: true`, which opened the End
     // Combat gate for that frame: the diamond showed "End combat" at the start of the fight, then flipped to Skip
@@ -1531,7 +2191,7 @@ export function useCombatReplay(
   // Authored (base-speed) duration table for "time remaining" — O(1) per frame. Rebuilt only when the fight
   // (its beats) changes. `holdMs(next, prev, 1)` is the base-speed hold before each beat shows.
   const authored = useMemo(
-    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1), getChoreoConfig().finalHold),
+    () => buildAuthoredTimeline(beats, (next, prev) => holdMs(next, prev, 1) + deathWaitHoldMs(prev, 1), getChoreoConfig().finalHold + deathWaitHoldMs(beats[beats.length - 1], 1)),
     [beats],
   );
   // Bumped by every seek. `beatIdx` alone cannot express "replay the beat you are already on": React bails
@@ -1549,9 +2209,34 @@ export function useCombatReplay(
   const [floats, setFloats] = useState<Float[]>([]);
   const [deathFloats, setDeathFloats] = useState<DeathFloat[]>([]); // damage on dying units (board overlay)
   const [triggers, setTriggers] = useState<Set<string>>(new Set()); // uids whose effect just fired → medallion pulse
-  // Per-uid clear timers for that pulse. In a ref, not the effect's cleanup, so a hold outlives the beat that
-  // started it — see the trigger effect for what cancelling them on every beat cost.
-  const pulseTimersRef = useRef<Map<string, number>>(new Map());
+  // The pulse's hold, per uid, and the timers that end holds. In refs, not the effect's cleanup, so a hold outlives the
+  // beat that started it — see the trigger effect for what cancelling them on every beat cost.
+  //   `pulseHoldRef`   uid -> the id of its STANDING hold (a re-trigger inside the window takes a new id)
+  //   `pulseTimersRef` every hold timer still pending (cleared together on a reset)
+  // ONE timer per batch of uids, not one per uid (perf 2026-11-18): the units a beat pulses together are released
+  // together, in one state update and one render, instead of one timer and one render of the whole screen each. A uid
+  // is only released by the hold that is still its standing one, so each unit's pulse still lasts exactly as long.
+  const pulseHoldRef = useRef<Map<string, number>>(new Map());
+  const pulseTimersRef = useRef<Set<number>>(new Set());
+  const pulseSeqRef = useRef(0);
+  const holdPulses = useCallback((uids: Iterable<string>): void => {
+    const batch = [...uids];
+    if (batch.length === 0) return;
+    const id = ++pulseSeqRef.current;
+    for (const uid of batch) pulseHoldRef.current.set(uid, id);
+    const t = window.setTimeout(() => {
+      pulseTimersRef.current.delete(t);
+      const over = batch.filter((uid) => pulseHoldRef.current.get(uid) === id);
+      if (over.length === 0) return;
+      for (const uid of over) pulseHoldRef.current.delete(uid);
+      setTriggers((prev) => {
+        let next: Set<string> | null = null;
+        for (const uid of over) if (prev.has(uid)) { next ??= new Set(prev); next.delete(uid); }
+        return next ?? prev;
+      });
+    }, 1150);
+    pulseTimersRef.current.add(t);
+  }, []);
   // uid → a monotonic nonce, bumped on EACH Rally fire. The nonce is used as a React `key` on the medallion
   // (see Card) so it REMOUNTS every fire and the gold pulse animation restarts — a rally unit's own Rally also
   // sets the normal trigger pulse, so `.pulsing` never leaves the element between swings and a plain class
@@ -1630,20 +2315,15 @@ export function useCombatReplay(
   const pulseTrigger = useCallback((uid: string): void => {
     sfx.triggerPulse();
     setTriggers((prev) => new Set([...prev, uid]));
-    const prevT = pulseTimersRef.current.get(uid);
-    if (prevT !== undefined) window.clearTimeout(prevT);
-    pulseTimersRef.current.set(uid, window.setTimeout(() => {
-      pulseTimersRef.current.delete(uid);
-      setTriggers((prev) => {
-        if (!prev.has(uid)) return prev;
-        const next = new Set(prev);
-        next.delete(uid);
-        return next;
-      });
-    }, 1150));
-  }, []);
+    holdPulses([uid]);
+  }, [holdPulses]);
+  // uid → cardId for the callbacks declared above the `cardIds` memo (kept current right after it).
+  const cardIdsRef = useRef<Map<string, string>>(new Map());
   const firePulse = useCallback((uid: string): void => {
     sfx.triggerPulse();
+    // A Rally with an effect of its own (the card's On Rally slot, else the stock one) shows that effect INSTEAD of
+    // the yellow medallion pulse (R-FX-TRIGGER-STOCK-01). The sound above stays.
+    if (canPlayDefs() && triggerFxFor(cardIdsRef.current.get(uid) ?? null, 'rally')) return;
     const n = ++rallyNonceRef.current;
     setRallyPulse((prev) => new Map(prev).set(uid, n));
     // Cleared only if THIS fire is still the current one — a later proc's nonce must not be cancelled by an
@@ -1660,6 +2340,8 @@ export function useCombatReplay(
   // for why the distinction is load-bearing), because from that point its delivery belongs to the roll
   // registry below, not to this beat's plain release-on-advance. See the install effect for the ordering.
   const combatHeldRef = useRef<string[]>([]);
+  /** The beat arrival whose holds the install effect last placed (see its ONCE PER ARRIVAL note). */
+  const installedRef = useRef<{ events: CombatEvent[]; seekNonce: number; beatIdx: number } | null>(null);
   // Task 6: every buff's strike-delay timer + the roll it hands off to, keyed by an incrementing id (not
   // uid — a target can be re-buffed before its first roll lands, so a second registration must not stomp
   // the first one's cancel). Lives for the WHOLE combat, unlike the per-beat `timers` arrays that
@@ -1679,6 +2361,10 @@ export function useCombatReplay(
   // release of `combatHeldRef` leftovers); see that function's comment for the browser trace that found it.
   const rollRegistryRef = useRef<Map<number, { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null }>>(new Map());
   const rollRegistryIdRef = useRef(0);
+  // R-FINAL-CONSEQUENCES-01: the wall-clock end of every consequence presentation this replay has fired (a stat
+  // roll, a summon's dust, a card coalescing into hand, a coin burst, an Avenge def), so the final hold waits out
+  // whatever the last beats left running before `done` hands the fight back. See `choreo/finalHold.ts`.
+  const consequenceLedgerRef = useRef(new ConsequenceLedger());
   // Combat-lifetime timers for a dying unit's Echo spike VOLLEYS (Fel Spikes). Each spray is launched from the
   // death beat but its later volleys fire whole beats later (one `ECHO_PASS_GAP_MS` apart), AFTER the replay has
   // advanced past the death beat — so they CANNOT live in the per-beat `timers` array, which the cue effect's
@@ -1686,6 +2372,10 @@ export function useCombatReplay(
   // here instead, cleared ONLY on reset/seek (`cancelPendingRolls`), so every volley fires but a scrub cancels
   // the ones still pending.
   const echoVolleyTimersRef = useRef<number[]>([]);
+  /** When each scheduled volley connects (wave → `performance.now()`): a Gilded spray's second wave waits for its own hit. */
+  const echoContactsRef = useRef<Map<number, number>>(new Map());
+  /** RICOCHET (R-RICOCHET-01): when each splash beat's bounce launched (`performance.now()`), keyed by the beat's start. */
+  const ricochetLaunchRef = useRef(new Map<number, number>());
   // Combat-lifetime timers for the LATER sources of a source cascade (`sourceCascadeRanks`: the second Oona's
   // banana 200 ms after the first). Same reason as the volleys above: a fire can outlive its beat. Cleared on
   // reset/seek only.
@@ -1722,6 +2412,7 @@ export function useCombatReplay(
   useEffect(() => () => {
     heldLungeRef.current?.tl.kill();
     killLiveLunges(); // any other lunge left paused or in flight (a release path that dropped its reference)
+    cancelClatters(); // R-HIT-CLATTER-01
     heldLungeRef.current = null;
     parkedCommitRef.uid = null;
     parkedCommitRef.defender = null;
@@ -1731,6 +2422,8 @@ export function useCombatReplay(
    *  the swing's result moment does not play them a second time through its `auraBreak` cue (owner report
    *  2026-09-26: "the ward lost isnt playing when a normal ward breaks"). */
   const contactWardIdxRef = useRef<Set<number>>(new Set());
+  /** Mirror Sheen's tendrils in the air. */
+  const wardLauncherRef = useRef(new WardLauncher());
 
   // Schedule a buff's strike-delay timer in the combat-lifetime registry above (not the caller's per-beat
   // `timers`), so an ordinary beat advance cannot cancel it. When the delay elapses, hand off to `driveRoll`
@@ -1748,6 +2441,7 @@ export function useCombatReplay(
     combatHeldRef.current = combatHeldRef.current.filter((u) => u !== uid);
     const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
     const endMs = steps[steps.length - 1]!.atMs + STEP_ROLL_MS / speed + HOLD_GRACE_MS;
+    consequenceLedgerRef.current.note(performance.now(), endMs);
     const held = heldFor(uid); // just placed this beat, nothing revealed yet: the whole delta
     if (held && endMs > COMBAT_HOLD_TTL_MS / speed) replaceHold(uid, held, { origin: 'effect', ttlMs: endMs });
     steps.forEach((step, k) => {
@@ -1770,6 +2464,8 @@ export function useCombatReplay(
   }, []);
 
   const scheduleRoll = useCallback((uid: string, ms: number): void => {
+    // The number lands at the strike and rolls for COMBAT_ROLL_MS ÷ speed (`driveRoll`): that is when it reads.
+    consequenceLedgerRef.current.note(performance.now(), ms + COMBAT_ROLL_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
     const id = ++rollRegistryIdRef.current;
     const entry: { uid: string; strikeTimer: number | null; cancelRoll: (() => void) | null } =
       { uid, strikeTimer: null, cancelRoll: null };
@@ -1822,6 +2518,7 @@ export function useCombatReplay(
     // or a re-seek supersedes them (they'd otherwise fire a stale spray onto the new frame).
     for (const id of echoVolleyTimersRef.current) window.clearTimeout(id);
     echoVolleyTimersRef.current = [];
+    echoContactsRef.current.clear();
     for (const id of srcCascadeTimersRef.current) window.clearTimeout(id);
     srcCascadeTimersRef.current = [];
     for (const id of floatTimersRef.current) window.clearTimeout(id);
@@ -1829,10 +2526,41 @@ export function useCombatReplay(
     // A parked held-windup lunge from a swing this instance already replayed must not survive a fresh combat or
     // a re-seek — kill it and drop the frozen pose.
     if (heldLungeRef.current) { heldLungeRef.current.tl.kill(); heldLungeRef.current = null; }
+    wardLauncherRef.current.clear();
     contactWardIdxRef.current.clear(); // indices belong to the previous combat's event log
     parkedCommitRef.uid = null; // a reset/re-seek drops the park, so it must drop its commit hold too
     parkedContactRef.current = null;
   }, []);
+
+  /**
+   * THE FIGHT IS OVER: SETTLE ITS NUMBERS (R-COMBAT-END-STATS-01, owner report 2026-11-21: "the number values of
+   * minions are bouncing and rolling after combat ends").
+   *
+   * Every pending strike timer and every roll in flight is cancelled, and every withheld number is delivered QUIETLY
+   * (`settleAllStats`: the true value at once, no roll, no badge pop, no safety-net timer left behind). Called from the
+   * three places a fight stops playing:
+   *  · its final hold ran out (`done`): a last-beat number whose effect never delivered it has no next beat to release
+   *    it, so it used to wait for the 2 s safety net and pop on the finished board;
+   *  · End Combat (`onCombatHardStop`, R-COMBAT-HARDSTOP-01): the hard stop cut the fight's sound and FX, and its
+   *    number rolls kept running under the return wipe;
+   *  · a Skip that JUMPS to the result (`skip`). The Skip button fast-forwards instead (R-SKIP-TURBO-01), which plays
+   *    out to `done` and settles there.
+   *
+   * `statsSettledRef` stays true until a new fight or a seek (`resetTo`): a beat that still advances after the settle
+   * (a lunge already in flight at the press) places no holds and prints its numbers quietly (the install effect).
+   */
+  const statsSettledRef = useRef(false);
+  const settleStats = useCallback((): void => {
+    statsSettledRef.current = true;
+    for (const entry of rollRegistryRef.current.values()) {
+      if (entry.strikeTimer !== null) window.clearTimeout(entry.strikeTimer);
+      entry.cancelRoll?.();
+    }
+    rollRegistryRef.current.clear();
+    combatHeldRef.current = [];
+    settleAllStats();
+  }, []);
+  useEffect(() => (active ? onCombatHardStop(settleStats) : undefined), [active, settleStats]);
 
   /**
    * Fix round 1 (adversarial review): damage is instant and AUTHORITATIVE, so it must interrupt a mid-reveal
@@ -1992,8 +2720,9 @@ export function useCombatReplay(
    * Put the replay at `index` and clear every piece of transient per-beat state.
    *
    * Extracted from the fresh-combat reset so a SEEK can reuse it: jumping to an arbitrary beat needs exactly
-   * the same clearing that starting a new fight does. The board itself needs no repair — `computeFrame`
-   * rebuilds from `initial` on every call (see `computeFrame.purity.test.ts`) — but this transient state is
+   * the same clearing that starting a new fight does. The board itself needs no repair — the frame fold starts
+   * over from `initial` whenever the cursor goes backward (`makeFrameFolder`, `frameFold.test.ts`), and every
+   * running readout does the same (`choreo/prefixFold.ts`) — but this transient state is
    * accumulated per beat and would otherwise carry stale floats, pulses and holds across the jump.
    *
    * `useCallback` with one dep (`cancelPendingRolls`, itself stable — see its own definition): every setter
@@ -2015,21 +2744,26 @@ export function useCombatReplay(
     // absolute set and land the seek one beat late. Killing first puts the functional update ahead of the
     // absolute one, so the absolute value wins.
     gsap.killTweensOf('[data-zone] .unit');
+    cancelClatters(); // every struck card back to rest (R-HIT-CLATTER-01)
     cancelPendingRolls(); // see the registry's own note: this is its only teardown call site
+    statsSettledRef.current = false; // a new fight / a seek plays again: its numbers roll as normal (`settleStats`)
     setBeatIdx(index);
     setFloats([]);
     setDeathFloats([]);
     // …and drop the pulse holds with it, or a timer from the last fight clears a uid mid-pulse in this one.
-    for (const t of pulseTimersRef.current.values()) window.clearTimeout(t);
+    for (const t of pulseTimersRef.current) window.clearTimeout(t);
     pulseTimersRef.current.clear();
+    pulseHoldRef.current.clear();
     setTriggers(new Set());
     setRallyPulse(new Map());
     setWatcherPulse(new Map());
     setFramePulse(new Map());
     setFinished(false);
     lastPummelFireRef.current = null;
+    consequenceLedgerRef.current.clear();
     castPreviewMemoryRef.current.reset();
     clearCastPreviews();
+    setDeathsPlayed(-1);
     setAttackUid(null);
     // (the `[data-zone] .unit` kill that stopped any lunge left mid-flight by the previous fight now runs
     //  first, at the top of this callback — see the comment there for why the ordering is load-bearing)
@@ -2048,6 +2782,15 @@ export function useCombatReplay(
     releaseAllSummons();
     // …and any summoned-from-hand ghost in flight: a seek / a fresh fight must never leave a body hidden.
     clearHandSummonFx();
+    clearGrins(); // …and the Imps' grins
+    clearBreaths(); // …and Dragonflame's breath
+    clearSeeds(); // …and Growth's seeds
+    clearStars(); // …and Waking Rift's stars
+    clearEdges(); // …and the Undead Aura's blades
+    clearWaitingCastFx();
+    clearFelFire(); // …and Backdraft's and Gasket's fire
+    clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
+    ricochetLaunchRef.current.clear();
   }, [cancelPendingRolls]);
 
   // A fresh combat resets the replay to the top (the hook persists across fights). `beatIdx` is already back
@@ -2065,6 +2808,16 @@ export function useCombatReplay(
     for (const b of fightBodies(combat)) m.set(b.uid, b.cardId); // + every tagIn body (R-DUOS-FX-01)
     return m;
   }, [combat]);
+  cardIdsRef.current = cardIds;
+
+  // The PLAYER's uids for the whole fight: the initial player board + every player-side summon in the log + the
+  // teammate's board that steps in on a `tagIn` (R-DUOS-FX-01). Enemy-sourced narrations (spell power, auras) are
+  // filtered against this so they never draw on the player's board and vice-versa. Once per fight.
+  const playerUidsOfFight = useMemo(() => {
+    const set = new Set<string>();
+    if (combat) for (const b of fightBodies(combat, events)) if (b.side === 'player') set.add(b.uid);
+    return set;
+  }, [combat, events]);
 
   // uid → side for the whole fight (initial boards + every summon), so a side-scoped presentation never has to
   // guess from the DOM: an ENEMY Fatecarver's Growth plays on the enemy's board (owner bug 2026-09-27).
@@ -2103,7 +2856,19 @@ export function useCombatReplay(
     // each successive beam gets the next `index`, so a def that staggers its layers fans out one-by-one instead
     // of all at once. Only the source-authored branch advances it; the generic tendril has no per-target stagger.
     let srcAuthoredIndex = 0;
+    // The granting side's picked Ancient, which settles a power-name label ("Aegis" is Warden × Bonds AND × Time). Known
+    // for the player's own run only; an opponent's ambiguous label falls back to the generic trail (R-FX-ANCIENT-TENDRIL-02).
+    const playerPicked = pickedAncientOf(useGame.getState().run);
+    const sidePicked = (uid: string): AncientId | undefined =>
+      frameRef.current?.player.some((u) => u.uid === uid) ? playerPicked : undefined;
+    // ONE SOUND PER BUFFER PER STEP (owner 2026-11-09, Kennelmaster biting every Beast at Start of Combat): the first
+    // def a buffer plays here rings; its later ones in the same step play their visuals only (R-FX-BUFF-WATCHER-01).
+    const srcRang = new Set<string>();
+    // ONE BITE PER MINION (owner 2026-11-09): two Beardsleys on one Beast -> the first to fire bites, the rest play only
+    // their On Watcher effect. Only for buffers with a watcher (King Oona's bananas still play per buffer). Checked AT FIRE TIME, so "first" is the left-most buffer (the cascade order).
+    const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2119,6 +2884,9 @@ export function useCombatReplay(
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
       const tc = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 };
+      // A HERO-POWER grant (an Ancient's, United Front's: a label, never a body) keeps its tendril even when it landed
+      // inside a spell cast (R-FX-ANCIENT-TENDRIL-01): the cast's own effect presents the CAST's buffs, not the power's.
+      const heroGrant = !cardIds.has(c.source) && heroPowerBuffLabelFor(c.source) !== null;
       // AUTHORED REPLACES STOCK, per BUFF (owner report 2026-09-01: *"they are back to casting tendrils instead
       // of dragonflame"*). A spell whose combat def is bound `buffedOn` plays ON the buffed unit INSTEAD of the
       // generic tendril — the two reach the same body on the same beat, so firing both draws one effect twice.
@@ -2126,14 +2894,14 @@ export function useCombatReplay(
       // Decided here rather than at the moment level because an on-attack cast now resolves INSIDE the wind-up:
       // the moment belongs to the ATTACK, so the spell is no longer visible from the moment's own binding and
       // only the individual buff still knows which spell caused it.
-      const authored = authoredBuffDefFor(c.spellId);
+      const authored = heroGrant ? null : authoredBuffDefFor(c.spellId);
       if (authored !== null) {
         playDef(authored, { source: tc, target: tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
           { uids: { source: c.target, target: c.target } });
         // The tendril's flight time is what normally releases the withheld stats; with no tendril, the roll
         // rides the def's own arrival instead. Kept SHORT on purpose — the number should reconcile while the
         // attacker is still held in its pre-strike pose, which is the whole point of absorbing the cast.
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       // A SPELL'S PER-BUFF ROW, cast in combat (an Ale a minion pours, a rune's re-cast): the row the player's own cast
@@ -2143,7 +2911,7 @@ export function useCombatReplay(
       const casterEl = c.spellId && cardIds.has(c.source) ? findEl(c.source) : null;
       const casterRect = casterEl?.getBoundingClientRect();
       const casterAt = casterRect ? { x: casterRect.left + casterRect.width / 2, y: casterRect.top + casterRect.height / 2 } : null;
-      if (playCastFanOutBuffFx({ spellId: c.spellId, from: casterAt, target: tc, targetUid: c.target })) {
+      if (!heroGrant && playCastFanOutBuffFx({ spellId: c.spellId, from: casterAt, target: tc, targetUid: c.target })) {
         if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
         continue;
       }
@@ -2152,8 +2920,16 @@ export function useCombatReplay(
       // The effect itself plays once per cast off the `sc` announcement (`spellCastFx` cue); each buff this cast
       // produced (`spellId`, stamped by `withCastingSpell`) draws no ribbon. The badge still rolls to the new value
       // on the authored clock. Unbound spells fall through to the tendril.
-      if (castFxReplacesTendril(c.spellId)) {
-        if (!perTarget.has(c.target)) perTarget.set(c.target, AUTHORED_BUFF_ROLL_MS);
+      if (!heroGrant && castFxReplacesTendril(c.spellId)) {
+        releaseCastFx(c.spellId, c.source); // Growth's seeds leave now, and the number goes up as they land (R-GROWTH-SEEDS-01)
+        if (c.spellId === 'growth') {
+          // Cast more than once in one moment (Queen Morro, a Gilded caster): each throw leaves `SEED.again` after the one
+          // before, and each one's gain rolls in as its own seeds land. One cast keeps the plain roll below.
+          const list = seedStrikes.get(c.target) ?? [], n = c.count ?? 1, each = (Math.max(0, c.attack) + Math.max(0, c.health)) / n;
+          for (let k = 0; k < n; k++) list.push({ gain: each, atMs: seedStepAt(list.length) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1) });
+          seedStrikes.set(c.target, list);
+        }
+        if (!perTarget.has(c.target)) perTarget.set(c.target, authoredRollMs(c.spellId));
         continue;
       }
       const cardId = cardIds.get(c.source) ?? '';
@@ -2187,6 +2963,19 @@ export function useCombatReplay(
         lastSlot: () => { const r = lastRectRef.current.get(c.source); return r ? { x: r.cx, y: r.cy } : null; },
       });
       const sourceless = src.sourceless;
+      // AN IMP BUFF GRINS (R-IMP-GRIN-01, owner 2026-12-17): the Wicked Grin replaces the ribbon on every Imp it lands on,
+      // for either side. The number goes up as the face sinks in, also when the Imp took another buff in this moment.
+      if (c.imp && isImpCard(cardIds.get(c.target))) {
+        const landMs = grin(c.target, tEl, src.center ?? null, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs));
+        continue;
+      }
+      // THE UNDEAD AURA RISING IS THE SOUL EDGE (R-UNDEAD-SOUL-EDGE-01, owner 2026-12-17): two blades down the card's rim
+      // replace the ribbon on every Undead it lands on, for either side. The number goes up as the blades meet.
+      if (isSoulBuff(c, cardIds)) {
+        const landMs = soulEdge(tEl, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); perTarget.set(c.target, Math.max(perTarget.get(c.target) ?? 0, landMs)); continue; }
+      }
       // AUTHORED REPLACES STOCK, for a LABEL grant (owner 2026-09-01, Gorun's Blade Mastery). A hero power has
       // no body to travel from, so its def rides the DESCEND convention the sourceless path already sets: the
       // pair is a point above the card → the card itself, which is what `fireBuffFx` draws generically and what
@@ -2226,8 +3015,9 @@ export function useCombatReplay(
         const strikeMs = fireBuffFx({
           source: heroPowerFrom(), target: tc, cardId: '', tribe: 'neutral', sourceless: false,
           uids: { source: null, target: c.target },
+          ancient: ancientOfLabel(c.source, sidePicked(c.target)), // that Ancient's own tendril once saved (R-FX-ANCIENT-TENDRIL-02)
         });
-        sfx.heroPower(heroFx.heroId);
+        if (heroFx.heroId) sfx.heroPower(heroFx.heroId);
         if (!perTarget.has(c.target)) perTarget.set(c.target, strikeMs);
         continue;
       }
@@ -2237,7 +3027,11 @@ export function useCombatReplay(
       // the buffer's card — the same binding the un-absorbed wave reads — the def flies source→target IN PLACE
       // of the generic tendril (both are source→target travel effects; drawing both reads as one buff twice).
       const sc = src.center;
-      const srcAuthored = sourceless ? null : sourceBuffDefFor(cardId);
+      // An Ancient's `trigger`-origin grant (`label` names the Ancient, `source` is the minion that set it off) plays
+      // the Ancient's own tendril from that minion once one is saved, ahead of the minion's own buff def
+      // (R-FX-ANCIENT-TENDRIL-02). Unsaved, it keeps the minion's presentation exactly as before.
+      const ancient = ancientOfLabel(c.label, sidePicked(c.target));
+      const srcAuthored = sourceless || ancientTendrilDef(ancient) ? null : sourceBuffDefFor(cardId);
       if (srcAuthored && sc) {
         // LAND WHERE THE UNIT ENDS UP (owner 2026-09-24, King Oona's banana): a summoned target is still growing
         // into its slot, and a later summon in the same cascade keeps sliding it over, so its fire-time rect is
@@ -2247,11 +3041,20 @@ export function useCombatReplay(
         // one beat go one after another, `SOURCE_CASCADE_MS` apart (speed-scaled), instead of all at once. The
         // settled target is measured when each one actually fires, so a late one still lands on the moved unit.
         const index = srcAuthoredIndex++;
+        const muteSound = srcRang.has(c.source);
+        srcRang.add(c.source);
+        const oneBite = bindingFor(cardId, 'watcher') !== null; // only a buffer whose watcher shows it (the Beast bite)
         const fire = (): void => {
           const liveEl = findEl(c.target) ?? tEl;
           const target = settleTarget(c.target, liveEl) ?? undefined;
+          // The buffer's On Watcher effect travels from it to THIS minion (R-FX-BUFF-WATCHER-01).
+          playBuffSourceWatcher(cardId, c.source, sc, { uid: c.target, at: target?.start ?? tc }, muteSound);
+          const biteKey = srcAuthored + '|' + c.target;
+          if (oneBite && bitten.has(biteKey)) { target?.stop(); return; }
+          bitten.add(biteKey);
+          // A `followSource` def rides both cards: its target end stays on the buffed minion as it moves (playDef).
           playDef(srcAuthored, { source: sc, target: target?.start ?? tc, cursor: tc, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-            { uids: { source: c.source, target: c.target }, index, target: target?.get, onDone: target?.stop, ...(intensity < 1 ? { intensity } : {}) });
+            { uids: { source: c.source, target: c.target }, index, target: target?.get, onDone: target?.stop, muteSound, ...(intensity < 1 ? { intensity } : {}) });
         };
         const delayMs = (srcRank.get(c.source) ?? 0) * SOURCE_CASCADE_MS / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
         if (delayMs > 0) srcCascadeTimersRef.current.push(window.setTimeout(fire, delayMs));
@@ -2272,12 +3075,14 @@ export function useCombatReplay(
         sourceless,
         uids: { source: c.source, target: c.target },
         ...(intensity < 1 ? { intensity } : {}),
+        ancient,
       });
       if (!perTarget.has(c.target)) perTarget.set(c.target, strikeMs);
     }
     if (!rolls) return;
     const unitOf = (uid: string) =>
       frameRef.current?.player.find((u) => u.uid === uid) ?? frameRef.current?.enemy.find((u) => u.uid === uid);
+    for (const [target, list] of seedStrikes) if (list.length > 1 && !steppedStrikes.has(target)) steppedStrikes.set(target, list);
     for (const [target, strikes] of steppedStrikes) {
       perTarget.delete(target);
       if (!unitOf(target)) continue;
@@ -2317,12 +3122,19 @@ export function useCombatReplay(
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
     const castsPerTick = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
-    const plan = chainTendrilPlan(castsPerTick.map((c) => c.length), strideMs);
+    const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
+    const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
+    /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
+    const faces = new Map<string, { from: number; last: number }>();
     const intensity = plan.intensity;
     ticks.forEach((tk, k) => {
-      const at = (k * strideMs) / speed;
-      const casts = castsPerTick[k]!;
-      if (casts.length && (k === 0 || plan.everyTick)) {
+      // A tick that is one more cast of Growth is one more throw of seeds: those leave `SEED.again` apart, and each tick's
+      // number lands with its own seeds (R-GROWTH-SEEDS-01).
+      const seeded = castsPerTick[k]!.length > 0 && castsPerTick[k]!.every((c) => c.spellId === 'growth');
+      const at = seeded ? (k * SEED.again) / speed : (k * strideMs) / speed;
+      const casts = k === 0 || plan.everyTick ? castsPerTick[k]! : castsPerTick[k]!.filter(grins);
+      const grinning = new Set(castsPerTick[k]!.filter(grins).map((c) => c.target));
+      if (casts.length) {
         const fire = (): void => fireBuffCasts(casts, false, intensity);
         if (at <= 0) fire();
         else srcCascadeTimersRef.current.push(window.setTimeout(fire, at));
@@ -2336,7 +3148,14 @@ export function useCombatReplay(
       }
       for (const [uid, g] of gain) {
         const list = steps.get(uid) ?? [];
-        list.push({ gain: g, atMs: at + TENDRIL_LAND_MS / speed });
+        let landMs = seeded ? seedStepAt(k) : k * strideMs + TENDRIL_LAND_MS;
+        if (grinning.has(uid)) { // the same answer the picture gets (`grinStep`), so the number and the ring agree
+          const f = faces.get(uid), step = grinStep(f ? k * strideMs - f.from : null, f?.last);
+          const start = f && !step.fresh ? f.from : k * strideMs;
+          faces.set(uid, { from: start, last: step.land });
+          landMs = start + step.land;
+        }
+        list.push({ gain: g, atMs: landMs / speed });
         steps.set(uid, list);
       }
     });
@@ -2346,7 +3165,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, fireBuffCasts, scheduleSteppedRoll]);
+  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -2375,12 +3194,27 @@ export function useCombatReplay(
         const at = { x: cx, y: cy };
         playDef(authored, { source: at, target: at, cursor: at, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
           { uids: { source: s.uid, target: s.uid } });
-        if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        if (unitOf(s.uid)) scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       // …and a per-buff spell row (an Ale) that rolled its own caster plays on it too (see `fireBuffCasts`).
       if (playCastFanOutBuffFx({ spellId: s.spellId, from: null, target: { x: cx, y: cy }, targetUid: s.uid })) {
         if (unitOf(s.uid)) scheduleRoll(s.uid, AUTHORED_BUFF_ROLL_MS);
+        continue;
+      }
+      // …and the Undead that raised its own Aura (Deathswarmer's Shout set off in a fight) gets its blades with the rest.
+      if (isSoulBuff({ source: s.uid, target: s.uid, ...(s.spellId !== undefined ? { spellId: s.spellId } : {}) }, cardIds)) {
+        const landMs = soulEdge(el, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
+        if (landMs >= 0) { sfx.undeadAura(); if (unitOf(s.uid)) scheduleRoll(s.uid, landMs); continue; }
+      }
+      // …and a caster buffed by its own travelling cast (Sparkscale's Growth) gets its seeds and its number with the rest.
+      if (castFxTravels(s.spellId)) {
+        const n = s.spellId === 'growth' ? s.count ?? 1 : 1, speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+        for (let k = 0; k < n; k++) releaseCastFx(s.spellId, s.uid);
+        if (!unitOf(s.uid)) continue;
+        // Its own number goes up once per throw too, with everyone else's.
+        if (n > 1) scheduleSteppedRoll(s.uid, steppedRevealPlan(Array.from({ length: n }, () => (Math.max(0, s.attack) + Math.max(0, s.health)) / n), Array.from({ length: n }, (_, k) => seedStepAt(k) / speed)));
+        else scheduleRoll(s.uid, authoredRollMs(s.spellId));
         continue;
       }
       const cardId = cardIds.get(s.uid) ?? '';
@@ -2430,6 +3264,43 @@ export function useCombatReplay(
     return () => window.clearTimeout(t);
   }, [critShake]);
 
+  // MIRROR SHEEN (R-MIRROR-TENDRIL-FX-01, `choreo/channels/wardFlights.ts`): the broken Ward charges the rune, and the
+  // rune's tendril carries its glass into the enemy.
+  const wardFlights = useMemo(() => planWardFlights(beats, events), [beats, events]);
+  const wardBreaks = useMemo(() => new Set(wardFlights.filter((f) => f.parts > 0).map((f) => f.breakIdx)), [wardFlights]);
+  /** This Ward break is told by its own glass, so the stock pop stands down (only when the effect can really play). */
+  const thrownWard = useCallback((i: number): boolean => wardBreaks.has(i) && canPlayDefs(), [wardBreaks]);
+  // Launch on the beat the Ward breaks. A LAYOUT effect, so the glass is up in the paint that drops the dome, and so the
+  // clock effect below already knows the tendril is on its way.
+  useLayoutEffect(() => {
+    const def = bindingFor(WARD_FLIGHT_RUNE, 'damage')?.def;
+    if (!active || wardFlights.length === 0 || !def || !canPlayDefs()) return;
+    const shownBeat = beatIdx - 1;
+    const launcher = wardLauncherRef.current;
+    const boxOf = (uid: string): { cx: number; cy: number; w: number; h: number } | null => {
+      const r = findEl(uid)?.getBoundingClientRect(); // LIVE, like every Ward break: the dome rides its minion's lunge
+      return r && r.width > 0 ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height } : null;
+    };
+    const slotOf = (uid: string): ReturnType<typeof boxOf> => { const el = findEl(uid); return el ? layoutRectOf(el) : null; };
+    // A Skip's turbo races the FX clock itself, so the rate handed to the effect is what that clock does not already have.
+    const speed = Math.max(0.05, combatSpeedRef.current) / pixiFx.getTimeScale();
+    for (const f of wardFlights) {
+      if (f.launchBeat === shownBeat && !launcher.has(f.id)) {
+        if (f.parts > 0 && f.part === 0) sfx.shieldBreak();
+        launcher.launch(f, def, speed, boxOf(f.from), slotOf);
+      }
+      if (f.hitBeat !== shownBeat) continue;
+      // A hit that the enemy's own Ward takes pops that Ward as the tendril lands (unless that Ward throws its own glass).
+      const m = beats[shownBeat]!;
+      for (let i = m.start; i < m.end; i++) {
+        const e = events[i];
+        if ((e?.type !== 'shield' && e?.type !== 'wardDowngrade') || e.target !== f.target || runeOfHit(e) !== WARD_FLIGHT_RUNE || thrownWard(i) || contactWardIdxRef.current.has(i)) continue;
+        contactWardIdxRef.current.add(i);
+        (e.type === 'shield' ? breakShieldAura : crackResilientWard)(boxOf(e.target), e.target);
+      }
+    }
+  }, [active, beatIdx, seekNonce, wardFlights, beats, events, findEl, thrownWard]);
+
   // Advance one beat at a time (a beat = an action + all its result events) — only once `active` (the intro
   // animation has finished and the fight is on), and NOT while the tab is hidden (so beats + GSAP lunges
   // don't pile up in the background and fire as one loud burst on tab-in; the clock resumes on return).
@@ -2455,9 +3326,20 @@ export function useCombatReplay(
     // A Fel-Spikes-style Echo: the death holds for EXACTLY the volley's launch + travel — REPLACING the base
     // hold, not adding to it — so the damage numbers land ON the spike's strike, not a base-hold later (owner:
     // the damage felt late). The launch+travel is already ample death-read time, so nothing is lost.
-    const echoHold = echoDeliveryLead(shown, next, events, cardIds);
+    // …and a RUNE's spikes (R-RUNE-SPIKE-FX-01) the same way: they launched as `shown` played, so the hits wait for them.
+    // …and a RICOCHET's splash (keyword `RC`): its bounce launched as the impact beat (`shown`) played, so the splash
+    // beat waits for the fragments to land and its numbers pop on the landing (`ricochetLeadMs`, R-RICOCHET-01).
+    // The bounce launched on the IMPACT beat, which may be a beat or two back (a target's on-damaged reaction can sit
+    // between the hit and the splash), so the hold is what is LEFT of its flight, never less than one frame.
+    const ricoLead = shown ? ricochetLeadMs(next, events) : 0;
+    const ricoT0 = ricoLead > 0 ? ricochetLaunchRef.current.get(next.start) : undefined;
+    const ricoHold = ricoLead > 0 ? Math.max(1, ricoT0 !== undefined ? ricoLead - (performance.now() - ricoT0) * combatSpeedRef.current : ricoLead) : 0;
+    const echoHold = Math.max(echoDeliveryLead(shown, next, events, cardIds, atkUid), shown ? runeSpikeLead(next, events) : 0, ricoHold);
     if (echoHold > 0) {
-      d = echoHold / combatSpeedRef.current;
+      // A later wave of a volley already in flight waits for its real contact: counted from the last beat, each beat's
+      // commit time would add up and the number would trail the crystal.
+      const due = next.primary.wave !== undefined ? echoContactsRef.current.get(next.primary.wave) : undefined;
+      d = due !== undefined ? Math.max(1, due - performance.now()) : echoHold / combatSpeedRef.current;
     } else {
       // Hold for the death cascade's consequence (DR summon / Rise return), OR — with no consequence — for a
       // plain attacker being pulled home to die in its slot. Max: a Rise/DR lead already covers its pull.
@@ -2478,6 +3360,23 @@ export function useCombatReplay(
         parkedCommitLead(next, events),
       );
       if (lead) d += lead / combatSpeedRef.current;
+    }
+    // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
+    if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
+    // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
+    d += deathWaitHoldMs(shown, combatSpeedRef.current);
+    // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
+    const settle = passSettleMs(shown, events, cardIds, bindingFor);
+    if (settle > 0) d += settle / combatSpeedRef.current;
+    // MIRROR SHEEN (R-MIRROR-TENDRIL-FX-01): its hit is due when the tendril lands, read off the effect's own clock.
+    if (wardFlights.length > 0) {
+      const launcher = wardLauncherRef.current;
+      const flying = wardFlights.find((f) => beatIdx > f.launchBeat && beatIdx <= f.hitBeat && launcher.has(f.id));
+      if (flying) {
+        const pace = launcher.pace(flying.id);
+        const hold = wardFlightHold(wardFlights, beatIdx, isWardPulse(next, events), d / pace, (id) => launcher.left(id));
+        if (hold !== null) d = Math.max(hold * pace, handSummonRemainingMs());
+      }
     }
     // A PARKED swing whose own damage beat is `next`: after the stillness, RESUME the strike and let its real
     // contact advance the clock — exactly what an ordinary swing's lunge does. The clock used to advance on the
@@ -2507,13 +3406,16 @@ export function useCombatReplay(
       }, d);
       return () => { window.clearTimeout(id); if (fallback !== null) window.clearTimeout(fallback); };
     }
+    // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01) shows in `d` ms: it starts drawing in now, to land with it.
+    const pass = scenePassOf(next, events, cardIds, bindingFor);
+    if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
     return () => window.clearTimeout(id);
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
     // extra dep can only restart the timer; it can never double-advance.
-  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds]);
+  }, [active, hidden, paused, beatIdx, seekNonce, beats, combatSpeed, events, cardIds, wardFlights]);
 
   // Hold on the final beat: once the clock reaches the end, wait FINAL_HOLD_MS before reporting `done` — so
   // the last kill's death collapse + damage float fully play before cleanup + the round-end UI take over.
@@ -2533,10 +3435,23 @@ export function useCombatReplay(
     const hold = finalHoldMs(last, events, cardIds, {
       finalHold: getChoreoConfig().finalHold, combatSpeed, pull,
       pendingPummelMs: pummelRemainingMs(lastPummelFireRef.current, performance.now()),
-    });
-    const t = window.setTimeout(() => setFinished(true), hold);
+      pendingConsequenceMs: consequenceLedgerRef.current.remainingMs(performance.now()),
+    }) + deathWaitHoldMs(last, combatSpeed);
+    // THE FINAL BEATS' CONSEQUENCES FINISH FIRST (R-FINAL-CONSEQUENCES-01). The last beat's cues may fire in the same
+    // commit as this effect (or a beat timer a moment later), so the ledger is read AGAIN when the hold runs out: a
+    // consequence still running then (an Avenge tendril launched with the last beat) is waited out, re-checked, and
+    // only an empty ledger reports `done`. Nothing pending → `done` at the same instant as before.
+    let t = 0;
+    const settle = (): void => {
+      const left = consequenceLedgerRef.current.remainingMs(performance.now());
+      if (left > 0) t = window.setTimeout(settle, left);
+      // THE FIGHT IS OVER (R-COMBAT-END-STATS-01): whatever is still withheld lands now, quietly, in the same
+      // commit as `done`. Nothing is left to roll or pop on the finished board.
+      else { settleStats(); setFinished(true); }
+    };
+    t = window.setTimeout(settle, hold);
     return () => window.clearTimeout(t);
-  }, [active, replayComplete, combatSpeed, beats, events, cardIds, endNonce]);
+  }, [active, replayComplete, combatSpeed, beats, events, cardIds, endNonce, settleStats]);
 
   // Trigger-medallion pulse — when a unit's EFFECT fires this beat (Start-of-Combat, Deathrattle/summon,
   // buff/aura, Rally, Avenge, Sergeant's HP-grant, Reborn), its trigger icon releases a ring of energy.
@@ -2546,23 +3461,29 @@ export function useCombatReplay(
     if (!active || beatIdx === 0) return;
     const beat = beats[beatIdx - 1];
     if (!beat) return;
-    const trig = new Set<string>();
+    const trig = new Set<string>(); // the units that show the stock medallion pulse
     const beatWatchers: string[] = [];
     // The player's uids: the initial player board + every player-side summon in the whole log. Enemy-sourced
     // narrations (spell power, auras) are filtered against this so they never draw on the player's board and
     // vice-versa. Cheap — a Set built once per beat effect from data already in scope.
     // + the teammate's board that steps in on a `tagIn` (R-DUOS-FX-01).
-    const playerUids = new Set<string>();
-    if (combat) for (const b of fightBodies(combat, events)) if (b.side === 'player') playerUids.add(b.uid);
+    const playerUids = playerUidsOfFight; // (built once per fight, below the hook's lookups; it was rebuilt here every beat)
     // Refresh the last-known rects for everyone still on screen, THEN resolve anchors below through
     // `anchorOf`. Order matters: a unit that dies in this beat is already gone from the DOM, so its entry has
     // to come from the previous beat's snapshot.
     // BOTH sides (2026-09-16): a fallen ENEMY Echo buffer streams its tendril from its last slot too
-    // (`fireBuffCasts`), so the enemy board's rects are kept as well — one querySelector per unit per beat.
+    // (`fireBuffCasts`), so the enemy board's rects are kept as well.
+    // ONE query for the units on screen (R-PERF-COMBAT-FOLD-01), not one per body the fight ever had: this looped
+    // every uid of the fight (50-150 in a summon-heavy one) through a document-wide `querySelector`, and a fallen
+    // body's selector misses, so each miss walked the whole document. The first element per uid in document order is
+    // the one `findEl` would have returned (a unit's wrapper comes before the card inside it).
     const rects = lastRectRef.current;
-    for (const uid of cardIds.keys()) {
-      const el = findEl(uid);
-      if (el) rects.set(uid, layoutRectOf(el));
+    const swept = new Set<string>();
+    for (const el of document.querySelectorAll('[data-zone="warband"] [data-uid], [data-zone="tavern"] [data-uid]')) {
+      const uid = el.getAttribute('data-uid');
+      if (!uid || swept.has(uid) || !cardIds.has(uid)) continue;
+      swept.add(uid);
+      rects.set(uid, layoutRectOf(el));
     }
     /** The slot to hang a source-anchored effect on: live if the unit is still up, else where it last was. */
     const anchorOf = (uid: string): { cx: number; cy: number; w: number; h: number } | null => {
@@ -2576,21 +3497,18 @@ export function useCombatReplay(
       // TUTORIAL (read-only): report this event as PRESENTED so a Predict/Confirm coach step can advance at the
       // right beat. A no-op on every non-tutorial fight (the bus is empty). Never changes timing/order/FX.
       notifyPresented(e);
-      // NB: `rally` is intentionally NOT here — a Rally that fires as a unit attacks pulses YELLOW from the
-      // lunge's wind-up pause instead (see the attack layout effect), so it reads at the swing, not beat-start.
-      // A `shout` pulses through `onShoutProc` (the re-triggering unit + the Shout's owner), not the white trigger.
-      if (e.type === 'shout') continue;
-      if (e.type === 'sc' && e.heroPower) continue; // a hero-power grant pulses no body (it plays at the power button)
-      if ((e.type === 'sc' || e.type === 'buff' || e.type === 'keyword') && e.source) trig.add(e.source);
-      else if ((e.type === 'summon' || e.type === 'toHand') && e.source) trig.add(e.source);
-      else if (e.type === 'improve' || e.type === 'maxGold' || e.type === 'hpGrant' || e.type === 'reborn') trig.add(e.target);
-      // A death whose unit has a Deathrattle/Avenge effect: its trigger just fired (the cleanest signal —
-      // the resulting summon/buff events don't reliably carry the dying unit as their source).
-      else if (e.type === 'death') {
-        const effs = CARD_INDEX[cardIds.get(e.target) ?? '']?.effects;
-        if (effs?.some((f) => f.on === 'onDeath' || f.on === 'avenge')) trig.add(e.target);
-      }
     }
+    // WHO fired, and who still wears the stock medallion pulse (`channels/triggerPulse.ts`). `rally` is not in
+    // the scan: a Rally pulses YELLOW from the lunge's wind-up pause (see the attack layout effect), so it reads at
+    // the swing. A `shout` pulses through `onShoutProc`. A Start of Combat, an Avenge or an Echo whose effect is
+    // bound (the card's own, or the stock one) plays that effect INSTEAD of the pulse (R-FX-TRIGGER-STOCK-01).
+    const pulseScan = triggerPulseScan(
+      beat, events, cardIds,
+      (cardId, on) => !!CARD_INDEX[cardId]?.effects?.some((f) => f.on === on),
+      (cardId, trigger) => canPlayDefs() && triggerFxFor(cardId, trigger) !== null,
+    );
+    for (const uid of pulseScan.pulse) trig.add(uid);
+    const firedUids = new Set(pulseScan.fired);
     // WATCHER pulse: on an attack beat, a non-attacker unit (any side, mirroring the trigger scan) that fired
     // an effect this beat is a watcher answering the swing (Crypt Drake, Mineral Master, …). Give it the distinct
     // light-blue look — medallion recolored + a card-frame bloom — instead of the generic white medallion pulse.
@@ -2600,11 +3518,17 @@ export function useCombatReplay(
       const watchers = watcherPulseUids(beat, events, beat.primary.attacker);
       for (const uid of watchers) {
         trig.delete(uid); // take the light-blue medallion class, not white
+        firedUids.delete(uid);
         beatWatchers.push(uid); // still feed the SFX gate below so watcher-only beats keep their sound
+        // The watcher's own effect (its By-card On Watcher slot, else the stock one) REPLACES the light-blue
+        // medallion pulse (R-FX-TRIGGER-STOCK-01). The card-frame bloom below stays either way.
+        const wb = canPlayDefs() ? triggerFxFor(cardIds.get(uid) ?? null, 'watcher') : null;
         // light-blue medallion (nonce → remount → animation restarts, mirroring firePulse/rallyPulse)
-        const wn = ++watcherNonceRef.current;
-        setWatcherPulse((prev) => new Map(prev).set(uid, wn));
-        window.setTimeout(() => setWatcherPulse((prev) => { const m = new Map(prev); if (m.get(uid) === wn) m.delete(uid); return m; }), 1150);
+        if (!wb) {
+          const wn = ++watcherNonceRef.current;
+          setWatcherPulse((prev) => new Map(prev).set(uid, wn));
+          window.setTimeout(() => setWatcherPulse((prev) => { const m = new Map(prev); if (m.get(uid) === wn) m.delete(uid); return m; }), 1150);
+        }
         // card-frame bloom: Pixi ring-bloom when the def is committed + playable, else the CSS overlay
         if (watcherPixiReady(!!getDef(WATCHER_PULSE_DEF_ID), canPlayDefs())) {
           const a = anchorsForUnits(uid, uid); // source = target = the watcher's own card
@@ -2617,15 +3541,12 @@ export function useCombatReplay(
           setFramePulse((prev) => new Map(prev).set(uid, fn));
           window.setTimeout(() => setFramePulse((prev) => { const m = new Map(prev); if (m.get(uid) === fn) m.delete(uid); return m; }), 1150);
         }
-        // A card can bind an effect/sound to WATCHING (the By-card binder's On Watcher slot) — play it on the
-        // reacting card as it answers an ally's swing, layered over the stock watcher pulse above. Per-card
-        // volume rides the binding's `gain`, like the other cues. No-op when nothing is bound / defs don't ship.
-        if (canPlayDefs()) {
-          const wb = bindingFor(cardIds.get(uid) ?? null, 'watcher');
-          if (wb) {
-            const a = anchorsForUnits(uid, uid);
-            if (a) playDef(wb.def, a, { uids: { source: uid, target: uid }, gain: wb.gain });
-          }
+        // A card can bind an effect/sound to WATCHING (the By-card binder's On Watcher slot), and the stock
+        // watcher effect covers every card without one: play it on the reacting card as it answers an ally's
+        // swing. Per-card volume rides the binding's `gain`. No-op when nothing is bound / defs don't ship.
+        if (wb) {
+          const a = anchorsForUnits(uid, uid);
+          if (a) playDef(wb.def, a, { uids: { source: uid, target: uid }, gain: wb.gain });
         }
       }
     }
@@ -2637,7 +3558,7 @@ export function useCombatReplay(
     // off first, then the +1.
     const spAtk = beat.kind === 'attackExchange' && beat.primary.type === 'attack' ? beat.primary.attacker : null;
     const spOwnRally = spAtk !== null && canPlayDefs()
-      && !!ownRallyBindingFor(beat, events, spAtk, cardIds.get(spAtk) ?? null, true, bindingFor);
+      && !!ownRallyBindingFor(beat, events, spAtk, cardIds.get(spAtk) ?? null, true, triggerFxFor);
     const spLater: CombatEvent[] = [];
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
@@ -2688,7 +3609,7 @@ export function useCombatReplay(
       const a = anchorOf(e.source);
       if (!a) continue;
       const { cx, cy, h } = a;
-      pixiFx.rubyPower(cx, cy, getRubyPowerFxConfig());
+      playRubyBuffFx(cx, cy - h * 0.3, gA, gH, { x: cx, y: cy, uid: e.source });
       floatRubyPowerNumber(cx, cy - h * 0.3, gA, gH);
       // …and pop the held Rubies themselves, so the player sees WHICH cards the gain lands on. The spell-buff
       // bus is callable from here precisely because it no longer lives in Recruit's state.
@@ -2718,6 +3639,13 @@ export function useCombatReplay(
         const a = anchorOf(e.target);
         if (!a) continue;
         playDef('rune-buff-unit', { target: { x: a.cx, y: a.cy }, camera: rbCamera }, { uids: { target: e.target } });
+        // THE TRAIL (owner 2026-11-13: "yes add the trail in combat too"): the gold `rune-buff-trail` from the rune's
+        // own node to the unit, as in the Shop. Only the PLAYER's runes have a node on screen (the rack, or the
+        // hero-power slot), so an enemy's rune buff and a label that names no rune keep the sparkle alone.
+        if (unitSides.get(e.target) === 'player') {
+          const node = runeNodeCentre(runeIdForBuffLabel(e.source));
+          if (node) playRuneBuffTrail(node, { x: a.cx, y: a.cy }, { uids: { source: null, target: e.target } });
+        }
       }
     }
     // SHOP BUFF earned mid-combat (Demon Horse and friends). Unlike the Imp buff — which already blooms the
@@ -2758,10 +3686,30 @@ export function useCombatReplay(
     const washedTribes = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
-      if (!e || e.type !== 'tribeAura' || e.side !== 'player') continue;
-      if (washedTribes.has(e.tribe)) continue;
-      washedTribes.add(e.tribe);
-      fireCombatAuraWave(e.tribe);
+      // The Undead Aura's blades play for either side (R-UNDEAD-SOUL-EDGE-01, R-SYMMETRY-01); the other tribes' cue is yours only.
+      if (!e || e.type !== 'tribeAura' || (e.side !== 'player' && e.tribe !== 'undead')) continue;
+      const key = `${e.side}:${e.tribe}`;
+      if (washedTribes.has(key)) continue;
+      washedTribes.add(key);
+      fireCombatAuraWave(e.tribe, e.side);
+    }
+    // AN IMP BUFF WITH NO IMP TO LAND ON (R-IMP-GRIN-01): the grin shows alone beside its giver, once per side, so a buff
+    // that only helps the next Imps is still seen. Either side.
+    for (const e of lonelyImpAuras(events, beat.start, beat.end, cardIds)) {
+      const giver = (e.side === 'player' ? frameRef.current?.player : frameRef.current?.enemy)?.find((u) => cardIds.get(u.uid) === e.srcCard);
+      const was = giver && lastRectRef.current.get(giver.uid), now = giver && findEl(giver.uid)?.getBoundingClientRect();
+      const at = now ?? (was && { left: was.cx - was.w / 2, top: was.cy - was.h / 2, width: was.w, height: was.h });
+      // The Imp that fades in shows an Imp's numbers before and after. Yours are known here: the run's Imp buff already
+      // holds this fight's whole gain, so take that off and add back what has landed so far. A foe's total is not in the
+      // log, so its Imp shows no numbers rather than wrong ones.
+      let stats: { before: { attack: number; health: number }; after: { attack: number; health: number } } | undefined;
+      if (e.side === 'player') {
+        const run = useGame.getState().run, all = run.impBuff ?? { attack: 0, health: 0 }, gain = run.lastCombat?.playerImpBuffGain ?? { attack: 0, health: 0 };
+        let a = 1 + Math.max(0, all.attack - gain.attack), h = 1 + Math.max(0, all.health - gain.health);
+        for (let j = 0; j < events.length && events[j] !== e; j++) { const p = events[j]!; if (p.type === 'tribeAura' && p.aura === 'imp' && p.side === 'player') { a += p.attack ?? 0; h += p.health ?? 0; } }
+        stats = { before: { attack: a, health: h }, after: { attack: a + (e.attack ?? 0), health: h + (e.health ?? 0) } };
+      }
+      if (at) grinAlone(`grin:${e.side}`, at, combatSpeedRef.current > 0 ? combatSpeedRef.current : 1, stats);
     }
     // A SPELL CAST MID-COMBAT plays the SPELL's own clip, not just the caster's (owner ask 2026-09-01:
     // Dragonflame's sound must follow the spell "from cards that cast it in combat"). `spellId` is stamped on
@@ -2779,14 +3727,14 @@ export function useCombatReplay(
         playGenericCastSound(e.spellId);
       }
     }
-    if (trig.size === 0 && beatWatchers.length === 0) return;
+    if (firedUids.size === 0 && beatWatchers.length === 0) return;
     sfx.triggerPulse(); // once per beat regardless of how many units pulse (the dedupe is built in too)
     // Each triggering unit also plays its OWN effect voiceline (cards/<id>.effect.mp3) — the combat half of the
     // per-card effect sound (the shop half fires from store.ts on a Battlecry). Deduped by cardId so a beat with
     // several copies of one card firing plays that clip once. Silent until the clip is recorded. Watchers are
     // included here (though rerouted out of `trig` above) so a watcher-only beat still plays its trigger sound.
     const firedEffect = new Set<string>();
-    for (const uid of [...trig, ...beatWatchers]) {
+    for (const uid of [...firedUids, ...beatWatchers]) {
       const cid = cardIds.get(uid);
       if (cid && !firedEffect.has(cid)) { firedEffect.add(cid); sfx.cardEffect(cid); }
     }
@@ -2798,22 +3746,10 @@ export function useCombatReplay(
        next trigger couldn't toggle the class off→on and simply did not animate — the owner's "the effect icon
        doesn't pulse every time" (the Avenge counter, driven separately, kept firing). Keyed timers in a ref
        survive the beat change; a re-trigger inside the window restarts its own hold. */
-    for (const uid of trig) {
-      const prevT = pulseTimersRef.current.get(uid);
-      if (prevT !== undefined) window.clearTimeout(prevT);
-      pulseTimersRef.current.set(uid, window.setTimeout(() => {
-        pulseTimersRef.current.delete(uid);
-        setTriggers((prev) => {
-          if (!prev.has(uid)) return prev;
-          const next = new Set(prev);
-          next.delete(uid);
-          return next;
-        });
-      }, 1150));
-    }
+    holdPulses(trig); // one hold for the beat's units together (see `holdPulses`)
     // `seekNonce`: re-seeking the beat you are already on leaves `beatIdx` identical, so without it this
     // per-beat cue would not re-run and the pulse would never replay. Constant during normal playback.
-  }), [active, beatIdx, seekNonce, beats, events, cardIds]);
+  }), [active, beatIdx, seekNonce, beats, events, cardIds, playerUidsOfFight, holdPulses]);
 
   // Combat cues — sfx (choreo/channels/sfx.ts) + floats (choreo/channels/float.ts) for the moment just
   // resolved, dispatched via the Score's channel registry (choreo/score.ts). The melee smack/impact-FX/
@@ -2854,15 +3790,15 @@ export function useCombatReplay(
       // exactly as the shop suppresses a bound Shout's medallion pulse. The re-triggering unit keeps its
       // watcher pulse (the burst is no longer on it). Same `bindingFor(source)` check the `shoutFx` cue makes
       // to decide whether the def plays (the binding resolves off the re-triggering card).
-      onShoutProc: (source: string, target: string) => {
+      onShoutProc: (source: string, target: string, eot?: boolean) => {
         pulseWatcher(source);
-        if (!bindingFor(cardIds.get(source) ?? null, 'shout')) bloomFrame(target);
+        if (!(eot ? triggerFxFor(cardIds.get(target) ?? null, 'endOfTurn') : bindingFor(cardIds.get(source) ?? null, 'shout'))) bloomFrame(target);
         // A CHAIN trigger-er (Dawnclaw / Ryme's Echo — R-SHRIEKER-BEATS-01, owner 2026-10-10: "dawnclaw and mykel
         // should also do one at a time"): its tribe tendril to the Shout it is firing, on that fire's own moment (one
         // moment per `shout` already, left neighbour first). An Echo's body has usually fallen, so it streams from its
         // last slot, the Echo-buffer rule (`choreo/buffSource.ts`).
         const srcCard = cardIds.get(source) ?? null;
-        if (srcCard && source !== target && isShoutChainTrigger(srcCard) && canPlayDefs()) {
+        if (srcCard && source !== target && (eot || isShoutChainTrigger(srcCard)) && canPlayDefs()) { // Roomworks' link to the End of Turn it fires
           const tEl = findEl(target);
           const tr = tEl?.getBoundingClientRect();
           const src = resolveBuffSource({
@@ -2931,7 +3867,8 @@ export function useCombatReplay(
       },
       onAuraBurst: (uid) => burstDeathAuras(uid, rectOf(uid)),
       // Skipped when the swing's lunge already shattered this Ward at contact (see `contactWardIdxRef`).
-      onShieldBreak: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; breakShieldAura(rectOf(uid), uid); },
+      // …or when Mirror Sheen throws its glass: that IS the break (R-MIRROR-TENDRIL-FX-01).
+      onShieldBreak: (uid, i) => { if (i !== undefined && (contactWardIdxRef.current.delete(i) || thrownWard(i))) return; breakShieldAura(rectOf(uid), uid); },
       onWardDowngrade: (uid, i) => { if (i !== undefined && contactWardIdxRef.current.delete(i)) return; crackResilientWard(rectOf(uid), uid); },
       // Rise re-forms in aqua; REBIRTH bursts into its phoenix flame (owner 2026-09-25) — one call per event.
       onReborn: (uid, rebirth, tint) => (rebirth ? reformRebirth(rebornRects.get(uid) ?? rectOf(uid), uid) : reformReborn(rebornRects.get(uid) ?? rectOf(uid), tint)),
@@ -2983,6 +3920,7 @@ export function useCombatReplay(
           if (!el) continue;
           const { cx, cy } = layoutRectOf(el);
           playDef('coins', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { uids: { source: uid, target: uid } });
+          consequenceLedgerRef.current.note(performance.now(), defReadMs('coins'));
         }
       },
       // A NON-melee hit (SC nuke / split damage / Blaster AoE) → a damage burst + impact ring at each target, so a
@@ -3013,10 +3951,54 @@ export function useCombatReplay(
           // The authored `landing-dust` def, sized to THIS card via `playDef`'s per-call `scale` (which is
           // what the hand-written `pixiFx.dust(cx, cy, w, h)` used its w/h for).
           playDef('landing-dust', { source: { x: cx, y: cy }, target: { x: cx, y: cy } }, { scale: cardFxScale(w), uids: { source: uid, target: uid } });
+          consequenceLedgerRef.current.note(performance.now(), defReadMs('landing-dust'));
         }
       },
       // A transform (Tara→Taragosa, Spirit Pup→Worgen) → bloom a flash over the unit, masking the card swap
       // (owner-tuned `flash` morph). The new card's pop-in rides the CSS `ascendpop` anim (see the anims map).
+      // QUEST (minion keyword): a Quest completes on this beat. The exclamation point pops in over the minion (either
+      // side), holds, and bursts into sparks and dust (`questFx.ts`), timed by the fight's live speed.
+      // ROSSLER's Handsome (owner 2026-12-03): the restoration, from his power button (the side's own corner) to every body
+      // the fire healed, left to right; each Health number waits for its own landing (`rosslerHeal/rosslerHealFx.ts`).
+      onHeal: (heals, side) => {
+        const powerEl = document.querySelector<HTMLElement>(side === 'enemy' ? '.heropowerbtn.opp-power' : '.statusbar .heropanel:not(.heropanel2):not(.equipslot) .heropowerbtn')
+          ?? document.querySelector<HTMLElement>(side === 'enemy' ? '.opp-power' : '.statusbar .heropowerbtn');
+        const targets = heals.map((h) => {
+          const el = findEl(h.target);
+          if (!el) return null;
+          const b = layoutRectOf(el);
+          return b.w < 1 || b.h < 1 ? null : { uid: h.target, cx: b.cx, cy: b.cy, w: b.w, h: b.h, amount: h.amount, el: evolveCardElement(el) };
+        }).filter((t): t is NonNullable<typeof t> => !!t).sort((a, b) => a.cx - b.cx);
+        if (!targets.length) return;
+        const pr = powerEl?.getBoundingClientRect();
+        const from = pr && pr.width > 0 ? { x: pr.left + pr.width / 2, y: pr.top + pr.height / 2 } : { x: targets[0]!.cx, y: targets[0]!.cy + targets[0]!.h * 1.6 };
+        playRosslerHealFx({ from, targets, speed: () => combatSpeedRef.current });
+        sfx.heroPower('rossler');
+        consequenceLedgerRef.current.note(performance.now(), rosslerHealLengthMs(targets.length) / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
+      onQuestComplete: (uid) => {
+        const el = findEl(uid);
+        if (!el) return;
+        const box = layoutRectOf(el);
+        if (box.w < 1 || box.h < 1) return;
+        const questCard = cardIds.get(uid);
+        playQuestComplete(uid, box, { speed: () => combatSpeedRef.current, card: evolveCardElement(el), ...(questCard ? { cardId: questCard } : {}) });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.completeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
+      // A QUEST EVOLVE, its own beat (the `ascendFx` cue routes it here instead of `onAscend`): the card shakes,
+      // lifts and flips; `Unit` is still drawing the old face (`evolveHold.ts`) and shows the new one when the flip
+      // is edge-on, and the new form's keywords (its Ward, Taunt, ...) when it lands. A Skip finishes it at once: the
+      // new form, flat on the board, every keyword on. Tara's ascension and Spirit Pup's
+      // transform still go through `onAscend` below and play exactly what they did.
+      onQuestEvolve: (uid, into) => {
+        const el = findEl(uid);
+        const box = el ? layoutRectOf(el) : null;
+        if (!el || !box || box.w < 1 || box.h < 1) { releaseEvolveHold(uid); return; }
+        claimEvolveSwap(uid);
+        const fromCard = questEvolveSource(into);
+        playEvolve(uid, evolveCardElement(el), box, { speed: () => combatSpeedRef.current, into, ...(fromCard ? { from: fromCard } : {}), tribe: CARD_INDEX[into]?.tribe, onEdge: () => releaseEvolveSwap(uid), onLand: () => releaseEvolveHold(uid) });
+        consequenceLedgerRef.current.note(performance.now(), QUEST_FX.evolveMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1));
+      },
       onAscend: (uids) => {
         for (const uid of uids) {
           const el = findEl(uid);
@@ -3030,21 +4012,102 @@ export function useCombatReplay(
         }
       },
     });
+    // THE CLATTER (R-HIT-CLATTER-01): every card this moment hits tumbles by the damage IT took, and a large or massive
+    // hit's aftershock runs through its neighbours. Slots are read here, together, before anything is written.
+    {
+      let hits = false;
+      for (let i = beat.start; i < beat.end && !hits; i++) {
+        const t = events[i]?.type;
+        hits = t === 'dmg' || t === 'shield' || t === 'wardDowngrade';
+      }
+      if (hits) {
+        const slots: SlotRect[] = [];
+        let slotH = 0;
+        for (const side of ['player', 'enemy'] as const) {
+          (frameRef.current?.[side] ?? []).forEach((u, index) => {
+            const r = rectOf(u.uid);
+            if (!r || r.w < 1) return;
+            slots.push({ uid: u.uid, side, index, cx: r.cx, cy: r.cy, w: r.w });
+            slotH = Math.max(slotH, toStage(r.h));
+          });
+        }
+        const pair = meleePairOfImpact(beats, beatIdx - 1);
+        const a = pair ? slots.find((x) => x.uid === pair.attacker) : undefined;
+        const d = pair ? slots.find((x) => x.uid === pair.defender) : undefined;
+        const lever = a && d ? leadCorner(toStage(d.cx - a.cx), toStage(d.cy - a.cy), getLungeConfig().faceOnRamp) : null;
+        // A melee moment opens at contact; its hit plays at the impact cue's offset, after a Cleave's hit-stop.
+        let baseDelayMs = 0;
+        if (pair) {
+          const cue = getScore().attackExchange.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
+          const unit = frameRef.current?.player.find((u) => u.uid === pair.attacker) ?? frameRef.current?.enemy.find((u) => u.uid === pair.attacker);
+          const cleaves = !!unit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(pair.attacker) ?? '']?.keywords?.includes('C');
+          baseDelayMs = Math.max(0, (cue?.offset ?? 0) + (cleaves ? getCleaveFxConfig().hitStopMs : 0));
+        }
+        playMomentClatter(planClatter(events, beat.start, beat.end, slots, pair ? { attacker: pair.attacker, lever: lever ?? { x: 0, y: 0 } } : undefined), {
+          findEl, slotH, speed: () => combatSpeedRef.current, baseDelayMs,
+          extras: !turboRef.current || turboRef.current.landed === true,
+          onShake: () => setCritShake((n) => n + 1),
+          // The kick moves every CARD, never a row: a transform on a row makes each board its own stacking context for
+          // its length, and attacker-over-defender only holds while all units sort in one (styles.css, the combat z-order note).
+          rows: () => [...document.querySelectorAll('[data-zone="tavern"] .unit .card, [data-zone="warband"] .unit .card')],
+          slotOf: (uid) => slots.find((x) => x.uid === uid) ?? null,
+        });
+      }
+    }
     // EVERY HELD NUMBER GETS A DELIVERER (R-REALTIME-STATS-01, owner 2026-10-14): a stat change no cue rolls in (a
     // Ruby in a buff wave or a Shout: its gem carries no number) was withheld until the NEXT beat snapped it in. Roll
     // it on this moment's own clock instead, a Ruby as its gem lands. Arithmetic over this beat's events only.
     for (const r of undeliveredRollPlan(beat, events, combatSpeedRef.current, AUTHORED_BUFF_ROLL_MS)) scheduleRoll(r.uid, r.atMs);
+    // R-FINAL-CONSEQUENCES-01: the presentations this beat starts that are not stat rolls (those note themselves in
+    // `scheduleRoll`): a card of YOURS arriving in hand coalesces there (`Recruit.tsx`, the plate coalesce's authored
+    // `total`), and an Avenge plays its card's bound def. Noted from the beat's own events, so a beat with neither notes
+    // nothing.
+    {
+      const now = performance.now();
+      const ledger = consequenceLedgerRef.current;
+      const avenged = new Set<string>();
+      for (let i = beat.start; i < beat.end; i++) {
+        const e = events[i];
+        if (!e) continue;
+        if (e.type === 'toHand' && e.side === 'player' && inHandRange(i, ownHand)) ledger.note(now, getPlateCoalesceConfig().total);
+        if (e.avenge && typeof e.srcCard === 'string' && !avenged.has(e.srcCard)) {
+          avenged.add(e.srcCard);
+          const b = canPlayDefs() ? triggerFxFor(e.srcCard, 'avenge') : null;
+          if (b) ledger.note(now, defReadMs(b.def));
+        }
+      }
+    }
 
     // A Rise DEFENDER (dying but NOT the impact attacker being pulled home) explodes in place immediately —
     // the runner skips rise deaths, and the engine's runRiseReturn only handles the pulled-home ATTACKER.
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
-    for (let i = beat.start; i < beat.end; i++) {
-      const e = events[i];
-      if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target));
-    }
+    // A BIG KILL RINGS OUT FIRST (R-HIT-CLATTER-01): on a waiting beat the dying pose and everything launched by the
+    // deaths start after the wait (the beat holds that much longer), together, exactly as they start at once otherwise.
+    const deathWait = deathWaitHoldMs(beat, combatSpeedRef.current);
+    const onDeaths = (fn: () => void): void => {
+      if (deathWait <= 0) fn();
+      else timers.push(window.setTimeout(() => { if (!combatHeld()) fn(); }, deathWait));
+    };
+    if (deathWait > 0) onDeaths(() => setDeathsPlayed(beatIdx));
+    onDeaths(() => {
+      for (let i = beat.start; i < beat.end; i++) {
+        const e = events[i];
+        if (e?.type === 'death' && e.rise && e.target !== impactAtk) burstDeathAuras(e.target, rectOf(e.target));
+      }
+    });
     // "On Ward given" (Lastlight): hide each Ward its giver will travel to, until the launch below lands it; a FORCED
     // Echo's (Spots, an Echohorn Rally) launches right here, from the living giver.
     startTravelledWards(beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+    // "On Execute given" (Raven, Tort): hide each given Execute aura until its giver's effect lands. A Rally's grant
+    // sits in the giver's own wind-up, so it leaves at the medallion pulse (the wind-up's length from now).
+    startExecutesGiven(beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id),
+      beat.primary.type === 'attack' ? beat.primary.attacker : null, getLungeConfig().windupDur * 1000);
+    // "On Rise given" (Mumi, Wolvie, Anubis, Gravewarden): hide each given Rise dome until its giver's effect lands.
+    // A living giver's leave now, one after another; an Echo's leave from its slot after its skull (below).
+    startRisesGiven(beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id),
+      beat.primary.type === 'attack' ? beat.primary.attacker : null, getLungeConfig().windupDur * 1000);
+    // A RUNE that gives Rise, Execute or Ward sends that keyword's beam from its own slot (R-FX-KEYWORD-ORIGIN-01).
+    startRuneKeywordBeams(beat, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
     // EPIC multipliers (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve): each one the engine
     // marked as adding fires to a trigger in this beat plays its On Watcher effect on its own card, once per beat
     // (R-FX-EPIC-FIRE-01). Not bound / defs off: nothing plays.
@@ -3060,6 +4123,9 @@ export function useCombatReplay(
         }
       }
     }
+    // A dying body a rune trigger names as its source (Wildfire's enemy, a dead Demon's Hellfire): remember where it
+    // stood, so its volley can still launch from there after the slot collapses (R-RUNE-SPIKE-FX-01).
+    rememberRuneSourceRects(beat, events, findEl);
     const goldenAt = (uid: string): boolean =>
       !!(combat?.initial.player.find((m) => m.uid === uid)?.golden ?? combat?.initial.enemy.find((m) => m.uid === uid)?.golden);
     // Deathrattle skull-shatter: any dying unit whose card has an onDeath effect (a Deathrattle) fires the
@@ -3067,13 +4133,13 @@ export function useCombatReplay(
     // dies (owner ruling), so the skull pops even though the body will re-form; a pure-Rise unit (no onDeath)
     // still gets nothing. EXCEPTION: the impact ATTACKER (it died mid-lunge) is pulled back to its slot first,
     // and fires its skull at `landed` from the layout effect below — so we skip it here (no mid-lunge skull).
-    for (let i = beat.start; i < beat.end; i++) {
+    onDeaths(() => { for (let i = beat.start; i < beat.end; i++) {
       const e = events[i];
       if (e?.type !== 'death' || e.target === impactAtk) continue;
       // NOTE: a card's On-Death FX/sound binding (the By-card binder's `death` kind) is NOT played here — the
       // combat SCORE's `fxDef` channel already resolves `bindingFor(cardId, 'death')` for every death moment
       // (see `score.ts`), so firing it here too would double it. This block only owns the GENERIC death visual.
-      if (!CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some((f) => f.on === 'onDeath')) {
+      if (!CARD_INDEX[cardIds.get(e.target) ?? '']?.effects?.some(isEchoEffect)) {
         // …and a PLAIN death (no Deathrattle) gets the authored `death-dissolve` def instead. It lives in the
         // `else` of the SKULL's own gate, in the skull's own loop, so the two can never both fire for one unit
         // — the reason this isn't an `fxDef` cue in the Score: a cue is chosen by moment KIND, and a kind is
@@ -3088,50 +4154,73 @@ export function useCombatReplay(
         continue;
       }
       const r = rectOf(e.target);
-      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w);
+      if (r) pixiFx.deathrattle(r.cx, r.cy, r.w, followSlot(findEl(e.target))); // rides the body as the row closes up
       // …and an Echo that GIVES Ward (Lastlight) launches its bound effect from this slot a breath after the skull.
       if (r) launchWardsGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), goldenAt(e.target));
+      // …and an Echo that GIVES Rise (Mumi, Wolvie, Anubis) launches its own from this slot, one after another.
+      if (r) launchRisesGiven(e.target, r, beat, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
       // Fel Spikes' Echo: LAUNCH the spike volley from the dying body — a breath after the skull, while it is
       // still on screen — toward every unit its upcoming spray will strike, a beat before the damage lands (the
       // beat clock holds that beat for the beam's travel, `echoDeliveryLead`). Golden sprays twice as two quick
       // taps. The stock hit-burst on the damage beat is still claimed + suppressed by the fxDef fan-out; only
       // the projectile is relocated here.
-      const echoBinding = bindingFor(cardIds.get(e.target) ?? null, 'damage');
+      const echoBinding = echoSprayBinding(cardIds.get(e.target));
       if (r && echoBinding?.launchOnDeath) {
         // Combat-lifetime registry, NOT `timers`: later volleys fire after the beat advances, so the per-beat
         // cleanup must not clear them (see `echoVolleyTimersRef`). A seek/reset cancels them via cancelPendingRolls.
-        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+        scheduleEchoVolleys(echoBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
       }
-    }
+    } });
     // FORCED Echo trigger (Echohorn's Rally / Hawkus / Spots): the sprayer is ALIVE — there is no death to hang
     // the volley on — so launch its spikes from the LIVING body when its rally fires. Same combat-lifetime
     // registry + same `echoDeliveryLead` hold as the death path, so travel + the climbing numbers read
     // identically. Each rally claims only ITS OWN waves (bounded by the NEXT rally to the same sprayer), so a
     // golden Echohorn's two rallies throw two sprays instead of one launch double-counting the other's waves.
     if (canPlayDefs()) {
-      for (let i = beat.start; i < beat.end; i++) {
-        const e = events[i];
-        if (e?.type !== 'rally' || typeof e.target !== 'string') continue;
-        const rallyBinding = bindingFor(cardIds.get(e.target) ?? null, 'damage');
-        if (!rallyBinding?.launchOnDeath || !rectOf(e.target)) continue;
-        let endIdx = events.length;
-        for (let j = i + 1; j < events.length; j++) {
-          const n = events[j];
-          if (n?.type === 'rally' && n.target === e.target) { endIdx = j; break; }
+      // A PARKED swing (Echohorn's own) throws its volleys when it parks, from `onWindupHeld` (R-ECHO-LAUNCH-02).
+      const parked = beat.primary.type === 'attack' && heldLungeRef.current?.uid === beat.primary.attacker;
+      if (!parked) {
+        for (const v of ralliedVolleys(beat, events, cardIds)) {
+          if (rectOf(v.src)) onDeaths(() => scheduleEchoVolleys(v.def, v.src, v.at, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), v.endIdx, rallyLaunchDelayMs(beat), echoContactsRef.current));
         }
-        // If this rally is absorbed into the attacker's wind-up (held windup), delay the first launch past the
-        // rear-back so the spikes fly only once the attacker has fully reared back + paused.
-        const windupLead = beat.primary.type === 'attack' ? ECHO_WINDUP_HOLD_MS : 0;
-        scheduleEchoVolleys(rallyBinding.def, e.target, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), endIdx, ECHO_RALLY_LAUNCH_DELAY_MS + windupLead);
       }
       // FORCED Echo with NO signal (Rune of the Herald, R-ECHO-LAUNCH-01): no death and no rally to hang the volley
       // on, so it launches from the living body as the beat BEFORE its first wave plays (the rune's pulse), on the
       // rally timing. `echoDeliveryLead` holds that wave for the same launch + travel.
       const upcoming = beats[beatIdx];
-      const forced = upcoming ? unsignalledEchoLaunch(beat, upcoming, events, cardIds) : null;
+      const forced = upcoming && !parked ? unsignalledEchoLaunch(beat, upcoming, events, cardIds) : null;
       if (forced && rectOf(forced.src)) {
-        scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS);
+        onDeaths(() => scheduleEchoVolleys(forced.def, forced.src, upcoming!.start - 1, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), forced.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS, echoContactsRef.current));
       }
+      // A RUNE's hits in the upcoming beat (R-RUNE-SPIKE-FX-01): launch their spikes now, from the body the rune
+      // names; `runeSpikeLead` holds that beat until they connect.
+      if (upcoming) onDeaths(() => scheduleRuneSpikes(boundRuneVolleys(upcoming, events), combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), beat.primary.type === 'attack' ? getLungeConfig().windupDur * 1000 : 0));
+    }
+    // RICOCHET (keyword `RC`, R-RICOCHET-01): the splash beat is NEXT — this beat is the swing's impact, so the hit has
+    // just landed. Throw the bounce now, from the struck target to each splash target; the clock holds the splash beat
+    // for its flight (`ricochetLeadMs`). Hand-built Pixi (not a def), so it plays in every build.
+    // The splash may sit a beat or two past the impact (a target's on-damaged reaction between them): look ahead to the
+    // swing's next `attack`, and launch on the beat that carries the main hit on the bounce's origin (or, failing that,
+    // on the beat right before the splash). Launched once per splash beat.
+    for (let k = beatIdx; k < Math.min(beats.length, beatIdx + 5); k++) {
+      const up = beats[k]!;
+      if (up.primary.type === 'attack') break;
+      if (!hasRicochetHit(up, events) || ricochetLaunchRef.current.has(up.start)) continue;
+      const groups = ricochetHitsIn(up, events);
+      let struck = false;
+      for (let i = beat.start; i < beat.end && !struck; i++) {
+        const e = events[i];
+        struck = !!e && (e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && groups.some((g) => g.origin === e.target)
+          && !(e as { key?: string }).key;
+      }
+      if (struck || k === beatIdx) {
+        // Off a ringing kill it leaves with the death: the splash beat waits that much longer too.
+        onDeaths(() => {
+          ricochetLaunchRef.current.set(up.start, performance.now());
+          launchRicochets(groups, rectOf, combatSpeedRef.current);
+        });
+      }
+      break;
     }
     // HELD WINDUP resolve: a parked Echohorn lunge resumes its strike the beat its OWN attack lands (a non-wave
     // `dmg` it deals), or is released into its death animation if the deferred spray killed it first. A death in
@@ -3198,7 +4287,7 @@ export function useCombatReplay(
     const dyingThisBeat = new Set<string>();
     for (let i = beat.start; i < beat.end; i++) { const e = events[i]; if (e?.type === 'death') dyingThisBeat.add(e.target); }
     if (dyingThisBeat.size > 0) {
-      setFloats((arr) => (arr.some((x) => x.kind === 'dmg' && dyingThisBeat.has(x.uid)) ? arr.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid))) : arr));
+      onDeaths(() => setFloats((arr) => (arr.some((x) => x.kind === 'dmg' && dyingThisBeat.has(x.uid)) ? arr.filter((x) => !(x.kind === 'dmg' && dyingThisBeat.has(x.uid))) : arr)));
     }
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -3210,7 +4299,7 @@ export function useCombatReplay(
       stop();
     };
     // `seekNonce`: see the trigger-pulse effect above — a re-seek to the same beat must re-fire these cues.
-  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll]);
+  }), [active, beatIdx, seekNonce, beats, events, findEl, cardIds, unitSides, fireBuffCasts, fireSelfBuffs, fireBuffChain, scheduleRoll, ownHand]);
 
   // No verdict sting when the replay finishes (the round won / lost chimes were removed 2026-09-23 with the
   // lobby background music, owner ask): the music carries the verdict through uninterrupted.
@@ -3243,7 +4332,7 @@ export function useCombatReplay(
           // unit's own slot, not mid-flight. (A Rise DEFENDER never gets pulled → the cue effect bursts it in
           // place immediately; a non-attacking Deathrattle death fires its skull immediately in the cue effect.)
           const isRise = !!e.rise;
-          const hasDR = !!CARD_INDEX[cardIds.get(impactAtk) ?? '']?.effects?.some((f) => f.on === 'onDeath');
+          const hasDR = !!CARD_INDEX[cardIds.get(impactAtk) ?? '']?.effects?.some(isEchoEffect);
           // EVERY dying attacker is pulled home (not just Rise/Deathrattle ones): a plain death — e.g. a REBORN
           // unit's true death, which has shed its `R` and has no rattle — otherwise fades mid-lunge, which reads
           // jarring. The pull is universal; the on-land FX below stay gated (only Rise bursts / only DR skulls).
@@ -3260,17 +4349,18 @@ export function useCombatReplay(
             const rEl = findEl(impactAtk);
             const rect = rEl ? layoutRectOf(rEl) : capRect;
             if (isRise) burstDeathAuras(impactAtk, rect);                       // spirit release, at home
-            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w);            // bone-skull shatter — always fires
+            if (hasDR) pixiFx.deathrattle(rect.cx, rect.cy, rect.w, followSlot(findEl(impactAtk)));            // bone-skull shatter — always fires
             // An Echo that gives Ward (Lastlight killed mid-attack) launches from HOME, after its skull.
             if (hasDR) launchWardsGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), !!combat?.initial.player.concat(combat.initial.enemy).find((m) => m.uid === impactAtk)?.golden);
+            if (hasDR) launchRisesGiven(impactAtk, rect, cur, events, cardIds, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
             // Fel Spikes killed MID-ATTACK (it swung and died to retaliation) lands here, not the immediate
             // death loop — so its Echo volley must launch from the pulled-home body here too, or the death
             // shows no spikes (owner report 2026-08-20: a second Fel Spikes didn't fire). Registered in the
             // combat-lifetime registry (like the immediate path) so later volleys survive the beat advance and
             // a seek/reset still cancels them.
-            const echoBinding = bindingFor(cardIds.get(impactAtk) ?? null, 'damage');
+            const echoBinding = echoSprayBinding(cardIds.get(impactAtk));
             if (echoBinding?.launchOnDeath) {
-              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id));
+              scheduleEchoVolleys(echoBinding.def, impactAtk, i, events, combatSpeedRef.current, (id) => echoVolleyTimersRef.current.push(id), undefined, undefined, echoContactsRef.current);
             }
           });
         }
@@ -3300,7 +4390,7 @@ export function useCombatReplay(
       if (hitIsThisSwing) {
         for (let i = hit.start; i < hit.end; i++) {
           const e = events[i];
-          if (e?.type === 'shield') { wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
+          if (e?.type === 'shield') { if (!thrownWard(i)) wardTargets.push(e.target); contactWardIdxRef.current.add(i); }
         }
       }
       // A Resilient Ward's first hit (its orange layer shatters on the card itself — see `WardGlass`): the small
@@ -3335,7 +4425,7 @@ export function useCombatReplay(
         const atkUnit = frameRef.current?.player.find((u) => u.uid === atkUid) ?? frameRef.current?.enemy.find((u) => u.uid === atkUid);
         let rallies = !!atkUnit?.keywords.includes('RL') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('RL');
         if (!rallies) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'rally' && e.source === atkUid) { rallies = true; break; } }
-        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, bindingFor);
+        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, triggerFxFor);
         // Buffs absorbed into this attack's wind-up (on-attack / on-ally-attack / Rally buffers) → fire their FX at
         // the top of the wind-up (after the yellow rally pulse), so the beat reads pulse → tendril → lunge. Buff-
         // OTHERS rain a tendril/descend; the buffer's own SELF-buff (which `groupBuffCasts` skips) pops an in-place
@@ -3434,6 +4524,9 @@ export function useCombatReplay(
         // A WAVE VOLLEY the swing's own wind-up sprayed (Gasket's Rally, one wave per pass) parks it the same way:
         // the volleys play as their own beats while the attacker holds, then it strikes (see `windupWaves.ts`).
         if (!heldWindup && wavesAheadOf(cur, events, atkUid)) heldWindup = true;
+        // A WARD the wind-up gave that this very hit breaks (Rossler's Charming) is its own beat too: park through it
+        // (R-FX-WARD-GAIN-THEN-BREAK-01, `wardGainAheadOf`).
+        if (!heldWindup && wardGainAheadOf(cur, events, atkUid)) heldWindup = true;
         // A forced Echo that resolved ENTIRELY inside this moment (a Mammoth's summons, an Armadiyo's tribe buff
         // — every absorbed type) has no later beat for a park to span: the next event IS the attacker's own
         // strike. Parking it advanced the clock straight into that damage beat with the body still frozen, so
@@ -3448,25 +4541,41 @@ export function useCombatReplay(
         const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
           holdAfterWindup: heldWindup,
-          onWindupHeld: heldWindup ? advance : undefined,
+          // The spray's first wave is the next beat, and the clock's own hold never runs for a parked swing (the engine
+          // advances it). So the park launches the volley AND waits for it: the number lands with the hit.
+          onWindupHeld: heldWindup ? () => {
+            const next = beats[beatIdx];
+            const { volleys, lead } = parkedVolleys(cur, next, events, cardIds);
+            if (!lead) { advance(); return; }
+            const keep = (id: number): void => { echoVolleyTimersRef.current.push(id); };
+            for (const v of volleys) scheduleEchoVolleys(v.def, v.src, v.at, events, combatSpeedRef.current, keep, v.endIdx, ECHO_RALLY_LAUNCH_DELAY_MS, echoContactsRef.current);
+            keep(window.setTimeout(advance, lead / combatSpeedRef.current));
+          } : undefined,
           // Bound at RESUME time by the beat clock (see `parkedContactRef`): the strike's contact advances into
           // the attacker's own damage beat. Read through the ref so the timeline built now can fire the release
           // decided many beats later.
           onParkedContact: heldWindup ? () => parkedContactRef.current?.() : undefined,
-          onRallyPulse: rallies ? () => {
+          onRallyPulse: rallies ? (holdMs) => {
             firePulse(atkUid);
+            // The swing parks here and the next beat is a pass drawn by a SCENE (Gasket): it draws in through the hold.
+            const pass = heldWindup ? scenePassOf(beats[beatIdx], events, cardIds, bindingFor) : null;
+            if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), holdMs, combatSpeedRef.current);
             // An ORDINARY Rally (no ally proc) plays the card's own "On Rally" binding on itself, with the pulse.
             // Ally procs (Echohorn) keep the `rallyFx` cue's source→target path; see `ownRallyBindingFor`.
             if (ownRally && canPlayDefs()) {
               const a = anchorsForUnits(atkUid, atkUid);
-              if (a) playDef(ownRally.def, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain });
+              // `also` rides along (Gasket's Rally sound is its own def), like every other binding's extra defs.
+              // `trackUnits`: the rallier is leaning back in its wind-up as this plays, so the effect rides the card
+              // (and its medallion) instead of sitting on the slot it left.
+              if (a) for (const id of bindingPlayedIds(ownRally)) playDef(id, a, { uids: { source: atkUid, target: atkUid }, gain: ownRally.gain, trackUnits: true });
             }
           } : undefined,
           // How many procs this swing carries — the wind-up stretches to fit their pulse→sparkle pairs.
           // Only Echohorn can exceed 1 today (see `rallyProcsFor`).
           rallyProcs: rallyProcsFor(cur, events, atkUid),
           // The absorbed forced Echo's stillness before the strike — the parked swing's lead, on the wind-up.
-          windupSettleMs: absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0,
+          // …plus the card's own On Rally hold (`holdMs`): Gasket's damage pass waits for the sizzle in its Rally clip.
+          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0),
           // Supplying this does two things: it fires the stock buff cues at the top of the wind-up, AND it is
           // what switches the wind-up PAUSE on (see `windupPauseS` in `channels/lunge.ts`). For a Ruby or an
           // aura both lists are empty and the callback fires nothing — the gem and the board wash are told by
@@ -3486,6 +4595,7 @@ export function useCombatReplay(
           onImpactAuras: breakWards,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
+          hitDamage: hitDamageOf(events, cur.start),
           onCritImpact: cur.primary.crit ? () => setCritShake((n) => n + 1) : undefined,
           // Flurry (W): the engine fires the wind-slash gust on the EXTRA swing (swing ≥ 1). Check the unit's
           // LIVE keywords (covers Flurry granted mid-combat), then the printed keyword off the card index.
@@ -3586,14 +4696,25 @@ export function useCombatReplay(
   // spike, owner probe 2026-08-20) no longer exists. Kept as cheap insurance so a future out-of-range `beatIdx`
   // still can't leak the `events.length` fallback into the one-shot rune-badge burst.
   const beatIdxIsStale = beatIdx !== 0 && beats[beatIdx - 1] === undefined;
+  // This hook's continued folds (one each, for the life of the hook; each resets itself on a new fight or a seek back).
+  const [{ foldFrame, foldEnemyDeaths, foldBuffs, foldPreviews, foldQuestEvents }] = useState(() => ({
+    foldFrame: makeFrameFolder(),
+    foldEnemyDeaths: makePrefixFold(ENEMY_DEATHS_FOLD),
+    foldBuffs: makePrefixFold(COMBAT_BUFF_FOLD),
+    foldPreviews: makePrefixFold(COMBAT_PREVIEW_FOLD),
+    foldQuestEvents: makePrefixFold(QUEST_EVENT_FOLD),
+  }));
   // Mid-replay, keep the current beat's dying minions one beat; once done, drop
   // every dead minion so the result shows only survivors.
   const beatStart = done ? processedEnd : beatIdx === 0 ? 0 : (beats[beatIdx - 1]?.start ?? 0);
+  const prevBeatStart = done || beatIdx < 2 ? undefined : (beats[beatIdx - 2]?.start ?? undefined);
   // `choreo:frame` — the fold of the event log into this beat's board (perf). `choreo:step` is the cue
   // effects that fire on the beat (the five per-beat effects below); together they are a combat beat's JS.
+  // CONTINUED, not rebuilt (R-PERF-COMBAT-FOLD-01): `foldFrame` is `computeFrame` that keeps its fold between beats and
+  // applies only the new events. A backward cursor (seek / rewatch / spectator resume) or a new fight starts it over.
   const frame = useMemo(
-    () => perfMonitor.measure('choreo:frame', () => (combat ? computeFrame(combat.initial, events, processedEnd, beatStart, names) : { player: [], enemy: [] })),
-    [combat, events, processedEnd, beatStart, names],
+    () => perfMonitor.measure('choreo:frame', () => (combat ? foldFrame(combat.initial, events, processedEnd, beatStart, names, prevBeatStart) : { player: [], enemy: [] })),
+    [combat, events, processedEnd, beatStart, prevBeatStart, names, foldFrame],
   );
   frameRef.current = frame;
 
@@ -3630,6 +4751,16 @@ export function useCombatReplay(
   // pre-buff floor, a number the minion never had. Releasing this beat's own uids unconditionally (not just
   // `combatHeldRef`'s) closes that gap: `holdStat` always sees a clean slate for a uid it's about to place.
   useLayoutEffect(() => perfMonitor.measure('choreo:step', () => {
+    // ONCE PER ARRIVAL AT A BEAT (R-COMBAT-END-STATS-01, owner report 2026-11-21: "the number values of minions are
+    // bouncing and rolling after combat ends"). `frame` is a dep because the passes below read it, but a new `frame`
+    // is not a new beat: when the replay reports `done` the board is rebuilt without the dead (`beatStart` moves), and
+    // this effect ran again for the beat that had ALREADY played. It withheld that beat's numbers a second time: the
+    // last hit's Health jumped back up and counted down again, and a last-beat buff dropped to its old value until
+    // the 2 s safety net returned it. A beat's holds are placed when the replay arrives at it (a new fight, a beat
+    // advance, a seek) and at no other time.
+    const was = installedRef.current;
+    if (active && was !== null && was.events === events && was.seekNonce === seekNonce && was.beatIdx === beatIdx) return;
+    installedRef.current = active && beatIdx !== 0 ? { events, seekNonce, beatIdx } : null;
     // Release last beat's leftover holds — see THE INVARIANT above. On every pass through this effect,
     // including the inactive/beat-0 early-out just below: skipping it would leave a stale hold live into the
     // next real beat, and `holdStat` ACCUMULATES same-origin deltas onto a live hold rather than replacing
@@ -3639,6 +4770,12 @@ export function useCombatReplay(
     if (!active || beatIdx === 0) return;
     const beat = beats[beatIdx - 1];
     if (!beat) return;
+    // A SETTLED FIGHT PLACES NO HOLDS (R-COMBAT-END-STATS-01, `settleStats`). A beat arriving after the fight was
+    // stopped or jumped to its result prints its numbers as they are, with no roll and no pop.
+    if (statsSettledRef.current) {
+      quietStats([...frame.player, ...frame.enemy].map((u) => u.uid));
+      return;
+    }
     // Computed once and reused for both the release pass and the place pass below, rather than calling
     // `combatBuffDeltas` twice for the same beat.
     const deltas = combatBuffDeltas(beat, events, frame);
@@ -3787,7 +4924,7 @@ export function useCombatReplay(
 
   // ── SUMMONED FROM HAND (owner ask 2026-10-23, R-HANDSUMMON-FX-01) ─────────────────────────────────────────────
   // A body that came out of the hand (a Spirit's hand-summon: `fromHandUid`; Rune of the Waking Reserve) gets the
-  // ghost flight from its hand card the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
+  // summon-from-hand effect (its hand card lifts, a light drops into the slot) the moment it is DRAWN — when it enters `visibleFrame`, so a Rally summon that
   // `summonHold` withholds flies when its sparkle releases it, not at moment start. A LAYOUT effect: the body is
   // hidden on its first painted frame. Presentation only; nothing about the beat or its order moves. A seek or a
   // Skip (beat jumped, turbo) records what is drawn without flying anything.
@@ -3839,61 +4976,28 @@ export function useCombatReplay(
 
   // Enemy minions killed so far (deaths landed up to the current beat) — Cassen's Collision counter ticks
   // up live in combat off this; settleCombat banks the same total at the end.
-  const enemyDeaths = useMemo(() => {
-    // Count enemy-side deaths landed up to the current beat — matches simulate's `minion.side === 'enemy'`
-    // tally exactly (the death event now carries `side`), so the live count agrees with the settled total.
-    let n = 0;
-    for (let i = 0; i < processedEnd; i++) {
-      const e = events[i];
-      if (e?.type === 'death' && e.side === 'enemy' && !e.rise) n++; // a Rise's death isn't a kill (it returns) — matches sim's enemyDeaths
-    }
-    return n;
-  }, [events, processedEnd]);
+  // (Continued beat by beat, like every running readout here: `choreo/prefixFold.ts`.)
+  const enemyDeaths = useMemo(() => foldEnemyDeaths(events, processedEnd, undefined), [events, processedEnd, foldEnemyDeaths]);
 
   // Run-buff gains telegraphed so far this fight (spell power, max Gold) — folded into the live Buffs window so
   // it ticks up in sync with the replay, then settles into the run state at combat end. Same up-to-the-beat
   // accumulation as `enemyDeaths`.
-  const combatBuffs = useMemo(() => combatBuffDelta(events, processedEnd), [events, processedEnd]);
+  // (Every fold below is handed on through `useStableValue`: the SAME reference until its content moves, so a beat
+  // that changed nothing in it writes nothing to the store and re-renders nothing that reads it.)
+  const combatBuffs = useStableValue(useMemo(() => foldBuffs(events, processedEnd, undefined), [events, processedEnd, foldBuffs]));
 
   // The four display-only PREVIEW counters, folded the same way and for the same reason (review 2026-09-22):
   // escalation, spells cast, friendly deaths, Blade Mastery attacks. Derived from the log rather than bumped
   // per event, so a skip, a scrub and a resumed save all land on the number settle banks. Recruit publishes
   // these into run state, where the card-text and hero-pill chains read them.
-  const combatPreviews = useMemo(() => combatPreviewFold(events, processedEnd), [events, processedEnd]);
+  const combatPreviews = useStableValue(useMemo(() => foldPreviews(events, processedEnd, undefined), [events, processedEnd, foldPreviews]));
 
   // Combat quest progress landed so far this fight — for the quest panel to LIVE-TICK. Counts the engine's
   // step-tagged `playerQuestEvents` up to the current step (= the last processed event's step), so it agrees
   // exactly with the settled tally. Same shape as `playerQuestTally` (total + by-tribe per kind).
-  const questDelta = useMemo(() => {
-    const d = {
-      attack: 0, summonCombat: 0, slaughter: 0, slaughterKeyword: 0, deathrattle: 0, friendlyDeath: 0, rally: 0, summonImp: 0,
-      attackByTribe: {} as Partial<Record<Tribe, number>>,
-      summonCombatByTribe: {} as Partial<Record<Tribe, number>>,
-      slaughterByTribe: {} as Partial<Record<Tribe, number>>,
-      friendlyDamage: 0,
-      clearanceStacks: 0,
-      friendlyDeaths: 0,
-      freeRefreshes: 0,
-      rallyFires: 0,
-      swapCharges: 0,
-    };
-    // Friendly damage landed so far (Albus × War's hero Pummel readout): a `dmg` whose dealer is a player body. The
-    // player's bodies are the starting board plus every player-side summon replayed so far.
-    if (combat && processedEnd > 0) {
-      const mine = new Set(combat.initial.player.map((m) => m.uid));
-      const n = Math.min(processedEnd, events.length);
-      for (let i = 0; i < n; i++) {
-        const e = events[i];
-        if (!e) continue;
-        if (e.type === 'summon') { if (e.side === 'player') mine.add(e.minion.uid); }
-        else if (e.type === 'dmg' && e.source && e.amount > 0 && mine.has(e.source)) d.friendlyDamage += e.amount;
-        else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CLEARANCE_STACK_FLAG) d.clearanceStacks += 1;
-        else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_REFRESH_AVENGE_FLAG) d.freeRefreshes += 1;
-        else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_RALLY_GOLD_FLAG) d.rallyFires += 1;
-        else if (e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_SWAP_CHARGE_FLAG) d.swapCharges += 1;
-        else if (e.type === 'death' && e.side === 'player' && !e.rise) d.friendlyDeaths += 1;
-      }
-    }
+  const questDeltaRaw = useMemo(() => {
+    // The log half (friendly damage, the Ancient flags, friendly deaths): a continued fold of the events played so far.
+    const d = foldQuestEvents(events, combat ? processedEnd : 0, combat?.initial.player);
     const qe = combat?.playerQuestEvents;
     if (!qe || processedEnd <= 0) return d;
     const curStep = events[processedEnd - 1]?.step ?? Infinity;
@@ -3906,15 +5010,16 @@ export function useCombatReplay(
       }
     }
     return d;
-  }, [combat, events, processedEnd]);
+  }, [combat, events, processedEnd, foldQuestEvents]);
+  const questDelta = useStableValue(questDeltaRaw);
 
   // Quest/rune badges whose COMBAT effect has fired so far this fight (player side): each `questTrigger` event's
   // `flag` resolves to its badge id (via content). The node glows the moment its trigger is REPLAYED (up-to-the-
   // beat, like questDelta), so the player sees e.g. The Bone Throne's Avenge actually go off. Cosmetic only.
-  const triggeredQuests = useMemo(
+  const triggeredQuests = useStableValue(useMemo(
     () => triggerCounts(events, processedEnd, beatIdxIsStale),
     [events, processedEnd, beatIdxIsStale],
-  );
+  ));
 
   // Each side's RUNE PROGRESS so far this fight (R-RUNE-LIVE-TEXT-01): its rune triggers (by flag) and its friendly
   // deaths, up to the replayed step, so a self-improving rune's text ticks in real time on both sides. Each is keyed on
@@ -3937,15 +5042,15 @@ export function useCombatReplay(
   // the replayed beat. The quest node doesn't exist in the badge row yet (it only settles as `completed` after
   // the replay), so the QuestBadges row renders + pulses these live off this set — the reward "lights up" the
   // instant its objective crosses, matching the effect (Feeding Line etc.) that just went live in the fight.
-  const completedQuests = useMemo(() => {
+  const completedQuests = useStableValue(useMemo(() => {
     if (processedEnd <= 0) return [] as string[];
     const curStep = events[processedEnd - 1]?.step ?? Infinity;
     const ids: string[] = [];
-    for (const e of events) {
-      if (e.type === 'questComplete' && e.side === 'player' && (e.step ?? 0) <= curStep) ids.push(e.questId);
+    for (const { e } of eventsOfType(events, 'questComplete')) { // by STEP, so not a prefix: the fight's completions only
+      if (e.side === 'player' && (e.step ?? 0) <= curStep) ids.push(e.questId);
     }
     return ids;
-  }, [events, processedEnd]);
+  }, [events, processedEnd]));
 
   // Death reflow is CSS-driven (see `.unit.dying` / `.unit.summoned` in styles.css): the dying unit
   // collapses its own flex slot AS it plays its death pop, so the survivors glide in simultaneously
@@ -3958,21 +5063,30 @@ export function useCombatReplay(
     // A Rise ATTACKER dying to retaliation gets `returning` too: the fade DELAYS while GSAP pulls the unit
     // back to its slot (see the pull-back in the layout effect), so it dies in place, not mid-lunge.
     const impactAtk = attackerOfImpact(beats, beatIdx - 1);
+    // R-COMBAT-SLOT-HOLD-01: a death that ends in a summon holds its slot, and that summon takes it over in place.
+    const cleaver = (uid: string): boolean => {
+      const u = frame.player.find((x) => x.uid === uid) ?? frame.enemy.find((x) => x.uid === uid);
+      return !!u?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(uid) ?? '']?.keywords?.includes('C');
+    };
+    const held = slotSummonsOf(events).size > 0 ? heldSlots(events, cleaver) : null;
     for (let i = currentBeat.start; i < currentBeat.end; i++) {
       for (const [uid, cls] of Object.entries(animFor(events[i]))) {
+        if (cls === 'sccast' && midSwingRally(currentBeat, events, i)) continue;
         // The venom-spent flourish lands first in its beat; don't let the poisoner's same-beat
         // retaliation `struck` clobber it. A death still wins (the demise reads over the flourish).
-        if (anims[uid] === 'venomspent' && cls === 'struck') continue;
+        if (anims[uid] === 'venomspent' && cls.startsWith('struck')) continue;
         // A unit SUMMONED this beat keeps its arrival entrance (`summonpop`) against a same-beat soft
         // overlay: Errand Fiend summons an Imp AND buffs your Imps in one swing, so the fresh Imp's uid gets
         // both a `summon` and a `buff` anim — and a unit can't pulse a buff before it has even appeared. The
         // summon wins regardless of event order (it either survives this guard or overwrites below). Death is
         // exempt (`cls === 'dying'` falls through to the demise block), so a summoned-then-killed unit still
         // reads its death rather than its arrival.
-        if (anims[uid] === 'summoned' && cls !== 'dying') continue;
+        if (anims[uid]?.startsWith('summoned') && cls !== 'dying') continue;
         // A Rise body dies SOFT — `dying rising` fades it in place (no bounce/spin/slot collapse; see
         // styles.css) since its spirit bursts over it and the body re-forms in that same slot next beat.
         if (cls === 'dying') {
+          // A big kill rings out first (R-HIT-CLATTER-01): the body keeps what it wears until the wait is over.
+          if (currentBeat.deathWaitMs && deathsPlayed !== beatIdx && uid !== impactAtk) continue;
           const u = frame.player.find((x) => x.uid === uid) ?? frame.enemy.find((x) => x.uid === uid);
           // A Rise AND a Rebirth death both carry `rise: true` (the body returns): both fade soft in place, so the
           // two keywords share Rise's beat style (owner 2026-09-26). The keyword check stays for older logs.
@@ -3982,7 +5096,7 @@ export function useCombatReplay(
             // plain soft fade (`rbburn`, styles.css).
             const burn = events.some((x, j) => j > i && x.type === 'reborn' && x.rebirth && x.target === uid) ? ' rbburn' : '';
             anims[uid] = (uid === impactAtk ? 'dying rising returning' : 'dying rising') + burn;
-          } else if (CARD_INDEX[cardIds.get(uid) ?? '']?.effects?.some((f) => f.on === 'onDeath')) {
+          } else if (CARD_INDEX[cardIds.get(uid) ?? '']?.effects?.some(isEchoEffect)) {
             // Deathrattle: fade the card IN PLACE (no bounce) under the skull burst. A Deathrattle ATTACKER
             // that died mid-lunge also gets `returning` — the fade DELAYS while GSAP pulls it home, so the
             // skull pops in its OWN slot (fired at `landed`), not mid-flight.
@@ -3991,7 +5105,7 @@ export function useCombatReplay(
             // its slot-collapse (the card still fades) so the survivors don't slide into the gap and then reverse
             // when its ghost re-holds the slot — they wait, and reflow ONCE when the ghost is finally dropped
             // after the last volley (owner report 2026-08-21).
-            const echoB = bindingFor(cardIds.get(uid) ?? null, 'damage');
+            const echoB = echoSprayBinding(cardIds.get(uid));
             anims[uid] = echoB?.launchOnDeath && echoWaves(events, uid, i).length > 0 ? `${base} holdecho` : base;
           } else if (uid === impactAtk) {
             // A PLAIN attacker (no Rise, no Deathrattle — e.g. a reborn unit's true death) that died mid-lunge:
@@ -4001,9 +5115,15 @@ export function useCombatReplay(
           } else {
             anims[uid] = cls;
           }
+          // R-COMBAT-SLOT-HOLD-01: a summon will land in this body's place, so its slot never closes (styles.css).
+          // Only when that summon lands in a LATER beat: a death and its own summon in the same beat close and open
+          // together, or the row is a slot too wide for the beat and snaps.
+          const pair = held?.byDead.get(uid);
+          if (pair?.death === i && pair.summon >= currentBeat.end && !anims[uid]!.includes('rising') && !anims[uid]!.includes('holdecho')) anims[uid] += ' holdslot';
           continue;
         }
-        anims[uid] = cls;
+        const heldDeath = cls === 'summoned' ? held?.bySummon.get(i) : undefined;
+        anims[uid] = heldDeath !== undefined && heldDeath < currentBeat.start ? 'summoned inslot' : cls;
       }
     }
   }
@@ -4014,6 +5134,89 @@ export function useCombatReplay(
   // 2026-07-21: the keyword's read is now the hit-stop plus the red claw rake on the TARGET, and the two were
   // competing cues on the same swing. Every attacker gets the same glow class again.
   if (lungeUid) anims[lungeUid] = 'attacking';
+
+  // ── ANIMATIONS OUTLIVE THEIR BEAT (R-COMBAT-ANIM-LIFETIME-01, combat smoothness 2026-12-01) ─────────────────────────
+  // An anim class lives for ONE beat, and a dying body is dropped from the frame the beat after its death. When the next
+  // beat comes sooner than the CSS animation (a summon riding the death at the overlap gap, the auto-ramp late in a
+  // fight), the animation was cut: a death's slot vanished mid-collapse and the row snapped 40 to 50px, a summon's
+  // slot stopped opening and snapped wide, a Rise return's pop was cut by its own next swing. Two time-based holds fix
+  // it without touching the beat clock:
+  //   - a DYING body dropped while its collapse is still running LINGERS (same element, same class, so the animation
+  //     simply continues) at its old place in the row until it ends;
+  //   - an ENTRANCE (`summoned`, `reborn`) keeps its class token through later beats until its animation is done.
+  // Durations mirror styles.css as an upper bound (never shorter than the 1x length). A seek, a Skip, a turbo or the end
+  // of the fight drops everything held.
+  const lifeRef = useRef<{
+    key: unknown; beat: number; prev: { player: UnitFrame[]; enemy: UnitFrame[] } | null;
+    dying: Map<string, { cls: string; until: number }>;
+    entrance: Map<string, { tok: string; until: number }>;
+    linger: Map<string, { u: UnitFrame; side: 'player' | 'enemy'; cls: string; until: number; before: string | null }>;
+  }>({ key: null, beat: -1, prev: null, dying: new Map(), entrance: new Map(), linger: new Map() });
+  const [, setLifeTick] = useState(0);
+  const life = lifeRef.current;
+  const lifeNow = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (life.key !== combat || beatIdx < life.beat || done || turbo !== null) {
+    life.key = combat; life.prev = null; life.dying.clear(); life.entrance.clear(); life.linger.clear();
+  }
+  life.beat = beatIdx;
+  let shownFrame = visibleFrame;
+  if (!done && turbo === null) {
+    // An UPPER bound on each animation's length: the speed it was stamped with can lag the live one, and holding a
+    // class or a collapsed body a little past its end changes nothing on screen, while dropping it early is the cut.
+    const spd = Math.min(1, liveCombatSpeed() || 1);
+    for (const [uid, cls] of Object.entries(anims)) {
+      if (cls.startsWith('dying')) {
+        const rec = life.dying.get(uid);
+        if (!rec || rec.cls !== cls) life.dying.set(uid, { cls, until: lifeNow + dyingCollapseMs(cls) / spd });
+      }
+      const tok = entranceToken(cls);
+      if (tok && !life.entrance.has(uid)) life.entrance.set(uid, { tok, until: lifeNow + entranceMs(tok, spd) });
+    }
+    // An entrance still playing keeps its token through this beat's class (never over a death).
+    for (const [uid, e] of life.entrance) {
+      if (e.until <= lifeNow) { life.entrance.delete(uid); continue; }
+      const cur = anims[uid];
+      if (cur?.startsWith('dying')) { life.entrance.delete(uid); continue; }
+      if (!cur || !cur.split(' ').includes(e.tok.split(' ')[0]!)) anims[uid] = cur ? `${cur} ${e.tok}` : e.tok;
+    }
+    // A dying body the frame has just dropped, while its slot is still closing, lingers.
+    if (life.prev) {
+      for (const side of ['player', 'enemy'] as const) {
+        const now = new Set(visibleFrame[side].map((u) => u.uid));
+        const prevSide = life.prev[side];
+        prevSide.forEach((u, i) => {
+          if (now.has(u.uid) || life.linger.has(u.uid) || u.ghost) return;
+          const d = life.dying.get(u.uid);
+          if (!d || d.until <= lifeNow || dyingCollapseMs(d.cls) === 0) return;
+          let before: string | null = null;
+          for (let j = i + 1; j < prevSide.length; j++) if (now.has(prevSide[j]!.uid)) { before = prevSide[j]!.uid; break; }
+          life.linger.set(u.uid, { u, side, cls: d.cls, until: d.until, before });
+        });
+      }
+    }
+    for (const [uid, l] of life.linger) if (l.until <= lifeNow || visibleFrame[l.side].some((u) => u.uid === uid)) life.linger.delete(uid);
+    if (life.linger.size > 0) {
+      const add = (side: 'player' | 'enemy'): UnitFrame[] => {
+        const out = [...visibleFrame[side]];
+        for (const l of life.linger.values()) {
+          if (l.side !== side) continue;
+          const at = l.before ? out.findIndex((u) => u.uid === l.before) : -1;
+          out.splice(at >= 0 ? at : out.length, 0, l.u);
+          anims[l.u.uid] = l.cls;
+        }
+        return out;
+      };
+      shownFrame = { player: add('player'), enemy: add('enemy') };
+    }
+  }
+  life.prev = shownFrame;
+  const nextLifeEnd = Math.min(Infinity, ...[...life.linger.values()].map((l) => l.until));
+  useEffect(() => {
+    if (!Number.isFinite(nextLifeEnd)) return;
+    const id = window.setTimeout(() => setLifeTick((n) => n + 1), Math.max(0, nextLifeEnd - performance.now()) + 20);
+    return () => window.clearTimeout(id);
+  }, [nextLifeEnd]);
+
 
   let log = 'The boards take their positions…';
   for (let i = processedEnd - 1; i >= 0; i--) {
@@ -4039,32 +5242,32 @@ export function useCombatReplay(
      replay is done" and hands back EVERY grant at once. That painted the whole fight's grants into the hand
      for one frame the instant you pressed Start Combat, coalesce and all, before the reset wiped them (owner
      clip 2026-07-27). `active` only turns true after the intro, by which point the reset has landed. */
-  const handGrantsShown = useMemo(
+  const handGrantsShown = useStableValue(useMemo(
     () => (active ? grantsShownThrough(events, beats, beatIdx, ownHand) : EMPTY_GRANTS),
     [active, beatIdx, beats, events, ownHand],
-  );
-  const handSummonedShown = useMemo(
+  ));
+  const handSummonedShown = useStableValue(useMemo(
     // The hand card greys the moment its body is DRAWN (as its copy lifts away), not while a hold still withholds it.
     () => (active ? handSummonedShownThrough(events, beats, beatIdx, (uid) => summonHeldV >= 0 && isSummonHeld(uid)) : EMPTY_HAND_SUMMONED),
     [active, events, beats, beatIdx, summonHeldV],
-  );
-  const enemyHandSummonedShown = useMemo(
+  ));
+  const enemyHandSummonedShown = useStableValue(useMemo(
     () => (active ? handSummonedShownThrough(events, beats, beatIdx, (uid) => summonHeldV >= 0 && isSummonHeld(uid), 'enemy') : EMPTY_HAND_SUMMONED),
     [active, events, beats, beatIdx, summonHeldV],
-  );
-  const handBuffsShown = useMemo(
+  ));
+  const handBuffsShown = useStableValue(useMemo(
     () => (active ? handBuffsShownThrough(events, beats, beatIdx, ownHand) : EMPTY_HAND_BUFFS),
     [active, beatIdx, beats, events],
-  );
+  ));
 
   return {
-    frame, visibleFrame, anims, lungeUid, projectiles, floats, deathFloats, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
+    frame, visibleFrame: shownFrame, anims, lungeUid, projectiles, floats, deathFloats, log, fullLog, procs, handGrant, handGrantsShown, handBuffsShown, handSummonedShown, enemyHandSummonedShown,
     triggerUids: triggers,
     rallyPulseUids: rallyPulse,
     watcherPulseUids: watcherPulse,
     framePulseUids: framePulse,
     done, beatIdx, result: combat ? combat.result : null, shaking, critShaking,
-    beatCount: beats.length, replayEvents: events, ownHand, processedEnd, enemyDeaths, combatBuffs, combatPreviews, questDelta, triggeredQuests, playerRuneProgress, enemyRuneProgress, completedQuests, skip: () => { setBeatIdx(beats.length); setEndNonce((n) => n + 1); },
+    beatCount: beats.length, replayEvents: events, ownHand, processedEnd, enemyDeaths, combatBuffs, combatPreviews, questDelta, triggeredQuests, playerRuneProgress, enemyRuneProgress, completedQuests, skip: () => { settleStats(); setBeatIdx(beats.length); setEndNonce((n) => n + 1); },
     turbo: (onLand?: () => void) => {
       if (turbo) return;
       if (beats.length === 0) { setBeatIdx(beats.length); setEndNonce((n) => n + 1); onLand?.(); return; }
@@ -4082,7 +5285,14 @@ export function useCombatReplay(
     seekTo: (index: number) => {
       setSeekNonce((n) => n + 1); // here, not in `resetTo` — a fresh combat already changes `combat` identity
       setEndNonce((n) => n + 1);  // …and re-arm the final hold (a zero-beat fight never flips `replayComplete`)
-      resetTo(Math.max(0, Math.min(beats.length - 1, index)));
+      const to = Math.max(0, Math.min(beats.length - 1, index));
+      // A seek back to the TOP is the fight starting over (the Fight Recap's Watch replay), so it drops the Skip
+      // like a new fight does (R-SKIP-REWATCH-01). Left latched, a fight Skipped once reported `turboing` for its
+      // whole rewatch: the diamond stayed dead and a second Skip was ignored. The speed loop's teardown restores
+      // the FX clock and the sound when the dropped Skip was still racing. A seek FORWARD keeps it: that is a
+      // spectator catching up to the player's beat mid-Skip.
+      if (to === 0) setTurbo(null);
+      resetTo(to);
     },
   };
 }

@@ -26,12 +26,14 @@ import { liveListingOf } from './core/liveListing';
 import { LIVE_STORAGE_KEY, liveSinkFor, LiveSlot } from './live';
 import type { LiveDirWriterEnv } from './liveDirSink';
 import { signInviteProof } from './invites';
+import { reportRoomName, roomNameNeedsFlag } from './nameFlag';
+import { relayAudience } from './relay';
 import { MAX_FRAME_CHARS, takeToken, type Bucket } from './rate';
 import { spectateSinkFor, WatchReporter, type SpectateSink } from './spectate';
 import { roomWatchKey, roomWatchOf, type RoomWatch } from './core/roomWatch';
 import { PING_CLEAR_EVENT, PING_CLEAR_RATE, PING_EVENT, PING_MENTOR_EVENT, PingRateLimiter, routePing, routePingClear, routePingMentor, withMentor, type PingMode, type PingRoomView, type PingSeat } from './pings';
 import {
-  GUEST_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TEAMS_STORAGE_KEY, LobbyChat, lobbyChatChannelOf,
+  GUEST_HEADER, MUTED_HEADER, LOBBY_CHAT_EVENT, LOBBY_CHAT_REFUSED_EVENT, LOBBY_CHAT_TYPING_EVENT, lobbyChatTypingNotice, LOBBY_CHAT_STORAGE_KEY, LOBBY_CHAT_SYNC_EVENT, LOBBY_CHAT_TEAMS_STORAGE_KEY, LobbyChat, lobbyChatChannelOf,
   lobbyChatTeamAudience, lobbyChatTeamOf, LobbyTeamChats, type LobbyChatSender, type LobbyChatTeam,
 } from './lobbyChat';
 import {
@@ -59,6 +61,8 @@ interface Attachment {
   at: number;
   /** A guest account (stamped by the Worker): reads the lobby chat, never posts (R-LOBBY-CHAT-01). */
   guest?: boolean;
+  /** Muted by a moderator (stamped by the Worker): reads the lobby chat, never posts (R-MOD-SANCTION-01). */
+  muted?: boolean;
 }
 
 /** Per-room counters (DEV `/rooms/<id>/metrics`; the measurement script reads them). */
@@ -225,6 +229,12 @@ export class VersusRoom extends DurableObject<RoomEnv> {
         await this.directory().upsert(this.core.summary() as never);
         this.liveSlot ??= this.makeLiveSlot(null);
         await this.rearm();
+        // A flagged room name goes to the moderation queue (R-NAME-FILTER-01). Best effort, never awaited by the room.
+        const name = state.room.name;
+        if (roomNameNeedsFlag(name)) {
+          void reportRoomName(this.env, { id: state.room.id, name, hostUserId: state.room.host_user_id })
+            .catch((e) => this.log({ ev: 'versus_cf_name_flag_failed', error: String(e) }));
+        }
         return { ok: true as const, room: this.core.roomJson() };
       } catch (e) {
         return { ok: false as const, error: e instanceof CoreError ? e.code : 'init_failed' };
@@ -258,7 +268,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
       const [client, server] = [pair[0], pair[1]];
       this.ctx.acceptWebSocket(server, [userId]);
       const at = Date.now();
-      server.serializeAttachment({ userId, hello: false, at, guest: req.headers.get(GUEST_HEADER) === '1' } satisfies Attachment);
+      server.serializeAttachment({ userId, hello: false, at, guest: req.headers.get(GUEST_HEADER) === '1', muted: req.headers.get(MUTED_HEADER) === '1' } satisfies Attachment);
       // One live socket per account per room: an older one (a reload, a second tab) is closed as replaced.
       for (const ws of this.ctx.getWebSockets(userId)) {
         if (ws !== server && this.att(ws).at <= at) {
@@ -292,9 +302,16 @@ export class VersusRoom extends DurableObject<RoomEnv> {
       if (msg.event === PING_EVENT || msg.event === PING_MENTOR_EVENT || msg.event === PING_CLEAR_EVENT) { await this.relayPing(ws, a.userId, msg.event, msg.payload); return; }
       if (msg.event === LOBBY_CHAT_EVENT || msg.event === LOBBY_CHAT_SYNC_EVENT) { await this.lobbyChat(ws, a, msg.event, msg.payload); return; }
       if (msg.event === LOBBY_CHAT_TYPING_EVENT) { await this.lobbyTyping(ws, a, msg.payload); return; }
-      // Relay (spectator frames, cursors, emotes): to every other member's sockets, never back to the sender.
+      // Relay, never back to the sender. A player's live screen (spectator frames, cursor, keyframe asks) goes to the
+      // stands and the teammate only, never an opponent (R-VERSUS-CF-RELAY-SCOPE-01, `relay.ts`); emotes to everyone.
+      const view = this.pingRoom();
+      const to = view ? relayAudience(view.mode, view.members, a.userId, msg.event) : null;
       const out = JSON.stringify({ t: 'bc', event: msg.event, payload: msg.payload, from: a.userId } satisfies VersusCfPush);
-      for (const other of this.liveSockets()) if (other !== ws && this.att(other).hello) this.send(other, out);
+      for (const other of this.liveSockets()) {
+        if (other === ws) continue;
+        const o = this.att(other);
+        if (o.hello && (!to || to.has(o.userId))) this.send(other, out);
+      }
       return;
     }
     await this.request(ws, a, msg);
@@ -334,7 +351,8 @@ export class VersusRoom extends DurableObject<RoomEnv> {
         if (now >= this.staleAt(ws)) {
           try { ws.close(1001, 'stale'); } catch { /* gone */ }
           const userId = this.att(ws).userId;
-          if (!this.liveSockets().some((o) => o !== ws && this.att(o).userId === userId)) await this.apply(core.disconnect(userId, now));
+          // (A stale socket has been silent 15 s already: Ranked Duos counts that against its reconnect grace.)
+          if (!this.liveSockets().some((o) => o !== ws && this.att(o).userId === userId)) await this.apply(core.disconnect(userId, now, core.staleSilenceCredit()));
         }
       }
       await this.apply(await core.tick(now));
@@ -411,7 +429,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
     }
     const mem = core.state.room.members.find((m) => m.userId === a.userId);
     const sender: LobbyChatSender = {
-      userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', name: mem?.displayName ?? 'Player', guest: !!a.guest,
+      userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', name: mem?.displayName ?? 'Player', guest: !!a.guest, muted: !!a.muted,
     };
     // TEAM CHAT (R-LOBBY-CHAT-TEAM-01): the team is the sender's SEAT's, never the payload's; a spectator has none.
     const mode = core.state.room.options.mode;
@@ -473,7 +491,7 @@ export class VersusRoom extends DurableObject<RoomEnv> {
     const core = await this.load();
     if (!core) return;
     const mem = core.state.room.members.find((m) => m.userId === a.userId);
-    const notice = lobbyChatTypingNotice({ userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', guest: !!a.guest }, payload);
+    const notice = lobbyChatTypingNotice({ userId: a.userId, role: !mem ? null : mem.role === 'spectator' ? 'spectator' : 'player', guest: !!a.guest, muted: !!a.muted }, payload);
     if (!notice) return;
     const mode = core.state.room.options.mode;
     const team = mem ? lobbyChatTeamOf(mode, mem.role) : null;

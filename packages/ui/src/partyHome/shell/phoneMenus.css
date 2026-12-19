@@ -1,0 +1,444 @@
+/* EVERY MENU SCREEN ON A PHONE (owner 2026-12-15: "go through every single screen and edit the UI to fit with a mobile scheme",
+   R-PHONE-MENUS-05). Phones only: every rule is keyed to `html[data-ph-side][data-ph-side]` (Title.tsx), so desktop never changes. The menu itself
+   and the Play screen are sideNav.css. Reading floor: about 11 real px for text, 40 for a target. One layout px is about 0.37 real
+   px on a phone and one `--phu` about 0.65, so a window drawn in plain px needs `zoom` to be read at all. */
+
+/* ── PACKS: what is inside one. The whole screen, tiles and words at reading size. ── */
+html[data-ph-side][data-ph-side] .pkc { padding: 0 var(--safe-r, 0px) 0 var(--safe-l, 0px); background: #070b1c; }
+html[data-ph-side][data-ph-side] .pkc-panel { zoom: 2; max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+html[data-ph-side][data-ph-side] .pkc-head { padding: 5px 14px; gap: 12px; }
+html[data-ph-side][data-ph-side] .pkc-pack { width: 30px; height: 44px; }
+html[data-ph-side][data-ph-side] .pkc-pack.pkc-medal { height: 40px; width: 40px; }
+html[data-ph-side][data-ph-side] .pkc-heading { display: flex; align-items: baseline; gap: 12px; }
+html[data-ph-side][data-ph-side] .pkc-heading h2 { font-size: 24px; white-space: nowrap; }
+html[data-ph-side][data-ph-side] .pkc-heading p { margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-ph-side][data-ph-side] .pkc-total { font-size: 15px; }
+html[data-ph-side][data-ph-side] .pkc-total b { font-size: 22px; }
+html[data-ph-side][data-ph-side] .pkc-x { width: 54px; height: 46px; border: 0; border-radius: 12px; background: none; font-size: 26px; }
+html[data-ph-side][data-ph-side] .pkc-scroll { padding: 0 14px 24px; }
+html[data-ph-side][data-ph-side] .pkc-sec { margin: 10px 0 8px; font-size: 16px; }
+html[data-ph-side][data-ph-side] .pkc-sec b { font-size: 16px; }
+html[data-ph-side][data-ph-side] .pkc-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+html[data-ph-side][data-ph-side] .pkc-grid > li { contain-intrinsic-size: auto 176px; }
+html[data-ph-side][data-ph-side] .pkc-tile { height: 176px; }
+html[data-ph-side][data-ph-side] .pkc-tile-for { font-size: 14px; }
+html[data-ph-side][data-ph-side] .pkc-tile-name { font-size: 16px; }
+html[data-ph-side][data-ph-side] .pkc-preview { width: 290px; padding: 10px 14px 14px; gap: 4px; }
+html[data-ph-side][data-ph-side] .pkc-stage { flex: 1 1 300px; }
+html[data-ph-side][data-ph-side] .pkc-kind { margin-top: 4px; font-size: 14px; letter-spacing: 0.1em; }
+html[data-ph-side][data-ph-side] .pkc-preview h3 { font-size: 22px; }
+html[data-ph-side][data-ph-side] .pkc-for { font-size: 15px; }
+html[data-ph-side][data-ph-side] .pkc-rarity { font-size: 16px; }
+html[data-ph-side][data-ph-side] .pkc-state { margin-top: 2px; padding: 2px 14px; font-size: 15px; }
+
+/* ── THE NOTICES drawn in plain px: Aether and Pack Shop welcomes, gifts, sign-in windows, rewards. Twice the size, never taller than the screen. ── */
+html[data-ph-side][data-ph-side] .rankedconfirm-ov .rankedconfirm { zoom: 1.85; }
+html[data-ph-side][data-ph-side] .rankedconfirm-ov .rc-btn { min-height: 56px; min-width: 190px; font-size: 17px; }
+html[data-ph-side][data-ph-side] .rankedconfirm-ov .aetherintro-sign { font-size: 17px; }
+html[data-ph-side][data-ph-side] .nrw-scrim > .nrw-panel { zoom: 2.1; max-width: calc(100% - 24px); max-height: calc(100% - 24px); padding: 16px 18px; gap: 10px; }
+html[data-ph-side][data-ph-side] .nrw-scrim :is(.nrw-note, .crgate-warn, .nrw-more, .nrw-kicker) { font-size: 15px; }
+html[data-ph-side][data-ph-side] .nrw-scrim :is(.cv2-btn, .colls-quiet, .nrw-link) { min-height: 50px; padding-left: 20px; padding-right: 20px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ── SETTINGS: a long note never runs under its switch. ── */
+html[data-ph-side][data-ph-side] .phs .phk-switchtext { flex: 1 1 auto; min-width: 0; padding-right: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs .phk-switch { flex: none; }
+
+/* ── COLLECTION: sort and rarity share one row, so the album starts higher. ── */
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-filters:not(.pha-titlerow) { flex-direction: row; align-items: center; gap: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-filters > .phc-pickwrap { flex: none; width: calc(290 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-filters > .phc-pickwrap .phc-picklbl { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-filters > .phc-rarities { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+
+/* ── CAREER: rank, MMR and the numbers on one line; the Duos switch at its end, on top of nothing. ── */
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-page .phc-strip { flex-wrap: nowrap; min-height: calc(84 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-strip > .phc-rankcell { flex: none; width: auto; min-width: 0; display: flex; align-items: center; gap: calc(12 * var(--phu)); padding: calc(6 * var(--phu)) calc(14 * var(--phu)); order: 0; }
+html[data-ph-side][data-ph-side] .phc-rankcell > .phc-rankbody { display: flex; align-items: center; gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-rankcell .rankcrest-row { --ring: calc(54 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-rankcell .rankbar-track { width: calc(110 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-rankcell .rankbar-label { white-space: nowrap; }
+html[data-ph-side][data-ph-side] .phc-rankcell .phc-mmr { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--phu)); line-height: 1; }
+html[data-ph-side][data-ph-side] .phc-rankcell .phc-season { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-page .phc-strip .rgp-stats { flex: 1 1 0; min-width: 0; padding: 0; justify-content: space-evenly; box-shadow: inset calc(1 * var(--phu)) 0 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-page .phc-strip .rgp-stats .phk-stat { flex: 0 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--phu)); padding: 0 calc(4 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-stat::before { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-strip .rgp-stats .phk-statlbl :is(svg, img) { display: none; }
+html[data-ph-side][data-ph-side] .phc-rankcell > .phc-duostoggle { flex-direction: column; align-items: center; gap: calc(4 * var(--phu)); margin: 0; padding: 0 0 0 calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead > .phk-back { width: calc(64 * var(--phu)); height: calc(64 * var(--phu)); }
+
+/* ── A MATCH (Recent Games, Career): who and how it went on the first line, the buttons under it at full width. ── */
+html[data-ph-side][data-ph-side] .rgp-banner { flex-wrap: wrap; row-gap: calc(10 * var(--phu)); padding: calc(12 * var(--phu)) calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerwho { flex: 1 1 60%; }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns { flex: 1 0 100%; }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns > * { flex: 1 1 0; }
+/* The all-players numbers above the list give their row to the games. */
+html[data-ph-side][data-ph-side] .rgp-strip:not(.phc-strip) { display: none; }
+
+/* ── AETHER CUP: the table's small print at reading size. ── */
+html[data-ph-side][data-ph-side] .cupb-list { --cupb-gut: calc(132 * var(--phu)); }
+html[data-ph-side][data-ph-side] :is(.cupb-head, .cupb-tagname, .cupb-mefact small, .cupb-jump, .cupb-me .cup-bandname) { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cupb-tag .cup-prize { font-size: calc(20 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cupb-sub { font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cupb-info { width: calc(44 * var(--phu)); height: calc(44 * var(--phu)); margin: calc(-10 * var(--phu)) 0; font-size: calc(22 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cupb-row .titlebadge { --tb-fs: calc(17 * var(--phu)); }
+
+/* ── COMPENDIUM ── */
+/* The set list: rows a thumb can hit. */
+html[data-ph-side][data-ph-side] .phb .book-setpick-opt { min-height: calc(58 * var(--phu)); padding: 0 calc(22 * var(--phu)); display: flex; align-items: center; font-size: calc(20 * var(--phu)); }
+/* The rules' topics stay on one line and slide sideways. */
+html[data-ph-side][data-ph-side] .phb .wiki-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html[data-ph-side][data-ph-side] .phb .wiki-search { width: 190px; }
+/* Guides: the buttons were drawn at 2.4 times their size and squeezed the words into a ribbon. */
+html[data-ph-side][data-ph-side] .phb .bookguides { zoom: tan(atan2(calc(1.15 * var(--phu)), 1px)); padding: 14px 14px 24px; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phb .bookguides .gbtn { height: 42px; min-height: 42px; padding: 0 18px; font-size: 14px; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page .bookguides .book-runetribe { min-height: 42px; padding: 0 14px; font-size: 14px; }
+html[data-ph-side][data-ph-side] .phb .bookguides .gtool { flex-wrap: wrap; }
+html[data-ph-side][data-ph-side] .phb .bookguide-head { padding: 14px 16px; gap: 14px; }
+html[data-ph-side][data-ph-side] .phb .bookguide-head .lobbyguide-emblem { width: 76px; height: 76px; }
+html[data-ph-side][data-ph-side] .phb .bookguide-headtext { flex: 1 1 0; }
+html[data-ph-side][data-ph-side] .phb .bookguide-title { font-size: 24px; }
+html[data-ph-side][data-ph-side] .phb :is(.bookguide-tagline, .bookguide-tribes, .bookguide-by) { font-size: 15px; }
+html[data-ph-side][data-ph-side] .phb .bookguide-body { padding: 14px 16px 18px; gap: 14px; }
+html[data-ph-side][data-ph-side] .phb .bookguide .lobbyguide-text { font-size: 16px; line-height: 1.45; max-width: none; }
+html[data-ph-side][data-ph-side] .phb .bookguide .lobbyguide-unitslabel { font-size: 14px; }
+/* An inspected card: the keyword notes beside it at reading size. */
+html[data-ph-side][data-ph-side] .inspect-card .kwdefs { zoom: 1.45; }
+
+/* ── SECOND PASS ── */
+html[data-ph-side][data-ph-side] .phc-rankcell > .phc-rankbody { flex: none; min-width: 0; }
+html[data-ph-side][data-ph-side] .phc-rankcell > .phc-duostoggle { flex: none; }
+html[data-ph-side][data-ph-side] .phs .phs-togglerow .phk-switchtext { max-width: calc(100% - 150 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs .phs-togglerow .phk-seghint { max-width: none; white-space: normal; }
+/* Dropdown rows a thumb can hit. */
+html[data-ph-side][data-ph-side] .phk-selopt { min-height: calc(60 * var(--phu)); font-size: calc(20 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-selectlist { max-height: calc(var(--lvh, 100vh) * 0.72); }
+/* Achievements: the filter, the count and the XP on one line, and the detail no wider than it needs. */
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-page .phc-filters.pha-titlerow { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 0; }
+html[data-ph-side][data-ph-side] .pha-xp { flex-direction: row; align-items: baseline; gap: calc(6 * var(--phu)); white-space: nowrap; }
+html[data-ph-side][data-ph-side] .cupb-row .titlebadge { zoom: 1.35; }
+/* The shop's bar: the tabs start at the left edge, and the refresh timer hangs under them as a pill, level with the free pack's. */
+html[data-ph-side][data-ph-side] .pks-top > .pks-tabs { left: calc(26px + var(--safe-l, 0px) / 1.4); translate: 0 -50%; }
+html[data-ph-side][data-ph-side] .pks-top > .pks-refresh { top: calc(100% + 16px); translate: none; padding: 9px 18px; border-radius: 999px; background: rgba(10, 15, 36, 0.82); box-shadow: inset 0 0 0 1.5px rgba(255, 210, 122, 0.35); }
+/* OPENING A PACK: the buttons, the summary and the cards' small words at reading size. */
+html[data-ph-side][data-ph-side] .pkop-btns { bottom: 60px; }
+html[data-ph-side][data-ph-side] .pkop-btns .crate-btn { font-size: 32px; padding: 26px 76px; border-radius: 20px; }
+html[data-ph-side][data-ph-side] .pkop-equip { font-size: 30px; padding: 16px 40px; border-radius: 16px; }
+html[data-ph-side][data-ph-side] .pkop-note { font-size: 32px; }
+html[data-ph-side][data-ph-side] .pkop-sumhead { top: 4%; }
+html[data-ph-side][data-ph-side] .pkop-sumline { font-size: 30px; letter-spacing: 0.08em; }
+html[data-ph-side][data-ph-side] .pkf :is(.pkf-cat, .pkf-note) { font-size: 26px; letter-spacing: 0.12em; }
+/* WINDOWS THAT OPEN OVER THE MENUS take the pages' own unit. `.ph-tokens` caps it at 1px (shell.css), which is right for a
+   monitor and drew every one of them at about half size on a phone. */
+html[data-ph-side][data-ph-side] .ph-tokens { --phu: calc(var(--ph-h, var(--lvh, 100vh)) / 620); }
+/* CUSTOMIZE YOUR CARD: the whole screen, the name and the buttons beside a larger grid. */
+html[data-ph-side][data-ph-side] .avp-box { width: calc(var(--lvw, 100vw) - 2 * max(var(--safe-l, 0px), var(--safe-r, 0px)) - 16 * var(--phu)); max-width: none; }
+/* The section tabs name the window, so its title gives its row to the grid and Close sits at the end of the tabs. */
+html[data-ph-side][data-ph-side] .avp-titles { display: none; }
+html[data-ph-side][data-ph-side] .avp-head { position: absolute; z-index: 2; right: calc(20 * var(--phu)); top: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cw-tabs { padding-right: calc(80 * var(--phu)); }
+html[data-ph-side][data-ph-side] .avp-close.phk-btn { width: calc(64 * var(--phu)); height: calc(64 * var(--phu)); }
+html[data-ph-side][data-ph-side] .avp-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .cw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .cw-grid-title { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .cw .avp-side { width: calc(290 * var(--phu)); justify-content: flex-start; }
+html[data-ph-side][data-ph-side] .cw :is(.phk-tab, .phk-btn, .phk-search) { min-height: calc(60 * var(--phu)); }
+/* CHAT, THE FRIEND MENU AND THE NOTICES: plain-px windows, zoomed to reading size; controls a thumb can hit. */
+html[data-ph-side][data-ph-side][data-touch-ui][data-touch-small] .dmchat-at.phone { left: calc(12px + var(--safe-l, 0px)); right: calc(12px + var(--safe-r, 0px)); bottom: 12px; }
+html[data-ph-side][data-ph-side][data-touch-ui][data-touch-small] .dmchat-at.phone > .dmchat.vspanel { --dmchat-z: calc(var(--touch-inv-s, 1) * 0.92);
+  width: 100%; height: 100%; }
+html[data-ph-side][data-ph-side] .dmchat :is(.dmchat-tabmain, .dmchat-tabx, .dmchat-close, .dm-emotebtn) { min-height: 42px; min-width: 42px; }
+html[data-ph-side][data-ph-side] .dmchat :is(.lb-btn, .dm-input) { min-height: 42px; font-size: 15px; }
+html[data-ph-side][data-ph-side] .frmenu-z { zoom: var(--touch-inv-s, 1); }
+html[data-ph-side][data-ph-side] .frmenu-item { min-height: 40px; justify-content: center; font-size: 14px; }
+html[data-ph-side][data-ph-side] .frmenu-title { font-size: 15px; }
+html[data-ph-side][data-ph-side] .dm-toast.vspanel { zoom: 2.3; z-index: 493; left: calc((var(--ph-side-w) + 24px) / 2.3); bottom: 12px; }
+html[data-ph-side][data-ph-side] .fr-notice.vspanel { zoom: 2.1; top: 10px; }
+html[data-ph-side][data-ph-side] .achtoast { zoom: 1.6; z-index: 493; left: calc(var(--ph-side-w) / 1.6); top: 8%; }
+/* ACCOUNT, TERMS AND THE BUG REPORT wear the menus' navy and gold, at reading size. */
+html[data-ph-side][data-ph-side] .acctpanel-box { background: linear-gradient(180deg, #14224a, #0a1230); border: 0; box-shadow: inset 0 0 0 2px rgba(233, 196, 106, 0.6), 0 18px 48px rgba(0, 0, 0, 0.6); }
+html[data-ph-side][data-ph-side] .lgl-body { max-width: calc(440 * var(--phu)); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lgl-links { flex-direction: row; justify-content: center; gap: calc(20 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lgl-link { min-height: calc(60 * var(--phu)); }
+html[data-ph-side][data-ph-side] .bgrpanel { --bg2: #0f1a3c; --line: rgba(233, 196, 106, 0.35); --ink: #fff; --ink2: #dfe7ff; --ink3: #a9b8e6; --acc: #f0c869; --bg: #101a38;
+  zoom: 2.45; width: min(760px, calc((var(--lvw, 100vw) - var(--safe-l, 0px) - var(--safe-r, 0px)) / 2.45 - 16px)); max-height: calc(var(--lvh, 100vh) / 2.45 - 12px); }
+html[data-ph-side][data-ph-side] .bgrpanel .bgrhead { padding: 10px 18px 8px; }
+html[data-ph-side][data-ph-side] .bgrpanel .bgrbody { padding-top: 8px; }
+html[data-ph-side][data-ph-side] .bgrpanel .bgrtext { min-height: 76px; }
+html[data-ph-side][data-ph-side] .bgrpanel :is(.bgrselect, .bgrbtn) { min-height: 42px; font-size: 14.5px; }
+html[data-ph-side][data-ph-side] .bgrpanel :is(.bgrtechtoggle, .bgrdisclose, .bgrbadge, .bgrsummary > span) { font-size: 12.5px; }
+html[data-ph-side][data-ph-side] .bgrpanel .bgrtechtoggle { min-height: 40px; }
+html[data-ph-side][data-ph-side] .bgrpanel .bgrbtns { padding: 8px 18px 10px; margin-top: 0; }
+/* A ROOM'S CARDS: no customize tabs under your own (the card itself opens them, as on the solo home); the small cards' rank
+   and name at reading size. */
+html[data-ph-side][data-ph-side] .phs-card > .phs-tabs { display: none; }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-rank .phs-rk b { font-size: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-title:empty { display: none; }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-crest { --ring: calc(30 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-badge { font-size: calc(14 * var(--phu)); padding: calc(2 * var(--phu)) calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-badge svg { width: calc(16 * var(--phu)); height: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-pname { font-size: calc(17 * var(--phu)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* VERSUS LOBBIES: the list on the left, the picked lobby on the right (a landscape phone has the width, not the height). */
+html[data-ph-side][data-ph-side] .vli { padding-top: 0; }
+html[data-ph-side][data-ph-side] .vli-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-row { height: calc(84 * var(--phu)); gap: calc(10 * var(--phu)); padding: 0 calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-row .vli-minislot:nth-child(n + 3) { display: none; }
+html[data-ph-side][data-ph-side] .vli-tag { font-size: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-prev { padding: calc(14 * var(--phu)) calc(18 * var(--phu)); gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-hd p { display: none; }
+html[data-ph-side][data-ph-side] .vli-lineup.phs-lineup { padding-top: 0; }
+html[data-ph-side][data-ph-side] .vli-ft { gap: calc(10 * var(--phu)); padding-top: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-rules { flex-wrap: wrap; gap: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-btns { width: 100%; }
+html[data-ph-side][data-ph-side] .vli-btns > .phk-btn { flex: 1 1 0; min-width: 0; padding: 0 calc(12 * var(--phu)); }
+/* Small room cards keep a whole rank on their line. */
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-rank .phs-rk b { font-size: calc(13.5 * var(--phu)); letter-spacing: 0; }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-rank { padding-left: calc(6 * var(--phu)); padding-right: calc(4 * var(--phu)); gap: calc(4 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phs-card.phs-compact .phs-pname { font-size: calc(15 * var(--phu)); letter-spacing: 0; }
+/* The Career's Duos switch keeps its own room (it is wider than its label). A guest's Sign in button is on the home and in
+   Settings, so the Career header keeps the name and every tab whole. */
+html[data-ph-side][data-ph-side] .phc-rankcell > .phc-duostoggle { min-width: calc(150 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-page .gtip[data-tip^='Playing as a guest'] { display: none; }
+html[data-ph-side][data-ph-side] .phc-prow { grid-template-columns: calc(124 * var(--phu)) minmax(0, 1fr) calc(64 * var(--phu)); }
+html[data-ph-side][data-ph-side] .vli-stage .phs-rank { display: none; } /* too small to read there; the card opens on Join */
+/* THIS SESSION'S REWARDS and the end of a watched game. */
+html[data-ph-side][data-ph-side] .pks-session { padding: 16px 0; background: #070b1c; }
+html[data-ph-side][data-ph-side] .pks-session-panel { zoom: 1.3; padding: 14px 24px; gap: 12px; }
+html[data-ph-side][data-ph-side] .pks-session-head { font-size: 30px; }
+html[data-ph-side][data-ph-side] .pks-session-pack-name { font-size: 22px; }
+html[data-ph-side][data-ph-side] .pks-session-equip { font-size: 23px; padding: 16px 30px; }
+html[data-ph-side][data-ph-side] .pks-session-cue { font-size: 22px; }
+html[data-ph-side][data-ph-side] .pks-session-back { font-size: 27px; padding: 27px 60px; margin-bottom: 0; }
+html[data-ph-side][data-ph-side] .lvend-menu .vspanel { zoom: 1.85; }
+html[data-ph-side][data-ph-side] .lvend-menu .vsplate { min-height: 58px; }
+/* LIVE GAMES: two games to a row with the name whole, and the small print at reading size. */
+html[data-ph-side][data-ph-side] .lvr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .lvr-row { height: calc(72 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-watchers.sm { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-live { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-feat-who small { font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .lvr-feat .lvr-watchers { font-size: calc(20 * var(--phu)); }
+
+/* ══ THE THIRD PASS (owner 2026-12-15: "elements still encroaching on each other, taking up too much space"). One header row, then the content. ══ */
+/* The name and the tabs share one row; the tabs slide sideways when they must. */
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead { flex-wrap: nowrap; gap: calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetitle { flex: 0 1 auto; min-width: 0; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phk-pagetitle h1 { max-width: calc(210 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetabs { flex: 1 1 0; min-width: 0; width: auto; order: 0; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagetabs .phk-tab { padding-inline: calc(14 * var(--phu)); letter-spacing: 0.04em; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phc-pg > .phk-pagebody { overflow: hidden; padding-bottom: calc(10 * var(--phu) + var(--safe-b, 0px) * 0.5); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-ui][data-touch-small] .phc-page .phc-main { flex: 1 1 0; height: auto; min-height: 0; }
+
+/* OVERVIEW: who and the rank on the left over their art, the numbers as six tiles on the right, what you can do under them. */
+html[data-ph-side][data-ph-side] .phc-ov { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(14 * var(--phu)); min-width: 0; padding: calc(20 * var(--phu)); border-radius: var(--ph-r-l); background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
+html[data-ph-side][data-ph-side] .phc-ovart { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.12) 68%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, 0.12) 68%, transparent 100%); }
+html[data-ph-side][data-ph-side] .phc-ovname { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--phu)) calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovname h2 { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ph-name-font); font-weight: 900; font-size: calc(38 * var(--phu)); line-height: 1.1; color: #fff; text-shadow: var(--ph-shadow); }
+html[data-ph-side][data-ph-side] .phc-ovname .titlebadge { --tb-fs: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--phu)); min-width: 0; padding: calc(14 * var(--phu)) 0 0; box-shadow: inset 0 calc(1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankbody { flex: 1 1 auto; justify-content: space-between; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankcrest-row { --ring: calc(64 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-mmr b { font-size: calc(34 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle { min-width: 0; padding: 0 0 0 calc(16 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovside { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-stat { min-width: 0; align-items: center; justify-content: center; gap: calc(8 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); padding: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-statval { font-family: var(--ph-name-font); font-weight: 900; font-size: calc(36 * var(--phu)); line-height: 1; }
+html[data-ph-side][data-ph-side] .phc-ovstats .phk-statlbl { font-size: calc(18 * var(--phu)); letter-spacing: 0.03em; }
+html[data-ph-side][data-ph-side] .phc-ovacts { flex: none; display: flex; gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovacts > *, html[data-ph-side][data-ph-side] .phc-ovacts .phk-btn { flex: 1 1 0; }
+
+/* A GAME'S ROW: two lines, so half as many again fit. */
+html[data-ph-side][data-ph-side] .rgp-split { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .rgp .rgp-item { min-height: calc(76 * var(--phu)); height: calc(76 * var(--phu)); padding-block: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowwho { display: flex; flex-flow: row wrap; align-content: center; align-items: baseline; gap: calc(4 * var(--phu)) calc(10 * var(--phu)); min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowtitle { flex: 1 0 100%; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowsub { flex: 0 1 auto; min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-item .rgp-when { flex: 0 0 auto; }
+html[data-ph-side][data-ph-side] .rgp-item .rgp-ord { flex: none; width: calc(62 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-itemart { opacity: 0.6; }
+
+/* THE OPEN GAME: one line for who and the buttons, one line of facts, then the board. */
+html[data-ph-side][data-ph-side] .rgp-banner { flex-wrap: nowrap; align-items: center; gap: calc(14 * var(--phu)); min-height: 0; padding: calc(10 * var(--phu)) calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerart { opacity: 0.38; }
+html[data-ph-side][data-ph-side] .rgp-banner .rgp-verdict { display: none; }
+html[data-ph-side][data-ph-side] .rgp-banner .rgp-ord.big { flex: none; font-size: calc(36 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerwho { flex: 1 1 0; min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-bannerwho .rgp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(28 * var(--phu)); line-height: 1.15; }
+html[data-ph-side][data-ph-side] .rgp-bannerwho .rgp-line { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; gap: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns { flex: none; gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-bannerbtns > * { flex: none; padding-inline: calc(20 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-boardsec { position: relative; }
+html[data-ph-side][data-ph-side] .rgp-boardsec > .rgp-shopbuff { position: absolute; right: calc(14 * var(--phu)); top: 0; z-index: 3; margin: 0; }
+html[data-ph-side][data-ph-side] .rgp-boardsec > .lp-showing { min-height: calc(64 * var(--phu)); align-items: center; padding-right: calc(210 * var(--phu)); margin: 0; }
+
+/* Overview: the rank on its own line, the Duos switch on the next. */
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell { flex-wrap: wrap; gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-rankbody { flex: 1 0 100%; width: 100%; min-width: 0; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankbar { min-width: 0; width: auto; flex: 1 1 auto; }
+html[data-ph-side][data-ph-side] .phc-ovwho .phc-rankcell .rankbar-track { width: calc(150 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle { flex: 1 0 100%; flex-direction: row; justify-content: space-between; padding: calc(12 * var(--phu)) 0 0; box-shadow: inset 0 calc(1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side] .phc-ovwho > .phc-rankcell > .phc-duostoggle::before { display: none; }
+html[data-ph-side][data-ph-side] .phc-ovacts .phk-btn { background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
+
+/* A game's art keeps to the right of its words. */
+html[data-ph-side][data-ph-side] .rgp-item .rgp-itemart { left: auto; right: 0; width: 38%; opacity: 0.75; }
+
+/* A hero's three numbers stand apart. */
+html[data-ph-side][data-ph-side] .phc-heronums { display: flex; justify-content: space-between; gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-heronums > span { align-items: center; letter-spacing: 0; text-transform: none; font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-heroart { height: 70%; }
+html[data-ph-side][data-ph-side] .phc-hero { height: calc(236 * var(--phu)); }
+
+/* TRENDS: the number and how it moved; what it is measured against is said once, beside the window. */
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-trends { padding: 0; background: none; box-shadow: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpis { gap: calc(10 * var(--phu)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi { align-items: center; gap: calc(6 * var(--phu)); padding: calc(12 * var(--phu)) calc(6 * var(--phu)); text-align: center; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-label { letter-spacing: 0; text-transform: none; white-space: nowrap; font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-chg .ctd-vs { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kpi .ctd-kd { white-space: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-kv { font-size: calc(34 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-main { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-hls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .ctd-gwhen { font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-vsnote { margin-left: auto; align-self: center; font-family: var(--ph-font); font-weight: 600; font-size: calc(18 * var(--phu)); color: var(--ph-muted); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell > .phc-rankbody { width: 100%; min-width: 0; flex-basis: 100%; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phc-ovwho > .phc-rankcell .rankbar { width: auto; min-width: 0; }
+html[data-ph-side][data-ph-side] .ct-barlabel { font-size: 11px; }
+
+/* CUP: a player's name and title share one line; the tier names have room in the gutter. */
+html[data-ph-side][data-ph-side][data-ph-shell] .cupb-list { --cupb-gut: calc(160 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .cupb-row .titlebadge { zoom: 1; }
+html[data-ph-side][data-ph-side][data-ph-shell] .cupb-row .cupb-rowtitle { --tb-fs: calc(17 * var(--phu)); flex: 0 1 auto; min-width: 0; }
+html[data-ph-side][data-ph-side] .cupb-who { flex-direction: row; align-items: center; gap: calc(12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cupb-name { flex: 0 1 auto; max-width: 60%; }
+html[data-ph-side][data-ph-side] .cupb-info { position: relative; }
+html[data-ph-side][data-ph-side] .cupb-info::after { content: ''; position: absolute; inset: calc(-12 * var(--phu)); }
+html[data-ph-side][data-ph-side] .cup-go { min-height: calc(62 * var(--phu)); margin-block: calc(-14 * var(--phu)); padding-inline: calc(10 * var(--phu)); }
+/* LEADERBOARD: the column heads already say MMR and Games. */
+html[data-ph-side][data-ph-side] .phl-row .phl-num small { display: none; }
+/* RECENT GAMES: the hero line gives way before the date does. */
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowtitle, html[data-ph-side][data-ph-side] .rgp-item .phk-rowsub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ph-side][data-ph-side] .rgp-item .phk-rowsub { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 74 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp-item:has(.rgp-pairart) .rgp-when { display: none; }
+html[data-ph-side][data-ph-side] .rgp-item:has(.rgp-pairart) .phk-rowsub { max-width: 100%; }
+/* GUIDES: the tribe pills do the sorting, so the card rail and the card size give their room to the guide. */
+html[data-ph-side][data-ph-side] .phb .phb-book.v-guides .book-rail { display: none; }
+html[data-ph-side][data-ph-side] .phb .phb-book.v-guides { grid-template-columns: minmax(0, 1fr); }
+/* The game list starts level with the game beside it. */
+html[data-ph-side][data-ph-side][data-ph-shell] .rgp .rgp-listwrap.rgp-listwrap { padding-top: 0; margin-top: 0; }
+/* Two heroes behind a Duos row sit further back, so the names read. */
+html[data-ph-side][data-ph-side] .rgp-item .rgp-itemart.rgp-pairart { width: 44%; opacity: 0.45; }
+/* COLLECTION: more categories in view at once (the header keeps the running total), every rarity on one line. */
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-cat { min-width: 0; }
+html[data-ph-side][data-ph-side] .phc .phc-cat .phk-rowcount { display: none; }
+html[data-ph-side][data-ph-side] .phc .phc-cat .phk-rowtitle { letter-spacing: 0.02em; white-space: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-filters > .phc-pickwrap { width: calc(200 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-rarities { gap: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact][data-touch-small] .phk-page.phc .phk-chip.phk-tchip.phc-rchip { padding: 0 calc(13 * var(--phu)); letter-spacing: 0; font-size: calc(17 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc .phc-rchip :is(.phc-rchip-n, small, b + span) { display: none; }
+html[data-ph-side][data-ph-side] .phc .phc-tile-name { letter-spacing: 0; }
+/* A Duos game: both players on one line under the team's name, their runes at reading size. */
+html[data-ph-side][data-ph-side] .rgp-duos .rgp-line, html[data-ph-side][data-ph-side] .rgp-banner:has(.rgp-pairart) .rgp-line { flex-wrap: nowrap; }
+html[data-ph-side][data-ph-side] .rgp-duosboards { padding-top: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc .phc-pickwrap :is(.phc-pick, .phk-select) { width: 100%; min-width: 0; }
+html[data-ph-side][data-ph-side] .phc .phc-filters > .phc-pickwrap ~ .phc-rarities .phc-n { display: none; }
+html[data-ph-side][data-ph-side] .rgp-duosline { display: flex; flex-flow: row nowrap; gap: calc(18 * var(--phu)); min-width: 0; }
+html[data-ph-side][data-ph-side] .rgp-duosline .rgp-matehero, html[data-ph-side][data-ph-side] .rgp-duosline .rgp-matedot { display: none; }
+html[data-ph-side][data-ph-side] .rgp-duosline .rgp-medal { width: calc(34 * var(--phu)); height: calc(34 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .rgp .dh-runes .cv2-rune-name { font-size: calc(17 * var(--phu)); }
+/* SHOP bar: the tabs and Close are thumb-sized. */
+html[data-ph-side][data-ph-side] .pks-top .pks-tab { height: 74px; font-size: 18px; }
+html[data-ph-side][data-ph-side] .pks-tab-art { width: 34px; height: 51px; }
+html[data-ph-side][data-ph-side] .pks-top > .pks-tabs { gap: 8px; }
+html[data-ph-side][data-ph-side] .pks-close { top: 12px; height: 104px; min-width: 150px; font-size: 30px; }
+/* A long hero list opens as rows a thumb can hit, and slides. */
+html[data-ph-side][data-ph-side] .phk-page .phk-moremenu { min-width: calc(300 * var(--phu)); max-height: calc(460 * var(--phu)); overflow: hidden auto; overscroll-behavior: contain; background: var(--ph-navy); }
+html[data-ph-side][data-ph-side] .phk-page .phk-moremenu .phk-moreitem { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--phu)); height: calc(60 * var(--phu)); min-height: calc(60 * var(--phu)); white-space: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-pkrow.phc-pkrow { min-height: calc(60 * var(--phu)); }
+/* A collection item: the picture is the point, so it takes the room the rarity counts had (they are on the page behind). */
+html[data-ph-side][data-ph-side] .phc-detail .phc-sublbl, html[data-ph-side][data-ph-side] .phc-detail .phc-prow { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage { height: auto; min-height: calc(176 * var(--phu)); flex: 1 1 auto; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage .colls-heroring { --ring: calc(220 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage .colls-skinart.colls-framelocked { width: calc(220 * var(--phu)); height: calc(220 * var(--phu)); }
+/* The Preview toggle takes the picture's other corner: the close button has the right one. */
+html[data-ph-side][data-ph-side] .phc-sheet .phc-plateview { right: auto; left: calc(12 * var(--phu)); }
+/* A menu opened from a page's header sits over the page under it. */
+html[data-ph-side][data-ph-side] .phk-page > .phk-pagehead { position: relative; z-index: 6; }
+html[data-ph-side][data-ph-side] .phk-page > .phk-pagebody { z-index: auto; }
+/* The attack preview: its stage clear of the close button, the play button thumb-sized. */
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc-detail .phc-stage .hapv { padding-right: calc(76 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-detail .hapv .colls-quiet { min-height: calc(58 * var(--phu)); padding: 0 calc(26 * var(--phu)); font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-detail .phc-fact { grid-template-columns: max-content minmax(0, 1fr); gap: calc(20 * var(--phu)); }
+/* An emote: the slots say what to do, so the line above them goes and the emote keeps its name. */
+html[data-ph-side][data-ph-side] .phc-detail:has(.colls-emote-slots) :is(.phc-emote-hint, .phc-facts), html[data-ph-side][data-ph-side] .phc-emote-hint { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell] .vli-stage .vli-lineup.phs-lineup .phs-half { --phs-w: min(36cqw, 150cqh, calc(560 * var(--phu))); }
+html[data-ph-side][data-ph-side] .phk-page:has(.phk-moremenu) > .phk-pagebody { position: relative; z-index: 0; }
+/* The Friends side of the drawer is as wide as the Mode side, so switching between them moves nothing. */
+html[data-ph-side][data-ph-side] .ph-sidepanel.drawer { width: calc(600 * var(--phu) + var(--safe-r, 0px)); }
+/* ACHIEVEMENTS: name, then reward. A finished one says so with its gold band, so no tile holds an empty middle. */
+html[data-ph-side][data-ph-side] .pha .pha-tile-prog.empty { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .pha .phc-tile.pha-tile { height: auto; min-height: calc(112 * var(--phu)); }
+html[data-ph-side][data-ph-side] .pha .phc-tile.pha-tile .phc-tile-name { margin-bottom: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side] .pha .phc-tile.pha-tile .phc-tile-rar { padding-top: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phc-ovacts:empty { display: none; }
+/* COMPENDIUM bar: the four tabs keep their room; the minus and plus say the size by themselves. */
+html[data-ph-side][data-ph-side][data-ph-shell] .phb .book-zoom-val { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.phb .book-search { width: calc(150 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phb .phb-book.v-guides { row-gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-page.phb:has(.v-guides) .book-zoom { display: none; }
+/* CAREER's bar is one row on every phone: a long name shortens (the Overview has it whole), the tabs close up. */
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead { flex-wrap: nowrap; gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead .phk-pagetitle { flex: 0 1 auto; min-width: calc(84 * var(--phu)); max-width: calc(200 * var(--phu)); overflow: hidden; }
+html[data-ph-side][data-ph-side][data-ph-shell] .phc-page .phk-pagehead .phk-pagetitle h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead .phk-pagetabs { flex: 1 1 auto !important; min-width: 0; width: auto; }
+html[data-ph-side][data-ph-side] .pks-arrow::after { content: ''; position: absolute; inset: -30px; border-radius: 50%; }
+html[data-ph-side][data-ph-side] .pks-arrow { width: 84px; height: 84px; margin-top: -42px; }
+/* A match's buffs list opens over the board, never behind its frames. */
+html[data-ph-side][data-ph-side] .rgp .rgp-board { position: relative; z-index: 0; isolation: isolate; }
+html[data-ph-side][data-ph-side] .rgp .rgp-boardsec > :not(.rgp-board):has([aria-expanded='true']) { z-index: 6; }
+/* Every small dialog at reading size. */
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgbox > .phk-eyebrow { font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtitle { font-size: calc(28 * var(--phu)); }
+html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtext, html[data-ph-side][data-ph-side] .phk-dialog .phk-dlgtext p { font-size: calc(19 * var(--phu)); line-height: 1.4; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phc-page .phk-pagehead .phk-tab { padding-left: calc(11 * var(--phu)); padding-right: calc(11 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp .rgp-banner .phk-btn { padding-left: calc(14 * var(--phu)); padding-right: calc(14 * var(--phu)); gap: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp .rgp-banner .rgp-record { flex: none; overflow: visible; }
+/* A match banner's line is one row tall: the hero and the record always show, and a rank that does not fit wraps out of sight. */
+html[data-ph-side][data-ph-side] .rgp .rgp-banner:not(:has(.rgp-pairart)) .rgp-bannerwho .rgp-line { flex-wrap: wrap; height: 1.5em; line-height: 1.5; align-content: flex-start; row-gap: 1em; }
+/* A MATCH'S FACTS are the Overview's cards (owner 2026-12-16: "adjust it to look more like the metric cards"): the number
+   large, its name in small capitals under it. `--fact-cols` (gameView.tsx) sets how many stand on a line. */
+html[data-ph-side][data-ph-side] .rgp .rgp-facts { display: flex; flex-wrap: wrap; align-items: stretch; gap: calc(8 * var(--phu)); padding: calc(12 * var(--phu)) calc(18 * var(--phu)) calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side] .rgp .rgp-facts > * { flex: 1 1 calc((100% - (var(--fact-cols, 5) - 1) * 8 * var(--phu)) / var(--fact-cols, 5) - 1px); min-width: 0; box-sizing: border-box; }
+html[data-ph-side][data-ph-side] .rgp .rgp-facts > .phk-chip { flex: 1 0 100%; }
+html[data-ph-side][data-ph-side] .rgp .rgp-facts .phk-stat { flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 100%; min-height: calc(66 * var(--phu)); gap: calc(6 * var(--phu)); padding: calc(8 * var(--phu)) calc(4 * var(--phu)); border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
+html[data-ph-side][data-ph-side] .rgp .rgp-facts .phk-statval { font-family: var(--ph-name-font); font-weight: 900; font-size: calc((31 - 1.9 * var(--fact-cols, 5)) * var(--phu)); line-height: 1; white-space: nowrap; }
+html[data-ph-side][data-ph-side] .rgp .rgp-facts .phk-statlbl { order: 0; font-weight: 800; font-size: calc(16 * var(--phu)); line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+/* RECENT GAMES: the Duos tab has two more buttons beside it, so the tabs and buttons close up and no tab is cut. */
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.rgp .phk-pagehead { gap: calc(8 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-ph-compact] .phk-page.rgp .phk-pagehead .phk-tab { padding-left: calc(11 * var(--phu)); padding-right: calc(11 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phk-page.rgp .phk-pagehead .phk-pageactions { gap: calc(6 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell] .phk-page.rgp .phk-pagehead .phk-pageactions :is(button, .phk-segbtn) { padding-left: calc(13 * var(--phu)); padding-right: calc(13 * var(--phu)); }
+/* THE COLLECTION's OWN BAR (owner 2026-12-16: "simplify these and put them in a nav bar to the right of the main nav and remove one
+   column of the cosmetic card view"): the categories stand beside the menu, full height, with the two filters as dropdowns at its head. */
+html[data-ph-side][data-ph-side] .lbpage:has(.phc-navbar) { --phc-bar-w: calc(236 * var(--phu)); padding-left: calc(var(--ph-side-w) + var(--phc-bar-w)) !important; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-rail.phc-navbar { position: fixed; z-index: 5; left: var(--ph-side-w); top: 0; bottom: 0; width: var(--phc-bar-w, calc(236 * var(--phu))); box-sizing: border-box; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: calc(8 * var(--phu));
+  padding: calc(12 * var(--phu)) 0 calc(14 * var(--phu)); overflow: hidden; touch-action: pan-y; -webkit-mask-image: none; mask-image: none; background: rgba(7, 14, 36, 0.9); box-shadow: inset calc(-1.5 * var(--phu)) 0 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar > .phc-cats { flex: 1 1 0; min-height: 0; flex-direction: column; gap: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row { flex: 1 0 auto; min-height: calc(54 * var(--phu)); max-height: calc(76 * var(--phu)); width: 100%; margin: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row.sel { background: linear-gradient(90deg, rgba(240, 198, 90, 0.26), rgba(240, 198, 90, 0.03)); box-shadow: inset calc(5 * var(--phu)) 0 0 var(--pill-gold, #f6cf5a); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row::before, html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.phk-row::after, html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowbar { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowmain { gap: calc(10 * var(--phu)); padding-left: calc(14 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat .phk-rowtitle { font-size: calc(18 * var(--phu)); letter-spacing: 0; text-transform: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar .phc-cat.sel .phk-rowtitle { color: #ffe9b0; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navbar > .phc-navfilters { flex: none; display: flex; flex-direction: column; gap: calc(8 * var(--phu)); padding: 0 calc(12 * var(--phu)) calc(12 * var(--phu)); box-shadow: inset 0 calc(-1 * var(--phu)) 0 var(--ph-hair); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters .phc-picklbl { display: none; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters :is(.phk-select, .phc-pickwrap, .phc-pickbox) { width: 100%; min-width: 0; max-width: none; margin: 0; box-sizing: border-box; }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-navfilters .phk-select { height: calc(52 * var(--phu)); min-height: 0; font-size: calc(18 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc .phc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-ph-side][data-ph-side] .phk-page.phc:has(.phc-navbar) > .phk-pagehead .phk-pagetitle { display: none; } /* the menu says where you are; the four tabs need the row */
+html[data-ph-side][data-ph-side] .phc-navrar { display: inline-flex; align-items: center; gap: calc(10 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc:has(.phc-navbar) .phc-tile-name { font-size: calc(19 * var(--phu)); }
+html[data-ph-side][data-ph-side][data-ph-shell][data-touch-small] .phc:has(.phc-navbar) .phc-tile-rar { letter-spacing: 0.06em; }

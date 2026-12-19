@@ -7,6 +7,7 @@
  * Back take the top layer first, one at a time, and in a game with nothing open Back stays in the game.
  * No dependencies: the Escape handler reads this eagerly.
  */
+import { keyCaptureActive } from '../../keybinds/keybinds';
 type Apply = (page: string) => void;
 /** One layer above the page: a page over a game, the game menu, a pop-up, a list, a sheet. `close` null: closed out of order, its entry still to step past. */
 type Layer = { close: (() => void) | null };
@@ -22,8 +23,31 @@ let index = 0;
 let listening = false;
 const PAGE_KEY = 'ascent.ph.page';
 
-const push = (): void => { index++; history.pushState({ phI: index }, ''); };
-const quietBack = (): void => { silent++; history.back(); };
+/** ONE MOVE AT A TIME (R-PH-BACK-LAYERS-01): the browser steps back later, from where it was when asked. A push made in between is
+ *  stepped over, so closing a menu and opening a page in one press lost an entry each time, until Back fell off the app. So a step
+ *  back is owed until the press is done: a push in the same press takes over the owed entry, and one made while the browser is still
+ *  moving waits for it to land. */
+let owed = 0;
+let waiting = 0;
+let owedTimer: ReturnType<typeof setTimeout> | null = null;
+const stepBack = (n: number): void => { if (n === 1) history.back(); else history.go(-n); };
+const settle = (): void => {
+  owedTimer = null;
+  if (!owed || silent > 0) return; // still moving: the landing settles the rest
+  const n = owed; owed = 0; silent++; stepBack(n);
+};
+const push = (): void => {
+  if (owed > 0) { owed--; history.replaceState({ phI: index }, ''); return; }
+  if (silent > 0) { waiting++; return; }
+  index++; history.pushState({ phI: index }, '');
+};
+const quietBack = (): void => {
+  if (waiting > 0) { waiting--; return; } // its entry was never made
+  owed++;
+  owedTimer ??= setTimeout(settle, 0);
+};
+/** A step back the player asked for: what is owed goes with it. */
+const askBack = (): void => { const n = owed + 1; owed = 0; stepBack(n); };
 /** Layers closed out of order leave a history entry each: step past them. */
 const dropDead = (): void => { while (layers.length && !layers[layers.length - 1]!.close) { layers.pop(); quietBack(); } };
 const remember = (): void => { try { sessionStorage.setItem(PAGE_KEY, stack[stack.length - 1] ?? 'home'); } catch { /* a convenience only */ } };
@@ -39,7 +63,12 @@ function seed(): void {
 
 function onPop(e: PopStateEvent): void {
   const at = (e.state as { phI?: number } | null)?.phI ?? 0;
-  if (silent > 0) { silent--; index = at; return; }
+  if (silent > 0) {
+    silent--; index = at;
+    while (waiting > 0 && silent === 0) { waiting--; push(); }
+    if (owed) settle();
+    return;
+  }
   const top = layers.pop();
   if (top) { index = at; top.close?.(); dropDead(); return; }
   if (!apply) { index = at; if (enabled) push(); return; } // in a game with nothing open: stay in it
@@ -84,7 +113,8 @@ function escPreview(): boolean {
 /** Esc, ahead of every other listener: what is on top goes first, and only that. */
 function onKey(e: KeyboardEvent): void {
   if (e.key !== 'Escape' || !enabled) return;
-  if (escField() || escPreview()) { /* claimed */ } else if (layers.length) history.back(); else return;
+  if (keyCaptureActive()) return; // Esc cancels a rebind in Settings > Keybindings, nothing else
+  if (escField() || escPreview()) { /* claimed */ } else if (layers.length) askBack(); else return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }
@@ -134,7 +164,7 @@ export function phPagePushed(page: string): void {
 export function phBack(): boolean {
   if (typeof history === 'undefined') return false;
   if (!layers.length && stack.length < 2) return false;
-  history.back();
+  askBack();
   return true;
 }
 

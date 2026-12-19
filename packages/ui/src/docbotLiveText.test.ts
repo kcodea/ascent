@@ -53,11 +53,12 @@ const RICH: LiveTextParams = {
   spellProgress: 5, /* past Runescale's every-4 improve step */ ascendProgress: 2, summonBonus: 2, overflowBonus: 2, hpGrantBonus: 2,
   eotTick: 2, eotBonus: 2, sellBonus: 2, soldProgress: 6,
   playedThisTurn: ['alley', 'alley', 'alley'], tribesPlayed: { undead: 2 }, /* Bicycle Bob's per-tribe channel (2026-09-18) */ attackSeen: 9, permaGain: { attack: 2, health: 2 },
-  squirlScoutBuff: 3, conductorBuff: 3, onBoard: false, inHand: true, /* Goldilox's doubled in-hand gain (2026-09-24) */
+  squirlScoutBuff: 3, conductorBuff: 3, onBoard: false, inHand: true, inShopPhase: true, /* Huntsman's doubled Shop gain (2026-11-23) */ /* Goldilox's doubled in-hand gain (2026-09-24) */
   goldSpent: 6, goldSpentRun: 12, goldPouchValue: 2,
   alesThisTurn: 2, zooSummons: 2, rallySpreadAtk: 5,
   rubyBonus: { attack: 2, health: 2 },
   spiritTally: 4, /* past Vaultkeeper's every-3 improve step (2026-10-13) */
+  shopSpellsThisTurn: 2, /* Cinderchef's Repeat count (planner balance 2026-12-01): its live text only moves once a Shop spell is cast */
 };
 
 /** Both halves present: a `+A/+H` pair, or Attack and Health both named in the live portion. */

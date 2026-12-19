@@ -8,8 +8,10 @@
   "win": { "target": ["nsis"], "icon": "icon.ico" },
   "nsis": {
     "artifactName": "ASCENT-Setup.${ext}",
-    "oneClick": true,
-    "perMachine": false
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "perMachine": false,
+    "include": "installer.nsh"
   },
   "publish": { "provider": "generic", "url": "https://github.com/kcodea/ascent/releases/latest/download" }
 }

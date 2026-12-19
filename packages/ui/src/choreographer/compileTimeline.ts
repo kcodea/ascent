@@ -18,6 +18,7 @@
  */
 import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
+import { SHARD } from '../shardStream/shardTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -31,6 +32,7 @@ import type {
   TimelineSourceNode,
 } from './timelineTypes';
 import type { TriggerSourceRef } from '@game/core';
+import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 
 export interface CompileOptions {
   config?: BeatConfigSnapshot;
@@ -191,12 +193,33 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     }
   };
 
+  /** Per beat id: the DESTROY window it reserved (R-SHOP-DESTROY-FX-01), which its nested reactions wait out. */
+  const destroyHoldOf = new Map<string, number>();
+
   /** Pass 7 — place one beat's consequences at their delivery markers, staggered per target group. */
   const placeConsequences = (node: TimelineSourceNode, beat: CompiledBeat): void => {
     const value = beat.config; // the beat's own (possibly repeat-paced) timing
+    // THE DESTROY BEAT (owner 2026-12-04, `destroyBeat.ts`): a friendly board body destroyed by this beat dies FIRST,
+    // at the delivery marker (several stagger by `DESTROY_BEAT.staggerMs`), and everything else this beat delivers
+    // waits out the window: the summon into the freed slot, a Rise, a buff, a card to hand. Regardless of emission
+    // order, because the departure diff emits the destroy AFTER the Echo it fired. A silent beat takes no time.
+    const scale = beat.pace?.scale ?? 1;
+    const destroys = beat.mode === 'silent' ? [] : node.consequences.filter(isBoardDestroy);
+    const hold = destroyWindowMs(destroys.length) * scale;
+    if (hold > 0) {
+      destroyHoldOf.set(beat.id, hold);
+      beat.completionMs += hold;
+      beat.recoveryEndMs += hold;
+    }
+    let destroyIndex = 0;
     // Stagger counts PER MARKER: two effects delivering at different markers should not stagger each other.
     const seenPerMarker = new Map<string, number>();
     for (const c of node.consequences) {
+      if (hold > 0 && isBoardDestroy(c)) {
+        const k = destroyIndex++;
+        deliveries.push({ id: `deliver:${c.id}`, beatId: beat.id, atMs: beat.deliveryMs + k * DESTROY_BEAT.staggerMs * scale, staggerIndex: k, consequence: c });
+        continue;
+      }
       const markerOffset = c.deliveryKey === 'primary' ? value.deliveryOffsetMs : value.deliveryMarkers[c.deliveryKey];
       if (markerOffset === undefined && c.deliveryKey !== 'primary') {
         // A named marker with no authored offset falls back to primary delivery — correct and truthful, but
@@ -205,7 +228,7 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       }
       const staggerIndex = seenPerMarker.get(c.deliveryKey) ?? 0;
       seenPerMarker.set(c.deliveryKey, staggerIndex + 1);
-      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs);
+      const base = beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + hold;
       deliveries.push({
         id: `deliver:${c.id}`,
         beatId: beat.id,
@@ -213,6 +236,12 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         staggerIndex,
         consequence: c,
       });
+      // A CONSUME HOLDS ITS BEAT UNTIL IT HAS LANDED (R-FX-CONSUME-SHARDS-01): the meal shatters, streams in and lands its
+      // hit, then a short breath, before the next beat starts. Whatever the beat's own pacing says.
+      if (c.kind === 'fodderEaten' && beat.mode !== 'silent') {
+        beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + SHARD.hit);
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + Math.max(value.recoveryMs, CONSUME_BREATH_MS));
+      }
     }
   };
 
@@ -229,11 +258,13 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // but take no slot. The parent stretches over the whole chain (below), which is what advances the root cursor.
     const sequential = parentNode.childOrder === 'sequential';
     const linked = sequential ? children.filter((c) => resolved.get(c.id)!.value.mode !== 'silent') : [];
-    let siblingCursor = parentBeat.deliveryMs;
+    // A reaction to a beat that destroyed something waits for the death to land (`destroyBeat.ts`).
+    const destroyHold = destroyHoldOf.get(parentBeat.id) ?? 0;
+    let siblingCursor = parentBeat.deliveryMs + destroyHold;
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat);
+      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
       // A silent reaction still delivers its consequences (the projection must update) but occupies no time.
       // A reaction inside a PACED repeat tick is paced with it, or it would stretch the tick back out.
       const beat = makeBeat(child, start, 'reaction', parentBeat.id, parentBeat.pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
@@ -328,6 +359,14 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
   };
 }
 
+/** The quiet after one bite lands before the next one starts (the approved page's own gap). */
+export const CONSUME_BREATH_MS = 200;
+
+/** A friendly BOARD body leaving play (a Shop / End of Turn destroy), as opposed to a Shop offer eaten. */
+function isBoardDestroy(c: { kind: string; targetRefs: readonly { zone: string }[] }): boolean {
+  return c.kind === 'cardDestroyed' && c.targetRefs.some((t) => t.zone === 'board');
+}
+
 /**
  * SEQUENTIAL CHAIN PACING (owner 2026-10-10, R-SHRIEKER-BEATS-01: "every shout minion that triggers an effect gets
  * their own beat from left to right"). One link = one triggered Shout: the parent's link tendril leaves as the link
@@ -385,6 +424,11 @@ function repeatPaceKeyOf(node: TimelineSourceNode, value: ResolvedBeatConfig): s
   const rep = node.repeat;
   if (!rep || rep.count < 2 || rep.index < 0 || rep.index >= rep.count) return null;
   if (value.mode !== 'ownBeat') return null;
+  // A tick that EATS a minion is never accelerated (R-SHOPMADNESS-REALTIME-01, owner report 2026-11-13). Its eat is a
+  // real animation (the meal shatters and streams into the eater, whose stats climb as it lands, and with Shop
+  // Madness the fresh minion then takes the slot), so it keeps the full beat. Hydraskus's "every Demon eats" ticks
+  // were paced like a Kringle stat tick and seven eats overlapped into the last half second of End of Turn.
+  if (node.consequences.some((c) => c.kind === 'fodderEaten')) return null;
   const full = value.completionOffsetMs + value.recoveryMs;
   if (!(full > 0)) return null;
   const s = node.source;

@@ -1,0 +1,136 @@
+name: mobile
+
+# THE iOS + ANDROID APP SHELL (apps/mobile, R-MOBILE-SHELL-01). Builds the shell for both platforms and proves, in an
+# Android emulator, that it downloads a phone pack, checks it, runs it and refuses a bad one. NOT a required check
+# (`verify` in ci.yml is): it runs only when the shell changes. Nothing here signs, publishes or deploys.
+#
+# Its own Node: the Capacitor CLI needs Node 24, the rest of the repo's CI is on Node 20.
+on:
+  pull_request:
+    paths: ['apps/mobile/**', 'packages/ui/src/mobileShell.ts', 'packages/ui/src/mobileUpdate.ts', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['apps/mobile/**', 'packages/ui/src/mobileShell.ts', 'packages/ui/src/mobileUpdate.ts', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - run: npm run typecheck -w apps/mobile
+      - run: npx vitest run apps/mobile
+
+      # 1. The TEST app: its boot page reads the feed from the build machine and starts the download by itself.
+      - name: Build the boot page (test feed)
+        run: npm run build -w apps/mobile
+        env:
+          VITE_PHONE_FEED: http://10.0.2.2:8080
+          VITE_BOOT_AUTOSTART: '1'
+      - run: npx cap sync android
+        working-directory: apps/mobile
+        env:
+          ASCENT_SHELL_TEST: '1' # allows the http stand-in feed; the release-feed build below syncs without it
+      - name: Build the test APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ASCENT-shell-test.apk"
+
+      # 2. The REAL shell, as a debug build: the release feed, and it asks before downloading.
+      - name: Build the boot page (release feed)
+        run: npm run build -w apps/mobile
+      - run: npx cap sync android
+        working-directory: apps/mobile
+      - name: Build the debug APK
+        working-directory: apps/mobile/android
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ASCENT-shell-debug.apk"
+          ls -l "$GITHUB_WORKSPACE"/ASCENT-shell-*.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      # The real game-side update code, as one script for the emulator test's stand-in pack (R-MOBILE-UPDATE-01).
+      - run: node apps/mobile/test/bundleUpdater.mjs "$GITHUB_WORKSPACE/updater.js"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASCENT-shell-android
+          path: |
+            ASCENT-shell-*.apk
+            updater.js
+          retention-days: 14
+
+  android-emulator:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: ASCENT-shell-android }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 4096M
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: UPDATER_JS=updater.js bash apps/mobile/test/emulator-e2e.sh ASCENT-shell-test.apk
+      - name: Summary
+        if: always()
+        run: cat e2e-out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-emulator-test
+          path: e2e-out
+          retention-days: 7
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+      - run: npm run build -w apps/mobile
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+      - run: npx cap sync ios
+        working-directory: apps/mobile
+      - name: Build for the simulator (unsigned)
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: App size
+        run: du -sh apps/mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app | tee -a "$GITHUB_STEP_SUMMARY"

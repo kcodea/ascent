@@ -14,6 +14,7 @@
  * The v1 → v2 mapping (§9.4) is deliberately lossless: `delivery = windup`, `completion = windup + hold`,
  * `recovery = recovery`. Migrating must not re-feel the game; families get tuned deliberately, later.
  */
+import { SHARD } from '../shardStream/shardTiming';
 import type {
   AuthoredBeatConfig,
   BeatProvenance,
@@ -36,6 +37,16 @@ export interface BeatConfigSnapshot {
 export const EMPTY_CONFIG: BeatConfigSnapshot = { version: 2, templates: {}, overrides: {} };
 
 /**
+ * Named delivery markers every full beat carries (offsets from the beat's start).
+ *
+ * `consume.refill` (R-SHOPMADNESS-REALTIME-01, owner report 2026-11-13): a Shop Madness refill lands in the eaten
+ * minion's slot once the meal has left it. The meal is delivered at the beat's primary delivery (120); its mist is out of
+ * the slot at `SHARD.slotFree`, just before the hit, and the beat holds until after the hit (`compileTimeline.ts`), so the
+ * fresh minion is on screen before the next beat's eater bites.
+ */
+const CONSUME_MARKERS: Readonly<Record<string, number>> = { 'consume.refill': 120 + SHARD.slotFree };
+
+/**
  * The floor every beat starts from, per mode. These reproduce the SHIPPED v1 per-policy pacing exactly
  * (ownBeat 120/420/170 → delivery 120, completion 540, recovery 170; foldedCue 0/160/60), so the migration is
  * a re-expression, not a re-tuning.
@@ -50,7 +61,7 @@ export const MODE_DEFAULTS: Record<PresentationMode, ResolvedBeatConfig> = {
     targetStaggerMs: 45,
     repeatMode: 'full',
     repeatGapMs: 0,
-    deliveryMarkers: {},
+    deliveryMarkers: CONSUME_MARKERS,
   },
   reactInsideParent: {
     mode: 'reactInsideParent',
@@ -74,7 +85,7 @@ export const MODE_DEFAULTS: Record<PresentationMode, ResolvedBeatConfig> = {
     targetStaggerMs: 45,
     repeatMode: 'simultaneous',
     repeatGapMs: 0,
-    deliveryMarkers: {},
+    deliveryMarkers: CONSUME_MARKERS,
   },
   silent: {
     mode: 'silent',

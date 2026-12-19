@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate } from '@game/core';
 import { CARD_INDEX, EPIC_RUNES, RUNES } from '@game/content';
+import { withSet3 } from './set3ReviewJoined';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 
 /** The 2026-08-07 owner batch: 16 Basic runes. Data-only ones are covered by validateRunes + the count
@@ -18,7 +19,7 @@ function withRune(id: string, extra: Partial<RunState> = {}): RunState {
 describe('the 15 remaining defs exist at sheet costs', () => {
   const want: [string, number][] = [
     // rune_tip_jar left the sheet on 2026-08-19 — promoted to a 0-Gold EPIC (asserted in runeBatchAug19).
-    ['rune_coffers', 3], ['rune_vault', 2], ['rune_altar', 2], ['rune_lorekeeping', 2], // Coffers 5 → 4, Altar 1 → 3 (balance 9/23); Coffers 3, Altar 2, Lorekeeping 2 (owner 2026-10-23: was 4 / 3 / 3)
+    ['rune_coffers', 2] /* planner balance 2026-12-01 (was 3) */, ['rune_vault', 2], ['rune_altar', 2], ['rune_lorekeeping', 2], // Coffers 5 → 4, Altar 1 → 3 (balance 9/23); Coffers 3, Altar 2, Lorekeeping 2 (owner 2026-10-23: was 4 / 3 / 3)
     ['rune_thrift', 2], ['rune_engraving', 2], ['rune_wheel', 3], ['rune_flagship', 3], ['rune_brew', 3], // Flagship 3 → 4 (balance 9/23); owner 2026-10-23: was 3 / 3 / 4 / 4 / 4
     ['rune_underdog', 3], ['rune_top_hat', 6], ['rune_evolution', 2], ['rune_transcription', 3], // Top Hat 3 → 6 (balance 9/23; owner 2026-10-23 kept it at 6); owner 2026-10-23: was 4 / 6 / 3 / 4
     ['rune_treasure_map', 2], ['rune_golden_splinter', 2], // Treasure Map 2 → 3 (balance 9/23); owner 2026-10-23: was 3 / 3
@@ -37,7 +38,7 @@ describe('the 15 remaining defs exist at sheet costs', () => {
       if (['rune_engraving', 'rune_flagship', 'rune_brew'].includes(id)) continue;
       // Vault / Altar / Thrift / Wheel / Underdog / Top Hat / Evolution / Treasure Map CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list): set 1 + set 2.
       const cut0925 = ['rune_vault', 'rune_altar', 'rune_thrift', 'rune_wheel', 'rune_underdog', 'rune_top_hat', 'rune_evolution', 'rune_treasure_map'].includes(id);
-      expect(rune(id).sets, `${id} should be shared`).toEqual(cut0925 ? ['set1', 'set2'] : undefined);
+      expect(rune(id).sets, `${id} should be shared`).toEqual(withSet3(id, cut0925 ? ['set1', 'set2'] : undefined));
     }
   });
 });

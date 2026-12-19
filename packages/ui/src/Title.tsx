@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { rankedLockReason } from './latestVersion';
 import { AscentLogo } from './AscentLogo';
-import { LEARN_ASCENT } from '@game/sim';
-import { avatarSrc, modeArt } from './art';
+import { LEARN_ANCIENTS, LEARN_ASCENT, NAME_BLOCKED_TEXT, isBlockedName } from '@game/sim';
+import { ancientArt, avatarSrc, modeArt } from './art';
 import { FadeImg } from './FadeImg';
 import { getTitleText, subscribeTitleText, titleContinueNote } from './titleTextConfig';
 import { applyTitleVars } from './titleConfig';
@@ -15,11 +16,14 @@ import { abandonWarningOf, withAbandonWarning } from './rank/ratedRun';
 import { DUOS_CONFIRM_TEXT, DUOS_CONFIRM_TITLE, RANKED_CONFIRM_EXIT_MS, RANKED_CONFIRM_NO, RANKED_CONFIRM_TEXT, RANKED_CONFIRM_TITLE, RANKED_CONFIRM_YES } from './rank/rankedEntry';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { warmRankedGate } from './rankedGate/RankedGate';
-import { cancelRankedGate, requestRankedGate } from './rankedGate/rankedGateController';
+import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from './rankedGate/rankedGateController';
+import { revealForPending } from './locationReveal/startPractice';
 import { IconHelm, MenuMedal } from './menuIcons';
-import { cratesVisible, useProgression } from './progression/progressionStore';
+import { cratesVisible, packsVisible, useProgression } from './progression/progressionStore';
 import { startReplay } from './replay/replayPlayer';
 import { getCourseProgress, skipCourse } from './tutorial/tutorialProfile';
+import { AncientsPrompt, shouldShowAncientsPrompt } from './tutorial/AncientsPrompt';
+import { ancientsLiveForPrompt } from './tutorial/ancientsLive';
 import { RankCrest } from './rank/RankBar';
 import { useCurrentRank } from './rank/rankSource';
 import { rankLabel } from './rank/rankFormat';
@@ -47,6 +51,7 @@ import { UpdatedPanel } from './UpdatedPanel';
 import { usePartyHome } from './partyHome/partyHomeFlag';
 import { PhPageGuard } from './partyHome/shell/PhPageGuard';
 import { isPhone } from './deviceClass';
+import { whenEntered } from './entered';
 
 /** THE PARTY HOME PROTOTYPE (DEV only, owner 2026-11-02; partyHome/PartyHome.tsx). Lazy, and `null` in a production build,
  *  so the shipped bundle never carries it. */
@@ -109,7 +114,9 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   // count. Shown once crates are live (always in DEV, so the screen and its tuner are reachable before the SQL).
   const openCollection = useGame((s) => s.openCollection);
   const newRewards = useHasNewRewards();
-  const collectionOn = useProgression(cratesVisible) || import.meta.env.DEV;
+  const packsOn = useProgression(packsVisible);
+  // With packs on the Collection shows whatever the crate switch says (as PhTopNav): packs alone make it reachable.
+  const collectionOn = useProgression(cratesVisible) || packsOn || import.meta.env.DEV;
   const sealedCrates = useProgression((s) => (s.crateList ?? []).filter((c) => c.state === 'sealed').length);
   const openBalance = useGame((s) => s.openBalance);
   const openPatchNotes = useGame((s) => s.openPatchNotes);
@@ -152,15 +159,19 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       const h = ts?.offsetHeight || (stage?.offsetHeight ? Math.min(stage.offsetHeight, window.innerHeight / (k || 1)) : window.innerHeight);
       html.style.setProperty('--ph-h', `${h}px`);
       html.toggleAttribute('data-ph-compact', shellAttr && (isPhone() || h < 700));
+      // THE PHONE's MENU runs down the left edge (PhSideNav.tsx, R-PHONE-SIDENAV-01). Never on a page opened in a game: that has no menu.
+      html.toggleAttribute('data-ph-side', shellAttr && !pageOverGame && isPhone());
       html.toggleAttribute('data-ph-laptop', shellAttr && window.innerHeight <= 900);
     };
     measure();
+    // A page opened over a phone's zoomed game: the stage takes the menus' scale just after this, so measure once more.
+    const again = pageOverGame ? requestAnimationFrame(measure) : 0;
     const ro = typeof ResizeObserver === 'function' && ts ? new ResizeObserver(measure) : null;
     ro?.observe(ts!);
     window.addEventListener('resize', measure);
     return () => {
-      ro?.disconnect(); window.removeEventListener('resize', measure);
-      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
+      cancelAnimationFrame(again); ro?.disconnect(); window.removeEventListener('resize', measure);
+      html.removeAttribute('data-ph-shell'); html.removeAttribute('data-ph-ingame'); html.removeAttribute('data-ph-compact'); html.removeAttribute('data-ph-side'); html.removeAttribute('data-ph-laptop'); html.style.removeProperty('--ph-h');
     };
   }, [shellAttr, pageOverGame]);
   // The portrait-frames tuner's ring for your own avatar corner (null = today's copper ring).
@@ -188,7 +199,8 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   // Ready marker: the desktop smoke (apps/desktop/main.cjs runSmoke) waits on this. No preloading hangs off it.
   useEffect(() => { (window as unknown as { __ascentReady?: boolean }).__ascentReady = true; }, []);
   // VERSUS: a player who left a RUNNING match (reload, crash, new tab) is taken straight back into it.
-  useEffect(() => { if (versusEnabled()) void resumeVersusMatch(partyHomeFlag); }, []);
+  // Behind the desktop launcher this waits for Enter Ascent (entered.ts): the match is resumed only once the player is in.
+  useEffect(() => whenEntered(() => { if (versusEnabled()) void resumeVersusMatch(partyHomeFlag); }), []);
   // VERSUS ROOMS OPEN (owner 2026-10-17, R-VERSUS-OPEN-ROOMS-01): a small badge on Play and a glow + "2 open" chip on the
   // Versus tile while someone is waiting in a room I could join. The count is the shared menu poll (0 hides it all),
   // which asks nothing while the title is hidden (menuPoll.ts menuOnScreen).
@@ -199,6 +211,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   const txt = getTitleText();
 
   const [editing, setEditing] = useState(false);
+  const [nameBlocked, setNameBlocked] = useState(false);
   const [draft, setDraft] = useState('');
   const [confirmClear, setConfirmClear] = useState(false); // two-step guard on the destructive Clear Run
   // A new player hitting Play is offered the tutorial first. Local: a transient nudge, and both of its buttons
@@ -240,6 +253,24 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   // Each view leaves a short trail (painted, +1 / +2.5 / +4 s: crumbTrail), so a crash between heartbeats still names
   // how far the screen got (R-TOUCH-GPU-MEMORY-01).
   useEffect(() => (showTitle ? crumbTrail(titleView === 'menu' ? 'title' : `title view ${titleView}`) : undefined), [showTitle, titleView]);
+
+  // THE ANCIENTS PROMPT (owner ask 2026-11-16): once the release switch is on, the first arrival on the main menu
+  // offers the short Ancients tutorial. Decided once per arrival, never over another dialog (AncientsPrompt.tsx).
+  const [ancientsPrompt, setAncientsPrompt] = useState(false);
+  const avatarPickerOpen = useGame((s) => s.avatarPickerOpen);
+  const promptUserId = account.anonymous ? null : account.userId;
+  useEffect(() => {
+    if (ancientsPrompt) return;
+    const learn = getCourseProgress(LEARN_ASCENT.id)?.status;
+    if (shouldShowAncientsPrompt({
+      live: ancientsLiveForPrompt(),
+      userId: promptUserId,
+      onMainMenu: showTitle && titleView === 'menu' && !pageOpen && !gameMenuOpen,
+      newPlayer: !learn || learn === 'not_started',
+      otherDialog: tutorialPrompt || !!rankedConfirm || rankedGateInFlight() !== null || portraitGate || editing || avatarPickerOpen || practiceOpen,
+      hasSavedRun: !!savedRun,
+    })) setAncientsPrompt(true);
+  }, [ancientsPrompt, promptUserId, showTitle, titleView, pageOpen, gameMenuOpen, tutorialPrompt, rankedConfirm, portraitGate, editing, avatarPickerOpen, practiceOpen, savedRun]);
 
   // Practice's setup closes the title flag (`startPractice`: showTitle false), but it is a view of the mode screen, so
   // the title stays mounted under it: the sidebar and backdrop stay put and only the content shifts (R-MENU-VIEW-SWAP-01).
@@ -286,7 +317,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
     void requestRankedGate(() => {
       dealt = startLobby();
       void dealt.then((ok) => { if (!ok) cancelRankedGate(); });
-    }, 'entry', { onPress: () => dealt });
+    }, 'entry', { onPress: () => dealt, reveal: revealForPending });
   };
   // "No, go back." (or a press on the dimmed picker around the card): play the exit, then unmount.
   const closeRankedConfirm = (): void => {
@@ -314,7 +345,14 @@ export function Title({ onSettings }: { onSettings: () => void }) {
   const unnamed = !playerName;
   const effectiveName = playerName || tempHandle(account.userId);
   const beginEdit = () => { setDraft(playerName); setEditing(true); };
-  const commit = () => { setPlayerName(draft); setEditing(false); };
+  // A name the filter blocks (R-NAME-FILTER-01) is not saved: the field stays open with a plain line under it (its state is
+  // declared with `editing`, above every early return).
+  const commit = () => {
+    if (isBlockedName(draft)) { setNameBlocked(true); return; }
+    setNameBlocked(false);
+    setPlayerName(draft);
+    setEditing(false);
+  };
 
   // The Play plaque. With a run saved it carries the same warning the sidebar's Play does, as a `data-tip`
   // bubble on a WRAPPER (`.tn-item`, positioned like the sidebar's `.msb-item`): the plaque's own ::after is
@@ -373,6 +411,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
     && (titleView === 'menu' || titleView === 'modes' || titleView === 'versus');
   const partyStart = (kind: 'solo' | 'duos', then?: () => void): void => {
     crumb('party home start pressed');
+    if (rankedLockReason()) return; // R-RANKED-LATEST-01: START is already disabled; this is the second lock
     if (kind === 'solo' && isNewPlayer) { setTutorialPrompt(true); return; }
     openRankedConfirm(kind, then ?? null);
   };
@@ -433,6 +472,17 @@ export function Title({ onSettings }: { onSettings: () => void }) {
               </div>
             </button>
 
+            {/* LEARN ANCIENTS (owner ask 2026-11-16): the two minute Ancients lesson. Always here, switch on or off. */}
+            <button className="modecard" onClick={() => { rememberMode('learn'); sfx.pulse(); startTutorial(LEARN_ANCIENTS); }}>
+              <div className="mcframe" data-mode="learn">
+                <div className="mcname hudpill-name">Ancients</div>
+                {ancientArt('bonds')
+                  ? <div className="mcart-clip"><FadeImg className="mcframe-art" src={ancientArt('bonds')!} alt="" draggable={false} /></div>
+                  : <span className="mcemblem"><Icon name="star" /></span>}
+                <div className="mcdesc">Awaken an Ancient mid game and use it. About 2 minutes.</div>
+              </div>
+            </button>
+
             <button className="modecard mclocked" disabled data-tip="More guided lessons are coming soon">
               <div className="mcframe" data-mode="soon">
                 <div className="mcname hudpill-name">Advanced</div>
@@ -489,7 +539,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
           👤 Title Account dev tuner's `--ta-*` vars (see titleAccountConfig.ts). No `data-tip` on `.portring`
           itself — its ::after IS the ring; the tip rides the wrapping button. */}
       {partyView && PartyHome && (
-        <PhPageGuard><PartyHome onRankedStart={partyStart} onGuestPortrait={() => setPortraitGate(true)} /></PhPageGuard>
+        <PhPageGuard><PartyHome onRankedStart={partyStart} /></PhPageGuard>
       )}
       {!partyView && <>
       <div className="titleaccount ta-card">
@@ -528,9 +578,10 @@ export function Title({ onSettings }: { onSettings: () => void }) {
               value={draft}
               placeholder="Your name"
               aria-label="Your name"
-              onChange={(e) => setDraft(e.target.value)}
+              aria-invalid={nameBlocked || undefined}
+              onChange={(e) => { setDraft(e.target.value); setNameBlocked(false); }}
               onBlur={commit}
-              onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setNameBlocked(false); setEditing(false); } }}
             />
           ) : (
             <button
@@ -544,12 +595,13 @@ export function Title({ onSettings }: { onSettings: () => void }) {
               <span className="titlename-txt">{effectiveName}</span>
             </button>
           )}
+          {editing && nameBlocked ? <span className="titlename-err" role="alert">{NAME_BLOCKED_TEXT}</span> : null}
         </div>
         {/* ONE secondary line (owner 2026-10-16: "a lot of info in it, kinda small and jumbled"): the crest and division,
             the MMR small after it. The equipped title and XP bar live on the Career page. */}
         {rank && (
           <div className="titlerank" aria-label={`Rank ${rankLabel(rank)}, ${scalarCaption(rank)} MMR`}>
-            <RankCrest divisionIndex={rank.divisionIndex} size="mini" hideDivision />
+            <RankCrest divisionIndex={rank.divisionIndex} size="mini" />
             <span className="titlerank-label">{rankLabel(rank)}</span>
             <span className="titlerank-mmr">{scalarCaption(rank)} MMR</span>
           </div>
@@ -606,7 +658,7 @@ export function Title({ onSettings }: { onSettings: () => void }) {
             <span className="mblabel">Social</span>
           </button>
           {collectionOn && (
-            <button className={`menubtn${newRewards ? ' hasnew' : ''}`} onClick={() => { sfx.pulse(); openCollection(); }} data-tip={newRewards ? 'New rewards are waiting in your Collection' : 'Open your chests and wear your titles'}>
+            <button className={`menubtn${newRewards ? ' hasnew' : ''}`} onClick={() => { sfx.pulse(); openCollection(); }} data-tip={newRewards ? 'New rewards are waiting in your Collection' : packsOn ? 'Wear your titles, skins and other cosmetics' : 'Open your chests and wear your titles'}>
               <span className="mbicon"><MenuMedal name="collection" /></span>
               <span className="mblabel">Collection</span>
               {newRewards && <NewPill />}
@@ -662,6 +714,11 @@ export function Title({ onSettings }: { onSettings: () => void }) {
       {/* TUTORIAL NUDGE — a new player who hits Play is offered the guided course first (owner 2026-08-17:
           the nudge lives here, not on an auto-popup). Either choice retires it: "Start Playing" records a
           skip so it never asks again. */}
+      {ancientsPrompt && !tutorialPrompt && !rankedConfirm && (
+        <AncientsPrompt userId={promptUserId}
+          onTry={() => { setAncientsPrompt(false); startTutorial(LEARN_ANCIENTS); }}
+          onLater={() => setAncientsPrompt(false)} />
+      )}
       {tutorialPrompt && partyView && PhTutorialPrompt && (
         <Suspense fallback={null}>
           <PhTutorialPrompt onClose={() => setTutorialPrompt(false)}

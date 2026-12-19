@@ -23,6 +23,16 @@ export interface Caller {
   userId: string;
   anonymous: boolean;
   dev: boolean;
+  /** MUTED by a moderator (R-MOD-SANCTION-01): the token's `app_metadata.muted_until` is still in the future. */
+  muted?: boolean;
+}
+
+/** Pure: is this token's mute still in force? `muted_until` is an ISO time written by moderation.sanction_sync. */
+export function tokenMuted(appMetadata: unknown, nowMs: number): boolean {
+  const v = (appMetadata as { muted_until?: unknown } | null | undefined)?.muted_until;
+  if (typeof v !== 'string') return false;
+  const t = Date.parse(v);
+  return Number.isFinite(t) && t > nowMs;
 }
 
 type Jwk = { kid?: string; [k: string]: unknown };
@@ -44,7 +54,8 @@ const b64urlJson = (s: string): Record<string, unknown> => JSON.parse(new TextDe
 
 async function jwks(url: string, force: boolean): Promise<Jwk[]> {
   if (!force && jwksCache && jwksCache.url === url && Date.now() - jwksCache.at < JWKS_TTL_MS) return jwksCache.keys;
-  const res = await fetch(url);
+  // R-VERSUS-CF-FETCH-TIMEOUT-01 (5 s, `SUPABASE_READ_TIMEOUT_MS`): a hung key read fails this connect, never holds it.
+  const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
   if (!res.ok) throw new Error(`jwks ${res.status}`);
   const body = (await res.json()) as { keys?: Jwk[] };
   jwksCache = { url, at: Date.now(), keys: body.keys ?? [] };
@@ -81,7 +92,8 @@ export async function verifyCaller(token: string | null | undefined, env: AuthEn
   if (env.DEV_AUTH === '1' && token.startsWith('dev.')) {
     const userId = token.slice(4).split('.')[0] ?? '';
     // A dev token ending `.guest` is a guest (the lobby chat's read-only seat, R-LOBBY-CHAT-01).
-    return UUID.test(userId) ? { userId, anonymous: token.endsWith('.guest'), dev: true } : null;
+    // A dev token ending `.muted` is a muted account (R-MOD-SANCTION-01).
+    return UUID.test(userId) ? { userId, anonymous: token.endsWith('.guest'), dev: true, muted: token.endsWith('.muted') } : null;
   }
   const parts = token.split('.');
   if (parts.length !== 3) return null;
@@ -96,7 +108,7 @@ export async function verifyCaller(token: string | null | undefined, env: AuthEn
     if (!(aud === 'authenticated' || (Array.isArray(aud) && aud.includes('authenticated')))) return null;
     const sub = String(payload.sub ?? '');
     if (!UUID.test(sub)) return null;
-    return { userId: sub, anonymous: payload.is_anonymous === true, dev: false };
+    return { userId: sub, anonymous: payload.is_anonymous === true, dev: false, muted: tokenMuted(payload.app_metadata, nowMs) };
   } catch {
     return null;
   }

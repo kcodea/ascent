@@ -40,9 +40,9 @@ const sprayHits = (evs: CombatEvent[], uid = 'm0') =>
 const waves = (evs: CombatEvent[]) => [...new Set(sprayHits(evs).map((e) => e.wave))];
 
 describe('Gasket: Rally, deal 2 damage to all minions except friendly Demons', () => {
-  it('the card: T4 7/3 Demon with Rally, appended at the very end of set 2', async () => {
+  it('the card: T4 6/3 Demon with Rally, appended at the very end of set 2', async () => {
     const d = CARD_INDEX['dm_gasket']!;
-    expect(d).toMatchObject({ tier: 4, attack: 7, health: 3, tribe: 'demon' });
+    expect(d).toMatchObject({ tier: 4, attack: 6, health: 3, tribe: 'demon' });
     expect(d.keywords).toContain('RL');
     const { SETS } = await import('@game/content');
     const own = SETS.set2.own.map((c) => c.id);
@@ -133,7 +133,7 @@ describe('Gasket in the Shop: a forced Rally hits YOUR non-Demons only (no enemy
     fireRallies(s);
     expect(s.board.find((c) => c.uid === 'g')!.health).toBe(3);
     expect(s.board.find((c) => c.uid === 'n')!.health).toBe(3);
-    expect(s.board.find((c) => c.uid === 'k')!.health).toBe(2);
+    expect(s.board.find((c) => c.uid === 'k')!.health).toBe(CARD_INDEX['dm_knocked']!.health); // a Demon: untouched
   });
 
   it('Gilded: two passes of 2, so a 4-Health non-Demon dies', () => {

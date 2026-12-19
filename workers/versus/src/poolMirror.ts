@@ -20,8 +20,9 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import type { MirrorRun, PickArgs } from './core/poolPick';
-import { MIRROR_STALE_MS, PoolMirrorCore, poolSourceFor, type Held, type PoolSource } from './core/poolMirrorCore';
+import { MIRROR_STALE_MS, PoolMirrorCore, deleteInChunks, poolSourceFor, type Held, type PoolSource } from './core/poolMirrorCore';
 import type { HubStoreEnv } from './dmStore';
+import { poolDigestOf, type PoolDigest } from './health/healthProtocol';
 
 export { PoolMirrorCore, SupabasePoolSource, type PoolSource } from './core/poolMirrorCore';
 
@@ -35,6 +36,7 @@ export class PoolMirror extends DurableObject<PoolMirrorEnv> {
   private readonly core = new PoolMirrorCore();
   private loaded = false;
   private syncing: Promise<unknown> | null = null;
+  private digestSyncAt = 0;
   private readonly source: PoolSource | null;
 
   constructor(ctx: DurableObjectState, env: PoolMirrorEnv) {
@@ -62,7 +64,7 @@ export class PoolMirror extends DurableObject<PoolMirrorEnv> {
     if (this.syncing) { await this.syncing.catch(() => undefined); return { ok: true, unchanged: true }; }
     const run = this.core.sync(this.source, async (changed, dropped, runs, version) => {
       for (const [id, h] of changed) await this.ctx.storage.put(RUN_PREFIX + id, h);
-      if (dropped.length) await this.ctx.storage.delete(dropped.map((id) => RUN_PREFIX + id));
+      await deleteInChunks((keys) => this.ctx.storage.delete(keys), dropped.map((id) => RUN_PREFIX + id));
       await this.ctx.storage.put('index', { version, runs, syncedAt: Date.now() });
     }, Date.now());
     this.syncing = run;
@@ -91,6 +93,22 @@ export class PoolMirror extends DurableObject<PoolMirrorEnv> {
     return this.core.boardsJson(ids) ?? 'bad';
   }
 
+  /**
+   * The mirror's side of the daily parity check (R-OPS-HEALTH-01, `GET /ops/pool-digest`): hashes only, never a board.
+   * It syncs first (one cheap version read when nothing moved), so a run uploaded since the last 5-minute cron is not
+   * reported as missing. A cold mirror throws: the check fails and says why.
+   */
+  async digest(params: PickArgs | null): Promise<PoolDigest> {
+    await this.load();
+    // At most one sync a minute from here: the digest route needs no sign-in, so it must not become a way to make the
+    // hub read Supabase on demand.
+    const now = Date.now();
+    if (now - this.digestSyncAt > 60_000) { this.digestSyncAt = now; await this.sync(); }
+    if (this.core.cold) throw new Error('mirror_cold');
+    if (params != null && !String(params.p_seed ?? '')) throw new Error('bad_params');
+    return { ...(await poolDigestOf(this.core.digestRuns(params))), syncedAt: this.core.syncedAt };
+  }
+
   /** DEV only (the hub route checks DEV_AUTH): load a mirror from rows a test fetched itself (a local hub has no writer
    *  key to sync with). The same adoption as a sync: index + boards together. */
   async devLoad(runs: MirrorRun[], boards: { run_id: number; rev: string; boards: string }[]): Promise<{ ok: true; runs: number }> {
@@ -102,7 +120,7 @@ export class PoolMirror extends DurableObject<PoolMirrorEnv> {
     };
     await this.core.sync(src, async (changed, dropped, rs, version) => {
       for (const [id, h] of changed) await this.ctx.storage.put(RUN_PREFIX + id, h);
-      if (dropped.length) await this.ctx.storage.delete(dropped.map((id) => RUN_PREFIX + id));
+      await deleteInChunks((keys) => this.ctx.storage.delete(keys), dropped.map((id) => RUN_PREFIX + id));
       await this.ctx.storage.put('index', { version, runs: rs, syncedAt: Date.now() });
     }, Date.now());
     return { ok: true, runs: this.core.runs.length };

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { markAuraRetuned } from './kwfx/kwfx';
 
 /**
  * EXECUTE (keyword `V`) persistent aura — a swirling ring of rage: red smoke, comet arcs, glints and drifting
@@ -144,11 +145,11 @@ export interface ExecuteConfig {
  */
 const DEFAULTS: ExecuteConfig = {
   size: 1.41,
-  y: 46,
+  y: 51,
   sx: 1,
   sy: -1.02,
   pulse: 0.8,
-  pulseMin: 0.81,
+  pulseMin: 0.93,
   smokeCount: 0,
   smokeRadius: 0,
   smokeSize: 5,
@@ -184,7 +185,7 @@ const DEFAULTS: ExecuteConfig = {
   shardBlur: 3,
   shardOut: 78,
   shardSweep: 4,
-  shardAlpha: 0.52,
+  shardAlpha: 0.6,
   shardSpin: 2,
   smokeHot: '#ff2b3f',
   smokeMid: '#ff2e2e',
@@ -461,6 +462,8 @@ export function subscribeExecute(fn: () => void): () => void {
 
 function commit(): void {
   snapshot = { cfg, layers: buildExecuteLayers(cfg), box: executeBoxStyle(cfg) };
+  // Players see a capture of the shipped values (kwfx/kwfx.ts): a retuned aura renders its live markup instead.
+  markAuraRetuned('execute', executeOverrides().length > 0);
   for (const fn of listeners) fn();
 }
 
@@ -478,6 +481,8 @@ export function setExecuteValue(key: keyof ExecuteConfig, value: number | string
   }
   commit();
 }
+
+markAuraRetuned('execute', executeOverrides().length > 0); // DEV: a saved tuning session is live from the first card
 
 /** The shipped values, exported so the tuner can mark which controls you have moved away from them. */
 export { DEFAULTS as EXECUTE_DEFAULTS };

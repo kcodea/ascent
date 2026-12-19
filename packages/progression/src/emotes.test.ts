@@ -31,7 +31,7 @@ const K = [H, G, T, I, L];
 afterEach(() => setServerCatalogState(null));
 
 describe('the emote catalog', () => {
-  it('Zen Brian and the five Comms emotes are the STARTERS; twenty CRATE emotes, 8 Rare / 7 Epic / 5 Legendary (EmoteTemplate is not one)', () => {
+  it('Zen Brian and the five Comms emotes are the STARTERS; forty-four CRATE emotes, 18 Rare / 16 Epic / 10 Legendary since the 24 of 2026-12-07 (EmoteTemplate is not one)', () => {
     expect(COSMETIC_CATEGORY_DEFS.emote).toEqual({ id: 'emote', label: 'Emotes', weight: 10, enabled: true, target: 'global' });
     const live = COSMETICS.filter((c) => c.category === 'emote' && c.active);
     expect(live.map((c) => [c.id, c.name, c.rarity, c.acquisition.type, c.assets.master])).toEqual([
@@ -61,6 +61,31 @@ describe('the emote catalog', () => {
       ['emote_mad_tormentor', 'Mad Tormentor', 'legendary', 'crate', 'MadTormentor.png'],
       ['emote_dan_the_man', 'Dan the Man', 'legendary', 'crate', 'DanTheManEmote.png'],
       ['emote_iggy', 'Iggy', 'legendary', 'crate', 'Iggy.png'],
+      // emotes batch 3 (2026-12-07): the 24 bubbles in ASCENT-Emotes-First-24
+      ['emote_sleepy_armadiyo', 'Sleepy Armadiyo', 'rare', 'crate', 'Sleepy Armadiyo.png'],
+      ['emote_confused_beetle', 'Confused Beetle', 'rare', 'crate', 'Confused Beetle.png'],
+      ['emote_hungry_beggy', 'Hungry Beggy', 'rare', 'crate', 'Hungry Beggy.png'],
+      ['emote_thumbs_up_beev', 'Thumbs Up Beev', 'rare', 'crate', 'Thumbs Up Beev.png'],
+      ['emote_knocked_out', 'Knocked Out', 'rare', 'crate', 'Knocked Out.png'],
+      ['emote_grumpy_humphry', 'Grumpy Humphry', 'rare', 'crate', 'Grumpy Humphry.png'],
+      ['emote_facepalm_gary', 'Facepalm Gary', 'rare', 'crate', 'Facepalm Gary.png'],
+      ['emote_hurry_up', 'Hurry Up', 'rare', 'crate', 'Hurry Up.png'],
+      ['emote_side_eye_raven', 'Side Eye Raven', 'rare', 'crate', 'Side Eye Raven.png'],
+      ['emote_begging_wolvie', 'Begging Wolvie', 'rare', 'crate', 'Begging Wolvie.png'],
+      ['emote_laughing_heckler', 'Laughing Heckler', 'epic', 'crate', 'Laughing Heckler.png'],
+      ['emote_shocked_flutter', 'Shocked Flutter', 'epic', 'crate', 'Shocked Flutter.png'],
+      ['emote_lovestruck_date', 'Lovestruck Date', 'epic', 'crate', 'Lovestruck Date.png'],
+      ['emote_thinking_billy', 'Thinking Billy', 'epic', 'crate', 'Thinking Billy.png'],
+      ['emote_crybaby_gastrid', 'Crybaby Gastrid', 'epic', 'crate', 'Crybaby Gastrid.png'],
+      ['emote_big_hug', 'Big Hug', 'epic', 'crate', 'Big Hug.png'],
+      ['emote_scared_todd', 'Scared Todd', 'epic', 'crate', 'Scared Todd.png'],
+      ['emote_evil_plan_frank', 'Evil Plan Frank', 'epic', 'crate', 'Evil Plan Frank.png'],
+      ['emote_chipper_feast', 'Chipper Feast', 'epic', 'crate', 'Chipper Feast.png'],
+      ['emote_dunked_on', 'Dunked On', 'legendary', 'crate', 'Dunked On.png'],
+      ['emote_rock_on_rachel', 'Rock On Rachel', 'legendary', 'crate', 'Rock On Rachel.png'],
+      ['emote_cheers', 'Cheers', 'legendary', 'crate', 'Cheers.png'],
+      ['emote_drumroll_drakko', 'Drumroll Drakko', 'legendary', 'crate', 'Drumroll Drakko.png'],
+      ['emote_party_crasher', 'Party Crasher', 'legendary', 'crate', 'Party Crasher.png'],
     ]);
     expect(live.every((c) => c.assets.art === c.id)).toBe(true);
     expect(COSMETICS.filter((c) => c.category === 'emote').some((c) => /template/i.test(c.id) || /template/i.test(String(c.assets.master)))).toBe(false);
@@ -102,7 +127,7 @@ describe('the emote catalog', () => {
 
   it('every live emote but the free ones (Zen Brian + the five Comms) drops from a crate, and only until it is owned', () => {
     const pool = eligibleCrateCosmetics([]).filter((c) => c.category === 'emote').map((c) => c.id);
-    expect(pool).toHaveLength(20);
+    expect(pool).toHaveLength(44); // + the 24 of 2026-12-07
     expect(pool).toEqual(expect.arrayContaining(ABC));
     expect(pool).not.toContain(Z);
     // Owner 2026-10-22: "give all players the 5 comms emotes for free": no one ever ROLLS a free emote.
@@ -126,7 +151,7 @@ describe('the emote catalog', () => {
 
   it('the catalog sync sends Zen Brian and the Comms emotes as starters and every other live emote as a targetless crate item', () => {
     const items = catalogSyncPayload().items.filter((i) => i.category === 'emote' && i.active);
-    expect(items).toHaveLength(26);
+    expect(items).toHaveLength(50); // + the 24 of 2026-12-07
     for (const id of [Z, ...K]) expect(items.find((i) => i.cosmeticId === id), id).toMatchObject({ acquisitionSource: 'starter', targetType: null, targetId: null });
     expect(items.filter((i) => i.cosmeticId !== Z && !K.includes(i.cosmeticId)).every((i) => i.acquisitionSource === 'crate' && i.targetType === null && i.targetId === null)).toBe(true);
   });

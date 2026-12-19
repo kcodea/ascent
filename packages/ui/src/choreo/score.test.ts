@@ -10,6 +10,7 @@ import { anySummonHeld, holdSummon, isSummonHeld, releaseAllSummons } from '../f
 import { momentKind, type MomentKind } from './kinds';
 import { holdMsForKind } from './choreoConfig';
 import { canPlayDefs, playDef } from '../fx/playDef';
+import { gasketBodies, gasketLand } from '../felFire/felFireFx';
 import { anchorsForUnits } from '../fx/combatAnchors';
 import { bindingFor, setBinding, resetBindings } from './bindings';
 // Side-effect: register the built-in primitives, so the def registry (`getDef`) keeps the real layers the fan budget
@@ -20,6 +21,9 @@ import '../fx/primitives';
 // so these tests prove the SCORE's dispatch/guard/timing wiring without depending on how the fx layer renders.
 vi.mock('../fx/playDef', () => ({ playDef: vi.fn(() => () => {}), canPlayDefs: vi.fn(() => true) }));
 vi.mock('../fx/combatAnchors', () => ({ anchorsForUnits: vi.fn(() => ({ target: { x: 5, y: 7 } })) }));
+vi.mock('../felFire/felFireFx', () => ({ thrownLand: vi.fn(), gasketLand: vi.fn(), gasketBodies: vi.fn(() => null) }));
+const mockGasketLand = vi.mocked(gasketLand);
+const mockGasketBodies = vi.mocked(gasketBodies);
 const mockPlayDef = vi.mocked(playDef);
 const mockCanPlayDefs = vi.mocked(canPlayDefs);
 const mockAnchors = vi.mocked(anchorsForUnits);
@@ -741,9 +745,8 @@ describe('fxDef channel — an authored effect replaces the stock damageFx burst
     expect(ctx.onDamageFx).not.toHaveBeenCalled();  // e2 claimed; e1 is a ward pop with no stock burst
   });
 
-  // GASKET (owner FX 2026-10-10): its Rally pass plays the owner's `gasket` blast ON EVERY unit it struck, at the
-  // moment the pass lands (no `launchOnDeath`). A wide pass spreads one fan budget evenly over every play.
-  describe('Gasket: the owner blast plays once per struck unit, on the pass beat', () => {
+  // GASKET: each Rally pass plays the owner's board-wide burst once, at the moment the pass lands.
+  describe('Gasket: one board-wide burst per pass, on the pass beat', () => {
     const wave = (n: number, wardFirst = false): CombatEvent[] => Array.from({ length: n }, (_, i) =>
       (wardFirst && i === 0
         ? { type: 'shield', target: 'v0', step: 4, wave: 1 }
@@ -754,33 +757,36 @@ describe('fxDef channel — an authored effect replaces the stock damageFx burst
       return c;
     };
 
-    it('one play per struck unit, each anchored on that unit; the stock hit-burst is claimed', () => {
-      const c = run(wave(3));
-      const plays = mockPlayDef.mock.calls.filter(([id]) => id === 'gasket');
-      expect(plays.map(([, , o]) => o?.uids?.target)).toEqual(['v0', 'v1', 'v2']);
-      expect(c.onDamageFx).not.toHaveBeenCalled();
-    });
+    // Owner 2026-11-12: the pass plays ONE board-wide effect, however many units it struck, and the victims keep their
+    // stock hit-burst. Since 2026-12-16 that effect is the fel fire scene's roar (R-FELFIRE-FX-01), not `gasket-burst`.
+    const bursts = () => mockGasketLand.mock.calls;
+    beforeEach(() => mockGasketLand.mockClear());
 
-    it('a single target plays exactly as authored (no intensity)', () => {
-      run(wave(1));
-      const [[, , o]] = mockPlayDef.mock.calls.filter(([id]) => id === 'gasket');
-      expect(o?.intensity).toBeUndefined();
-    });
-
-    it('a full 13-wide pass thins EVERY play evenly to the fan budget', () => {
+    it('one board-wide burst per pass, on Gasket, however many units the pass struck', () => {
+      run(wave(3));
+      expect(bursts()).toHaveLength(1);
+      (bursts()[0]![1] as () => unknown)(); // who it is for is asked only when it is needed
+      expect(mockGasketBodies).toHaveBeenCalledWith('g', ['v0', 'v1', 'v2']);
+      mockGasketLand.mockClear();
       run(wave(13));
-      const plays = mockPlayDef.mock.calls.filter(([id]) => id === 'gasket');
-      expect(plays).toHaveLength(13);
-      const ks = plays.map(([, , o]) => o?.intensity);
-      expect(new Set(ks).size, 'the same density on every target').toBe(1);
-      expect(ks[0]).toBeGreaterThan(0.1); // 600 / (372 x 13) = 0.124
-      expect(ks[0]).toBeLessThan(0.15);
+      expect(bursts()).toHaveLength(1);
     });
 
-    it('a pass that LEADS with a Ward pop (a shieldPop moment) still plays on every struck unit, the Ward included', () => {
+    it('the per-victim def no longer plays on the pass, and the stock hit-burst is NOT claimed', () => {
+      const c = run(wave(3));
+      expect(mockPlayDef.mock.calls.filter(([id]) => id === 'gasket' || id === 'gasket-burst')).toHaveLength(0);
+      expect(c.onDamageFx).toHaveBeenCalled();
+    });
+
+    it('a pass that LEADS with a Ward pop (a shieldPop moment) still plays the burst once', () => {
       run(wave(3, true), 'shieldPop');
-      const plays = mockPlayDef.mock.calls.filter(([id]) => id === 'gasket');
-      expect(plays.map(([, , o]) => o?.uids?.target).sort()).toEqual(['v0', 'v1', 'v2']);
+      expect(bursts()).toHaveLength(1);
+    });
+
+    it('Gasket\'s own melee strike (a damage moment with no wave) plays no burst', () => {
+      const strike = [{ type: 'dmg', target: 'v0', amount: 7, remainingHp: 1, source: 'g', step: 5 }] as CombatEvent[];
+      run(strike);
+      expect(bursts()).toHaveLength(0);
     });
   });
 });
@@ -905,7 +911,7 @@ describe('rallyFx channel', () => {
     vi.advanceTimersByTime(LEAD());
     expect(mockAnchors).toHaveBeenCalledWith('ech', 'ally');
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, { target: { x: 5, y: 7 } }, { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
     vi.useRealTimers();
   });
 
@@ -995,7 +1001,7 @@ describe('rallyFx channel', () => {
     const c = baseCtx(events, withCard('ech', 'b2_echohorn'));
     runMomentCues(moment('rally', events), c);
     expect(mockPlayDef).toHaveBeenCalledTimes(1);
-    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0 });
+    expect(mockPlayDef).toHaveBeenCalledWith(SPARKLE, expect.anything(), { uids: { source: 'ech', target: 'ally' }, index: 0, speed: 1 });
   });
 
   /** Guarded before anything is allocated, exactly like `fxDef`/`rubyFx`: headless and pre-`ensureDefsReady`
@@ -1114,11 +1120,13 @@ describe('rallyFx channel — summon delivery', () => {
   });
 
   /** An UNBOUND rallier plays no effect, so nothing would ever release its summons — they must never be
-   *  held in the first place. This is the guard that keeps the tombstoned global `rally` row safe. */
+   *  held in the first place. This is the guard that keeps the tombstoned global `rally` row safe.
+   *  Hawkus is the rallier here because it procs an Echo WITHOUT the Rally keyword, so it stays unbound even once
+   *  the stock Rally effect (`rally-stock`, R-FX-TRIGGER-STOCK-01) is saved: that one reaches Rally cards only. */
   it('names nothing for an unbound rallier', () => {
-    const events = [attack('ds', 'foe'), rally('ds', 'ally'), summon('c1')];
+    const events = [attack('hk', 'foe'), rally('hk', 'ally'), summon('c1')];
     const moment = compileMoments(events)[0]!;
-    expect(rallyDeliveredUids(moment, { events, cardIds: new Map([['ds', 'deathsayer']]) })).toEqual([]);
+    expect(rallyDeliveredUids(moment, { events, cardIds: new Map([['hk', 'b2_hawkus']]) })).toEqual([]);
   });
 
   /** …and likewise when defs can't play at all (headless, or before `ensureDefsReady`): the cue schedules

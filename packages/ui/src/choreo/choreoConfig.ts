@@ -43,6 +43,8 @@ export interface ChoreoConfig {
   maxGold: number;
   /** HP-grant beat (silent by default). */
   hpGrant: number;
+  /** Rossler's Handsome heal beat: long enough for the restoration (`rossler-handsome-heal`) to read on every healed ally. */
+  heal: number;
   // Result beats (the impact — how long it reads before the next swing).
   /** Damage lands (recoil + HP drop) — the post-hit read. */
   dmg: number;
@@ -75,6 +77,8 @@ export interface ChoreoConfig {
   flyIn: number;
   /** DUOS: a real-time team effect marker (`teamSend`, R-DUOS-RUNES-02). Zero: it is a network cue, never a pause. */
   teamSend: number;
+  /** Gold banked for next turn (`bonusGold`, R-COMBAT-GOLD-EVENT-01). Zero: it ticks the Gold pill's forecast, never a pause. */
+  bonusGold: number;
   // Overlay lifetimes (divide by combatSpeed only, not by `speed`).
   /** How long a combat damage/heal float lingers before it clears (ms; keep ≥ the floatup CSS anim). */
   floatMs: number;
@@ -102,13 +106,20 @@ const DEFAULTS: ChoreoConfig = {
   // materialise. The card ITSELF is unaffected — the coalesce FX has its own duration.
   attack: 240, sc: 720, summon: 440, buff: 140, reborn: 640, improve: 520, rally: 720, toHand: 410,
   maxGold: 560, hpGrant: 0,
+  heal: 620, // ×speed 1.5 ≈ 930ms: the gather, the halo and the glint land before the next swing
   // result beats (ms)
   dmg: 460, shield: 460, wardDowngrade: 460, shieldUp: 460, poison: 500, venomLost: 500, death: 400,
   pummelTrigger: 460, // = dmg (see the field doc) — a leading crossing reads like the hit it rode in on
   bankedCast: 620, // ×speed 1.5 ≈ 930ms: the cast preview fades in (150) and lingers before the effect behind it lands
-  boardFallen: 380, // ×speed 1.5 ≈ 570ms: the last death settles and the "steps in" plate rises
+  boardFallen: 260, // ×speed 1.5 = 390ms (was 380 / 570ms, a long stall after the last death; tightened 2026-11-12): the last death settles, THEN the fallen beat shows (its low hit, veil and dim: channels/duosHandoff.ts)
   teamSend: 0, // a network marker (the gift ships to the teammate), never a pause
-  tagIn: 640, // ×speed 1.5 ≈ 960ms: seven bodies fly in on a 60 ms stagger (the CSS fly-in is 0.52 s) and land
+  bonusGold: 0, // the Gold pill's forecast ticks (R-COMBAT-GOLD-EVENT-01), never a pause
+  // A hold is the wait BEFORE its beat shows. So this is how long the FALLEN board is read before the reserve starts
+  // to fly in: 290 ×speed 1.5 = 435 ms, the fallen dim's own length. It was 640 (960 ms), sized for the fly-in, but a
+  // lead-in cannot cover what comes after it: that 960 ms was dead air and the fly-in itself got only the next beat's
+  // 240 to 360 ms. The 525 ms taken off here is what the clock now holds AFTER the tag-in until the entrance has
+  // landed (`clock.ts`, at most 880 - 360 = 520 ms more), so a fight is never longer (R-DUOS-HANDOFF-BEAT-01).
+  tagIn: 200, // ×speed 1.5 = 300 ms (`FALLEN_DIM_MS`): the fallen board's read. Was 290 (435 ms) for a dim that is gone.
   flyIn: 640, // = tagIn: the same entrance, so the same hold (the bodies land before the damage formation reads them)
   // overlay lifetimes (ms)
   floatMs: 1500, deathFloatMs: 1000, finalHold: 900,
@@ -162,8 +173,11 @@ const KIND_TO_KEY: Record<MomentKind, keyof ChoreoConfig> = {
   hpGrant: 'hpGrant', spellProgress: 'hpGrant', reveal: 'summon',
   tribeAura: 'buff', // hold-times like a buff wave — an aura is a buff cue
   questTrigger: 'dmg', questComplete: 'dmg',
+  handSummon: 'summon', // the clock holds it by `handSummonBeatMs` (clock.ts); this is the kind-facing view
+  minionQuestComplete: 'improve', // QUEST (minion keyword): the clock holds it by `QUEST_FX` (clock.ts), this is the kind-facing view
   bankedCast: 'bankedCast', // its own key: the clock keys by primary event TYPE, and the card needs a real read
   boardFallen: 'boardFallen', tagIn: 'tagIn', flyIn: 'flyIn', // VERSUS DUOS: their own keys (the clock keys by primary event TYPE)
+  heal: 'heal', // ROSSLER's Handsome: its own key, the clock keys by primary event TYPE
   pummelTrigger: 'pummelTrigger', // its own key (= dmg): the clock keys by primary event TYPE, so a leading crossing needs a real entry to hold like damage rather than falling to the 300 default
 };
 export function holdMsForKind(kind: MomentKind): number {

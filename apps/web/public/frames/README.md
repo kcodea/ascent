@@ -1,61 +1,38 @@
-# Card frames (pipeline layer 2 — authored shields)
+# Card frames
 
-Drop authored frame art here. The UI prefers a raster frame when the file exists and falls back to the
-built-in SVG placeholder when it doesn't (see `Card.tsx` → `TAUNT_FRAME_SRC` / `.tframe-img`).
+The minion oval, the Taunt shield, the spell arch and the tier badges are BUILT by `npm run frames:build`
+(`scripts/build-minion-frames.mjs`) from layered source art in `assets-src/card-frames/`. Do not edit the files in
+`minion/`, `taunt/`, `spell/` or `tier/` by hand: change the source layers or
+`packages/ui/src/minionFrame/minionFrames.json` and run the build again. The build also writes the measured numbers
+the stylesheet uses (`packages/ui/src/minionFrame/minionFrame.measured.json`), and `minionFrame.test.ts` fails until
+`styles.css` matches them. Spec: `docs/superpowers/specs/2026-12-01-card-frames-tier-shields-design.md`.
 
-## `taunt-shield.png` — the Taunt heater shield
+Precedence per card: spell (or Ruby) → arch · else Taunt → shield · else → oval. If a frame image fails to load,
+the card shows its art with no frame.
 
-**What it is:** the ornate gold heater-shield **frame only** — border, gems, and a top banner plaque —
-with a **transparent center window** where the unit's portrait shows through. The portrait, the live
-stats, the tier, and the tribe medallion are **other layers composited on top**, so the frame art must
-NOT contain a character, numbers, or a filled center.
+## `minion/` — the oval (every non-Taunt minion)
 
-### Hard requirements (so it drops in without re-work)
-- **Format:** PNG (or WebP) with a real **alpha channel**. Everything outside the shield = fully transparent.
-- **Transparent window:** the center is a **heater silhouette** (wide rounded top → point at the bottom),
-  transparent, matching this outline (fractions of the window box, y-down):
-  `8,0 · 92,0 · 97,5 · 100,15 · 100,40 · 96,60 · 86,78 · 66,92 · 50,100 · 34,92 · 14,78 · 4,60 · 0,40 · 0,15 · 3,5`
-  The portrait is clipped to this exact shape behind the frame — the gold border should overlap the window
-  edge by a few percent so there's no seam.
-- **Canvas / overhang:** author on a canvas where the **window fills the middle**, the **top gem + banner**
-  live in a band above it, and the **bottom point** extends below. As a starting target the CSS reserves
-  roughly: **+8% above, +16% below, +4% each side** beyond the portrait square. Keep the shield centered
-  horizontally. (We'll fine-tune `.tframe-img` inset to your art — get it close, not exact.)
-- **Resolution:** ~2× — aim for **≥ 700 px** on the long edge so it's crisp on big combat cards.
-- **No baked slots for dynamic data:** do **not** paint attack/health numbers, a tier number, or a tribe
-  glyph. Those are DOM overlays. You *may* bake **empty** decorative gold sockets, but the safest first pass
-  is **no stat sockets** — our existing gold badges already sit on top at:
-  - attack: lower-left of the shield body
-  - health: lower-right of the shield body
-  - tribe medallion: bottom-center, above the point
-  - tier: a small plaque at the top-center (you *can* bake the empty banner ribbon there)
-- **Neutral gold:** author the metal in **neutral gold/steel**. The tribe color is applied as a separate tint
-  layer, so a single frame recolors for every tribe — don't bake a tribe color into the whole frame (a red
-  inner accent band like the reference is fine and stays).
+A ring with the minion's tribe gem on each side (a pair, one above the other, for a printed two-tribe pairing), one
+image per look and metal (`silver-beast.webp`, `gilded-beast-dragon.webp`), plus `shadow-<metal>.webp` (the inner
+shadow, traced from the ring) and `outline.webp` (the silhouette the hover glow and the tint are masked to). Source:
+`assets-src/card-frames/minion/<metal>/ring.png` and `side-<colour>.png`.
 
-### Generation brief (paste into your image tool)
-> Ornate golden heater shield **frame only**, front-facing, symmetrical. Thick beveled polished-gold border
-> with a deep-red inner accent band, a faceted red gemstone set at the top center and a small red gem at the
-> bottom point, an empty engraved banner ribbon across the top. The **center is empty / transparent** — a
-> shield-shaped window, no character, no text, no numbers. Clean rim lighting, subtle engraving, game-UI asset,
-> high detail, centered, on a fully transparent background. PNG with alpha.
+## `taunt/` — the Taunt heater shield (2026-12-01)
 
-Save the result here as **`taunt-shield.png`** and reload — every Taunt card switches from the SVG
-placeholder to your art automatically.
+The same looks as the oval on a heater shield: the tribe gems sit on the shield's side blocks at the oval's gem size.
+`silver-<tribe>.webp`, `gilded-<tribe>-<tribe2>.webp`, `shadow-<metal>.webp`, `outline.webp`. The build repaints the
+shield's soft edge from its own metal, centres its opening on a 1120 x 1536 canvas, and traces the art window (the
+opening grown by 6px) into the stylesheet's `--heater` clip. Source: `assets-src/card-frames/taunt/<metal>.png`.
 
-## `standard-oval.png` — the standard minion frame · `spell-frame.png` — the spell frame
+## `spell/` — the spell arch (2026-12-01)
 
-Same pipeline as the Taunt shield, applied as the **base frame** for two whole card categories:
+A bare silver arch for every spell, Ruby and Gift: `silver.webp`, `window.webp` (the art window mask: the opening
+grown by 6px) and `shadow-silver.webp`. Source: `assets-src/card-frames/spell/silver.png`; `gold.png` is stored for a
+gilded spell and not built. The Set 4 Whisper arch keeps the older painted art (`whisper-spell-frame.webp`, on the
+geometry of `spell-frame-arch.webp` and `spell-art-window-arch.webp`, which stay for it).
 
-- **`standard-oval.png`** — the ornate gold **oval** on every non-Taunt minion. Neutral gold; a per-tribe
-  **tint layer** (`.cframe-tint`, masked to the frame's alpha, `mix-blend-mode: color`) recolours it toward
-  the tribe hue (dual-tribe splits the gradient). Window = an **ellipse**.
-- **`spell-frame.png`** — the purple **square** on regular spells (NOT the golden Triple-Reward token). No
-  tint (spells have no tribe; the frame carries its own purple accent). Window = a **rounded rectangle**.
+## `tier/` — the tier badge
 
-Requirements are identical to the Taunt shield: **frame only**, real **alpha**, transparent window, neutral
-metal, a bakeable empty top **banner** (the tier plaque seats on it), **no** baked stats/tier/tribe glyphs.
-The geometry is MEASURED from each PNG's alpha and encoded in `styles.css` under **"AUTHORED FRAMES"**
-(the `--sh` size knob + per-window multipliers) — **if you replace the art, re-measure the window/banner and
-retune those constants.** Precedence per card: spell → square · else Taunt → heater · else → oval. On a 404
-the class is dropped and the card falls back to the original arch / spell look.
+One numbered shield per tier and metal (`silver-3.webp`, `gilded-7.webp`), trimmed from
+`assets-src/card-frames/tier/<metal>-<n>.png`. A minion shown as part of a board shows no badge
+(R-TIER-BADGE-BOARD-01).

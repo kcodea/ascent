@@ -39,23 +39,23 @@ export const BEASTS: CardDef[] = [
     name: 'Kennelmaster',
     tribe: 'beast',
     tier: 2,
-    attack: 2, // owner balance 2026-09-23: 1/3 → 2/4
-    health: 4,
-    keywords: ['SC'],
+    // Owner rework 2026-11-14: 1/3, no longer Start of Combat. "When you summon a Beast, give it +1 Attack.
+    // Avenge (4): Improve this by +1 Attack." (was 2/4 SC "give all Friendly and summoned Beasts +2 Attack").
+    // Owner 2026-11-25: 1/5 and Avenge (3).
+    attack: 1,
+    health: 5,
+    keywords: [],
     effects: [
-      // Owner rebalance 2026-08-02: back to base +1 Attack improving +1 per Avenge (golden doubles both,
-      // reading +2 improving +2 — the 07-25 "+2 improving +2" plain values were too much).
-      // Owner balance 2026-10-10: +2 Attack improving +2 per Avenge, Avenge (4) -> (3). Gilded doubles both (+4, +4).
-      { on: 'startOfCombat', do: 'scBeastAura', params: { tribe: 'beast', attack: 2, health: 0, stepAttack: 2, stepHealth: 0 } },
-      { on: 'avenge', do: 'avengeImproveSummon', params: { count: 4 } }, // owner 2026-08-12: Avenge 3 → 4; 2026-10-10: back to 3; 2026-11-06: 4 again
+      // ONE body for both phases (ARENA_EFFECTS.buffOnSummon): `(attack + summonBonus x stepAttack) x golden`. Shop: a
+      // Beast played / summoned gets it permanently; combat: a Beast summoned mid-fight gets it for the fight. Never
+      // itself. Gilded doubles base and step (+2 improving +2); `kennel` is in GOLD_SCALED_ACCRUAL_CARDS (R-GILD-SUM-01).
+      { on: 'onSummon', do: 'buffOnSummon', params: { tribe: 'beast', attack: 1, health: 0, stepAttack: 1, stepHealth: 0 } },
+      // Avenge (3): +1 summonBonus (x Rune of Mastery), permanent per instance (rides summonBonus, carried back).
+      { on: 'avenge', do: 'avengeImproveSummon', params: { count: 3 } },
     ],
-    // Start of Combat: give all Friendly and summoned Beasts +N Attack (owner rulings 2026-09-28, R-AURA-03 — no run-wide Beast Aura):
-    // in combat the living Beasts now + any Beast summoned later that fight, nothing carried back (Engrave
-    // excepted); an End-of-Turn replay (Combat Prowess) buffs the warband Beasts permanently, like any Shop buff. N = 1 + its Avenge-grown summonBonus, which IS permanent per instance
-    // (the established "Improve this" convention: it rides summonBonus and carries across combats). Attack only:
-    // `stepHealth: 0`. The live value surfaces via cardText's summonBuffText helper on every surface.
-    text: '**Start of Combat:** Give all Friendly and summoned Beasts **+2 Attack**. **Avenge (4):** Improve this.',
-    goldenText: '**Start of Combat:** Give all Friendly and summoned Beasts **+4 Attack**. **Avenge (4):** Improve this (twice as much).',
+    // The live value surfaces via cardText's summonBuffText helper on every surface (slot 0 = the grant, slot 1 = the step).
+    text: 'When you summon a **Beast**, give it **+1 Attack**. **Avenge (3):** Improve this by **+1 Attack**.',
+    goldenText: 'When you summon a **Beast**, give it **+2 Attack**. **Avenge (3):** Improve this by **+2 Attack**.',
   },
   {
     id: 'gnash',
@@ -112,13 +112,16 @@ export const BEASTS: CardDef[] = [
     id: 'grim',
     name: 'Grim',
     tribe: 'beast',
-    tier: 5,
+    tier: 4, // owner balance 2026-12-15 (was Tier 5, +8/+8)
     attack: 7,
     health: 1,
     keywords: [],
-    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 8, health: 8 } }],
-    text: '**Echo:** Give all Friendly and summoned Beasts **+8/+8**.',
-    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+16/+16**.',
+    // Owner card notes 2026-11-29 (every set): "Improves with Spell Power." `spellPower: true` adds the run's Shop-spell power
+    // to the base grant, per stat, when the Echo fires (Gilded doubles the total). The printed +8/+8 is the live value on
+    // both text chains (`spellPowerEchoText`).
+    effects: [{ on: 'onDeath', do: 'deathrattleBuffTribe', params: { tribe: 'beast', attack: 6, health: 5, spellPower: true } }],
+    text: '**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.',
+    goldenText: '**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.',
   },
   {
     id: 'shaper',
@@ -260,10 +263,14 @@ export const BEASTS: CardDef[] = [
 
   // --- 2026-07-06 content batch ---
   {
-    // Choose One battlecry: pick a buff (Rise or Flurry), THEN pick a friendly Beast to receive it — the
-    // Choose One defers to targeting (reducer sets `pendingTarget` after the option). `target: 'friendly'`
-    // + `targetTribe: 'beast'` drive the pick; `battlecryGrantKeyword` grants to the chosen minion. With no
-    // other Beast on board it auto-grants to itself. A tempo enabler for a go-wide Beast board.
+    // Choose One battlecry: pick a branch, THEN pick a friendly Beast to receive it — the Choose One defers to
+    // targeting (reducer sets `pendingTarget` after the option). `target: 'friendly'` + `targetTribe: 'beast'` drive
+    // the pick; each branch's factories land on the chosen minion. A tempo enabler for a go-wide Beast board.
+    // Owner card notes 2026-11-29 (every set): Rise and +2/+1 (was +1/+1), and the Flurry and +3 Attack branch became
+    // "Echo: summon a T-Rex Baby with Taunt" (`battlecryGrantSummonEcho`: a grafted Echo, permanent from the Shop).
+    // Gilded: +4/+2, or the Echo summons a Gilded T-Rex Baby (T-Rex's own Gilded line).
+    // Owner 2026-12-11 (every set): the second branch is BACK to "Flurry and +3 Attack" (Gilded +6), as it was before
+    // 2026-11-29. The Rise branch keeps +2/+1. `battlecryGrantSummonEcho` stays in the engine, with no card using it.
     id: 'beetle',
     name: 'Runic Beetle',
     tribe: 'beast',
@@ -275,10 +282,10 @@ export const BEASTS: CardDef[] = [
     targetTribe: 'beast',
     effects: [],
     chooseOne: [
-      { text: 'Give a friendly Beast **Rise** and **+1/+1**.', goldenText: 'Give a friendly Beast **Rise** and **+2/+2**.',
+      { text: 'Give a friendly Beast **Rise** and **+2/+1**.', goldenText: 'Give a friendly Beast **Rise** and **+4/+2**.',
         effects: [
           { on: 'onPlay', do: 'battlecryGrantKeyword', params: { keywords: ['R'] } },
-          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 1, health: 1 } },
+          { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 2, health: 1 } },
         ] },
       { text: 'Give a friendly Beast **Flurry** and **+3 Attack**.', goldenText: 'Give a friendly Beast **Flurry** and **+6 Attack**.',
         effects: [
@@ -286,7 +293,8 @@ export const BEASTS: CardDef[] = [
           { on: 'onPlay', do: 'battlecryBuffTarget', params: { attack: 3, health: 0 } },
         ] },
     ],
-    text: '**Choose One:** give a friendly Beast **Rise** and **+1/+1**, or **Flurry** and **+3 Attack**.',
+    text: '**Choose One:** give a friendly Beast **Rise** and **+2/+1**, or **Flurry** and **+3 Attack**.',
+    goldenText: '**Choose One:** give a friendly Beast **Rise** and **+4/+2**, or **Flurry** and **+6 Attack**.',
   },
   {
     // Dual-type Beast/Mech finisher. Avenge shields it and sends it in for a bonus swing. The Rally Beast
@@ -336,8 +344,8 @@ export const BEASTS: CardDef[] = [
       { on: 'onSummon', do: 'countTribeSummon', params: { tribe: 'beast', step: 3 } },
       { on: 'startOfCombat', do: 'scTribeBuffImproving', params: { tribe: 'beast', attack: 0, step: 0 } },
     ],
-    text: '**Start of Combat:** Give your **Beasts** **+3/+3** for each **Beast** played **in the Shop** while Pack Leader is on the board.',
-    goldenText: '**Start of Combat:** Give your **Beasts** **+6/+6** for each **Beast** played **in the Shop** while Pack Leader is on the board.',
+    text: '**Start of Combat:** Give your **Beasts** **+3/+3** for each **Beast** played **in the Recruit phase** while Pack Leader is on the board.',
+    goldenText: '**Start of Combat:** Give your **Beasts** **+6/+6** for each **Beast** played **in the Recruit phase** while Pack Leader is on the board.',
   },
   {
     // Battlecry: give a RANDOM friendly minion +3/+3, once per Beast you own — a spread go-wide payoff that

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CARD_INDEX, RUNE_INDEX } from '@game/content';
+import { BROODPIT_AVENGE } from '@game/core';
 import { createLobbyRun, boardIntel } from './lobby/runLobby';
 import { createRun, type BoardCard, type RunState } from './state';
 import { reduce } from './reducer';
@@ -75,15 +76,16 @@ describe('lobby scout intel carries the seat’s quests + runes (owner ask 2026-
   });
 });
 
-describe('Rune of the Broodpit is Avenge (4)', () => {
+describe('Rune of the Broodpit is Avenge (5) (owner 2026-12-03, was 4)', () => {
   it('the printed text matches the engine threshold', () => {
     // Text and engine had ALREADY drifted once here (the reducer comment said "Avenge 6" while the code ran
     // 3), which is exactly how a card starts lying. Pin the text; the threshold itself is the literal in
-    // `simulate`'s runeAvenge(4, 'runeBroodpit', …).
+    // `BROODPIT_AVENGE`, which `simulate`'s runeAvenge and the badge counter both read.
     const rune = RUNE_INDEX['rune_broodpit']!;
     expect(rune, 'the rune must exist').toBeDefined();
-    expect(rune.text).toContain('Avenge (4)');
-    expect(rune.text, 'the old threshold must be gone').not.toContain('Avenge (3)');
+    expect(BROODPIT_AVENGE).toBe(5);
+    expect(rune.text).toContain(`Avenge (${BROODPIT_AVENGE})`);
+    expect(rune.text, 'the old threshold must be gone').not.toContain('Avenge (4)');
     expect(CARD_INDEX['impscrap'], 'the Imp it summons must exist').toBeDefined();
   });
 });

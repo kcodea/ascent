@@ -187,8 +187,7 @@ describe('Rune of the Five Banners — End of Turn: one minion of each type +5/+
     const before = s.board.reduce((n, c) => n + c.attack + c.health, 0);
     applyEndOfTurn(s);
     expect(s.board.reduce((n, c) => n + c.attack + c.health, 0) - before, '2 banners × (5 + 4)').toBe(18);
-    expect(s.board[0]!.attack, 'the left-most Beast took the Beast banner').toBe(6);
-    expect(s.board[1]!.attack, 'the second Beast did not').toBe(1);
+    expect(s.board.slice(0, 3).map((c) => c.attack).sort(), 'one random Beast took the Beast banner (R-ONE-PER-TRIBE-RANDOM-01)').toEqual([1, 1, 6]);
     expect([s.board[3]!.attack, s.board[3]!.health], 'the Dragon took its own').toEqual([6, 5]);
   });
 });

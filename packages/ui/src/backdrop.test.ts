@@ -231,7 +231,8 @@ describe('hero shades (owner 2026-10-29: "another circle under each portrait", "
     const read = (f: string): string => readFileSync(resolve(__dirname, f), 'utf8');
     // Both board backgrounds (shop + combat) carry the shade layer right after the texture.
     const recruit = read('Recruit.tsx');
-    expect(recruit.match(/<div className="boardbg-tex" \/><div className="boardbg-shade" \/><\/div>/g)?.length).toBe(2);
+    // (The shop layer also holds the hand meter after the shade, so its closing tag is not pinned here.)
+    expect(recruit.match(/<div className="boardbg-tex" \/><div className="boardbg-shade" \/>/g)?.length).toBe(2);
     expect(read('StatusBar.tsx')).not.toContain('hero-shade');
     expect(read('CombatOpponent.tsx')).not.toContain('hero-shade');
     const css = read('styles.css');

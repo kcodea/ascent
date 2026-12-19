@@ -2,21 +2,18 @@ import type { CardDef } from '@game/core';
 
 /**
  * SET 3 — HAND SPELLS (owner design 2026-09-09): spells a CARD mints into your hand, cast by aiming at a
- * friendly minion. They are the GIFT class exactly (`gift: true` — see `cards/gifts.ts`): a real spell cast
- * for every tally and `spellCast` watcher, never a Shop spell (never in the shop, never Discovered, never
- * copied by Steward / Recaller / Recurrence / Mushy), free, and absent from every set manifest so `poolOf()`
- * can never offer one. Two things set them apart from the rune Gifts:
- *   • they are minted by CARDS (`battlecryGetHandSpell`), not handed out by a rune or hero, so they stay out
- *     of `GIFT_IDS` — Merry Christmas's Gift Discover must not offer a Tower Shield;
- *   • `giftMulticast`: a TARGETED hand spell may be repeated by Yazzus ("your targeted spells cast an
- *     additional time" — the one Yazzus for every set since 2026-09-16) — the one cast multiplier a Gift honours.
- * Neither takes spell power or any other buff (owner 2026-09-09: "as of now").
- * `attack`/`health` are the schema's required stat fields; a spell's are inert.
+ * friendly minion. They are minted by CARDS (`battlecryGetHandSpell`), absent from every set manifest, so `poolOf()`
+ * can never offer one in the shop or a spell Discover, and they stay out of `GIFT_IDS` (Merry Christmas never offers one).
+ *
+ * In every RULE they are SHOP SPELLS (`mintedShopSpell`, owner 2026-12-02: "keep it as a shop spell but give it the
+ * shop spell name and icon"; 2026-12-03: "tower shields are not getting shop spell buffs"). Until 2026-12-03 they were
+ * the Gift class (`gift: true`, flat, never multiplied but by Yazzus). Now they cast down the normal Shop-spell path:
+ * spell power, every cast multiplier and repeat, the copy effects, and every "when you cast a Shop spell" watcher
+ * (R-HANDSPELL-SHOPBUFF-01). `attack`/`health` are the schema's required stat fields; a spell's are inert.
  */
 export const SET3_HAND_SPELLS: CardDef[] = [
   {
-    // Defender's Shout mints two. Fixed +2/+1 and Taunt — `flat: true` opts the stat grant out of spell power
-    // (owner 2026-09-09, the Gift rule above). `target: 'friendly'`: Taunt needs a real body.
+    // Defender's Shout mints two. +2/+1 (plus spell power) and Taunt. `target: 'friendly'`: Taunt needs a real body.
     id: 'tower_shield',
     name: 'Tower Shield',
     tribe: 'neutral',
@@ -25,16 +22,15 @@ export const SET3_HAND_SPELLS: CardDef[] = [
     health: 1,
     keywords: [],
     spell: true,
-    gift: true,
-    giftMulticast: true,
+    mintedShopSpell: true,
     cost: 0,
     target: 'friendly',
-    effects: [{ on: 'cast', do: 'spellBuffTarget', params: { attack: 2, health: 1, keyword: 'T', flat: true } }],
+    effects: [{ on: 'cast', do: 'spellBuffTarget', params: { attack: 2, health: 1, keyword: 'T' } }],
     text: 'Give a friendly minion **+2/+1** and **Taunt**.',
   },
   {
     // Inspector Pell's Magnifying Glass mints two. A Clue grants the run's CURRENT Clue value (base 1/1 plus
-    // `clueBonus`), then raises that value by one — so every later Clue, held or minted, is bigger. The value
+    // `clueBonus`) plus spell power, then raises that value by one — so every later Clue, held or minted, is bigger. The value
     // is read at CAST from run state rather than baked per instance (the Ruby shape), which is what lets every
     // Clue in hand print the live number through `spellDisplayText` with no per-card bookkeeping.
     id: 'clue',
@@ -45,8 +41,7 @@ export const SET3_HAND_SPELLS: CardDef[] = [
     health: 1,
     keywords: [],
     spell: true,
-    gift: true,
-    giftMulticast: true,
+    mintedShopSpell: true,
     cost: 0,
     target: 'friendly',
     effects: [{ on: 'cast', do: 'clueBuffTarget', params: {} }],

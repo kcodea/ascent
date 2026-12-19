@@ -154,6 +154,13 @@ describe('Group room (Cloudflare) — knockouts, placements, the end', () => {
     }
     const places = (['p2', 'p3', 'p4'] as GSeat[]).map((s) => h.seat(s).placement!);
     expect(Math.max(...places)).toBeLessThanOrEqual(4);
+    // Tie-up (R-LOBBY-TIE-UP-01): a seat out in round r is placed just below everyone still in after round r.
+    const all = ['p1', 'p2', 'p3', 'p4'] as GSeat[];
+    for (const s of ['p2', 'p3', 'p4'] as GSeat[]) {
+      const r = h.seat(s).eliminated_round!;
+      const stillIn = all.filter((x) => h.seat(x).eliminated_round == null || h.seat(x).eliminated_round! > r).length;
+      expect(h.seat(s).placement).toBe(stillIn + 1);
+    }
     expect(h.core.state.room.status).toBe('open');
     expect(h.log.flatMap((f) => f.persist).some((j) => j.kind === 'group_round')).toBe(true);
   });
@@ -226,6 +233,50 @@ describe('Group room (Cloudflare) — dropRestore / dropShort / dropInFight / lo
     expect(['missed', 'hearts']).toContain(h.seat('p3').out_reason);
   });
 
+  it('R-VERSUS-GROUP-UNPAUSE-01: two players gone together: ONE unpause puts both on auto and play goes on (chaos twoGone)', async () => {
+    const h = await inShop(4);
+    h.core.disconnect(U[1], h.now);
+    h.core.disconnect(U[2], h.now);
+    await h.advance(DISCONNECT_GRACE_MS);
+    expect(h.g.paused_seat).toBe('p2');
+    await h.advance(30_000);
+    await h.op(U[0], 'unpause', { matchId: h.id });
+    expect(h.seat('p2').auto).toBe(true);
+    expect(h.seat('p3').auto).toBe(true);
+    await h.advance(3_000);
+    // Before: re-paused on p3 at once with a fresh 30 s grace; nothing could happen until a second unpause.
+    expect(h.g.paused_at).toBeNull();
+    await lockAll(h, [MID, null, null, MID]);
+    expect(h.g.phase).toBe('combat');
+    // Either one coming back plays again, and the match never pauses on them.
+    h.core.connect(U[2], h.now);
+    await h.op(U[2], 'heartbeat');
+    expect(h.seat('p3').auto).toBe(false);
+    expect(h.seat('p2').auto).toBe(true);
+    expect(h.g.paused_at).toBeNull();
+  });
+
+  it('R-VERSUS-GROUP-UNPAUSE-01: a player who went later keeps the rest of their OWN grace; one gone through a whole pause gets none on top', async () => {
+    const h = await inShop(4);
+    h.core.disconnect(U[1], h.now);
+    await h.advance(DISCONNECT_GRACE_MS);
+    expect(h.g.paused_seat).toBe('p2');
+    await h.advance(20_000);
+    h.core.disconnect(U[2], h.now); // p3 goes 20 s into p2's pause
+    await h.advance(10_000);
+    await h.op(U[0], 'unpause', { matchId: h.id });
+    expect(h.seat('p2').auto).toBe(true);
+    expect(h.seat('p3').auto).toBe(false); // gone 10 s: not past their own grace
+    await h.advance(3_000);
+    // Re-paused on p3, with p3's grace measured from when p3 went (3 + 30 s after the close), not 30 s from now.
+    expect(h.g.paused_seat).toBe('p3');
+    expect(h.g.pause_grace_until).toBe(h.now - 13_000 + DISCONNECT_GRACE_MS + 30_000);
+    await expect(h.op(U[0], 'unpause', { matchId: h.id })).rejects.toThrow('grace_running');
+    await h.advance(h.g.pause_grace_until! - h.now);
+    await h.op(U[0], 'unpause', { matchId: h.id });
+    expect(h.seat('p3').auto).toBe(true);
+  });
+
   it('End Combat: the last player still watching gets 5 s; a lost ack is covered by the 90 s cap', async () => {
     const h = await inShop(4);
     await lockAll(h, [MID, MID, MID, MID]);
@@ -290,8 +341,8 @@ describe('Group room (Cloudflare) — resolverFail / hibernation / room options'
   });
 });
 
-describe('Group room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02)', () => {
-  it('the server deadline gives rounds 6 and 9 25 more seconds; 5 and 10 are unchanged', async () => {
+describe('Group room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-02), +20% (R-VERSUS-TURN-TIME-03)', () => {
+  it('the server deadline is the +20% Versus clock: rounds 6 and 9 keep their bonus on top', async () => {
     const h = await inShop(4);
     const lengths: number[] = [];
     for (let round = 1; round <= 10; round++) {
@@ -300,6 +351,37 @@ describe('Group room (Cloudflare) — longer turns 6 and 9 (R-VERSUS-TURN-TIME-0
       await lockAll(h, [EMPTY, EMPTY, EMPTY, EMPTY]);
       await readyAll(h);
     }
-    expect(lengths).toEqual([24, 25, 30, 35, 39, 76, 55, 60, 89, 69]);
+    expect(lengths).toEqual([29, 30, 36, 42, 47, 91, 66, 72, 107, 83]);
+  });
+});
+
+describe('Group room (Cloudflare) — a pause freezes Hero Select (R-VERSUS-PAUSE-HERO-01)', () => {
+  it('a pick made while paused, after the unpaused deadline would have passed, is taken; nobody is auto-picked', async () => {
+    const h = new H();
+    for (let i = 0; i < 3; i++) h.core.connect(U[i], h.now);
+    for (let i = 1; i < 3; i++) await h.op(U[i], 'join', JOIN(i));
+    await h.op(U[0], 'start');
+    for (let i = 0; i < 3; i++) await h.op(U[i], 'gate');
+    for (let i = 0; i < 3; i++) await h.op(U[i], 'register_offer', { matchId: h.id, offer: HERO_IDS.slice(i * 3, i * 3 + 3) });
+    const deadline = h.g.hero_deadline!;
+    h.core.disconnect(U[2], h.now);
+    await h.advance(DISCONNECT_GRACE_MS);
+    expect(h.g.paused_seat).toBe('p3');
+    const left = deadline - h.g.paused_at!;
+    await h.advance(deadline - h.now + 10_000);
+    expect(h.g.phase).toBe('hero_select');
+    await h.op(U[0], 'pick_hero', { matchId: h.id, index: 2 });
+    expect(h.g.phase).toBe('hero_select');
+    const priv = h.core.state.group!.priv;
+    expect(priv.p1!.hero_index).toBe(2);
+    expect(priv.p3!.hero_index).toBeNull();
+    h.core.connect(U[2], h.now);
+    await h.advance(3_000);
+    expect(h.g.paused_at).toBeNull();
+    expect(h.g.hero_deadline! - h.now).toBe(left);
+    await h.op(U[1], 'pick_hero', { matchId: h.id, index: 0 });
+    await h.op(U[2], 'pick_hero', { matchId: h.id, index: 1 });
+    expect(h.g.phase).toBe('shop');
+    expect([priv.p1!.hero_auto, priv.p2!.hero_auto, priv.p3!.hero_auto]).toEqual([false, false, false]);
   });
 });

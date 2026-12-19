@@ -288,8 +288,8 @@ describe('the dock (R-FRIENDS-DOCK-01)', () => {
 
 describe('the friend menu entries (R-FRIENDS-MENU-01)', () => {
   const free: FriendMenuContext = { versus: true, inGame: false, playing: false, room: null, spectate: null };
-  // Remove friend + Block always close the list (asserted in R-FRIENDS-MENU-03 below), so these cases read the rest.
-  const ids = (f: Friend, ctx: FriendMenuContext) => friendMenuEntries(f, ctx).filter((e) => !e.confirm).map((e) => (e.disabled ? `${e.id}(${e.disabled})` : e.id));
+  // Report player, Remove friend and Block always close the list (R-PLAYER-REPORT-01, R-FRIENDS-MENU-03), so these cases read the rest.
+  const ids = (f: Friend, ctx: FriendMenuContext) => friendMenuEntries(f, ctx).filter((e) => !e.confirm && !e.apart).map((e) => (e.disabled ? `${e.id}(${e.disabled})` : e.id));
   const amy = friend('u-amy', 'Amy', { status: 'online' });
   const room = (mode: string, status = 'open', seated = 1) => ({ status, options: { v: 1, mode, modifiers: [] }, members: Array.from({ length: seated }, (_, i) => ({ userId: `u${i}`, role: `p${i + 1}`, displayName: 'x' })) }) as never;
 
@@ -322,7 +322,7 @@ describe('the friend menu entries (R-FRIENDS-MENU-01)', () => {
     const row = q('.fdock-rowmain[aria-label="Message Amy#1234"]')!;
     act(() => { row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 })); });
     const items = [...document.body.querySelectorAll('.frmenu-item')];
-    expect(items.map((b) => b.querySelector('.frmenu-label')?.textContent)).toEqual(['Invite to lobby', 'Invite to Duos', 'Invite to spectate', 'Remove friend', 'Block']);
+    expect(items.map((b) => b.querySelector('.frmenu-label')?.textContent)).toEqual(['Invite to lobby', 'Invite to Duos', 'Invite to spectate', 'Report player', 'Remove friend', 'Block']);
     expect((items[0] as HTMLButtonElement).disabled).toBe(true);
     expect(items[0]!.textContent).toContain(FINISH_FIRST);
     expect(useFriendsDock.getState().dmWith).toBeNull(); // right-click is not a click: no DM
@@ -339,10 +339,10 @@ describe('the friend menu from the dock on the main menu', () => {
     await flush();
     const row = q('.fdock-rowmain[aria-label="Message Gus#1234"]')!;
     act(() => { row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 })); });
-    expect([...document.body.querySelectorAll('.frmenu-label')].map((n) => n.textContent)).toEqual(['Spectate', 'Remove friend', 'Block']);
+    expect([...document.body.querySelectorAll('.frmenu-label')].map((n) => n.textContent)).toEqual(['Spectate', 'Report player', 'Remove friend', 'Block']);
     const amy = q('.fdock-rowmain[aria-label="Message Amy#1234"]')!;
     act(() => { amy.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 })); });
-    expect([...document.body.querySelectorAll('.frmenu-label')].map((n) => n.textContent)).toEqual(['Invite to lobby', 'Invite to Duos', 'Remove friend', 'Block']);
+    expect([...document.body.querySelectorAll('.frmenu-label')].map((n) => n.textContent)).toEqual(['Invite to lobby', 'Invite to Duos', 'Report player', 'Remove friend', 'Block']);
     const esc = vi.fn();
     window.addEventListener('keydown', esc);
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
@@ -416,7 +416,7 @@ describe('the friend menu actions', () => {
 
   it('openFriendMenu reads the entries once, at open', () => {
     openFriendMenu(friend('u-amy', 'Amy', { status: 'online' }), 10, 10);
-    expect(useFriendMenu.getState().entries.map((e) => e.id)).toEqual(['invite_lobby', 'invite_duos', 'remove', 'block']);
+    expect(useFriendMenu.getState().entries.map((e) => e.id)).toEqual(['invite_lobby', 'invite_duos', 'report', 'remove', 'block']);
   });
 });
 
@@ -444,8 +444,8 @@ describe('Remove friend and Block live in the menu, never on the row (R-FRIENDS-
     for (const r of rows) expect([...r.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Block');
     const oli = rows.find((r) => r.textContent?.includes('Oli#1234'))!.querySelector('.fdock-rowmain')!;
     act(() => { oli.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50 })); });
-    // An offline friend: only the two, behind the divider.
-    expect([...document.body.querySelectorAll('.frmenu > *')].map((n) => n.className.split(' ')[0])).toEqual(['atip-title', 'frmenu-sep', 'frmenu-item', 'frmenu-item']);
+    // An offline friend: Report player, then the two, behind the divider.
+    expect([...document.body.querySelectorAll('.frmenu > *')].map((n) => n.className.split(' ')[0])).toEqual(['atip-title', 'frmenu-sep', 'frmenu-item', 'frmenu-item', 'frmenu-item']);
     const item = (label: string) => [...document.body.querySelectorAll('.frmenu-item')].find((b) => b.textContent?.startsWith(label)) as HTMLElement;
     click(item('Remove friend'));
     expect(harmed).toEqual([]); // first press only arms it
@@ -720,6 +720,21 @@ describe('the chat window moves, resizes and pins (R-DM-CHAT-02)', () => {
     ptr(q('.fdock-input')!, 'pointermove', 800, 500);
     expect(frame().classList.contains('moving')).toBe(false);
     ptr(q('.fdock-input')!, 'pointerup', 800, 500);
+    // A press held anywhere else in the window moves it too (owner 2026-11-11): here, the conversation's body.
+    const pane = q('.dmchat-pane')!;
+    ptr(pane, 'pointerdown', 600, 400);
+    ptr(pane, 'pointermove', 650, 440);
+    expect(frame().classList.contains('moving')).toBe(true);
+    expect(frame().style.transform).toBe('translate(570px, 90px)');
+    ptr(pane, 'pointerup', 650, 440);
+    expect(useChatWindow.getState().geom).toEqual({ x: 570, y: 90, w: 960, h: 720 });
+    act(() => { document.body.click(); });
+    // The scrollbar scrolls, it never moves the window.
+    const track = q('.dmchat-pane .gscroll-track')!;
+    ptr(track, 'pointerdown', 600, 400);
+    ptr(track, 'pointermove', 700, 500);
+    expect(frame().classList.contains('moving')).toBe(false);
+    ptr(track, 'pointerup', 700, 500);
   });
 
   it('a grip resizes through an outline and sets the size once, on release; the screen shrinking puts it back inside', async () => {
@@ -798,6 +813,20 @@ describe('the chat window moves, resizes and pins (R-DM-CHAT-02)', () => {
     expect(q('.dmchat-veil')).not.toBeNull();
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
     expect(q('.dmchat-at')).toBeNull();
+    // R-DM-WATCH-01 (owner 2026-11-08: "clicking watch game from the friends chat box doesnt work"): Watch in the
+    // UNPINNED window starts the watch, then the window closes.
+    net.watched.length = 0;
+    act(() => openDm('u-gus'));
+    expect(q('.dmchat-veil')).not.toBeNull();
+    click(q('.dmchat-actions button[aria-label="Watch Gus#1234"]'));
+    await flush();
+    expect(net.watched).toEqual(['run-gus']);
+    expect(q('.dmchat-at')).toBeNull();
+  });
+  it('R-DM-WATCH-01: nothing on the chat\'s action row closes the window in the capture phase (a real click would unmount Watch)', () => {
+    const src = readFileSync(join(__dirname, '..', 'dm', 'ChatWindow.tsx'), 'utf8').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    expect(src).not.toMatch(/onClickCapture/);
+    expect(src).toMatch(/<FriendActions f=\{f\} compact onWatch=\{pinned \? undefined : closeDm\} \/>/);
   });
 
   it('pinned, it sits under the Friends button, its list and the toast (they stay reachable) and over the game and the menu pages', () => {
@@ -808,7 +837,7 @@ describe('the chat window moves, resizes and pins (R-DM-CHAT-02)', () => {
     expect(z('.dmchat-at')).toBeGreaterThan(z('.dmchat-veil'));
     expect(z('.dmchat-ghost')).toBeGreaterThan(z('.dmchat-at'));
     // Gauntlet cursors only (CLAUDE.md): every cursor rule names a gauntlet / hand image first.
-    for (const m of css.matchAll(/cursor: ([^;]+);/g)) expect(m[1]).toMatch(/^url\('\/cursors\//);
+    for (const m of css.matchAll(/cursor: ([^;]+);/g)) expect(m[1]).toMatch(/^var\(--cursor-(default|open|closed)\)/);
     // Moving and resizing never animate layout: the frame moves by transform and nothing loops.
     expect(css).toContain('.dmchat-at { position: fixed; left: 0; top: 0; z-index: 493; width: var(--dmw); height: var(--dmh); transform: translate(var(--dmx), var(--dmy)); }');
     expect(css).not.toMatch(/infinite/);

@@ -74,23 +74,23 @@
       "def": "spell-progress"
     },
     "statMilestone1": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone2": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone3": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone4": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "statMilestone5": {
-      "def": "rune-select-implosion",
+      "def": "milestone-lock-in",
       "sfx": "runeSelectImplosion"
     },
     "toHand": {
@@ -122,6 +122,16 @@
       "death": {
         "def": "sfx-vo-b2-florida-death",
         "gain": 0.3
+      },
+      "minionBuffed": {
+        "def": "beast-buff-bite"
+      },
+      "buffWave": {
+        "def": "beast-buff-bite",
+        "fanOut": "buffed"
+      },
+      "watcher": {
+        "def": "beast-buff-bite-watcher"
       }
     },
     "b2_oona": {
@@ -193,9 +203,25 @@
         "gain": 0.3
       }
     },
-    "dm_felspikes": {
+    "dm_hellfiretyrant": {
       "damage": {
         "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
+    "dm_backdraft": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
+    "dm_felspikes": {
+      "damage": {
+        "def": "fel-skewer",
         "fanOut": "struck",
         "launchOnDeath": true
       },
@@ -628,6 +654,11 @@
       }
     },
     "dw_gangplank": {
+      "buffWave": {
+        "def": "gangplank-land-ho",
+        "fanOut": "buffed",
+        "inShop": true
+      },
       "minionPlayed": {
         "def": "sfx-vo-dw-gangplank",
         "gain": 0.3
@@ -681,6 +712,9 @@
       "death": {
         "def": "sfx-vo-k-beggy-death",
         "gain": 0.3
+      },
+      "sell": {
+        "def": "sell"
       }
     },
     "k_deepvein": {
@@ -1097,6 +1131,16 @@
       "death": {
         "def": "sfx-vo-kennel-death",
         "gain": 0.3
+      },
+      "minionBuffed": {
+        "def": "beast-buff-bite"
+      },
+      "buffWave": {
+        "def": "beast-buff-bite",
+        "fanOut": "buffed"
+      },
+      "watcher": {
+        "def": "beast-buff-bite-watcher"
       }
     },
     "buddy": {
@@ -1262,6 +1306,9 @@
       "death": {
         "def": "sfx-vo-salvatore-death",
         "gain": 0.3
+      },
+      "sell": {
+        "def": "sell"
       }
     },
     "uron": {
@@ -1341,6 +1388,9 @@
       "death": {
         "def": "sfx-vo-k-pouchpincher-death",
         "gain": 0.3
+      },
+      "sell": {
+        "def": "sell"
       }
     },
     "n2_fatecarver": {
@@ -1363,6 +1413,11 @@
         "gain": 0.3
       }
     },
+    "n2_stopwatch_done": {
+      "sell": {
+        "def": "sell"
+      }
+    },
     "n2_salesman": {
       "minionPlayed": {
         "def": "sfx-vo-n2-salesman",
@@ -1371,6 +1426,14 @@
       "death": {
         "def": "sfx-vo-n2-salesman-death",
         "gain": 0.3
+      },
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "n2_spellmaiden": {
+      "sell": {
+        "def": "sell"
       }
     },
     "n2_ninefold": {
@@ -1604,6 +1667,14 @@
       "death": {
         "def": "sfx-vo-d2-riverdrake-death",
         "gain": 0.3
+      },
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "d2_scrollrunt": {
+      "sell": {
+        "def": "sell"
       }
     },
     "d2_warflame": {
@@ -1674,6 +1745,12 @@
       "death": {
         "def": "sfx-vo-beetle-death",
         "gain": 0.3
+      },
+      "riseGiven": {
+        "def": "rise-beam"
+      },
+      "flurryGiven": {
+        "def": "flurry-beam"
       }
     },
     "b2_elderhorn": {
@@ -1777,6 +1854,16 @@
       "death": {
         "def": "sfx-vo-b2-beardsley-death",
         "gain": 0.3
+      },
+      "minionBuffed": {
+        "def": "beast-buff-bite"
+      },
+      "buffWave": {
+        "def": "beast-buff-bite",
+        "fanOut": "buffed"
+      },
+      "watcher": {
+        "def": "beast-buff-bite-watcher"
       }
     },
     "b2_wolvie": {
@@ -1787,6 +1874,9 @@
       "death": {
         "def": "sfx-vo-b2-wolvie-death",
         "gain": 0.3
+      },
+      "riseGiven": {
+        "def": "rise-beam"
       }
     },
     "b2_armadiyo": {
@@ -1847,6 +1937,9 @@
       "death": {
         "def": "sfx-vo-b2-raven-death",
         "gain": 0.3
+      },
+      "executeGiven": {
+        "def": "execute-beam"
       }
     },
     "b2_tort": {
@@ -1857,6 +1950,9 @@
       "death": {
         "def": "sfx-vo-b2-tort-death",
         "gain": 0.3
+      },
+      "executeGiven": {
+        "def": "execute-beam"
       }
     },
     "b2_beev": {
@@ -1930,13 +2026,25 @@
       }
     },
     "dm_gasket": {
-      "damage": {
+      "rally": {
         "def": "gasket",
-        "fanOut": "struck"
+        "also": [
+          "sfx-gasket-rally"
+        ],
+        "holdMs": 210,
+        "scene": "gasket"
+      },
+      "damage": {
+        "def": "gasket-burst",
+        "fanOut": "pass",
+        "settleMs": 200,
+        "scene": "gasket"
       },
       "shieldPop": {
-        "def": "gasket",
-        "fanOut": "struck"
+        "def": "gasket-burst",
+        "fanOut": "pass",
+        "settleMs": 200,
+        "scene": "gasket"
       }
     },
     "b4_hawg": {
@@ -1959,6 +2067,110 @@
     "echowarden": {
       "watcher": {
         "def": "drakko-effect"
+      }
+    },
+    "hoardwhelp": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "k3_gramps": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "dw3_kegrunner": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "dw3_salezarsails": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "n3_goldenmonkey": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "sp3_flamereveler": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "sp3_tidereveler": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "sp3_grovereveler": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "ce3_coronadevotee": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "quicksale": {
+      "sell": {
+        "def": "sell"
+      }
+    },
+    "mumi": {
+      "riseGiven": {
+        "def": "rise-beam"
+      }
+    },
+    "anubis": {
+      "riseGiven": {
+        "def": "rise-beam"
+      }
+    },
+    "gravewarden": {
+      "riseGiven": {
+        "def": "rise-beam"
+      }
+    },
+    "rune_pitchforks": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
+    "rune_imp_legion": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
+    "rune_hellfire": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "hellfire"
+      }
+    },
+    "rune_wildfire": {
+      "damage": {
+        "def": "fel-spike",
+        "fanOut": "struck",
+        "launchOnDeath": true,
+        "scene": "burnthrough"
+      }
+    },
+    "rune_mirror_sheen": {
+      "damage": {
+        "def": "ward-tendril",
+        "fanOut": "struck",
+        "launchOnDeath": true
       }
     }
   }

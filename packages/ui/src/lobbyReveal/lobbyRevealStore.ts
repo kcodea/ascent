@@ -26,6 +26,14 @@ let play: RevealPlay | null = null;
 /** Set by a skip (click, Esc, a key): the visuals ended early. Kept for tests and telemetry; nothing else changes. */
 let skipped = false;
 let safety: ReturnType<typeof setTimeout> | null = null;
+/** THE FRAME OPENS (R-LOCATION-06): while held, the reveal is up (the shop waits behind it, already dimmed) but its line-up waits
+ *  for the board to be the player's. */
+let held = false;
+let onRelease: (() => void)[] = [];
+/** When (performance.now() ms) the reveal's dim starts to lift, and for how long: the Good Luck intro brings its own dim up
+ *  under it over the same span, so the board is never lit between the two (R-START-FLASH-01). Null until it is scheduled. */
+export interface DimLift { at: number; ms: number }
+let lift: DimLift | null = null;
 const listeners = new Set<() => void>();
 const emit = (): void => listeners.forEach((l) => l());
 
@@ -42,6 +50,7 @@ export const lobbyReveal = {
     active = true;
     skipped = false;
     play = p;
+    lift = null;
     seq += 1;
     if (safety) clearTimeout(safety);
     safety = setTimeout(() => lobbyReveal.end(), REVEAL_SAFETY_MS);
@@ -55,6 +64,21 @@ export const lobbyReveal = {
     skipped = opts.skip === true;
     emit();
   },
+  hold: (): void => { held = true; },
+  /** The reveal has scheduled its dim's lift (see `DimLift`). */
+  liftDim: (at: number, ms: number): void => { lift = { at, ms }; emit(); },
+  dimLift: (): DimLift | null => lift,
+  isHeld: (): boolean => held,
+  /** Let a held reveal go on (a no-op when it is not held). */
+  release: (): void => {
+    if (!held) return;
+    held = false;
+    const go = onRelease;
+    onRelease = [];
+    go.forEach((f) => f());
+  },
+  /** Calls back once it is not held (at once when it is not). */
+  whenReleased: (f: () => void): void => { if (held) onRelease.push(f); else f(); },
   subscribe: (l: () => void): (() => void) => {
     listeners.add(l);
     return () => listeners.delete(l);
@@ -64,6 +88,11 @@ export const lobbyReveal = {
 /** Whether the reveal is up. Re-renders the caller only when it flips (twice per game start). */
 export function useLobbyRevealActive(): boolean {
   return useSyncExternalStore(lobbyReveal.subscribe, lobbyReveal.isActive, lobbyReveal.isActive);
+}
+
+/** When the reveal's dim lifts (null until it is scheduled). */
+export function useLobbyRevealDimLift(): DimLift | null {
+  return useSyncExternalStore(lobbyReveal.subscribe, lobbyReveal.dimLift, lobbyReveal.dimLift);
 }
 
 export function useLobbyRevealSeq(): number {
@@ -76,6 +105,9 @@ export function resetLobbyRevealForTests(): void {
   safety = null;
   active = false;
   skipped = false;
+  held = false;
+  onRelease = [];
+  lift = null;
   play = null;
   seq = 0;
   listeners.clear();

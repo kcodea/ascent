@@ -85,6 +85,7 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   shield: { source: 'never', target: 'always', amount: 'never', note: 'shield break carries no breaker uid — the attacker is inferable only via step grouping' },
   wardDowngrade: { source: 'never', target: 'always', amount: 'never', note: 'a Resilient Ward absorbed its first hit and dropped to a plain Ward — no breaker uid, like `shield`' },
   shieldUp: { source: 'sometimes', target: 'always', amount: 'never', note: 'granter only via key/srcCard stamps when present' },
+  heal: { source: 'never', target: 'never', amount: 'always', note: "Rossler's Handsome: one event per fire, healing several bodies to their max Health; amount = the bodies healed, the side and the power's label in detail (the per-body list is not projected)" },
   poison: { source: 'never', target: 'always', amount: 'never', note: 'poisoner not in the event — the dmg event beside it carries the source uid' },
   reborn: { source: 'never', target: 'always', amount: 'never', note: 'a Rise return; hp/attack in detail; re-slot anchor (after) in detail when stamped' },
   death: { source: 'never', target: 'always', amount: 'never', note: 'killer not in the event — the killing dmg event carries it; side + rise flag in detail' },
@@ -96,6 +97,9 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   summon: { source: 'sometimes', target: 'always', amount: 'never', note: 'summoner uid when stamped; target = the summoned minion (uid + cardId); board index in detail' },
   boardFallen: { source: 'never', target: 'never', amount: 'never', note: 'tag-team (Versus Duos): a side board is wiped and its reserve steps in next; side + member in detail' },
   teamSend: { source: 'never', target: 'never', amount: 'never', note: 'Duos real-time team effect: the side member sent its teammate carry entry idx (side + member + idx in detail)' },
+  shopSpellTally: { source: 'never', target: 'never', amount: 'always', note: 'Cinderchef: a side Shop spells cast this turn after a combat Shop cast; amount = the running total, side in detail' },
+  runeMeter: { source: 'never', target: 'never', amount: 'always', note: 'a combat-local rune meter moved (Returning Pack: a friendly Beast summon; Grave Refreshment: a friendly Echo); amount = the count toward the next payout (0 on the beat it paid), side + flag + per in detail' },
+  runeSequence: { source: 'never', target: 'never', amount: 'always', note: 'Rune of Sequencing: the side spell sequence after a combat cast moved it; amount = its length (0 once it paid), the ids in detail' },
   tagIn: { source: 'never', target: 'never', amount: 'sometimes', note: 'tag-team (Versus Duos): the reserve board steps in; amount = how many bodies, side + member in detail' },
   flyIn: { source: 'never', target: 'never', amount: 'always', note: 'tag-team fly-in (Duos, R-DUOS-FLYIN-01): the unfought teammate board of the winner fills the empty slots after the fight; amount = how many bodies, side + member + index in detail' },
   ascend: { source: 'never', target: 'always', amount: 'never', note: 'self-transform; the destination cardId in detail (into)' },
@@ -105,10 +109,13 @@ export const COMBAT_TRACE_COVERAGE: Record<CombatEvent['type'], CombatTraceCover
   epicFire: { source: 'always', target: 'never', amount: 'never', note: 'an epic multiplier minion added fires (or scaled a Ruby): presentation-only pulse marker' },
   shout: { source: 'always', target: 'always', amount: 'never', note: 'a combat Shout re-fire: the re-triggering unit and the owner of the Shout; one event per fire (Drakko x gild)' },
   maxGold: { source: 'never', target: 'always', amount: 'always', note: 'the Avenge payoff target + amount; the granter only via key/srcCard stamps' },
+  bonusGold: { source: 'sometimes', target: 'never', amount: 'always', note: 'Gold banked for next turn (R-COMBAT-GOLD-EVENT-01); `source` = the body it came from when one did (a rune bank has none)' },
   toHand: { source: 'sometimes', target: 'always', amount: 'never', note: 'target = the granted card (cardId, no uid — hand cards get uids at settle); granter uid when stamped' },
   handBuff: { source: 'sometimes', target: 'always', amount: 'never', note: 'target = the HAND card (its run uid + cardId); the +atk/+hp ride detail; granter uid when stamped (R-HAND-02)' },
   hpGrant: { source: 'never', target: 'always', amount: 'always', note: 'live text tick on the target itself' },
   spellProgress: { source: 'never', target: 'always', amount: 'always', note: 'live tally tick on the target itself' },
+  minionQuestProgress: { source: 'never', target: 'always', amount: 'always', note: 'QUEST (minion keyword): the absolute counter on the target itself; a silent rider' },
+  minionQuestComplete: { source: 'never', target: 'always', amount: 'never', note: 'QUEST (minion keyword): the target finished its Quest; detail.reward = the reward kind; a silent rider' },
   questTrigger: { source: 'never', target: 'never', amount: 'never', note: 'a badge-pulse marker — flag + side in detail; the quest/rune id resolves via content, post-hoc' },
   questComplete: { source: 'never', target: 'never', amount: 'never', note: 'questId + side in detail' },
   pummelTrigger: { source: 'always', target: 'never', amount: 'never', note: 'PUMMEL (X) fired and PAID OUT (the damage-meter keyword): source = the body whose meter reached X; marker (the meter factory) + side in detail; one event per body per combat' },
@@ -145,6 +152,8 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
     case 'reveal':
     case 'venomLost':
       return { target: { uid: e.target } };
+    case 'heal':
+      return defined({ amount: e.heals.length, detail: det({ side: e.side, label: e.label }) });
     case 'reborn':
       return defined({ target: { uid: e.target }, detail: det({ hp: e.hp, attack: e.attack, after: e.after }) });
     case 'death':
@@ -158,6 +167,12 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
       return defined({ detail: det({ side: e.side, member: e.member }) });
     case 'teamSend':
       return defined({ detail: det({ side: e.side, member: e.member, idx: e.idx }) });
+    case 'shopSpellTally':
+      return defined({ amount: e.count, detail: det({ side: e.side, ...(e.wizened !== undefined ? { wizened: e.wizened } : {}) }) });
+    case 'runeMeter':
+      return defined({ amount: e.count, detail: det({ side: e.side, flag: e.flag, per: e.per }) });
+    case 'runeSequence':
+      return defined({ amount: e.seq.length, detail: det({ side: e.side, seq: e.seq.join(',') }) });
     case 'tagIn':
       return defined({ amount: e.minions.length, detail: det({ side: e.side, member: e.member }) });
     case 'flyIn':
@@ -178,6 +193,8 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
       return { source: { uid: e.source }, target: { uid: e.target } };
     case 'maxGold':
       return { target: { uid: e.target, side: e.side }, amount: e.amount, detail: { side: e.side } };
+    case 'bonusGold':
+      return defined({ ...(e.source ? { source: { uid: e.source } } : {}), amount: e.amount, detail: { side: e.side } });
     case 'toHand':
       return defined({ ...(e.source ? { source: { uid: e.source } } : {}), target: { cardId: e.cardId, side: e.side }, detail: { side: e.side } });
     case 'handBuff':
@@ -185,6 +202,10 @@ function project(e: CombatEvent): Pick<CombatSemanticEvent, 'source' | 'target' 
     case 'hpGrant':
     case 'spellProgress':
       return { target: { uid: e.target }, amount: e.amount };
+    case 'minionQuestProgress':
+      return { target: { uid: e.target }, amount: e.progress };
+    case 'minionQuestComplete':
+      return { target: { uid: e.target, side: e.side }, detail: { reward: e.reward, side: e.side } };
     case 'questTrigger':
       return { detail: { flag: e.flag, side: e.side } };
     case 'questComplete':

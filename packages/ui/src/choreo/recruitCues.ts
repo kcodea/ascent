@@ -3,9 +3,12 @@ import { sfx } from '../sfx';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { spellCastShopTarget, spellCastSoundAllowed } from '../fx/spellCastFx';
 import { bindingFor, type FxBinding } from './bindings';
+import { triggerFxFor } from './stockTriggerFx';
 import { RUBY_BEAT_MS, RUBY_GAP_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './channels/rubyLanded';
-import { getConsumeFxConfig } from '../consumeFxConfig';
+import { SHARD } from '../shardStream/shardTiming';
 import type { RecruitMoment } from './recruitMoments';
+import { CARD_INDEX } from '@game/content';
+import { recastLandMs } from '../multicast/dropDraw';
 
 /**
  * The SHOP cue runner — the recruit-phase counterpart to `runMomentCues`.
@@ -33,6 +36,11 @@ export interface RecruitCueContext {
   measure: MeasureUnit;
   /** Fired once per land alongside the def, for the cue's own sound. */
   onLand?: (uid: string) => void;
+  /** Hold every land this long first: a buffer's turn in a wave (`buffSourceDelayMs`, R-FX-BUFF-WATCHER-01). */
+  delayMs?: number;
+  /** Play the def's visuals WITHOUT its Sound layers or binding sound: the moment already has a sound of its own
+   *  (a Shout that raises Ruby strength rings the Ruby cue's whoosh + strike, owner 2026-11-11). */
+  muteSound?: boolean;
 }
 
 /**
@@ -65,7 +73,9 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   const first = moment.recipients[0];
   if (!first) return () => {};
   const bindingCard = moment.sourceCardId ?? ctx.cardIdOf(first.uid);
-  const resolved = bindingFor(bindingCard, moment.kind);
+  // A trigger with a stock effect (End of Turn) falls back to it when the card has none of its own
+  // (R-FX-TRIGGER-STOCK-01); for every other kind this is exactly `bindingFor`.
+  const resolved = triggerFxFor(bindingCard, moment.kind);
   if (!resolved) return () => {};
   // A crit wave plays the binding's `critDef` in place of its `def` — a red ring for Karwind's doubled buff
   // REPLACES the ordinary one (owner ruling 2026-08-11). Swap `def` only; `sfx` and everything else ride along,
@@ -79,19 +89,20 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // effect had to learn about individually.
   const raf = requestAnimationFrame(() => {
     // A special Ruby's rider spaces its target's gems (owner Ruby batch 2026-09-24): Ripple's second cast a clear
-    // beat later, Dark Ruby's second gem as the consume ghost is pulled in. Everything else keeps the stack beat.
+    // beat later, Dark Ruby's second gem on the Consume's hit. Everything else keeps the stack beat.
     const spacingOf = (uid: string): number | undefined => {
       const rider = moment.recipients.find((r) => r.uid === uid)?.rider;
       if (rider === 'ripple') return RIPPLE_GEM_SPACING_MS;
-      if (rider === 'devour') return darkRubyGemSpacingMs(getConsumeFxConfig().durationMs);
+      if (rider === 'devour') return darkRubyGemSpacingMs(SHARD.hit);
       return undefined;
     };
     const base = scheduleLands(cascade(moment.recipients), { gap: RUBY_GAP_MS, beat: RUBY_BEAT_MS });
     const lands = moment.kind === 'rubyLanded' && moment.recipients.some((r) => r.rider) ? spaceLands(base, spacingOf) : base;
     for (const land of lands) {
       const fire = (): void => fireLand(land, binding, ctx);
-      if (land.at <= 0) fire();
-      else timers.push(setTimeout(fire, land.at));
+      const at = land.at + (ctx.delayMs ?? 0);
+      if (at <= 0) fire();
+      else timers.push(setTimeout(fire, at));
     }
   });
 
@@ -204,10 +215,13 @@ function runShopBuffAllFire(moment: RecruitMoment, ctx: RecruitCueContext): () =
  *  offers and syncs with the badge roll rather than flashing before the row settles. Owner-set 2026-08-11. */
 const SHOP_SPAN_REFRESH_DELAY_MS = 150;
 
-/** The stagger between one authored cast play and the next when a spell resolves several times. 200ms is the
- *  generic spark's own gap (`castSparks` in `Recruit.tsx`), kept identical so a bound spell and an unbound one
- *  read as the same beat — the count is what changes, not the rhythm. */
-const SPELL_RECAST_GAP_MS = 200;
+/** When repeat `i` of a spell's cast effect plays. A Shop spell cast again brings a copy of itself down first
+ *  (R-FX-MULTICAST-DROP-01), so its repeat waits for that copy to land; a Ruby or a Gift has no copy and keeps the
+ *  quick 200 ms stagger. */
+const spellRecastAt = (spellId: string | null | undefined, i: number): number => {
+  const def = spellId ? CARD_INDEX[spellId] : undefined;
+  return recastLandMs(i, !!def && !def.ruby && !def.gift);
+};
 
 /**
  * A `spellCast` moment: with no recipients (Golden/Reinforcing) this is ONE fire at the release point, no DOM
@@ -257,7 +271,7 @@ function runSpellCastFire(moment: RecruitMoment, ctx: RecruitCueContext): () => 
     };
     fire();
     const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, i * SPELL_RECAST_GAP_MS));
+    for (let i = 1; i < repeats; i++) timers.push(setTimeout(fire, spellRecastAt(src, i)));
     return () => { for (const t of timers) clearTimeout(t); };
   }
   // Targets (buff ales) → one fire per buffed minion, ALL AT ONCE, each travelling cursor→minion. The buffed
@@ -315,7 +329,7 @@ function runBuffedOnFire(
         if (binding.sfx !== undefined) sfx[binding.sfx]?.();
       };
       if (wave === 0) fire();
-      else timers.push(setTimeout(fire, wave * SPELL_RECAST_GAP_MS));
+      else timers.push(setTimeout(fire, spellRecastAt(src, wave)));
     }
   });
   return () => { cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); };
@@ -328,10 +342,10 @@ function fireLand(land: Land, binding: FxBinding, ctx: RecruitCueContext): void 
   if (!p) return;
   // Both anchors are the minion itself: a shop effect lands ON a card, with nothing to travel between.
   // `uids` names it so a `react` layer has a subject — the shop path was the one that had none.
-  playDef(binding.def, { source: p, target: p }, { uids: { source: land.uid, target: land.uid }, index: land.group, gain: binding.gain });
+  playDef(binding.def, { source: p, target: p }, { uids: { source: land.uid, target: land.uid }, index: land.group, gain: binding.gain, ...(ctx.muteSound ? { muteSound: true } : {}) });
   // The binding's own sound, fired WITH the visual rather than by the caller, so the two cannot drift apart
   // and a re-bind carries its sound along. Whitelisted at parse time (see `BINDING_SFX`), so this lookup is
   // total; the `?.` guards a name whose sfx entry was removed without updating the list.
-  if (binding.sfx !== undefined) sfx[binding.sfx]?.();
+  if (binding.sfx !== undefined && !ctx.muteSound) sfx[binding.sfx]?.();
   ctx.onLand?.(land.uid);
 }

@@ -1,5 +1,6 @@
 import type { CombatEvent } from '@game/core';
-import { hitReactionStart } from './choreo/hitReactions';
+import { hitReactionStart, wardGainSplitEnd } from './choreo/hitReactions';
+import { isQuestBeat } from './choreo/questBeats';
 
 /**
  * Group the combat event log into **beats** for the replay clock. A beat is one "moment" shown for a fixed
@@ -31,6 +32,19 @@ import { hitReactionStart } from './choreo/hitReactions';
  *  scans per event, like `rallyFx`), so the clash stays one moment and the retaliation lands where it did.
  *  (An `onDamaged` reactor's non-result event — Hearth Whisperer's `handBuff` — emitted before the meter can
  *  still split the run; the trigger then leads a `pummelTrigger` moment, which the same per-event scan plays.) */
+/** SILENT RIDERS (R-COMBAT-GOLD-EVENT-01): report-only markers that never form or split a beat. One joins the beat it
+ *  sits in (inside a clash run, a buff run or a wind-up) or, standing alone, the beat right before it. `bonusGold` is
+ *  Gold banked for next turn: it ticks the Gold pill's forecast and nothing else, so the fight's beats are exactly
+ *  what they were before the event existed. `compileMoments` and `deferClashBuffs` apply the same rule. */
+export const RIDER_TYPES = new Set<CombatEvent['type']>([
+  'bonusGold',
+  // QUEST (minion keyword): the counter tick and the completion mark. Report-only, so a Quest minion's fight has
+  // exactly the beats it would have without the keyword (an `evolve` is the ordinary `ascend` that follows).
+  'minionQuestProgress', 'minionQuestComplete',
+]);
+/** A Quest completion the replay STAGED as its own beat (`choreo/questBeats.ts`) is no rider: it stands alone. */
+export const isRider = (e: CombatEvent): boolean => e.wave === undefined && RIDER_TYPES.has(e.type) && !isQuestBeat(e);
+
 export const RESULT_TYPES = new Set<CombatEvent['type']>([
   'dmg', 'shield', 'wardDowngrade', 'shieldUp', 'poison', 'venomLost', 'death', 'keyword', 'pummelTrigger',
 ]);
@@ -41,6 +55,11 @@ export const RESULT_TYPES = new Set<CombatEvent['type']>([
 const WINDUP_ABSORB = new Set<CombatEvent['type']>([
   'buff', 'rally', 'summon', 'reveal', 'improve', 'spellcast', 'questTrigger', 'toHand', 'handBuff', 'keyword', 'keywordLost',
   'teamSend', // DUOS (R-DUOS-RUNES-02): a team gift a Rally sent (Toot Toot) is a consequence of the swing, like a toHand
+  'bonusGold', // R-COMBAT-GOLD-EVENT-01: Gold banked for next turn is a consequence of the swing (a Bounty Bot kill)
+  'minionQuestProgress', 'minionQuestComplete', // QUEST (minion keyword): silent riders beside what they counted
+  'runeSequence', // Rune of Sequencing's meter tick: a silent marker beside the cast that moved it
+  'runeMeter', // a combat-local rune meter tick (Returning Pack): a silent marker beside the summon that moved it
+  'shopSpellTally', // Cinderchef's live Shop-spell count: a silent marker beside the cast that moved it
 ]);
 
 export interface Beat {
@@ -95,7 +114,8 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
     for (let i = 0; i < events.length; i++) {
       const e = events[i]!;
       if (e.type === 'attack') pending.add(e.attacker);
-      else if (e.type === 'dmg' && typeof e.source === 'string' && pending.has(e.source)) {
+      // A WAVE hit is never the swing's own (R-RUNE-SPIKE-FX-01: a Hellfire volley the attacker deals as it winds up).
+      else if (e.type === 'dmg' && e.wave === undefined && typeof e.source === 'string' && pending.has(e.source)) {
         opensSwing[i] = true;
         pending.delete(e.source);
       }
@@ -107,6 +127,9 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
     const start = i;
     const t = events[i]!.type;
     const w = events[i]!.wave;
+    // A rider standing alone joins the beat before it (see RIDER_TYPES).
+    const prevBeat = beats[beats.length - 1];
+    if (isRider(events[i]!) && prevBeat && prevBeat.end === i) { prevBeat.end = ++i; continue; }
     if (w !== undefined) {
       // A presentation WAVE (multi-pass AoE echo — Fel Spikes): every event of one pass carries the SAME wave id
       // regardless of type — its volley of damage, the reactor buffs those hits fire, and any deaths — so the
@@ -121,11 +144,13 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
         beats.push({ start: split, end: i, primary: events[split]! });
         continue;
       }
+    } else if (RESULT_TYPES.has(t) && wardGainSplitEnd(events, start) > start) {
+      i = wardGainSplitEnd(events, start); // a Ward this swing breaks forms on its own beat (mirrors `compileMoments`)
     } else if (RESULT_TYPES.has(t)) {
-      while (i < events.length && events[i]!.wave === undefined && RESULT_TYPES.has(events[i]!.type)
-        && !(i > start && opensSwing[i])) i++; // group the impact
+      while (i < events.length && events[i]!.wave === undefined && (RESULT_TYPES.has(events[i]!.type) || isRider(events[i]!))
+        && !(i > start && opensSwing[i])) i++; // group the impact (a rider rides along)
     } else if (t === 'buff') {
-      while (i < events.length && events[i]!.wave === undefined && events[i]!.type === 'buff') i++; // a multi-target buff lands at once
+      while (i < events.length && events[i]!.wave === undefined && (events[i]!.type === 'buff' || isRider(events[i]!))) i++; // a multi-target buff lands at once
     } else if (t === 'attack') {
       i++; // the attack (the wind-up itself) …
       // … then absorb the on-attack flashes that precede the damage, so they play during the lunge and the
@@ -136,12 +161,14 @@ export function buildBeats(events: CombatEvent[]): Beat[] {
       // Mirrors `isWindupNarration` in `choreo/compile.ts` — this function is that algorithm's oracle, so the
       // two rules must move together or the equivalence tests start lying about which one is right.
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!)
         && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
     } else if (t === 'shout') {
       // A Shout RE-FIRE + the consequences behind it (the same set a swing absorbs) — one beat per FIRE.
       // Mirrors the `shout` branch in `choreo/compile.ts` (this function is its oracle).
       i++;
       while (i < events.length && events[i]!.wave === undefined
+        && !isQuestBeat(events[i]!)
         && (WINDUP_ABSORB.has(events[i]!.type) || (events[i]!.type === 'sc' && !(events[i]! as { cast?: true }).cast))) i++;
     } else {
       i++; // a single action (sc, a lone summon, toHand, maxGold, …)

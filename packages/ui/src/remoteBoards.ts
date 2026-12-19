@@ -14,16 +14,19 @@
  * seeds should still pin to the committed pool only (see docs/board-pool.md).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { activeSet, type SetId } from '@game/content';
+import { activeSet, snapshotFallbackOf, type SetId } from '@game/content';
 import type { FightRow, LobbyStrength, MatchDetails, StrengthInput } from '@game/sim';
-import { STRENGTH_REF_VERSION, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
+import { NAME_BLOCKED, STRENGTH_BANDS, STRENGTH_REF_VERSION, STRENGTH_SETS, strengthRefVersionOf, strengthSetOf, trialById, parseBoardStrength, type RunStrengthHistogramEntry, type StrengthBand, type StrengthHistogram, type StrengthScore } from '@game/sim';
 import { RANK_SEASON, initialRankedProfile, lobbyStrengthOf, excludeOwnFights, parseLobbyStrength, parseMatchDetails, parseRankResult, parseRankedProfile, parseRankAtStart, registerOpponentRuns, type BoardSnapshot, type DerivedRun, type PlayerKeyBasis, type RankedProfile, type ReplayV2, type RunTelemetry, type RunTelemetryRow, type TelemetrySource, type TelemetryCapture, type RunRegime, type LobbyPoolTelemetry, isRankPosition, type RankPosition } from '@game/sim';
+import { SUSPENDED_SIGN_IN_TEXT, setMutedFromToken, setSuspendedNotice, suspensionOf } from './moderation/sanctions';
+import { isMobileShell } from './mobileShell';
 import { currentIdentity, currentUserId, identitySettled, setIdentity, type AuthProvider, type Identity } from './identity';
 import type { RankSubmitOutcome, RankSubmitRequest } from './rank/types';
 import { createPoolLoader, STARTUP_LOAD, type PoolLoader } from './opponentPool/poolLoader';
 import { POOL_PATCH_PREFIX } from './opponentPool/poolPatch';
 import { idbPoolCache } from './opponentPool/poolCache';
 import { fetchPoolRuns, type PoolApi, type PoolFetchSession } from './opponentPool/poolFetch';
+import { createTrialPool, unrankedPoolRequest, type TrialPool, type TrialPoolState } from './opponentPool/trialPool';
 import { careerRunOf, joinTelemetry, lengthFieldsOf, type CareerRun, type RunHistoryRowLike, type TelemetryProbeRow } from './careerData';
 import { telemetryGameRankOf } from './gameRankData';
 import { hallHistoryKeyOf, ownGameRecordsOf, type HallLedgerFight, type HallOwnRecord } from './leaderboardData';
@@ -156,13 +159,48 @@ export function keepaliveRpc(fn: string, args: Record<string, unknown>, token: s
 /** A Supabase auth user → our provider-agnostic `Identity`. `is_anonymous` flips false once an email is
  *  confirmed on the account, so it is the single source of truth for "real account vs device-bound session".
  *  `displayName` is left to the caller (it comes from local storage / the profile, never from auth). */
-type SbUser = { id: string; is_anonymous?: boolean; email?: string };
+type SbUser = { id: string; is_anonymous?: boolean; email?: string; app_metadata?: unknown };
 const toIdentity = (user: SbUser, displayName = ''): Identity => ({
   userId: user.id,
   displayName,
   anonymous: user.is_anonymous ?? false,
   email: user.email ?? null,
 });
+
+// ── MUTE AND SUSPEND, the player's side of sign-in (R-MOD-SANCTION-01; the rest is moderation/sanctions.ts) ──
+/** The refresh token of the last signed-in ACCOUNT (never a guest), so a forced sign-out can ask why. */
+let lastAccountToken: string | null = null;
+let signingOut = false;
+type SbSession = { refresh_token?: string; user?: SbUser | null } | null | undefined;
+function noteSession(session: SbSession): void {
+  const user = session?.user;
+  if (user) {
+    lastAccountToken = user.is_anonymous ? null : session?.refresh_token ?? null;
+    setMutedFromToken(user.app_metadata);
+  } else {
+    lastAccountToken = null;
+    setMutedFromToken(null);
+  }
+}
+/** The refresh token of an ACCOUNT session Supabase stored on this device, read before the client tries to renew it. */
+function storedAccountToken(): string | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !/^sb-.+-auth-token$/.test(k)) continue;
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as { refresh_token?: unknown; user?: { is_anonymous?: unknown } } | null;
+      if (v && typeof v.refresh_token === 'string' && v.user && v.user.is_anonymous !== true) return v.refresh_token;
+    }
+  } catch { /* no storage, or not JSON: nothing to ask about */ }
+  return null;
+}
+async function checkSuspension(c: SupabaseClient, token: string): Promise<void> {
+  try {
+    // rows: suspension_notice returns ONE jsonb value ({ suspended, permanent, until }), never a table (R-NET-01).
+    const { data, error } = await c.rpc('suspension_notice', { p_token: token });
+    if (!error) setSuspendedNotice(suspensionOf(data));
+  } catch { /* offline: the player is a guest either way */ }
+}
 
 /** Raw Supabase auth errors are terse and sometimes leak internals; map the ones a player can actually hit to
  *  something calm. Anything unrecognised falls through verbatim so we never hide a real signal in dev.
@@ -177,6 +215,8 @@ export function friendlyAuthError(message: string): string {
     return 'The sign-in service didn’t respond properly. Wait a moment and try again.';
   }
   const m = raw.toLowerCase();
+  // A moderator suspended the account (R-MOD-SANCTION-01): Supabase Auth answers "User is banned".
+  if (m.includes('banned')) return SUSPENDED_SIGN_IN_TEXT;
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Wait a minute and try again.';
   if (m.includes('invalid') && m.includes('email')) return 'That doesn’t look like a valid email address.';
   // "Signups not allowed for otp" / "not authorized" / "disabled" all mean the Supabase project hasn't enabled
@@ -213,9 +253,14 @@ export const supabaseAuthProvider: AuthProvider = {
     const c = client();
     if (!c) return null;
     try {
+      // A SUSPENDED account's stored session cannot renew, so `getSession` comes back empty and the device would
+      // quietly become a new guest. Remember the token first, and ask why afterwards (R-MOD-SANCTION-01).
+      const hadAccount = storedAccountToken();
       const existing = await c.auth.getSession();
-      const user = existing.data.session?.user;
-      if (user) return toIdentity(user);
+      const session = existing.data.session;
+      const user = session?.user;
+      if (user) { noteSession(session); return toIdentity(user); }
+      if (hadAccount) void checkSuspension(c, hadAccount);
       const fresh = await c.auth.signInAnonymously();
       if (fresh.error || !fresh.data.user) return null;
       return toIdentity(fresh.data.user);
@@ -241,7 +286,9 @@ export const supabaseAuthProvider: AuthProvider = {
     // redirect. In the packaged exe the origin is `file://` (no server), which isn't a whitelistable redirect,
     // so we omit it there and the player completes sign-in with the CODE instead (`verifyEmailCode`).
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const emailRedirectTo = /^https?:\/\//.test(origin) ? origin : undefined;
+    // The phone app's Android origin IS https (https://ascent), but it is not a web address anyone can open, so the
+    // app signs in with the CODE too (R-MOBILE-SHELL-01).
+    const emailRedirectTo = /^https?:\/\//.test(origin) && !isMobileShell() ? origin : undefined;
     try {
       const cur = await c.auth.getUser();
       const anonymous = cur.data.user?.is_anonymous ?? true;
@@ -280,6 +327,7 @@ export const supabaseAuthProvider: AuthProvider = {
       for (const type of ['email_change', 'email'] as const) {
         const res = await c.auth.verifyOtp({ email: trimmed, token, type });
         if (!res.error) return { ok: true };
+        if (/banned/i.test(res.error.message ?? '')) return { ok: false, error: SUSPENDED_SIGN_IN_TEXT };
       }
       return { ok: false, error: 'That code didn’t match. Check it and try again, or resend.' };
     } catch {
@@ -294,6 +342,9 @@ export const supabaseAuthProvider: AuthProvider = {
     // state, never from auth — and push the mapped identity into the module so `currentUserId()` stays fresh
     // for every fire-and-forget upload path.
     const { data } = c.auth.onAuthStateChange((_event, session) => {
+      // Signed out without asking to be (a suspended account's session could not renew): say why (R-MOD-SANCTION-01).
+      if (!session && lastAccountToken && !signingOut) void checkSuspension(c, lastAccountToken);
+      noteSession(session);
       const user = session?.user;
       const next = user ? toIdentity(user, currentIdentity()?.displayName ?? '') : null;
       setIdentity(next);
@@ -304,7 +355,9 @@ export const supabaseAuthProvider: AuthProvider = {
   async signOut() {
     const c = client();
     setIdentity(null);
-    try { await c?.auth.signOut(); } catch { /* best-effort */ }
+    signingOut = true;
+    lastAccountToken = null;
+    try { await c?.auth.signOut(); } catch { /* best-effort */ } finally { signingOut = false; }
   },
 };
 
@@ -485,7 +538,16 @@ const toRow = (b: BoardSnapshot) => ({
 /** A board on its way up, with its BOARD STRENGTH score (R-LOBBY-09) riding beside the snapshot. The score goes into
  *  its own columns (`strength_raw` / `strength_ref` / `strength_wave`), never into the snapshot jsonb, and it
  *  survives the offline queue with the board. */
-export type BoardUpload = BoardSnapshot & { strengthScore?: StrengthScore };
+export type BoardUpload = BoardSnapshot & {
+  strengthScore?: StrengthScore;
+  /** Strength v2 (2026-11-16): on the run's FINAL board only, its raw score against every later reference round
+   *  (`boards.strength_carried`). */
+  strengthCarried?: { ref: string; rounds: Record<string, number> };
+  /** The board's ROUND SCORE (R-LOBBY-23, 2026-12-01): the fights it won or tied out of 100 against the 100 random
+   *  boards of its own round, and the version of those sets (`boards.round_wins` / `boards.round_ref`). The server
+   *  derives a recorded game's Mid Game and Final Board Strength from them. */
+  roundScore?: { ref: string; wins: number };
+};
 
 /**
  * Upload a finished run's boards through the durable outbox (R-NET-OUTBOX-01). Never throws, never blocks the game.
@@ -494,15 +556,25 @@ export type BoardUpload = BoardSnapshot & { strengthScore?: StrengthScore };
  * its `unrated` tag and its strength columns (the old ladder re-sent an UNRATED board without the tag on ANY error,
  * timeouts included, and it landed rated).
  */
-export async function uploadBoards(boards: BoardUpload[], opts?: { unrated?: boolean; offline?: boolean }): Promise<void> {
+export async function uploadBoards(boards: BoardUpload[], opts?: { unrated?: boolean; offline?: boolean; queue?: 'ranked' | 'unranked' }): Promise<void> {
   if (!client() || boards.length === 0) return;
   const rows = boards.map((b) => {
     const snap: BoardUpload = { ...b };
     delete snap.strengthScore;
-    const row: Record<string, unknown> = { ...toRow(snap), unrated: opts?.unrated ?? false };
+    delete snap.strengthCarried;
+    delete snap.roundScore;
+    // `queue` (R-UNRANKED-04, `2026-12-12-unranked-queue.sql`) is named only when the caller knows it: the outbox drops a column
+    // a server from before that SQL lacks, and the board's own snapshot carries `queue` for Unranked anyway.
+    const row: Record<string, unknown> = { ...toRow(snap), unrated: opts?.unrated ?? false, ...(opts?.queue ? { queue: opts.queue } : {}) };
     delete row.user_id; // stamped at send time from the account the run was played under
     const s = b.strengthScore;
-    return s ? { ...row, strength_raw: s.raw, strength_ref: s.ref, strength_wave: s.wave } : row;
+    const scored = s ? { ...row, strength_raw: s.raw, strength_ref: s.ref, strength_wave: s.wave } : row;
+    // Only a board that has them names the column: a server from before 2026-11-23-strength-v2.sql has no such column,
+    // and a short or unfinished run's upload must keep working against it.
+    const carried = b.strengthCarried ? { ...scored, strength_carried: b.strengthCarried } : scored;
+    // The same for the round score: only a board that has one names the columns (a server from before
+    // 2026-12-11-round-score-bands.sql has neither, so that SQL must be applied before this client ships).
+    return b.roundScore ? { ...carried, round_wins: b.roundScore.wins, round_ref: b.roundScore.ref } : carried;
   });
   const first = boards[0]!;
   const key = `boards:${first.id ?? `${first.author ?? 'anon'}|${first.heroId}|${first.seed ?? ''}|${first.capturedAt ?? ''}`}:${boards.length}`;
@@ -533,6 +605,10 @@ export function setPoolBandFallback(fn: () => StrengthBand | null): void { bandF
 const currentPoolBand = (): StrengthBand | null => {
   try { return (poolBandProvider ?? bandFallback)(); } catch { return null; }
 };
+
+/** The live set's pool band. A set with a snapshot fallback (`SetDef.snapshotFallback`) has few games of its own, so it
+ *  asks for ALL of them, whatever the player's rank (owner 2026-12-12: "favor all cascades snapshots"). */
+const liveSetPoolBand = (): StrengthBand | null => (snapshotFallbackOf(activeSet().id) ? null : currentPoolBand());
 
 /** What the pool mirror answered this session (R-POOL-MIRROR-01; the measurement probe and the tests read it). */
 export const poolMirrorStats = { keys: 0, boards: 0, fallbacks: 0 };
@@ -603,9 +679,13 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
     // The pool answers only a session (sessionReady above): a first boot waits for its sign-in before sampling.
     fetchRuns: async (signal) => {
       await sessionReady();
-      return fetchPoolRuns(api, { setId: activeSet().id, patchPrefix, random: Math.random, band: currentPoolBand() }, signal, session);
+      const got = await fetchPoolRuns(api, { setId: activeSet().id, patchPrefix, random: Math.random, band: liveSetPoolBand() }, signal, session);
+      // SNAPSHOT FALLBACK (R-LOBBY-FALLBACK-01): the live set's fill games arrive with its own sample, so a pool that
+      // reports ready can seat a whole table. Best effort: without them the table fills with generated seats.
+      await ensureSnapshotFallbackPool(activeSet().id, patchPrefix);
+      return got;
     },
-    band: currentPoolBand,
+    band: liveSetPoolBand,
     registerRuns: registerOpponentRuns,
     cache: idbPoolCache(),
     setId: () => activeSet().id,
@@ -616,6 +696,85 @@ export function opponentPoolLoader(patchPrefix = POOL_PATCH_PREFIX): PoolLoader 
   if (typeof window !== 'undefined') window.addEventListener('online', () => loader.onOnline());
   poolLoaderSingleton = loader;
   return loader;
+}
+
+let trialPoolSingleton: TrialPool | null = null;
+
+/** THE UNRANKED POOL (R-UNRANKED-06): the session's fetcher of the all-lanes Unranked sample, or null without a backend. */
+export function opponentTrialPool(patchPrefix = POOL_PATCH_PREFIX): TrialPool | null {
+  if (trialPoolSingleton) return trialPoolSingleton;
+  const c = client();
+  if (!c) return null;
+  const api = poolApi(c);
+  const session: PoolFetchSession = { rpcMissing: false };
+  trialPoolSingleton = createTrialPool({
+    // No band: seat selection applies the player's band to what arrives (R-UNRANKED-02); an Unranked run has no
+    // percentile strength to band the draw by anyway (it is judged by its round scores at the table).
+    fetchRuns: async (pool, setId, signal) => {
+      await sessionReady();
+      return fetchPoolRuns(api, { setId, patchPrefix, random: Math.random, band: null, pool }, signal, session);
+    },
+    registerRuns: registerOpponentRuns,
+    now: () => Date.now(),
+    schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  });
+  return trialPoolSingleton;
+}
+
+let fallbackPoolSingleton: TrialPool | null = null;
+const FALLBACK_LANE_OWN = 'fallback-own';
+const FALLBACK_LANE_FILL = 'fallback-fill';
+
+/**
+ * SNAPSHOT FALLBACK (owner 2026-12-12, R-LOBBY-FALLBACK-01): the opponents of a table of a set that names a fallback
+ * (`SetDef.snapshotFallback`; Cascades fills with The Outskirts' Bronze games). Two Ranked samples, fetched once per
+ * session and refreshed like a trial's lane: the fallback set's games in the named medal's band, and, when `setId` is
+ * not the live set (the pool loader already holds the live set's), every game of `setId` itself. Seat selection does
+ * the favouring (`seatRunLobby`: own set first). Resolves at once for a set without a fallback or with no backend;
+ * never rejects.
+ */
+export async function ensureSnapshotFallbackPool(setId: SetId | undefined | null, patchPrefix = POOL_PATCH_PREFIX): Promise<void> {
+  const fb = snapshotFallbackOf(setId);
+  if (!fb || !setId) return;
+  const c = client();
+  if (!c) return;
+  if (!fallbackPoolSingleton) {
+    const api = poolApi(c);
+    const session: PoolFetchSession = { rpcMissing: false };
+    fallbackPoolSingleton = createTrialPool({
+      fetchRuns: async (lane, set, signal) => {
+        await sessionReady();
+        const band = lane === FALLBACK_LANE_FILL ? STRENGTH_BANDS[snapshotFallbackOf(setIdOfFill.get(set) ?? null)?.rank ?? 'Bronze'] : null;
+        return fetchPoolRuns(api, { setId: set, patchPrefix, random: Math.random, band }, signal, session);
+      },
+      registerRuns: registerOpponentRuns,
+      now: () => Date.now(),
+      schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+    });
+  }
+  setIdOfFill.set(fb.setId, setId);
+  try {
+    await Promise.all([
+      fallbackPoolSingleton.ensure(FALLBACK_LANE_FILL, fb.setId),
+      setId !== activeSet().id ? fallbackPoolSingleton.ensure(FALLBACK_LANE_OWN, setId) : null,
+    ]);
+  } catch { /* best effort: the table fills with generated seats */ }
+}
+/** Which set asked for a fill set's games last (the fill lane's band is that set's `snapshotFallback.rank`). */
+const setIdOfFill = new Map<SetId, SetId>();
+
+/** Fetch (or reuse) the opponents of an Unranked game of trial `trialId`: EVERY lane of the trial's set, Ranked and
+ *  every trial (`ALL_POOLS`; owner 2026-12-03: "it'll just pull snapshots from both unranked and ranked snapshots.",
+ *  R-UNRANKED-06). Resolves at once with no backend or no such trial; never rejects. Started when the trial's hero
+ *  picker opens and awaited under the launch curtain (HeroLaunchCurtain). */
+export async function ensureTrialPool(trialId: string | undefined | null): Promise<TrialPoolState | null> {
+  const trial = trialById(trialId);
+  // The standard Unranked game (R-UNRANKED-07) plays Ranked's own table: the Ranked pool already on hand, nothing to fetch.
+  if (!trial || trial.rankedTable || !trial.setId) return null;
+  const pool = opponentTrialPool();
+  if (!pool) return null;
+  const ask = unrankedPoolRequest({ setId: trial.setId });
+  return pool.ensure(ask.pool, ask.setId);
 }
 
 /**
@@ -798,7 +957,7 @@ export async function uploadRunTelemetry(
     // 2026-09-22: the SET + SOURCE stamps (the Balance Report reads one set and never a sandbox row). A MISSING
     // stamp stays null: the reader treats null as legacy, and a caller that forgot the stamp must never be labelled
     // ladder.
-    const withSet = { ...withDerived, set_id: t.setId ?? null, source: t.source ?? null };
+    const withSet = { ...withDerived, set_id: t.setId ?? null, source: t.source ?? null, ...(t.queue ? { queue: t.queue } : {}) };
     // 2026-10-28 (R-NET-OUTBOX-01): the full row, always. The ladder that used to walk down from here re-sent a
     // poorer row on ANY error (a timeout included), which is how stamps went missing; the outbox drops a column only
     // when the server names it as missing, and retries everything else.
@@ -822,7 +981,12 @@ const BALANCE_PLACE = `${BALANCE_BUYS}, placement`; // 2026-08-02
  *  past the derived cap (or before stage two lands) still knows its live final wave (to clamp its tier series),
  *  whether its flat fields were captured live, its regime stamp and its band, and (2026-10-06, R-TELEMETRY-RANK-01)
  *  the player's rank at game start. A path a payload lacks reads null (an old row's rank then reads as unknown). */
-const BALANCE_DERIVED_SCALARS = 'derived_final_wave:derived->finalWave, derived_capture:derived->capture, derived_regime:derived->regime, derived_lobby_pool:derived->lobbyPool, derived_rank_at_start:derived->rankAtStart';
+/** 2026-11-19 (R-TELEMETRY-ANCIENT-01): the Ancient stamps, read as JSON paths like the scalars above: on/off, the
+ *  pick ({ id, heroId, wave }), the three offered ids, the wave the offer opened, and the run seed (a number) so a row
+ *  that predates offer capture can have its seeded offer rebuilt. A few dozen bytes per row; no column, no SQL. A
+ *  payload without them reads null, which the report shows as "no Ancient data". */
+const BALANCE_ANCIENT_SCALARS = 'derived_ancients:derived->ancients, derived_ancient:derived->ancient, derived_ancient_offer:derived->ancientOffer, derived_ancient_offer_wave:derived->ancientOfferWave, derived_seed:derived->seed, derived_offer_times:derived->offerTimes, derived_hero_rerolled:derived->>heroRerolled, derived_sell_events:derived->sellEvents';
+const BALANCE_DERIVED_SCALARS = 'derived_final_wave:derived->finalWave, derived_capture:derived->capture, derived_regime:derived->regime, derived_lobby_pool:derived->lobbyPool, derived_rank_at_start:derived->rankAtStart, ' + BALANCE_ANCIENT_SCALARS;
 /** 2026-08-05: `content_revision` arrived in the same migration as the `derived` jsonb, so this rung ALSO reads
  *  the two stamps the client writes INSIDE derived (`derived->>setId`, `derived->>source`): two short scalars
  *  per row, never the payload. A row uploaded by a 2026-09-22 client to a table that still lacks the columns
@@ -872,17 +1036,25 @@ export const BALANCE_FLAT_PAGE = 1000;
  *  afterwards, by id, for the rows the report actually reads (`fetchRunDerived`). Best-effort + time-boxed;
  *  no rows on any failure / no backend / un-migrated table. The set / ladder filtering happens in `@game/sim`'s
  *  `applyReportFilters`, on the caller's side, so the export and the screen share one path. */
-export async function fetchRunTelemetry(opts: { cap?: number; pageSize?: number } = {}): Promise<RunTelemetryFetch> {
+export async function fetchRunTelemetry(opts: { cap?: number; pageSize?: number; fromIso?: string | null; toIso?: string | null } = {}): Promise<RunTelemetryFetch> {
   const cap = opts.cap ?? BALANCE_FLAT_CAP;
   const pageSize = Math.min(opts.pageSize ?? BALANCE_FLAT_PAGE, cap);
   const empty: RunTelemetryFetch = { rows: [], fetched: 0, truncated: false, cap, pageSize, playerKeyBasis: 'displayName' };
   const c = await sessionClient();
   if (!c) return empty;
   try {
-    const query = (select: string, from: number) => Promise.race([
-      Promise.resolve(c.from('run_telemetry').select(select).order('created_at', { ascending: false }).range(from, from + pageSize - 1)),
+    // THE DATE RANGE (2026-11-19) filters ON THE SERVER: `created_at >= fromIso` and `< toIso` (exclusive), so a narrow
+    // window downloads only its own rows (Free-plan egress) and the cap counts rows in range, not rows overall.
+    const query = (select: string, from: number) => {
+      // rows: paged by the .range(from, from + pageSize - 1) below, pageSize <= BALANCE_FLAT_PAGE (1000), until a short page or the cap.
+      let q = c.from('run_telemetry').select(select);
+      if (opts.fromIso) q = q.gte('created_at', opts.fromIso);
+      if (opts.toIso) q = q.lt('created_at', opts.toIso);
+      return Promise.race([
+      Promise.resolve(q.order('created_at', { ascending: false }).range(from, from + pageSize - 1)),
       balanceTimeout(BALANCE_FLAT_TIMEOUT_MS),
     ]);
+    };
     // Walk the ladder on the FIRST page: a query ERROR (an unknown column on this backend) tries the next,
     // plainer select; a timeout or a clean answer ends the walk. Later pages reuse the select that answered.
     let result: Awaited<ReturnType<typeof query>> = null;
@@ -919,6 +1091,7 @@ export async function fetchRunTelemetry(opts: { cap?: number; pageSize?: number 
       const regime = isObj(r.derived_regime) ? (r.derived_regime as unknown as RunRegime) : undefined;
       const lobbyPool = isObj(r.derived_lobby_pool) ? (r.derived_lobby_pool as unknown as LobbyPoolTelemetry) : undefined;
       const rankAtStart = parseRankAtStart(r.derived_rank_at_start) ?? undefined; // absent / malformed = unknown rank
+      const ancientStamp = parseAncientScalars(r);
       return {
         id,
         createdAt: (r.created_at as string | null) ?? null,
@@ -951,12 +1124,44 @@ export async function fetchRunTelemetry(opts: { cap?: number; pageSize?: number 
         ...(regime ? { regime } : {}),
         ...(lobbyPool ? { lobbyPool } : {}),
         ...(rankAtStart ? { rankAtStart } : {}),
+        ...ancientStamp,
       };
     });
     return { rows, fetched: rows.length, truncated, cap, pageSize, playerKeyBasis: select === BALANCE_PLAYER ? 'playerKey' : 'displayName' };
   } catch {
     return empty;
   }
+}
+
+/** The Ancient scalars of one flat row (R-TELEMETRY-ANCIENT-01), shape-checked: anything malformed is dropped, so an
+ *  odd payload reads as "no Ancient data" rather than breaking the report. Exported for tests. */
+export function parseAncientScalars(r: Record<string, unknown>): Pick<RunTelemetryRow, 'ancients' | 'ancient' | 'ancientOffer' | 'ancientOfferWave' | 'seed' | 'offerTimes' | 'heroRerolled' | 'sellEvents'> {
+  const out: Pick<RunTelemetryRow, 'ancients' | 'ancient' | 'ancientOffer' | 'ancientOfferWave' | 'seed' | 'offerTimes' | 'heroRerolled' | 'sellEvents'> = {};
+  if (r.derived_ancients === true) out.ancients = true;
+  const a = r.derived_ancient as { id?: unknown; heroId?: unknown; wave?: unknown } | null | undefined;
+  if (a && typeof a === 'object' && typeof a.id === 'string' && typeof a.heroId === 'string') {
+    out.ancient = { id: a.id as NonNullable<RunTelemetryRow['ancient']>['id'], heroId: a.heroId, ...(typeof a.wave === 'number' ? { wave: a.wave } : {}) };
+  }
+  if (Array.isArray(r.derived_ancient_offer) && r.derived_ancient_offer.every((x) => typeof x === 'string')) out.ancientOffer = r.derived_ancient_offer as string[];
+  if (typeof r.derived_ancient_offer_wave === 'number') out.ancientOfferWave = r.derived_ancient_offer_wave;
+  if (typeof r.derived_seed === 'number') out.seed = r.derived_seed;
+  // R-TELEMETRY-OFFERS-01: per-offer counts (only finite non-negative counts survive) and the re-rolled-away hero.
+  const counts = (v: unknown): Record<string, number> | undefined => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+    const e = Object.entries(v as Record<string, unknown>).filter((x): x is [string, number] => typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] >= 0);
+    return e.length ? Object.fromEntries(e) : undefined;
+  };
+  const ot = r.derived_offer_times as { rune?: unknown; quest?: unknown } | null | undefined;
+  if (ot && typeof ot === 'object') {
+    const rune = counts(ot.rune), quest = counts(ot.quest);
+    if (rune || quest) out.offerTimes = { ...(rune ? { rune } : {}), ...(quest ? { quest } : {}) };
+  }
+  if (typeof r.derived_hero_rerolled === 'string' && r.derived_hero_rerolled) out.heroRerolled = r.derived_hero_rerolled;
+  if (Array.isArray(r.derived_sell_events)) {
+    out.sellEvents = (r.derived_sell_events as unknown[]).filter((e): e is { id: string; wave: number } =>
+      !!e && typeof e === 'object' && typeof (e as { id?: unknown }).id === 'string' && typeof (e as { wave?: unknown }).wave === 'number');
+  }
+  return out;
 }
 
 /** The derived payloads are the heavy half (~100 KB per run today, ~16 MB for the live table), so they are NOT
@@ -1710,12 +1915,43 @@ export async function uploadPlayerProfile(p: {
     };
     // UPDATE the display columns; INSERT a rating-0 placeholder row only when none exists yet (an UPDATE
     // matching nothing is a 0-row success, not an error — that is how we tell the two apart).
-    const updated = await c.from('profiles').update(mutable).eq('user_id', userId).select('user_id');
+    let updated = await c.from('profiles').update(mutable).eq('user_id', userId).select('user_id');
+    // NAME FILTER (R-NAME-FILTER-01): the server refuses a blocked name (or one a moderator reset) as `name_blocked`.
+    // The rest of the row still syncs: the write goes again without the name, so games played never freezes on it.
+    const blocked = (e: { message?: string } | null): boolean => e?.message === NAME_BLOCKED;
+    const nameless = { ...mutable, author: undefined }; // an undefined field is left out of the request body
+    if (blocked(updated.error)) updated = await c.from('profiles').update(nameless).eq('user_id', userId).select('user_id');
     if (updated.error || !updated.data || updated.data.length === 0) {
-      await c.from('profiles').insert({ user_id: userId, rating: 0, ...mutable });
+      const ins = await c.from('profiles').insert({ user_id: userId, rating: 0, ...mutable });
+      if (blocked(ins.error)) await c.from('profiles').insert({ user_id: userId, rating: 0, ...nameless });
     }
   } catch {
     /* best-effort — profile sync must never disrupt the end screen */
+  }
+}
+
+let topPlayersAnswered = false;
+/** Did the LAST `fetchTopPlayers` read get an answer from the server? `fetchTopPlayers` returns [] both when the
+ *  read failed and when nobody is on the board, and after a season reset the second is real (R-RANK-SEASON-01): the
+ *  Leaderboard reads this to tell "no ranked players yet this season" from "not available right now". */
+export function topPlayersReadAnswered(): boolean { return topPlayersAnswered; }
+
+/** The live season's settled Ranked games of each listed player (`rank_season_games`), or null when the backend cannot say
+ *  (no function yet, an error, a timeout): the caller then keeps what it had. Time-boxed like every board read. */
+async function seasonGamesOf(c: NonNullable<ReturnType<typeof client>>, userIds: readonly string[]): Promise<Map<string, number> | null> {
+  if (userIds.length === 0) return new Map();
+  try {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+    // rows: one row a listed player, and at most 200 ids are sent (the function reads no more).
+    const res = await Promise.race([Promise.resolve(c.rpc('rank_season_games', { p_users: userIds.slice(0, 200) })), timeout]);
+    if (!res || res.error || !Array.isArray(res.data)) return null;
+    const out = new Map<string, number>();
+    for (const row of res.data as Array<{ user_id?: unknown; games?: unknown }>) {
+      if (typeof row.user_id === 'string' && typeof row.games === 'number') out.set(row.user_id, row.games);
+    }
+    return out;
+  } catch {
+    return null;
   }
 }
 
@@ -1723,10 +1959,13 @@ export async function uploadPlayerProfile(p: {
  *  + time-boxed; [] on any failure / no backend / un-migrated table. */
 export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
   const c = client();
+  topPlayersAnswered = false;
   if (!c) return [];
   try {
     // Only RANKED players — a profile with zero finished games hasn't earned a slot (and a stray 0-game
     // ghost row shouldn't clutter the board). Defensive alongside `claimHandle` no longer minting them.
+    // THIS SEASON ONLY (R-RANK-SEASON-01): a row is stamped with the live season by its first settled game in it, so
+    // a player who has not played since the reset is not listed at Bronze I, 0 MMR.
     // MEDALS: order by division, then points (the scalar `rating` ties Gold II 100 with Gold III 0 — the
     // promoted player must rank above the one still waiting at the gate); games-played breaks the rest.
     // A pre-migration table has no rank columns → that query errors → fall back to the legacy ordering.
@@ -1736,7 +1975,7 @@ export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
     const rankedSelect = (extra: string) => Promise.race([
       Promise.resolve(
         c.from('profiles').select(`user_id, author, discriminator, games_played, favorite_hero, ${RANK_COLUMNS}${extra}`)
-          .gt('games_played', 0)
+          .gt('games_played', 0).eq('rank_season', RANK_SEASON)
           .order('rank_division', { ascending: false }).order('rank_points', { ascending: false })
           .order('games_played', { ascending: false }).limit(limit),
       ),
@@ -1758,10 +1997,16 @@ export async function fetchTopPlayers(limit = 10): Promise<PlayerRow[]> {
         timeout,
       ]);
     if (!result || result.error || !result.data) return [];
-    return (result.data as Array<Record<string, unknown> & { user_id: string; author: string; discriminator: string | null; rating: number; games_played: number; favorite_hero: string | null }>)
+    topPlayersAnswered = true;
+    const data = result.data as Array<Record<string, unknown> & { user_id: string; author: string; discriminator: string | null; rating: number; games_played: number; favorite_hero: string | null }>;
+    // "PLAYED" IS THIS SEASON'S RANKED GAMES (owner 2026-12-15; R-RANK-SEASON-02): `games_played` is a lifetime count, so
+    // after a reset a Bronze I row would show hundreds. The season's own count comes from the server; a listed player
+    // it does not name has none counted yet. A backend without the function keeps the lifetime number.
+    const season = await seasonGamesOf(c, data.map((r) => r.user_id));
+    return data
       .map((r) => ({
         userId: r.user_id, author: r.author, discriminator: r.discriminator ?? undefined, rating: r.rating,
-        gamesPlayed: r.games_played, favoriteHero: r.favorite_hero ?? undefined,
+        gamesPlayed: season ? season.get(r.user_id) ?? 0 : r.games_played, favoriteHero: r.favorite_hero ?? undefined,
         ...(typeof r.rank_revision === 'number' ? { rank: rankedProfileOfRow(r) } : {}),
         ...(typeof r.equipped_title_id === 'string' && r.equipped_title_id ? { equippedTitleId: r.equipped_title_id } : {}),
         ...(typeof r.avatar === 'string' && r.avatar ? { avatar: r.avatar } : {}),
@@ -1987,6 +2232,8 @@ export async function uploadRunHistory(entry: {
     wins: entry.wins,
     placement: entry.placement ?? null,
     mode: entry.mode ?? null,
+    // UNRANKED (R-UNRANKED-04): the lobby queue as its own column (also inside `entry`). Named only for a lobby game.
+    ...(entry.queue === 'ranked' || entry.queue === 'unranked' ? { queue: entry.queue } : {}),
     entry,
   };
   const keyed = entry.seed != null && typeof entry.at === 'string';
@@ -2485,13 +2732,15 @@ export function refreshOpponentPoolAndRecords(patchPrefix?: string): void {
 // between runs, like the pool; a backend without the SQL answers "not found" and the cache stays null, so nothing
 // is shown (never a guess). Read WHOLE through `fetchAllRows` (R-NET-01): the table passed PostgREST's 1,000-row cap
 // on 2026-10-03 and every client lost the top of wave 14 and all of wave 15+.
-let strengthHistogramCache: StrengthHistogram | null = null;
-export const strengthHistogram = (): StrengthHistogram | null => strengthHistogramCache;
+// One per Location (R-STRENGTH-SET-01), by reference version: a Cascades game's own boards rank among Cascades boards,
+// and a recorded Outskirts game seated beside it ranks among The Outskirts'.
+const strengthHistograms = new Map<string, StrengthHistogram>();
+export const strengthHistogram = (setId: SetId | null | undefined = activeSet().id): StrengthHistogram | null => strengthHistograms.get(strengthRefVersionOf(setId)) ?? null;
 // …and the pool's run AVERAGES (`run_strength_histogram`), which a finished game's average is ranked against: a run's
 // strength is a percentile among runs (owner-approved 2026-09-30; restored 2026-10-06 after the final-board formula,
 // R-LOBBY-12). Read whole through `fetchAllRows` too (R-NET-01), although it is at most one row per average 1..100.
-let runStrengthHistogramCache: RunStrengthHistogramEntry[] | null = null;
-export const runStrengthHistogram = (): RunStrengthHistogramEntry[] | null => runStrengthHistogramCache;
+const runStrengthHistograms = new Map<string, RunStrengthHistogramEntry[]>();
+export const runStrengthHistogram = (setId: SetId | null | undefined = activeSet().id): RunStrengthHistogramEntry[] | null => runStrengthHistograms.get(strengthSetOf(setId)) ?? null;
 
 /** Rows of `run_strength_histogram` into entries (exported for the tests); null when empty. */
 export function runHistogramOf(rows: ReadonlyArray<{ avg: unknown; n: unknown }>): RunStrengthHistogramEntry[] | null {
@@ -2520,8 +2769,9 @@ export function histogramOf(rows: ReadonlyArray<{ wave: unknown; raw: unknown; n
  *  by (wave, raw), so the pages are stable. */
 export async function fetchStrengthHistogramRows(
   rpc: (fn: string, args: Record<string, unknown>) => { range(from: number, to: number): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> },
+  ref: string = STRENGTH_REF_VERSION,
 ): Promise<Array<{ wave: unknown; raw: unknown; n: unknown }> | null> {
-  const res = await fetchAllRows<{ wave: unknown; raw: unknown; n: unknown }>((from, to) => rpc('board_strength_histogram', { p_ref: STRENGTH_REF_VERSION }).range(from, to));
+  const res = await fetchAllRows<{ wave: unknown; raw: unknown; n: unknown }>((from, to) => rpc('board_strength_histogram', { p_ref: ref }).range(from, to));
   return res.error ? null : res.data;
 }
 
@@ -2535,21 +2785,24 @@ export async function fetchRunStrengthHistogramRows(
   return res.error ? null : res.data;
 }
 
+/** Fetch every scored Location's histograms, so a saved game of an older one is still ranked among its own. A set that
+ *  fails or times out keeps what it had. Resolves with the live set's board histogram. */
 export async function refreshStrengthHistogram(): Promise<StrengthHistogram | null> {
   const c = await sessionClient();
   if (!c) return null;
-  try {
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
-    // rows: paged to the end inside fetchStrengthHistogramRows / fetchRunStrengthHistogramRows (fetchAllRows).
-    const [rows, runs] = await Promise.all([
-      Promise.race([fetchStrengthHistogramRows((fn, args) => c.rpc(fn, args)), timeout]),
-      Promise.race([fetchRunStrengthHistogramRows((fn, args) => c.rpc(fn, args), activeSet().id), timeout]),
-    ]);
-    if (runs) runStrengthHistogramCache = runHistogramOf(runs) ?? runStrengthHistogramCache;
-    if (!rows) return strengthHistogramCache;
-    strengthHistogramCache = histogramOf(rows) ?? strengthHistogramCache;
-    return strengthHistogramCache;
-  } catch {
-    return strengthHistogramCache;
-  }
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_TIMEOUT_MS));
+  await Promise.all((Object.keys(STRENGTH_SETS) as (keyof typeof STRENGTH_SETS)[]).map(async (set) => {
+    try {
+      // rows: paged to the end inside fetchStrengthHistogramRows / fetchRunStrengthHistogramRows (fetchAllRows).
+      const [rows, runs] = await Promise.all([
+        Promise.race([fetchStrengthHistogramRows((fn, args) => c.rpc(fn, args), STRENGTH_SETS[set].version), timeout]),
+        Promise.race([fetchRunStrengthHistogramRows((fn, args) => c.rpc(fn, args), set), timeout]),
+      ]);
+      const board = rows && histogramOf(rows);
+      const run = runs && runHistogramOf(runs);
+      if (board) strengthHistograms.set(STRENGTH_SETS[set].version, board);
+      if (run) runStrengthHistograms.set(set, run);
+    } catch { /* keep what it had */ }
+  }));
+  return strengthHistogram();
 }

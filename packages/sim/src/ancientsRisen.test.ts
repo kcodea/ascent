@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_INDEX } from '@game/content';
-import type { CombatEvent } from '@game/core';
+import { ANCIENT_CAP_SPENT_FLAG, ANCIENT_PROC_FLAG, type CombatEvent } from '@game/core';
 import {
   ANCIENT_IDS, ancientCombatMods, ancientOfferText, ancientRiseTint, createRun, enableAncients, heroPowerText, reduce,
   type AncientId, type BoardCard, type BoardSnapshot, type RunState,
@@ -49,7 +49,7 @@ const undying = (s: RunState, uid: string): RunState => {
 
 describe('Risen × every Ancient has a written pairing', () => {
   it('all six are written (no "Not written yet."), none uses an em dash', () => {
-    expect(ancientOfferText('risen', 'genesis'), 'owner text trim 2026-09-26').toBe('In combat, each minion you summon summons an extra copy.');
+    expect(ancientOfferText('risen', 'genesis'), 'owner text trim 2026-09-26').toBe('In combat, each minion you summon summons an extra copy. At most **3** extra copies each combat.');
     for (const id of ANCIENT_IDS) {
       expect(ancientOfferText('risen', id)).not.toBe('Not written yet.');
       expect(ancientOfferText('risen', id)).not.toMatch(/—|--/);
@@ -70,7 +70,9 @@ describe('Risen × DEATH — Undying\'s target gains Rise again after it Rises (
     const ev = events(s);
     const i0 = ev.indexOf(back[0]!);
     const regain = ev.findIndex((e, j) => j > i0 && e.type === 'keyword' && e.target === a && e.keyword === 'R');
-    expect(regain, 'the Rise comes back right after the return').toBe(i0 + 1);
+    // Right after the return; the one event between is the Ancient's proc marker (R-FX-ANCIENT-PROC-01).
+    expect(ev[i0 + 1]).toMatchObject({ type: 'questTrigger', flag: ANCIENT_PROC_FLAG });
+    expect(regain, 'the Rise comes back right after the return').toBe(i0 + 2);
     expect((ev[regain] as Extract<CombatEvent, { type: 'keyword' }>).tint).toBe('blue');
   });
 
@@ -193,6 +195,13 @@ describe('Risen × GENESIS — every summon in combat summons an extra copy (a R
   const summonsOf = (s: RunState, cardId: string): Extract<CombatEvent, { type: 'summon' }>[] =>
     events(s).filter((e): e is Extract<CombatEvent, { type: 'summon' }> => e.type === 'summon' && e.side === 'player' && e.minion.cardId === cardId);
 
+  it('the power prints the per-combat cap left, live through the fight (R-ANCFIX-09)', () => {
+    expect(heroPowerText(picked('genesis'))).toContain('At most **3** extra copies each combat (**3** left this combat).');
+    expect(heroPowerText(picked('genesis'), 0, { capSpent: 2 })).toContain('(**1** left this combat)');
+    // Each extra copy made pulses the flag the replay counts.
+    const f = fightNow(picked('genesis', { board: [card('p', 'pack')] }), 50, 400);
+    expect(events(f).filter((e) => e.type === 'questTrigger' && e.side === 'player' && e.flag === ANCIENT_CAP_SPENT_FLAG)).toHaveLength(2);
+  });
   it('an Echo that summons two Pups summons four', () => {
     let s = picked('genesis', { board: [card('p', 'pack')] });
     s = fightNow(s, 50, 400);
@@ -232,10 +241,27 @@ describe('Risen × GENESIS — every summon in combat summons an extra copy (a R
     expect(overflowsOf(s)).toBe(6);
   });
 
+  it("Anvilshade's Charging Soldier extra inherits Anvilshade's Attack too, not the token's printed 3 (R-GENESIS-INHERIT-01)", () => {
+    // Owner report 2026-11-21: a 67-Attack Anvilshade died with Genesis; the first Soldier was 67 Attack, the
+    // extra copy a printed 3/1. A copy of "what it summoned" is a Soldier carrying the inherited Attack.
+    let s = picked('genesis', { board: [card('n', 'dw_anvilshade', { attack: 67, health: 1 })] });
+    s = fightNow(s, 50, 400);
+    const soldiers = summonsOf(s, 'dw_soldier');
+    expect(soldiers).toHaveLength(2);
+    expect(soldiers.map((e) => e.minion.attack)).toEqual([67, 67]);
+  });
+
   it('a copy never makes copies (no runaway): one Echo, one extra each', () => {
     let s = picked('genesis', { board: [card('i', 'burialimp')] });
     s = fightNow(s, 50, 400);
     expect(summonsOf(s, 'impscrap')).toHaveLength(2);
+  });
+
+  it('at most 3 extra copies each combat (owner 2026-11-16): four Echo summons make only 3 extras', () => {
+    let s = picked('genesis', { board: ['i1', 'i2', 'i3', 'i4'].map((u) => card(u, 'burialimp')) });
+    s = fightNow(s, 50, 400);
+    expect(summonsOf(s, 'impscrap')).toHaveLength(4 + 3);
+    expect(ancientCombatMods(picked('genesis')).ancientSummonExtraLimit).toBe(3);
   });
 
   it('threads its mod only while Genesis is picked', () => {

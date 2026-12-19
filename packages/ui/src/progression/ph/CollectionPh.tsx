@@ -17,12 +17,14 @@
  * `ChestPicture`, the painted category medallions. Static paint; hover is a colour or a one-shot transform; no native
  * tooltips; no own cursor.
  */
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, isMasterTitle,
-  type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
+  ALL_COSMETIC_RARITIES, COSMETIC_CATEGORY_DEFS, RARITY_LABELS, crateLabel, type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type levelProgress,
 } from '@game/progression';
-import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { PhButton, PhChip, PhEmpty, PhMeter, PhPage, PhRow, PhSection, PhSelect, PhSwitch, PhTabs, PhToggleChip } from '../../partyHome/kit';
+import { isPhone } from '../../deviceClass';
+import { SkinFinishFor } from '../../skinFinish/SkinFinish';
+import { ALL_HOLOS, HoloContext } from '../../skinFinish/holoScope';
 import { takeCollectionIntent, usePhShell } from '../../partyHome/shell/shellStore';
 import { MenuMedal } from '../../menuIcons';
 import { sfx } from '../../sfx';
@@ -30,6 +32,7 @@ import { HeroPortraitRing } from '../../portraitFrame/HeroPortraitRing';
 import { frameSrc } from '../../portraitFrame/portraitFrameConfig';
 import { HeroAttackPreview } from '../../heroBlast/HeroAttackPreview';
 import { TitleBadge } from '../../titles/TitleBadge';
+import { hasTitlePlate } from '../../titles/titleStyle';
 import { emoteSrc } from '../../emotes/emoteArt';
 import { defaultArtOf, skinArtOf } from '../../skins/skinArt';
 import { previewAnnouncerPack, stopAnnouncerPreview } from '../../announcer';
@@ -38,11 +41,13 @@ import { CratesOfflinePh } from './CrateShopPh';
 import { ChestPicture } from '../ChestPicture';
 import { chestFloorOf, type ChestTier } from '../crateFx/chestTiers';
 import type { CrateQueueItem } from '../CrateOpener';
-import { COMING_BLURB, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter } from '../collectionModel';
+import { COMING_BLURB, FROZEN_CHESTS_NOTE, acquisitionText, albumOf, categoryLive, countOf, masteryText, skinTargetName, type RarityFilter, type ShowFilter, type SkinTarget } from '../collectionModel';
 import { CategoryIcon, EmoteSlotRow, FramePreview, LockGlyph, PLATE_SAMPLE_CARD, plateLookOf } from '../CollectionScreen';
 import { InlinePlateCard } from '../SkinCardPreview';
 import { startEmoteDrag } from './emoteDrag';
+import { SkinPicker } from './SkinPickerPh';
 import { usePhLayer } from '../../partyHome/shell/usePhLayer';
+import { useCompactShell, useRailEdges } from './railEdges';
 import './collectionPh.css';
 
 type Count = { owned: number; total: number };
@@ -57,6 +62,9 @@ export interface CollectionPhView {
   categories: readonly CosmeticCategory[]; category: CosmeticCategory; pickCategory: (c: CosmeticCategory) => void;
   owned: ReadonlySet<string>; newIn: (c: CosmeticCategory) => number; live: boolean;
   show: ShowFilter; setShow: (f: ShowFilter) => void; rarity: RarityFilter; setRarity: (r: RarityFilter) => void;
+  /** THE MINION / HERO PICKER (owner 2026-11-30, 2026-12-01; SkinPickerPh.tsx): the minions or heroes this tab has skins for
+   *  (empty off the Minions and Heroes tabs), the ones ticked (none = every one), and the change. */
+  targets: readonly SkinTarget[]; targetIds: ReadonlySet<string>; pickTargets: (next: ReadonlySet<string>) => void;
   albumCount: Count; byRarity: Readonly<Record<CosmeticRarity, Count>>; shown: readonly CosmeticDef[];
   hover: boolean; clearHover: () => void;
   selectedId: string | null; worn: (c: CosmeticDef) => boolean; fresh: (c: CosmeticDef) => boolean; onPick: (id: string) => void;
@@ -69,6 +77,13 @@ export interface CollectionPhView {
   shopOffline: boolean; closeShop: () => void;
   cratesOn: boolean; cratesLoading: boolean; sealed: readonly CrateQueueItem[]; bayTier: ChestTier; nextCrateLevel: number; guest: boolean;
   oddsLine: string; shopBusy: boolean; openBay: () => void; openAllBay: () => void; openAccount: () => void;
+  /** Packs are on (spec section 11): sealed chests show with no Open / Open all and the frozen line; none held, no chest at all. */
+  chestsFrozen?: boolean;
+  /** THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-35): the minion skins whose version this account has found, the ones
+   *  switched on, and the switch for the selected skin. */
+  /** How many skins in the open album have a found holographic version (the Holographic chip's count). */
+  shownHolos: number;
+  holos: ReadonlySet<string>; holosOn: ReadonlySet<string>; onHolo: (on: boolean) => void;
 }
 
 /** The categories whose tiles carry art (a taller tile, the art filling it). */
@@ -94,35 +109,24 @@ function kindOf(item: CosmeticDef): string {
   }
 }
 
-/** The shell's compact frame (a phone, or a short window; Title.tsx owns the attribute): the detail is a sheet there. */
-const subscribeCompact = (cb: () => void): (() => void) => {
-  const mo = new MutationObserver(cb);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ph-compact'] });
-  return () => mo.disconnect();
-};
-const readCompact = (): boolean => document.documentElement.hasAttribute('data-ph-compact');
-
-/** COMPACT: the sideways category rail says there is more with an edge fade. Two 1px end markers and an IntersectionObserver
- *  turn each fade on and off, so nothing runs per scroll frame and no layout is read. */
-function useRailEdges(on: boolean): RefObject<HTMLElement> {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const rail = ref.current;
-    if (!on || !rail || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) rail.toggleAttribute((e.target as HTMLElement).dataset.edge === 'end' ? 'data-more-r' : 'data-more-l', !e.isIntersecting);
-    }, { root: rail });
-    rail.querySelectorAll('.phc-railedge').forEach((el) => io.observe(el));
-    return () => { io.disconnect(); rail.removeAttribute('data-more-l'); rail.removeAttribute('data-more-r'); };
-  }, [on]);
-  return ref;
-}
-
 export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Element {
   // COMPACT: the album takes the full width and a tap opens the item in a sheet (round 10: the side column was cramped).
-  const compact = useSyncExternalStore(subscribeCompact, readCompact, readCompact);
+  const compact = useCompactShell();
   const [sheet, setSheet] = useState(false);
-  const railRef = useRailEdges(compact);
+  // A PHONE (owner 2026-12-16: "simplify these and put them in a nav bar to the right of the main nav"): the categories stand in a
+  // second bar beside the menu, with the hero / minion and rarity filters as two dropdowns at its head.
+  const bar = compact && isPhone();
+  const railRef = useRailEdges(compact && !bar);
+  // The picked category stays in the strip's view (a strip that slides could hold it past the edge).
+  useEffect(() => {
+    const rail = railRef.current;
+    const on = compact ? rail?.querySelector<HTMLElement>('.phc-cat.sel') : null;
+    if (bar) { on?.scrollIntoView?.({ block: 'nearest' }); return; }
+    if (!rail || !on || typeof rail.scrollTo !== 'function') return;
+    const r = rail.getBoundingClientRect(), c = on.getBoundingClientRect();
+    const k = r.width > 0 ? rail.clientWidth / r.width : 1; // screen size to layout size
+    rail.scrollTo({ left: rail.scrollLeft + (c.left + c.width / 2 - r.left - r.width / 2) * k, behavior: 'smooth' });
+  }, [compact, bar, v.category]);
   const pageOnPick = v.onPick;
   const pick = useCallback((id: string) => { pageOnPick(id); setSheet(true); }, [pageOnPick]);
   const closeSheet = useCallback(() => { sfx.pulse(); setSheet(false); }, []);
@@ -168,36 +172,53 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
             { id: 'all', label: 'Show All' },
             { id: 'owned', label: 'Owned' },
             { id: 'missing', label: 'Missing' },
+            // R-COLLECTION-NEW-TAB-01: the items wearing NEW, in this category. R-COLLECTION-NEW-GLOW-01: it glows and pulses
+            // green while this category has anything new.
+            { id: 'new', label: v.newIn(v.category) > 0 ? <span className="phc-newglow">New</span> : 'New' },
           ]}
         />
       ) : undefined}
       actions={(
         <>
+          {/* THE MINION / HERO PICKER (Minions and Heroes tabs): in the title row, so the album never moves when it appears. */}
+          {!compact && v.live && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
           {v.anyNew && <PhButton variant="ghost" size="s" onClick={v.markAllSeen}>Mark all as seen</PhButton>}
           <PhMeter className="phc-meter" label="Collected" value={v.total.owned} max={v.total.total} />
         </>
       )}
     >
       <div className={`phc-body${compact ? ' sheeted' : ''}`}>
-        <aside ref={railRef} className="phc-rail" aria-label="Categories and chests">
-          {compact && <span className="phc-railedge start" data-edge="start" aria-hidden />}
+        <aside ref={railRef} className={`phc-rail${bar ? ' phc-navbar' : ''}`} aria-label={bayShowsChests(v) ? 'Categories and chests' : 'Categories'}>
+          {compact && !bar && <span className="phc-railedge start" data-edge="start" aria-hidden />}
           {/* Top to bottom (owner 2026-11-06): sealed chests, the categories, then this category by rarity. */}
-          <ChestBay v={v} />
+          {bar && v.live && (
+            <div className="phc-navfilters">
+              {v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
+              <PhSelect label="Rarity" value={v.rarity} onChange={(x) => { sfx.pulse(); v.setRarity(x); }} options={[
+                { value: 'all' as typeof v.rarity, label: 'Any rarity' },
+                ...ALL_COSMETIC_RARITIES.filter((x) => v.byRarity[x].total > 0).map((x) => ({ value: x as typeof v.rarity, label: <span className={`phc-navrar r-${x}`}><span className="phc-gem" aria-hidden />{RARITY_LABELS[x]}</span>, text: RARITY_LABELS[x] })),
+                ...(v.category === 'minion_skin' ? [{ value: 'holo' as typeof v.rarity, label: 'Holographic' }] : []),
+              ]} />
+            </div>
+          )}
+          {(!bar || (v.sealed.length > 0 && !v.chestsFrozen)) && <ChestBay v={v} />}
           <CategoryList v={v} />
           {v.live && <RarityProgress v={v} />}
-          {v.guest && (
+          {v.guest && !bar && (
             <div className="phc-guest">
               <span>Guest account. Save it to keep your collection.</span>
               <PhButton variant="plate" size="s" onClick={v.openAccount}>Create account</PhButton>
             </div>
           )}
-          {compact && <span className="phc-railedge end" data-edge="end" aria-hidden />}
+          {compact && !bar && <span className="phc-railedge end" data-edge="end" aria-hidden />}
         </aside>
 
         <main className="phc-main">
           {v.live ? (
             <>
-              <div className="phc-filters">
+              {!bar && <div className="phc-filters">
+                {/* COMPACT: the title row has no room, so the picker takes its own row above the rarity chips. */}
+                {compact && v.targets.length > 0 && <SkinPicker heroes={v.category === 'hero_skin'} targets={v.targets} picked={v.targetIds} onPick={v.pickTargets} />}
                 <div className="phc-rarities" role="group" aria-label="Rarity">
                   <PhToggleChip className="phc-rchip" pressed={v.rarity === 'all'} onToggle={() => { sfx.pulse(); v.setRarity('all'); }}>Any rarity</PhToggleChip>
                   {ALL_COSMETIC_RARITIES.filter((r) => v.byRarity[r].total > 0).map((r) => (
@@ -206,14 +227,22 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                       <span className="phc-n">{v.byRarity[r].owned}/{v.byRarity[r].total}</span>
                     </PhToggleChip>
                   ))}
+                  {/* HOLOGRAPHIC (owner 2026-12-05): every skin whose holographic version you have found, whatever its rarity.
+                      Only minion skins have one, so the chip lives on the Minions tab. */}
+                  {v.category === 'minion_skin' && (
+                    <PhToggleChip className="phc-rchip phc-rchip-holo" pressed={v.rarity === 'holo'} onToggle={() => { sfx.pulse(); v.setRarity('holo'); }}>
+                      <img className="phc-rchip-holoimg" src="/medallions/holographic.webp" alt="" draggable={false} decoding="sync" />Holographic
+                      <span className="phc-n">{v.shownHolos}</span>
+                    </PhToggleChip>
+                  )}
                 </div>
-              </div>
+              </div>}
 
               <div className="phc-gridwrap" onScroll={v.hover ? v.clearHover : undefined}>
                 {v.shown.length === 0 ? (
                   <PhEmpty
-                    title={v.show === 'owned' && v.albumCount.owned === 0 ? 'You have none yet' : v.show === 'missing' && v.albumCount.owned === v.albumCount.total ? 'You have them all' : 'Nothing matches these filters'}
-                    sub={v.show === 'owned' && v.albumCount.owned === 0 ? 'Open a chest to find one.' : undefined}
+                    title={v.rarity === 'holo' ? 'No holographic versions here' : v.show === 'owned' && v.albumCount.owned === 0 ? 'You have none yet' : v.show === 'missing' && v.albumCount.owned === v.albumCount.total ? 'You have them all' : v.show === 'new' && v.rarity === 'all' ? 'Nothing new here' : 'Nothing matches these filters'}
+                    sub={v.rarity === 'holo' ? 'A duplicate minion skin in a pack has a small chance to come as its holographic version.' : v.show === 'owned' && v.albumCount.owned === 0 ? `Open a ${v.chestsFrozen ? 'pack' : 'chest'} to find one.` : v.show === 'new' && v.rarity === 'all' ? `New items from ${v.chestsFrozen ? 'packs' : 'chests'} and rewards show up here.` : undefined}
                     action={<PhButton variant="plate" size="s" onClick={() => { sfx.pulse(); v.setShow('all'); v.setRarity('all'); }}>Show all</PhButton>}
                   />
                 ) : (
@@ -223,7 +252,7 @@ export function CollectionPh({ view: v }: { view: CollectionPhView }): JSX.Eleme
                         <Tile
                           id={c.id} name={c.name} rarity={c.rarity} art={tileArt(c)} contain={c.category === 'emote'} artTop={c.category === 'card_plate' || c.category === 'portrait_frame'}
                           target={skinTargetName(c) ?? undefined} owned={v.owned.has(c.id)} equipped={v.worn(c)} fresh={v.fresh(c)} selected={v.selectedId === c.id}
-                          master={isMasterTitle(c.id)} onPick={pick} onDropEmote={c.category === 'emote' && v.owned.has(c.id) ? dropEmote : undefined}
+                          master={hasTitlePlate(c.id)} holo={v.holos.has(c.id)} onPick={pick} onDropEmote={c.category === 'emote' && v.owned.has(c.id) ? dropEmote : undefined}
                           onHover={c.target?.type === 'card' ? v.onHover : undefined}
                         />
                       </li>
@@ -311,9 +340,38 @@ function RarityProgress({ v }: { v: CollectionPhView }): JSX.Element {
 
 // ── The chest bay ──────────────────────────────────────────────────────────────────────────────────────────
 
-function ChestBay({ v }: { v: CollectionPhView }): JSX.Element {
+/** The bay draws chests: always with packs off, and with packs on (chests frozen) only while one is held. */
+const bayShowsChests = (v: CollectionPhView): boolean => !v.chestsFrozen || (v.cratesOn && !v.cratesLoading && v.sealed.length > 0);
+
+function ChestBay({ v }: { v: CollectionPhView }): JSX.Element | null {
   const n = v.sealed.length;
   const ready = v.cratesOn && !v.cratesLoading && n > 0;
+  const level = v.me && (
+    <div className="phc-bay-level" role="group" aria-label={`Account Level ${v.level.level}`}>
+      <span className="phc-bay-lvl">Level <b>{v.level.level}</b></span>
+      <span className="phc-bar" aria-hidden><span style={{ transform: `scaleX(${v.level.fraction})` }} /></span>
+      <span className="phc-bay-xp">{v.level.xpIntoLevel} / {v.level.xpForNextLevel} XP</span>
+    </div>
+  );
+  if (v.chestsFrozen) {
+    // No chest held: only the level stays (the bay is the chests'). Held: the chests, no Open, and the frozen line.
+    if (!ready) return level ? <section className="phc-bay phc-bay-levelonly" aria-label={`Account Level ${v.level.level}`}>{level}</section> : null;
+    return (
+      <section className="phc-bay phc-bay-frozen" aria-label="Sealed chests">
+        <div className="phc-bay-top">
+          <div className="phc-bay-art" aria-hidden>
+            <ChestPicture tier={v.bayTier} className="phc-bay-chest" />
+          </div>
+          <div className="phc-bay-who">
+            <span className="phc-bay-lbl">Sealed chests</span>
+            <span className="phc-bay-num"><b>{n}</b> held</span>
+          </div>
+        </div>
+        <div className="phc-bay-frozen-note">{FROZEN_CHESTS_NOTE}</div>
+        {level}
+      </section>
+    );
+  }
   return (
     <section className={`phc-bay${ready ? ' ready' : ''}`} aria-label="Sealed chests">
       <div className="phc-bay-top">
@@ -362,16 +420,18 @@ interface TileProps {
   onDropEmote?: (id: string, position: number) => void;
   /** Cover art pinned to its TOP (a card plate shows its top half, fading into the navy foot; owner 2026-11-06). */
   artTop?: boolean;
+  /** This skin's holographic version has been found (R-PROG-PACK-35): a mark in the tile's top right. */
+  holo?: boolean;
 }
 
-const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, selected, onPick, master, art, target, contain, artTop, onHover, onDropEmote }: TileProps): JSX.Element {
+const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, selected, onPick, master, art, target, contain, artTop, holo, onHover, onDropEmote }: TileProps): JSX.Element {
   const state = equipped ? 'equipped' : owned ? 'owned' : 'not owned';
   return (
     <button
       type="button"
-      className={`phc-tile r-${rarity}${owned ? ' owned' : ' missing'}${equipped ? ' worn' : ''}${selected ? ' sel' : ''}${fresh ? ' fresh' : ''}${art ? ' hasart' : ''}${contain ? ' contain' : ''}${artTop ? ' arttop' : ''}`}
+      className={`phc-tile r-${rarity}${owned ? ' owned' : ' missing'}${equipped ? ' worn' : ''}${selected ? ' sel' : ''}${fresh ? ' fresh' : ''}${art ? ' hasart' : ''}${contain ? ' contain' : ''}${artTop ? ' arttop' : ''}${holo ? ' holo' : ''}`}
       aria-pressed={selected}
-      aria-label={`${name}${target ? `, for ${target}` : ''}, ${RARITY_LABELS[rarity]}, ${state}${fresh ? ', new' : ''}`}
+      aria-label={`${name}${target ? `, for ${target}` : ''}, ${RARITY_LABELS[rarity]}, ${state}${holo ? ', holographic version found' : ''}${fresh ? ', new' : ''}`}
       onClick={() => onPick(id)}
       onPointerDown={onDropEmote ? (e) => { startEmoteDrag(e, art, (pos) => onDropEmote(id, pos)); } : undefined}
       onPointerEnter={onHover ? (e) => { if (e.pointerType !== 'touch') onHover(id, e.currentTarget); } : undefined}
@@ -380,16 +440,23 @@ const Tile = memo(function Tile({ id, name, rarity, owned, equipped, fresh, sele
       {art && <span className="phc-tile-art"><img src={art} alt="" draggable={false} decoding="sync" /></span>}
       <span className="phc-tile-text">
         {target && <span className="phc-tile-for">{target}</span>}
-        <span className="phc-tile-name">{master ? <TitleBadge id={id} className="colls-titleplate" /> : name}</span>
+        <span className="phc-tile-name">{master ? <TitleBadge item id={id} className="colls-titleplate" /> : name}</span>
         <span className="phc-tile-rar"><span className="phc-gem" aria-hidden />{RARITY_LABELS[rarity]}</span>
       </span>
       {!owned && <span className="phc-tile-lock" aria-hidden><LockGlyph /></span>}
+      {holo && <span className="phc-tile-holo" aria-hidden><HoloGlyph /></span>}
       {/* Equipped is a gold band across the tile's top (owner 2026-11-06: "the top part of the cosmetic card filled in yellow with EQUIPPED in the middle"). */}
       {equipped && <span className="phc-tile-eqband" aria-hidden>Equipped</span>}
       {!equipped && fresh && <span className="phc-tile-tags" aria-hidden><PhChip tone="teal">New</PhChip></span>}
     </button>
   );
 });
+
+/** The mark for a found holographic version: the owner's painted medallion (Reference Art/Medallions/Holographic.png,
+ *  2026-12-05), 192 px in `public/medallions/`. */
+function HoloGlyph(): JSX.Element {
+  return <img src="/medallions/holographic.webp" alt="" draggable={false} decoding="sync" />;
+}
 
 // ── The detail column ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -421,11 +488,22 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
   const hoverIn = (e: React.PointerEvent<HTMLElement>): void => { if (e.pointerType !== 'touch') v.onHover(item.id, e.currentTarget, showDefault); };
   const hoverOut = (): void => v.onHover(null);
 
-  const facts: [string, string][] = [];
+  const facts: [string, ReactNode][] = [];
   // No "For" row: the category already says what an item dresses (owner 2026-11-06).
   if (showDefault && !equipped) facts.push(['In use', frame ? 'Default frame' : plate ? 'Standard plate' : 'Default art']);
   // Every chest cosmetic says where it comes from, owned or not (owner 2026-11-06).
-  if (owned || item.acquisition.type === 'crate') facts.push(['How to get', acquisitionText(item)]);
+  if (owned || item.acquisition.type === 'crate') facts.push(['How to get', acquisitionText(item, !!v.chestsFrozen)]);
+  // THE HOLOGRAPHIC VERSION of an owned minion skin (owner 2026-12-04: "it unlocks as a toggle in the collection", under
+  // How to get): a switch once it is found, and until then where it comes from.
+  if (item.category === 'minion_skin' && owned) {
+    const holoOn = v.holosOn.has(item.id);
+    facts.push(['Holographic', v.holos.has(item.id)
+      ? (
+        // a real sliding switch (owner 2026-12-05: "change the holographic from a button to an actual toggle switch")
+        <PhSwitch className="phc-holo" label="Holographic" checked={holoOn} disabled={v.busy} onChange={v.onHolo} />
+      )
+      : 'Not found yet. A duplicate of this skin in a pack has a rare chance to be its holographic version.']);
+  }
   // How many different looks the attack plays, by blow size: Rares have 2, Epics 3, Legendaries and Ancients 4 (heroAttackStyle.ts;
   // owner 2026-11-06).
   if (attack) facts.push(['Attack patterns', String(attackPatternCount(item.rarity))]);
@@ -451,15 +529,18 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
         {attack && <HeroAttackPreview key={item.id} style={typeof item.assets.style === 'string' ? item.assets.style : ''} reducedMotion={v.reducedMotion} />}
         {item.category === 'hero_skin' && skinArt && <HeroPortraitRing art={art} alt="" className="colls-heroring phc-heroring" />}
         {item.category === 'minion_skin' && art && (
-          <div className="phc-stage-hover" onPointerEnter={cardSkin ? hoverIn : undefined} onPointerLeave={cardSkin ? hoverOut : undefined}>
+          <div className="phc-stage-hover" data-sf-host onPointerEnter={cardSkin ? hoverIn : undefined} onPointerLeave={cardSkin ? hoverOut : undefined}>
             <img className="phc-stage-img cover" src={art} alt="" draggable={false} decoding="sync" />
+            {/* The switch shows what it does: the finish paints over the big picture while it is on (owner 2026-12-05:
+                "lets show the holographic effect when its toggled on"). Never over the default art. */}
+            {!showDefault && v.holosOn.has(item.id) && <HoloContext.Provider value={ALL_HOLOS}><SkinFinishFor art={art} /></HoloContext.Provider>}
           </div>
         )}
         {title && (
           <div className="phc-stage-title">
             <span className="phc-stage-lbl">Preview</span>
             <span className="phc-stage-name">{v.playerName}</span>
-            <span className="phc-stage-sub">{isMasterTitle(item.id) ? <TitleBadge id={item.id} className="colls-titleplate" /> : item.name}</span>
+            <span className="phc-stage-sub">{hasTitlePlate(item.id) ? <TitleBadge item id={item.id} className="colls-titleplate" /> : item.name}</span>
           </div>
         )}
         {voice && (
@@ -475,7 +556,7 @@ function Detail({ v, item }: { v: CollectionPhView; item: CosmeticDef }): JSX.El
         <span className="phc-kindrow">
           <span className="phc-kind">{kindOf(item)}</span>
         </span>
-        <h2>{isMasterTitle(item.id) ? <TitleBadge id={item.id} className="colls-titleplate colls-titleplate-lg" /> : item.name}</h2>
+        <h2>{hasTitlePlate(item.id) ? <TitleBadge item id={item.id} className="colls-titleplate colls-titleplate-lg" /> : item.name}</h2>
         <span className={`phc-rarity r-${item.rarity}`}><span className="phc-gem" aria-hidden />{RARITY_LABELS[item.rarity]}</span>
       </div>
 

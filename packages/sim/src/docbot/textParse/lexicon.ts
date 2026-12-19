@@ -46,6 +46,7 @@ export const KEYWORD_LEXICON: Readonly<Record<Keyword, KeywordLexeme>> = {
   CR: { canonical: 'Critical Strike', alternates: [] },
   EG: { canonical: 'Engraved', alternates: [] },
   RW: { canonical: 'Resilient Ward', alternates: [] }, // Ancients POC (owner 2026-09-26): a Ward that takes 2 hits to break
+  RC: { canonical: 'Ricochet', alternates: [] }, // owner 2026-11-30 (R-RICOCHET-01): half its damage also to 2 random other enemy minions (Pit Lord)
   RB: { canonical: 'Rebirth', alternates: [] }, // NEW keyword (owner 2026-09-16) — distinct from Rise; the Rise→Rebirth RENAME stays reserved above
 };
 
@@ -155,6 +156,7 @@ export const CONDITIONAL_LEXICON: ReadonlyArray<readonly [RegExp, string]> = [
   [/you buy/i, 'onBuy'],
   [/you (?:sell|sold)/i, 'onSell'],
   [/(?:friendly |a )Demon deals damage/i, 'friendlyDemonDealtDamage'], // 'a Demon': Ruinous Lord (2026-10-10), Todd's trigger
+  [/(?:Ruby|Rubies) (?:is |are )?cast on this/i, 'onRubyPlayed'], // Furlboggen (2026-11-23): the Ruby lands on this body
   [/(?:Ruby|Rubies) (?:is |are )?cast on/i, 'rubyPlayedAnywhere'],
   [/you get a Ruby/i, 'onGetRuby'],
   [/you cast \d+ Rubies|Rubies you cast/i, 'rubyCast'],
@@ -163,6 +165,7 @@ export const CONDITIONAL_LEXICON: ReadonlyArray<readonly [RegExp, string]> = [
   [/you Discover/i, 'text:onDiscover'],
   [/you (?:get|gain) a (?:Dwarven Ale|Dwarf|Triple Reward)|card is added to your hand/i, 'onGainCard'],
   [/you (?:c|C)onsume|Demon Consumes|you consume/i, 'onConsume'],
+  [/you play \d+ minions/i, 'cardsPlayed'], // Derenor (2026-12-15): "When you play 5 minions"
   [/you play a Choose One/i, 'chooseOnePlayed'],
   [/you (?:summon|play) a minion that doesn't fit|summoned minion does not fit/i, 'summonOverflow'],
   [/you play (?:a|an) (?:Beast or Dragon|Beast|Demon|Dragon|Dwarf|Kobold|Mech|Undead|Spirit|Celestial|Imp|Attachment|Magnetic)/i, 'onTribePlayed'],

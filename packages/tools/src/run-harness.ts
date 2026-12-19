@@ -13,6 +13,7 @@
  * step always makes progress toward faceOmen.
  */
 import { CONFIG, createRun, reduce, serialize, THREATS, type RunState } from '@game/sim';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 /** One greedy recruit action — precondition-guarded, falls through on a rejected action, ends in faceOmen. */
 function recruitStep(s: RunState): RunState {
@@ -43,7 +44,7 @@ function playRun(seed: number): RunState {
     if (s.questOffer) s = reduce(s, { type: 'buyQuest', index: 0 });
     else if (s.discover) s = reduce(s, { type: 'discover', index: 0 });
     else if (s.chooseOne) s = reduce(s, { type: 'chooseOne', index: 0 });
-    else if (s.pendingTarget) s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid });
+    else if (s.pendingTarget) s = reduce(s, pendingAimAnswer(s)!);
     else if (s.phase === 'combat') s = reduce(s, { type: 'resolveCombat' });
     else s = recruitStep(s);
   }

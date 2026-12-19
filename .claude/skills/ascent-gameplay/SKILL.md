@@ -94,7 +94,8 @@ The shop's Combat Prowess replay folds Twilight into its MINION replays only, ne
    (`packages/core/src/types.ts`), the schema whitelist (`packages/content/src/schema.ts`), and the
    presentation policy registry (`packages/core/src/presentation/policies.ts`) — a tripwire test fails otherwise.
 5. If the change is PLAYER-FACING (a hero/card/rune add-or-change, or an in-game UI/info behaviour),
-   PREPEND a plain-English entry to `packages/ui/src/patchNotes.ts` — the title-screen Patch Notes — in this
+   add a plain-English note as its own file in `packages/ui/src/patch-notes/` (`YYYY-MM-DD-slug.ts`, see its
+   README; never the closed archive in `patchNotes.ts`) for the title-screen Patch Notes, in this
    same PR (owner ask 2026-08-24), tagged `Balance` (card / spell / hero / rune changes and additions, and
    every ranked-ladder change) or `Systems` (mostly everything else; owner 2026-09-21). Skip pure
    engine/tooling/test work.

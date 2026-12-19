@@ -4,7 +4,7 @@
  *
  * HIDDEN FOR NOW (owner 2026-09-30): "we can hide the lobby% number for now since it doesnt seem to be working too
  * well at the moment." Only the DISPLAY is off: the value is still computed at run end, stamped on the replay
- * result and the history row, uploaded, and still feeds the rank strength bonus exactly as before. Flip this to
+ * result and the history row, and uploaded (since 2026-11-28 it no longer moves MMR: the lobby-strength bonus is gone). Flip this to
  * `true` to bring the readout back everywhere at once.
  */
 export const SHOW_LOBBY_STRENGTH: boolean = false;

@@ -5,6 +5,7 @@ import type { Tribe } from '@game/core';
 import { runeforgePool } from './reducer';
 import { HEROES, playableHeroes, practiceHeroes, powerDiscoverPool } from './heroes';
 import { createRun, runTribesForSeed, type RunState } from './state';
+import { withAncientsLive } from './ancientsRelease';
 
 /**
  * TRIBE GATE (owner 2026-09-10: "tribe-gated spells are important, as are tribe-gated runes and heroes. (Tiff for
@@ -49,6 +50,7 @@ const OWNER_TRIBE_RULINGS: Readonly<Record<string, Tribe>> = {
   rune_living_treasure: 'kobold', rune_rising_echoes: 'undead', rune_crowded_crypt: 'undead', rune_overflow: 'undead', rune_dreamed_graves: 'spirit',
   // Design pass tranche 1 (owner-approved Undead runes, 2026-09-27): Rise is the Undead keyword.
   rune_second_wind: 'undead', rune_restless: 'undead', rune_open_grave: 'undead',
+  rune_grave_tithe: 'undead', rune_second_burial: 'undead', rune_rank_and_file: 'undead', rune_night_watch: 'undead', // Set 3 Undead runes (2026-11-23): Rise / Footmen / Spear Wardens are Undead
   // Design pass tranche 4 (owner 2026-09-27: "When you spend 8 Gold, get a random Ruby."): a Kobold + Dwarf hybrid, and
   // Gold spent is the Dwarf line (Mountainbond's seam), which the name-matcher cannot read.
   rune_minted_gems: 'dwarf',
@@ -56,8 +58,23 @@ const OWNER_TRIBE_RULINGS: Readonly<Record<string, Tribe>> = {
   rune_gem_crypt: 'undead',
   // …and the Pallbearer + the Keepsake Gem: "the left-most minion in your hand" is the Spirit hand line.
   rune_pallbearer: 'spirit', rune_keepsake_gem: 'spirit',
+  // …and the Haunted Hand (Set 3 new hybrid runes, owner review board 2026-11-23): its Spirit half is the same hand line.
+  rune_haunted_hand: 'spirit',
+  // …and Kindred Rally (owner review board 2026-11-23, a Spirit Epic): a minion summoned from your hand is the Spirit line.
+  rune_kindred_rally: 'spirit', rune_deep_slumber: 'spirit', // …and Deep Slumber: hand stat gains are the Spirit hand line
   // The owner's Set 3 Dragon rune list (2026-10-21) puts Rune of the Open Treasury under Dragon; its text names no tribe word.
   rune_open_treasury: 'dragon',
+  // Sequencing (owner design 2026-11-14): handed over as an Epic DRAGON rune; spell casts are the Dragon line.
+  rune_sequencing: 'dragon',
+  // The owner's Set 2 rune batch (review 2026-11-12) lists Guel's Apprentice under Demon; its Staff of Guel names no tribe word.
+  rune_guels_apprentice: 'demon', rune_dragon_hoard: 'dragon', // …and Dragon Hoard under Dragon (its Dragonflame is the Dragon spell)
+  // Set 2 rune batch (owner 2026-11-12) lists Big Spender under Dwarf: "spend Gold" triggers are the Dwarf line.
+  rune_big_spender: 'dwarf',
+  // …and Elder's Voice under Dragon: Shouts are the Set 2 Dragon line.
+  rune_elders_voice: 'dragon',
+  // Deep Bond (owner design 2026-11-23) is tagged Dwarf + Kobold: its Mountainbond is both (`tribe2` kobold), which the
+  // grant matcher (first tribe only) cannot read.
+  rune_deep_bond: 'kobold',
 };
 
 /** The tribes of the bodies a reward GRANTS (Rune of Lazarus → Lazarus is Undead) — the 2026-09-10 ruling's
@@ -127,12 +144,14 @@ describe('runeforgePool honours the run tribes', () => {
 });
 
 /** Tiff + Flint are the only tribe-gated heroes, and both were ARCHIVED 2026-09-24 (heroArchive.test.ts), so the
- *  gate is exercised with their archive flag lifted for the test body and restored after. */
+ *  gate is exercised with their archive flag lifted for the test body and restored after. The Ancients release switch
+ *  is forced OFF inside: neither has Ancient pairings, so while Ancients are live the unpaired-hero archive
+ *  (`heroArchivedByAncients`, owner 2026-11-17) would hide them too, and this test is about the TRIBE gate. */
 const withUnarchived = (ids: string[], fn: () => void): void => {
   const defs = ids.map((id) => HEROES.find((h) => h.id === id)!);
   const saved = defs.map((h) => h.wip);
   defs.forEach((h) => { h.wip = false; });
-  try { fn(); } finally { defs.forEach((h, i) => { h.wip = saved[i]; }); }
+  try { withAncientsLive(false, fn); } finally { defs.forEach((h, i) => { h.wip = saved[i]; }); }
 };
 
 describe('hero tribe gate', () => {

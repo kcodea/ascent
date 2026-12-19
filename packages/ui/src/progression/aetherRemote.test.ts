@@ -47,6 +47,35 @@ beforeEach(() => {
   invokeImpl = async () => ({ data: null, error: new Error('unset') });
 });
 
+// R-PROG-PACK-37 (owner 2026-12-06: "holographics arent showing up in player's inventory after they unlock one"): the
+// profile read is built from tables, so it reads the found holographic versions itself.
+describe('fetchOwnProgression reads the holographic versions', () => {
+  const profRow = { account_xp: 300, account_level: 2, progression_revision: 5, equipped_title_id: null };
+  const serve = (holos: Res): void => {
+    tableImpl = (table) => (table === 'profiles' ? { data: [profRow], error: null } : table === 'player_cosmetic_holos' ? holos : { data: [], error: null });
+  };
+  it('carries every found version, and the ones switched on', async () => {
+    serve({ data: [{ cosmetic_id: 'skin_a', enabled: true }, { cosmetic_id: 'skin_b', enabled: false }], error: null });
+    expect(await R.fetchOwnProgression()).toMatchObject({ holos: ['skin_a', 'skin_b'], holosOn: ['skin_a'] });
+    expect(reads).toContainEqual({ table: 'player_cosmetic_holos', columns: 'cosmetic_id, enabled' });
+  });
+  it('an account with none reads as two empty lists', async () => {
+    serve({ data: [], error: null });
+    expect(await R.fetchOwnProgression()).toMatchObject({ holos: [], holosOn: [] });
+  });
+  it("another player's public profile carries theirs too", async () => {
+    serve({ data: [{ cosmetic_id: 'skin_a', enabled: true }], error: null });
+    expect(await R.fetchPublicProgression('u-2')).toMatchObject({ holos: ['skin_a'], holosOn: ['skin_a'] });
+  });
+  it('an unreadable table leaves both keys absent and the profile still loads', async () => {
+    serve({ data: null, error: { message: 'no table', code: '42P01' } });
+    const p = await R.fetchOwnProgression();
+    expect(p).toMatchObject({ accountXp: 300, revision: 5 });
+    expect(p).not.toHaveProperty('holos');
+    expect(p).not.toHaveProperty('holosOn');
+  });
+});
+
 describe('fetchAetherEnabled', () => {
   it('reads aether_enabled from the progression_config row', async () => {
     tableImpl = () => ({ data: [{ aether_enabled: true }], error: null });

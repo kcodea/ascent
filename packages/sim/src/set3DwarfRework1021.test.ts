@@ -189,7 +189,7 @@ describe('DWARF KING, BRILL joins Set 3; Rune of the High King leaves it', () =>
     expect(RUNE_INDEX['rune_high_king']!.sets).toEqual(['set2']);
     expect(forge('set3', [...SETS.set3.tribes])).not.toContain('rune_high_king');
     expect(forge('set2', [...SETS.set2.tribes])).toContain('rune_high_king');
-    expect(RUNE_INDEX['rune_high_king']!.reward).toEqual({ kind: 'grant', cards: ['dw_brill'] });
+    expect(RUNE_INDEX['rune_high_king']!.reward).toEqual({ kind: 'multi', rewards: [{ kind: 'grant', cards: ['dw_brill'] }, { kind: 'combatFlag', flag: 'runeHighKing' }] }); // + the 8 Gold flag, owner 2026-11-29
   });
 
   it('a bought Brill works in Set 3: 10 Gold spent gets a random Set 3 Dwarf', () => {

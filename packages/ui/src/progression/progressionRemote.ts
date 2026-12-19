@@ -17,6 +17,9 @@
  *    `fetchAetherEconomy` (the public `aether_config` row: prices, fee table, rewards), and `buyCrateRemote` (the
  *    `buy_crate` action: the client names a tier, a focus, the total it was shown and a request id; the server prices,
  *    charges and rolls). `openCrateRemote` also carries a milestone crate's focus + the fee the player was shown.
+ *  - THE PACK ECONOMY (2026-12-01): `fetchPacksEnabled` (the fourth switch, `progression_config.packs_enabled`, from the
+ *    same single config read), and the four pack actions of `progression-inventory`: `fetchPackShop`, `buyPackRemote`,
+ *    `openPackRemote`, `claimPackRewardRemote`. Their refusals are JSON bodies (`status: 'error'`, `reason`), read intact.
  *
  * Never throws; every read is time-boxed.
  */
@@ -24,6 +27,7 @@ import {
   COSMETIC_INDEX, parseServerCatalogState, type ServerCatalogState, type EquipSlot, PROGRESSION_RULES_VERSION, TUTORIAL_COURSE_ID, TUTORIAL_COURSE_VERSION, parseCrate, parseOpenCrateResult, parseProgressionProfile,
   parseProgressionResult, parseAetherEconomy, parseBuyCrateResult, type AetherEconomy, type BuyCrateResult, type CosmeticCategory, type CrateRow, type CrateTier, type OpenCrateResult, type ProgressionMode, type ProgressionProfile, type ProgressionResult,
   type ProgressionRunFacts, factsAsV1, loadoutFromRows, type RunCosmeticSnapshot,
+  COSMETIC_RARITIES, parsePackLook, parsePackOpenResult, type CrateRarity, type OwnedPack, type PackOffer, type PackOpenResult, type PackShelf,
 } from '@game/progression';
 import { currentUserId } from '../identity';
 import { supabaseClient } from '../remoteBoards';
@@ -114,6 +118,8 @@ function parseSubmitResponse(data: unknown): ProgressionSubmitOutcome {
 /** Row 1 of `progression_config` as the client reads it. Every column is optional: an older server lacks the newer ones. */
 export interface ProgressionConfigRow {
   epoch?: unknown; crates_enabled?: unknown; aether_enabled?: unknown; achievements_epoch?: unknown;
+  /** THE PACK ECONOMY's switch (2026-12-01): on = the Pack Shop replaces the Chest Shop and sealed chests are frozen. */
+  packs_enabled?: unknown;
   /** md5 of the kill-switch state the client reads (`cosmetic_catalog` + `cosmetic_categories`), kept by a trigger. */
   catalog_state_hash?: unknown;
 }
@@ -187,15 +193,18 @@ async function fetchProgressionOf(userId: string, withWallet = false): Promise<P
   const c = supabaseClient();
   if (!c || !userId) return undefined;
   try {
-    const [prof, owned, loadout, wallet] = await Promise.race([
+    const [prof, owned, loadout, wallet, holo] = await Promise.race([
       Promise.all([
         Promise.resolve(c.from('profiles').select(PROFILE_COLUMNS).eq('user_id', userId).limit(1)),
         fetchOwnedCosmeticIds(userId),
         fetchLoadoutRows(userId),
         // AETHER (2026-10-18): the balance is the OWN profile's only (owner-read by RLS); another player's never asks.
         withWallet ? fetchOwnAetherBalance(userId) : Promise.resolve(null),
+        // THE HOLOGRAPHIC VERSIONS (R-PROG-PACK-37): this read builds the profile from tables, so it must ask for them
+        // itself. Without it every profile read adopted a profile with none, and a found version never showed.
+        fetchHoloRows(userId),
       ]),
-      timeout(READ_TIMEOUT_MS, [null, null, null, null] as const),
+      timeout(READ_TIMEOUT_MS, [null, null, null, null, null] as const),
     ]);
     if (!prof || prof.error) return undefined; // pre-migration columns, offline, timeout
     const row = (prof.data as Array<Record<string, unknown>> | null)?.[0];
@@ -206,6 +215,8 @@ async function fetchProgressionOf(userId: string, withWallet = false): Promise<P
       // Skins (2026-09-28): every owned id + the loadout rows. Left out when unreadable, so the parser omits them.
       ...(owned ? { cosmetics: owned.all } : {}),
       ...(loadout ? { loadout } : {}),
+      // Left out when unreadable (a pre-holo server, an error, a timeout): the store then keeps the ones it had.
+      ...(holo ? { holos: holo.holos, holosOn: holo.holosOn } : {}),
       // Left out when unreadable (a pre-Aether server, an error, a timeout): the store then keeps the balance it had.
       ...(wallet !== null ? { aether: wallet } : {}),
     }) ?? undefined;
@@ -292,6 +303,27 @@ export async function fetchSeenCosmeticIds(userId: string): Promise<string[] | '
   }
 }
 
+/**
+ * GIFTS (owner 2026-11-13: "give Ionlime the cosmetic. have an alert next time he loads up the game"): the items the
+ * owner handed THIS account directly (`player_cosmetics.source = 'gift'`) that it has not looked at yet (`seen_at`
+ * null). `undefined` = could not ask (offline, a server from before the seen list): nothing is shown.
+ */
+export async function fetchUnseenGiftIds(userId: string): Promise<string[] | undefined> {
+  try {
+    const c = supabaseClient();
+    if (!c) return undefined;
+    const res = await Promise.race([
+      fetchAllRows<{ cosmetic_id?: unknown }>((from, to) => c.from('player_cosmetics').select('cosmetic_id').eq('user_id', userId)
+        .eq('source', 'gift').is('seen_at', null).order('cosmetic_id', { ascending: true }).range(from, to)),
+      timeout(READ_TIMEOUT_MS, null),
+    ]);
+    if (!res || res.error) return undefined;
+    return (res.data ?? []).map((row) => row.cosmetic_id).filter((t): t is string => typeof t === 'string');
+  } catch {
+    return undefined;
+  }
+}
+
 /** Mark THIS account's `ids` as seen (`mark_cosmetics_seen`: it only ever touches the caller's own unseen items).
  *  False = it did not get through; the caller sends them again the next time they are looked at. */
 export async function markCosmeticsSeenRemote(ids: readonly string[]): Promise<boolean> {
@@ -301,6 +333,48 @@ export async function markCosmeticsSeenRemote(ids: readonly string[]): Promise<b
     const res = await Promise.race([
       // rows: a write that answers one scalar (how many it marked), never a list
       Promise.resolve(c.rpc('mark_cosmetics_seen', { p_ids: [...ids] })),
+      timeout(READ_TIMEOUT_MS, null),
+    ]);
+    return !!res && !res.error;
+  } catch {
+    return false;
+  }
+}
+
+/** An Aether gift from the Ascent team (owner 2026-11-20, R-PROG-GIFT-02): how much, and the reason in their words. */
+export interface AetherGift { id: string; amount: number; reason: string }
+
+/**
+ * AETHER GIFTS: this account's gifts it has not seen yet (`aether_gifts`, owner-read by RLS), oldest first.
+ * `undefined` = could not ask (offline, a server from before 2026-11-22-aether-gifts.sql): nothing is shown.
+ */
+export async function fetchUnseenAetherGifts(userId: string): Promise<AetherGift[] | undefined> {
+  try {
+    const c = supabaseClient();
+    if (!c) return undefined;
+    const res = await Promise.race([
+      Promise.resolve(c.from('aether_gifts').select('gift_id, amount, reason').eq('user_id', userId).is('seen_at', null)
+        .order('created_at', { ascending: true }).limit(20)),
+      timeout(READ_TIMEOUT_MS, null),
+    ]);
+    if (!res || res.error) return undefined;
+    const rows = (res.data as Array<{ gift_id?: unknown; amount?: unknown; reason?: unknown }> | null) ?? [];
+    return rows.flatMap((r) => typeof r.gift_id === 'string' && typeof r.amount === 'number' && Number.isInteger(r.amount) && r.amount > 0
+      && typeof r.reason === 'string' && r.reason.trim() ? [{ id: r.gift_id, amount: r.amount, reason: r.reason.trim() }] : []);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Mark THIS account's Aether gift seen (`ack_aether_gift`: only the caller's own unseen gift changes). False = it did
+ *  not get through; the gift then shows again on the next load, which is the safe side. */
+export async function ackAetherGiftRemote(giftId: string): Promise<boolean> {
+  try {
+    const c = supabaseClient();
+    if (!c) return false;
+    const res = await Promise.race([
+      // rows: a write that answers one boolean, never a list
+      Promise.resolve(c.rpc('ack_aether_gift', { p_gift: giftId })),
       timeout(READ_TIMEOUT_MS, null),
     ]);
     return !!res && !res.error;
@@ -324,6 +398,25 @@ async function fetchLoadoutRows(userId: string): Promise<Array<{ slot: string; t
     return ((res.data as Array<{ slot?: unknown; target_id?: unknown; cosmetic_id?: unknown }> | null) ?? [])
       .filter((r) => typeof r.slot === 'string' && typeof r.target_id === 'string' && typeof r.cosmetic_id === 'string')
       .map((r) => ({ slot: r.slot as string, targetId: r.target_id as string, cosmeticId: r.cosmetic_id as string }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The minion skins whose HOLOGRAPHIC version a player has found, and the ones switched on (`player_cosmetic_holos`,
+ * public read), in the order they were found: the same two lists `progression_profile_json` answers. Null = could not
+ * ask (the table is not there on a pre-holo server, any other error), which leaves both keys OUT of the profile.
+ */
+async function fetchHoloRows(userId: string): Promise<{ holos: string[]; holosOn: string[] } | null> {
+  const c = supabaseClient();
+  if (!c) return null;
+  try {
+    const res = await fetchAllRows<{ cosmetic_id?: unknown; enabled?: unknown }>((from, to) => c.from('player_cosmetic_holos').select('cosmetic_id, enabled')
+      .eq('user_id', userId).eq('variant', 'holo').order('unlocked_at', { ascending: true }).order('cosmetic_id', { ascending: true }).range(from, to));
+    if (res.error) return null;
+    const rows = (res.data ?? []).filter((r): r is { cosmetic_id: string; enabled?: unknown } => typeof r.cosmetic_id === 'string');
+    return { holos: rows.map((r) => r.cosmetic_id), holosOn: rows.filter((r) => r.enabled === true).map((r) => r.cosmetic_id) };
   } catch {
     return null;
   }
@@ -547,9 +640,262 @@ export async function fetchAetherEconomy(): Promise<AetherEconomy | undefined> {
   }
 }
 
+// ── The pack economy (2026-12-01) ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * THE PACKS PROBE. `true` = the packs migration has run and the owner's `pack_rollout()` flipped
+ * `progression_config.packs_enabled`; `false` = asked, and it is not (no column yet, or still off); `undefined` = could
+ * not ask. Read from the same single config row as every other switch (R-EGRESS-02). The client decides which shop to
+ * show from this answer alone, never from its own version.
+ */
+export async function fetchPacksEnabled(): Promise<boolean | undefined> {
+  const a = await fetchProgressionConfig();
+  return a && a.row?.packs_enabled === true;
+}
+
+/**
+ * Did THIS account get the 3,000 Aether launch gift (spec 12.1: launch-day accounts only)? One owner-read row of the
+ * ledger (`grant` / `pack_launch`), asked only while the one-time Pack Shop announcement has not been seen. `undefined`
+ * = could not ask (the announcement waits for an answer rather than claim a gift that was never paid).
+ */
+export async function fetchPackLaunchGiftReceived(userId: string): Promise<boolean | undefined> {
+  try {
+    const c = supabaseClient();
+    if (!c) return undefined;
+    const res = await Promise.race([
+      Promise.resolve(c.from('aether_ledger').select('id').eq('user_id', userId).eq('reason', 'grant').eq('source_id', 'pack_launch').limit(1)),
+      timeout(READ_TIMEOUT_MS, null),
+    ]);
+    if (!res || res.error) return undefined;
+    return ((res.data as unknown[] | null) ?? []).length > 0;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The purchase reward meter: paid packs toward the next reward, and rewards ready to claim. */
+export interface PackMeter {
+  progress: number;
+  ready: number;
+  /** The shop read's reward size and rarity (pack_config's `rewardEvery` / `rewardRarity`); buy and claim answers omit them. */
+  every?: number;
+  rarity?: CrateRarity;
+}
+
+/** The `pack_shop` read: the window's offers with this player's numbers, the sealed packs in counter order, the meter and the balance. */
+export interface PackShopSnapshot {
+  windowId: string;
+  /** When the window ends (ms since the epoch). */
+  nextRefreshAt: number;
+  shelves: PackShelf[];
+  offers: PackOffer[];
+  /** The sealed packs, oldest first (the counter's order). */
+  packs: OwnedPack[];
+  packMeter: PackMeter;
+  aether: number;
+}
+
+const isRec = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const countOf = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
+const PACK_BADGES: readonly string[] = ['new', 'free', 'featured'];
+
+function parseRarityRecord(v: unknown): Record<CrateRarity, number> | null {
+  if (!isRec(v)) return null;
+  const out = {} as Record<CrateRarity, number>;
+  for (const r of COSMETIC_RARITIES) {
+    const n = v[r];
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 100) return null;
+    out[r] = n;
+  }
+  return out;
+}
+
+/** One shelf offer; null on anything malformed (an optional field that is present but wrong drops the offer). */
+export function parsePackOffer(v: unknown): PackOffer | null {
+  if (!isRec(v) || typeof v.offerId !== 'string' || !v.offerId || typeof v.shelf !== 'string') return null;
+  const look = parsePackLook(v.look);
+  const price = countOf(v.price);
+  const contains = countOf(v.contains);
+  if (!look || price === null || contains === null || contains < 1) return null;
+  const offer: PackOffer = { offerId: v.offerId, look, price, shelf: v.shelf, contains };
+  if (v.fullPrice !== undefined && v.fullPrice !== null) {
+    const full = countOf(v.fullPrice);
+    if (full === null) return null;
+    if (full > price) offer.fullPrice = full;
+  }
+  if (v.newToYou !== undefined && v.newToYou !== null) {
+    if (!isRec(v.newToYou)) return null;
+    const unowned = countOf(v.newToYou.unowned); const total = countOf(v.newToYou.total);
+    if (unowned === null || total === null || unowned > total) return null;
+    offer.newToYou = { unowned, total };
+  }
+  if (v.stock !== undefined && v.stock !== null) {
+    const stock = countOf(v.stock);
+    if (stock === null) return null;
+    offer.stock = stock;
+  }
+  if (v.badge !== undefined && v.badge !== null) {
+    if (typeof v.badge !== 'string' || !PACK_BADGES.includes(v.badge)) return null;
+    offer.badge = v.badge as PackOffer['badge'];
+  }
+  if (v.soldOut === true || offer.stock === 0) offer.soldOut = true;
+  if (v.odds !== undefined && v.odds !== null) {
+    const cards = isRec(v.odds) ? parseRarityRecord(v.odds.cards) : null;
+    const last = isRec(v.odds) ? parseRarityRecord(v.odds.last) : null;
+    if (!cards || !last) return null;
+    offer.odds = { cards, last };
+  }
+  return offer;
+}
+
+/** A list of offers; null when it is not a list or any entry is malformed (never a half-trusted shelf). */
+function parseOffers(v: unknown): PackOffer[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: PackOffer[] = [];
+  for (const raw of v) { const o = parsePackOffer(raw); if (!o) return null; out.push(o); }
+  return out;
+}
+
+/** A list of owned packs (`{packId, look}`); null on anything malformed. */
+function parseOwnedPacks(v: unknown): OwnedPack[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: OwnedPack[] = [];
+  for (const raw of v) {
+    if (!isRec(raw) || typeof raw.packId !== 'string' || !raw.packId) return null;
+    const look = parsePackLook(raw.look);
+    if (!look) return null;
+    out.push({ packId: raw.packId, look });
+  }
+  return out;
+}
+
+function parseMeter(v: unknown): PackMeter | null {
+  if (!isRec(v)) return null;
+  const progress = countOf(v.progress); const ready = countOf(v.ready);
+  if (progress === null || ready === null) return null;
+  const every = countOf(v.every);
+  const rarity = (COSMETIC_RARITIES as readonly unknown[]).includes(v.rarity) ? (v.rarity as CrateRarity) : undefined;
+  return { progress, ready, ...(every !== null && every > 0 ? { every } : {}), ...(rarity ? { rarity } : {}) };
+}
+
+/** The `pack_shop` answer; null on anything malformed. */
+export function parsePackShopSnapshot(v: unknown): PackShopSnapshot | null {
+  if (!isRec(v) || typeof v.windowId !== 'string') return null;
+  const next = typeof v.nextRefreshAt === 'number' ? v.nextRefreshAt : typeof v.nextRefreshAt === 'string' && /^\d+$/.test(v.nextRefreshAt) ? Number(v.nextRefreshAt) : NaN;
+  if (!Number.isFinite(next) || next <= 0) return null;
+  if (!Array.isArray(v.shelves)) return null;
+  const shelves: PackShelf[] = [];
+  for (const s of v.shelves) {
+    if (!isRec(s) || typeof s.id !== 'string' || typeof s.name !== 'string') return null;
+    shelves.push({ id: s.id, name: s.name });
+  }
+  const offers = parseOffers(v.offers);
+  const packs = parseOwnedPacks(v.packs);
+  const packMeter = parseMeter(v.packMeter);
+  const aether = countOf(v.aether);
+  if (!offers || !packs || !packMeter || aether === null) return null;
+  return { windowId: v.windowId, nextRefreshAt: next, shelves, offers, packs, packMeter, aether };
+}
+
+/**
+ * A pack action's answer: the body (2xx), or the server's JSON REFUSAL (`{status: 'error', reason, ...}`, a 403 / 409
+ * whose body is passed through intact), or an error code (`packs_disabled`, `pack_not_found`, a timeout, a network or
+ * transport failure).
+ */
+async function invokePackAction(body: Record<string, unknown>): Promise<{ data: Record<string, unknown> } | { refusal: Record<string, unknown> } | { error: string }> {
+  const c = supabaseClient();
+  if (!c) return { error: 'no_backend' };
+  if (!currentUserId()) return { error: 'no_session' };
+  try {
+    const call = c.functions.invoke('progression-inventory', { body }) as Promise<{ data: unknown; error: unknown }>;
+    const raced = await Promise.race([call, timeout(SUBMIT_TIMEOUT_MS, { timedOut: true } as const)]);
+    if ('timedOut' in raced) return { error: 'timeout' };
+    if (raced.error) {
+      const e = raced.error as { context?: { status?: number; json?: () => Promise<unknown> }; message?: string };
+      let parsed: unknown = null;
+      try { parsed = e.context?.json ? await e.context.json() : null; } catch { /* no readable body */ }
+      if (isRec(parsed) && parsed.status === 'error' && typeof parsed.reason === 'string') return { refusal: parsed };
+      const code = isRec(parsed) && typeof parsed.error === 'string' ? parsed.error : '';
+      return { error: code || (e.context?.status ? `http_${e.context.status}` : e.message || 'function_error') };
+    }
+    const data = (raced.data ?? {}) as Record<string, unknown>;
+    // A 2xx refusal (never sent today, but the shape is the server's): read it as one.
+    if (data.status === 'error' && typeof data.reason === 'string') return { refusal: data };
+    return { data };
+  } catch (e) {
+    return { error: `network:${(e as Error)?.message ?? 'unknown'}` };
+  }
+}
+
+/** The shop read. Errors: `packs_disabled` (the switch is off), a transport code, or `server_outdated` (did not parse). */
+export async function fetchPackShop(): Promise<{ status: 'ok'; shop: PackShopSnapshot } | { status: 'error'; reason: string }> {
+  const r = await invokePackAction({ action: 'pack_shop' });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  if ('refusal' in r) return { status: 'error', reason: String(r.refusal.reason) };
+  const shop = parsePackShopSnapshot(r.data);
+  return shop ? { status: 'ok', shop } : { status: 'error', reason: 'server_outdated' };
+}
+
+export type BuyPackRemoteOutcome =
+  | { status: 'ok'; packs: OwnedPack[]; aether: number; meter: PackMeter | null }
+  | { status: 'error'; reason: string; aether?: number; offers?: PackOffer[] };
+
+/**
+ * BUY a pack offer (the `buy_pack` action). The client names the offer, the price it SHOWED and a request id (one per
+ * attempt, reused on a retry of the same attempt: the server answers a repeated id with the packs it first made and
+ * never charges twice); the server prices, charges and creates the pack. A refusal carries the server's reason
+ * (`expired` with the current offers, `price_changed`, `sold_out`, `no_room`, `insufficient`, `guest`) and the balance.
+ */
+export async function buyPackRemote(req: { offerId: string; expectedPrice: number; requestId: string }): Promise<BuyPackRemoteOutcome> {
+  const r = await invokePackAction({ action: 'buy_pack', offerId: req.offerId, expectedPrice: req.expectedPrice, requestId: req.requestId });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  if ('refusal' in r) {
+    const out: BuyPackRemoteOutcome = { status: 'error', reason: String(r.refusal.reason) };
+    const aether = countOf(r.refusal.aether);
+    if (aether !== null) out.aether = aether;
+    const offers = parseOffers(r.refusal.offers);
+    if (offers) out.offers = offers;
+    return out;
+  }
+  const packs = parseOwnedPacks(r.data.packs);
+  const aether = countOf(r.data.aether);
+  if (r.data.status !== 'ok' || !packs || packs.length === 0 || aether === null) return { status: 'error', reason: 'server_outdated' };
+  return { status: 'ok', packs, aether, meter: parseMeter(r.data.meter) };
+}
+
+/** OPEN one sealed pack (the `open_pack` action). An already-opened pack answers its stored result, never a new roll. */
+export async function openPackRemote(packId: string): Promise<{ status: 'ok'; result: PackOpenResult; alreadyOpened: boolean } | { status: 'error'; reason: string }> {
+  const r = await invokePackAction({ action: 'open_pack', packId });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  if ('refusal' in r) return { status: 'error', reason: String(r.refusal.reason) };
+  if (r.data.status !== 'opened' && r.data.status !== 'already_opened') return { status: 'error', reason: 'server_outdated' };
+  const result = parsePackOpenResult(r.data);
+  if (!result) return { status: 'error', reason: 'server_outdated' };
+  return { status: 'ok', result, alreadyOpened: r.data.status === 'already_opened' };
+}
+
+/** CLAIM one waiting purchase reward (the `claim_pack_reward` action). A repeated request id answers its first pack. */
+export async function claimPackRewardRemote(requestId: string): Promise<{ status: 'ok'; packs: OwnedPack[]; meter: PackMeter | null } | { status: 'error'; reason: string }> {
+  const r = await invokePackAction({ action: 'claim_pack_reward', requestId });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  if ('refusal' in r) return { status: 'error', reason: String(r.refusal.reason) };
+  const packs = parseOwnedPacks(r.data.packs);
+  if (r.data.status !== 'ok' || !packs || packs.length === 0) return { status: 'error', reason: 'server_outdated' };
+  return { status: 'ok', packs, meter: parseMeter(r.data.meter) };
+}
+
 /** Equip an owned title (null takes it off). The server checks ownership. */
 export async function equipTitleRemote(titleId: string | null): Promise<InventoryOutcome<null>> {
   const r = await invokeInventory({ action: 'equip_title', titleId });
+  if ('error' in r) return { status: 'error', reason: r.error };
+  const profile = parseProgressionProfile(r.data.profile);
+  if (!profile) return { status: 'error', reason: 'server_outdated' };
+  return { status: 'ok', value: null, profile };
+}
+
+/** Switch the holographic version of a minion skin on or off. The server refuses one the account has not found. */
+export async function setHoloRemote(cosmeticId: string, on: boolean): Promise<InventoryOutcome<null>> {
+  const r = await invokeInventory({ action: 'set_holo', cosmeticId, on });
   if ('error' in r) return { status: 'error', reason: r.error };
   const profile = parseProgressionProfile(r.data.profile);
   if (!profile) return { status: 'error', reason: 'server_outdated' };

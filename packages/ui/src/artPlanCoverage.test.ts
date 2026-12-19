@@ -36,15 +36,18 @@ const rel = (root: string, p: string): string => relative(root, p).split('\\').j
 /** Bundled images deliberately outside the plan, with why. */
 const EXEMPT_BUNDLED: Record<string, string> = {
   'art/pings/inspect.webp': 'kept in the folder, unused and out of the bundle (pingArt.ts)',
+  'skinFinish/maps/skin_sylus_4-subject.webp': 'one skin\'s hand-made subject cut: fetched by artMaps.ts only when that skin\'s finish paints, and the finish waits for it',
 };
 
 /** Public images no source names. They ship but nothing can mount them; a new one here means art went dead or the
  *  source builds its name in a way `publicArt.ts` cannot see, and the second case is a pop-in. */
 const EXEMPT_PUBLIC: readonly [RegExp, string][] = [
+  [/^locations\//, 'the location reveal: fetched for the one location being played, while its gate is shut (locationReveal/revealGl.ts)'],
   [/^(?:apple-touch-icon\.png|ascenticon\.png|icon-\d+\.png)$/, 'the browser and the home screen fetch these, the game never draws them'],
   [/^(?:ascentboardnostuff|augustboardcombat|augustfullboard|board1|board169|board219|board2b|newboardaugust)\.webp$|^board\.jpg$/, 'old boards nothing mounts'],
   [/^backdrop-[a-z-]+-sm\.webp$/, 'a touch device\'s small backdrop (backdropSmallUrl): desktop never loads it, a phone streams it'],
   [/^loadscreen\.webp$/, 'the splash itself: apps/web/index.html paints it on the first frame, before any plan exists'],
+  [/^enter-logo\.webp$/, 'the launcher emblem: apps/web/index.html carries it and only the desktop launcher loads it, as boot starts (launcherBoot.ts loadEnterLogo)'],
   [/^frames\/plates\/plate_[a-z0-9_]+-backbox\.webp$/,'the darkening of a plate tuned to darken: false: no look draws it'],
   [/^frames\/plates\/interiors\/brown\.webp$/, 'the default interior, worn by no plate today; a plate that wears it reaches the plan through its look'],
   [/^opp-rune-slot-\d\.webp$/, 'an old opponent rune socket nothing mounts'],
@@ -77,7 +80,7 @@ describe('every image in the game is in the preload plan or explicitly exempt', 
     const live = walk(join(WEB, 'public')).filter((f) => IMG.test(f)).map((f) => `/${rel(join(WEB, 'public'), f)}`)
       .filter((f) => !EXEMPT_PUBLIC.some(([re]) => re.test(f.slice(1))) || f.endsWith('loadscreen.webp'));
     expect(live.filter((f) => !rules.some((re) => re.test(f)))).toEqual([]);
-    expect(rules.some((re) => re.test('/m1/frames/oval-beast.webp')), 'the phone copies').toBe(true);
+    expect(rules.some((re) => re.test('/m1/frames/minion/silver-beast.webp')), 'the phone copies').toBe(true);
   });
 
   it('masks: every public image a stylesheet masks with is held in CORS mode (R-PERF-ART-MASKS-HELD-01)', () => {

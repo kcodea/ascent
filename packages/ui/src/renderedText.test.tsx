@@ -73,16 +73,17 @@ const structuralSubject = (id: string): boolean => {
 
 /** Does this effect actually reach a cardText.ts branch? Mirrors the guards the helpers themselves apply, so
  *  a card whose factory is referenced only under a param guard it does not meet is not a false subject:
- *   - `deathrattleSummon` / `onFriendDeathSummon` count only for the Imp token (`cardSummonsImp`'s gate);
+ *   - `deathrattleSummon` / `avengeBuffImps` count only for the Imp token (`cardSummonsImp`'s gate);
  *   - `buffShopPermanent` counts only with an `improve` param (`shopBuffImproveText`'s gate);
  *   - `castSpell` counts only with a `perGold` param (`castSpellPerGoldText`'s gate) — Soul Defiler's flat
  *     "cast Staff of Guel" (2026-09-23) names the spell and carries no on-card scaler;
  *   - `grantRandomAle` counts only with a `bonusAtTier` param (`aleTierText`'s gate, Doubletap Brewer 2026-10-10). */
 const effectReachesHelper = (e: { do: string; params?: Record<string, unknown> }): boolean => {
   if (!FACTORY_REFS.has(e.do)) return false;
-  if (e.do === 'deathrattleSummon' || e.do === 'onFriendDeathSummon') return e.params?.tokenId === 'impscrap';
+  if (e.do === 'deathrattleSummon' || e.do === 'avengeBuffImps') return e.params?.tokenId === 'impscrap';
   if (e.do === 'buffShopPermanent') return !!e.params?.improve;
   if (e.do === 'castSpell') return !!e.params?.perGold;
+  if (e.do === 'onSpellCastBuffRandomTribe') return typeof e.params?.improveEvery === 'number'; // `spellImproveGrantText`'s gate (Petah, 2026-12-10)
   if (e.do === 'grantRandomAle') return typeof e.params?.bonusAtTier === 'number'; // `aleTierText`'s gate (Doubletap Brewer, 2026-10-10)
   return true;
 };
@@ -111,21 +112,23 @@ const richBag = (id: string): LiveTextParams => ({
   spellProgress: 5, ascendProgress: 2, summonBonus: 6, /* ≥ Hunter's every-5 improve step */ overflowBonus: 2, hpGrantBonus: 2,
   eotTick: 2, eotBonus: 2, sellBonus: 2, soldProgress: 6,
   playedThisTurn: ['alley', 'alley', 'alley'], tribesPlayed: { undead: 2 }, /* Bicycle Bob's per-tribe channel (2026-09-18) */ attackSeen: 9, permaGain: { attack: 2, health: 2 },
-  squirlScoutBuff: 3, conductorBuff: 3, onBoard: true,
+  squirlScoutBuff: 3, conductorBuff: 3, onBoard: true, inShopPhase: true, /* Huntsman's doubled Shop gain (2026-11-23) */
   goldSpent: 12, /* ≥ Rope Wrangler's per-10-Gold repeat (2026-09-23) */ goldSpentRun: 13, goldPouchValue: 2,
   alesThisTurn: 2, zooSummons: 2, rallySpreadAtk: 5,
+  shopSpellsBought: 1, /* Scrollz: this turn's first-spell discount is used (2026-11-10) */
   rubyBonus: { attack: 2, health: 2 },
   spiritTally: 4, /* past Vaultkeeper's every-4 improve step (2026-10-20) */
   lastSpellName: 'Spirit Fire', rememberedSpellNames: ['Spirit Fire', 'Growth'],
   impBank: { attack: 2, health: 3 }, firstSpellThisTurnName: 'Growth', lastSpellThisTurnName: 'Spirit Fire',
   keeperFirstSpellName: 'Growth',
-  runeFlags: { matriarch: true, brokerage: true, livingTreasure: true },
+  runeFlags: { matriarch: true, brokerage: true, livingTreasure: true, deepBond: true, uninvitedGuests: true, griffsNest: true, earthquaking: true, walkThePlank: true, goodBoy: true, symphony: true, bankedSpellPower: { attack: 2, health: 3 } },
   whisperImprove: { w4_runebind: 4 }, /* Set 4: Tolan's Runebind improved twice (2026-10-13) */
   whisperCastsUsed: 1, /* Whaloo's per-combat cap counting down (Set 3, 2026-10-14) */
   whisperKeptThisTurn: 1, /* Hum's keeps left this turn (Set 3, 2026-10-15) */
   duosUsesThisTurn: 1, /* Duos batch A: Galfagan / Hippie Hulk / Bratworst uses left this turn */
   attacksMade: 1, /* Immune Iggy's immune swings counting down (Set 3, 2026-10-15) */
   whisperTick: 2, /* Hatcher's Whisper tier (Set 3, 2026-10-15) */
+  shopSpellsThisTurn: 2, /* Cinderchef's Repeat count (planner balance 2026-12-01): its live text only moves once a Shop spell is cast */
 });
 
 /** Per-card additions the generic bags must not set globally: `taughtSpellId` early-returns for ANY card, so

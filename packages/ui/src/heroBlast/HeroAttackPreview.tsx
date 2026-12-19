@@ -28,9 +28,13 @@ import { heroBananaPreviewSpeed } from '../heroBanana/heroBananaConfig';
 import { playHeroBleed } from '../heroBleed/heroBleed';
 import { heroBleedPreviewSpeed } from '../heroBleed/heroBleedConfig';
 import { playHeroCards } from '../heroCards/heroCards';
+import { playHeroChess } from '../heroChess/heroChess';
 import { heroCardsPreviewSpeed } from '../heroCards/heroCardsConfig';
+import { heroChessPreviewSpeed } from '../heroChess/heroChessConfig';
 import { playHeroStorm } from '../heroStorm/heroStorm';
+import { playHeroFireworks } from '../heroFireworks/heroFireworks';
 import { heroStormPreviewSpeed } from '../heroStorm/heroStormConfig';
+import { heroFireworksPreviewSpeed } from '../heroFireworks/heroFireworksConfig';
 import { playHeroCoin } from '../heroCoin/heroCoin';
 import { heroCoinPreviewSpeed } from '../heroCoin/heroCoinConfig';
 import { playHeroBoomerang } from '../heroBoomerang/heroBoomerang';
@@ -42,13 +46,41 @@ import { heroBackstabPreviewSpeed } from '../heroBackstab/heroBackstabConfig';
 import { playHeroBasketball } from '../heroBasketball/heroBasketball';
 import { heroBasketballPreviewSpeed } from '../heroBasketball/heroBasketballConfig';
 import { playHeroBaseball } from '../heroBaseball/heroBaseball';
+import { playHeroCombo } from '../heroCombo/heroCombo';
+import { playHeroWrestle } from '../heroWrestle/heroWrestle';
 import { heroBaseballPreviewSpeed } from '../heroBaseball/heroBaseballConfig';
+import { heroComboPreviewSpeed } from '../heroCombo/heroComboConfig';
+import { heroWrestlePreviewSpeed } from '../heroWrestle/heroWrestleConfig';
 import { playHeroSoccer } from '../heroSoccer/heroSoccer';
+import { playHeroPong } from '../heroPong/heroPong';
 import { heroSoccerPreviewSpeed } from '../heroSoccer/heroSoccerConfig';
+import { heroPongPreviewSpeed } from '../heroPong/heroPongConfig';
+import { playHeroVoid } from '../heroVoid/heroVoid';
+import { playHeroHorizon } from '../heroHorizon/heroHorizon';
+import { playHeroLode } from '../heroLode/heroLode';
+import { playHeroPrism } from '../heroPrism/heroPrism';
+import { playHeroSonic } from '../heroSonic/heroSonic';
+import { playHeroInk } from '../heroInk/heroInk';
+import { heroVoidPreviewSpeed } from '../heroVoid/heroVoidConfig';
+import { heroHorizonPreviewSpeed } from '../heroHorizon/heroHorizonConfig';
+import { heroLodePreviewSpeed } from '../heroLode/heroLodeConfig';
+import { heroPrismPreviewSpeed } from '../heroPrism/heroPrismConfig';
+import { heroSonicPreviewSpeed } from '../heroSonic/heroSonicConfig';
+import { heroInkPreviewSpeed } from '../heroInk/heroInkConfig';
 import { playHeroStitch } from '../heroStitch/heroStitch';
+import { playHeroReaping } from '../heroReaping/heroReaping';
 import { heroStitchPreviewSpeed } from '../heroStitch/heroStitchConfig';
+import { heroReapingPreviewSpeed } from '../heroReaping/heroReapingConfig';
 import { playHeroBulletTime } from '../heroBulletTime/heroBulletTime';
+import { playHeroStars } from '../heroStars/heroStars';
+import { playHeroGlass } from '../heroGlass/heroGlass';
+import { playHeroFold } from '../heroFold/heroFold';
+import { playHeroWarhost } from '../heroWarhost/heroWarhost';
 import { heroBulletTimePreviewSpeed } from '../heroBulletTime/heroBulletTimeConfig';
+import { heroStarsPreviewSpeed } from '../heroStars/heroStarsConfig';
+import { heroGlassPreviewSpeed } from '../heroGlass/heroGlassConfig';
+import { heroFoldPreviewSpeed } from '../heroFold/heroFoldConfig';
+import { heroWarhostPreviewSpeed } from '../heroWarhost/heroWarhostConfig';
 import { playHeroBlast } from './heroBlast';
 import { heroBlastPreviewSpeed } from './heroBlastConfig';
 import './heroAttackPreview.css';
@@ -74,16 +106,32 @@ const RUNNERS: Record<string, { play: (o: HeroAttackOptions & { textures?: null 
   banana: { play: (o) => playHeroBanana(o), speed: heroBananaPreviewSpeed },
   bleed: { play: (o) => playHeroBleed(o), speed: heroBleedPreviewSpeed },
   cards: { play: (o) => playHeroCards(o), speed: heroCardsPreviewSpeed },
+  chess: { play: (o) => playHeroChess(o), speed: heroChessPreviewSpeed },
   storm: { play: (o) => playHeroStorm(o), speed: heroStormPreviewSpeed },
+  fireworks: { play: (o) => playHeroFireworks(o), speed: heroFireworksPreviewSpeed },
   coin: { play: (o) => playHeroCoin(o), speed: heroCoinPreviewSpeed },
   boomerang: { play: (o) => playHeroBoomerang(o), speed: heroBoomerangPreviewSpeed },
   bubble: { play: (o) => playHeroBubble(o), speed: heroBubblePreviewSpeed },
   backstab: { play: (o) => playHeroBackstab(o), speed: heroBackstabPreviewSpeed },
   basketball: { play: (o) => playHeroBasketball(o), speed: heroBasketballPreviewSpeed },
   baseball: { play: (o) => playHeroBaseball(o), speed: heroBaseballPreviewSpeed },
+  combo: { play: (o) => playHeroCombo(o), speed: heroComboPreviewSpeed },
+  wrestle: { play: (o) => playHeroWrestle(o), speed: heroWrestlePreviewSpeed },
   soccer: { play: (o) => playHeroSoccer(o), speed: heroSoccerPreviewSpeed },
+  pong: { play: (o) => playHeroPong(o), speed: heroPongPreviewSpeed },
+  void: { play: (o) => playHeroVoid(o), speed: heroVoidPreviewSpeed },
+  horizon: { play: (o) => playHeroHorizon(o), speed: heroHorizonPreviewSpeed },
+  lode: { play: (o) => playHeroLode(o), speed: heroLodePreviewSpeed },
+  prism: { play: (o) => playHeroPrism(o), speed: heroPrismPreviewSpeed },
+  sonic: { play: (o) => playHeroSonic(o), speed: heroSonicPreviewSpeed },
+  ink: { play: (o) => playHeroInk(o), speed: heroInkPreviewSpeed },
   stitch: { play: (o) => playHeroStitch(o), speed: heroStitchPreviewSpeed },
+  reaping: { play: (o) => playHeroReaping(o), speed: heroReapingPreviewSpeed },
   bullettime: { play: (o) => playHeroBulletTime(o), speed: heroBulletTimePreviewSpeed },
+  stars: { play: (o) => playHeroStars(o), speed: heroStarsPreviewSpeed },
+  glass: { play: (o) => playHeroGlass(o), speed: heroGlassPreviewSpeed },
+  fold: { play: (o) => playHeroFold(o), speed: heroFoldPreviewSpeed },
+  warhost: { play: (o) => playHeroWarhost(o), speed: heroWarhostPreviewSpeed },
 };
 
 /**
@@ -94,7 +142,24 @@ const RUNNERS: Record<string, { play: (o: HeroAttackOptions & { textures?: null 
  * It owns a tiny Pixi Application of its own (the gameplay overlay is not mounted on the menus), created on the first
  * play and destroyed on unmount. The shared Blast textures are NOT destroyed with it (the gameplay layer reuses them).
  */
-export function HeroAttackPreview({ style, reducedMotion }: { style: string; reducedMotion?: boolean }): JSX.Element {
+/** How long an embedded preview waits before it plays itself (its host, a pack card, is still turning face up). */
+export const HERO_ATTACK_AUTO_DELAY_MS = 520;
+
+/** Whether the sandbox can play `style` (a host with no runner for it shows something else). */
+export const heroAttackPreviewKnown = (style: string): boolean => style in RUNNERS;
+
+/** The runner for `style` (the same `playHero*` the fight uses), for the perf bench's prod-bundle attack capture. */
+export const heroAttackPreviewRunner = (style: string): ((o: HeroAttackOptions) => HeroAttackHandle) | null =>
+  RUNNERS[style] ? (o) => RUNNERS[style]!.play(o) : null;
+
+/**
+ * `embedded` (the pack card, owner 2026-11-24: "auto preview the animation like we do currently in the preview section of
+ * attack animations"): no button, the box fills its host, and a click on the box replays it. `autoKey` (non-null) plays it
+ * once, by itself, each time the key changes, after `HERO_ATTACK_AUTO_DELAY_MS`; null never auto-plays.
+ */
+export function HeroAttackPreview({ style, reducedMotion, embedded = false, autoKey = null }: {
+  style: string; reducedMotion?: boolean; embedded?: boolean; autoKey?: string | null;
+}): JSX.Element {
   const stageRef = useRef<HTMLDivElement>(null);
   const pixiRef = useRef<HTMLDivElement>(null);
   const youRef = useRef<HTMLDivElement>(null);
@@ -139,8 +204,8 @@ export function HeroAttackPreview({ style, reducedMotion }: { style: string; red
     return booting.current;
   };
 
-  const play = async (): Promise<void> => {
-    sfx.pulse();
+  const play = async (quiet = false): Promise<void> => {
+    if (!quiet) sfx.pulse();
     live.current?.cancel();
     const runner = RUNNERS[style];
     if (!runner) return;
@@ -174,6 +239,31 @@ export function HeroAttackPreview({ style, reducedMotion }: { style: string; red
   };
 
   const known = style in RUNNERS;
+  // The latest `play`, for the auto-play timer (it must not re-arm on every render).
+  const playRef = useRef(play);
+  playRef.current = play;
+  useEffect(() => {
+    if (autoKey === null) return undefined;
+    const t = window.setTimeout(() => { void playRef.current(true); }, HERO_ATTACK_AUTO_DELAY_MS);
+    return () => { window.clearTimeout(t); };
+  }, [autoKey, style]);
+  if (embedded) {
+    return (
+      <div className="hapv hapv-embedded" data-testid="hapv-embedded">
+        <div className="hapv-box" onClick={known && !playing ? () => { void play(); } : undefined}>
+          <div className="hapv-stage" ref={stageRef}>
+            <div className="hapv-floor" aria-hidden />
+            <div className="hapv-cards" aria-hidden>
+              {[0, 1].map((i) => <div key={i} className="hapv-card" ref={(el) => { cardRefs.current[i] = el; }} />)}
+            </div>
+            <div className="hapv-hero you" ref={youRef} aria-hidden><span>You</span></div>
+            <div className="hapv-hero foe" ref={foeRef} aria-hidden><span>Foe</span></div>
+            <div className="hapv-pixi" ref={pixiRef} aria-hidden />
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="hapv">
       <div className="hapv-box">

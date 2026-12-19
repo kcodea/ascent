@@ -9,7 +9,10 @@ import { useGame } from '../store';
 import { mirrorFor, useProgression } from '../progression/progressionStore';
 import { currentUserId } from '../identity';
 import { MinionSkinContext, internSnapshot, minionSkinMap } from './skinArt';
+import { HoloContext, type HoloScope } from '../skinFinish/holoScope';
 import { CardPlateContext, cardPlateLookOf } from '../cardPlate/cardPlateLook';
+import { useShowOpponentCosmetics } from '../cosmetics/opponentCosmetics';
+import { useCosmeticVisEpoch } from '../cosmetics/cosmeticVisibility';
 
 export { heroPortrait, internSnapshot, minionSkinMap, skinArtOf, useMinionSkinMap, type MinionSkinMap } from './skinArt';
 
@@ -24,8 +27,9 @@ export function MinionSkins({ snapshot, children }: { snapshot: RunCosmeticSnaps
   );
 }
 
-/** Subscribe to the server kill switch, so a retire/restore re-renders every skin surface. */
-export const useSkinEpoch = (): number => useProgression((s) => s.catalogEpoch);
+/** Subscribe to the server kill switch AND the Settings cosmetic switches, so a retire/restore or a flip re-renders
+ *  every skin surface. */
+export const useSkinEpoch = (): number => useProgression((s) => s.catalogEpoch) + useCosmeticVisEpoch() * 0x10000;
 
 /** Your LIVE loadout (hero select, the title's Minion Book, the Collection). Null when signed out / unknown. */
 export function useLiveLoadout(): RunCosmeticSnapshot | null {
@@ -43,7 +47,7 @@ export function useRunSkins(): RunCosmeticSnapshot | null {
 /** An opponent's recorded skins, or null when the player has switched opponent skins off. Never used for your own. */
 export function useOpponentSkins(snapshot: RunCosmeticSnapshot | null | undefined): RunCosmeticSnapshot | null {
   useSkinEpoch();
-  const show = useGame((s) => s.showOpponentSkins);
+  const show = useShowOpponentCosmetics();
   return show && snapshot ? internSnapshot(snapshot) : null;
 }
 
@@ -80,7 +84,17 @@ export function useCombatFoeSkins(): RunCosmeticSnapshot | null {
 export function OwnSkins({ live, children }: { live: boolean; children: ReactNode }): JSX.Element {
   const run = useRunSkins();
   const loadout = useLiveLoadout();
-  return <MinionSkins snapshot={live ? loadout : run}>{children}</MinionSkins>;
+  return <HoloContext.Provider value={useLiveHolos()}><MinionSkins snapshot={live ? loadout : run}>{children}</MinionSkins></HoloContext.Provider>;
+}
+
+/**
+ * The minion skins whose HOLOGRAPHIC version you have found AND switched on (R-PROG-PACK-35), as the scope your own
+ * surfaces paint finishes in. It reads your live account, also during a run: a version switched on mid-run shows at
+ * once. Referentially stable until the list changes.
+ */
+export function useLiveHolos(): HoloScope {
+  const key = useProgression((s) => (mirrorFor(currentUserId(), s.mirror)?.holosOn ?? []).join(','));
+  return useMemo(() => new Set(key ? key.split(',') : []), [key]);
 }
 
 /**
@@ -91,5 +105,5 @@ export function OwnSkins({ live, children }: { live: boolean; children: ReactNod
  * minion with a skin, the minion shows default art until played"). Same resolver, same cached map. R-PROG-SKINS-17.
  */
 export function RunSkins({ children }: { children: ReactNode }): JSX.Element {
-  return <MinionSkins snapshot={useRunSkins()}>{children}</MinionSkins>;
+  return <HoloContext.Provider value={useLiveHolos()}><MinionSkins snapshot={useRunSkins()}>{children}</MinionSkins></HoloContext.Provider>;
 }

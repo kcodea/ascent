@@ -16,7 +16,7 @@ describe('Aug-11 rune + minion batch — new content ships', () => {
       ['rune_display_case', 3], ['rune_wrangler', 2], ['rune_living_geode', 1], ['rune_open_enrollment', 2],
       ['rune_strange_caravan', 2], ['rune_lassoing', 2], ['rune_restocking', 2], ['rune_trade_in', 1],
       ['rune_window_shopping', 2], ['rune_fresh_pages', 2], ['rune_collector', 4], ['rune_shopkeep', 4],
-      ['rune_dawnclaw', 4], ['rune_blart', 3], ['rune_bargain_bin', 5], ['rune_sylus', 4], ['rune_kobold_bebes', 3],
+      ['rune_dawnclaw', 4], ['rune_blart', 4] /* planner balance 2026-12-01 */, ['rune_bargain_bin', 5], ['rune_sylus', 4], ['rune_kobold_bebes', 3],
       ['rune_sellers_market', 3], ['rune_old_pack', 5], ['rune_herzog', 4],
     ];
     for (const [id, cost] of want) {
@@ -26,7 +26,8 @@ describe('Aug-11 rune + minion batch — new content ships', () => {
   });
 
   it('the two new minions exist with the owner stats/tiers', () => {
-    expect(CARD_INDEX['d2_herzog']).toMatchObject({ name: 'Vaultkeeper', tribe: 'dwarf', tribe2: 'dragon', tier: 6, attack: 6, health: 10 }); // owner balance 2026-08-18
+    expect(CARD_INDEX['d2_herzog']).toMatchObject({ name: 'Vaultkeeper', tribe: 'dragon', tier: 6, attack: 6, health: 10 }); // owner balance 2026-08-18; a Dragon again (owner revert 2026-11-14)
+    expect(CARD_INDEX['d2_herzog']!.tribe2).toBeUndefined();
     expect(CARD_INDEX['k_kobabyboldies']).toMatchObject({ tribe: 'kobold', tier: 5, attack: 3, health: 3 });
     expect(RUNE_INDEX['rune_herzog']!.name).toBe('Vaultkeeper');
   });

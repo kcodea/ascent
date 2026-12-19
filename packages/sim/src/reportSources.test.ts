@@ -11,7 +11,8 @@ import {
 } from './runTelemetry';
 import { applyReportFilters, buildBalanceExport, heroImpact, scopeReport, tierImpact, type RunTelemetryRow } from './playerReport';
 import { ALL_EPOCHS, dataQuality } from './reportCohorts';
-import { BANDS_V1, BANDS_V2, BANDS_V3, BANDS_V4, bestSources, combatsStacked, resolveRegime, tierFromDerived, withBestSources } from './reportSources';
+import { BANDS_V1, BANDS_V2, BANDS_V3, BANDS_V4, BANDS_V5, BANDS_V6, BANDS_V7, bestSources, combatsStacked, resolveRegime, tierFromDerived, withBestSources } from './reportSources';
+import { pendingAimAnswer } from './aimAnswer'; // the first legal answer to a pending aim, never just the left-most body
 
 /**
  * THE EXPORT FIX (2026-10-03, owner "yes fix these issues"; R-REPORT-04). A report field comes from LIVE
@@ -50,8 +51,9 @@ function playLobby(seed: number, opts: { dropCaptureAtWave?: number } = {}): Pla
     if (s.discover) { dispatch({ type: 'discover', index: 0 }); continue; }
     if (s.questOffer) { dispatch({ type: 'buyQuest', index: 0 }); continue; }
     if (s.chooseOne) { dispatch({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { dispatch({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { dispatch(pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { dispatch({ type: 'resolveCombat' }); continue; }
+    if (s.ancients?.offer?.length) { dispatch({ type: 'pickAncient', id: s.ancients.offer[0]! }); continue; } // R-ANCIENTS-RELEASE-01
     if (s.wave % 2 === 0 && dispatch({ type: 'upgrade' })) continue;
     if (s.embers >= CONFIG.minionCost && s.shop.length > 0 && s.board.length + s.hand.length < CONFIG.boardMax && dispatch({ type: 'buy', uid: s.shop[0]!.uid })) continue;
     if (s.hand.length > 0 && s.board.length < CONFIG.boardMax && dispatch({ type: 'play', uid: s.hand[0]!.uid })) continue;
@@ -272,15 +274,18 @@ describe('the regime: stamped going forward, inferred (and labelled) for old row
   it('currentRegime reads the band table and formula from the code, the band from the run', () => {
     const g = currentRegime({ strengthBand: '0-30', strengthBandUsed: '10-40' });
     expect(g).toEqual({ bandsVersion: STRENGTH_BANDS_VERSION, strengthFormula: RUN_STRENGTH_FORMULA, band: '0-30', bandUsed: '10-40' });
-    const band = String.raw`(\*|\d+-\d+(/e\d+)?(/c\d+)?)`;
+    const band = String.raw`(\*|\d+-\d+(/e\d+)?(/c\d+)?(/p\d+)?(/m\d+)?(/f\d+)?)`;
     expect(STRENGTH_BANDS_VERSION).toMatch(new RegExp(`^B${band} S${band} G${band} P${band} D${band} A${band}$`));
     expect(currentRegime(null)).toMatchObject({ band: null, bandUsed: null });
     // TRIPWIRE: the newest inference era must match the code. When the band table or the strength formula changes,
     // add an era (cut-over time + version) to reportSources.ts in the same PR, then move this line to it.
     // 2026-10-06: the owner reverted #1928 (weighted strength on the #1871 bands again), then the same day split the
     // bands into early / late blends (R-LOBBY-13). 2026-10-09: the overall caps on top (R-LOBBY-15): the newest era is
-    // `bandsCapped`.
-    expect([STRENGTH_BANDS_VERSION, RUN_STRENGTH_FORMULA], 'reportSources.ts needs a new era for this regime').toEqual([BANDS_V4, 'earlyLate']);
+    // `bandsCapped`. 2026-11-16: strength v2 (same bands, new ratings behind them): `bandsV2Scoring`. 2026-11-17: the peak
+    // cap of 90 on Bronze, Silver and Gold (R-LOBBY-21): `bandsPeakCap`. Same day: overall caps on Platinum (80) and
+    // Diamond (90) (R-LOBBY-22): `bandsUpperCaps`. 2026-12-01: the Mid Game and Final Board caps on every medal below
+    // Ascendant (R-LOBBY-23): the newest era is `bandsRoundScores`.
+    expect([STRENGTH_BANDS_VERSION, RUN_STRENGTH_FORMULA], 'reportSources.ts needs a new era for this regime').toEqual([BANDS_V7, 'earlyLateV2']);
   });
 
   it('a stamped row is "stamped"; old rows infer from the build first, then the date', () => {
@@ -305,6 +310,18 @@ describe('the regime: stamped going forward, inferred (and labelled) for old row
     const capped = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-10-10T00:00:00Z' }));
     expect(capped).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLate', bandsVersion: BANDS_V4 });
     expect(capped.key).not.toBe(split.key);
+    // After the peak cap (R-LOBBY-21): the v2 formula on the peak-capped table, a new filter key.
+    const peaked = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-11-18T18:00:00Z' }));
+    expect(peaked).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLateV2', bandsVersion: BANDS_V5 });
+    expect(peaked.key).not.toBe(capped.key);
+    // After the Platinum and Diamond caps (R-LOBBY-22): the same formula, the table with the two upper caps.
+    const upper = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-11-20T00:00:00Z' }));
+    expect(upper).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLateV2', bandsVersion: BANDS_V6 });
+    expect(upper.key).not.toBe(peaked.key);
+    // After the round score caps (R-LOBBY-23): the same formula, the table with the Mid Game and Final Board caps.
+    const rounds = resolveRegime(row({ patch: '0.1.0+unknown99', createdAt: '2026-12-03T00:00:00Z' }));
+    expect(rounds).toMatchObject({ basis: 'inferredFromDate', strengthFormula: 'earlyLateV2', bandsVersion: BANDS_V7 });
+    expect(rounds.key).not.toBe(upper.key);
     expect(resolveRegime(row({ patch: null, createdAt: null }))).toMatchObject({ basis: 'unknown' });
     // The band itself comes from the row's lobbyPool when the run recorded one.
     const pool = { strengthBand: '0-30', strengthBandUsed: '0-30' } as RunTelemetryRow['lobbyPool'];

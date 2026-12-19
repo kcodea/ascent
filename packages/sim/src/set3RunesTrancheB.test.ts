@@ -74,10 +74,11 @@ describe('tranche B — the roster', () => {
     for (const [id, cost] of EPIC) {
       const r = RUNE_INDEX[id]!;
       // the Grave Orbit was ARCHIVED 2026-09-24 (owner rulings: "remove them") — out of EPIC_RUNES, into ARCHIVED_RUNES
-      expect(EPIC_RUNES.some((x) => x.id === id), `${id} lives in EPIC_RUNES`).toBe(id !== 'rune_grave_orbit');
+      // Empty Hands was ARCHIVED 2026-12-10 (owner: the Amplified state is shelved for now)
+      expect(EPIC_RUNES.some((x) => x.id === id), `${id} lives in EPIC_RUNES`).toBe(id !== 'rune_grave_orbit' && id !== 'rune_empty_hands');
       // the Grave Orbit CUT FROM SET 3 2026-09-24 (owner): offered in no set; the Open Constellation CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list)
       // (the Open Constellation was RESTORED to Set 3 on 2026-09-27, design pass tranche 0)
-      expect([r.cost, r.epic, r.sets], id).toEqual([cost, true, afterSwap(id, id === 'rune_grave_orbit' ? [] : ['set3'])]);
+      expect([r.cost, r.epic, r.sets], id).toEqual([cost, true, afterSwap(id, id === 'rune_grave_orbit' || id === 'rune_empty_hands' ? [] : ['set3'])]);
     }
   });
   it('tribe-gates exactly the runes whose text names a tribe on the board', () => {

@@ -7,6 +7,42 @@ import { getHero, hasPower } from './heroes';
 import type { RunState, ShopCard } from './state';
 import { addOfferBuff, defIsTribe, rightmostShopMinion, stampVeinstormRubies } from './recruit';
 import { buffStarform, starformOf, starformRefreshLand, withStarformPinned } from './starform';
+import { mixSeed } from './runTribes';
+
+/** END OF QUARTER (Set 2 Basic rune, owner design 2026-11-13): every card in the Shop has a 30% chance to cost 1 less. */
+export const END_OF_QUARTER_CHANCE = 0.3;
+
+/** A stable number for an offer uid (`s123`), for the per-card roll seed. */
+function uidKey(uid: string): number {
+  let h = 0;
+  for (let i = 0; i < uid.length; i++) h = mixSeed(h, uid.charCodeAt(i));
+  return h;
+}
+
+/**
+ * END OF QUARTER: roll each card ENTERING the Shop (owner ruling 2026-11-13): minions, row spells and the spell slot,
+ * whatever path served them. One independent roll PER COPY held (`quarterRolls` records how many copies have rolled for
+ * this card), each a 30% chance at 1 Gold off (`quarterCut`), so two copies can take 2 off. A card never re-rolls while
+ * it stays in the Shop (a frozen card keeps its cut); a second copy taken later rolls only its own roll for the cards
+ * already there. Seeded from the RUN SEED and the card's uid, not the shared cursor, so holding the rune never shifts
+ * any other draw (the Shop rows are byte-identical with and without it) and replays stay exact. Held (Displacement)
+ * offers and the Starform keep their own prices and never roll. A no-op without the rune.
+ */
+export function rollEndOfQuarter(state: RunState, offers: readonly (ShopCard | null | undefined)[]): void {
+  if (!state.questFlags?.runeEndOfQuarter) return;
+  const copies = Math.max(1, state.flagCopies?.runeEndOfQuarter ?? 1);
+  for (const o of offers) {
+    if (!o || o.held || o.starform || !CARD_INDEX[o.cardId]) continue;
+    const done = o.quarterRolls ?? 0;
+    for (let k = done; k < copies; k++) {
+      if (makeRng(mixSeed(state.seed, uidKey(o.uid), k, 0x0e0f)).next() < END_OF_QUARTER_CHANCE) o.quarterCut = (o.quarterCut ?? 0) + 1;
+    }
+    if (copies > done) o.quarterRolls = copies;
+  }
+}
+
+/** The Gold End of Quarter takes off this card (0 without a hit). Read by every Shop price. */
+export const quarterCutOf = (o: Pick<ShopCard, 'quarterCut'> | null | undefined): number => o?.quarterCut ?? 0;
 
 /**
  * Croupier Ayse (Lucky Seat): roll every freshly-served offer for the Enchanted mark.
@@ -71,6 +107,51 @@ const availableOffers = (state: RunState): CardDef[] =>
       (state.pool[card.id] ?? 0) > 0,
   );
 
+// ── SHOP MADNESS (Set 2 Basic rune, owner 2026-11-13): "Minions in your Shop have +3/+3. Your Shop always has 6 minions."
+// The +3/+3 is the permanent run-wide Shop buff (`applyRunShopBuff`, on pickup). The "always 6" half lives here: while
+// the rune is held the row is built to SHOP_MADNESS_MINIONS minion offers at every Tier (a Refresh, the turn's roll, a
+// frozen top-up), and `refillShopMadness` puts a fresh minion back the moment one leaves (bought, consumed, stolen,
+// Discovered, ...). Spells in the row (Scroll Drake), Rubies and the Starform are not minions and are never counted.
+export const SHOP_MADNESS_MINIONS = 6;
+/** Shop Madness's run-wide Shop buff, per copy taken. */
+export const SHOP_MADNESS_BUFF = { attack: 3, health: 3 } as const;
+export const shopMadness = (state: Pick<RunState, 'questFlags'>): boolean => !!state.questFlags?.runeShopMadness;
+/** A minion offer: not a spell, not a Ruby, not the Starform. */
+const isMinionOffer = (o: ShopCard): boolean => { const d = CARD_INDEX[o.cardId]; return !!d && !d.spell && !d.ruby && !o.starform; };
+export const shopMinionCount = (state: Pick<RunState, 'shop'>): number => state.shop.filter(isMinionOffer).length;
+
+/**
+ * SHOP MADNESS: fill the row back up to 6 minion offers from the run's seeded pool (the ordinary draw: Tier ceiling,
+ * run tribes, copy limits; each copy taken from the pool). `vacated` lists the slots that just emptied, in row order:
+ * each new offer lands in the next one, so a bought or eaten minion is replaced where it stood; any further offer goes
+ * after the last minion (left of a row spell or the Starform). Never removes anything itself, so a refill can never
+ * trigger another refill; it stops when the pool is dry. A no-op without the rune.
+ */
+export function refillShopMadness(state: RunState, vacated: number[] = []): void {
+  if (!shopMadness(state)) return;
+  const need = SHOP_MADNESS_MINIONS - shopMinionCount(state);
+  if (need <= 0) return;
+  const slots = [...vacated].sort((x, y) => x - y);
+  const rng = makeRng(state.rngCursor);
+  const added: ShopCard[] = [];
+  for (let k = 0; k < need; k++) {
+    const id = drawOfferId(rng, availableOffers(state), state.pool);
+    if (!id) break; // the pool is dry: fewer offers, like any roll
+    state.pool[id] -= 1;
+    const offer: ShopCard = { uid: `s${state.uidSeq++}`, cardId: id };
+    const at = slots.shift();
+    if (at !== undefined) state.shop.splice(Math.min(at, state.shop.length), 0, offer);
+    else {
+      let end = 0;
+      state.shop.forEach((o, i) => { if (isMinionOffer(o)) end = i + 1; });
+      state.shop.splice(end, 0, offer);
+    }
+    added.push(offer);
+  }
+  state.rngCursor = rng.state();
+  if (added.length > 0) stampNewShopOffers(state, added, { onRefresh: false, inPlace: true, cia: true });
+}
+
 /**
  * Draw one offer id from the available pool, WEIGHTED BY THE COPIES LEFT (owner ruling 2026-09-10: "the number of
  * copies should directly impact how likely a card is to be found"). Every remaining copy is one ticket, so a
@@ -106,8 +187,8 @@ const drawSpellId = (rng: Rng, tier: number, state: RunState, avoid?: string): s
   return eligible.length > 0 ? eligible[rng.int(eligible.length)]!.id : null;
 };
 
-/** SCROLL DRAKE (Set 3, Dragon/Spirit, owner design 2026-10-30): while on your board, Shop spells cost 1 less (2
- *  Gilded; `spellCostReduction`) and every Shop roll serves one extra spell in the minion row IN PLACE OF a minion. */
+/** SCROLL DRAKE (Set 3, Dragon/Spirit, owner design 2026-10-30): while on your board, the first Shop spell bought
+ *  each turn costs 1 less (2 Gilded; `spellCostReduction`, owner 2026-11-10) and every Shop roll serves one extra spell in the minion row IN PLACE OF a minion. */
 export const SCROLL_DRAKE_ID = 'd3_scrolldrake';
 
 /**
@@ -201,6 +282,7 @@ export function stampNewShopOffers(state: RunState, offers: readonly ShopCard[],
     landLeftmostSlotBuff(state, uids);
   }
   if (opts.cia) rollCiaEnchants(state, fresh);
+  rollEndOfQuarter(state, fresh); // End of Quarter: every card entering the Shop rolls its discount once
 }
 
 /** Attachment Issues: price a Magnetic offer at the deal (an offer that already has its own price keeps it). */
@@ -287,7 +369,10 @@ function rollShopRow(state: RunState, slots: number): void {
   const rollTribe = state.ancientsEnabled ? state.ancients?.rollTribe : undefined;
   // SCROLL DRAKE: a spell owed to the row takes a MINION's place, so the row draws that many fewer minions.
   const spellsOwed = rowSpellsOwed(state, kept);
-  for (let i = kept.length; i < slots - spellsOwed; i++) {
+  // SHOP MADNESS: the row holds 6 minions at every Tier (kept minions count; a row spell sits beside them, not in place).
+  const madness = shopMadness(state);
+  const target = madness ? kept.length + Math.max(0, SHOP_MADNESS_MINIONS - kept.filter(isMinionOffer).length) : slots - spellsOwed;
+  for (let i = kept.length; i < target; i++) {
     const pool = availableOffers(state);
     // Re-filtered per slot so the stock decrements below are respected; falls back only when the tier is
     // genuinely exhausted, which is the one case where a narrowed shop cannot be filled.
@@ -331,10 +416,11 @@ function rollShopRow(state: RunState, slots: number): void {
   // still gated by tavern tier (a T5 spell can't appear at T2).
   const spellId = drawSpellId(rng, state.tier, state);
   state.spell = spellId ? { uid: `s${state.uidSeq++}`, cardId: spellId } : null;
+  rollEndOfQuarter(state, [state.spell]); // the spell slot is a card entering the Shop too
   // SCROLL DRAKE: the row's extra spell, drawn AFTER the slot spell so a run without the Drake keeps its exact
   // rng stream. Same tier gate as the slot spell; a different spell when one exists.
   if (spellsOwed > 0) {
-    const extra = pushRowSpell(state, rng, slots);
+    const extra = pushRowSpell(state, rng, madness ? state.shop.length + 1 : slots);
     if (extra) stampNewShopOffers(state, [extra], { onRefresh: true });
   }
   state.rngCursor = rng.state();
@@ -357,6 +443,7 @@ function rollTutorialShop(state: RunState): void {
     ...roll.minions.map((cardId) => ({ uid: `s${state.uidSeq++}`, cardId })),
   ];
   state.spell = roll.spell ? { uid: `s${state.uidSeq++}`, cardId: roll.spell } : null;
+  rollEndOfQuarter(state, [state.spell]);
   stampNewShopOffers(state, state.shop.filter((o) => !o.kept), { onRefresh: true }); // the one new-offer stamp
   state.tutorialShopRoll = rollIdx + 1;
 }
@@ -464,13 +551,24 @@ export function elevateShop(state: RunState): void {
  * Top up a *frozen* tavern that carried over with empty slots (you bought some) or a missing spell.
  * Keeps every frozen offer in place (they stay out of the pool) and only fills the gaps from the
  * pool. Reproducible via the shop RNG cursor.
+ *
+ * THE RIGHT-MOST / LEFT-MOST SLOT ENCHANTS (owner ruling 2026-11-30, Right Hand Hank: "the minion that fills the empty
+ * slot on right-most should have the buff"). They land AFTER the new Shop is fully assembled (frozen kept + gap
+ * fillers), on whatever then sits in that slot:
+ *  - a gap-filler in the slot is a fresh offer, so it takes the slot's full running total (`inPlace` below), exactly
+ *    as a fresh roll's right-most does. A frozen offer that is no longer right-most never takes it.
+ *  - a FROZEN offer still in the slot (a full frozen row, or a dry pool) already wore the total it was rolled or
+ *    buffed with, so it takes only `slotGain`: what the slot grew by since (this combat's Right Hand Hank Echo).
+ * The bug (Discord report 2026-11-30) was that the top-up stamped its fillers without the slot enchant and the
+ * combat's carry-back never landed anywhere, so a frozen Shop opened with a bare right-most.
  */
-export function topUpTavern(state: RunState): void {
+export function topUpTavern(state: RunState, opts: { slotGain?: { attack: number; health: number } } = {}): void {
   const rng = makeRng(state.rngCursor);
   const slots = tierSlots(state.tier);
   const added: ShopCard[] = [];
   const spellsOwed = rowSpellsOwed(state, state.shop); // SCROLL DRAKE: a frozen row tops up its spell too
-  while (state.shop.length < slots - spellsOwed) {
+  const madness = shopMadness(state); // SHOP MADNESS: a frozen row tops up to 6 minions, whatever the Tier
+  while (madness ? shopMinionCount(state) < SHOP_MADNESS_MINIONS : state.shop.length < slots - spellsOwed) {
     const id = drawOfferId(rng, availableOffers(state), state.pool);
     if (!id) break;
     state.pool[id] -= 1;
@@ -480,13 +578,20 @@ export function topUpTavern(state: RunState): void {
   }
   if (!state.spell) {
     const spellId = drawSpellId(rng, state.tier, state);
-    if (spellId) state.spell = { uid: `s${state.uidSeq++}`, cardId: spellId };
+    if (spellId) { state.spell = { uid: `s${state.uidSeq++}`, cardId: spellId }; rollEndOfQuarter(state, [state.spell]); }
   }
   if (spellsOwed > 0) {
-    const extra = pushRowSpell(state, rng, slots);
+    const extra = pushRowSpell(state, rng, madness ? state.shop.length + 1 : slots);
     if (extra) added.push(extra);
   }
   state.rngCursor = rng.state();
-  // The one new-offer stamp — the frozen offers already wore theirs; only the gap-fillers are new.
-  stampNewShopOffers(state, added, { onRefresh: true, cia: true });
+  // The one new-offer stamp — the frozen offers already wore theirs; only the gap-fillers are new. `inPlace`: the row
+  // is fully assembled here, so a filler sitting in the right-most / left-most slot takes that slot's enchant.
+  stampNewShopOffers(state, added, { onRefresh: true, cia: true, inPlace: true });
+  const gain = opts.slotGain;
+  if (gain && (gain.attack !== 0 || gain.health !== 0)) {
+    const i = rightmostShopMinion(state);
+    const r = i >= 0 ? state.shop[i]! : undefined;
+    if (r && !added.includes(r)) addOfferBuff(r, 'Market Tormentor', gain.attack, gain.health);
+  }
 }

@@ -1,8 +1,9 @@
 import {
-  COSMETICS, COSMETIC_CATEGORIES, ALL_COSMETIC_RARITIES, achievementOf, emoteLoadoutOf, heroTitleInfo, isCategoryLive, isCosmeticLive, isSecretRarity, titleShelf,
+  COSMETICS, COSMETIC_CATEGORIES, GIFT_EVENT_ID, ALL_COSMETIC_RARITIES, achievementOf, emoteLoadoutOf, heroTitleInfo, isCategoryLive, isCosmeticLive, isSecretRarity, titleShelf,
   type CosmeticCategory, type CosmeticDef, type CosmeticRarity, type ProgressionProfile,
 } from '@game/progression';
 import { CARD_INDEX } from '@game/content';
+import type { Tribe } from '@game/core';
 import { HEROES } from '@game/sim';
 
 /**
@@ -25,8 +26,12 @@ import { HEROES } from '@game/sim';
  * so a restore brings it back, still owned (and still equipped). The "N / M collected" total moves with it.
  */
 
-export type ShowFilter = 'all' | 'owned' | 'missing';
-export type RarityFilter = 'all' | CosmeticRarity;
+/** NEW (owner 2026-11-07: "any item marked new should be part of that filter"): exactly the items whose tile wears
+ *  the NEW badge (owned, not seen yet, not worn; the screen's `fresh`), in every category (R-COLLECTION-NEW-TAB-01). */
+export type ShowFilter = 'all' | 'owned' | 'missing' | 'new';
+/** `holo` (owner 2026-12-05: "another tab ... for Holographic ... no matter the tier"): the skins whose holographic
+ *  version you have found, every rarity together. */
+export type RarityFilter = 'all' | CosmeticRarity | 'holo';
 
 /** Rarest first: the showcase row leads the album. */
 const RARITY_RANK: Readonly<Record<CosmeticRarity, number>> = { secret: -1, ancient: 0, legendary: 1, epic: 2, rare: 3, common: 4 };
@@ -117,26 +122,94 @@ export function rarityCounts(items: readonly CosmeticDef[], owned: ReadonlySet<s
   return out;
 }
 
-export function filterAlbum(items: readonly CosmeticDef[], owned: ReadonlySet<string>, show: ShowFilter, rarity: RarityFilter): CosmeticDef[] {
-  return items.filter((c) => (rarity === 'all' || c.rarity === rarity) && (show === 'all' || (show === 'owned') === owned.has(c.id)));
+/** `isNew` is the NEW badge's own test; the NEW filter shows nothing without it. `targets` (the Minions and Heroes tabs'
+ *  picker, owner 2026-11-30) keeps only the skins made for those cards / heroes; none ticked = every one. */
+export function filterAlbum(
+  items: readonly CosmeticDef[], owned: ReadonlySet<string>, show: ShowFilter, rarity: RarityFilter, isNew?: (c: CosmeticDef) => boolean,
+  targets?: ReadonlySet<string> | null, holos?: ReadonlySet<string>,
+): CosmeticDef[] {
+  const showOk = (c: CosmeticDef): boolean => (show === 'all' ? true : show === 'new' ? !!isNew?.(c) : (show === 'owned') === owned.has(c.id));
+  const targetOk = (c: CosmeticDef): boolean => !targets || targets.size === 0 || (!!c.target && targets.has(c.target.id));
+  const rarityOk = (c: CosmeticDef): boolean => (rarity === 'all' ? true : rarity === 'holo' ? !!holos?.has(c.id) : c.rarity === rarity);
+  return items.filter((c) => rarityOk(c) && showOk(c) && targetOk(c));
+}
+
+/** One minion (or hero) that has skins in an album: its name, how many of its skins you own, and its skins' names. A minion
+ *  also carries its tribes (one, or two for a dual-type minion) and its tier, for the picker's sections. */
+export interface SkinTarget { id: string; name: string; owned: number; total: number; skins: readonly string[]; tribes?: readonly Tribe[]; tier?: number }
+
+/**
+ * THE MINIONS A SKIN ALBUM DRESSES (owner 2026-11-30: "a dropdown with search bar where you can actually search all skins
+ * related to a single minion, both owned and not owned"). One entry per target that has at least one skin in `items`,
+ * A to Z by name. It reads the ALBUM, so a retired skin or a Secret one you do not own never adds a minion to the list.
+ */
+export function skinTargets(items: readonly CosmeticDef[], owned: ReadonlySet<string>): SkinTarget[] {
+  const by = new Map<string, { id: string; name: string; owned: number; total: number; skins: string[]; tribes?: readonly Tribe[]; tier?: number }>();
+  for (const c of items) {
+    const id = c.target?.id;
+    if (!id) continue;
+    let t = by.get(id);
+    if (!t) {
+      const card = c.target?.type === 'card' ? CARD_INDEX[id] : undefined;
+      t = { id, name: skinTargetName(c) ?? id, owned: 0, total: 0, skins: [], ...(card ? { tribes: card.tribe2 ? [card.tribe, card.tribe2] : [card.tribe], tier: card.tier } : {}) };
+      by.set(id, t);
+    }
+    t.total++;
+    if (owned.has(c.id)) t.owned++;
+    t.skins.push(c.name);
+  }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** How the picker lists its minions: one A to Z list, or under tribe or tier headings (owner 2026-12-01: "a filter by tribe
+ *  and by tier option"). */
+export type SkinGroupBy = 'name' | 'tribe' | 'tier';
+
+/** A tribe's heading, plural (the Compendium's rail words). A `Record`, so a new tribe fails to compile until it is named. */
+export const TRIBE_LABELS: Readonly<Record<Tribe, string>> = {
+  beast: 'Beasts', celestial: 'Celestials', demon: 'Demons', dragon: 'Dragons', dwarf: 'Dwarves', kobold: 'Kobolds', mech: 'Mechs',
+  neutral: 'Neutral', spirit: 'Spirits', undead: 'Undead',
+};
+
+/** One section of the picker: a tribe or a tier, with the minions under it (A to Z). `key` is '' for the one A to Z list. */
+export interface SkinTargetGroup { key: string; label: string; targets: readonly SkinTarget[] }
+
+/**
+ * The picker's sections. By name: one unnamed section, everything. By tribe: one section per tribe that has a minion here,
+ * A to Z by the tribe's heading; a dual-type minion sits under BOTH its tribes. By tier: Tier 1 upward. A target with no
+ * tribe / tier (a hero) is left out of those two, so heroes only ever list by name.
+ */
+export function groupSkinTargets(targets: readonly SkinTarget[], by: SkinGroupBy): SkinTargetGroup[] {
+  if (by === 'name') return [{ key: '', label: '', targets }];
+  const map = new Map<string, { key: string; label: string; rank: number; targets: SkinTarget[] }>();
+  const put = (key: string, label: string, rank: number, t: SkinTarget): void => {
+    let g = map.get(key);
+    if (!g) { g = { key, label, rank, targets: [] }; map.set(key, g); }
+    g.targets.push(t);
+  };
+  for (const t of targets) {
+    if (by === 'tribe') for (const tribe of t.tribes ?? []) put(tribe, TRIBE_LABELS[tribe], 0, t);
+    else if (t.tier !== undefined) put(`tier${t.tier}`, `Tier ${t.tier}`, t.tier, t);
+  }
+  return [...map.values()].sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label)).map(({ key, label, targets: ts }) => ({ key, label, targets: ts }));
 }
 
 /** How an item is found, in plain words for the detail panel. */
-export function acquisitionText(c: CosmeticDef): string {
+export function acquisitionText(c: CosmeticDef, packs = false): string {
   // (Titles and skins share the sources; a skin's target is its own line in the detail panel.)
   switch (c.acquisition.type) {
-    case 'crate': return 'Found in chests.';
+    case 'crate': return packs ? 'Found in packs.' : 'Found in chests.';
     case 'level_milestone': return `Reach Level ${c.acquisition.level}.`;
     case 'achievement': return achievementOf(c.acquisition.id)?.requirement ?? 'Earned from an achievement.';
-    case 'event': return 'Earned in an event.';
+    case 'event': return c.acquisition.id === GIFT_EVENT_ID ? 'A gift. It cannot be earned.' : 'Earned in an event.';
     case 'starter': return 'Every player starts with it.';
   }
 }
 
 /** The short "how to get it" line on a missing item. */
-export function missingHint(c: CosmeticDef): string {
+export function missingHint(c: CosmeticDef, packs = false): string {
   if (c.acquisition.type === 'achievement') return achievementOf(c.acquisition.id)?.requirement ?? 'Not found yet.';
-  return c.acquisition.type === 'level_milestone' ? `Reach Level ${c.acquisition.level} to earn it.` : c.acquisition.type === 'crate' ? 'Open chests to find it.' : 'Not found yet.';
+  return c.acquisition.type === 'level_milestone' ? `Reach Level ${c.acquisition.level} to earn it.` : c.acquisition.type === 'crate' ? (packs ? 'Open packs to find it.' : 'Open chests to find it.') : 'Not found yet.';
 }
 
 /** A hero title's mastery line for the detail panel (owner 2026-09-29; the master look since 2026-10-28), or null for
@@ -148,6 +221,12 @@ export function masteryText(c: CosmeticDef): string | null {
   const req = achievementOf(`hero.${h.heroId}.mastery`)?.requirement;
   return req ? `${req.replace(/\.$/, '')} to master it.` : null;
 }
+
+/**
+ * THE FROZEN CHESTS (the pack economy, 2026-12-01, spec section 11: owner "Freeze them"): with packs on, a sealed chest
+ * can no longer be opened. The chest bay shows it with no Open, and this one line (no amount promised).
+ */
+export const FROZEN_CHESTS_NOTE = 'Chests can no longer be opened. They will be exchanged in a later update.';
 
 /** What a switched-off category will hold, for its "coming soon" view. */
 export const COMING_BLURB: Readonly<Record<CosmeticCategory, string>> = {

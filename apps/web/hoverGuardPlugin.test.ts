@@ -29,6 +29,13 @@ describe('the guard', () => {
     expect(norm(await run('.x:hover .tip, .x.tt-on .tip { opacity: 1; }')))
       .toBe(norm(`.x.tt-on .tip { opacity: 1; } @media ${HOVER_MEDIA} { .x:hover .tip { opacity: 1; } }`));
   });
+  it('leaves a selector that names the tap twin inside itself, so a tapped rune still lifts its tip over the minions', async () => {
+    const css = '.bar:where(:has(.badge:hover, .badge.tt-on)) { z-index: 41; } .card:is(:hover, .tt-on) .n { color: red; }';
+    expect(norm(await run(css))).toBe(norm(css));
+    const bar = readFileSync(new URL('../../packages/ui/src/styles.css', import.meta.url), 'utf8').match(/^\.statusbar:where\(:has\([^{]*\{[^}]*\}/m)![0];
+    expect(bar).toContain('.questbadge.tt-on');
+    expect(await run(bar)).not.toContain('@media');
+  });
   it('guards a decorative glow even though it fades opacity', () => {
     expect(decorativeTarget('.tvbwrap:hover .tvb-glow')).toBe(true);
     expect(decorativeTarget('.runecard:is(:hover, :focus-visible)::after')).toBe(true);

@@ -51,15 +51,15 @@ describe('Doc Bot — a combat-driven hero-power counter reads live', () => {
     // 8 attacks is a step. The GRANT itself must grow mid-fight too, not just the countdown — the simulator
     // computes `mods.bladeMastery.attacks + attacks so far`, and the text has to make the same sum.
     const run = gorunRun({ bladeAttacks: 0 });
-    expect(heroPowerText(run, 0, { attacks: 0 })).toContain('+3 Attack');
-    expect(heroPowerText(run, 0, { attacks: 8 }), 'past the 8th attack the grant is +6').toContain('+6 Attack');
+    expect(heroPowerText(run, 0, { attacks: 0 })).toContain('+1 Attack');
+    expect(heroPowerText(run, 0, { attacks: 5 }), 'past the 5th attack the grant is +2').toContain('+2 Attack');
   });
 
   it('the banked count and the live one ADD, rather than one replacing the other', () => {
     // A fight that starts with 6 banked and makes 2 more is at a step boundary. Reading either half alone
     // gets this wrong in a way that only shows up mid-run.
-    const run = gorunRun({ bladeAttacks: 6 });
-    expect(heroPowerText(run, 0, { attacks: 2 }), '6 + 2 = 8 → the grant has stepped').toContain('+6 Attack');
+    const run = gorunRun({ bladeAttacks: 3 });
+    expect(heroPowerText(run, 0, { attacks: 2 }), '3 + 2 = 5 → the grant has stepped').toContain('+2 Attack');
   });
 
   it('the text helper still takes NO live tally by default, so shop callers are unchanged', () => {

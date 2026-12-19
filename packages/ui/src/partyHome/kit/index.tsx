@@ -18,12 +18,13 @@
  */
 import { markPhPage, PhBackContext, PhCoveredContext } from '../shell/PhPageGuard';
 import { usePhLayer } from '../shell/usePhLayer';
-import { isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { rectToStage, stageHost } from '../../stage';
+import { rectToStage, stageHost, toStage } from '../../stage';
 import '../shell/shell.css';
 import './kit.css';
 import { useSlideMarker } from './slideMarker';
+import { PhAura } from './PhAura';
 export { useSlideMarker } from './slideMarker';
 
 const cx = (...c: (string | false | null | undefined)[]): string => c.filter(Boolean).join(' ');
@@ -161,6 +162,7 @@ export function PhTabs<T extends string>({ tabs, value, onChange, label, onLocke
           data-tip={t.reason} className={cx('phk-tab', t.id === value && 'on', t.reason && 'locked gtip')}
           onPointerEnter={t.reason && onLockedHover ? () => onLockedHover(t.reason!) : undefined} onPointerLeave={t.reason && onLockedHover ? () => onLockedHover(null) : undefined}
           onClick={() => { if (t.reason) { onLocked?.(t.id, t.reason); return; } if (t.id !== value) onChange(t.id); }}>
+          {t.id === value && !t.reason && <PhAura />}
           <span className="phk-tablbl">{t.label}</span>
           {t.count ? <span className="phk-count">{t.count}</span> : null}
         </button>
@@ -329,9 +331,22 @@ export function PhSegmented<T extends string | number | null>({ label, hint, val
  * a dark veil over the screen and one navy plate in the big cut, an eyebrow, a title, the text, then the actions
  * (primary first). `onClose` runs on a press on the veil. One-shot entrance (transform + opacity).
  */
-export function PhDialog({ eyebrow, title, children, actions, onClose, closing, label }: {
+export function PhDialog({ eyebrow, title, children, actions, onClose, closing, label, alignTo }: {
   eyebrow?: ReactNode; title: ReactNode; children?: ReactNode; actions: ReactNode; onClose?: () => void; closing?: boolean; label: string;
+  /** A selector for an on-screen element to centre the window over horizontally (e.g. the START button), instead of the
+   *  middle of the screen. Measured once when the window opens; ignored when nothing matches. */
+  alignTo?: string;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [dx, setDx] = useState(0);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const anchor = alignTo ? document.querySelector(alignTo) : null;
+    if (!box || !anchor) return;
+    const a = anchor.getBoundingClientRect(), b = box.getBoundingClientRect();
+    // Screen-space centres, one difference converted to stage px (it becomes a CSS length on the box).
+    setDx(Math.round(toStage(a.left + a.width / 2 - (b.left + b.width / 2))));
+  }, [alignTo]);
   // Esc closes the window (and nothing under it).
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -352,7 +367,7 @@ export function PhDialog({ eyebrow, title, children, actions, onClose, closing, 
         if (el instanceof HTMLInputElement) { el.blur(); return; }
         onClose?.();
       }} />
-      <div className="phk-dlgbox">
+      <div className="phk-dlgbox" ref={boxRef} style={dx ? { left: dx } : undefined}>
         {eyebrow && <span className="phk-eyebrow">{eyebrow}</span>}
         <h2 className="phk-dlgtitle">{title}</h2>
         {children && <div className="phk-dlgtext">{children}</div>}
@@ -472,6 +487,7 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
       if (e.key === 'End') { e.preventDefault(); setHi(step(options.length, -1)); return; }
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(hiRef.current); return; }
       if (e.key.length === 1 && /\S/.test(e.key)) {
+        e.stopPropagation(); // the letter is the list's typeahead, never a game hotkey (C opens the Compendium)
         const now = Date.now();
         typed.current = { s: (now - typed.current.at < 700 ? typed.current.s : '') + e.key.toLowerCase(), at: now };
         const i = options.findIndex((o, k) => pickable(k) && textOf(o).startsWith(typed.current.s));
@@ -551,10 +567,10 @@ export function PhSelect<T extends string | number>({ value, options, onChange, 
   );
 }
 
-/** A search box in the shell's look (a well with the gold focus edge). Pass any input props. */
-export function PhSearch({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input type="search" spellCheck={false} autoComplete="off" {...rest} className={cx('phk-search', className)} />;
-}
+/** A search box in the shell's look (a well with the gold focus edge). Pass any input props; the ref reaches the input. */
+export const PhSearch = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function PhSearch({ className, ...rest }, ref) {
+  return <input ref={ref} type="search" spellCheck={false} autoComplete="off" {...rest} className={cx('phk-search', className)} />;
+});
 
 /** A profile / info plate: a small muted heading over its content (a career identity block, a details card). */
 export function PhPlate({ heading, children, className }: { heading?: ReactNode; children: ReactNode; className?: string }) {
@@ -604,7 +620,7 @@ export function phNum(text: string): ReactNode {
   return parts.length === 1 ? text : parts.map((p, i) => (/^\d+$/.test(p) ? <span key={i} className="phk-num">{p}</span> : p));
 }
 
-export { PhBanner, PhBannerInvite, PhBannerName, PhBannerState, PhLeaderBadge } from './PhBanner';
+export { OPEN_CARD_SELECTOR, PhLeaderBadge, PhShowcaseBand, PhShowcaseCard, PhShowcaseGhost, PhShowcaseInvite, type PhCardSize, type PhShowcaseCardProps } from './PhShowcaseCard';
 
 /** A labelled text field: a small label over a pill input (a room name, a team name), an optional hint or error under it. */
 export function PhField({ label, hint, error, className, id, showCount, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode; error?: ReactNode;

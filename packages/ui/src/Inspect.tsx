@@ -6,7 +6,7 @@ import { KeywordDefs } from './KeywordDefs';
 import { resolveMech } from './mechIcon';
 import { useGame } from './store';
 import { upgradeImages } from './fullResArt';
-import { clickAsPick, inspectActionFor, lastPointerWasTouch, lastTouchTarget } from './touchInput';
+import { clickAsPick, inspectActionFor, lastPointerWasTouch, lastTouchTarget, tapClosesInspect } from './touchInput';
 import { useSpectate } from './versus/spectate';
 import { usePhLayer } from './partyHome/shell/usePhLayer';
 import './discoverEntrance/discoverEntrance.css'; // the gold action pill the touch Buy / Pick button reuses
@@ -58,6 +58,7 @@ export function Inspect() {
   return (
     <div
       className="inspect-ov"
+      onClickCapture={(e) => { tapClosesInspect(e, clearInspect); }}
       onClick={clearInspect}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -104,7 +105,7 @@ export function Inspect() {
       {action && (
         <button
           type="button"
-          className="disc-toggle disc-peek inspect-act"
+          className={`disc-toggle disc-peek inspect-act${action.kind === 'buy' ? ' inspect-buy' : ''}`}
           onClick={(e) => { e.stopPropagation(); act(); }}
           aria-label={action.kind === 'buy' ? `Buy ${inspect.name}` : `Pick ${inspect.name}`}
         >

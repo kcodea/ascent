@@ -60,8 +60,7 @@ const ART_PENDING = new Set<string>([
   'sp3_grovereveler', 'sp3_treasurer', 'sp3_revelator', 'sp3_luminary', 'sp3_grandprocession',
   // …tranche 2 (the hand-summon cards): Hearth Whisperer, Seedling Spirit + Tide Caller have masters; the rest are pending.
   'sp3_slumbering', 'sp3_flamebanner', 'sp3_handboundtitan', 'sp3_dreamingdeep',
-  // RAYSE × ANCIENT OF DEATH (2026-10-09): the Sprout token is authored ahead of its art (art is wired only on the owner's ask).
-  'raysesprout',
+  // RAYSE × ANCIENT OF DEATH: NONE LEFT. The Sprout's master landed 2026-12-09 (owner ask).
   // SET 3 SELL DWARVES: NONE LEFT. Valyou + Leeds masters wired 2026-10-21, Sailsey + Mariet the same day (owner asks).
   // SET 3 NEUTRALS: NONE LEFT — the Clue master landed 2026-09-09 (Yazzus is one card for every set since
   // 2026-09-16 and wears the original Yazzus portrait).
@@ -85,12 +84,16 @@ const ART_PENDING = new Set<string>([
   // SET 3 NEUTRALS (2026-09-18): Rig shipped with no master (Shredder + Calibration Master landed with theirs).
   // Owner Set 3 batch (2026-10-13): Indy, the Golden Monkey and Amplification Agnus shipped with no art yet.
   'n3_indy', 'n3_goldenmonkey', 'n3_agnus',
+  // The three rune-only tokens of the owner's 2026-11-23 runes (Petah, Furlboggen, Huntsman): arted 2026-12-02.
   // SET 4: NONE LEFT (owner 2026-10-13: the eight minions and the two Whispers, Tome + Runebind, are arted).
   // SET 3 DRAGONS: NONE LEFT (Matriarch arted in the 2026-10-16 re-wire: "re-wire the set 3 dragon art").
   // Owner Set 3 list 2026-10-27: Studious Steven, Choosey Dragon, Riftwalker and Beer Gut Bud are authored ahead of their art.
   'd3_studioussteven', 'd3_choosey', 'd3_riftwalker', 'dw3_beergutbud',
   // Owner design 2026-10-30: Scroll Drake (placeholder name) ships ahead of its art.
   'd3_scrolldrake',
+  // CASCADES (owner 2026-11-29): every new Beast, Demon, Dragon, Dwarf, Kobold, Neutral and spell (their tokens and
+  // evolve forms too) was wired 2026-11-30 (owner: "wire art for the cascades minions"). NONE LEFT.
+  // Owner Final Picks 2026-12-14: Little Batty, Bastion and both becomes-forms (Flashover, Stopwatch) have their own art.
 ]);
 
 describe('art coverage for live cards', () => {

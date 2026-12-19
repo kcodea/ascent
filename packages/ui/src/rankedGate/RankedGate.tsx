@@ -7,11 +7,14 @@ import {
   type RankedGatePhase,
 } from './rankedGateTiming';
 import './rankedGate.css';
+import { GATE_ENTER_TINT_ID } from './gateEnterConfig'; // also applies the word's tuned look when it loads
 import { PHONE_GPU } from '../phoneDiag';
+import { dropLocationReveal, playFullReveal, playLightReveal, readyReveal, stopLocationReveal, warmLocationReveal, type LocationRevealRequest } from '../locationReveal/revealPlayer';
 
 // BASE_URL-relative, NOT root-absolute: itch serves the game from a CDN sub-path, where '/frames/...' 404s
 // (publicAssetPaths.test.ts). The stylesheet's own `url('/frames/...')` is rewritten by Vite at build time.
 const CRYSTAL_SRC = `${import.meta.env.BASE_URL}frames/ranked-gate-crystal.webp`;
+const ENTER_SRC = `${import.meta.env.BASE_URL}frames/ranked-gate-enter.webp`;
 
 /**
  * THE RANKED GATE (owner 2026-10-12): the transition from "Yes, let's go." to hero select. Two painted doors grind
@@ -35,13 +38,24 @@ const CRYSTAL_SRC = `${import.meta.env.BASE_URL}frames/ranked-gate-crystal.webp`
  *
  * It renders nothing between gates. While it plays it covers the screen and takes every pointer event, so the
  * only thing that can be pressed is the crystal, and only once it is armed. The crystal is a real button: it takes
- * focus when it arms, so Enter or Space opens the gate too. Reduced motion skips the gate entirely: the swap
+ * focus when it arms, so Enter or Space opens the gate too.
+ *
+ * THE WORD (owner 2026-11-24): "ENTER", the owner's own painted lettering, fades in under the crystal once it can be
+ * pressed, floating off the door, and goes the moment the press is taken. It is a label only: the crystal is still
+ * the one thing that can be pressed.
+ *
+ * Reduced motion skips the gate entirely: the swap
  * happens at once, with no crystal to press.
  */
 export function RankedGate(): JSX.Element | null {
   const [phase, setPhase] = useState<RankedGatePhase | null>(null);
+  /** The armed crystal has taken its press. The word under it goes at once, even while the crystal itself holds. */
+  const [pressed, setPressed] = useState(false);
   const doorsRef = useRef<HTMLDivElement | null>(null);
   const crystalRef = useRef<HTMLButtonElement | null>(null);
+  /** THE LOCATION REVEAL's places: over the doors (the full one) and behind them (the light one). */
+  const overRef = useRef<HTMLDivElement | null>(null);
+  const underRef = useRef<HTMLDivElement | null>(null);
   const timers = useRef<number[]>([]);
   /** The sequence in flight: its `onShut` (until it has run) and the promise's resolver. */
   const live = useRef<{ onShut: (() => void) | null; done: () => void; opts?: RankedGateOptions; held?: boolean; cancelled?: boolean } | null>(null);
@@ -81,6 +95,8 @@ export function RankedGate(): JSX.Element | null {
       const cur = live.current;
       live.current = null;
       setPhase(null);
+      setPressed(false);
+      if (cur?.opts?.reveal) dropLocationReveal(); // one that was made ready and never played
       gateFx.release(); // whatever is still drifting fades out, then the layer frees its WebGL context
       cur?.done();
     };
@@ -105,6 +121,7 @@ export function RankedGate(): JSX.Element | null {
     const open = (): void => {
       if (!pressRef.current) return;
       pressRef.current = null;
+      setPressed(true);
       // VERSUS: the press is the player's "ready". The crystal holds (armed, no longer pressable) until the match
       // answers, then shatters onto what was swapped in, or the doors part quietly if the window closed.
       const onPress = live.current?.opts?.onPress;
@@ -114,13 +131,38 @@ export function RankedGate(): JSX.Element | null {
         void onPress().catch(() => false).then((ok) => {
           if (live.current !== cur || !cur.held) return;
           cur.held = false;
-          if (ok) breakOpen(); else openQuiet();
+          if (ok) breakThrough(); else openQuiet();
         });
         return;
       }
-      breakOpen();
+      breakThrough();
     };
-    const breakOpen = (): void => {
+    /** THE LOCATION REVEAL takes over the break: the crystal holds (it is already whole and lit) for the moment it takes to
+     *  know which version plays, then the full one draws everything from here, or the light one waits behind the doors. */
+    const breakIntoReveal = (req: LocationRevealRequest): void => {
+      const cur = live.current;
+      sfx.gateHum(false, 60);
+      void readyReveal(req.location, cur?.opts?.reveal?.light).catch(() => null).then((gl) => {
+        if (!cur || live.current !== cur) { dropLocationReveal(); return; }
+        if (cur.cancelled) { openQuiet(); return; } // the match ended while it was being made ready
+        const over = overRef.current;
+        const under = underRef.current;
+        if (gl && over) {
+          gateFx.stopAmbient();
+          sfx.gate('shatter', 150);
+          sfx.gate('open', 160);
+          sfx.gate('intro', 300); // the cinematic hit, as the crystal breaks (owner 2026-10-13)
+          void playFullReveal(over, req, gl, () => { if (live.current === cur) setPhase('reveal'); })
+            .catch((err) => { console.warn('[rankedGate] the reveal failed; opening', err); })
+            .then(() => { if (live.current === cur) finish(); });
+          return;
+        }
+        if (!under) { breakOpen(); return; }
+        const done = playLightReveal(under, req, rankedGateOpenTimeline(t).openAt).catch((err) => { console.warn('[rankedGate] the reveal failed; opening', err); });
+        breakOpen(() => { void done.then(() => { if (live.current === cur) finish(); }); });
+      });
+    };
+    const breakOpen = (onOpen: () => void = finish): void => {
       const at = rankedGateOpenTimeline(t);
       setPhase('shatter');
       sfx.gateHum(false, 60); // the hum is gone under the break
@@ -136,7 +178,13 @@ export function RankedGate(): JSX.Element | null {
       if (s) gateFx.shudder(s, t.shudderMs);
       later(at.openSoundAt, () => sfx.gate('open'));
       later(at.openAt, () => setPhase('opening'));
-      later(at.endAt, finish);
+      later(at.endAt, onOpen);
+    };
+    /** The press was accepted: into the location reveal when this gate has one, else the doors simply open. */
+    const breakThrough = (): void => {
+      let req: LocationRevealRequest | null = null;
+      try { req = live.current?.opts?.reveal?.request() ?? null; } catch (err) { console.warn('[rankedGate] no reveal', err); }
+      if (req) breakIntoReveal(req); else breakOpen();
     };
 
     registerRankedGate((onShut, variant, opts) => new Promise<void>((resolve) => {
@@ -177,7 +225,10 @@ export function RankedGate(): JSX.Element | null {
       // THE FIRST CLOCK: from the press of "Yes" to the crystal being ready.
       const at = rankedGateCloseTimeline(t);
       later(at.slamAt, slam);
-      later(at.handoffAt, shut);
+      later(at.handoffAt, () => {
+        shut();
+        try { const l = live.current?.opts?.reveal?.location(); if (l) warmLocationReveal(l, live.current?.opts?.reveal?.light); } catch (err) { console.warn('[rankedGate] no reveal', err); }
+      });
       later(at.formAt, () => {
         setPhase('forming');
         sfx.gate('form', 0, { atMs: t.formSoundFadeAtMs, overMs: t.formSoundFadeMs }); // it eases off as the gem cools
@@ -198,6 +249,7 @@ export function RankedGate(): JSX.Element | null {
       if (!cur) return;
       cur.cancelled = true;
       if (pressRef.current || cur.held) openQuiet();
+      else stopLocationReveal();
     });
 
     return () => {
@@ -242,6 +294,7 @@ export function RankedGate(): JSX.Element | null {
   const press = (): void => { pressRef.current?.(); };
   return (
     <div className={`rgate is-${phase}`} style={rankedGateCssVars() as CSSProperties}>
+      <div className="rgate-under" ref={underRef} />
       <div className="rgate-doors" ref={doorsRef}>
         <div className="rgate-door rgate-door-l" aria-hidden="true"><div className="rgate-face" /></div>
         <div className="rgate-door rgate-door-r" aria-hidden="true"><div className="rgate-face" /></div>
@@ -289,7 +342,24 @@ export function RankedGate(): JSX.Element | null {
             <span className="rgate-crystal-burst" aria-hidden="true" />
           </button>
         )}
+        {/* THE WORD: in the tree from the forming on (unseen), so that arming it is a fade and not a pop. Hidden from
+            screen readers, which already have the button's own label. */}
+        {(phase === 'forming' || armed || phase === 'shatter') && live.current?.opts?.word !== false && (
+          <div className={`rgate-enter${armed && !pressed ? ' is-on' : ''}`} aria-hidden="true">
+            <img className="rgate-enter-word" decoding="sync" src={ENTER_SRC} alt="" draggable={false} />
+            {/* THE TINT (gateEnterConfig.ts): the word washed toward one colour, keeping its own light and dark. The
+                stylesheet links this filter only while the tint is on, and feeds the flood its colour and amount. */}
+            <svg className="rgate-enter-tint" focusable="false">
+              <filter id={GATE_ENTER_TINT_ID} colorInterpolationFilters="sRGB">
+                <feFlood className="rgate-enter-tint-flood" result="wash" />
+                <feComposite in="wash" in2="SourceAlpha" operator="in" result="washOnWord" />
+                <feBlend in="washOnWord" in2="SourceGraphic" mode="color" />
+              </filter>
+            </svg>
+          </div>
+        )}
       </div>
+      <div className="rgate-over" ref={overRef} />
     </div>
   );
 }
@@ -301,7 +371,7 @@ export function RankedGate(): JSX.Element | null {
  *  holding a WebGL context. */
 export function warmRankedGate(opts: { fx?: boolean } = {}): void {
   if (typeof window === 'undefined') return;
-  for (const art of ['ranked-gate-left.webp', 'ranked-gate-right.webp', 'ranked-gate-crystal.webp']) {
+  for (const art of ['ranked-gate-left.webp', 'ranked-gate-right.webp', 'ranked-gate-crystal.webp', 'ranked-gate-enter.webp']) {
     const img = new Image();
     img.decoding = 'async';
     img.src = `${import.meta.env.BASE_URL}frames/${art}`;

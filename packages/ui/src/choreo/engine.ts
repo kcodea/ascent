@@ -4,11 +4,12 @@ import { getScore } from './score';
 import { RALLY_PROC_STRIDE_MS } from './channels/rallyFired';
 import { playLunge, setTransition } from './channels/lunge';
 import { getCleaveFxConfig } from '../cleaveFxConfig';
-import { hitPower, playContactImpact } from './channels/impact';
+import { playContactImpact } from './channels/impact';
 import { getLungeConfig, strikeBandFor, strikeEaseFor } from '../lungeConfig';
 import { contactGeometry } from './contactGeometry';
 import { recordLunge } from '../lungeProbe';
-import { toScreen, toStage } from '../stage';
+import { toScreen, toStage, xToStage, yToStage } from '../stage';
+import { hitPowerFor } from '../hitClatter/hitClatterConfig';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
 
 export interface AttackCueCtx {
@@ -19,8 +20,9 @@ export interface AttackCueCtx {
   advance: () => void;
   /** Set when a RALLY fires as this unit attacks → the lunge holds a beat at the top of the wind-up and calls
    *  this (flash the attacker's yellow Rally trigger pulse) before the strike. Absent = a normal swing.
-   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. */
-  onRallyPulse?: () => void;
+   *  Fires ONCE, for the first proc; `rallyProcs` below is what makes room for the rest. It is told how long (real ms)
+   *  the wound-up pose is held from here, so an effect can be fitted to the beat that follows (Gasket's roar). */
+  onRallyPulse?: (holdMs: number) => void;
   /** How many times this attacker's Rally procced in this exchange (1 for the ordinary case, 2 for a gilded
    *  Echohorn). Each proc past the first needs its own pulse → sparkle pair, and they do not fit in the
    *  single-proc hold — so the wind-up stretches by one `RALLY_PROC_STRIDE_MS` per extra proc, keeping the
@@ -68,6 +70,9 @@ export interface AttackCueCtx {
    *  the wind-up start, deflects the counterblow at contact (when the defender has Attack to hit back with), and
    *  dissipates as the attacker settles. Absent / false = an ordinary swing (a spent charge never sets it). */
   immune?: boolean;
+  /** What this swing lands on its defender (R-HIT-CLATTER-01); 0 / absent = a Ward or an immunity took it. Sizes the
+   *  hit effects. */
+  hitDamage?: number;
 }
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
@@ -80,7 +85,7 @@ function defenderCounter(defender: Element | null): number {
 
 /** ms the lunge holds at the top of the wind-up when a Rally fires, so its bright yellow pulse has time to
  *  flare + release before the strike (a longer beat than a normal swing — the Rally is worth reading). */
-const RALLY_PAUSE_MS = 440;
+export const RALLY_PAUSE_MS = 440;
 
 /** The milestone tier the attacker's Attack badge SHOWS at contact (0..6, its `data-milestone`; see
  *  `choreo/statMilestones.ts`). Read from the DOM at impact time on purpose: the hit escalates with the badge
@@ -107,7 +112,8 @@ export function runAttackExchangeCues(
   const cues = getScore()[moment.kind];
   if (!cues.some((c) => c.ch === 'lunge' && c.enabled !== false)) return null;
   const impact = cues.find((c) => c.ch === 'impact' && c.at === 'contact' && c.enabled !== false);
-  const power = hitPower(moment.primary.swing);
+  const hitDamage = ctx.hitDamage ?? 0;
+  const power = hitPowerFor(hitDamage);
   const crit = moment.primary.crit === true; // Critical Strike this swing → the impact plays the crit sound
   const hasFlurry = ctx.flurry === true;   // attacker has Flurry (W) → the wind sounds + slash on EVERY swing (both hits)
   const hasCleave = ctx.cleave === true;   // Cleave (C) -> hit-stop at contact, then the red gash
@@ -163,8 +169,8 @@ export function runAttackExchangeCues(
   const layoutC = (el: Element): { x: number; y: number } => {
     const r = el.getBoundingClientRect();
     return { // layout px: it solves a GSAP strike offset (screen -> stage, stage.ts)
-      x: toStage(r.left + r.width / 2) - (Number(gsap.getProperty(el, 'x')) || 0),
-      y: toStage(r.top + r.height / 2) - (Number(gsap.getProperty(el, 'y')) || 0),
+      x: xToStage(r.left + r.width / 2) - (Number(gsap.getProperty(el, 'x')) || 0),
+      y: yToStage(r.top + r.height / 2) - (Number(gsap.getProperty(el, 'y')) || 0),
     };
   };
   const resolveStrike = defender
@@ -204,7 +210,7 @@ export function runAttackExchangeCues(
     onContact: ctx.holdAfterWindup === true ? () => ctx.onParkedContact?.() : () => ctx.advance(),
     onWindupStart: immune ? () => raiseImmuneShield(attacker, ctx.combatSpeed, () => lungeTl) : undefined,
     onSettle: immune ? () => dropImmuneShield(attacker) : undefined,
-    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card')); if (crit) ctx.onCritImpact?.(); } : undefined,
+    onImpact: impact ? () => { if (immune && defenderCounter(defender) > 0) deflectImmuneShield(attacker); playContactImpact(defender, ldx, ldy, power, ctx.combatSpeed, liveImpactAt(), spinDeg, crit, hasFlurry, flurrySlash, ctx.execute === true, hasCleave, false, attackBadgeTier(attacker), attacker.getAttribute('data-card'), hitDamage); if (crit) ctx.onCritImpact?.(); } : undefined,
     impactOffsetMs: impact?.offset ?? 0,
     hitStopMs: hasCleave ? getCleaveFxConfig().hitStopMs : 0,
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,

@@ -12,6 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLobbyRun, reduce, type RunState } from '@game/sim';
 import { fakeLiveObject } from './liveFakeObject';
+import type { LiveGameRow } from './liveRemote';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
 
@@ -23,6 +24,9 @@ const endMod = await import('./spectatorEnd');
 const cfMod = await import('./liveCf');
 const { useSpectate } = await import('../versus/spectate');
 const { newPublisher, nextSpectatorMessage } = await import('../versus/spectatorView');
+const swMod = await import('./liveSwitch');
+const prefsMod = await import('./spectatorPrefs');
+const roomMod = await import('./liveRoomStore');
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
@@ -184,8 +188,9 @@ describe('the viewer', () => {
     const shown = g.run;
     g.dispatch({ type: 'roll' });
     expect(useGame.getState().run).toBe(shown);
-    // the game ends (owner 2026-10-24, R-SPECTATE-END-01): the end gate (none mounted here: it swaps at once) opens on
-    // the Play menu with the placement and the XP for watching it; the viewer's own run is restored
+    // the game ends (owner 2026-10-24, R-SPECTATE-END-01): the end gate (none mounted here: it swaps at once) opens with
+    // the placement and the XP for watching it; the viewer's own run is restored. With Auto-follow off it opens on the
+    // Live Games page (owner 2026-12-04, R-SPECTATE-END-04), not the Play menu.
     await pub.request('end', { placement: 2 });
     await vi.advanceTimersByTimeAsync(10);
     await flush();
@@ -193,10 +198,78 @@ describe('the viewer', () => {
     expect(endMod.useSpectatorEnd.getState().notice).toMatchObject({ name: 'Watched Wanda', placement: 2 });
     expect(useSpectate.getState().active).toBe(false);
     expect(useGame.getState().replaying).toBe(false);
-    expect(useGame.getState().showLiveGames).toBe(false);
-    expect(useGame.getState().titleView).toBe('modes');
+    expect(useGame.getState().showTitle).toBe(true);
+    expect(useGame.getState().showLiveGames).toBe(true);
+    expect(useGame.getState().titleView).toBe('menu');
     expect(useGame.getState().run).toBe(own);
     endMod.resetSpectatorEndForTests();
+  });
+});
+
+describe('the end with Auto-follow (owner 2026-12-04, R-SPECTATE-END-04)', () => {
+  const listed = (id: string, o: Partial<LiveGameRow> = {}): LiveGameRow => ({
+    game_id: id, display_name: id, hero_id: 'warden', cosmetics: null, division_index: 3, rank_points: 10, rating: 1500, round: 4,
+    phase: 'shop', placement: null, spectators: 1, started_at: '', mode: null, live_host: 'cf:rev', ...o,
+  });
+  const switched: string[] = [];
+  let joins = true;
+  beforeEach(() => {
+    switched.length = 0;
+    joins = true;
+    swMod.setLiveSwitchWatchForTests(async (r) => { switched.push(r.game_id); return joins; });
+    prefsMod.setSpectatorPrefs({ autoFollow: true });
+  });
+  afterEach(() => {
+    watchMod.leaveLiveGame(false);
+    swMod.setLiveSwitchWatchForTests(null);
+    swMod.resetLiveSwitchForTests();
+    prefsMod.setSpectatorPrefs({ autoFollow: false });
+    roomMod.resetLiveRoomForTests();
+    endMod.resetSpectatorEndForTests();
+  });
+  const watchThenEnd = async (): Promise<void> => {
+    useGame.setState({ replaying: false, showTitle: true, showLiveGames: true });
+    const key = nextSpectatorMessage(newPublisher('p1'), { ...rankedRun(), wave: 3 } as RunState, 3, true)!;
+    key.m = 'game-1';
+    const { pub } = await gameOnObject('game-1', key);
+    identity.setIdentity({ userId: 'u-watcher', isAnonymous: true } as never);
+    expect(await watchMod.watchLiveGame('game-1', { live_host: 'cf:rev' })).toBe(true);
+    await flush();
+    useGame.setState({ showTitle: false, showLiveGames: false });
+    await pub.request('end', { placement: 3 });
+    await vi.advanceTimersByTimeAsync(10);
+    await flush();
+  };
+  it('another game is live: the switch path goes straight there (no gate, no notice), never back to the game that ended', async () => {
+    roomMod.applyListing([listed('game-1'), listed('game-2', { spectators: 4 })], 2, 0);
+    await watchThenEnd();
+    expect(switched).toEqual(['game-2']);
+    expect(endMod.useSpectatorEnd.getState().notice).toBeNull();
+    expect(useGame.getState().showLiveGames).toBe(false);
+  });
+  it('no other game to watch: the end opens on Live Games with the notice', async () => {
+    roomMod.applyListing([listed('game-1'), listed('game-full', { spectators: 99 })], 2, 0);
+    await watchThenEnd();
+    expect(switched).toEqual([]);
+    expect(endMod.useSpectatorEnd.getState().notice).toMatchObject({ placement: 3 });
+    expect(useGame.getState().showLiveGames).toBe(true);
+    expect(useGame.getState().titleView).toBe('menu');
+  });
+  it('the next game cannot be joined: back to Live Games', async () => {
+    roomMod.applyListing([listed('game-1'), listed('game-2')], 2, 0);
+    joins = false;
+    await watchThenEnd();
+    expect(switched).toEqual(['game-2']);
+    expect(useSpectate.getState().active).toBe(false);
+    expect(useGame.getState().showLiveGames).toBe(true);
+  });
+  it('Auto-follow off: Live Games, even with another game live', async () => {
+    prefsMod.setSpectatorPrefs({ autoFollow: false });
+    roomMod.applyListing([listed('game-1'), listed('game-2')], 2, 0);
+    await watchThenEnd();
+    expect(switched).toEqual([]);
+    expect(endMod.useSpectatorEnd.getState().notice).toMatchObject({ placement: 3 });
+    expect(useGame.getState().showLiveGames).toBe(true);
   });
 });
 

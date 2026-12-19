@@ -22,7 +22,8 @@ import { makeRng, simulate, stripNextCombatBanks, stripNextCombatMarks, type Boa
 import { sideFromSnapshot } from '../boardSide';
 import { poolOf } from '../cardPool';
 import { opponentBoard } from '../opponents';
-import { lossDamageCap, reduce } from '../reducer';
+import { reduce } from '../reducer';
+import { modeLossCap, SOLO_CAP_LIFT } from '../lossCap';
 import { modalOpen } from '../recruit';
 import { snapshotBoard } from '../snapshot';
 import { mixSeed, TAG, type Action, type RunState } from '../state';
@@ -201,6 +202,8 @@ export type FightRules = 'corrected' | 'shipped';
 export interface FightOptions {
   /** The lobby round — the loss cap (`lossDamageCap`) keys on it exactly as the shipped table's does. */
   round: number;
+  /** Seats alive entering the round: the solo cap lifts at 4 or fewer (R-LOSS-CAP-LIFT-01). Absent = the round table. */
+  seatsAlive?: number;
   rules?: FightRules;
   /** Multiplier on the damage each side takes (the shipped table's practice-bot dial). Default 1. */
   damageMult?: number;
@@ -248,7 +251,7 @@ export function prepareAndFight(a: RunState, b: RunState, seed: number, opts: Fi
   const result = simulate(boardA, boardB, rng, CARD_INDEX, prepA.state, sideB, prepA.config);
 
   const mult = opts.damageMult ?? 1;
-  const cap = lossDamageCap(opts.round);
+  const cap = modeLossCap(SOLO_CAP_LIFT, opts.round, opts.seatsAlive);
   const damageToA = Math.min(cap, Math.round(result.playerDamage * mult));
   const damageToB = Math.min(cap, Math.round((result.enemyDamage ?? 0) * mult));
 
@@ -294,7 +297,7 @@ export function prepareAndFightGhost(a: RunState, ghost: GhostSide, seed: number
   const rng = makeRng(mixSeed(seed, opts.round, TAG.COMBAT));
   const result = simulate(boardA, boardB, rng, CARD_INDEX, prepA.state, sideB, prepA.config);
   const mult = opts.damageMult ?? 1;
-  const damageToA = Math.min(lossDamageCap(opts.round), Math.round(result.playerDamage * mult));
+  const damageToA = Math.min(modeLossCap(SOLO_CAP_LIFT, opts.round, opts.seatsAlive), Math.round(result.playerDamage * mult));
   const aAfter = reduce(a, { type: 'resolveCombat', fight: { result, damageTaken: damageToA } });
   if (aAfter === a) throw new Error('prepareAndFightGhost: the bye seat refused the deferred result');
   return { result, aAfter, damageToA, damageToB: 0 };

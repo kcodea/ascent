@@ -71,6 +71,17 @@ describe('the card plate a card wears', () => {
     for (const [, sel, body] of rules) expect(body, sel!.trim()).not.toMatch(/filter\s*:/);
   });
 
+  it('a plate that will not load costs only itself: that card wears the standard plate, every other card keeps its own', async () => {
+    const { act } = await import('react');
+    const el = render('k_pouchpincher', 'beast', { snapshot: AQUARIUM });
+    act(() => { el.querySelector('img.cardplate')!.dispatchEvent(new Event('error')); });
+    expect(plateOf(m.container.querySelector('.card')!)).toContain('frames/cardplate-standard.webp');
+    const other = { cardPlate: 'plate_magma' } as unknown as typeof AQUARIUM;
+    expect(plateOf(render('k_pouchpincher', 'beast', { snapshot: other }))).toContain('interiors/magma.webp');
+    m.render(<div />);
+    expect(plateOf(render('k_pouchpincher', 'beast', { snapshot: AQUARIUM }))).toContain('plate_aquarium_rocks.webp');
+  });
+
   it('a LAYERED plate paints interior, then darkening, then frame, then the text (owner 2026-10-15)', () => {
     // Magma: a layered plate that keeps a darkening, so all three layers are there to order.
     const el = render('k_pouchpincher', 'neutral', { snapshot: { cardPlate: 'plate_magma' } as unknown as typeof AQUARIUM });
@@ -116,8 +127,10 @@ describe('the card plate a card wears', () => {
     expect(css).toMatch(/\.inspect-ov:has\(\.plate-frosted\) \{ animation: none; \}/);
     // ...and in the shop's hover reveal and the cast preview (owner 2026-10-19: "hovering a card in shop, the blur and grey
     // isnt applied"): their haze filter moves off the popup, and the reveal slides in without an opacity fade.
-    expect(css).toMatch(/\.cardref:has\(\.plate-frosted\), \.castprev:has\(\.plate-frosted\) \{ filter: none; \}/);
-    expect(css).toMatch(/\.cardref:has\(\.plate-frosted\) \{ animation-name: cardrefin-glass; \}/);
+    // The popup's haze sits on `.cardref-shadow` since R-PERF-HOVER-SHADOW-01 (the bob no longer re-blurs it): that is the
+    // box a glass card switches off.
+    expect(css).toMatch(/\.cardref:has\(\.plate-frosted\) \.cardref-shadow, \.castprev:has\(\.plate-frosted\) \{ filter: none; \}/);
+    expect(css).toMatch(/\.cardref:has\(\.plate-frosted\) \{ animation-name: cardrefin-glass, cardreffloat; \}/); // the slide-in swaps, the bob stays
     const refIn = css.slice(css.indexOf('@keyframes cardrefin-glass'));
     expect(refIn.slice(0, refIn.indexOf('} }'))).not.toMatch(/opacity/);
     // No fade on the way in at all (owner 2026-10-19: "theres a brief mooment that it takes before it loads the blur when

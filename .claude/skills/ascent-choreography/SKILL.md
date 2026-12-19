@@ -63,6 +63,52 @@ Two failures worth knowing because both shipped here:
   each step. A replay reorder that slides a buff past an event carrying ABSOLUTE stats (a `dmg`'s `remainingHp`, a
   `summon` snapshot) must tag it (`prefoldedShareOf`) or the gain prints twice.
 
+- **A repeat tick that EATS keeps its full beat** (R-SHOPMADNESS-REALTIME-01). End-of-Turn repeat ticks accelerate
+  (R-REPEAT-04), but a tick carrying a `fodderEaten` is never paced (`repeatPaceKeyOf`): a 530 ms consume pull cannot
+  fit a Kringle-speed tick, and Hydraskus's seven bites overlapped into the last half second. A Shop offer that ENTERS
+  the row inside a trigger (Shop Madness's refill) is its own `shopChanged: refilled` consequence (`replaces` = the
+  slot it took, `consume.refill` marker), folded into the row by `choreographer/shopRefillRow.ts`.
+- **A hold is the wait BEFORE its beat, not the time the beat stays up** (R-DUOS-HANDOFF-BEAT-01). `holdMs(next, shown)`
+  in `choreo/clock.ts` is keyed on NEXT's event type, so a kind's number in `choreoConfig.ts` is its lead-in. The time a
+  beat's own presentation gets is the hold of whatever FOLLOWS it. The Duos `tagIn: 640` was sized for its 0.88 s
+  fly-in but sat before it as dead air, while the fly-in got the next swing's 360 ms: the new board fought while still
+  flying in, at every speed. To reserve time for what a beat SHOWS, put a floor under the beat after it (`clock.ts`,
+  the `tagIn` / `flyIn` branch) and take the same time off the lead-in, so no fight is longer. Measure the on-screen
+  time live (how long the entrance class stays) rather than reading it off the config.
+- **An Ancient that fires from an event plays the rune-trigger burst on the hero-power button** (R-FX-ANCIENT-PROC-01,
+  `ancientProcFx.ts`). Shop: `procAncient(state)` at the payout. Combat: `ancientProc(side)` in `simulate` (a
+  `questTrigger` of `ANCIENT_PROC_FLAG`, or an alias in `sim/src/ancientProcs.ts` when the pairing already pulses a
+  per-fire flag). Start / End of Turn: a hero-sourced beat named for an Ancient bursts itself. A new event-fired
+  pairing adds its row to `ANCIENT_PROC_PHASES` and a case to `ancientProcs.test.ts`'s table.
+- **A minion Quest completing is its own beat, and so is its evolve** (`choreo/questBeats.ts`, `questFx/`). In the raw
+  log `minionQuestComplete` is a silent rider; `replayOrder` lifts a COPY of it to the next clean boundary (right before
+  that minion's `ascend` when the reward is an evolve, else before the next swing), where it compiles to the
+  `minionQuestComplete` kind. The evolve is the `ascend` beat that follows, routed off `ascendFx` to `onQuestEvolve`;
+  the card shows its new form at the flip's EDGE-ON instant, not when the frame fold lands (`Unit` holds the old face,
+  `questFx/evolveHold.ts`; the Shop holds it in `displayBoard`). ONE table, `questFx/questFxConfig.ts` (`QUEST_FX`,
+  `EVOLVE_AT`, `QUEST_SFX_AT`), times the clock (`clock.ts` `questHoldMs`: each beat is held for its whole length),
+  the Pixi scene (`questFxScene.ts`, hand-built in the hero-attack style, not a def), the card's motion (`evolvePose`,
+  sampled into ONE paused additive Web Animation whose playhead is written from the FX clock: transform only, no
+  inline style, so cancelling it is the restore), the seven sounds, and the Shop's sequence. Everything rides
+  `pixiFx.addUpdater`, so a Skip races it together and a stepped clock gives every frame (the capture rig). An evolve
+  earned at End of Turn plays on the Shop board before the turn commits (`Recruit.tsx` `playEotQuestEvolves`).
+  `warmQuestFx` (boot) loads the font, uploads the textures, decodes the sounds and BUILDS one scene of each kind:
+  scenes are pooled (`place` / `reset`), never built per play. Nothing in a scene may tint or cover card art or the
+  stat medallions: lingering light goes on the under canvas. Reduced motion plays the quiet scenes (a fade, no particles).
+  The evolve lifts by SCALE and shadow, not travel (`LIFT`), so it never covers the row above, and is never exactly
+  edge-on. At End of Turn the order is tally, exclamation, evolve: `eotQuestPaid` (Recruit) ticks the counter full first (the tally pops on the tick; the emblem lands 8 frames later). EVERY REWARD WAITS for the Quest complete beat to end (owner 2026-11-30): the scene's burst is gone by `QUEST_FX.completeMs`; the Shop holds the reward's presentation by deriving it during render (`questFx/questRewardHold.ts`: hand / board cards held out, Shop offer numbers via `holdStat`, the Shop-wide aura delayed, the Gold pill forecast, a Discover via `questFxBusy`); a Start of Turn beat that pays a Quest gets a long lead (`planSotBeats(beats, leadOf)`); in a fight the clock holds the Quest beat before the evolve. A new reward kind needs its line in `questRewardHold` and its case in `questRewardHold.test.ts`. The emblem stands on the card's rim, fitted to the room above it (`questFx.ts` `markRoom`, measured once). The light wears the minion's tribe colour (`questPalette.ts`, `QuestScene.setPalette`, per play: a sprite authored in a palette role takes that role in the tribe's light; mark emblem material with `markLast('material')`, dust with `'dust'`); an evolve's charge is built as phase `from` (old form), the rest `to` (new form). ROUND 8 (owner 2026-11-30, rapid play): a play FOLLOWS its minion (one `getBoundingClientRect` of its `[data-uid]` element per frame while live, first in the updater, its own recoil / lift taken back out; `__questFollowOff` is the bench A/B switch), ends with a `LEAVE_MS` fade when the minion leaves (removed, `dragsrc`), re-binds the evolve's card animations if React replaces the element, and reads combat speed live. Recruit keeps ONE live entry per Shop stamp (`QuestStamp`: its own hold, swaps, end) and never clears an earlier stamp's timers; Quests are exempt from rapid-input shortening (`holdStat keepUnderRapidInput`). No Quest sound is ever stopped by the effect; the same cue within `PILE_MS` is softened and capped at `PILE_MAX`; `window.__questAudio` logs every cue. Tara's ascension is untouched.
+- **A summon from the hand is its own beat** (R-HANDSUMMON-BEAT-01, `handSummonFx.ts` + `handSummonScene.ts`). A `summon`
+  carrying `fromHandUid` compiles to the `handSummon` kind; `clock.ts` gives it a lead in (`HAND_SUMMON_LEAD_MS`) and
+  holds the next beat for the whole effect (`handSummonBeatMs`). The effect launches when the body is DRAWN (a layout
+  effect in `useCombatReplay.ts`), and its scene, the hand card lift and the minion forming all ride
+  `pixiFx.addUpdater`, so a stepped clock gives every frame. The engine stamps `fromHandLeft` when the card has uses left
+  (Griff's Nest), and the hand card greys only on its last. Scenes are pooled and built at boot (`warmHandSummonFx`).
+- **Defs are parsed again once the primitives load** (`fx/playDef.ts` `ensureDefsReady` calls `refreshDefs`). A def
+  read before the primitives registered caches with zero layers; without the re-parse a slow first load left every
+  authored effect dark for the session (`playDef` outcome `empty`).
+- **A CSS animation that must keep pace needs the LIVE speed stamped on its element** (`floatConfig.isSpeedTimedAnim`,
+  `Unit.tsx`): `:root` only holds the base slider speed, never the auto-ramp or a Skip.
+
 Other rules:
 
 - Separate trigger presentation from consequences: a source may pulse first, with buffs/summons/casts landing
@@ -72,12 +118,56 @@ Other rules:
 - A missing FX after adding a beat hook is acceptable. A missing gameplay consequence is not.
 - Clean up Pixi tickers, filters, containers, listeners, particles and transient textures.
 
+## Rapid input in the Shop
+
+While the player lands three or more Shop actions inside a second, only the newest action is presented in full
+(R-PERF-APM-01, `fx/actionPressure.ts`, dials in `fx/rapidConfig.ts`). Two rules for anything new you add to the Shop:
+
+- **A paced step goes through `shopFxLater`** (`fx/shopFxQueue.ts`), never a bare `setTimeout`: a later buff wave, a
+  chain link, a buffer waiting its turn. A new action under rapid input drops the earlier actions' steps that have not
+  started; at up to two actions a second it is `setTimeout`.
+- **A withheld number goes through `holdStat`**. Under rapid input it does not hold (the badge shows the truth and
+  pops once), so never keep your own copy of "the number to reveal later".
+
+`playDef` handles the rest on its own (one live copy of an effect per recipient, paced with the input), except for a
+play you sequence on with `onDone`, a loop or a follow: those are yours. Check a new Shop effect with
+`npm run perf:apm -- --guard`.
+
 ## Perf rules that bite here
 
 Never animate paint properties (`box-shadow`, `filter`, `drop-shadow`, `background`, `border-radius`) in a
 **looping** animation — animate `transform`/`opacity` only. For a breathing glow, animate the opacity of a
 `::before` with a *static* shadow (see `kwglow` in `styles.css`). A short **one-shot** transition may touch
 paint properties if profiled.
+
+The combat replay's per-beat work is CONTINUED, never rebuilt (R-PERF-COMBAT-FOLD-01, R-PERF-COMBAT-PREVIEW-01,
+R-PERF-STAT-ROLL-01):
+
+- **The frame fold** (`useCombatReplay.ts`: `stepFrameFold` / `frameOf` / `makeFrameFolder`) applies only the new
+  events each beat and hands React SHALLOW copies of its bodies. So inside `stepFrameFold` a body's nested value
+  (`keywords`, `buffs`, `permaGain`, `impBank`) is REPLACED, never edited in place: a `push` would change the frame
+  still on screen and the unit would not re-render. `frameFold.test.ts` fails on it. A new running readout goes
+  through `choreo/prefixFold.ts` (a `PrefixFoldSpec`), not a fresh loop over the log from event 0.
+- **A new per-instance field the combat text reads** must be added to `Unit`'s memo comparator (`Unit.tsx`). A unit no
+  longer re-renders on every run change, so a field that is not compared stays stale.
+- **A display-only readout** published mid-fight goes through the shallow preview path (`reduceCombatPreview`) and is
+  read through its own primitive selector. Never subscribe a per-unit component to the whole `run`.
+- **A rolling number** belongs to `StatBadge` (`Card.tsx`). Nothing that changes per frame may be read by `Card` itself.
+
+Pixi filters on particle layers are TIGHT (R-PERF-FX-FILTER-AREA-01, `fx/filterStack.ts` + `fx/particleLayerPool.ts`):
+
+- A burst / emitter / smoke layer reports the box its live particles occupy (`fitParticleBounds`, called at the end of
+  `update`), so a filter above it covers that box, not the viewport. **A new particle primitive must build its
+  `FilterStack` with `tight = true` and call `fitParticleBounds` after its `pc.update()`.**
+- **A new filter in `filterRegistry.ts` keeps the whole viewport until it is added to `TIGHT_FILTERS`.** Add it only if
+  its picture does not depend on where its area starts or how big it is, and give it a reach function if it does not set
+  its own `padding` (Bloom did not). A filter that warps, tiles or lights by position must stay off the list.
+- `fx/blurPassClear.ts` replaces one Pixi 8.19 method (the blur pass never cleared its pooled scratch texture on WebGL).
+  A Pixi upgrade fails `filterAreaTight.test.ts` on purpose: re-read `BlurFilterPass._applyOptimized` before bumping it.
+- Prove a filter change with a same-frame diff: a `VITE_PERF_BENCH=1` build honours `globalThis.__fxTightOff = true`, so
+  one frozen frame can be drawn both ways and compared (method in `docs/devlog/2026-11-18-perf-pixi-fx.md`).
+- An emitter mote past the point where its size or alpha curve is 0 for good is dropped (R-PERF-FX-DEAD-TAIL-01). Author
+  a fade-out as a curve that reaches 0 and stays there, and the tail is free.
 
 ## Verify
 

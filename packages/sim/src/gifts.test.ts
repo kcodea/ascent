@@ -80,7 +80,7 @@ describe('the Gift sources', () => {
 
   it('Kindness carries 11 Armor and a passive Gift schedule', () => {
     const h = HEROES.find((x) => x.id === 'kindness')!;
-    expect(h.armor).toBe(11); // owner balance 2026-11-01: 15 -> 11
+    expect(h.armor).toBe(21); // owner balance 2026-11-01: 15 -> 11
     expect([h.power.kind, h.power.passive]).toEqual(['greatPresence', true]);
   });
 

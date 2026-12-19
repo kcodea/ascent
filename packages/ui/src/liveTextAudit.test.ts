@@ -105,7 +105,7 @@ describe('live card text — every scaling card prints its CURRENT value', () =>
  * hover popup its own `spellLive` subset: each starved a different live value. All of them now go through
  * `liveOptsFromRun` + `liveCardText`.
  */
-const SETS_SWEPT: SetId[] = ['set1', 'set2', 'set3', 'set4'];
+const SETS_SWEPT: SetId[] = ['set1', 'set2', 'set3', 'set4', 'set5'];
 
 /** Run states that move every run-wide live input the text chain reads. */
 function liveRuns(set: SetId): RunState[] {
@@ -140,7 +140,7 @@ describe('R-TEXT-SURFACES-01: a card prints the same live text on every surface'
     const src = fs.readFileSync(path.join(__dirname, 'Recruit.tsx'), 'utf8');
     expect(src).toContain('shopView(run.spell, shopOfferOpts(run, run.spell, { cardBuffsLive, eotShopStats }))');
     expect(src).toContain('shopOfferOpts(run, o, { cardBuffsLive, eotShopStats }, base)');
-    expect(src).toContain('const lt = discoverCardText(run, c.id, cardBuffsLive);');
+    expect(src).toContain('const lt = discoverCardText(run, c.id, cardBuffsLive, pick);');
     expect(src).toContain('handCardView(run, m, live, handStatOverride(m))');
   });
 

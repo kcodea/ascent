@@ -71,8 +71,8 @@ export function ReplayDragGhost(): React.ReactElement | null {
             the ghost is literally what the player was holding (owner report 2026-08-19 - the first version
             was a tiny generic tile). Falls back to nothing rather than a wrong plate when no view resolved. */}
         {ghost.view ? (
-          <div className={`ghostcardwrap${ghost.fromHand ? ' fromhand' : ''}`}>
-            <div className="dragshrink"><Card card={ghost.view} suppressPop /></div>
+          <div className={`ghostcardwrap ${ghost.fromHand ? 'fromhand' : ghost.fromBoard ? 'fromboard' : 'fromshop'}`}>
+            <div className="dragshrink"><Card card={ghost.view} suppressPop onBoard={!!ghost.fromBoard} /></div>
           </div>
         ) : null}
         <img decoding="sync" className="ghostfist" src={FIST_SRC} alt="" draggable={false} />

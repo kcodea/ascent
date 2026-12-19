@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand';
 import type { VersusModifierId, VersusRoomOptions } from '@game/sim';
-import type { VersusMember, VersusRole, VersusRoom, VersusRoomSummary } from '../versus/versusRemote';
+import type { VersusMember, VersusRole, VersusRoom, VersusRoomSeatSummary, VersusRoomSummary } from '../versus/versusRemote';
 import { roomModeLabel, roomModeOf, type VersusRoomMode } from './pages/versusPh';
 import { sampleHeroes } from './sample';
 
@@ -42,14 +42,21 @@ export const sampleHost = (mode: VersusRoomMode, modifier: VersusModifierId | nu
 /** Join a sample Open rooms row: its mode, in the stands. */
 export const sampleJoin = (r: VersusRoomSummary): void => patchSampleRoom({ mode: roomModeOf(r.options), modifier: null, left: false, view: 'guest', myRole: 'spectator', status: 'open' });
 
-/** The sample Open rooms list. */
+/** The sample Open rooms list: who sits where for the Lobby Inspector (the sample friends' ids, so Friends fills), and one
+ *  room without seat data, as an older Worker lists it. */
 export function sampleRooms(): VersusRoomSummary[] {
-  const row = (id: string, name: string, mode: VersusRoomMode, players: number, maxPlayers: number, status: VersusRoom['status'], spectators: number, hostName: string, i: number): VersusRoomSummary => ({
-    id, name, status, setId: '', contentRevision: '', protocol: 0, createdAt: '', currentMatchId: null, hostName, hostProfile: { avatar: `hero:${sampleHeroes()[i]}` },
-    players, spectators, maxPlayers, options: { v: 1, mode, modifiers: [] } as VersusRoomOptions,
+  const heroes = sampleHeroes();
+  const seat = (s: VersusRoomSeatSummary['seat'], n: number, name: string): VersusRoomSeatSummary => ({ seat: s, userId: `sample-${n}`, name, avatar: `hero:${heroes[(n - 1) % heroes.length]}` });
+  const row = (id: string, name: string, mode: VersusRoomMode, maxPlayers: number, status: VersusRoom['status'], spectators: number, seats: VersusRoomSeatSummary[] | null, hostName = seats?.[0]?.name ?? 'Player', players = seats?.length ?? 1): VersusRoomSummary => ({
+    id, name, status, setId: '', contentRevision: '', protocol: 0, createdAt: '', currentMatchId: null, hostName,
+    hostProfile: { avatar: seats?.[0]?.avatar ?? `hero:${heroes[5]}` }, players, spectators, maxPlayers, options: { v: 1, mode, modifiers: [] } as VersusRoomOptions,
+    ...(seats ? { hostUserId: seats[0]?.userId ?? null, seats } : {}),
   });
   return [
-    row('s1', "Mike's arena", 'duel', 1, 2, 'open', 0, 'Mike', 0), row('s2', 'Friday brawl', 'group', 2, 4, 'open', 1, 'Coran', 1),
-    row('s3', 'Team night', 'duos', 3, 4, 'open', 2, 'Tamby', 2), row('s4', 'Finals', 'duel', 2, 2, 'in_game', 6, 'Rowan', 3),
+    row('s3', "Coran's Duos", 'duos', 4, 'open', 2, [seat('p1', 3, 'Coran'), seat('p2', 7, 'Orrin'), seat('p3', 8, 'Kestrel')]),
+    row('s1', "Mike's arena", 'duel', 2, 'open', 0, [seat('p1', 1, 'Mike')]),
+    row('s2', 'Friday brawl', 'group', 4, 'open', 1, [seat('p1', 9, 'Juniper'), seat('p2', 10, 'Vex'), seat('p3', 11, 'Rowan')]),
+    row('s5', 'Quick duel', 'duel', 2, 'open', 0, null, 'Fibbsy'),
+    row('s4', 'Finals', 'duel', 2, 'in_game', 6, [seat('p1', 4, 'Tamby'), seat('p2', 12, 'Ashborn')]),
   ];
 }

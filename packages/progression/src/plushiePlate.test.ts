@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_INDEX, COLLECTION_METRIC, UNIQUE_PLATE_REWARD_TEXT } from './achievements';
 import {
-  ALL_COSMETIC_RARITIES, COSMETICS, COSMETIC_RARITIES, PLUSHIE_BEASTS_COLLECTION_ID, PLUSHIE_BEAST_SKIN_IDS, PLUSHIE_PLATE_ID, RARITY_LABELS,
+  ALL_COSMETIC_RARITIES, COSMETICS, COSMETIC_RARITIES, PLUSHIE_BEASTS_COLLECTION_ID, PLUSHIE_BEAST_SKIN_IDS, PLUSHIE_PLATE_ID, GAME_BREAKER_ROOK_TITLE_ID, GAME_BREAKER_TITLE_ID, HAPPY_BIRTHDAY_TITLE_ID, EXODIA_TITLE_ID, TRACKPAD_MASTER_TITLE_ID, RARITY_LABELS,
   catalogSyncPayload, collectionMembers, cosmeticOf, eligibleCrateCosmetics,
 } from './cosmetics';
 import { atOrAbove } from './crateShop';
@@ -14,7 +14,9 @@ import { atOrAbove } from './crateShop';
  */
 describe('the Plushie Beast collection', () => {
   it('holds every Plushie minion skin, and only those (a new Plushie Beast must join the list)', () => {
-    const plushies = COSMETICS.filter((c) => c.category === 'minion_skin' && c.name.startsWith('Plushie ')).map((c) => c.id).sort();
+    // Plushie Gastrid (skins batch 15, 2026-11-11) is a Plushie DWARF: the collection is every Plushie skin of a Beast, so it stays out.
+    const notBeasts = ['skin_dorrin_2'];
+    const plushies = COSMETICS.filter((c) => c.category === 'minion_skin' && c.name.startsWith('Plushie ') && !notBeasts.includes(c.id)).map((c) => c.id).sort();
     expect([...PLUSHIE_BEAST_SKIN_IDS].sort()).toEqual(plushies);
     expect(collectionMembers(PLUSHIE_BEASTS_COLLECTION_ID).map((c) => c.id).sort()).toEqual(plushies);
     expect(plushies).toHaveLength(24);
@@ -47,8 +49,9 @@ describe('the Secret rarity and the plate', () => {
     expect(atOrAbove('secret', 'common')).toBe(false);
   });
 
-  it('the plate is the only Secret item: a card plate, achievement-only, never in a crate', () => {
-    expect(COSMETICS.filter((c) => c.rarity === 'secret').map((c) => c.id)).toEqual([PLUSHIE_PLATE_ID]);
+  it('the plate is the only Secret item besides the secret titles (2026-11-20) and the Game Breaker gift (2026-11-25): a card plate, achievement-only, never in a crate', () => {
+    expect(COSMETICS.filter((c) => c.rarity === 'secret' && !c.id.startsWith('title_secret_')).map((c) => c.id)).toEqual([PLUSHIE_PLATE_ID, GAME_BREAKER_TITLE_ID, GAME_BREAKER_ROOK_TITLE_ID, HAPPY_BIRTHDAY_TITLE_ID, EXODIA_TITLE_ID, TRACKPAD_MASTER_TITLE_ID]);
+    expect(COSMETICS.filter((c) => c.rarity === 'secret' && c.id !== GAME_BREAKER_TITLE_ID && c.id !== GAME_BREAKER_ROOK_TITLE_ID && c.id !== HAPPY_BIRTHDAY_TITLE_ID && c.id !== EXODIA_TITLE_ID && c.id !== TRACKPAD_MASTER_TITLE_ID).every((c) => c.acquisition.type === 'achievement')).toBe(true);
     expect(cosmeticOf(PLUSHIE_PLATE_ID)).toMatchObject({
       category: 'card_plate', name: 'Plushie', acquisition: { type: 'achievement', id: PLUSHIE_BEASTS_COLLECTION_ID }, assets: { art: PLUSHIE_PLATE_ID, master: 'Plushie Plate.png' },
     });

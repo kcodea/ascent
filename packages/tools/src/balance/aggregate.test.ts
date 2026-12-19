@@ -50,16 +50,22 @@ describe('aggregate (synthetic fixture)', () => {
     // Regenerated 2026-10-27: the Set 3 list (Gramps, Zapdash, Goldvein, Whispwarder T4, Falx + Doubletap Brewer out, four new minions).
     // Regenerated 2026-10-30: Scroll Drake joins the Set 3 Dragons (pool order + the extra row spell).
     // Regenerated 2026-11-01: owner hero balance (eleven hero Armor changes, Tradesman upgrade surcharge 2 -> 1).
+    // Regenerated 2026-11-29: the owner card changes that hold in every set (Pickles T3, Scrapper T3, Pourman T3, Valyou T6 and the others). No roster moved.
+    // Regenerated 2026-12-01: +10 Armor on every hero and the per-mode loss cap lift (R-HERO-ARMOR-10-01, R-LOSS-CAP-LIFT-01).
+    // Regenerated again 2026-12-10: the Outskirts balance pass (card values, hero Armor, new runes) moves the synthetic runs.
+    // Regenerated 2026-12-11: the Cascades balance pass changed Orivax, Recaller, Queen Morro and Vellum in every set (R-BALANCE-1211-01).
+    // Regenerated 2026-12-10: Queen Morro is a Shop card now (Shop spells cast an additional time) and the Amplified content left Set 3 (two minions, three runes).
+    // Regenerated 2026-12-15: owner balance (Growth +1/+1, Sparkscale 1/2, Picky Dragon T4 4/5, Recaller T3 3/3, Keeper Crumb T4 5/5, Vaultkeeper +1/+1).
     expect(heroes).toMatchInlineSnapshot(`
       [
-        "drakko:30:5.07",
-        "fibbsy:30:4.07",
-        "gorr:30:4.67",
-        "harlan:30:5.00",
-        "midas:30:4.20",
-        "nadja:30:4.43",
-        "pete:30:4.20",
-        "warden:30:4.37",
+        "drakko:30:4.93",
+        "fibbsy:30:3.97",
+        "gorr:30:4.50",
+        "harlan:30:4.80",
+        "midas:30:4.17",
+        "nadja:30:4.60",
+        "pete:30:4.30",
+        "warden:30:4.73",
       ]
     `);
     expect(agg.minions.length).toBeGreaterThan(50);

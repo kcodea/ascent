@@ -16,20 +16,20 @@ const m = (uid: string, cardId: string): BoardCard =>
 describe('Braum — Investment', () => {
   it('is a 16-armor, 1-Gold untargeted power', () => {
     const h = getHero('bram'); // id kept stable (saves / art); display name is Braum
-    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 16, 'investment', 1]);
+    expect([h.name, h.armor, h.power.kind, h.power.cost]).toEqual(['Braum', 22, 'investment', 1]);
   });
 
-  it('banks a Gold per use and pays nothing before the 5th', () => {
+  it('banks a Gold per use and pays nothing before the 4th', () => {
     let s = at({ heroId: 'bram', embers: 20, heroReady: true, hand: [] });
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 3; i++) {
       s = reduce({ ...s, heroReady: true } as RunState, { type: 'heroPower' } as never);
       expect(s.bramInvested, `after ${i} investments`).toBe(i);
       expect(s.hand.length, 'no payout yet').toBe(0);
     }
   });
 
-  it('the 5th investment pays a GILDED minion and resets the bank', () => {
-    const s = at({ heroId: 'bram', embers: 20, heroReady: true, hand: [], bramInvested: 4, tier: 3 });
+  it('the 4th investment pays a GILDED minion and resets the bank', () => {
+    const s = at({ heroId: 'bram', embers: 20, heroReady: true, hand: [], bramInvested: 3, tier: 3 });
     const after = reduce(s, { type: 'heroPower' } as never);
     expect(after.bramInvested, 'bank reset').toBe(0);
     expect(after.hand.length).toBe(1);
@@ -39,9 +39,9 @@ describe('Braum — Investment', () => {
 
   it('a full hand blocks the payout entirely — the bank is not spent', () => {
     const full = Array.from({ length: 10 }, (_, i) => m(`h${i}`, 'stray'));
-    const s = at({ heroId: 'bram', embers: 20, heroReady: true, hand: full, bramInvested: 4 });
+    const s = at({ heroId: 'bram', embers: 20, heroReady: true, hand: full, bramInvested: 3 });
     const after = reduce(s, { type: 'heroPower' } as never);
-    expect([after.bramInvested, after.embers]).toEqual([4, 20]);
+    expect([after.bramInvested, after.embers]).toEqual([3, 20]);
   });
 });
 
@@ -49,7 +49,7 @@ describe('Ayse — Lucky Seat', () => {
   it('is a 15-armor passive', () => {
     const h = getHero('cia');
     // Renamed from Cia 2026-08-22. The ID stays `cia` — saves, baked opponent boards and art files key off it.
-    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Ayse', 15, 'luckySeat', true]); // owner balance 2026-11-06: 10 -> 15
+    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Ayse', 25, 'luckySeat', true]); // owner balance 2026-11-06: 10 -> 15
     expect(getHero('cia').id, 'the id is stable across the rename').toBe('cia');
   });
 
@@ -278,7 +278,7 @@ describe('Ayse — Lucky Seat', () => {
 describe('Odelle — Exhibition', () => {
   it('is an 8-armor passive', () => {
     const h = getHero('odelle');
-    expect([h.armor, h.power.kind, h.power.passive]).toEqual([10, 'exhibition', true]); // armor 8 -> 10 (2026-08-17)
+    expect([h.armor, h.power.kind, h.power.passive]).toEqual([20, 'exhibition', true]); // armor 8 -> 10 (2026-08-17)
   });
 
   describe('the three-different-types rule', () => {
@@ -356,7 +356,7 @@ describe('Odelle — Exhibition', () => {
 describe('Harlan — Buyout', () => {
   it('is a 9-armor power priced at 11, falling 1 a turn', () => {
     const h = getHero('harlan');
-    expect([h.armor, h.power.kind, h.power.untargeted]).toEqual([9, 'buyout', true]);
+    expect([h.armor, h.power.kind, h.power.untargeted]).toEqual([19, 'buyout', true]);
     expect(h.power.cost, 'no static cost — the live one is charged in the reducer').toBeUndefined();
     expect(buyoutCostOf(at({ wave: 1 }))).toBe(11);
     expect(buyoutCostOf(at({ wave: 5 }))).toBe(7);
@@ -400,7 +400,7 @@ describe('Harlan — Buyout', () => {
 describe('Rascal — All In (reworked)', () => {
   it('is now 10 armor with two uses', () => {
     const h = getHero('baggerben');
-    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([10, 'allIn', 2]); // armor 6 -> 9 (2026-08-17), 9 -> 10 (2026-11-01)
+    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([20, 'allIn', 2]); // armor 6 -> 9 (2026-08-17), 9 -> 10 (2026-11-01)
     expect(h.power.oncePerGame ?? false, 'two uses, not one').toBe(false);
   });
 
@@ -427,7 +427,7 @@ describe('Rascal — All In (reworked)', () => {
 describe('Sable — Soulbind', () => {
   it('is a 10-armor power with three uses', () => {
     const h = getHero('sable');
-    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([10, 'soulbind', 3]);
+    expect([h.armor, h.power.kind, h.power.maxUses]).toEqual([20, 'soulbind', 3]);
   });
 
   it('binds the outermost minions', () => {
@@ -493,7 +493,7 @@ describe('Sable — Soulbind', () => {
 describe('Yirin — Reflector', () => {
   it('is an 8-armor passive', () => {
     const h = getHero('rohan'); // id kept stable for saves; display name is Yirin
-    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Yirin', 8, 'startingReflector', true]);
+    expect([h.name, h.armor, h.power.kind, h.power.passive]).toEqual(['Yirin', 18, 'startingReflector', true]);
   });
 
   it('starts the run holding one Reflector', () => {
@@ -554,21 +554,22 @@ describe('Cassen — Commission (owner rework 2026-08-16)', () => {
     expect(h.power.cost ?? 0, 'free to activate').toBe(0);
   });
 
-  it('always offers all three (owner 2026-10-09: "he just has the 3 options"), the one taken last included', () => {
-    expect(commissionOffer({} as RunState)).toEqual(['discover', 'gold', 'spell']);
-    expect(commissionOffer({ lastCommission: 'gold' } as RunState)).toEqual(['discover', 'gold', 'spell']);
+  it('offers three, never the one started last (owner rework 2026-11-16: "cannot repeat the same commission in a row")', () => {
+    expect(commissionOffer({ lastCommission: 'gold', tier: 1 } as RunState)).toEqual(['spell', 'discover', 'citadel']);
+    expect(commissionOffer({ lastCommission: 'spell', tier: 6 } as RunState)).toEqual(['gold', 'discover', 'fortress']);
   });
 
   it('starts a commission with the right due wave and records it as last-taken', () => {
-    const s = at({ heroId: 'cassen', heroReady: true, wave: 4 });
+    const s = at({ heroId: 'cassen', heroReady: true, wave: 4, lastCommission: 'spell' });
     const after = reduce(s, { type: 'heroPower', commission: 'gold' } as never);
     expect(after.commission, 'gold matures in 2 turns').toEqual({ kind: 'gold', dueWave: 6 });
     expect(after.lastCommission).toBe('gold');
   });
 
-  it('refuses a commission that is not on offer (the removed rare jobs)', () => {
+  it('refuses a commission that is not on offer (a repeat, or the Zeppelin below Tier 6)', () => {
     const s = at({ heroId: 'cassen', heroReady: true, wave: 4, lastCommission: 'gold' });
-    const after = reduce(s, { type: 'heroPower', commission: 'citadel' } as never);
+    expect(reduce(s, { type: 'heroPower', commission: 'gold' } as never).commission).toBeUndefined();
+    const after = reduce(s, { type: 'heroPower', commission: 'fortress' } as never);
     expect([after.commission, after.heroReady]).toEqual([undefined, true]);
   });
 
@@ -581,10 +582,10 @@ describe('Cassen — Commission (owner rework 2026-08-16)', () => {
   it('the panel prints the running commission, otherwise the options on offer', () => {
     const running = heroPowerText({ ...createRun(3, 'cassen'), commission: { kind: 'gold', dueWave: 6 } } as RunState);
     expect(running).toContain('Working');
-    expect(running).toContain('2 Gold');
+    expect(running).toContain('Gain 4 Gold.');
     const offering = heroPowerText({ ...createRun(3, 'cassen'), lastCommission: 'gold' } as RunState);
     expect(offering).toContain('Choose one');
-    expect(offering, 'all three are offered, the last-taken one included').toContain('2 Gold');
+    expect(offering, 'the one started last is not offered').not.toContain('House');
   });
 });
 

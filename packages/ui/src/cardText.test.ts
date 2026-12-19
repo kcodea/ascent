@@ -17,11 +17,11 @@ describe('stepProgress — Gemgorge Fiend’s cast meter (owner ask 2026-08-08)'
 
 describe('stepProgress — Avenge / gold-spent / Bleed counters', () => {
   it('Avenge units show 0/N on the board and tick with the death tally in combat, cyclic', () => {
-    expect(stepProgress('soulsman', {})).toEqual({ current: 0, total: 4 });            // Avenge (4) — shop: 0/4
-    expect(stepProgress('soulsman', { avengeSeen: 3 })).toEqual({ current: 3, total: 4 });
-    expect(stepProgress('soulsman', { avengeSeen: 4 })).toEqual({ current: 4, total: 4 }); // procs here…
-    expect(stepProgress('soulsman', { avengeSeen: 5 })).toEqual({ current: 1, total: 4 }); // …then wraps
-    expect(stepProgress('solaris', { avengeSeen: 5 })).toEqual({ current: 5, total: 5 });  // Avenge (5)
+    expect(stepProgress('soulsman', {})).toEqual({ current: 0, total: 4, avenge: true });            // Avenge (4) — shop: 0/4
+    expect(stepProgress('soulsman', { avengeSeen: 3 })).toEqual({ current: 3, total: 4, avenge: true });
+    expect(stepProgress('soulsman', { avengeSeen: 4 })).toEqual({ current: 4, total: 4, avenge: true }); // procs here…
+    expect(stepProgress('soulsman', { avengeSeen: 5 })).toEqual({ current: 1, total: 4, avenge: true }); // …then wraps
+    expect(stepProgress('solaris', { avengeSeen: 5 })).toEqual({ current: 5, total: 5, avenge: true });  // Avenge (5)
   });
   it('Korok / Banksly count cards bought (the buyTick meter), cyclic', () => {
     expect(stepProgress('acid', {})).toBeNull();                        // Korok — no meter passed
@@ -117,12 +117,12 @@ describe('cardText helpers', () => {
   });
 
 
-  // Grim is a FLAT "+8/+8" since 2026-09-28 (R-AURA-03) — no live-varying magnitude, so every surface prints the
+  // Grim is a FLAT grant since 2026-09-28 (+6/+5 since 2026-12-15, was +8/+8) (R-AURA-03) — no live-varying magnitude, so every surface prints the
   // card text as-is, whatever the Echo tally.
   it('Grim prints its flat grant on every surface (owner ruling 2026-09-28)', () => {
     const bag = { tier: 6, golden: false, spellBonus: 0, spellBonusH: 0, frontToBackBonus: 0, spellsThisTurn: 0, spellsCast: 0, deathrattlesTriggered: 9, undeadBuyAtk: 0, soulsmanGold: 0 };
-    expect(liveCardText('grim', bag as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+8/+8**.');
-    expect(liveCardText('grim', { ...bag, golden: true } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+16/+16**.');
+    expect(liveCardText('grim', bag as never).text).toBe('**Echo:** Give all Friendly and summoned Beasts **+6/+5**. Improves with **Spell Power**.');
+    expect(liveCardText('grim', { ...bag, golden: true } as never).goldenText).toBe('**Echo:** Give all Friendly and summoned Beasts **+12/+10**. Improves with **Spell Power**.');
   });
 
   it('run-wide metric helpers surface live values (Soulsman gold, Eternal Knight tally)', () => {
@@ -198,14 +198,13 @@ describe('cardText helpers', () => {
     expect(abhorrentHorrorText('sandbag', { attack: 4, health: 4 }, false)).toBeNull();
   });
 
-  it('cadenceProgressText shows Frontdrake’s live countdown, reading “End of this turn.” on the proc turn', () => {
-    // every:3 — eotTick 0 → 3 turns; 1 → 2; 2 → THIS turn's End of Turn lands it (one shy of a multiple);
-    // 3 → just granted, 3 again.
-    expect(cadenceProgressText('frontdrake', 0)).toContain('{{Next in 3 turns.}}');
-    expect(cadenceProgressText('frontdrake', 1)).toContain('{{Next in 2 turns.}}');
-    expect(cadenceProgressText('frontdrake', 2)).toContain('{{End of this turn.}}'); // procs at this turn's EOT
-    expect(cadenceProgressText('frontdrake', 5)).toContain('{{End of this turn.}}'); // also one shy (5 % 3 === 2)
-    expect(cadenceProgressText('frontdrake', 3)).toContain('{{Next in 3 turns.}}');
+  it('cadenceProgressText prints Frontdrake\u2019s ARMED state (R-VOSS-ARMED-01): armed on the End of Turn before it fires', () => {
+    // every:3: eotTick 0, 1 not armed; 2 armed (this turn's End of Turn fires it); 3 just fired, not armed; 5 armed again.
+    expect(cadenceProgressText('frontdrake', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('frontdrake', 1)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('frontdrake', 2)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('frontdrake', 5)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('frontdrake', 3)).toContain('{{Not armed now.}}');
     expect(cadenceProgressText('sandbag', 1)).toBeNull(); // not a cadence card
   });
 
@@ -213,7 +212,8 @@ describe('cardText helpers', () => {
     // Owner report 2026-07-31: the gilded card printed the PLAIN "minion to the left" line — the helper always
     // read `def.text`, erasing the golden difference on every recruit surface.
     expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('adjacent');
-    expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('{{Next in 2 turns.}}');
+    expect(cadenceProgressText('n2_bellringer', 0, true)).toContain('{{Not armed now.}}'); // R-VOSS-ARMED-01
+    expect(cadenceProgressText('n2_bellringer', 1)).toContain('{{Armed now.}}');
     expect(cadenceProgressText('n2_bellringer', 0)).toContain('left'); // the plain card keeps its own line
     expect(cadenceProgressText('n2_bellringer', 0)).not.toContain('adjacent');
   });
@@ -230,9 +230,11 @@ describe('cardText helpers', () => {
     }
   });
 
-  it('cadenceProgressText also covers Money Maker’s every-2-turns cadence', () => {
-    expect(cadenceProgressText('moneymaker', 0)).toContain('{{Next in 2 turns.}}');
-    expect(cadenceProgressText('moneymaker', 1)).toContain('{{End of this turn.}}'); // one shy (1 % 2 === 1)
+  it('cadenceProgressText also covers Money Maker and Stonehorn Archivist (every 2): armed one turn in two', () => {
+    expect(cadenceProgressText('moneymaker', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('moneymaker', 1)).toContain('{{Armed now.}}');
+    expect(cadenceProgressText('b2_stonehorn', 0)).toContain('{{Not armed now.}}');
+    expect(cadenceProgressText('b2_stonehorn', 1)).toContain('{{Armed now.}}');
   });
 
   it('ritualistText shows the live per-tick Imp/Fodder grant = accrued eotBonus + next step (golden-aware)', () => {
@@ -257,12 +259,11 @@ describe('cardText helpers', () => {
     expect(summonFlatZooText('sandbag', false, 2)).toBeNull(); // not a flat summon-buff card
   });
 
-  it('summonBuffText shows Kennelmaster’s live Start-of-Combat Attack aura (base + Avenge bonus)', () => {
-    // Kennelmaster's aura is +(1 + summonBonus×1) ATTACK ONLY (owner rebalance 2026-08-02); the printed
-    // "+1 Attack" becomes live via the effect's own base + stepAttack params.
-    // Owner balance 2026-10-10: base +2, step +2.
-    expect(summonBuffText('kennel', 0)).toBeNull(); // fresh → falls back to printed +2 Attack
-    expect(summonBuffText('kennel', 2)).toContain('{{+6 Attack}}'); // base 2 + summonBonus 2 × step 2
+  it('summonBuffText shows Kennelmaster’s live summon Attack buff (base + Avenge bonus)', () => {
+    // Kennelmaster's summon buff is +(1 + summonBonus×1) ATTACK ONLY (owner rework 2026-11-14, R-KENNEL-01); the
+    // printed "+1 Attack" becomes live via the effect's own base + stepAttack params.
+    expect(summonBuffText('kennel', 0)).toBeNull(); // fresh → falls back to printed +1 Attack
+    expect(summonBuffText('kennel', 2)).toContain('{{+3 Attack}}'); // base 1 + summonBonus 2 × step 1
     expect(summonBuffText('sandbag', 3)).toBeNull(); // not a summon-buff / aura card
     // Trophy Stalker's growing Rally (base 5): golden doubles the live grant so the printed number matches the
     // real +10/+10 effect (owner-caught: it was under-showing +5/+5). Non-golden stays base+bonus.
@@ -274,8 +275,9 @@ describe('cardText helpers', () => {
     // Kennelmaster / Trophy Stalker dropped the "Beast Aura" noun for "all your Beasts", leaving the
     // bold "**+N Attack**" / "**+N/+N**" tokens the helpers regex into. Assert the injected text keeps the live
     // number AND the new wording, so a future re-word that drops the token can't silently strand the value.
-    expect(summonBuffText('kennel', 2)).toBe('**Start of Combat:** Give all Friendly and summoned Beasts {{+6 Attack}}. **Avenge (4):** Improve this.');
-    expect(summonBuffText('kennel', 2, true)).toBe('**Start of Combat:** Give all Friendly and summoned Beasts {{+12 Attack}}. **Avenge (4):** Improve this (twice as much).');
+    // Kennelmaster since its 2026-11-14 rework: only the GRANT is live; the "Improve this by +N Attack" step stays printed.
+    expect(summonBuffText('kennel', 2)).toBe('When you summon a **Beast**, give it {{+3 Attack}}. **Avenge (3):** Improve this by **+1 Attack**.');
+    expect(summonBuffText('kennel', 2, true)).toBe('When you summon a **Beast**, give it {{+6 Attack}}. **Avenge (3):** Improve this by **+2 Attack**.');
     expect(summonBuffText('trophystalker', 5)).toBe('**Rally:** Give all Friendly and summoned Beasts {{+10/+10}}. Improve this by **+5/+5** whenever Trophy Stalker attacks.');
     for (const s of [summonBuffText('kennel', 2)!, summonBuffText('trophystalker', 5)!]) {
       expect(s).not.toMatch(/Beast Aura|this combat|wherever they are|everywhere/);
@@ -292,9 +294,9 @@ describe('live values on climbing / per-turn cards (owner ask 2026-07-29)', () =
     // carries the number — so the climbing helper stands down and the printed text is the whole truth.
     expect(shopBuffImproveText('dm_curator', 0)).toBeNull();
     expect(shopBuffImproveText('dm_curator', 2, false), 'no climbing magnitude on the card any more').toBeNull();
-    // Owner balance 2026-10-10: it casts Staff of Guel AND Picnic; both spells carry their own live value.
-    expect(CARD_INDEX['dm_curator']!.text).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**.');
-    expect(CARD_INDEX['dm_curator']!.goldenText).toBe('**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.');
+    // Owner balance 2026-12-10: Staff of Guel only (it cast Picnic too since 2026-10-10).
+    expect(CARD_INDEX['dm_curator']!.text).toBe('**End of Turn:** cast **Staff of Guel**.');
+    expect(CARD_INDEX['dm_curator']!.goldenText).toBe('**End of Turn:** cast **Staff of Guel** **twice**.');
   });
 
   // Kringle (ex-Closing-Time Foreman). This used to assert '{{+4 Attack}}' — written when the card really was
@@ -323,9 +325,9 @@ describe('every-N-spells counters (owner ask 2026-08-03: "Baal needs a counter u
     expect(stepProgress('dw_baal', { spellProgress: 3 })).toEqual({ current: 1, total: 2 });
   });
 
-  it('the branch is generic — High King Mykel gets its x/8 too', () => {
+  it('the branch is generic — High King Mykel gets its x/5 too (planner balance 2026-12-01; was x/8)', () => {
     // Both were printing a static threshold with no progress before this branch existed.
-    expect(stepProgress('dw_brisbane', { spellProgress: 3 })).toEqual({ current: 3, total: 8 });
+    expect(stepProgress('dw_brisbane', { spellProgress: 3 })).toEqual({ current: 3, total: 5 });
   });
 
   it('does not hijack Guel, which has its own meter', () => {

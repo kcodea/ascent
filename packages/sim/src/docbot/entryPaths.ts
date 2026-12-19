@@ -37,7 +37,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ARCHIVED_CARDS, CARD_INDEX, DUOS_CARDS, ENEMY, EPIC_RUNES, EQUIPMENT, GIFT_IDS, QUEST_DEFS, RUNES, SETS } from '@game/content';
-import { RUBY_TYPE_IDS, type CardDef, type RuneDef } from '@game/core';
+import { SPECIAL_RUBY_IDS, type CardDef, type RuneDef } from '@game/core';
 import { HEROES } from '../heroes';
 import { reduce } from '../reducer';
 import type { BoardCard, RunState } from '../state';
@@ -88,7 +88,7 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'reducer.ts#drakkoQuestBuy#hand': { kind: 'quest-grant', why: 'the Drakko buy-trigger quest: a copy of the bought Shout minion' },
   'reducer.ts#chronosQuestBuy#hand': { kind: 'quest-grant', why: 'the Chronos buy-trigger quest: a copy of the bought End-of-Turn minion' },
   'reducer.ts#takeDiscoverPickCore#hand': { kind: 'discover', why: 'the Discover pick — every Discover (hero, rune, spell, Gift) lands through this one site' },
-  'reducer.ts#buy#hand': { kind: 'shop-buy', why: 'the shop: the right-hand spell slot, a minion offer, a restored/borrowed body' },
+  'reducer.ts#pushBought#hand': { kind: 'shop-buy', why: 'the shop: the right-hand spell slot, a minion offer, a restored/borrowed body. Every buy path lands here, at the hand index from BEFORE the payment, so a payment-triggered grant sits to its right (R-HAND-ORDER-01)' },
   'reducer.ts#play#board': { kind: 'play', why: 'hand → board' },
   'reducer.ts#rollRefrainReturn#hand': { kind: 'return-to-hand', why: 'Refrain bounces the played Shout body back to hand (the one hand write the play case had; hoisted into a helper 2026-09-18 so an aimed Shout rolls after its aim)' },
   'reducer.ts#reposition#board': { kind: 'reorder', why: 'drag within the board' },
@@ -123,6 +123,7 @@ export const ENTRY_SITES: Readonly<Record<string, EntrySiteEntry>> = {
   'recruit.ts#spellCopyTargetExact#hand': { kind: 'hand-mint', why: 'an exact copy of a board body to hand' },
   'recruit.ts#spellStealShop#hand': { kind: 'hand-mint', why: 'a spell that steals shop offers into hand' },
   'recruit.ts#spellReturnToHand#hand': { kind: 'return-to-hand', why: 'a spell that returns a board body to hand' },
+  'recruit.ts#equipmentReturnToHandBuff#hand': { kind: 'return-to-hand', why: 'Leash (Cascades Beasts, 2026-11-29): an Equipment that returns the aimed board Beast to hand, whole' },
   'recruit.ts#stealTavernMinion#hand': { kind: 'hand-mint', why: 'a shop offer stolen into hand' },
   'recruit.ts#spellCopyRecent#hand': { kind: 'hand-mint', why: 'a copy of the last spell cast' },
   'recruit.ts#endOfTurnGetRandomSpells#hand': { kind: 'hand-mint', why: 'an End of Turn random-spell grant' },
@@ -231,8 +232,9 @@ export function entryWorklist(): EntryWorkItem[] {
     for (const q of QUEST_DEFS) if (deepMentions(q, def.id)) paths.push({ via: 'quest', questId: q.id });
     for (const eq of EQUIPMENT) if (deepMentions(eq, def.id)) paths.push({ via: 'equipment', equipmentId: eq.id });
     const isGift = GIFT_IDS.includes(def.id);
-    // "A random Ruby" (owner Ruby batch 2026-09-24) names every Ruby type through the shared lists, never by id.
-    const isRubyType = RUBY_TYPE_IDS.includes(def.id);
+    // "A Special Ruby" (R-RUBY-SPECIAL-01) names its types through the shared list, never by id; the plain one is the mint's own `RUBY_ID`.
+    const isSpecialRuby = SPECIAL_RUBY_IDS.includes(def.id);
+    const isPlainRuby = def.id === 'ruby';
     for (const { rel, lines } of sources) {
       const seen = new Set<string>();
       const file = rel.split('/').pop()!;
@@ -240,7 +242,7 @@ export function entryWorklist(): EntryWorkItem[] {
       const isCode = (t: string): boolean => !/^\s*(\/\/|\*|\/\*|import\b)/.test(t);
       lines.forEach((t, i) => {
         if (!isCode(t)) return;
-        if (!t.includes(`'${def.id}'`) && !(isGift && /\bGIFT_IDS\b/.test(t)) && !(isRubyType && /\b(RUBY_TYPE_IDS|SPECIAL_RUBY_IDS)\b/.test(t))) return;
+        if (!t.includes(`'${def.id}'`) && !(isGift && /\bGIFT_IDS\b/.test(t)) && !(isSpecialRuby && /\bSPECIAL_RUBY_IDS\b/.test(t)) && !(isPlainRuby && /\bRUBY_ID\b/.test(t))) return;
         add(enclosingScope(lines, i));
       });
       // ONE caller hop: a helper that mints the card (`grantRandomGift`) is reached from the rune / schedule
@@ -275,11 +277,11 @@ const stable = (v: unknown): string => {
  *  whatever its effect did. The differential must see through all of it. */
 const CAST_NOISE = new Set([
   'rngCursor', 'uidCounter', 'uidSeq', 'presentation', 'fx', 'beats', 'log',
-  'shoutsThisTurn', 'firstShoutUid', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastEchoFires', 'lastRallyFires', 'lastEotFires',
+  'shoutsThisTurn', 'firstShoutUid', 'eldersVoiceShout', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastShoutFiresBy', 'lastEchoFires', 'lastRallyFires', 'lastEotFires',
   'questTendrilFx', 'shoutLinkFx', 'shoutLinkFxSeq', 'epicFireFx', 'epicFireFxSeq', 'fodderEaten', 'shopEaten', 'gainCardFiredUids', 'gainAttackFiredUids', 'equipmentSpellCasts', 'recruitBuffFx',
   'aleGranted', 'veinstormStamped', 'weldFxBaseSeq', 'karwindFlash', 'shopDeathFx', 'equipFx',
   'spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'spellsCastIds', 'alesCastThisTurn',
-  'embers', 'goldSpent', 'goldSpentThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'tribeUnionPlays', 'hand', 'nextSpellBonus',
+  'embers', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'tribeUnionPlays', 'hand', 'nextSpellBonus',
 ]);
 
 /** The consequence-only projection of a run state. */

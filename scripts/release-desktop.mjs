@@ -21,6 +21,8 @@
  *      boots the game, waits for the boot loader (which preloads EVERY image, font, clip and effect the game
  *      will ever use), and reports: any asset the `app://` handler could not find, any boot stage that
  *      failed, any font that failed to load, and every renderer console error. One failure aborts the release.
+ *      Then the same again with `ASCENT_SMOKE=launcher`: the launcher window must show, light Enter Ascent once the
+ *      game behind it has loaded, and hand the player into the game (`launcher.shown && ready && entered`).
  *   7. Zip with `scripts/package-itch-desktop.mjs` and copy the zip next to this repo as
  *      `ascent-itch-win64-<sha>.zip` (gitignored). That file is what you send.
  *
@@ -76,6 +78,7 @@ for (const f of ['scripts/package-desktop.mjs', 'scripts/package-itch-desktop.mj
   if (!existsSync(path.join(WT, f))) die(`${f} missing at origin/main — cannot package this commit`);
 }
 const smokeSupported = readFileSync(path.join(WT, 'apps/desktop/main.cjs'), 'utf8').includes('ASCENT_SMOKE');
+const launcherSmokeSupported = readFileSync(path.join(WT, 'apps/desktop/main.cjs'), 'utf8').includes("ASCENT_SMOKE === 'launcher'");
 
 // ── 3–4. install + build + package, all inside the worktree ────────────────────────────────────────────────
 step('npm ci (lockfile-exact dependencies)');
@@ -97,17 +100,12 @@ const build = { sha, shortSha: short, ref: 'origin/main', date: new Date().toISO
 writeFileSync(path.join(releaseDir, 'resources', 'dist', 'BUILD.json'), `${JSON.stringify(build, null, 2)}\n`);
 console.log(`  ✓ BUILD.json written (${short})`);
 
-// ── 6. smoke test the packaged exe ─────────────────────────────────────────────────────────────────────────
-if (!SMOKE) {
-  console.warn('\n! smoke test SKIPPED (--no-smoke)');
-} else if (!smokeSupported) {
-  console.warn('\n! smoke test unavailable: apps/desktop/main.cjs at this commit has no ASCENT_SMOKE mode');
-} else {
-  step('smoke-testing the packaged exe (boots the game, preloads every asset, reports failures)');
-  const out = path.join(WT, 'apps', 'desktop', 'release', 'smoke.json');
+/** Run the packaged exe in one smoke mode, print the report's summary, die on a failure, return the report. */
+async function smokeTest(env, file) {
+  const out = path.join(WT, 'apps', 'desktop', 'release', file);
   rmSync(out, { force: true });
   const code = await new Promise((resolve) => {
-    const child = spawn(exe, [], { env: { ...process.env, ASCENT_SMOKE: '1', ASCENT_SMOKE_OUT: out }, stdio: 'inherit' });
+    const child = spawn(exe, [], { env: { ...process.env, ...env, ASCENT_SMOKE_OUT: out }, stdio: 'inherit' });
     const timer = setTimeout(() => { console.error('  smoke test timed out after 5 minutes'); child.kill(); resolve(124); }, 5 * 60_000);
     child.on('exit', (c) => { clearTimeout(timer); resolve(c ?? 1); });
     child.on('error', (e) => { clearTimeout(timer); console.error(e); resolve(1); });
@@ -121,7 +119,29 @@ if (!SMOKE) {
   for (const f of report.fontErrors) console.error(`    FONT     ${f}`);
   for (const e of report.consoleErrors) console.error(`    CONSOLE  ${e}`);
   if (!report.ok || code !== 0) die(`smoke test FAILED (exit ${code}) — the release is not shippable`);
+  return report;
+}
+
+// ── 6. smoke test the packaged exe ─────────────────────────────────────────────────────────────────────────
+if (!SMOKE) {
+  console.warn('\n! smoke test SKIPPED (--no-smoke)');
+} else if (!smokeSupported) {
+  console.warn('\n! smoke test unavailable: apps/desktop/main.cjs at this commit has no ASCENT_SMOKE mode');
+} else {
+  step('smoke-testing the packaged exe (boots the game, preloads every asset, reports failures)');
+  await smokeTest({ ASCENT_SMOKE: '1' }, 'smoke.json');
   console.log('  ✓ smoke test passed');
+  // The launcher's own self-check: the real launcher flow (no updater), Enter pressed by the shell once it lights.
+  if (launcherSmokeSupported) {
+    step('smoke-testing the launcher (launcher shown, Enter lit, the game entered)');
+    const report = await smokeTest({ ASCENT_SMOKE: 'launcher', ASCENT_NO_UPDATE: '1' }, 'smoke-launcher.json');
+    const l = report.launcher ?? {};
+    console.log(`  launcher shown: ${l.shown}, Enter lit: ${l.ready}, entered: ${l.entered}`);
+    if (!(l.shown && l.ready && l.entered)) die('launcher smoke test FAILED: the launcher did not let the game be entered');
+    console.log('  ✓ launcher smoke test passed');
+  } else {
+    console.warn('\n! launcher smoke unavailable: apps/desktop/main.cjs at this commit has no launcher smoke mode');
+  }
 }
 
 // ── 7. zip + deliver ───────────────────────────────────────────────────────────────────────────────────────

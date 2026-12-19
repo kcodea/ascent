@@ -33,7 +33,7 @@
 /* ── The overlay + the window ─────────────────────────────────────────────────────────────────────────────────── */
 /* No backdrop-filter (perf 2026-10-09): a full-screen blur re-runs every frame the game behind it animates. A deeper
    scrim does the job. */
-.book-ov { position: fixed; inset: 0; z-index: 480; background: rgba(4, 3, 12, 0.8); display: grid; place-items: center; animation: fadein 0.16s ease; cursor: url('/cursors/gauntlet_default.svg') 6 2, auto; }
+.book-ov { position: fixed; inset: 0; z-index: 480; background: rgba(4, 3, 12, 0.8); display: grid; place-items: center; animation: fadein 0.16s ease; cursor: var(--cursor-default), auto; }
 /* The surface tokens the CARDS read stay exactly as owner-tuned 2026-08-10 (see the header note).
    THE WINDOW: `.book` itself paints nothing. `::before` is the backdrop (the dark plate), inset to the middle of the
    frame's rails so nothing shows outside the painted corners. `::after` is the painted frame, a 9-slice on top of
@@ -47,7 +47,7 @@
   padding: calc(146px * var(--bf-s)) calc(140px * var(--bf-s)) calc(146px * var(--bf-s));
   color: var(--ui-text);
   animation: bookpop 0.18s cubic-bezier(0.34, 1.2, 0.64, 1);
-  cursor: url('/cursors/gauntlet_default.svg') 6 2, auto;
+  cursor: var(--cursor-default), auto;
 }
 .book::before {
   content: ''; position: absolute; z-index: -1; inset: calc(70px * var(--bf-s)); border-radius: calc(110px * var(--bf-s));
@@ -110,7 +110,7 @@ body:has(.book-ov) .cardref { z-index: 490; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 3px -1px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 14px -2px color-mix(in srgb, var(--ui-title) 60%, transparent);
 }
 :is(.book-tier, .book-gilded).on:hover:not(:disabled) { color: var(--ui-chip-bg); background: linear-gradient(180deg, #fff 0%, var(--ui-edge-hi) 40%, var(--ui-title) 100%) padding-box, var(--ui-hover-edge) border-box; }
-:is(.book-tier, .book-gilded, .book-runetribe):disabled { opacity: 0.34; cursor: url('/cursors/gauntlet_default.svg') 6 2, auto; transform: none; }
+:is(.book-tier, .book-gilded, .book-runetribe):disabled { opacity: 0.34; cursor: var(--cursor-default), auto; transform: none; }
 :is(.book-close, .book-tier, .book-gilded, .book-setpick-btn, .book-runetribe, .book-kwchip, .wiki-chip, .book-gloss, .book-zoom-btn):focus-visible { outline: 2px solid var(--ui-edge-hi); outline-offset: 2px; }
 
 /* An inset FIELD (the search boxes): the chip well the HUD's speed chip uses, a gold hairline on focus. */
@@ -171,7 +171,7 @@ body:has(.book-ov) .cardref { z-index: 490; }
 }
 .book-zoom-btn:hover:not(:disabled) { border-color: var(--ui-edge-main); color: var(--ui-title); }
 .book-zoom-btn:active:not(:disabled), .book-zoom-btn:hover:active:not(:disabled) { transform: translateY(1px); transition-duration: 0.05s; }
-.book-zoom-btn:disabled { opacity: 0.35; cursor: url('/cursors/gauntlet_default.svg') 6 2, default; }
+.book-zoom-btn:disabled { opacity: 0.35; cursor: var(--cursor-default), default; }
 .book-zoom-val { min-width: 42px; text-align: center; font-family: var(--font-ui); font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ui-text); }
 
 .book-close { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 7px; font-size: 15px; line-height: 1; }
@@ -271,10 +271,10 @@ body:has(.book-ov) .cardref { z-index: 490; }
 }
 .book-setpick.is-open .book-setpick-list { opacity: 1; visibility: visible; transform: none; transition: opacity 0.12s ease, transform 0.14s cubic-bezier(0.34, 1.2, 0.64, 1), visibility 0s; }
 .book-setpick-opt {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 150px; height: 36px; padding: 0 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 150px; height: 36px; padding: 0 12px; white-space: nowrap;
   border-radius: 8px; border: 1px solid transparent; color: var(--ui-text);
   font-family: var(--font-ui); font-weight: 800; font-size: 13.5px; letter-spacing: 0.05em; text-transform: uppercase;
-  cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; outline: none;
+  cursor: var(--cursor-open), pointer; outline: none;
 }
 .book-setpick-opt.is-focus { background: color-mix(in srgb, var(--ui-hover-mid) 85%, transparent); border-color: var(--ui-divider); }
 .book-setpick-opt.on { color: var(--ui-title); background: var(--ui-hover-plate); border-color: var(--ui-edge-main); }
@@ -417,7 +417,7 @@ body:has(.book-ov) .cardref { z-index: 490; }
 /* Rows share one base (button reset included, since clickable rows are <button>): a rounded hover tint, no hairline
    separators, the icon medallion anchors each row. */
 .gloss-row { display: flex; gap: 13px; align-items: flex-start; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; font: inherit; color: inherit; }
-.gloss-row.is-click { cursor: url('/cursors/gauntlet_open.svg') 6 2, pointer; }
+.gloss-row.is-click { cursor: var(--cursor-open), pointer; }
 .gloss-row.is-click:hover { background: color-mix(in srgb, var(--ui-hover-mid) 80%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-edge-main) 35%, transparent); }
 .gloss-row.is-click:hover .gloss-term { color: var(--ui-title); }
 .gloss-row.is-click:hover .gloss-ico { box-shadow: inset 0 0 0 1px var(--ui-edge-main), 0 1px 2px rgba(0, 0, 0, 0.5); }
@@ -462,3 +462,35 @@ body:has(.book-ov) .cardref { z-index: 490; }
 @media (prefers-reduced-motion: reduce) {
   :is(.book-close, .book-tier, .book-gilded, .book-setpick-btn, .book-runetribe, .book-kwchip, .wiki-chip, .book-gloss, .book-zoom-btn, .book-cat, .book-bar, .book-cell):is(:hover, :active) { transform: none; }
 }
+
+/* ── THE ANCIENTS ROW on a hero (owner ask 2026-11-16): six medallions (each Ancient's own hero-power art in a ring of its
+   colour), then the chosen Ancient's text for this hero. All six texts share one stacked cell so the box is always the
+   tallest text's height: a switch never moves the tile. Only transform and opacity move, as one-shot transitions. ── */
+.hanc { --hu: var(--phu, 1px); --hm: calc(34 * var(--hu)); display: flex; flex-direction: column; gap: calc(8 * var(--hu)); min-width: 0; }
+.hanc.is-big { --hm: calc(52 * var(--hu)); gap: calc(12 * var(--hu)); }
+.hanc-row { display: flex; flex-wrap: wrap; gap: calc(6 * var(--hu)); }
+.hanc.is-big .hanc-row { gap: calc(10 * var(--hu)); }
+.hanc-med { position: relative; flex: none; width: var(--hm); height: var(--hm); padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--anc-c, #c8922e);
+  box-shadow: 0 0 0 calc(2 * var(--hu)) var(--anc-c, #c8922e), 0 calc(2 * var(--hu)) calc(6 * var(--hu)) rgba(0, 0, 0, 0.55);
+  opacity: 0.55; transition: transform 0.14s ease, opacity 0.14s ease; }
+.hanc-med .hanc-face { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hanc-med.is-on { opacity: 1; transform: scale(1.12); }
+/* The chosen medallion's gold band: a static ring that fades in (opacity only). */
+.hanc-med::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 calc(2 * var(--hu)) #fff3c4; opacity: 0; transition: opacity 0.14s ease; pointer-events: none; }
+.hanc-med[aria-pressed='true']::after { opacity: 1; }
+@media (hover: hover) { .hanc-med:hover { opacity: 1; } }
+.hanc-med:active { transform: scale(0.94); }
+.hanc-med:focus-visible { outline: calc(2 * var(--hu)) solid #fff3c4; outline-offset: calc(3 * var(--hu)); }
+.hanc-texts { display: grid; min-width: 0; }
+.hanc-text { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.hanc-text.is-on { visibility: visible; }
+.hanc-name { display: block; font-family: var(--ph-font, var(--font-ui)); font-weight: 900; font-size: calc(14 * var(--hu)); line-height: 1.2;
+  color: var(--anc-t, #e6cc9c); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7); }
+.hanc-body { margin: calc(2 * var(--hu)) 0 0; font-family: var(--ph-body, var(--font-ui)); font-weight: 500; font-size: calc(14 * var(--hu)); line-height: 1.4; color: var(--ph-text, var(--ui-text)); }
+.hanc-body b { color: var(--ph-ink, var(--ui-title)); font-weight: 800; }
+.hanc-text.is-unwritten .hanc-body { font-style: italic; color: var(--ph-muted, var(--ui-muted)); }
+.hanc.is-big .hanc-name { font-size: calc(20 * var(--hu)); }
+.hanc.is-big .hanc-body { font-size: calc(18 * var(--hu)); line-height: 1.45; max-width: 34em; }
+@media (prefers-reduced-motion: reduce) { .hanc-med, .hanc-med::after { transition: none; } }
+/* The older hero grid. */
+.bookhero .hanc { width: 100%; text-align: left; padding: 4px 2px 0; }

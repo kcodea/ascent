@@ -15,6 +15,7 @@ import {
   TEMPEST_KILLS_PER_STEP, BLADE_ATTACKS_PER_STEP, applyEndOfTurn,
 } from './recruit';
 import { getHero, powerDiscoverPool } from './heroes';
+import { withAncientsLive } from './ancientsRelease';
 
 /** Bodies for a side — `simulate` takes the two boards positionally, with the run-level context after them. */
 const board = (ms: { cardId: string; attack: number; health: number }[]): BoardMinion[] =>
@@ -89,18 +90,18 @@ describe('Aevor — Tempest', () => {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('Gorun — Blade Mastery', () => {
-  it('grants +3 from the very first swing — no unlock floor, unlike Tempest', () => {
+  it('grants +1 from the very first swing — no unlock floor, unlike Tempest', () => {
     const s = runWith('gorun');
-    expect(bladeMasteryGrantOf(s)).toBe(3);
+    expect(bladeMasteryGrantOf(s)).toBe(1);
   });
 
-  it('improves by +3 per completed 8 attacks', () => {
+  it('improves by +1 per completed 5 attacks (owner balance 2026-11-30)', () => {
     const s = runWith('gorun');
-    for (const [attacks, grant] of [[0, 3], [7, 3], [8, 6], [15, 6], [16, 9], [80, 33]] as const) {
+    for (const [attacks, grant] of [[0, 1], [4, 1], [5, 2], [9, 2], [10, 3], [80, 17]] as const) {
       s.bladeAttacks = attacks;
       expect(bladeMasteryGrantOf(s), `${attacks} attacks`).toBe(grant);
     }
-    expect(BLADE_ATTACKS_PER_STEP).toBe(8);
+    expect(BLADE_ATTACKS_PER_STEP).toBe(5);
   });
 
   it('buffs the attacker IN COMBAT, before its swing lands', () => {
@@ -193,9 +194,9 @@ describe('Cindara — Hoard', () => {
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 describe('the shared spine — tallies survive the settle and follow the POWER, not the hero', () => {
   it('all three heroes carry the owner-specified armor', () => {
-    expect(getHero('aevor').armor).toBe(16);
-    expect(getHero('gorun').armor).toBe(11);
-    expect(getHero('cindara').armor).toBe(9);
+    expect(getHero('aevor').armor).toBe(26);
+    expect(getHero('gorun').armor).toBe(21);
+    expect(getHero('cindara').armor).toBe(19);
   });
 
   it('kills and attacks accumulate at settle for EVERY hero, not only the two who read them', () => {
@@ -225,7 +226,9 @@ describe('the shared spine — tallies survive the settle and follow the POWER, 
       expect(h.practiceOnly, `${id} is not merely practice-only`).toBeFalsy();
       const was = h.wip;
       h.wip = false;
-      try { expect(powerDiscoverPool('void'), `${id} is adoptable when not archived`).toContain(id); } finally { h.wip = was; }
+      // Switch forced OFF: none of the three has Ancient pairings, so while Ancients are live the unpaired-hero archive
+      // (owner 2026-11-17) withholds them as well; this asserts only the kind-level ban.
+      try { expect(withAncientsLive(false, () => powerDiscoverPool('void')), `${id} is adoptable when not archived`).toContain(id); } finally { h.wip = was; }
     }
   });
 });

@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { CARD_INDEX } from '@game/content';
 import { makeRng } from '@game/core';
 import { createRun, poolOf, reduce, type Action, type BoardCard, type RunState } from '../index';
-import { tierSlots } from '../shop';
+import { shopMadness, tierSlots } from '../shop';
+
+/** The row's capacity. Shop Madness ("Your Shop always has 6 minions") raises it to 6 at every Tier by design; this lane
+ *  first reached that rune on 2026-12-15, when a new spell and rune shifted the fuzz run's draws. */
+const capacity = (s: RunState): number => (shopMadness(s) ? Math.max(6, tierSlots(s.tier)) : tierSlots(s.tier));
 
 /**
  * DOC BOT LANE `shopCapacity` — the Shop row never grows past its slot count.
@@ -85,8 +89,8 @@ describe('Doc Bot — the Shop never overflows its capacity', () => {
           expect(
             minionOffers(next),
             `seed ${seed} step ${step} after ${a.type}: the Shop holds ${minionOffers(next)} minion offers `
-            + `at tier ${next.tier}, which allows ${tierSlots(next.tier)}`,
-          ).toBeLessThanOrEqual(tierSlots(next.tier));
+            + `at tier ${next.tier}, which allows ${capacity(next)}`,
+          ).toBeLessThanOrEqual(capacity(next));
         }
         s = next;
       }
@@ -137,6 +141,10 @@ describe('Doc Bot — the Shop never overflows its capacity', () => {
     'reducer.ts godPrint': 'UNBOUNDED BY DESIGN, and only in a God Mode practice run (`run.godMode`, refused '
       + 'everywhere else): the owner\'s God Mode spec (2026-10-08) rules "Printing into a full shop still adds the '
       + 'card" — the player is deliberately stocking the row. A roll clears the printed cards back to slot size',
+    'reducer.ts offerTopShelf': 'pushes only when `s.shop.length < tierSlots(s.tier)`, otherwise REPLACES the right-most '
+      + 'minion offer not above your Tier (Rune of Top Shelf, Set 2 Epic, 2026-11-13; the Open Enrollment shape)',
+    'reducer.ts guaranteeTopShelf': 'pushes at most `tierSlots(s.tier) - s.shop.length` new offers (the free slots), otherwise '
+      + 'REPLACES the right-most minion offers in place (Top Shelf at the top Tier, owner 2026-11-23)',
   };
 
   it('every `shop.push` site is declared with its bound', () => {

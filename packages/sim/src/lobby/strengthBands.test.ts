@@ -3,7 +3,7 @@ import type { BoardSnapshot } from '../snapshot';
 import { OPPONENT_POOL, registerOpponentRuns } from '../opponents';
 import { playableHeroes } from '../heroes';
 import { RANK_MEDALS, rankDivisionCount, medalOf } from '../rank';
-import { MAX_SEATS_PER_PLAYER, playerRunsFrom, runOwnerOf } from './snapshotSeats';
+import { MAX_SEATS_PER_PLAYER_SHORT, playerRunsFrom, runOwnerOf } from './snapshotSeats';
 import { createRunLobby, lobbyPoolTelemetryOf, resetLobbyDrivers } from './runLobby';
 import { BAND_WIDEN_STEP, OPPONENT_SEATS, STRENGTH_BANDS, STRENGTH_BANDS_VERSION, bandSteps, inStrengthBand, matchScoreOf, runInStrengthBand, runUnderOverallCap, sameBand, seatableRuns, strengthBandForDivision, widenBand } from './strengthBands';
 import { EARLY_LAST_ROUND, earlyLateStrengthOf, rankAmongRuns } from './boardStrength';
@@ -31,14 +31,17 @@ it('has enough distinct heroes for these tables', () => { expect(HEROES.length).
 describe('the bands', () => {
   it('every division of a medal shares its band: Bronze early-only 0-20 capped at 40, Silver 80% early 10-30 capped at 60, Gold 60% early 10-50 capped at 75, open from Platinum (R-LOBBY-13 + R-LOBBY-15)', () => {
     for (let d = 0; d < rankDivisionCount(); d++) expect(strengthBandForDivision(d), `division ${d}`).toEqual(STRENGTH_BANDS[medalOf(d)]);
-    expect(STRENGTH_BANDS.Bronze).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40 });
-    expect(STRENGTH_BANDS.Silver).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60 });
-    expect(STRENGTH_BANDS.Gold).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75 });
-    expect(STRENGTH_BANDS.Platinum).toBeNull();
-    expect(STRENGTH_BANDS.Diamond).toBeNull();
+    // Each also carries the peak cap of 90 since 2026-11-17 (R-LOBBY-21, strengthPeakCap.test.ts).
+    expect(STRENGTH_BANDS.Bronze).toEqual({ min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 });
+    expect(STRENGTH_BANDS.Silver).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 });
+    expect(STRENGTH_BANDS.Gold).toEqual({ min: 10, max: 50, earlyWeight: 0.6, overallCap: 75, peakCap: 90, midCap: 70, finalCap: 70 });
+    // Platinum and Diamond carry an overall cap alone since 2026-11-17 (owner: "cap game strength boards in plat to 80,
+    // and diamond boards to 90"; R-LOBBY-22); Ascendant is fully open.
+    expect(STRENGTH_BANDS.Platinum).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
+    expect(STRENGTH_BANDS.Diamond).toEqual({ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 });
     expect(STRENGTH_BANDS.Ascendant).toBeNull();
     expect(RANK_MEDALS).toEqual(['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant']);
-    expect(STRENGTH_BANDS_VERSION).toBe('B0-20/e100/c40 S10-30/e80/c60 G10-50/e60/c75 P* D* A*');
+    expect(STRENGTH_BANDS_VERSION).toBe('B0-20/e100/c40/p90/m40/f40 S10-30/e80/c60/p90/m55/f55 G10-50/e60/c75/p90/m70/f70 P0-100/c80/m80/f85 D0-100/c90/m90/f95 A*');
   });
 
   it('early is rounds 1-9 and late is 10+, each a plain mean of the board percentiles, then ranked among runs', () => {
@@ -62,10 +65,10 @@ describe('the bands', () => {
     expect(matchScoreOf({}, 0.8)).toBeNull(); // unscored
     expect(matchScoreOf({ early: 10, late: 90, strength: 55 }, null)).toBe(55); // a band from before the split
     // Exact at the boundary (0.8 x 30 + 0.2 x 30 is 30.000000000000004 in floats): inside 10-30.
-    expect(runInStrengthBand({ early: 30, late: 30 }, STRENGTH_BANDS.Silver)).toBe(true);
-    expect(runInStrengthBand({ early: 18, late: 82 }, STRENGTH_BANDS.Silver)).toBe(false); // 30.8
-    expect(runInStrengthBand({ early: 16, late: 84 }, STRENGTH_BANDS.Silver)).toBe(true); // 29.6
-    expect(runInStrengthBand({}, STRENGTH_BANDS.Bronze)).toBe(true); // unscored: inside every band
+    expect(runInStrengthBand({ strength: 30, early: 30, late: 30 }, STRENGTH_BANDS.Silver)).toBe(true);
+    expect(runInStrengthBand({ strength: 30, early: 18, late: 82 }, STRENGTH_BANDS.Silver)).toBe(false); // 30.8
+    expect(runInStrengthBand({ strength: 30, early: 16, late: 84 }, STRENGTH_BANDS.Silver)).toBe(true); // 29.6
+    expect(runInStrengthBand({}, STRENGTH_BANDS.Bronze)).toBe(false); // unscored: outside every band (strength v2, owner 2026-11-16)
     expect(runInStrengthBand({ early: 99, late: 99 }, null)).toBe(true);
   });
 
@@ -76,7 +79,7 @@ describe('the bands', () => {
     expect(bandSteps({ min: 10, max: 50, earlyWeight: 0.6 })).toEqual([{ min: 10, max: 50, earlyWeight: 0.6 }, { min: 0, max: 60, earlyWeight: 0.6 }, { min: 0, max: 70, earlyWeight: 0.6 },
       { min: 0, max: 80, earlyWeight: 0.6 }, { min: 0, max: 90, earlyWeight: 0.6 }, null]);
     expect(sameBand({ min: 10, max: 30, earlyWeight: 0.8 }, { min: 10, max: 30 })).toBe(false);
-    expect(sameBand({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60 }, { ...STRENGTH_BANDS.Silver! })).toBe(true);
+    expect(sameBand({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 }, { ...STRENGTH_BANDS.Silver! })).toBe(true);
     // ...and the same overall cap (R-LOBBY-15): a band cached before the caps is not today's band.
     expect(sameBand({ min: 10, max: 30, earlyWeight: 0.8 }, { ...STRENGTH_BANDS.Silver! })).toBe(false);
   });
@@ -93,13 +96,25 @@ describe('the bands', () => {
     expect(runInStrengthBand({ strength: 76, early: 10, late: 10 }, STRENGTH_BANDS.Gold)).toBe(false);
     // Both must hold: under the cap but outside the early/late band is still out.
     expect(runInStrengthBand({ strength: 30, early: 25 }, bronze)).toBe(false);
-    // Unscored overall strength: inside (the cap cannot judge it); the early/late band still applies.
+    // No weighted strength: the cap alone cannot judge it, but the run is UNSCORED and so outside the band (strength
+    // v2, owner 2026-11-16: "Unscored runs are kept out of Bronze, Silver and Gold lobbies").
     expect(runUnderOverallCap({}, bronze)).toBe(true);
-    expect(runInStrengthBand({ early: 5 }, bronze)).toBe(true);
+    expect(runInStrengthBand({ early: 5 }, bronze)).toBe(false);
     expect(runInStrengthBand({ early: 25 }, bronze)).toBe(false);
-    expect(runInStrengthBand({}, bronze)).toBe(true);
+    expect(runInStrengthBand({}, bronze)).toBe(false);
     // No cap: Platinum and up (null bands), and a capless band (one saved before 2026-10-09).
-    expect(runInStrengthBand({ strength: 100, early: 100, late: 100 }, STRENGTH_BANDS.Platinum)).toBe(true);
+    expect(runInStrengthBand({ strength: 100, early: 100, late: 100 }, STRENGTH_BANDS.Ascendant)).toBe(true);
+    // Platinum 80 and Diamond 90 (R-LOBBY-22): the cap alone, whatever the early / late ratings; exactly the cap is in.
+    expect(runInStrengthBand({ strength: 80, early: 100, late: 100 }, STRENGTH_BANDS.Platinum)).toBe(true);
+    expect(runInStrengthBand({ strength: 81, early: 1, late: 1 }, STRENGTH_BANDS.Platinum)).toBe(false);
+    expect(runInStrengthBand({ strength: 1, early: 1, late: 1, peak: 100 }, STRENGTH_BANDS.Platinum)).toBe(true); // no peak cap
+    expect(runInStrengthBand({ strength: 90, early: 100, late: 100 }, STRENGTH_BANDS.Diamond)).toBe(true);
+    expect(runInStrengthBand({ strength: 91, early: 1, late: 1 }, STRENGTH_BANDS.Diamond)).toBe(false);
+    expect(runInStrengthBand({ strength: 85 }, STRENGTH_BANDS.Diamond)).toBe(true);
+    expect(runInStrengthBand({ strength: 85 }, STRENGTH_BANDS.Platinum)).toBe(false);
+    // A capped medal is a band, so an unscored run is outside it (R-LOBBY-20).
+    expect(runInStrengthBand({}, STRENGTH_BANDS.Platinum)).toBe(false);
+    expect(runInStrengthBand({}, STRENGTH_BANDS.Diamond)).toBe(false);
     expect(runUnderOverallCap({ strength: 100 }, { min: 0, max: 20, earlyWeight: 1 })).toBe(true);
     expect(runUnderOverallCap({ strength: 100 }, null)).toBe(true);
   });
@@ -111,16 +126,16 @@ describe('the bands', () => {
       expect(steps).not.toContain(null);
       for (const st of steps) expect(st!.overallCap, `${medal} ${JSON.stringify(st)}`).toBe(band.overallCap);
       for (const st of steps) expect(st!.earlyWeight).toBe(band.earlyWeight);
-      expect(steps.at(-1)).toEqual({ min: 0, max: 100, earlyWeight: band.earlyWeight, overallCap: band.overallCap });
+      expect(steps.at(-1)).toEqual({ min: 0, max: 100, earlyWeight: band.earlyWeight, overallCap: band.overallCap, peakCap: band.peakCap, midCap: band.midCap, finalCap: band.finalCap });
       expect(widenBand(steps.at(-1)!)).toBeNull(); // nothing further: bandSteps stops on the cap alone
       // Every step refuses a run just over the cap, even one with the weakest possible early/late ratings.
       for (const st of steps) expect(runInStrengthBand({ strength: band.overallCap! + 1, early: 1, late: 1 }, st)).toBe(false);
     }
-    expect(bandSteps(STRENGTH_BANDS.Bronze)).toEqual([
-      { min: 0, max: 20, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 30, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 40, earlyWeight: 1, overallCap: 40 },
-      { min: 0, max: 50, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 60, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 70, earlyWeight: 1, overallCap: 40 },
-      { min: 0, max: 80, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 90, earlyWeight: 1, overallCap: 40 }, { min: 0, max: 100, earlyWeight: 1, overallCap: 40 }]);
-    expect(bandSteps(STRENGTH_BANDS.Platinum)).toEqual([null]);
+    expect(bandSteps(STRENGTH_BANDS.Bronze)).toEqual([20, 30, 40, 50, 60, 70, 80, 90, 100].map((max) => ({ min: 0, max, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 })));
+    expect(bandSteps(STRENGTH_BANDS.Ascendant)).toEqual([null]);
+    // A cap alone has nothing to widen: one step, never null, so a short Platinum or Diamond table takes generated seats.
+    expect(bandSteps(STRENGTH_BANDS.Platinum)).toEqual([{ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 }]);
+    expect(bandSteps(STRENGTH_BANDS.Diamond)).toEqual([{ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 }]);
   });
 
   it('widens by 10 on each capped side until uncapped', () => {
@@ -147,7 +162,7 @@ describe('the bands', () => {
   });
 
   it('counts the seats a set of runs can fill under the per-player cap', () => {
-    expect(seatableRuns(['a', 'a', 'a', 'a', 'a', 'a', 'b', null, null])).toBe(MAX_SEATS_PER_PLAYER + 1 + 2);
+    expect(seatableRuns(['a', 'a', 'a', 'a', 'a', 'a', 'b', null, null])).toBe(MAX_SEATS_PER_PLAYER_SHORT + 1 + 2); // a short table reaches three
     expect(OPPONENT_SEATS).toBe(7);
   });
 });
@@ -230,7 +245,8 @@ describe('seat selection inside a band', () => {
   });
 
   it('falls back to generated seats only after the band is fully widened', () => {
-    registerOpponentRuns(HEROES.slice(0, 3).map((h, i) => run(`Q${i}`, h, 300 + i, 95, `q${i}`)));
+    // 95, 85, 85: one run in the 90s and two in the 80s, inside the strong-run limits (R-LOBBY-17).
+    registerOpponentRuns(HEROES.slice(0, 3).map((h, i) => run(`Q${i}`, h, 300 + i, i === 0 ? 95 : 85, `q${i}`)));
     const lobby = createRunLobby(5, 'zz-none', {}, 'set1', { strengthBand: { min: 0, max: 30 } });
     resetLobbyDrivers(lobby.seats);
     expect(lobby.seats.filter((s) => s.kind === 'snapshot').length).toBe(3); // the three strong runs, after widening
@@ -239,14 +255,15 @@ describe('seat selection inside a band', () => {
     expect(lobby.poolAtStart?.band?.widenings).toBe(7);
   });
 
-  it('counts unscored runs as inside the band (nothing changes before the backfill)', () => {
+  it('keeps unscored runs out of a banded table, and seats them when there is no band (strength v2)', () => {
     registerOpponentRuns(HEROES.slice(0, 10).map((h, i) => run(`U${i}`, h, 400 + i, undefined, `v${i}`)));
-    const a = createRunLobby(9, 'zz-none', {}, 'set1', { strengthBand: { min: 0, max: 30 } });
+    // A medal band (it has a cap, so its last widening step is still a band: an unscored run is outside every step).
+    const a = createRunLobby(9, 'zz-none', {}, 'set1', { strengthBand: STRENGTH_BANDS.Bronze });
     resetLobbyDrivers(a.seats);
     const b = createRunLobby(9, 'zz-none', {}, 'set1');
     resetLobbyDrivers(b.seats);
-    expect(a.seats.map((s) => s.runKey)).toEqual(b.seats.map((s) => s.runKey)); // seat for seat the unbanded table
-    expect(a.poolAtStart?.band?.widenings).toBe(0);
+    expect(a.seats.filter((s) => s.kind === 'snapshot')).toEqual([]); // generated seats fill the banded table
+    expect(b.seats.filter((s) => s.kind === 'snapshot').length).toBe(7);
   });
 
   it('with no band the table is exactly the selection of before', () => {
@@ -273,8 +290,8 @@ describe('seat selection inside a band', () => {
       // then 0-40 (e <= 31.67: runs up to e 30), then 0-50 (e <= 48.3): 3 + 3 + 3 = 9 >= 7 after two widenings.
       for (const r of seated) expect(matchScoreOf(r, 0.8)!).toBeLessThanOrEqual(50);
       expect(seated.filter((r) => matchScoreOf(r, 0.8)! <= 30).length).toBe(3); // every in-band run seated first
-      expect(lobby.poolAtStart?.band?.requested).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60 });
-      expect(lobby.poolAtStart?.band?.used).toEqual({ min: 0, max: 50, earlyWeight: 0.8, overallCap: 60 });
+      expect(lobby.poolAtStart?.band?.requested).toEqual({ min: 10, max: 30, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 });
+      expect(lobby.poolAtStart?.band?.used).toEqual({ min: 0, max: 50, earlyWeight: 0.8, overallCap: 60, peakCap: 90, midCap: 55, finalCap: 55 });
     }
   });
 
@@ -286,7 +303,7 @@ describe('seat selection inside a band', () => {
     expect(strengths.every((st) => st! <= 40)).toBe(true); // then 0-30, 0-40
   });
 
-  it(`still caps a player at ${MAX_SEATS_PER_PLAYER} seats inside a band; your own runs count like anyone's`, () => {
+  it(`gives a player a third seat INSIDE the band before the band widens, and never a fourth; your own runs count like anyone's`, () => {
     // One prolific player with 10 weak runs, three others with one weak run each, and the viewer's own weak run (your
     // own runs sit at your table like anyone else's, owner 2026-09-30).
     const prolific = HEROES.slice(0, 10).map((h, i) => run('Big', h, 500 + i, 10, 'big'));
@@ -299,9 +316,9 @@ describe('seat selection inside a band', () => {
       resetLobbyDrivers(lobby.seats);
       const runs = new Map(playerRunsFrom(undefined, undefined, 'set1').map((r) => [r.key, r]));
       const owners = lobby.seats.filter((s) => s.kind === 'snapshot').map((s) => runOwnerOf(runs.get(s.runKey!)!));
-      expect(owners.filter((o) => o === 'id:big').length).toBe(MAX_SEATS_PER_PLAYER);
+      expect(owners.filter((o) => o === 'id:big').length).toBe(MAX_SEATS_PER_PLAYER_SHORT);
       expect(owners.length).toBe(7);
-      // 4 + 3 + your 1 = 8 weak candidates for 7 seats: the table fills inside the band, no strong run needed.
+      // Two each is 2 + 3 + your 1 = 6, one short: Big's third seat fills it inside the band, no strong run needed.
       expect(owners.filter((o) => o?.startsWith('id:s')).length).toBe(0);
     }
   });
@@ -322,20 +339,37 @@ describe('seat selection inside a band', () => {
       expect(lobby.seats.length).toBe(8); // generated seats fill the rest, as for any thin band
       // The band widened all the way (8 steps), but only to the cap alone: never uncapped.
       expect(lobby.poolAtStart?.band).toEqual({
-        requested: { min: 0, max: 20, earlyWeight: 1, overallCap: 40 }, used: { min: 0, max: 100, earlyWeight: 1, overallCap: 40 }, widenings: 8,
+        requested: { min: 0, max: 20, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 }, used: { min: 0, max: 100, earlyWeight: 1, overallCap: 40, peakCap: 90, midCap: 40, finalCap: 40 }, widenings: 8,
       });
     }
   });
 
-  it('Platinum has no band and no cap: a run at 100 is seated (R-LOBBY-15)', () => {
-    registerOpponentRuns(HEROES.slice(0, 7).map((h, i) => run(`Top${i}`, h, 1500 + i, 100, `top${i}`, { early: 100, late: 100 })));
-    const plat = RANK_MEDALS.indexOf('Platinum');
-    let division = 0;
-    while (medalOf(division) !== RANK_MEDALS[plat]) division++;
-    expect(strengthBandForDivision(division)).toBeNull();
-    const lobby = createRunLobby(3, 'zz-none', {}, 'set1', { strengthBand: strengthBandForDivision(division) });
-    resetLobbyDrivers(lobby.seats);
-    expect(lobby.seats.filter((x) => x.kind === 'snapshot').length).toBe(7);
+  it('Platinum never seats a run over 80, Diamond never one over 90, Ascendant seats a run at 100 (R-LOBBY-22)', () => {
+    // Twelve runs, one player each: three at 100, three at 91, two at 90, two at 81, one at 80, one at 70.
+    const strengths = [100, 100, 100, 91, 91, 91, 90, 90, 81, 81, 80, 70];
+    registerOpponentRuns(strengths.map((st, i) => run(`Top${i}`, HEROES[i]!, 1500 + i, st, `top${i}`, { early: 100, late: 100 })));
+    const byKey = new Map(playerRunsFrom(undefined, undefined, 'set1').map((r) => [r.key, r]));
+    const divisionOf = (medal: string): number => { let d = 0; while (medalOf(d) !== medal) d++; return d; };
+    const seatedAt = (medal: string, seed: number): number[] => {
+      const lobby = createRunLobby(seed, 'zz-none', {}, 'set1', { strengthBand: strengthBandForDivision(divisionOf(medal)) });
+      resetLobbyDrivers(lobby.seats);
+      expect(lobby.seats.length).toBe(8); // generated seats fill what the cap leaves open
+      return lobby.seats.filter((x) => x.kind === 'snapshot').map((x) => byKey.get(x.runKey!)!.strength!).sort((x, y) => x - y);
+    };
+    expect(strengthBandForDivision(divisionOf('Platinum'))).toEqual({ min: 0, max: 100, overallCap: 80, midCap: 80, finalCap: 85 });
+    expect(strengthBandForDivision(divisionOf('Diamond'))).toEqual({ min: 0, max: 100, overallCap: 90, midCap: 90, finalCap: 95 });
+    expect(strengthBandForDivision(divisionOf('Ascendant'))).toBeNull();
+    let sawHundred = false;
+    for (let seed = 1; seed <= 10; seed++) {
+      // Platinum: only the runs at 80 and 70 exist under the cap (exactly 80 is in).
+      expect(seatedAt('Platinum', seed), `Platinum seed ${seed}`).toEqual([70, 80]);
+      // Diamond: nothing over 90; the runs at 90 are in (two is also the most a table holds in the 90s, R-LOBBY-17).
+      const diamond = seatedAt('Diamond', seed);
+      expect(Math.max(...diamond), `Diamond seed ${seed}`).toBeLessThanOrEqual(90);
+      expect(diamond.filter((v) => v === 90).length).toBe(2);
+      if (seatedAt('Ascendant', seed).includes(100)) sawHundred = true;
+    }
+    expect(sawHundred).toBe(true);
   });
 
   it('a run delivered by a server WITHOUT the caps SQL is still refused over the cap: the cap holds client-side (R-LOBBY-15)', () => {

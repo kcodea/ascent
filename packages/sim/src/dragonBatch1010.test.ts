@@ -47,7 +47,7 @@ describe('2026-10-10 roster: stats, tiers, archive, pool order', () => {
     expect(t('n2_conductor')[0]).toBe(3);
     expect(t('n2_fatecarver')).toEqual([6, 8, 9]);
     expect(CARD_INDEX['n2_fatecarver']!.chooseOne, 'the Choose One is gone').toBeUndefined();
-    expect(t('d2_roomworks')).toEqual([4, 4, 3]); // T3 → T4 (owner balance 2026-11-06)
+    expect(t('d2_roomworks')).toEqual([6, 6, 8]); // T3 → T4 (owner balance 2026-11-06) → T6, 6/8 (owner 2026-12-03)
     expect(t('d2_shrieker')).toEqual([5, 5, 4]);
   });
   it('Skald + Fel Conjurer are archived (resolvable, in no set); Living Growth is an archived rune', () => {
@@ -93,9 +93,10 @@ describe('Mushy + Riverback hand out Dragonflames', () => {
 });
 
 describe('Broodfire / Karwind / Conductor numbers', () => {
-  it('Broodfire Shout gives your Dragons +3/+2', () => {
+  it('Broodfire Shout gives your other Dragons +2/+2 (owner 2026-12-15; +3/+3 from 2026-12-10)', () => {
     const s = act(set2({ board: [bc('d', 'd2_cinderchef')], hand: [bc('b', 'd2_broodfire')] }), { type: 'play', uid: 'b' });
-    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([3, 2]);
+    expect(totalFrom(on(s, 'd'), 'Broodfire')).toEqual([2, 2]);
+    expect(totalFrom(on(s, 'b'), 'Broodfire'), 'never itself').toEqual([0, 0]);
   });
   it('Karwind gives +4/+4 per Shout; gilded gives +4/+4 TWICE (two separate grants)', () => {
     const s = shout(set2({ board: [bc('k', 'karwind'), bc('d', 'd2_cinderchef')] }), 'p');
@@ -104,10 +105,10 @@ describe('Broodfire / Karwind / Conductor numbers', () => {
     expect(totalFrom(on(g, 'd'), 'Karwind')).toEqual([8, 8]);
     expect(on(g, 'd')!.buffs!.find((b) => b.source === 'Karwind')!.count, 'two pulses, not one doubled grant').toBe(2);
   });
-  it('Conductor gives adjacent minions +3/+3', () => {
+  it('Conductor gives adjacent minions +2/+2 (owner balance 2026-12-02; was +3/+3)', () => {
     const s = act(set2({ board: [bc('a', 'stray'), bc('b', 'stray')], hand: [bc('c', 'n2_conductor')] }), { type: 'play', uid: 'c', toIndex: 1 });
-    expect(totalFrom(on(s, 'a'), 'Conductor')).toEqual([3, 3]);
-    expect(totalFrom(on(s, 'b'), 'Conductor')).toEqual([3, 3]);
+    expect(totalFrom(on(s, 'a'), 'Conductor')).toEqual([2, 2]);
+    expect(totalFrom(on(s, 'b'), 'Conductor')).toEqual([2, 2]);
   });
 });
 
@@ -302,19 +303,19 @@ describe('Shrieker: End of Turn, trigger your minions\' Shouts (except Roomworks
       return s;
     };
     const plain = run(false);
-    expect(totalFrom(on(plain, 'bf'), 'Broodfire')).toEqual([3, 2]);
+    expect(totalFrom(on(plain, 'r'), 'Broodfire'), 'Broodfire re-fired: the other Dragons +2/+2').toEqual([2, 2]);
     // Steward's own End of Turn copies the spell once; a Roomworks re-fire would have copied it again.
     expect(plain.hand.filter((c) => c.cardId === 'growth')).toHaveLength(1);
-    expect(totalFrom(on(run(true), 'bf'), 'Broodfire')).toEqual([6, 4]);
+    expect(totalFrom(on(run(true), 'r'), 'Broodfire')).toEqual([4, 4]);
   });
 });
 
-describe('Fatecarver: Tier 6, Shop Spell gives a minion of each type +6/+6, old saves still load', () => {
+describe('Fatecarver: Tier 6, Shop Spell gives a minion of each type +7/+7 (owner 2026-12-15; +6/+6 before), old saves still load', () => {
   it('a body from an old save that chose the retired Growth branch now does the new thing', () => {
     const s = set2({ board: [bc('fc', 'n2_fatecarver', { chosenOption: 1 }), bc('b', 'stray'), bc('d', 'd2_cinderchef')], hand: [] });
     castSpell(s, CARD_INDEX['growth']!, on(s, 'b'));
-    expect(totalFrom(on(s, 'b'), 'Fatecarver')).toEqual([6, 6]);
-    expect(totalFrom(on(s, 'd'), 'Fatecarver')).toEqual([6, 6]);
+    expect(totalFrom(on(s, 'b'), 'Fatecarver')).toEqual([7, 7]);
+    expect(totalFrom(on(s, 'd'), 'Fatecarver')).toEqual([7, 7]);
   });
 });
 

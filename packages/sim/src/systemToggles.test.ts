@@ -9,11 +9,11 @@ import { CONFIG, createRun, reduce, questOfferPlan, type RunState } from './inde
  * THE LIVE DEFAULTS (set 2 go-live, 2026-07-31): set 2 active, quests OFF, the Runeforge ON. These tests run
  * against the shipped config untouched — they are the owner's go-live checklist, not toggle exercises.
  */
-describe('set 2 go-live defaults', () => {
+describe('go-live defaults (set 2, 2026-07-31; Cascades since its release, owner 2026-12-14)', () => {
   const win = { events: [], result: 'win' as const, playerDamage: 0, playerDeathrattles: 0, enemyDeaths: 0, initial: { player: [], enemy: [] } };
 
-  it('a new run pins SET 2', () => {
-    expect(createRun(1).setId).toBe('set2');
+  it('a new run pins CASCADES (Set 5), the live set', () => {
+    expect(createRun(1).setId).toBe('set5');
   });
 
   it('quests are OFF: no universal offer on turns 5 or 11', () => {

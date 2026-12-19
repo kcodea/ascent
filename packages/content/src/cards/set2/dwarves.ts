@@ -80,9 +80,10 @@ export const SET2_DWARVES: CardDef[] = [
     health: 5,
     keywords: [],
     // Owner balance 2026-11-06: +2 Attack per 5 Gold -> +2/+1 per 6 Gold.
-    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 2, health: 1 } }],
-    text: 'When you spend **6 Gold**, give your **Dwarves +2/+1**.',
-    goldenText: 'When you spend **6 Gold**, give your **Dwarves +4/+2**.',
+    // Owner balance 2026-12-10: +2/+1 -> +3/+1 (Gilded +6/+2).
+    effects: [{ on: 'goldSpent', do: 'goldSpentBuffTribeAttack', params: { every: 6, tribe: 'dwarf', attack: 3, health: 1 } }],
+    text: 'Every **6 Gold** spent, give your **Dwarves +3/+1**.',
+    goldenText: 'Every **6 Gold** spent, give your **Dwarves +6/+2**.',
   },
   {
     id: 'dw_brakka',
@@ -109,8 +110,8 @@ export const SET2_DWARVES: CardDef[] = [
     target: 'friendly',
     targetTribe: 'dwarf', // owner ruling 2026-08-04: Dwarves only — enforced by the reducer, mirrored by the aim UI
     effects: [{ on: 'onPlay', do: 'battlecryBuffTargetPerGoldSpent', params: { health: 2 } }],
-    text: '**Shout:** give a friendly **Dwarf** **+2 Health** per Gold spent this turn.',
-    goldenText: '**Shout:** give a friendly **Dwarf** **+4 Health** per Gold spent this turn.',
+    text: '**Shout:** give a friendly **Dwarf** **+2 Health** for each Gold spent this turn.',
+    goldenText: '**Shout:** give a friendly **Dwarf** **+4 Health** for each Gold spent this turn.',
   },
   {
     // The two ENDS of your line rather than targeted, so you pick the recipients by ARRANGING it —
@@ -153,8 +154,8 @@ export const SET2_DWARVES: CardDef[] = [
     health: 10,
     keywords: [],
     effects: [{ on: 'goldSpent', do: 'grantRandomAle', params: { every: 10, count: 1 } }],
-    text: 'When you spend **10 Gold**, get a **Dwarven Ale**.',
-    goldenText: 'When you spend **10 Gold**, get **2 Dwarven Ales**.',
+    text: 'Every **10 Gold** spent, get a **Dwarven Ale**.',
+    goldenText: 'Every **10 Gold** spent, get **2 Dwarven Ales**.',
   },
   {
     // Tier 7, so it only appears once the run has Tier 7 access. Reuses the spell path's gild, so a Shout-gild
@@ -226,8 +227,9 @@ export const SET2_DWARVES: CardDef[] = [
     goldenText: '**Shout:** gain **2 Gold** next turn.',
   },
   {
-    // "Your Ales trigger twice" is scoped to the Ale ids inside `spellCasts`, the one place cast counts are
-    // computed — so it composes with Yazzus/Grimoire instead of competing with them.
+    // Owner rework 2026-11-14 (R-EDWARD-01): no longer adds CASTS (extra casts broke the "Shop spell cast" payoffs).
+    // A Dwarven Ale cast from hand is cast once with its NUMBERS x2 (any Gilded Edward: x3; extra copies add nothing),
+    // read by `aleHandMagnitude` / `aleCastMagnitude` in recruit.ts. No effect of his own: the rule lives at the cast.
     id: 'dw_edward',
     name: 'Edward Keg-hands',
     tribe: 'dwarf',
@@ -236,8 +238,8 @@ export const SET2_DWARVES: CardDef[] = [
     health: 7,
     keywords: [],
     effects: [],
-    text: '**Dwarven Ales** you cast from hand trigger **twice**.',
-    goldenText: '**Dwarven Ales** you cast from hand trigger **three times**.',
+    text: 'Your **Dwarven Ales** cast from hand have **double** effect.',
+    goldenText: 'Your **Dwarven Ales** cast from hand have **triple** effect.',
   },
   {
     // A flat per-Dwarf-played tribe pump. Owner balance 2026-08-28: +3/+3 → +4/+4 (golden +8/+8); 2026-10-07: +5/+5 (golden +10/+10);
@@ -285,8 +287,8 @@ export const SET2_DWARVES: CardDef[] = [
     // Owner rework 2026-08-18: the hand-mint half is dropped and the board half now hits ALL your minions
     // (`tribe: 'all'`, `count: 0` = mint nothing). `every` still metered per-instance by `applyGoldSpent`.
     effects: [{ on: 'goldSpent', do: 'goldSpentGetRubiesPlayOnTribe', params: { every: 8, count: 0, play: 1, tribe: 'all' } }],
-    text: '**Ward. Critical Strike (50%).** When you spend **8 Gold**, cast a **Ruby** on your minions.',
-    goldenText: '**Ward. Critical Strike (50%).** When you spend **8 Gold**, cast **2 Rubies** on your minions.',
+    text: '**Ward. Critical Strike (50%).** Every **8 Gold** spent, cast a **Ruby** on your minions.',
+    goldenText: '**Ward. Critical Strike (50%).** Every **8 Gold** spent, cast **2 Rubies** on your minions.',
   },
   {
     // Set 2 — Billings (owner add 2026-08-18): every 5 Gold spent, two random Dwarves get a big +5/+5. The
@@ -301,8 +303,8 @@ export const SET2_DWARVES: CardDef[] = [
     // Owner balance 2026-10-10: +5/+5 -> +6/+5 (gilded +12/+10).
     // Owner balance 2026-11-06: every 10 Gold (was 5), 3 Dwarves (was 2), +6/+6 (gilded +12/+12).
     effects: [{ on: 'goldSpent', do: 'goldSpentBuffRandomTribe', params: { every: 10, tribe: 'dwarf', count: 3, attack: 6, health: 6 } }],
-    text: 'When you spend **10 Gold**, give **3 random** friendly **Dwarves +6/+6**.',
-    goldenText: 'When you spend **10 Gold**, give **3 random** friendly **Dwarves +12/+12**.',
+    text: 'Every **10 Gold** spent, give **3 random** friendly **Dwarves +6/+6**.',
+    goldenText: 'Every **10 Gold** spent, give **3 random** friendly **Dwarves +12/+12**.',
   },
   {
     // Set 2 — Gangplank (owner add 2026-08-18): every card added to your hand (an Ale, a conjured spell, a
@@ -383,8 +385,8 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     effects: [{ on: 'goldSpent', do: 'goldSpentGrantTribeMinion', params: { every: 10, tribe: 'dwarf', count: 1 } }],
     // No longer a token (owner 2026-10-21): Brill is a BUYABLE Tier 6 in set 3's Dwarf pool. Set 2 keeps it forge-only
     // by leaving it out of its manifest (`SET2_DWARF_RUNE_MINIONS_IN_SET2` in sets.ts), not by this flag.
-    text: 'When you spend **10 Gold**, get a random **Dwarf**.',
-    goldenText: 'When you spend **10 Gold**, get **2** random **Dwarves**.',
+    text: 'Every **10 Gold** spent, get a random **Dwarf**.',
+    goldenText: 'Every **10 Gold** spent, get **2** random **Dwarves**.',
   },
   {
     // Beast, not Dwarf — a Rune minion that happens to arrive with this batch. Owner rework 2026-09-23: it IS
@@ -414,10 +416,10 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     attack: 7,
     health: 7,
     keywords: [],
-    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 8 } }],
+    effects: [{ on: 'spellCast', do: 'spellCastTriggerAdjacentShouts', params: { every: 5 } }], // planner balance 2026-12-01 (was 8)
     token: true, // forge-only: Source = Rune
-    text: 'When you cast **8 Shop spells**, trigger an **adjacent Shout**.',
-    goldenText: 'When you cast **8 Shop spells**, trigger **both adjacent Shouts**.',
+    text: 'When you cast **5 Shop spells**, trigger an **adjacent Shout**.',
+    goldenText: 'When you cast **5 Shop spells**, trigger **both adjacent Shouts**.',
   },
   {
     // Owner add 2026-08-19. The steal package's body: a Shout that hands over a Deep Delve Writ (steal a random
@@ -446,15 +448,16 @@ export const SET2_DWARF_RUNE_MINIONS: CardDef[] = [
     health: 5,
     keywords: [],
     token: true, // forge-only: Source = Rune
-    effects: [{ on: 'onGainCard', do: 'onGainAleBuffSelf', params: { attack: 3, health: 3 } }],
-    text: 'Whenever you get a **Dwarven Ale**, gain **+3/+3**.',
-    goldenText: 'Whenever you get a **Dwarven Ale**, gain **+6/+6**.',
+    // Owner balance 2026-12-10: +3/+3 -> +6/+3 (Gilded +12/+6).
+    effects: [{ on: 'onGainCard', do: 'onGainAleBuffSelf', params: { attack: 6, health: 3 } }],
+    text: 'Whenever you get a **Dwarven Ale**, gain **+6/+3**.',
+    goldenText: 'Whenever you get a **Dwarven Ale**, gain **+12/+6**.',
   },
   {
     // BIG BRAIN BILLY (owner add 2026-10-07): a T2 Dwarf that grows itself off Shop spells. A DRAWABLE card (no
     // `token`), appended LAST in this list (the set's final `own` slot) so no existing set-2 pool position moves.
     // `spellCast` + `spellCastBuffSelf`, the house "Shop spell" watcher: a Ruby does not count (no `includeRubies`;
-    // Rune of the Spellstone's run-wide "a Ruby IS a Shop spell" rule still reaches it). Gilded +2/+2.
+    // Rune of the Spellstone's run-wide "a hand-cast Ruby IS a Shop spell" rule still reaches it). Gilded +2/+2.
     id: 'dw_bigbrainbilly',
     name: 'Big Brain Billy',
     tribe: 'dwarf',
@@ -479,15 +482,37 @@ export const SET2_DWARVES_LATE: CardDef[] = [
     // (`battlecryGrantSpellPowerRun`, Wardkeeper's Shout body) fired at End of Turn instead; it is trigger-agnostic, so the
     // same body serves a combat replay. Gilded +4/+4.
     // Owner balance 2026-10-13 ("drunk daniel should go from 2/2 to 1/1"): +1/+1 a turn, Gilded +2/+2. The body is unchanged.
+    // Owner 2026-11-25 ("move drunk daniel to T5", R-DRUNKDANIEL-01): Tier 6 to 5, stats and text unchanged.
     id: 'dw_drunkdaniel',
     name: 'Drunk Daniel',
     tribe: 'dwarf',
-    tier: 6,
+    tier: 5,
     attack: 6,
     health: 6,
     keywords: [],
     effects: [{ on: 'endOfTurn', do: 'battlecryGrantSpellPowerRun', params: { attack: 1, health: 1 } }],
     text: '**End of Turn:** give your **Shop spells +1/+1**.',
     goldenText: '**End of Turn:** give your **Shop spells +2/+2**.',
+  },
+];
+
+/** Set 2 Dwarves added after every list above was appended: a list of its own at the very end of set 2's `own`, so no position moves. */
+export const SET2_DWARVES_1125: CardDef[] = [
+  {
+    // ALEUS (owner design 2026-11-25, R-ALEUS-01): every Dwarven Ale CAST, any caster, gives minions in the Shop +2/+2. "Give minions in
+    // the Shop" is the permanent Shop buff (owner's standing rule of 2026-07-25, Contract Butcher's channel), in the Shop and for an
+    // Ale cast in a fight. Gilded +4/+4.
+    id: 'dw_aleus',
+    name: 'Aleus',
+    tribe: 'dwarf',
+    tribe2: 'demon',
+    tier: 4,
+    attack: 1,
+    health: 7,
+    keywords: [],
+    // Owner balance 2026-12-10: +2/+2 -> +4/+4 (Gilded +8/+8).
+    effects: [{ on: 'spellCast', do: 'aleCastBuffShop', params: { attack: 4, health: 4 } }],
+    text: 'When you cast an **Ale**, give minions in the Shop **+4/+4**.',
+    goldenText: 'When you cast an **Ale**, give minions in the Shop **+8/+8**.',
   },
 ];

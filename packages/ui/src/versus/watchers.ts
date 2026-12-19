@@ -58,16 +58,24 @@ export const watcherName = (w: Pick<Watcher, 'name'>): string => w.name.trim() |
 export const anonymousWatchers = (n: number): Watcher[] => Array.from({ length: Math.max(0, n) }, (_, i) => ({ id: `anon:${i}`, name: '', profile: null }));
 
 /**
+ * The most a watcher's profile may weigh, as JSON. The live game's object (workers/versus/src/core/liveCore.ts `watch`)
+ * DROPS a bigger profile whole, avatar and all, so every other spectator saw this one with no art (owner report
+ * 2026-12-04, R-SPECTATE-PLATE-ART-01). Keep it at or under the worker's cap.
+ */
+export const WATCHER_PROFILE_MAX = 2048;
+
+/**
  * The watcher's own identity, sent when they start watching a live game: their name (or '' with none) and the profile
- * a Versus room member carries (avatar, equipped cosmetics for the frame), capped like the room profile (4 KB): the
- * per-minion skins go first, then the whole snapshot.
+ * a Versus room member carries (avatar, equipped cosmetics for the frame). The AVATAR always goes; the cosmetics ride
+ * along only while the whole profile stays under `WATCHER_PROFILE_MAX`: the per-minion skins go first, then the whole
+ * snapshot, so a big cosmetics set can never cost the portrait.
  */
 export function myWatcherIdentity(): { name: string; profile: Record<string, unknown> } {
   const g = useGame.getState();
   const profile: Record<string, unknown> = g.playerAvatar ? { avatar: g.playerAvatar } : {};
   const cos = currentRunCosmetics();
   if (cos) {
-    const fits = (c: unknown): boolean => JSON.stringify({ ...profile, cosmetics: c }).length <= 3800;
+    const fits = (c: unknown): boolean => JSON.stringify({ ...profile, cosmetics: c }).length <= WATCHER_PROFILE_MAX;
     const lean = { ...cos, minionSkinByCardId: undefined };
     if (fits(cos)) profile.cosmetics = cos;
     else if (fits(lean)) profile.cosmetics = lean;

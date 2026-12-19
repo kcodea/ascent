@@ -17,10 +17,13 @@
  *
  * COST: nothing ticks while the directory is empty; with rows up, one purge alarm when the next one runs out.
  */
+import { raceTimeout } from './core/raceTimeout';
 import { DurableObject } from 'cloudflare:workers';
 import { LiveDirCore, cleanPut, type DirEntry, type DirReader } from './core/liveDirCore';
 import { ACTIVITY_PREFIX, ActivityTally } from './core/liveActivity';
 import type { ActivityHour, HubActivity } from './health/healthProtocol';
+import { ALERT_STATE_KEY, type AlertState } from './health/healthAlert';
+import { CRASH_ALERT_STATE_KEY, type CrashAlertState } from './health/crashAlert';
 import { LIVE_DIR_META_TTL_MS, type LiveDirPut, type LiveDirRank, type LiveDirRow } from './liveDirProtocol';
 import type { HubStoreEnv } from './dmStore';
 
@@ -110,10 +113,7 @@ export class LiveDirectory extends DurableObject<LiveDirEnv> {
     if (hit && now - hit.at < LIVE_DIR_META_TTL_MS) return hit.rank;
     this.metrics.metaLookups++;
     try {
-      const got = await Promise.race([
-        this.meta.ranks(duo ? [] : [p.user_id], duo ? [p.team!] : []),
-        new Promise<null>((r) => setTimeout(() => r(null), META_WAIT_MS)),
-      ]);
+      const got = await raceTimeout(this.meta.ranks(duo ? [] : [p.user_id], duo ? [p.team!] : []), META_WAIT_MS, null);
       const rank = got ? (duo ? got.teams[p.team!] : got.users[p.user_id]) : undefined;
       if (rank) {
         const clean: LiveDirRank = {
@@ -195,6 +195,22 @@ export class LiveDirectory extends DurableObject<LiveDirEnv> {
     const now = Date.now();
     this.metrics.reads++;
     return this.core.game(gameId, await this.readerOf(userId, now), now);
+  }
+
+  /** The health alert's state (R-OPS-HEALTH-03, `health/healthAlert.ts`): kept here because this is the hub's one
+   *  always-there global object. Read by the hub's cron only; not loaded into memory with the listings. */
+  async alertState(): Promise<AlertState | null> {
+    return (await this.ctx.storage.get<AlertState>(ALERT_STATE_KEY)) ?? null;
+  }
+  async setAlertState(s: AlertState): Promise<void> {
+    await this.ctx.storage.put(ALERT_STATE_KEY, s);
+  }
+  /** The crash-spike alert's state (R-OPS-HEALTH-04, `health/crashAlert.ts`), beside the health alert's. */
+  async crashAlertState(): Promise<CrashAlertState | null> {
+    return (await this.ctx.storage.get<CrashAlertState>(CRASH_ALERT_STATE_KEY)) ?? null;
+  }
+  async setCrashAlertState(s: CrashAlertState): Promise<void> {
+    await this.ctx.storage.put(CRASH_ALERT_STATE_KEY, s);
   }
 
   /** The health check's activity read (`GET /ops/activity`, and the hub's cron in-process). Counts only. */

@@ -10,8 +10,8 @@
  *    last tab closes the window.
  *  - THE CONVERSATION: the friend's header (portrait, name, live status, their game line), Watch / Invite, then the
  *    messages and the composer (`DmConversation`, R-DM-03), all much bigger than the old card beside the list.
- *  - MOVE: drag the tab strip or the conversation's header (a press that moves less than a few px is still a click on
- *    a tab or a button). RESIZE: the four edges and four corners. Both stay inside the screen, and the window is put back
+ *  - MOVE: press and hold anywhere in the window and drag (owner 2026-11-11; not the resize grips, the composer, a
+ *    message's text or the scrollbar; a press that moves less than a few px is still a click on a tab or a button). RESIZE: the four edges and four corners. Both stay inside the screen, and the window is put back
  *    inside it when the screen shrinks. Where I leave it, its size and the pin are kept on this device
  *    (`chatWindowPrefs.ts`).
  *  - PIN: pinned, the window stays up while I play: no veil, Escape and a press outside leave it alone, the game takes
@@ -25,11 +25,17 @@
  * The frame (move, resize, grips, the remembered place) and the pin are the shared chat window parts (`../../chat/`),
  * which the lobby chat panel uses too (R-LOBBY-CHAT-02).
  *
+ * THE LOBBY CHAT'S LOOK (owner 2026-12-04, R-DM-CHAT-LOBBY-LOOK-01: "it should look more like lobby chat ... cohesive
+ * throughout i think with tabs still"): the window wears the lobby chat view's dark glass, its tab pill, its message rows
+ * (each speaker's name inline in their colour, the bubble edged in it), its history card and its chat bar
+ * (`dmLobbyLook.css`). The tabs, Watch / Mute and the live game line stay, restyled in the same idiom.
+ *
  * COST: a drag moves the frame by `transform` only, written straight to the element (no React render, no layout read);
  * a resize draws a ghost outline and commits the size once, on release. Messages arriving re-render this window only,
  * never the game. Motion: one-shot transform + opacity on open; nothing loops. Cursors: the gauntlet (CLAUDE.md).
  */
-import { memo, useEffect, useMemo, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, type ReactNode } from 'react';
+import { setDmFriendMuted, useDmPopPrefs } from './dmInGame';
 import { GameScroll } from '../../GameScroll';
 import { sfx } from '../../sfx';
 import { ChatFrame, ChatPinButton, phoneChat } from '../../chat/ChatFrame';
@@ -43,6 +49,7 @@ import { liveFriend, markRead, noteDmSeen, useDm } from './dmStore';
 import { FriendActions } from '../dock/FriendsDock';
 import { defaultChatGeom, DM_CHAT_LIMITS, dmChatPrefs, setChatPinned, useChatWindow } from './chatWindowPrefs';
 import './dm.css';
+import './dmLobbyLook.css';
 
 const low = (s: string): string => s.toLowerCase();
 
@@ -114,8 +121,8 @@ export function ChatWindow({ inGame = false, conversation }: { inGame?: boolean;
       <ChatFrame prefs={dmChatPrefs} limits={DM_CHAT_LIMITS} defaultGeom={defaultChatGeom} phone={phone} pinned={pinned} className="dmchat-at"
         frameProps={{ onPointerDownCapture: noteDmSeen, onFocusCapture: noteDmSeen }}>
         {(drag) => (
-          <section className="dmchat vspanel" role="dialog" aria-label="Messages">
-            <div className="dmchat-top" {...drag}>
+          <section className="dmchat vspanel" role="dialog" aria-label="Messages" {...drag}>
+            <div className="dmchat-top">
               <GameScroll axis="x" className="dmchat-tabs" outerClassName="dmchat-tabs-wrap" role="tablist" aria-label="Conversations">
                 {tabs.map((id) => {
                   const f = friends?.find((x) => x.userId === id);
@@ -127,7 +134,7 @@ export function ChatWindow({ inGame = false, conversation }: { inGame?: boolean;
                 <span aria-hidden="true">✕</span>
               </button>
             </div>
-            {live ? <ChatPane f={live} conversation={conversation} pinned={pinned} drag={drag} /> : <div className="fdock-convo-empty dmchat-wait">{friends ? 'This conversation is not available.' : 'Finding your friends…'}</div>}
+            {live ? <ChatPane f={live} conversation={conversation} pinned={pinned} /> : <div className="fdock-convo-empty dmchat-wait">{friends ? 'This conversation is not available.' : 'Finding your friends…'}</div>}
           </section>
         )}
       </ChatFrame>
@@ -153,27 +160,40 @@ const ChatTab = memo(function ChatTab({ f, on, unread, onClose }: { f: Friend; o
   );
 });
 
+/** MUTE THIS FRIEND'S POP-UPS (R-DM-INGAME-01): their messages still arrive and count, but never pop up (toast or
+ *  in-game bubble). This device only; the friend is never told. Block (the friends menu) stops messages entirely. */
+function MuteFriend({ f }: { f: Friend }): JSX.Element {
+  const muted = useDmPopPrefs((s) => s.muted.includes(f.userId.toLowerCase()));
+  return (
+    <button type="button" className={`lb-btn pressable fr-small dmchat-mute${muted ? ' on' : ''}`} aria-pressed={muted}
+      aria-label={muted ? `Unmute pop-ups from ${handleOf(f)}` : `Mute pop-ups from ${handleOf(f)}`}
+      onClick={(e) => { e.stopPropagation(); sfx.pulse(); setDmFriendMuted(f.userId, !muted); }}>
+      {muted ? 'Muted' : 'Mute'}
+    </button>
+  );
+}
+
 /** One conversation: the friend's header and actions, then the messages and the composer. */
-function ChatPane({ f, conversation, pinned, drag }: { f: Friend; conversation?: (friend: Friend) => ReactNode; pinned: boolean; drag: { onPointerDown?: (e: ReactPointerEvent) => void } }): JSX.Element {
+function ChatPane({ f, conversation, pinned }: { f: Friend; conversation?: (friend: Friend) => ReactNode; pinned: boolean }): JSX.Element {
   return (
     <div className="dmchat-pane" aria-label={`Messages with ${handleOf(f)}`}>
-      <header className={`fdock-dmhead dmchat-head fr-${f.status}`} {...drag}>
+      <header className={`fdock-dmhead dmchat-head fr-${f.status}`}>
         <span className="fdock-portrait"><FriendPortrait card={f} /></span>
         <span className="fr-who">
           <span className="fr-name">{handleOf(f)}</span>
           <span className="fr-status"><span className="fr-dot" aria-hidden="true" /><span className="fr-statustext">{statusText(f)}</span></span>
           {f.status === 'in_game' && f.game && <FriendGame game={f.game} />}
         </span>
-        {/* Watch leaves for their game: the unpinned window steps aside first (capture, before the button's own handler,
-            which this does not change). A pinned one comes along. */}
-        <div className="dmchat-actions" onClickCapture={(e) => {
-          const b = (e.target as Element).closest('button');
-          if (!pinned && b && !b.disabled && b.getAttribute('aria-label')?.startsWith('Watch ')) closeDm();
-        }}>
-          <FriendActions f={f} compact />
+        {/* Watch leaves for their game: the unpinned window closes FROM the button's own handler, after the watch has
+            started; a pinned one comes along. Never from a capture handler on this row (owner 2026-11-08, R-DM-WATCH-01:
+            "clicking watch game from the friends chat box doesnt work"): a real click lets React re-render between the
+            capture and bubble phases, so closing here unmounted the button before its own click could run. */}
+        <div className="dmchat-actions">
+          <FriendActions f={f} compact onWatch={pinned ? undefined : closeDm} />
+          <MuteFriend f={f} />
         </div>
       </header>
-      {conversation ? <GameScroll className="fdock-convo" outerClassName="fdock-convo-wrap" role="log" aria-label="Conversation">{conversation(f)}</GameScroll> : <DmConversation friend={f} />}
+      {conversation ? <GameScroll className="fdock-convo" outerClassName="fdock-convo-wrap" role="log" aria-label="Conversation">{conversation(f)}</GameScroll> : <DmConversation friend={f} names />}
     </div>
   );
 }

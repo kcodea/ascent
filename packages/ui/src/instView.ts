@@ -1,14 +1,15 @@
-import { damageMeterOf, foldTribes, type Keyword, type Tribe } from '@game/core';
+import { damageMeterOf, foldTribes, type GrantedEchoSummon, type Keyword, type Tribe } from '@game/core';
 import { CARD_INDEX } from '@game/content';
 import { ancientClearanceSellValue, sellValueOf, spiritsPlayedThisTurn, playedThisTurnFor, anySpellsCastThisTurn, CONFIG, chooseBothActive, dominantBoardTribe, hasTier7Access, rubyStatBonus, runeStacksOf, spellAttackBonus, spellDisplayText, spellHealthBonus, type BoardCard, type RunState, grimToastFold, unityAuraFold, defIsTribe, runTallyFor, conductorBuffLive } from '@game/sim';
+import { bankedSpellPowerLive, countedGoldSpent, countedGoldSpentThisTurn } from '@game/sim';
 import type { CardView } from './Card';
-import { grantedTriggersOfBoard } from './grantedTriggers';
+import { grantedEchoSummonsOfBoard, grantedTriggersOfBoard } from './grantedTriggers';
 import {
-  abhorrentHorrorText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, chefRaagText, clingProgressText,
-  cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, hunterText, vaultkeeperText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
-  archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, echoTallyText,
-  ancientWandererText, musterTrooperText, shopSpellGrowthText,
-  taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedRise, withImpStats, spiritText, whisperGranterText, whisperCasterText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote } from './cardText';
+  abhorrentHorrorText, minionQuestText, ascendProgressText, asymSummonBuffText, cadenceProgressText, cardTypeTallyText, chefRaagText, clingProgressText,
+  cryptDrakeText, drunkenOafText, aleTierText, sellDiscoverTierText, shredderText, questBuffImproveText, firstShopSpellDiscountText, karthusText, engraveTallyText, escalatingCastText, guelProgressText, herzogText, hunterText, vaultkeeperText, warColtText, equipRepeatPerPlayedText, improvingRubyGrantText, monkProgressText, overflowPerPlayedText, packLeaderText, runescaleText, scTribeBuffPerPlayedText,
+  archivistText, ashenHeirText, chooseBothText, attackGrantImproveText, castSpellPerGoldText, copyCastSpellText, runeModifiedNote, runeRewrittenText, type RuneTextFlags, improvingSummonText, perCardPlayedText, rougeRogueText, perGoldSpentText, rallySpreadText, shopBuffImproveText, shoutGainImprovingText, spellPowerEchoText, spellThresholdText, ritualistText, sergeantText, soulsmanText, squirlScoutText, conductorText, perPlayedTargetText, stepProgress, sporebatText, stewardText, thundeerText, summonBuffText, summonEscalatingText, summonFlatZooText, summonImproveText, sellImproveText, rubyCastGainText, summitTierText, summonScalingText, shootingStarText, shopSpellRallyText, echoTallyText,
+  ancientWandererText, musterTrooperText, spellImproveGrantText, shopSpellGrowthText, deathGainText,
+  taughtSpellText, trailForagerText, transformProgressText, watcherText, withGrantedKeywords, withImpStats, spiritText, whisperGranterText, whisperCasterText, avengeSummonCapText, attackImmuneText, humKeepText, duosTurnCapText, seedEchoNote, grantedEchoSummonNote } from './cardText';
 
 /** Run-wide state + optional per-instance accruals for the live-text chain. Per-instance fields are absent
  *  (0) for a not-yet-owned shop / Discover preview — those helpers then fall back to the printed text. */
@@ -31,7 +32,7 @@ export interface LiveTextParams {
   runeMammoth?: boolean;
   /** Runes that change a specific card's printed RULE — surfaced as a green note on that card. */
   runeFlags?: RuneTextFlags;
-  spellBonus: number; spellBonusH: number; frontToBackBonus: number; frontToBackBonusH?: number; growthBonus?: number; juggler?: boolean;
+  spellBonus: number; spellBonusH: number; frontToBackBonus: number; frontToBackBonusH?: number; growthBonus?: number; juggler?: boolean; carnivalCoin?: { gold: number; attack: number; health: number };
   spellsThisTurn: number; spellsCast: number; deathrattlesTriggered: number;
   /** Grim's live total counts its OWN Echo on top of `deathrattlesTriggered` (the tally is bumped before an Echo
    *  fires). False only for an ENEMY combat body, whose snapshot tally is frozen and never bumped mid-fight. */
@@ -43,6 +44,9 @@ export interface LiveTextParams {
   rubyCasts?: number;
   /** Set 3 — spells of ANY kind cast this turn (Shop spells + Gifts + Rubies): Stellar Chorus prints its live total. */
   anySpellsThisTurn?: number;
+  /** SHOP spells cast this turn (R-SHOPSPELL-01): Cinderchef prints its live per-Rally gain. In COMBAT it is the
+   *  side's recruit-turn count plus the fight's Shop casts so far (the `shopSpellTally` marker). */
+  shopSpellsThisTurn?: number;
   /** Rune of Mastery: how many times an Improve step applies (2 with the rune, else 1). Spirit Worgen's
    *  per-spell scaling folds it so the printed per-play grant matches what the sim actually adds. */
   improveReps?: number;
@@ -52,6 +56,8 @@ export interface LiveTextParams {
   /** The run-wide Imp Aura — Chef Raag's Echo grants your board this much (floored at +1/+1). Player-only:
    *  `enemyScalers` doesn't carry it, so an enemy Raag falls back to its printed text. */
   impAura?: { attack: number; health: number };
+  /** QUEST (minion keyword): this copy's counter, paid mark and rolled type (`minionQuestText`). */
+  minionQuestProgress?: number; minionQuestDone?: boolean; minionQuestTribe?: Tribe;
   spellProgress?: number; spiritTally?: number; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; ascendProgress?: number; summonBonus?: number; overflowBonus?: number; hpGrantBonus?: number; eotTick?: number; eotBonus?: number; sellBonus?: number; soldProgress?: number; tier7Access?: boolean;
   /** Card ids you've played this recruit turn — Pack Leader / Spirit Worgen show their live per-play scaling. In
    *  COMBAT an enemy passes a pre-counted NUMBER instead (its snapshot doesn't carry the played ids). */
@@ -74,6 +80,9 @@ export interface LiveTextParams {
   onBoard?: boolean;
   /** True for a card sitting in the player's HAND (the hand row) — Goldilox prints its doubled in-hand gain. */
   inHand?: boolean;
+  /** Edward Keg-hands (R-EDWARD-01): a Dwarven Ale in HAND prints its numbers x this (2 / 3 with an Edward on board).
+   *  Only the hand row passes it: a Shop / Discover copy is not cast from hand by being there. */
+  aleMag?: number;
   /** Gold spent this recruit turn — Patch Job shows the current total it'll grant (steps × per-step value). */
   goldSpent?: number;
   /** Gold spent across the WHOLE RUN (`RunState.goldSpent`) — Ancient Wanderer's "+1/+1 per 3 Gold spent this
@@ -116,6 +125,10 @@ export interface LiveTextParams {
   /** SEED (Set 3, 2026-10-15): the granted Drake Pup Echo stacks this body carries (Shop: permanent + this turn's;
    *  combat: the snapshot's count). Printed as a blue note with the stack count. */
   seedEchoes?: number;
+  /** GRANTED SUMMON ECHOES (owner 2026-12-01, R-TEXT-GRANTED-ECHO-01): the grafted / copied summon Echoes this body carries
+   *  beyond its print (a Runic Beetle's T-Rex Baby), resolved by `grantedEchoSummonOf` (Shop: `grantedEchoSummonsOfBoard`;
+   *  combat: the snapshot's `grantedEchoSummons`). Printed as blue notes. */
+  grantedEchoSummons?: readonly GrantedEchoSummon[];
   /** HATCHER (Set 3, 2026-10-15): its Whisper's tier progression (`BoardCard.whisperTick`; the combat snapshot's copy). */
   whisperTick?: number;
   /** HUM (Set 3, 2026-10-15): Whispers it has already kept this turn (its live "N left this turn"). */
@@ -127,6 +140,12 @@ export interface LiveTextParams {
   /** FRANK × ANCIENT OF FORTUNE: this Clearance minion's CURRENT sell value (owner 2026-09-30: "just add sells for 2g if
    *  it is a fortune frank purchase"). Printed as a blue note; absent = no line. */
   clearanceSellGold?: number;
+  /** Golden Bell / Gilded Wings (2026-11-23): this Gilded copy gives no Triple Reward when played (a note in hand). */
+  noTripleReward?: boolean;
+  /** A Shop offer (Darah's swapped-away Gilded minion, R-SWAP-GILDED-01): print the `noTripleReward` note there too. */
+  noTripleRewardInShop?: boolean;
+  /** Huntsman (2026-11-23): a copy on the Shop board, where each death pays double. Unset in hand and in combat. */
+  inShopPhase?: boolean;
   /** Mage-Pup: the spell Moonhowl Mentor taught THIS token, so its Shout line can print that spell's actual
    *  rule instead of "the spell this was taught". Absent on every other card. */
   taughtSpellId?: string;
@@ -145,6 +164,11 @@ export interface LiveTextParams {
   alesThisTurn?: number;
   /** Held Equipment whose charge is still unspent this turn — Shredder's live End-of-Turn total (set 3, 2026-09-18). */
   unusedEquipment?: number;
+  /** Payouts so far, by card id, of the Quest Rewards that improve (`run.questBuffImprove`; Gilligan). */
+  questBuffImprove?: Record<string, number>;
+  /** Shop spells bought this recruit turn (`shopSpellsBoughtThisTurn`). Scrollz prints whether its first-spell discount
+   *  is still ready. Recruit surfaces only: combat passes nothing, so the printed text stands (there is no Shop). */
+  shopSpellsBought?: number;
   /** Rune of the Zoo (combat only): the player's combat-summon tally at the current beat — Beardsley prints
    *  the buff the NEXT summon will actually get (base × golden × (this + 1)). Undefined = no rune / shop. */
   zooSummons?: number | null;
@@ -157,6 +181,9 @@ export interface LiveTextParams {
   whisperMult?: number;
   /** Whaloo (combat): Whispers this body has cast so far this fight, for its live "(N left this combat)". */
   whisperCastsUsed?: number;
+  /** Brood Matron (combat): friendly deaths this body has counted this fight (the replay's Avenge count), for its live
+   *  "(N Imps left this combat)". Undefined outside a fight. */
+  avengeSeen?: number;
 }
 
 /** A Ruby's printed sentence with its "+A/+H" grant swapped for `grant` (already `{{…}}`-wrapped when it is above
@@ -172,16 +199,26 @@ export function rubyLiveText(printed: string, grant: string): string {
  */
 /** The blue note a Pulsed minion wears under Ancients × the Auctioneer (War). */
 export const GRANTED_RALLY_SHOUT_NOTE = "[[Rally: trigger this minion's Shout.]]";
+/** Golden Bell / Gilded Wings: the blue note their granted Gilded copy wears in hand. */
+export const NO_TRIPLE_REWARD_NOTE = '[[No Triple Reward when played.]]';
 /** Frank × Ancient of Fortune: the Clearance minion's sale line, at the value it sells for right now. */
 export const clearanceSellNote = (gold: number): string => `[[Sells for ${gold} Gold.]]`;
+/** CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): the gold status tag a Linked card wears (the `desctemp` gold marker, the one
+ *  a next-combat grant's tag uses), on the shop / board / hand card and on the combat card alike. */
+export const LINKED_TAG = '((Linked))';
 
 export function liveCardText(cardId: string, p: LiveTextParams): { text: string; goldenText: string | undefined } {
-  const r = liveCardTextCore(cardId, p);
-  if (!p.keywords?.includes('R')) return r;
-  // Granted Rise leads BOTH variants (owner 2026-09-26). A golden with no goldenText of its own renders `text`.
+  const core = liveCardTextCore(cardId, p);
+  // QUEST (minion keyword): the live counter (or "complete") on BOTH variants, on every surface this chain feeds.
+  const r = CARD_INDEX[cardId]?.quest
+    ? { text: minionQuestText(cardId, core.text, p), goldenText: core.goldenText !== undefined ? minionQuestText(cardId, core.goldenText, p) : undefined }
+    : core;
+  if (!p.keywords?.some((k) => k === 'R' || k === 'CR' || k === 'EG')) return r;
+  // Granted Rise ends BOTH variants (owner 2026-09-26), and so does a granted Critical Strike / Engraved, which have no
+  // mark on the card body (owner 2026-11-16). A golden with no goldenText of its own renders `text`.
   return {
-    text: withGrantedRise(cardId, r.text, p.keywords),
-    goldenText: r.goldenText !== undefined ? withGrantedRise(cardId, r.goldenText, p.keywords) : undefined,
+    text: withGrantedKeywords(cardId, r.text, p.keywords),
+    goldenText: r.goldenText !== undefined ? withGrantedKeywords(cardId, r.goldenText, p.keywords) : undefined,
   };
 }
 
@@ -223,10 +260,11 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
     c.id === 'discoverspell'
       ? `**Discover** a **Tier ${Math.min(p.maxTier ?? CONFIG.maxTier, (p.grantedTier ?? p.tier) + 1)}** minion.` // frozen at grant tier
       : c.spell
-        ? spellDisplayText(c.id, p.spellBonus - (c.gift ? (p.nextSpellBonus?.attack ?? 0) : 0), p.frontToBackBonus, p.spellBonusH - (c.gift ? (p.nextSpellBonus?.health ?? 0) : 0), p.goldSpent ?? 0, p.frontToBackBonusH ?? p.frontToBackBonus, p.goldPouchValue ?? 0, { rubyBonus: p.rubyBonus, clueBonus: p.clueBonus, starCrashBonus: p.starCrashBonus, playedThisTurn: Array.isArray(p.playedThisTurn) ? p.playedThisTurn : undefined, cardTribes: p.cardTribes, tier: p.tier, topTribe: p.topTribe as never, growthBonus: p.growthBonus, anySpellsThisTurn: p.anySpellsThisTurn, gambleBoth: p.runeFlags?.gambling, spellsCast: p.spellsCast, rubyCasts: p.rubyCasts, whisperImprove: p.whisperImprove, whisperMult: p.whisperMult, whisperTier: p.grantedTier })
+        ? spellDisplayText(c.id, p.spellBonus - (c.gift ? (p.nextSpellBonus?.attack ?? 0) : 0), p.frontToBackBonus, p.spellBonusH - (c.gift ? (p.nextSpellBonus?.health ?? 0) : 0), p.goldSpent ?? 0, p.frontToBackBonusH ?? p.frontToBackBonus, p.goldPouchValue ?? 0, { rubyBonus: p.rubyBonus, clueBonus: p.clueBonus, starCrashBonus: p.starCrashBonus, playedThisTurn: Array.isArray(p.playedThisTurn) ? p.playedThisTurn : undefined, cardTribes: p.cardTribes, tier: p.tier, topTribe: p.topTribe as never, growthBonus: p.growthBonus, anySpellsThisTurn: p.anySpellsThisTurn, gambleBoth: p.runeFlags?.gambling, carnivalCoin: p.carnivalCoin, spellsCast: p.spellsCast, rubyCasts: p.rubyCasts, whisperImprove: p.whisperImprove, whisperMult: p.whisperMult, whisperTier: p.grantedTier, aleMag: p.aleMag })
         : whisperGranterText(c.id, p.golden, { spellsCast: p.spellsCast, rubyCasts: p.rubyCasts, whisperImprove: p.whisperImprove, whisperTick: p.whisperTick }) ?? // Set 4: Galas / Tolan print their Whisper's live value
             whisperCasterText(c.id, p.golden, p.whisperCastsUsed) ?? // Whaloo: its per-combat cap counts down live in combat
             attackImmuneText(c.id, p.golden, p.attacksMade) ?? // Immune Iggy: its immune swings count down live in combat
+            avengeSummonCapText(c.id, p.golden, p.avengeSeen) ?? // Brood Matron: its Imps left this combat
             humKeepText(c.id, p.golden, p.whisperKeptThisTurn) ?? // Hum: the keeps left this turn
             duosTurnCapText(c.id, p.golden, p.duosUsesThisTurn) ?? // Duos: Galfagan / Hippie Hulk / Bratworst uses left this turn
             transformProgressText(c.id, p.spellProgress ?? 0) ??
@@ -236,23 +274,28 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             karthusText(c.id, p.golden, p.summonBonus ?? 0) ?? // Karthus: live per-Slaughter grant
             engraveTallyText(c.id, p.permaGain) ?? // combat-only: null in the shop (no permaGain)
             watcherText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Watcher: live Lantern buff +x/+y (base + spell power, both stats)
+            spellPowerEchoText(c.id, p.golden, p.spellBonus, p.spellBonusH) ?? // Grim: its Echo grant with the live spell power folded in
             abhorrentHorrorText(c.id, p.fodderConsumed, p.golden) ??
             spiritText(c.id, p.golden, { revelerX: p.revelerX, revelerExtra: p.revelerExtra, spiritDiscount: p.spiritDiscount, spiritTally: p.spiritTally, spiritsPlayed: p.spiritsPlayed, onBoard: p.onBoard }) ?? // set 3 Spirits: the Reveler value, tallies, Spirits played
             summonScalingText(c.id, p.spellsThisTurn * (p.improveReps ?? 1), p.golden) ?? // Spirit Worgen: recruit-only per-play scaling (per-spell part ×2 under Rune of Mastery)
-            shootingStarText(c.id, p.spellsThisTurn, p.golden) ?? // Shooting Star (set 3 Celestials): this shop +3/+3 × spells cast this turn
+            shootingStarText(c.id, p.spellsThisTurn, p.golden) ??
+            shopSpellRallyText(c.id, p.golden, p.shopSpellsThisTurn ?? 0) ?? // Cinderchef: the live per-Rally gain (Shop spells this turn) // Shooting Star (set 3 Celestials): this shop +3/+3 × spells cast this turn
             chefRaagText(c.id, p.golden, p.impAura) ?? // Chef Raag: live Imp-Aura grant (floored at +1/+1)
             runescaleText(c.id, p.golden, p.spellProgress ?? 0) ??
+            spellImproveGrantText(c.id, p.golden, p.spellProgress ?? 0) ?? // Petah: the grant it gives right now
             scTribeBuffPerPlayedText(c.id, p.golden, p.playedThisTurn) ??
             // Humphry: the live lump (+X/+Y). Board AND combat bodies (combat passes no zone) count what was played;
             // a hand / Shop / Discover copy also counts its own play.
             perPlayedTargetText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe as Tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe as Tribe) : 0)) ??
             overflowPerPlayedText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // Bicycle Bob: the current per-Undead-played grant
             drunkenOafText(c.id, p.golden, p.alesThisTurn) ?? // Drunken Oaf: how many times it repeats right now
-            shredderText(c.id, p.golden, p.unusedEquipment) ?? // Shredder: the End-of-Turn total for the Equipment still unused
+            firstShopSpellDiscountText(c.id, p.golden, p.shopSpellsBought) ?? // Scrollz: is this turn's discount still ready
+            shredderText(c.id, p.golden, p.unusedEquipment) ??
+            questBuffImproveText(c.id, p.golden, p.questBuffImprove?.[c.id]) ?? // Gilligan: the grant its next payout gives // Shredder: the End-of-Turn total for the Equipment still unused
 
             packLeaderText(c.id, p.summonBonus ?? 0, p.golden) ??
             asymSummonBuffText(c.id, p.summonBonus ?? 0, p.golden) ?? // Groveweaver: live asymmetric grant
-            summonEscalatingText(c.id, p.golden, p.summonBonus) ?? // Beardsley: the current escalating grant + countdown
+            summonEscalatingText(c.id, p.golden, p.summonBonus, p.zooSummons) ?? // Beardsley: the current escalating grant + countdown
             summonFlatZooText(c.id, p.golden, p.zooSummons) ?? // Beardsley under Rune of the Zoo: the NEXT summon's live grant
             summonBuffText(c.id, p.summonBonus ?? 0, p.golden) ??
             summitTierText(c.id, p.tier7Access ?? false) ?? // Beyond the Summit: only promise Tier 7 when reachable
@@ -265,6 +308,9 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             rubyCastGainText(c.id, p.golden, p.eotTick ?? 0) ?? // Rosey: the current per-Ruby grant (its countdown is the counter)
             hunterText(c.id, p.summonBonus ?? 0, p.golden) ??
             vaultkeeperText(c.id, p.golden, p.spiritTally ?? 0) ?? // Vaultkeeper: its current per-Dragon gain
+            warColtText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // War Colt: the current Rally grant (Beasts played this turn)
+            equipRepeatPerPlayedText(c.id, p.golden, (tribe) => p.tribesPlayed?.[tribe] ?? (Array.isArray(p.playedThisTurn) ? playedThisTurnFor({ playedThisTurn: p.playedThisTurn, cardTribes: p.cardTribes }, tribe) : 0)) ?? // Fetch: how many times Treat Bag lands right now
+            herzogText(c.id, p.golden, p.spellsCast + (p.rubyCasts ?? 0)) ?? // Vaultkeeper (R-VAULT-02): scales with the SPELL umbrella (Shop Spells + Rubies)
             improvingRubyGrantText(c.id, p.golden, p.summonBonus ?? 0) ?? // Alchemist Brisbane: its current Ruby grant
             trailForagerText(c.id, p.golden, p.sellBonus ?? 0) ??
             thundeerText(c.id, p.summonBonus ?? 0, p.golden) ??
@@ -284,9 +330,11 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
             musterTrooperText(c.id, p.summonBonus ?? 0, p.golden) ?? // Muster General: the Trooper's live stat line
             perGoldSpentText(c.id, p.goldSpent ?? 0, p.golden) ?? // Baby Gastrid: the Health it grants RIGHT NOW
             shopSpellGrowthText(c.id, p.golden, p.inHand) ?? // Goldilox: the doubled gain it takes while in hand
+            deathGainText(c.id, p.golden, p.inShopPhase) ?? // Huntsman: the doubled gain a Shop death pays right now
             castSpellPerGoldText(c.id, p.goldSpent ?? 0, p.golden) ?? // Rope Wrangler: live Lasso cast count
             perCardPlayedText(c.id, Array.isArray(p.playedThisTurn) ? p.playedThisTurn.length : 0, p.golden) ?? // Foreman: same, per card played
             shopBuffImproveText(c.id, p.summonBonus ?? 0, p.golden) ?? // Soul Defiler: its climbing Shop buff
+            shoutGainImprovingText(c.id, p.golden, p.summonBonus ?? 0) ?? // Sunscale: the gain a Shout gives it right now
             guelProgressText(c.id, p.golden, p.spellProgress ?? 0) ??
             spellThresholdText(c.id, p.golden, p.spellProgress ?? 0) ?? // Mykel: spells remaining until it fires // per-instance: a shop/hand Guel reads at base
             monkProgressText(c.id, p.golden, p.summonBonus ?? 0, p.overflowBonus ?? 0) ??
@@ -309,9 +357,16 @@ function liveCardTextCore(cardId: string, p: LiveTextParams): { text: string; go
   const saleNote = p.clearanceSellGold !== undefined ? clearanceSellNote(p.clearanceSellGold) : '';
   // …and every SEED stack it carries (Gardener's Whisper): "Echo: Summon a 3/3 Drake Pup with Taunt (xN)".
   const seedNote = seedEchoNote(p.seedEchoes);
-  const runeNote = [runeModifiedNote(c.id, p.runeFlags), grantNote, saleNote, seedNote].filter(Boolean).join(' ');
-  const noted = runeNote ? `${text} ${runeNote}` : text;
-  const notedGolden = goldenBase !== undefined && runeNote ? `${goldenBase} ${runeNote}` : goldenBase;
+  // …and every grafted / copied summon Echo (a Runic Beetle's): "Echo: Summon a T-Rex Baby with Taunt." (R-TEXT-GRANTED-ECHO-01)
+  const echoNote = grantedEchoSummonNote(p.grantedEchoSummons);
+  // …and Golden Bell / Gilded Wings' copy, while it waits in hand: it will not pay a Triple Reward when played.
+  const tripleNote = p.noTripleReward && (p.inHand || p.noTripleRewardInShop) ? NO_TRIPLE_REWARD_NOTE : '';
+  const runeNote = [runeModifiedNote(c.id, p.runeFlags), grantNote, saleNote, seedNote, echoNote, tripleNote].filter(Boolean).join(' ');
+  // RUNE REWRITES (Deep Bond, Uninvited Guests, Spellmaiden): the rune changes a number / target IN the rule itself.
+  const textR = runeRewrittenText(c.id, text, p.runeFlags, false);
+  const goldenR = goldenBase !== undefined ? runeRewrittenText(c.id, goldenBase, p.runeFlags, true) : undefined;
+  const noted = runeNote ? `${textR} ${runeNote}` : textR;
+  const notedGolden = goldenR !== undefined && runeNote ? `${goldenR} ${runeNote}` : goldenR;
   // Live Imp-stat annotation (owner 2026-08-11): fold the summoned Imp's current X/Y into the "summon … Imp"
   // phrase, ON TOP of whatever the scaling chain produced. A no-op for non-summoners. Both variants carry it.
   const impText = withImpStats(cardId, noted, p.impAura);
@@ -360,7 +415,7 @@ export function instView(
   spellsCast = 0,
   clingEnchant?: { attack: number; health: number },
   fodderConsumed?: { attack: number; health: number },
-  live?: { cardTribes?: Record<string, Tribe[]>; grimToast?: { attack: number; health: number }; unityAura?: { attack: number; health: number }; nextSpellBonus?: { attack: number; health: number }; undeadBuyAtk?: number; soulsmanGold?: number; impAura?: { attack: number; health: number }; cardBuffs?: Record<string, { attack: number; health: number }>; castMult?: number; goldSpent?: number; goldSpentRun?: number; goldPouchValue?: number; playedThisTurn?: string[]; squirlScoutBuff?: number; conductorBuff?: number; lastSpellName?: string; rememberedSpellNames?: readonly string[]; impBank?: { attack: number; health: number }; firstSpellThisTurnName?: string; lastSpellThisTurnName?: string; topTribe?: string | null; frontToBackBonusH?: number; onBoard?: boolean; inHand?: boolean; eotTickOverride?: number; improveReps?: number; rubyCasts?: number; rubyBonus?: { attack: number; health: number }; clueBonus?: number; starCrashBonus?: { attack: number; health: number }; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; anySpellsThisTurn?: number; grimoireCharged?: boolean; runeMammoth?: boolean; runeFlags?: RuneTextFlags; tier7Access?: boolean; alesThisTurn?: number; unusedEquipment?: number; /** The run flags the (Both) predicate reads (`runeFacetwright` / `runeUnbrokenVein`) — passed rather than a precomputed boolean so the ONE predicate stays the only place the rule lives. */ chooseBothState?: { runeFacetwright?: boolean; runeUnbrokenVein?: boolean }; /** What the sell value reads (Frank × Fortune's Clearance sale line). */ sellState?: SellTextState; /** Set 4: the run's Whisper improvements (Runebind), by Whisper id. */ whisperImprove?: Record<string, number>; /** Rune of Living Growth's accrual: a Growth in hand prints it, as everywhere else (R-TEXT-SURFACES-01). */ growthBonus?: number; /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies; replaces the copy's own tally for a run-tally card. */ tribeUnionPlays?: Record<string, number> },
+  live?: { /** Gold in hand, for the Gold plate's within-reach state. */ goldHeld?: number; cardTribes?: Record<string, Tribe[]>; grimToast?: { attack: number; health: number }; unityAura?: { attack: number; health: number }; nextSpellBonus?: { attack: number; health: number }; undeadBuyAtk?: number; soulsmanGold?: number; impAura?: { attack: number; health: number }; cardBuffs?: Record<string, { attack: number; health: number }>; castMult?: number; aleMag?: number; goldSpent?: number; goldSpentRun?: number; goldPouchValue?: number; playedThisTurn?: string[]; squirlScoutBuff?: number; conductorBuff?: number; lastSpellName?: string; rememberedSpellNames?: readonly string[]; impBank?: { attack: number; health: number }; firstSpellThisTurnName?: string; lastSpellThisTurnName?: string; topTribe?: string | null; frontToBackBonusH?: number; onBoard?: boolean; inHand?: boolean; eotTickOverride?: number; improveReps?: number; rubyCasts?: number; rubyBonus?: { attack: number; health: number }; clueBonus?: number; starCrashBonus?: { attack: number; health: number }; revelerX?: number; revelerExtra?: { attack: number; health: number }; spiritDiscount?: number; spiritsPlayed?: number; anySpellsThisTurn?: number; shopSpellsThisTurn?: number; grimoireCharged?: boolean; runeMammoth?: boolean; runeFlags?: RuneTextFlags; tier7Access?: boolean; alesThisTurn?: number; unusedEquipment?: number; questBuffImprove?: Record<string, number>; shopSpellsBought?: number; /** The run flags the (Both) predicate reads (`runeFacetwright` / `runeUnbrokenVein`) — passed rather than a precomputed boolean so the ONE predicate stays the only place the rule lives. */ chooseBothState?: { runeFacetwright?: boolean; runeUnbrokenVein?: boolean }; /** What the sell value reads (Frank × Fortune's Clearance sale line). */ sellState?: SellTextState; /** Set 4: the run's Whisper improvements (Runebind), by Whisper id. */ whisperImprove?: Record<string, number>; /** Rune of Living Growth's accrual: a Growth in hand prints it, as everywhere else (R-TEXT-SURFACES-01). */ growthBonus?: number; /** Vaultkeeper: the run-wide "Dragons or Dwarves played this game" tallies; replaces the copy's own tally for a run-tally card. */ tribeUnionPlays?: Record<string, number>; /** JUGGLER x Ancients: `carnivalCoinLive(run)`, so a Carnival Coin in hand prints Fortune's Gold and War / Time's improved buff (R-ANCJUGGLER-COIN-HAND-TEXT-01). */ carnivalCoin?: { gold: number; attack: number; health: number } },
 ): CardView {
   const c = CARD_INDEX[inst.cardId];
   const spell = playsAsSpell(c);
@@ -385,9 +440,10 @@ export function instView(
     undeadBuyAtk: live?.undeadBuyAtk ?? 0, soulsmanGold: live?.soulsmanGold ?? 0, nextSpellBonus: live?.nextSpellBonus, cardBuffs: live?.cardBuffs, impAura: live?.impAura,
     goldSpent: live?.goldSpent ?? 0, goldSpentRun: live?.goldSpentRun ?? 0, goldPouchValue: live?.goldPouchValue ?? 0,
     spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, ascendProgress: inst.ascendProgress, summonBonus: inst.summonBonus,
+    minionQuestProgress: inst.minionQuestProgress, minionQuestDone: inst.minionQuestDone, minionQuestTribe: inst.minionQuestTribe, // QUEST (minion keyword)
     overflowBonus: inst.overflowBonus,
     hpGrantBonus: inst.hpGrantBonus, eotTick: eotTickShown, eotBonus: inst.eotBonus, sellBonus: inst.sellBonus, soldProgress: inst.soldProgress,
-    playedThisTurn: live?.playedThisTurn, cardTribes: live?.cardTribes, squirlScoutBuff: live?.squirlScoutBuff, conductorBuff: live?.conductorBuff, onBoard: live?.onBoard, inHand: live?.inHand, alesThisTurn: live?.alesThisTurn, unusedEquipment: live?.unusedEquipment,
+    playedThisTurn: live?.playedThisTurn, cardTribes: live?.cardTribes, squirlScoutBuff: live?.squirlScoutBuff, conductorBuff: live?.conductorBuff, onBoard: live?.onBoard, inHand: live?.inHand, aleMag: live?.aleMag, alesThisTurn: live?.alesThisTurn, unusedEquipment: live?.unusedEquipment, questBuffImprove: live?.questBuffImprove, shopSpellsBought: live?.shopSpellsBought,
     lastSpellName: live?.lastSpellName, grantedTier: inst.grantedTier, improveReps: live?.improveReps,
     rememberedSpellNames: live?.rememberedSpellNames, impBank: live?.impBank,
     firstSpellThisTurnName: live?.firstSpellThisTurnName, lastSpellThisTurnName: live?.lastSpellThisTurnName,
@@ -395,19 +451,23 @@ export function instView(
     topTribe: live?.topTribe,
     runeMammoth: live?.runeMammoth,
     runeFlags: live?.runeFlags,
-    rubyBonus: live?.rubyBonus, clueBonus: live?.clueBonus, starCrashBonus: live?.starCrashBonus, revelerX: live?.revelerX, revelerExtra: live?.revelerExtra, spiritDiscount: live?.spiritDiscount, spiritsPlayed: live?.spiritsPlayed, anySpellsThisTurn: live?.anySpellsThisTurn,
+    rubyBonus: live?.rubyBonus, clueBonus: live?.clueBonus, starCrashBonus: live?.starCrashBonus, revelerX: live?.revelerX, revelerExtra: live?.revelerExtra, spiritDiscount: live?.spiritDiscount, spiritsPlayed: live?.spiritsPlayed, anySpellsThisTurn: live?.anySpellsThisTurn, shopSpellsThisTurn: live?.shopSpellsThisTurn,
     tier7Access: live?.tier7Access,
     chosenOption: inst.chosenOption, // a resolved Choose One prints only the branch it became
     chooseBoth, // (Both) — no choice to print
     taughtSpellId: inst.taughtSpellId, // a Mage-Pup prints the spell it was taught
     grantedRallyShout: !!inst.grantedEffects?.some((e) => e.do === 'rallyTriggerOwnShout'), // Auctioneer × War
     seedEchoes: (inst.seedEchoes ?? 0) + (inst.seedEchoesTemp ?? 0), // Seed: the Drake Pup Echo stacks (permanent + this turn's)
+    grantedEchoSummons: grantedEchoSummonsOfBoard(inst), // a Runic Beetle's grafted Echo (R-TEXT-GRANTED-ECHO-01)
     whisperKeptThisTurn: inst.whisperKeptThisTurn, // Hum: the keeps left this turn
     duosUsesThisTurn: inst.duosUses ? Object.values(inst.duosUses).reduce((a, b) => a + b, 0) : undefined, // Duos: uses left this turn
     whisperTick: inst.whisperTick, // Hatcher: its Whisper's current tier
     clearanceSellGold: clearanceSellGoldOf(inst, live?.sellState), // Frank × Fortune: "Sells for 2 Gold."
+    noTripleReward: inst.noTripleReward, // Golden Bell / Gilded Wings: no Triple Reward when played
+    inShopPhase: live?.onBoard, // Huntsman: on the Shop board (a combat body renders through Unit; a hand copy gains nothing)
     keywords: shownKeywords, // a granted Rise leads the text (owner 2026-09-26)
     whisperImprove: live?.whisperImprove, whisperMult: inst.whisperMult, // Set 4: a Whisper's / a granter's live value
+    carnivalCoin: live?.carnivalCoin, // Juggler x Ancients: a Coin in hand prints its improved buff (R-ANCJUGGLER-COIN-HAND-TEXT-01)
   });
   // `override` shows transient stats during the End-of-Turn animation (the per-proc value the minion
   // is at on this beat), so its numbers visibly tick up as each effect procs. Otherwise the real stats.
@@ -432,6 +492,8 @@ export function instView(
   // parenthesized tag — ((label)) renders via the Card's `desctemp` marker — and the promised keyword badge
   // previews on the minion until combat spends it.
   const tempTags = (inst.tempGrants ?? []).map((g) => ` ((${g.label}))`).join('');
+  // CINDY × ANCIENT OF BONDS (R-ANCCINDY-06): a Linked card says so, in the same gold status tag, on both copies.
+  const linkTag = inst.duosLink ? ` ${LINKED_TAG}` : '';
   // Every Ruby type prints its own authored sentence (the Kobold rider — Ward, Gold, bounce, ripple, devour —
   // owner Ruby batch 2026-09-24) with its printed "+A/+H" swapped for the live grant.
   const shownText = c.ruby ? rubyLiveText(c.text, shownAtk > c.attack || shownHp > c.health ? `{{${rubyVal}}}` : rubyVal) : text;
@@ -451,8 +513,8 @@ export function instView(
     whisperGilded: c.whisper && (inst.whisperMult ?? 1) > 1 ? true : undefined,
     universalTribe: !!c.universalTribe || !!(inst as { allTribes?: boolean }).allTribes || !!(inst as { unityTribes?: boolean }).unityTribes, // + Rune of Unity's full house (Set 3 design pass)
     attack: shownAtk, health: shownHp,
-    keywords: shownKeywords, text: shownText + tempTags,
-    goldenText,
+    keywords: shownKeywords, text: shownText + tempTags + linkTag,
+    goldenText: goldenText !== undefined && linkTag ? goldenText + linkTag : goldenText,
     golden: inst.golden,
     tier: c.tier, spell, ruby: c.ruby, target: c.target,
     // Rubies show the ×N badge too (owner 2026-07-24) — this gate dropped it for anything not flagged `spell`,
@@ -470,23 +532,32 @@ export function instView(
       ? ((): ReturnType<typeof stepProgress> => {
           const sp = stepProgress(inst.cardId, {
             spellProgress: inst.spellProgress, spiritTally: spiritTallyShown, summonBonus: inst.summonBonus, // spiritTally: Festival Keeper / Aspect (owner 2026-09-11)
-            ascendProgress: inst.ascendProgress, eotTick: eotTickShown, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
+            ascendProgress: inst.ascendProgress, eotTick: eotTickShown ?? 0, goldTick: inst.goldTick, buyTick: inst.buyTick, playTick: inst.playTick, rubyCastTick: inst.rubyCastTick,
             shoutTick: inst.shoutTick, soldProgress: inst.soldProgress, grimoireCharged: live?.grimoireCharged,
             orbitTick: inst.orbitTick, // CELESTIAL Orbit (N) — the shop-phase cadence counter
+            // QUEST (minion keyword): the tally, only for the copy that owns its Quest (`minionQuestOwner`). A golden
+            // waiting in hand or a copy that never armed has none.
+            minionQuestProgress: inst.minionQuestOwner === inst.uid ? (inst.minionQuestProgress ?? 0) : undefined, minionQuestDone: inst.minionQuestDone,
             // PUMMEL (Han Gover, Goldvein): the LIFETIME damage meter, read straight off the run card — the shop
             // prints progress toward the NEXT payout (`total mod X`: 47 → 7/40), the same value the next fight
             // seeds from (carry-over ruling 2026-09-21).
             damageDealt: inst.damageDealt,
             // ROPE WRANGLER: the turn's Gold spent toward its next Lasso repeat (owner ask 2026-10-13).
             goldSpentTurn: live?.goldSpent ?? 0,
+            deepBond: live?.runeFlags?.deepBond, // Deep Bond: a Mountainbond's meter counts to 5
+            highKing: live?.runeFlags?.highKing, // High King: a Brill's meter counts to 8
           });
           // Normally a fresh 0/N is hidden as noise (owner ruling). Two deliberate exceptions: the Living
           // Grimoire — 0/3 is the whole point there, it's how you see the card is SPENT and how far the recharge
           // has come (owner ask 2026-07-24) — and the PUMMEL METERS (Han Gover, Goldvein): 0/X is a real reading
           // there (a fresh body, or a lifetime tally sitting exactly on a multiple of X after a payout — 40 reads
           // 0/40), and it advertises the threshold the next fight counts toward (owner 2026-09-19).
-          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c);
-          return sp && (sp.current > 0 || showsZero) ? sp : null;
+          // A QUEST tally shows from 0/N too: the goal is the whole card, and 0/6 is how you see it has started counting.
+          // TURN PIPS show from the first turn: the whole wait is the point (R-TEXT-TURN-PIPS-01).
+          const showsZero = inst.cardId === 'd2_grimoire' || !!damageMeterOf(c) || !!sp?.quest || !!sp?.turns;
+          if (!sp || !(sp.current > 0 || showsZero)) return null;
+          // GOLD PLATE: the Gold in hand lets the plate show it is within reach (R-TEXT-GOLD-PLATE-01).
+          return sp.gold && live?.goldHeld !== undefined ? { ...sp, goldHeld: live.goldHeld } : sp;
         })() ?? undefined
       : undefined,
   };
@@ -495,8 +566,11 @@ export function instView(
 /** A live `CardView` for a final-warband minion — wires the run-wide inputs into `instView` so scaling cards
  *  (Guel, Sergeant, Taragosa, …) show their *accumulated* magnitude at run's end, not the printed base, and
  *  run-wide auras (Lantern of Souls on Undead) fold into the shown stats. Shared by the end screen and the
- *  final-board capture (leaderboard / Career), so all three read identically. */
-export function liveBoardView(m: BoardCard, run: RunState): CardView {
+ *  final-board capture (leaderboard / Career), so all three read identically.
+ *  `onBoard`: the card stands on the board (the end screen's final warband), so it wears its step counters, the Quest
+ *  tally included, the same as on the Shop board (R-MINIONQUEST-TALLY-02, owner 2026-12-03: "That is our standard is
+ *  real time updating"). Left off for a hand card and for the final-board capture, which stores text, not counters. */
+export function liveBoardView(m: BoardCard, run: RunState, onBoard = false): CardView {
   return instView(
     m, run.tier, undefined, spellAttackBonus(run), spellHealthBonus(run), run.spellsThisTurn,
     run.deathrattlesTriggered, run.undeadAttackBonus, run.undeadHealthBonus, run.frontToBackBonus,
@@ -510,17 +584,18 @@ export function liveBoardView(m: BoardCard, run: RunState): CardView {
       improveReps: run.runeMastery ? 1 + runeStacksOf(run, 'rune_mastery') : 1, impAura: run.impBuff, // +1 per Mastery copy (owner 2026-08-27)
       rubyCasts: run.rubyCasts, // Vaultkeeper's spell umbrella — dropped here until the 2026-09-10 parity pass
       tribeUnionPlays: run.tribeUnionPlays ?? {}, // Vaultkeeper: the run-wide improve tally (owner 2026-10-20); {} = "the player's, none yet", never the copy's own
-      goldSpent: run.goldSpentThisTurn ?? 0, goldSpentRun: run.goldSpent, goldPouchValue: run.goldPouchValue,
+      goldSpent: countedGoldSpentThisTurn(run), goldSpentRun: countedGoldSpent(run), goldPouchValue: run.goldPouchValue, goldHeld: run.embers,
       playedThisTurn: run.playedThisTurn, cardTribes: run.cardTribes, squirlScoutBuff: run.squirlScoutBuff, conductorBuff: conductorBuffLive(run),
       lastSpellName: run.lastSpellCastId ? CARD_INDEX[run.lastSpellCastId]?.name : undefined,
       rememberedSpellNames: (run.rememberedSpellIds ?? []).map((id) => CARD_INDEX[id]?.name).filter((n): n is string => !!n),
       firstSpellThisTurnName: run.firstSpellThisTurnId ? CARD_INDEX[run.firstSpellThisTurnId]?.name : undefined,
       lastSpellThisTurnName: run.lastSpellThisTurnId ? CARD_INDEX[run.lastSpellThisTurnId]?.name : undefined,
-      topTribe: dominantBoardTribe(run), rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), anySpellsThisTurn: anySpellsCastThisTurn(run), tier7Access: hasTier7Access(run),
+      topTribe: dominantBoardTribe(run), rubyBonus: rubyStatBonus(run), clueBonus: run.clueBonus, starCrashBonus: run.starCrashBonus, revelerX: run.revelerX, revelerExtra: run.revelerExtra, spiritDiscount: run.spiritDiscount, spiritsPlayed: spiritsPlayedThisTurn(run), anySpellsThisTurn: anySpellsCastThisTurn(run), shopSpellsThisTurn: run.shopSpellsThisTurn ?? 0, tier7Access: hasTier7Access(run),
       runeMammoth: !!run.questFlags?.runeMammoth,
-      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper },
+      runeFlags: { matriarch: !!run.runeMatriarch, brokerage: !!run.runeBrokerage, livingTreasure: !!run.questFlags?.runeLivingTreasure, gambling: !!run.runeGambleBoth, vaultkeeper: !!run.runeVaultkeeper, deepBond: !!run.questFlags?.runeDeepBond, highKing: !!run.questFlags?.runeHighKing, uninvitedGuests: !!run.questFlags?.runeUninvitedGuests, griffsNest: !!run.questFlags?.runeGriffsNest, walkThePlank: !!run.questFlags?.runeWalkThePlank, goodBoy: !!run.questFlags?.runeGoodBoy, earthquaking: !!run.questFlags?.runeEarthquaking, symphony: !!run.questFlags?.runeSymphony, bankedSpellPower: bankedSpellPowerLive(run) },
       chooseBothState: { runeFacetwright: run.runeFacetwright, runeUnbrokenVein: run.runeUnbrokenVein },
       whisperImprove: run.whisperImprove, // Set 4: Tolan's live Runebind value on the final warband
+      ...(onBoard ? { onBoard: true } : {}),
     },
   );
 }

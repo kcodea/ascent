@@ -1,16 +1,17 @@
-import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GameSplit, type GameListItem } from './GameSplit';
 import { GameRank } from './gameRank';
 import { SeatBoard, SeatRuneRow, useLobbyParts } from './matchDetails/LobbyPicker';
 import { RUNE_INDEX } from '@game/content';
-import { DEFAULT_HERO_ID, getHero, runeLiveStateOfSnapshot, strengthText } from '@game/sim';
+import { DEFAULT_HERO_ID, RANK_SEASON_NAME, getHero, parseMatchAncient, runeLiveStateOfSnapshot, strengthText } from '@game/sim';
 import { SHOW_LOBBY_STRENGTH } from './lobbyStrengthDisplay';
 import type { BoardSnapshot, MatchDetails } from '@game/sim';
+import { finalBoardBuffs } from './runBuffs';
 import { StoredTeam } from './StoredTeam';
 import { bandOf, GameCard, placeText } from './GameCard';
 import { TrendsBody } from './careerTrends';
 import { avatarSrc, heroThumb } from './art';
-import { GAME_STRENGTH_LABEL, GAME_STRENGTH_TIP, NO_DETAILS_TEXT } from './matchDetails/matchDetailsText';
+import { GAME_STRENGTH_LABEL, GAME_STRENGTH_TIP, NO_DETAILS_TEXT, headerStrengthFacts } from './matchDetails/matchDetailsText';
 import { RuneEmblem } from './RuneEmblem';
 import { heroPortrait, opponentSkins } from './skins/skins';
 import type { RunCosmeticSnapshot } from '@game/progression';
@@ -23,6 +24,9 @@ import { sfx } from './sfx';
 import { MenuSidebar, SidebarHost } from './MenuSidebar';
 import { refuseInGame } from './gameMenuParts';
 import { AddFriendButton } from './friends/AddFriendButton';
+import { PhAddFriend } from './partyHome/pages/career/PhAddFriend';
+import { PhReportPlayer } from './report/ReportPlayerDialog';
+import { PhBlockPlayer } from './block/BlockPlayerDialog';
 import { loadSocial, peekSocial, putSocial, useSocial } from './socialCache';
 import { useGame, syncProfileFromServer, tempHandle, type CareerFocus } from './store';
 import { CareerDuosTeams } from './versus/DuosBoards';
@@ -32,12 +36,15 @@ import type { RunHistoryRowLike } from './careerData';
 import { usePartyHome } from './partyHome/partyHomeFlag';
 import type { PhCareerTab, PhState } from './partyHome/pages/career/PhCareer';
 import type { GameDetailProps, GameFact, GameSplitView } from './partyHome/pages/gameView';
+import { endHealthFacts } from './matchDetails/endHealth';
+import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 /** The Career on the party home's app shell (DEV switch; lazy and null in production, so the shipped bundle never carries it). */
 const PhCareer = lazy(() => import('./partyHome/pages/career/PhCareer').then((m) => ({ default: m.PhCareer })));
 import { careerFresh, careerKeyUser, carryTelemetry, loadCareer } from './careerLoad';
 import { RankCard } from './rank/RankCard';
-import { cosmeticOf, isMasterTitle, levelProgress, titleName } from '@game/progression';
+import { cosmeticOf, levelProgress, titleName } from '@game/progression';
 import { TitleBadge } from './titles/TitleBadge';
+import { hasTitlePlate } from './titles/titleStyle';
 import { AccountLevelCard, useCareerProgression } from './progression/AccountLevel';
 import { AchievementsTab, achievementsSeen, warmAchievements } from './progression/AchievementsTab';
 import { achievementsVisible, useProgression } from './progression/progressionStore';
@@ -98,18 +105,17 @@ import {
  * Read-only; opened by the title's Career button (and by the leaderboard / Recent Games for another player).
  */
 
-/** Which centre tab is open, persisted per browser (owner ask 2026-09-20). */
-const TAB_KEY = 'ascent.career.tab';
+/** A ONE-SHOT "open on this tab" intent (the New Rewards popup's "See all in Career"). Every other arrival opens on Match
+ *  History, the leftmost tab (owner 2026-11-08, R-PH-TAB-DEFAULT-01: "the left most option should be the default"). */
+export const CAREER_OPEN_TAB_KEY = 'ascent.career.openTab';
 /** `trends` is a tab only on the party home shell (the old page keeps Performance Trends in its right column). */
 type CenterTab = 'history' | 'heroes' | 'practice' | 'achievements' | 'trends';
 function loadTab(): CenterTab {
   try {
-    const t = localStorage.getItem(TAB_KEY);
+    const t = localStorage.getItem(CAREER_OPEN_TAB_KEY);
+    localStorage.removeItem(CAREER_OPEN_TAB_KEY);
     return t === 'heroes' || t === 'practice' || t === 'achievements' || t === 'trends' ? t : 'history';
   } catch { return 'history'; }
-}
-function saveTab(t: CenterTab): void {
-  try { localStorage.setItem(TAB_KEY, t); } catch { /* storage unavailable — the choice just doesn't persist */ }
 }
 /** Banners in Match History (and the Practice tab): the newest 50 server runs (owner 2026-10-16 "career to 50 too"; was 25,
  *  and 10 before 2026-09-20). Matches `CAREER_DETAIL_ROWS`, the rows fetched WITH their boards. */
@@ -126,7 +132,7 @@ const CAREER_STALL_MS = 3000;
 const CareerSkinContext = createContext<{ own: boolean; loadout: RunCosmeticSnapshot | null }>({ own: true, loadout: null });
 function useCareerSkins(snapshot: RunCosmeticSnapshot | null | undefined): RunCosmeticSnapshot | null {
   const { own } = useContext(CareerSkinContext);
-  const show = useGame((s) => s.showOpponentSkins);
+  const show = useShowOpponentCosmetics();
   return own ? snapshot ?? null : opponentSkins(show, snapshot);
 }
 
@@ -148,7 +154,7 @@ function HeroFrame({ heroId, small, skins }: { heroId: string; small?: boolean; 
  *  chosen picture (or before the profiles.avatar migration) the favourite hero stands in, as before. */
 function ProfilePortrait({ avatar, heroId, loadout }: { avatar: string | null | undefined; heroId: string; loadout: RunCosmeticSnapshot | null | undefined }) {
   const { own } = useContext(CareerSkinContext);
-  const showOpp = useGame((s) => s.showOpponentSkins);
+  const showOpp = useShowOpponentCosmetics();
   const shown = useCareerSkins(loadout);
   const pic = avatar && (own || showOpp) ? avatarSrc(avatar) : undefined;
   if (!pic) return <HeroFrame heroId={heroId} skins={loadout} />;
@@ -404,7 +410,7 @@ export function Career() {
   const closeCareer = useGame((s) => s.closeCareer);
   const cache = useGame((s) => s.careerCache);
   const accountAnonymous = useGame((s) => s.account.anonymous);
-  const showOppSkins = useGame((s) => s.showOpponentSkins); // the shell layout's portraits (the same rule as useCareerSkins)
+  const showOppSkins = useShowOpponentCosmetics(); // the shell layout's portraits (the same rule as useCareerSkins)
 
   const viewing = careerOf;
   const userId = viewing?.userId ?? myId;
@@ -422,6 +428,12 @@ export function Career() {
   const [loadStalled, setLoadStalled] = useState(false);
   const [window_, setWindow] = useState<TrendWindow>(30);
   const [tabPicked, setTab] = useState<CenterTab>(loadTab);
+  // Every arrival opens on the leftmost tab (or the one-shot intent); the host stays mounted, so reset on each open.
+  const wasShown = useRef(show);
+  useLayoutEffect(() => {
+    if (show && !wasShown.current) setTab(loadTab());
+    wasShown.current = show;
+  }, [show]);
   // ACHIEVEMENTS (2026-09-28): the tab exists only once the owner has switched achievements on; a remembered
   // Achievements tab reads as Match History until then.
   const achievementsOn = useProgression(achievementsVisible);
@@ -590,8 +602,8 @@ export function Career() {
   // The equipped title for the name header, with its rarity for the colour.
   const headerTitle = titleName(accountProgression?.equippedTitleId ?? null);
   const headerTitleRarity = cosmeticOf(accountProgression?.equippedTitleId ?? null)?.rarity ?? null;
-  // A hero title's master version wears the master look (owner pick 2026-10-28).
-  const headerTitleMaster = isMasterTitle(accountProgression?.equippedTitleId ?? null);
+  // A hero title's master version wears the master look (owner pick 2026-10-28), a themed (secret) title its theme (2026-11-20).
+  const headerTitleMaster = hasTitlePlate(accountProgression?.equippedTitleId ?? null);
 
   // SKINS: whose page this is, and the page owner's CURRENT loadout (public, read with their progression). Memoised
   // (perf 2026-10-09) so the context value is stable and the memoised banners below skip unrelated re-renders.
@@ -637,7 +649,7 @@ export function Career() {
     setHeroFilter(id);
     setPickedRun(null);
     if (shellViewing) setViewTab({ userId: careerOf!.userId, tab: 'history' });
-    else { setTab('history'); saveTab('history'); }
+    else setTab('history');
   }, [shellViewing, careerOf]);
 
   if (!show) return null;
@@ -683,19 +695,19 @@ export function Career() {
   const heroName = heroId ? getHero(heroId).name : '—';
   const filterName = heroFilter ? getHero(heroFilter).name : '';
   // Leaving Match History drops the hero filter: it only ever comes from a hero card's click.
-  const pickTab = (t: CenterTab): void => { if (t === tab) return; if (t !== 'history') setHeroFilter(null); if (shellViewing) setViewTab({ userId: careerOf!.userId, tab: t }); else { setTab(t); saveTab(t); } };
+  const pickTab = (t: CenterTab): void => { if (t === tab) return; if (t !== 'history') setHeroFilter(null); if (shellViewing) setViewTab({ userId: careerOf!.userId, tab: t }); else setTab(t); };
   const clearHeroFilter = (): void => { sfx.pulse(); setHeroFilter(null); setPickedRun(null); };
 
   // THE SHELL's MATCH HISTORY (owner 2026-11-03: "make them match and use the recent games look"): the runs as the props of
   // the list + detail Recent Games wears (partyHome/pages/gameView.tsx). A row wears the skins RECORDED on its board.
   const gameSkins = (snap: RunCosmeticSnapshot | null | undefined): RunCosmeticSnapshot | null => (!viewing ? snap ?? null : opponentSkins(showOppSkins, snap));
-  const gameBits = (heroId: string, rec: { wins: number; losses: number; draws: number } | null | undefined, board: BoardSnapshot | null | undefined, runes: readonly string[]): Pick<GameDetailProps, 'who' | 'heroName' | 'art' | 'record' | 'recordTone' | 'own' | 'minions' | 'skins' | 'runes' | 'runeLive'> => {
+  const gameBits = (heroId: string, rec: { wins: number; losses: number; draws: number } | null | undefined, board: BoardSnapshot | null | undefined, runes: readonly string[]): Pick<GameDetailProps, 'who' | 'heroName' | 'heroId' | 'ancient' | 'art' | 'record' | 'recordTone' | 'own' | 'minions' | 'skins' | 'runes' | 'runeLive' | 'buffs'> => {
     const skins = gameSkins(board?.cosmetics);
     const fought = !!rec && rec.wins + rec.losses + rec.draws > 0;
     return {
-      who: shownName, heroName: heroId ? getHero(heroId).name : 'Unknown hero', art: heroThumb(heroPortrait(heroId, skins)),
+      who: shownName, heroName: heroId ? getHero(heroId).name : 'Unknown hero', heroId: heroId || undefined, ancient: parseMatchAncient(board?.ancient), art: heroThumb(heroPortrait(heroId, skins)),
       record: fought ? recordText(rec!) : '', recordTone: fought ? (rec!.wins >= rec!.losses ? 'up' : 'down') : '',
-      own: !viewing, minions: board?.minions, skins, runes: runes.filter((id) => RUNE_INDEX[id]), runeLive: runeLiveStateOfSnapshot(board),
+      own: !viewing, minions: board?.minions, skins, runes: runes.filter((id) => RUNE_INDEX[id]), runeLive: runeLiveStateOfSnapshot(board), buffs: finalBoardBuffs(board),
     };
   };
   // One name per page: a recorded lobby keeps the name its player had that day, so the page's owner wears the current name.
@@ -724,7 +736,8 @@ export function Career() {
         { label: 'Gold spent', value: run.goldSpent === null ? '-' : run.goldSpent },
         ...(run.ratingDelta != null && run.ratingDelta !== 0 ? [{ label: 'Rating', value: run.ratingDelta > 0 ? `+${run.ratingDelta}` : `${run.ratingDelta}` }] : []),
         ...(SHOW_LOBBY_STRENGTH && run.lobbyStrength ? [{ label: 'Lobby', value: strengthText(run.lobbyStrength) }] : []),
-        ...(run.boardStrength != null ? [{ label: GAME_STRENGTH_LABEL, value: run.boardStrength, tip: GAME_STRENGTH_TIP }] : []),
+        ...endHealthFacts(run.match),
+        ...headerStrengthFacts(run.match),
       ];
       const watchable = run.replayRowId !== null;
       return {
@@ -898,10 +911,8 @@ export function Career() {
             own={own}
             name={shownName}
             loading={loading}
-            title={headerTitle ? (headerTitleMaster
-              ? <TitleBadge id={accountProgression?.equippedTitleId ?? null} className="cv2-titleplate" />
-              : <span className={`cv2-titlechip phc-titlechip${headerTitleRarity ? ` r-${headerTitleRarity}` : ''}`}>{headerTitle}</span>) : null}
-            addFriend={viewing ? <AddFriendButton userId={viewing.userId} /> : null}
+            title={headerTitle ? <TitleBadge id={accountProgression?.equippedTitleId ?? null} className="phc-nametitle" /> : null}
+            addFriend={viewing ? <><PhBlockPlayer userId={viewing.userId} name={shownName} source="career" /><PhReportPlayer userId={viewing.userId} name={shownName} source="career" /><PhAddFriend userId={viewing.userId} /></> : null}
             pageState={pageState}
             profileArt={profileArt}
             favoriteHero={heroId ? heroName : 'None yet'}
@@ -928,7 +939,15 @@ export function Career() {
             trends={{
               window: window_,
               onWindow: (d) => { if (window_ !== d) { sfx.pulse(); setWindow(d); } },
-              body: tab === 'trends' && !loading ? <TrendsBody runs={runs ?? []} window_={window_} nowMs={trendNow} live={trends.mmr.avg} own={own} allBig /> : null,
+              body: tab === 'trends' && !loading ? (
+                <TrendsBody
+                  runs={runs ?? []} window_={window_} nowMs={trendNow} live={trends.mmr.avg} own={own} allBig
+                  art={(id) => heroThumb(heroPortrait(id, shownLoadout))}
+                  // A recent game opens in Match History, selected (every hero shown).
+                  onOpenRun={(id) => { sfx.pulse(); setHeroFilter(null); setPickedRun(`r${id}`); pickTab('history'); }}
+                  onWindow={(d) => { if (window_ !== d) { sfx.pulse(); setWindow(d); } }}
+                />
+              ) : null,
             }}
             practice={{ state: practiceState, view: practiceState || tab !== 'practice' || practiceRows === undefined ? null : practiceView(practiceRows!) }}
             achievements={tab === 'achievements' && userId ? <AchievementsTab userId={userId} own={own} ownerName={shownName} shell /> : null}
@@ -1118,7 +1137,7 @@ export function Career() {
 
         {/* RIGHT — Seasonal Ranked + Performance Trends */}
         <aside className="cv2-col cv2-right">
-          <div className="cv2-colhead"><div className="cv2-sec"><Icon name="star" />Seasonal Ranked</div></div>
+          <div className="cv2-colhead"><div className="cv2-sec"><Icon name="star" />{RANK_SEASON_NAME}</div></div>
           <RankCard position={rank ?? null}>
             {rankPending ? (
               <div className="cv2-rank-wait" aria-busy="true" aria-label="Loading rank" />

@@ -185,8 +185,10 @@ minutes per connected account) and ranks (per id per 10 minutes).
 5. **Later (a follow-up PR):** delete the Supabase halves from the Worker (`SupabaseRowSink`, `TeeLiveSink`) and drop
    `lobby_live_games` and its functions once no Worker from before the retirement is still running.
 
-**Desktop builds** have no hub (the hub refuses the `app://` origin, as the Versus Worker does): they get no live
-presence, no inbox pushes and no Live Games list, as they already had no Versus and no DMs.
+**Desktop builds** (corrected 2026-11-28): both the hub and the Versus Worker now allow the desktop app's own
+`app://ascent` origin (R-DESKTOP-ORIGIN-01, `workers/versus/src/origins.ts`, both `wrangler.toml` files), so the exe
+plays Versus and gets the hub like the web build. It talks to the Worker named after its own content revision, so that
+Worker must be deployed first (see Releasing above).
 
 ## Dev and test
 

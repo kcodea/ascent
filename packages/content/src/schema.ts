@@ -7,7 +7,7 @@ import { z } from 'zod';
  */
 export const TribeSchema = z.enum(['beast', 'undead', 'mech', 'dragon', 'demon', 'neutral', 'kobold', 'dwarf', 'celestial', 'spirit']);
 
-export const KeywordSchema = z.enum(['T', 'DS', 'V', 'W', 'R', 'C', 'M', 'SC', 'CN', 'FD', 'IMM', 'ST', 'RL', 'SL', 'CR', 'EG', 'RB', 'RW']);
+export const KeywordSchema = z.enum(['T', 'DS', 'V', 'W', 'R', 'C', 'M', 'SC', 'CN', 'FD', 'IMM', 'ST', 'RL', 'SL', 'CR', 'EG', 'RB', 'RW', 'RC']);
 
 export const GameEventSchema = z.enum([
   'onPlay',
@@ -83,6 +83,7 @@ export const EffectFactoryIdSchema = z.enum([
   'giftTeammateTripleReward',
   // DUOS-ONLY CARDS, batch A (owner design 2026-10-30)
   'aleCastGiftTeammate',
+  'aleCastBuffShop',                 // Aleus (2026-11-25): an Ale cast permanently buffs the Shop
   'passedSpellGetCopy',
   'demonConsumesShop',
   'spellBuffTeamLeftmost',
@@ -265,11 +266,17 @@ export const EffectFactoryIdSchema = z.enum([
   'rallyGrantKeywordRandomTribe', 'avengeGrantKeywordRandomTribe', 'onTribeAttackBuffAttackerAndSelf', 'onSummonBuffTribeAll', // owner beast/dragon batch 2026-09-24
   'onFriendlyDemonDamageBuffSelf',
   'onFriendlyDemonDamageBuffTribe', // Ruinous Lord (2026-10-10)
+  // Cascades, Demons + Dragons (owner batch 2026-11-29)
+  'equipmentDemonConsumesShopTarget', 'equipmentTargetConsumesShopAll', 'equipmentDiscoverShopSpellOfTier',
+  'onConsumeBuffOthers', 'onFriendlyDamagedBuffVictim', 'onTribeDeathDamageRandomEnemy', 'onTribeDamagedRetaliate', 'afterAttackDamageAllEnemies',
+  'deathrattleCastNamedSpellOnRandomTribe', 'rallyCastNamedSpellOnSelf', 'tribeHealthGainAlsoAttack',
+  'onBattlecryBuffSelfImproving', 'cardsPlayedImproveSelf',
   'scPlayRubiesSelfAndAdjacentTribe',
   'onDamagedPlayRubiesSelfAndAdjacentTribe', // Kobe (2026-09-18)
   'rallyPlayRubiesSelf',
   'rallyPlayRubiesAll',
   'onSellGetRubies',
+  'onSellMultiplySpellPower', // Spellmaiden (Set 2 token, 2026-11-23)
   'startOfTurnGetSpellImproveRubies',
   'goldSpentBuffRandomTribe',
   'onGainCardBuffTribe',
@@ -338,7 +345,6 @@ export const EffectFactoryIdSchema = z.enum([
   'onShieldBreakDamage',
   'onShieldBreakBuffAll',
   'onLoseWardOnceBuffSelfRegain', // Foamguard (set 3 Dwarf, 2026-10-21): first Ward loss each combat → +a/+h and Ward
-  'onFriendDeathSummon',
   'scDestroyHighestAttack',
   'scGrantEnemyTaunt',
   'scSummonCopy',
@@ -352,6 +358,7 @@ export const EffectFactoryIdSchema = z.enum([
   'buffOnBuy',
   'buffBoardOnBuy',
   'battlecryGrantKeyword',
+  'battlecryGrantSummonEcho', // Runic Beetle (2026-11-29): graft "Echo: summon <token>" onto the chosen friend
   'battlecryBuffTarget',
   'battlecryGainRandomMinion',
   'battlecryDiscoverSpell',
@@ -552,6 +559,7 @@ export const EffectFactoryIdSchema = z.enum([
   'scConsumeWeakestBuffDemons',
   'scBuffAlliesPctSelf',
   'rallyGrantSelfCopy',
+  'rallyGrantNamedCard', // Roarcollector (2026-12-10): Rally, get a named card
   'battlecryAllDemonsConsume',
   'spellBuffImpsPerDemon',
   'scEngraveAll',
@@ -597,6 +605,10 @@ export const EffectFactoryIdSchema = z.enum([
   'battlecryGainGoldNextTurn', 'cardsPlayedPlayRubies', 'onTribeSummonedBuffTribe', 'onSpellCastBuffOnePerTribe', 'spellCastTriggerAdjacentShouts', // Hoardmaster Krik: every N cards bought, mint Rubies to hand
   'rallyGetRubies',   // Rally: get N Rubies (carried back to hand after combat)
   'rallyGiveAttackToRight', // Rune of Aggressive Golems' graft (2026-09-25)
+  // ── CASCADES BEASTS (owner 2026-11-29) ──
+  'onSummonTribeGainSelf', 'rallyBuffRightPerTribePlayedGame', 'rallyBuffHandTribePerTribePlayedTurn', 'rallyBuffRightmostTribe', 'afterTribeAttackBuffTribe',
+  'handSummonOnTribeDeath', // Griff: a passive marker read at combat's death site
+  'equipmentBuffTribeTargetPerPlayed', 'equipmentReturnToHandBuff', 'equipmentDestroyGiveStats', // Treat Bag, Leash, Culling Knife
   'rallyGoldNextTurn', // Ancient of War × Tradesman's graft (2026-10-02)
   'deathrattleGetRubies',   // Rune of Echoing Kobolds' graft (2026-09-25)
   'avengeRubyStatGain', // Avenge (X): buff your Rubies +X/+Y (carried back to rubyBonus)
@@ -604,6 +616,11 @@ export const EffectFactoryIdSchema = z.enum([
   'avengeGetRubies', // Gemline Martyr: Avenge (X) get N Rubies
   'avengePlayRubiesLeftmost', // Gemline Martyr: Avenge (X) play N Rubies on your left-most minion
   'rubyPlayedBounce', // Resonance Idol: a Ruby played on this bounces to both adjacent minions
+  // Cascades, Dwarves + Kobolds (owner roster 2026-11-29)
+  'battlecryRollRubies',          // Gem Gambler: roll a die, get that many Rubies
+  'rubyPlayedRegainWard',         // Gem Bastion: a Ruby cast on it gives a lost Ward back
+  'handRubyCastAllTribe',         // Hot Hands: every 4th hand Ruby also lands on your Kobolds (passive marker)
+  'equipmentRubiesBecomeSpecial', // Loupe: plain Rubies in hand become Special Rubies
   'rubyPlayedGold',   // Ruby Broker: a Ruby played on this gives Gold (capped per turn)
   'rubyGainedCast',   // Candle Conduit: getting a Ruby casts one on a random friendly Kobold
   'damagedGainRubyBonus', // Faultline Scrapper: on-damage, buff your Rubies +X/+Y
@@ -634,6 +651,8 @@ export const EffectFactoryIdSchema = z.enum([
   'endOfTurnTransformLeftTierUp', // Skybound Ascendant
   'minionSoldDemonGainStats',     // Arcane Behemoth
   'onFriendDeathGainEcho',        // Echo Mimic
+  'onAnyDeathGainSelf',           // Huntsman (rune-only token, 2026-11-23)
+  'onRubyPlayedRubyEachType',     // Furlboggen (rune-only token, 2026-11-23)
   'avengeSummonAttackImproving',  // Muster General
   'rallyDoubleSelf',              // Evolving Abomination
   // ── Set 3 Neutrals, owner handoff 2026-09-18 ──
@@ -676,6 +695,14 @@ export const EffectFactoryIdSchema = z.enum([
   'whisperGrantSeedEcho',         // Seed (Gardener's Whisper, 2026-10-15): grant "Echo: summon a 3/3 Drake Pup with Taunt"
   'whisperGetTribeOfTier',        // Hatcher's Whisper (2026-10-15): get a random Dragon of the Whisper's tier
   'whisperGrantKeyword',          // Warding Call (Whispwarder's Whisper, 2026-10-15): Ward until your next turn (Gilded: Resilient Ward)
+  'deathrattleDamageLowestEnemy', // Set 2 rune Imp Legion's graft (2026-11-13): Echo, deal N to the lowest-Health enemy
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
+  'spellGainGoldIfTypes',     // Pocket Change
+  'armNextAleExtraCast',      // Last Orders
+  'spellTuneUp',              // Tune-Up
+  'spellCopyTargetPlain',     // Mirror Image
+  'spellResetQuest',          // Again!
+  'equipmentUsesAndDiscount', // Grand Architect (passive marker, never dispatched)
 ]);
 
 export const EffectDefSchema = z.object({
@@ -739,15 +766,19 @@ export const CardDefSchema = z.object({
   celestial: z.boolean().optional(), // alignment-bearing (Dawn/Dusk/Eclipse) — drives the alignment HUD
   henchman: z.boolean().optional(), // hero-bound recruit — never shop-offered (see cards/henchmen.ts)
   noTriple: z.boolean().optional(),
+  noGild: z.boolean().optional(), // Triple Seeker: can't be Gilded
+  needsEquipment: z.boolean().optional(), // Tune-Up: offered only with an Equipment
   rewardSpell: z.boolean().optional(),
   ascendAt: z.number().int().positive().optional(),
   attackImmuneTurns: z.number().int().positive().optional(),
   attackImmuneTurnsGilded: z.number().int().positive().optional(),
   ascendInto: z.string().optional(),
+  quest: z.lazy(() => MinionQuestSchema).optional(), // QUEST, the minion keyword (see `MinionQuestDef` in core)
   attackOnSummon: z.boolean().optional(),
   spell: z.boolean().optional(),
   gift: z.boolean().optional(),
   giftMulticast: z.boolean().optional(),
+  mintedShopSpell: z.boolean().optional(), // Tower Shield, Clue: a card-minted Shop spell (see CardDef.mintedShopSpell)
   whisper: z.boolean().optional(), // Set 4: a Whisper (see CardDef.whisper)
   ruby: z.boolean().optional(),
   rubyGrantKeyword: KeywordSchema.optional(),
@@ -760,6 +791,8 @@ export const CardDefSchema = z.object({
   orbitExtraBoard: z.boolean().optional(),
   targetMaxTier: z.number().int().positive().optional(),
   targetNoGolden: z.boolean().optional(),
+  targetNotCards: z.array(z.string()).optional(),
+  targetNotOpenQuest: z.boolean().optional(), // Again!: never a Quest minion whose Quest is still in progress
   targetNotSelf: z.boolean().optional(),
   targetHasEndOfTurn: z.boolean().optional(), // Roomworks: only a minion with an End of Turn effect is a legal pick
   fodderMult: z.number().int().positive().optional(),
@@ -768,6 +801,7 @@ export const CardDefSchema = z.object({
   rallyMechAtk: z.number().int().positive().optional(),
   spellAura: z.number().int().positive().optional(),
   rubyExtraCast: z.number().int().positive().optional(),
+  shopSpellExtraCast: z.number().int().positive().optional(), // Queen Morro
   fodderAura: z.object({ attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict().optional(),
   chooseOne: z
     .array(z.object({ text: z.string(), goldenText: z.string().optional(), effects: z.array(EffectDefSchema), target: z.enum(['friendly', 'any']).optional() }).strict())
@@ -779,7 +813,7 @@ export const CardDefSchema = z.object({
       exactTier: z.number().int().positive().optional(),
       exactCurrentTier: z.boolean().optional(),
       tierOffset: z.number().int().optional(),
-      filter: z.enum(['battlecry', 'deathrattle', 'equip']).optional(),
+      filter: z.enum(['battlecry', 'deathrattle', 'equip', 'quest']).optional(),
       tribe: z.union([TribeSchema, z.literal('dominant')]).optional(),
       topTierFirst: z.boolean().optional(),
       spell: z.boolean().optional(),
@@ -816,16 +850,22 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   'runeFinalGate', 'runeDreamedGraves',
   // Set 3 batch 2 (2026-09-16), tranche D
   'runeOpenHand', 'runeWakingReserve',
+  // Set 3 new-concept runes, Spirits (owner review board 2026-11-23)
+  'runeLastDance', 'runeWelcomeParty', 'runeBonfire', 'runeKindredRally', 'runeDeepSlumber',
   // Set 3 rune batch 3 (2026-09-25)
   'runeEchoingKobolds', 'runeRubywire', 'runeCombatativeRubies', 'runeBodyCounting', 'runeAggressiveGolems', 'runeRupturedRubies',
   // Set 3 rune design pass (2026-09-27), tranche 1: Undead
   'runeWake', 'runeSecondWind', 'runeSoulToll', 'runeGravedigger', 'runeSoulFurnace', 'runeRestless', 'runeOpenGrave',
+  // Set 3 new-concept runes, Undead (owner review 2026-11-23)
+  'runeShallowGraves', 'runeGraveTithe', 'runeDeadWeight', 'runeRankAndFile', 'runeBonePile', 'runeSecondBurial', 'runeNightWatch', 'runeRequiem', 'runeUndyingLegion',
   // tranche 2: Celestial
   'runeHeraldingStar', 'runeStellarEchoes', 'runeScatteredLight', 'runeAfterglow', 'runeStarsong', 'runeGuidingStar', 'runeGravity', 'runeMeteorStorm',
   // tranche 3: Spirit + Dwarf
   'runeCallAndAnswer', 'runeEncore', 'runeKindredHand', 'runeWhetstone', 'runeAnvil', 'runeSatchel',
   // tranche 4: hybrids
   'runeGemCrypt', 'runePallbearer', 'runeStarTap', 'runeClosingTime', 'runeGrimToast', 'runeGemStar', 'runeKeepsakeGem',
+  // Set 3 new hybrid runes (owner review board 2026-11-23)
+  'runeGemWhispers', 'runeBrewedWhispers', 'runeHauntedHand',
   // tranche 5: Menagerie + neutral
   'runeHeavyHand', 'runeUnity',
   // owner batch 2026-10-07: the Beast runes
@@ -840,7 +880,32 @@ export const QuestCombatFlagSchema = z.enum(['bloodTrail', 'echoingCoop', 'lawOf
   // Set 3 Kobold runes (owner 2026-10-22)
   'runeGoleming', 'runeRedStart', 'runeRoseysGarden',
   // Set 3 Dwarf rune, Epic (owner 2026-10-23)
-  'runeReturnCustomers']);
+  'runeReturnCustomers',
+  // Set 2 rune batch, Basic neutral (owner 2026-11-12)
+  'runeHazardPay', 'runeShieldWall', 'runeShatterproof', 'runeWarmUp', 'runeGoldenHandshake', 'runeLateBloomer', 'runeLoyalCustomer',
+  // Set 2 rune batch, Basic tribal (owner review 2026-11-12)
+  'runeBloodscent', 'runeLastHowl', 'runeTrophyHunter', 'runePitchforks', 'runeImpLegion', 'runeCollections',
+  'runeFlamekeeper', 'runeHatchlingRoost', 'runeRubyDust', 'runeRoughCut',
+  'runeSharpened', 'runePawnTicket', 'runeSleightOfHand', 'runeLooseChange', // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
+  'runeToolBelt', 'runeBountyBoard', // Cascades (2026-11-29)
+  'runeSequencing', // Set 2 Epic Dragon rune (2026-11-14)
+  // Set 2 rune batch, Epic neutral (owner 2026-11-12)
+  'runeTopShelf', 'runeDoubleBill', 'runeBulwarkLine', 'runeWholesale', 'runeGrudge', 'runeBastion', 'runeMirrorSheen',
+  // Set 2 rune batch, Epic tribal (owner 2026-11-12)
+  'runeBigSpender', 'runeRoyalTreasury', 'runeFeralReturn', 'runePackTactics', 'runeBloodFrenzy', 'runeHellfire',
+  'runeWildfire', 'runeGemRain',
+  // Set 2 rune batch, owner addition 2026-11-13 (Shop-only)
+  'runeShopMadness',
+  // Set 2 rune, owner design 2026-11-13 (Shop-only)
+  'runeEndOfQuarter', 'runeDrunkShopkeeper',
+  // Set 2 Epic runes, owner design 2026-11-23 (Deep Bond + Double Tap Shop-only; Uninvited Guests combat)
+  'runeDeepBond', 'runeUninvitedGuests', 'runeDoubleTap',
+  'runeHighKing', // High King (owner 2026-11-29): Shop-only
+  'runeGriffsNest', // Griff's Nest (Cascades Beasts, owner 2026-11-29): combat
+  // Wizened Gems (Set 2 + 3 Basic, owner design 2026-11-23): both phases
+  'runeWizenedGems',
+  // Set 2 runes, owner design 2026-12-10 (Mama Drake Shop-only; the rest both phases)
+  'runeEarthquaking', 'runeWalkThePlank', 'runeGoodBoy', 'runeMamaDrake', 'runeSharpenedMugs', 'runeSymphony']);
 
 // The reward palette — a discriminated union kept in lockstep with the `QuestReward` type in @game/core.
 export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('kind', [
@@ -858,6 +923,7 @@ export const QuestRewardSchema: z.ZodType = z.lazy(() => z.discriminatedUnion('k
     randomTier: z.number().int().min(1).max(6).optional(),
     cards: z.array(z.string().min(1)).optional(),
     grantGolden: z.array(z.string().min(1)).optional(),
+    noTripleReward: z.boolean().optional(),
     grantKeywords: z.array(KeywordSchema).optional(),
     repeatInTurns: z.number().int().positive().optional(),
   }).strict(),
@@ -945,6 +1011,7 @@ z.object({ kind: z.literal('runeAftermarket') }).strict(),
   z.object({ kind: z.literal('runeFiveBanners') }).strict(),
   z.object({ kind: z.literal('runeLassoing') }).strict(),
   z.object({ kind: z.literal('runeCrucibleChoir') }).strict(),
+  z.object({ kind: z.literal('runeEldersVoice') }).strict(),
   z.object({ kind: z.literal('runeFullMeasure') }).strict(),
   z.object({ kind: z.literal('runeMountainTrade') }).strict(),
   z.object({ kind: z.literal('runeOpenAppetite') }).strict(),
@@ -995,9 +1062,12 @@ z.object({ kind: z.literal('runeThreshold'), meter: z.enum(['gold', 'spellCast',
   grantRandomWhisper: z.number().int().positive().optional(), // Rune of Loose Tongues (Set 3 Dragon runes, 2026-10-21)
   armAleRepeat: z.boolean().optional(), // Last Call (Set 3 Dwarf rune, 2026-10-23): arm the next Ale cast from hand to cast twice
   grantCards: z.array(z.string().min(1)).min(1).optional(),
+  exceptShoutsFrom: z.array(z.string().min(1)).min(1).optional(), // Rune of the Whelps (2026-12-11): a `shout` meter ignores these cards' Shouts
   castStatSpell: z.number().int().positive().optional(),
   buff: z.object({ target: z.enum(['imps', 'shop', 'shopRightmost', 'shopTurn', 'spells', 'tribe', 'tribeBoard', 'hand']), tribe: TribeSchema.optional(), attack: z.number().int(), health: z.number().int(), step: z.object({ attack: z.number().int(), health: z.number().int() }).strict().optional() }).strict().optional(),
   rubyAll: z.boolean().optional(),
+  replaceShopWith: z.string().min(1).optional(), // Golden Monkey (Set 2 rune, 2026-11-13): swap a random Shop minion for this card
+  demonConsumeShop: z.number().int().positive().optional(), // Gold for Grub (Set 2 rune, 2026-11-13): a random friendly Demon eats a random Shop minion
   grantGoldNextTurn: z.number().int().positive().optional(),
   resetEachTurn: z.boolean().optional(),
   grantGold: z.number().int().positive().optional(),
@@ -1023,14 +1093,14 @@ z.object({ kind: z.literal('motherlode'), count: z.number().int().positive(), tr
 z.object({ kind: z.literal('consumeDoubleFirstEachTurn') }).strict(),
   z.object({ kind: z.literal('shoutRepeat'), scope: z.enum(['always', 'firstEachRound']) }).strict(),
   z.object({ kind: z.literal('endOfTurnRepeat') }).strict(),
-  z.object({ kind: z.literal('recurringEndOfTurn'), turns: z.number().int().positive().optional(), effect: z.enum(['triggerLeftmostShout', 'grantRandomShout', 'grantRandomAttachments', 'buffMechsPerAttachment', 'runeSpending', 'runeAction', 'triggerLeftmostEcho', 'weldMoneyBotsEdgeMechs', 'undeadPlayedAtk', 'attachClingDrones', 'recastFirstSpell', 'grantAles', 'grantAles3', 'quickStudy', 'copyFirstSpell', 'grantRuby', 'grantRuby2', 'demonEatsRightmostShop', 'grantFacetwright', 'lassoing', 'runeAncestralRoar']) }).strict(),
+  z.object({ kind: z.literal('recurringEndOfTurn'), turns: z.number().int().positive().optional(), effect: z.enum(['triggerLeftmostShout', 'grantRandomShout', 'grantRandomAttachments', 'buffMechsPerAttachment', 'runeSpending', 'runeAction', 'triggerLeftmostEcho', 'weldMoneyBotsEdgeMechs', 'undeadPlayedAtk', 'attachClingDrones', 'recastFirstSpell', 'grantAles', 'grantAles3', 'quickStudy', 'copyFirstSpell', 'grantRuby', 'grantRuby2', 'demonEatsRightmostShop', 'grantFacetwright', 'lassoing', 'runeAncestralRoar', 'runePiggyBank']) }).strict(),
   z.object({ kind: z.literal('gainGold'), amount: z.number().int().positive(), immediate: z.boolean().optional() }).strict(),
   z.object({ kind: z.literal('echoRepeat'), scope: z.enum(['always', 'firstEachCombat']) }).strict(),
   z.object({ kind: z.literal('boneThrone'), every: z.number().int().positive() }).strict(),
   z.object({ kind: z.literal('rallyRepeat'), scope: z.enum(['always', 'firstEachCombat']) }).strict(),
   z.object({ kind: z.literal('fodderReward'), fodder: z.number().int().nonnegative().optional(), attack: z.number().int().nonnegative().optional(), health: z.number().int().nonnegative().optional() }).strict(),
   z.object({ kind: z.literal('gainMaxGold'), amount: z.number().int().positive() }).strict(),
-  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), filter: z.enum(['battlecry', 'deathrattle']).optional(), grantKeywords: z.array(KeywordSchema).optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), filter: z.enum(['battlecry', 'deathrattle', 'quest']).optional(), grantKeywords: z.array(KeywordSchema).optional() }).strict(),
   z.object({ kind: z.literal('discoverGreaterQuest') }).strict(),
   z.object({ kind: z.literal('dupeFirstBuy') }).strict(),
   z.object({ kind: z.literal('spellRepeat'), scope: z.enum(['always', 'firstEachTurn']) }).strict(),
@@ -1130,16 +1200,17 @@ export const RuneDefSchema = z.object({
   text: z.string().min(1),
   reward: QuestRewardSchema,
   epic: z.boolean().optional(),
-  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4'])).readonly().optional(), // set3 joined 2026-09-14 (the Set 3 rune roster handoff)
+  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5'])).readonly().optional(), // set3 joined 2026-09-14 (the Set 3 rune roster handoff)
   requiresDoublePower: z.boolean().optional(),
   previewCards: z.array(z.string().min(1)).optional(),
   tribes: z.array(TribeSchema).readonly().optional(),
   synergy: z.array(z.string().min(1)).readonly().optional(), // explicit forge-synergy tags (Rune of Drakko, 2026-10-03)
   duos: z.boolean().optional(), // DUOS-ONLY rune: offered only by a Duos run's forge (R-DUOS-RUNES-01)
+  armorOnPick: z.number().int().positive().optional(), // Armor gained once per copy taken (R-RUNE-PICK-ARMOR-01)
 }).strict();
 
 export const QuestDefSchema = z.object({
-  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4'])).readonly().optional(),
+  sets: z.array(z.enum(['set1', 'set2', 'set3', 'set4', 'set5'])).readonly().optional(),
   id: z.string().min(1),
   name: z.string().min(1),
   tribe: TribeSchema,
@@ -1161,3 +1232,23 @@ export const QuestDefSchema = z.object({
   heroQuest: z.string().min(1).optional(),
   variantGroup: z.string().min(1).optional(),
 }).strict();
+
+/** QUEST, THE MINION KEYWORD (2026-11-25): `CardDef.quest`. Mirrors `MinionQuestDef` in core/types.ts exactly;
+ *  nothing to do with the run-level quest schema above. Strict, so a typo in a goal or reward fails `npm test`. */
+const questCount = z.number().int().positive();
+export const MinionQuestGoalSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('play'), count: questCount, tribe: TribeSchema.optional(), ownType: z.boolean().optional() }).strict(),
+  z.object({ kind: z.literal('summonCombat'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.literal('sell'), count: questCount, tribe: TribeSchema.optional() }).strict(),
+  z.object({ kind: z.enum(['rally', 'consume', 'damageDealt', 'shout', 'spellCombat', 'goldSpent', 'buffed', 'rubies', 'rubyOnSelf', 'turns', 'equipment']), count: questCount }).strict(),
+]);
+export const MinionQuestRewardSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('card'), cardId: z.string(), count: questCount.optional() }).strict(),
+  z.object({ kind: z.literal('discover'), tier: z.number().int().min(1).max(7).optional(), minTier: z.number().int().min(1).max(7).optional(), aboveShopTier: z.number().int().min(1).max(6).optional(), tribe: TribeSchema.optional(), count: questCount.optional(), withSpell: z.boolean().optional() }).strict(),
+  z.object({ kind: z.literal('evolve'), into: z.string() }).strict(),
+  z.object({ kind: z.literal('shopBuff'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative() }).strict(),
+  z.object({ kind: z.literal('maxGold'), amount: questCount }).strict(),
+  z.object({ kind: z.literal('boardBuffImprove'), attack: z.number().int().nonnegative(), health: z.number().int().nonnegative(), improve: z.number().int().nonnegative() }).strict(),
+  z.object({ kind: z.literal('tripleReward'), count: questCount.optional() }).strict(),
+]);
+export const MinionQuestSchema = z.object({ goal: MinionQuestGoalSchema, reward: MinionQuestRewardSchema }).strict();

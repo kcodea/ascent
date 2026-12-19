@@ -51,14 +51,17 @@ export const DmBody = ChatBody;
 
 type Quote = Pick<DmReplyPreview, 'id' | 'from' | 'body'>;
 
-const Message = memo(function Message({ m, mine, friendId, filter, quote, quoteName, onReply, onQuote }: {
+const Message = memo(function Message({ m, mine, friendId, filter, quote, quoteName, onReply, onQuote, who }: {
   m: DmMsg; mine: boolean; friendId: string; filter: boolean; quote: Quote | null; quoteName: string;
   onReply: (m: DmMsg) => void; onQuote: (id: string) => void;
+  /** The chat window (the lobby chat's look): the speaker's name inline at the start of the message, in their colour. */
+  who?: string;
 }) {
   const reported = useDm((s) => !!s.reported[m.id]);
   const [arm, setArm] = useState(false);
   return (
     <ChatRow mid={m.id} mine={mine} body={m.body} filter={filter} state={m.state} error={m.error} time={dmTime(m.at)}
+      lead={who ? <span className="cview-who">{`${who}:`}</span> : undefined}
       quote={quote} quoteName={quoteName} onQuote={onQuote}
       onReply={canReplyTo(m) ? () => onReply(m) : undefined}
       onRetry={m.cid ? () => retryDm(friendId, m.cid!) : undefined}>
@@ -75,7 +78,7 @@ const Message = memo(function Message({ m, mine, friendId, filter, quote, quoteN
   );
 });
 
-export function DmConversation({ friend }: { friend: Friend }): JSX.Element {
+export function DmConversation({ friend, names = false }: { friend: Friend; names?: boolean }): JSX.Element {
   const id = friend.userId.toLowerCase();
   const convo = useDm((s) => s.convos[id]);
   const hub = useDm((s) => s.hub);
@@ -128,7 +131,8 @@ export function DmConversation({ friend }: { friend: Friend }): JSX.Element {
           const quote: Quote | null = m.reply ?? (m.replyTo ? byId.get(m.replyTo) ?? null : null);
           return (
             <Message key={m.cid ?? m.id} m={m} mine={m.from === mine} friendId={id} filter={filter}
-              quote={quote} quoteName={quote ? (quote.from === mine ? 'You' : name) : ''} onReply={onReply} onQuote={onQuote} />
+              quote={quote} quoteName={quote ? (quote.from === mine ? 'You' : name) : ''} onReply={onReply} onQuote={onQuote}
+              who={names ? (m.from === mine ? 'You' : name) : undefined} />
           );
         })}
       </div>

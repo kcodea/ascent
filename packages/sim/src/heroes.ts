@@ -1,4 +1,5 @@
 import type { Tribe } from '@game/core';
+import { heroArchivedByAncientsLean } from './ancientsSwitch';
 
 /**
  * Heroes — data-driven, like cards. A hero is an id, a name, and a hero power.
@@ -75,10 +76,13 @@ export type HeroPowerKind =
   | 'mimic' // Mimic (passive): at the start of EVERY turn, Discover a hero power (2 options) to wield this turn
   | 'voidTwin' // Void (passive): at the start of turn 4, Discover TWO hero powers (sequential 2-option picks) for the rest of the run
   | 'tempest' // Aevor (passive): from 15 run kills, End of Turn gives your left+right-most +4/+4, another +4/+4 per 15
-  | 'bladeMastery' // Gorun (passive): a friendly attack grants the attacker +3 Attack for the fight, +3 more per 8 run attacks
+  | 'bladeMastery' // Gorun (passive): a friendly attack grants the attacker +1 Attack for the fight, +1 more per 5 run attacks
   | 'hoard' // Cindara (passive): Avenge (4) summons a Whelp that strikes now, then improves every Whelp you own by +2/+2
   | 'rubyWealth' // Fibbsy: 1 Gold — get 2 Rubies; usable TWICE per turn
-  | 'passaria'; // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
+  | 'passaria' // Priestess (Duos only): 2 Gold — pass a non-Gilded Shop or board minion to your teammate (active, targeted)
+  | 'magicHat' // Magician (Duos only, passive): the 3rd card bought sends the teammate a copy of a random one of the three (twice per turn)
+  | 'gratitude' // Cindy (Duos only): 0 Gold, once per game — the teammate's next minion buy gives her a Gilded copy (active, untargeted)
+  | 'rosslerCharm'; // Rossler (passive): Start of turn 4, Choose One of 2 of 3 faces (Handsome / Intelligent / Charming), kept for the run
 
 export interface HeroPower {
   name: string;
@@ -157,7 +161,7 @@ export const HEROES: HeroDef[] = [
     name: 'Warden',
     blurb: 'A shield for the one who needs it, bought and paid for in Gold.',
     resolve: 30,
-    armor: 11, // owner balance 2026-08-17
+    armor: 21, // +10 owner 2026-12-01 (was 11) // owner balance 2026-08-17
     // PLACEHOLDER henchman: proves the whole loop in the Scene Builder (and pins it in tests). The real
     // per-hero roster replaces this as it is designed.
     henchman: { cardId: 'hm_test_squire', cost: 10 },
@@ -175,7 +179,7 @@ export const HEROES: HeroDef[] = [
     name: 'Indy',
     blurb: 'One perfect moment. Gild a single minion and make it count.',
     resolve: 30,
-    armor: 12, // owner balance 2026-08-17,
+    armor: 22, // +10 owner 2026-12-01 (was 12) // owner balance 2026-08-17,
     power: {
       name: 'Masterwork',
       kind: 'gild',
@@ -188,7 +192,7 @@ export const HEROES: HeroDef[] = [
     name: 'Auctioneer',
     blurb: 'A conductor of entrances. Call a minion to take its bow again.',
     resolve: 30,
-    armor: 10, // owner balance 2026-08-17
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-08-17
     power: {
       name: 'Pulse',
       kind: 'replayBattlecry',
@@ -201,7 +205,7 @@ export const HEROES: HeroDef[] = [
     name: 'Soren',
     blurb: 'Death is a doorway. Send a minion through it and it blooms back.',
     resolve: 30,
-    armor: 10,
+    armor: 20, // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Reclaim',
       kind: 'resummon',
@@ -214,7 +218,7 @@ export const HEROES: HeroDef[] = [
     name: 'Yirin',
     blurb: 'Words sharpen in skilled hands, and sharpen further the more you speak them.',
     resolve: 30,
-    armor: 8, // owner balance 2026-08-16: 17 -> 8, alongside the power swap below
+    armor: 18, // +10 owner 2026-12-01 (was 8) // owner balance 2026-08-16: 17 -> 8, alongside the power swap below
     power: {
       // Reworked off `spellAmplify` (owner 2026-08-16). `spellAmplify` stays in the union + `spellStatBonus`
       // as a retired kind — no hero uses it now, and its policy key goes with it (the no-ghosts tripwire).
@@ -229,7 +233,7 @@ export const HEROES: HeroDef[] = [
     name: 'Djinni',
     blurb: 'Calls the whole board to its close early. Once a turn, on your terms.',
     resolve: 30,
-    armor: 20,
+    armor: 30, // +10 owner 2026-12-01 (was 20)
     wip: true, // disabled by the owner 2026-07-28 (withheld from every picker, incl. Practice)
     power: {
       name: 'Cadence',
@@ -243,7 +247,7 @@ export const HEROES: HeroDef[] = [
     name: 'Nadja',
     blurb: 'The well runs deeper each turn. More Gold, more room to scheme.',
     resolve: 30,
-    armor: 15, // owner balance 2026-11-01: 17 -> 15
+    armor: 21, // owner balance 2026-12-10: 25 -> 21; // +10 owner 2026-12-01 (was 15) // owner balance 2026-11-01: 17 -> 15
     power: {
       name: 'Goldspring',
       kind: 'gainMaxMana',
@@ -257,7 +261,7 @@ export const HEROES: HeroDef[] = [
     name: 'Cassen',
     blurb: 'Every clash leaves a mark. Break enough of them and the spoils find you.',
     resolve: 30,
-    armor: 13, // re-enabled 2026-08-16 with a brand-new power (owner)
+    armor: 23, // +10 owner 2026-12-01 (was 13) // re-enabled 2026-08-16 with a brand-new power (owner)
     power: {
       // Reworked off `collision` (owner 2026-08-16). `collision` stays in the union + settleCombat as a
       // retired kind; no hero uses it, so its policy key goes (the no-ghosts rule).
@@ -273,13 +277,13 @@ export const HEROES: HeroDef[] = [
     name: 'Drakko',
     blurb: 'Every entrance is a downbeat. Buy enough, and he joins the band.',
     resolve: 30,
-    armor: 8, // owner balance 2026-11-01: 13 -> 8
+    armor: 19, // owner balance 2026-12-10: 20 -> 19; // +10 owner 2026-12-01 (was 10) // owner balance 2026-11-30: 8 -> 10 (2026-11-01: 13 -> 8)
     power: {
       name: 'Drumline',
       kind: 'quest',
       passive: true, // a quest — the work happens in the buy case, nothing to arm
       oncePerGame: true,
-      text: 'After you buy 5 **Shout** minions, get **Drakko**.',
+      text: 'After you buy 6 **Shout** minions, get **Drakko**.', // owner balance 2026-11-30: 5 -> 6
     },
   },
   {
@@ -287,7 +291,7 @@ export const HEROES: HeroDef[] = [
     name: 'Chaos',
     blurb: 'A bond that transcends all tribes. Every kind bends to the connection.',
     resolve: 30,
-    armor: 13,
+    armor: 23, // +10 owner 2026-12-01 (was 13)
     wip: true, // temporarily withheld from the picker (owner 2026-07-13)
     power: {
       name: 'Chaos Bond',
@@ -301,7 +305,7 @@ export const HEROES: HeroDef[] = [
     name: 'Robin',
     blurb: 'Patience pays. Every minion sold lines next turn\'s purse.',
     resolve: 30,
-    armor: 5, // owner balance 2026-11-06: 4 -> 5
+    armor: 12, // owner balance 2026-12-10: 15 -> 12; // +10 owner 2026-12-01 (was 5) // owner balance 2026-11-06: 4 -> 5
     power: {
       name: 'Spoils',
       kind: 'sellGold',
@@ -314,7 +318,7 @@ export const HEROES: HeroDef[] = [
     name: 'Darah',
     blurb: 'A sleight of fate. Trade a piece on your board for a stranger from the tavern.',
     resolve: 30,
-    armor: 18,
+    armor: 21, // owner balance 2026-12-10: 28 -> 21; // +10 owner 2026-12-01 (was 18)
     power: {
       name: 'Swap',
       kind: 'displace',
@@ -326,7 +330,7 @@ export const HEROES: HeroDef[] = [
     name: 'Lord of the Risen',
     blurb: 'Death is a rehearsal. Each turn, one soldier returns for an encore.',
     resolve: 30,
-    armor: 11, // owner balance 2026-11-01: 14 -> 11
+    armor: 21, // +10 owner 2026-12-01 (was 11) // owner balance 2026-11-01: 14 -> 11
     power: {
       name: 'Undying',
       kind: 'grantReborn',
@@ -338,7 +342,7 @@ export const HEROES: HeroDef[] = [
     name: 'Gildmaster',
     blurb: 'The gold never stops coming. A fresh crafter arrives like clockwork.',
     resolve: 30,
-    armor: 14,
+    armor: 24, // +10 owner 2026-12-01 (was 14)
     power: {
       name: 'Gildcrafter',
       kind: 'gildcrafter',
@@ -353,7 +357,7 @@ export const HEROES: HeroDef[] = [
     name: 'Disco Dan',
     blurb: 'All the hits, none of them ready yet. A hand of tomorrows.',
     resolve: 30,
-    armor: 14,
+    armor: 24, // +10 owner 2026-12-01 (was 14)
     power: {
       name: 'Setlist',
       kind: 'discoLock',
@@ -368,7 +372,7 @@ export const HEROES: HeroDef[] = [
     name: 'Brackus',
     blurb: 'He shows you the summit on day one. Getting there is your problem.',
     resolve: 30,
-    armor: 8, // owner balance 2026-11-01: 11 -> 8
+    armor: 18, // +10 owner 2026-12-01 (was 8) // owner balance 2026-11-01: 11 -> 8
     power: {
       name: 'Summit',
       kind: 'summitLock',
@@ -381,7 +385,7 @@ export const HEROES: HeroDef[] = [
     name: 'Rascal',
     blurb: 'The tip jar only ever grows. A little more set aside each turn.',
     resolve: 30,
-    armor: 10, // owner balance 2026-11-01: 9 -> 10
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-11-01: 9 -> 10
     power: {
       name: 'All In',
       // Reworked off `scalingGold` onto its own kind (owner 2026-08-16): the payout now steps by 2 (not 1)
@@ -399,7 +403,7 @@ export const HEROES: HeroDef[] = [
     name: 'Tradesman',
     blurb: 'Cheap to shop, dear to tier up. The trader hoards his tiers.',
     resolve: 30,
-    armor: 9,
+    armor: 16, // owner balance 2026-12-10: 19 -> 16; // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'Frugal',
       kind: 'cheapMinions',
@@ -417,7 +421,7 @@ export const HEROES: HeroDef[] = [
     name: 'Fi',
     blurb: 'Sets out on turn one and never looks back. The road pays early.',
     resolve: 30,
-    armor: 11,
+    armor: 21, // +10 owner 2026-12-01 (was 11)
     power: {
       name: 'Errand',
       kind: 'heroQuest',
@@ -430,7 +434,7 @@ export const HEROES: HeroDef[] = [
     name: 'Chronos',
     blurb: 'Buy enough endings and time itself enlists.',
     resolve: 30,
-    armor: 13,
+    armor: 23, // +10 owner 2026-12-01 (was 13)
     wip: true, // disabled by the owner 2026-07-28 (withheld from every picker, incl. Practice)
     power: {
       name: 'Timelapse',
@@ -445,7 +449,7 @@ export const HEROES: HeroDef[] = [
     name: 'Runesmith',
     blurb: 'The forge fires once. Spend well, for its rune lasts the whole game.',
     resolve: 30,
-    armor: 9, // owner balance 2026-11-06: 8 -> 9
+    armor: 19, // +10 owner 2026-12-01 (was 9) // owner balance 2026-11-06: 8 -> 9
     power: {
       name: 'Forgemaster',
       kind: 'runeforge',
@@ -459,7 +463,7 @@ export const HEROES: HeroDef[] = [
     name: 'Guardian',
     blurb: 'Sworn to the forge. Its greater runes answer only to those who hold the line.',
     resolve: 30,
-    armor: 6, // owner balance 2026-11-01: 10 -> 6
+    armor: 16, // +10 owner 2026-12-01 (was 6) // owner balance 2026-11-01: 10 -> 6
     power: {
       name: 'Runeguard',
       kind: 'epicRuneforge',
@@ -474,7 +478,7 @@ export const HEROES: HeroDef[] = [
     name: 'Coran',
     blurb: 'Reads the whole trail on the first morning, and walks it to the summit.',
     resolve: 30,
-    armor: 15,
+    armor: 25, // +10 owner 2026-12-01 (was 15)
     power: {
       name: 'Pathfinder',
       kind: 'heroQuest',
@@ -489,7 +493,7 @@ export const HEROES: HeroDef[] = [
     name: 'Tiff',
     blurb: 'Every wyrm answers her whistle, and the tavern picks up the tab.',
     resolve: 30,
-    armor: 12, // owner balance 2026-08-17,
+    armor: 22, // +10 owner 2026-12-01 (was 12) // owner balance 2026-08-17,
     // Re-added to the pool 2026-08-14 (owner) — the wip withhold is lifted.
     power: {
       name: 'Dragon Tamer',
@@ -507,7 +511,7 @@ export const HEROES: HeroDef[] = [
     name: 'Jensen',
     blurb: 'Every dig turns up something, for a price that only ever rises.',
     resolve: 30,
-    armor: 15, // re-enabled by the owner 2026-08-17
+    armor: 25, // +10 owner 2026-12-01 (was 15) // re-enabled by the owner 2026-08-17
     power: {
       name: 'Dynamite Dig',
       kind: 'dynamiteDig',
@@ -520,7 +524,7 @@ export const HEROES: HeroDef[] = [
     name: 'Re-Pete',
     blurb: 'Anything worth having is worth having twice.',
     resolve: 30,
-    armor: 13, // owner balance 2026-08-17,
+    armor: 23, // +10 owner 2026-12-01 (was 13) // owner balance 2026-08-17,
     power: {
       name: 'Second Hand',
       kind: 'secondHand',
@@ -533,7 +537,7 @@ export const HEROES: HeroDef[] = [
     name: 'Gorr',
     blurb: 'Buy three, and a fourth walks itself home.',
     resolve: 30,
-    armor: 13,
+    armor: 23, // +10 owner 2026-12-01 (was 13)
     power: {
       name: 'Four Peat',
       kind: 'fourPeat',
@@ -550,7 +554,7 @@ export const HEROES: HeroDef[] = [
     name: 'Kindness',
     blurb: 'The best presents are the ones nobody had to ask for.',
     resolve: 30,
-    armor: 11, // owner balance 2026-11-01: 15 -> 11
+    armor: 21, // +10 owner 2026-12-01 (was 11) // owner balance 2026-11-01: 15 -> 11
     power: {
       name: 'Great Presence',
       kind: 'greatPresence',
@@ -564,7 +568,7 @@ export const HEROES: HeroDef[] = [
     name: 'Merrin',
     blurb: 'There is always a spell in the other pocket.',
     resolve: 30,
-    armor: 11, // owner balance 2026-11-01: 10 -> 11
+    armor: 21, // +10 owner 2026-12-01 (was 11) // owner balance 2026-11-01: 10 -> 11
     power: {
       name: 'Pocket Magic',
       kind: 'pocketMagic',
@@ -578,7 +582,7 @@ export const HEROES: HeroDef[] = [
     name: 'Gambler',
     blurb: 'The house always wins. Unless the house is you.',
     resolve: 30,
-    armor: 9, // owner balance 2026-11-06: 8 -> 9
+    armor: 19, // +10 owner 2026-12-01 (was 9) // owner balance 2026-11-06: 8 -> 9
     power: {
       name: 'Dice',
       kind: 'dice',
@@ -592,7 +596,7 @@ export const HEROES: HeroDef[] = [
     name: 'Xerox',
     blurb: 'Why build one when you can print two?',
     resolve: 30,
-    armor: 12,
+    armor: 22, // +10 owner 2026-12-01 (was 12)
     power: {
       name: 'Copy Machine',
       kind: 'copyMachine',
@@ -607,7 +611,7 @@ export const HEROES: HeroDef[] = [
     name: 'Frantic Frank',
     blurb: 'Everything must go. Today only.',
     resolve: 30,
-    armor: 10, // owner balance 2026-11-06: 9 -> 10
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-11-06: 9 -> 10
     power: {
       name: 'Clearance',
       kind: 'clearance',
@@ -621,7 +625,7 @@ export const HEROES: HeroDef[] = [
     name: 'Pete',
     blurb: 'He knows a guy who knows a guy.',
     resolve: 30,
-    armor: 9, // owner balance 2026-08-17,
+    armor: 19, // +10 owner 2026-12-01 (was 9) // owner balance 2026-08-17,
     power: {
       name: 'Contrabanana',
       kind: 'contraband',
@@ -635,7 +639,7 @@ export const HEROES: HeroDef[] = [
     name: 'Foreman Flint',
     blurb: 'Union rates. Dwarves come cheap by the dozen.',
     resolve: 30,
-    armor: 10,
+    armor: 18, // owner balance 2026-12-10: 20 -> 18; // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Company Rate',
       kind: 'companyRate',
@@ -648,7 +652,7 @@ export const HEROES: HeroDef[] = [
     name: 'Emissary',
     blurb: 'Every banner rallies to the same horn.',
     resolve: 30,
-    armor: 10, // owner balance 2026-08-17,
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-08-17,
     power: {
       name: 'United Front',
       kind: 'unitedFront',
@@ -661,7 +665,7 @@ export const HEROES: HeroDef[] = [
     name: 'Quillen',
     blurb: 'Nothing is ever truly gone. Only filed.',
     resolve: 30,
-    armor: 10, // owner balance 2026-08-17,
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-08-17,
     power: {
       name: 'Archive',
       kind: 'archive',
@@ -676,7 +680,7 @@ export const HEROES: HeroDef[] = [
     name: 'Hunch',
     blurb: 'He never forgets a page. He just waits for the price to drop.',
     resolve: 30,
-    armor: 14, // owner balance 2026-11-01: 10 -> 14
+    armor: 25, // owner balance 2026-12-10: 24 -> 25; // +10 owner 2026-12-01 (was 14) // owner balance 2026-11-01: 10 -> 14
     power: {
       name: 'Rounded Spellbook',
       kind: 'roundedSpellbook',
@@ -692,7 +696,7 @@ export const HEROES: HeroDef[] = [
     name: 'Emerald Warden',
     blurb: 'Every door she opens has something waiting on the other side.',
     resolve: 30,
-    armor: 3, // owner balance 2026-11-01: 8 -> 3
+    armor: 11, // +10 owner 2026-12-01 (was 1) // owner balance 2026-11-30: 3 -> 1 (2026-11-01: 8 -> 3)
     power: {
       name: 'Vanguard',
       kind: 'vanguard',
@@ -705,7 +709,7 @@ export const HEROES: HeroDef[] = [
     name: 'Underdweller',
     blurb: 'Nothing that falls down here stays lost for long.',
     resolve: 30,
-    armor: 9,
+    armor: 19, // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'Soulkeeper',
       kind: 'soulkeeper',
@@ -719,7 +723,7 @@ export const HEROES: HeroDef[] = [
     name: 'Albus',
     blurb: 'He does not buy what the shop offers. He improves it first.',
     resolve: 30,
-    armor: 14,
+    armor: 24, // +10 owner 2026-12-01 (was 14)
     power: {
       name: 'Empowerment',
       kind: 'empowerment',
@@ -733,7 +737,7 @@ export const HEROES: HeroDef[] = [
     name: 'Devourer',
     blurb: 'Nothing is wasted. What one body cannot use, another will.',
     resolve: 30,
-    armor: 10,
+    armor: 20, // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Devour',
       kind: 'devour',
@@ -746,7 +750,7 @@ export const HEROES: HeroDef[] = [
     name: 'Flash',
     blurb: 'He only ever watches the opening blow, or the closing one.',
     resolve: 30,
-    armor: 9,
+    armor: 19, // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'First or Last',
       kind: 'firstOrLast',
@@ -762,7 +766,7 @@ export const HEROES: HeroDef[] = [
     name: 'Midas',
     blurb: 'Everything doubles into gold. The third of anything is simply waste.',
     resolve: 30,
-    armor: 11,
+    armor: 18, // +10 owner 2026-12-01 (was 8) // owner balance 2026-11-30: 11 -> 8
     power: {
       name: "Midas' Touch",
       kind: 'midasTouch',
@@ -775,7 +779,7 @@ export const HEROES: HeroDef[] = [
     name: 'Juggler',
     blurb: 'Coins go up, coins come down. Somebody always ends up richer.',
     resolve: 30,
-    armor: 12,
+    armor: 22, // +10 owner 2026-12-01 (was 12)
     power: {
       name: 'Carnival Coin',
       kind: 'baldgecoin',
@@ -788,7 +792,7 @@ export const HEROES: HeroDef[] = [
     name: 'Membrance',
     blurb: 'She remembers every board that ever stood against her, and sells you the copy.',
     resolve: 30,
-    armor: 8,
+    armor: 18, // +10 owner 2026-12-01 (was 8)
     power: {
       name: 'Memory',
       kind: 'memory',
@@ -802,13 +806,13 @@ export const HEROES: HeroDef[] = [
     name: 'Braum',
     blurb: 'Small deposits, patiently made. The vault pays out in gold leaf.',
     resolve: 30,
-    armor: 16,
+    armor: 22, // owner balance 2026-12-10: 26 -> 22; // +10 owner 2026-12-01 (was 16)
     power: {
       name: 'Investment',
       kind: 'investment',
       cost: 1,
       untargeted: true,
-      text: 'Invest **1 Gold**. After investing **5**, get a random **Gilded** minion, then reset.',
+      text: 'Invest **1 Gold**. After investing **4**, get a random **Gilded** minion, then reset.',
     },
   },
   {
@@ -820,7 +824,7 @@ export const HEROES: HeroDef[] = [
     name: 'Ayse',
     blurb: 'The house always seats you somewhere interesting.',
     resolve: 30,
-    armor: 15, // owner balance 2026-11-06: 10 -> 15
+    armor: 25, // +10 owner 2026-12-01 (was 15) // owner balance 2026-11-06: 10 -> 15
     power: {
       name: 'Lucky Seat',
       kind: 'luckySeat',
@@ -834,7 +838,7 @@ export const HEROES: HeroDef[] = [
     name: 'Odelle',
     blurb: 'She curates the row. Nothing beside anything it merely repeats.',
     resolve: 30,
-    armor: 10, // owner balance 2026-08-17,
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner balance 2026-08-17,
     power: {
       name: 'Exhibition',
       kind: 'exhibition',
@@ -848,7 +852,7 @@ export const HEROES: HeroDef[] = [
     name: 'Harlan',
     blurb: 'He does not browse. He buys the shelf.',
     resolve: 30,
-    armor: 9,
+    armor: 19, // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'Buyout',
       // NO static `cost`: the shrinking price (11, −1 per turn, re-based on use) is charged in the reducer and
@@ -865,7 +869,7 @@ export const HEROES: HeroDef[] = [
     name: 'Sable',
     blurb: 'Two ends of one chain. Pull on either and both come along.',
     resolve: 30,
-    armor: 10,
+    armor: 20, // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Soulbind',
       kind: 'soulbind',
@@ -879,7 +883,7 @@ export const HEROES: HeroDef[] = [
     name: 'Keshi the Protector',
     blurb: 'Tend the tavern and it tends you. Every card bought coaxes the crown into bloom.',
     resolve: 30,
-    armor: 10, // owner spec 2026-08-16 — a repeatable run-long Triple Reward engine, so the armor sits with
+    armor: 20, // +10 owner 2026-12-01 (was 10) // owner spec 2026-08-16 — a repeatable run-long Triple Reward engine, so the armor sits with
     //            the strong-passive band (Flint/Pete/Merrin 10) rather than the quest heroes' 13
     power: {
       name: 'Keshi’s Crown',
@@ -893,7 +897,7 @@ export const HEROES: HeroDef[] = [
     name: 'Rayse',
     blurb: 'Everything that grows through her garden comes out thorned.',
     resolve: 30,
-    armor: 13, // owner balance 2026-11-01: 14 -> 13
+    armor: 23, // +10 owner 2026-12-01 (was 13) // owner balance 2026-11-01: 14 -> 13
     power: {
       name: 'Empowering Vines',
       kind: 'empoweringVines',
@@ -910,7 +914,7 @@ export const HEROES: HeroDef[] = [
     name: 'Aevor',
     blurb: 'The storm keeps its own count, and settles it at dusk.',
     resolve: 30,
-    armor: 16,
+    armor: 26, // +10 owner 2026-12-01 (was 16)
     power: {
       name: 'Tempest',
       kind: 'tempest',
@@ -923,21 +927,20 @@ export const HEROES: HeroDef[] = [
     name: 'Gorun',
     blurb: 'Every swing is a lesson, and he has never stopped taking notes.',
     resolve: 30,
-    armor: 11,
+    armor: 21, // +10 owner 2026-12-01 (was 11)
     power: {
       name: 'Blade Mastery',
       kind: 'bladeMastery',
       passive: true, // combat-side: threaded into simulate via questCombatMods, per side
-      text: 'When your minions attack, give them **+3 Attack**. Improves every **8** attacks.',
+      text: 'When your minions attack, give them **+1 Attack**. Improves by **+1** every **5** attacks.', // owner balance 2026-11-30: was +3, every 8
     },
   },
   {
-    id: 'cindara',
-    wip: true, // ARCHIVED 2026-09-24 (owner: "Archive these heroes ... they should only show in scene builder"). See `HeroDef.wip`.
+    id: 'cindara', // RE-ACTIVATED 2026-12-05 with her Ancients (owner); archived 2026-09-24 to then.
     name: 'Cindara',
     blurb: 'She counts the fallen in scales, and the pile only ever grows.',
     resolve: 30,
-    armor: 9,
+    armor: 19, // +10 owner 2026-12-01 (was 9)
     power: {
       name: 'Hoard',
       kind: 'hoard',
@@ -951,7 +954,7 @@ export const HEROES: HeroDef[] = [
     name: 'Fibbsy',
     blurb: 'Turns a single coin into a fistful of gems, twice over, every morning.',
     resolve: 30,
-    armor: 15,
+    armor: 25, // +10 owner 2026-12-01 (was 15)
     power: {
       name: 'Ruby Wealth',
       kind: 'rubyWealth',
@@ -966,7 +969,7 @@ export const HEROES: HeroDef[] = [
     name: 'Mimic',
     blurb: 'Whoever you needed today. That is who sat down.',
     resolve: 30,
-    armor: 10,
+    armor: 20, // +10 owner 2026-12-01 (was 10)
     power: {
       name: 'Mimicry',
       kind: 'mimic',
@@ -983,7 +986,7 @@ export const HEROES: HeroDef[] = [
     name: 'Void',
     blurb: 'It reached into the space between heroes and pulled out two.',
     resolve: 30,
-    armor: 14,
+    armor: 24, // +10 owner 2026-12-01 (was 14)
     power: {
       name: 'Twin Voids',
       kind: 'voidTwin',
@@ -1000,7 +1003,7 @@ export const HEROES: HeroDef[] = [
     name: 'Aster, the Guide',
     blurb: 'Steady hands for a first game. A little help, right where it’s needed.',
     resolve: 30,
-    armor: 15,
+    armor: 25, // +10 owner 2026-12-01 (was 15)
     wip: true,
     power: {
       name: 'Preparation',
@@ -1017,13 +1020,73 @@ export const HEROES: HeroDef[] = [
     name: 'Priestess',
     blurb: 'What she holds, she gives away.',
     resolve: 30,
-    armor: 14,
+    armor: 24, // +10 owner 2026-12-01 (was 14)
     duosOnly: true,
     power: {
       name: 'Passaria',
       kind: 'passaria',
       cost: 2,
       text: '**Pass** a **non-Gilded** minion in the Shop or on your board.',
+    },
+  },
+  {
+    // DUOS ONLY (owner 2026-11-10, R-DUOS-MAGICIAN-01): "magician - 8 armor, magic hat" + "Add a twice per turn max".
+    // Owner 2026-11-12: "Change magician to be 3 buys, and it passes a random minion from those 3 buys", then "The hat
+    // can send spells too, it's whatever 3 cards were 'put in his hat'". The whole rule lives in `magicHat.ts`
+    // (`magicHatBuy`, called from every `buy` branch); `heroPowerText` prints the live count and the ready state from
+    // `magicHatView`, so this static string is the fallback shape only. Appended last, and out of every non-Duos list,
+    // so no solo offer order or seeded hero draw moves.
+    id: 'magician',
+    name: 'Magician',
+    blurb: 'Whatever goes into the hat comes out twice.',
+    resolve: 30,
+    armor: 18, // +10 owner 2026-12-01 (was 8)
+    duosOnly: true,
+    power: {
+      name: 'Magic Hat',
+      kind: 'magicHat',
+      passive: true,
+      text: 'After you buy **3** cards, your teammate gets a copy of a random one. Twice per turn.',
+    },
+  },
+  {
+    // DUOS ONLY (owner 2026-11-14, R-DUOS-CINDY-01): "Cindy, 10 Armor, Golden Gratitude: 0 cost, once per game. The next
+    // minion your teammate buys gives you a Gilded copy of it." The press ARMS it on the teammate's run (a `gratitude`
+    // team effect); their next MINION buy pays it once, through the effect-pass channel (`goldenGratitude.ts`).
+    // `heroPowerText` prints the live ready / waiting / spent state from `gratitudeView`, so this string is the ready
+    // shape only. Appended last, and out of every non-Duos list, so no solo offer order or seeded hero draw moves.
+    id: 'cindy',
+    name: 'Cindy',
+    blurb: 'She says thank you before you even give.',
+    resolve: 30,
+    armor: 20, // +10 owner 2026-12-01 (was 10)
+    duosOnly: true,
+    power: {
+      name: 'Golden Gratitude',
+      kind: 'gratitude',
+      cost: 0,
+      untargeted: true,
+      oncePerGame: true,
+      text: 'The next minion your teammate buys gives you a **Gilded** copy of it. Once per game.',
+    },
+  },
+  {
+    // ROSSLER (owner 2026-12-03, R-HERO-ROSSLER-01): "Rossler - 13 armor. Hero power - Handsome, Intelligent and Charming:
+    // Start of turn 4: Choose One" of two of the three faces, drawn with the run's seeded RNG; the pick is permanent. Turns
+    // 1 to 3 the power does nothing and counts down. The faces, the offer and the live text live in `rossler.ts`.
+    // 16 Armor is the owner's TOTAL starting Armor (owner 2026-12-03, revised from 13): the 2026-12-01 +10 is already
+    // folded into every hero's number here (no global add is applied at run creation), so 16 is written as-is.
+    // Out of Mimic, Void and Power Shifter (owner ruling 2026-12-03): see MIMIC_EXCLUDED / VOID_EXCLUDED.
+    id: 'rossler',
+    name: 'Rossler',
+    blurb: 'Handsome, clever, charming. He will tell you which one on turn 4.',
+    resolve: 30,
+    armor: 22, // owner 2026-12-07 (was 16)
+    power: {
+      name: 'The Light', // renamed by the owner 2026-12-03 (was "Handsome, Intelligent and Charming"); the faces keep their names
+      kind: 'rosslerCharm',
+      passive: true, // resolved by the turn-4 Choose One; `heroPowerText` prints the countdown, then the picked face
+      text: '**Start of turn 4:** **Choose One** of two: **Handsome**, **Intelligent** or **Charming**. You keep it for the rest of the game.',
     },
   },
 ];
@@ -1224,11 +1287,13 @@ const UNDISCOVERABLE_KINDS = new Set<HeroPowerKind>([
  *  here is out of both. + Brackus (owner 2026-08-24): his Summit is a START-OF-GAME Tier-7 Discover, so
  *  adopting it mid-run does nothing but burn the pick. Still available to Void, which the owner did not ask
  *  to change. + Kindness (owner 2026-09-29: "kindness should not be in mimic's pool"): Great Presence only fires
- *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. */
-const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness']);
+ *  on every 4th turn, so a one-turn disguise almost always wields nothing. Still available to Void. + Rascal's All In
+ *  (owner 2026-12-07: mimic shouldnt be able to discover all in). Still available to Void. */
+const MIMIC_EXCLUDED = new Set(['rohan', 'drakko', 'discodan', 'cassen', 'fi', 'runesmith', 'runeguard', 'coran', 'repete', 'vale', 'quillen', 'bram', 'keshi', 'brackus', 'kindness', 'rossler', 'baggerben']);
 
-/** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. */
-const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale']);
+/** Owner's exclusion list for VOID (2026-08-22): Disco Dan, Runesmith, Coran, Fi, Emissary. + Rossler (owner 2026-12-03): his
+ *  power is a turn-4 Choose One on a schedule, so it is out of Mimic, Void and Power Shifter alike. */
+const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale', 'rossler']);
 
 /**
  * The hero ids whose powers a power-Discover may offer. `who` picks the owner's exclusion list; `exclude`
@@ -1242,9 +1307,23 @@ const VOID_EXCLUDED = new Set(['discodan', 'runesmith', 'coran', 'fi', 'vale']);
 const tribeAllowed = (h: HeroDef, tribes?: readonly Tribe[]): boolean =>
   !h.tribes || !tribes || h.tribes.some((t) => tribes.includes(t));
 
-/** ARCHIVED (`wip`): kept in the registry so every stored reference resolves, but offered by no picker except
- *  the Scene Builder. The one predicate for "can a player be handed this hero in a new run?" (negated). */
-export const isArchivedHero = (h: Pick<HeroDef, 'wip'>): boolean => !!h.wip;
+/** The Ancients-release archive gate (owner 2026-11-17: "when ancients go live, any hero that does not have ancients
+ *  CANNOT be offered ... any hero that does not have ancients should join the archived heroes list until re-added").
+ *  Installed by `ancientsRelease.ts` (`heroArchivedByAncients`); it cannot be imported here because `ancients.ts`
+ *  imports this file. Until it is installed it falls back to the LEAN gate (`ancientsSwitch.ts`), so a bundle that never
+ *  loads `ancientsRelease.ts` (the Versus Worker's `@game/sim/versus/server`) still withholds unpaired heroes (owner
+ *  report 2026-12-06: Runesmith was dealt in Duos). With the switch off either gate archives nothing. */
+let releaseArchiveGate: (heroId: string) => boolean = heroArchivedByAncientsLean;
+/** Install the Ancients-release archive gate. Called once, by `ancientsRelease.ts` at module load. */
+export function setHeroReleaseArchiveGate(gate: (heroId: string) => boolean): void {
+  releaseArchiveGate = gate;
+}
+
+/** ARCHIVED: kept in the registry so every stored reference resolves, but offered by no picker except the Scene
+ *  Builder. The one predicate for "can a player be handed this hero in a new run?" (negated). Two ways in: the
+ *  static `wip` flag, or (while the Ancients switch is on) a hero with no Ancient pairings written, which re-joins on
+ *  its own the moment its pairings land. */
+export const isArchivedHero = (h: Pick<HeroDef, 'wip' | 'id'>): boolean => !!h.wip || releaseArchiveGate(h.id);
 
 /** `duos` (a team mode's deal: Versus Duos, Ranked Duos) adds the Duos-only heroes (`HeroDef.duosOnly`). Without it the
  *  list is exactly the solo roster, so every existing seeded draw keeps its old answer. */

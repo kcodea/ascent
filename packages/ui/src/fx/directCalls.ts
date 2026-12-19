@@ -28,6 +28,12 @@
 /** def id → the `packages/ui/src`-relative files that fire it. Generated; see the header. */
 export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'ale-bubbles': ['Recruit.tsx', 'choreo/score.ts'],
+  // ON EXECUTE GIVEN (2026-11-12): the slice as the giver's effect leaves, the blood + ding as it lands.
+  'sfx-execute-slice': ['fx/executeGivenLaunch.ts'],
+  'sfx-execute-applied': ['fx/executeGivenLaunch.ts'],
+  // ON RISE GIVEN (2026-11-12): a wisp as the giver's effect leaves, a wraith's breath, a low bell and a thrum as it lands.
+  'sfx-rise-wisp': ['fx/riseGivenLaunch.ts'],
+  'sfx-rise-applied': ['fx/riseGivenLaunch.ts'],
   // ('amplified-slot', the looping Amplified glow on the Equipment slot, left on 2026-11-01: the owner-approved
   // "Charged" look replaced it with a CSS state on the slot. The def stays in the library, unplayed.)
   // The Amplified RELEASE (owner ask 2026-11-01): two soft rings on the slot as an Amplified activation fires.
@@ -36,7 +42,7 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'ancient-pick-impact': ['ancients/ancientsSmoke.ts'],
   // The Ancients reveal's spark (2026-09-27): each Ancient appears out of a point of its colour.
   'ancient-reveal-spark': ['ancients/ancientsSmoke.ts'],
-  'ancient-slam-sparks': ['ancients/ancientsSmoke.ts'],
+  'ancient-slam-sparks': ['ancients/ancientsSmoke.ts', 'hitClatter/playMoment.ts'],
   // The Auctioneer's Pulse — played on the TARGET minion instead of the generic `hero-power-target` spark.
   'auctioneer-hp': ['Recruit.tsx'],
   'cia-hp': ['useCiaEnchantedFx.ts'],
@@ -48,12 +54,16 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // follows the card, fired by literal id from its hook.
   'funeral-on-loan': ['useOnLoanFx.ts'],
   'click-puff': ['Recruit.tsx'],
+  // The Reactive Cursor swap burst (owner-authored 2026-11-28): fires at the cursor when it changes to a tribe pointer.
+  'cursor-swap-burst': ['reactiveCursor/cursorBurst.ts'],
   // The Skip click (owner-authored 2026-10-22, R-SKIP-DIAMOND-01): sparks off the End Turn diamond as it skips.
   'skip-sparks': ['EndTurnButton.tsx'],
   // The generic buff-other ribbon (owner-authored 2026-09-02, replacing the stripped procedural tendril). Fired
   // from the ONE shared buff-other path so the combat replay and the shop draw the same trail; a card's own
   // authored def still takes precedence upstream of it (see `fireBuffFx`).
-  'tendril-trail': ['buffFxRender.ts'],
+  // Since 2026-11-13 that ribbon is the gold `rune-buff-trail`, which also replaced the procedural quest tendril;
+  // every play goes through `playRuneBuffTrail`.
+  'rune-buff-trail': ['buffFxRender.ts'],
   // The Spirit ribbon is fired by its LITERAL id (2026-09-17): its hits are staggered, so the call sits in its own
   // branch beside the per-tribe dynamic one.
   'tendril-trail-spirit': ['buffFxRender.ts'],
@@ -62,7 +72,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The Versus room's sale (R-VERSUS-ROOM-SELL-01): the shop's coins where a card left its seat.
   coin: ['Recruit.tsx', 'versus/useSeatDrag.tsx'],
   coins: ['useCombatReplay.ts'],
-  'consume-pull': ['Recruit.tsx'],
   // Recruit.tsx dropped off on 2026-08-25: the defeat BOLT that played this on the Resolve bar was replaced
   // by the hero strike, whose impact goes through `playContactImpact` instead (see choreo/heroStrike.ts).
   'damage-burst': ['useCombatReplay.ts'],
@@ -82,12 +91,13 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'gold-fuse-break': ['goldFuseBreak.ts'],
   'freeze-break': ['FreezeButton.tsx'],
   // The Versus room's VS slam (R-VERSUS-ROOM-ENTER-01): the entrance and the face-off beat, under the VS mark.
-  'ground-slam': ['versus/VersusRoom.tsx'],
+  // + the Duos hand-off (R-DUOS-HANDOFF-BEAT-01): the same slam, in the team's colour, under the last body of a tag-in.
+  'ground-slam': ['hitClatter/playMoment.ts', 'versus/VersusRoom.tsx'],
   // THE GILD (owner redesign 2026-09-24, replacing plateGild's centre-screen fuse): one play PER consumed copy,
   // from where it stood into the new gilded card — the poof, the arc and the landing are all this one def.
   // The Ancients PICK (2026-09-27, owner: "collapse it into the same pixi style effect we use for when the player gets
   // a triple"): the chosen Ancient collapses into this same trail, recoloured, flying into the hero power.
-  'gild-trail': ['ancients/ancientPickSlam.ts', 'gildTrail.ts'],
+  'gild-trail': ['ancients/AncientPanels.tsx', 'ancients/ancientPickSlam.ts', 'gildTrail.ts'],
   // A HAND card getting stronger — minion, spell, Ruby or token (owner-authored 2026-09-15, replacing the CSS
   // spell-buff grow/shrink + mote blast). Fired from the one `playHandBuffOn` every surface's fan-out lands on:
   // the shop's hand diff, the End-of-Turn presenters and the combat replay's `handBuff` beat scan.
@@ -106,7 +116,8 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   'immune-shield-deflect': ['choreo/channels/immuneShield.ts'],
   'immune-shield-dissipate': ['choreo/channels/immuneShield.ts'],
   'immune-shield-form': ['choreo/channels/immuneShield.ts'],
-  'landing-dust': ['Recruit.tsx', 'handSummonFx.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
+  // (`choreo/channels/duosHandoff.ts`: each body of a Duos tag-in or fly-in lands in it.)
+  'landing-dust': ['Recruit.tsx', 'choreo/channels/duosHandoff.ts', 'hitClatter/playMoment.ts', 'useCombatReplay.ts', 'versus/useSeatDrag.tsx'],
   // THE LOBBY KNOCKOUT (owner ask 2026-10-02): a soft smoke veil (and a few motes) over a rail seat's row as the player is knocked out.
   'lobby-knockout': ['lobbyKnockoutFx.ts'],
   // THE LASSO (owner-authored 2026-09-22): stealing a Shop minion throws a rope at it — from the spell's drop
@@ -123,6 +134,11 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // from the `bounceFx` channel in score.ts (Trouble, Candle Conduit, a Resonance Idol / Reflector spread).
   // `spell-bounce` is a PLACEHOLDER palette-swap of `ruby-bounce` until the owner tunes it in the workbench.
   'ruby-bounce': ['Recruit.tsx', 'choreo/score.ts'],
+  // Your Rubies getting stronger (owner-authored 2026-11-10): rides the floating +N/+N, replacing pixiFx.rubyPower.
+  'ruby-buff': ['rubyPowerFxConfig.ts'],
+  // …with the stat's own symbol beside the number: the dagger for Attack, the heart for Health (owner 2026-11-10).
+  'ruby-buff-attack': ['rubyPowerFxConfig.ts'],
+  'ruby-buff-health': ['rubyPowerFxConfig.ts'],
   // The RANK-UP hit (owner-authored 2026-09-20): a ring collapsing onto the crest, then a gold shard burst as
   // the new crest lands — fired by the post-game rank timeline at the promotion beat (division and medal).
   'rank-up': ['rank/rankTimeline.ts'],
@@ -158,9 +174,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // ...and over the Duos teammate portrait when THEIR shop tiers up (R-DUOS-MATE-SIGNALS-01): the same burst, smaller.
   'shop-tier-up': ['TavernUpButton.tsx', 'versus/DuosMateDock.tsx'],
   'spell-bounce': ['Recruit.tsx', 'choreo/score.ts'], // see `ruby-bounce` above — the spell family's placeholder twin
-  // The Starform's pulls (owner-authored 2026-09-12): the token eating a Shop minion (from the meal's
-  // `shopEaten` ghost, in place of `consume-pull`), a Celestial consuming the token, and the Collapse — one
-  // play per receiver. Fired from the two `shopEaten` / `starformFxSeq` watchers in Recruit.tsx.
+  // The Starform's pulls (owner-authored 2026-09-12): a Celestial consuming the token, and the Collapse — one
+  // play per receiver. Fired from the `starformFxSeq` watcher in Recruit.tsx. (The token EATING a Shop minion is a
+  // Consume like any other since 2026-12-18: `shardStream/shardFx.ts`, in starlight blue.)
   'starform-pull': ['Recruit.tsx'],
   'starform-create': ['Recruit.tsx'], // the token's creation cue (owner def 2026-09-14) — on the token's slot, every creator
   'strike-impact': ['choreo/channels/impact.ts'],
@@ -196,7 +212,8 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // TWO of them since 2026-08-31: a Choose One Equipment plays its def when the PROMPT OPENS rather than when
   // the activation resolves (owner ask), so the same `eq.useFxId` is fired from a second site. Both are the
   // same data-resolved id; both go away together when the moment moves into `recruitCues.ts`.
-  'Recruit.tsx': 5, // + Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
+  'choreo/buffWatcher.ts': 1, // a buffer's own On Watcher def, on itself as it buffs (2026-11-09, R-FX-BUFF-WATCHER-01)
+  'Recruit.tsx': 6, // + the sold card's On Sell def (2026-11-09, R-FX-SELL-01);+ Drakko's Shout watcher (2026-11-04, its bound `watcher` def);+ Keg-hands' Ale watcher (2026-11-04, its bound `watcher` def);+ the Set 4 shop HIT record (2026-10-13): the dealer's bound `damage` def, resolved via bindingFor
   // A THIRD site for the same data-resolved id since 2026-09-22 (owner ruling "spiritbinder one beam per fire"):
   // the beam cascade plays `playDef(beam.fxId, …)` once PER FIRE for an Equipment flagged `useFxTargetsBuffed`,
   // where `beam.fxId` is that Equipment's own `useFxId` (Spiritbinder's `spiritbinder`). Same debt, same fix —
@@ -215,7 +232,7 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // NINE since 2026-09-21: `playCardMechanic` — ONE `playDef(binding.def, …)` shared by the `startOfCombatFx`
   // and `avengeFx` scan channels (the By-card binder's "On Start of Combat" / "On Avenge" cues), resolving
   // `bindingFor(cardId, 'startOfCombat'|'avenge')` per acting card. One helper, one play, both channels.
-  'choreo/score.ts': 9,
+  'choreo/score.ts': 10,
   // The shop's binding path, the recruit-phase twin of score.ts's. Six `playDef(binding.def, …)`: the
   // per-card cascade (`fireLand`), the shop-gem volley's single spanning play (`runShopRubiedSpan`), the
   // shop-wide buff aura's single camera-anchored play (`runShopBuffAllFire`), the `spellCast` cast-FX
@@ -248,12 +265,19 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // SEVEN since 2026-11-04: the ON RALLY cue for an ORDINARY Rally (no ally proc, e.g. Chorus Drake) — one
   // `playDef(ownRally.def, …)` at the attacker's wind-up pulse, resolved by `ownRallyBindingFor`. Ally procs
   // (Echohorn) still play through the score's `rallyFx` row; this covers the Rally that logs no `rally` event.
-  'useCombatReplay.ts': 8, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
+  // NINE since 2026-11-13: `scheduleRuneSpikes` — one `playDef(v.def, …)` throwing a RUNE's own hits (Pitchforks, Imp
+  // Legion, Hellfire, Wildfire → `fel-spike`), resolved through `bindingFor(runeId, 'damage')` and launched
+  // a beat before the hits like the death-launch line above (R-RUNE-SPIKE-FX-01). Data-resolved, not a literal.
+  'useCombatReplay.ts': 9, // + Drakko's combat Shout watcher (2026-11-04, its bound `watcher` def)
   // PER-TRIBE BUFF RIBBON (2026-09-09). One `playDef(`tendril-trail-${tribe}`, …)` in `fireBuffFx`: the buffer's
   // TRIBE picks its ribbon variant, so the id is data-resolved (from the tribe) rather than a literal — the
   // same shape as a binding, keyed on the source's tribe instead of a `bindings.json` row. The generic
-  // `tendril-trail` fallback in the sibling branch stays a literal and remains in `DIRECT_CALL_SITES`.
-  'buffFxRender.ts': 1,
+  // `rune-buff-trail` fallback in the sibling branch stays a literal and remains in `DIRECT_CALL_SITES`.
+  // TWO since 2026-11-21: `playDef(ancientDef.id, …)`, each ANCIENT's own `ancient-tendril-<id>` once it is saved
+  // (R-FX-ANCIENT-TENDRIL-02, `fx/ancientTendrils.ts`), keyed on the grant's Ancient instead of the buffer's tribe.
+  // THREE since 2026-12-17: `playDef(own, …)`, a source card's own `buffWave` def in the Shop when its binding opted in
+  // (`inShop`, Gangplank's `gangplank-land-ho`, R-GANGPLANK-LANDHO-01), resolved through `shopSourceBuffDefFor`.
+  'buffFxRender.ts': 3,
   // STAT MILESTONE (2026-09-14). One `playDef(binding.def, …)` in `fireStatMilestone`: which def plays for a
   // badge crossing a tier is resolved via `bindingFor(cardId, statMilestoneKind(tier))`, the same binding path
   // as score.ts/recruitCues.ts/runeTriggerFx.ts — a fourth resolver, keyed on the `statMilestoneN` family
@@ -273,6 +297,18 @@ export const DYNAMIC_CALL_SITES: Readonly<Record<string, number>> = {
   // (Lastlight's beam, from its slot after the Echo skull) and the `shieldGain` binding (Orin's `ward-gain-blast`) on
   // each warded minion as its dome appears — the latter also fired by score.ts's `wardGainFx` row through this file.
   'fx/wardGivenLaunch.ts': 2,
+  // MIRROR SHEEN (2026-12-17). One `playDef(def, …)` for the rune's tendril and the Ward's glass, resolved through
+  // `bindingFor('rune_mirror_sheen', 'damage')` by `useCombatReplay`, which owns when it starts (R-MIRROR-TENDRIL-FX-01).
+  'choreo/channels/wardFlights.ts': 1,
+  // ON EXECUTE GIVEN (2026-11-12). One call in `fx/executeGivenLaunch.ts`: the giver's bound `executeGiven` def
+  // (Raven / Tort's `execute-beam`), via bindingFor.
+  'fx/executeGivenLaunch.ts': 1,
+  // ON RISE GIVEN (2026-11-12). One call in `fx/riseGivenLaunch.ts`: the giver's bound `riseGiven` def (`rise-beam`),
+  // via bindingFor.
+  'fx/riseGivenLaunch.ts': 1,
+  // A KEYWORD'S BEAM FROM A POINT (2026-11-13). Two calls in `fx/keywordBeam.ts`, both from its own `KEYWORD_BEAMS`
+  // table: the keyword's beam, and that keyword's landing / launch sound.
+  'fx/keywordBeam.ts': 3,
 };
 
 /** The files that fire `id` from code, or an empty array. Never null — callers render a list either way. */

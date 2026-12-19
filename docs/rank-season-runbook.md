@@ -223,6 +223,90 @@ was gated). Same shape as 6b, with ONE extra statement pair, because the check c
 5. Order: constraint → function → Edge Function. No client change is required (the client adopts the
    server's result; the rules version stays 1).
 
+## 6d. The MMR ladder (2026-11-28, rules version 2)
+
+The owner retired promotion and demotion games: one MMR number, 1000 a medal, four divisions of 250, the award set by
+the medal the game starts in, no strength bonus (R-RANK-MMR-01). Existing ranks and history convert in place
+(R-RANK-MMR-02). Ranked Duos moves to the same ladder.
+
+1. **Snapshot** as in step 1 (profiles, `rank_results`, `run_history`, `duos_team_ranks`, `duos_rank_results`).
+2. **SQL, both files, in filename order** (`npm run db:apply`, or paste in the SQL Editor):
+   `supabase/migrations/2026-12-02-mmr-ladder-duos.sql`, then `2026-12-02-mmr-ladder.sql` (and the achievements
+   file `2026-12-03-mmr-ladder-achievements.sql`). Each runs in one transaction and is safe to re-run (a converted
+   row is `rank_rules_version = 2` and is skipped).
+3. **Check:**
+   ```sql
+   select rank_rules_version, count(*), max(rank_division) from public.profiles where rank_season = 3 group by 1;
+   -- expect: only version 2; max division <= 23
+   select count(*) from public.rank_results where was_promotion_game or was_demotion_game;   -- expect 0
+   ```
+4. **Then deploy** the `submit-rating` Edge Function and the Versus Worker (Ship Ascent deploys the Worker), then the
+   client. Order matters: the new function refuses a version-1 submission (`unsupported_rules`), so an old client
+   shows "Rank update failed" until it updates, and a version-1 result still queued on a device is refused rather than
+   settled on the old rules.
+5. **Smoke test** on a throwaway Bronze account: a 1st must give `applied_delta = 100`, `promoted` only when it
+   crosses a 250 line, `strength_bonus = 0`.
+
+## 6e. The MMR table retune (2026-12-05, rules version stays 2)
+
+The owner cut 2nd / 3rd to 0.5 / 0.25 of the 1st award at every medal and set Ascendant 4th to 7th to +3 / -24 / -56 / -90
+(R-RANK-MMR-01, amended); Ranked Duos follows (each team place = the mean of the two solo places it spans). Same ladder,
+new numbers, so the rules version stays 2: no client is refused, and a result queued on a device settles on the new
+table.
+
+1. **SQL** (`npm run db:apply`, or paste in the SQL Editor): `supabase/migrations/2026-12-25-mmr-table-retune.sql`. It
+   only replaces `settle_rank` and `settle_duos_rank` (same bodies, new award arrays); no data is touched.
+2. **Then deploy** the `submit-rating` Edge Function (its `_shared/lobbyRating.ts` table changed; until it is deployed
+   it re-derives with the old table and reports `parity: false` on 2nd / 3rd and Ascendant finishes, though the
+   SQL result is still the one stored) and the Versus Worker (Ship Ascent deploys it).
+3. **Smoke test** on a throwaway Bronze account: a 2nd must give `applied_delta = 50`.
+
+## 6f. Season 0 - Pre Alpha (the reset that ships with Cascades, owner 2026-12-14)
+
+Everyone starts over at Bronze I, 0 MMR, solo and Ranked Duos (R-RANK-SEASON-01). The season counter moves 3 → 4;
+players read the name "Season 0 - Pre Alpha". **Do every step in one sitting, at the moment the new build is released.**
+From step 2 on, a build from before the reset is refused (`unsupported_season`) and its ranked results are dropped, and
+until step 2 a NEW build is refused the same way, so the gap between the server steps and the new build reaching players
+should be minutes, not days.
+
+1. **Look first** (read-only): how many standings will be archived.
+   ```sql
+   select count(*) filter (where rank_season = 3) as solo, max(rating) as top_mmr from public.profiles;
+   select count(*) as duos from public.duos_team_ranks where season = 3;
+   ```
+2. **SQL**: `supabase/migrations/2027-01-06-season-0.sql`. It adds `rank_season()` (returns 4), re-issues the six
+   functions that named season 3 so they read it (`settle_rank`, `settle_duos_rank`, `duos_leaderboard`,
+   `duos_teams_of`, `live_dir_meta`, `versus_cf_ranked`; each verbatim otherwise), and creates the archive table and
+   `archive_rank_season`. It touches no rank data and is safe to re-run.
+3. **Deploy** the `submit-rating` and `versus-resolve` Edge Functions and the Versus Worker (all three carry
+   `RANK_SEASON` from `_shared/lobbyRating.ts`).
+4. **Close the old season, once:**
+   ```sql
+   select public.archive_rank_season(3);
+   -- answers {"season": 3, "solo": <step 1 solo>, "duos": <step 1 duos>}; a second run answers 0 and 0
+   ```
+   Every season-3 standing is copied into `rank_season_archive`, then each copied solo row is zeroed (division, points,
+   career best, `rating`) with `rank_revision + 1` so clients adopt it. A zeroed row KEEPS `rank_season = 3` until that
+   player's first Season 0 game: that stamp is what keeps them off the new Leaderboard. Duos rows are copied and left
+   alone (every reader asks for the live season). A player who already finished a Season 0 game is not touched.
+5. **Check:**
+   ```sql
+   select public.rank_season();                                                   -- 4
+   select kind, count(*) from public.rank_season_archive where season = 3 group by 1;
+   select count(*) from public.profiles where rank_season = 3 and (rating <> 0 or rank_division <> 0 or rank_points <> 0);  -- 0
+   ```
+6. **Release the build**, then smoke-test on a throwaway account: a 1st gives `applied_delta = 100` from Bronze I 0, the
+   Leaderboard header reads "Season 0 - Pre Alpha", and the account appears on the board.
+
+**Undo** (nothing was deleted): put `rank_season()` back to 3 and redeploy the previous functions, then restore the solo
+rows from the archive:
+```sql
+update public.profiles p set rank_division = a.division, rank_points = a.points, rank_highest_division = a.highest_division,
+  rank_highest_points = a.highest_points, rating = a.rating, rank_revision = p.rank_revision + 1, updated_at = now()
+from public.rank_season_archive a
+where a.kind = 'solo' and a.season = 3 and a.subject_id = p.user_id and p.rank_season = 3;
+```
+
 ## 7. Ship the client
 
 Merge the client PR(s) only after steps 2–3. An OLD client (the numeric build) hitting the NEW function gets

@@ -1,6 +1,11 @@
 import type { CombatEvent } from '@game/core';
 import { badgeIdsForCombatFlag } from '@game/content';
-import type { RuneCombatProgress } from '@game/sim';
+import { isAncientProcFlag, type RuneCombatProgress } from '@game/sim';
+import { eventsOfType } from './prefixFold';
+
+/** The reserved `triggerCounts` key the side's ANCIENT proc count rides under (R-FX-ANCIENT-PROC-01): the hero-power
+ *  button's rune-trigger burst reads it. Not a content id, so no badge ever matches it. */
+export const ANCIENT_PROC_KEY = '__ancientProc';
 
 /**
  * Which quest/rune combat triggers have fired so far this replay, as a per-badge-id count — the signal the
@@ -25,11 +30,15 @@ export function triggerCounts(
   const counts: Record<string, number> = {};
   if (beatIdxIsStale || processedEnd <= 0) return counts;
   const curStep = events[processedEnd - 1]?.step ?? Infinity;
-  for (const e of events) {
-    if (e.type !== 'questTrigger' || e.side !== side || (e.step ?? 0) > curStep) continue;
+  // By STEP, not by position (the replay reorders inside a step), so this is not a prefix of the log: it walks the
+  // fight's trigger events only (`eventsOfType`, indexed once per log), never the whole log on every beat.
+  for (const { e } of eventsOfType(events, 'questTrigger')) {
+    if (e.side !== side || (e.step ?? 0) > curStep) continue;
     // Every badge the flag belongs to (Basic AND Epic runes, R-RUNE-COMBAT-FLASH-01): how many times it has fired so
     // far, a fresh one-shot pulse per bump.
     for (const id of badgeIdsForCombatFlag(e.flag)) counts[id] = (counts[id] ?? 0) + 1;
+    // An Ancient fired (R-FX-ANCIENT-PROC-01): counted under the reserved key the hero-power button bursts on.
+    if (isAncientProcFlag(e.flag)) counts[ANCIENT_PROC_KEY] = (counts[ANCIENT_PROC_KEY] ?? 0) + 1;
   }
   return counts;
 }
@@ -65,16 +74,34 @@ export function runeProgress(
   if (beatIdxIsStale || processedEnd <= 0) return null;
   const curStep = events[processedEnd - 1]?.step ?? Infinity;
   const triggers: Record<string, number> = {};
-  for (const e of events) {
-    if (e.type !== 'questTrigger' || e.side !== side || (e.step ?? 0) > curStep) continue;
+  for (const { e } of eventsOfType(events, 'questTrigger')) {
+    if (e.side !== side || (e.step ?? 0) > curStep) continue;
     triggers[e.flag] = (triggers[e.flag] ?? 0) + 1;
   }
   let deaths = 0;
   for (const q of questEvents ?? []) if (q.kind === 'friendlyDeath' && q.step <= curStep) deaths += 1;
-  return { triggers, deaths };
+  // Rune of Sequencing: the last replayed sequence tick for this side (each carries the whole list).
+  let sequence: string[] | undefined;
+  for (const { e } of eventsOfType(events, 'runeSequence')) {
+    if (e.side === side && (e.step ?? 0) <= curStep) sequence = e.seq;
+  }
+  // Wizened Gems: the last replayed count for this side (the silent Shop-spell marker carries it).
+  let wizened: number | undefined;
+  for (const { e } of eventsOfType(events, 'shopSpellTally')) {
+    if (e.side === side && e.wizened !== undefined && (e.step ?? 0) <= curStep) wizened = e.wizened;
+  }
+  // Combat-local rune meters (Returning Pack): the last tick ON SCREEN per flag for this side (the engine's own count). By
+  // POSITION, not step: one step can summon several Beasts (a Deathrattle's three), and each rides its own summon's beat,
+  // so the meter steps 1, 2, 3 with the bodies instead of jumping to the step's final count before they land.
+  let meters: Record<string, { count: number; per: number }> | undefined;
+  for (const { i, e } of eventsOfType(events, 'runeMeter')) {
+    if (i >= processedEnd) break;
+    if (e.side === side) (meters ??= {})[e.flag] = { count: e.count, per: e.per };
+  }
+  return { triggers, deaths, ...(sequence ? { sequence } : {}), ...(wizened !== undefined ? { wizened } : {}), ...(meters ? { meters } : {}) };
 }
 
 /** A stable signature of a progress fold, so a per-beat memo only changes identity when a rune actually moved. */
 export function runeProgressKey(p: RuneCombatProgress | null): string {
-  return p ? `${p.deaths}|${Object.entries(p.triggers).sort().map(([k, v]) => `${k}:${v}`).join(',')}` : '';
+  return p ? `${p.deaths}|${Object.entries(p.triggers).sort().map(([k, v]) => `${k}:${v}`).join(',')}${p.sequence ? `|seq:${p.sequence.join(',')}` : ''}${p.wizened !== undefined ? `|wiz:${p.wizened}` : ''}${p.meters ? `|m:${Object.entries(p.meters).sort().map(([k, v]) => `${k}:${v.count}/${v.per}`).join(',')}` : ''}` : '';
 }

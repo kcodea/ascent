@@ -89,7 +89,10 @@ export interface EffectArena {
      *  snapshot; the shop's printed Health IS its max, so the adapter ignores it. */
     maxHealth?: number;
     /** SC FAMILY: carry the live Ward/Rise FLAGS onto the copy (combat only — the shop reads keywords). */
-    divineShield?: boolean; rebornAvailable?: boolean }): ArenaBody | undefined;
+    divineShield?: boolean; rebornAvailable?: boolean;
+    /** Anvilshade: the token's Attack is at least this (it inherits the summoner's Attack when higher). Combat
+     *  threads it through the summon itself, so extra copies of the summon (Genesis, Echo Warden) carry it too. */
+    attackFloor?: number }): ArenaBody | undefined;
   /** Play `per` Rubies on a body — each phase's own ritual: combat routes through `playRubyOn` (rubyBonus +
    *  Deepdelve multiplier + the target's onRubyPlayed listeners); the shop applies `(1+rubyBonus)×per` as a
    *  'Ruby' buff and fires its watchers. */
@@ -104,7 +107,8 @@ export interface EffectArena {
    *  `grantKeyword` is the Ruby's keyword rider (a Warding Ruby's Ward): a hop resolves on its destination
    *  exactly as if the Ruby had been cast there, so the rider lands too — under the same Kobold gate as a direct
    *  landing (owner report 2026-09-23: a Warding Ruby bounced off the Idol onto a Kobold must grant it Ward). */
-  gainRubyStats(t: ArenaBody, attack: number, health: number, grantKeyword?: string): void;
+  /** `permanent` (combat): the hop inherits the landing's permanence (owner 2026-10-16). The Shop's Rubies always are. */
+  gainRubyStats(t: ArenaBody, attack: number, health: number, grantKeyword?: string, permanent?: boolean): void;
   /** The nearest living neighbours (left, right) of a body. */
   neighboursOf(t: ArenaBody): ArenaBody[];
   /** Raise the run's MAXIMUM Gold. Combat routes through its carry-back channel (and logs the maxGold
@@ -174,9 +178,15 @@ export interface EffectArena {
   buffPermanent(t: ArenaBody, attack: number, health: number): void;
   /** Shop spells cast this turn, for THIS side (combat reads the side's captured value). */
   spellsThisTurn(): number;
+  /** SHOP spells (R-SHOPSPELL-01: Shop-pool spells, Ales included; never a Ruby, Clue/Gift or token) cast this turn,
+   *  for THIS side. The shop reads the run's tally; combat reads it LIVE (recruit turn + this fight's Shop casts). */
+  shopSpellsThisTurn(): number;
   /** Cards of `tribe` PLAYED this recruit turn, for THIS side (combat reads the side's frozen per-tribe map; the
    *  shop counts the live `playedThisTurn` through the shared tribe predicate — an all-types card counts). */
   playedThisTurn(tribe: string): number;
+  /** Minions of ANY of `tribes` played THIS GAME, for THIS side (the run tally `tribeUnionPlays`; combat reads the
+   *  side's frozen copy). Optional so a hand-built test arena reads 0. War Colt (Cascades Beasts, 2026-11-29). */
+  playedThisGame?(tribes: readonly string[]): number;
   /** Grant `count` copies of a NAMED card to hand. Combat rides `grantToHand` (announced + flown in the
    *  replay); the shop conjures (run-buff bake + hand cap). */
   grantNamedCard(cardId: string, count: number): void;
@@ -233,6 +243,11 @@ export interface EffectArena {
    *  Herald stamping `RL` on a Beast so the UI reads it as a Rally minion — the legacy body never logged it,
    *  and an extra event would change the replay). */
   grantKeywordTo(t: ArenaBody, kw: string, silent?: boolean): void;
+  /** SHOW a keyword grant on a body that ALREADY has the keyword: combat logs the same `keyword` event a real
+   *  grant logs (so the giver's trigger and the keyword's arrival both play), and nothing about the body changes;
+   *  the shop no-ops. For an effect whose sentence is "give X", which must read as having fired even when X was
+   *  already there (R-HECKLER-SHOWN-01, Arena Heckler into a minion that already Taunts). */
+  showKeywordGrant(t: ArenaBody, kw: string): void;
   /** Scrap Herald's whole ritual: buff every current Magnetic (combat: living M-keyword bodies; shop: board
    *  + hand) AND stack the run's `magneticBuyAtk/Hp` so future Magnetics carry it (combat carries back —
    *  settle stacks + buffs the run's Magnetics). */
@@ -272,8 +287,10 @@ export interface EffectArena {
   castNamedSpell(spellId: string): void;
   /** Cast a NAMED TARGETED spell for real ON `target` (Choosey Dragon, owner 2026-10-27). Combat:
    *  `castNamedSpellOnInCombat`; shop: the shop's cast pipeline with that target. Golden casts twice in both. A target
-   *  the spell cannot legally take (its `targetTribe`, a Gilded body for `targetNoGolden`) is a quiet no-op. */
-  castNamedSpellOn(spellId: string, target: ArenaBody): void;
+   *  the spell cannot legally take (its `targetTribe`, a Gilded body for `targetNoGolden`) is a quiet no-op.
+   *  `fromEcho` (Spark, Cascades): the caster's own Echo is casting, so a caster that is dead in combat still
+   *  casts. Without it a dead combat caster casts nothing (a Rally from a body that already fell). */
+  castNamedSpellOn(spellId: string, target: ArenaBody, fromEcho?: boolean): void;
   /** A card definition by id (combat: `ctx.getCard`; shop: `CARD_INDEX`). Read-only. */
   cardDef(id: string): CardDef | undefined;
   /** Permanently buff everything you BUY (the Staff of Guel channel). Combat carries it back through
@@ -301,7 +318,7 @@ export interface EffectArena {
    *  already counts the Shout and procs the same watchers. */
   replayShout(t: ArenaBody): void;
   /** Does this body have an Echo? `strict` keeps Deathsayer's narrower reading (only `deathrattle*` ids —
-   *  a friend-death watcher is not an Echo), the wider reading counts ANY `onDeath` effect. */
+   *  a friend-death watcher is not an Echo), the wider reading counts ANY own-death `onDeath` effect (`isEchoEffect`, never a friend-death watcher — R-ECHO-WATCHER-01). */
   hasEcho(t: ArenaBody, strict?: boolean): boolean;
   /** Fire a body's Echo WITHOUT it dying, whole-ritual per phase: combat runs `triggerEcho` (every Echo
    *  multiplier the side has, × this minion's gild, each proc through the echo chokepoint, logging the
@@ -413,6 +430,14 @@ const others = (arena: EffectArena, pred?: (m: ArenaBody) => boolean): ArenaBody
  * auto-pick goes through: the arena bodies (`arena.rng()`), the combat factories (`ctx.rng`) and the Shop's
  * `refireTarget` (the run cursor). An empty pool draws nothing and returns undefined (the effect does nothing).
  */
+/** The ONE per-card aim refusal every cast path shares: a Gilded body for a `targetNoGolden` spell, a card the
+ *  spell names in `targetNotCards` (Second Draft never takes Recaller), or, for a `targetNotOpenQuest` spell (Again!), a
+ *  Quest minion whose Quest is still in progress (armed for this body, Reward not yet paid). Tribe / tier caps stay with their own checks. */
+export function spellRefusesTarget(def: Pick<CardDef, 'targetNoGolden' | 'targetNotCards' | 'targetNotOpenQuest'>, t: { golden?: boolean; cardId: string; uid?: string; minionQuestOwner?: string; minionQuestDone?: boolean }): boolean {
+  if (def.targetNotOpenQuest && t.minionQuestOwner !== undefined && t.minionQuestOwner === t.uid && !t.minionQuestDone) return true;
+  return (!!def.targetNoGolden && !!t.golden) || (!!def.targetNotCards && def.targetNotCards.includes(t.cardId));
+}
+
 export function pickAutoTarget<T>(rng: Rng, pool: readonly T[]): T | undefined {
   if (pool.length === 0) return undefined;
   return pool[rng.int(pool.length)];
@@ -440,6 +465,38 @@ export const vaultPulseActive = (): boolean => vaultPulseDepth > 0;
  * The shared effect bodies. Keyed by the same `do` ids as the legacy registries, so the wrappers in
  * `FACTORIES` / `RECRUIT_FACTORIES` are one-liners and the ratchet test (Step 2) can diff coverage.
  */
+/** Furlboggen's latch: a Ruby landing while one is casting its fan never triggers a Furlboggen (owner ruling 2026-11-23). */
+let furlboggenCasting = false;
+
+/** R-ONE-PER-TRIBE-RANDOM-01 (owner 2026-12-16): "a minion of each type" is a RANDOM one, never the left-most. Every
+ *  each-type picker (`oneOfEachType` here, `onePerTribeTargets` / `bannerRecipientsOf` in recruit, `unitedFrontRecipients`
+ *  in combat) claims its type slots in THIS order: a seeded shuffle off the phase's own stream, so a replay picks the
+ *  same bodies. A pool of one has nothing to choose and draws nothing. */
+export function randomClaimOrder<T>(rng: Rng, pool: readonly T[]): T[] {
+  const out = [...pool];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** "A minion of each type" out of `pool`, picked at random (Fatecarver, Furlboggen, Paragon, Standard Bearer; the recruit
+ *  twin is `onePerTribeTargets`) and returned in board order, so the grants still land left to right: an All-types body always takes its OWN slot, a dual-tribe body fills both of its slots, and a
+ *  body whose types are all taken (or that has none) is skipped. */
+function oneOfEachType(arena: EffectArena, pool: readonly ArenaBody[]): ArenaBody[] {
+  const out = new Set<ArenaBody>();
+  const seen = new Set<string>();
+  for (const f of randomClaimOrder(arena.rng(), pool)) {
+    if (arena.isUniversalTribe(f)) { out.add(f); continue; }
+    const tribes = arena.tribesOf(f);
+    if (tribes.length === 0 || tribes.every((t) => seen.has(t))) continue;
+    for (const t of tribes) seen.add(t);
+    out.add(f);
+  }
+  return pool.filter((f) => out.has(f));
+}
+
 export const ARENA_EFFECTS = {
   /** Lastlight — Echo: give `count` friendly minions Ward (golden doubles). Distinct targets, drawn one
    *  `rng.int` per grant from a shrinking board-ordered pool — the EXACT draw pattern of both legacy halves
@@ -563,19 +620,32 @@ export const ARENA_EFFECTS = {
 
   /** Resonance Idol — a Ruby played on this bounces the same stats onward (golden: `goldenReps` per target).
    *  `random: N` (the 2026-07-27 rework — position no longer gates the payoff) bounces to N DISTINCT random
-   *  friends; without it, to the two neighbours. The bounce uses `gainRubyStats` (no watcher notification) so
+   *  friends; without it, to the two neighbours. `hops: N` / `goldenHops: N` (Reflektion, owner 2026-11-25) bounces N
+   *  times, each to a random OTHER friend picked afresh. The bounce uses `gainRubyStats` (no watcher notification) so
    *  a bounce can never re-trigger a bounce.
    *
    *  UNIFICATION FIXED REAL DRIFT: the rework only ever landed in the shop half — combat ignored `random` and
    *  kept bouncing to neighbours, so the same card behaved differently by phase. One body now implements the
    *  reworked design everywhere. The Ruby amounts arrive via params (`rubyAttack`/`rubyHealth`, merged from
-   *  the dispatch payload by the wrappers), and so does the Ruby's keyword rider (`rubyKeyword` — a Warding
-   *  Ruby's Ward): the hop is the WHOLE Ruby, not its stat half (owner report 2026-09-23). */
+   *  the dispatch payload by the wrappers). The keyword rider (`rubyKeyword`, a Warding
+   *  Ruby's Ward) is IGNORED since 2026-12-02: a bounce is not a cast (R-RUBY-01), it carries the stats only. */
   rubyPlayedBounce(arena: EffectArena, params: Record<string, unknown>): void {
     const a = typeof params.rubyAttack === 'number' ? params.rubyAttack : 0;
     const h = typeof params.rubyHealth === 'number' ? params.rubyHealth : 0;
-    const kw = typeof params.rubyKeyword === 'string' && params.rubyKeyword ? params.rubyKeyword : undefined;
+    // A bounce is NOT a cast (owner 2026-12-02, R-RUBY-01): it carries the Ruby's stats only, never a
+    // special Ruby's effect (the Warding Ruby's Ward used to ride along).
+    const perm = params.rubyPermanent === true;
     if (a <= 0 && h <= 0) return;
+    const hops = arena.self.golden ? num(params.goldenHops, num(params.hops, 0)) : num(params.hops, 0);
+    if (hops > 0) {
+      const rng = arena.rng();
+      for (let i = 0; i < hops; i++) {
+        const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
+        if (pool.length === 0) return;
+        arena.gainRubyStats(pool[rng.int(pool.length)]!, a, h, undefined, perm);
+      }
+      return;
+    }
     const reps = arena.self.golden ? (typeof params.goldenReps === 'number' ? params.goldenReps : 2) : 1;
     const randomN = typeof params.random === 'number' ? params.random : 0;
     if (randomN > 0) {
@@ -583,12 +653,12 @@ export const ARENA_EFFECTS = {
       const pool = arena.friends().filter((m) => m.uid !== arena.self.uid);
       for (let i = 0; i < randomN && pool.length > 0; i++) {
         const t = pool.splice(rng.int(pool.length), 1)[0]!;
-        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, kw);
+        for (let r = 0; r < reps; r++) arena.gainRubyStats(t, a, h, undefined, perm);
       }
       return;
     }
     for (const adj of arena.neighboursOf(arena.self)) {
-      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, kw);
+      for (let r = 0; r < reps; r++) arena.gainRubyStats(adj, a, h, undefined, perm);
     }
   },
 
@@ -710,8 +780,12 @@ export const ARENA_EFFECTS = {
   // ── ARENA-MIGRATED (2026-08-20): one body in arena.ts serves both phases.
   deathrattleBuffTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = gold(arena);
-    const a = num(params.attack) * g;
-    const h = num(params.health) * g;
+    // `spellPower: true` (Grim, owner 2026-11-29: "Improves with Spell Power"): the side's Shop-spell power is added to
+    // the BASE grant, per stat, read live when the Echo fires (`arena.spellPower()`, the fold every cast-a-spell minion
+    // uses: Taragosa, Watcher, Ashen Broodlord). Gilded doubles the whole grant, so (base + spell power) x 2.
+    const sp = params.spellPower === true ? arena.spellPower() : { attack: 0, health: 0 };
+    const a = (num(params.attack) + sp.attack) * g;
+    const h = (num(params.health) + sp.health) * g;
     const many = Array.isArray(params.tribes) ? (params.tribes as string[]) : null;
     if (many) {
       const hit = new Set<ArenaBody>();
@@ -777,8 +851,12 @@ export const ARENA_EFFECTS = {
   onSpellCastBuffRandomTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
     const tribe = typeof params.tribe === 'string' ? params.tribe : '';
-    const a = (typeof params.attack === 'number' ? params.attack : 3) * g;
-    const h = (typeof params.health === 'number' ? params.health : 3) * g;
+    // `improveEvery` (Petah, owner 2026-12-10): the grant grows by `stepAttack`/`stepHealth` for every `improveEvery`
+    // Shop spells cast while THIS instance was on the board (`spellProgress`, ticked by `spellCastImproveSelf`).
+    const every = typeof params.improveEvery === 'number' ? params.improveEvery : 0;
+    const steps = every > 0 ? Math.floor(Math.max(0, arena.self.spellProgress ?? 0) / every) : 0;
+    const a = ((typeof params.attack === 'number' ? params.attack : 3) + steps * num(params.stepAttack, 0)) * g;
+    const h = ((typeof params.health === 'number' ? params.health : 3) + steps * num(params.stepHealth, 0)) * g;
     if (a <= 0 && h <= 0) return;
     const rng = arena.rng();
     {
@@ -789,27 +867,74 @@ export const ARENA_EFFECTS = {
     }
   },
 
-  /** Fatecarver — each Shop spell buffs ONE minion of each type, walking the board in order (seating steers
-   *  who benefits). A Paragon takes its own slot, not every tribe's. Golden doubles. */
+  /** Fatecarver — each Shop spell buffs ONE random minion of each type (`oneOfEachType`). A Paragon takes its own slot, not every tribe's. Golden doubles. */
   onSpellCastBuffOnePerTribe(arena: EffectArena, params: Record<string, unknown>): void {
     const g = arena.self.golden ? 2 : 1;
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
     if (a <= 0 && h <= 0) return;
-    const seen = new Set<string>();
-    for (const f of arena.friends()) {
-      if (arena.isUniversalTribe(f)) { arena.buff(f, a, h); continue; }
-      const tribes = arena.tribesOf(f);
-      if (tribes.length === 0) continue;
-      if (tribes.every((t) => seen.has(t))) continue;
-      for (const t of tribes) seen.add(t);
-      arena.buff(f, a, h);
-    }
+    for (const f of oneOfEachType(arena, arena.friends())) arena.buff(f, a, h);
+  },
+
+  /** Furlboggen (owner design 2026-11-23) — "When a Ruby is cast on this, cast a Ruby on another minion of each type."
+   *  Once PER RUBY cast on it (`params.rubies`, the Trouble ruling: 2 Rubies are 2), it casts `count` Rubies (golden x2),
+   *  each a separate real Ruby, on one random OTHER friend of each type (Fatecarver's selection, re-rolled per Ruby; itself never
+   *  picked, so another Kobold can take the Kobold slot). OWNER RULING 2026-11-23: Rubies cast by a Furlboggen never
+   *  trigger any Furlboggen. Held as a latch for the whole fan (a Ruby some OTHER effect casts in answer to one of
+   *  these Rubies does not trigger one either), which is what bounds every Ruby chain through it. */
+  /** GEM BASTION (Cascades, owner 2026-11-29): "When this loses Ward, it gains Ward again the next time a Ruby is
+   *  cast on it." The card is printed with Ward, so a Bastion with no Ward has lost it: a Ruby CAST on it (every landing
+   *  site tells its target; a bounce hop is not a cast) gives the Ward back. With its Ward up, nothing happens. Each
+   *  adapter owns its Ward: combat's live flag (a `shieldUp` beat), the Shop's `DS` keyword. */
+  rubyPlayedRegainWard(arena: EffectArena): void {
+    if (!arena.hasShield(arena.self)) arena.grantShield(arena.self);
+  },
+
+  onRubyPlayedRubyEachType(arena: EffectArena, params: Record<string, unknown>): void {
+    if (furlboggenCasting) return;
+    const per = num(params.count, 1) * gold(arena);
+    furlboggenCasting = true;
+    try {
+      for (let r = 0; r < num(params.rubies, 1); r++) {
+        const self = arena.self.uid;
+        for (const f of oneOfEachType(arena, arena.friends().filter((m) => m.uid !== self))) {
+          for (let k = 0; k < per; k++) arena.playRubiesOn(f, 1);
+        }
+      }
+    } finally { furlboggenCasting = false; }
+  },
+
+  /** Huntsman (owner design 2026-11-23) — "When any minion dies, gain +6/+6 permanently. Gains double in the Shop." The
+   *  wrappers gate on a LIVING Huntsman that is not the dead body; the gain is `buffPermanent` (a Shop buff is permanent,
+   *  a combat one carries home). `shopTimes` multiplies it in the Shop phase, End of Turn included. Golden doubles. */
+  onAnyDeathGainSelf(arena: EffectArena, params: Record<string, unknown>): void {
+    const m = gold(arena) * (arena.phase === 'shop' ? num(params.shopTimes, 1) : 1);
+    arena.buffPermanent(arena.self, num(params.attack, 6) * m, num(params.health, 6) * m);
   },
 
   /** The asym on-summon buffer: when a friend of `tribe` is played/summoned beside this, buff THE ARRIVER by
    *  (base + this instance's `summonBonus`) × golden. The arriver rides `params.arriver` (merged by the
    *  wrappers from the dispatch payload). */
+  /** Kennelmaster (owner rework 2026-11-14) — "When you summon a Beast, give it +N Attack. Avenge (4): Improve this
+   *  by +1 Attack." ONE formula for both phases: `(base + summonBonus x step) x golden` per stat, where `summonBonus`
+   *  counts the Avenge improves (`avengeImproveSummon`, x Rune of Mastery) and is permanent per instance. Golden
+   *  doubles the base AND the step, never the earned accrual (GOLD_SCALED_ACCRUAL_CARDS halves the count at gild /
+   *  triple, R-GILD-SUM-01), so a card using this body must be listed there. Shop: a permanent buff (the shop
+   *  arena's `buff`); combat: a combat-only buff. Never buffs itself. The arriver rides `params.arriver`. */
+  buffOnSummon(arena: EffectArena, params: Record<string, unknown>): void {
+    const arriver = params.arriver as ArenaBody | undefined;
+    if (!arriver || arriver.uid === arena.self.uid) return;
+    const tribe = str(params.tribe);
+    if (tribe && tribe !== 'any' && !arena.isTribe(arriver, tribe)) return;
+    const g = gold(arena);
+    const bonus = arena.self.summonBonus ?? 0;
+    const a = (num(params.attack) + bonus * num(params.stepAttack, 1)) * g;
+    // `alsoHealth` (Good Boy, owner 2026-12-10: "Your Kennelmasters also give Health"): Health equal to the Attack.
+    const h = params.alsoHealth === true ? a : (num(params.health) + bonus * num(params.stepHealth, 1)) * g;
+    if (a <= 0 && h <= 0) return;
+    arena.buff(arriver, a, h);
+  },
+
   summonBuffTribeAsym(arena: EffectArena, params: Record<string, unknown>): void {
     const arriver = params.arriver as ArenaBody | undefined;
     if (!arriver || arriver.uid === arena.self.uid) return;
@@ -895,7 +1020,9 @@ export const ARENA_EFFECTS = {
     if (!id) return;
     const total = (typeof params.count === 'number' ? params.count : 1)
       * (params.fixed ? 1 : arena.self.golden ? 2 : 1);
-    const golden = !!params.goldenTokens && arena.self.golden === true;
+    // `goldenTokens: 'always'` (the Echo a GILDED Runic Beetle grafts, 2026-11-29): the token is gilded whatever the
+    // carrier is, because the gild belongs to the Beetle that granted the Echo, not to the body that carries it.
+    const golden = params.goldenTokens === 'always' || (!!params.goldenTokens && arena.self.golden === true);
     const kw = typeof params.keyword === 'string' && params.keyword ? params.keyword : undefined;
     for (let i = 0; i < total; i++) arena.summonToken(id, { keyword: kw, golden });
   },
@@ -936,7 +1063,10 @@ export const ARENA_EFFECTS = {
     const a = (typeof params.attack === 'number' ? params.attack : 2) * g;
     const h = (typeof params.health === 'number' ? params.health : 2) * g;
     const kw = typeof params.keyword === 'string' ? params.keyword : '';
-    const pool = arena.friends().filter((f) => f.uid !== arena.self.uid && (!tribe || arena.isTribe(f, tribe)));
+    // `excludeSameCard` (Wolvie, owner 2026-12-06: "different beast so it cannot give another wolvie rise"): a body of
+    // this same card (plain or Gilded) is never a target, so Wolvies cannot chain Rise into each other.
+    const sameCardOut = params.excludeSameCard === true;
+    const pool = arena.friends().filter((f) => f.uid !== arena.self.uid && (!sameCardOut || f.cardId !== arena.self.cardId) && (!tribe || arena.isTribe(f, tribe)));
     if (pool.length === 0) return;
     if (!kw) {
       arena.buff(pool[arena.rng().int(pool.length)]!, a, h);
@@ -1083,10 +1213,11 @@ export const ARENA_EFFECTS = {
     const id = typeof params.token === 'string' ? params.token : '';
     if (!id) return;
     const count = (typeof params.count === 'number' ? params.count : 1) * (arena.self.golden ? 2 : 1);
+    // The Attack rides the summon as a FLOOR (`attackFloor`), not a post-hoc write on the returned body, so every
+    // extra copy of this summon (Ancient of Genesis, Echo Warden) inherits it too (R-GENESIS-INHERIT-01).
     for (let i = 0; i < count; i++) {
-      const made = arena.summonToken(id, { charge: true });
+      const made = arena.summonToken(id, { charge: true, attackFloor: arena.self.attack });
       if (!made) break; // board full
-      if (arena.self.attack > made.attack) made.attack = arena.self.attack;
     }
   },
 
@@ -1218,6 +1349,20 @@ export const ARENA_EFFECTS = {
    *  a borrowed Blaster is a live grenade, by ruling. */
   deathrattleDamageAll(arena: EffectArena, params: Record<string, unknown>): void {
     arena.damageAll((typeof params.amount === 'number' ? params.amount : 3) * (arena.self.golden ? 2 : 1));
+  },
+
+  /** Set 2 rune Imp Legion's graft — Echo: deal `amount` to the LOWEST-Health living enemy, `hits` times (one per rune
+   *  copy), re-reading the lowest before each hit. Ties go to the left-most. `fixed`: a Gilded Imp is not doubled (the
+   *  Echo is the rune's, not the card's). ENEMY-FACING: `enemies()` is empty in the Shop, so it is inert there. */
+  deathrattleDamageLowestEnemy(arena: EffectArena, params: Record<string, unknown>): void {
+    const amount = num(params.amount, 3) * (params.fixed ? 1 : arena.self.golden ? 2 : 1);
+    const hits = Math.max(1, num(params.hits, 1));
+    for (let i = 0; i < hits; i++) {
+      const foes = arena.enemies().filter((t) => t.health > 0);
+      if (foes.length === 0) return;
+      const target = foes.reduce((lo, t) => (t.health < lo.health ? t : lo));
+      arena.damage(target, amount);
+    }
   },
 
   /** Nanon — Echo: summon `count` tokens (count FIXED); every one that can't fit instead buffs your `tribe`
@@ -1383,6 +1528,40 @@ export const ARENA_EFFECTS = {
     }
   },
 
+  /** Runic Beetle (owner card notes 2026-11-29, every set): "give a friendly Beast Echo: summon a T-Rex Baby with Taunt."
+   *  Grafts a `deathrattleSummon` Echo (`tokenId` x `count`, with `keyword`) onto the chosen friend through
+   *  `graftEffect`, the channel Grave Body and Sunmane use: permanent in the Shop (`grantedEffects`, so it fights with
+   *  the body and shows the Echo badge), for the fight in combat (R-BUFF-PERM). A real Echo in both phases, so every
+   *  Echo multiplier and strip applies. Unchosen (a Dawnclaw / Shrieker re-fire, or combat) it takes a RANDOM other
+   *  friend honouring `targetTribe` (R-TARGET-07), never itself (R-TARGET-03).
+   *
+   *  The grafted Echo is `fixed`: one summon whatever the carrier is. A GILDED granter grafts the Gilded form instead
+   *  (`goldenTokens: 'always'`, T-Rex's own Gilded line: "summon a Gilded T-Rex Baby"). Each grant is its own graft, so
+   *  two Beetles on one body are two Echoes. */
+  battlecryGrantSummonEcho(arena: EffectArena, params: Record<string, unknown>): void {
+    const tokenId = typeof params.tokenId === 'string' ? params.tokenId : '';
+    if (!tokenId) return;
+    let target = params.target as ArenaBody | undefined;
+    if (!target) {
+      const restrict = arena.targetTribe();
+      const ok = (f: ArenaBody): boolean => !restrict || arena.isTribe(f, restrict);
+      target = pickAutoTarget(arena.rng(), others(arena, ok));
+      if (!target) return;
+    }
+    const kw = typeof params.keyword === 'string' ? params.keyword : '';
+    arena.graftEffect(target, {
+      on: 'onDeath',
+      do: 'deathrattleSummon',
+      params: {
+        tokenId,
+        count: typeof params.count === 'number' ? params.count : 1,
+        fixed: true,
+        ...(kw ? { keyword: kw } : {}),
+        ...(arena.self.golden ? { goldenTokens: 'always' } : {}),
+      },
+    });
+  },
+
   /** Oathshield Orin's Shout: THIS minion gains a keyword (golden re-grants the same one — no stronger). */
   battlecryGainKeyword(arena: EffectArena, params: Record<string, unknown>): void {
     const kw = typeof params.keyword === 'string' ? params.keyword : '';
@@ -1427,14 +1606,17 @@ export const ARENA_EFFECTS = {
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
   },
 
-  /** Conductor — Shout: give the two ADJACENT minions +(base + N) and then improve EVERY Conductor by `step`
+  /** SUPERSEDED IN PART 2026-12-05 (R-CONDUCTOR-PER-PLAYED-01): the Shout only GRANTS +(base + N) (× 2 Gilded); N grows by
+   *  `step` for every Conductor PLAYED from hand (the Shop play path), no longer on each Shout trigger. The history:
+   *  Conductor — Shout: give the two ADJACENT minions +(base + N) and then improve EVERY Conductor by `step`
    *  (owner 2026-10-24: "every played conductor should buff every other conductor's buff" + "it improves by
    *  +3/+3 each trigger of the shout"). N is the RUN-WIDE `conductorBuff`, so the improvement reaches every
    *  Conductor wherever it is — Shop, hand, board, a Discover, one found later. EVERY trigger of the Shout steps
    *  it: the play, a shop re-fire (Moira, Ryme, Dawnclaw, a hero power), a combat re-fire (Parting Cry, Rune of
    *  Shared Scripture). Grant first, then improve: the triggers pay +3/+3, +6/+6, +9/+9, ... In combat the
    *  adjacent grant is a plain (combat-only) buff but the step is permanent — it carries back at settle (owner
-   *  2026-10-24). Gilded doubles the applied grant, not the step; Rune of Mastery multiplies the step.
+   *  2026-10-24). Gilded doubles the applied grant AND the step (owner 2026-12-02: "Gilded conductor isn't improving the
+   *  improve text ... should be 4/4"); Rune of Mastery multiplies the step.
    *  `summonBonus` is the LEGACY per-copy accrual of the 2026-09-23 design (no longer written): a copy that
    *  accrued one before this change, or an old recorded board, keeps paying it on top. */
   battlecryConductorAdjacent(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1443,8 +1625,9 @@ export const ARENA_EFFECTS = {
     const a = ((typeof params.attack === 'number' ? params.attack : 3) + n) * g;
     const h = ((typeof params.health === 'number' ? params.health : 3) + n) * g;
     for (const adj of arena.neighboursOf(arena.self)) arena.buff(adj, a, h);
-    const step = (typeof params.step === 'number' ? params.step : 3) * arena.improveReps();
-    if (step !== 0) arena.growConductor(step);
+    // No step here any more (owner balance 2026-12-05, R-CONDUCTOR-PER-PLAYED-01): the improvement grows when a
+    // Conductor is PLAYED (`conductorOnPlayed` in the Shop's play path), never on a Shout trigger, so a re-fire
+    // (Moira, Ryme, Dawnclaw, a hero power, a combat re-fire) pays the current grant and leaves it as it is.
   },
 
   battlecryBuffMagnetics(arena: EffectArena, params: Record<string, unknown>): void {
@@ -1510,14 +1693,16 @@ export const ARENA_EFFECTS = {
   },
 
   /** Chimerus — Rally: give up to 2 friendly Dragons +Health equal to its own Health. MAX Health, not the
-   *  damaged current value (owner ruling 2026-08-08). Golden runs the whole hand-out TWICE (re-picking each
+   *  damaged current value (owner ruling 2026-08-08). `excludeId` drops minions of that card id ("different",
+   *  R-TARGET-02, owner 2026-11-25: a Chimerus never feeds a Chimerus). Golden runs the whole hand-out TWICE (re-picking each
    *  round). In the shop a card's printed Health IS its max, so `maxHealth ?? health` reads correctly in both. */
-  rallyGiveHealthToDragons(arena: EffectArena, _params?: Record<string, unknown>): void {
+  rallyGiveHealthToDragons(arena: EffectArena, params: Record<string, unknown> = {}): void {
+    const exclude = str(params.excludeId);
     const amt = arena.self.maxHealth ?? arena.self.health;
     if (amt <= 0) return;
     const rng = arena.rng();
     for (let round = 0; round < gold(arena); round++) {
-      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && arena.isTribe(m, 'dragon'));
+      const pickable = arena.friends().filter((m) => m.uid !== arena.self.uid && (!exclude || m.cardId !== exclude) && arena.isTribe(m, 'dragon'));
       for (let i = 0; i < 2 && pickable.length > 0; i++) {
         const m = rng.pick(pickable);
         pickable.splice(pickable.indexOf(m), 1);
@@ -1541,7 +1726,7 @@ export const ARENA_EFFECTS = {
 
   /** Paragon — whenever you TRIGGER A RALLY, give a minion of every type +atk/+hp, PERMANENTLY.
    *
-   *  One random member of each tribe actually represented on your board by a real tribe member, plus every
+   *  One RANDOM member of each tribe on your board (`oneOfEachType`, R-ONE-PER-TRIBE-RANDOM-01), plus every
    *  all-type body (an all-type minion IS a minion of every type, so Paragon always pays itself). The gate is
    *  the ATTACKER's `RL` keyword — an ordinary ally swing is not a Rally.
    *
@@ -1564,29 +1749,29 @@ export const ARENA_EFFECTS = {
     // second factory, for the same reason `permanent` is one — the two cards disagree about only this. (owner
     // report 2026-09-03: Standard Bearer was buffing whenever ANY Rally minion attacked.)
     if (params.selfOnly === true && attacker.uid !== arena.self.uid) return;
-    const g = gold(arena);
-    const a = num(params.attack, 3) * g;
-    const h = num(params.health, 3) * g;
+    // `fixed` (a hero grant, Brackus × Ancient of Bonds, ancient pass 1): the printed +a/+h, never doubled by a Gilded body.
+    const g = params.fixed === true ? 1 : gold(arena);
+    // IMPROVE (Paragon, owner 2026-12-14: "...+3/+3 permanently and improve this"): the grant is
+    // (base + this copy's accrual) x golden, and every Rally adds `improve` to the accrual. It rides the per-instance
+    // `summonBonus` like Trophy Stalker's, so it persists in the Shop and carries home from a fight. Absent on
+    // Standard Bearer and the Brackus grant, which stay flat.
+    const improveStep = num(params.improve, 0);
+    const accrued = improveStep > 0 ? (arena.self.summonBonus ?? 0) : 0;
+    const a = (num(params.attack, 3) + accrued) * g;
+    const h = (num(params.health, 3) + accrued) * g;
     // NOT `others(arena)`: Paragon is itself "a minion of every type" and the owner's worked example (2 Dragons + a
     // Beast + Paragon → one Dragon, the Beast, Paragon) has it collecting its own payout — a positional/identity
     // membership, not a chosen target, so R-TARGET-03 leaves it alone. Flagged in the 2026-09-18 handoff.
-    const living = arena.friends();
-    const universal = living.filter((m) => arena.isUniversalTribe(m));
-    const real = living.filter((m) => !arena.isUniversalTribe(m));
-    const tribes: string[] = [];
-    for (const m of real) for (const t of arena.tribesOf(m)) if (!tribes.includes(t)) tribes.push(t);
-    const recipients: ArenaBody[] = [...universal];
-    const rng = arena.rng();
-    for (const t of tribes) {
-      const pool = real.filter((m) => arena.tribesOf(m).includes(t));
-      if (pool.length === 0) continue;
-      const pick = rng.pick(pool);
-      if (!recipients.some((r) => r.uid === pick.uid)) recipients.push(pick);
-    }
+    const recipients = oneOfEachType(arena, arena.friends());
     const permanent = params.permanent !== false;
     for (const r of recipients) {
       if (permanent) arena.buffPermanent(r, a, h);
       else arena.buff(r, a, h);
+    }
+    if (improveStep > 0) {
+      const inc = improveStep * arena.improveReps(); // Rune of Mastery: the Improve applies twice
+      arena.self.summonBonus = accrued + inc;
+      arena.logImprove(inc);
     }
   },
 
@@ -1695,7 +1880,7 @@ export const ARENA_EFFECTS = {
     arena.grantRubyPower(v.attack * g, v.health * g);
   },
 
-  /** Echohorn Stag — Rally: trigger your LEFT-MOST OTHER friendly Echo (it stays alive). ANY `onDeath` effect
+  /** Echohorn Stag — Rally: trigger your LEFT-MOST OTHER friendly Echo (it stays alive). ANY Echo effect (`isEchoEffect`: an own-death `onDeath`, never a friend-death watcher)
    *  is an Echo, not just ids that start with "deathrattle" (owner report 2026-07-31). Golden triggers twice —
    *  folded into the shared `triggerEchoOn` ritual with every other Echo multiplier the side has. */
   rallyProcLeftmostEcho(arena: EffectArena, _params?: Record<string, unknown>): void {
@@ -1774,7 +1959,13 @@ export const ARENA_EFFECTS = {
     arena.grantNamedCard(arena.self.cardId, gold(arena));
   },
 
-  /** Roarcollector — Rally: get a random SHOUT minion, tier-capped by the run pool (golden 2). */
+  /** Roarcollector (owner 2026-12-10) — Rally: get the named card (`cardId`: Help Wanted), golden 2. */
+  rallyGrantNamedCard(arena: EffectArena, params: Record<string, unknown>): void {
+    const id = str(params.cardId);
+    if (id) arena.grantNamedCard(id, num(params.count, 1) * gold(arena));
+  },
+
+  /** Roarcollector's old Rally — get a random SHOUT minion, tier-capped by the run pool (golden 2). */
   rallyGrantRandomShoutMinion(arena: EffectArena, _params?: Record<string, unknown>): void {
     arena.grantRandomShoutMinion(gold(arena));
   },
@@ -1945,10 +2136,23 @@ export const ARENA_EFFECTS = {
     arena.buff(arena.self, num(params.attack, 1) * g * count, num(params.health, 1) * g * count);
   },
 
-  /** Cinderchef — Rally: gain +atk/+hp (golden doubles). */
+  /** Rally: gain +atk/+hp (golden doubles). `perShopSpell` (Cinderchef, owner 2026-11-15): the gain is for EACH Shop
+   *  spell cast this turn, so with none cast it gains nothing. The count is `shopSpellsThisTurn()`, live in combat, so a
+   *  Shop spell cast mid-fight raises the very next Rally (R-CINDERCHEF-01). */
   rallyBuffSelf(arena: EffectArena, params: Record<string, unknown>): void {
     const g = gold(arena);
-    arena.buff(arena.self, num(params.attack, 1) * g, num(params.health, 1) * g);
+    // `repeatPerShopSpell` (Cinderchef, planner balance 2026-12-01): the REPEAT form (R-REPEAT-01). It gains once, then
+    // once more per Shop spell cast this turn, each its own grant so every repeat lands as its own tick.
+    if (params.repeatPerShopSpell === true) {
+      const reps = 1 + Math.max(0, arena.shopSpellsThisTurn());
+      for (let r = 0; r < reps; r++) arena.buff(arena.self, num(params.attack, 1) * g, num(params.health, 1) * g);
+      return;
+    }
+    const n = params.perShopSpell === true ? arena.shopSpellsThisTurn() : 1;
+    if (n <= 0) return;
+    // `permanent` (War Thane, owner 2026-12-15: "Rally: Gain +4/+4 permanently"): the gain is kept after the fight.
+    if (params.permanent === true) { arena.buffPermanent(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n); return; }
+    arena.buff(arena.self, num(params.attack, 1) * g * n, num(params.health, 1) * g * n);
   },
 
   /** Equinox Duelist (Dawn Rally) — buff every friendly CELESTIAL (a flagged card, not a tribe). Includes
@@ -2254,9 +2458,11 @@ export const ARENA_EFFECTS = {
     const pool = others(arena, (c) => !tribe || arena.isTribe(c, tribe)); // never Gangplank itself (R-TARGET-03)
     if (pool.length === 0) return;
     const rng = arena.rng();
-    const target = pool[rng.int(pool.length)]!;
     const g = gold(arena);
-    arena.buff(target, num(params.attack, 1) * g, num(params.health, 2) * g);
+    // `count` (Walk the Plank, owner 2026-12-10: "Your Gangplanks buff 3 friendly Dwarves"): that many DIFFERENT bodies,
+    // fewer when fewer are out. One draw at count 1, exactly as before, so an old replay picks the same body.
+    const want = Math.min(Math.max(1, num(params.count, 1)), pool.length);
+    for (let i = 0; i < want; i++) arena.buff(pool.splice(rng.int(pool.length), 1)[0]!, num(params.attack, 1) * g, num(params.health, 2) * g);
   },
 
   /** Kegheart Dwarf — "Whenever you get a Dwarven Ale, gain +3/+3" (golden +6/+6). Filters on the ARRIVING
@@ -2301,8 +2507,11 @@ export const ARENA_EFFECTS = {
     }
     arena.narrate(str(params.text) || `${arena.nameOf(arena.self)} works the crowd`);
     for (const victim of picks) {
-      if (victim.keywords.includes('T')) continue;
-      arena.grantKeywordTo(victim, 'T');
+      // Already Taunted: nothing to change, but the grant is still SHOWN (owner 2026-11-19: "can we have this
+      // effect happen regardless of whether the unit has taunt or not?", R-HECKLER-SHOWN-01). Without the event the
+      // Heckler's Start of Combat left nothing in the log to play on, and it read as not having fired.
+      if (victim.keywords.includes('T')) arena.showKeywordGrant(victim, 'T');
+      else arena.grantKeywordTo(victim, 'T');
     }
     // Owner rework 2026-09-18: "...and attack it immediately" — `attack: true` sends THIS body at the OPPOSITE
     // minion right now (a golden Heckler still strikes the opposite one, never the neighbour it also Taunted).
@@ -2403,7 +2612,7 @@ export const ARENA_EFFECTS = {
     }
   },
 
-  /** Kennelmaster / Thunderous Sovereign — "Give all your <tribe> +N": `buffAllOfTribe` (R-AURA-03) — in combat the
+  /** Thunderous Sovereign (Kennelmaster's until its 2026-11-14 rework) — "Give all your <tribe> +N": `buffAllOfTribe` (R-AURA-03) — in combat the
    *  living `tribe` now plus later arrivals that fight; at an End-of-Turn replay a permanent Shop buff. The Avenge accrual
    *  (`summonBonus`) applies per stat via `stepAttack`/`stepHealth`; golden doubles the whole grant. */
   scBeastAura(arena: EffectArena, params: Record<string, unknown>): void {

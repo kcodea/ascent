@@ -1,10 +1,12 @@
-import { Fragment, lazy, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
+import { Fragment, lazy, memo, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import { keyLabelOf } from './keybinds/keybinds';
 import { inRunTribes, type CardDef, type Tribe } from '@game/core';
-import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, activeSet, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { CARD_INDEX, DUOS_WHISPERS, EPIC_RUNES, GIFTS, QUEST_DEFS, RUNES, SETS, setPlaceName, activeSet, duosPoolFor, gatedIn, poolFor, runeOfferedIn, type SetId } from '@game/content';
 import { questRewardCardsFor, runeRewardCardsFor } from './compendiumRewards';
-import { HEROES, chooseBothActive, rubyStatBonus, type RunState } from '@game/sim';
-import { Card, inspectViewOf, mdBold, type CardView } from './Card';
+import { HEROES, chooseBothActive, isArchivedHero, rubyStatBonus, type RunState } from '@game/sim';
+import { Card, inspectViewOf, type CardView } from './Card';
 import { chooseBothText } from './cardText';
 import { rubyLiveText } from './instView';
 import { relatedCardIds, relatedPickOneIds } from './cardRefs';
@@ -25,14 +27,20 @@ import { CompendiumRules } from './CompendiumRules';
 import { LazyCell, LazyRootProvider, eagerCellCount } from './bookLazy';
 import rulesQuestionArt from './rules-question.png';
 import { usePartyHome } from './partyHome/partyHomeFlag';
+import { touchUi } from './touchUi';
 import { lastTouchWasTap } from './touchInput';
 import { openRuneInspect } from './runeInspectStore';
 import { usePhLayer } from './partyHome/shell/usePhLayer';
+import { HeroInspectCard, heroPowerFacts } from './HeroInspectCard';
+import { HeroAncients, lastPickedAncient, rememberAncient, stepAncient } from './HeroAncients';
+import type { AncientId } from '@game/sim';
 import './compendium.css';
 
 /** The app shell's Compendium page (party home prototype, DEV only; lazy and null in production, like the top nav). Loading
  *  the module registers the page with the shell's route; the mount itself renders nothing. */
 const PhCompendiumMount = lazy(() => import('./partyHome/pages/PhCompendium').then((m) => ({ default: m.PhCompendiumMount })));
+/** In a game and at hero select the book is the QUICK one (R-COMPENDIUM-QUICK-01); the full page is the menus', and one press away. */
+const QuickBook = lazy(() => import('./quickBook/QuickBook').then((m) => ({ default: m.QuickBook })));
 /** The same page as an overlay over a match (switch on, in a game). */
 const PhCompendiumOverlay = lazy(() => import('./partyHome/pages/PhCompendium').then((m) => ({ default: m.PhCompendiumOverlay })));
 
@@ -97,7 +105,7 @@ export function rubyCardsFor(all: readonly CardDef[]): CardDef[] {
  *  `spells` is the Spells gallery's membership: the set's tavern spells plus its Rubies. */
 type PoolIds = { minions: Set<string>; spells: Set<string>; evolutions: CardDef[]; rubies: CardDef[] };
 const poolIdsBySet = new Map<string, PoolIds>();
-function poolIds(setId: Parameters<typeof poolFor>[0], duos = false): PoolIds {
+export function poolIds(setId: Parameters<typeof poolFor>[0], duos = false): PoolIds {
   const key = `${setId}:${duos ? 'duos' : 'reg'}`;
   const hit = poolIdsBySet.get(key);
   if (hit) return hit;
@@ -118,7 +126,7 @@ function poolIds(setId: Parameters<typeof poolFor>[0], duos = false): PoolIds {
  *  or the "quests" bucket (the quest DEFINITIONS themselves — objective + art, rendered as QuestCards). */
 type Category = Tribe | 'spells' | 'gifts' | 'rewards' | 'quests' | 'runes' | 'runeRewards' | 'heroes';
 
-const CAT_META: Record<Category, { label: string; icon: string }> = {
+export const CAT_META: Record<Category, { label: string; icon: string }> = {
   beast: { label: 'Beasts', icon: 'paw' },
   celestial: { label: 'Celestials', icon: 'clock' },
   spirit: { label: 'Spirits', icon: 'clock' }, // set 3 (owner 2026-09-09); placeholder glyph
@@ -158,7 +166,7 @@ type GlossItem = { icon: string; mechId?: string; term: string; def: string; mat
  *  - **Quoted** (`"Imp"`) → WHOLE-WORD match, so it hits "Imp" / "Imp King" but NOT "Improve" / "Imps" / "Impala".
  *  - **Unquoted** (`Imp`) → case-insensitive substring (the loose default).
  *  Empty / quotes-only → matches everything. Callers OR it across a card's name + text fields. */
-function makeSearchMatcher(raw: string): (text: string) => boolean {
+export function makeSearchMatcher(raw: string): (text: string) => boolean {
   const trimmed = raw.trim();
   if (!trimmed) return () => true;
   const quoted = trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"');
@@ -269,7 +277,7 @@ function refViewsFor(id: string, liveRun?: RunState): CardView[] | undefined {
  *  a tier toggle re-renders only the cells that appear or go, never the whole wall; and lazy (bookLazy.tsx), so a card
  *  mounts only when it nears the viewport. Its view and its hover previews are built here, once, for this card only
  *  (they used to be rebuilt for every in-scope card on every open). */
-const BookCardCell = memo(function BookCardCell({ card, gilded, liveRun, eager, press }: { card: CardDef; gilded: boolean; liveRun?: RunState; eager: boolean; press?: boolean }) {
+export const BookCardCell = memo(function BookCardCell({ card, gilded, liveRun, eager, press }: { card: CardDef; gilded: boolean; liveRun?: RunState; eager: boolean; press?: boolean }) {
   const view = useMemo(() => toView(card, gilded, liveRun), [card, gilded, liveRun]);
   const refs = useMemo(() => refViewsFor(card.id, liveRun), [card.id, liveRun]);
   const duosTag = isDuosOnly(card);
@@ -292,25 +300,25 @@ function compendiumSetPickerEnabled(): boolean {
   return import.meta.env.DEV;
 }
 
-const BOOK_VIEW_KEY = 'ascent.compendium.view';
 const BOOK_CATS_KEY = 'ascent.compendium.cats';
 function readBookCats(): Set<Category> {
   try { const v: unknown = JSON.parse(localStorage.getItem(BOOK_CATS_KEY) ?? '[]'); return new Set(Array.isArray(v) ? (v as Category[]) : []); } catch { return new Set(); }
-}
-function readBookView(): CompendiumView {
-  try { const v = localStorage.getItem(BOOK_VIEW_KEY); return v === 'rules' || v === 'glossary' || v === 'guides' ? v : 'cards'; } catch { return 'cards'; }
 }
 
 /** A hero under the shell's Compendium: the portrait melts into the plate, the name and Health sit on it, the power below. */
 const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[number]; onOpen?: (h: (typeof HEROES)[number]) => void }) {
   const art = heroThumb(heroArt(h.id));
   const pw = heroThumb(heroPowerArt(h.id));
+  // This tile's own Ancient (a pick re-renders this tile alone); it starts on the last one picked anywhere this session.
+  const [anc, setAnc] = useState<AncientId>(lastPickedAncient);
+  // The large view opens on the Ancient this tile is showing.
+  const open = onOpen ? (): void => { rememberAncient(anc); onOpen(h); } : undefined;
   return (
-    <article className="phh" {...(onOpen ? {
+    <article className="phh" {...(open ? {
       role: 'button', tabIndex: 0, 'aria-label': `${h.name}. Open`,
-      onClick: () => onOpen(h),
-      onContextMenu: (e: ReactMouseEvent) => { e.preventDefault(); onOpen(h); },
-      onKeyDown: (e: ReactKeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(h); } },
+      onClick: open,
+      onContextMenu: (e: ReactMouseEvent) => { e.preventDefault(); open(); },
+      onKeyDown: (e: ReactKeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
     } : {})}>
       <div className="phh-top">
         {art && <img className="phh-art" decoding="sync" src={art} alt="" draggable={false} />}
@@ -327,19 +335,62 @@ const PhHeroTile = memo(function PhHeroTile({ h, onOpen }: { h: (typeof HEROES)[
           {pw && <img className="phh-pwart" decoding="sync" src={pw} alt="" draggable={false} />}
           <span className="phh-pwname">{h.power.name}</span>
         </div>
-        <p className="phh-pwtext" dangerouslySetInnerHTML={{ __html: mdBold(h.power.text) }} />
+        <RosslerRuleText as="p" className="phh-pwtext" text={h.power.text} />
         {h.power.unlockWave && h.power.unlockWave > 1 && <span className="phh-lock">Unlocks turn {h.power.unlockWave}</span>}
       </div>
+      <HeroAncients heroId={h.id} picked={anc} onPick={setAnc} />
     </article>
   );
 });
 
-/** A hero's large view: the same window every other Compendium entry opens. */
-function PhHeroPop({ h, onClose }: { h: (typeof HEROES)[number]; onClose: () => void }) {
+/** The older (non-shell) hero grid's Ancients row: the same row, each cell keeping its own pick. */
+function BookHeroAncients({ heroId }: { heroId: string }) {
+  const [anc, setAnc] = useState<AncientId>(lastPickedAncient);
+  return <HeroAncients heroId={heroId} picked={anc} onPick={setAnc} />;
+}
+
+type HeroRow = (typeof HEROES)[number];
+export { heroPowerFacts };
+
+/** A hero's large view (owner ask 2026-11-11: "show their full art ... way more satisfying"): the whole portrait on the left,
+ *  uncropped; the name, starting Health and Armor, and the power on the right. The arrows (and the arrow keys) step through
+ *  the heroes on show, in the grid's order. */
+function PhHeroPop({ h, heroes, onPick, onClose }: { h: HeroRow; heroes: readonly HeroRow[]; onPick: (h: HeroRow) => void; onClose: () => void }) {
   usePhLayer(true, onClose);
+  const at = heroes.findIndex((x) => x.id === h.id);
+  const many = at >= 0 && heroes.length > 1;
+  const step = useCallback((d: number) => {
+    if (!many) return;
+    const next = heroes[(at + d + heroes.length) % heroes.length];
+    if (next) onPick(next);
+  }, [many, heroes, at, onPick]);
+  // The Ancient on show. It stays put as the arrows step to the next hero, so one Ancient reads across every hero.
+  const [anc, setAnc] = useState<AncientId>(lastPickedAncient);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      // Up and Down step the Ancients (Left and Right stay on the heroes).
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setAnc((a) => { const next = stepAncient(a, e.key === 'ArrowUp' ? -1 : 1); rememberAncient(next); return next; });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step]);
   return (
     <div className="inspect-ov phh-pop" role="dialog" aria-modal="true" aria-label={h.name} onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
-      <div className="phh-popbox" onClick={(e) => e.stopPropagation()}><PhHeroTile h={h} /></div>
+      {many && <button type="button" className="phi-nav is-prev" aria-label="Previous hero" onClick={(e) => { e.stopPropagation(); step(-1); }}><Icon name="chevron" /></button>}
+      <HeroInspectCard
+        key={h.id}
+        hero={h}
+        art={heroArt(h.id)}
+        ancient={anc}
+        onAncient={setAnc}
+        counter={many ? `${at + 1} / ${heroes.length}` : undefined}
+        onClick={(e) => e.stopPropagation()}
+      />
+      {many && <button type="button" className="phi-nav is-next" aria-label="Next hero" onClick={(e) => { e.stopPropagation(); step(1); }}><Icon name="chevron" /></button>}
     </div>
   );
 }
@@ -353,8 +404,12 @@ export interface CompendiumParts {
   codex: boolean;
 }
 
+/** "1 hero", "24 minions", "1 match": the count's noun, singular when it is one. */
+export const countNounFor = (n: number, plural: string): string => (n !== 1 ? plural
+  : plural.split(' & ').map((w) => (w === 'heroes' ? 'hero' : w === 'matches' ? 'match' : w.replace(/s$/, ''))).join(' & '));
+
 /**
- * The Compendium (Tab) — a filterable codex of minions + spells: the whole card set when opened from the
+ * The Compendium (C) — a filterable codex of minions + spells: the whole card set when opened from the
  * title (pre-run), or scoped to the active run's tribes once a run is underway. A blurred
  * full-screen overlay styled like an open tome: tier filters (1–6) across the top, tribe + Spells categories
  * down the left (multi-select, both axes), and a single scrolling gallery of cards. Right-click a card
@@ -366,9 +421,15 @@ export interface CompendiumParts {
 export function MinionBook({ frame }: { frame?: (parts: CompendiumParts) => ReactNode } = {}) {
   // THE APP SHELL (party home prototype, DEV switch): on the menus the Compendium is a page under the top nav.
   const shell = usePartyHome();
-  const onMenus = useGame(isPreRun);
+  // HERO SELECT is pre-run but not a menu: the shell's top nav has no place there, so the book opened from it (its View
+  // Compendium button) is the in-game overlay over the picker.
+  const onMenus = useGame((s) => isPreRun(s) && s.heroChoices === null);
+  const full = useGame((s) => s.bookFull || s.bookOpensTo !== 'cards');
   // The shell's route (PhBookNav) mounts the page itself; loading PhCompendium registers it (setCompendiumPage).
   if (!frame && shell && onMenus && PhCompendiumMount) return <Suspense fallback={null}><PhCompendiumMount /></Suspense>;
+  // In a game and at hero select: the quick one, unless the player asked for the full book (or for a view only it has), or is on
+  // touch, where the full page's layout is the tuned one.
+  if (!frame && shell && !onMenus && !full && !touchUi().on && useGuides.getState().pendingEdit === null) return <Suspense key="quick" fallback={null}><QuickBook /></Suspense>;
   // In a game: one design, the same page, as an overlay over the match.
   if (!frame && shell && !onMenus && PhCompendiumOverlay) return <Suspense fallback={null}><PhCompendiumOverlay /></Suspense>;
   return <BookView frame={frame} />;
@@ -376,7 +437,9 @@ export function MinionBook({ frame }: { frame?: (parts: CompendiumParts) => Reac
 
 function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) {
   const run = useGame((s) => s.run);
-  const showTitle = useGame((s) => s.showTitle);
+  // Hero select browses like the title: no run is on yet (the store's `run` there is the dormant or finished one), and the
+  // run about to start pins the active set, so the book shows that whole set.
+  const showTitle = useGame((s) => s.showTitle || s.heroChoices !== null);
   const closeBook = useGame((s) => s.closeBook);
   // The dimmed surround closes the Compendium only for a press that BEGAN on it. A press that began inside the window
   // and ended on the surround (a text selection dragged out of a text box) still lands its click on the surround.
@@ -393,12 +456,14 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   const showSetPicker = compendiumSetPickerEnabled();
   const liveSetId = activeSet().id;
   const runSetId: SetId = run.setId ?? 'set1';
-  const [setId, setSetId] = useState<SetId>(() => (showTitle ? liveSetId : runSetId));
+  // A PARCHMENT at hero select (R-LOCATION-08) opens it on one tribe of the set that game is played with.
+  const [asked] = useState(() => useGame.getState().bookTribe);
+  const [setId, setSetId] = useState<SetId>(() => asked?.setId ?? (showTitle ? liveSetId : runSetId));
   // "Findable this run" scoping (the run's active tribes, its Choose One (Both) text) applies ONLY while the
   // book shows the run's own set. Browsing any other set, or browsing from the title, shows that WHOLE set.
   const browsingRun = !showTitle && setId === runSetId;
   const setOptions: SetPickerOption[] = useMemo(
-    () => Object.values(SETS).map((d) => ({ id: d.id, name: d.name, live: d.id === liveSetId })),
+    () => Object.values(SETS).map((d) => ({ id: d.id, name: setPlaceName(d), live: d.id === liveSetId })),
     [liveSetId],
   );
   const [duos, setDuos] = useState(false); // THE DUOS TOGGLE: add the Duos-only cards to the book (see DUOS_GIFTS)
@@ -413,7 +478,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   const QUEST_REWARD_IDS = useMemo(() => new Set(QUEST_REWARD_CARDS.map((x) => x.card.id)), [QUEST_REWARD_CARDS]);
 
   const [tiers, setTiers] = useState<Set<number>>(() => new Set());
-  const [cats, setCats] = useState<Set<Category>>(() => (frame ? readBookCats() : new Set()));
+  const [cats, setCats] = useState<Set<Category>>(() => (asked ? new Set<Category>([asked.tribe]) : frame ? readBookCats() : new Set()));
   const [heroPop, setHeroPop] = useState<(typeof HEROES)[number] | null>(null);
   const [search, setSearch] = useState(''); // free-text search over card/quest/rune name + text ("Imp", "Ward", …)
   // The filters read a DEFERRED copy (perf 2026-10-09): the box updates on the keystroke, the gallery a beat later at
@@ -427,9 +492,10 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     try { const v = Number(localStorage.getItem('ascent.bookzoom')); return v >= ZOOM_MIN && v <= ZOOM_MAX ? v : 1; } catch { return 1; }
   });
   useEffect(() => { try { localStorage.setItem('ascent.bookzoom', String(zoom)); } catch { /* ignore */ } }, [zoom]);
-  // THE SHELL reopens on the last view, like Patch Notes and Settings (one key, the menus and a game alike); a request for a
-  // given view (Rules, a guide to edit) wins.
-  const [openView] = useState<CompendiumView>(() => (frame && useGame.getState().bookOpensTo !== 'rules' && useGuides.getState().pendingEdit === null ? readBookView() : 'cards'));
+  // Every open starts on Cards, the leftmost view (owner 2026-11-08, R-PH-TAB-DEFAULT-01: "in compendium, cards should be
+  // the section that always opens, even if left off on a different section"); a request for a given view (Rules, a guide
+  // to edit) still wins below.
+  const [openView] = useState<CompendiumView>('cards');
   const [glossary, setGlossary] = useState(openView === 'glossary'); // swap the gallery for the keyword codex
   const [rules, setRules] = useState(() => openView === 'rules' || useGame.getState().bookOpensTo === 'rules'); // swap the gallery for the Rules wiki (searchable Q&A); exclusive with glossary
   // THE GUIDES VIEW (owner 2026-10-09): a header toggle beside Glossary ("move the guides button to the top next to
@@ -497,18 +563,19 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     m.set('spells', best(pool.spells));
     m.set('gifts', best(GIFTS));
     m.set('runeRewards', best(runeRewardCardsFor(setId)));
-    const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && (!r.sets || r.sets.includes(setId)) && !!runeArt(r.id));
+    const rune = [...RUNES, ...EPIC_RUNES].find((r) => !r.duos && runeOfferedIn(r, setId) && !!runeArt(r.id));
     m.set('runes', rune ? runeArt(rune.id) : undefined);
-    const hero = HEROES.find((h) => !h.wip && !!heroArt(h.id));
+    const hero = HEROES.find((h) => !isArchivedHero(h) && !!heroArt(h.id));
     m.set('heroes', hero ? heroArt(hero.id) : undefined);
     return m;
   }, [tribes, setId]);
 
-  // Heroes for the Heroes tab — every shippable hero (WIP ones are withheld, like the picker), searchable by
+  // Heroes for the Heroes tab — every shippable hero (archived ones are withheld, like the picker: `wip`, and while
+  // the Ancients switch is on a hero with no pairings), searchable by
   // name or power. Not run-scoped (heroes aren't tribe-bound), same as the Runes tab.
   const heroesToShow = useMemo(() => {
     const m = makeSearchMatcher(searchQ);
-    return HEROES.filter((h) => !h.wip && (!h.duosOnly || duos))
+    return HEROES.filter((h) => !isArchivedHero(h) && (!h.duosOnly || duos))
       .filter((h) => m(h.name) || m(h.power.name) || m(h.power.text))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [searchQ, duos]);
@@ -524,7 +591,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
       runeTribes.size === 0 || !!r.tribes?.some((t) => runeTribes.has(t)) || (runeTribes.has('neutral') && !r.tribes?.length);
     // Set-scoped (owner ask 2026-09-18): only the runes the SHOWN set's Runeforge can offer — a rune with no `sets`
     // is offered everywhere; otherwise its scope must name this set.
-    const setOk = (r: { sets?: readonly string[] }): boolean => !r.sets || r.sets.includes(setId);
+    const setOk = (r: { id: string; sets?: readonly string[] }): boolean => runeOfferedIn(r, setId);
     const basic = runeForges.size === 0 || runeForges.has('basic');
     const epic = runeForges.size === 0 || runeForges.has('epic');
     return [
@@ -573,7 +640,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     const tribeSel = [...cats].filter((x): x is Tribe => !NON_TRIBE_CATS.has(x));
     const m = makeSearchMatcher(searchQ);
     return QUEST_DEFS
-      .filter((qd) => !qd.sets || qd.sets.includes(setId)) // the shown set's quests only
+      .filter((qd) => gatedIn(qd.sets, setId)) // the shown set's quests only
       .filter((qd) => qd.tribe === 'neutral' || tribes.includes(qd.tribe))
       .filter((qd) => tribeSel.length === 0 || tribeSel.includes(qd.tribe))
       .filter((qd) => m(qd.name)) // search matches the quest name
@@ -753,14 +820,11 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
     setGuidesOn(false);
   };
 
-  useEffect(() => {
-    if (!frame) return;
-    try { localStorage.setItem(BOOK_VIEW_KEY, rules ? 'rules' : glossary ? 'glossary' : guidesOn ? 'guides' : 'cards'); } catch { /* a convenience only */ }
-  }, [frame, rules, glossary, guidesOn]);
   // ...and the rail with it. A row this set does not have goes back to All minions.
   useEffect(() => {
     if (!frame) return;
     if ([...cats].some((c) => !categories.includes(c))) { setCats(new Set()); return; }
+    if (asked) return; // a parchment's visit is not the player's own choice of where the book opens
     try { localStorage.setItem(BOOK_CATS_KEY, JSON.stringify([...cats])); } catch { /* a convenience only */ }
   }, [frame, cats, categories]);
 
@@ -820,6 +884,9 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
               .filter(Boolean)
               .join(' & ') || 'minions'
           } ${!browsingRun || cats.has('runeRewards') || cats.has('gifts') ? 'in the game' : 'findable this run'}`;
+  // HOW MANY ARE ON SCREEN, in the filter row (owner 2026-11-25, R-COMPENDIUM-COUNT-01): what every filter and the search left. The shell's book
+  // only: the classic window prints it in its subtitle.
+  const [countN, countNoun] = cats.has('heroes') ? [heroesToShow.length, 'heroes'] : cats.has('runes') ? [runesToShow.length, 'runes'] : cats.has('quests') ? [questsToShow.length, 'quests'] : [filtered.length, chartNoun];
   const controls = (
     <>
       {frame && !codex && showSetPicker && <CompendiumSetPicker options={setOptions} value={setId} onChange={pickSet} />}
@@ -889,7 +956,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
             filter at the far right. ALWAYS rendered — it used to unmount on the Runes / Heroes tabs (their pools
             aren't tiered), which dropped the whole window by a row every time you switched (owner report
             2026-09-18). Now the bar holds its place; on those tabs the chips dim and the chart goes quiet. */}
-        <div className={`book-tiers${ownGalleryTab ? ' is-inert' : ''}${ownGalleryTab && !guidesOn && !cats.has('runes') && !kw && (frame || !showSetPicker) ? ' is-bare' : ''}`}>
+        <div className={`book-tiers${ownGalleryTab ? ' is-inert' : ''}${ownGalleryTab && !guidesOn && !cats.has('runes') && !kw && (frame || !showSetPicker) ? (frame ? ' is-countonly' : ' is-bare') : ''}`}>
           <span className="book-axislabel">Tier</span>
           {TIERS.map((t) => (
             <button
@@ -1020,6 +1087,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
           {/* The far-right cluster: the active keyword chip (when one is on), then the SET PICKER (dev only), always
               last. Not rendered at all when it would be empty, so a player build's tribe pills centre in the space
               right of Gilded instead of leaving a gap where the picker was. */}
+          {frame && !guidesOn && <span className="book-count" aria-hidden="true"><b>{countN}</b> {countNounFor(countN, countNoun)}</span>}
           {(kw || (showSetPicker && !frame)) && <div className="book-tiers-end">
             {kw && (
               <button className="book-kwchip" onClick={() => setKw(null)} aria-label="Clear keyword filter">
@@ -1093,10 +1161,11 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
                           <Icon name="heart" />{h.resolve}
                           {h.armor > 0 && <span className="bookhero-armor" aria-description="Starting Armor">+{h.armor}</span>}
                         </div>
-                        <div className="bookhero-pw"><b>{h.power.name}</b> · <span dangerouslySetInnerHTML={{ __html: mdBold(h.power.text) }} /></div>
+                        <div className="bookhero-pw"><b>{h.power.name}</b> · <RosslerRuleText text={h.power.text} /></div>
                         {h.power.unlockWave && h.power.unlockWave > 1 && (
                           <div className="bookhero-lock">Unlocks turn {h.power.unlockWave}</div>
                         )}
+                        <BookHeroAncients heroId={h.id} />
                       </div>
                     </div>
                   );
@@ -1139,7 +1208,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
           ) : (
             <div className="book-empty">No cards match these filters.</div>
           )}
-          {frame && heroPop && <PhHeroPop h={heroPop} onClose={() => setHeroPop(null)} />}
+          {frame && heroPop && <PhHeroPop h={heroPop} heroes={heroesToShow} onPick={setHeroPop} onClose={() => setHeroPop(null)} />}
         </div>
           </>
         )
@@ -1149,7 +1218,7 @@ function BookView({ frame }: { frame?: (parts: CompendiumParts) => ReactNode }) 
   if (frame) return <>{frame({ subtitle, controls, body, view, pickView, codex })}</>;
 
   return (
-    <div className="book-ov" role="dialog" aria-label="Compendium. Press Esc or Tab to close."
+    <div className="book-ov" role="dialog" aria-label={`Compendium. Press Esc${keyLabelOf('compendium') ? ` or ${keyLabelOf('compendium')}` : ''} to close.`}
       onMouseDown={(e) => { pressBeganOnSurround.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (pressBeganOnSurround.current && e.target === e.currentTarget) closeBook(); }}>
       <div className="book" onClick={(e) => e.stopPropagation()}>

@@ -33,19 +33,43 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Rayse re-activated)', quote: 'unarchive rayse' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-15 (six heroes re-enabled)', quote: 're-enable gorun, foreman flint, underdweller, pete, and membrance' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-15 (Emissary re-enabled)', quote: 're-enable emissary as well' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Cindara re-activated with her Ancients)', quote: 're-activate cindara' },
       { kind: 'code', ref: 'packages/sim/src/heroes.ts HeroDef.wip / isArchivedHero / playableHeroes / practiceHeroes / powerDiscoverPool; packages/ui/src/SceneBuilder.tsx HERO_OPTIONS' },
     ],
     currentBehaviour:
-      'Conforms as of 2026-10-15. Archived: Fi, Coran (2026-08-28), Void (2026-09-16) and 10 of the 2026-09-24 batch: '
-      + 'Aevor, Cindara, Devourer, Fibbsy, Harlan, Odelle, Tiff, Jensen (jenkins), Sable, Yirin (rohan). Runesmith and '
-      + 'Guardian (runeguard) were re-activated on 2026-10-01, Rayse on 2026-10-02, and Pete, Foreman Flint (flint), '
-      + 'Emissary (vale), Underdweller, Membrance and Gorun on 2026-10-15. '
+      'Conforms as of 2026-12-05. Archived: Fi, Coran (2026-08-28), Void (2026-09-16) and 9 of the 2026-09-24 batch: '
+      + 'Aevor, Devourer, Fibbsy, Harlan, Odelle, Tiff, Jensen (jenkins), Sable, Yirin (rohan). Runesmith and '
+      + 'Guardian (runeguard) were re-activated on 2026-10-01, Rayse on 2026-10-02, Pete, Foreman Flint (flint), '
+      + 'Emissary (vale), Underdweller, Membrance and Gorun on 2026-10-15, and Cindara on 2026-12-05. '
       + 'Djinni, Chronos, Chaos and the tutorial-only Aster carry the same flag.',
     enforcement: {
       kind: 'scenario',
       refs: ['packages/sim/src/heroArchive.test.ts', 'packages/ui/src/sceneBuilderPanel.test.tsx'],
-      lastVerifiedAt: '2026-10-15',
+      lastVerifiedAt: '2026-12-05',
     },
+  },
+  {
+    id: 'R-ANC-CINDARA-01',
+    title: "Cindara's Ancients reshape Hoard: Death, Fortune, War, Genesis, Time and Bonds",
+    statement:
+      "Hoard is Avenge (4): summon a Whelp at the current Hoard size that attacks immediately, then improve your Whelps +2/+2. "
+      + 'Death: the first Cindara Whelp to die each combat comes back at the current Hoard size with full Health, where it died, '
+      + 'and attacks at once (once per combat). Fortune: every Cindara Whelp summoned banks 1 Gold next turn, in combat and when '
+      + "one is played from hand in the Shop. War: Hoard's buff goes to every friendly Dragon for that combat, not only the "
+      + 'Whelps. Genesis: the first time Hoard fires each combat, a Cindara Whelp goes to hand at the size Hoard just reached; '
+      + 'Cindara Whelps in hand grow with every later fire, and one on the Shop board keeps the growth after the fight. Time: '
+      + 'Start of Combat, Hoard fires once (it counts as a fire for Genesis). Bonds: Hoard improves by +4/+4 instead of +2/+2, '
+      + 'so every Whelp still matches.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Cindara re-activated with her Ancients)', quote: "Bonds - Hoard's buff is increased to +4/+4." },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-05 (Death size, Fortune scope)', quote: 'Hoard size, full Health / Both, Shop and combat' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (hoardFire, QuestCombatMods.ancientHoard), packages/sim/src/ancients.ts (ANCIENT_PAIRINGS.cindara, cindaraCombatMods, cindaraOnPlay), packages/sim/src/reducer.ts (settle: board Whelps keep the growth)' },
+    ],
+    currentBehaviour: 'Built 2026-12-05 (feat/cindara-reactivate).',
+    example: 'With Bonds and two Hoard fires: the first Whelp lands 1/1, the second 5/5, and the first is buffed to 5/5.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCindara.test.ts', 'packages/sim/src/ancientProcCases.g6.testkit.ts'], lastVerifiedAt: '2026-12-05' },
   },
   {
     id: 'R-ANCWARDEN-01',
@@ -131,7 +155,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Warden Ancients)', quote: 'End of Turn: Give your Warded minions +5/+5.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts eotBuffWarded; packages/sim/src/recruit.ts recurringEotEffects (ancientTimeWard)' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-26). Dev-only.',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-14 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsWarden.test.ts'], lastVerifiedAt: '2026-09-26' },
   },
   {
@@ -176,7 +200,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Auctioneer Ancients)', quote: 'Whenever you trigger a Shout during the Shop phase, gain 1 Gold next turn.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts shopShoutGold / ancientOnShopShout; packages/sim/src/recruit.ts fireBattlecryTriggered' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-17 by R-ANCFORT-AUCT-01 (the pairing changed). Was: Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-09-26' },
   },
   {
@@ -188,10 +212,11 @@ export const HEROES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Auctioneer Ancients)', quote: 'The minion you Pulse gains \'Rally: trigger this minion\'s Shout\'' },
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: 'Does the granted Rally stack on one minion? Owner picked: No stacking, but permanent' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts pulseGrantsRallyShout / ancientAfterPulse; packages/core/src/effects/arena.ts rallyTriggerOwnShout; packages/ui/src/instView.ts GRANTED_RALLY_SHOUT_NOTE' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-09-26' },
+    currentBehaviour: 'Conforms (built 2026-09-26; owner confirmed permanent and non-stacking 2026-11-16, now printed: "It is permanent and does not stack."). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-11-16' },
   },
   {
     id: 'R-ANCAUCT-04',
@@ -217,20 +242,6 @@ export const HEROES_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Auctioneer Ancients)', quote: 'Pulse becomes passive. Start of Combat: trigger your left-most and right-most Shouts. If you have only one Shout, trigger it once.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts socTriggerEdgeShouts + power override; packages/core/src/combat/simulate.ts ancientEdgeShouts' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-09-26' },
-  },
-  {
-    id: 'R-ANCAUCT-06',
-    title: 'Auctioneer × Ancient of Bonds: whenever a Shout triggers, the minions next to it gain +4/+3',
-    statement:
-      'Whenever a friendly Shout fires (any source), the minions next to the Shouting minion gain +4/+3 right then. Shop: permanent, per fire. Combat: per fire, on its living neighbours, right after the Shout\'s own effect; like every combat gain it lasts the fight unless the minion is Engraved.',
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Auctioneer Ancients)', quote: 'Shout triggers buff adjacent minions +4/+3.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts shoutBuffsAdjacent / ancientOnShopShout; packages/core/src/combat/simulate.ts ancientShoutAdjacent' },
     ],
     currentBehaviour: 'Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-09-26' },
@@ -289,7 +300,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-26 (Risen Ancients, owner answers)', quote: 'make sure these count as overflows, this is important. this also makes echo summons summon an extra body.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts summonsSummonExtra; packages/core/src/combat/simulate.ts placeSummon (summonGenesisExtras) + summonReturnExtras' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-17 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-09-26). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRisen.test.ts'], lastVerifiedAt: '2026-09-26' },
   },
   {
@@ -452,7 +463,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-30 (Hunch Ancients)', quote: 'Death - Avenge (4) Improve your spells by +1/+1.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeImproveSpells / hunchLive; packages/core/src/combat/simulate.ts ancientAvengeSpells (avenge bus, grantSpellPower)' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCFIX-10 (owner: the Avenge counts Shop deaths too). Was: Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsHunch.test.ts'], lastVerifiedAt: '2026-09-30' },
   },
   {
@@ -522,7 +533,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-30 (Hunch Ancients)', quote: 'Bonds - Casting spells grants your left and right-most minion +2/+3.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts spellCastBuffsEdges / ancientOnSpellCast; packages/core/src/combat/simulate.ts ctx.castSpell (ancientSpellEdges)' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-12 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsHunch.test.ts'], lastVerifiedAt: '2026-09-30' },
   },
   {
@@ -538,6 +549,20 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms (fixed 2026-09-29).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroBatchAug22.test.ts'], lastVerifiedAt: '2026-09-29' },
+  },
+  {
+    id: 'R-MIMIC-02',
+    title: "Rascal's All In is not in Mimic's hero power pool",
+    statement:
+      "Mimic's per-turn power Discover never offers Rascal (All In). Power Shifter draws from the same pool, so it never offers All In either. Void still can.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-07', quote: 'bug: mimic shouldnt be able to discover all in' },
+      { kind: 'code', ref: 'packages/sim/src/heroes.ts MIMIC_EXCLUDED / powerDiscoverPool' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-07).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroBatchAug22.test.ts'], lastVerifiedAt: '2026-12-07' },
   },
   {
     id: 'R-ANCFRANK-01',
@@ -581,7 +606,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-30 (Frank Ancients, War review on 5173)', quote: 'can you show it in the center of the hero power when war is active' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeClearanceStack; packages/core/src/combat/simulate.ts ancientClearanceStacks avenge listener; packages/sim/src/reducer.ts heroPower stackUse; packages/ui/src/StatusBar.tsx canHero' },
     ],
-    currentBehaviour: 'Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-04 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-09-30). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsFrank.test.ts'], lastVerifiedAt: '2026-09-30' },
   },
   {
@@ -637,7 +662,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'death - Avenge (5): Summon a copy of your highest attack minion' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeCopyTopAttack / ancientXeroxShopDeath / ancientXeroxAvengeLeft; packages/core/src/combat/simulate.ts ancientXeroxAvenge avenge listener' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -651,7 +676,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'fortune - Gain 4g next turn for every pair you have on board' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts pairsGoldNextTurn / boardPairs / ancientRunXeroxPairs; packages/sim/src/recruit.ts recurringEotEffects (ancientXeroxPairs)' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-15 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -665,7 +690,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'war - Start of Combat: Summon a copy of your highest health minion' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts socCopyTopHealth; packages/core/src/combat/simulate.ts ancientXeroxSoc (Start of Combat)' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-16 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -679,7 +704,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'genesis - Gain another charge of Copy Machine' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts copyMachineExtraCharge / ancientCopyCharges; packages/sim/src/reducer.ts heroPower chargeUse; packages/ui/src/StatusBar.tsx canHero' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-17 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -693,8 +718,22 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Xerox Ancients)', quote: 'time - Start of Turn: Get a copy of a minion you control.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts sotCopyToHand / xeroxStartOfTurn' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Superseded in part 2026-12-11 by R-ANCXEROX-07: the copy is a plain copy, not an exact one. The timing, the random pick and the empty board / full hand cases still hold.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-ANCXEROX-07',
+    title: 'Xerox × Ancient of Time: the Start of Turn copy is a plain copy',
+    statement:
+      'With the Ancient of Time, the copy Xerox gets at Start of Turn is a PLAIN copy of the random board minion: the printed card, with none of its buffs or granted keywords, and never Gilded (the same grant every other "plain copy" uses, so run-wide card buffs still apply). It is not Copy Machine\'s exact copy. The offer and the power say "plain copy".',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: 'bug: xerox ancient of time should be get a basic copy, not an exact copy' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts xeroxStartOfTurn (grantMinionToHandOrBoard)' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-11). Before the fix it pushed exactBoardCopy, so a buffed or Gilded carry was duplicated every turn.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-12-11' },
   },
   {
     id: 'R-ANCXEROX-06',
@@ -712,6 +751,244 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsXerox.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
+    id: "R-ANCPASS3-01",
+    title: "Pete × Ancient of Time: the 2 right-most Shop minions are from the tier above, every Refresh and every new Shop",
+    statement:
+      "With the Ancient of Time, Contrabanana fires on EVERY Shop: every Refresh (the cadence is 1, so the button tally is hidden) and the turn-start roll of a new turn (never a frozen Shop, which was not re-rolled). Each time the 2 right-most minion offers become minions from the tier above your Shop tier (Contrabanana minions). It replaces \"Contrabanana triggers every 2 Refreshes\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: The two right-most Shop minions are from above your Shop Tier.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandEveryShop / ancientContrabandNewShop; packages/sim/src/reducer.ts newShopContraband + the roll branch" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCPETE-05). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-02",
+    title: "Priestess × Ancient of Time: Passaria costs 0 and resets when you pass a Shop spell",
+    statement:
+      "With the Ancient of Time, Passaria costs 0 Gold (the `power` override) and stays once per turn, but every Shop spell this run passes (any pass: the hand pass, an effect pass; never a reward token or a Ruby) makes a spent Passaria usable again that turn. The outbox entry carries `ancReset`, so a refused (refunded) spell pass takes the reset back. The power prints whether it is ready. It replaces \"Passaria can be used twice each turn\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: Passaria costs 0 and resets when you pass a Shop spell.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts passSpellResetsPassaria / ancientOnPassMade; packages/sim/src/duosPass.ts refundDuosPass (ancReset)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCPRIESTESS-05). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-03",
+    title: "Priestess × Ancient of War: Start of Combat, +2/+2 per card you passed this GAME",
+    statement:
+      "With the Ancient of War, Start of Combat gives your minions +2/+2 for each card this run has passed this GAME (`ancientPassesThisGame`: every pass it made on any turn; never a team effect, a Magic Hat copy, or a pass that came back), not this turn. A combat buff. The power prints the live count and grant.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use the suggestion (You: count cards passed this game, not this turn.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientPassesThisGame / duosCombatMods (ancientSocBuffAll)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCPRIESTESS-03). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-04",
+    title: "Priestess × Ancient of Bonds: every pass gives both left-most minions +10/+10",
+    statement:
+      "With the Ancient of Bonds, every pass gives your left-most minion and your teammate's left-most minion +10/+10 (was +4/+4), by the same channel as before; the receiver still clamps the payload to the printed pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use the suggestion (Mike: +10/+10 instead of +4/+4.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts passBuffsLeftmosts / passBondsCap" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCPRIESTESS-06). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-05",
+    title: "Quillen × Ancient of Death: Echo minions Discovered from Archive are Gilded, and give a Triple Reward when played",
+    statement:
+      "With the Ancient of Death, an Echo minion taken from an Archive Discover arrives Gilded (`gildMinion`: doubled base stats, counted as a gild). Playing it gives its Triple Reward through the standing rule that every Gilded minion played from hand gives one. It no longer gains Rise.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this, and they give Triple Rewards (proposal: Echo minions you Discover from Archive are Gilded.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts archiveEchoGilded / ancientOnDiscoverTaken" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCQUILL-01). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-06",
+    title: "Quillen × Ancient of Time: a full Archive Discovers twice",
+    statement:
+      "With the Ancient of Time, Archive stays an active power and every full Archive opens TWO Discovers of the archived types (each its own roll, the second queued), whatever the types. The old passive Start-of-Turn grant is gone.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: When Archive is full, Discover two minions of those types.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts archiveDiscovers / ancientArchiveDiscovers" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCQUILL-05). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-07",
+    title: "Rascal × Ancient of Bonds: the turn you use All In, minions cost 2 less and spells 1 less",
+    statement:
+      "With the Ancient of Bonds, using All In switches on a discount for the REST of that turn: Shop minions cost 2 Gold less and Shop spells 1 Gold less (the per-turn Gift channels `minionCostOffTurn` / `spellCostOffTurn`, floored at 0, cleared at the turn flip). Once per turn. Buys made earlier that turn are not refunded. The power prints when it is active. Spending Gold no longer buffs the edge minions.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: The turn you play All In, minions cost 2 less and spells cost 1 less.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts allInTurnDiscount / ancientAfterAllIn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCRASCAL-06). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-08",
+    title: "Rascal × Ancient of Genesis: your Spend minions trigger twice",
+    statement:
+      "With the Ancient of Genesis, every board minion with a \"when you spend Gold\" effect (`on: goldSpent`) fires twice per threshold it crosses (`ancientSpendRepeats`, read by `applyGoldSpent`). All In pays as printed and no longer Discovers.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Change: your Spend minions trigger twice" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spendTriggersTwice / ancientSpendRepeats; packages/sim/src/recruit.ts applyGoldSpent" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCRASCAL-04). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-09",
+    title: "Rayse × Ancient of Time: End of Turn, Empowering Vines improves by +2/+2",
+    statement:
+      "With the Ancient of Time, every End of Turn (its own beat, the recurring-entry key `ancientRayseEotRise` kept) adds +2/+2 to Empowering Vines' grant, permanently (`AncientsState.rayseVinesBonus`), so the fight that follows already uses it. The reducer folds it into the Hatchery channel Vines rides. The power prints the live grant. No Rise is handed out any more.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Change: End of Turn, your Empowering Vines buff improves by +2/+2" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotVinesImproves / ancientVinesBonus; packages/sim/src/reducer.ts questCombatMods (runeHatchery)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCRAYSE-05). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-10",
+    title: "Rayse × Ancient of Genesis: the first 2 combat summons summon twice, only when there is room",
+    statement:
+      "With the Ancient of Genesis, a friendly combat summon makes its extra copy only when its side has a free slot right then (`ancientSummonExtraNeedsRoom`); a summon with no room makes no copy and does NOT use up one of the 2, so on a full board the copies land later once there is room. Lord of the Risen's Genesis is unaffected.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use the suggestion (You: only when you have room.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts summonsSummonExtra needsRoom; packages/core/src/combat/simulate.ts summonExtraFor" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCRAYSE-04). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-11",
+    title: "Re-Pete × Ancient of Bonds: every Discover improves your spells +1/+1",
+    statement:
+      "With the Ancient of Bonds, every Discover pick taken (`takeDiscoverPick`: Shop, End of Turn, the after-combat grant) improves your spells +1/+1 (`spellBonus`). Second Hand copies the left-most hand card again. The power prints the total so far.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use this (proposal: When you Discover a card, your spell power improves by +1/+1.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts discoverImprovesSpells / ancientOnDiscoverAny; packages/sim/src/reducer.ts takeDiscoverPick" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCREPETE-06). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRepete.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-12",
+    title: "Re-Pete × Ancient of War: playing a duplicate gives your other minions +4/+4",
+    statement:
+      "With the Ancient of War, playing a minion from hand while you control (board only) another minion of the same card (Gilded or plain) gives your OTHER minions +4/+4, permanently. Second Hand copies gain nothing extra any more. Combat has no play.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Change: playing a duplicate card gives your other minions +4/+4" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts duplicatePlayBuffsOthers / repeteOnPlay" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCREPETE-03). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRepete.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-13",
+    title: "Robin × Ancient of Death: Avenge (3) gets a Buddy Buddy",
+    statement:
+      "With the Ancient of Death, Robin runs Gildmaster's Avenge primitive: every 3rd friendly death (one running count across the Shop and combat) gets a Buddy Buddy, in the Shop right then and mid-fight as a live toHand. The power counts down. Summons no longer gain per sale.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Change: Avenge (3): get a Buddy Buddy" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeGrantCard (robin.death)" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-16, supersedes R-ANCROBIN-01). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRobin.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-14",
+    title: "Warden × Ancient of Time: your spells give your Ward minions +3 Attack",
+    statement:
+      "With the Ancient of Time, every spell you cast (Shop and combat, every spell counts) gives each friendly minion with Ward right then +3 Attack: permanently in the Shop, a combat buff in combat (`ancientSpellWardAttack`, labelled Aegis for the hero-power tendril). The End-of-Turn +5/+5 is gone. The +3 is a judgement call: the owner picked the idea with no number.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Yours: your spells give Ward minions Attack" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spellsGiveWardAttack / wardenOnSpellCast; packages/core/src/combat/simulate.ts ctx.castSpell" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCWARDEN-05). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsWarden.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-15",
+    title: "Xerox × Ancient of Fortune: 3 Gold next turn for every pair on your board",
+    statement:
+      "With the Ancient of Fortune, End of Turn banks 3 Gold (was 4) for next turn for every pair on the board, by the same rule as before.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Use the suggestion (Mike: 3 Gold instead of 4.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pairsGoldNextTurn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCXEROX-02). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsXerox.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-16",
+    title: "Xerox × Ancient of War: Start of Combat, a copy of your highest Health minion as soon as you have room",
+    statement:
+      "With the Ancient of War, Start of Combat copies the highest-Health living friendly minion (ties: the left-most) right away when there is room; on a full board the copy waits in the shared space queue and lands the moment a slot opens (R-SPACE-PENDING-01, Brackus x War's `landSummitCopy`).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Nothing happens; owner note: \"start of combat: when you have space, summon a copy of your highest health minion\"" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientXeroxSoc + spaceQueue" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCXEROX-03). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsXerox.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS3-17",
+    title: "Xerox × Ancient of Genesis: Copy Machine gains another use, only one use each turn",
+    statement:
+      "With the Ancient of Genesis, Copy Machine still has two uses for the game, but only ONE use each turn: a banked charge cannot be spent the turn Copy Machine was already used (`AncientsState.xeroxUsedWave`, read by `ancientCopyChargeReady` in the reducer and the button). The power prints \"Used this turn.\" while a use is waiting.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pairing review, part 3)", quote: "Keep current; owner note: \"only 1 can be used per turn\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientCopyChargeReady / ancientOnCopyMachine; packages/sim/src/reducer.ts heroPower chargeUse; packages/ui/src/StatusBar.tsx" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16, supersedes R-ANCXEROX-04). Dev-only (Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsXerox.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
     id: 'R-ANCTRADES-01',
     title: 'Tradesman × Ancient of Death: Avenge (3) gains a free Refresh, one count across Shop and combat',
     statement:
@@ -722,24 +999,25 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients)', quote: 'Death - Avenge (3): Gain a free Refresh' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeFreeRefresh / ancientTradesShopDeath / ancientAfterCombat; packages/core/src/combat/simulate.ts ancientRefreshAvenge' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
     id: 'R-ANCTRADES-02',
-    title: 'Tradesman × Ancient of Fortune: buying a minion makes your next Refresh cost 0 (never stacks)',
+    title: 'Tradesman × Ancient of Fortune: the first minion bought from each Shop banks one free Refresh',
     statement:
-      'With the Ancient of Fortune, every minion BOUGHT from the Shop (a normal buy, the Starform, a displaced body re-bought) sets ONE pending "next Refresh costs 0" (AncientsState.tradesNextRefreshFree). It never stacks: more buys while it is set add nothing, and it never banks into RunState.freeRolls. The next Refresh (the roll action) spends it FIRST, before any banked free Refresh (which is kept) or Window Shopping. It carries across turns until used and survives save / restore. The Refresh button, nextRefreshCostOf and the bots read refreshCostOf, which prints 0 while it is pending; the power text says whether the next Refresh is free. Spell buys, Discovers and generated cards do not count.',
+      'With the Ancient of Fortune, the FIRST minion bought from each Shop (a normal buy, the Starform, a displaced body re-bought) adds one free Refresh to RunState.freeRolls, the same count the Refresh button shows. More buys from the same Shop add nothing; every new Shop (a Refresh of any kind, or the turn-start roll) can bank one again. Free Refreshes are spent by Refreshes as usual. The power text prints the live free-Refresh count and whether this Shop has banked yet. Spell buys, Discovers and generated cards do not count. A save from before 2026-12-02 that still carries the old pending 0-cost Refresh spends it once on its next Refresh.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients)', quote: 'Fortune - When you buy a minion, gain a free Refresh' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Ancients, owner rulings on PR #1905)', quote: 'All minion buys (as built)' },
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Tradesman Fortune change)', quote: "change tradesman's fortune ancient to 'when you buy a minion, your next refresh costs 0' this way it doesn't stack up multiple free refreshes." },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesSpendFreeRefresh; packages/sim/src/reducer.ts refreshCostOf + roll branch' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Frugal free Refresh bug)', quote: "i think it should just add a tick of a free refresh. the biggest thing is that it doesnt add multiple stacks for minions bought in a shop, it's a max of 1 free refresh per shop with a minion purchase" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts buyNextRefreshFree / ancientTradesBuy / ancientTradesNewShop (tradesBuyBankedThisShop); packages/sim/src/reducer.ts rollTavern + roll branch' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/frugal-free-refresh-stack). Was (2026-10-02): a separate pending "next Refresh costs 0" that never showed on the free-refresh count, so a banked free Refresh did not tick down when it was used.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsTradesman.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCTRADES-03',
@@ -827,7 +1105,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Soren Ancients)', quote: "it'd be an 'overflow' technically, but if no room then it is lost" },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientShopReclaim / ancientReclaimInShop; packages/sim/src/reducer.ts resummon branch' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-17 by R-ANCFORT-SOREN-01 (the pairing changed). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSoren.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -899,7 +1177,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Robin Ancients)', quote: 'death - Summoned minions gain +3/+2 for every count of Spoils this turn.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts summonGainPerSpoils / ancientOnShopSummon / robinSpoilsThisTurn; packages/core/src/combat/simulate.ts summonEntryEffects ancientSummonGain' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-13 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRobin.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1013,7 +1291,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Re-Pete Ancients)', quote: 'war - Copied cards gain +10/+10. Improve this every time Second Hand triggers.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandBuffImproves / ancientAfterSecondHand / repeteWarGain' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-12 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1039,10 +1317,38 @@ export const HEROES_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Re-Pete Ancients)', quote: 'time - second hand triggers every 2 turns instead' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandEvery / ancientSecondHandEvery; packages/sim/src/reducer.ts endRecruitTurn' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandEvery / ancientSecondHandEvery / ancientSecondHandDue; packages/sim/src/reducer.ts endRecruitTurn' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-10-02' },
+    currentBehaviour: 'Conforms (built 2026-10-02; re-verified 2026-12-02 over turns 1 to 12 of the real reducer: fires at the End of turns 2, 4, 6, 8, 10, 12). The countdown display is R-ANCREPETE-07. Dev-only (the Ancients flag).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-ANCREPETE-07',
+    title: 'Second Hand\'s countdown badge, its "Next:" tooltip and its armed glow all read the engine\'s one cadence',
+    statement:
+      "Second Hand fires at the End of every turn where wave % every === 0 (every = 3, or 2 with the Ancient of Time). One countdown (ancientSecondHandCountdown) feeds every surface: the portrait badge, the Time tooltip's \"Next:\" and the armed glow. In the Shop a due turn reads \"now\" and the tooltip says \"Next: end of this turn\"; otherwise the badge reads \"Nt\" and the tooltip names the turn N turns ahead. Once the turn has ended (the fight and its replay, before wave advances) that turn's trigger is spent, so the count runs from the next turn. The turn the text names is the engine's wave, the same number the HUD shows as the turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: "can you look at re-pete's time ancient and make sure it works and shows correctly? it is wrong" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientSecondHandCountdown / ancientSecondHandDue; packages/ui/src/StatusBar.tsx heroPowerTallyOf secondHand; packages/sim/src/powerArmed.ts secondHand' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: the badge was hard-coded to every 3rd turn, so with the Ancient of Time it read "now" on turn 9 while the tooltip said "Next: turn 10", and "2t" on turn 10, the turn it fired. The engine was right; only the badge was wrong.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts', 'packages/ui/src/repeteSecondHandBadge.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-ANCREPETE-08',
+    title: 'Second Hand is an End of Turn effect: Chronos repeats it (x2, Gilded x3, best one only)',
+    statement:
+      "When Second Hand fires it repeats by endOfTurnRepeats, the same count every End of Turn effect uses: Chronos makes it fire twice (2 plain copies), Gilded Chronos three times (3), two Chronos still twice (the best one counts, no stacking), and Chrono Staff / Parliament of Flame add theirs. The multiplier is applied once, at Second Hand's fire site in the reducer's End-of-Turn tail (applyEndOfTurn never runs it). Each repeat is its own beat and counts as one End-of-Turn trigger. Wishbone still doubles each fire. Chronos never makes it fire on a turn it is not due, and the countdown is unchanged. With or without an Ancient.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02 (Re-Pete Time bug)', quote: 'chronos didnt trigger the extra hero power proc here - please fix that' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts endRecruitTurn Second Hand (endOfTurnRepeats); packages/sim/src/recruit.ts endOfTurnRepeats' },
+    ],
+    currentBehaviour: 'Conforms (fixed 2026-12-02). Before: Second Hand fired once whatever Chronos said, because it resolves after applyEndOfTurn and never read the End-of-Turn repeat count. The Ancient pass-2 End-of-Turn entry (Juggler × Time, Mimic × War) already ran inside the Chronos loop and was not affected. Owner 2026-12-02 ("yes it all end of turn effects") widened this to every End of Turn effect: see R-CHRONOS-ALL-EOT-01 (Tempest, Coffers and Shopkeep fixed alongside).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-12-02' },
   },
   {
     id: 'R-ANCREPETE-06',
@@ -1055,7 +1361,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Re-Pete Ancients)', quote: 'bonds - Second hand copies the Left and Right-most minions on board instead.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts secondHandEdges / ancientSecondHandSources' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-11 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsRepete.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1069,7 +1375,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Gorr Ancients)', quote: 'death - Avenge (6): Get a copy of a minion you bought last turn.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeCopyLastTurnBuy / ancientGorrShopDeath / gorrBuys; packages/core/src/combat/simulate.ts ancientGorrAvenge' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorr.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1097,7 +1403,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Gorr Ancients)', quote: 'war - pummel (200): get a copy of a minion in your warband.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts pummelCopyWarband; packages/core/src/combat/simulate.ts noteAncientPummel ancientPummelCopy' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-09 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorr.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1125,7 +1431,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-02 (Gorr Ancients)', quote: 'time - End of Turn: Get a random copy of a minion you bought this turn.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts eotCopyThisTurnBuy / ancientRunGorrEotCopy; packages/sim/src/recruit.ts recurringEotEffects' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-10 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-02). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorr.test.ts'], lastVerifiedAt: '2026-10-02' },
   },
   {
@@ -1160,7 +1466,7 @@ export const HEROES_RULES: GameRule[] = [
     id: 'R-ANCBRAUM-02',
     title: 'Braum × Ancient of Fortune: Investment costs 0 Gold; every Triple Reward you get also gains 3 Gold',
     statement:
-      'With the Ancient of Fortune, Investment costs 0 Gold and still banks one count per use (5 uses pay out, once per turn). Every Triple Reward you get (a Gilded play, Keshi, a fortress reward; each extra from Corrupted Tome too) gains 3 Gold right then. A reward the hand cap drops pays nothing. The power prints the Gold Triple Rewards have given.',
+      'With the Ancient of Fortune, Investment costs 0 Gold and still banks one count per use (4 uses pay out, once per turn). Every Triple Reward you get (a Gilded play, Keshi, a fortress reward; each extra from Corrupted Tome too) gains 3 Gold right then. A reward the hand cap drops pays nothing. The power prints the Gold Triple Rewards have given.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -1171,24 +1477,10 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBraum.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
-    id: 'R-ANCBRAUM-03',
-    title: 'Braum × Ancient of War: Start of Combat, your minions gain +8/+8 for every Gilded minion played this game',
-    statement:
-      'With the Ancient of War, at Start of Combat every friendly minion gains +8/+8 for each Gilded minion you have played from hand this game, a combat buff. Plays made before the pick count. The power prints the count and the grant.',
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Braum Ancients)', quote: "War: Start of Combat: Give your minions +8/+8 for every Gilded minion you've played this game." },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts socBuffPerGildedPlayed / bramOnPlay / bramGildedPlays; packages/core/src/combat/simulate.ts ancientSocBuffAll' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBraum.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
     id: 'R-ANCBRAUM-04',
     title: "Braum × Ancient of Genesis: Investment's payout is a Discover of a Gilded minion from exactly your current tier",
     statement:
-      'With the Ancient of Genesis, the 5th investment opens a Discover of minions of exactly your current Shop tier instead of a random one; the pick arrives Gilded. The bank and its cost are unchanged. The power prints the tier.',
+      'With the Ancient of Genesis, the 4th investment opens a Discover of minions of exactly your current Shop tier instead of a random one; the pick arrives Gilded. The bank and its cost are unchanged. The power prints the tier.',
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -1210,20 +1502,6 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/ancients.ts investmentDiscoverTierCopies / ancientRunInvestmentTime / ancientOnDiscoverPick / bramStartOfTurn' },
     ],
     currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). Once per game, still 1 Gold, and a copy every Start of Turn forever are judgement calls flagged for the owner in the PR.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBraum.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
-    id: 'R-ANCBRAUM-06',
-    title: 'Braum × Ancient of Bonds: playing a Gilded minion gives your minions +8/+8, permanently',
-    statement:
-      'With the Ancient of Bonds, playing a Gilded minion from hand gives every board minion, the played one included, +8/+8 permanently, right then. A plain play gives nothing. Combat has no play.',
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Braum Ancients)', quote: 'Bonds: When you play a Gilded minion, give your minions +8/+8.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts gildedPlayBuffsAll / bramOnPlay; packages/sim/src/recruit.ts playCard ancientOnPlay' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). Including the played minion is a judgement call flagged for the owner in the PR.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBraum.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -1315,20 +1593,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAyse.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
-    id: 'R-ANCAYSE-06',
-    title: 'Ayse × Ancient of Bonds: each Lucky Seat trigger gives your left-most and right-most minions +5/+6',
-    statement:
-      'With the Ancient of Bonds, each time Lucky Seat triggers (its 3rd Enchanted buy) the left-most and right-most board minions gain +5/+6 permanently, once when they are the same minion; an empty board gets nothing. Each extra Lucky Seat trigger (Wishbone) fires it again.',
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Ayse Ancients)', quote: 'Bonds: Triggering Lucky Seat grants your left and right-most minions +5/+6.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts luckySeatBuffsEdges / ancientOnEnchantedBuy' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAyse.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
     id: 'R-ANCDARAH-01',
     title: 'Darah × Ancient of Death: Swapping a minion with an Echo fires its Echo first',
     statement:
@@ -1343,32 +1607,19 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
-    id: 'R-ANCDARAH-02',
-    title: 'Darah × Ancient of Fortune: the minion Swap sends to the Shop buys back for 0 Gold',
+    id: 'R-ANCDARAH-07',
+    title: 'Darah × Ancient of Fortune: the minion Swap sends to the Shop is free to buy back',
     statement:
-      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 0 Gold to buy back, intact. The price is one function (heldOfferPrice) shared by the buy and the Shop's cost coin. Swap itself was already free.",
+      "With the Ancient of Fortune, the friendly minion Swap sends to the Shop (a held offer) costs 0 Gold to buy back, intact (owner 2026-12-06, back from 2 Gold set on 2026-11-19). 0 is the buy-back BASE, never above the flat held buy-back price; since 2026-12-03 (R-SWAP-BUY-01) the rule-based discounts you hold apply on top of it, the offer-stamped ones never. The price is one function (offerBuyPrice) shared by the buy and the Shop's cost coin, so the shown price is the charged price; it can be bought back with 0 Gold. The mark rides the held offer, so freeze and refresh behave as before.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Darah Ancients)', quote: 'Fortune: Swapped minions are free.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts swapFree / ancientAfterSwap / ancientSwapFree; packages/sim/src/reducer.ts heldOfferPrice; packages/ui/src/Recruit.tsx shop cost coin' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-19 (Darah Ancients)', quote: 'costs 2g instead of 0g' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06', quote: "change darah's ancient of fortune back to the swapped minion is free instead of 2g" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts swapFree (price) / ancientAfterSwap / ancientSwapBuyBackPrice; packages/sim/src/reducer.ts heldOfferPrice; packages/ui/src/Recruit.tsx shop cost coin' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only. "Swapped minions" read as the minion sent to the Shop: pending owner confirmation.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
-    id: 'R-ANCDARAH-03',
-    title: 'Darah × Ancient of War: a once-per-combat hero Pummel (140) banks a charge of Swap',
-    statement:
-      "With the Ancient of War, every hit a friendly minion lands in combat adds to a hero-level Pummel tally (Albus' tally: lifetime, carried across fights, Heavy Hand's share). The first multiple of 140 crossed in a fight banks ONE charge of Swap, shown live mid-fight; later crossings that fight are spent. A charge is one more Swap once the turn's own is used, kept across turns until used. The power prints the Pummel progress and the banked charges, live through a fight.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Darah Ancients)', quote: 'War: Pummel (140): Get a charge of Swap. (Once per combat.)' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts pummelSwapCharge / ancientSwapCharges; packages/core/src/combat/simulate.ts noteAncientPummel ancientPummelCharge; packages/sim/src/reducer.ts swapChargeUse' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only. Charges carrying across turns: pending owner confirmation.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-10-06' },
+    currentBehaviour: 'Conforms (built 2026-11-19 at 2 Gold; free again from 2026-12-06). Supersedes R-ANCDARAH-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-12-06' },
   },
   {
     id: 'R-ANCDARAH-04',
@@ -1382,20 +1633,6 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/sim/src/ancients.ts swapCopyIncoming / ancientAfterSwap' },
     ],
     currentBehaviour: 'Conforms (built 2026-10-06). Dev-only. "The minion swapped with" read as the Shop minion brought in, copy PLAIN: pending owner confirmation.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
-    id: 'R-ANCDARAH-05',
-    title: 'Darah × Ancient of Time: End of Turn gives a plain copy of the minion Swap sent away this turn',
-    statement:
-      'With the Ancient of Time, End of Turn (its own beat) gives a plain copy of the friendly minion Swap sent to the Shop this turn (the last one, when there were two), to hand. No Swap this turn, or a full hand: nothing. The power prints which minion it will copy.',
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Darah Ancients)', quote: 'Time: End of Turn: Get a copy of the minion you swapped.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts eotCopySwapped / ancientRunDarahEotCopy; packages/sim/src/recruit.ts recurringEotEffects' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only. Plain copy, hand only, this turn only: pending owner confirmation.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsDarah.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -1423,7 +1660,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Nadja Ancients)', quote: 'Death: Goldspring becomes: Avenge (6): Gain 1 max gold.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeMaxGold / ancientNadjaShopDeath / ancientAfterCombat; packages/core/src/combat/simulate.ts ancientMaxGoldAvenge' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "no cap" and "Shop deaths count" readings await owner confirmation.',
+    currentBehaviour: 'PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "no cap" and "Shop deaths count" readings await owner confirmation.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsNadja.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -1451,7 +1688,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Nadja Ancients)', quote: 'War: Start of Combat: Your left-most minion gains Rally: give your minions +3 attack per gold spent this turn.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts socRallyPerGoldSpent / ancientNadjaRallyAttack; packages/core/src/combat/simulate.ts ancientSocRally; packages/core/src/effects/arena.ts rallyBuff self / fixed' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "itself included", "combat only" and "the Shop turn just ended" readings await owner confirmation.',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-21 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "itself included", "combat only" and "the Shop turn just ended" readings await owner confirmation.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsNadja.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -1465,7 +1702,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Nadja Ancients)', quote: 'Genesis: Goldspring also grants a random minion.' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts goldspringGrantsMinion / ancientAfterGoldspring; packages/sim/src/reducer.ts gainMaxMana branch' },
     ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "Shop tier or lower, to hand" reading awaits owner confirmation.',
+    currentBehaviour: 'SUPERSEDED 2026-11-16 by R-ANCPASS2-22 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). The "Shop tier or lower, to hand" reading awaits owner confirmation.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsNadja.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
@@ -1497,20 +1734,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsNadja.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
-    id: 'R-ANCBRACKUS-01',
-    title: 'Brackus × Ancient of Death: Avenge (3) on one running count across Shop and combat gives every Tier 7 minion +6/+6, in the warband, the hand and the Shop',
-    statement:
-      "With the Ancient of Death, Brackus has a hero Avenge (3) on ONE running count of friendly deaths across the Shop and combat (the Xerox Death shape: carried into each fight, advanced at settle by the fight's deaths). Each fire gives EVERY Tier 7 minion +6/+6 permanently: the warband, the hand and the Shop offers. In combat the living Tier 7 bodies gain it the moment it fires (a permanent gain carried home), and each fire is counted so the hand and the Shop are paid at settle. Fury fires it again in combat. The power and the shared Avenge disc print the deaths left, live through a fight.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Brackus Ancients)', quote: 'Death: Avenge (3) Give all Tier 7 minions +6/+6. (this works in hand/shop)' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts avengeBuffTier7 / ancientBrackusShopDeath / brackusAfterCombat; packages/core/src/combat/simulate.ts ancientBrackusAvenge' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag). A combat fire reaches the Shop at settle, which is before the next turn rolls its Shop, so only a frozen Shop keeps that share.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
     id: 'R-ANCBRACKUS-02',
     title: 'Brackus × Ancient of Fortune: every 50 Gold spent opens a Tier 7 Discover',
     statement:
@@ -1525,20 +1748,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
   },
   {
-    id: 'R-ANCBRACKUS-03',
-    title: 'Brackus × Ancient of War: Start of Combat, a copy of the left-most Tier 7, summoned as soon as there is room',
-    statement:
-      "With the Ancient of War, at Start of Combat Brackus summons an exact copy (its current combat stats and keywords) of his left-most living Tier 7 minion. With room it lands right away; on a full board it waits and lands the moment a slot opens, copied from the source as it stands then (or from its Start-of-Combat body if it has died). One copy per combat. No Tier 7 on the board: nothing. The power names the minion it would copy.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Brackus Ancients)', quote: 'War: Start of Combat: When you have space, summon a copy of your Tier 7 minion.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts socCopyTier7; packages/core/src/combat/simulate.ts ancientSummitCopy / pendingSummitCopies' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
     id: 'R-ANCBRACKUS-04',
     title: 'Brackus × Ancient of Genesis: Summit needs 40 more Gold and the Tier 7 becomes Gilded when it unlocks (already unlocked: after 30 more Gold)',
     statement:
@@ -1548,34 +1757,6 @@ export const HEROES_RULES: GameRule[] = [
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Brackus Ancients)', quote: 'Genesis: Add 40 gold to Summit. When it triggers, it grants or makes your Tier 7 Gilded. (if it has triggered already, after 30 more gold, the Tier 7 becomes Gilded.)' },
       { kind: 'code', ref: 'packages/sim/src/ancients.ts summitGildTier7 / brackusOnPick / brackusGild / ancientOnGoldSpent' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
-    id: 'R-ANCBRACKUS-05',
-    title: 'Brackus × Ancient of Time: three turns after the pick, Start of Turn Discovers a Tier 7 minion, once',
-    statement:
-      "With the Ancient of Time, the Start of Turn three turns after the turn of the pick opens one Discover of a Tier 7 minion, on its own Start-of-Turn beat. It happens once. The power counts the turns down, then reads done.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Brackus Ancients)', quote: 'Time: Discover a Tier 7 minion in 3 turns.' },
-      { kind: 'code', ref: 'packages/sim/src/ancients.ts discoverTier7InTurns / brackusStartOfTurn' },
-    ],
-    currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
-  },
-  {
-    id: 'R-ANCBRACKUS-06',
-    title: 'Brackus × Ancient of Bonds: playing a card gives your other Tier 7 minions +1/+1 per tier of the played card',
-    statement:
-      "With the Ancient of Bonds, every card played from hand (a minion, a spell or a Ruby: one per real play, after the choice of a Choose One) gives Brackus's OTHER Tier 7 minions, on the board and in hand, +1/+1 for each tier of the played card, permanently. A Tier 7 played does not buff itself. Combat has no plays. The power prints the total so far.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: 'Claude Code session, 2026-10-06 (Brackus Ancients)', quote: 'Bonds: Your Tier 7 cards gain +1/+1 per card tier when a card is played.' },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts playBuffsTier7PerTier / ancientOnCardPlayed; packages/sim/src/reducer.ts the play case's applyCardsPlayed" },
     ],
     currentBehaviour: 'Conforms (built 2026-10-06). Dev-only (Scene Builder, Set 3, the Ancients flag).',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsBrackus.test.ts'], lastVerifiedAt: '2026-10-06' },
@@ -1622,7 +1803,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/ancients.ts avengeSummonSprout / ancientHeroAvengeShopDeath / batch5AfterCombat; packages/core/src/combat/simulate.ts ancientSproutAvenge; packages/content/src/cards/set1/tokens.ts raysesprout" },
     ],
     contentIds: ["raysesprout"],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1664,7 +1845,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Genesis: \"The first 2 minions you summon in combat summon twice.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts summonsSummonExtra (limit); packages/core/src/combat/simulate.ts summonExtraFor" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-10 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1678,7 +1859,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Time: \"End of turn give a minion Rise.\" OWNER: a random friendly minion without Rise gains Rise permanently." },
       { kind: 'code', ref: "packages/sim/src/ancients.ts eotGrantRise / ancientRunRayseEotRise; packages/sim/src/recruit.ts recurringEotEffects (ancientRayseEotRise)" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-09 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1696,18 +1877,19 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRayse.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
-    id: "R-CASSEN-01",
-    title: "Cassen: Commission always offers Discover / Gold / Spell (the rare Citadel and Fortress are removed)",
+    id: "R-CASSEN-02",
+    title: "Cassen: Shed / House / Bridge / Castle (Zeppelin from Tier 6), 3 offered, never the same twice in a row, +1 max Gold per payout",
     statement:
-      "Cassen's Commission offer is always the three ordinary jobs: Discover (3 turns), Gold (2 turns) and Spell (1 turn). The rare Citadel and Fortress jobs and their 25% roll are gone, and the offer no longer excludes the job taken last. A save that is already working a Citadel or a Fortress still pays it out (a free Shop upgrade / a Triple Reward), so nothing in flight is lost.",
+      "Cassen's Commission has four jobs: Shed (Discover a Shop spell, 1 turn), House (gain 4 Gold, 2 turns), Bridge (Discover a minion from your Shop Tier, 3 turns) and Castle (reduce the cost of upgrading your Shop by 3, 3 turns). From Shop Tier 6 the Castle is replaced by the Zeppelin (Discover a Tier 7 minion, 2 turns). Every turn 3 are offered, and the job started last is never offered next (a Castle then a Zeppelin counts as a repeat), so with a previous pick the offer is exactly the other three; before the first pick 3 of the 4 are drawn, seeded by the run and the turn. With the Ancient of Time's second slot, \"last\" is the one started most recently. A Castle already working when you reach Tier 6 stays a Castle. Every finished commission also gives +1 max Gold, permanently, spendable that turn; it is part of the payout, so the Ancient of Bonds doubles it. The power and the picker print each job's live reward and turns left. A save working an old Citadel or Fortress pays the new Castle or Zeppelin.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "let's change cassen and remove citadel and fortress so he just has the 3 options instead." },
-      { kind: 'code', ref: "packages/sim/src/recruit.ts commissionOffer; packages/sim/src/reducer.ts payCommissionOnce" },
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-16 (Cassen rework)", quote: "cassen cannot repeat the same commission in a row, so it cant pick the discover a minion twice in a row etc" },
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-16 (Cassen rework)", quote: "every commission finished also grants cassen +1 max gold." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts commissionOffer / commissionRewardOf / COMMISSION_DELAY; packages/sim/src/reducer.ts payCommissionOnce" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Live in every mode.",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-10-09' },
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-CASSEN-01. Live in every mode. PARTLY SUPERSEDED 2026-11-25 by R-CASSEN-03: no commission gives max Gold any more.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-11-16' },
   },
   {
     id: "R-ANCCASSEN-01",
@@ -1720,7 +1902,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Death: \"Avenge (7): advance your commission 1 turn.\" With no commission running it does nothing." },
       { kind: 'code', ref: "packages/sim/src/ancients.ts avengeAdvanceCommission / ancientCommissionDueNow; packages/core/src/combat/simulate.ts ancientAvengePulse; packages/sim/src/reducer.ts action boundary" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase) and 2026-11-19 by R-ANCIENT-CARRYOVER-02 (Avenge (5), was 7). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1766,24 +1948,10 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
-    id: "R-ANCCASSEN-05",
-    title: "Cassen × Ancient of Time: every commission pays out next turn",
-    statement:
-      "With the Ancient of Time, every commission's delay is 1 turn, whatever the job; a commission already running at the pick becomes due next turn. The picker and the printed rule show the live delay.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Time: \"Commissions all trigger next turn.\" The delay becomes 1." },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts commissionDelay / commissionDelayOf / commissionLineOf; packages/ui/src/StatusBar.tsx commission picker" },
-    ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-10-09' },
-  },
-  {
     id: "R-ANCCASSEN-06",
     title: "Cassen × Ancient of Bonds: a commission pays out twice",
     statement:
-      "With the Ancient of Bonds, a commission's payout resolves twice (two Discovers, 4 Gold, or two spells).",
+      "With the Ancient of Bonds, a commission's payout resolves twice: two Discovers, 8 Gold from a House, or 6 off a Castle, and 2 max Gold. The Commission text prints the doubled numbers.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -1792,21 +1960,6 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-10-09' },
-  },
-  {
-    id: "R-ANCDRAKKO-01",
-    title: "Drakko × Ancient of Death: your Drakkos become Undead and Beast (Drakko still adds Dragon / Spirit)",
-    statement:
-      "With the Ancient of Death, every Drakko (the `drummer` card) in the run is Undead and Beast, everywhere (Shop, hand, board, combat, snapshots), through the run-level type override. Drakko has no printed type, so these replace it rather than sit beside one. A Drakko still adds Dragon and Spirit on top.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Death: \"Your Drakkos become Undead/Beast.\" OWNER: REPLACE their types with Undead + Beast. Rune of Drakko, if bought, still adds Dragon/Spirit on top." },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts drakkoRetype / batch5OnPick; RunState.cardTribes" },
-    ],
-    contentIds: ["drummer"],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
     id: "R-ANCDRAKKO-02",
@@ -1838,42 +1991,15 @@ export const HEROES_RULES: GameRule[] = [
   },
   {
     id: "R-ANCDRAKKO-04",
-    title: "Drakko × Ancient of Genesis: Drumline completes up to 3 times, needing 5, then 4, then 3 Shout buys",
+    title: "Drakko × Ancient of Genesis: Drumline completes up to 3 times, needing 6, then 5, then 4 Shout buys",
     statement:
-      "With the Ancient of Genesis, Drumline resets after each completion until it has completed 3 times, and each completion needs one Shout buy fewer: 5, then 4, then 3. A Drumline completed before the pick counts as the first completion and reopens at 4.",
+      "With the Ancient of Genesis, Drumline resets after each completion until it has completed 3 times, and each completion needs one Shout buy fewer: 6, then 5, then 4. A Drumline completed before the pick counts as the first completion and reopens at 5.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Genesis: \"Drumline can be completed 3 times and costs 1 Shout less per reset.\" 5, then 4, then 3 Shout buys." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "make drakko require 6 shout minions" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts drumlineRepeats / ancientDrumlineNeed / ancientDrumlineComplete; packages/sim/src/reducer.ts drakkoQuestBuy" },
-    ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-10-09' },
-  },
-  {
-    id: "R-ANCDRAKKO-05",
-    title: "Drakko × Ancient of Time: End of Turn triggers your left-most Shout minion",
-    statement:
-      "With the Ancient of Time, a recurring End-of-Turn entry (its own beat) re-fires the Shout of your left-most Shout minion through the shared Shout replay, so every Shout multiplier and tally hears it and a targeted Shout follows the replay's normal target rule (Echoing Roar's rule).",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Time: \"End of turn: trigger your left-most Shout minion.\"" },
-      { kind: 'code', ref: "packages/sim/src/recruit.ts runRecurringEndOfTurn (ancientDrakkoEotShout) / replayBattlecry" },
-    ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-10-09' },
-  },
-  {
-    id: "R-ANCDRAKKO-06",
-    title: "Drakko × Ancient of Bonds: every Shout fire gives your Drakkos +2/+2 permanently, Shop and combat",
-    statement:
-      "With the Ancient of Bonds, every Shout FIRE gives each of your board Drakkos +2/+2, permanently and in real time: in the Shop at the shared Shout-fire hook, in combat on the Shout-triggered bus (the gain carries home).",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Bonds: \"Your Drakkos gain +2/+2 when you trigger a Shout.\" Board Drakkos, permanent, cross-phase." },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnShopShout; packages/core/src/combat/simulate.ts ancientShoutBuffsCard" },
     ],
     currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-10-09' },
@@ -1903,7 +2029,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Fortune: \"First or Last costs 0 Gold.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts flash.fortune power override" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-01 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1917,7 +2043,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "War: \"Pummel (400): get a copy of a random enemy minion (once per combat).\" Use the hero Pummel tally." },
       { kind: 'code', ref: "packages/core/src/combat/simulate.ts noteAncientPummel (ancientFlash.pummel)" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-02 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1945,7 +2071,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-09 (Ancients batch: Rayse, Cassen, Drakko, Flash, Gildmaster)", quote: "Time: OWNER completed the line: \"Start of Combat: get a copy of a random enemy minion.\"" },
       { kind: 'code', ref: "packages/core/src/combat/simulate.ts Start of Combat (ancientFlash.soc)" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-03 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -1974,7 +2100,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/ancients.ts avengeGrantCard / ancientHeroAvengeShopDeath; packages/core/src/combat/simulate.ts ancientGorrAvenge" },
     ],
     contentIds: ["goldcrafter"],
-    currentBehaviour: "Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-08 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-09). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGildmaster.test.ts"], lastVerifiedAt: '2026-10-09' },
   },
   {
@@ -2051,7 +2177,7 @@ export const HEROES_RULES: GameRule[] = [
     id: "R-DISCO-01",
     title: "Disco Dan has 0 Gold on turn 1",
     statement:
-      "Disco Dan can take no Shop action on turn 1, so he has 0 Gold on that turn. Only that turn's Gold is removed: from turn 2 on he is paid the same Gold as every other hero.",
+      "Disco Dan can spend no Gold on turn 1 (no buy, roll, level up or hero power; Freeze is free and stays open, R-DISCO-02), so he has 0 Gold on that turn. Only that turn's Gold is removed: from turn 2 on he is paid the same Gold as every other hero.",
     domain: 'heroes',
     status: 'approved',
     evidence: [
@@ -2129,6 +2255,315 @@ export const HEROES_RULES: GameRule[] = [
     example: "Runesmith takes Rune of Shopkeep at his forge, then Power Shifter gives him Goldspring: the button shows Goldspring's art and name, and his upgrade cost no longer drops by 3 each End of Turn.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroGrantRelease.test.ts", "packages/ui/src/heroPowerArtFollowsPower.test.tsx"], lastVerifiedAt: '2026-10-26' },
   },
+  // ── ANCIENT PASS 2 (owner 2026-11-16): reworked pairings; each supersedes the old rule named in its statement. ──
+  {
+    id: "R-ANCPASS2-01",
+    title: "Flash × Ancient of Fortune: the minion First or Last gets is Gilded if you lose that combat",
+    statement:
+      "With the Ancient of Fortune, First or Last keeps its normal price. The copies its CLAIM grants (the first kill, or the last kill at the fight's end) arrive GILDED when the side LOSES that combat (never on a win or a draw): the claim's hand-grant indices are kept through the fight, and once the outcome is known they ride `ShoutCarry.handGilds` (the Braum channel), so settle gilds them as they land and the combat hand entry shows them Gilded. Other Flash copies (Death's 2nd kill, War's Pummel) are not claims. Supersedes R-ANCFLASH-02 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Flash / fortune: The minion you get from First or Last is Gilded if you lose the combat. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts flashGildOnLoss; packages/core/src/combat/simulate.ts flashToHand (claim) + flashClaimIdx + the post-finishFlashLast gild" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-02",
+    title: "Flash × Ancient of War: Pummel (400) copies a random enemy minion, twice per combat",
+    statement:
+      "With the Ancient of War, the hero Pummel (400) on the lifetime landed-damage tally pays a copy of a random living enemy minion at each crossing, at most TWICE per combat (`ancientFlash.pummel.max`); later crossings that fight still count toward the tally. The power prints the payouts left this combat (live through a fight) and the Pummel progress. Supersedes R-ANCFLASH-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Flash / war: twice per combat" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pummelEnemyCopy (perCombat) / pass2PowerText; packages/core/src/combat/simulate.ts noteAncientPummel (ancientPummelPays)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-03",
+    title: "Flash × Ancient of Time: the minion First or Last gets also gives its stats to a random friendly minion, permanently",
+    statement:
+      "With the Ancient of Time, each copy First or Last's claim grants also gives its printed stats (the plain copy's Attack and Health) to one random living friendly body right then, on its own beat: a combat buff the body keeps as `permaGain`, so it is permanent. No claim armed: nothing. The old Start-of-Combat enemy copy is gone. Supersedes R-ANCFLASH-05 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Flash / time: minions granted from first or last grant its stats to a random friendly minion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts flashClaimGivesStats; packages/core/src/combat/simulate.ts flashToHand (claimStats)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlash.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-04",
+    title: "Frantic Frank × Ancient of War: Pummel (300) gains a Clearance stack (replaces Avenge (3))",
+    statement:
+      "With the Ancient of War, a REPEATING hero Pummel (300) on the lifetime landed-damage tally (`ancientPummelCharge` with `repeat`) gains one Clearance stack at every crossing, mid-fight, pulsed on `ANCIENT_CLEARANCE_STACK_FLAG` so the banked count ticks live; settle banks the pulses and the tally. Deaths no longer gain stacks. Stacks are spent exactly as before (a Clearance past the turn's own use takes one) and the red uses badge is unchanged; there is no centre Avenge countdown any more. The power prints the banked stacks and the Pummel progress, both live through a fight. Supersedes R-ANCFRANK-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Frantic Frank / war: Pummel instead of Avenge. pummel (300)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pummelClearanceStack / pass2CombatMods / ancientAfterCombat; packages/core/src/combat/simulate.ts noteAncientPummel (pch.repeat)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFrank.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-05",
+    title: "Gambler × Ancient of Fortune: Dice rolls 2 dice, gains both, locks for their average rounded up",
+    statement:
+      "With the Ancient of Fortune, Dice rolls two dice and gains both, then locks for the AVERAGE of the two, rounded up (a 3 and a 4 lock for 4); the face shown is that lock. Supersedes R-ANCGAMBLER-02 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gambler / fortune: it locks for the average of the 2 die" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts the dice branch (Math.ceil average)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-06",
+    title: "Gambler × Ancient of Time: a roll of 1 gets a Tier 6 spell, 2 a Tier 6 minion, 3 a Gift Discover",
+    statement:
+      "With the Ancient of Time, Dice still gives its Gold on every roll, and a 1 also gets a random Tier 6 Shop spell (the run's spell pool), a 2 a random Tier 6 minion (the run's buyable pool, your types), a 3 a Discover of a Gift (`GIFT_IDS`). A 4, 5 or 6 gives only the Gold. Hand full: no card. The old locked first-minion discount is gone. Supersedes R-ANCGAMBLER-05 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gambler / time: Roll 1: random Tier 6 spell. Roll 2: random Tier 6 minion. Roll 3: Discover a Gift. 4-6 just give gold" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceRollGrants / gamblerTimeGrant (ancientAfterDice)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-07",
+    title: "Gambler × Ancient of Bonds: a Dice roll Discovers 2 minions of the rolled Tier",
+    statement:
+      "With the Ancient of Bonds, each Dice roll opens TWO Discovers of a minion of exactly the rolled Tier, one after the other (the second queued behind the first). Supersedes R-ANCGAMBLER-06 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gambler / bonds: When you roll, Discover 2 minions of that Tier. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceDiscoverTier (count) / ancientAfterDice" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-08",
+    title: "Gildmaster × Ancient of Death: Avenge (17) gets a Goldcrafter",
+    statement:
+      "With the Ancient of Death, the hero Avenge on one running count across Shop and combat now fires every 17th friendly death (was 14), getting a Goldcrafter. Supersedes R-ANCGILD-01 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gildmaster / death: avenge 17" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.gildmaster.death (avengeGrantCard every 17)" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-19 by R-ANCIENT-CARRYOVER-01 (now \"When 17 friendly minions die\", a carry-over count); before that partly superseded 2026-11-18 by R-AVENGE-PER-COMBAT-01. Was: Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGildmaster.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-09",
+    title: "Gorr × Ancient of War: Pummel (200) copies a random friendly minion, once per turn",
+    statement:
+      "With the Ancient of War, the repeating hero Pummel (200) pays at most ONE plain copy of a random living friendly minion per turn. Pummel only counts combat damage and there is one fight a turn, so the cap is one payout a fight (`ancientPummelCopy.max = 1`); the tally keeps counting past it. Supersedes R-ANCGORR-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gorr / war: add a cap. once per turn" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pummelCopyWarband (perCombat); packages/core/src/combat/simulate.ts noteAncientPummel (pc.max)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorr.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-10",
+    title: "Gorr × Ancient of Time: End of Turn, refresh the Shop with your most common type and freeze it",
+    statement:
+      "With the Ancient of Time, at End of Turn (the `ancientGorrEotCopy` virtual recurring entry, its own beat) the Shop is rerolled through the Grand Larceny refresh tail (the roll, the Enchanted roll, the refresh watchers) narrowed to your most common board type (Frank Genesis' `rollTribe` channel; no type: an ordinary refresh), then frozen, so the next turn opens on it. The Starform keeps its slot. The old End-of-Turn copy is gone. Supersedes R-ANCGORR-05 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gorr / time: Change: End of Turn, refresh the Shop with your most common type and freeze it" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotRefreshTopTribeFreeze / ancientRunGorrEotCopy" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorr.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-11",
+    title: "Gorun × Ancient of Death: a dying friendly minion gives its Attack to a random friendly minion, twice per turn across Shop and combat",
+    statement:
+      "With the Ancient of Death, the Attack gift fires at most TWICE per turn. A Shop destroy (any Shop or End-of-Turn death path) spends one of the turn's two and gives permanently; the fight gets what the Shop left (`ancientDeathGivesAttack.left`), each combat gift a combat buff. A new turn resets it. The power prints the gifts left this turn (the Shop count; it does not tick mid-fight). Supersedes R-ANCGORUN-01 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Gorun / death: twice per turn. (this should work in shop if a minion is destroyed in recruit phase, and counts towards the 2 turn max.)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts deathGivesAttack (perTurn) / gorunShopDeath / gorunGivesThisTurn; packages/core/src/combat/simulate.ts deathGivesUsed" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-12",
+    title: "Hunch × Ancient of Bonds: your first 3 targeted spells each turn cast twice",
+    statement:
+      "With the Ancient of Bonds, the first 3 TARGETED spells cast from hand each turn cast twice (a x2 multiplier folded into `spellCasts`, read-only so the hand badge previews it; each from-hand cast site spends one through `ancientNoteHandSpellCast`). Untargeted spells neither double nor spend it. A new turn resets it. The power prints the doubles left this turn. The old edge buff is gone. Supersedes R-ANCHUNCH-06 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Hunch / bonds: Your first 3 targeted spells each turn cast twice. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts firstTargetedSpellsTwice / ancientTargetedSpellMult / ancientNoteHandSpellCast; packages/sim/src/recruit.ts spellCastsWithout; packages/sim/src/reducer.ts the play + chooseOne cast sites" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsHunch.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-13",
+    title: "Indy × Ancient of Genesis: Masterwork's 2 copies are plain",
+    statement:
+      "With the Ancient of Genesis, Masterwork gets 2 PLAIN copies of the chosen minion (the printed card: no buffs, never Gilded) instead of Gilding it, and the offer text says plain.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Indy / genesis: Are Masterwork's 2 copies exact or plain? Plain copies" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientReplacesPowerGild (grantMinionToHandOrBoard, plain)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancients.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-14",
+    title: "Juggler × Ancient of Fortune: Carnival Coins give 2 Gold",
+    statement:
+      "With the Ancient of Fortune, a Carnival Coin gives 2 Gold (was 3), and its text says so on every surface. Supersedes R-ANCJUGGLER-02 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Juggler / fortune: 2 Gold instead of 3" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.juggler.fortune (coinGold 2)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-15",
+    title: "Juggler × Ancient of Time: End of Turn, Carnival Coins improve +1/+1 per Coin in hand",
+    statement:
+      "With the Ancient of Time, at End of Turn (the `ancientPass2Eot` virtual recurring entry) the Carnival Coins improve by +1/+1 for each Carnival Coin in hand, through War's `jugglerCoinBonus` channel (Rune of Mastery repeats it), so every later Coin's buff is bigger and the Coin text shows it. No Coin in hand: nothing. The old first-buys Coin is gone. Supersedes R-ANCJUGGLER-05 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Juggler / time: End of Turn: your Carnival Coins improve +1/+1 for each coin in your hand. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotCoinsImprove / ancientRunPass2Eot / ancientCoinBonus; packages/sim/src/recruit.ts recurringEotEffects" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-16",
+    title: "Keshi × Ancient of Fortune: opening a Triple Reward gives 3 extra Gold",
+    statement:
+      "With the Ancient of Fortune, playing a Triple Reward card (whatever gave it, a Crown reward included) opens its Discover and gains 3 Gold right then; getting one pays nothing. The power prints the Gold so far. The old Tier discount is gone. Supersedes R-ANCKESHI-02 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Keshi the Protector / fortune: Change: opening a Triple Reward gives 3 extra Gold" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts tripleRewardOpenGold / ancientOnTripleRewardOpen; packages/sim/src/reducer.ts the Triple Reward token branch" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-17",
+    title: "Lord of the Risen × Ancient of Genesis: at most 3 extra copies each combat",
+    statement:
+      "With the Ancient of Genesis, a summon in combat still summons an extra copy, but only the first 3 extras each combat (Rayse Genesis' `ancientSummonExtraLimit` budget); later summons make none. Everything else in R-ANCRISEN-04 holds. Supersedes R-ANCRISEN-04 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Lord of the Risen / genesis: max of 3 per combat" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts summonsSummonExtra (limit 3); packages/core/src/combat/simulate.ts summonExtraFor" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRisen.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-18",
+    title: "Membrance × Ancient of Bonds: playing a Gilded minion gives 2 Triple Rewards",
+    statement:
+      "With the Ancient of Bonds, playing a Gilded minion (from hand, an aimed play, a welded Magnetic) gives 2 Triple Rewards in all: the usual one plus one more (`grantGildedPlayRewards`). The old buy-a-copy +5/+5 is gone. Supersedes R-ANCMEMB-06 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Membrance / bonds: Playing a Gilded minion gives you 2 Triple Rewards. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts gildedPlayExtraRewards / ancientGildedPlayExtraRewards; packages/sim/src/reducer.ts grantGildedPlayRewards" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-19",
+    title: "Midas × Ancient of War: Start of Combat, 2 random friendly minions gain Ward per Gilded enemy minion",
+    statement:
+      "With the Ancient of War, at Start of Combat, for each living Gilded enemy body, 2 distinct random living friendly bodies without Ward gain Ward for that combat (`ancientMidasWard`, the side's grant stream). More Ward than bodies: everyone once. No Gilded foe: nothing. The old Start-of-Turn Ward is gone. Supersedes R-ANCMIDAS-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Midas / war: Change: Start of Combat, give 2 random minions Ward for each Gilded enemy minion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts socWardPerGildedFoe / pass2CombatMods; packages/core/src/combat/simulate.ts the Start-of-Combat ancientMidasWard block" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-18 by R-ANCWAR-MIDAS-01 (the Ward now counts Midas's own Gilded board minions, one each). Was: Conforms (built 2026-11-16).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMidas.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-20",
+    title: "Mimic × Ancient of War: End of Turn, a friendly minion of each type gains +1/+1 per 2 Shop spells cast this game",
+    statement:
+      "With the Ancient of War, at End of Turn (the `ancientPass2Eot` virtual recurring entry) one friendly minion of each type (United Front's banner pick) gains +1/+1 for every 2 Shop spells (R-SHOPSPELL-01) cast this game, a Shop buff, so permanent. The count runs from the start of any Ancients run (`AncientsState.shopSpellsCast`), so casts before the pick count. Shop-phase casts only. The old Start-of-Combat United Front is gone. Supersedes R-ANCMIMIC-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Mimic / war: Change: +1/+1 for every 2 Shop spells, at End of Turn" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotUnitedFrontPerShopSpells / ancientNoteShopSpell / ancientRunPass2Eot; packages/sim/src/recruit.ts castSpell's Shop-spell tally" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-21",
+    title: "Nadja × Ancient of War: the Start-of-Combat Rally gives +2 Attack per Gold spent this turn",
+    statement:
+      "With the Ancient of War, the Rally the left-most minion gains gives your minions +2 Attack (was +3) for each Gold spent this turn; the text prints the live total. Supersedes R-ANCNADJA-03 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Nadja / war: Mike: +2 Attack per Gold instead of +3" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.nadja.war (socRallyPerGoldSpent 2)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsNadja.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS2-22",
+    title: "Nadja × Ancient of Genesis: Goldspring also gets a random Shop spell from any Tier",
+    statement:
+      "With the Ancient of Genesis, each Goldspring fire also gets a random Shop spell from the run's spell pool at ANY Tier (`runSpells`, through `conjureToHand`). Hand full: none. The old random minion is gone. Supersedes R-ANCNADJA-04 for this pairing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-16 (Ancient pass 2 review board)", quote: "Nadja / genesis: Goldspring also gives a random Shop spell from any Tier. (Use this)" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts goldspringGrantsSpell / ancientAfterGoldspring" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsNadja.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
   {
     id: "R-ANCMIDAS-01",
     title: "Midas × Ancient of Death: Gilded minions carry \"Echo: get a Gold Pouch\"",
@@ -2170,7 +2605,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "War: \"Start of Turn: Give a random Gilded minion Ward\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts sotWardRandomGilded / batch6StartOfTurn" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-19 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMidas.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2227,7 +2662,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "Death: \"Avenge (4): Advance Keshi's Crown by 4\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts avengeAdvanceCrown / ancientHeroAvengeShopDeath / ancientCrownDueNow; reducer.ts keshiCrownPayout" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2241,7 +2676,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "Fortune: \"Minions of your Tier cost 1 less.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts tierMinionsDiscount / ancientTierDiscount; reducer.ts offerBuyPrice" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-16 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2256,7 +2691,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/ancients.ts tripleRewardPickKeyword / ancientOnDiscoverTaken; core minion.ts critChance default" },
     ],
     contentIds: ["discoverspell"],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCKESHI-07 (owner scope + text fix: only Keshi's Crown's rewards, shown in the Discover). Was: Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2304,6 +2739,22 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
+    id: "R-ANCKESHI-07",
+    title: "Keshi × Ancient of War: minions Discovered from Keshi's Crown's rewards have a random keyword, shown on the offer",
+    statement:
+      "With the Ancient of War, a minion Discovered from a Triple Reward that KESHI'S CROWN gave gains one random keyword it does not have from: Taunt, Ward, Rise, Flurry, Critical Strike, Execute, Stealth, Engraved. Any other Triple Reward (a triple's) gives none. The keyword is rolled for every option as the Discover opens (seeded), is shown on each offered card, and is exactly the keyword the pick gets.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-16 (Keshi x War report, hero power tooltip screenshot)", quote: "this should say \"minions discovered from Keshi's Crown's rewards have a random keyword.\" this should also SHOW in the discover" },
+      { kind: 'fix-pr', ref: "fix/discover-grant-preview: packages/sim/src/ancients.ts rollCrownPickKeywords / ancientShapeDiscoverPick; packages/sim/src/discoverPick.ts discoverOfferCard" },
+    ],
+    contentIds: ["discoverspell"],
+    currentBehaviour: "Conforms as of 2026-11-16. Was: every Triple Reward's pick gained the keyword, rolled at the pick, so the Discover never showed it. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    example: "Keshi with War opens a Crown Triple Reward: the three options read e.g. Taunt, Engraved, Flurry on their cards, and the one you take arrives with that keyword. A normal triple's reward gives no keyword.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKeshi.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
     id: "R-ANCQUILL-01",
     title: "Quillen × Ancient of Death: an Echo minion Discovered from Archive gains Rise",
     statement:
@@ -2314,7 +2765,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "Death: \"Echo minions discovered from Archive gain Rise.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts archiveEchoGainsRise / ancientOnDiscoverTaken" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-05 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2371,7 +2822,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "Time: \"Archive becomes: Start of Turn: Get a random minion of your most common type.\"" },
       { kind: 'code', ref: "packages/sim/src/ancients.ts sotTopTribeMinion / batch6StartOfTurn / ancientArchivePassive" },
     ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-06 (owner Ancient review): the pairing changed; see that rule.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsQuillen.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
@@ -2417,34 +2868,6 @@ export const HEROES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-10-27' },
   },
   {
-    id: "R-ANCDISCO-03",
-    title: "Disco Dan × Ancient of War: your Setlist cards gain Ward and Flurry",
-    statement:
-      "With the Ancient of War, the moment it awakens every Setlist card you hold (hand and board) gains Ward and Flurry, permanently. Once.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "War: \"Give your Setlist cards Ward and Flurry\"" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts pickSetlistKeywords / batch6OnPick" },
-    ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-10-27' },
-  },
-  {
-    id: "R-ANCDISCO-04",
-    title: "Disco Dan × Ancient of Genesis: Discover a Tier 7 minion locked until Shop tier 6",
-    statement:
-      "With the Ancient of Genesis, the moment it awakens you Discover a Tier 7 minion, locked in hand until Shop tier 6 (no lock if already there). It is not a Setlist card.",
-    domain: 'heroes',
-    status: 'approved',
-    evidence: [
-      { kind: 'owner-chat', ref: "Claude Code session, 2026-10-27 (Ancients batch: Midas, Keshi, Quillen, Disco Dan)", quote: "Genesis: \"Discover a T7 that unlocks at shop tier 6.\"" },
-      { kind: 'code', ref: "packages/sim/src/ancients.ts pickDiscoverTier7Locked / batch6OnPick" },
-    ],
-    currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
-    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-10-27' },
-  },
-  {
     id: "R-ANCDISCO-05",
     title: "Disco Dan × Ancient of Time: End of Turn cuts the Shop upgrade by 3",
     statement:
@@ -2471,6 +2894,796 @@ export const HEROES_RULES: GameRule[] = [
     ],
     currentBehaviour: "Conforms (built 2026-10-27). Dev-only (Scene Builder, Set 3, the Ancients flag).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-10-27' },
+  },
+  {
+    id: "R-ANCRASCAL-01",
+    title: "Rascal × Ancient of Death: All In gains a use; Avenge (4) adds 1 Gold to All In",
+    statement:
+      "With the Ancient of Death, All In has 3 uses a game instead of 2, and Rascal has a hero Avenge (4) on ONE running count of friendly deaths across the Shop and combat. Each fire adds 1 Gold to All In's NEXT payout (in the Shop right then; from combat at settle, a pulse per fire, Rune of Fury repeats). All In pays that Gold with its own, then it is spent.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Death: \"All In gains a use. Avenge (4): add 1 gold to All In.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeAllInGold / batchAShopDeath / batchAAfterCombat / ancientAllInExtra / ancientAfterAllIn; recruit.ts allInPayoutOf" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCRASCAL-02",
+    title: "Rascal × Ancient of Fortune: All In gains a use and grows by 2 more Gold per turn",
+    statement:
+      "With the Ancient of Fortune, All In has 3 uses a game instead of 2 and pays 1 Gold plus 4 (its own 2, and 2 more) for every turn since its last use. The button tally, the text and the payout read one function (`allInPayoutOf`).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Fortune: \"All In gains a use and climbs by 2 per turn.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts allInGrowth / ancientAllInExtra; recruit.ts allInPayoutOf" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCRASCAL-03",
+    title: "Rascal × Ancient of War: using All In gives your minions +2/+1 per Gold it pays",
+    statement:
+      "With the Ancient of War, each All In use gives every board minion +2/+1 for each Gold it paid, permanently, as one grant from the hero-power button.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"When you use All In, give your minions +2/+1 for each Gold it pays.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts allInBuffPerGold / ancientAfterAllIn; reducer.ts the allIn branch" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCRASCAL-04",
+    title: "Rascal × Ancient of Genesis: All In also Discovers a minion of your Tier per 5 Gold it pays",
+    statement:
+      "With the Ancient of Genesis, each All In use also opens one Discover of a minion of exactly your current Shop tier for every 5 Gold it paid (rounded down; under 5 Gold: none). The Discovers queue.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"All In also Discovers a minion of your Tier for every 5 Gold it pays.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts allInDiscoverPerGold / ancientAfterAllIn" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-08 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCRASCAL-05",
+    title: "Rascal × Ancient of Time: All In turns passive; Start of Turn: gain 4 Gold",
+    statement:
+      "With the Ancient of Time, All In is passive (it cannot be used) and every Start of Turn gains 4 Gold, on its own Start of Turn beat.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"All In becomes passive. Start of Turn: gain 4 Gold.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts sotGainGold / batchAStartOfTurn / ancientAllInPassive" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCRASCAL-06",
+    title: "Rascal × Ancient of Bonds: spending Gold gives your left-most and right-most minions +2/+1",
+    statement:
+      "With the Ancient of Bonds, All In keeps working and every spend of 1 or more Gold (one spend, never per Gold) gives your left-most and right-most board minions +2/+1, permanently. A lone minion gains once. A free action spends nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Bonds: \"All In gains: Give your Left and Right-most minions +2/+1 when you spend gold.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spendGoldBuffsEdges / batchAOnSpendGold; reducer.ts spendGold" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-07 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRascal.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-01",
+    title: "Gambler × Ancient of Death: Avenge (4) ends the Dice lock 1 turn sooner",
+    statement:
+      "With the Ancient of Death, Gambler has a hero Avenge (4) on ONE running count of friendly deaths across the Shop and combat. Each fire ends the Dice lock 1 turn sooner (in the Shop right then; from combat at settle, a pulse per fire, Rune of Fury repeats). An unlocked Dice is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Death: \"Avenge (4): reduce the Dice lock by 1 turn.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeReduceDiceLock / reduceDiceLock / batchAShopDeath / batchAAfterCombat" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-02",
+    title: "Gambler × Ancient of Fortune: Dice rolls 2 dice: gain both, lock for the lower",
+    statement:
+      "With the Ancient of Fortune, Dice rolls two seeded dice. You gain the Gold of both and Dice locks for as many turns as the lower die. The first die is the one a plain roll would make.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Fortune: \"Roll 2 dice. Gain both, and lock for the lower one.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceRollTwo / ancientDiceRollsTwo; reducer.ts the dice branch" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-05 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-03",
+    title: "Gambler × Ancient of War: a Dice roll gives your minions +3/+3 per pip",
+    statement:
+      "With the Ancient of War, each Dice roll gives every board minion +3/+3 for each pip rolled, permanently, as one grant from the hero-power button.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"When you roll, give your minions +3/+3 for each pip.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceBuffPerPip / ancientAfterDice" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-04",
+    title: "Gambler × Ancient of Genesis: Dice also casts Gamble with the same roll",
+    statement:
+      "With the Ancient of Genesis, each Dice roll also casts Gamble, and that Gamble uses the Dice roll as its die (no second die is drawn). It is a real cast: it counts as a spell cast.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"Dice also casts Gamble, using the same roll.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceCastsGamble / ancientAfterDice / ancientForcedGambleRoll; recruit.ts spellGambleTierPull" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-05",
+    title: "Gambler × Ancient of Time: while Dice is locked, the first minion each turn costs 1 less",
+    statement:
+      "With the Ancient of Time, while Dice is locked the first minion bought each turn costs 1 Gold less (floored at 0, through `offerBuyPrice`, so the coin and the buy agree). The turn you roll counts as locked.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"While Dice is locked, your first minion each turn costs 1 Gold less.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts lockedFirstMinionDiscount / ancientLockedFirstDiscount; reducer.ts offerBuyPrice" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-06 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGAMBLER-06",
+    title: "Gambler × Ancient of Bonds: a Dice roll Discovers a minion of the rolled Tier",
+    statement:
+      "With the Ancient of Bonds, each Dice roll also opens a Discover of a minion of exactly the rolled Tier, whatever your Shop tier.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Bonds: \"When you roll, Discover a minion of that Tier.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts diceDiscoverTier / ancientAfterDice" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-07 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGambler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-01",
+    title: "Pete × Ancient of Death: Avenge (3) gains a free Refresh",
+    statement:
+      "With the Ancient of Death, Pete has Tradesman's hero Avenge (3) on ONE running count of friendly deaths across the Shop and combat. Each fire banks a free Refresh (Rune of Fury repeats the combat half).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Death: \"Avenge (3): gain a free Refresh.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeFreeRefresh (reused) / ancientTradesShopDeath; QuestCombatMods.ancientRefreshAvenge" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-02",
+    title: "Pete × Ancient of Fortune: buying a Contrabanana minion gives a free Refresh",
+    statement:
+      "With the Ancient of Fortune, buying a Contrabanana minion (the offer Contrabanana upgraded, `ShopCard.banana`) banks one free Refresh. Any other buy banks nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Fortune: \"Buying a Contrabanana minion gives a free Refresh.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandBuyFreeRefresh / ancientOnContraband / ancientOnBananaBuy; reducer.ts the post-buy block" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-03",
+    title: "Pete × Ancient of War: Contrabanana minions gain a random keyword",
+    statement:
+      "With the Ancient of War, each Contrabanana minion gains one random keyword it lacks from Taunt, Ward, Rise, Flurry, Critical Strike, Execute, Stealth and Engraved (seeded). It rides the Shop offer and the bought minion keeps it.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"Contrabanana minions gain a random keyword.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandKeyword / ancientOnContraband; reducer.ts upgradeRightmostOffer" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-04",
+    title: "Pete × Ancient of Genesis: Contrabanana upgrades the 2 right-most Shop minions",
+    statement:
+      "With the Ancient of Genesis, each Contrabanana replaces your 2 right-most Shop minions with minions from the tier above your Shop tier.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"Contrabanana upgrades your 2 right-most Shop minions.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandCount / ancientContrabandCount; reducer.ts the roll branch + upgradeRightmostOffer" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-05",
+    title: "Pete × Ancient of Time: Contrabanana triggers every 2 Refreshes",
+    statement:
+      "With the Ancient of Time, Contrabanana triggers on every second Refresh instead of every third. The button tally and the text print the live count.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"Contrabanana triggers every 2 Refreshes.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandEvery / ancientContrabandEvery; reducer.ts the roll branch" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-01 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPETE-06",
+    title: "Pete × Ancient of Bonds: Contrabanana minions are of your most common type",
+    statement:
+      "With the Ancient of Bonds, a Contrabanana minion is drawn from the minions of your most common board type at the tier above. With no type on the board, or none of that type at that tier, it is the ordinary draw.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Bonds: \"Contrabanana minions are of your most common type.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts contrabandTopTribe / ancientContrabandPool; reducer.ts upgradeRightmostOffer" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPete.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-01",
+    title: "Foreman Flint × Ancient of Death: Avenge (4) gets a random Dwarf",
+    statement:
+      "With the Ancient of Death, Foreman Flint has a hero Avenge (4) on ONE running count of friendly deaths across the Shop and combat. Each fire puts a random Dwarf of your Shop tier or lower in hand (in combat a live grant, Rune of Fury repeats). A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Death: \"Avenge (4): get a random Dwarf.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeGrantTribeMinion / tribePool / batchAShopDeath; QuestCombatMods.ancientGorrAvenge" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-02",
+    title: "Foreman Flint × Ancient of Fortune: the first Dwarf each turn is free",
+    statement:
+      "With the Ancient of Fortune, the first Dwarf bought each turn costs 0 Gold (`offerBuyPrice`'s free buy, the shared one-freebie-per-turn marker). Later Dwarves that turn cost the Company Rate.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Fortune: \"Your first Dwarf each turn is free.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts firstTribeBuyFree / ancientTribeFirstFree; reducer.ts offerBuyPrice" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-03",
+    title: "Foreman Flint × Ancient of War: Start of Combat: Dwarves gain +1/+1 per Dwarf bought this game",
+    statement:
+      "With the Ancient of War, at Start of Combat every friendly Dwarf gains +1/+1 for each Dwarf bought this game (counted from the start of the run), a combat buff. Minions that are not Dwarves gain nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"Start of Combat: give your Dwarves +1/+1 for each Dwarf bought this game.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts socBuffTribePerBought / batchAOnBuy / batchACombatMods; QuestCombatMods.ancientSocBuffAll (tribe)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-04",
+    title: "Foreman Flint × Ancient of Genesis: the first Refresh each turn is filled with Dwarves",
+    statement:
+      "With the Ancient of Genesis, the first Refresh each turn draws only Dwarves. Picked mid-turn, the next Refresh that turn is that Refresh. A tier with no Dwarf left falls back to the ordinary draw.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"Your first Refresh each turn is filled with Dwarves. if this triggers mid-turn, the next refresh would trigger this.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts firstRefreshTribe / ancientFirstRefreshTribe; reducer.ts the roll branch; shop.ts rollTribe" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-05",
+    title: "Foreman Flint × Ancient of Time: End of Turn: minions gain +3/+3 per Dwarf bought this turn",
+    statement:
+      "With the Ancient of Time, at End of Turn every board minion gains +3/+3 for each Dwarf bought this turn, permanently, one itemized step per Dwarf. Buys made before the pick that turn count.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"End of Turn: give your minions +3/+3 for each Dwarf you bought this turn.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotBuffPerTribeBuy / ancientRunAyseTime (the shared virtual End-of-Turn entry)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCFLINT-06",
+    title: "Foreman Flint × Ancient of Bonds: buying a Dwarf gives your other Dwarves +2/+2",
+    statement:
+      "With the Ancient of Bonds, buying a Dwarf gives every OTHER Dwarf on your board +2/+2, permanently. The bought Dwarf and minions that are not Dwarves gain nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Bonds: \"When you buy a Dwarf, give your other Dwarves +2/+2.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts tribeBuyBuffsOthers / batchAOnBuy" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsFlint.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-01",
+    title: "Juggler × Ancient of Death: Avenge (4) gets a Carnival Coin",
+    statement:
+      "With the Ancient of Death, Juggler has Gildmaster's hero Avenge (4) on ONE running count of friendly deaths across the Shop and combat. Each fire puts a Carnival Coin in hand (in combat a live grant, Rune of Fury repeats).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Death: \"Avenge (4): get a Carnival Coin.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeGrantCard (reused) / ancientHeroAvengeShopDeath; QuestCombatMods.ancientGorrAvenge" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-02",
+    title: "Juggler × Ancient of Fortune: Carnival Coins give 3 Gold",
+    statement:
+      "With the Ancient of Fortune, a Carnival Coin gives 3 Gold instead of 1, and its text prints 3 on every surface.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Fortune: \"Carnival Coins give 3 Gold.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts coinGold / ancientCoinGold / carnivalCoinLive; recruit.ts castSpell + spellDisplayText" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-14 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-03",
+    title: "Juggler × Ancient of War: each Coin cast improves later Coin buffs by +1/+1",
+    statement:
+      "With the Ancient of War, each Carnival Coin cast improves the buff of every LATER Carnival Coin by +1/+1 (Rune of Mastery repeats the improvement). The Coin's text prints its live buff.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "War: \"Each Coin you cast improves future Coin buffs by +1/+1.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts coinCastImproves / ancientOnCoinCast / ancientCoinBonus; recruit.ts spellBuffAll + castSpell" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-04",
+    title: "Juggler × Ancient of Genesis: a Carnival Coin every 2 minions bought",
+    statement:
+      "With the Ancient of Genesis, Carnival Coin pays every 2 minions bought instead of every 3. The button tally and the text print the live count.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Genesis: \"Get a Carnival Coin every 2 minions you buy.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts coinEvery / ancientCoinNeed; reducer.ts jugglerBuy" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-05",
+    title: "Juggler × Ancient of Time: the first 2 minions bought each turn also give a Coin",
+    statement:
+      "With the Ancient of Time, each of the first 2 minions bought each turn also gives a Carnival Coin, on top of the every-3 Coin. A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Time: \"The first 2 minions you buy each turn also grant a Carnival Coin.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts firstBuysGrantCoin / batchAOnBuy" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-15 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCJUGGLER-06",
+    title: "Juggler × Ancient of Bonds: a minion of your most common type counts twice",
+    statement:
+      "With the Ancient of Bonds, buying a minion of your most common board type counts twice toward Carnival Coin. A count past the payout carries over.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch A: Rascal, Gambler, Pete, Foreman Flint, Juggler)", quote: "Bonds: \"Buying a minion of your most common type counts twice for Carnival Coin.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts topTribeBuyCountsTwice / ancientCoinBuyCount; reducer.ts jugglerBuy" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsJuggler.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-SOULKEEPER-POOL-01",
+    title: "Underdweller's Soulkeeper pool has one entry per death, and Rise deaths count",
+    statement:
+      "Soulkeeper Discovers from every death in the last combat, either side, one entry per death: a minion that died twice is in the pool twice (twice as likely to be offered). A death that was followed by Rise or Rebirth still counts. The offered options stay distinct cards.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-14 (Underdweller pool fix)", quote: "minions that rise still count, because the minion still dies and then rises. Also duplicate deaths should count" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts diedLastCombat / soulkeeper branch; packages/sim/src/ancients.ts lastCombatDeaths (includeRise)" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-14). It used to skip Rise deaths and merge repeat deaths into one entry.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroesBatchAug16.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCUNDER-01",
+    title: "Underdweller × Ancient of Death: a Soulkeeper minion with an Echo gains Rise",
+    statement:
+      "With the Ancient of Death, the minion picked from a Soulkeeper Discover gains Rise when it has an Echo, permanently. A pick without an Echo does not.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Death: Soulkeeper minions with an Echo gain Rise." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts soulkeeperEchoGainsRise / ancientMarkSoulkeeperDiscover / ancientOnDiscoverTaken" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCUNDER-02",
+    title: "Underdweller × Ancient of Fortune: Soulkeeper costs 0 Gold",
+    statement:
+      "With the Ancient of Fortune, Soulkeeper costs 0 Gold (the pairing's power override). It is still once per turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Fortune: Soulkeeper costs 0 Gold." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.underdweller.fortune (power: { cost: 0 })" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCUNDER-03",
+    title: "Underdweller × Ancient of War: a Soulkeeper minion keeps the stats and keywords it died with",
+    statement:
+      "With the Ancient of War, every true death of a fight (both sides) is recorded as the body died: its Attack, its max Health and its keywords. "
+      + "A Soulkeeper pick arrives with the first recorded body of its card: that Attack, that Health and those keywords, on a plain (never Gilded) card. "
+      + "A Rise or Rebirth the body had already spent is not handed back. A fight fought before War was picked has no record, so its picks are the plain card.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "War: Soulkeeper minions keep the stats and keywords they died with." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts deathWatchers (ancientGraves); packages/sim/src/ancients.ts soulkeeperOnTaken" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCUNDER-04",
+    title: "Underdweller × Ancient of Genesis: Soulkeeper also gives a plain copy of a minion not picked",
+    statement:
+      "With the Ancient of Genesis, after the Soulkeeper pick lands, a plain copy of one of the other options (random, seeded) also arrives: hand first, the board when the hand is full. A single option gives nothing extra.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Genesis: Soulkeeper also gets a plain copy of a minion you didn’t pick." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts soulkeeperExtraCopy / ancientAfterDiscoverTaken" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCUNDER-05",
+    title: "Underdweller × Ancient of Time: after combat, a plain copy of the first enemy minion that died",
+    statement:
+      "With the Ancient of Time, the first enemy minion to truly die in a fight (a Rise or Rebirth first death does not count) comes home as a plain copy when the fight ends, shown live. No enemy death: nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Time: After combat: get a plain copy of the first enemy minion that died." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientFirstFoeDeathCopy (deathWatchers, finishLastDeathCopy)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCUNDER-06",
+    title: "Underdweller × Ancient of Bonds: a copy of a minion you control gives both +2/+2, improving",
+    statement:
+      "With the Ancient of Bonds, a minion that arrives in your hand (a buy, a Discover, a grant, a combat copy at settle) and shares its card with a minion on your board gives that card and the left-most matching board minion +X/+X, permanently. "
+      + "X starts at +2/+2 and improves by +2/+2 after each trigger. Gilded and plain copies of a card match each other. A triple's Gilded result and a summon are not arrivals.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Bonds: When you get a copy of a minion you control, give both copies +2/+2 and improve this." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts copyOfControlledBuffImproves / ancientOnCardsGained (the reducer's action boundary)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag). The improve step (the printed amount) follows the Soren × War / Gorr × Bonds convention; the owner did not state it.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsUnderdweller.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-01",
+    title: "Membrance × Ancient of Death: a Memory minion with an Echo gains Rise",
+    statement:
+      "With the Ancient of Death, a Shop offer Memory made carries Rise when its card has an Echo, and buys in with it, permanently.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Death: Memory minions with an Echo gain Rise." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts memoryEchoGainsRise / ancientOnMemoryOffers" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-02",
+    title: "Membrance × Ancient of Fortune: Memory minions cost 2 Gold",
+    statement:
+      "With the Ancient of Fortune, each Shop offer Memory made costs 2 Gold (the offer's own price, so a later Refresh is back to normal).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Fortune: Memory minions cost 2 Gold." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts memoryPrice / ancientOnMemoryOffers" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-03",
+    title: "Membrance × Ancient of War: Memory minions are exact copies and cost 6 Gold",
+    statement:
+      "With the Ancient of War, each Memory offer is an exact copy of the opponent's minion as it stood at the start of that combat: its Attack, Health, keywords and Gilded state. It costs 6 Gold. Your own Shop buffs still apply on top when it is bought.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "War: Memory minions are exact copies, but cost 6 gold." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts memoryExact / ancientOnMemoryOffers" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-04",
+    title: "Membrance × Ancient of Genesis: the first Memory minion bought each turn comes with a plain copy",
+    statement:
+      "With the Ancient of Genesis, the first minion you buy from a Memory Shop each turn also gives a plain copy of it to hand (hand full: none). A minion that is not a Memory offer neither pays nor spends it.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Genesis: The first minion you buy from Memory each turn comes with a plain copy." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts memoryFirstBuyCopy / batchCOnBuy; state.ts ShopCard.memory" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-05",
+    title: "Membrance × Ancient of Time: Start of Turn, a plain copy of a random minion from the last opponent's board",
+    statement:
+      "With the Ancient of Time, each Start of Turn gives a plain copy of a random minion (seeded) from your last opponent's opening board, on its own beat. No combat yet or a full hand: nothing. Memory itself is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Time: Start of Turn: get a plain copy of a random minion from your last opponent’s board." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts sotCopyLastFoe / batchCStartOfTurn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMEMB-06",
+    title: "Membrance × Ancient of Bonds: buying a copy of a minion you control gives Gilded minions +5/+5",
+    statement:
+      "With the Ancient of Bonds, buying a minion whose card stood on your board before the buy (Gilded or plain) gives every Gilded minion on your board +5/+5, permanently. Any Shop buy counts, not only Memory's.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Bonds: When you buy a copy of a minion that you control, give your Gilded minions +5/+5." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts buyControlledBuffsGilded / batchCOnBuy; reducer.ts (the post-buy block's `controlled`)" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-18 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMembrance.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-01",
+    title: "Gorun × Ancient of Death: a dying friendly minion gives its Attack to a random friendly minion",
+    statement:
+      "With the Ancient of Death, when a friendly minion dies its Attack goes to one random other friendly minion. In combat it is a combat buff on a living minion, on its own beat (a Rise death counts). In the Shop it is permanent.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Death: When a friendly minion dies, give its Attack to a random friendly minion." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts deathWatchers (ancientDeathGivesAttack); packages/sim/src/ancients.ts gorunShopDeath" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-11 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-02",
+    title: "Gorun × Ancient of Fortune: every 5 attacks, 1 Gold next turn",
+    statement:
+      "With the Ancient of Fortune, friendly attacks fill one running count that carries across fights. Every 5th attack banks 1 Gold for the next Shop, pulsed live. The power text prints the attacks still needed, live through a fight.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Fortune: Every 5 attacks, gain 1 Gold next turn." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientAttackGold; packages/sim/src/ancients.ts attacksGold / batchCAfterCombat" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-17 by R-ANCFORT-GORUN-01 (the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-03",
+    title: "Gorun × Ancient of War: Blade Mastery also gives the same Health",
+    statement:
+      "With the Ancient of War, each Blade Mastery grant gives the attacker the same amount of Health as Attack, for the fight. The owner's alternative (the first attacker keeps its bonus permanently) is not built.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "War: Blade Mastery also gives the same Health." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientBladeHealth (the Blade Mastery grant)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-04",
+    title: "Gorun × Ancient of Genesis: Start of Combat, the two left-most minions gain Ward and Flurry",
+    statement:
+      "With the Ancient of Genesis, at Start of Combat your two left-most living minions gain Ward and Flurry for that combat. The Shop board is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Genesis: Start of Combat: Your two left-most minions gains Ward and Flurry." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientSocWardFlurry" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-05",
+    title: "Gorun × Ancient of Time: Start of Combat, each minion gains Blade Mastery once",
+    statement:
+      "With the Ancient of Time, at Start of Combat every living friendly minion gains the current Blade Mastery grant once. It is not an attack: the attack count and the improve step do not move.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Time: Start of Combat: each of your minions gains Blade Mastery once." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientSocBlade / bladeGrantOf" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCGORUN-06",
+    title: "Gorun × Ancient of Bonds: the next attacker also gets the last attacker's Blade Mastery bonus",
+    statement:
+      "With the Ancient of Bonds, each friendly attacker also gains the Blade Mastery grant the previous friendly attacker earned, for the fight. Only that attacker's own grant is passed on, never a passed one, so the bonus cannot chain upward.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Bonds: When a minion attacks, your next attacker also gets its bonus." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientBladeBonds / bladeBondsCarry" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorun.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-00",
+    title: "Mimic's Ancient pairings are always on, whatever power it wields",
+    statement:
+      "A Mimic's Ancient pairing is Mimic's own (`ancientPairingHeroId` returns the Mimic), whatever power it wields that turn, and it never reads the wielded power's pairing. "
+      + "Every other hero still follows the held power (R-HERO-POWER-REPLACED-02). Death, Fortune, War and Bonds run Soren's, Robin's, Emissary's and Gorr's powers as extra passives through those powers' own code, so they stack with a wielded copy of the same power.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "this is exactly soren's hero power, but picks the left-most echo automatically" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientPairingHeroId" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-01",
+    title: "Mimic × Ancient of Death: Start of Combat, Reclaim the left-most Echo minion",
+    statement:
+      "With the Ancient of Death, at Start of Combat your left-most living minion with an Echo is marked for Soren's Reclaim, which destroys it (a true death: its Echo fires) and resummons an exact copy when there is room. A minion a wielded Reclaim also marked is Reclaimed once. No Echo minion: nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Death: Start of Combat: Destroy your left-most echo minion, and re-summon it when you have space." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts socReclaim (ancientAutoReclaim)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-02",
+    title: "Mimic × Ancient of Fortune: each minion sold gains 1 Gold next turn",
+    statement:
+      "With the Ancient of Fortune, every sale banks 1 Gold for next turn through Spoils' own sale hook (`bankSpoils`). It stacks with a wielded Spoils (2 Gold per sale).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Fortune: For each minion you sell, gain 1 Gold next turn." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts bankSpoils; ancients.ts ancientSpoilsPassive" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-03",
+    title: "Mimic × Ancient of War: Start of Combat, United Front for every spell cast this game",
+    statement:
+      "With the Ancient of War, at Start of Combat one friendly minion of each type gains +1/+1 for every spell cast this GAME (the run-lifetime count, so casts made before the Ancient was picked count), for that combat. "
+      + "It fires United Front's own base block a second time and reads none of Emissary's Ancient pairings.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "needs to adjust retroactively so it's +x/+y based on spells cast this GAME so far already" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts (the United Front block, ancientUnitedFront); packages/sim/src/ancients.ts batchCCombatMods" },
+    ],
+    currentBehaviour: "SUPERSEDED 2026-11-16 by R-ANCPASS2-20 (Ancient pass 2: the pairing changed). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag). Combat only, like every Ancient Start of Combat effect.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-04",
+    title: "Mimic × Ancient of Genesis: Mimicry is pressed, once per turn, and offers 4 powers",
+    statement:
+      "With the Ancient of Genesis, the Start of Turn power Discover no longer opens by itself. Each turn starts with Mimicry in the power slot as a pressable, untargeted, free power; pressing it opens a Discover of 4 powers, and the pick is wielded for the rest of that turn and arrives ready. "
+      + "The turn the Ancient is picked keeps the power already wielded.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Genesis: Mimic has 4 options and no longer happens automatically. Can be activated once per turn." },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts (the `mimic` hero-power branch, the turn setup, mintPowerOffer); ancients.ts ancientMimicManual" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-05",
+    title: "Mimic × Ancient of Time: Start of Turn, a plain copy of a minion that died last combat",
+    statement:
+      "With the Ancient of Time, each Start of Turn gives a plain copy of a random minion (seeded) that truly died in the last combat, from either side (Soulkeeper's pool), on its own beat. Nothing died or a full hand: nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Time: Start of Turn: Get a plain copy of a minion that died last combat." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts sotCopyLastCombatDeath / lastCombatDeaths / batchCStartOfTurn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMIMIC-06",
+    title: "Mimic × Ancient of Bonds: buy 3 minions in a turn, get a plain copy of one",
+    statement:
+      "With the Ancient of Bonds, the 3rd minion bought in a turn gives a plain copy of a random one of the three, through Four Peat's own code (`gorrQuestBuy`). It stacks with a wielded Four Peat (one more copy).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch C: Underdweller, Membrance, Gorun, Mimic)", quote: "Bonds: When you buy 3 minions in a turn, get a plain copy of one of them at random." },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts gorrQuestBuy; ancients.ts ancientFourPeatPassive" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMimic.test.ts"], lastVerifiedAt: '2026-11-10' },
   },
   {
     id: "R-HERO-POWER-REPLACED-01",
@@ -2516,7 +3729,7 @@ export const HEROES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/reducer.ts drakkoQuestBuy / chronosQuestBuy / advanceCombat forges / applyHeroForgeDiscount / heroEpicForgeBooked; packages/sim/src/heroes.ts powerHolderId / activePowers; packages/sim/src/ancients.ts ancientPairingHeroId" },
     ],
     currentBehaviour: "Conforms (built 2026-11-01). Before: the quests keyed on `heroId`, Guardian's booking opened regardless of the held power, the discount read the native power, and Ancients pairings read `heroId`.",
-    example: "Drakko at 4/5 Shout buys casts Power Shifter for Nadja's power: further Shout buys do nothing and Drakko never arrives.",
+    example: "Drakko at 5/6 Shout buys casts Power Shifter for Nadja's power: further Shout buys do nothing and Drakko never arrives.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroPowerHeldPassives.test.ts"], lastVerifiedAt: '2026-11-01' },
   },
   {
@@ -2557,5 +3770,1563 @@ export const HEROES_RULES: GameRule[] = [
     currentBehaviour: "Conforms. The press itself always charged 2. Built 2026-11-04: the hand-drag block under the aim, and the store-level Gold test.",
     example: "Ann has 10 Gold and uses Passaria on a Shop minion: she has 8 Gold, and the minion is in Amy's hand.",
     enforcement: { kind: 'scenario', refs: ["packages/ui/src/passariaGold.test.ts"], lastVerifiedAt: '2026-11-04' },
+  },
+  {
+    id: "R-DUOS-MAGICIAN-01",
+    title: "Magician is Duos only; the third Shop buy fires the Magic Hat: the teammate gets a copy of a random one of the three cards, twice per turn",
+    statement:
+      "Magician is a `duosOnly` hero with 8 Armor and the passive Magic Hat. Every card bought from the Shop counts one "
+      + "and goes into the hat as it was bought (a minion, a spell, a re-bought displaced minion; a Starform counts and "
+      + "puts no card in); nothing else does. The count carries across turns and stops at 3. The buy that fills the hat "
+      + "fires it at once: the teammate gets a copy of ONE card in the hat, picked uniformly at random (minions and spells "
+      + "alike, no preference) by one seeded draw off the run cursor, and the hat is emptied (count 0). The copy is the card "
+      + "as it was bought (Golden only if it was): what the Magician later does with the cards they keep (play, sell, buff, "
+      + "triple) never changes or cancels it. At most 2 copies a turn: past the cap buys still go in up to 3 and stop, and "
+      + "a full capped hat fires on the first buy of a later turn from the cards it already holds (that buy then starts "
+      + "the next hat); nothing runs at the turn flip. The copy rides the pass channel as an effect pass that returns "
+      + "nothing (`via: 'sale'`, `hat`): free, never refused for a full hand, dropped on a room refusal. It is not a pass "
+      + "for any pass watcher on either run. On screen the copy's face rises out of the Magic Hat hero power button and "
+      + "the pass stream leaves from there (never from a Shop card), and the teammate's screen plays the pass arrival. The "
+      + "Magician says one of five lines as it fires; the teammate hears the same line (it is a pure function of the copy's "
+      + "uid, which rides the pass row), once per copy on any screen. The power prints its live count, shows it on its "
+      + "counter badge, and wears the ready call in the Shop while the next buy would send the copy (one buy short of "
+      + "full, or a full hat a new turn has uncapped). `magicHatView` is the one read for the buy, the text, the badge and "
+      + "the glow. A reload's restore counts each copy the server holds against the turn and empties the hat, so a reload "
+      + "never yields a third copy in one turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10", quote: "Create new duos hero: magician - 8 armor, magic hat - when you buy 5 cards, your hat is activated. The next card you buy, your teammate gets a copy of it." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10", quote: "Add a twice per turn max to magician" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10", quote: "Add a counter for magician and when it activates, the hero power should get an obvious animation / glow that it's going to fire. You can use the hero power ready animation for this" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10", quote: "Make sure the pass animation fires when this happens too" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-12", quote: "Change magician to be 3 buys, and it passes a random minion from those 3 buys, so the pass will come from his hat hero power instead of the minion bought area" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-12", quote: "The hat can send spells too, it's whatever 3 cards were 'put in his hat' so to speak" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-12", quote: "Come up with 5 different pass lines that he can randomly say when triggering his hero power. The teammate should hear these lines too." },
+      { kind: 'code', ref: "packages/sim/src/magicHat.ts magicHatBuy / fireHat / magicHatView / restoreMagicHatSend; packages/sim/src/state.ts magicHatCards; packages/sim/src/reducer.ts the buy branches, receivePass, restoreEffectPass; packages/sim/src/duosPass.ts duosWireOf; packages/ui/src/magicHatUi.ts; packages/ui/src/versus/passLob.ts passFlightOf / playEntryFlight; packages/ui/src/versus/hatSend.tsx; packages/ui/src/versus/hatLines.ts" },
+    ],
+    currentBehaviour: "Built 2026-11-10 as 5 buys then the next card bought; rebuilt 2026-11-12 as 3 buys and a random one of the three, leaving from the hat. Open owner call: what a hat that filled past the per-turn cap does (built: it fires on the first buy of a later turn, from the cards it holds).",
+    example: "Ann, as Magician, buys a minion and a spell: her counter reads 2/3 and her hat glows. She buys a third card: she keeps all three, one of them (it may be the spell) rises out of her hat and a copy lands in Amy's hand. Her counter reads 0/3.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroMagician.test.ts", "packages/ui/src/magicHat.test.tsx", "packages/ui/src/versus/hatLines.test.ts"], lastVerifiedAt: '2026-11-12' },
+  },
+  {
+    id: "R-HERO-PICK-CLEAN-01",
+    title: "A hero pick leaves nothing behind on screen",
+    statement:
+      "Once a hero is picked in Hero Select, nothing of the other offers stays on screen (their difficulty words included), and "
+      + "the chosen hero's art never shows a square corner outside the portrait ring: the travelling card's art fades as the "
+      + "round portrait takes over, and the portrait is held to a soft circle the size of its ring before the ring flashes in.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-07", quote: "when selecting a hero, these remain. they shouldnt. theres also a moment where the art corners show outside the portrait frame" },
+      { kind: 'code', ref: "packages/ui/src/hero-select/heroSelectPh.css (A PICK LEAVES NOTHING BEHIND); packages/ui/src/hero-select/HeroSelectCeremony.tsx pre-flash portrait mask" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-07 in the party home look (the shipped look). The leftover labels did not reproduce on a 1920x1080 desktop; the CSS hide is a guard for the owner's layout.",
+    enforcement: { kind: 'scenario', refs: ["packages/ui/src/hero-select/heroPickClean.test.ts"], lastVerifiedAt: '2026-11-07' },
+  },
+  {
+    id: 'R-HS-POWER-STATS-01',
+    title: 'Hovering a hero banner keeps its Health and Armor in view',
+    statement:
+      'On Hero Select, when you hover (or focus, or tap) a hero banner and its Hero Power takes over the cloth, the hero\'s Health and Armor '
+      + 'stay visible at the top of the banner, so the description never hides how much Health and Armor the hero starts with.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-08, screenshot of a hovered hero banner', quote: 'i want the health and armor to still show on the hero power description' },
+      { kind: 'fix-pr', ref: 'feat/hero-power-keeps-stats: packages/ui/src/HeroSelect.tsx (.hcstats-top), hero-select/heroSelectPh.css' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-08 (feat/hero-power-keeps-stats). Before, the Health and Armor faded out with the hero name while the Hero Power showed.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
+  },
+  {
+    id: "R-POWER-PICK-INFO-01",
+    title: "A hero-power Discover option shows its cost, its Active/Passive usage and its live text",
+    statement:
+      "Every option in a hero-power Discover (Mimic's turn pick, Void's two picks, the Power Shifter spell) tells the "
+      + "player what the pick will be, read off the run the pick produces: an ACTIVE power wears a Gold coin with the price "
+      + "it costs on the pick turn (0 when free; a re-basing price clock reads its post-adoption price), a PASSIVE power "
+      + "wears no coin, and the rules text leads with the usage tag (Passive / Active · once per turn / once per game / "
+      + "N uses left / already used / unlocks turn N / locked) followed by the live text the hero panel prints after the pick.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-03 (Mimic power pick)", quote: "for the hero, Mimic, there's currently no way to know how much the hero power that you are selecting either costs money or not, whether the hero power is active or passive." },
+      { kind: 'code', ref: "packages/ui/src/discoverEntrance/powerOffer.ts previewPowerPick / powerUsage / powerOfferCards; packages/ui/src/Recruit.tsx PowerOverlay" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-03). Before: the option card showed only the printed name and text, with no coin and no usage tag.",
+    example: "Mimic is offered Goldspring and Robin's power: Goldspring wears a 3 coin and reads 'Active · once per turn.', Robin's reads 'Passive.' with no coin.",
+    enforcement: { kind: 'scenario', refs: ["packages/ui/src/discoverEntrance/powerPickInfo.test.ts"], lastVerifiedAt: '2026-11-03' },
+  },
+  {
+    id: 'R-HS-POWER-STATS-02',
+    title: 'The hover face\'s Health and Armor stand on a navy fade',
+    statement:
+      'On the hero select flag\'s hover face, the top of the Hero Power art fades down from the cloth\'s navy behind the Health and '
+      + 'Armor, so they stay easy to read on any art. The fade comes and goes with those stats.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-08, Forgemaster hover screenshot', quote: 'lets make the hero power fade from navy to make the health and armor easier to see' },
+      { kind: 'fix-pr', ref: 'feat/hero-power-top-fade: packages/ui/src/hero-select/heroSelectPh.css (.hcstats-top::before)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-08 (feat/hero-power-top-fade): a static navy gradient on the hover stats row\'s ::before, full flag width from the flag top, riding the row\'s opacity crossfade.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectPh.test.tsx'], lastVerifiedAt: '2026-11-08' },
+  },
+  {
+    id: 'R-HS-POWER-STATS-03',
+    title: 'The hover stats fade is a flat band, whatever the Health look',
+    statement:
+      'The navy fade behind the hero select flag\'s hover Health and Armor is a straight, level band across the top of the flag in every '
+      + 'Health look. A look that styles the Health pill (such as the gem look\'s studs) never tilts, borders or resizes that fade.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-09, hover screenshot of a diagonal band', quote: 'there is also a visual bug/issue when hovering the hero flag. this is meant to fade horizontally to help show the health and armor' },
+      { kind: 'fix-pr', ref: 'fix/hs-hover-fade-gem: packages/ui/src/hero-select/heroSelectPh.css (.hcstats-top::before resets the gem stud)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-09 (fix/hs-hover-fade-gem). Before it, with the gem Health look on, healthPills.css gave the fade a rotate(45deg), border and shadow, so it drew as a diagonal band.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectPh.test.tsx'], lastVerifiedAt: '2026-11-09' },
+  },
+  {
+    id: 'R-HS-PICK-REST-FACE-01',
+    title: 'The picked hero\'s flag keeps its name, Health and power until it dissolves',
+    statement:
+      'After a hero is picked, the flag that travels into the ceremony keeps showing the hero\'s name, Health / Armor and Hero Power '
+      + 'until the flag itself dissolves into the portrait. Where the cursor happens to be never switches it to the hover face.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-09, card vs ceremony screenshots', quote: 'this section does not follow into the hero select ceremony' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-11-09, choosing between options', quote: 'Stay until dissolve' },
+      { kind: 'fix-pr', ref: 'fix/hs-hover-fade-gem: packages/ui/src/hero-select/heroSelectPh.css (.hsc-active turns off the .hcfoot hit layer)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-09 (fix/hs-hover-fade-gem). Before it, the travelling copy appeared under the cursor with its .hcfoot hit layer live, matched :hover, and hid its name / Health / power (it carries no hover face), leaving an empty banner.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/hero-select/heroSelectPh.test.tsx'], lastVerifiedAt: '2026-11-09' },
+  },
+  {
+    id: "R-ANCKIND-01",
+    title: "Kindness × Ancient of Death: Great Presence also gets a Grave Invitation",
+    statement:
+      "With the Ancient of Death, every Great Presence (the start of turns 4, 8, 12, ...) also puts a Grave Invitation in hand, on the same Start-of-Turn beat as its Gift Discover. The queued Discover keeps its hand slot; a full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Death: \"Great Presence also gets you a Grave Invitation.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts greatPresenceGrantsCard / ancientAfterGreatPresence; reducer.ts (the greatPresence Start-of-Turn block)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCKIND-02",
+    title: "Kindness × Ancient of Fortune: 2 Royal Allowances at the pick",
+    statement:
+      "With the Ancient of Fortune, the pick puts 2 Royal Allowances in hand, once (the reading Quillen x War's \"Get a Paragon.\" took). They may over-cap the hand, so a promised card is never lost. A later Great Presence adds none. ASSUMPTION for the owner: once at the pick, not on every Great Presence.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Fortune: \"Get 2 Royal Allowances.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickGetCard (count) / batch6OnPick" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCKIND-03",
+    title: "Kindness × Ancient of War: Great Presence also gets a Champion's Regalia",
+    statement:
+      "With the Ancient of War, every Great Presence also puts a Champion's Regalia in hand, on the same Start-of-Turn beat. A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "War: \"Great Presence also gets you a Champion's Regalia.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts greatPresenceGrantsCard / ancientAfterGreatPresence" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCKIND-04",
+    title: "Kindness × Ancient of Genesis: Great Presence lets you pick 2 Gifts",
+    statement:
+      "With the Ancient of Genesis, Great Presence's Discover lets you take 2 of the Gifts it offers: after the first pick the same offer comes back with the Gifts not taken, and the second pick closes it. No other Discover is reopened. The pending second pick survives a save.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Genesis: \"Great Presence lets you pick 2 Gifts.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts greatPresencePicks / ancientGreatPresenceSpec / ancientDiscoverPicksAgain / ancientReopenDiscover; reducer.ts (the discover case)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCKIND-05",
+    title: "Kindness × Ancient of Time: End of Turn: 2 random Shop spells",
+    statement:
+      "With the Ancient of Time, End of Turn puts 2 random Shop spells (the run's pool, your Shop tier or lower: Pocket Magic's pool) in hand, on the Ancient of Time's own End-of-Turn beat. Great Presence is unchanged. A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Time: \"End of Turn: Get 2 random shop spells.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotRandomShopSpells / ancientRunBatchBEot (the ancientBatchBEot recurring entry)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCKIND-06",
+    title: "Kindness × Ancient of Bonds: a Gift cast on a minion is also cast on a neighbour",
+    statement:
+      "With the Ancient of Bonds, a Gift (any card with the gift flag: the Great Presence Gifts; Tower Shield and Clue are Shop spells since R-HANDSPELL-SHOPBUFF-01, 2026-12-03) cast from hand on a board minion is also cast on ONE minion next to it: its only neighbour, or a seeded random one of two. The neighbour is chosen before the cast and takes each cast right after the target. It is the same cast: the spell count rises by one. A minion with no neighbour takes the Gift alone. Parting Gifts therefore sells the neighbour too.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Bonds: \"Gifts you cast on a minion also cast on an adjacent minion.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts giftsCastOnAdjacent / ancientGiftAdjacent; reducer.ts (the Gift play branch)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsKindness.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-01",
+    title: "Merrin × Ancient of Death: Avenge (3) gets a random Shop spell",
+    statement:
+      "With the Ancient of Death, a hero Avenge (3) on ONE running count of friendly deaths across the Shop and combat gets a random Shop spell (your Shop tier or lower). Shop deaths pay right then; in combat the spell flies to hand the moment the death lands. Rune of Fury fires the combat half again. A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Death: \"Avenge (3): get a random Shop spell.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeRandomShopSpell / batchBShopDeath / batchBCombatMods (ancientGorrAvenge)" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-02",
+    title: "Merrin × Ancient of Fortune: Pocket Magic is free, twice a turn",
+    statement:
+      "With the Ancient of Fortune, Pocket Magic costs 0 Gold and can be used twice each turn (the pairing's power override: cost 0, usesPerTurn 2). The button shows the uses left.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Fortune: \"Pocket Magic is free and can be used twice each turn.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.merrin.fortune (power override); StatusBar.tsx (the uses-left pill)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-03",
+    title: "Merrin × Ancient of War: Pocket Magic's spells cast twice",
+    statement:
+      "With the Ancient of War, every spell Pocket Magic makes is stamped to cast twice when you cast it from hand (BoardCard.castMult, Hunch x Time's channel). It is a from-hand cast multiplier (R-MULT-06), so it multiplies with the others (Yazzus, Ancient Runes) and a single-cast spell still casts once. A spell from anywhere else is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "War: \"Spells you get from Pocket Magic cast again an additional time.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pocketMagicCastMult / ancientAfterPocketMagic; reducer.ts (the pocketMagic branch)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-04",
+    title: "Merrin × Ancient of Genesis: Pocket Magic Discovers the spell",
+    statement:
+      "With the Ancient of Genesis, Pocket Magic opens a Discover of Shop spells (the spell Discover every card uses) instead of handing over a random one. It still costs 1 Gold, once per turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Genesis: \"Pocket Magic Discovers the spell instead.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pocketMagicDiscovers / ancientPocketMagicDiscovers; reducer.ts (the pocketMagic branch)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-05",
+    title: "Merrin × Ancient of Time: Pocket Magic recharges after every 3 spells cast",
+    statement:
+      "With the Ancient of Time, every 3rd spell cast (one running count since the pick; every spell counts: a Shop spell, a Gift, a Ruby) recharges Pocket Magic right then, on top of its recharge each turn. Combat casts join the count at settle.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Time: \"Pocket Magic recharges after every 3 spells you cast.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spellsRechargePower / batchBSpellTick / batchBAfterCombat" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMERRIN-06",
+    title: "Merrin × Ancient of Bonds: every spell cast gives one minion of each type +3/+4",
+    statement:
+      "With the Ancient of Bonds, every spell cast gives one friendly minion of each type +3/+4 (United Front's selection through the shared helper: an All-types minion always collects, a second minion of a type and a typeless minion do not). In the Shop it is permanent; in combat it is a combat buff on the living minions.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Bonds: \"Casting a spell gives a minion of each type +3/+4.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spellCastBuffsEachType / batchBOnSpellCast (bannerRecipientsOf); core simulate.ts (QuestCombatMods.ancientSpellBanners)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMerrin.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCVALE-01",
+    title: "Emissary × Ancient of Death: Avenge (4) triggers United Front",
+    statement:
+      "With the Ancient of Death, a hero Avenge (4) on ONE running count of friendly deaths across the Shop and combat triggers United Front. A Shop fire is a Shop buff, so it is permanent; a combat fire is a combat buff at the live spell count (this fight's casts included). Rune of Fury fires the combat half again.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Death: \"Avenge (4): Trigger United Front.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeUnitedFront / batchBShopDeath (fireShopUnitedFront); core simulate.ts (ancientFrontShape.avenge, fireUnitedFront)" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCVALE-02",
+    title: "Emissary × Ancient of Fortune: the first Shop spell each turn is free",
+    statement:
+      "With the Ancient of Fortune, the first Shop spell you BUY each turn costs 0 Gold, from the spell slot or a spell offer in the minion row. A Ruby is not a Shop spell. The count is the run's own Shop spell buys this turn (kept on every run; Scrollz reads the same one, R-SCROLL-DRAKE-02), so a spell bought earlier that turn, before the pick, already used it.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Fortune: \"Your first Shop Spell each turn is free.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts firstShopSpellFree / ancientFirstSpellFree (through ancientEnchantedSpellCut) ; packages/sim/src/recruit.ts shopSpellsBoughtThisTurn / applySpellBought (RunState.shopSpellBuys)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCVALE-03",
+    title: "Emissary × Ancient of War: United Front triggers twice",
+    statement:
+      "With the Ancient of War, United Front fires twice, each its own trigger and beat, at Start of Combat and wherever else it fires (a Shop replay).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "War: \"United Front triggers twice.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts unitedFrontReps / ancientUnitedFrontShape; core simulate.ts (ancientFrontShape.reps)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCVALE-05",
+    title: "Emissary × Ancient of Time: United Front fires at End of Turn, permanently",
+    statement:
+      "With the Ancient of Time, United Front fires at End of Turn (the Ancient of Time's own beat) and no longer at Start of Combat. An End-of-Turn buff is a Shop buff, so its stats are PERMANENT and grow every turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Time: \"United Front triggers at End of Turn instead.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts unitedFrontAtEndOfTurn / ancientUnitedFrontAtEot / ancientRunBatchBEot; reducer.ts questCombatMods (unitedFront left out)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCVALE-06",
+    title: "Emissary × Ancient of Bonds: United Front hits every friendly minion",
+    statement:
+      "With the Ancient of Bonds, United Front gives its +N/+N to every living friendly minion instead of one of each type.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Bonds: \"United Front hits all your minions.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts unitedFrontHitsAll / ancientUnitedFrontShape; core simulate.ts (ancientFrontShape.all)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCEMERALD-02",
+    title: "Emerald Warden × Ancient of Fortune: minions of your Tier cost 2 Gold",
+    statement:
+      "With the Ancient of Fortune, a Shop minion of your current Shop tier costs at most 2 Gold (a price cap in offerBuyPrice: it never raises a lower price, and discounts still apply on top). It follows the tier as you upgrade.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Fortune: \"Minions of your tier cost 2g.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts tierMinionsCost / ancientTierPrice; reducer.ts offerBuyPrice" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCEMERALD-03",
+    title: "Emerald Warden × Ancient of War: at Tier 6 Vanguard casts Waking Rift for 1 Gold",
+    statement:
+      "With the Ancient of War, from Shop tier 6 Vanguard is ALSO a button: untargeted, 1 Gold, once per turn, casting Waking Rift (the real spell, through the Shop cast pipeline). Below tier 6 Vanguard stays passive: no button, no coin, and the text says which tier you are. A press with no minion on the board is refused and costs nothing. The tier-up minion is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "War: \"At tier 6, Vanguard can be activated for 1g to cast Waking Rift.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts vanguardActive / ancientSyncVanguard / ancientVanguardActivate; reducer.ts (the vanguard branch, the action boundary)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCEMERALD-08",
+    title: "Emerald Warden × Ancient of War: hovering Vanguard previews Waking Rift",
+    statement:
+      "With the Ancient of War, hovering the Vanguard power shows the Waking Rift card beside it (the same side preview Hunch and Fibbsy use), at every Shop tier, so the player can read the spell the power names.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-22", quote: "this needs to show a waking rift tooltip on mouseover" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientVanguardSpellId; packages/ui/src/StatusBar.tsx previewCardId" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-22).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-22' },
+  },
+  {
+    id: "R-ANCEMERALD-05",
+    title: "Emerald Warden × Ancient of Time: End of Turn: a random minion of your Tier",
+    statement:
+      "With the Ancient of Time, End of Turn puts a random minion of exactly your Shop tier in hand, on the Ancient of Time's own End-of-Turn beat. A full hand gets none.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Time: \"Vanguard gains End of Turn: Get a random minion of your tier.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotTierMinion / ancientRunBatchBEot" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCEMERALD-06",
+    title: "Emerald Warden × Ancient of Bonds: at Tier 6 Vanguard gets a minion of your top type for 1 Gold",
+    statement:
+      "With the Ancient of Bonds, from Shop tier 6 Vanguard is also a button: untargeted, 1 Gold, once per turn, getting a random minion of your most common board type (your Shop tier or lower; All-types cards count through the shared tribe helper). Below tier 6 it stays passive. No typed minion on the board, or a full hand, refuses the press.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-10 (Ancients batch B: Kindness, Merrin, Emissary, Emerald Warden)", quote: "Bonds: \"At tier 6, Vanguard can be activated for 1g to get a minion of your most common type.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts vanguardActive (topTribeMinion) / ancientVanguardActivate" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCDUOS-01",
+    title: "Ancients in a Duos game: built behind a dev seam, off for players; what crosses to the teammate rides the pass",
+    statement:
+      "Priestess and Magician have all six Ancient pairings, and a Duos run can carry `ancients`, but ONLY through `createVersusRun`'s `dev.ancients` argument, which the UI passes on a DEV server or a bench bundle alone (`versusDevAncients`, a static build check, then a local storage key). No player build, room option, URL or setting turns Ancients on in Versus or Ranked Duos, and the seam is not on the wire: the room and the Worker never hear of it. A Duos run without `ancients` plays byte for byte as before. Everything a pairing gives the TEAMMATE travels on the passed card itself (`passBonds`, `passCopies`), so it lands exactly when and only when the card is received, once per pass key, through the room's existing pass rules (team only, one row per seq, refused when the teammate is away). Nothing new is asked of the Worker. A pass that comes back takes back what it gave the sender's card (Death's Rise, Genesis' copy). The combat halves ride the locked side's `questMods`, read per side.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "just build them so they work. we arent turning ancients on just yet, but build it out" },
+      { kind: 'code', ref: "packages/sim/src/versus/run.ts createVersusRun (dev.ancients); packages/ui/src/versus/versusDevAncients.ts; packages/sim/src/duosPass.ts duosWireOf / receiveDuosPass / refundDuosPass; packages/sim/src/ancients.ts (the DUOS HEROES block)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts", "packages/sim/src/ancientsMagician.test.ts", "workers/versus/test/ancientsDuos.test.ts", "packages/ui/src/versus/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-01",
+    title: "Priestess × Ancient of Death: a passed minion with an Echo gains Rise",
+    statement:
+      "With the Ancient of Death, every pass the Priestess makes (Passaria, an ordinary hand pass, a pass spell, a sold minion a rune passes) of a minion that has an Echo gives that minion Rise, permanently, on the card the teammate receives. A minion with no Echo, or one that already has Rise, is unchanged. A pass that comes back returns the minion without the Rise.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Death: Passing a minion with an Echo grants it Rise." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnPassMade; packages/sim/src/duosPass.ts refundDuosPass (ancRise)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts", "workers/versus/test/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-02",
+    title: "Priestess × Ancient of Fortune: Passaria costs 0 Gold",
+    statement:
+      "With the Ancient of Fortune, Passaria costs 0 Gold (the pairing's hero-power shape). It is still once per turn.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Fortune: Passaria costs 0 Gold." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.priestess.fortune (power.cost)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-03",
+    title: "Priestess × Ancient of War: Start of Combat, +2/+2 to your minions per card you passed this turn",
+    statement:
+      "With the Ancient of War, at Start of Combat every living friendly minion gains +2/+2 for each card the Priestess passed this turn, for that combat. Cards passed are the passes SHE made this turn of every kind (Passaria, the hand pass, a pass spell, a sold minion a rune passed); a pass that came back, a team effect and her teammate's passes do not count. The total is fixed when her side locks and is printed live on the power.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "War: Start of Combat: Give your minions +2/+2 for each card passed this turn." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientPassesThisTurn / duosCombatMods (ancientSocBuffAll)" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-03 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-04",
+    title: "Priestess × Ancient of Genesis: Passaria costs 4 Gold and also gets you a plain copy",
+    statement:
+      "With the Ancient of Genesis, Passaria costs 4 Gold, and each Passaria pass also puts a plain copy of the passed minion (the printed card, never Gilded) in the Priestess' hand. A full hand gets no copy. Only Passaria does this, not other passes. A pass that comes back takes the copy out of her hand again while it is still there, with the 4 Gold and the charge returned.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Genesis: Passaria also gets you a plain copy of the minion you Pass but costs 4g." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnPassMade (copyUid); packages/sim/src/duosPass.ts refundDuosPass" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts", "packages/ui/src/versus/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-05",
+    title: "Priestess × Ancient of Time: Passaria can be used twice each turn",
+    statement:
+      "With the Ancient of Time, Passaria has two uses each turn, each paid for. The power prints the uses left. A pass that comes back gives its use back, and a reload's replay of the turn's uses counts each one.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Time: Passaria can be used twice each turn." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ANCIENT_PAIRINGS.priestess.time (power.usesPerTurn); packages/sim/src/reducer.ts restoreEffectPass; packages/sim/src/duosPass.ts refundDuosPass" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-02 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCPRIESTESS-06",
+    title: "Priestess × Ancient of Bonds: every pass gives both left-most minions +4/+4",
+    statement:
+      "With the Ancient of Bonds, every pass the Priestess makes gives her left-most board minion +4/+4 at once (the minion that is left-most after the passed card has left), permanently, and gives her teammate's left-most board minion +4/+4, permanently, the moment the passed card is received by their run. The teammate's half rides the pass (`passBonds`), so it is applied exactly once per pass key: a retry, a second pull or a reload never gives it twice, and it is never given without the card. A side with no board minion gets nothing. A pass the teammate's full hand refuses, or that the room refuses because the teammate is away, gives the teammate nothing; the Priestess keeps her own gain. The amount is the printed pairing at most, whatever a client sends.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Bonds: When you Pass, give your left-most minion and your teammate's left-most minion +4/+4." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnPassMade / ancientReceivePassBonds; packages/sim/src/reducer.ts receivePass" },
+    ],
+    currentBehaviour: "Superseded 2026-11-16 by R-ANCPASS3-04 (owner Ancient review): the pairing changed; see that rule.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsPriestess.test.ts", "workers/versus/test/ancientsDuos.test.ts", "packages/ui/src/versus/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-01",
+    title: "Magician × Ancient of Death: a Magic Hat copy of a minion with an Echo gains Rise or Taunt",
+    statement:
+      "With the Ancient of Death, when Magic Hat sends a copy of a minion that has an Echo, the copy gains one of Rise or Taunt, a seeded coin flip off the run's own RNG. A keyword the copy already has is never the one given (with one of them it gains the other; with both, nothing). The Magician's own bought card is unchanged.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Death: Echo minions passed from Magic Hat gain Rise or Taunt at random." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnHatFired" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMagician.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-02",
+    title: "Magician × Ancient of Fortune: each Magic Hat trigger takes 4 Gold off the Shop upgrade",
+    statement:
+      "With the Ancient of Fortune, each time Magic Hat triggers (a copy is sent), the Shop upgrade costs 4 Gold less, never below 0. It applies to the upgrade in front of you: tiering up sets the next price fresh, as for any upgrade discount. The power prints the current upgrade price.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Fortune: Triggering Magic Hat reduces your Shop upgrade cost by 4." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnHatTrigger (cutUpgradeCost); packages/sim/src/magicHat.ts magicHatBuy / restoreMagicHatSend" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMagician.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-03",
+    title: "Magician × Ancient of War: Start of Combat, a minion both teammates have a copy of gains the other copy's stats",
+    statement:
+      "With the Ancient of War, at the opening Start of Combat of a tag-team fight, for every card that both the Magician's board and the teammate's board hold, the left-most copy on each board gains the other copy's Attack and Health (every stat read before any gain), for that combat. A Gilded copy pairs with a plain one. It happens once per fight whoever fights first: the copy on the board that fights first gains it as a combat buff, and the copy on the waiting board steps in that much bigger. A fight with no teammate board does nothing. The two sides are symmetric.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "War: Start of Combat: A minion that both you and your teammate control copies of gain each others stats." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts socRunLevel (ancientMateSwap); packages/sim/src/ancients.ts duosCombatMods" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/core/src/combat/ancientMateSwap.test.ts", "packages/sim/src/ancientsMagician.test.ts", "workers/versus/test/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-04",
+    title: "Magician × Ancient of Genesis: 8 buys; a minion copy arrives Gilded, a spell arrives as 3 copies",
+    statement:
+      "With the Ancient of Genesis, Magic Hat activates after 8 Shop buys instead of 5. A minion copy is sent Gilded (the Magician keeps the card as bought). A spell copy arrives as 3 copies from one pass (`passCopies`): each lands in the teammate's hand while there is room, and the rest wait for room in order. The cap of 2 copies a turn still applies (one trigger is one copy, whatever it sends). The counter, the text and the ready glow all read 8.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Genesis: Magic Hat triggers after 8 buys, but Gilds the minion passed, or grants 3 copies of a spell passed." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientHatShape / ancientOnHatFired; packages/sim/src/magicHat.ts magicHatView; packages/sim/src/duosPass.ts receiveDuosPass (passCopies)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMagician.test.ts", "workers/versus/test/ancientsDuos.test.ts", "packages/ui/src/versus/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-05",
+    title: "Magician × Ancient of Time: Start of Turn, a plain copy of a random card you have passed this game",
+    statement:
+      "With the Ancient of Time, at the start of each turn the Magician gets a plain copy of a random card the Magician has passed this game, on its own Start of Turn beat. The pool is every card the Magician sent: Magic Hat copies and the Magician's own passes, one entry per pass; a pass that came back is not in it. The pick is seeded off the run's RNG. Nothing passed yet, or a full hand: nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Time: Start of Turn: Get a random copy of a card you've passed this game." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts duosStartOfTurn / passedCardIds" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMagician.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-ANCMAGICIAN-06",
+    title: "Magician × Ancient of Bonds: Magic Hat has no per-turn cap",
+    statement:
+      "With the Ancient of Bonds, Magic Hat may send any number of copies in a turn: a full hat is always active. The power says so, and the ready glow follows it.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-10 (Ancient pairings for the two Duos heroes)", quote: "Bonds: Magic Hat has no maximum triggers per turn." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientHatShape (noCap); packages/sim/src/magicHat.ts magicHatView / restoreMagicHatSend" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-10). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsMagician.test.ts", "packages/ui/src/versus/ancientsDuos.test.ts"], lastVerifiedAt: '2026-11-10' },
+  },
+  {
+    id: "R-DUOS-CINDY-01",
+    title: "Cindy is Duos only; Golden Gratitude (0 Gold, once per game) gives her a Gilded copy of the teammate's next minion buy",
+    statement:
+      "Cindy is a `duosOnly` hero with 30 Health and 10 Armor, appended last to HEROES and out of every solo list and the "
+      + "Mimic / Void / Power Shifter pools. Golden Gratitude costs 0 and is pressed once per GAME (`oncePerGame`). The press "
+      + "ARMS it: her run reads `armed` and a `gratitude` team effect tells the teammate's run (`duos.gratitude`). With no "
+      + "Duos state the press is refused and nothing is spent. The teammate's NEXT MINION BUY pays it once, from either "
+      + "minion branch of the `buy` action (a normal offer, whatever put it in the Shop: a rune reward, a Discover into the "
+      + "Shop, Contraband, a Golden Monkey; and a held Swap re-buy). A spell from the slot or the row, and a Starform, do not "
+      + "count and do not spend it. Cindy gets a plain GILDED copy of the minion's card (`gildMinion` on its base def, no "
+      + "buffs; a Gilded minion bought gives the same Gilded card), sent as an effect pass (`via: 'sale'`, `passGratitude`): "
+      + "free, never refused for a full hand, dropped on a room refusal, and not a pass for any pass watcher on either run. "
+      + "When it lands (or is held for room) her run reads `paid` and names the card. The teammate keeps the minion they "
+      + "bought; the copy is taken before the triple check, so a triple-completing buy still pays. The power text reads the "
+      + "live state (ready / waiting / spent) from `gratitudeView`. While armed the teammate's portrait of Cindy glows gold "
+      + "(opacity / transform only) and her button wears a gold halo; her line plays on her screen as the arm is sent and on "
+      + "the teammate's as it lands, once each. A reload replays her arm row (`restoreEffectPass` gratitude 'arm') and the "
+      + "teammate's copy row ('pay'), so it never arms or pays twice.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14", quote: "Cindy, Duos only, 30 resolve, 10 Armor. Golden Gratitude: cost 0, once per game. The next minion your teammate buys gives you a Gilded copy of it." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14", quote: "While armed, the teammate's view shows a golden glow emanating from Cindy's portrait." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14", quote: "A voice line when she uses it, heard by Cindy AND the teammate." },
+      { kind: 'code', ref: "packages/sim/src/goldenGratitude.ts armGratitude / gratitudeBuy / gratitudeLanded / restoreGratitudeArm / restoreGratitudePay; packages/sim/src/reducer.ts the heroPower gratitude branch, the buy branches, receivePass, restoreEffectPass; packages/sim/src/recruit.ts receiveTeamEffect; packages/ui/src/versus/duosPasses.ts replayRestore; packages/ui/src/versus/passLob.ts passFlightOf; packages/ui/src/versus/gratitudeVoice.ts; packages/ui/src/versus/DuosMateDock.tsx" },
+    ],
+    currentBehaviour: "Built 2026-11-14. Judgement calls for the owner: a Starform buy does not pay it (no minion leaves the Shop); the copy is the plain base card Gilded (no buffs).",
+    example: "Ann, as Cindy, presses Golden Gratitude on turn 3. Her teammate Amy buys a spell (nothing happens), then a Tabbycat on turn 4: Amy keeps her Tabbycat and a Gilded Tabbycat lands in Ann's hand. Ann's power reads spent.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroCindy.test.ts", "packages/ui/src/versus/gratitude.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-01",
+    title: "Cindy × Ancient of Death: Avenge (15), give your teammate a Goldcrafter",
+    statement:
+      "With the Ancient of Death, every 15th friendly death gives Cindy's TEAMMATE a Goldcrafter, and it repeats. It is ONE running count across every phase (`AncientsState.cindyDeaths`): a Shop death (every destroy path that walks `fireOnFriendDeath`: a destroy, a pending destroy, a devour) ticks it and pays the gift right then as a `gift` team effect; combat carries the count in (`QuestCombatMods.ancientMateGiftAvenge`) and each fire sends the gift to the teammate at once (`sendTeam`, a real-time `teamSend` on the death that paid it), and settle adds the fight's friendly deaths. A sale or a consume is not a death and never counts. Rune of Fury fires the combat half again, like every hero Avenge. The power prints the live count (N/15), ticking through a fight.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "Death: Avenge (15): give your teammate a Gildcrafter." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "counts ALL friendly deaths in EVERY phase ... Consumes do NOT count." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts cindyShopDeath / cindyCombatMods / cindyAfterCombat; packages/core/src/combat/simulate.ts the ancientMateGiftAvenge listener" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-19 by R-ANCIENT-CARRYOVER-01 (now \"When 15 friendly minions die\": the one running count across every phase is back, and Rune of Fury no longer repeats it); 2026-11-18 R-AVENGE-PER-COMBAT-01 no longer applies to it. Was: Conforms (built 2026-11-14). Dev-only: Ancients are off in every Duos game players can reach (R-ANCDUOS-01). \"Gildcrafter\" is the Goldcrafter spell.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCindy.test.ts", "packages/core/src/combat/cindyAncients.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-02",
+    title: "Cindy × Ancient of Fortune: spending 40 Gold refreshes Golden Gratitude",
+    statement:
+      "With the Ancient of Fortune, every 40 Gold Cindy spends (one running count since the pick, `cindyGold`, read at the reducer's `spendGold`) gives Golden Gratitude its once-per-game use back: the spent charge is cleared and the power reads ready again, so it can be armed again. A refresh earned while the power is still WAITING on the teammate's buy is banked (`cindyRefreshBanked`) and pays the moment the Gilded copy lands. One earned while the power is still UNUSED is banked too (R-ANCSYS-05) and pays once the next use is spent. The power prints the Gold toward the next refresh (N/40) and a banked refresh.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "Fortune: Spending 40 Gold refreshes your hero power." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts cindyOnGoldSpent / refreshGratitude / ancientOnGratitudePaid; packages/sim/src/goldenGratitude.ts gratitudeLanded" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-14). Dev-only (R-ANCDUOS-01). A refresh earned while waiting OR while unused is banked (R-ANCSYS-05, 2026-11-16).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCindy.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-03",
+    title: "Cindy × Ancient of War: Start of Combat, your left-most minion is Gilded (an Engraved one stays Gilded)",
+    statement:
+      "With the Ancient of War, at every Start of Combat Cindy's left-most living minion becomes Gilded for that fight: the Gilded flag (its effects double) and its printed stats again, a labelled combat buff (`QuestCombatMods.ancientSocGildLeftmost`, the Time gild's shape). An already Gilded minion is left alone. The gild is for the fight only, UNLESS that minion is Engraved: then the doubled stats come home through the Engraved rule and the minion keeps the Gilded status after the fight (`CombatCarryBacks.ancientGildKept`, applied at settle). Symmetric: either side carrying it gilds its own left-most.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "War: Start of Combat: your left-most minion is Gilded." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "fight only unless engraved, then it keeps the gilded status" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts socRunLevel (ancientSocGildLeftmost); packages/sim/src/ancients.ts cindyCombatMods / cindyAfterCombat; packages/sim/src/versus/mirror.ts carryAsPlayerFields" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-14). Dev-only (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/core/src/combat/cindyAncients.test.ts", "packages/sim/src/ancientsCindy.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-04",
+    title: "Cindy × Ancient of Genesis: the minion the teammate bought is Gilded too",
+    statement:
+      "With the Ancient of Genesis, when Golden Gratitude pays out, the minion Cindy's teammate bought becomes Gilded as well (a Gild on the teammate's run, with its buff FX); Cindy still gets her Gilded copy, and a minion bought already Gilded stays as it is. The rule travels to the teammate's run as a rider on the arm (`gratitude` with `gild`). Picked AFTER the press, while the power waits, the rider follows as an `update` arm, which only adds riders to an arm the teammate's run already holds: it never arms a power that has paid or was never pressed.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "Genesis: Your teammate's copy is Gilded, too." },
+      { kind: 'code', ref: "packages/sim/src/goldenGratitude.ts armGratitude / gratitudeMateArmed / gratitudeBuy; packages/sim/src/ancients.ts ancientGratitudeRiders / cindyOnPick" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-14). Dev-only (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCindy.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-05",
+    title: "Cindy × Ancient of Time: you and your teammate get a Goldcrafter next turn",
+    statement:
+      "With the Ancient of Time, ONCE, at the Start of the turn after the pick, Cindy gets a Goldcrafter in hand (a full hand gets none) and her teammate gets one (a `gift` team effect: it waits for hand room on their run). It is its own Start-of-Turn beat. The power prints whether it is still to come or done.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "Time: You and your teammate get a Gildcrafter next turn." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts cindyOnPick / cindyStartOfTurn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-14). Dev-only (R-ANCDUOS-01).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCindy.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCCINDY-06",
+    title: "Cindy × Ancient of Bonds: Golden Gratitude's two copies are Linked; a gain on one is gained by the other, with the same permanence",
+    statement:
+      "With the Ancient of Bonds, the minion the teammate bought and the Gilded copy Cindy gets are LINKED (`BoardCard.duosLink`, one id on both runs, riding the arm as `link` and the copy as itself), and both cards print \"Linked\" in the gold status tag, in the Shop and in combat. In the SHOP (either run, board, hand or a card waiting for room) a stat GAIN on one is measured at the reducer's action boundary (`duosLinkSync`) and sent to the twin's run as one `linkGain` per action, where the twin gains it permanently; the twin's baseline moves by that much, so a mirrored gain is never sent back (no ping-pong). In COMBAT the mirrored gain has the SAME permanence as the original: a combat-only gain reaches the twin only while the twin's board is the waiting tag-team reserve (added to its per-fight locked copy, combat-only, one hop), and a gain the body keeps (Engraved, a permanent combat gain) lands on the run card at settle and is sent to the twin's run then, permanently. Gilding either copy (a Gild, a triple, Genesis, War's kept gild) never breaks the link and is not a gain; a triple hands the link to its Golden. The link ENDS when either copy leaves its run (sold, destroyed, consumed, passed, swapped into the Shop): that run sends `linkEnd` and both cards drop it for good. A passed card never travels Linked. Ranked Duos works the same (both teammates are live runs); a served recorded team fights with the stats its runs had.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "Bonds: The copies of your cards are Linked. When one gains stats, the other does too." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-11-14 (Cindy's Ancient pairings)", quote: "if one player's minion is engraved, it would keep those stats as well" },
+      { kind: 'code', ref: "packages/sim/src/duosLinks.ts; packages/sim/src/goldenGratitude.ts gratitudeBuy; packages/sim/src/reducer.ts settleAction / checkTriples / questCombatMods; packages/core/src/combat/simulate.ts ctx.buff (duosLinks) and the snapshot's `linked`; packages/ui/src/instView.ts / Unit.tsx LINKED_TAG" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-14). Dev-only (R-ANCDUOS-01). Known gap: a reload mid-turn drops that turn's actions on the reloading run, while a `linkGain` it already sent stays on the twin.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCindy.test.ts", "packages/core/src/combat/cindyAncients.test.ts", "packages/ui/src/cindyLinkedText.test.ts"], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: "R-ANCPASS1-01",
+    title: "Auctioneer × Ancient of Bonds: End of Turn triggers your two left-most Shout minions",
+    statement:
+      "With the Ancient of Bonds, Pulse is unchanged, and End of Turn (its own beat, named after the picked Ancient) re-fires the Shouts of your two left-most Shout minions, left to right, through `replayBattlecry` (every Shout multiplier and tally hears each). One Shout minion fires once; none, nothing. It replaces the old \"Shouts buff the minions next to them +4/+3\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Proposal: \"End of Turn: trigger your two left-most Shouts.\" Owner picked: Use this" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotTriggerLeftmostShout (count) / ancientEotShoutCount; packages/sim/src/recruit.ts the ancientDrakkoEotShout entry" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCAUCT-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAuctioneer.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-02",
+    title: "Ayse × Ancient of Bonds: Lucky Seat needs only 2 Enchanted cards",
+    statement:
+      "With the Ancient of Bonds, Lucky Seat pays its reward on the 2nd Enchanted card bought (any buy path, the spell slot included), then the cycle restarts. Every counter reads the one helper (`ancientLuckySeatNeed`): the payout, the completion check the other pairings hear, the armed glow (1 of 2), the panel tally (n/2) and the printed text (\"Buy 2 Enchanted cards\"). It replaces the old edge buff (+5/+6).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike voted Change, Kevin voted Neutral. Owner picked: \"Change: Lucky Seat only needs two Enchanted minions\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts luckySeatNeed / ancientLuckySeatNeed; packages/sim/src/reducer.ts ciaBuyEnchanted; packages/sim/src/powerArmed.ts; packages/ui/src/StatusBar.tsx" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCAYSE-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-03",
+    title: "Brackus × Ancient of Death: Avenge (3) gives every Tier 5 and Tier 6 minion +6/+6, in the warband, hand and Shop",
+    statement:
+      "With the Ancient of Death, a hero Avenge (3) on one running count of friendly deaths across the Shop and combat gives every Tier 5 and Tier 6 minion +6/+6, permanently: board, hand and Shop offers in the Shop; in combat the living Tier 5 / 6 bodies right then (carried home), and the hand and Shop at settle. Tier 7 minions no longer gain it.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Owner picked: \"Change: Tiers 5 and 6 instead of Tier 7\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeBuffTier7 (tiers) / brackusBuffTier7; packages/core/src/combat/simulate.ts ancientBrackusAvenge.tiers" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-16). Supersedes R-ANCBRACKUS-01. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBrackus.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-04",
+    title: "Brackus × Ancient of War: Start of Combat summons a copy of your Tier 7 and also gives you a plain copy",
+    statement:
+      "With the Ancient of War, Start of Combat summons an exact copy of your left-most Tier 7 minion (as soon as there is room, as before) and also sends a plain copy of it to your hand right then (a live `toHand`; a full hand gets none).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Owner picked: \"Change: summon a copy, and get one too if you have room\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts socCopyTier7 (toHand); packages/core/src/combat/simulate.ts ancientSummitCopy.toHand" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCBRACKUS-03. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBrackus.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-05",
+    title: "Brackus × Ancient of Time: two turns after the pick, Start of Turn Discovers a Tier 7 minion, once",
+    statement:
+      "With the Ancient of Time, two turns after the pick (was three) the Start of Turn opens a Tier 7 Discover on its own beat, once. The power prints the countdown.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: fewer than 3 turns. Owner picked: Use the suggestion. Note: \"2 turns\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts discoverTier7InTurns / brackusStartOfTurn" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCBRACKUS-05. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBrackus.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-06",
+    title: "Brackus × Ancient of Bonds: your Tier 7 minions are all types and gain \"Rally: give a minion of each type +10/+10 permanently\"",
+    statement:
+      "With the Ancient of Bonds, every Tier 7 minion on your board and in your hand is all types (the `allTribes` instance mark; combat seeds `universalTribe`) and carries the Rally keyword plus a grafted Rally (Paragon's `onRallyBuffOnePerTribe`, self-only, `fixed`): each time it attacks, one minion of each type gains +10/+10 PERMANENTLY (combat `permaGain`; the Tier 7 itself collects as all types). A Gilded Tier 7 still gives +10/+10. Stamped at every action boundary (`ancientSyncPass1`), never stacked. It replaces the old play-a-card per-tier buff.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Proposal: \"Your Tier 7 becomes all types and gains 'Rally: give a minion of each type +10/+10 permanently.'\" Owner picked: Use this" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts tier7AllTypesRally / ancientSyncPass1; packages/core/src/effects/arena.ts onRallyBuffOnePerTribe (fixed)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCBRACKUS-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBrackus.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-07",
+    title: "Braum × Ancient of War: Start of Combat, your minions gain +8/+8 permanently for every Gilded minion played this game",
+    statement:
+      "With the Ancient of War, Start of Combat gives every friendly minion +8/+8 for every Gilded minion played this game (the count runs from the run start), and the grant is now PERMANENT: it rides home through `permaGain` (an Engraved body already keeps it), so it stacks fight after fight.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: make the buff permanent. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts socBuffPerGildedPlayed (permanent); packages/core/src/combat/simulate.ts ancientSocBuffAll.permanent" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCBRAUM-03. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBraum.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-08",
+    title: "Braum × Ancient of Bonds: Start of Combat, your Neutral minions triple their stats",
+    statement:
+      "With the Ancient of Bonds, Start of Combat gives every living friendly minion with no type (Neutral; an All-types minion is not Neutral) twice its current Attack and Health, so it fights at triple, a combat buff (Engraved keeps it). It replaces the old \"play a Gilded minion: +8/+8\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Two ideas from Mike. Owner picked: \"A: Start of Combat, triple your Neutral minions' stats\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts socTripleNeutrals; packages/core/src/combat/simulate.ts ancientTripleNeutrals" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCBRAUM-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsBraum.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-09",
+    title: "Cassen × Ancient of Time: two commissions can be working at once",
+    statement:
+      "With the Ancient of Time, Commission can be used twice each turn and a second commission can run beside the first (`AncientsState.cassenSecond`), with the normal delays (it no longer makes every commission due next turn). Each pays on its own Start-of-Turn beat; when the first pays and the second is still working, the second moves into the first slot. A third is refused. The power prints both running commissions, or the open slot and the options.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Proposal: \"Choose two commissions to be live at once.\" Owner picked: Use this" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts twoCommissions / ancientCommissionSecond / ancientTakeDueSecondCommission; packages/sim/src/reducer.ts commission branch + turn open; packages/ui/src/StatusBar.tsx" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCCASSEN-05. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsCassen.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-10",
+    title: "Darah × Ancient of War: a hero Pummel (200) banks a charge of Swap, up to twice per combat",
+    statement:
+      "With the Ancient of War, the hero-level Pummel on the lifetime landed-hit tally pays a Swap charge at each multiple of 200 crossed, at most twice per fight (was 140, once). Each payout is a live flagged `questTrigger`, banked at settle.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: Pummel 200 and twice, instead of 140 and once. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pummelSwapCharge (perCombat); packages/core/src/combat/simulate.ts noteAncientPummel ancientPummelChargePaid" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDARAH-03. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDarah.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCDARAH-08",
+    title: "Darah × Ancient of Time: Start of Turn and End of Turn cast Lasso",
+    statement:
+      "With the Ancient of Time, Lasso is cast twice a turn through the real Shop cast pipeline, from the hero power: at Start of Turn (when the recruit phase opens, its own Start-of-Turn beat with the Ancient proc burst) and at End of Turn (its own beat). Each steals a random minion from the Shop into your hand; an empty Shop or a full hand: nothing (Lasso's own rule).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Claude Code session, 2026-11-19 (Darah Ancients)", quote: "Start of Turn and End of Turn: cast Lasso." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts sotCastSpell / darahStartOfTurn / eotCastSpell / ancientRunDarahEotCopy; packages/sim/src/recruit.ts the ancientDarahEotCopy entry" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-19). Supersedes R-ANCPASS1-11.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDarah.test.ts", "packages/sim/src/ancientProcCases.g2.testkit.ts"], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: "R-ANCPASS1-12",
+    title: "Disco Dan × Ancient of War: your Setlist cards gain +20/+20",
+    statement:
+      "With the Ancient of War, the moment it awakens, the Setlist cards you hold (board and hand) gain +20/+20, permanently, once. It replaces Ward and Flurry.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike voted Change, Kevin voted Neutral. Owner picked: \"Change: Setlist cards gain +20/+20\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickSetlistStats / batch6OnPick" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDISCO-03. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-13",
+    title: "Disco Dan × Ancient of Genesis: Discover a Tier 7 minion that unlocks the turn after you reach Shop tier 6",
+    statement:
+      "With the Ancient of Genesis, the moment it awakens you Discover a Tier 7 minion. Below Shop tier 6 it is locked until Tier 6, and reaching Tier 6 turns that into a lock until the NEXT turn (`ancientSyncPass1` at the action boundary), so it is playable the turn after you reach Tier 6. Picked at Tier 6 already: no lock.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Kevin: it unlocks the turn after you reach Tier 6. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickDiscoverTier7Locked (nextTurn) / ancientOnDiscoverTaken / ancientSyncPass1" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDISCO-04. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDiscoDan.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-14",
+    title: "Drakko × Ancient of Death: your Drakkos are all types",
+    statement:
+      "With the Ancient of Death, every Drakko on your board and in your hand is all types (the `allTribes` instance mark, stamped at every action boundary; combat seeds `universalTribe`). It replaces the old Undead / Beast retype.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike asked: should Drakkos become all types instead? Owner picked: All types" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts drakkoAllTypes / ancientSyncPass1" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDRAKKO-01. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-15",
+    title: "Drakko × Ancient of Time: End of Turn and Start of Combat trigger your left-most Shout minion",
+    statement:
+      "With the Ancient of Time, End of Turn re-fires the left-most Shout minion (Echoing Roar's rule), and now Start of Combat does too: the left-most living Shout minion fires through the shared combat Shout path (`ancientEdgeShouts` with `leftOnly`), before the first attack.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: also trigger at Start of Combat. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts eotTriggerLeftmostShout (alsoSoc); packages/core/src/combat/simulate.ts ancientEdgeShouts.leftOnly" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDRAKKO-05. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-16",
+    title: "Drakko × Ancient of Bonds: each Shout gives your Drakkos everywhere +X/+X; X starts at +1/+1 and improves +1/+1 every 3 Shouts",
+    statement:
+      "With the Ancient of Bonds, every Shout fire (a Drakko repeat is its own fire) gives your Drakkos on the board, in hand and in the Shop the live +X/+X, permanently, then counts it; every 3rd fire improves X by +1/+1 (one running count across phases). In combat the living Drakko bodies gain it right then (carried home) and settle pays the hand and Shop the same sequence from the fight's Shout fires. The power prints X and the Shouts to the next improve.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: \"and improve this\", starting at +1/+1. Owner note: \"they should buff drakkos in hand/shop as well, and add an 'improve this ever 3 shouts triggered.' start the buff at +1/+1 and it improves +1/+1.\"" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts shoutBuffsDrakkos (improveEvery) / drakkoBondsTick; packages/core/src/combat/simulate.ts ancientShoutBuffsCard" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCDRAKKO-06. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsDrakko.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-17",
+    title: "Emerald Warden × Ancient of Death: Avenge (6) gets a random minion of your Tier, once per turn",
+    statement:
+      "With the Ancient of Death, the hero Avenge (6) on one running count across the Shop and combat gets a random minion of your Shop tier, at most once per turn (the Shop and its combat): a later fire that turn pays nothing (the count still moves). A combat payout pulses a flagged `questTrigger` that settle reads to spend the turn. The power prints \"Used this turn.\"",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: once per turn. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts avengeTierMinion (oncePerTurn) / batchBShopDeath / ewAvengeWave; packages/core/src/combat/simulate.ts ancientGorrAvenge.limit" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (built 2026-11-16). Supersedes R-ANCEMERALD-01. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-18",
+    title: "Emerald Warden × Ancient of Genesis: at Tier 6 Vanguard Discovers a Tier 7 minion for 5 Gold",
+    statement:
+      "With the Ancient of Genesis, from Shop tier 6 Vanguard is also a button: 5 Gold (was 4), once per turn, opens a Tier 7 Discover.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Kevin: 5 Gold instead of 4. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts vanguardActive (discoverTier7, cost 5)" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCEMERALD-04. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmeraldWarden.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCPASS1-19",
+    title: "Emissary × Ancient of Genesis: every 5 spells cast gets a random Shop spell of Tier 3 or higher",
+    statement:
+      "With the Ancient of Genesis, every 5th spell cast (one running count since the pick, Shop and combat) gets a random Shop spell of Tier 3 or higher, up to your Shop tier; below Tier 3 it is a Tier 3 spell, so the grant is never empty. Combat pays it mid-fight from the same pool (`ancientSpellCountGrant.ids`).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairing review, owner picks via the lead, 2026-11-16 (part 1)", quote: "Mike: the spell comes from Tier 3 or higher. Owner picked: Use the suggestion" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts spellsGrantShopSpell (minTier) / vgSpellPool; packages/core/src/combat/simulate.ts ancientSpellCountGrant.ids" },
+    ],
+    currentBehaviour: "Conforms (built 2026-11-16). Supersedes R-ANCVALE-04. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsEmissary.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-03",
+    title: "Ancients: the pick looks back at what already happened this turn",
+    statement:
+      "One shared look-back at the pick: a pairing accounts for what already happened this turn or cycle. The reducer stamps the turn the slot-0 power was used (`AncientsState.powerUsedWave`); `pickTurnPowerUse` applies it: a `usesPerTurn` reshape (Nadja / Merrin × Fortune, Cassen × Time) counts it as this turn's first use, Xerox × Genesis marks its one use this turn, Rascal × Bonds gives that turn's discount. Counts already past a lowered need are clamped one short so the next action pays and the glow lights (Ayse × Bonds, Juggler × Genesis). Frank × Time counts the minions already bought this turn among its first 3; Hunch × Bonds counts targeted spells already cast this turn (counted on every Ancients run). Quillen × Genesis picked with 2 types already archived opens its Discover at the pick (`payArchiveIfFull`, the reducer's pick case).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "Owner via the lead, 2026-11-16: a RETROACTIVE LOOK-BACK rule: when an Ancient is picked, it accounts for what already happened this turn/cycle. One shared rule at the pick: Xerox Genesis, Nadja Fortune, Rascal Bonds, Ayse Bonds, Quillen Genesis, and the same class elsewhere." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickAncient / pickTurnPowerUse / ancientNotePowerUse; packages/sim/src/reducer.ts heroPower" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). NARROWED 2026-11-20 by R-ANCFIX-11: a one-shot \"first X each turn\" bonus (Gorr x Genesis / Fortune and the same class) counts from the pick, so it pays on the next X. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsXerox.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-04",
+    title: "Hunch × Ancient of Bonds: Rubies, Clues and aimed Gifts are targeted spells too",
+    statement:
+      "The first 3 targeted spells each turn cast twice: a Ruby (`rubyCastCount`) an aimed Whisper (`giftCastCount`) and an aimed Clue or Tower Shield (Shop spells, `spellCasts`) are targeted spells, as for Yazzus, so they cast twice and each spends one of the 3 (`ancientNoteTargetedCast` at those cast sites).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "Owner via the lead, 2026-11-16: Hunch x Bonds: confirmed, ALL spells count (Rubies, Clues, Gifts, etc.)." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientTargetedCastMult / ancientNoteTargetedCast; packages/sim/src/recruit.ts rubyCastCount / giftCastCount; packages/sim/src/reducer.ts the Ruby / Gift / Whisper cast sites" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsHunch.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-05",
+    title: "Indy × Ancient of Time: an Engraved right-most minion keeps the Gild after combat",
+    statement:
+      "The Start of Combat gild on the right-most minion follows the Cindy × War Engraved ruling: an Engraved body keeps the doubled stats (the Engraved rule) and its run uid rides `ancientGildKept`, so settle keeps it Gilded (and it counts as a gild).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "Owner via the lead, 2026-11-16: Indy x Time: confirmed, an Engraved right-most minion stays Gilded." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientTimeGild (gildKeptLog); packages/sim/src/ancients.ts ancientAfterCombat (socGildRightmost)" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancients.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-07",
+    title: "Ayse × Ancient of Bonds picked at 2 of 3: the count is clamped one short of 2",
+    statement:
+      "When Bonds is picked with Lucky Seat already at or past the new need (2), the count is clamped to need - 1, so the counter never sits at 2/2 unpaid: the next Enchanted buy pays and the armed glow (`>= need - 1`) lights.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "clamp the count at the pick so 2/2 pays on the right buy and the armed glow lights" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts pickAncient (luckySeatNeed clamp); packages/sim/src/powerArmed.ts luckySeat" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsAyse.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-08",
+    title: "Ancient power texts print the real current value",
+    statement:
+      "Ancient power texts print the real current value and use the game's terms. End-of-Turn payouts fold the End-of-Turn repeats (Chronos, Chrono Staff, Parliament) into their numbers (Xerox × Fortune, Ayse × Time, Flint × Time); every other End-of-Turn pairing adds \"It triggers N times this turn.\" when it repeats. Counts read in the right number (\"1 time\", \"Uses left: 1\"), Mimic × Fortune names Gold, Drakko × Genesis says Drumline is done once its completions are used, Brackus × War's offer names the left-most Tier 7 minion, and texts say \"Shop tier\" (never Tavern Tier or a bare \"your Tier\") and \"Refresh\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16 (findings 1-3), fix list from the lead", quote: "Owner via the lead, 2026-11-16: Fix all text inconsistencies; Xerox Fortune End of Turn multiplier text, look at it widespread." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientPowerText / batch5PowerText / the pairing texts; packages/sim/src/recruit.ts CIA_SUIT_TEXT / COMMISSION_TEXT" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsXerox.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-09",
+    title: "Ancients: every per-combat or per-turn cap shows a counter, live in combat",
+    statement:
+      "Any Ancient pairing with a max count per combat or per phase prints how many are left. Rayse × War / Genesis and Lord of the Risen × Death / Genesis print \"(N left this combat)\": the simulator pulses `ANCIENT_CAP_SPENT_FLAG` each time the budget is spent, and the replay's tally (`combatQuestDelta.capSpent` -> `AncientPowerLive.capSpent`) counts it down live. The capped Pummels (Albus, Gorr, Darah, Gildmaster × War) print their payouts left from the crossings the fight on screen has made, as Flash × War does.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16, owner rulings via the lead", quote: "Owner via the lead, 2026-11-16: anything with a max count per combat or per phase must SHOW a counter. Lord of the Risen x Genesis shows its count on the hero power. Live in combat too where the pattern allows." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ANCIENT_CAP_SPENT_FLAG; packages/sim/src/ancients.ts capLeftText; packages/ui/src/useCombatReplay.ts capSpent; packages/ui/src/StatusBar.tsx" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsRisen.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-10",
+    title: "Hunch × Ancient of Death: the Avenge (4) counts Shop deaths too",
+    statement:
+      "One running Avenge (4) count across the Shop and combat (`AncientsState.hunchDeaths`, carried into the fight as `ancientAvengeSpells.tick`, banked at settle), like every other hero Avenge. A Shop death ticks it (`ancientHunchShopDeath`) and every 4th improves your spells +1/+1 right then (Mastery's improve reps). The power prints the running count in both phases. Supersedes R-ANCHUNCH-01.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Ancient pairings audit 2026-11-16, owner rulings via the lead", quote: "Owner via the lead, 2026-11-16: Hunch x Death's Avenge (4) counts Shop deaths too, one running count across Shop and combat like every other hero Avenge." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientHunchShopDeath / hunchLive / ancientSpellbookAvengeLeft; packages/core/src/combat/simulate.ts ancientAvengeSpells.tick" },
+    ],
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-18 by R-AVENGE-PER-COMBAT-01 (an Avenge count is per phase: nothing carries from the Shop into a fight or from one fight to the next). Was: Conforms (fixed 2026-11-16). Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsHunch.test.ts"], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCFIX-11",
+    title: "Ancients: a one-shot \"first X each turn\" bonus gained mid-turn pays on the NEXT X, never \"Used this turn\"",
+    statement:
+      "When a pairing is gained mid-turn (the pick, or a power gained later through `ancientSyncPower`), a ONE-SHOT \"the first X you buy each turn\" bonus counts from that moment: `syncPower` stamps the turn's counts (`AncientsState.pairedAt`: minions bought, Dwarves bought, Memory minions bought, Shop spells bought) and the bonus reads its count since then on that turn (`sincePairing`). So the next qualifying buy after the pick is \"the first\", and the power text says \"Ready this turn.\" until it pays. Covered: Gorr x Genesis (a plain copy of the first minion), Gorr x Fortune (the first minion is free), Gambler x Time (the first minion is cheaper while Dice is locked), Flint x Fortune (the first Dwarf is free), Membrance x Genesis (a copy of the first Memory minion), Emissary x Fortune (the first Shop spell is free). The next turn counts from its start as normal. The shared one-freebie-per-turn marker still applies to the free buys. Not covered (they keep R-ANCFIX-03's look-back): counts (Flint x Time's Dwarves bought this turn) and the multi-use \"first N\" limits (Frank x Time, Juggler x Time, Hunch x Bonds). Gorr's own Four Peat keeps its 3-buy count from the turn's start: it is the hero's power, not the Ancient's. Narrows R-ANCFIX-03 for the one-shot bonuses.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Owner report 2026-11-20 (Gorr x Genesis taken mid-round showed \"Used this turn\")", quote: "getting this ancient should start/trigger on the next buy if this happens mid round, and not already be spent." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts syncPower (pairedAt) / sincePairing / gorrFirstOpen / ancientGorrFirstFree / ancientLockedFirstDiscount / ancientTribeFirstFree / ancientFirstSpellFree / batchCOnBuy" },
+    ],
+    currentBehaviour: "Conforms (fixed 2026-11-20). Before, the turn's counts ran from the turn's start whatever was picked, so a pairing picked after a buy was already spent. Dev-only (Scene Builder, Set 3, the Ancients flag).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/ancientsGorr.test.ts"], lastVerifiedAt: '2026-11-20' },
+  },
+  {
+    id: "R-ANCSYS-01",
+    title: 'Ancients: a hero power gained after the pick gets its pairing in full (shape and starting stamps)',
+    statement:
+      "The picked Ancient's pairing follows the power in slot 0 (R-HERO-POWER-REPLACED-02), and so does everything the pick stamps for it. When slot 0 changes after the pick (Power Shifter, Void's turn-4 picks), `ancientSyncPower` re-stamps the power shape (`powerOverride`: cost, uses each turn, passive, untargeted, once per game, whole-game uses) for the new power, and runs that pairing's starting stamps (Xerox x Genesis' extra charge, the printed start gain of Soren x War / Gorr x Bonds / Ayse x War / Underdweller x Bonds, Midas x Fortune's Pouch value, Brackus x Time's countdown, and the pairing's pick-time grants) once per power per run (`AncientsState.pairedFor`), so swapping away and back never pays them twice. It runs from `pickAncient`, from `pickPower`, and at the reducer's every-action boundary; it is a no-op while the stamped power is still held. Mimic's pairing is Mimicry's own and never re-syncs.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ancients system audit fix brief via the lead, 2026-11-16 (F1)', quote: "Power gained after the Ancient pick ... shows the new pairing's text but not its power changes." },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientSyncPower / syncPower / pairingStamps; packages/sim/src/reducer.ts pickPower + the every-action boundary' },
+    ],
+    currentBehaviour: "Conforms from 2026-11-16. Before, the stamps ran once at the pick for the power held then, so e.g. Merrin x Fortune after a Power Shift still cost 1 Gold and refused its second use. Judgement call: the pick-time one-shot grants (Kindness x Fortune's card, Disco Dan's Discovers) also land for a power gained later, so their 'when this awakened' text stays true.",
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSystem.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCSYS-03",
+    title: 'Ancients: every effect whose text says Refresh counts as a Refresh (meter and Refresh pairings)',
+    statement:
+      "A Shop re-roll made by an effect whose text says Refresh (Grand Larceny, Sigil of Kinship, Spell Cart, Membrance's power, Gorr x Time's End of Turn refresh) is a Refresh like a pressed one: it fills the Ancient meter by its `refresh` value and runs the Refresh pairings (Tradesman x Bonds' upgrade discount, Tradesman x Genesis' count toward Lasso) through `ancientOnEffectRefresh`, after the new row is in. Refreshes that already go through the reducer's `refreshTavern` (the button, free refreshes, Clearance, Buyout) count exactly once, as before. The turn-start roll is not a Refresh.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ancients system audit fix brief via the lead, 2026-11-16 (F6)', quote: 'Owner rule: the text says "Refresh", so they count.' },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientOnEffectRefresh; packages/sim/src/recruit.ts giftGrandLarceny / spellRefreshToTribe / spellRefreshToSpells; packages/sim/src/reducer.ts Membrance's power" },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-16. Before, these five re-rolled the Shop directly and skipped the meter and the Tradesman hooks.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSystem.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCSYS-04",
+    title: 'Ancients: Drakko x Bonds, Emerald Warden x Death and Gorun x Death count live through a fight',
+    statement:
+      "Real time (R-REALTIME-01): during a replayed fight the hero power text folds in what the fight has done so far. Drakko x Bonds' +X/+X and 'more to go' move with each friendly Shout fire, Emerald Warden x Death shows 'Used this turn.' the moment its once-per-turn Avenge pays, and Gorun x Death's 'left this turn' counts down with each Attack gift. Each pulses a side-tagged `questTrigger` (`ANCIENT_DRAKKO_SHOUT_FLAG`, `ANCIENT_EW_AVENGE_FLAG`, `ANCIENT_GORUN_GIFT_FLAG`) that the replay tally counts up to the beat on screen (`AncientPowerLive.shoutFires` / `ewAvengeFired` / `attackGifts`). Drakko x Bonds' hand and Shop Drakkos still gain at settle: the fight is a pure function of the two boards and never writes run state.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ancients system audit fix brief via the lead, 2026-11-16 (F7)', quote: 'Live mid-combat counters (owner real-time rule)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts the Drakko Bonds listener + the ancientDeathGivesAttack give; packages/sim/src/ancients.ts batch5PowerText / ewAvengeUsedText / pass2PowerText; packages/ui/src/useCombatReplay.ts questDelta' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-16. Before, all three read only the settled run fields, so they froze for the whole fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSystem.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: "R-ANCSYS-05",
+    title: 'Cindy x Ancient of Fortune: a refresh earned while Golden Gratitude is unused is banked, never lost',
+    statement:
+      "Every 40 Gold spent refreshes Golden Gratitude. A refresh earned while the power is still unused is banked (`cindyRefreshBanked`), printed on the power ('A refresh is banked for after your next use.'), and pays once the next use is spent (the Gilded copy lands), exactly like one earned while the power waits on the teammate's buy.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Ancients system audit fix brief via the lead, 2026-11-16 (F8)', quote: 'Bank it and apply it when the power is next spent (`cindyRefreshBanked`), and make the text show the banked refresh.' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts refreshGratitude / ancientOnGratitudePaid / cindyPowerText' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-16. Dev-only (R-ANCDUOS-01). Before, a refresh earned while unused was dropped.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCindy.test.ts'], lastVerifiedAt: '2026-11-16' },
+  },
+  {
+    id: 'R-ANCIENTS-UNPAIRED-ARCHIVED-01',
+    title: 'While the Ancients switch is on, a hero with no Ancient pairings is archived: offered nowhere, until its pairings are written',
+    statement:
+      'With `ANCIENTS_LIVE` on, `isArchivedHero` reads true for any hero without all six pairings in `ANCIENT_PAIRINGS` '
+      + '(`heroArchivedByAncients`, installed into heroes.ts by ancientsRelease.ts). It then follows R-HERO-01 exactly: never '
+      + 'offered at hero select in any mode (Play / Ranked, Practice, Gauntlet, Versus 1v1 / Group / Duos / Ranked Duos), never '
+      + 'a generated or bot seat, never a synthesized pool board, never a Mimic / Void / Power Shifter Discover, hidden from the '
+      + 'Compendium; the Scene Builder lists it as archived and can still start a run on it. Recorded seats of it are still '
+      + 'served and every stored reference resolves. The gate holds in EVERY bundle, including the Versus Worker, which deals '
+      + 'heroes through the lean `@game/sim/versus/server` entry and never loads ancientsRelease.ts: heroes.ts starts with the '
+      + 'lean mirror (`ancientsSwitch.ts` HEROES_WITHOUT_ANCIENTS), pinned to ANCIENT_PAIRINGS by test, so writing all six '
+      + 'pairings and removing the id makes it offerable again. With the switch off nothing changes.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (unpaired heroes while Ancients are live)', quote: 'when ancients go live, any hero that does not have ancients CANNOT be offered' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (Runesmith dealt in Duos)', quote: 'make sure duos has the same hero flags (other than including duos minions) as ranked. He doesn\'t have ancients and therefore should be disabled.' },
+      { kind: 'code', ref: 'packages/sim/src/ancientsRelease.ts heroArchivedByAncients / withAncientsLive; packages/sim/src/heroes.ts setHeroReleaseArchiveGate / isArchivedHero; packages/sim/src/ancientsSwitch.ts HEROES_WITHOUT_ANCIENTS / heroArchivedByAncientsLean; packages/sim/src/synthesize.ts synthHeroes; packages/ui/src/MinionBook.tsx heroesToShow' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17 on the client. Fixed 2026-12-06 for the Versus Worker: the gate was installed only where ancientsRelease.ts loaded, so the Worker dealt Runesmith and Guardian in Versus and Ranked Duos. Unpaired today: Runesmith and Guardian (runeguard).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsUnpairedArchive.test.ts', 'packages/sim/src/ancientsSwitch.test.ts', 'packages/sim/src/versus/heroOffersAncientsGate.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-ANCFORT-SOREN-01',
+    title: 'Soren × Ancient of Fortune: Reclaim becomes "Target a friendly minion to destroy it and gain 1 Gold"',
+    statement:
+      'With the Ancient of Fortune, Reclaim targets a friendly board minion, destroys it right away in the Recruit phase and '
+      + 'gains 1 Gold. No copy is resummoned and nothing is marked for Start of Combat. The destroy is the shared Shop destroy '
+      + '(destroyMinionInShop with default options), exactly as every other Recruit-phase destroy: a real death, so its Echo '
+      + 'fires and death watchers hear it, and a Rise, Rebirth or Open Grave brings it back. Still free and once per turn; '
+      + 'no target, or a minion not on the board, does nothing and spends nothing.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (Fortune tweaks)', quote: 'SOREN x FORTUNE: Reclaim becomes: "Target a friendly minion to destroy it and gain 4 Gold."' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-18 (Fortune tweaks, follow-up)', quote: 'Soren x Fortune Reclaim gives 1 Gold instead of 4. Text: "Target a friendly minion to destroy it and gain 1 Gold."' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts reclaimInShop / ancientShopReclaim; packages/sim/src/reducer.ts resummon branch' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17 (supersedes R-ANCSOREN-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsSoren.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-ANCFORT-GORUN-01',
+    title: 'Gorun × Ancient of Fortune: every 4 attacks, 1 Gold next turn',
+    statement:
+      'With the Ancient of Fortune, friendly attacks fill one running count that carries across fights. Every 4th attack '
+      + 'banks 1 Gold for next turn, pulsed live. The power text prints the attacks still needed, live through a fight.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (Fortune tweaks)', quote: 'GORUN x FORTUNE: change "every 5 attacks" to "every 4 attacks"' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts attacksGold (every: 4); packages/core/src/combat/simulate.ts ancientAttackGold' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17 (supersedes R-ANCGORUN-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsGorun.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-ANCFORT-AUCT-01',
+    title: 'Auctioneer × Ancient of Fortune: every 2 Shouts triggered in the Recruit phase bank 1 Gold for next turn',
+    statement:
+      'Every Shout FIRE in the Recruit phase (played from hand, Pulse, any replay, End-of-Turn replays) advances one running '
+      + 'count (AncientsState.shoutTick) that carries across turns. Every 2nd fire banks 1 Gold for next turn the moment it '
+      + 'fires and plays the Ancient proc; the other fires bank nothing. Shouts fired in combat do not count. The power text '
+      + 'prints the Shouts still needed for the next Gold ("(N more to go)") and the Gold banked so far this turn.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (Fortune tweaks)', quote: 'AUCTIONEER x FORTUNE: change to every 2 Shouts gives 1 Gold next turn, with a live countdown' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts shopShoutGold (every: 2) / ancientOnShopShout / {shoutLeft}' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17 (supersedes R-ANCAUCT-02).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsAuctioneer.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-ANCWAR-MIDAS-01',
+    title: 'Midas × Ancient of War: Start of Combat, a friendly minion gains Ward for every Gilded minion you control',
+    statement:
+      'With the Ancient of War, at Start of Combat, count the living Gilded minions on that side\'s OWN board (the board only, '
+      + 'never the hand; enemy Gilded minions do not count). That many friendly minions gain Ward for that combat: each a '
+      + 'DISTINCT random living friendly minion that does not already have Ward, drawn from the side\'s seeded grant stream. '
+      + 'More Gilded minions than minions without Ward: the rest fizzle. No Gilded minion on the board: nothing. One Start of '
+      + 'Combat beat and one Ancient proc for the whole grant. It works identically for a recorded or enemy Midas (it reads its '
+      + 'own side), and a board recorded under the old rule fights by this one. Supersedes R-ANCPASS2-19.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-18', quote: 'Start of Combat: give a friendly minion Ward for every Gilded minion you control.' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts socWardPerGilded / pass2CombatMods; packages/core/src/combat/simulate.ts the Start-of-Combat ancientMidasWard block' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-18 (supersedes R-ANCPASS2-19).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsMidas.test.ts'], lastVerifiedAt: '2026-11-18' },
+  },
+  {
+    id: 'R-ANCIENT-CARRYOVER-01',
+    title: 'Gildmaster × Death and Cindy × Death read "When N friendly minions die" and carry over, like Braum × Death',
+    statement:
+      'With the Ancient of Death, Gildmaster reads "When 17 friendly minions die, get a Goldcrafter." and Cindy reads "When '
+      + '15 friendly minions die, give your teammate a Goldcrafter." (was Avenge (17) / Avenge (15)). Neither is an Avenge: '
+      + 'each is ONE running count of friendly deaths across the Shop and every fight, the Braum × Death counter (Rune of '
+      + 'Body Counting\'s shape). A Shop death ticks it (and the Nth pays right then); the count goes into the fight as the '
+      + 'carried tick and pays mid-fight on the death that completes it (a live toHand for Gildmaster, a real-time teamSend '
+      + 'for Cindy); settle adds the fight\'s friendly deaths, and the phase reset (`ancientAvengeReset`) keeps it. It '
+      + 'repeats every N on that running count. Being "when N die" and not an Avenge, Rune of Fury does not repeat it '
+      + '(Braum × Death\'s rule). Both sides fight by the same rule (a snapshot carries its tick and the `carry` flag). '
+      + 'The power prints the live countdown "(N more to go)", ticking with each death through a fight. Every other Ancient '
+      + 'of Death hero Avenge stays per combat (R-AVENGE-PER-COMBAT-01). Supersedes R-ANCPASS2-08 and the count clause of '
+      + 'R-ANCCINDY-01; R-AVENGE-PER-COMBAT-01 no longer covers these two.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-19 (after #2793)', quote: "change both to the 'When x minions die' text so they carry over" },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ANCIENT_PAIRINGS.gildmaster.death / cindy.death (`carry: true`), ancientAvengeReset, batch5AfterCombat, cindyAfterCombat; packages/core/src/combat/simulate.ts carriedDue' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-19. Dev-only (the Ancients flag; Cindy is Duos only).',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/avengePerCombat.test.ts', 'packages/sim/src/ancientsGildmaster.test.ts', 'packages/sim/src/ancientsCindy.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-ANCIENT-CARRYOVER-02',
+    title: 'Cassen × Ancient of Death: Avenge (5), still per combat',
+    statement:
+      'With the Ancient of Death, Cassen reads "Avenge (5): your commission pays out 1 turn sooner." (was Avenge (7)). It is '
+      + 'still an Avenge, so it counts one phase only (R-AVENGE-PER-COMBAT-01): the 5th friendly death in a Shop phase or in '
+      + 'a fight fires it, and Rune of Fury repeats a combat fire. Everything else is R-ANCCASSEN-01.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-19', quote: 'Avenge (5): your commission pays out 1 turn sooner.' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ANCIENT_PAIRINGS.cassen.death (avengeAdvanceCommission every 5)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-19. Dev-only (the Ancients flag).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCassen.test.ts'], lastVerifiedAt: '2026-11-19' },
+  },
+  {
+    id: 'R-DISCO-02',
+    title: 'Disco Dan can Freeze the Shop on turn 1',
+    statement:
+      "Disco Dan's turn 1 is a Setlist: the three locked Discovers, then End Turn. Buying, selling, rolling, leveling up, "
+      + 'playing a card and the hero power are refused on that turn, but Freeze is not: once the Discovers are resolved he can '
+      + 'freeze (and unfreeze) the turn-1 Shop to keep it for turn 2, exactly as any hero can. While a Discover is open, '
+      + 'Freeze waits for the pick, as it does for every hero. The tier locks on his Setlist cards are unchanged.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report via the owner, 2026-11-20', quote: "disco dan's first actions are all locked but freeze shouldnt be" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts reduce (the Disco Dan wave-1 gate no longer lists 'freeze')" },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-20. Before, the wave-1 gate refused freeze too, so the Freeze button did nothing on his turn 1.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/docbot/heroPowerStagers.test.ts'], lastVerifiedAt: '2026-11-20' },
+  },
+  {
+    id: 'R-CASSEN-03',
+    title: 'Cassen: a finished commission gives no max Gold',
+    statement:
+      'A Commission pays only its own job (Shed, House, Bridge, Castle, Zeppelin). It gives no max Gold and no Gold beyond the House\x27s 4, with '
+      + 'any Ancient, the Ancient of Bonds\x27 second payout included. No text of the power or its picker mentions max Gold. Max Gold a run already '
+      + 'earned from commissions before this change is kept. Everything else of R-CASSEN-02 stands.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25 (balance)', quote: 'Cassen - remove max gold for completing a commission' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts payCommissionOnce; packages/sim/src/recruit.ts commissionRewardOf / heroPowerText' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-25 (feat/game-breaker-and-balance). Supersedes the max Gold part of R-CASSEN-02.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/ancientsCassen.test.ts'], lastVerifiedAt: '2026-11-25' },
+  },
+  {
+    id: 'R-ANCJUGGLER-COIN-HAND-TEXT-01',
+    title: 'Juggler × Ancients: a Carnival Coin in hand prints its live Gold and buff',
+    statement:
+      "A Carnival Coin held in hand prints exactly what its cast gives right now: the Ancient of Fortune's Gold, and its buff with the "
+      + 'improvement the Ancient of War (per Coin cast) or the Ancient of Time (per Coin held at End of Turn) has banked, on top of spell power. '
+      + 'The hand reads the same `carnivalCoinLive` value as the Shop, Discover and grant previews.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report with screenshot, 2026-12-02 (Juggler with the Ancient of War)', quote: 'this effect works but the spell doesnt show the increase in stats' },
+      { kind: 'code', ref: 'packages/ui/src/Recruit.tsx handLiveOf (carnivalCoin); packages/ui/src/instView.ts instView passes live.carnivalCoin to liveCardText' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-02 (fix/carnival-coin-live-text). Before, the hand row never carried carnivalCoinLive, so a held Coin printed its base 1 Gold and +1/+1 while the cast paid more.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/carnivalCoinHandText1202.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: "R-HERO-ROSSLER-01",
+    title: "Rossler (22 Armor): The Light is a Start of turn 4 Choose One of two of three faces, kept for the game",
+    statement:
+      "Rossler has 30 Health and 22 Armor (16 until 2026-12-07); his power is The Light (the owner renamed it from \"Handsome, Intelligent and Charming\"; ids unchanged) (the owner's total: the 2026-12-01 +10 is already in every hero's number). His passive "
+      + "power does nothing on turns 1 to 3 and prints the countdown to turn 4. At the Start of turn 4 (and on any later turn start "
+      + "with no face picked while he still wields the power) a Choose One opens through the hero-power Discover (`powerOffer`, slot "
+      + "`rossler`): two DISTINCT faces of Handsome, Intelligent and Charming, drawn off the run cursor (seeded; never Math.random). "
+      + "The pick sets `rosslerFace` for the rest of the game: no second offer, and a second pick is refused. His power is out of "
+      + "Mimic, Void and Power Shifter (`MIMIC_EXCLUDED`, `VOID_EXCLUDED`). The power's art is his default (RosslerHP) until the pick, "
+      + "then the picked face's art on every surface (`rosslerPowerArtKey`; a foe, the scout card, spectators and replays read the "
+      + "snapshot's `rosslerFace`). The Choose One shows each option with its own face art.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Rossler - 13 armor. Hero power - Handsome, Intelligent and Charming: Start of turn 4: Choose One" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (armor change)", quote: "16 total starting Armor" },
+      { kind: 'owner-chat', ref: "Owner, Claude Code session, 2026-12-07", quote: "increase rossler's armor to 22" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (rename)", quote: "his hero power is now named \"The Light\"" },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "he gets offered 2/3 of the hero power options at random." },
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (art)", quote: "use RosslerHP for the general art, then the pick replaces the art based on the selection" },
+      { kind: 'code', ref: "packages/sim/src/rossler.ts; packages/sim/src/heroes.ts (rossler); packages/sim/src/reducer.ts mintPowerOffer / pickPower (slot rossler) / the turn setup; packages/ui/src/discoverEntrance/powerOffer.ts powerCardView; packages/ui/src/StatusBar.tsx; packages/ui/src/CombatOpponent.tsx; packages/ui/src/RailScoutShowcase.tsx" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls for the owner: a run that reaches turn 4 or later with no face (a restored save) is offered the Choose One at its next turn start; a Power Shifter that replaces his power cancels a pending offer.",
+    example: "Turn 3 reads (1 turn to go). On turn 4 the Choose One offers Intelligent and Charming; he takes Charming, and the power shows the Charming art for the rest of the game.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-HERO-ROSSLER-02",
+    title: "Rossler's Handsome: Avenge (3), fully heal your damaged minions, 4 times per combat",
+    statement:
+      "With Handsome picked, every 3rd friendly death in a fight (a per-combat Avenge, R-AVENGE-PER-COMBAT-01) restores every living "
+      + "friendly minion below its max Health to that max. It fires at most 4 times per combat (owner 2026-12-06; was twice); Rune of Fury repeats a fire like every "
+      + "hero Avenge, and a repeat (or a fire that found nobody hurt) spends a charge too. Each fire is ONE `heal` event and its own "
+      + "beat: the replay sets each body's Health, and the bespoke restoration (`rosslerHeal/rosslerHealFx.ts`) plays on every healed ally, each Health number held to its own landing. "
+      + "Combat only: nothing is damaged in the Shop. The power prints the live Avenge countdown and the fires left this combat, and wears them as badges (the shared Avenge disc: deaths since the last fire, 3, 2, 1, 0 on the paying death, back to 3; and a pill: 4 left down to 0 left, dimmed), read per beat from the replay's fold of the event log, so the player, a spectator, a replay and a Skip all show the same numbers. Owner: \"make sure the 2 left counts work correctly in real time\".",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Handsome: Avenge (3): Fully heal all damaged Allies in combat. (2 times per combat)" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Handsome: max triggers to 4" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts the rosslerHandsome avenge listener; packages/ui/src/choreo/score.ts healFx; packages/ui/src/useCombatReplay.ts onHeal; packages/ui/src/rosslerHeal/rosslerHealFx.ts + rosslerHealConfig.ts; packages/ui/src/rossler/rosslerBadges.ts (the live Avenge disc and fires-left pill)" },
+    ],
+    currentBehaviour: "Built 2026-12-03; 4 per combat since 2026-12-06. Judgement call: a fire with nobody damaged still spends a charge.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/ui/src/rossler/rosslerBadges.test.ts"], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: "R-HERO-ROSSLER-03",
+    title: "Rossler's Intelligent: End of Turn, a copy of the first Shop spell you cast this turn",
+    statement:
+      "With Intelligent picked, End of Turn gives a plain copy of the FIRST SHOP spell cast this turn (`firstShopSpellThisTurnId`, owner 2026-12-06, was the last: the "
+      + "R-SHOPSPELL-01 test, so never a Ruby, a Gift or a Clue; reset every turn). No Shop spell cast this turn, a full hand, or an "
+      + "uncopyable spell: nothing. An End of Turn effect, so Chronos, Chrono Staff, Parliament and Rossler × Time repeat it, one "
+      + "hero beat per fire. The power prints the spell it would copy right now.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Intelligent: End of Turn: Get a copy of the last Shop Spell you cast this turn." },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Intelligent: get a copy of the first spell you cast this turn." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts applyEndOfTurnBody (Intelligent) / castSpell (firstShopSpellThisTurnId)" },
+    ],
+    currentBehaviour: "Built 2026-12-03; the first spell since 2026-12-06. Judgement call: \"the first spell\" stays a SHOP spell (a Ruby, Gift or Clue is never copied), as it was.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: "R-HERO-ROSSLER-04",
+    title: "Rossler's Charming: when a friendly minion is attacked, it gains Ward, twice per combat",
+    statement:
+      "With Charming picked, when a swing winds up at a living friendly minion WITHOUT Ward, that minion gains Ward before the hit "
+      + "lands (so the Ward takes that hit), for that combat. At most twice per combat; a charge is spent on a GRANT only, so a target "
+      + "that already has Ward keeps the charge. Cleave and splash neighbours are not \"attacked\". Combat only: it is no longer a "
+      + "Start of Combat effect, so Combat Prowess has nothing to replay. The power prints the Wards left this combat and wears them "
+      + "as a pill, read per beat from the replay's fold of the event log (the `rosslerCharming` flags).",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03", quote: "Charming: Start of Combat: Give 2 friendly minions Ward." },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Charming: when an ally is attacked, give it ward. (2 times per combat)" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts resolveAttack (rosslerCharming, beside Pack Tactics); packages/ui/src/rossler/rosslerBadges.ts" },
+    ],
+    currentBehaviour: "Reworked 2026-12-06 (was Start of Combat, 2 random minions). Judgement calls: the Ward lands before the hit, so it blocks that attack; an already-Warded target does not spend a charge.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: "R-ANCROSSLER-01",
+    title: "Rossler × Ancient of Death: an enemy death gives its Attack to a random friendly minion, 3 times per combat",
+    statement: "When an ENEMY minion dies in combat (a Rise death included), a random living friendly minion gains the Attack it died with, a combat buff on its own beat, at most 3 times per combat (owner 2026-12-06; was twice). The power counts the gifts left this combat live.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Death: When an enemy minion dies, a random friendly minion gains its Attack for this combat. (twice per combat)" },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Ancient of death - 3 times per combat" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerCombatMods; packages/core/src/combat/simulate.ts deathWatchers (ancientRosslerFoeDeath)" },
+    ],
+    currentBehaviour: "Built 2026-12-03.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-02",
+    title: "Rossler × Ancient of Fortune: the first 2 minions you buy each turn each give a Shop spell of their Tier",
+    statement: "The first 2 minions bought each turn (owner 2026-12-06, was the first 1; the shared buy count, counted since the pick) each also give a random Shop spell of that minion's Tier from the run's Shop spells; a Tier with none falls back to the nearest lower Tier that has some. A full hand gets none; a Starform buy counts as one of the two but gives nothing.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Fortune: The first minion you buy each turn also gives a spell from its tier." },
+      { kind: 'owner-chat', ref: "Kevin, 2026-12-06 (Rossler balance pass)", quote: "Fortune - first 2 minions" },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts rosslerOnBuy (ancientOnBuy)" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls: \"a spell\" read as a Shop spell (never a Ruby or Gift); the lower-Tier fallback.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-03",
+    title: "Rossler × Ancient of War: Start of Combat, your left-most minion is Immune while attacking, twice per combat",
+    statement: "At Start of Combat the left-most living minion gains two swings of Immune while attacking (Bounty Bot's `attackImmuneLeft`): its first two attacks that combat take no retaliation. Combat only, so Combat Prowess has nothing to replay.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "War: Start of Combat: Your left-most minion gains Immune while attacking. (Twice per combat)" },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientRosslerImmune" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call: \"Twice per combat\" read as the first two attacks (the Immune Iggy wording).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-04",
+    title: "Rossler × Ancient of Genesis: End of Turn, an exact copy of the highest Health minion in the Shop",
+    statement: "End of Turn gives an EXACT copy of the Shop minion with the most Health (as the Shop card shows it; ties: the left-most; never a spell or the Starform): its Shop buffs under their own names, its keywords and its Gilded state, at the stats the Shop card shows. A held (swapped-away) offer copies its preserved body. A full hand or an empty Shop: nothing. Repeated by every End-of-Turn multiplier, each fire its own beat.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Genesis: End of Turn: Get an exact copy of the highest health minion in the shop. This keeps any stats/effects etc." },
+      { kind: 'code', ref: "packages/sim/src/ancients.ts ancientRunRosslerGenesis; packages/sim/src/recruit.ts applyEndOfTurnBody" },
+    ],
+    currentBehaviour: "Built 2026-12-03.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-05",
+    title: "Rossler × Ancient of Time: your End of Turn effects trigger an additional time, added to Chronos",
+    statement: "Adds 1 to `endOfTurnRepeats`, the single End-of-Turn repeat boundary (R-CHRONOS-ALL-EOT-01), so every End of Turn effect fires once more. It ADDS to Chronos (Chronos 2 + Time 1 = 3; Gilded Chronos 3 + 1 = 4) rather than following Chronos' best-one-counts rule.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Time: Your End of Turn effects trigger an additional time." },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts endOfTurnRepeats; packages/sim/src/ancients.ts ancientRosslerEotExtra" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement call for the owner: added to Chronos (the brief preferred adding).",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: "R-ANCROSSLER-06",
+    title: "Rossler × Ancient of Bonds: Start of Combat, destroy your lowest Health minion and give its stats to 2 friendly minions",
+    statement: "At Start of Combat the lowest-Health living minion (ties: the left-most) is destroyed through the real kill path (its Echo, Avenge counts and death watchers hear it), and two random OTHER living friendly minions each gain the Attack and Health it had, a combat buff. A lone minion has nobody to receive, so nothing is destroyed. Combat Prowess replays it in the Shop: a real Shop destroy, and the stats are permanent.",
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: "Kevin via the lead, 2026-12-03 (Rossler's Ancients)", quote: "Bonds: Start of Combat: Destroy your lowest health minion and grant its stats to 2 friendly minions." },
+      { kind: 'code', ref: "packages/core/src/combat/simulate.ts ancientRosslerBonds; packages/sim/src/ancients.ts rosslerShopBonds" },
+    ],
+    currentBehaviour: "Built 2026-12-03. Judgement calls: each of the two gets the FULL stats (not split); a lone minion is spared.",
+    enforcement: { kind: 'scenario', refs: ["packages/sim/src/heroRossler.test.ts", "packages/sim/src/ancientProcs.test.ts"], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-MEMBRANCE-NO-SPELL-01',
+    title: 'Membrance\x27s Memory serves only the foe\x27s minions: no Shop spell',
+    statement:
+      'When Membrance uses Memory, the Shop becomes plain copies of the last opponent\x27s minions and nothing else: the Shop '
+      + 'spell slot is emptied too, so no spell is offered until the next normal roll. The Starform keeps its pinned slot '
+      + '(rule 3). Spells are not pooled, so nothing is returned to the pool for the spell.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-12-06 (screenshot: 7 Memory minions plus a spell)', quote: 'when membrance hero powers, it shouldnt have a spell, just the 7 minions.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts heroPower memory branch (s.spell = null)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-12-06. Before, the spell slot kept its spell through a Memory restock.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/heroesBatchAug17.test.ts'], lastVerifiedAt: '2026-12-06' },
+  },
+  {
+    id: 'R-ANCIENT-OFFER-PREVIEW-01',
+    title: 'An Ancient option that names a card shows that card on hover',
+    statement:
+      'In the Ancient choice, hovering an Ancient option whose effect hands over or casts a named card floats that '
+      + 'card beside the option, printed with its current values, so the player can read what they would get before they '
+      + 'pick. An option that names no card opens nothing. The cards come from the effects of the pairing itself, so a new '
+      + 'pairing that names a card previews it without a second list.',
+    domain: 'heroes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, Claude Code session, 2026-12-09', quote: "kindness's ancients should showcase the gift when hovering on them as an option." },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientOfferCardIds; packages/ui/src/ancients/AncientOffer.tsx (showRefs, the .anc-ref popup); packages/ui/src/Recruit.tsx (cardView = conjuredView)' },
+    ],
+    currentBehaviour:
+      'Built 2026-12-09. The owner named Kindness (Death: Grave Invitation, War: Champion\x27s Regalia, Fortune: Royal '
+      + 'Allowance). Judgement call, flagged to the owner: it is wired for every pairing whose effect carries a card, the '
+      + 'reading the 2026-08-01 rune rule takes (a rune that references a card shows it on hover). Only the Ancient '
+      + 'choice previews; the browse card on the meter and the Compendium do not.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/ancients/ancientOfferPreview.test.tsx'], lastVerifiedAt: '2026-12-09' },
   },
 ];

@@ -211,6 +211,12 @@ html[data-ph-shell]:not([data-ph-compact]) .phb .book-main > :is(.book-grid, .bo
 .phb .book-tiers.is-inert :is(.book-axislabel, .book-tier, .book-tiers-div, .book-gilded:disabled, .book-chart-quiet) { display: none; }
 .phb .book-tiers.is-inert .book-chart { margin-left: 0; }
 .phb .book-tiers.is-bare { display: none; }
+/* HOW MANY ARE ON SCREEN (owner 2026-11-25), at the row's right end. A phone's row has no room for it (and a row left with only it steps
+   aside there, as a bare one does). */
+.phb .book-count { flex: none; margin-left: auto; padding: 0 calc(8 * var(--phu)); white-space: nowrap; font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ph-muted); font-variant-numeric: tabular-nums; }
+.phb .book-count b { font-weight: 900; font-size: var(--ph-t4); letter-spacing: 0; margin-right: calc(4 * var(--phu)); color: var(--ph-gold); }
+html[data-ph-compact] .phb .book-count, html[data-ph-compact] .phb .book-tiers.is-countonly { display: none; }
+html[data-ph-compact] .phb .book-tiers.is-countonly + .book-main > :is(.book-grid, .bookguides, .book-empty) { grid-row: 1 / -1; }
 /* A picked tribe pill is gold: its label goes dark. */
 .phb .book-runetribe.on > span { color: var(--ph-navy); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
 
@@ -255,12 +261,12 @@ html[data-ph-book] .cardref { z-index: 490; }
 
 /* ── HEROES (owner 2026-11-04: "improve the hero look ... extremely clean"): one plate per hero. The portrait fills the top and
    melts into the navy with no frame; the name and Health sit on the melt; the power below. A row's tiles share one height. ── */
-.phb .phh-grid { --ch: calc(320 * var(--phu)); grid-template-columns: repeat(auto-fill, minmax(calc(240 * var(--phu)), 1fr)); gap: calc(16 * var(--phu)); padding: calc(16 * var(--phu)); align-items: stretch; justify-items: stretch; row-gap: calc(16 * var(--phu)); }
+.phb .phh-grid { --ch: calc(520 * var(--phu)); grid-template-columns: repeat(auto-fill, minmax(calc(300 * var(--phu)), 1fr)); gap: calc(16 * var(--phu)); padding: calc(16 * var(--phu)); align-items: stretch; justify-items: stretch; row-gap: calc(16 * var(--phu)); }
 .phb .phh-grid .book-cell { width: 100%; min-width: 0; }
-.phb .phh-grid .book-cell.is-pending { min-height: calc(320 * var(--phu)); }
+.phb .phh-grid .book-cell.is-pending { min-height: calc(520 * var(--phu)); }
 .phb .phh-grid .book-cell:hover { transform: none; } /* a tile opens nothing, so it does not lift */
 .phh { position: relative; box-sizing: border-box; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--ph-r); background: var(--ph-plate); box-shadow: var(--ph-gild-s); }
-.phh-top { position: relative; flex: none; height: calc(168 * var(--phu)); }
+.phh-top { position: relative; flex: none; height: calc(200 * var(--phu)); }
 .phh-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%;
   -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 45%, transparent 100%); }
 .phh-who { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(8 * var(--phu)); padding: 0 calc(12 * var(--phu)); }
@@ -276,12 +282,21 @@ html[data-ph-book] .cardref { z-index: 490; }
 .phh-pwname { min-width: 0; font-family: var(--ph-font); font-weight: 800; font-size: var(--ph-t2); color: #fbe6a6; text-shadow: var(--ph-shadow); }
 .phh-pwtext { margin: 0; font-family: var(--ph-body); font-weight: 500; font-size: var(--ph-t2); line-height: 1.4; color: var(--ph-text); }
 .phh-lock { margin-top: auto; padding-top: calc(4 * var(--phu)); font-size: var(--ph-t1); color: var(--ph-muted); }
-html[data-ph-compact] .phb .phh-grid { zoom: 1; --ch: calc(320 * var(--phu)); grid-template-columns: repeat(auto-fill, minmax(calc(300 * var(--phu)), 1fr)); }
+/* The Ancients row (HeroAncients.tsx) closes the tile under a thin gold rule, like the large view's power. */
+.phh > .hanc { position: relative; flex: none; padding: calc(10 * var(--phu)) calc(12 * var(--phu)) calc(12 * var(--phu)); }
+.phh > .hanc::before { content: ''; position: absolute; left: calc(12 * var(--phu)); right: calc(12 * var(--phu)); top: 0; height: calc(1 * var(--phu)); background: linear-gradient(90deg, color-mix(in srgb, var(--ph-gold) 60%, transparent), color-mix(in srgb, var(--ph-gold) 0%, transparent)); }
+/* Room for a name and four lines (the longest Ancient text), so the medallions line up across a row. */
+.phh .hanc-texts { min-height: calc(14 * 1.2 * var(--phu) + 4 * 14 * 1.4 * var(--phu) + 2 * var(--phu)); }
+html[data-ph-compact] .phh > .hanc { --hm: calc(40 * var(--phu)); }
+html[data-ph-compact] .phh .hanc-texts { min-height: calc(17 * 1.2 * var(--phu) + 4 * 17 * 1.4 * var(--phu) + 2 * var(--phu)); }
+html[data-ph-compact] .phh .hanc-name, html[data-ph-compact] .phh .hanc-body { font-size: calc(17 * var(--phu)); }
+html[data-ph-compact] .phb .phh-grid { zoom: 1; --ch: calc(560 * var(--phu)); grid-template-columns: repeat(auto-fill, minmax(calc(300 * var(--phu)), 1fr)); }
 html[data-ph-compact] .phh-pwtext, html[data-ph-compact] .phh-pwname { font-size: calc(18 * var(--phu)); }
 html[data-ph-compact] .phh-name { font-size: calc(24 * var(--phu)); }
 
 /* ── IN A GAME: the same page, over the match. It paints its own full screen; there is no nav above it. ── */
 .ph-bookpage.phb-ov { padding-top: 0; }
+html[data-ph-side] .ph-bookpage.phb-ov { --ph-side-w: var(--safe-l, 0px); padding-left: var(--safe-l, 0px); }
 /* The shell's backdrop paints under everything and pages are transparent over it, so whatever the book opened on steps aside. */
 html[data-ph-book] :is(.ph, .lbpage, .modepick) { visibility: hidden; }
 .phb-ov .ph-steady { position: absolute !important; z-index: 0 !important; }
@@ -346,7 +361,7 @@ html[data-ph-shell]:not([data-ph-compact]) .phb .book-tiers { box-sizing: border
 html[data-ph-compact] .phb .book-tiers { box-sizing: border-box; height: calc(76 * var(--phu)); }
 .phb .phb-all { padding-left: calc(12 * var(--phu)); }
 /* Six across on the narrower gallery: tiles and runes tighten, and a laptop's card a little. */
-.phb .phh-grid { grid-template-columns: repeat(auto-fill, minmax(calc(224 * var(--phu)), 1fr)); }
+.phb .phh-grid { grid-template-columns: repeat(auto-fill, minmax(calc(300 * var(--phu)), 1fr)); }
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-grid.is-runes { padding-left: calc(12 * var(--phu)); padding-right: calc(12 * var(--phu)); }
 html[data-ph-laptop]:not([data-ph-compact]) .phb .book-grid:not(.is-runes):not(.phh-grid) { --ch: calc(216px * var(--book-zoom, 1)); column-gap: 8px; row-gap: 48px; }
 
@@ -389,13 +404,155 @@ html[data-ph-compact] .phb-ov .phb .book-search { width: calc(120 * var(--phu));
 .phb .phk-pagehead:has(.book-setpick.is-open) { position: relative; z-index: 60; }
 .phb .book-setpick.is-open { z-index: 60; }
 
-/* The one way to look closer: a press (or a right-press) on anything opens its large view. A hero's is its own tile, enlarged. */
+/* The one way to look closer: a press (or a right-press) on anything opens its large view. A hero's is its own showcase (.phi, below). */
 .phb .phh[role='button'] { transition: transform 0.12s ease; }
 .phb .phh[role='button']:hover { transform: translateY(calc(-3 * var(--phu))); }
-.phh-pop { position: fixed; inset: 0; }
-.phh-popbox { width: calc(760 * var(--phu)); max-width: 92%; }
-.phh-popbox .phh { zoom: 1.5; }
-html[data-ph-compact] .phh-popbox .phh { zoom: 1; }
+.phb .book:has(.phh-pop) { z-index: 2; } /* the book is its own stacking layer: lift it over the page tabs while a hero is open */
+.phh-pop { position: fixed; inset: 0; container: phipop / size; } /* sized by its own box, never the viewport: an upright phone turns the whole stage */
+/* A HERO'S LARGE VIEW (owner 2026-11-11: "show their full art ... way more satisfying"). The whole square portrait stands on
+   the left, uncropped, and melts into the plate; the name, vitals and power sit on the right over a soft wash of the same art.
+   Everything that moves is a one-shot on open (transform and opacity only); nothing loops. */
+.phi { --phi-h: min(calc(600 * var(--phu)), 84cqh); position: relative; display: grid; grid-template-columns: var(--phi-h) minmax(0, 1fr); width: min(calc(1120 * var(--phu)), 86cqw); height: var(--phi-h); overflow: hidden; border-radius: var(--ph-r-l); background: var(--ph-navy); box-shadow: 0 calc(24 * var(--phu)) calc(72 * var(--phu)) rgba(0, 0, 0, 0.6); animation: phi-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.phi::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--ph-gild); pointer-events: none; }
+.phi-art { position: relative; min-width: 0; overflow: hidden; }
+.phi-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: phi-art 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  -webkit-mask-image: linear-gradient(90deg, #000 68%, transparent 100%); mask-image: linear-gradient(90deg, #000 68%, transparent 100%); }
+.phi-info { --pw: calc(176 * var(--phu)); --col: calc(var(--pw) * 0.5 + calc(32 * var(--phu))); position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(20 * var(--phu)); padding: calc(40 * var(--phu)) calc(48 * var(--phu)) calc(40 * var(--phu)) var(--col); }
+.phi-wash { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; object-fit: cover; opacity: 0.14; filter: blur(calc(72 * var(--phu))) saturate(1.4); pointer-events: none; }
+.phi-info > * { position: relative; animation: phi-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.phi-info > .phi-power { animation-delay: 0.07s; }
+.phi-head { display: flex; flex-direction: column; align-items: flex-start; gap: calc(14 * var(--phu)); }
+.phi-duos { display: inline-flex; align-items: center; height: calc(24 * var(--phu)); padding: 0 calc(10 * var(--phu)); border-radius: calc(6 * var(--phu)); background: var(--ph-gold); color: var(--ph-navy); font-family: var(--ph-font); font-weight: 900; font-size: var(--ph-t1); letter-spacing: 0.1em; text-transform: uppercase; }
+.phi-name { margin: 0; font-family: var(--ph-font); font-weight: 900; font-size: calc(56 * var(--phu)); line-height: 1.02; letter-spacing: -0.01em; color: var(--ph-ink); text-shadow: var(--ph-shadow), 0 calc(3 * var(--phu)) calc(14 * var(--phu)) rgba(0, 0, 0, 0.7); overflow-wrap: anywhere; }
+.phi-vitals { display: flex; flex-wrap: wrap; gap: calc(12 * var(--phu)); }
+.phi-stat { display: inline-flex; align-items: center; gap: calc(8 * var(--phu)); height: calc(44 * var(--phu)); padding: 0 calc(16 * var(--phu)) 0 calc(12 * var(--phu)); border-radius: calc(22 * var(--phu)); background: rgba(6, 12, 28, 0.62); box-shadow: inset 0 0 0 calc(1 * var(--phu)) rgba(174, 189, 219, 0.22); font-family: var(--ph-font); color: var(--ph-ink); }
+.phi-stat svg { width: calc(22 * var(--phu)); height: calc(22 * var(--phu)); flex: none; }
+.phi-stat.is-hp svg { color: var(--ui-heart, #ff2f58); }
+.phi-stat.is-armor svg { color: var(--ui-armor-mid, #b3bdca); }
+.phi-stat b { font-weight: 900; font-size: calc(24 * var(--phu)); font-variant-numeric: tabular-nums; }
+.phi-stat i { font-style: normal; font-weight: 700; font-size: var(--ph-t2); color: var(--ph-muted); }
+.phi-power { position: relative; display: flex; flex-direction: column; justify-content: center; gap: calc(12 * var(--phu)); padding-top: calc(20 * var(--phu)); }
+.phi-power::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(1.5 * var(--phu)); background: linear-gradient(90deg, color-mix(in srgb, var(--ph-gold) 80%, transparent), color-mix(in srgb, var(--ph-gold) 0%, transparent)); }
+.phi-pwhead { display: flex; align-items: center; }
+/* THE POWER MEDALLION (owner 2026-11-11: "make the hero power eclipse the hero art in a circle on top of it"): the power's art is
+   a large gold-ringed circle centred exactly on the portrait's right edge, level with the power's text. One ring, one shadow. */
+.phi-power.has-art { min-height: calc(var(--pw) + calc(20 * var(--phu))); }
+.phi-pwart { position: absolute; left: calc(var(--col) * -1 - var(--pw) * 0.5); top: calc(50% + calc(10 * var(--phu))); width: var(--pw); height: var(--pw); margin-top: calc(var(--pw) * -0.5); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 calc(3 * var(--phu)) var(--ph-gold), 0 calc(8 * var(--phu)) calc(24 * var(--phu)) rgba(0, 0, 0, 0.65); }
+.phi-pwwho { min-width: 0; display: flex; flex-direction: column; gap: calc(10 * var(--phu)); }
+.phi-pwname { font-family: var(--ph-font); font-weight: 900; font-size: calc(32 * var(--phu)); line-height: 1.1; color: #fbe6a6; text-shadow: var(--ph-shadow); }
+.phi-facts { display: flex; flex-wrap: wrap; gap: calc(6 * var(--phu)); }
+.phi-fact { display: inline-flex; align-items: center; height: calc(24 * var(--phu)); padding: 0 calc(10 * var(--phu)); border-radius: calc(12 * var(--phu)); background: rgba(174, 189, 219, 0.14); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); color: var(--ph-muted); white-space: nowrap; }
+.phi-pwtext { margin: 0; max-width: 34em; font-family: var(--ph-body); font-weight: 500; font-size: calc(20 * var(--phu)); line-height: 1.45; color: var(--ph-text); }
+.phi-pwtext b { color: var(--ph-ink); font-weight: 800; }
+/* The large view's Ancients row: under the power, the same medallions bigger, Up and Down step them. */
+.phi-info > .phi-anc { animation-delay: 0.12s; display: flex; flex-direction: column; padding-top: calc(14 * var(--phu)); }
+.phi-anc::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(1.5 * var(--phu)); background: linear-gradient(90deg, color-mix(in srgb, var(--ph-gold) 80%, transparent), color-mix(in srgb, var(--ph-gold) 0%, transparent)); }
+/* It joins the power, so the column tightens to keep everything on the plate. */
+.phi-info:has(.phi-anc) { gap: calc(14 * var(--phu)); padding-top: calc(28 * var(--phu)); padding-bottom: calc(36 * var(--phu)); }
+.phi-info:has(.phi-anc) .phi-name { font-size: calc(48 * var(--phu)); }
+.phi-info:has(.phi-anc) .phi-head { gap: calc(10 * var(--phu)); }
+.phi-info:has(.phi-anc) .phi-power { padding-top: calc(14 * var(--phu)); }
+.phi-anc .hanc { --hm: calc(44 * var(--phu)); }
+.phi-anc .hanc-row { flex-wrap: nowrap; }
+.phi-info > .phi-count { display: flex; gap: calc(16 * var(--phu)); }
+/* The plate may grow past its square to fit the longest Ancient (the portrait covers the taller column). */
+.phi:has(.phi-anc) { height: auto; min-height: var(--phi-h); max-height: 94cqh; }
+/* A phone has no room to grow: the column tightens instead. */
+html[data-ph-compact] .phi-info:has(.phi-anc) { gap: calc(10 * var(--phu)); padding-top: calc(18 * var(--phu)); padding-bottom: calc(30 * var(--phu)); }
+html[data-ph-compact] .phi-info:has(.phi-anc) .phi-name { font-size: calc(36 * var(--phu)); }
+html[data-ph-compact] .phi-info:has(.phi-anc) .phi-stat { height: calc(36 * var(--phu)); }
+html[data-ph-compact] .phi-info:has(.phi-anc) .phi-pwname { font-size: calc(26 * var(--phu)); }
+html[data-ph-compact] .phi-info:has(.phi-anc) .phi-pwtext { font-size: calc(17 * var(--phu)); line-height: 1.35; }
+html[data-ph-compact] .phi-info:has(.phi-anc) .phi-power { gap: calc(8 * var(--phu)); padding-top: calc(10 * var(--phu)); }
+html[data-ph-compact] .phi-anc { padding-top: calc(10 * var(--phu)); }
+html[data-ph-compact] .phi-anc .hanc { --hm: calc(38 * var(--phu)); gap: calc(8 * var(--phu)); }
+html[data-ph-compact] .phi-anc .hanc-name { font-size: calc(17 * var(--phu)); }
+html[data-ph-compact] .phi-anc .hanc-body { font-size: calc(16 * var(--phu)); line-height: 1.35; }
+@media (hover: none) { .phi-anckeys { display: none; } }
+.phi-info > .phi-count { position: absolute; right: calc(20 * var(--phu)); bottom: calc(14 * var(--phu)); font-family: var(--ph-font); font-weight: 700; font-size: var(--ph-t1); font-variant-numeric: tabular-nums; color: var(--ph-muted); }
+.phi-nav { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: calc(56 * var(--phu)); height: calc(56 * var(--phu)); margin-top: calc(-28 * var(--phu)); padding: 0; border: 0; border-radius: 50%; background: var(--ph-navy); color: var(--ph-gold-hi); box-shadow: var(--ph-gild-s), 0 calc(6 * var(--phu)) calc(18 * var(--phu)) rgba(0, 0, 0, 0.5); transition: transform 0.12s ease; }
+.phi-nav.is-prev { left: max(calc(12 * var(--phu)), calc(50% - min(calc(560 * var(--phu)), 43cqw) - calc(76 * var(--phu)))); }
+.phi-nav.is-next { right: max(calc(12 * var(--phu)), calc(50% - min(calc(560 * var(--phu)), 43cqw) - calc(76 * var(--phu)))); }
+.phi-nav svg { width: calc(28 * var(--phu)); height: calc(28 * var(--phu)); }
+.phi-nav.is-prev svg { transform: rotate(90deg); }
+.phi-nav.is-next svg { transform: rotate(-90deg); }
+@media (hover: hover) { .phi-nav:hover { transform: scale(1.1); } }
+.phi-nav:active { transform: scale(0.94); }
+.phi-nav:focus-visible { outline: calc(2 * var(--phu)) solid var(--ph-gold-hi); outline-offset: calc(3 * var(--phu)); }
+@keyframes phi-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes phi-art { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes phi-rise { from { opacity: 0; transform: translateY(calc(14 * var(--phu))); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .phi, .phi-art img, .phi-info > * { animation: none; } }
+/* Narrow or upright screens: the portrait goes on top (melting downward), the facts under it, the arrows on the art's edges. */
+@container phipop (max-aspect-ratio: 1/1) {
+  .phi { --phi-w: min(calc(620 * var(--phu)), 92cqw); grid-template-columns: minmax(0, 1fr); grid-template-rows: min(var(--phi-w), 46cqh) auto; width: var(--phi-w); height: auto; max-height: 92cqh; }
+  .phi-art img { object-position: 50% 15%; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 70%, transparent 100%); }
+  .phi-info { --pw: calc(96 * var(--phu)); justify-content: flex-start; gap: calc(16 * var(--phu)); padding: 0 calc(24 * var(--phu)) calc(40 * var(--phu)); }
+  .phi-name { font-size: calc(40 * var(--phu)); }
+  .phi-power.has-art { min-height: 0; display: grid; grid-template-columns: var(--pw) minmax(0, 1fr); column-gap: calc(16 * var(--phu)); row-gap: calc(12 * var(--phu)); align-items: center; }
+  .phi-pwtext { grid-column: 1 / -1; }
+  .phi-pwart { position: static; margin: 0; }
+  .phi-nav.is-prev { left: max(calc(8 * var(--phu)), calc(50% - min(calc(310 * var(--phu)), 46cqw) - calc(68 * var(--phu)))); }
+  .phi-nav.is-next { right: max(calc(8 * var(--phu)), calc(50% - min(calc(310 * var(--phu)), 46cqw) - calc(68 * var(--phu)))); }
+}
+/* A phone: the card stands under the top bar, never behind it. */
+html[data-ph-compact] .phi { --phi-h: min(calc(600 * var(--phu)), calc(100cqh - 112 * var(--phu))); margin-top: calc(88 * var(--phu)); }
+html[data-phone-gpu] .phi-wash { display: none; }
+
+/* ── THE LARGE VIEW, TUNED WITH THE HERO SELECT SHOWCASE (owner 2026-11-17: "can we make a lot of the same edits to the
+   compendium view?") ── The same looks the showcase card settled on (hero-select/heroShowcase.css), for the Compendium's
+   own large view only (`.phh-pop`), so the base `.phi` rules above stay as the shared starting point. Static paint and short
+   one-shots only: the showcase's hover bob is NOT here (this page's rules test allows no looping animation). */
+/* The colour wash: sharper and a touch stronger (72 at 14% -> 40 at 16%). */
+.phh-pop .phi .phi-wash { opacity: 0.16; filter: blur(calc(40 * var(--phu))) saturate(1.4); }
+/* Health and Armor wear the painted medallions, not the line icons. */
+.phh-pop .phi .phi-stat svg { display: none; }
+.phh-pop .phi .phi-stat::before { content: ''; flex: none; width: calc(30 * var(--phu)); height: calc(30 * var(--phu)); background: 50% 50% / contain no-repeat; }
+.phh-pop .phi .phi-stat.is-hp::before { background-image: url('/medallions/health.webp'); }
+.phh-pop .phi .phi-stat.is-armor::before { background-image: url('/medallions/armor.webp'); }
+/* The Ancients: 10% larger, and the one on show and the chosen one glow in their own ring colour (the medallion clips
+   its inside, so the glow is its outer shadow: a short one-shot fade on a state change). */
+.phh-pop .phi-anc .hanc { --hm: calc(48.4 * var(--phu)); }
+html[data-ph-compact] .phh-pop .phi-anc .hanc { --hm: calc(41.8 * var(--phu)); }
+.phh-pop .phi-anc .hanc-med { transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.2s ease; }
+.phh-pop .phi-anc .hanc-med:is(.is-on, [aria-pressed='true']) {
+  box-shadow: 0 0 0 calc(2 * var(--hu)) var(--anc-c, #c8922e), 0 calc(2 * var(--hu)) calc(6 * var(--hu)) rgba(0, 0, 0, 0.55),
+    0 0 calc(26 * var(--phu)) calc(5 * var(--phu)) color-mix(in srgb, var(--anc-c, #c8922e) 55%, transparent); }
+/* The power block rises 30% slower (0.36s -> 0.47s). */
+.phh-pop .phi-info > .phi-power { animation-duration: 0.47s; }
+/* The side-by-side layout only (the upright one stacks the art on top and seats the medallion in the text's grid). */
+@container phipop not (max-aspect-ratio: 1/1) {
+  /* The art: 6% larger about a point near the top, starting bigger and settling slower (1.08 -> 1.19, 0.5s -> 0.6s); its
+     right fade moves to the BOX and eases out (solid to 72%, gone at 100%) instead of a straight ramp from 68%. */
+  .phh-pop .phi-art { -webkit-mask-image: linear-gradient(90deg, #000 72%, rgb(0 0 0 / 0.96) 76%, rgb(0 0 0 / 0.85) 80%, rgb(0 0 0 / 0.66) 84%, rgb(0 0 0 / 0.42) 88%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.03) 96%, transparent 100%); mask-image: linear-gradient(90deg, #000 72%, rgb(0 0 0 / 0.96) 76%, rgb(0 0 0 / 0.85) 80%, rgb(0 0 0 / 0.66) 84%, rgb(0 0 0 / 0.42) 88%, rgb(0 0 0 / 0.2) 92%, rgb(0 0 0 / 0.03) 96%, transparent 100%); }
+  .phh-pop .phi-art img { scale: 1.06; transform-origin: 50% 20%; -webkit-mask-image: none; mask-image: none; animation: phi-art-big 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* The rule above the power is drawn by the name block, one gap below itself, so it stays still while the power springs. */
+  .phh-pop .phi-info { --phi-rule-gap: calc(20 * var(--phu)); }
+  .phh-pop .phi-info:has(.phi-anc) { --phi-rule-gap: calc(14 * var(--phu)); }
+  html[data-ph-compact] .phh-pop .phi-info:has(.phi-anc) { --phi-rule-gap: calc(10 * var(--phu)); }
+  .phh-pop .phi-power::before { content: none; }
+  .phh-pop .phi-head::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% + var(--phi-rule-gap)); height: calc(1.5 * var(--phu)); pointer-events: none;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ph-gold) 80%, transparent), color-mix(in srgb, var(--ph-gold) 0%, transparent)); }
+  /* Hovering the power MEDALLION (not its text): the medallion and text spring as one group about the medallion's centre,
+     a large soft gold glow fades in around it, and the name and text gain a drop shadow. `scale`, so it composes with the
+     entrance (`phi-rise` holds `transform`). */
+  .phh-pop .phi-power { transform-origin: calc(-1 * var(--col)) calc(50% + 10 * var(--phu)); }
+  .phh-pop .phi-power.has-art::after { content: ''; position: absolute; left: calc(var(--col) * -1 - var(--pw) * 0.5); top: calc(50% + 10 * var(--phu)); width: var(--pw); height: var(--pw); margin-top: calc(var(--pw) * -0.5);
+    border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
+    box-shadow: 0 0 calc(64 * var(--phu)) calc(10 * var(--phu)) rgba(255, 196, 70, 0.34), 0 0 calc(18 * var(--phu)) rgba(255, 214, 110, 0.3); }
+  .phh-pop .phi-power:has(.phi-pwart:hover)::after { opacity: 1; }
+  .phh-pop :is(.phi-pwname, .phi-pwtext) { transition: text-shadow 0.2s ease; }
+  .phh-pop .phi-power:has(.phi-pwart:hover) :is(.phi-pwname, .phi-pwtext) { text-shadow: var(--ph-shadow), 0 calc(4 * var(--phu)) calc(12 * var(--phu)) rgba(0, 0, 0, 0.8); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @container phipop not (max-aspect-ratio: 1/1) {
+    .phh-pop .phi-power { transition: scale 0.16s ease-out; }
+    .phh-pop .phi-power:has(.phi-pwart:hover) { scale: 1.03; transition: scale 0.32s cubic-bezier(0.34, 1.9, 0.5, 1); }
+    .phh-pop .phi-power:has(.phi-pwart:active) { scale: 0.96; transition: scale 0.08s ease-out; }
+  }
+}
+@keyframes phi-art-big { from { transform: scale(1.19); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .phh-pop .phi-art img { animation: none; } }
 .phb-ov .phb-sub { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* The rail reaches further left and is wider (owner 2026-11-06: "can we have this left section move further left and widen it
@@ -415,6 +572,9 @@ html[data-ph-shell]:not([data-ph-compact]) .phb .book-main::after { content: '';
   border-radius: var(--ph-r-l); pointer-events: none; box-shadow: var(--ph-gild); }
 html[data-ph-shell]:not([data-ph-compact]) .phb .book-tiers.is-bare + .book-main::after { grid-row: 1 / -1; }
 /* The hero tile's gold edge sits over its art (owner 2026-11-06: "the gold outline ... should always trump everything everywhere"). */
+/* A phone's gallery too (owner 2026-12-16: "the gold trim should be over it instead"): its own inset trim was painted under the cards. */
+html[data-ph-compact] .phb .book-main::after { content: ''; position: relative; z-index: 2; grid-column: 2; grid-row: 2; pointer-events: none; border-radius: calc(23 * var(--phu)); box-shadow: inset 0 0 0 calc(2.3 * var(--phu)) color-mix(in srgb, var(--ph-gold) 85%, #000); }
+html[data-ph-compact] .phb :is(.book-tiers.is-bare, .book-tiers.is-countonly) + .book-main::after { grid-row: 1 / -1; }
 .phh::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: var(--ph-gild-s); }
 
 /* Guides by tribe: wider, a touch taller, bigger all-caps names (owner 2026-11-06). Desktop party home only. */

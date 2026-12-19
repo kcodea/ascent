@@ -166,6 +166,7 @@ const KEYWORD_VALUE: Record<string, number> = {
   R: 2.5,  // Rise — a second body
   V: 2,    // Venom
   C: 2,    // Cleave
+  RC: 2,   // Ricochet (half its damage to 2 random other enemies)
   RL: 1.5, // Rally
   SC: 1.5, // Critical
   M: 0.5,  // Magnetic

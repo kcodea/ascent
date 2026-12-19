@@ -48,18 +48,19 @@ const BASIC: [string, number][] = [
   ['rune_echoed_arrival', 3], ['rune_rare_goods', 3], ['rune_kegheart', 3], // owner 2026-10-23: was 4
   /* rune_shifting_facets ARCHIVED everywhere 2026-10-07 (owner balance batch) */ ['rune_shared_spoils', 3], ['rune_heavy_payroll', 3],
   ['rune_compounding_wages', 3], ['rune_gilded_ledger', 3], // owner 2026-10-23: was 4
+  ['rune_delayed_duplication', 3], ['rune_ascension', 3], // Epic to Basic on 2026-12-10 (owner); Ascension 2 → 3
 ];
 const EPIC: [string, number][] = [
   ['rune_perfect_recall', 3], ['rune_ninefold_commerce', 3], ['rune_borrowed_echoes', 2], // balance 9/23: 6 → 3, 6 → 4, 5 → 2; Ninefold 4 → 3 (owner 2026-10-23)
-  ['rune_muster_general', 3], ['rune_delayed_duplication', 3], ['rune_ascension', 2], // balance 9/23: 5 → 4, 5 → 4, 5 → 2; then 4 → 3, 4 → 3 (owner 2026-10-23)
+  ['rune_muster_general', 3], // balance 9/23: 5 → 4, 5 → 4, 5 → 2; then 4 → 3, 4 → 3 (owner 2026-10-23)
   ['rune_lasting_cadence', 6], ['rune_deepening_vein', 4], ['rune_abomination', 4], // owner 2026-10-23: was 5; Lasting Cadence 4 -> 6 owner balance 2026-11-06
   ['rune_bottomless_portrait', 4], // owner 2026-10-23: was 5
 ];
 
 describe('the Aug-20 batch — pool membership, cost, and the three renames', () => {
   it('the sweep sees all 29 live ones (Shifting Facets archived 2026-10-07)', () => {
-    expect(BASIC).toHaveLength(19);
-    expect(EPIC).toHaveLength(10);
+    expect(BASIC).toHaveLength(21);
+    expect(EPIC).toHaveLength(8);
   });
 
   it.each(BASIC)('%s is BASIC at its printed cost', (id, cost) => {
@@ -204,6 +205,16 @@ describe('Rune of Compounding Wages — the ESCALATING threshold', () => {
     const s = armed('rune_compounding_wages', { board: [minion('d', 'dw_orin', 1, 1), minion('n', 'sandbag', 1, 1)], hand: [] });
     advanceRuneThresholds(s, 'gold', 10);
     expect([s.board[1]!.attack, s.board[1]!.health], 'the neutral body is untouched').toEqual([1, 1]);
+  });
+
+  it('pays your BOARD Dwarves only, never a Dwarf in hand, and still improves (planner balance 2026-12-01, R-WAGES-BOARD-01)', () => {
+    const s = armed('rune_compounding_wages', { board: [minion('d', 'dw_orin', 1, 1)], hand: [minion('h', 'dw_orin', 1, 1)] });
+    advanceRuneThresholds(s, 'gold', 10);
+    expect([s.board[0]!.attack, s.board[0]!.health], 'the board Dwarf takes the printed +2/+2').toEqual([3, 3]);
+    expect([s.hand[0]!.attack, s.hand[0]!.health], 'the Dwarf in hand is untouched').toEqual([1, 1]);
+    advanceRuneThresholds(s, 'gold', 10);
+    expect([s.board[0]!.attack, s.board[0]!.health], 'it still improves: +4/+4 next').toEqual([7, 7]);
+    expect([s.hand[0]!.attack, s.hand[0]!.health]).toEqual([1, 1]);
   });
 
   it('the escalation never writes through to the shared rune DEF', () => {
@@ -351,7 +362,7 @@ describe('Rune of Draconic Curiosity', () => {
 });
 
 describe('Rune of the Seasoned Ledger', () => {
-  it('buffs the body you play, and IMPROVES every 5 plays', () => {
+  it('buffs the body you play, and IMPROVES after every play (owner 2026-11-13: was every 5)', () => {
     const s = armed('rune_seasoned_ledger', { hand: [], board: [] });
     const play = (i: number): BoardCard => {
       const c = minion(`m${i}`, 'sandbag', 1, 1);
@@ -359,19 +370,17 @@ describe('Rune of the Seasoned Ledger', () => {
       playCard(s, c);
       return c;
     };
-    for (let i = 0; i < 4; i++) {
+    const first = play(0);
+    expect([first.attack, first.health], 'the 1st gets the base +1/+1 (the improve lands AFTER it)').toEqual([2, 2]);
+    for (let i = 1; i < 6; i++) {
       const c = play(i);
-      expect([c.attack, c.health], `play ${i + 1} is still the base +1/+1`).toEqual([2, 2]);
+      expect([c.attack, c.health], `play ${i + 1} gets +${i + 1}/+${i + 1}`).toEqual([2 + i, 2 + i]);
     }
-    const fifth = play(4);
-    expect([fifth.attack, fifth.health], 'the 5th still gets +1/+1 — the improve lands AFTER it').toEqual([2, 2]);
-    const sixth = play(5);
-    expect([sixth.attack, sixth.health], 'the 6th gets the improved +2/+2').toEqual([3, 3]);
   });
 
-  it('the badge prints the live grant AND the countdown to the next step', () => {
+  it('the badge prints the live grant (and a countdown only when a step takes more than one play)', () => {
     const s = armed('rune_seasoned_ledger', { hand: [], board: [] });
-    expect(runeTally(s, 'rune_seasoned_ledger')).toBe('+1/+1 · 0/5');
+    expect(runeTally(s, 'rune_seasoned_ledger')).toBe('+1/+1');
     s.runeSeasonedLedger = { attack: 2, health: 2, per: 5, played: 7 };
     expect(runeTally(s, 'rune_seasoned_ledger')).toBe('+2/+2 · 2/5');
   });
@@ -467,7 +476,7 @@ const fight = (player: BoardMinion[], mods: QuestCombatMods, tribes = ['beast', 
 describe('Rune of the Returning Pack — a combat meter paying into the next shop', () => {
   it('arms as a combat flag carrying its THRESHOLD, and the reducer threads it', () => {
     const s = armed('rune_returning_pack');
-    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(5); // balance 9/23: 5 (was 6)
+    expect(s.questFlags?.runeReturningPack, 'the amount IS the threshold').toBe(5); // owner 2026-12-03: 5 (was 6)
     expect(questCombatMods(s).runeReturningPack).toBe(5);
   });
 

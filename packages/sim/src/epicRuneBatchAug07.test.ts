@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { combatSide, makeRng, simulate, type BoardMinion, type CombatSideState } from '@game/core';
 import { CARD_INDEX, EPIC_RUNES, RUNES } from '@game/content';
+import { withSet3 } from './set3ReviewJoined';
 import { createRun, reduce, type BoardCard, type RunState } from './index';
 
 /** The 2026-08-07 owner Epic batch: 14 runes. Data-only shape is covered by validateRunes + the count and
@@ -20,7 +21,7 @@ describe('the 14 defs ship as specced', () => {
   const want: [string, number][] = [
     ['rune_enchantment', 2], ['rune_crown', 3], ['rune_lapidary', 3], ['rune_gem_golem', 5], // Enchantment 5 → 2, Lapidary 5 → 3 (balance 9/23); Gem Golem 3 → 5 (owner 2026-11-06)
     ['rune_dragonscale', 3], ['rune_tempered_time', 3], ['rune_savagery', 4], ['rune_crucible', 3],
-    ['rune_herald', 4], ['rune_deep', 4] /* 6 → 5 owner 2026-10-07, 5 → 4 owner 2026-10-23 */, ['rune_guiding_candle', 3], ['rune_muster', 3],
+    ['rune_herald', 4], ['rune_deep', 4] /* 6 → 5 owner 2026-10-07, 5 → 4 owner 2026-10-23 */, ['rune_guiding_candle', 4] /* planner balance 2026-12-01 */, ['rune_muster', 3],
     ['rune_foundry', 3] /* 4 → 3 owner 2026-10-07 */, ['rune_corrupted_tome', 1], // Corrupted Tome 4 → 1 (balance 9/23)
     // owner 2026-10-23 reprice: Crown, Gem Golem, Dragonscale, Tempered Time, Crucible, Guiding Candle were 4; Savagery, Herald were 5
   ];
@@ -39,7 +40,7 @@ describe('the 14 defs ship as specced', () => {
       const cutTribal = ['rune_dragonscale', 'rune_savagery', 'rune_foundry'].includes(id);
       // CUT FROM SET 3 2026-09-25 (owner's Set 3 rune list): every rune of this batch the list does not name.
       const cut0925 = ['rune_crown', 'rune_tempered_time'].includes(id);
-      expect(rune(id).sets, id).toEqual(id === 'rune_lapidary' ? ['set2'] : scoped ? ['set2', 'set3'] : cutTribal || cut0925 ? ['set1', 'set2'] : undefined);
+      expect(rune(id).sets, id).toEqual(withSet3(id, id === 'rune_lapidary' ? ['set2'] : scoped ? ['set2', 'set3'] : cutTribal || cut0925 ? ['set1', 'set2'] : undefined));
     }
   });
 });

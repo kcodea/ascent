@@ -157,10 +157,10 @@ describe('Livewire — Whenever you cast a Shop spell, cast a Ruby on this and 2
 });
 
 // ── 6. Paragon ────────────────────────────────────────────────────────────────────────────────────────────
-describe('Paragon — Whenever you trigger a Rally, give a minion of every type +5/+5 permanently', () => {
-  it('prints +5/+5 and the factory pays +5/+5', () => {
-    expect(CARD_INDEX['n2_paragon']!.text).toBe('Whenever you trigger a **Rally**, give a minion of **every type** **+5/+5** permanently.');
-    expect(CARD_INDEX['n2_paragon']!.effects[0]!.params).toEqual({ attack: 5, health: 5 });
+describe('Paragon — Whenever you trigger a Rally, give a minion of every type +3/+3 permanently, and improve (owner 2026-12-14; was +5/+5)', () => {
+  it('prints +3/+3 and the factory pays +3/+3, improving by +3/+3', () => {
+    expect(CARD_INDEX['n2_paragon']!.text).toBe('Whenever you trigger a **Rally**, give a friendly minion of each type **+3/+3** permanently and improve this.'); // owner wording 2026-12-15
+    expect(CARD_INDEX['n2_paragon']!.effects[0]!.params).toEqual({ attack: 3, health: 3, improve: 3 });
   });
 });
 
@@ -234,6 +234,22 @@ describe('Arena Heckler — Start of Combat: Give the minion opposite this Taunt
     expect(strike.defender, '…at the very body it Taunted').toBe(e1);
     expect(first, 'right after the Taunt grant').toBeGreaterThan(taunt);
     expect(r.events.some((e) => e.type === 'dmg' && (e as { target: string; amount: number }).target === e1 && (e as { amount: number }).amount === 6), 'a real 6-damage hit').toBe(true);
+  });
+
+  it('an opposite minion that ALREADY Taunts still shows the grant, and keeps exactly one Taunt (R-HECKLER-SHOWN-01)', () => {
+    const taunter = { ...foe('omen', 1, 100), keywords: ['T'] } as BoardMinion;
+    const r = fight([bm('arenaheckler', 'H', 6, 5)], [taunter, foe('omen', 1, 100)]);
+    const h = uidOf(r, 'arenaheckler');
+    const e0 = r.initial.enemy[0]!.uid;
+    const grants = r.events.filter((e) => e.type === 'keyword' && (e as { keyword: string }).keyword === 'T') as unknown as { target: string; source?: string; key?: string }[];
+    expect(grants.map((g) => g.target), 'one shown grant, on the opposite minion').toEqual([e0]);
+    expect(grants[0]!.source, 'from the Heckler, so its trigger and the Taunt arrival both play').toBe(h);
+    expect(grants[0]!.key?.endsWith(':startOfCombat'), 'stamped as its Start of Combat').toBe(true);
+    const strike = r.events.find((e) => e.type === 'attack') as { attacker: string; defender: string };
+    expect([strike.attacker, strike.defender], 'and it still strikes it').toEqual([h, e0]);
+    // No second Taunt was stacked on the body: one lost Taunt would otherwise leave another behind.
+    const plain = fight([bm('sandbag', 'A', 0, 100)], [taunter, foe('omen', 1, 100)]);
+    expect(plain.initial.enemy[0]!.keywords.filter((k) => k === 'T')).toHaveLength(1);
   });
 
   it('gilded: the neighbour is Taunted too, and the strike still goes at the opposite one', () => {
@@ -342,7 +358,7 @@ describe('Spear Warden — Has +4/+2 for every Spear Warden that died this game'
 });
 
 // ── 11. Cage Breaker / EMS — never themselves ─────────────────────────────────────────────────────────────
-describe('Cage Breaker and EMS never target themselves (owner 2026-09-18)', () => {
+describe('Cage Breaker never targets itself (owner 2026-09-18); EMS may since 2026-12-15', () => {
   it('Cage Breaker: a self-aim is refused; alone on the board it plays as a plain body with no aim step', () => {
     let s = run({ hand: [body('cb', 'u3_cagebreaker')], board: [body('w', 'knit')] });
     s = act(s, { type: 'play', uid: 'cb', toIndex: 0 });
@@ -355,12 +371,13 @@ describe('Cage Breaker and EMS never target themselves (owner 2026-09-18)', () =
     expect(alone.board.some((c) => c.uid === 'cb'), 'it still landed').toBe(true);
   });
 
-  it('EMS: the Deathfibrillator cannot be aimed at EMS itself', () => {
+  it('EMS: the Deathfibrillator MAY be aimed at EMS itself (R-EQUIP-AIM-03, owner 2026-12-15; refused before)', () => {
     let s = run({ hand: [body('ems', 'u3_ems')], board: [body('w', 'knit')] });
     s = act(s, { type: 'play', uid: 'ems', toIndex: 0 });
     const before = s;
     const self = act(s, { type: 'activateEquipment', targetUid: 'ems' });
-    expect(self, 'refused: no Gold, no charge, no death').toBe(before);
+    expect(self, 'accepted').not.toBe(before);
+    expect(self.pendingDeath?.uid, 'EMS is an Undead, so it is a viable target').toBe('ems');
     const ok = act(s, { type: 'activateEquipment', targetUid: 'w' });
     expect(ok.pendingDeath?.uid, 'another Undead is a fine target').toBe('w');
   });

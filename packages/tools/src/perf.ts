@@ -20,6 +20,7 @@
 import { simulate, makeRng, type BoardMinion } from '@game/core';
 import { CARD_INDEX, validateCards } from '@game/content';
 import { createRun, reduce, CONFIG, HEROES, type RunState, type ShopCard } from '@game/sim';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 validateCards();
 
@@ -137,7 +138,7 @@ function playRun(seed: number, heroId: string): { waves: number; dispatches: num
     if (s.questOffer) { s = reduce(s, { type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { s = reduce(s, { type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { s = reduce(s, { type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { s = reduce(s, { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { s = reduce(s, pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { s = reduce(s, { type: 'resolveCombat' }); continue; }
     s = recruitStep(s);
   }

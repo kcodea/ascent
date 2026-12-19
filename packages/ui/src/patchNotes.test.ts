@@ -5,7 +5,8 @@
  * Rule: R-TEXT-PATCHNOTES-01.
  */
 import { describe, expect, it } from 'vitest';
-import { PATCH_NOTES, type PatchNote } from './patchNotes';
+import { PATCH_NOTES, mergePatchNotes, type PatchNote } from './patchNotes';
+import type { PatchNoteFile } from './patchNoteFile';
 
 const keyOf = (n: Pick<PatchNote, 'date' | 'label'>): string => `${n.date}${n.label ? ` [${n.label}]` : ''}`;
 const repeats = (xs: readonly string[]): string[] => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
@@ -38,6 +39,35 @@ describe('patch notes: no duplicates', () => {
     ]);
     // A labeled patch on the same day is its own headline, not a duplicate.
     expect(problems([a, { ...b, label: 'Hotfix', changes: [{ category: 'Systems', text: 'Something else.' }] }])).toEqual([]);
+  });
+});
+
+describe('one patch note per file (R-TEXT-PATCHNOTES-02)', () => {
+  const file = (date: string, text: string): { default: PatchNoteFile } => ({ default: { date, category: 'Systems', text } });
+  const archive: PatchNote[] = [
+    { date: '2026-12-04', changes: [{ category: 'Balance', text: 'Old.' }] },
+    { date: '2026-12-03', label: 'Hotfix', changes: [{ category: 'Systems', text: 'Hot.' }] },
+    { date: '2026-12-03', changes: [{ category: 'Systems', text: 'Plain.' }] },
+  ];
+
+  it('a file joins its date block, files first in name order; a new date opens a block at the top', () => {
+    const out = mergePatchNotes(archive, {
+      './patch-notes/2026-12-03-b.ts': file('2026-12-03', 'B.'),
+      './patch-notes/2026-12-03-a.ts': file('2026-12-03', 'A.'),
+      './patch-notes/2026-12-06-new.ts': file('2026-12-06', 'New.'),
+    });
+    expect(out.map((n) => [n.date, n.label ?? '', n.changes.map((c) => c.text)])).toEqual([
+      ['2026-12-06', '', ['New.']],
+      ['2026-12-04', '', ['Old.']],
+      ['2026-12-03', 'Hotfix', ['Hot.']],
+      ['2026-12-03', '', ['A.', 'B.', 'Plain.']],
+    ]);
+    expect(archive[2]?.changes, 'the archive is not mutated').toHaveLength(1);
+  });
+
+  it('the real files are in the list', () => {
+    const texts = PATCH_NOTES.flatMap((n) => n.changes.map((c) => c.text));
+    expect(texts).toContain('A card locked in your hand no longer counts toward a triple.');
   });
 });
 

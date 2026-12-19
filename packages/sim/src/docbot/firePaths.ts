@@ -160,10 +160,13 @@ export const SYNTHETIC_FIRE_SITES: Readonly<Record<string, FireSiteEntry>> = {
   'factories.ts#triggerEchoOn#onDeath': { kind: 'echo-proc', pair: 'none', why: "the combat arena's triggerEchoOn: runs a living body's onDeath effects under asEcho (Echohorn, Spots, Hawkus)" },
   'factories.ts#fire#onDeath': { kind: 'echo-proc', pair: 'none', why: 'the golden/multiplied inner fire of the arena Echo proc' },
   'factories.ts#replayCombatBattlecry#onPlay': { kind: 'battlecry-replay', pair: 'none', why: 'THE one combat Shout chokepoint (R-SHOUT-TRIGGER-01): every combat Shout fire (Ryme / Dawnclaw / Sovereign / Parting Cry / Shared Scripture / Ancestral Roar / War Chorus, all via fireShout) runs here, folds ctx.shoutCarryExtras (Choir, Encore, Warm Embers, War Drum) and emits battlecryTriggered per fire. The three rune loops that used to dispatch onPlay directly in simulate.ts are gone; lane shoutTriggerParity fails a new one' },
+  'factories.ts#replayCombatEndOfTurn#endOfTurn': { kind: 'battlecry-replay', pair: 'none', why: 'THE one combat End of Turn chokepoint (R-ROOMWORKS-02): Roomworks fired mid-fight runs the End of Turn effects of a living body; the Shop-only ones defer to settle' },
   'factories.ts#battlecryTriggeredOwnDeathrattle#onDeath': { kind: 'echo-proc', pair: 'none', why: "a Shout that fires the body's OWN Echo without dying" },
 };
 
 const TRIGGER_GATE = /\.on\s*(?:===|!==)\s*'(\w+)'/;
+/** The shared Echo predicate (`isEchoEffect`, core `effects/echo.ts`) gates on `onDeath` minus the friend-death watchers. */
+const ECHO_GATE = /\bisEchoEffect\(/;
 
 /** Scan core for every direct `FACTORIES[…]` dispatch — the synthetic-path candidates plus the bus handler. */
 export function scanFireSites(): FireSite[] {
@@ -184,6 +187,7 @@ export function scanFireSites(): FireSite[] {
         for (let j = i; j >= Math.max(0, i - 8); j--) {
           const g = TRIGGER_GATE.exec(lines[j]!);
           if (g) { trigger = g[1]!; break; }
+          if (ECHO_GATE.test(lines[j]!)) { trigger = 'onDeath'; break; } // `isEchoEffect` is an onDeath gate (R-ECHO-WATCHER-01)
         }
       }
       const enclosing = enclosingScope(lines, i);
@@ -223,6 +227,7 @@ export const FIRE_UNOBSERVED: Readonly<Record<string, string>> = {
   rallyGiveTribeAttackOfHighestAttackHand: 'Flamebanner reads the highest-Attack card in HAND; combat sides carry no hand',
   rallyGainAttackPerSpiritsPlayed: 'Kindled scales with spiritsPlayed, which the staged side leaves at 0',
   rallyGrantFirstSpellCopy: 'Conductor copies the first spell cast this turn; the staged side names none',
+  rallyBuffHandTribePerTribePlayedTurn: 'War Colt buffs a Beast in HAND; combat sides carry no hand',
 };
 
 export type RallyClass =
@@ -281,7 +286,7 @@ function fight(st: Staging): CombatEvent[] {
   const player = [...st.player, ...fillers(subject), ...(st.multiplier ? [bm('uron', 'mult', 0, 40)] : [])];
   const r = simulate(player, [bm(DUMMY_ENEMY, 'e0', 0, st.enemyHealth ?? 400)], makeRng(0x5a11), CARD_INDEX,
     combatSide({ tier: 6, tribes: ['beast', 'demon', 'dragon', 'dwarf', 'kobold', 'undead', 'mech', 'celestial', 'spirit'] as never,
-      lastSpellCastId: 'growth', questMods: st.rune ? { runeRallying: true } : {} } as never),
+      lastSpellCastId: 'growth', shopSpellsThisTurn: 1 /* arms Cinderchef at one Shop spell */, questMods: st.rune ? { runeRallying: true } : {} } as never),
     combatSide({ tier: 1 }));
   return r.events;
 }

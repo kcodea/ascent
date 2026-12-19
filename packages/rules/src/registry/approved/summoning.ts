@@ -11,6 +11,22 @@
 import type { GameRule } from '../../schema';
 
 export const SUMMONING_RULES: GameRule[] = [
+  {
+    id: 'R-HAND-SPELL-NEVER-BOARD-01',
+    title: 'A granted spell never takes a board slot',
+    statement:
+      'When a card is granted with the hand full, a minion goes onto the board if there is room, but a spell or a Ruby never '
+      + 'does: it is a hand card. With no room in hand it is lost, like any full-hand spell grant, unless it is a reward that '
+      + 'may go past the hand limit, in which case it goes into the hand.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-11-27 (bug report, screenshot of two Dragonflames on the board)', quote: 'player\x27s hand was full and this happened - can you please figure out how' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts grantMinionToHandOrBoard (every quest / rune `cards` / `grantCards` grant goes through it; Rune of Dragon Hoard is the one that showed it)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-11-27 (fix/spell-grant-board-overflow). Before it, a full hand sent a granted spell onto the board.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/handCap.test.ts'], lastVerifiedAt: '2026-11-27' },
+  },
   /* ── 2026-09-09 / 2026-09-10 — the Set 3 Spirits rulings and the owner's bug-report rulings of 2026-09-10 ── */
   {
     id: 'R-HAND-03',
@@ -233,14 +249,20 @@ export const SUMMONING_RULES: GameRule[] = [
     id: 'R-HANDSUMMON-FX-01',
     title: 'A minion summoned from the hand is shown coming from the hand: the card lifts out and the minion forms in its slot, as one seamless motion',
     statement:
-      'Whenever a minion is summoned out of the hand (a Spirit hand-summon such as Seedling Spirit or Tide Caller, or '
-      + 'Rune of the Waking Reserve), a copy of that hand card lifts off its hand slot and curves on toward the board as '
-      + 'it dissolves, while the minion forms in its already-opened slot through one slight overshoot to rest, with a '
-      + 'landing ring, the arrival dust and the summon sound. The phases overlap: the screen is never empty and the copy '
-      + 'and the minion are never both solid. One animation for every source, in combat and in the Shop, for the player, '
-      + 'a replay and a spectator. The hand card itself stays (greyed for the fight in combat). The next combat beat waits '
-      + 'for the landing. Otherwise presentation only. Several at once are staggered left to right; a Skip-speed replay, '
-      + 'or a hand card that is not on screen, keeps the stock arrival.',
+      'Whenever a minion is summoned out of the hand (Griff, a Spirit hand-summon such as Seedling Spirit or Tide Caller, '
+      + 'or Rune of the Waking Reserve), it reads as THIS card in my hand put a minion THERE, in the colour of its tribe '
+      + '(gold for neutral), in about 0.7 s: the hand card rises and swells, a sheen sweeps its art and a glow hugging its '
+      + 'shape flares; a glowing copy of the card peels off it and flies in one throw that accelerates off the card and '
+      + 'brakes into the slot, a ribbon tying it to the hand card, filling with light as it becomes the token oval; on '
+      + 'the impact a filled flash inside the portrait and rays between the stat badges, the minion cut in at full '
+      + 'strength with a pop (0.9, 1.12, 0.96, 1) and a small drop, the neighbours nudged; two ground rings, falling '
+      + 'sparks and a dust kick follow, with the summon sound on the impact. The hand card holds its pose until the impact, '
+      + 'then drops and takes its spent look (a '
+      + 'card with uses left, Griff with the Nest rune, stays bright until its last). Nothing lingers over card art or the '
+      + 'stat medallions. The face-down card of the foe swells and fires the same way. One animation for every source, in '
+      + 'combat (its own beat, R-HANDSUMMON-BEAT-01) and in the Shop, for the player, a replay and a spectator. '
+      + 'Presentation only. Several in one Shop commit are staggered left to right; a Skip-speed replay, or a hand card '
+      + 'that is not on screen, keeps the stock arrival.',
     domain: 'summoning',
     status: 'approved',
     evidence: [
@@ -248,17 +270,20 @@ export const SUMMONING_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Owner refinement, 2026-10-23', quote: 'it should land and have a small pulse or some sort or something. nothing over the top' },
       { kind: 'owner-chat', ref: 'Owner decision, 2026-10-23', quote: 'use the lift and land animation, but smooth it out and make it overall less clunky and way more seamless' },
       { kind: 'owner-chat', ref: 'Owner sign-off, 2026-10-23', quote: 'hand summon animation looks good to me' },
-      { kind: 'code', ref: 'packages/ui/src/handSummonFx.ts (combatHandSummonOrigins, shopHandSummonFlights, launchHandSummonFlights); useCombatReplay.ts + Recruit.tsx layout effects' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30', quote: 'the summon from hand animation also needs to be fixed up and cleaned up. it should have its own beat in combat and be very clean when it triggers' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-30 (after watching the first rebuild)', quote: 'the griff/summon from hand animation isn\'t as smooth as it should be. it is rushed and kinda janky, clean that up' },
+      { kind: 'code', ref: 'packages/ui/src/handSummonFx.ts (combatHandSummonOrigins, shopHandSummonFlights, launchHandSummonFlights), handSummonScene.ts, handSummonTextures.ts, handSummonConfig.ts; useCombatReplay.ts + Recruit.tsx layout effects' },
     ],
-    contentIds: ['sp3_seedling', 'sp3_dreamtide', 'rune_waking_reserve'],
+    contentIds: ['sp3_seedling', 'sp3_dreamtide', 'rune_waking_reserve', 'b2_griff'],
     currentBehaviour:
-      'Conforms as of 2026-10-23. Before, a hand-summoned minion popped in like any other summon; only the greyed hand '
-      + 'card hinted where it came from. Opponent hand-summons lift out of the face-down opponent hand (R-OPP-HAND-01), '
-      + 'which registers the enemy source; they lift DOWN, toward the opponent board.',
+      'Rebuilt 2026-11-30 (the 2026-10-23 look, a flying copy of the card, was replaced at the owner ask); the owner '
+      + 'has not yet seen the rebuilt look. No live set reaches it (Set 2 has no hand-summon card). Before 2026-10-23 a '
+      + 'hand-summoned minion popped in like any other summon; only the greyed hand card hinted where it came from. Opponent hand-summons lift out of the face-down opponent hand (R-OPP-HAND-01), '
+      + 'which registers the enemy source; that card lifts DOWN, toward the opponent board, and the light leaves it.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/ui/src/handSummonFx.test.ts'],
-      lastVerifiedAt: '2026-10-23',
+      refs: ['packages/ui/src/handSummonFx.test.ts', 'packages/ui/src/handSummonScene.test.ts', 'packages/ui/src/choreo/handSummonBeat.test.ts'],
+      lastVerifiedAt: '2026-11-30',
     },
   },
   {
@@ -309,5 +334,121 @@ export const SUMMONING_RULES: GameRule[] = [
       'Conforms as of 2026-10-23. Before: a grant was only recorded for settle, so every summon-from-hand effect '
       + 'ignored cards gained mid-fight.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/midfightHandGrants.test.ts'], lastVerifiedAt: '2026-10-23' },
+  },
+  {
+    id: 'R-KENNEL-01',
+    title: 'Kennelmaster buffs each Beast you summon, in both phases, and its Avenge improvement is permanent',
+    statement:
+      'Kennelmaster (1/5, tier 2) reads "When you summon a Beast, give it +1 Attack. Avenge (3): Improve this by +1 Attack." '
+      + 'It is not a Start of Combat card. In the Shop, a Beast you play or summon gets the buff permanently; in combat, a Beast '
+      + 'summoned mid-fight gets it for that fight only (Engrave keeps it as usual); a Beast that Rises or Rebirths is summoned again '
+      + 'and gets it on the return (R-SUMMON-RETURN-01). It never buffs itself. Each Avenge (3) '
+      + 'adds +1 to the grant at once (twice under Rune of Mastery), and that improvement is permanent on that copy and carries '
+      + 'back after the fight. Gilded gives +2 improving +2. A triple is its Gilded +2 plus the growth every copy earned (R-GILD-SUM-02). Every '
+      + 'surface prints the current grant, plus the step.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner design 2026-11-14 (Kennelmaster rework)', quote: 'When you summon a Beast, give it +1 Attack. Avenge (4): Improve this by +1 Attack.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-25', quote: 'change kennelmaster to a 1/5, and make it avenge (3) improve instead of avenge (4)' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts buffOnSummon (one body: (base + summonBonus x step) x golden); packages/core/src/effects/factories.ts + packages/sim/src/recruit.ts buffOnSummon wrappers; factories.ts avengeImproveSummon; packages/sim/src/recruit.ts GOLD_SCALED_ACCRUAL_CARDS; packages/ui/src/cardText.ts summonBuffText' },
+    ],
+    contentIds: ['kennel'],
+    currentBehaviour:
+      'Conforms as of 2026-11-14; 1/5 and Avenge (3) since 2026-11-25 (was 1/3, Avenge (4)). Before the rework: a 2/4 Start of Combat card, "Give all Friendly and summoned Beasts +2 Attack. '
+      + 'Avenge (4): Improve this." (R-AURA-03).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/kennelmasterSummon1114.test.ts'], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: 'R-BROOD-01',
+    title: 'Brood Matron summons at most 3 Imps per combat',
+    statement:
+      'One Brood Matron summons at most 3 Imps per combat from its Avenge (a gilded one: 6). Only the summon is capped: '
+      + 'every Avenge still gives your Imps their +1/+1 this game (gilded +2/+2), with or without an Imp. The count '
+      + 'belongs to the body: each Brood Matron has its own, it is fresh every fight, and a body that returns through Rise '
+      + 'or Rebirth starts it again (R-RETURN-RESET-01). It counts each Imp the Avenge summons, including one lost to a '
+      + 'full board. The card prints the cap, and in combat prints the Imps it has left.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Mike, 2026-11-22 (Brood Matron)', quote: 'lets fix brood matron to be max of 3 summons per round' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts avengeBuffImps (the max param on bredCount); packages/content/src/cards/set1/demons.ts brood; packages/core/src/combat/minion.ts resetPerCombatLimits; packages/ui/src/cardText.ts avengeSummonCapText' },
+    ],
+    contentIds: ['brood'],
+    currentBehaviour:
+      'Since 2026-11-22. Before (the 2026-11-20 rework), Avenge (2) summoned an Imp with no limit, and each Imp that died '
+      + 'fed the next Avenge. Reviewer readings the owner has not ruled on: "per round" is read as per combat (a minion '
+      + 'Avenge only fires in combat); the gilded cap is 6 Imps (3 Avenges of 2); the +1/+1 keeps paying after the cap; '
+      + 'an Imp lost to a full board still spends one of the 3.',
+    example: 'Eight friends die next to your Brood Matron: it summons an Imp on deaths 2, 4 and 6 and gives your Imps +1/+1 each time. On death 8 it summons nothing and still gives your Imps +1/+1.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodMatronSummonCap.test.ts', 'packages/ui/src/broodMatronCapText.test.ts'], lastVerifiedAt: '2026-11-22' },
+  },
+  // ── Griff (Cascades Beasts, 2026-11-29) ──
+  {
+    id: "R-GRIFF-01",
+    title: "Griff summons itself from your hand when a friendly Beast dies: once per combat, twice with Griff's Nest",
+    statement: "While Griff is in your hand, a friendly Beast dying in a fight summons a copy of it beside the fallen body, with the hand card's current stats, keywords and Gilding. The card stays in your hand. Each Griff card does this once per combat; with Griff's Nest, twice. Any friendly Beast death counts; a non-Beast death does not. Griff resolves AFTER the dying minion's own Echo and its own return (Rise or Rebirth): the body comes back first and Griff lands immediately to its right; a body that dies for good is followed by Griff beside where it fell. If the return filled the board, nothing is spent: Griff waits for the next Beast death. A locked hand card never leaves the hand. The copy is a real Beast summon, so \"when you summon a Beast\" effects and Quests hear it. A Griff played to the board does not summon anything (it is Engraved, R-GRIFF-ENGRAVED-01). It is combat only, and both sides work the same way. Griff's Nest gives a Griff; a Gilded Hibernator gives one Gilded Griff.",
+    domain: "summoning",
+    status: "approved",
+    evidence: [
+      { kind: "card-text", ref: "b2_griff", quote: "When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)" },
+      { kind: "card-text", ref: "rune_griffs_nest", quote: "Get a **Griff**. **Griff** can be summoned **twice** per combat." },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30 (answering the listed assumptions: progress counts only while the minion is on your board; a reward that cannot resolve mid-combat waits for the next Shop; evolve keeps stats and happens mid-combat; a Gilded Quest minion takes the highest progress of its three copies and doubles numeric rewards; a Gilded one whose reward is a card gives one Gilded copy)", quote: "Assumptions look good. Gilded hibernstor would grant a gilded griff though" },
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-30", quote: "griff is summoning ahead of rise which is wrong, the rise should resolve first" },
+      { kind: "code", ref: "packages/core/src/combat/simulate.ts handSummonOnDeath (reads runeGriffsNest from the side; called from killOrReborn after the Rise / Rebirth return, and from avengePacedDeathWatchers on a true death); packages/content/src/cards/set5/beasts.ts b2_griff" },
+    ],
+    currentBehaviour: "Built 2026-11-29 for Cascades (Set 5, not live): no set a player can reach has a card that uses it. Builder readings the owner has not confirmed: \"once per combat\" is per Griff card; a full board spends nothing; a Rise or Rebirth death counts; a Beast destroyed in the Shop does not summon it; a second Griff's Nest adds a second Griff and the cap stays two. Fixed 2026-11-30: Griff used to resolve between the Echo and the Rise, so it took the freed slot first (on a full board the Rise then overflowed and the Beast stayed dead).",
+    contentIds: ["b2_griff", "rune_griffs_nest", "b2_hibernator"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/cascadesBeasts.test.ts", "packages/sim/src/griffAfterRise.test.ts"], lastVerifiedAt: "2026-11-30" },
+  },
+  {
+    id: 'R-GRIFF-DIFFERENT-01',
+    title: 'A dying Griff never summons a Griff',
+    statement: 'Griff reads "When a different friendly Beast dies in combat". A Griff dying does not summon a Griff from your hand: not the copy it summoned, not a copy from another Griff in hand, and not a Griff played to the board. Any other friendly Beast death still does. This supersedes "Any friendly Beast death counts" in R-GRIFF-01. Both sides work the same way.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'card-text', ref: 'b2_griff', quote: 'When a different friendly **Beast** dies in combat, summon this from hand. (Once per combat)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: 'Change griff to "when a different beast" so that griffs don\'t trigger themselves' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts handSummonOnDeath (the `different` param: dead.cardId === the hand card\'s cardId is skipped); packages/content/src/cards/set5/beasts.ts b2_griff' },
+    ],
+    currentBehaviour: 'Built 2026-12-11. Before, with Griff\'s Nest, a Griff copy dying summoned the same Griff again. Builder reading the owner has not confirmed: "different" means any Beast that is not a Griff, so two Griffs in hand do not trigger each other either.',
+    example: 'You have Griff in hand and Griff\'s Nest. Your Pup dies: Griff is summoned. That Griff dies: nothing. Another Pup dies: Griff is summoned a second time.',
+    contentIds: ['b2_griff', 'rune_griffs_nest'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/griffDifferentBeast.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
+    id: 'R-HAND-ORDER-01',
+    title: 'A card granted by a purchase lands to the right of the card bought',
+    statement:
+      'When buying a card grants another card (a "spend Gold" rune such as Dragon Hoard, or any trigger paid by that '
+      + 'purchase), the bought card takes the next hand slot and the granted card goes to its RIGHT, never its left.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'something that grants a card, like dragon hoard (rune) should grant the card to the right of the card purchased, not to the left.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts pushBought (every buy path: Shop minion, spell slot, spell in the minion row, a Displaced minion bought back)' },
+    ],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/grant-right-equip-hover). Before it the Gold was spent first, so a Dragonflame from Dragon Hoard was pushed into the hand ahead of the card that paid for it.',
+    contentIds: ['rune_dragon_hoard'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/grantRightOfBought.test.ts'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
+    id: 'R-HAND-COPIED-01',
+    title: 'A card a copy was summoned from is still in your hand',
+    statement:
+      'When a minion is summoned from your hand as a COPY (Griff, a Spirit summon), the card stays in your hand. Hand buffs '
+      + 'and effects that read your hand still reach it for the rest of the fight. The copy on the board does not get those '
+      + 'hand buffs. Only a card a summon CONSUMED has left the hand. A copied card still cannot be summoned a second time.',
+    domain: 'summoning',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Discord reply to a player report, 2026-12-15', quote: 'he should get the buff to the hand version, but not receive the buff on board' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts handHeldFor (hand minus consumed cards) beside handMinionsFor (the summon sources); packages/core/src/effects/factories.ts combatArena handMinions' },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before, the combat hand list hid a copied card from every hand buff, so War Colt stopped buffing a Griff in hand once Griff was summoned.',
+    example: 'War Colt is on your board and Griff is in your hand. A Beast dies and Griff is summoned. War Colt attacks again: the Griff in your hand still gains the Rally buff.',
+    contentIds: ['b2_griff', 'b2_warcolt'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1211.test.ts'], lastVerifiedAt: '2026-12-15' },
   },
 ];

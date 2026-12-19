@@ -2,22 +2,25 @@
  * THE PARTY HOME's IN-PLACE MODE OPTIONS (prototype, owner 2026-11-02: "build this screen into the new ui flow as well, it
  * all needs to flow beautifully and seamlessly"). A mode with options shows them in ONE panel beside the party's cards,
  * never on a separate page; START reads them. Every option and rule of the old screens is kept:
- *  - PRACTICE (PracticeOptions.tsx): Sandbox | God Mode, then Set (DEV), Heroes, Health, Time (the hint reads the run's
+ *  - PRACTICE (PracticeOptions.tsx): Sandbox | God Mode, then Locations (DEV), Heroes, Health, Time (the hint reads the run's
  *    real Gold Fuse threshold, `fuseGoldOf`), Opponent Rank (greyed, with the reason, for a dev set), Tribes. God Mode
  *    greys the Sandbox rows and lists what it gives you. Writes the same store draft (`setPracticeDraft`, persisted).
  *  - GAUNTLET (gauntlet/StageSelect.tsx): the ten stages with their state; pick one, START opens its hero picker.
  *  - VERSUS 1v1 / GROUP / DUOS: `RoomRulesPanel` in versusRoomHome.tsx.
+ *  - UNRANKED (owner 2026-12-02): the current Location Trial, its place's painting, its rift and what is different.
  * Built from the shell kit only. Static paint.
  */
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { gauntletStage, type SetId } from '@game/content';
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { activeSet, gauntletStage, type SetId } from '@game/content';
 import {
   normalizePracticeRank, normalizePracticeTribes, PRACTICE_RANKS, practiceSetOf, practiceSetOptions, practiceTribeOptions,
-  togglePracticeTribe, type PracticeConfig, type PracticeRank, type PracticeTribe,
+  togglePracticeTribe, RIFTS, type PracticeConfig, type PracticeRank, type PracticeTribe, type UnrankedTrial,
 } from '@game/sim';
+import { locationArt, locationName, locationOfSet } from '../locationReveal/locations';
 import { sfx } from '../sfx';
 import { useGame } from '../store';
 import { fuseGoldOf } from '../goldClock';
+import { warmRankedGate } from '../rankedGate/RankedGate';
 import { foePortrait } from '../gauntlet/foePortrait';
 import { clearedStages, GAUNTLET_STAGE_COUNT, gauntletAccountMode, gauntletProgressVersion, stageSlotState, subscribeGauntletProgress, type StageSlotState } from '../gauntlet/gauntletProgress';
 import { PhChip, PhRow, PhSelect, PhTabs, phNum, useSlideMarker } from './kit';
@@ -58,7 +61,8 @@ export function PracticePanel() {
   const god = cfg.godMode === true;
   const setId = practiceSetOf(import.meta.env.DEV ? cfg : undefined);
   const devSet = import.meta.env.DEV && setId !== practiceSetOptions().find((o) => o.live)?.id;
-  const setOptions = useMemo(() => (import.meta.env.DEV ? practiceSetOptions().map((o) => ({ value: o.id as SetId, label: phNum(o.live ? `${o.name} (live)` : o.name) })) : []), []);
+  const setOptions = useMemo(() => (import.meta.env.DEV ? practiceSetOptions().map((o) => ({ value: o.id as SetId, label: o.name })) : []), []);
+  useEffect(() => { warmRankedGate({ fx: false }); }, []); // START closes the gate: its art and cues are ready first
   const tribes: { value: PracticeTribe | null; label: string }[] = [
     { value: null, label: 'Normal' },
     ...practiceTribeOptions(setId).map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) })),
@@ -80,8 +84,10 @@ export function PracticePanel() {
       ) : (
         <div className="pho-rows">
           {import.meta.env.DEV && (
-            <OptRow label="Set" value={setId} options={setOptions}
-              hint={devSet ? 'Dev builds only. Your opponents are bots playing this set.' : 'Dev builds only. The set this game is played with.'}
+            // Five places since Cascades (2026-11-29): one strip cut every name short ("Cascad"), so this row uses the
+            // three-a-row grid the Tribes row has, with the one pick lit. Dev builds only.
+            <OptRow label="Locations" multi isOn={(v) => v === setId} options={setOptions}
+              hint={devSet ? 'Dev builds only. Your opponents are bots playing here.' : 'Dev builds only. Where this game is played.'}
               onPick={(v) => { sfx.tick(); setDraft({ setId: v, tribes: normalizePracticeTribes(cfg.tribes, v) }); }} />
           )}
           <OptRow label="Heroes" value={cfg.heroes ?? 'beginner'} options={HERO_MODES} onPick={pick('heroes')}
@@ -94,7 +100,7 @@ export function PracticePanel() {
           <div className={devSet ? 'pho-opt off' : 'pho-opt'} role="group" aria-label="Opponent rank">
             <span className="pho-optlbl">Opponent rank</span>
             <PhSelect className="pho-select" label="Opponent rank" value={rank} options={RANKS} onChange={pick('rank')} disabled={devSet} />
-            <span className="pho-hint">{devSet ? 'Not used. Bots play this set.' : rank === 'all' ? 'Recorded players of every rank.' : `The recorded players a ${RANK_LABEL[rank]} player meets in ranked games.`}</span>
+            <span className="pho-hint">{devSet ? 'Not used. Bots play here.' : rank === 'all' ? 'Recorded players of every rank.' : `The recorded players a ${RANK_LABEL[rank]} player meets in ranked games.`}</span>
           </div>
           <OptRow label="Tribes" multi isOn={(v) => (v === null ? cfg.tribes.length === 0 : cfg.tribes.includes(v))} options={tribes}
             onPick={(v) => { sfx.tick(); setDraft({ tribes: togglePracticeTribe(cfg.tribes, v, setId) }); }}
@@ -173,5 +179,49 @@ export function GauntletPanel({ selected, onSelect }: { selected: number | null;
       </div>
       {soon.length > 0 && <span className="pho-hint">{soon.length === 1 ? `Stage ${soon[0]!.n} is coming soon.` : `Stages ${soon[0]!.n} to ${soon[soon.length - 1]!.n} are coming soon.`}</span>}
     </>
+  );
+}
+
+// ── UNRANKED ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * THE CURRENT LOCATION TRIAL (owner 2026-12-02, R-UNRANKED-01): its place's painting (the reveal's own flat art, the blurred
+ * copy under it while it loads), the rift on a gold chip, the trial's name and line, then what is different, one row each.
+ * Motion is one-shot transform / opacity only: the painting settles, a light passes once, the rows rise in turn.
+ */
+export function UnrankedPanel({ trial }: { trial: UnrankedTrial | null }) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { warmRankedGate({ fx: false }); }, []); // START closes the gate: its art and cues are ready first
+  if (!trial) {
+    return (
+      <div className="pho-note"><span>No trial is open right now. Check back soon.</span></div>
+    );
+  }
+  const place = locationOfSet(trial.setId ?? activeSet().id); // the standard game shows the live location
+  const rift = trial.rift ? RIFTS[trial.rift] : null;
+  const focus = place ? ({ '--pho-fx': `${Math.round(place.focus[0] * 100)}%`, '--pho-fy': `${Math.round(place.focus[1] * 100)}%` } as CSSProperties) : undefined;
+  return (
+    <div className="pho-trial">
+      <div className={loaded ? 'pho-trialart in' : 'pho-trialart'} style={focus}>
+        {place && <img className="pho-trialblur" src={locationArt(place.id, 'blur')} alt="" draggable={false} decoding="sync" />}
+        {place && <img className="pho-trialimg" src={locationArt(place.id, 'flat')} alt="" draggable={false} decoding="sync" onLoad={() => setLoaded(true)} />}
+        <i className="pho-trialsheen" aria-hidden="true" />
+        <span className="pho-trialkind">{trial.rankedTable ? 'No rank at stake' : 'Location Trial'}</span>
+        {rift && <PhChip tone="gold" className="pho-trialrift"><span>Rift</span><i aria-hidden="true" /><b>{rift.name}</b></PhChip>}
+        <span className="pho-trialplace">{place ? locationName(place) : trial.name}</span>
+      </div>
+      <div className="pho-trialhead">
+        <span className="pho-trialname">{trial.name}</span>
+        <span className="pho-hint">{trial.blurb}</span>
+      </div>
+      <div className="pho-trialrules" role="list" aria-label={trial.rankedTable ? 'How it works' : 'What is different'}>
+        {trial.rules.map((r, i) => (
+          <div key={r.title} className="pho-trialrule" role="listitem" style={{ '--pho-i': i } as CSSProperties}>
+            <span className="pho-triallead" aria-hidden="true">{phNum(r.lead)}</span>
+            <span className="pho-trialtext"><b>{r.title}</b><span>{r.text}</span></span>
+          </div>
+        ))}
+      </div>
+      <span className="pho-hint pho-trialnote">No rank on the line. Win or lose, your rank stays put.</span>
+    </div>
   );
 }

@@ -10,6 +10,7 @@
  * scoped under `.heroselect.phhs`). HeroSelect loads it lazily, so a production build never ships either. The screen's
  * markup, behaviour and ceremony are the shipped ones; with the switch off nothing here is loaded.
  */
+import { pageScale } from '../stage';
 import { useEffect, useRef } from 'react';
 import { PhBackdrop } from '../partyHome/shell/PhBackdrop';
 import '../partyHome/shell/shell.css';
@@ -36,7 +37,7 @@ export default function HeroSelectPhSkin() {
     const de = document.documentElement;
     const fit = (): void => {
       const stageW = parseFloat(de.style.getPropertyValue('--lvw'));
-      const z = pageFitZoom(de.hasAttribute('data-page-scale'), stageW, window.innerWidth);
+      const z = pageFitZoom(pageScale() !== 1, stageW, window.innerWidth);
       if (z === 1) root.style.removeProperty('zoom'); else root.style.setProperty('zoom', String(z));
     };
     fit();

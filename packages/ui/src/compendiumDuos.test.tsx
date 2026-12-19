@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act } from 'react';
-import { CARD_INDEX, DUOS_CARDS, RUNES, EPIC_RUNES, SETS, duosPoolFor, poolFor, type SetId } from '@game/content';
+import { CARD_INDEX, DUOS_CARDS, RUNES, EPIC_RUNES, SETS, setPlaceName, duosPoolFor, poolFor, type SetId } from '@game/content';
 import { MinionBook } from './MinionBook';
 import { runeRewardCardsFor } from './compendiumRewards';
 import { useGame } from './store';
@@ -24,7 +24,7 @@ describe('Compendium Duos toggle', () => {
   const cat = (label: string): void => click(m.container.querySelector(`.book-rail .book-cat[aria-label="${label}"]`));
   const pickSet = (id: SetId): void => {
     click(m.container.querySelector('.book-setpick-btn'));
-    click([...m.container.querySelectorAll('.book-setpick-opt')].find((o) => o.textContent?.startsWith(SETS[id].name)));
+    click([...m.container.querySelectorAll('.book-setpick-opt')].find((o) => o.textContent?.startsWith(setPlaceName(SETS[id]))));
   };
   const nameOf = (id: string): string => CARD_INDEX[id]!.name;
 
@@ -118,10 +118,15 @@ describe('Compendium Duos toggle', () => {
     cat('Heroes');
     const heroes = (): string[] => [...m.container.querySelectorAll('.book-grid.is-heroes .bookhero-name')].map((n) => n.textContent ?? '');
     expect(heroes()).not.toContain('Priestess');
+    expect(heroes()).not.toContain('Magician');
+    expect(heroes()).not.toContain('Cindy');
     expect(duosBtn().disabled).toBe(false);
     click(duosBtn());
     expect(heroes()).toContain('Priestess');
-    expect(m.container.querySelectorAll('.book-grid.is-heroes .book-duos-tag').length).toBe(1);
+    expect(heroes()).toContain('Magician'); // R-DUOS-MAGICIAN-01 (2026-11-10)
+    expect(heroes()).toContain('Cindy'); // R-DUOS-CINDY-01 (2026-11-14)
+    // One tag per Duos-only hero: Priestess, Magician and Cindy.
+    expect(m.container.querySelectorAll('.book-grid.is-heroes .book-duos-tag').length).toBe(3);
   });
 
   it('Gilded + Duos shows the Duos cards in their Gilded form', () => {

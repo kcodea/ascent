@@ -125,6 +125,45 @@ describe('the Equipment rail', () => {
   });
 });
 
+/**
+ * THE HOVER INTENT (owner report 2026-12-02: "equipment's mouseover to swap between them is weirdly hard to do, it loses
+ * its tracking really easily"). R-EQUIP-RAIL-HOVER-01. The slot's box is click-through (shaped hit layers), so CSS
+ * `:hover` dropped the rail on the dead strip between the art and the rail. The rail now opens off any live part of the
+ * slot and stays open while the pointer is anywhere in the slot + rail box (plus slack), closing only after a grace.
+ */
+describe('the rail keeps its tracking between the art and the options', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const over = (el: Element): void => { act(() => { el.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); }); };
+  const move = (x: number, y: number): void => {
+    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y })); });
+  };
+  const slot = (): HTMLElement => ui.container.querySelector<HTMLElement>('.equipslot')!;
+
+  it('opens off the art, survives the gap and the options, and closes only after leaving the box', () => {
+    show(twoEquipment());
+    // jsdom lays nothing out: give the slot and the rail real boxes (slot 0..100, rail 110..300).
+    const rect = (l: number, t: number, r: number, b: number) => () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON: () => ({}) }) as DOMRect;
+    slot().getBoundingClientRect = rect(0, 0, 100, 100);
+    rail()!.getBoundingClientRect = rect(110, -20, 300, 120);
+    over(slot().querySelector('.heropowerbtn')!);
+    expect(slot().classList.contains('eqr-open'), 'hovering the art opens the rail').toBe(true);
+    move(105, 50); // the dead strip between the art and the rail
+    move(200, 110); // across the options
+    vi.advanceTimersByTime(1000);
+    expect(slot().classList.contains('eqr-open'), 'still open anywhere in the box').toBe(true);
+    move(200, 600); // far outside
+    vi.advanceTimersByTime(100);
+    expect(slot().classList.contains('eqr-open'), 'a short grace before it closes').toBe(true);
+    move(200, 60); // came back in time
+    vi.advanceTimersByTime(1000);
+    expect(slot().classList.contains('eqr-open'), 'coming back cancels the close').toBe(true);
+    move(900, 900);
+    vi.advanceTimersByTime(1000);
+    expect(slot().classList.contains('eqr-open'), 'leaving for good closes it').toBe(false);
+  });
+});
+
 
 /**
  * THE ARRIVE / LEAVE FADE (owner ask 2026-08-28: "add a brief fade in/fade out for the equipment so it

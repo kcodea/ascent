@@ -34,7 +34,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rune duplicates: threshold runes double the payoff, not the meter',
     statement:
       'A second copy of a threshold/meter rune doubles the OUTPUT paid when the threshold is reached — the '
-      + 'threshold itself is unchanged: two Returning Pack = every 6 Beast summons yields 2 '
+      + 'threshold itself is unchanged: two Returning Pack = every 5 Beast summons (its threshold since owner 2026-12-03) yields 2 '
       + 'random Beasts. (Not parallel meters, and never a naive threshold sum.)',
     domain: 'runes',
     status: 'approved',
@@ -222,12 +222,17 @@ export const RUNES_RULES: GameRule[] = [
       + 'per-instance `allTribes` flag) counts as ONE toward EVERY tribe; a dual-tribe minion counts once for each '
       + 'of its tribes. This one threshold drives BOTH halves of the forge: the guarantee (one offered slot follows '
       + 'the board when any following rune exists) and the pivot discount (40%, Basic 1-2 / Epic 2-4 Gold, only on '
-      + 'runes that do NOT fit). Mechanic tags (Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, '
-      + 'summon) remain PRESENCE tags: one card carrying the mechanic is enough.',
+      + 'runes that do NOT fit). TRIBES ARE THE ONLY FIT (owner 2026-12-10): the mechanic words a rune prints (Rally, '
+      + 'Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) no longer make it fit a board that has that '
+      + 'mechanic. A rune fits when it is a rune of at least one tribe the player is "in"; a rune of no tribe never fits. '
+      + 'SECOND TRIBE (owner 2026-12-10: "if the player is in 2 tribes, another rune has a 30% chance to be of the tribe not '
+      + 'guaranteed"): a player in 2 or more tribes rolls 30% for each of those tribes the offer holds no rune of; a hit '
+      + 'replaces one slot that matches none of the player\'s tribes with a random rune of that tribe, never a matching slot.',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-09-22 (Runeforge batch, the board-fit rule)', quote: 'what is the logic for a rune that \'fits the board\' though? for basic, it should be at least 2 of a tribe type, and for epic it should be at least 3 of a tribe type. make sure all types count as 1 of everything.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Runeforge offer rules)', quote: 'I wanna remove the mechanic matching piece. It should just have the tribe based matching. Match at least 1 tribe that a player is "in" which is 2 or more at basic and 3 or more at epic.' },
       { kind: 'code', ref: 'packages/sim/src/reducer.ts BASIC_FORGE_TRIBE_FIT / EPIC_FORGE_TRIBE_FIT / boardTribeCounts / boardSynergyTags / drawRuneOffer; packages/content/src/runeSynergy.ts (the rune-side tags); packages/sim/src/recruit.ts isTribe' },
     ],
     currentBehaviour:
@@ -238,8 +243,8 @@ export const RUNES_RULES: GameRule[] = [
       + 'against a Set 3 board until they are added (roadmap, Rune build-out).',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/runeforgeClockEpicBoardfit.test.ts', 'packages/sim/src/runes.test.ts'],
-      lastVerifiedAt: '2026-09-23',
+      refs: ['packages/sim/src/runeforgeTribeOnly.test.ts', 'packages/sim/src/runeforgeClockEpicBoardfit.test.ts', 'packages/sim/src/runes.test.ts'],
+      lastVerifiedAt: '2026-12-10',
     },
   },
   {
@@ -284,7 +289,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Bubble Crown counts EVERY spell cast (Rubies, Gifts, Shop spells), not only Shop spells',
     statement:
       'Bubble Crown ("When you cast N spells, your spells gain +6/+6. (Once)") advances on EVERY spell '
-      + 'cast: a Shop spell, a Gift (a Clue included) and a Ruby each count once per cast, whether or not '
+      + 'cast: a Shop spell (a Clue or Tower Shield included), a Gift and a Ruby each count once per cast, whether or not '
       + 'Spellstone is held. It rides the `anySpell` threshold meter, which the every-spell chokepoint '
       + '(`noteSpellForCountRunes`) advances once per cast on both the Shop-spell path and the Ruby reducer branch; '
       + 'it is distinct from the `spellCast` meter, which only Shop-spell casts (and a Spellstone Ruby) advance and '
@@ -453,7 +458,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Lorekeeping pays on EVERY targeted cast on a friendly minion',
     statement:
       'Lorekeeping ("When you cast a spell on a minion, give it an additional +3/+3") pays +3/+3 (per copy held) '
-      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell, a Gift (a Clue, a Tower Shield) or a '
+      + 'to the friendly minion a spell is cast ON, whatever the spell is: a Shop spell (a Clue or Tower Shield included), a Gift or a '
       + 'Ruby, including a Ruby that lands through Redirection, Distillation, Motherlode or the Lapidary. One site pays it '
       + '(`applyLorekeeping`), called from the Shop-spell cast, the Gift play and the Ruby landing (`fireOnRubyPlayed`). It pays '
       + 'per resolved cast, so a doubled cast pays twice. An untargeted spell, a spell cast on a Shop offer, and a Candle '
@@ -501,25 +506,26 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-RUNE-13',
     title: 'A Spellstone Ruby fires every per-cast Shop-spell rune',
     statement:
-      'With Spellstone ("Rubies you cast count as Shop spells"), every resolved Ruby cast reaches the whole '
+      'With Spellstone ("Rubies you cast from hand count as Shop spells"), every resolved cast of a Ruby the player casts from hand (R-SPELLSTONE-01) reaches the whole '
       + 'Shop-spell trigger surface: the cast counters and `spellCast` thresholds, the board\'s `spellCast` watchers, spell '
-      + 'power on the Ruby\'s stats, the combat spell-cast trigger (Enchantment fires on a combat Ruby), AND the '
+      + 'power on the Ruby\'s stats, AND the '
       + 'per-cast Shop-spell runes (Summoning, Might, Kindling, the Flagship, Scales), which live in ONE function '
       + '(`fireShopSpellCastRunes`) called by both the Shop-spell cast and the Spellstone Ruby count. Runic Hoard '
-      + 'fires on a Ruby with or without the Spellstone ("a spell").',
+      + 'pays on Shop spells only since the planner balance of 2026-12-01, so a Ruby pays it only as a Spellstone Shop spell.',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-handoff', ref: 'Balance batch 9/23, tranche 4 (rune reworks A)', quote: 'make sure that this works across all shop spell based triggers. this is important' },
-      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireShopSpellCastRunes / countRubyAsShopSpell / castSpell; packages/core/src/effects/factories.ts (spellstoneFor -> ctx.castSpell)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (player report: Spellstone with Earthbreaker counts differ by Ruby source)', quote: 'make it hand-cast only, blazer stops counting' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireShopSpellCastRunes / countRubyAsShopSpell / castSpell; packages/sim/src/reducer.ts (the hand-Ruby branch, the one caller of countRubyAsShopSpell)' },
     ],
     contentIds: ['rune_spellstone'],
     currentBehaviour:
-      'Conforms as of 2026-09-23. Until then a Spellstone Ruby reached the counters and the board watchers but none of the per-cast runes (a Flagship / Kindling / Scales / Summoning / Might holder got nothing from a Ruby).',
+      'Conforms as of 2026-09-23 for the trigger surface. Until then a Spellstone Ruby reached the counters and the board watchers but none of the per-cast runes (a Flagship / Kindling / Scales / Summoning / Might holder got nothing from a Ruby). NARROWED 2026-12-01 (R-SPELLSTONE-01): the surface is reached by hand-cast Rubies only. From 2026-07-31 until then a combat Ruby also fired the combat spell-cast trigger (Enchantment paid on a combat Ruby); it no longer does.',
     enforcement: {
       kind: 'scenario',
-      refs: ['packages/sim/src/runeReworks0923A.test.ts', 'packages/sim/src/spellstoneRubySynergy.test.ts'],
-      lastVerifiedAt: '2026-09-23',
+      refs: ['packages/sim/src/runeReworks0923A.test.ts', 'packages/sim/src/spellstoneRubySynergy.test.ts', 'packages/sim/src/spellstoneCardCastRubies.test.ts'],
+      lastVerifiedAt: '2026-12-01',
     },
   },
   {
@@ -713,7 +719,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/runes.ts rune_scale (runeScale count 4, +4/+4, per 10); packages/sim/src/reducer.ts spendGold (the runeScale meter); packages/ui/src/runeTally.ts' },
     ],
     contentIds: ['rune_scale'],
-    cardText: 'Every **10 Gold** you spend, give **4 random friendly minions +4/+4**.',
+    cardText: 'Every **10 Gold** spent, give **4 random friendly minions +4/+4**.',
     currentBehaviour: 'Conforms (built with the change, 2026-09-25). Before, it paid 3 random allies +3/+3 per 5 Gold.',
     enforcement: {
       kind: 'scenario',
@@ -848,7 +854,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Rubywire: a Shop spell cast by anyone, in any phase, casts a Ruby on 2 friendly Kobolds',
     statement:
       "Whenever a Shop spell is cast (the R-SHOPSPELL-01 definition: a spell from the set's Shop-spell pool, Dwarven "
-      + 'Ales included; never a Ruby, a Clue or other Gift, or a token spell), a Ruby is cast on 2 random friendly '
+      + 'Ales included, plus the card-minted Tower Shield and Clue; never a Ruby, a Gift, or a token spell), a Ruby is cast on 2 random friendly '
       + 'Kobolds. Any caster counts (the player from hand, a minion, a rune, a repeat) in the Shop, at End of Turn and '
       + 'in combat. One pair per copy held. A combat Ruby is temporary unless something makes it permanent.',
     domain: 'runes',
@@ -1113,7 +1119,7 @@ export const RUNES_RULES: GameRule[] = [
     id: 'R-SET3RUNE-05',
     title: 'Second Showing (was the Grand Procession) and the War Drum wording',
     statement:
-      'Grand Procession is renamed Second Showing, so it no longer shares a name with the T7 minion Grand Procession; its id and behaviour are unchanged. The War Drum reads "The first Shout you trigger each turn triggers 2 more times.", which is what it already did (one per-turn charge, the first Shout, Shop or combat).',
+      'Grand Procession is renamed Second Showing, so it no longer shares a name with the T7 minion Grand Procession; its id and behaviour are unchanged. The War Drum reads "The first Shout you trigger each turn triggers an additional time." (one per-turn charge, the first Shout, Shop or combat; it was 2 more times until the planner balance of 2026-12-01).',
     domain: 'runes',
     status: 'approved',
     evidence: [
@@ -1121,7 +1127,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: 'packages/content/src/runes.ts (the rune defs: sets / tribes / cost / name / text)' },
     ],
     contentIds: ['rune_grand_procession', 'rune_war_drum'],
-    cardText: 'The first **Shout** you trigger each turn triggers **2** more times.',
+    cardText: 'The first **Shout** you trigger each turn triggers an additional time.',
     currentBehaviour: 'Conforms (built with the tranche, 2026-09-27).',
     enforcement: {
       kind: 'scenario',
@@ -1297,13 +1303,158 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/sim/src/recruit.ts armOpenGrave (destroyMinionInShop + settlePendingDeath); packages/sim/src/reducer.ts turn reset" },
     ],
     contentIds: ["rune_open_grave"],
-    cardText: "The first friendly minion you destroy in the **Shop** each turn gains **Rise** before it dies.",
+    cardText: "The first friendly minion you destroy in the **Recruit phase** each turn gains **Rise** before it dies.",
     currentBehaviour: 'Conforms (built with the rune, 2026-09-27).',
     enforcement: {
       kind: 'scenario',
       refs: ["packages/sim/src/set3RuneDesignT1.test.ts"],
       lastVerifiedAt: '2026-09-27',
     },
+  },
+  // ── Set 3 new-concept runes, Undead (owner review board 2026-11-23) ──
+  {
+    id: 'R-SET3-UNDEAD-1123-01',
+    title: 'Shallow Graves: the first Undead you buy each turn gains Rise',
+    statement:
+      'The first Undead minion you buy each turn gains Rise. A bought card that already has Rise, or a non-Undead buy, does not use up the turn\'s charge. The charge comes back at the start of each turn. Buying is a Shop action, so the rune has no combat half.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (with a note)', quote: 'First undead per turn' },
+      { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts shallowGravesOnBuy (applyOnBuy); resetSet3UndeadRunesTurn at turn setup' },
+    ],
+    contentIds: ['rune_shallow_graves'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Buy a Spear Warden, then a Footman Captain, in one turn: only the Spear Warden gains Rise.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-02',
+    title: 'Grave Tithe: the 3rd friendly Rise of a combat banks 2 Gold for next turn, once per combat',
+    statement:
+      'Each combat counts your minions that Rise. When the third one Rises, you gain 2 Gold next turn, per copy held. It pays at most once per combat, however many more Rise. Only combat Rises count (the owner note reads "in a combat").',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (with a note)', quote: 'When 3 minions rise gain 2g next turn' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts the onRise listener under SET 3 UNDEAD RUNES (grantBonusGold)' },
+    ],
+    contentIds: ['rune_grave_tithe'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Five friendly minions Rise in one fight: you gain 2 Gold next turn, not 4.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-03',
+    title: 'Dead Weight: every Overflow raises the Undead Aura +2 Attack, in every phase',
+    statement:
+      'Every time a friendly summon does not fit (an Overflow), your Undead Aura gains +2 Attack, per copy held. It works in the Shop and in combat. A combat gain is felt by your living Undead at once and is kept after the fight.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts deadWeightOnOverflow (fireSummonOverflow); simulate.ts the summonOverflow listener (raiseUndeadAura)' },
+    ],
+    contentIds: ['rune_dead_weight'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'A Footman Captain dies on a full board and its Footman does not fit: your Undead Aura gains +2 Attack.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-04',
+    title: 'Rank and File: friendly Footmen and Spear Wardens have Taunt',
+    statement:
+      'Every friendly Footman and Spear Warden has Taunt: on the board, in hand, every later arrival, every combat summon, and a Rise or Rebirth return (a return is a summon). Other minions are unaffected.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts rankAndFileGraft (applyRuneGrafts); simulate.ts rankAndFileTaunt (summonMinion + returnSummonGrants)' },
+    ],
+    contentIds: ['rune_rank_and_file'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'A Footman Captain dies in combat: its Footman lands with Taunt, and when the Footman Rises it still has Taunt.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-05',
+    title: 'Bone Pile: Start of Combat, a Skeleton for every 2 Undead you control',
+    statement:
+      'At Start of Combat, count your living Undead once, then summon one Skeleton for every 2 of them (rounded down), per copy held. A full board overflows the extra Skeletons. It is a Start of Combat rune, so Rune of Twilight repeats it, and the Shop\'s Start of Combat replays (Combat Prowess) summon real Skeletons.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat (BONE PILE); packages/sim/src/set3UndeadRunes.ts set3UndeadSocReplays' },
+    ],
+    contentIds: ['rune_bone_pile'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Five Undead at Start of Combat: two Skeletons.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-06',
+    title: 'Second Burial: a friendly minion that already Rose dies, a Skeleton with its Attack',
+    statement:
+      'When a friendly minion that has already Risen dies, summon a Skeleton beside it whose Attack is raised to that minion\'s Attack, per copy held. The first death (the one it Rose from) does not count. In combat "already Rose" means it Rose this fight; in the Shop it means the body came back by a Shop Rise.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts the avenge listener under SET 3 UNDEAD RUNES (attackFloor); packages/sim/src/set3UndeadRunes.ts secondBurialNoteRise / secondBurialOnShopDeath' },
+    ],
+    contentIds: ['rune_second_burial'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'A 2/2 with Rise dies, Rises, grows to 6 Attack and dies again: a Skeleton with 6 Attack.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-07',
+    title: 'Night Watch: Start of Combat, a Spear Warden with double its bonus',
+    statement:
+      'At Start of Combat, summon a Spear Warden per copy held. Its Spear Warden bonus (the +4/+2 for every Spear Warden that died this game) counts twice: once from its summon and once more from the rune, and every Spear Warden death in that fight pays it twice. Rune of Twilight repeats it; the Shop\'s Start of Combat replays summon a real Warden with the doubled bonus.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat (NIGHT WATCH) + noteCardDeath (nightWatchUids)' },
+    ],
+    contentIds: ['rune_night_watch'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Two Spear Wardens died this game (+8/+4): the Night Watch Warden lands as a 4/2 with +16/+8.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-08',
+    title: 'Requiem: every Undead Aura rise gives your Undead +1/+1 permanently, 5 times per turn',
+    statement:
+      'Every time your Undead Aura improves (any source, Attack or Health, in the Shop or in combat), your Undead on the board gain +1/+1 permanently, per copy held. It pays at most 5 times per turn, the Shop and that turn\'s combat together; the budget comes back at the start of each turn. Its own grant is a plain buff and never raises the Aura, so it cannot loop.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: 'packages/sim/src/set3UndeadRunes.ts requiemOnAuraRise (every Shop Aura writer); simulate.ts requiemCombat (grantUndeadAura / grantUndeadBuyAtk); reducer questCombatMods requiemLeft' },
+    ],
+    contentIds: ['rune_requiem'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Two Lanterns of Souls in the Shop, then four Aura rises in combat: 2 in the Shop and 3 in combat pay, the fourth combat one does not.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-UNDEAD-1123-09',
+    title: 'Undying Legion: Avenge (5), get a random Undead and summon it from hand',
+    statement:
+      'Every 5th friendly death in combat, get a random Undead minion (from your pool, at or below your tier), then summon a copy of it from your hand the way Spirits do: the card stays in your hand. With a full hand or a full board you still get the card, but nothing is summoned. It is an Avenge rune, so Rune of Fury repeats it.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (with a note)', quote: 'Avenge (5): get a random undead minion and summon it from hand.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runeAvenge(undyingLegionAvenge) (grantRandomMinion + summonCopyFromHand)' },
+    ],
+    contentIds: ['rune_undying_legion'],
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    example: 'Five of your minions die in a fight: a random Undead reaches your hand and a copy of it joins the fight.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3UndeadRunes.test.ts', 'packages/sim/src/set3UndeadRunes.test.ts'], lastVerifiedAt: '2026-11-23' },
   },
   // ── Set 3 rune design pass (owner 2026-09-27), tranche 2: Celestial (the Event Horizon slot is left empty) ──
   {
@@ -1527,6 +1678,82 @@ export const RUNES_RULES: GameRule[] = [
       lastVerifiedAt: '2026-09-27',
     },
   },
+  // ── Set 3 new-concept runes, Spirits (owner review board 2026-11-23) ──
+  {
+    id: 'R-SET3-NEW-SPIRIT-01',
+    title: 'Last Dance: every Reveler you sell gives your left-most Spirit +3/+3 permanently',
+    statement: 'Last Dance (Basic Spirit, 2, Set 3). Every Reveler you sell gives the left-most Spirit on your board +3/+3 per copy, permanently (a Shop buff). It is heard after the Reveler has left the board, so the Reveler never pays itself. One payout per sale: a Reveler re-fire (Shared Revelry) is not a second sale. No Spirit on the board: nothing.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 3 Runes review board artifact, 2026-11-23: the owner voted Yes on this rune (no note). The vote approves the board card; the details in the statement that the card does not print are build calls.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts fireOnMinionSold (runeLastDanceShop)' },
+    ],
+    contentIds: ['rune_last_dance'],
+    cardText: 'After you **Sell** a **Reveler**, give your left-most Spirit **+3/+3** permanently.',
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3NewRunesSpirits.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-NEW-SPIRIT-02',
+    title: 'Welcome Party: the first Spirit you buy each turn costs 1 less',
+    statement: 'Welcome Party (Basic Spirit, 2, Set 3). The first Spirit you buy from the Shop each turn costs 1 Gold less per copy, floored at 0, stacking with every other discount (the cost coin shows it: one price source, offerBuyPrice). A buy that is free anyway (Festival Wages, the Freedom rift) does not spend it; the next Spirit takes it. The charge returns each turn.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 3 Runes review board artifact, 2026-11-23: the owner voted Yes on this rune (no note). The vote approves the board card; the details in the statement that the card does not print are build calls.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts offerBuyPrice (welcomeOff) + buy + turn reset' },
+    ],
+    contentIds: ['rune_welcome_party'],
+    cardText: 'Your first Spirit each turn costs **1** less.',
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3NewRunesSpirits.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-NEW-SPIRIT-03',
+    title: 'Bonfire: Reveler payouts also land on the minions in your hand',
+    statement: 'Bonfire (Epic Spirit, 4, Set 3). Every Reveler payout (a sale, or a re-fire such as Shared Revelry) also goes to the minions in your hand with the same audience rule as the board: Flame and Tide Revelers pay the Spirits in hand, a Grove Reveler pays every minion in hand. Spells in hand are never paid. A hand buff is permanent (R-HAND-02). A second copy adds nothing (the sweetener family).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 3 Runes review board artifact, 2026-11-23: the owner voted Yes on this rune (no note). The vote approves the board card; the details in the statement that the card does not print are build calls.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts revelerSell' },
+    ],
+    contentIds: ['rune_bonfire'],
+    cardText: 'Your **Reveler** bonuses also apply to the minions in your hand.',
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3NewRunesSpirits.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-NEW-SPIRIT-04',
+    title: 'Kindred Rally: a minion summoned from your hand in combat fires your left-most Rally',
+    statement: "Kindred Rally (Epic Spirit, 4, Set 3). In combat, every minion that lands from your hand (a Spirit hand-summon, Rope Wrangler's Echo, the Waking Reserve's copy) fires the left-most living Rally on its side once per copy: a free Rally with every Rally multiplier folded, the Rally watchers and the tallies. The arrival itself answers when it is the left-most Rally body. Combat only, as printed. No Rally body, or no room for the summon: nothing. Bounded: each hand card summons once per combat, and it counts as summoned before its landing sets anything off, so a Rally that summons from the hand (Seedling Spirit) cannot pick the same card again. The Waking Reserve copy leaves its card unmarked, as before.",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 3 Runes review board artifact, 2026-11-23: the owner voted Yes on this rune (no note). The vote approves the board card; the details in the statement that the card does not print are build calls.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts placeSummon (fromHand), fireFreeRally' },
+    ],
+    contentIds: ['rune_kindred_rally'],
+    cardText: 'When you summon a minion from your hand in combat, trigger your left-most **Rally**.',
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/set3NewRunesSpirits.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-NEW-SPIRIT-05',
+    title: 'Deep Slumber: minions in your hand gain double stats from every source, bounded',
+    statement: "Deep Slumber (Epic Spirit, 4, Set 3). Every stat gain on a minion in your hand is paid once more per copy held (x2 with one copy, x3 with two), exactly once, at the moment it lands. Outside combat that is `addBuff`, the one chokepoint run-side gains cross: Shop actions, End of Turn (so the fight that follows already reads the doubled hand), Start of Turn, a run-wide gain reaching held cards at settle, a mirrored gain. In combat it is `buffHand`; the carry-back records the doubled amount and settle does not double it again. Not a gain: a card's starting stats as it enters the hand, a Gild's doubled base, a spell that sets stats, a loss, the display-only Undead Aura, and anything on a spell or a Ruby. A temporary Whisper comes off whole. Bounded: the doubling fires no trigger of its own, and Handy Flame still reacts once per action. A run-wide gain made DURING a fight reaches the hand at settle, as it did before, so it is doubled there and a hand-summon in that same fight does not carry it.",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 3 Runes review board artifact, 2026-11-23: the owner voted Yes on this rune (no note). The vote approves the board card; the details in the statement that the card does not print are build calls.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts addBuff (deepSlumberExtra, withoutDeepSlumber); packages/sim/src/reducer.ts settleCombat; packages/core/src/combat/simulate.ts ctx.buffHand' },
+    ],
+    contentIds: ['rune_deep_slumber'],
+    cardText: 'Minions in your hand gain **double** stats from every source.',
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/deepSlumber.test.ts', 'packages/core/src/combat/set3NewRunesSpirits.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
   {
     id: 'R-SET3RUNE-25',
     title: "Overture: a Crescendo now, then every 2 turns",
@@ -1640,7 +1867,7 @@ export const RUNES_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/content/src/runes.ts rune_minted_gems (runeThreshold gold per 8, grantRandomRuby); packages/sim/src/recruit.ts payRuneThresholdInner (mintRandomRubies)" },
     ],
     contentIds: ["rune_minted_gems"],
-    cardText: "When you spend **8 Gold**, get a random **Ruby**.",
+    cardText: "Every **8 Gold** spent, get a random **Ruby**.",
     currentBehaviour: 'Conforms (built with the rune, 2026-09-27).',
     enforcement: {
       kind: 'scenario',
@@ -1786,6 +2013,67 @@ export const RUNES_RULES: GameRule[] = [
       kind: 'scenario',
       refs: ["packages/sim/src/set3RuneDesignT4.test.ts", "packages/core/src/combat/set3RuneDesignT4.test.ts"],
       lastVerifiedAt: '2026-09-27',
+    },
+  },
+  // ── Set 3 new hybrid runes (owner review board 2026-11-23) ──
+  {
+    id: 'R-SET3HYBRID-01',
+    title: "Gem Whispers: a Whisper you cast on a minion also casts a Ruby on it",
+    statement:
+      "Every Whisper cast that lands on a friendly minion (any Whisper, any target minion, any caster, both phases: a cast from hand, a Yazzus repeat, Whisp's echo, Twin Tongues' copy, Whaloo in combat) also casts one plain Ruby on that minion per copy held, through the one Ruby chokepoint of each phase (Shop `playRubiesOn`, combat `playRubyOn`), so the live Ruby strength and every Ruby watcher apply. The Ruby is permanent in the Shop and combat-only in combat (R-BUFF-PERM). A Ruby is not a Whisper, so it can never re-trigger the rune.",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts castSpell -> gemWhispersShop; packages/core/src/combat/simulate.ts onWhisperCast -> gemWhispersCombat" },
+    ],
+    contentIds: ["rune_gem_whispers"],
+    cardText: "**Whispers** you cast on a minion also cast a **Ruby** on it.",
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    enforcement: {
+      kind: 'scenario',
+      refs: ["packages/sim/src/set3HybridRunes1123.test.ts", "packages/core/src/combat/set3HybridRunes1123.test.ts"],
+      lastVerifiedAt: '2026-11-23',
+    },
+  },
+  {
+    id: 'R-SET3HYBRID-02',
+    title: "Brewed Whispers: every Dwarven Ale you cast gets a random Whisper",
+    statement:
+      "Every Dwarven Ale cast (Shop, End of Turn and combat; any caster; each cast of a multicast is its own) gets one random Whisper per copy held, from the tier-gated Whisper pool (R-WHISPER-TIER-01: your tier and below, owners in the run's set). A combat grant reaches the hand like every combat hand grant.",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts castSpell -> brewedWhispersShop (mintRandomWhispers); packages/core/src/combat/simulate.ts spellResolved -> brewedWhispersCombat (grantRandomWhispers)" },
+    ],
+    contentIds: ["rune_brewed_whispers"],
+    cardText: "After you cast a **Dwarven Ale**, get a random **Whisper**.",
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    enforcement: {
+      kind: 'scenario',
+      refs: ["packages/sim/src/set3HybridRunes1123.test.ts", "packages/core/src/combat/set3HybridRunes1123.test.ts"],
+      lastVerifiedAt: '2026-11-23',
+    },
+  },
+  {
+    id: 'R-SET3HYBRID-03',
+    title: "Haunted Hand: a hand minion gaining stats gives your Undead Aura +1 Attack, 5 times per turn",
+    statement:
+      "Each minion in your hand that gains stats (Shop and End of Turn: the reducer's per-action hand stat diff, the Dream Mirror boundary, one count per gainer per action; combat: every `buffHand` on a hand minion) raises the Undead Aura +1 Attack per copy held, through the Lantern channel (permanent, R-AURA-02; live mid-fight). Only the first 5 gains each turn pay; the cap is shared by the Shop and that turn's combat (combat reads what the Shop left through `hauntedHandLeft`) and re-arms at the next turn. Spells in hand never count. The printed cap counts down once a use is spent.",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner vote 2026-11-23 (voted Yes on the printed text, no note)' },
+      { kind: 'code', ref: "packages/sim/src/recruit.ts fireStatGainReactors -> hauntedHandShop; packages/core/src/combat/simulate.ts buffHand -> hauntedHandCombat; packages/ui/src/runeText.ts rune_haunted_hand" },
+    ],
+    contentIds: ["rune_haunted_hand"],
+    cardText: "When a minion in your hand gains stats, give your **Undead Aura +1 Attack**. **(5 times per turn)**",
+    currentBehaviour: 'Conforms (built with the rune, 2026-11-23).',
+    enforcement: {
+      kind: 'scenario',
+      refs: ["packages/sim/src/set3HybridRunes1123.test.ts", "packages/core/src/combat/set3HybridRunes1123.test.ts"],
+      lastVerifiedAt: '2026-11-23',
     },
   },
   // ── Set 3 rune design pass (owner 2026-09-27), tranche 5: Menagerie + neutral ──
@@ -1998,6 +2286,22 @@ export const RUNES_RULES: GameRule[] = [
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-10-07' },
   },
   {
+    id: 'R-WHELPS-NO-BROOD-01',
+    title: "Rune of the Whelps: a Brood Whelp's Shout never counts",
+    statement:
+      "The Whelps meter (\"When you trigger 3 Shouts, get a Brood Whelp\") never counts a Shout fired by a Brood Whelp, in the Shop or in combat: every fire of it is left out (a played Whelp, a Drakko repeat, a re-fire by another effect). Every other Shout still counts, and every other Shout tracker (quests, other runes) still counts the Whelp's Shout. The rune says \"(Doesn't count Brood Whelps)\".",
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-11', quote: "whelps rune needs to not count brood whelp triggers. add (Doesn't count brood whelps) to it." },
+      { kind: 'code', ref: 'packages/content/src/runes.ts rune_whelps exceptShoutsFrom; packages/sim/src/recruit.ts advanceRuneThresholds + shoutFireCount (lastShoutFiresBy); packages/core/src/combat/simulate.ts the battlecryTriggered shout-meter handler' },
+    ],
+    contentIds: ['rune_whelps'],
+    cardText: "When you trigger **3 Shouts**, get a **Brood Whelp**. (Doesn't count Brood Whelps)",
+    currentBehaviour: 'Conforms (fixed 2026-12-11). Before the fix each Brood Whelp played fed the meter that paid the next one.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/dragonRunes1007.test.ts'], lastVerifiedAt: '2026-12-11' },
+  },
+  {
     id: 'R-VOICEKEEPER-COPY-01',
     title: 'Voicekeeper: every third Dragon sold returns a PLAIN copy of one of those three',
     statement:
@@ -2088,7 +2392,7 @@ export const RUNES_RULES: GameRule[] = [
     title: 'Shared Scripture: the first Shop spell your side casts in combat, from ANY caster, fires the left-most Shout and Rally',
     statement:
       'Combat only, once per fight per side (the latch resets every combat). The first Shop spell (R-SHOPSPELL-01: a '
-      + "spell from the set's Shop-spell pool; never a Ruby, a Clue or other Gift, or a token spell) cast by your side "
+      + "spell from the set's Shop-spell pool or a card-minted Tower Shield / Clue; never a Ruby, a Gift, or a token spell) cast by your side "
       + 'in combat, by ANY caster (a minion Rally or Echo, an ally-attack trigger, a rune, a repeat), fires the left-most '
       + 'minion that HAS a Shout and the left-most minion that HAS a Rally (two different bodies when they differ). The '
       + 'Shout is a real Shout (R-SHOUT-TRIGGER-01, Battlecry multipliers folded); the Rally is a forced Rally '
@@ -2116,12 +2420,12 @@ export const RUNES_RULES: GameRule[] = [
       + 'says "summon") does not satisfy it. The tribe of a rune is its tribe gate (`tribes`) plus any tribe word in its '
       + 'text, so a gated rune that never prints the tribe word (Baal, Chimerus, Whelps) '
       + 'counts, both for the guarantee and for the pivot discount (a fitting rune is never discounted). A board with '
-      + 'no tribe at the threshold keeps the mechanic guarantee unchanged.',
+      + 'no tribe at the threshold has no guarantee at all (owner 2026-12-10: the mechanic guarantee is removed, R-RUNE-03).',
     domain: 'runes',
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner bug report 2026-10-08 (4 Dragons + 3 Dwarves at the Epic forge, offered Broodpit / Wild Hunt / Food Chain / Gemstorm)', quote: 'he should have at least 1 rune that is tribe aligned here for one of those' },
-      { kind: 'code', ref: 'packages/sim/src/reducer.ts runeFitTags / drawRuneOffer (tribePool before the mechanic synergyPool)' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts runeFitTags / drawRuneOffer (tribe tags only since 2026-12-10)' },
     ],
     contentIds: [],
     currentBehaviour: 'Conforms as of 2026-10-08. Before, the guarantee accepted any tag overlap: mechanic tags are presence tags, so a Dragon/Dwarf board already "matched" a Demon summon rune and the swap never fired (Epic 4 Dragon + 3 Dwarf boards saw no Dragon or Dwarf rune in about 33% of forges), and gate-only tribe runes were not tribe runes to the forge at all.',
@@ -2811,5 +3115,990 @@ export const RUNES_RULES: GameRule[] = [
     currentBehaviour: "Conforms as of 2026-11-03. Before, the fill counted only living bodies, so a queued Sunmane did not hold its slot: one free slot spent all 3 charges at once and the extra Sunmanes found no room and were lost.",
     example: 'Six minions plus Living Echoes: one Sunmane arrives at once. Each later death opens a slot and the next Sunmane arrives, three in total.',
     enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeBatch10.test.ts'], lastVerifiedAt: '2026-11-03' },
+  },
+  {
+    id: 'R-EMPTY-PLATE-CONSUME-01',
+    title: 'Rune of the Empty Plate counts every Consume',
+    statement:
+      'Every minion Consumed ticks the Empty Plate once: a Fodder eaten, a Shop minion eaten by a Demon, the Starform '
+      + 'eating a Shop minion, a Demon eating the Starform, and a Celestial consuming the Starform on the buy. A Gilded '
+      + 'double-stat eat is still one minion. A Starform buy with no receiver consumes into nothing and does not count. '
+      + 'Progress is banked across turns.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner 2026-11-08', quote: '"consume" is consuming fodder/starform consumption/regular shop consumes' },
+      { kind: 'fix-pr', ref: 'PR fix/empty-plate-any-consume (2026-11-08): the consume meter also ticks in consumeShopOffer, consumeStarform and Fodder Treatment' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts noteFodderConsumed / consumeShopOffer / spellSellToDemon; packages/sim/src/starform.ts consumeStarform' },
+    ],
+    contentIds: ['rune_empty_plate'],
+    currentBehaviour: 'Conforms as of 2026-11-08. Before, only Fodder ticked the meter, so in Set 2 (every Demon eats Shop minions) the rune never paid.',
+    example: 'A Demon that eats the right-most Shop minion at End of Turn: one this turn, one next turn, and the second hands you a Shop spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/emptyPlateConsume.test.ts'], lastVerifiedAt: '2026-11-08' },
+  },
+  {
+    id: 'R-SET2-RUNES-BN-01',
+    title: 'Piggy Bank: all unspent Gold carries over, uncapped; its End of Turn is the repeat form',
+    statement:
+      'Piggy Bank (Basic, 2, Set 2) banks every Gold left when the Shop turn ends into next turn\'s opening (no cap, owner ruling), '
+      + 'after the End of Turn effects run. Its End of Turn half is the REPEAT form (R-REPEAT-01): +1/+3 on a random friendly '
+      + 'minion, once as the base and once more per unspent Gold, each tick its own beat and a fresh seeded pick. A second copy '
+      + 'runs the End of Turn half again; the carry itself happens once.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 2 rune batch review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md)', quote: 'Piggy Bank: all unspent Gold carries over, with no cap.' },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicNeutral.ts piggyBankCarry / piggyBankTick; recruit.ts runRecurringEndOfTurn (runePiggyBank) + recurringTickCount; reducer.ts endRecruitTurn' },
+    ],
+    contentIds: ['rune_piggy_bank'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNES-BN-02',
+    title: 'Hazard Pay and Late Bloomer: Shop economy runes, paid per copy',
+    statement:
+      'Hazard Pay (Basic, 0) pays after a LOST combat (not a draw), as the next Shop opens, on its own Start of Turn beat: '
+      + '4 Gold and 2 banked free Refreshes per copy held (owner balance 2026-11-15; was 3 Gold and 1), plus 5 Armor when '
+      + 'taken (R-RUNE-PICK-ARMOR-01). Late Bloomer (Basic, 2) pays on every Shop Tier step, a free one '
+      + 'included (Summit Passage, a Citadel commission): 2 Gold and +3/+3 to every board minion (permanent), per copy held.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 2 rune batch review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md)', quote: 'After you lose a combat, gain 3 Gold and a free Refresh. / When you upgrade your Shop, gain 2 Gold and give your minions +3/+3.' },
+      { kind: 'owner-chat', ref: 'owner rune balance pass 2026-11-15', quote: 'Gain 5 Armor, and after you lose a combat gain 4 Gold and 2 free Refreshes' },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicNeutral.ts hazardPayTurnStart / lateBloomerOnUpgrade; reducer.ts advanceCombat, upgrade, upgradeShopTier, payCommissionOnce' },
+    ],
+    contentIds: ['rune_hazard_pay', 'rune_late_bloomer'],
+    currentBehaviour: 'Conforms as of 2026-11-15 (Hazard Pay balance pass).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-15' },
+  },
+  {
+    id: 'R-SET2-RUNES-BN-03',
+    title: 'Second Opinion: every Discover offers one more option; its own Discover opens once, at the Shop Tier',
+    statement:
+      'Second Opinion (Basic, 3) raises every Discover\'s option count by 1 per copy held (`discoverOptionCount`: minion, spell, '
+      + 'Gift / pool, and the hero-power Discovers). Its own Discover opens ONCE when the rune is taken, a minion of exactly the '
+      + 'Shop Tier, and already offers the extra option (owner ruling 2026-11-12).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 2 rune batch review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md)', quote: 'Your Discovers offer 1 more option. Discover a minion.' },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicNeutral.ts discoverOptionCount; recruit.ts openDiscover / offerSpellDiscover / offerDiscover' },
+    ],
+    contentIds: ['rune_second_opinion'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNES-BN-04',
+    title: 'Shield Wall, Shatterproof, Warm-Up: combat runes, symmetric on both sides',
+    statement:
+      'Shield Wall (Basic, 2) is a Start of Combat rune (Twilight repeats it, Combat Prowess replays it in the Shop): every '
+      + 'living friendly Taunt minion +4/+6 for the fight. Shatterproof (Basic, 2) pays EVERY friendly Ward loss (no cap, owner '
+      + 'ruling): that minion +5/+5 permanently, so a Ward that re-forms and breaks again pays again. Warm-Up (Basic, 2) is a '
+      + 'side-wide Pummel (180) over every friendly minion\'s landed damage, a lifetime tally carried across fights (Heavy Hand '
+      + 'doubles it); each crossing banks 2 Gold next turn per copy held, at most twice per fight (one hit crossing two '
+      + 'multiples pays both), later crossings that fight are spent (owner 2026-11-21: was Pummel (150), once per combat). '
+      + 'All three run off the side\'s own mods, so a served opponent holding them gets the same behaviour.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 2 rune batch review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md)', quote: 'Shatterproof: every Ward loss gives +5/+5 permanently. No per-combat limit. Intended.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat (Shield Wall), registerShatterproof, noteWarmUp' },
+      { kind: 'owner-chat', ref: 'Kevin, 2026-11-21', quote: 'make the pummel rune twice per combat max instead of once, but make it pummel (180)' },
+    ],
+    contentIds: ['rune_shield_wall', 'rune_shatterproof', 'rune_warm_up'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content). Warm-Up re-tuned 2026-11-21 to Pummel (180), twice per combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  {
+    id: 'R-SET2-RUNES-BN-05',
+    title: 'Golden Handshake and Loyal Customer',
+    statement:
+      'Golden Handshake (Basic, 1) hears every Gild through the one chokepoint (`noteGilded`: a triple, a Gild effect, a '
+      + 'Gilded grant or Discover pick): your board +2/+2, permanent in the Shop. In combat a Gild (Auric Runemaster, the '
+      + 'Ancient of Time) gives that side\'s living minions +2/+2 for the fight. Loyal Customer (Basic, 3) counts minions bought '
+      + '(the Starform included; a displaced re-buy is not counted); every 4th costs 0, shown on the coin. A buy already free '
+      + 'for another reason still counts and leaves the free one unused. A duplicate pays the sweetener.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Set 2 rune batch review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md)', quote: 'When you Gild a minion, give your minions +2/+2. / Every 4th minion you buy is free.' },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicNeutral.ts goldenHandshakeOnGild / loyalCustomerArmed / noteLoyalCustomerBuy; reducer.ts offerBuyPrice; simulate.ts goldenHandshakeCombat' },
+    ],
+    contentIds: ['rune_golden_handshake', 'rune_loyal_customer'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-01',
+    title: 'Deep Pockets is a per-turn window that pays once a turn',
+    statement:
+      'A threshold rune that counts "each turn" or "in a turn" (Deep Pockets: the first 8 Gold spent each turn gets a random '
+      + 'Dwarf) starts every turn at 0, pays at most '
+      + 'once that turn, and carries no remainder across the rollover. Its badge reads x/N and stays full once it has paid.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner review 2026-11-12 (docs/design/2026-11-12-set2-rune-batch.md, Basic tribal)', quote: 'The first time you spend 8 Gold each turn, get a random Dwarf.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts the turn setup re-arm (resetEachTurn); packages/sim/src/recruit.ts advanceRuneThresholds' },
+    ],
+    contentIds: ['rune_deep_pockets'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes; Rowdy Crowd left this rule 2026-11-22, see R-SET2-TRIBAL-RUNES-06). The `resetEachTurn` field existed on the threshold engine but was never read until now.',
+    example: 'Spend 5 Gold this turn and 3 next turn: no Dwarf. Spend 16 Gold in one turn: one Dwarf.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-06',
+    title: 'Rowdy Crowd pays every 4 cards played, counting across turns',
+    statement:
+      'Rowdy Crowd counts every card you play on one running meter that never resets at the turn rollover. Each time it '
+      + 'reaches 4 it gives your board Dwarves +2/+3 permanently and starts again, so it can pay more than once a turn. Its '
+      + 'badge reads x/4 as the countdown.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-22', quote: 'change this to "when you play 4 cards, give your dwarves +2/+3" ... every 4 cards is what i meant' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts rune_rowdy_crowd; packages/sim/src/recruit.ts advanceRuneThresholds' },
+    ],
+    contentIds: ['rune_rowdy_crowd'],
+    currentBehaviour: 'Conforms as of 2026-11-22.',
+    example: 'Play 3 cards this turn and 1 next turn: Dwarves +2/+3. Play 8 cards in one turn: Dwarves +4/+6.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts'], lastVerifiedAt: '2026-11-22' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-02',
+    title: 'Bloodscent and Trophy Hunter hear a Beast that kills by attacking',
+    statement:
+      '"When a Beast kills a minion" is a Slaughter: a friendly Beast attacks and its strike (or cleave) kills an enemy minion, '
+      + 'on either side. Bloodscent gives that Beast +4/+4 permanently per copy (kept after combat). Trophy Hunter banks 1 Gold '
+      + 'for next turn per copy, for the first 3 kills each combat.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner review 2026-11-12 (Set 2 rune batch)', quote: 'When a Beast kills a minion, gain 1 Gold next turn. (3 per combat.)' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts set2TribalOnKill (the Slaughter block, the Rune of the Trophy reading)' },
+    ],
+    contentIds: ['rune_bloodscent', 'rune_trophy_hunter'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes). A defending Beast that kills its attacker by retaliation does not count, as for every Slaughter.',
+    example: 'A Beast that kills five 1-Health minions: Trophy Hunter banks 3 Gold, Bloodscent gives it +20/+20 to keep.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-03',
+    title: 'Last Howl and Ruby Dust hear a friendly death after its Echo',
+    statement:
+      'Last Howl resummons the first friendly Beast with an Echo to die each combat, once, as its base card (a Gilded one at '
+      + 'its doubled base) with its Echo intact, after its own Echo has fired and taken the room it needs. Ruby Dust: a friendly '
+      + 'minion carrying Rubies (Shop Rubies or this fight\'s) dies, and a permanent Ruby is cast on a random living friendly '
+      + 'Kobold, per copy.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner review 2026-11-12 plus the brief\'s ruling on the doc\'s open point 5', quote: 'Last Howl resummons once with base card stats and its Echo intact' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts the avenge broadcast handler under SET 2 RUNES, BASIC TRIBAL' },
+    ],
+    contentIds: ['rune_last_howl', 'rune_ruby_dust'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes).',
+    example: 'Two T-Rexes die: the first comes back once at its base stats and can Echo again; the second stays dead.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-04',
+    title: 'Pitchforks and Imp Legion hit enemies, so they act in combat only',
+    statement:
+      'Pitchforks: every friendly Imp summoned (a token, a Rise return, a resummon) deals 3 damage to 2 different random '
+      + 'enemies, per copy, the Imp as the source. Imp Legion: every friendly Imp (board, hand and combat summons) carries '
+      + '"Echo: deal 3 damage to the lowest-Health enemy" (ties: the left-most; one hit per copy; a Gilded Imp is not '
+      + 'doubled). The Shop has no enemies, so both are inert there by membership. DEMON DAMAGE (owner 2026-11-13): the Imp '
+      + 'deals both (the dying Imp deals the Imp Legion Echo), each counted like a Fel Spikes spray: one friendly-Demon-damage '
+      + 'reaction per LANDED hit (Rad Rachel, Impossible Todd, Ruinous Lord, Rune of Ruins), the Imp\'s Pummel and Execute, '
+      + 'and its kill is a minion kill for Wildfire. One Pitchforks throw lands both hits, then the reactions, then the deaths.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner review 2026-11-12 (Pitchforks cost 4 at 3 damage to 2 enemies)', quote: 'Imps deal 3 damage to 2 enemies when summoned.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts pitchforksOnSummon + sourcedVolley; packages/core/src/effects/arena.ts deathrattleDamageLowestEnemy (combat factory passes the dying Imp as source)' },
+      { kind: 'owner-chat', ref: 'owner ruling 2026-11-13 (via coordinator)', quote: 'What about pitchforks and imp legion? Those should also count as demon damage' },
+    ],
+    contentIds: ['rune_pitchforks', 'rune_imp_legion'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes). The doc assumed Pitchforks also fires in the Shop; the arena rule that the Shop has no enemies makes it a no-op there.',
+    example: 'An Imp summoned by an Echo picks two different enemies and deals 3 to each.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts', 'packages/sim/src/set2RunesCombined.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-TRIBAL-RUNES-05',
+    title: 'The Shop-side tribal runes: Collections, Flamekeeper, Hatchling Roost, Dragon Hoard, Rough Cut',
+    statement:
+      'Collections: selling a Demon raises the permanent Shop buff +3/+2 (owner balance 2026-11-15; was +2/+2). Flamekeeper: every Dragonflame cast (Shop or combat, '
+      + 'any caster) gives your board Dragons +2/+2 permanently. Hatchling Roost: a Dragon with a Shout costs 1 Gold in the '
+      + 'Shop, any Tier, other discounts on top. Dragon Hoard (owner rework 2026-11-13): every 3 Gold spent gets a '
+      + 'Dragonflame, REPEATING (10 Gold = 3), on the shared `gold` threshold meter, the remainder carried across turns, '
+      + 'and Big Spender doubles what it hears like every spend-Gold trigger; the badge prints x/3. Rough Cut: a Ruby cast on a Kobold (both phases) also casts '
+      + 'one on a random friendly non-Kobold, which never chains.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner review 2026-11-12 plus the brief\'s rulings on open points 6 and 7', quote: "Rough Cut's extra Ruby goes to a random friendly non-Kobold and does not chain" },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicTribal.ts; packages/core/src/effects/factories.ts playRubyOn (Rough Cut)' },
+    ],
+    contentIds: ['rune_collections', 'rune_flamekeeper', 'rune_hatchling_roost', 'rune_dragon_hoard', 'rune_rough_cut', 'rune_guels_apprentice'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes).',
+    example: 'Cast a Ruby on a Kobold beside a Dwarf: the Dwarf gets a Ruby too. Cast one on the Dwarf: nothing extra.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesBasicTribal.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  // ── Set 2 rune batch, Epic neutral (owner 2026-11-12) ──
+  {
+    id: 'R-SET2RUNE-EN-01',
+    title: 'Top Shelf, Wholesale and Grudge: the Shop-side Epic neutral runes',
+    statement:
+      'Top Shelf: after every Refresh you press, one minion offer is from the Tier above your Shop (per copy held). The Shop '
+      + 'never grows: a short row fills a free slot, a full row replaces the right-most minion offer that is not already '
+      + 'above your Tier. At the top Tier (owner 2026-11-23, was nothing) it guarantees that Tier instead: the two right-most minion offers are minions of your Shop Tier, two more per copy held. Wholesale: every Shop minion offer costs 1 less per copy held, '
+      + 'floored at 0; spells and Rubies are untouched. Grudge: after a lost combat (a draw is not a loss) the next Shop '
+      + 'opens a minion Discover from your Shop Tier + 1, capped at Tier 7, on its own Start of Turn beat, one per copy held. '
+      + 'Grudge costs 0 and gives 10 Armor when taken (owner balance 2026-11-15, R-RUNE-PICK-ARMOR-01).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (Epic, neutral); owner rulings 2026-11-12', quote: 'Top Shelf does nothing extra at the top Tier' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts offerTopShelf (roll branch) / offerBuyPrice wholesaleOff / advanceCombat Grudge recordSotBeat' },
+    ],
+    contentIds: ['rune_top_shelf', 'rune_wholesale', 'rune_grudge'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (top-Tier guarantee). Before 2026-11-23, Top Shelf did nothing at the top Tier.',
+    example: 'Tier 3 Shop with Top Shelf: every Refresh shows one Tier 4 minion. Lose a fight at Tier 6 with Grudge: the next Shop opens a Tier 7 Discover.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesEpicNeutral.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2RUNE-EN-02',
+    title: 'Double Bill and Bulwark Line: Start of Combat runes, with Shop replays',
+    statement:
+      'Double Bill (renamed from "Opening Act", which belongs to the hero quests of Fi): at Start of Combat the left-most and '
+      + 'right-most minions with a Shout fire it through the shared Shout path (a counted shout, Drakko folded); one Shout '
+      + 'minion fires once; per copy held. Bulwark Line: at Start of Combat every Taunt minion gains a normal Ward. Both '
+      + 'texts begin "Start of Combat:", so Twilight repeats them, and both have a Combat Prowess Shop replay (R-RUNE-14). '
+      + 'A second Bulwark Line pays the duplicate sweetener (a Ward cannot stack).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (Epic, neutral); owner rename 2026-11-12', quote: 'Opening Act (Epic) is renamed "Double Bill"' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat (runeBulwarkLine / runeDoubleBill); packages/sim/src/recruit.ts socRuneReplaysOf' },
+    ],
+    contentIds: ['rune_double_bill', 'rune_bulwark_line'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes).',
+    example: 'Three Shout minions: the first and the last Shout at the bell, the middle one does not.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesEpicNeutral.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2RUNE-EN-03',
+    title: 'Bastion re-forms a normal Ward that every Ward-loss trigger hears again; Mirror Sheen fires on every Ward loss',
+    statement:
+      'Bastion: the first friendly minion to lose Ward each combat (side-wide, one per copy held) gets the Ward back at '
+      + 'once, as a normal Ward. When that Ward is lost again, every Ward-loss trigger (Mirror Sheen, Shatterproof) fires '
+      + 'again. Mirror Sheen: whenever a friendly minion loses Ward, it deals damage equal to its Attack to a random enemy '
+      + '(the minion is the damage source; 0 Attack deals nothing; one hit per copy held). Both work identically for an '
+      + 'opponent snapshot holding the rune.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-11-12 (Set 2 rune batch brief)', quote: 'the regained Ward DOES retrigger Shatterproof and Mirror Sheen when it is lost again' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts registerWardRunes (onLoseDivineShield, BASTION_KEY)' },
+    ],
+    contentIds: ['rune_bastion', 'rune_mirror_sheen'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new runes).',
+    example: 'A Warded 7-Attack minion with both runes: its Ward breaks (7 damage to a random enemy), comes back, breaks again (7 more).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesEpicNeutral.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-01',
+    title: 'Big Spender and Royal Treasury: the Dwarf economy Epics (Shop only)',
+    statement: 'Big Spender (Epic Dwarf, 4): each Gold you spend counts TWICE (three times with two copies) for every mechanic that counts Gold spent; see R-BIG-SPENDER-ALL-01 (owner 2026-11-17, which superseded the 2026-11-12 split that kept the tally readers, Indy\'s recharge and the quest objective on real Gold). Royal Treasury (Epic Dwarf, 4): every Dwarf minion bought (All-types included) ticks a run-long meter; each 5th raises max Gold by 1 per copy held, above the cap, and it repeats. Its badge prints the meter and the max Gold given so far.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (owner review of 78 concepts, 2026-11-12)', quote: 'Royal Treasury repeats every 5 Dwarves bought (owner ruling 2026-11-12)' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts spendGold (the Big Spender rebind) and the buy block (Royal Treasury); packages/ui/src/runeTally.ts' },
+    ],
+    contentIds: ['rune_big_spender', 'rune_royal_treasury'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-02',
+    title: 'Feral Return: a Start of Combat Rise on the left-most Beast, and +5/+5 for every Beast that Rises',
+    statement: 'Feral Return (Epic Beast, 4). Start of Combat: the left-most living Beast that does not already hold Rise gains Rise (one per copy; Twilight repeats it and reaches the next Beast). Any friendly Beast that Rises, whatever gave it Rise, gains +5/+5 per copy right after its return: for that fight in combat, permanently in the Shop (a Shop buff is).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (owner review of 78 concepts, 2026-11-12)', quote: 'Beasts that Rise gain +5/+5.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat + runeRiseRunes; packages/sim/src/recruit.ts runeRiseRunesShop' },
+    ],
+    contentIds: ['rune_feral_return'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-03',
+    title: 'Pack Tactics and Blood Frenzy: Beast Rallies fired without the Beast swinging',
+    statement: 'Pack Tactics (Epic Beast, 4): a friendly Beast that can Rally and is chosen as an attack\'s target fires its Rally as the swing winds up, before the hit (a free Rally: every Rally multiplier, the Rally watchers and the tallies), once per copy. A Cleave or splash neighbour is not attacked. Blood Frenzy (Epic Beast, 4): every enemy minion a friendly Beast kills by attacking (the Slaughter kill) fires the left-most living Rally once per copy, the same free Rally. Both are combat only.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (owner review of 78 concepts, 2026-11-12)', quote: 'Your Beasts\' Rallies also trigger when that Beast is attacked. / When a Beast kills a minion, trigger your left-most Rally.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts performAttack (the wind-up, the on-kill block), fireFreeRally' },
+    ],
+    contentIds: ['rune_pack_tactics', 'rune_blood_frenzy'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-04',
+    title: 'Hellfire is Demon damage dealt by the Demon; Wildfire turns a friendly minion\'s kill into one sourceless hit',
+    statement: 'Hellfire (Epic Demon, 3): a friendly Demon\'s swing (as it winds up) and a friendly Demon\'s death (a Rise death included) each deal 1 damage to every enemy minion, once per copy, DEALT BY THAT DEMON (the dying Demon for the death half). It is Demon damage, counted exactly like one Fel Spikes spray: every hit lands, then one friendly-Demon-damage reaction per LANDED hit (Rad Rachel, Impossible Todd, Ruinous Lord, Rune of Ruins) in hit order, then the deaths, the Demon credited as killer. Each landed hit advances that Demon\'s Pummel, and an Execute Demon executes what it lands on (its venom spends on the first landed hit). Wildfire (Epic Demon, 4): when an enemy minion dies and the hit that felled it was dealt by a minion on the rune\'s side (an attack, a retaliation, Cleave, a sourced Echo / Rally / Bleed, Pitchforks, Imp Legion\'s Echo, a Hellfire volley; the dealer may itself be dead), deal the dead enemy\'s Attack as it died to ONE random living enemy minion (seeded). 3 times per combat per copy. Wildfire\'s own hit has no minion source, so it never chains, and it is not Demon damage. A sourceless kill (a rune volley without a dealer, a spell), a destroy, a 0-Attack death or an empty enemy board spends no use.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (owner review of 78 concepts, 2026-11-12)', quote: 'When a Demon attacks or dies, deal 1 damage to all enemies.' },
+      { kind: 'owner-chat', ref: 'owner rulings 2026-11-13 (via coordinator)', quote: 'Hellfire only counts as Demon damage. / Make sure to note in hellfire that it counts as demon damage. / Change it so it cannot chain and only triggers when a minion kills an enemy' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts hellfireVolley / runeHellfire / runeFireOnDeath; lethalSource in applyDamage' },
+    ],
+    contentIds: ['rune_hellfire', 'rune_wildfire', 'rune_ruins', 'dm_radrachel', 'dm_todd', 'dm_ruinouslord'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (reworked the same day).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-05',
+    title: 'Elder\'s Voice: End of Turn repeats the first Shout played this turn twice, body or no body',
+    statement: 'Elder\'s Voice (Epic Dragon, 3; owner rework 2026-11-21, was a Start-of-Combat refire). The Shop records the first Shout CARD played from hand each turn (playCard: card id, gild, a snapshot of the body; triggered Shouts never record) and clears it at the next turn start. At End of Turn, per copy held, that Shout fires twice through the shared Shop Shout path (replayBattlecry), each repeat its own End-of-Turn tick and beat under the rune. The source is the body if it is still on the board; otherwise a stand-in rebuilt from the snapshot, so a part aimed at the minion itself (a self-buff, an adjacency) does nothing while the rest resolves, and a targeted Shout picks a random legal target. Multipliers apply at one boundary each: Drakko and the Choir family inside the Shout fold, Chronos / Chrono Staff / Parliament as End-of-Turn repeats (1 rune + Drakko + Chronos = 2 x 2 x 2 = 8 fires). A repeat cannot re-enter Elder\'s Voice. No Shout played: nothing, no beat. Shop-only: nothing at Start of Combat.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'owner ask 2026-11-21 (via coordinator)', quote: "change it so it says 'End of Turn: repeat the first shout played this turn twice.' ... the card shouldnt need to be on board to repeat it" },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts noteEldersVoicePlay / fireEldersVoice / recurringEotEffects (runeEldersVoice)' },
+    ],
+    contentIds: ['rune_elders_voice'],
+    currentBehaviour: 'Conforms as of 2026-11-21 (reworked).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-21' },
+  },
+  {
+    id: 'R-SET2-EPIC-TRIBAL-1112-06',
+    title: 'Vein Finder and Gem Rain: Ruby showers (with Engraving Gems)',
+    statement: 'Vein Finder (Epic Kobold, 3): every 3rd Refresh the player presses (the refresh meter, free ones included) casts a Ruby on every board minion (the Mountain Trade shower); the badge counts N/3. Gem Rain (Epic Kobold, 4): Start of Combat, 2 PERMANENT Rubies on every living friendly minion, each its own caster, once per copy (Twilight repeats it). Beside Engraving Gems the Gem Rain Rubies are already permanent: they carry back once and Engraving does not claim them.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'docs/design/2026-11-12-set2-rune-batch.md (owner review of 78 concepts, 2026-11-12)', quote: 'After every 3rd Refresh, cast a Ruby on all your minions. / Start of Combat: cast 2 permanent Rubies on all your minions.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts runRuneStartOfCombat (Gem Rain); packages/sim/src/recruit.ts advanceRuneThresholds (rubyAll)' },
+    ],
+    contentIds: ['rune_vein_finder', 'rune_gem_rain', 'rune_engraving_gems'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicTribalRunes1112.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-IGGY-01',
+    title: 'Iggy Iggy: one Immune Iggy with Ward, on pickup',
+    statement: 'Iggy Iggy (Epic Dragon, 3, Set 2) grants ONE Immune Iggy (the Set 3 Dragon d3_iggy; the card index is global, so a Set 2 rune may hand it out) the moment the rune is taken, with Ward stamped on that granted copy only (never the shared card). It never grants again. A full hand follows every grant rune: the rune turn allows 20 cards in hand, then the board, then the hand over-caps (a rune reward is never lost).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner addition 2026-11-13 (Set 2 rune batch)', quote: 'Get an Immune Iggy with Ward.' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts rune_iggy_iggy (grant + grantKeywords, the Badger shape); packages/sim/src/reducer.ts applyQuestReward grant' },
+    ],
+    contentIds: ['rune_iggy_iggy', 'd3_iggy'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesCombined.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-SHOPMADNESS-01',
+    title: 'Shop Madness: Shop minions +3/+3 (ongoing), and the Shop always holds 6 minions',
+    statement: 'Shop Madness (Basic, 1, Set 2, Shop-only). On pickup it adds +3/+3 to the permanent run-wide Shop buff, so every minion in the Shop now AND every minion that enters it for the rest of the run shows and buys with +3/+3 (per copy taken). While held, the Shop row holds 6 MINIONS at every Shop Tier (a Refresh, the turn roll, a frozen top-up), and the moment a minion leaves it for any reason (bought, consumed, stolen, Discovered, passed, archived, a Starform cashed in) a fresh minion from the seeded pool takes its slot. Consumes and steals refill mid-action, so an effect that eats repeatedly (Hydraskus: every Demon eats) always finds a target; every other path refills at the action boundary. Row spells, Rubies, the spell slot and the Starform are not minions and are not counted. A refill never removes anything, so it cannot trigger another refill; a dry pool simply leaves the row short. Opponent snapshots are unaffected.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner addition + rulings 2026-11-13 (Set 2 rune batch)', quote: 'There are always 6 minions in the shop. ... hydraskus will trigger the consumes fully' },
+      { kind: 'code', ref: 'packages/sim/src/shop.ts refillShopMadness / rollShopRow / topUpTavern; packages/sim/src/recruit.ts consumeShopOffer + the steal chokepoint; packages/sim/src/reducer.ts settleAction + applyQuestReward combatFlag' },
+    ],
+    contentIds: ['rune_shop_madness', 'dm_hydraskus'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2ShopMadness.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SHOPMADNESS-REALTIME-01',
+    title: 'Shop Madness refills show in real time: each eat, its stat climb and its refill play one after another',
+    statement: 'With Shop Madness, every removal from the Shop is shown as it happens. At End of Turn (Hydraskus: every Demon eats) each bite is its own full beat, never sped up as a repeat chain: the meal streams from the slot it sat in into its eater (R-FX-CONSUME-SHARDS-01), the stats of that eater climb on that beat, and the fresh minion (with the +3/+3) then appears in that same slot, before the next Demon bites. The slot stays held while its refill is on the way, so the row never closes and reopens, and the next Demon always eats a minion that is on screen. The End-of-Turn batch carries this as `fodderEaten` (with `offerUid`) and `shopChanged: refilled` (with `replaces`, on the `consume.refill` marker); the projection shows each refill in the slot of the minion it replaced. Mid-Shop eats (a Shout) hold the eaten slot until the meal has gone, then the refill appears there; a bought minion is replaced in its slot in the same commit. Presentation only: the resolved state is identical.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (Shop Madness x Hydraskus screenshot)', quote: 'minions should replace each other in real time' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts withRecruitTrigger (refilled diff + shopArrivals); packages/ui/src/choreographer/compileTimeline.ts repeatPaceKeyOf (an eating tick is never paced); packages/ui/src/choreographer/resolveTiming.ts consume.refill; packages/ui/src/choreographer/projection.ts shopRefills; packages/ui/src/choreographer/shopRefillRow.ts; packages/ui/src/Recruit.tsx (eotRefills / eotRefillPending / heldConsume hides)' },
+    ],
+    contentIds: ['rune_shop_madness', 'dm_hydraskus'],
+    currentBehaviour: 'Conforms, FIXED 2026-11-13. Before: the seven bites were paced like a Kringle repeat chain (about 2 s for seven 530 ms eats, the last ones overlapping at the end), and no refill was announced, so the row emptied on screen, later Demons ate cards nobody had seen, and the whole new row popped in at the commit.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2ShopMadnessBeats.test.ts', 'packages/ui/src/choreographer/shopMadnessBeats.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-GOLDENMONKEY-01',
+    title: 'Golden Monkey: every 5 Refreshes, a Shop minion becomes a Golden Monkey',
+    statement: 'Golden Monkey (Basic, 2, Set 2) reads the Indy meter: the `refresh` threshold ticks only when the player presses Refresh (a free one included; the fresh row of the turn and rune / spell / hero-power refreshes do not), cumulative and repeating. Every 5th tick REPLACES a random Shop minion (seeded; never a spell, Ruby, the Starform, a held offer or another Golden Monkey) with the Golden Monkey token (n3_goldenmonkey): the replaced offer returns to the pool and the Monkey takes its slot. With no minion to replace it fills a free slot. One meter per copy held. The row never grows, so Shop Madness keeps 6, and the Monkey wears the run-wide Shop buff like any Shop minion. The badge prints the live x/5.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner addition 2026-11-13 (Set 2 rune batch)', quote: 'when you refresh 5 times, replace a minion with a golden monkey. this uses the indy golden monkey mechanic' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts payRuneThreshold (replaceShopWith) + replaceShopOfferWith; packages/sim/src/reducer.ts roll (advanceRuneThresholds refresh)' },
+    ],
+    contentIds: ['rune_golden_monkey', 'n3_goldenmonkey', 'n3_indy'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2GoldenMonkeyRune.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-GOLDFORGRUB-01',
+    title: 'Gold for Grub: every 7 Gold spent, a random friendly Demon consumes a random Shop minion',
+    statement: 'Gold for Grub (Basic, Demon, 4, Set 2) rides the repeating `gold` threshold (the Dragon Hoard meter): every Gold spent ticks it, the remainder carries across turns, the doubled count of Big Spender is heard, and one spend that crosses 7 several times pays every crossing. Each trip a seeded-random friendly Demon on the board (All-types bodies count) consumes a seeded-random Shop minion (never a spell or a Ruby; the Starform counts, as for any Demon consume), through the shared Shop consume: the eater gains the Shop stats of the meal exactly as a normal Demon consume, every consume watcher hears it (Broodlord, Bottomless Banquet, Open Market, Empty Plate, Avarice), the eat plays the consume FX with the stat climb, and Shop Madness refills the eaten slot at once. With no Demon on the board or no minion in the Shop the trip still spends its 7 (the meter resets) but nothing is eaten and the rune does not fire. A Refresh that pays the 7th Gold bites the NEW row once it has landed, never the row rolling away. One meter per copy held. Shop-only (Gold is only spent in the Shop). The badge prints the live x/7.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner design 2026-11-13 (first named Infernal)', quote: 'when you spend 6 gold, a demon consumes a minion in the shop' },
+      { kind: 'owner-handoff', ref: 'owner change 2026-11-13 (rename + cost of the meter)', quote: 'Infernal is renamed Gold for Grub and spends 7 Gold instead of 6' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts payRuneThresholdInner (demonConsumeShop) + grubBite / grubCanBite / flushGrubBites; packages/sim/src/reducer.ts roll (grubBitesDeferred)' },
+    ],
+    contentIds: ['rune_gold_for_grub'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2ShopRunesGrubQuarterDrunk.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-ENDOFQUARTER-01',
+    title: 'End of Quarter: each card entering the Shop has a 30% chance (per copy) to cost 1 less',
+    statement: 'End of Quarter (Basic, neutral, 3, Set 2, Shop-only). Every card that ENTERS the Shop rolls once per copy held, 30% each, for 1 Gold off its price: minions, row spells and the spell slot, whatever served it (the turn roll, every Refresh, a frozen top-up, a Shop Madness refill, a swap-in such as the Golden Monkey). The cards already in the Shop roll when the rune is taken. A card never re-rolls while it stays in the Shop, so a frozen card keeps its cut into the next turn; a second copy taken later adds only its own roll. Two copies can take 2 off one card. The cut stacks with every other discount (Wholesale, Hatchling Roost, Cadence, Lazarus) and the price never goes below 0; a free buy (Loyal Customer, Freedom) is simply free. Held (Displacement) offers and the Starform keep their own prices and never roll. The roll is seeded from the run seed and the card itself, so it never moves another draw and replays stay exact. The discounted price shows on the green discount coin. Opponent snapshots and combat are unaffected.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner design 2026-11-13 (End of Quarter)', quote: 'every shop slot has a 30% chance of being discounted by 1 gold' },
+      { kind: 'code', ref: 'packages/sim/src/shop.ts rollEndOfQuarter (stampNewShopOffers + the spell slot) + quarterCutOf; packages/sim/src/reducer.ts offerBuyPrice + both spell buys' },
+    ],
+    contentIds: ['rune_end_of_quarter'],
+    currentBehaviour: 'Conforms as of 2026-11-13 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2ShopRunesGrubQuarterDrunk.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-DRUNKSHOPKEEPER-01',
+    title: 'Drunk Shopkeeper: every Ale cast adds +2/+2 to the permanent Shop buff, for the rest of the run',
+    statement: 'Drunk Shopkeeper (Basic, Dwarf, 2, Set 2, Shop-only). Each Dwarven Ale cast in the Shop (any cast path: from hand, a rune or minion cast) adds +2/+2 per copy held (owner balance 2026-11-15; was +1/+1) to the run-wide permanent Shop buff (the Collections / Infernal Ink channel), so every minion in the Shop now AND every minion that enters the Shop afterwards (a Refresh, a new turn, a refill) has the running total, for the rest of the run (the Starform banks it too). It fires on an empty Shop as well: the next row carries it. A multiplied Ale (Bottomless Cask, Shared Pour, Last Call) pays once per cast, like every Ale trigger; Edward Keg-hands adds no cast since 2026-11-14 (R-EDWARD-01), so an Ale under Edward pays once. It stacks with every other Shop buff (Shop Madness: +3/+3 plus this) and never touches a price. An Ale cast in combat does nothing for it (a fight has no Shop). The text prints the live total it has given the Shop: "(Now +X/+X.)".',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner design 2026-11-13 (Drunk Shopkeeper)', quote: 'casting ales buffs your shop +1/+1 permanently' },
+      { kind: 'owner-handoff', ref: 'owner rework 2026-11-14 (a lasting Shop buff)', quote: 'each Ale cast buffs the Shop, every minion that appears in the Shop afterwards has it too' },
+      { kind: 'owner-chat', ref: 'owner rune balance pass 2026-11-15', quote: 'when you cast an Ale, Shop minions get +2/+2 permanently' },
+      { kind: 'code', ref: 'packages/sim/src/set2RunesBasicTribal.ts drunkShopkeeperOnCast (applyRunShopBuff); packages/sim/src/recruit.ts castSpell; packages/sim/src/runeLiveState.ts + packages/ui/src/runeText.ts (live total)' },
+    ],
+    contentIds: ['rune_drunk_shopkeeper'],
+    currentBehaviour: 'Conforms as of 2026-11-15 (balance pass: +2/+2).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2ShopRunesGrubQuarterDrunk.test.ts'], lastVerifiedAt: '2026-11-15' },
+  },
+  {
+    id: 'R-SET2-RUNE-SPELLAPPETITE-01',
+    title: 'Spell Appetite: every spell cast, a random friendly Demon consumes a random Shop minion',
+    statement: 'Spell Appetite (Epic, Demon, 3, Set 2, Shop-only). Every spell cast (a Shop spell, a Gift, a Ruby: the every-spell `anySpell` meter the Bubble Crown reads; a reward token is not a spell) trips it once, and each repetition of a multiplied cast is its own trip. Each trip is the Gold for Grub bite: a seeded-random friendly Demon on the board (All-types bodies count) consumes a seeded-random Shop minion (never a spell or a Ruby; the Starform counts), through the shared Shop consume, so the eater gains the Shop stats of the meal exactly as a normal Demon consume, every consume watcher hears it, the eat plays the consume FX, and Shop Madness refills the eaten slot. The bite lands right after the cast, on the row in front of it (only the Gold meter of Gold for Grub waits for a Refresh to land). No Demon on the board or no minion in the Shop: nothing is eaten and the rune does not fire. One meter per copy held, so two copies are two bites per spell. No badge (every cast pays).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner design 2026-11-14 (Spell Appetite)', quote: 'When you cast a spell, a random friendly Demon consumes a minion in the Shop.' },
+      { kind: 'owner-handoff', ref: 'owner change 2026-11-14 (pool)', quote: 'Spell Appetite must be an EPIC rune, not Basic' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts EPIC_RUNES rune_spell_appetite (runeThreshold anySpell per 1, demonConsumeShop); packages/sim/src/recruit.ts payRuneThresholdInner + grubBite + noteSpellForCountRunes; packages/sim/src/reducer.ts Ruby branch' },
+    ],
+    contentIds: ['rune_spell_appetite'],
+    currentBehaviour: 'Conforms as of 2026-11-14 (new content).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2SpellAppetiteRune.test.ts'], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: 'R-RUNE-TRAIL-01',
+    title: 'A rune that buffs one of your units draws the gold trail from the rune to that unit, in every phase',
+    statement: 'When a rune the player owns buffs a unit, the gold rune-buff-trail effect travels from the node of that rune (its rack badge, or the hero-power slot when the rune lives there) to the unit: on a Shop action, at End of Turn and in combat. The same effect is the generic buff trail for a tribeless buffer. A spell with its own cast effect still replaces the trail, and an enemy rune, whose node is not on screen, keeps the sparkle alone. Trails that fire in the same moment sound once.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'i want to replace both with a single workbench effect' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'yes add the trail in combat too' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'its not playing the trail on seasoned ledger or kindlig' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-13 (rune buff trail)', quote: 'the sound shouldnt stack' },
+      { kind: 'code', ref: 'packages/ui/src/buffFxRender.ts playRuneBuffTrail (the one call site + the sound gate); packages/ui/src/fx/runeBuffLabel.ts (which rune a buff label or a grown buff row names); packages/ui/src/Recruit.tsx (Shop action: runeBuffFxSeq effect; End of Turn: questTendril); packages/ui/src/useCombatReplay.ts (combat, beside rune-buff-unit)' },
+    ],
+    contentIds: ['rune_seasoned_ledger', 'rune_kindling'],
+    currentBehaviour: 'Conforms as of 2026-11-13. Before: a rune buff on a Shop action and in combat drew only the rune-buff-unit sparkle (Seasoned Ledger and Kindling showed no trail), and End of Turn drew a procedural gold tendril tuned outside the workbench. PARTIAL pin: the tests pin the rune lookup, the sound gate and the call sites by source text; nothing renders the trail in a browser.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/runeBuffLabel.test.ts', 'packages/ui/src/buffFxRender.test.ts'], lastVerifiedAt: '2026-11-13' },
+  },
+  {
+    id: 'R-SET2-RUNE-SEQUENCING-01',
+    title: 'Sequencing: three different spells cast, in any phase, give a copy of the first one; one sequence across phases',
+    statement: 'Sequencing (Epic, Dragon, 3, Set 2). The run keeps ONE sequence of different spells. Every spell cast joins it unless its id is already there: a repeat neither counts nor resets. When the sequence reaches 3 different spells, a copy of its FIRST spell goes to the hand (one per copy of the rune held, under the normal hand cap; a full hand refuses it) and the sequence starts over, forever; the copy counts normally when cast. It counts every cast in the Shop (from hand, a Discover spell, a Ruby from hand, a rune or minion cast, End of Turn casts) and in combat (every caster that resolves through castInCombat, both sides), and the sequence carries between phases: the fight receives the run sequence, advances it per combat cast, pays a combat copy to the hand at that moment (a live toHand), and settle writes the final sequence back. A Gift, a reward token and Second Draft never join. The rune text and its n/3 meter show the sequence live on every surface, mid-fight included.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'owner design 2026-11-14 (Sequencing)', quote: 'When you cast 3 different spells, get a copy of the first one.' },
+      { kind: 'code', ref: 'packages/core/src/runeSequencing.ts advanceSequence (the one rule); packages/sim/src/runeSequencing.ts sequencingOnCast (called from noteSpellForCountRunes); packages/core/src/combat/simulate.ts sequencingCombat (spellResolved, the runeSequence event, ShoutCarry.runeSequence); packages/sim/src/reducer.ts questCombatMods + settleCombat' },
+    ],
+    contentIds: ['rune_sequencing'],
+    currentBehaviour: 'Conforms as of 2026-11-14 (new content). Judgement calls pending owner confirmation: Gifts never join the sequence; Rubies cast by an effect in combat (not a castInCombat cast) do not count, as in the Shop, where only a Ruby cast from hand counts.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeSequencing.test.ts'], lastVerifiedAt: '2026-11-14' },
+  },
+  {
+    id: 'R-RUNE-PICK-ARMOR-01',
+    title: 'A rune that says "Gain N Armor" gives that Armor once, the moment each copy is taken',
+    statement: 'A rune with on-pick Armor (`RuneDef.armorOnPick`: Grudge 10, Hazard Pay 5) adds that Armor to the run the moment a copy is taken, whichever way it arrives (bought at a Runeforge, the copy from Rune of Duplication, a granted rune, God Mode), once per copy. It raises max Armor to fit so the bar shows it. It is the same Armor every other source gives: in a lobby the seat re-seeds from the run before the hit of each round, so it absorbs a lost round before Resolve. A banked re-fire of a reward never pays it again.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'owner rune balance pass 2026-11-15', quote: 'Grudge: cost 0, and Gain 10 Armor. Hazard Pay: Gain 5 Armor' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts applyQuestReward (gainRunePickArmor); packages/content/src/runes.ts armorOnPick; packages/content/src/schema.ts RuneDefSchema' },
+    ],
+    contentIds: ['rune_grudge', 'rune_hazard_pay'],
+    currentBehaviour: 'Conforms as of 2026-11-15 (new behaviour).',
+    example: 'Take Grudge with 5 Armor: you have 15 Armor. Lose the next round for 12: Armor drops to 3, Resolve is untouched.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2RunesEpicNeutral.test.ts', 'packages/sim/src/set2RunesBasicNeutral.test.ts'], lastVerifiedAt: '2026-11-15' },
+  },
+  {
+    id: 'R-BIG-SPENDER-ALL-01',
+    title: 'Big Spender: every Gold-spent count counts each Gold twice, tally readers included',
+    statement: 'With Big Spender held, each Gold you spend counts twice (three times with two copies) for EVERY mechanic that '
+      + 'counts Gold spent, in the Shop and in combat: the "When you spend N Gold" / "Every N Gold spent" meters (minion Gold '
+      + 'meters, the Gold rune meters, Spellslinging, Food for Gold, the Golden Ledger, Bulk Order, the Ancients\' Gold hooks), '
+      + 'the "for each Gold spent this turn" readers (Baby Gastrid, Rope Wrangler, Patch Job, Rune of Spending, Nadja x War, Rayse '
+      + 'x Fortune, mid-fight through the combat side and the snapshot), the run-long counts (Ancient Wanderer, Brackus x '
+      + 'Genesis), Indy\'s recharge, Summit\'s 70 Gold lock and the "Spend N Gold" quest objectives. One place: the reducer\'s '
+      + '`spendGold` adds the extra to `goldSpentExtra` / `goldSpentExtraThisTurn`, and every counter reads `countedGoldSpent` / '
+      + '`countedGoldSpentThisTurn` (packages/sim/src/goldSpent.ts). The Gold actually paid and the real tallies `goldSpent` / '
+      + '`goldSpentThisTurn` stay real: economy stats, match history, telemetry, achievements and the Gold fuse timer. Triggers '
+      + 'that fire once per spend (Rune of the Brew, Nadja x Bonds, Bulk Order without a threshold) still fire once per spend. Every '
+      + 'live text that prints a Gold-spent number prints the counted value.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-17 (asked "does Big Spender work with Rope Wrangler")', quote: 'i think all "spend" mechanics should function in the same way, so yes it should. and we should word it appropriately' },
+      { kind: 'code', ref: 'packages/sim/src/goldSpent.ts; packages/sim/src/reducer.ts spendGold' },
+    ],
+    contentIds: ['rune_big_spender', 'ropewrangler', 'dw_dorrin', 'patchjob', 'rune_spending', 'n2_wanderer'],
+    currentBehaviour: 'Conforms as of 2026-11-17 (fix/big-spender-all-spend-counts). Before: the tally readers, Indy, Summit\'s lock and the quests read real Gold.',
+    example: 'Big Spender held, 20 Gold spent this turn: Rope Wrangler casts Lasso 5 times (1 + 40 / 10), not 3.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/bigSpenderAllSpendCounts.test.ts', 'packages/ui/src/bigSpenderLiveText.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-BIG-SPENDER-PROC-01',
+    title: 'Big Spender pulses once per turn, not on every Gold spent',
+    statement:
+      'Big Spender still counts every Gold spent twice (R-BIG-SPENDER-ALL-01), but its rune proc animation plays only on the '
+      + 'first counted spend of each turn, not on every spend.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, 2026-11-17', quote: "big spender rune doesnt need to animate on every gold spent. it's distracting and overboard" },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts spendGold (procRuneId gated on goldSpentExtraThisTurn)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-17. Before, the rune pulsed on every Gold spend.',
+    example: 'Kev holds Big Spender and Refreshes four times in one turn: the rune pulses once.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/bigSpenderAllSpendCounts.test.ts'], lastVerifiedAt: '2026-11-17' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-01',
+    title: 'Deep Bond: a Mountainbond, and every Mountainbond pays every 5 Gold',
+    statement: 'Deep Bond (Epic, Set 2, Dwarf or Kobold runs) grants one plain Mountainbond on pickup and makes EVERY Mountainbond the run owns (board, in hand, found later, Gilded too) pay every 5 Gold spent instead of its printed 8. One rule (goldSpentEvery) decides the payout, the meter under the minion and the number printed on the card, on every surface. No other Gold-spent minion changes. A second copy of the rune grants a second Mountainbond; the threshold stays 5.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'Get a Mountainbond. Your mountainbonds only need 5 gold spent to trigger.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts goldSpentEvery / applyGoldSpent; packages/ui/src/cardText.ts runeRewrittenText / stepProgress' },
+    ],
+    contentIds: ['rune_deep_bond', 'dw_mountainbond'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: cost 4; a second copy does not lower the 5 further.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts', 'packages/ui/src/set2EpicRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-02',
+    title: 'Golden Bell: a Gilded Bellringer Voss that gives no Triple Reward',
+    statement: 'Golden Bell (Epic, Set 2) grants one Gilded Bellringer Voss on pickup. THAT copy (a mark on the instance, never on the card) gives no Triple Reward when played. Every other Gilded Bellringer Voss pays its Triple Reward as usual. The marked copy says so while it waits in hand.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'Get a golden Voss. It does not provide a triple reward when played.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts grantGildedPlayRewards + the grant reward\'s noTripleReward; packages/sim/src/state.ts BoardCard.noTripleReward' },
+    ],
+    contentIds: ['rune_golden_bell', 'n2_bellringer'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: cost 3; the mark skips everything that rides the play reward (Midas\' Gold Pouch, Membrance x Bonds\' extra rewards), and an exact copy of the marked minion keeps the mark.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts', 'packages/ui/src/set2EpicRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-03',
+    title: 'Uninvited Guests: Party Crashers also cast their Rubies on your Beasts',
+    statement: 'Uninvited Guests (Epic, Set 2, Kobold or Beast runs) grants one Party Crasher on pickup, and every Party Crasher its side owns casts its Avenge Rubies (permanent, 3 each, 6 Gilded) on that side\'s Beasts as well as its Kobolds. A minion that is both is hit once. Either side of a fight, a served opponent included. Party Crasher prints Kobolds and Beasts while the rune is held.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'Get a Party Crasher. Their effect applies to beasts as well' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts avengePlayRubies; packages/core/src/combat/simulate.ts uninvitedGuestsFor; packages/sim/src/reducer.ts questCombatMods' },
+    ],
+    contentIds: ['rune_uninvited_guests', 'k_gemstorm'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: cost 4; a second copy of the rune grants a second Party Crasher and does not double the Rubies. An OPPONENT\'s Party Crasher still prints the base text (rune notes are player-side everywhere).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts', 'packages/ui/src/set2EpicRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-04',
+    title: 'Gilded Wings: a Gilded Transcendant that gives no Triple Reward',
+    statement: 'Gilded Wings (Epic, Set 2, Dragon runs) grants one Gilded Transcendant on pickup. THAT copy gives no Triple Reward when played: the same instance mark as Golden Bell (R-SET2-EPIC-1123-02).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'Get a gilded Transcendant. It does not provide a triple reward when played.' },
+      { kind: 'code', ref: 'packages/sim/src/reducer.ts grantGildedPlayRewards + the grant reward\'s noTripleReward' },
+    ],
+    contentIds: ['rune_gilded_wings', 'd2_transcendence'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: cost 3.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts', 'packages/ui/src/set2EpicRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-05',
+    title: 'Double Tap: the first 3 targeted spells each turn cast twice',
+    statement: 'Double Tap (Epic, Set 2): the first 3 TARGETED spells cast from hand each turn cast twice. A targeted spell is what Yazzus counts: a Shop spell with a target, a Ruby, an aimed Clue, Tower Shield or Whisper. Untargeted spells neither double nor spend one. The count resets each turn, and the rune prints how many are left. The extra cast is the rune\'s cast (its own visual), and the rune pulses only for a doubled cast.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'The first three targeted spells cast twice each turn.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts doubleTapCastMult / noteDoubleTapCast / runeExtraCasts (rubyCastCount, giftCastCount, spellCastsWithout)' },
+    ],
+    contentIds: ['rune_double_tap'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: cost 4; from hand only, like every cast multiplier (the from-hand gate, owner 2026-09-24), so it has no combat half; it multiplies with Yazzus; a second copy makes it three casts on the same 3 spells; spells cast before the rune was taken that turn count toward the 3.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET2-EPIC-1123-06',
+    title: 'Spellmaiden: selling it multiplies your Shop spell power',
+    statement: 'Spellmaiden (Epic rune, Set 2) grants the Spellmaiden token: neutral, Tier 4, 3/3, never in the Shop. Selling it doubles the run\'s Shop spell power (Gilded: triples it), the permanent stat bonus that "your Shop spells have +1 Attack" effects build. Nothing banked stays nothing. The card prints what its sale would add right now.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-handoff', ref: 'Owner screenshot, Claude Code session 2026-11-23 (six Epic runes for Set 2)', quote: 'Get a Spellmaiden. Spellmaiden: When sold, your current shop spell power is doubled. (Tripled when gilded)' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts onSellMultiplySpellPower; packages/content/src/cards/set2/neutral.ts n2_spellmaiden' },
+    ],
+    contentIds: ['rune_spellmaiden', 'n2_spellmaiden'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Builder readings the owner has not confirmed yet: the rune costs 3; only the banked spellBonus is multiplied, both Attack and Health. Hero amplify, Rune of the Crown, board spell auras and a one-shot next-spell bonus are not.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set2EpicRunes1123.test.ts', 'packages/ui/src/set2EpicRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SET3-RUNE-REVIEW-01',
+    title: 'Set 3 rune review board: 68 Set 2 runes join Set 3; Summit, Top Shelf, Spellstone, Tempo and Wildfire change everywhere',
+    statement:
+      'The owner review board (2026-11-23) adds 68 Set 2 runes to the Set 3 pool (their sets gain set3, they keep their '
+      + 'other sets); the runes voted No stay out of Set 3. Edits apply in every set: Summit Discovers a Tier 7 minion on '
+      + 'turns 9 and 11 only (bought later, it pays only the turns ahead); Top Shelf guarantees your top Tier at the top '
+      + 'Tier (R-SET2RUNE-EN-01); Spellstone is a Basic rune (it lives in RUNES); Pair is renamed Tempo (id rune_pair kept); '
+      + 'Wildfire has no Demon tag, so it is offered to any warband.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Set 3 Runes review board artifact, owner votes + notes 2026-11-23; follow-up rulings in the Claude Code session', quote: 'At tier 6 it guarantees a t6 unit. With this change it guarantees 2. (Both right most)' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts (sets, Spellstone in RUNES, Tempo, Wildfire); packages/sim/src/reducer.ts SUMMIT_TURNS / guaranteeTopShelf' },
+    ],
+    contentIds: ['rune_summit', 'rune_top_shelf', 'rune_spellstone', 'rune_pair', 'rune_wildfire'],
+    currentBehaviour: 'Conforms from 2026-11-23. Before: Summit paid every 2nd shop, Spellstone was Epic, Pair kept its name, Wildfire was Demon-gated, and none of the 68 were in Set 3.',
+    example: 'Buy Summit on turn 6: Tier 7 Discovers open on turns 9 and 11, and nothing after.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3RuneReview.test.ts', 'packages/sim/src/runes.test.ts', 'packages/sim/src/set2RunesEpicNeutral.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-WIZENED-1123-01',
+    title: 'Wizened Gems: every 3 Shop spells, Rubies +1/+1 and a Ruby',
+    statement: 'Wizened Gems (Basic, Set 2 and Set 3, Kobold runs): every 3 Shop spells cast improve the run\'s Rubies by +1/+1 (Rubies in hand grow too) and give one Ruby at the improved strength, once per copy held, repeating. A Shop spell is the R-SHOPSPELL-01 test: any caster, each repetition of a cast, never a Gift, Clue, Whisper or reward token. A Ruby counts only when the player casts it from hand while the Spellstone is held (each resolved cast; R-SPELLSTONE-01), so a Ruby never counts mid-fight. ONE running count crosses turns and phases: it pays the moment the third spell is cast in the Shop, at Start or End of Turn and mid-fight, on either side, and the count comes home from a fight. A cast its own payout sets off never counts, so it cannot feed itself. A full hand loses the Ruby and keeps the improvement.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23 (Wizened Gems / Petah / Furlboggen / Huntsman)', quote: 'Wizened Gems - 3 cost - when you cast 3 shop spells, improve your rubies by +1/+1 and get a ruby.' },
+      { kind: 'code', ref: 'packages/core/src/runeWizenedGems.ts advanceWizenedGems; packages/sim/src/wizenedGems.ts wizenedGemsOnCast (noteSpellCast, countRubyAsShopSpell); packages/core/src/combat/simulate.ts wizenedGemsCombat' },
+    ],
+    contentIds: ['rune_wizened_gems'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Confirmed by the owner 2026-11-23: it repeats all game and the count carries between turns. Builder readings the owner has not confirmed yet: Gifts and Clues do not count (R-SHOPSPELL-01; the older spellCast-meter runes such as Spellmarket do count a Gift); the fight counts and pays too; a second copy doubles the payout, not the speed. With the Spellstone and 3 or more casts per Ruby (a Gilded Yazzus) each Ruby the player casts hands one back: a chain the player drives by hand, never one that runs by itself.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/wizenedRunes1123.test.ts', 'packages/ui/src/wizenedRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-WIZENED-1123-02',
+    title: 'Petah: every spell you cast gives 3 other random Beasts +2/+2, improving by +2/+2 every 3 Shop spells cast',
+    statement: 'Petah (Beast, Tier 4, 4/3, rune-only, from the Set 2 Beast rune of the same name): whenever its side casts a spell of any kind (the Matriarch definition, R-SPELL-MATRIARCH-01: Shop spells, Gifts and Clues, Whispers, Rubies; never a reward token), 3 different random other friendly Beasts gain +2/+2 (Gilded +4/+4), once per repetition of the cast (2 Beasts and +3/+3 before 2026-12-10). The grant IMPROVES by +2/+2 (Gilded +4/+4) for every 3 Shop spells this Petah has seen cast (owner 2026-12-10: "+2/+2 per 3 spells"); the improve counts the casts that reach an ordinary spell watcher, so a Ruby pays the buff but does not count; casts in a fight count for that fight; the buff is paid before the cast is counted (the 3rd spell pays the old amount), and the card text prints the current grant and the countdown. Never itself (R-TARGET-03). Shop and End of Turn gains are permanent, combat gains last the fight (R-BUFF-PERM). Only its own side\'s casts. A Ruby the Spellstone also counts as a Shop spell pays once, not twice.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23 (Wizened Gems / Petah / Furlboggen / Huntsman)', quote: 'Petah - beast t4 4/3 - when you cast a spell, give 2 random beasts +3/+3.' },
+      { kind: 'owner-chat', ref: 'Owner ruling, same session, chosen from offered options: the Petah rune is Set 2 only, offered in runs with Beasts' },
+      { kind: 'code', ref: 'packages/content/src/cards/set2/beasts.ts b2_petah; packages/core/src/effects/arena.ts onSpellCastBuffRandomTribe; packages/core/src/combat/simulate.ts runeRubyCastCombat (combat Rubies); packages/sim/src/recruit.ts fireSpellCastWatchersForRuby' },
+    ],
+    contentIds: ['rune_petah', 'b2_petah'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Confirmed by the owner 2026-11-23: rune-only, Gilded doubles the numbers (the grant, not the 2 Beasts). Builder reading the owner has not confirmed yet: a Ruby counts in the Shop when the player casts it from hand (a Ruby a card or rune casts in the Shop is not a spell cast, as for Matriarch) and from any source in combat.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/wizenedRunes1123.test.ts', 'packages/ui/src/wizenedRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-WIZENED-1123-03',
+    title: 'Furlboggen: a Ruby cast on it casts a Ruby on another minion of each type',
+    statement: 'Furlboggen (Kobold, Tier 6, 8/6, rune-only, from the Epic rune of the same name, Set 2 and Set 3, Kobold runs): each Ruby cast on it, from any source in any phase, casts one Ruby (Gilded: 2) on one other random friendly minion of each type, the Fatecarver selection (R-ONE-PER-TRIBE-RANDOM-01): a dual-type minion fills both slots, an All-types minion takes its own, a minion with no type takes none. It never picks itself. Rubies cast by a Furlboggen never trigger any Furlboggen. Its combat Rubies last the fight unless the side makes combat Rubies permanent. A bounce is not a cast and does not trigger it.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23 (Wizened Gems / Petah / Furlboggen / Huntsman)', quote: 'Furlboggen- kobold t6 8/6 - when a Ruby is cast on this, cast a Ruby on a minion of each type.' },
+      { kind: 'owner-chat', ref: 'Owner ruling, same session, chosen from offered options: Rubies cast by a Furlboggen never trigger any Furlboggen, and it never picks itself' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts onRubyPlayedRubyEachType / oneOfEachType; packages/core/src/effects/factories.ts playRubyOn (the per-Ruby count); packages/sim/src/recruit.ts fireOnRubyPlayed (its own beat)' },
+    ],
+    contentIds: ['rune_furlboggen', 'k_furlboggen'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). Confirmed by the owner 2026-11-23: rune-only, a Gilded Furlboggen casts 2 Rubies per type. Builder readings the owner has not confirmed yet: while a Furlboggen is casting its Rubies, a Ruby some other card casts in answer does not trigger one either (the bound on every chain); a permanent Ruby on it (Boulderdash\'s shape) does not make its own Rubies permanent; it answers once per Ruby, so 3 Rubies in one cast are 3 answers.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/wizenedRunes1123.test.ts', 'packages/ui/src/wizenedRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-WIZENED-1123-04',
+    title: 'Huntsman: any minion dying gives it +6/+6 permanently, double in the Shop',
+    statement: 'Huntsman (Neutral, Tier 6, 12/12, rune-only, from the Epic rune of the same name, Set 2 and Set 3): ANY minion dying, friendly or enemy, gives each living Huntsman +6/+6 permanently (Gilded +12/+12), one gain per death, a Rise or Rebirth death included (R-SOULKEEPER-POOL-01, R-DEATH-RETURN-01). Combat gains carry home; a risen Huntsman is a combat-only copy (R-RISE-06). In the Shop, Start and End of Turn included, each death pays double: every Shop death pays once, at the one broadcast every Shop death path makes: a destroy (Shout, spell, Equipment, hero power, Ancient, rune), a destroy still pending when the fight starts, a Shop-fired Echo spray or damage, an Orbit devour. A sale is not a death, its own death pays it nothing, and a Huntsman already at 0 Health gains nothing.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23 (after the build started)', quote: 'Assumptions are correct. Huntsman should also count on destroys / deaths in recruit phase too' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23 (Wizened Gems / Petah / Furlboggen / Huntsman)', quote: 'Huntsman - neutral t6 12/12 - when any minion dies, gain +6/+6 permanently. Gains double in recruit phase.' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts onAnyDeathGainSelf; packages/core/src/effects/echo.ts DEATH_WATCHER_FACTORIES; packages/sim/src/recruit.ts fireOnFriendDeath and the Shop damageAll verb' },
+    ],
+    contentIds: ['rune_huntsman', 'n2_huntsman'],
+    currentBehaviour: 'Conforms as of 2026-11-23 (new content). The Shop\'s damageAll verb (a Shop-fired Blaster Echo) did not announce the bodies it killed to ANY death watcher before this change; now it does, like the Shop spray. Confirmed by the owner 2026-11-23: rune-only, enemy deaths and Rise deaths count, a sale does not, Gilded doubles. Not deaths in the engine, so they pay nothing (open for an owner ruling): a Shop minion Consumed, Devour Soul, the Devour hero power, a transform, a triple, a return to hand, a Funeral on Loan expiry. Builder reading the owner has not confirmed yet: in Duos a Huntsman hears every death in its own team\'s fight while its board is the one fighting, and nothing while it waits in reserve.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/wizenedRunes1123.test.ts', 'packages/ui/src/wizenedRunes1123Text.test.tsx'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-SOULTAXES-SET2-01',
+    title: 'Soul Taxes is not offered in Set 2',
+    statement: 'Rune of Soul Taxes is not in Set 2. It stays in Set 1 and Set 3, and a run that already holds it keeps it.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-23', quote: "remove soul taxes from set 2's offerings" },
+      { kind: 'code', ref: 'packages/content/src/runes.ts rune_soul_taxes sets' },
+    ],
+    contentIds: ['rune_soul_taxes'],
+    currentBehaviour: 'Conforms as of 2026-11-23. Before, it listed Set 2, gated to runs with Undead.',
+    example: 'A Set 2 Epic forge, even one with Undead rolled, never shows Soul Taxes.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/derenor.test.ts', 'packages/sim/src/set3RuneReview.test.ts'], lastVerifiedAt: '2026-11-23' },
+  },
+  {
+    id: 'R-PROWESS-ANCIENT-SOC-01',
+    title: 'Combat Prowess replays every Ancient Start of Combat at End of Turn, as a permanent Shop effect',
+    statement: 'Rune of Combat Prowess ("Your Start of Combat effects also trigger at End of Turn") replays the picked Ancient pairing\x27s Start of Combat at End of Turn, like every other Start of Combat effect. Each replay follows its combat rule with Shop semantics: stat grants are permanent (Braum, Flint and Priestess x War, Braum x Bonds triple, Drakko x War, Gorun x Time Blade Mastery), keywords stay (Gorun x Genesis Ward and Flurry, Midas x War Ward), the gild is a real gild (Indy x Time right-most, Cindy x War left-most), the Shouts really fire (Auctioneer x Time edges, Drakko x Time left-most), Nadja x War\x27s Rally graft stays on the left-most minion and a later End of Turn grows that one graft, and a summoned copy is a real card that goes to hand when the board is full (Xerox x War, Brackus x War, whose plain copy to hand also comes). Random picks draw the run\x27s seeded cursor. Each replay is one beat sourced on the hero, named for the hero power. Not replayed: Magician x War (it needs the teammate\x27s board, which a run never holds in the Shop) and the unused socEnemyCopy primitive.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner bug report 2026-11-27 (Gorun with the Ancient of Genesis and Rune of Combat Prowess)', quote: 'combat prowess didnt trigger' },
+      { kind: 'owner-chat', ref: 'Owner ruling 2026-11-27, chosen from offered options (which Ancient Start of Combat effects replay)', quote: 'All of them' },
+      { kind: 'code', ref: 'packages/sim/src/ancients.ts ancientSocShopReplays; packages/sim/src/recruit.ts socRuneReplaysOf' },
+    ],
+    contentIds: ['rune_combat_prowess'],
+    currentBehaviour: 'Conforms as of 2026-11-27. Before, no Ancient Start of Combat was on the End of Turn replay list, so Combat Prowess did nothing for any pairing. Builder readings the owner has not confirmed yet: Nadja x War grows one Rally graft each End of Turn rather than stacking a new Rally; Twilight does not repeat these replays (the rune-replay rule).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/prowessAncientSoc.test.ts'], lastVerifiedAt: '2026-11-27' },
+  },
+  // ── Rune of the High King, the 8 Gold rider (owner 2026-11-29) ──
+  {
+    id: "R-RUNE-HIGHKING-01",
+    title: "Rune of the High King: get a Dwarf King, Brill, and your Brills pay every 8 Gold spent",
+    statement: "Rune of the High King gives a Dwarf King, Brill. While you hold it, every Brill you own pays on 8 Gold spent instead of the printed 10: the one it gave, any other, and a Gilded one. No other card's meter moves, and Deep Bond does not touch Brill. Brill prints 8 while the rune is held. This holds in every set that offers the rune.",
+    domain: "runes",
+    status: "approved",
+    evidence: [
+      { kind: "owner-chat", ref: "Claude Code session, 2026-11-29 and 2026-11-30", quote: "Make the high king rune give a brill and brills only require 8 gold to trigger" },
+      { kind: "card-text", ref: "rune_high_king", quote: "Get a **Dwarf King, Brill**. Your **Brills** only need **8 Gold** spent to trigger." },
+      { kind: "code", ref: "packages/content/src/runes.ts rune_high_king (grant + the runeHighKing flag); packages/sim/src/recruit.ts goldSpentEvery (the one threshold rule)" },
+    ],
+    currentBehaviour: "Conforms from 2026-11-29. Before, the rune only gave the Brill. It is a Set 2 Epic rune, so it reaches live players; Cascades offers it too, by following Set 2.",
+    contentIds: ["rune_high_king", "dw_brill"],
+    enforcement: { kind: "scenario", refs: ["packages/sim/src/highKingRune.test.ts", "packages/ui/src/highKingRuneText.test.ts"], lastVerifiedAt: "2026-11-29" },
+  },
+  // ── Spellstone counts hand-cast Rubies only (owner 2026-12-01) ──
+  {
+    id: 'R-SPELLSTONE-01',
+    title: 'Spellstone: only a Ruby the player casts from hand counts as a Shop spell',
+    statement: 'Spellstone makes a Ruby count as a Shop spell only when the player casts it from hand: "you cast" is the player, never a minion or a rune. A Ruby cast by a card or a rune never counts as a Shop spell, in the Shop, at End of Turn or in combat, however many minions it lands on. Nothing is cast from hand in combat, so no combat Ruby is ever a Shop spell. The other half of the rune is unchanged and reaches every Ruby, whoever casts it: Rubies carry the run\'s Shop-spell bonuses.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (player report: Spellstone with Earthbreaker counts differ by Ruby source)', quote: 'but it says "you cast" blazer is not the player, none are' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-01 (the ruling, chosen over counting every card-cast Ruby in every phase)', quote: 'make it hand-cast only, blazer stops counting' },
+      { kind: 'card-text', ref: 'rune_spellstone', quote: '**Rubies** you cast from hand count as **Shop spells**. Your **Rubies** gain your **Shop spell** bonuses.' },
+      { kind: 'fix-pr', ref: 'PR fix/spellstone-card-cast-rubies (2026-12-01): the combat Ruby primitive playRubyOn no longer fires castSpell for a Spellstone holder; the reducer\'s hand-Ruby branch stays the one caller of countRubyAsShopSpell' },
+      { kind: 'code', ref: 'packages/core/src/effects/factories.ts playRubyOn (no Shop-spell count); packages/sim/src/reducer.ts (hand-Ruby branch -> countRubyAsShopSpell); packages/sim/src/recruit.ts rubyStatBonus (the bonuses half, every Ruby)' },
+    ],
+    contentIds: ['rune_spellstone', 'k_blazer', 'dw_mountainbond', 'k_assembler', 'd2_scalechanter'],
+    example: 'Spellstone, an Earthbreaker and a Blazer on a 4-minion board: Blazer\'s Rally casts 4 Rubies and Earthbreaker gives nothing. Cast one Ruby from hand in the Shop: Earthbreaker gives your Dragons +2/+2 once.',
+    currentBehaviour: 'Conforms as of 2026-12-01. Before, the two phases disagreed: in combat every card-cast or rune-cast Ruby landing counted as a Shop spell (Blazer counted one per minion hit, a combat count the owner had asked for on 2026-07-31 and reversed with this ruling), while a Ruby a card cast in the Shop or at End of Turn (Mountainbond, Assembler) never counted. A hand-cast Ruby that repeats (a Prismcaster, a first-Ruby doubler) still counts once per resolved cast, as before. "You cast" keeps its any-caster meaning on other cards (Goldilox R-SHOPSPELL-01, Rosey): this ruling is about the Spellstone only.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellstoneCardCastRubies.test.ts', 'packages/core/src/combat/combatImprove.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  {
+    id: 'R-WAGES-BOARD-01',
+    title: 'Compounding Wages pays the Dwarves on your board only, never a Dwarf in hand',
+    statement:
+      'Compounding Wages: "Every 10 Gold spent, give your Dwarves +2/+2 and improve this by +2/+2." The grant reaches '
+      + 'the Dwarves on your board only; a Dwarf in your hand gets nothing. It still improves by +2/+2 on every payout. '
+      + '"Your Dwarves" means the minions you control (the board).',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner planner balance plan 2026-12-01 (Compounding Wages note)', quote: 'this rune should not buff dwarves in hand' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts (rune_compounding_wages buff target tribeBoard); packages/sim/src/recruit.ts advanceRuneThresholds (the tribeBoard branch)' },
+    ],
+    cardText: 'Every **10 Gold** spent, give your **Dwarves +2/+2** and improve this by **+2/+2**.',
+    contentIds: ['rune_compounding_wages'],
+    currentBehaviour: 'Conforms as of 2026-12-01 (balance/planner-2026-12-01). Before, it used the board-and-hand tribe grant, so Dwarves in hand were paid too.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeBatchAug20.test.ts'], lastVerifiedAt: '2026-12-01' },
+  },
+  // -- Rune of the Returning Pack: every 5 Beasts, with a live counter (owner 2026-12-03) --
+  {
+    id: 'R-RUNE-RETURNING-PACK-01',
+    title: 'Returning Pack pays on every 5th Beast summoned in a fight and shows a live counter',
+    statement:
+      'Rune of the Returning Pack: "Whenever you summon 5 Beasts in combat, get a random Beast." It pays on every 5th '
+      + 'friendly Beast summoned in one combat (5, 10, 15 ...), so it can pay several times a fight. An All-types minion '
+      + 'and a dual-tribe Beast count; a non-Beast does not. The count resets every combat. Each copy held adds one more '
+      + 'Beast per payout on the same meter. The rune shows its count toward the next payout (x/5) on its badge and in '
+      + 'its text, live: it ticks on every Beast summon, drops to 0 on the summon that pays (it never holds full), and '
+      + 'reads 0/5 in the Shop. Spectators, opponents and replays show the same number, and Skip lands on the final one. '
+      + 'The text prints the threshold the rune actually uses: a run that armed it at 6 (before 2026-12-03) reads "6 Beasts" '
+      + 'and x/6 on every surface, never the content default. Both combat sides count and pay identically: an enemy seat '
+      + 'holding it logs the same ticks and payouts, and its Beasts land in that side\'s own hand grants.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03', quote: 'does it have a counter on it? if not make sure it does, and change it to \'whenever you summon 5 Beasts in combat, get a random Beast.\' so it can trigger multiple times in combat' },
+      { kind: 'card-text', ref: 'rune_returning_pack', quote: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the summon chokepoint: packSummonTick + the runeMeter event); packages/sim/src/runeLiveState.ts returningPack; packages/ui/src/choreo/triggerCounts.ts runeProgress (meters); packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'Whenever you summon **5 Beasts** in combat, get a random **Beast**.',
+    contentIds: ['rune_returning_pack'],
+    example: 'Four Gilded Mama Pups and Mirror March summon 15 Beasts in one fight: the badge reads 1/5, 2/5, 3/5, 4/5, 0/5 three times over and the rune hands you 3 random Beasts (6 with two copies).',
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it read "After you summon 6 Beasts", paid every 6th, and had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-GRAVE-REFRESHMENT-01',
+    title: 'Grave Refreshment shows a live counter of Echoes toward its next free refresh',
+    statement:
+      'Rune of Grave Refreshment: "For every 2 friendly Echoes triggered in combat, gain a free refresh next turn." It '
+      + 'shows its count toward the next free refresh (x/2) on its badge and in its text, live: it ticks on every '
+      + 'friendly Echo trigger, drops to 0 on the one that pays (it never holds full), and reads 0/2 in the Shop because '
+      + 'the count resets each combat. It is driven by the same runeMeter combat event as the Returning Pack, emitted '
+      + 'at the one place the rune counts, so spectators, opponents, replays and Skip all read the engine\'s own number. '
+      + 'The text prints the threshold the rune actually holds.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the Returning Pack counter ask, extended to the twin meter)', quote: 'does it have a counter on it? if not make sure it does' },
+      { kind: 'card-text', ref: 'rune_grave_refreshment', quote: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts (the Echo chokepoint: echoRefreshTick + the runeMeter event); packages/sim/src/runeLiveState.ts graveRefreshment; packages/ui/src/runeTally.ts; packages/ui/src/runeText.ts' },
+    ],
+    cardText: 'For every **2** friendly **Echoes** triggered in combat, gain a **free refresh** next turn.',
+    contentIds: ['rune_grave_refreshment'],
+    currentBehaviour: 'Conforms as of 2026-12-03 (balance/returning-pack-5). Before, it had no counter anywhere (tallyCoverage exempted it as combat-local).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/returningPackMeter.test.ts', 'packages/ui/src/returningPackCounter.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Crucible summons exact copies (owner 2026-12-03, Lemon's report) ──
+  {
+    id: 'R-RUNE-CRUCIBLE-EXACT-01',
+    title: 'Crucible: after your last minion dies, summon exact copies of the minions it destroyed',
+    statement: 'Crucible destroys your 3 left-most minions at Start of Combat. When your last minion dies, it summons EXACT copies of them, as they were the moment they were destroyed: current Attack and Health, keywords, buffs and enchantments, Gilded, and every per-instance field (Rubies on the minion, tallies, quest counters, copied or granted Echoes, welded parts). The copies land in the order they were destroyed and are real combat summons (summon grants and watchers apply). A full board drops the ones that do not fit. It fires once per combat; a Twilight pass banks its own three, which return with the first.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report relayed by the owner, 2026-12-03 (Lemon)', quote: 'gem carver with this didnt summon the thing with its rubies as stats when it came back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (owner ruling)', quote: 'Make this rune say summon exact copies instead of resummon them. It should summon exact copies of the minions destroyed.' },
+      { kind: 'card-text', ref: 'rune_crucible', quote: '**Start of Combat:** destroy your **3 left-most** minions. After your last minion dies, summon **exact copies** of them.' },
+      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts exactCopyBody (the capture shared with The Reclaimer) + landResummon; the Crucible bank and its wipe check in killOrReborn' },
+    ],
+    contentIds: ['rune_crucible', 'k_gemheart'],
+    example: 'A Gem Carver with +6/+4 from Rubies is destroyed at Start of Combat (its Echo makes a 7/5 Golem). When your last minion dies, an 11/7 Gem Carver copy lands, and when it dies its Golem is 7/5 again.',
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, the bank kept only Attack, Health, keywords and Gilded, so the copy lost its buff ledger (a Gem Carver\'s Golem came back 1/1), its copied Echoes and its tallies, and it returned at full Health.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/crucibleExactCopies.test.ts', 'packages/core/src/combat/twilightRuneSoc.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  // ── Broodpit is Avenge (5) (owner 2026-12-03, Rooks' report) ──
+  {
+    id: 'R-RUNE-BROODPIT-AVENGE5-01',
+    title: 'Broodpit: Avenge (5), and it stacks with Duplication',
+    statement: 'Broodpit reads "Avenge (5): summon 2 Imps with Taunt." Every 5th friendly death this combat summons 2 Taunt Imps, once per copy held, and Rune of Fury repeats it as for any Avenge. It stacks like every combat-flag rune: Rune of Duplication can copy it, the forge can offer a second copy, and both copies work. At Avenge (5), two copies (or one copy plus Fury) summon 4 Imps per 5 deaths, so the Imps no longer refill their own meter and the side can still lose. The threshold is engine code (BROODPIT_AVENGE), not snapshot data, so a recorded seat holding Broodpit fights at Avenge (5) from this change on.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (Rooks\' screenshot: two Broodpit badges beside Rune of Duplication)', quote: 'Rooks found another infinite exodia build that cannot lose. This is never an ok scenario.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (the ruling, replacing a first draft that made Broodpit unique)', quote: 'okay let\'s make it work with duplication and instead make it avenge (5) cause that\'ll remove the exodia portion of it right? that\'ll also retroactively fix the snapshot' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (ruling on the remaining 6+ Imps per 5 deaths loops)', quote: 'i dont think any hero can get those combinations of runes anymore, so it\'s fine' },
+      { kind: 'card-text', ref: 'rune_broodpit', quote: '**Avenge (5):** summon **2 Imps with Taunt**.' },
+      { kind: 'code', ref: 'packages/core/src/types.ts BROODPIT_AVENGE; packages/core/src/combat/simulate.ts runeAvenge(BROODPIT_AVENGE, \'runeBroodpit\'); packages/ui/src/runeTally.ts (the badge counter)' },
+    ],
+    contentIds: ['rune_broodpit', 'rune_duplication', 'rune_fury'],
+    currentBehaviour: 'Conforms as of 2026-12-03. Before, it was Avenge (4): two copies summoned 4 Imps per 4 deaths and a fight could not be lost. OWNER-ACCEPTED (ruling 2026-12-03): 6 or more Imps per 5 deaths still loops to a draw at the iteration guard. That is two Broodpits plus Fury, one Broodpit plus two Furies, or three Broodpits. The owner left these unfixed because no hero can reach those rune combinations now. The test pins the current draw as documentation; do not change it without a new ruling.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/broodpitAvenge5.test.ts', 'packages/sim/src/ownerBatch0803c.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-RUNE-SPELL-TRIBE-BOARD-01',
+    title: 'Scales and the Flagship buff the board only, never the hand',
+    statement:
+      'Scales ("Whenever you cast a Shop spell, give your Dragons +4/+5") and the Flagship (the same for your Dwarves, +2/+2) '
+      + 'buff the matching minions on your BOARD only. A Dragon or Dwarf in your hand gets nothing: "your Dragons" are the '
+      + 'ones you control, and minions you control are on the board (owner ruling 2026-11-14). Each copy held still pays once.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-04 (Discord report)', quote: 'The rune "Scales" is applying to Dragons in hand like the Dwarf one does' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-14', quote: 'minions you control means board only' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts runeScales / runeFlagship (per-cast Shop-spell runes)' },
+    ],
+    contentIds: ['rune_scales', 'rune_flagship'],
+    currentBehaviour:
+      'Conforms since 2026-12-04. Before the fix both runes looped over board AND hand, so Dragons and Dwarves in hand grew '
+      + 'with every Shop spell.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeSpellTribeBoardOnly.test.ts'], lastVerifiedAt: '2026-12-04' },
+  },
+  {
+    id: 'R-RUNE-FIRST-SHOP-SPELL-01',
+    title: 'The first spell of the turn means the first Shop spell, wherever it falls in the turn',
+    statement:
+      'Every effect that reads the first spell you cast this turn (Recollection, Runic Refrain, Recurrence, Spellwheel Savant, '
+      + 'Spellvault Drake, Comet Conductor, Intelligent) reads the first Shop spell you cast that turn. A Gift counts as a spell '
+      + 'cast but is never that spell, and casting a Gift first does not use up the slot: the next Shop spell you cast is the '
+      + 'first, even if it is your third cast. Once set it does not change for the rest of the turn.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin, Claude Code session 2026-12-09 (Recollection)', quote: 'i used a gift first and it broke it? i think it should say first shop spell, and should always grant the first shop spell that you cast that turn even if its the 3rd spell' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts (the firstSpellThisTurnId record in the cast pipeline); packages/content/src/runes.ts rune_recollection; packages/ui/src/questText.ts' },
+    ],
+    contentIds: ['rune_recollection'],
+    currentBehaviour: 'Fixed 2026-12-09. The record was written only on the turn\x27s very first cast, and a Gift counts as a cast, so a Gift cast first left no Shop spell recorded for the whole turn.',
+    example: 'You hold Recollection. You cast a Gift, then Growth, then Apples. At End of Turn you get a copy of Growth.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/firstShopSpell.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-RUNE-OPEN-APPETITE-01',
+    title: 'With Open Appetite, an Appetite Agent can target a minion of any type, at every step of the aim',
+    statement:
+      'While you hold the rune Open Appetite, the Shout of Appetite Agent may target any friendly minion other than itself, '
+      + 'whatever its type. The aim opens when your only other minions are not Demons, a pick on a minion that is not a Demon '
+      + 'is accepted and that minion Consumes, and a re-fired Shout picks among every friend. Without the rune the Shout '
+      + 'targets Demons only. Every check reads the same rule (effectiveTargetTribe), never the printed restriction alone.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Player report (Suulomade), 2026-12-09, relayed by Kevin', quote: 'Open Appetite isn\x27t working on my non-demons again.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts effectiveTargetTribe, hasShoutAimTarget, the recruit arena targetTribe; packages/sim/src/reducer.ts shoutAimLegal; packages/ui/src/Recruit.tsx (aim highlight)' },
+    ],
+    contentIds: ['rune_open_appetite', 'dm_agent'],
+    currentBehaviour: 'Fixed 2026-12-09. The reducer pick check and the legal-target probe read the printed Demon rule, so the rune lit the targets in the aim but the pick was refused, and a board with no Demon opened no aim.',
+    example: 'You hold Open Appetite and have one Beast. You play an Appetite Agent, aim at the Beast, and the Beast Consumes a minion in the Shop.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/runeCardKeyed.test.ts'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-RUNES-1210-01',
+    title: 'The 2026-12-10 Outskirts runes: seven new runes, two moved to Basic, Griff\'s Nest joins',
+    statement: 'Basic: Earthquaking (3; get an Earthbreaker, your Earthbreakers trigger twice), Walk the Plank (3; get a Gangplank, your Gangplanks buff 3 different random friendly Dwarves), Orchestra (2; get a Conductor now and at the start of every turn), Good Boy (4; get a Kennelmaster, your Kennelmasters also give Health equal to the Attack they give). Epic: Mama Drake (3; each Shop spell you cast gives your board minions +4 Health, Shop only, per copy held), Sharpened Mugs (3; when a Dwarf gains Attack it gains +3 Health, Shop and combat), Symphony (4; get a Conductor, your Conductors trigger twice). "Trigger twice" is one extra fire and does not grow with extra copies of the rune. All seven are Set 2 runes; Sharpened Mugs is excluded from Cascades, which already has Sharpened. Griff\'s Nest is offered in The Outskirts as well as Cascades. Delayed Duplication and Ascension are Basic runes (Ascension costs 3). The Shop text of the changed minion prints the rune\'s change.',
+    domain: 'runes',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (balance batch 2)', quote: 'Good Boy - 4 cost - Get a Kennelmaster. Your Kennelmasters also give Health.' },
+      { kind: 'code', ref: 'packages/content/src/runes.ts; packages/core/src/effects/factories.ts (runeHeldFor); packages/sim/src/recruit.ts (fireMamaDrake, sharpenedMugsShopPulse)' },
+    ],
+    contentIds: ['rune_earthquaking', 'rune_walk_the_plank', 'rune_orchestra', 'rune_good_boy', 'rune_mama_drake', 'rune_sharpened_mugs', 'rune_symphony', 'rune_griffs_nest', 'rune_delayed_duplication', 'rune_ascension'],
+    currentBehaviour: 'Conforms since 2026-12-10. Builder readings the owner has not confirmed: Good Boy Health equals the Attack given; Mama Drake is Shop only; the trigger-twice runes do not stack.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/balance1210.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
 ];

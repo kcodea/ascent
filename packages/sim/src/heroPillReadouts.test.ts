@@ -61,19 +61,19 @@ describe('Aevor — Tempest pill + centre', () => {
 describe('Gorun — Blade Mastery pill + centre', () => {
   it('the pill counts attacks toward the next step; the centre is the current grant', () => {
     const r = runWith('gorun');
-    expect(bladePill(r)).toBe('0/8');
-    expect(bladeCentre(r)).toBe('+3'); // no unlock floor — +3 from the very first swing
-    r.bladeAttacks = 7; expect(bladePill(r)).toBe('7/8'); expect(bladeCentre(r)).toBe('+3');
-    r.bladeAttacks = 8; expect(bladePill(r)).toBe('0/8'); expect(bladeCentre(r)).toBe('+6');
-    r.bladeAttacks = 16; expect(bladeCentre(r)).toBe('+9');
+    expect(bladePill(r)).toBe('0/5');
+    expect(bladeCentre(r)).toBe('+1'); // no unlock floor — +1 from the very first swing
+    r.bladeAttacks = 4; expect(bladePill(r)).toBe('4/5'); expect(bladeCentre(r)).toBe('+1');
+    r.bladeAttacks = 5; expect(bladePill(r)).toBe('0/5'); expect(bladeCentre(r)).toBe('+2');
+    r.bladeAttacks = 10; expect(bladeCentre(r)).toBe('+3');
   });
 
   it('the live preview folds into pill and centre (what StatusBar shows during combat)', () => {
     const r = runWith('gorun');
-    r.bladeAttacks = 6; r.fxBladeAttacksPreview = 3; // effective 9 -> past the first step
+    r.bladeAttacks = 3; r.fxBladeAttacksPreview = 3; // effective 6 -> past the first step
     const eff = { ...r, bladeAttacks: (r.bladeAttacks ?? 0) + (r.fxBladeAttacksPreview ?? 0) };
-    expect(bladePill(eff)).toBe('1/8');
-    expect(bladeCentre(eff)).toBe('+6');
+    expect(bladePill(eff)).toBe('1/5');
+    expect(bladeCentre(eff)).toBe('+2');
   });
 
   it('the live preview count MATCHES the settle count, so the pill never jumps', () => {

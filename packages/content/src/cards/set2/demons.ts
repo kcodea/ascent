@@ -14,8 +14,8 @@ export const SET2_DEMONS: CardDef[] = [
     name: 'Contract Butcher',
     tribe: 'demon',
     tier: 3,
-    attack: 4,
-    health: 3,
+    attack: 3, // owner 2026-11-25 (R-BALANCE-1125-01): was 4/3
+    health: 2,
     keywords: [],
     // Owner balance 2026-08-18: +1/+1 → +2/+1. Owner balance 2026-10-10: +2/+1 -> +2/+2 (gilded +4/+4).
     effects: [{ on: 'onPlay', do: 'buffShopPermanent', params: { attack: 2, health: 2 } }],
@@ -44,16 +44,17 @@ export const SET2_DEMONS: CardDef[] = [
     name: 'Demon Horse',
     tribe: 'demon',
     tier: 3,
-    attack: 3,
-    health: 3,
+    attack: 4, // owner 2026-11-25 (R-BALANCE-1125-01): was 3/3
+    health: 5,
     keywords: ['RL'],
     // Owner fix 2026-07-29: the TEXT described a different card entirely — "End of Turn: Consume the right-most
     // Shop minion" — while the effect has always been a Rally shop-buff. The effect was right; the text is now
     // what it actually does, and the gild doubles (the factory already scales on `gold(self)`).
     // Owner balance 2026-11-06: +1/+2 → +2/+3 (gilded +4/+6).
-    effects: [{ on: 'onAttack', do: 'rallyBuffShopPermanent', params: { attack: 2, health: 3 } }],
-    text: '**Rally:** give minions in the Shop **+2/+3**.',
-    goldenText: '**Rally:** give minions in the Shop **+4/+6**.',
+    // Owner balance 2026-12-10: +2/+3 -> +4/+4 (Gilded +8/+8).
+    effects: [{ on: 'onAttack', do: 'rallyBuffShopPermanent', params: { attack: 4, health: 4 } }],
+    text: '**Rally:** give minions in the Shop **+4/+4**.',
+    goldenText: '**Rally:** give minions in the Shop **+8/+8**.',
   },
   {
     // PERMANENT means the buff rides the OFFER into the bought minion (via `offerBuyStats`) rather than
@@ -94,12 +95,12 @@ export const SET2_DEMONS: CardDef[] = [
     // Owner balance 2026-10-10: "End of Turn: Cast Staff of Guel and Picnic." Two `castSpell` effects on the same
     // primitive, in the printed order (Staff first, then Picnic), each its own End-of-Turn root trigger and beat.
     // Gilded casts BOTH twice (the factory's `gold(self)` loop).
+    // Owner balance 2026-12-10: "make soul defiler end of turn cast staff of guel" (the Picnic is gone).
     effects: [
       { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'staffofguel' } },
-      { on: 'endOfTurn', do: 'castSpell', params: { spellId: 'sp_picnic' } },
     ],
-    text: '**End of Turn:** cast **Staff of Guel** and **Picnic**.',
-    goldenText: '**End of Turn:** cast **Staff of Guel** and **Picnic**, **twice**.',
+    text: '**End of Turn:** cast **Staff of Guel**.',
+    goldenText: '**End of Turn:** cast **Staff of Guel** **twice**.',
   },
   {
     // A Demon eats every time you play a Demon — the tribe's engine card.
@@ -144,9 +145,10 @@ export const SET2_DEMONS: CardDef[] = [
     // Owner balance 2026-10-10: "Echo: Get 2 Picnics." (was a Staff of Guel). `count` is read by the shared body
     // and doubled by a gilded copy: 2, gilded 4.
     // Owner balance 2026-10-24: "big huggies -> taunt. echo: get 2 staff of guels" (Picnics -> Staff of Guel, Gilded 4).
-    effects: [{ on: 'onDeath', do: 'deathrattleGrantSpell', params: { cardId: 'staffofguel', count: 2 } }],
-    text: '**Taunt.** **Echo:** get **2 Staves of Guel**.',
-    goldenText: '**Taunt.** **Echo:** get **4 Staves of Guel**.',
+    // Owner balance 2026-12-10: "make big huggies echo get a staff of guel" (2 -> 1, Gilded 2).
+    effects: [{ on: 'onDeath', do: 'deathrattleGrantSpell', params: { cardId: 'staffofguel', count: 1 } }],
+    text: '**Taunt.** **Echo:** get a **Staff of Guel**.',
+    goldenText: '**Taunt.** **Echo:** get **2 Staves of Guel**.',
   },
   {
     // Owner rework 2026-08-18: a straight run-wide Imp lord — its Echo buffs every Imp this game and leaves a
@@ -246,7 +248,7 @@ export const SET2_DEMONS: CardDef[] = [
     tribe: 'demon',
     tier: 1,
     attack: 2,
-    health: 2,
+    health: 1, // Owner balance 2026-12-10: 2/2 -> 2/1
     keywords: ['T'],
     effects: [{ on: 'onDeath', do: 'deathrattleSummon', params: { tokenId: 'impscrap', count: 1 } }],
     text: '**Taunt.** **Echo:** summon an **Imp**.',
@@ -268,8 +270,8 @@ export const SET2_DEMONS: CardDef[] = [
     goldenText: 'When you **Sell 3 minions**, a **Demon** consumes the **2 right-most** minions in the **Shop**.',
   },
   {
-    // Set 2 — Enigma (owner add 2026-08-18): every meal fattens the whole Shop. Guarded to THIS body's consume,
-    // like Ashen Broodlord. Golden doubles the permanent Shop buff.
+    // Set 2 — Enigma (owner add 2026-08-18): every meal fattens the whole Shop (any friendly consume), for THIS TURN
+    // only since 2026-11-23 (R-ENIGMA-TURN-01; it was permanent). Golden doubles the buff.
     id: 'dm_jumbo',
     name: 'Enigma',
     tribe: 'demon',
@@ -277,10 +279,12 @@ export const SET2_DEMONS: CardDef[] = [
     attack: 4,
     health: 6,
     keywords: [],
-    // Owner balance 2026-10-10: +2/+1 -> +4/+5 (gilded +8/+10).
+    // Owner balance 2026-10-10: +2/+1 -> +4/+5 (gilded +8/+10). Owner 2026-11-22: +4/+5 -> +3/+3 (gilded +6/+6).
+    // Owner 2026-11-23: +3/+3 permanently -> +6/+7 for this turn (gilded +12/+14).
+    // Owner balance 2026-12-10: +6/+7 -> +4/+5 (gilded +8/+10).
     effects: [{ on: 'onConsume', do: 'onConsumeBuffShop', params: { attack: 4, health: 5 } }],
-    text: 'When you **consume** a minion, give minions in the **Shop +4/+5** permanently.',
-    goldenText: 'When you **consume** a minion, give minions in the **Shop +8/+10** permanently.',
+    text: 'When you **consume** a minion, give minions in the **Shop +4/+5** for this turn.',
+    goldenText: 'When you **consume** a minion, give minions in the **Shop +8/+10** for this turn.',
   },
   {
     // Set 2 — Leech (owner add 2026-08-18): a cheap demon-damage body that just grows Attack off your Demons'
@@ -414,9 +418,10 @@ export const SET2_DEMON_RUNE_MINIONS: CardDef[] = [
     health: 5,
     keywords: [],
     token: true, // forge-only: Source = Rune of the Ruinous
-    effects: [{ on: 'friendlyDemonDealtDamage', do: 'onFriendlyDemonDamageBuffTribe', params: { tribe: 'demon', attack: 1, health: 1 } }],
-    text: 'When a **Demon** deals damage, give your **Demons +1/+1**.',
-    goldenText: 'When a **Demon** deals damage, give your **Demons +2/+2**.',
+    // Owner balance 2026-12-10: +1/+1 -> +2/+2 (Gilded +4/+4).
+    effects: [{ on: 'friendlyDemonDealtDamage', do: 'onFriendlyDemonDamageBuffTribe', params: { tribe: 'demon', attack: 2, health: 2 } }],
+    text: 'When a **Demon** deals damage, give your **Demons +2/+2**.',
+    goldenText: 'When a **Demon** deals damage, give your **Demons +4/+4**.',
   },
 ];
 
@@ -437,7 +442,7 @@ export const SET2_DEMONS_1011: CardDef[] = [
     name: 'Gasket',
     tribe: 'demon',
     tier: 4,
-    attack: 7,
+    attack: 6, // owner 2026-11-25 (R-BALANCE-1125-01): was 7/3
     health: 3,
     keywords: ['RL'],
     effects: [{ on: 'onAttack', do: 'rallyDamageAllExceptTribe', params: { amount: 2, exceptTribe: 'demon' } }],

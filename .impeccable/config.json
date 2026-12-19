@@ -10,7 +10,11 @@
     "ignoreRules": [
       "bounce-easing"
     ],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "packages/ui/src/skinFinish/finishStudio.css",
+      "packages/ui/src/skinFinish/FinishStudio.css",
+      "apps/desktop/launcher/launcher.css"
+    ],
     "ignoreValues": [
       {
         "rule": "design-system-color",
@@ -29,6 +33,90 @@
         "value": "#8a6d1f",
         "createdAt": "2026-09-25T23:16:26.209Z",
         "reason": "User confirmed #8a6d1f is intentional"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/ui/src/compendium.css",
+          "packages/ui/src/hero-select/HeroShowcase.css",
+          "packages/ui/src/hero-select/heroShowcase.css",
+          "packages/ui/src/partyHome/pages/phCompendium.css"
+        ],
+        "createdAt": "2026-11-17T21:58:20.388Z",
+        "reason": "Owner confirmed 2026-11-17: silence these items"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "packages/ui/src/compendium.css",
+          "packages/ui/src/hero-select/HeroShowcase.css",
+          "packages/ui/src/hero-select/heroShowcase.css",
+          "packages/ui/src/partyHome/pages/phCompendium.css"
+        ],
+        "createdAt": "2026-11-17T21:58:20.641Z",
+        "reason": "Owner confirmed 2026-11-17: silence these items"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "packages/ui/src/compendium.css"
+        ],
+        "createdAt": "2026-11-17T21:58:21.037Z",
+        "reason": "Owner confirmed 2026-11-17: silence these items"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "packages/ui/src/compendium.css",
+          "packages/ui/src/hero-select/HeroShowcase.css",
+          "packages/ui/src/hero-select/heroShowcase.css",
+          "packages/ui/src/partyHome/pages/phCompendium.css"
+        ],
+        "createdAt": "2026-11-17T21:59:03.181Z",
+        "reason": "Owner confirmed 2026-11-17: silence these items"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "packages/ui/src/progression/packOpening/packOpening.css"
+        ],
+        "createdAt": "2026-11-29T03:53:16.939Z",
+        "reason": "Owner confirmed 2026-11-28: the pack opener values are intentional"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "packages/ui/src/skinFinish/SkinFinish.css",
+          "packages/ui/src/skinFinish/SkinFinishHolo.css",
+          "packages/ui/src/skinFinish/skinFinish.css",
+          "packages/ui/src/skinFinish/skinFinishHolo.css"
+        ],
+        "createdAt": "2026-12-05T06:12:41.717Z",
+        "reason": "User confirmed: foil colours are the effect itself, not interface colours"
       }
     ]
   }

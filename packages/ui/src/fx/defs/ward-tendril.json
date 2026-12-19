@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "ward-tendril",
+  "label": "Ward tendril",
+  "tags": ["projectile", "impact", "glass", "ward", "blue"],
+  "duration": 1230,
+  "layers": [
+    { "primitive": "wardGlass", "name": "glass, rune and tendril", "anchor": "travel", "bow": 0, "at": 0, "params": { "card": 150, "power": 1 } }
+  ]
+}

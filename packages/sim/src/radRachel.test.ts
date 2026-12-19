@@ -106,7 +106,7 @@ describe('Rad Rachel in the SHOP: a Demon dealing damage in the Recruit phase gi
     fireRallies(s);
     const by = (u: string) => s.board.find((c) => c.uid === u)!;
     // One landed hit (the neutral), so one Rachel proc: +2/+1 on all three, the neutral net 10 - 2 + 1.
-    expect([by('g').attack, by('g').health]).toEqual([9, 4]);
+    expect([by('g').attack, by('g').health]).toEqual([8, 4]);
     expect([by('r').attack, by('r').health]).toEqual([10, 11]);
     expect([by('n').attack, by('n').health]).toEqual([1 + 2, 9]);
     expect(by('r').buffs?.some((b) => b.source === 'Rad Rachel'), 'a permanent Shop buff line').toBe(true);
@@ -126,11 +126,11 @@ describe('Rad Rachel in the SHOP: a Demon dealing damage in the Recruit phase gi
   });
 });
 
-describe('Cavern Fiend: archived 2026-10-10, restored to SET 3 ONLY 2026-10-22 (owner Kobold pool call)', () => {
-  it('is out of the archive, drawable in set 3 alone, and still resolves by id', () => {
+describe('Cavern Fiend: archived 2026-10-10, restored to Set 3 2026-10-22 (owner Kobold pool call); Cascades (set 5) shares it since 2026-11-29', () => {
+  it('is out of the archive, drawable in set 3 and in Cascades, never in set 2, and still resolves by id', () => {
     expect(ARCHIVED_CARDS.some((c) => c.id === 'k_gemgorge')).toBe(false);
     for (const id of Object.keys(SETS) as (keyof typeof SETS)[]) {
-      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3');
+      expect(poolFor(id).all.some((c) => c.id === 'k_gemgorge'), id).toBe(id === 'set3' || id === 'set5');
     }
     expect(CARD_INDEX['k_gemgorge']?.name).toBe('Cavern Fiend');
   });

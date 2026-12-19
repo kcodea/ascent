@@ -28,6 +28,7 @@ import {
   shopFrameOf, deltaShopFrameOf, combatFrameOf, snapshotBoard, hashRunState,
   type Action, type RunState, type ShopCard, type ReplayFrame, type ShopView, type BoardSnapshot,
 } from '@game/sim';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 validateCards();
 
@@ -53,7 +54,7 @@ function nextAction(s: RunState, tried: Set<string>): Action {
   if (s.questOffer) return { type: 'buyQuest', index: 0 };
   if (s.discover) return { type: 'discover', index: 0 };
   if (s.chooseOne) return { type: 'chooseOne', index: 0 };
-  if (s.pendingTarget) return { type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid };
+  if (s.pendingTarget) return pendingAimAnswer(s)!;
   if (s.runeforgeOffer) return tried.has('buyRune') ? { type: 'skipRuneforge' } : { type: 'buyRune', index: 0 };
   if (s.phase === 'combat') return tried.has('settleCombat') ? { type: 'resolveCombat' } : { type: 'settleCombat' };
   const cands: Action[] = [];

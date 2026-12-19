@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   deriveDragDecision,
@@ -6,6 +8,8 @@ import {
   effectiveCommitFloor,
   handDragLines,
   handMinionCommits,
+  handReleaseKind,
+  minionReorderLine,
   NO_DRAG_DECISION,
   type DragDecisionInput,
   type DragGeo,
@@ -356,12 +360,32 @@ describe('commit line (R-PLAYLINE-01)', () => {
   });
 });
 
+describe('R-PHONE-PLAYLINE-01: a finger on a phone plays a minion from just above the hand', () => {
+  // The boxes measured at 874 x 402, with the owner's tuned feel.
+  const board = { top: 173, bottom: 341, height: 168 }, row = { top: 302, bottom: 428, height: 126 };
+  const feel = { playLine: -4, playCommitLine: 2.6, spellLine: -1 };
+  it('the commit line comes down to the hand cards, and at or below it the hand still reorders', () => {
+    const pc = handDragLines(board, row, undefined, feel), phone = handDragLines(board, row, undefined, feel, 320);
+    expect(pc.commit).toBeCloseTo(239.6);
+    expect(phone.commit).toBe(314);
+    expect({ react: phone.react, spell: phone.spell }).toEqual({ react: pc.react, spell: pc.spell });
+    const floors = { play: phone.react, commit: phone.commit, spell: phone.spell, minionReorder: phone.minionReorder };
+    expect(handReleaseKind(313, false, floors)).toBe('up');
+    expect(handReleaseKind(315, false, floors)).toBe('reorder');
+  });
+  it('a computer, and a board drag, pass no card edge, so the tuned line stands', () => {
+    const src = readFileSync(join(__dirname, 'Recruit.tsx'), 'utf8');
+    expect(src).toMatch(/const handTops = touch && touchUi\(\)\.small && drag\.source === 'hand'/);
+    expect(src).toContain('handTops.length ? Math.min(...handTops) : undefined');
+  });
+});
+
 describe('handDragLines (the drag and the tuner guides share it)', () => {
   const wb = { top: 300, bottom: 600, height: 300 };
   const hand = { top: 700, bottom: 900, height: 200 };
   it('places each line off the warband bottom by its knob × the warband→hand gap, commit clamped above react', () => {
     const l = handDragLines(wb, hand, undefined, { playLine: 0.5, playCommitLine: -1, spellLine: 0.25 });
-    expect(l).toEqual({ react: 650, commit: 500, spell: 625 });
+    expect(l).toEqual({ react: 650, commit: 500, spell: 625, minionReorder: 650 }); // a real gap: the react line stays the reorder line
     expect(handDragLines(wb, hand, undefined, { playLine: 0, playCommitLine: 0.8, spellLine: 0 }).commit).toBe(600);
   });
   it('without a measured hand all three fall back to the old fixed line', () => {
@@ -369,5 +393,61 @@ describe('handDragLines (the drag and the tuner guides share it)', () => {
     expect(l.react).toBe(540);
     expect(l.commit).toBe(540);
     expect(l.spell).toBe(540);
+  });
+});
+
+/**
+ * R-HAND-REORDER-MINION-01 (owner report 2026-12-03: "rearranging minions in hand isnt working. spells do but minions
+ * dont"). The shipped layout's hand OVERLAPS the warband (the hand zone's top sits above the warband's bottom), so the
+ * warband-to-hand gap is negative, and the owner's eager playLine of -4 puts the react line BELOW the hand cards. A
+ * minion's reorder used to share that react line, so a minion moved sideways in the hand never reached it: the release
+ * went back home. These use the geometry measured in the prod build (1920x1080): warband bottom 784, hand top 750,
+ * hand card centres at y 868, the shipped Drag Feel lines.
+ */
+describe('hand MINIONS reorder like spells (R-HAND-REORDER-MINION-01)', () => {
+  const wb = { top: 417, bottom: 784, height: 367 };
+  const hand = { top: 750, bottom: 1025, height: 275 };
+  const lines = handDragLines(wb, hand, undefined, { playLine: -4, playCommitLine: 2.6, spellLine: -1 });
+  const floors = { play: lines.react, commit: lines.commit, spell: lines.spell, minionReorder: lines.minionReorder };
+  const cardY = 868; // a hand card's centre: where a sideways drag in the hand is released
+
+  it('on the shipped layout the react line sits below the hand cards (the trap)', () => {
+    expect(lines.react).toBeGreaterThan(cardY);
+    expect(lines.minionReorder).toBe(hand.top);
+  });
+
+  it('a MINION released in the hand reorders', () => {
+    expect(handReleaseKind(cardY, false, floors)).toBe('reorder');
+  });
+
+  it('a SPELL released in the hand still reorders', () => {
+    expect(handReleaseKind(cardY, true, floors)).toBe('reorder');
+  });
+
+  it('a MINION dragged up onto the board still plays; between the commit line and the hand it goes home', () => {
+    expect(handReleaseKind((wb.top + wb.bottom) / 2, false, floors)).toBe('up');
+    expect(handReleaseKind(lines.commit + 10, false, floors)).toBe('home');
+    expect(handReleaseKind(hand.top - 1, false, floors)).toBe('home');
+  });
+
+  it('a SPELL lifted above its line still casts', () => {
+    expect(handReleaseKind(lines.spell - 1, true, floors)).toBe('up');
+  });
+
+  it('the live preview opens the hand gap for a minion in the hand, and keeps the warband make-room', () => {
+    const d = deriveDragDecision(input({
+      drag: drag({ source: 'hand', startY: cardY }), x: 150, y: cardY, overZone: 'hand',
+      playFloor: floors.play, spellFloor: floors.spell, commitFloor: floors.commit, minionReorderFloor: floors.minionReorder,
+      geo: gridGeo({ hand: ['a', 'd', 'b', 'c'] }),
+    }));
+    expect(d.handGapIndex).toBe(2);
+    expect(d.overWarband).toBe(true); // the owner's eager make-room is untouched
+    expect(d.willCommit).toBe(false); // no blue glow: a release here does not play
+  });
+
+  it('the reorder line is the hand top, clamped between the commit and react lines', () => {
+    expect(minionReorderLine(920, 696, 750)).toBe(750);
+    expect(minionReorderLine(650, 500, 700)).toBe(650); // react above the hand top: unchanged
+    expect(minionReorderLine(920, 800, 750)).toBe(800); // never above the commit line
   });
 });

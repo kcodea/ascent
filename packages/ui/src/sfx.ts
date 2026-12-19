@@ -23,10 +23,13 @@ import {
   type CompConfig,
   type CategoryConfig,
 } from './audio/config';
+import { shopDealVariation } from './shopDeal';
+import { getShopDealConfig } from './shopDealConfig';
 import { familyOf } from './audio/clipFamily';
 import { requestAssetTask } from './artPreload';
 import type { Lane } from './assetQueue';
 import { LITE_ART } from './phoneArt';
+import { browserIdle } from './idleWork';
 import { audioBufferBytes, createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, PHONE_AUDIO_PREFETCH_DELAY_MS, PHONE_DECODE_GAP_MS, pacedQueue, phoneDecodeRate, phoneMono } from './audio/phoneAudio';
 import type { ClipIndex, PrewarmScene } from './audio/clipIndex';
 import { createClipLru, desktopLruCapBytes } from './audio/clipLru';
@@ -35,12 +38,18 @@ import { createPickPressLatch } from './pickPressLatch';
 import { SCENES } from './audio/scenes';
 import { slugify, isValidSlug, saveSound } from './fx/defStore';
 import { getBuffFxConfig } from './buffFxConfig';
-import { buildAudioFilterChain, curveVaries, applyAudioCurve, reverbImpulse, type FxFilterCtx } from './fx/audioFilters';
+import { buildAudioFilterChain, curveVaries, applyAudioCurve, reverbImpulse, sharedReverbEligible, type FxFilterCtx } from './fx/audioFilters';
 import { getGoodLuckIntroConfig, goodLuckTail } from './goodLuck/goodLuckIntroConfig';
 import { masterOutput } from './audio/master';
 import { combatHeld } from './combatHold';
+import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
+import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import {
+  duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
+  duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
+} from './audio/duosCues';
 
 export { SCENES };
 
@@ -126,8 +135,10 @@ export function setVolume(v: number): void {
   persistConfig();
 }
 
-/** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. */
-const isHidden = (): boolean => typeof document !== 'undefined' && document.hidden;
+/** True while the tab is backgrounded — we suppress sound then, so a pile-up doesn't blast on tab-in. Also true behind
+ *  the desktop launcher until the player clicks Enter Ascent (`entered.ts`): the game makes no sound before it. Every
+ *  new-sound guard in this file reads this one check. The music (music.ts) does not, by design. */
+const silentNow = (): boolean => (typeof document !== 'undefined' && document.hidden) || !isEntered();
 
 /** Timestamp (ms) of the last trigger-pulse sound — used to dedupe simultaneous pulses (see triggerPulse). */
 let lastTriggerPulse = 0;
@@ -135,6 +146,9 @@ let lastTriggerPulse = 0;
 let lastTriggerGlow = 0;
 /** Timestamp (ms) of the last shield-break sound — dedupes shields breaking on the same beat. */
 let lastGemApply = 0;
+let lastRubyPower = 0;
+let lastRubyWhoosh = 0;
+let lastRubyStrike = 0;
 let lastShieldBreak = 0;
 /** Timestamps (ms) of the last reborn shatter / summon sounds — dedupe simultaneous reborns on a beat. */
 let lastRebornShatter = 0;
@@ -200,6 +214,30 @@ export function beginSkipTurboAudio(): void {
   out.gain.value = muted ? 0 : cfg.masterGain;
   out.connect(masterOutput(a));
   skipWhir = createSkipWhir(a, out);
+}
+/**
+ * Fetch and decode the emblem's two clips ahead of time (at Enter). Never throws.
+ */
+export function prepareEnterEmblem(): void {
+  try {
+    const a = audio();
+    if (a) void prepareEnterEmblemSound(a);
+  } catch { /* no audio */ }
+}
+/**
+ * The whoosh and boom under the launcher's emblem (audio/enterEmblem.ts). Follows the game-sounds volume and the
+ * sound mute. Never throws: a logo must not depend on its sound.
+ */
+export function playEnterEmblem(): void {
+  try {
+    const a = audio();
+    if (!a || muted) return;
+    const out = a.createGain();
+    out.gain.value = effectiveGain(cfg, 'launcher', 'launcher/enter-boom');
+    out.connect(busInput(a, 'launcher'));
+    playEnterEmblemSound(a, out);
+    setTimeout(() => { try { out.disconnect(); } catch { /* gone */ } }, ENTER_EMBLEM_TAIL_S * 1000 + 200);
+  } catch { /* no audio: the emblem plays silent */ }
 }
 /** Per frame while a Skip races: crossfade the game sounds against the whir. */
 export function setSkipTurboAudio(amount: number): void {
@@ -295,6 +333,27 @@ export function epochGainCount(): number {
   return epochGains.size;
 }
 
+/** The STABLE node an FX `sound` layer's bus feeds (its bus input, else the master limiter, else destination). The
+ *  shared effect reverbs are keyed by it (R-PERF-SHARED-FX-REVERB-01); `playFxSound` wraps it in the current epoch. */
+export function fxBusTarget(a: AudioContext, bus: BusName): AudioNode {
+  return busNodes.get(bus)?.input ?? master ?? masterOutput(a);
+}
+/** How long (s) a finished `sound` play's OWN chain can still ring: a per-play reverb's tail (none when it rode the
+ *  shared convolver) plus a feedback delay's audible repeats, capped. 0 = nothing rings, release at once. */
+export function fxChainRingSeconds(p: Record<string, unknown> | undefined, sharedReverb: boolean): number {
+  if (!p) return 0;
+  let s = 0;
+  if (p.reverbOn === true && !sharedReverb) s += (typeof p.reverb_size === 'number' ? p.reverb_size : 1.8) + 0.5;
+  if (p.delayOn === true) {
+    const time = (typeof p.delay_time === 'number' ? p.delay_time : 250) / 1000;
+    const fb = Math.min(0.95, Math.max(0, typeof p.delay_feedback === 'number' ? p.delay_feedback : 0.35));
+    // Repeats until the echo is 60 dB down.
+    const repeats = fb > 0 ? Math.ceil(Math.log(0.001) / Math.log(fb)) : 1;
+    s += Math.min(12, time * (repeats + 1));
+  }
+  return s;
+}
+
 /** Callbacks for the moment the AudioContext first exists (perf 2026-10-10): the FX sound layer uses it to
  *  pre-build its reverb convolvers on idle time instead of on the first reverb'd fire (`prewarmConvolvers`). */
 const audioReadyListeners: Array<(a: AudioContext) => void> = [];
@@ -303,11 +362,23 @@ export function onAudioContextReady(cb: (a: AudioContext) => void): void {
   else audioReadyListeners.push(cb);
 }
 
-function audio(): AudioContext | null {
+/** The context was built ahead of the first gesture (`warmAudioGraph`) and the SFX bank's decode still waits for the
+ *  first real use: the bank lands when it always did (the first gesture), never during the boot. */
+let bankPending = false;
+
+/**
+ * `warm` (the boot's idle build, `warmAudioGraph`): build the context and its graph and stop there. No resume (there is
+ * no gesture yet: the first one resumes it, audioUnlock.ts) and no SFX bank decode (see `bankPending`).
+ */
+function audio(warm = false): AudioContext | null {
   try {
     const isNew = !ctx;
     ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (needsResume(ctx.state)) void ctx.resume().catch(() => { /* no gesture yet: audioUnlock retries on the next */ });
+    if (!warm && needsResume(ctx.state)) void ctx.resume().catch(() => { /* no gesture yet: audioUnlock retries on the next */ });
+    if (!warm && !isNew && bankPending) {
+      bankPending = false;
+      setTimeout(prefetchSamples, 0); // the first real use of a context built ahead: the bank's decode starts now, as before
+    }
     if (isNew && audioReadyListeners.length) {
       const created = ctx;
       // After this call returns (the graph below is built first), never inside the caller's sound play.
@@ -354,13 +425,35 @@ function audio(): AudioContext | null {
       // plays is unaffected: a play of an unloaded sample asks for it itself.
       // A PHONE waits a moment and then decodes one clip at a time (R-TOUCH-PLAY-MEMORY-01, audio/phoneAudio.ts):
       // its first touch is usually Play, and the bank must not land in the same second as the mode home.
-      setTimeout(prefetchSamples, LITE_ART ? PHONE_AUDIO_PREFETCH_DELAY_MS : 0);
-      crumb('audio unlocked', { sampleRate: ctx.sampleRate });
+      if (warm) bankPending = true;
+      else setTimeout(prefetchSamples, LITE_ART ? PHONE_AUDIO_PREFETCH_DELAY_MS : 0);
+      crumb(warm ? 'audio built ahead' : 'audio unlocked', { sampleRate: ctx.sampleRate });
     }
     return ctx;
   } catch {
     return null;
   }
+}
+
+/**
+ * THE AUDIO GRAPH IS BUILT BEFORE THE FIRST CLICK, NOT IN IT (perf, the Duos audit of 2026-11-09). The context, its
+ * limiter, buses and meters used to be created inside the first gesture of a session (48 ms of that click's task,
+ * measured on START), and the reverb convolvers in the tasks right behind it (13 to 33 ms each). This builds the context
+ * on idle time during the boot instead. Built before a gesture it starts suspended, which every path already handles:
+ * the first gesture resumes it (audioUnlock.ts), and so does the first sound (`audio()`). Nothing plays differently:
+ * same graph, same nodes, the SFX bank still decodes from the first gesture.
+ *
+ * Desktop only. A phone keeps building it on its first touch (`LITE_ART`): iOS is strict about how a context is
+ * unlocked (R-TOUCH-AUDIO-01) and that path is not one to change without a device in hand.
+ */
+export function warmAudioGraph(): void {
+  if (ctx || LITE_ART) return;
+  audio(true);
+}
+/** How long the boot's audio build waits for an idle moment before it runs anyway (ms). */
+const AUDIO_WARM_TIMEOUT_MS = 2500;
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && import.meta.env.MODE !== 'test' && !LITE_ART) {
+  browserIdle.schedule(warmAudioGraph, AUDIO_WARM_TIMEOUT_MS);
 }
 
 // Warm the audio context + start decoding the mp3 SFX on the FIRST user gesture anywhere (a click/keypress),
@@ -665,7 +758,7 @@ function firstCardClip(): string | undefined {
  *  used to stagger a token's clip after the summon cue. `onNodes` hands back the live source+gain so the caller
  *  can later fade/stop a long clip (see `stopTurnCharge`) — Web Audio sources are otherwise fire-and-forget. */
 function playSample(name: string, category: string, delay = 0, onNodes?: (nodes: PlayNodes) => void, slice?: ClipSlice): boolean {
-  if (isHidden() || audioSuspended || heldBack(category)) return false; // backgrounded, hard-muted by a Skip-combat fade, or held by the combat hard stop
+  if (silentNow() || audioSuspended || heldBack(category)) return false; // backgrounded, hard-muted by a Skip-combat fade, or held by the combat hard stop
   const a = audio();
   if (!a || muted) return false;
   const buf = buffers.get(name);
@@ -681,9 +774,34 @@ function playSample(name: string, category: string, delay = 0, onNodes?: (nodes:
   if (slice) src.start(when, Math.max(0, slice.offset), Math.max(0, slice.duration));
   else src.start(when);
   holdWhilePlaying(name, src);
+  // Let go of the finished voice (R-AUDIO-VOICE-RELEASE-01): a source that has ended is otherwise left wired into its
+  // bus until the collector finds it, and older WebKit kept finished-but-connected nodes alive for the session.
+  src.addEventListener('ended', () => { try { src.disconnect(); g.disconnect(); } catch { /* already */ } }, { once: true });
   onNodes?.({ src, gain: g });
   return true;
 }
+/** The chat pop's pitch shifts, in semitones (subtle: a few steps either side of the clip's own pitch). */
+const CHAT_POP_SEMITONES = [-3, -2, -1, 0, 1, 2, 3] as const;
+/** The Ruby landing's reverb (owner 2026-11-10: "a satisfying echoey reverb"): wet send level (0 to 1) and tail
+ *  length in seconds. Raise MIX for more echo, SEC for a longer, roomier tail. */
+const RUBY_REVERB_MIX = 0.29;
+const RUBY_REVERB_SEC = 2.2;
+/** The Ruby landing's random pitch (owner 2026-11-10: "semitones randomized to a degree"): each play picks a shift
+ *  anywhere within ± this many semitones, at least RUBY_PITCH_MIN_STEP away from the last one so two gems in a
+ *  row never sound identical. */
+const RUBY_PITCH_RANGE = 1.75;
+const RUBY_PITCH_MIN_STEP = 0.5;
+let lastRubySemi = 0;
+function randomRubySemitones(): number {
+  let semi = 0;
+  for (let i = 0; i < 6; i++) {
+    semi = (Math.random() * 2 - 1) * RUBY_PITCH_RANGE;
+    if (Math.abs(semi - lastRubySemi) >= RUBY_PITCH_MIN_STEP) break;
+  }
+  lastRubySemi = semi;
+  return semi;
+}
+let lastChatPopSemi: number | null = null;
 interface PlayNodes { src: AudioBufferSourceNode; gain: GainNode; }
 /** The Good Luck intro's spark clip (an FX-workbench import, also the Stellar Lens sparkle). */
 const GOOD_LUCK_SPARK_CLIP = 'fx/djartmusic-christmas-sparkle-whoosh-1-275404';
@@ -789,6 +907,15 @@ const VISTA_TRIP_LAYERS: Record<VistaTripCue, readonly WipeLayer[]> = {
     { clip: 'fx/soumages-magic-spell-333896', category: 'vistaspell', offset: 0.45, duration: 1.5, fadeInMs: 200, fadeMs: 600 }],
   title: [{ clip: 'fx/stereogenicstudio-swish-swoosh-woosh-sfx-39-357160', category: 'vistatitle', offset: 0.1, duration: 1, fadeMs: 300 }],
 };
+/**
+ * The menu's trip INTO the pack shop (PackShopEntry.tsx) plays only the title's swish and the woosh into the doorway: none of
+ * the trip's magic (owner 2026-11-27: "theres some magic sparkle sound effects that occur that relate to the magic effects. i
+ * just want the sounds related to the title showing, and the woosh of entering the doorway"). The same layers as Recruit's.
+ */
+const SHOP_TRIP_LAYERS: Record<'title' | 'enter', readonly WipeLayer[]> = {
+  title: VISTA_TRIP_LAYERS.title,
+  enter: VISTA_TRIP_LAYERS.portal.filter((l) => l.clip !== 'triggerglow'),
+};
 const WIPE_GATE_LAYERS: Record<WipeGateCue, readonly WipeLayer[]> = {
   drop: [{ clip: 'wipedrop' }],
   impact: [
@@ -887,7 +1014,7 @@ export interface SfxHandle { stop: () => void; }
  * out (natural end) or the skip fade has landed, so nothing piles up. Returns null when nothing was queued.
  */
 function playTailedSample(name: string, category: string, vol: number, delay: number, tail: TailOpts, slice?: ClipSlice, rate = 1, reverse = false): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category)) return null;
+  if (silentNow() || audioSuspended || heldBack(category)) return null;
   const a = audio();
   if (!a || muted) return null;
   const buf = buffers.get(name);
@@ -909,7 +1036,8 @@ function playTailedSample(name: string, category: string, vol: number, delay: nu
   const reverbSec = Math.max(0, tail.reverbSec);
   // The reverb send: this play's own (post-envelope) level into the ONE shared convolver for its bus and tail length.
   let send: GainNode | null = null;
-  if (tail.reverbMix > 0 && reverbSec > 0) {
+  // A phone plays the clip dry (R-MOBILE-GAME-MEMORY-01): every tail length keeps its own 30 to 60 MB convolver.
+  if (!LITE_ART && tail.reverbMix > 0 && reverbSec > 0) {
     send = a.createGain();
     send.gain.value = tail.reverbMix;
     env.connect(send).connect(sharedTailReverb(a, busTarget(a, category), reverbSec, dest));
@@ -994,7 +1122,7 @@ function brownNoise(a: AudioContext): AudioBuffer {
  * `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playRumble(category: string, o: { gain: number; buildMs: number; holdMs: number; tailMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1045,7 +1173,7 @@ export function playRumble(category: string, o: { gain: number; buildMs: number;
  * whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playSwirlTone(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1099,7 +1227,7 @@ export function playSwirlTone(category: string, o: { gain: number; buildMs: numb
  * fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playSteelHum(category: string, o: { gain: number; buildMs: number; hz: number; rise: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1158,7 +1286,7 @@ export function playSteelHum(category: string, o: { gain: number; buildMs: numbe
  * was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playRageTone(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1226,7 +1354,7 @@ function crackleBuffer(a: AudioContext): AudioBuffer {
  * it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playEmberCrackle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1306,7 +1434,7 @@ export function warmPoisonSynths(): void {
  * Web Audio).
  */
 export function playAcidSizzle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1355,7 +1483,7 @@ export function playAcidSizzle(category: string, o: { gain: number; durMs: numbe
  * `category`'s fader. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playToxicFizz(category: string, o: { gain: number; buildMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const bufs = poisonBuffers(a);
@@ -1422,7 +1550,7 @@ function whiteNoise(a: AudioContext): AudioBuffer {
  * `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playFrostWind(category: string, o: { gain: number; buildMs: number; tailMs: number; lowHz: number; highHz: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1477,7 +1605,7 @@ export function playFrostWind(category: string, o: { gain: number; buildMs: numb
  * silence, on `category`'s fader. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playIceCrackle(category: string, o: { gain: number; durMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const src = a.createBufferSource();
@@ -1523,7 +1651,7 @@ export function playIceCrackle(category: string, o: { gain: number; durMs: numbe
  * `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued (muted, hidden, suspended, no Web Audio).
  */
 export function playHolyChoir(category: string, o: { gain: number; hz: number; buildMs: number; holdMs: number; tailMs: number; rise: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1595,7 +1723,7 @@ export function playHolyChoir(category: string, o: { gain: number; hz: number; b
  * until the owner supplies one. Returns a handle whose `stop()` fades it in `SKIP_FADE_S`; null when nothing was queued.
  */
 export function playBellStrike(category: string, o: { gain: number; hz: number; decayMs: number; delayMs?: number }): SfxHandle | null {
-  if (isHidden() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
+  if (silentNow() || audioSuspended || heldBack(category) || !(o.gain > 0)) return null;
   const a = audio();
   if (!a || muted) return null;
   const t0 = a.currentTime + Math.max(0, o.delayMs ?? 0) / 1000;
@@ -1714,7 +1842,7 @@ interface ToneOpts {
 // The synth `vol` is the oscillator's OWN level (unaffected by category gain — those scale the sourced clips);
 // only the ROUTING goes through the category's bus. The master-gain node applies the Settings-slider volume.
 function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, category = 'ui' }: ToneOpts): void {
-  if (isHidden() || audioSuspended || heldBack(category)) return; // backgrounded, hard-muted by a Skip-combat fade, or held
+  if (silentNow() || audioSuspended || heldBack(category)) return; // backgrounded, hard-muted by a Skip-combat fade, or held
   const a = audio();
   if (!a || muted) return;
   const t0 = a.currentTime + delay;
@@ -1731,6 +1859,29 @@ function tone({ freq, dur, type = 'sine', vol = 0.18, slideTo, delay = 0, catego
   osc.stop(t0 + dur + 0.03);
 }
 
+/**
+ * A SOFT AIRY SLIDE (the party home's side panel leaving and coming back): the shared brown noise through a band-pass whose
+ * centre glides from `from` to `to` Hz, swelling in and dying away over `dur` seconds. Same guards and routing as `tone`.
+ */
+function softWhoosh({ from, to, dur, vol, delay = 0, category = 'ui' }: { from: number; to: number; dur: number; vol: number; delay?: number; category?: string }): void {
+  if (silentNow() || audioSuspended || heldBack(category)) return;
+  const a = audio();
+  if (!a || muted) return;
+  const t0 = a.currentTime + delay;
+  const src = a.createBufferSource();
+  src.buffer = brownNoise(a);
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+  bp.frequency.setValueAtTime(from, t0);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + dur * 0.4);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp).connect(gain).connect(busInput(a, category));
+  src.start(t0, 0.1);
+  src.stop(t0 + dur + 0.03);
+}
+
 const chord = (freqs: number[], opts: Omit<ToneOpts, 'freq' | 'delay'>, step = 0.06): void =>
   freqs.forEach((f, i) => tone({ ...opts, freq: f, delay: i * step }));
 
@@ -1744,6 +1895,22 @@ const SUMMON_VOICE_LEAD = 0.3;
 let lastConsumeAt = -Infinity;
 const CONSUME_SFX_COOLDOWN_MS = 140;
 
+/**
+ * THE CONSUME MIX (R-FX-CONSUME-SHARDS-01, owner 2026-12-18: "i want the sound from the artifact exactly as is!"). The
+ * approved page's own cue sheet: [ms after the Consume fires, clip, level, speed, start offset (s), reversed, low-pass Hz].
+ * Every clip is one the game already had. Do not retune a line: the whole mix rides the `consume` fader instead.
+ */
+export const CONSUME_MIX: ReadonlyArray<readonly [at: number, clip: string, gain: number, rate: number, from: number, reverse: boolean, lowpass: number]> = [
+  [0, 'runeselectimplosion', 0.5, 1.35, 0, false, 0], [145, 'flurrylunge', 0.5, 1.25, 0.15, false, 0],
+  [160, 'triggerglow', 0.45, 1.1, 0, false, 0], [180, 'rebornshatter', 0.6, 1.1, 0, false, 0],
+  [280, 'fuseappear', 0.35, 0.9, 0.15, false, 3000], [390, 'spirittendril', 0.6, 1, 0.3, true, 4500],
+  [460, 'consume', 1, 1, 0, false, 0], [592, 'smack3', 0.55, 0.85, 0, false, 0],
+];
+/** A chain of bites (Hydraskus at End of Turn) softens each repeat, the gulp most: the page's own duck, by bite number. */
+export const CONSUME_DUCK = { mix: [1, 0.85, 0.75, 0.7], gulp: [1, 0.6, 0.45, 0.4], withinMs: 1600 } as const;
+let consumeChain = 0;
+let lastConsumeMixAt = -Infinity;
+
 // THE PICK CUE plays on the PRESS of an offer's option (a Discover card, a Choose One option, a Rune), in place of
 // the generic click thock (owner 2026-09-24: "i want the click sound replaced by this new sound"). The press arms
 // this latch and the pick it leads to consumes it, so the cue never plays twice (see `pickPressLatch.ts`).
@@ -1751,6 +1918,35 @@ const pickLatch = createPickPressLatch();
 function playPickSelect(): void {
   if (playSample('discover-select', 'discoverSelect')) return;
   chord([659, 988, 1319], { dur: 0.14, type: 'triangle', vol: 0.09, category: 'discoverSelect' }, 0.04);
+}
+
+/** Two pass cues of one kind closer than this play once (N effect sends on one beat = one whoosh, not N). */
+export const DUOS_PASS_GAP_MS = 140;
+const duosCueLastAt = new Map<string, number>();
+/** One voice per Duos cue kind: false while the last one of `key` started under `gapMs` ago. */
+function duosCueGate(key: string, gapMs: number): boolean {
+  const now = typeof performance === 'undefined' ? Date.now() : performance.now();
+  const last = duosCueLastAt.get(key);
+  if (last !== undefined && now - last < gapMs) return false;
+  duosCueLastAt.set(key, now);
+  return true;
+}
+/** Forget the Duos cue times (tests). */
+export function resetDuosCueGate(): void { duosCueLastAt.clear(); }
+/** Play a Duos cue's layers (`audio/duosCues.ts`): its `fx` clips on the fader's bus, its core clips on the fader, its
+ *  notes through the synth. A clip that is not decoded yet is skipped (and asked for), never stood in for. */
+function playDuosCue(layers: readonly DuosCueLayer[], category: string): void {
+  const bus = busOf(cfg, category);
+  for (const l of layers) {
+    if (l.kind === 'fx') {
+      playFxSound(l.clip, { gain: l.gain, bus, ...(l.rate !== undefined ? { rate: l.rate } : {}), ...(l.delayMs ? { delayMs: l.delayMs } : {}),
+        ...(l.fadeOutMs ? { fadeOutMs: l.fadeOutMs } : {}), ...(l.startOffsetMs ? { startOffsetMs: l.startOffsetMs } : {}), ...(l.endOffsetMs ? { endOffsetMs: l.endOffsetMs } : {}) });
+    } else if (l.kind === 'sample') {
+      playSample(l.clip, category, Math.max(0, l.delayMs ?? 0) / 1000, (n) => { n.gain.gain.value *= Math.max(0, l.gain); });
+    } else {
+      tone({ freq: l.freq, dur: l.durMs / 1000, type: l.type, vol: l.vol, delay: Math.max(0, l.delayMs ?? 0) / 1000, category, ...(l.slideTo !== undefined ? { slideTo: l.slideTo } : {}) });
+    }
+  }
 }
 
 export const sfx = {
@@ -1787,6 +1983,12 @@ export const sfx = {
   play: () => {
     if (playSample('cardlanding', 'cardlanding')) return;
     tone({ freq: 260, dur: 0.13, type: 'triangle', vol: 0.2, slideTo: 150, category: 'cardlanding' });
+  },
+  // One card LANDS in the shop's refresh deal: a soft thud with a random pitch / volume nudge so a row of them
+  // never machine-guns. No synth fallback: silent until the clip decodes. Clip: `audio/shopdeal.mp3`.
+  shopDealTick: () => {
+    const v = shopDealVariation(getShopDealConfig());
+    playSample('shopdeal', 'shopdeal', 0, ({ src, gain }) => { src.playbackRate.value = v.rate; gain.gain.value *= v.gain; });
   },
   // A SPELL is cast from hand — kept distinct from a minion landing. The sourced "castspell" clip; synth
   // slide fallback until it decodes / if absent.
@@ -1832,6 +2034,55 @@ export const sfx = {
     if (playSample('consume', 'consume')) return;
     tone({ freq: 200, dur: 0.16, type: 'triangle', vol: 0.13, slideTo: 80, category: 'consume' });
   },
+  // SHARD STREAM's sound (`CONSUME_MIX`), all eight cues laid on the audio clock at once. Consumes that fire together
+  // play it once, as the gulp always did. Returns a handle: a Consume that is called off takes its sound with it.
+  /** Boot: have the mix decoded before the first Consume. */
+  warmConsume: (): void => { for (const c of CONSUME_MIX) loadSample(c[1]); },
+  consumeStream: (): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastConsumeMixAt < CONSUME_SFX_COOLDOWN_MS) return null;
+    if (silentNow() || audioSuspended || heldBack('consume')) return null;
+    const a = audio();
+    if (!a || muted) return null;
+    consumeChain = now - lastConsumeMixAt < CONSUME_DUCK.withinMs ? Math.min(consumeChain + 1, 3) : 0;
+    lastConsumeMixAt = now;
+    // The page ran its whole mix through one compressor at 0.85; here that rides the player's `consume` fader. Measured: the
+    // gulp in it is as loud as the old gulp was alone (within 1 dB), so it needs no trim.
+    const comp = a.createDynamicsCompressor(), out = a.createGain();
+    out.gain.value = 0.85 * effectiveGain(cfg, 'consume', 'consume');
+    comp.connect(out).connect(busInput(a, 'consume'));
+    const srcs: AudioBufferSourceNode[] = [];
+    let lastEnd = 0;
+    for (const [at, clip, gain, rate, from, reverse, lowpass] of CONSUME_MIX) {
+      const buf = buffers.get(clip);
+      if (!buf) { missSample(clip); continue; }
+      playStats.hit();
+      touchBuffer(clip);
+      const src = a.createBufferSource(), level = a.createGain();
+      src.buffer = reverse ? reversedBuffer(a, clip, buf) : buf;
+      src.playbackRate.value = rate;
+      level.gain.value = gain * (clip === 'consume' ? CONSUME_DUCK.gulp : CONSUME_DUCK.mix)[consumeChain]!;
+      if (lowpass) {
+        const f = a.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = lowpass;
+        src.connect(f).connect(level);
+      } else src.connect(level);
+      level.connect(comp);
+      src.start(a.currentTime + at / 1000, from);
+      holdWhilePlaying(clip, src);
+      srcs.push(src);
+      lastEnd = Math.max(lastEnd, at + Math.max(0, buf.duration - from) / rate * 1000);
+    }
+    const release = (): void => { try { comp.disconnect(); out.disconnect(); } catch { /* already */ } };
+    const timer = setTimeout(release, lastEnd + 400);
+    return {
+      stop: () => {
+        clearTimeout(timer);
+        scheduleSkipFade(out.gain, a.currentTime);
+        setTimeout(() => { for (const n of srcs) { try { n.stop(); } catch { /* ended */ } } release(); }, SKIP_FADE_S * 1000 + 60);
+      },
+    };
+  },
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder
   // tone under a shatter FX reads worse than nothing while the take is pending).
@@ -1842,7 +2093,12 @@ export const sfx = {
   // A specific card's EFFECT proc SFX — drop `audio/cards/<cardId>.effect.mp3` and it plays when that card's
   // signature effect fires (its Battlecry landing in the shop today; combat procs later), LAYERED over the
   // action. Silent (no fallback) if the card has no effect clip.
-  cardEffect: (cardId: string) => { playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  cardEffect: (cardId: string) => { if (cardId === 'sp_dragonflame') sfx.dragonflame(); else playSample(`cards/${cardId}.effect`, 'cardEffect'); },
+  // MULTICAST DROP IN (R-FX-MULTICAST-DROP-01, owner-picked mix "E Reveal", 2026-12-18): a shimmer (the audible 2 s of
+  // `reveal-shimmer`, mono, so it fits the phone audio budget) as the copy of the
+  // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
+  multicastDrop: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.2; gain.gain.value *= 0.5; }); },
+  multicastHit: (k = 0) => { playSample('fx/glass-pop', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.3 + 0.08 * Math.min(6, Math.max(0, k)); gain.gain.value *= 0.45; }); },
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },
@@ -1850,12 +2106,52 @@ export const sfx = {
   // in `useCombatReplay`). Named in `BINDING_SFX` so the binding fires it WITH the def and the two cannot
   // drift apart — a spell has no `onPlay` effect, so `store.ts`'s per-card effect hook (minions only) never
   // reaches it. It plays the same `cards/sp_dragonflame.effect.mp3` clip both phases use, on the same fader.
-  dragonflame: () => { playSample('cards/sp_dragonflame.effect', 'cardEffect'); },
+  // The clip swells in over its first 130 ms; the breath is on the card by then, so it starts past that, faded in, and
+  // plays a touch faster, as the owner heard it on the concept page (R-DRAGONFLAME-BREATH-01).
+  dragonflame: () => {
+    playSample('cards/sp_dragonflame.effect', 'cardEffect', 0, ({ src, gain }) => {
+      const g = gain.gain, now = src.context.currentTime, to = g.value;
+      src.playbackRate.value = 1.1;
+      g.setValueAtTime(0, now);
+      g.linearRampToValueAtTime(to, now + 0.02);
+    }, { offset: 0.13, duration: 2 });
+  },
+  // GROWTH's seeds (R-GROWTH-SEEDS-01): the throw, a shimmer in flight, and two rising pops as they land. The mix the owner
+  // heard on the concept page. One per burst, like every spell cast (`spellCastSoundAllowed` decides at the call).
+  growthSeeds: () => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', delay, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0.04, 0.7, 1.5);
+    at('fx/quest-shimmer', 0.1, 0.5, 1.3);
+    at('fx/glass-pop', 0.315, 0.5, 0.85);
+    at('fx/glass-pop', 0.36, 0.45, 1.06);
+  },
+  // WAKING RIFT's stars (R-WAKING-RIFT-STARFALL-01): a rise, one high thump per blue star down the row, one low thump per gold star, a
+  // boom under the gold. The mix the owner heard on the concept page. `n` = how many minions the stars land on.
+  riftStars: (n: number) => {
+    const at = (clip: string, delay: number, vol: number, rate: number): void => {
+      playSample(clip, 'cardEffect', Math.max(0, delay), ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= vol; });
+    };
+    at('fx/whoosh-03', 0, 0.5, 1.6); // the page's `stars-rise`, swapped for a clip already held (same budget reason as below)
+    for (let j = 0; j < Math.min(7, n); j++) {
+      // The concept page used `blue-impact-hit` here. It is a long clip, and holding it for every game put a phone's audio
+      // working set over its budget (phoneAudioQuality.test.ts), so the blue hit is the gold star's thump played higher.
+      at('fx/sonic-thump', 0.165 + j * 0.04, 0.45, 1.5 + 0.05 * j);
+      at('fx/sonic-thump', 0.465 + j * 0.04, 0.6, 0.85 + 0.04 * j);
+    }
+    at('fx/stars-boom', 0.47, 0.6, 1);
+  },
   /** REBIRTH's phoenix flame (owner 2026-09-25): reuses the Dragonflame whoosh at the 🔥 tuner's gain + offset. */
+  /** WICKED GRIN (R-IMP-GRIN-01): just a snicker, as the face comes up (owner 2026-12-18: "can you make one thats just a
+   *  snicker", then "snicker 3 is good"). Made for this, not a reused clip. One for each burst of grins (`grinFx.ts`). */
+  impSnicker: () => { playSample('fx/imp-snicker', 'cardEffect', 0.11, ({ gain }) => { gain.gain.value *= 0.7; }); },
   rebirthFlame: (vol = 0.6, delayMs = 0) => { playSample('cards/sp_dragonflame.effect', 'cardEffect', Math.max(0, delayMs) / 1000, (n) => { n.gain.gain.value *= Math.max(0, vol); }); },
   // A hero is CHOSEN in Hero Select — drop `audio/heroes/<heroId>.mp3` and it plays, LAYERED over the generic
   // pulse. Silent (no fallback) if the hero has no clip.
-  heroSelect: (heroId: string) => { playSample(`heroes/${heroId}`, 'heroSelect'); },
+  heroSelect: (heroId: string) => { playSample(`heroes/${heroId}`, 'heroLine'); },
+  /** How long that line is (s), or null when the hero has none or it has not decoded yet. */
+  heroLineSeconds: (heroId: string): number | null => buffers.get(`heroes/${heroId}`)?.duration ?? null,
   // A HERO CEREMONY stinger (audio/ceremony/*). `vol` is the 🎭 tuner's per-sound slider — a literal multiplier
   // on top of the category gain, applied via the live gain node. Missing/undecoded clips stay silent (§15's
   // audio-never-blocks rule): the ceremony's timeline is visual-driven either way.
@@ -1863,6 +2159,15 @@ export const sfx = {
   // A hero POWER activates — drop `audio/heroes/<heroId>.power.mp3` and it plays, LAYERED over the generic
   // pulse. Silent (no fallback) if the hero has no power clip.
   heroPower: (heroId: string) => { playSample(`heroes/${heroId}.power`, 'heroPower'); },
+  // MAGICIAN'S MAGIC HAT sends a copy (owner 2026-11-12): one of his five spoken lines, `audio/heroes/magician.pass<n>.mp3`
+  // (n = 1..5; replace a file to swap a line). A VOICE line, so it rides the Hero Select fader like every hero's spoken
+  // line (the clips are levelled to the same target). Which line, and that it plays once per copy on every screen that
+  // sees the send, is `versus/hatLines.ts`. Silent if the clip is missing.
+  magicianPass: (line: number) => { playSample(`heroes/magician.pass${line}`, 'heroSelect'); },
+  // CINDY'S GOLDEN GRATITUDE is armed (owner 2026-11-14, R-DUOS-CINDY-01): her spoken line, `audio/heroes/cindy.gratitude.mp3`,
+  // heard by Cindy and her teammate (once per arm on each screen: `versus/gratitudeVoice.ts`). A VOICE line, so it rides
+  // the Hero Select fader. Silent if the clip is missing.
+  cindyGratitude: () => { playSample('heroes/cindy.gratitude', 'heroSelect'); },
   // A token is summoned — a general "summon" pop (sourced `summon` clip; synth rising blip fallback) LAYERED
   // with the summoned token's own cards/<tokenId>.mp3 voiceline if present. Fires on battlecry summons
   // (recruit, from store.ts) and combat summons (deathrattles etc., from useCombatReplay.ts).
@@ -1976,7 +2281,7 @@ export const sfx = {
   gateHum: (on: boolean, fadeMs = 180): void => {
     if (!on) { stopGateHum(fadeMs); return; }
     if (gateHumNodes) return;
-    if (isHidden() || audioSuspended) return;
+    if (silentNow() || audioSuspended) return;
     const a = audio();
     if (!a || muted) return;
     const buf = buffers.get('gatehum');
@@ -2000,14 +2305,28 @@ export const sfx = {
   wipeGate: (cue: WipeGateCue): void => { for (const l of WIPE_GATE_LAYERS[cue]) playWipeLayer(l); },
   /** The return trip's cues (`VISTA_TRIP_LAYERS`): every layer of the moment at once. */
   vistaTrip: (cue: VistaTripCue): void => { for (const l of VISTA_TRIP_LAYERS[cue]) playWipeLayer(l); },
+  /** The pack shop trip's cues (`SHOP_TRIP_LAYERS`): the title's swish, and the woosh into the doorway. */
+  shopTrip: (cue: 'title' | 'enter'): void => { for (const l of SHOP_TRIP_LAYERS[cue]) playWipeLayer(l); },
   /** Fetch + decode the falling gate's clips now (Recruit, on mount), so the first End Turn of a session is not silent. */
   warmWipeGate: (): void => {
     for (const ls of [...Object.values(WIPE_GATE_LAYERS), ...Object.values(VISTA_TRIP_LAYERS)]) for (const l of ls) loadSample(l.clip);
     // The crank's tail: its impulse AND its shared convolver(s), one per bus the crank layers play on, built once now
     // (R-PERF-SHARED-TAIL-REVERB-01) so no fight ever builds one as the gate lifts.
+    if (LITE_ART) return; // no reverb on a phone (R-MOBILE-GAME-MEMORY-01)
     onAudioContextReady((a) => {
       reverbImpulse(a, WIPE_CRANK_REVERB_SEC, 0.55);
       for (const l of WIPE_GATE_LAYERS.crank) if (l.reverb) sharedTailReverb(a, busTarget(a, l.category ?? l.clip), WIPE_CRANK_REVERB_SEC, busInput(a, l.category ?? l.clip));
+      // The Ruby landing's tail too (R-PERF-SHARED-FX-REVERB-01): its 2.2 s convolver was built by the FIRST Ruby of a
+      // session, mid-game (~6 ms of main thread at 96 kHz). Desktop builds it now, on idle time; a phone keeps the
+      // lazy path (a convolver is ~70 MB there, and many runs never land a Ruby).
+      if (!LITE_ART) {
+        const warmRuby = (): void => {
+          reverbImpulse(a, RUBY_REVERB_SEC, 0.55);
+          sharedTailReverb(a, busTarget(a, 'gemapply'), RUBY_REVERB_SEC, busInput(a, 'gemapply'));
+        };
+        const ric = (globalThis as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+        if (typeof ric === 'function') ric(warmRuby, { timeout: 5000 }); else setTimeout(warmRuby, 500);
+      }
     });
   },
   warmGate: (): void => { for (const clip of [...Object.values(GATE_CLIP), 'combatStart', 'gatehum', 'placelow']) loadSample(clip); }, // + the End Turn cue "Yes" plays, the hum, and the end-of-match tone
@@ -2076,6 +2395,37 @@ export const sfx = {
     if (playSample('mateready', 'mateready', Math.max(0, delay) / 1000, ({ gain }) => { gain.gain.value *= vol; })) return;
     tone({ freq: 1760, dur: 0.3, type: 'sine', vol: 0.1 * vol, slideTo: 1720, category: 'mateready' });
   },
+  // ── THE DUOS BEATS (2026-11-10, owner: "make the beats much stronger for duos"). What each one plays is data in
+  //    `audio/duosCues.ts` (the team motif, the clips, the timings); here they are only routed. Built from clips the
+  //    bank already had plus the synth: no new audio files. Not heard by anyone yet; the levels are starting points.
+  /** THE TAG-IN: the teammate's board flies in. `landMs`: when its last body lands (already speed-scaled). */
+  duosTagIn: (side: DuosSide, lands: readonly number[]) => { playDuosCue(duosTagInCue(side, lands), 'duostag'); },
+  /** The fly-in after a won fight: the same entrance, lighter. */
+  duosFlyIn: (side: DuosSide, lands: readonly number[]) => { playDuosCue(duosFlyInCue(side, lands), 'duostag'); },
+  /** A board has fallen (the beat before the hand-off). */
+  duosBoardFallen: (side: DuosSide) => { playDuosCue(duosBoardFallenCue(side), 'duosfall'); },
+  /** A pass leaves for the teammate. ONE voice: several sends on one beat (a board of gift effects) ring once. */
+  duosPassSend: () => { if (duosCueGate('send', DUOS_PASS_GAP_MS)) playDuosCue(duosPassSendCue(), 'duospass'); },
+  /** A pass arrives in my hand; the card forms `landMs` from now. One voice, as the send. */
+  duosPassReceive: (landMs = 0) => { if (duosCueGate('receive', DUOS_PASS_GAP_MS)) playDuosCue(duosPassReceiveCue(landMs), 'duospass'); },
+  /** Onto the teammate's screen (`true`) or back to mine. */
+  duosViewSwap: (toMate: boolean) => { if (duosCueGate('swap', 90)) playDuosCue(duosViewSwapCue(toMate), 'duoscue'); },
+  /** My teammate joined the party. */
+  duosMateJoined: () => { if (duosCueGate('joined', 600)) playDuosCue(duosMateJoinedCue(), 'duoscue'); },
+  /** Both teammates are locked in and the round is closing. */
+  duosLockedIn: () => { if (duosCueGate('locked', 1500)) playDuosCue(duosLockedInCue(), 'duoscue'); },
+  /** My team is out of the match: the end screen's low tone, and the motif falling under it. */
+  duosTeamOut: () => {
+    if (!duosCueGate('out', 2000)) return;
+    sfx.placementTone(8);
+    playDuosCue(duosTeamOutCue(), 'duoscue');
+  },
+  /** The team's final place (1 to 4) comes into view: the end screen's tone for that half of the table, and the motif. */
+  duosTeamResult: (placement: number) => {
+    if (!duosCueGate('result', 2000)) return;
+    sfx.placementTone(duosPlacementToneAs(placement));
+    playDuosCue(duosTeamResultCue(placement), 'duoscue');
+  },
   runeSelect: (vol = 1, delay = 0) => {
     if (vol <= 0) return;
     if (playSample('runeselect', 'runeselect', Math.max(0, delay) / 1000, ({ gain }) => { gain.gain.value *= vol; })) return;
@@ -2099,6 +2449,34 @@ export const sfx = {
     const cat = equipmentClipCategory(clipId);
     if (playSample(clipId, cat, delay / 1000)) return;
     tone({ freq: 520, dur: 0.18, type: 'sine', vol: 0.1, slideTo: 300, category: cat });
+  },
+  // A CHAT MESSAGE pops in (owner 2026-11-09: the floraphonic "happy pop", trimmed to its 0.1 s, "randomize its pitch's
+  // semitones, so multiple at once will have subtly different pops"): a random whole-semitone shift each play, never the
+  // same shift twice running. A long lobby message pops once per bubble it shows as (`chatSpeech.noteChatSaid`). No
+  // synth fallback: a missing clip is silent.
+  chatPop: () => {
+    let semi = CHAT_POP_SEMITONES[Math.floor(Math.random() * CHAT_POP_SEMITONES.length)]!;
+    if (semi === lastChatPopSemi) semi = CHAT_POP_SEMITONES[(CHAT_POP_SEMITONES.indexOf(semi) + 1) % CHAT_POP_SEMITONES.length]!;
+    lastChatPopSemi = semi;
+    playSample('chatpop', 'chatpop', 0, (n) => { n.src.playbackRate.value = 2 ** (semi / 12); });
+  },
+  // An ACHIEVEMENT toast ducks in (owner 2026-11-20, R-ACH-TOAST-01): a short golden chime (audio/achievement.mp3, made
+  // with ElevenLabs). A core clip, so it is decoded with the bank; a soft rising triad stands in until it is.
+  achievement: () => {
+    if (playSample('achievement', 'achievement')) return;
+    chord([784, 988, 1175, 1568], { dur: 0.22, type: 'triangle', vol: 0.08, category: 'achievement' }, 0.07);
+  },
+  // THE SIDE PANEL CLOSES AND OPENS (owner 2026-12-11: "lets add a soft slide and \"lock in\" sound effect for the side bar sliding
+  // out and into place"). The slide: one airy pass falling as the panel leaves (`outSec`), one rising as it comes back (`inSec`).
+  panelSlide: (outSec: number, inSec: number) => {
+    softWhoosh({ from: 1500, to: 480, dur: outSec, vol: 0.5, category: 'pulse' });
+    softWhoosh({ from: 520, to: 1700, dur: inSec, vol: 0.55, delay: outSec, category: 'pulse' });
+  },
+  // The lock-in as it lands: a low soft thunk with a small bright latch on top.
+  panelLock: () => {
+    tone({ freq: 170, dur: 0.14, type: 'sine', vol: 0.05, slideTo: 72, category: 'pulse' });
+    tone({ freq: 1250, dur: 0.05, type: 'triangle', vol: 0.011, slideTo: 820, category: 'pulse' });
+    tone({ freq: 2100, dur: 0.07, type: 'sine', vol: 0.0075, slideTo: 1500, delay: 0.035, category: 'pulse' });
   },
   // Choosing a hero / pressing the hero-power button — the sourced "pulse" clip; synth ping fallback.
   pulse: () => {
@@ -2169,8 +2547,38 @@ export const sfx = {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
     if (now - lastGemApply < 20) return;
     lastGemApply = now;
-    if (playSample('gemapply', 'gemapply')) return;
+    // Three layered clips (owner 2026-11-10): BREAK + TONE + DING, all on the `gemapply` fader, each with its own
+    // channel fader in the SFX Mixer so the blend can be tuned by ear. Every play gets an echoey reverb tail and a
+    // random pitch (one shared shift for all three layers, so the blend stays in tune with itself).
+    const rate = 2 ** (randomRubySemitones() / 12);
+    const tail: TailOpts = { fadeOutMs: 0, reverbMix: RUBY_REVERB_MIX, reverbSec: RUBY_REVERB_SEC };
+    const hit = (['rubybreak', 'rubytone', 'rubyding'] as const).map((c) => playTailedSample(c, 'gemapply', 1, 0, tail, undefined, rate));
+    if (hit.some(Boolean)) return;
     tone({ freq: 1180, dur: 0.1, type: 'triangle', vol: 0.09, slideTo: 1560, category: 'gemapply' });
+  },
+  // YOUR RUBIES GOT STRONGER (owner 2026-11-10: "we will use one of these four sounds at random whenever gems are
+  // upgraded alongside this woosh sound"): the whoosh plus ONE of the four pickaxe strikes, picked at random, on the
+  // `rubypower` fader (each clip has its own channel fader in the Mixer). Throttled so a burst of procs is one hit.
+  rubyPower: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastRubyPower < 60) return;
+    lastRubyPower = now;
+    playSample('rubywhoosh', 'rubypower');
+    playSample(pickVariant('rubystrike'), 'rubypower');
+  },
+  // The two halves on their own, so the cue can start the whoosh AHEAD of the hit (owner 2026-11-11). Each has its
+  // own throttle: a burst of procs is one whoosh and one strike.
+  rubyWhoosh: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastRubyWhoosh < 60) return;
+    lastRubyWhoosh = now;
+    playSample('rubywhoosh', 'rubypower');
+  },
+  rubyStrike: () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastRubyStrike < 60) return;
+    lastRubyStrike = now;
+    playSample(pickVariant('rubystrike'), 'rubypower');
   },
   // A Reborn aura SHATTERS in combat (the unit dies + its spirit releases). Deduped like shieldBreak.
   rebornShatter: () => {
@@ -2410,10 +2818,10 @@ export function setSampleVolume(key: string, v: number): void {
 
 /** Play a sourced clip by its category key (for the dev SFX mixer's preview button). */
 const SFX_PREVIEW: Record<string, () => void> = {
-  buy: sfx.buy, sell: sfx.sell, smack: sfx.hit, crit: sfx.critHit, attack: sfx.attack, death: sfx.death, shield: sfx.shield, triple: sfx.triple, cast: sfx.cast, maxgold: sfx.maxGold, cardlanding: sfx.play, castspell: sfx.castSpell,
+  buy: sfx.buy, sell: sfx.sell, smack: sfx.hit, crit: sfx.critHit, attack: sfx.attack, death: sfx.death, shield: sfx.shield, triple: sfx.triple, cast: sfx.cast, maxgold: sfx.maxGold, cardlanding: sfx.play, shopdeal: () => sfx.shopDealTick(), castspell: sfx.castSpell,
   discover: sfx.discover, discoverSelect: sfx.discoverSelect, taunt: sfx.taunt, reorder: sfx.reorder, deny: sfx.deny, freeze: sfx.freeze,
-  unfreeze: sfx.unfreeze, pulse: sfx.pulse, triggerpulse: sfx.triggerPulse, triggerglow: sfx.triggerGlow, clickthock: sfx.clickThock, cardtouch: sfx.cardTouch, gemapply: sfx.gemApply, divineshieldbreak: sfx.shieldBreak, rebornshatter: sfx.rebornShatter, rebornsummon: sfx.rebornSummon, skullburst: sfx.skullBurst, inspect: sfx.inspect, upgrade: sfx.upgrade, roll: sfx.roll,
-  uihover: sfx.uiHover,
+  unfreeze: sfx.unfreeze, pulse: sfx.pulse, triggerpulse: sfx.triggerPulse, triggerglow: sfx.triggerGlow, clickthock: sfx.clickThock, cardtouch: sfx.cardTouch, gemapply: sfx.gemApply, rubypower: sfx.rubyPower, divineshieldbreak: sfx.shieldBreak, rebornshatter: sfx.rebornShatter, rebornsummon: sfx.rebornSummon, skullburst: sfx.skullBurst, inspect: sfx.inspect, upgrade: sfx.upgrade, roll: sfx.roll,
+  uihover: sfx.uiHover, chatpop: sfx.chatPop, achievement: sfx.achievement,
   // Equipment — each preview plays the clip its fader actually governs.
   eqEquipClang: () => sfx.equipClang(),
   eqSelect: () => sfx.equipmentSelect(),
@@ -2426,6 +2834,8 @@ const SFX_PREVIEW: Record<string, () => void> = {
   eqUseThymepiece: () => sfx.equipmentUse('thymepiece'),
   eqUseDeathfibrillator: () => sfx.equipmentUse('deathfibrillator'),
   runeArrival: () => sfx.runeSelectImplosion(),
+  duostag: () => sfx.duosTagIn('player', [240, 290, 340, 390]), duosfall: () => sfx.duosBoardFallen('player'),
+  duospass: () => sfx.duosPassReceive(360), duoscue: () => sfx.duosMateJoined(),
   goodLuckShine: () => { sfx.goodLuckShine(1, 0, goodLuckTail(getGoodLuckIntroConfig(), 'shine')); },
   goodLuckSpark: () => { sfx.goodLuckSpark(1, 0, goodLuckTail(getGoodLuckIntroConfig(), 'spark')); },
   vistawhoosh: () => playWipeLayer(VISTA_TRIP_LAYERS.arrive[0]!), vistashimmer: () => playWipeLayer({ ...VISTA_TRIP_LAYERS.arrive[1]!, delay: 0 }),
@@ -2634,7 +3044,7 @@ function reversedBuffer(a: AudioContext, name: string, buf: AudioBuffer): AudioB
  * `Math.random` for per-fire variance is fine here (this file is UI, not the seeded engine).
  */
 export function playFxSound(clip: string, opts: FxSoundOpts = {}): FxSoundHandle | null {
-  if (isHidden() || audioSuspended || (combatHeld() && (opts.bus ?? 'combat') !== 'ui')) return null;
+  if (silentNow() || audioSuspended || (combatHeld() && (opts.bus ?? 'combat') !== 'ui')) return null;
   const a = audio();
   if (!a || muted || !clip) return null;
   const buf = buffers.get(clip);
@@ -2649,7 +3059,8 @@ export function playFxSound(clip: string, opts: FxSoundOpts = {}): FxSoundHandle
   const gainJit = opts.gainVar ? 1 - Math.random() * opts.gainVar : 1; // only DOWN, so it never exceeds the set level
   const level = Math.max(0, (opts.gain ?? 1) * gainJit);
   const g = a.createGain();
-  const busIn = epochInput(a, busNodes.get(opts.bus ?? 'combat')?.input ?? master ?? masterOutput(a));
+  const busStable = fxBusTarget(a, opts.bus ?? 'combat');
+  const busIn = epochInput(a, busStable);
   const t0 = a.currentTime + Math.max(0, (opts.delayMs ?? 0) / 1000);
   const offset = Math.max(0, (opts.startOffsetMs ?? 0) / 1000);
   const endTrim = Math.max(0, (opts.endOffsetMs ?? 0) / 1000);
@@ -2661,6 +3072,15 @@ export function playFxSound(clip: string, opts: FxSoundOpts = {}): FxSoundHandle
   // reused by the one-shot fade-out below.
   const playDur = clipLen / src.playbackRate.value;
   const fireCtx: FxFilterCtx = { t0, durSec: playDur, oneShot: !src.loop }; // a one-shot may pool its reverb (audioFilters.ts)
+  // ...or, when nothing but this fader sat after its convolver, send into the ONE shared convolver for its impulse
+  // (R-PERF-SHARED-FX-REVERB-01): the wet then skips the fader, so the send is given the fader's level and fades.
+  let reverbSend: GainNode | null = null;
+  const fadeInS = Math.max(0, (opts.fadeInMs ?? 0) / 1000);
+  const fadeOutS = Math.max(0, (opts.fadeOutMs ?? 0) / 1000);
+  const sharedReverb = !src.loop && playDur > 0 && sharedReverbEligible(opts.filterParams);
+  if (sharedReverb) {
+    fireCtx.shared = { bus: busStable, out: busIn, level, fadeInSec: fadeInS, fadeOutSec: fadeOutS, onSend: (n) => { reverbSend = n; } };
+  }
   // Channel strip: source → [Filter Lab inserts] → fader (g) → [Level-curve gain] → bus. `g` (level, fades,
   // jitter) is the fader; the Filter Lab dials automate on the fireCtx window. No enabled filters → straight in.
   const chain = buildAudioFilterChain(a, opts.filterParams, fireCtx);
@@ -2694,12 +3114,32 @@ export function playFxSound(clip: string, opts: FxSoundOpts = {}): FxSoundHandle
   if (endTrim > 0) src.start(t0, offset, clipLen); else src.start(t0, offset);
   holdWhilePlaying(clip, src);
   let isEnded = false;
-  src.onended = () => { isEnded = true; };
+  // RELEASE THE FINISHED VOICE (R-AUDIO-VOICE-RELEASE-01): once the clip has ended and whatever still rings inside
+  // this play's own chain has died (a per-play reverb's tail, a feedback delay's repeats), unhook it from the bus.
+  // A chain with neither is let go at once; the shared reverb's tail lives in the shared node, not here.
+  const ringS = chain ? fxChainRingSeconds(opts.filterParams, sharedReverb) : 0;
+  const releaseVoice = (): void => {
+    const s = reverbSend as GainNode | null;
+    try { src.disconnect(); } catch { /* already */ }
+    try { s?.disconnect(); } catch { /* already */ }
+    const drop = (): void => { try { tail.disconnect(); } catch { /* already */ } };
+    if (ringS > 0) setTimeout(drop, ringS * 1000 + 100); else drop();
+  };
+  src.onended = () => { isEnded = true; releaseVoice(); };
   return {
     stop(fadeMs = 60) {
       if (isEnded) return;
       const now = a.currentTime;
       const f = Math.max(0, fadeMs / 1000);
+      const s = reverbSend as GainNode | null;
+      if (s) {
+        // Close this play's send into the shared reverb with the same fade: what it already fed rings out.
+        try {
+          s.gain.cancelScheduledValues(now);
+          s.gain.setValueAtTime(Math.max(0.0001, s.gain.value), now);
+          s.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.01, f));
+        } catch { /* already gone */ }
+      }
       try {
         g.gain.cancelScheduledValues(now);
         g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);

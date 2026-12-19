@@ -5,30 +5,45 @@
  *   npm run ship -- --minor     # or --major (anything else is rejected)
  *   npm run ship -- --resume     # continue after exit code 3 (the SQL pause), using the saved plan
  *   npm run ship -- --dry-run    # print the plan (sha, version, steps) and exit; no side effects, no credentials needed
+ *   npm run ship -- --no-rescore # skip step 9 (the pool re-score) for this ship
+ *   npm run ship -- --keep-launcher-art # ship with the previous release's launcher pictures, on purpose
  *
  * Only Mike or Kevin saying "Ship Ascent" runs this (CLAUDE.md, "Releasing: Ship Ascent"). The flow:
  *
  *   1. Preflight: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, `gh auth status`.
  *   2. Resolve `origin/main` and REFUSE unless its `verify` check-run concluded success.
- *   3. Version = nextVersion(newest non-draft release tag, bump).
+ *   3. Version = nextVersion(newest non-draft release tag, bump). REFUSE unless the launcher's two update pictures are
+ *      new since that release (owner 2026-12-09; R-LAUNCHER-11): `npm run launcher:art` makes them.
  *   4. Clean detached worktree at that SHA, `npm ci`, then deployServers (hub + Versus Worker, as release:web does).
  *      A newly set writer secret prints its SQL line; ship saves .claude/ship-state.json and exits 3 (PAUSED).
  *   5. Dispatch desktop-release.yml with publish=true (a DRAFT release), watch the run.
- *   6. Green: fill the release notes from the patch notes since the previous release and publish the draft.
+ *   6. Green: fill the release notes from the patch note files ADDED since the previous release's tag (R-SHIP-NOTES-02:
+ *      none repeated, none left out; by date only when that tag is unknown) and publish the draft.
  *      Red: leave the draft unpublished and print the run URL.
- *   7. Check releases/latest/download/latest.yml now reports the new version.
+ *   7. Check releases/latest/download/latest.yml now reports the new version, and releases/latest/download/pack.json
+ *      is a valid game pack manifest for it (installed copies update the game through that pack), and the release's
+ *      ASCENT-pack.zip is exactly the size that manifest names.
  *   8. Print version, SHA, Worker URL + content revision, release URL, the permanent installer link.
+ *   9. THE POOL RE-SCORE (owner 2026-12-01: "build the re-score into ship ascent"; R-STRENGTH-RESCORE-01). A recorded
+ *      board's strength score is saved at upload and never recomputed, so a release that changes combat leaves the
+ *      opponent pool with scores the shipped rules no longer produce. When a combat file differs from the previous
+ *      release (`rescorePlan`), ship runs `npm run strength -- rescore` in the ship worktree, at the shipped commit:
+ *      every live board is fought again and the rows whose score moved are written to
+ *      supabase/backfill/rescore-v<version>.sql for an OWNER to apply (`npm run db:apply -- <file> --yes`). It runs
+ *      AFTER the release is published and never fails the ship: a release must not wait on, or be undone by, a
+ *      re-score. No file means the stored scores already match.
  *
- * Exit codes: 0 shipped (or dry run), 1 failed, 3 paused for the Supabase SQL step.
+ * Exit codes: 0 shipped (or dry run), 1 failed, 3 paused for the Supabase SQL step. A re-score that is waiting to be
+ * applied, or that did not finish, still exits 0: the release is out, and the last lines of the output say what is left.
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deployServers } from './lib/deployServers.mjs';
-import { USAGE, expectedRunName, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, resumeState, verifyDraft, allowedOriginsProblem } from '../apps/desktop/ship/shipLib.mjs';
+import { USAGE, expectedRunName, installEnv, latestPublished, nextVersion, parseArgs, pickNewRun, previousReleaseDate, releaseNotesMarkdown, addedPatchNoteFiles, notesFromFiles, PATCH_NOTES_DIR, resumeState, verifyDraft, allowedOriginsProblem, rescoreEnv, rescoreFile, rescorePlan, packFeedProblem, packZipProblem, phoneFeedProblem, phoneZipProblem, patchNoteGlobPlugin, launcherArtProblem } from '../apps/desktop/ship/shipLib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WT = path.join(ROOT, '.claude', 'worktrees', 'ship');
@@ -37,6 +52,8 @@ const REPO = 'kcodea/ascent';
 const WORKFLOW = 'desktop-release.yml';
 const INSTALLER_LINK = `https://github.com/${REPO}/releases/latest/download/ASCENT-Setup.exe`;
 const FEED = `https://github.com/${REPO}/releases/latest/download/latest.yml`;
+const PACK_FEED = `https://github.com/${REPO}/releases/latest/download/pack.json`;
+const PHONE_FEED = `https://github.com/${REPO}/releases/latest/download/phone.json`;
 
 const args = parseArgs(process.argv.slice(2));
 if (args.error) { console.error(`
@@ -46,13 +63,25 @@ if (args.error) { console.error(`
 const DRY = args.dry;
 const RESUME = args.resume;
 const BUMP = args.bump;
+const RESCORE = args.rescore;
+const KEEP_ART = args.keepArt;
 
 const die = (msg) => { console.error(`\n✗ ${msg}\n`); process.exit(1); };
 const step = (msg) => console.log(`\n• ${msg}`);
 const git = (gitArgs, cwd = ROOT) => execFileSync('git', gitArgs, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const gh = (ghArgs) => execFileSync('gh', ghArgs, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
-const run = (cmd, cwd) => { console.log(`  $ ${cmd}`); execSync(cmd, { cwd, stdio: 'inherit' }); };
+const run = (cmd, cwd, env = process.env) => { console.log(`  $ ${cmd}`); execSync(cmd, { cwd, env, stdio: 'inherit' }); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The files that differ between the previous release and the commit being shipped, or null when git cannot say
+ *  (the tag is not in this clone): `rescorePlan` then re-scores, because unknown must never mean "skip". */
+const changedSince = (tag, sha) => {
+  try { return execFileSync('git', ['diff', '--name-only', tag, sha], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch { return null; }
+};
+/** The patch note files added between a release tag and a commit (R-SHIP-NOTES-02); null when git cannot tell. */
+const notesAddedSince = (tag, sha) => {
+  try { return addedPatchNoteFiles(execFileSync('git', ['diff', '--name-status', '--diff-filter=A', tag, sha, '--', PATCH_NOTES_DIR], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; }
+};
+const rescoreDecision = (p) => rescorePlan({ enabled: RESCORE, prevTag: p.prevTag ?? null, changed: p.prevTag ? changedSince(p.prevTag, p.sha) : null });
 
 
 // ── 1. preflight ───────────────────────────────────────────────────────────────────────────────────────────
@@ -75,7 +104,7 @@ if (RESUME) {
 } else {
   // ── 2. the commit, and its green verify ──────────────────────────────────────────────────────────────────
   step('fetching origin');
-  git(['fetch', 'origin', '--prune']);
+  git(['fetch', 'origin', '--prune', '--tags']); // the tags too: step 9 compares this commit with the previous release
   const sha = git(['rev-parse', 'origin/main']);
   console.log(`  origin/main = ${sha}`);
   console.log(`  ${git(['log', '-1', '--format=%ci  %s', sha])}`);
@@ -94,10 +123,18 @@ if (RESUME) {
   const version = nextVersion(latest?.tagName ?? null, BUMP);
   console.log(`  latest release ${latest?.tagName ?? '(none)'} -> shipping v${version} (${BUMP})`);
   if (releases.some((r) => r.tagName === `v${version}` && !r.isDraft)) die(`v${version} is already published`);
-  plan = { sha, version, workerUrl: '', hubUrl: '', contentRevision: '' };
+  // The launcher's two update pictures must be this release's own (R-LAUNCHER-11).
+  const artProblem = launcherArtProblem({ keep: KEEP_ART, prevTag: latest?.tagName ?? null, changed: latest?.tagName ? changedSince(latest.tagName, sha) : null });
+  if (artProblem && DRY) console.log(`  ! ${artProblem} (a real ship would refuse)`);
+  else if (artProblem) die(`refusing to ship ${sha.slice(0, 9)}: ${artProblem}`);
+  else console.log(`  ✓ launcher pictures: ${KEEP_ART ? 'kept from the previous release (--keep-launcher-art)' : latest?.tagName ? `new since ${latest.tagName}` : 'first release'}`);
+  const newNotes = latest?.tagName ? notesAddedSince(latest.tagName, sha) : null;
+  console.log(newNotes ? `  ✓ release notes: ${newNotes.length} patch note${newNotes.length === 1 ? '' : 's'} added since ${latest.tagName}` : '  ! release notes: the previous release is unknown, so they will be picked by date');
+  plan = { sha, version, workerUrl: '', hubUrl: '', contentRevision: '', ...(latest?.tagName ? { prevTag: latest.tagName } : {}) };
 }
 
 if (DRY) {
+  const d = rescoreDecision(plan);
   console.log(`
 DRY RUN: nothing was deployed, dispatched, published or written.
   sha       ${plan.sha}
@@ -109,6 +146,8 @@ DRY RUN: nothing was deployed, dispatched, published or written.
             4. on green: release notes from the patch notes since the previous release, publish the draft
                on red: leave the draft and print the run URL
             5. check ${FEED} reports ${plan.version}
+            6. check ${PACK_FEED} is a valid game pack manifest for ${plan.version} and the release zip matches its size
+            7. pool re-score, after the release is out: ${d.run ? `WOULD RUN (${d.why}); changed scores go to ${rescoreFile(plan.version)} for an owner to apply` : `would be skipped (${d.why})`}
   installer ${INSTALLER_LINK}`);
   process.exit(0);
 }
@@ -129,7 +168,7 @@ console.log(`  ✓ HEAD ${plan.sha.slice(0, 9)}, tree clean`);
 
 if (!RESUME) {
   step('npm ci (lockfile-exact dependencies)');
-  run('npm ci --no-audit --no-fund', WT);
+  run('npm ci --no-audit --no-fund', WT, installEnv(process.env, process.execPath));
   const d = await deployServers({ wt: WT, persist: true });
   plan = { ...plan, workerUrl: d.workerUrl, hubUrl: d.hubUrl, contentRevision: d.workerRev };
   if (d.newSecrets.length) {
@@ -175,22 +214,28 @@ try {
 // ── 6. release notes, verify the draft, then publish it ────────────────────────────────────────────────────
 const unpublished = (why) => die(`draft v${plan.version} left UNPUBLISHED: ${why}; fix and run \`npm run ship -- --resume\``);
 step('writing release notes and publishing the draft');
-let sinceDate = null;
+let notesFrom = null; // what the published line says the notes were picked by
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'ascent-ship-'));
 let refusal = null; // set instead of exiting inside the try, so the temp dir is always cleaned up
 try {
   const releases = JSON.parse(gh(['release', 'list', '--repo', REPO, '--limit', '100', '--json', 'tagName,isDraft,publishedAt']));
-  sinceDate = previousReleaseDate(releases);
+  const sinceDate = previousReleaseDate(releases);
+  // The note files this release adds (R-SHIP-NOTES-02). Unknown (an old saved plan, or git cannot read the tag): by date.
+  const added = plan.prevTag ? notesAddedSince(plan.prevTag, plan.sha) : null;
   // PATCH_NOTES + notesSince are TypeScript in packages/ui: bundle a tiny entry with esbuild (a pinned devDep of @game/desktop).
   const esbuild = createRequire(path.join(ROOT, 'apps', 'desktop', 'package.json'))('esbuild');
   const ui = path.join(WT, 'packages', 'ui', 'src').replaceAll('\\', '/');
   const entry = path.join(tmp, 'entry.ts');
-  writeFileSync(entry, `export { PATCH_NOTES } from '${ui}/patchNotes';\nexport { notesSince } from '${ui}/updateNotes';\n`);
+  writeFileSync(entry, `export { PATCH_NOTES } from '${ui}/patchNotes';\nexport { notesSince } from '${ui}/updateNotes';\nexport { PATCH_NOTE_MODULES } from '${ui}/patchNoteFiles';\n`);
   const out = path.join(tmp, 'notes.mjs');
-  await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+  // The note files are collected with Vite's import.meta.glob, which esbuild does not know: see patchNoteGlobPlugin.
+  const patchNoteGlob = patchNoteGlobPlugin({ readdirSync, readFileSync, path });
+  await esbuild.build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [patchNoteGlob] });
   const mod = await import(pathToFileURL(out).href);
   const notesFile = path.join(tmp, 'notes.md');
-  writeFileSync(notesFile, releaseNotesMarkdown(mod.notesSince(mod.PATCH_NOTES, sinceDate)));
+  const notes = added ? notesFromFiles(mod.PATCH_NOTE_MODULES, added) : mod.notesSince(mod.PATCH_NOTES, sinceDate);
+  notesFrom = added ? `${added.length} added since ${plan.prevTag}` : `by date, since ${sinceDate ?? 'the latest entry'}`;
+  writeFileSync(notesFile, releaseNotesMarkdown(notes));
   // Never publish a draft that is not exactly the one this ship built.
   const draft = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'isDraft,targetCommitish,assets']));
   const v = verifyDraft(draft, { sha: plan.sha });
@@ -202,7 +247,7 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 if (refusal) unpublished(refusal);
-console.log(`  ✓ v${plan.version} published (notes since ${sinceDate ?? 'the latest entry'})`);
+console.log(`  ✓ v${plan.version} published (notes: ${notesFrom})`);
 
 // ── 7. the feed must now name the new version ──────────────────────────────────────────────────────────────
 step('checking the update feed');
@@ -217,6 +262,59 @@ for (let i = 0; i < 12 && feedVersion !== plan.version; i++) {
 if (feedVersion !== plan.version) die(`published, but the feed check failed: ${FEED} reports ${feedVersion ?? 'nothing'}, not ${plan.version}. The release IS published; check it by hand (the state file is kept).`);
 console.log(`  ✓ latest.yml reports ${feedVersion}`);
 
+// Installed copies find a game pack through pack.json: it must be a valid manifest naming the new version.
+let packProblem = 'nothing fetched yet';
+let packText = null;
+for (let i = 0; i < 12 && packProblem !== null; i++) {
+  try {
+    const res = await fetch(PACK_FEED, { redirect: 'follow' });
+    packText = res.ok ? await res.text() : null;
+    packProblem = res.ok ? packFeedProblem(packText, plan.version) : `HTTP ${res.status}`;
+  } catch (e) {
+    packProblem = `not reachable (${e?.message ?? e})`;
+  }
+  if (packProblem !== null) await sleep(5000);
+}
+if (packProblem !== null) die(`published, but the pack feed check failed: ${PACK_FEED}: ${packProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log(`  ✓ pack.json reports ${plan.version}`);
+
+// ...and the zip the release serves must be exactly the size that manifest names, or every pack download fails its check.
+let zipProblem;
+try {
+  const released = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'assets']));
+  zipProblem = packZipProblem(released?.assets, packText);
+} catch (e) {
+  zipProblem = `could not read the release assets (${e?.message ?? e})`;
+}
+if (zipProblem !== null) die(`published, but the pack zip check failed: ${zipProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log('  ✓ ASCENT-pack.zip matches pack.json');
+
+// The phone apps find the game through phone.json (R-MOBILE-PACK-01): it must name the new version, and the zip the
+// release serves must be exactly the size it names, or every phone's download fails its check.
+let phoneProblem = 'nothing fetched yet';
+let phoneText = null;
+for (let i = 0; i < 12 && phoneProblem !== null; i++) {
+  try {
+    const res = await fetch(PHONE_FEED, { redirect: 'follow' });
+    phoneText = res.ok ? await res.text() : null;
+    phoneProblem = res.ok ? phoneFeedProblem(phoneText, plan.version) : `HTTP ${res.status}`;
+  } catch (e) {
+    phoneProblem = `not reachable (${e?.message ?? e})`;
+  }
+  if (phoneProblem !== null) await sleep(5000);
+}
+if (phoneProblem !== null) die(`published, but the phone feed check failed: ${PHONE_FEED}: ${phoneProblem}. The release IS published; check it by hand (the state file is kept).`);
+console.log(`  ✓ phone.json reports ${plan.version}`);
+let phoneZip;
+try {
+  const released = JSON.parse(gh(['release', 'view', `v${plan.version}`, '--repo', REPO, '--json', 'assets']));
+  phoneZip = phoneZipProblem(released?.assets, phoneText);
+} catch (e) {
+  phoneZip = `could not read the release assets (${e?.message ?? e})`;
+}
+if (phoneZip !== null) die(`published, but the phone zip check failed: ${phoneZip}. The release IS published; check it by hand (the state file is kept).`);
+console.log('  ✓ ASCENT-phone.zip matches phone.json');
+
 rmSync(STATE, { force: true });
 console.log(`
 ✓ SHIPPED ASCENT v${plan.version}
@@ -226,3 +324,32 @@ console.log(`
   release       https://github.com/${REPO}/releases/tag/v${plan.version}
   installer     ${INSTALLER_LINK}  (permanent link; installed copies update themselves)
 `);
+
+// ── 9. the pool re-score (R-STRENGTH-RESCORE-01) ───────────────────────────────────────────────────────────
+// The release is OUT at this point and the saved state is gone: nothing below may fail the ship or ask for a resume.
+const decision = rescoreDecision(plan);
+step(`pool re-score: ${decision.run ? 'running' : 'skipped'} (${decision.why})`);
+if (decision.run) {
+  const rel = rescoreFile(plan.version);
+  const out = path.join(ROOT, rel);
+  try {
+    // The ship worktree is clean and has no .env files: hand the tool the developer's backend settings.
+    const readIf = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+    const env = { ...process.env, ...rescoreEnv(readIf(path.join(ROOT, 'apps', 'web', '.env')), readIf(path.join(ROOT, '.env'))) };
+    console.log(`  v${plan.version} is already published. This fights every live recorded board again with the shipped rules; it can take`);
+    console.log('  half an hour, and stopping it is safe (run the command below later instead).');
+    run(`npm run strength -- rescore --out "${out}" --label "v${plan.version}"`, WT, env);
+    if (existsSync(out)) {
+      console.log(`
+ONE STEP LEFT: recorded boards changed strength under v${plan.version}. An owner applies the re-score:
+  npm run db:apply -- ${rel} --yes
+`);
+    } else console.log('  ✓ the stored scores already match the shipped rules: nothing to apply');
+  } catch (e) {
+    console.log(`
+! The pool re-score did not finish: ${String(e?.message ?? e).split('\n')[0]}
+  The release is NOT affected. Run it later from a checkout of ${plan.sha.slice(0, 9)}:
+  npm run strength -- rescore --out ${rel} --label v${plan.version}
+`);
+  }
+}

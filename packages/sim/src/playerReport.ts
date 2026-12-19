@@ -65,6 +65,8 @@ export interface RunTelemetryRow extends RunTelemetry {
   derived: DerivedRun | null;
   /** The live final wave, read as a scalar from `derived` by the flat fetch (2026-10-03); absent on older rungs. */
   finalWave?: number | null;
+  /** The run seed, a scalar from `derived` (2026-11-19): rebuilds a pre-capture Ancient offer. */
+  seed?: number | null;
   /** Filled by `applyReportFilters` (`withBestSources`): where each corrected field came from, and the regime. */
   sources?: RowSources;
   regimeInfo?: ResolvedRegime;
@@ -147,7 +149,9 @@ export function applyReportFilters<T extends RunTelemetryRow>(rows: T[], setId: 
 export function scopeReport<T extends RunTelemetryRow>(filtered: FilteredReport<T>, scope: ReportScope): FilteredReport<T> {
   const rows = filtered.rows.filter((r) => inScope(r, scope));
   const epochWords = scope.epoch === ALL_EPOCHS ? 'every content revision (the historical read, chosen explicitly)' : `content revision ${scope.epoch} only`;
-  const windowWords = scope.from || scope.to ? `runs dated ${scope.from ?? 'the oldest'} to ${scope.to ?? 'the newest'}` : 'no date window';
+  const windowWords = scope.fromIso || scope.toIso
+    ? `runs created from ${scope.fromIso ?? 'the oldest'} (inclusive) to ${scope.toIso ?? 'now'} (exclusive), UTC instants`
+    : scope.from || scope.to ? `runs dated ${scope.from ?? 'the oldest'} to ${scope.to ?? 'the newest'}` : 'no date window';
   const regimeWords = scope.regime ? `matchmaking regime: ${scope.regime} only (stamped or inferred, see runs[].regime.basis)` : 'every matchmaking regime';
   const buildWords = scope.build ? `client build ${scope.build} only` : 'every client build';
   return {
@@ -1106,7 +1110,7 @@ export function exportReadme(quality?: DataQuality): BalanceExport['readme'] {
       buyEvents: 'Every acquisition with the wave it happened on and its source (shop or discover).',
       build: 'The client build the run was played on: the commit after the + in patch.',
       regime: 'The matchmaking regime: bandsVersion (the rank band table, e.g. B0-30 S10-40 G20-65 P* D10-100 A20-100, * = uncapped; null = no bands yet), strengthFormula (how a run\'s strength was computed: average = plain mean of board percentiles, weighted = round-weighted 20/35/45, final = the final board; null = no bands), band and bandUsed (the band asked for and the one the seats were finally drawn from, null with no band), key (the meta.regimes key) and basis: stamped (written at upload, from 2026-10-03), inferredFromBuild (the build is a known pre-stamp build, classified by git ancestry), inferredFromDate (the run\'s date against the cut-over merges, the weakest), unknown.',
-      rankAtStart: 'The rank of the player when the game started (uploads from 2026-10-06, rated lobbies only): medal (Bronze ... Ascendant), divisionIndex (0 = Bronze I ... 17 = Ascendant III), division (e.g. Bronze II), points (inside the division), rating (100 x divisionIndex + points) and seasonId. A run resumed from an older save may carry the medal alone. Null = unknown: an older row, or an unrated table.',
+      rankAtStart: 'The rank of the player when the game started (uploads from 2026-10-06, rated lobbies only): medal (Bronze ... Ascendant), divisionIndex (0 = Bronze I ... 23 = Ascendant IV; before 2026-11-28 the old 18-division ladder, 0 ... 17 = Ascendant III), division (e.g. Bronze II), points (inside the division), rating (the MMR: 250 x divisionIndex + points; 100 x before 2026-11-28) and seasonId. A run resumed from an older save may carry the medal alone. Null = unknown: an older row, or an unrated table.',
       sources: 'Where the corrected fields came from: wins (live, derivedWins, derivedCombats, replay), tierByWave (live, derived, replay), choices (the quest and rune fields: live or replay), storedWins and storedTierWaves (the values as uploaded), finalWave (the live final wave the series are clamped to), flags (winsExcludeCalibration = a pre-2026-09-21 count that skips rounds 1 and 2 because its combat rows were unusable; combatsStacked = the derived combat rows carried an earlier run of the session, before 2026-09-23, and were not used; tierClamped; tierShort; choicesReplay; choicesDiverged = the replay that produced the quests and runes went off course).',
     },
     derived: {

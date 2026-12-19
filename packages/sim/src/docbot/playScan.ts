@@ -47,7 +47,7 @@ const stable = (v: unknown): string => {
  *  identically for every Shout card, hiding a dead one behind the watcher's response. */
 const NOISE = new Set([
   'rngCursor', 'uidCounter', 'presentation', 'fx', 'beats', 'log',
-  'shoutsThisTurn', 'firstShoutUid', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'shoutFiresThisTurn', // + Rune of Ancestral Roar's per-turn Shout-fire count (balance 9/23)
+  'shoutsThisTurn', 'firstShoutUid', 'eldersVoiceShout', 'auraFxSeq', 'auraFx', 'lastShoutFires', 'lastShoutFiresBy', 'shoutFiresThisTurn', // + Rune of Ancestral Roar's per-turn Shout-fire count (balance 9/23)
   'tribeUnionPlays', // the run-wide "Dragons or Dwarves played" tally (Vaultkeeper, 2026-10-20): ticks on the played card's TYPE, like `tribe: 'X'` below
 ]);
 const PLAYED = 'PLAYED_CARD';
@@ -134,7 +134,7 @@ function playCard(base: RunState, def: CardDef, asId: string, golden: boolean, t
 
 /** Cast bookkeeping the spell lane ignores: what EVERY cast changes regardless of its effect. Exported so the
  *  lane's sabotage proof can show that dropping `cardsPlayedTotal` from this set makes the gate vacuous again. */
-export const SPELL_BOOKKEEPING: ReadonlySet<string> = new Set(['spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'goldSpent', 'goldSpentThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'spellsCastIds', 'alesCastThisTurn']);
+export const SPELL_BOOKKEEPING: ReadonlySet<string> = new Set(['spellsCast', 'spellsThisTurn', 'lastSpellCastId', 'firstSpellThisTurnId', 'lastSpellThisTurnId', 'goldSpent', 'goldSpentThisTurn', 'goldSpentExtra', 'goldSpentExtraThisTurn', 'playedThisTurn', 'cardsPlayedTotal', 'spellsCastIds', 'alesCastThisTurn']);
 
 /** Spells whose cast is CONDITIONAL on run state the rich fixture does not carry: the lane stages the condition
  *  (a state patch) and demands the cast act under it — the L3 "trigger stager" doctrine, per spell. A spell listed

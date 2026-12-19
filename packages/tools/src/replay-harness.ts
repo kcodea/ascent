@@ -16,6 +16,7 @@ import {
   type RunState,
   type ShopCard,
 } from '@game/sim';
+import { pendingAimAnswer } from '@game/sim'; // the first legal answer to a pending aim, never just the left-most body
 
 const stat = (c: { attack: number; health: number }): number => c.attack + c.health;
 const offerValue = (o: ShopCard): number => {
@@ -43,7 +44,7 @@ function recordRun(seed: number): { replay: { seed: number; heroId: string; acti
     if (s.questOffer) { act({ type: 'buyQuest', index: 0 }); continue; }
     if (s.discover) { act({ type: 'discover', index: 0 }); continue; }
     if (s.chooseOne) { act({ type: 'chooseOne', index: 0 }); continue; }
-    if (s.pendingTarget) { act({ type: 'battlecryTarget', targetUid: s.board[0]?.uid ?? s.pendingTarget.uid }); continue; }
+    if (s.pendingTarget) { act(pendingAimAnswer(s)!); continue; }
     if (s.phase === 'combat') { act({ type: 'resolveCombat' }); continue; }
     if (s.board.length < CONFIG.boardMax && s.hand.length > 0) {
       act({ type: 'play', uid: [...s.hand].sort((a, c) => stat(c) - stat(a))[0]!.uid });

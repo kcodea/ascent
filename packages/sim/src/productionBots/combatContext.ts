@@ -5,6 +5,8 @@ import { alignmentsOf } from '../alignment';
 import { buildPendingCombatQuests, questCombatMods } from '../reducer';
 import { defIsTribe, handCardLocked, rubyStatBonus, spellAttackBonus, spellHealthBonus } from '../recruit';
 import { handCap, type RunState } from '../state';
+import { unusedEquipmentCount } from '../equipment';
+import { countedGoldSpentThisTurn } from '../goldSpent';
 
 /**
  * THE FRIENDLY SIDE, PREPARED THE WAY THE REAL FIGHT PREPARES IT (balance roadmap B3).
@@ -91,6 +93,7 @@ function friendlySideOf(s: RunState): Omit<CombatSideState, 'poolIds'> {
   const spiritsPlayed = (s.playedThisTurn ?? []).filter((id) => defIsTribe(CARD_INDEX[id], 'spirit', s)).length;
   const { poolIds: _drop, ...side } = combatSide({
     spellsThisTurn: s.spellsThisTurn,
+    shopSpellsThisTurn: s.shopSpellsThisTurn ?? 0,
     firstSpellThisTurnId: s.firstSpellThisTurnId,
     spellsCast: s.spellsCast,
     rubyCasts: s.rubyCasts ?? 0,
@@ -125,7 +128,9 @@ function friendlySideOf(s: RunState): Omit<CombatSideState, 'poolIds'> {
     spellhide: s.spellhidePending ?? [],
     growthBonus: s.growthBonus ?? 0,
     whisperImprove: s.whisperImprove && Object.keys(s.whisperImprove).length > 0 ? { ...s.whisperImprove } : undefined,
-    goldSpentThisTurn: s.goldSpentThisTurn ?? 0,
+    goldSpentThisTurn: countedGoldSpentThisTurn(s), // counted Gold (Big Spender), as the live combat side reads it
+    cardsPlayedThisTurn: s.playedThisTurn?.length ?? 0,
+    unusedEquipment: unusedEquipmentCount(s),
     lastSpellThisTurnId: s.lastSpellThisTurnId,
     squirlScoutBuff: s.squirlScoutBuff ?? 0,
     handMinions: s.hand
@@ -157,10 +162,10 @@ export function poolIdsOf(run: Pick<RunState, 'setId'>): string[] {
 /** Every `combatSide` key the reducer's `faceOmen` sets today — pinned by `combatContext.test.ts` against the
  *  reducer source so a scaler added there without being mirrored here fails the suite. */
 export const MIRRORED_SIDE_KEYS: readonly string[] = [
-  'poolIds', 'spellsThisTurn', 'firstSpellThisTurnId', 'spellsCast', 'rubyCasts', 'revelerX', 'deathrattles',
+  'poolIds', 'spellsThisTurn', 'shopSpellsThisTurn', 'firstSpellThisTurnId', 'spellsCast', 'rubyCasts', 'revelerX', 'deathrattles',
   'spellPowerAtk', 'wildHuntGrown', 'spellPowerHp', 'undeadAtk', 'undeadHp', 'undeadBuyAtk', 'impAtk',
   'conductorBuff', 'impHp', 'fodderConsumedAtk', 'fodderConsumedHp', 'beastBuyAtk', 'beastsPlayed',
   'spiritsPlayed', 'cardsBoughtThisTurn', 'magneticAtk', 'magneticHp', 'rubyBonus', 'tier', 'tribes',
   'cardBuffs', 'handSpellIds', 'alesLastTurn', 'spellEscalation', 'lastSpellCastId', 'rememberedSpellIds',
-  'spellhide', 'growthBonus', 'whisperImprove', 'goldSpentThisTurn', 'lastSpellThisTurnId', 'squirlScoutBuff', 'handMinions', 'handRoom', 'beastHuntExtra', 'beastRitualExtra', 'questMods', 'pendingQuests',
+  'spellhide', 'growthBonus', 'whisperImprove', 'goldSpentThisTurn', 'cardsPlayedThisTurn', 'unusedEquipment', 'lastSpellThisTurnId', 'squirlScoutBuff', 'handMinions', 'handRoom', 'beastHuntExtra', 'beastRitualExtra', 'questMods', 'pendingQuests',
 ];

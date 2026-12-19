@@ -70,6 +70,32 @@ describe('the cloud save: held, written only when it matters', () => {
   });
 });
 
+describe('R-SESSION-SAVE-MOVED-01: the row moving under THIS device is not "moved"', () => {
+  it('a refused write on the same run, last written by the same device (its Continue claim), takes the revision and writes again', () => {
+    const s = game();
+    s.save(ME, 'run:abc', 1, 'dev1', T0);
+    const plan = s.plan(T0 + SESSION_QUIET_MS, false, T0, false)!;
+    // Continue claimed the row straight on Supabase (revision 1 -> 2) under dev1, past the session.
+    const mine = { run_key: 'run:abc', revision: 2, device_id: 'dev1', updated_at: 'x' };
+    s.flushed(plan, { save: { status: 'conflict', current: mine } }, T0 + SESSION_QUIET_MS);
+    expect(s.meta.moved).toBeNull();
+    expect(s.meta.save).toMatchObject({ base: 2, dirty: true });
+    expect(s.saveDue(T0 + SESSION_QUIET_MS + 1, false, T0)).toBe(true); // written again, expecting revision 2
+    expect(s.save(ME, 'run:abc', 2, 'dev1', T0 + SESSION_QUIET_MS + 2)).toBe(2);
+  });
+
+  it('a "moved" mark clears once the client saves at or past the revision it moved to', () => {
+    const s = game();
+    s.save(ME, 'run:abc', 1, 'dev1', T0);
+    const plan = s.plan(T0 + SESSION_QUIET_MS, false, T0, false)!;
+    s.flushed(plan, { save: { status: 'conflict', current: { run_key: 'run:abc', revision: 3, device_id: 'dev2', updated_at: 'x' } } }, T0 + SESSION_QUIET_MS);
+    expect(() => s.save(ME, 'run:abc', 1, 'dev1', T0 + 70_000)).toThrow('conflict'); // still behind: told so
+    // The player loaded the newer copy (and claimed it): saving on top of revision 4 is this run again.
+    expect(s.save(ME, 'run:abc', 4, 'dev1', T0 + 80_000)).toBe(4);
+    expect(s.meta.moved).toBeNull();
+  });
+});
+
 describe('the run-end writes', () => {
   it('kept by key: a resend (before or after the flush) is not stored twice', () => {
     const s = game();
@@ -112,6 +138,19 @@ describe('the run-end writes', () => {
     s.flushed(plan, { clear: { status: 'ok' } }, T0 + 30_000);
     expect(s.meta.clear).toBeNull();
     expect(s.settled()).toBe(true);
+  });
+
+  it('a game that was RATED never writes its held save, even with no clear (R-SESSION-CLEAR-02)', () => {
+    // Owner 2026-11-22: an ended ranked game came back as "Saved match, Round 14". The client sent no clear (its lease was
+    // 0), so the session still held round 14's save and wrote it once the player's socket had been gone a minute.
+    const s = game();
+    s.save(ME, 'run:abc', 0, 'dev1', T0); // round 14's shop
+    expect(s.rate(ME, rateReq(), T0 + 30_000)).toMatchObject({ kind: 'settle' }); // the game ended in round 14's fight
+    expect(s.saveDue(T0 + 30_000 + SESSION_QUIET_MS, false, T0 + 30_000)).toBe(false);
+    expect(s.saveDue(T0 + 10 * SESSION_STALE_SAVE_MS, true, null)).toBe(false);
+    expect(s.plan(T0 + 30_000 + SESSION_QUIET_MS, false, T0 + 30_000, true)?.save ?? false).toBe(false);
+    expect(s.settled()).toBe(true); // nothing owed: no alarm for the save, and the object may forget itself
+    expect(s.nextAt(T0 + 40_000, false, T0 + 30_000)).toBe(s.meta.activeAt + SESSION_FORGET_MS);
   });
 });
 

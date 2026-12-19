@@ -115,6 +115,19 @@ export class LiveCore {
     m.activeAt = now;
   }
 
+  /**
+   * The owner comes back to a game that ended ABANDONED (they left it on the title, or the grace ran out) and is still
+   * theirs to play: a parked lobby game resumed with Continue (R-SESSION-SAVE-MOVED-01). The end is lifted so the game
+   * is live again. A game that ended with a placement stays over. Returns true when it reopened.
+   */
+  reopenAbandoned(userId: string, now: number): boolean {
+    const m = this.meta;
+    if (!m.end || !m.end.abandoned || !m.owner || m.owner !== userId) return false;
+    m.end = null;
+    m.activeAt = now;
+    return true;
+  }
+
   /** A watcher joins (or re-joins: a reconnect never counts twice against the cap). */
   watch(userId: string, name: unknown, profile: unknown, now: number): LiveWatcher {
     const m = this.meta;
@@ -182,11 +195,21 @@ export class LiveCore {
 
   /** When the clock next matters (the grace, the idle), or null. */
   nextAt(sockets: number): number | null {
-    const m = this.meta;
-    const due: number[] = [];
-    if (!m.end && m.owner && !this.publisherHere && m.publisherGoneAt != null) due.push(m.publisherGoneAt + LIVE_PUBLISHER_GRACE_MS);
-    if (sockets === 0) due.push(m.end ? m.activeAt : m.activeAt + LIVE_IDLE_MS);
+    const due = [this.graceAt(), this.idleAt(sockets)].filter((x): x is number => x != null);
     return due.length ? Math.min(...due) : null;
+  }
+
+  /** When the gone player's grace runs out (the game then ends as abandoned), or null. */
+  graceAt(): number | null {
+    const m = this.meta;
+    return !m.end && m.owner && !this.publisherHere && m.publisherGoneAt != null ? m.publisherGoneAt + LIVE_PUBLISHER_GRACE_MS : null;
+  }
+
+  /** When the object may forget the live game (nobody connected), or null. For an ended game this is already past: it is
+   *  acted on only by a host that may forget itself (R-SESSION-ALARM-01, `liveAlarm.ts`). */
+  idleAt(sockets: number): number | null {
+    if (sockets !== 0) return null;
+    return this.meta.end ? this.meta.activeAt : this.meta.activeAt + LIVE_IDLE_MS;
   }
 
   // ── Views ────────────────────────────────────────────────────────────────────────────────────────────────────

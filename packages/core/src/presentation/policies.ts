@@ -51,7 +51,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryBuffUndeadAttack:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryCastTaughtSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryConsumeShopRandom:onPlay': { policy: 'ownBeat', family: 'shout' },
-  'factory:battlecryCopyCastSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryCopyEcho:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryDestroyForSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryDestroyForDiscover:onPlay': { policy: 'ownBeat', family: 'shout' }, // Cage Breaker (set 3)
@@ -65,6 +64,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryStarformConsumeShop:onPlay': { policy: 'ownBeat', family: 'shout' }, // Accretion Warden
   'factory:battlecryBuffThisShopPerSpellsThisTurn:onPlay': { policy: 'ownBeat', family: 'shout' }, // Rocket Power (was Shooting Star)
   'factory:collapseExtraTargets:passive': { policy: 'passive', family: 'passive' }, // Nova Herald — a marker read at Collapse time, never a beat
+  'factory:combatSpellsCastExtra:passive': { policy: 'passive', family: 'passive' }, // Queen Morro (back in combat 2026-12-11): read live by the combat cast path; each extra cast announces itself
+  'factory:equipmentUsesAndDiscount:passive': { policy: 'passive', family: 'passive' }, // Grand Architect (Cascades): a marker read by the Equipment charge and cost rules, never a beat
   'factory:equipmentAmplifyAll:passive': { policy: 'passive', family: 'passive' }, // Amplification Agnus — a marker read at Equipment activation, never a beat
   'factory:battlecryCollapseStarform:onSell': { policy: 'ownBeat', family: 'economy' }, // Solburn (2026-10-13): Sell, Collapse your Starform
   'factory:deathrattleGiveMaxStatsRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Lodestar
@@ -85,11 +86,13 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:battlecryCastNamedSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGildTarget:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantKeyword:onPlay': { policy: 'ownBeat', family: 'shout' },
+  // factory:battlecryGrantSummonEcho:onPlay — its one user (Runic Beetle's Echo branch) left 2026-12-11; entry removed (no ghost). Re-add `{ policy: 'ownBeat', family: 'shout' }` with the next card that grafts an Echo.
   'factory:battlecryGrantMinion:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:battlecryGrantRandomSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   // factory:battlecryGrantRandomSpell:onSell — its one user (Riverback) now gets a Dragonflame (2026-10-10); entry removed so the registry carries no ghost.
   'factory:battlecryGrantSpell:onPlay': { policy: 'ownBeat', family: 'shout' },
   'factory:endOfTurnCastSpellOnSelf:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Arnold -> Beefy
+  'factory:battlecryGainRandomMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Stopwatch (2026-12-15: End of Turn, was Start of Turn): a random minion of your most common type
   'factory:battlecryGrantSpell:startOfTurn': { policy: 'ownBeat', family: 'economy' }, // Fel Conjurer: turn opens with a Quick Study
   'factory:battlecryGrantSpell:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Gemling -> Ruby Transfer (2026-10-13; the row it held until 2026-10-10)
   'factory:battlecryGrantSpellPowerRun:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -114,7 +117,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:whisperBuffTarget:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tome / Runebind
   'factory:whisperCastOnThisCopy:spellCastOnThis': { policy: 'ownBeat', family: 'economy' }, // Tamby
   'factory:onDragonAttackCastWhisper:onAttack': { policy: 'ownBeat', family: 'rally' }, // Whaloo (Set 3, 2026-10-14): a Dragon's swing casts Runebind on it (Taragosa's shape)
-  'factory:combatSpellsCastExtra:passive': { policy: 'passive', family: 'passive' }, // Queen Morro: read live by the combat cast path; each extra cast announces itself
   'factory:whisperReplayShout:cast': { policy: 'ownBeat', family: 'spellCast' }, // Ripple (Falx's Whisper): the target's Shout re-fires
   // ── Set 3 Dragon batch 2 (owner 2026-10-15) ──
   'factory:rallyGrantRandomTribeMinion:onAttack': { policy: 'ownBeat', family: 'rally' }, // Gatherer: a random Dragon to hand
@@ -145,7 +147,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // 'economy' family — NOT 'shout' / 'spellCast', which would drag those decided family questions across two events.
   'factory:tribePlayedEveryNGrantRandomSpell:onTribePlayed': { policy: 'ownBeat', family: 'economy' },
   'factory:tribePlayedBuffRandomTribeImproving:onTribePlayed': { policy: 'ownBeat', family: 'economy' },
-  'factory:tribePlayedGainSelfImproving:onTribePlayed': { policy: 'ownBeat', family: 'economy' }, // Vaultkeeper (2026-10-13)
+  // factory:tribePlayedGainSelfImproving:onTribePlayed — its one user (Vaultkeeper) was reverted to its 2026-08-15 form 2026-11-14; entry removed so the registry carries no ghost.
   'factory:goldSpentImproveSelf:goldSpent': { policy: 'ownBeat', family: 'economy' }, // Alchemist Brisbane (2026-10-13)
   'factory:tribePlayedTally:onTribePlayed': { policy: 'passive', family: 'economy' },
   // factory:spellCastBuffRandomHand:spellCast — its one user (Lullaby Lou) moved to onSpellCastBuffRandomTribe 2026-10-07; entry removed (no ghost).
@@ -252,6 +254,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:teamPassBuffSelf:teamPassedCard': { policy: 'ownBeat', family: 'economy' }, // Hitchhiker
   // ── DUOS-ONLY CARDS, batch A (owner design 2026-10-30) ──
   'factory:giftTeammate:onDeath': { policy: 'ownBeat', family: 'echo' }, // Antsy (the teammate's half lands on their run)
+  'factory:aleCastBuffShop:spellCast': { policy: 'ownBeat', family: 'economy' }, // Aleus
   'factory:aleCastGiftTeammate:spellCast': { policy: 'ownBeat', family: 'economy' }, // Bratworst Buck
   'factory:teamUpgradeDiscount:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spencer
   'factory:getRubies:passedCard': { policy: 'ownBeat', family: 'economy' }, // Roo
@@ -266,12 +269,14 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:getRandomRubies:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:getRubies:onPlay': { policy: 'ownBeat', family: 'shout' }, // Prospector: plain Rubies again (balance 2026-10-20; was getRandomRubies from 2026-10-10)
   'factory:onGetRubyRandomRuby:onGetRuby': { policy: 'foldedCue', family: 'economyReact' }, // Gem Sage (2026-09-24)
+  'factory:getRandomRubies:onPlay': { policy: 'ownBeat', family: 'shout' }, // Cave Cutter's burst branch: 2 Special Rubies (2026-11-29; was battlecryGetRubies, 4 plain)
   'factory:getRandomRubies:chooseOnePlayed': { policy: 'foldedCue', family: 'economyReact' }, // Dealski (rework 2026-10-22: a random Ruby; was getRubies, 2 plain): Ruby Roach's trigger
   'factory:onSummonCardPlayRubiesSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Gemheart Legionnaire (2026-09-24)
   'factory:goldSpentBuffFodder:cardsBought': { policy: 'foldedCue', family: 'economyReact' },
   'factory:goldSpentGetRubiesPlayOnTribe:goldSpent': { policy: 'ownBeat', family: 'economy' }, // Mountainbond (2026-08-14)
   'factory:goldSpentBuffRightmostSlot:goldSpent': { policy: 'foldedCue', family: 'economyReact' },
   'factory:goldSpentBuffTribeAttack:goldSpent': { policy: 'foldedCue', family: 'economyReact' },
+  'factory:goldSpentGrantTribeMinion:cardsPlayed': { policy: 'ownBeat', family: 'economy' }, // Derenor (2026-12-15: every 5 minions PLAYED, was bought)
   'factory:goldSpentGrantTribeMinion:goldSpent': { policy: 'ownBeat', family: 'economy' },
   'factory:goldSpentMagnetize:cardsBought': { policy: 'foldedCue', family: 'economyReact' },
   'factory:grantFreeRolls:cast': { policy: 'ownBeat', family: 'spellCast' },
@@ -303,9 +308,8 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onBattlecryRearmGrimoire:battlecryTriggered': { policy: 'ownBeat', family: 'shoutPayoff', reason: 'triggers nested Shouts to reset; discrete payoff' },
   'factory:onDamagedGainAttack:onDamaged': { policy: 'foldedCue', family: 'react' },
   'factory:onDamagedGrantRefresh:onDamaged': { policy: 'foldedCue', family: 'react' },
-  'factory:onFriendDeathSummon:onDeath': { policy: 'ownBeat', family: 'echo' },
   'factory:onFriendlyAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' },
-  'factory:onFriendlyAttackPlayRubies:onAttack': { policy: 'ownBeat', family: 'rally' }, // Portsmith
+  'factory:avengeRubyStatGain:avenge': { policy: 'ownBeat', family: 'avenge' }, // Portsmith (2026-12-02: Avenge (3) give your Rubies +2/+1)
   'factory:onGainAttackBuffImproving:onGainAttack': { policy: 'foldedCue', family: 'react' },
   'factory:onTribeGainAttackBuffSelf:onGainAttack': { policy: 'foldedCue', family: 'react' }, // Kneel / Tankerchief (set 3)
   'factory:onGainAttackImproveHpGrant:onGainAttack': { policy: 'foldedCue', family: 'react' },
@@ -328,11 +332,23 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // `foldedCue` until 2026-10-11; Todd's Imp buff is the same family as Rachel's, so all three now take the beat.
   'factory:onFriendlyDemonDamageBuffSelf:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react', reason: 'a reaction to a landed Demon hit: its own beat right after the hit (R-DEMON-DMG-BEATS-01)' }, // Impossible Todd / Leech / Axeman
   'factory:onFriendlyDemonDamageBuffTribe:friendlyDemonDealtDamage': { policy: 'ownBeat', family: 'react' }, // Ruinous Lord / Rad Rachel: one tendril beat per hit (per Gasket pass), from the source to each minion it buffs
+  // ── CASCADES, DEMONS + DRAGONS (owner batch 2026-11-29) ──
+  'factory:onConsumeBuffOthers:onConsume': { policy: 'foldedCue', family: 'react' }, // Feast Master: rides the Consume that fed it
+  'factory:onTribeDeathDamageRandomEnemy:onDeath': { policy: 'ownBeat', family: 'react' }, // Backdraft: its shot answers a friendly Demon's death, on its own beat
+  'factory:onTribeDamagedRetaliate:onDamaged': { policy: 'ownBeat', family: 'react' }, // Tyrant: the damaged Demon's volley is its own wave
+  'factory:tribeHealthGainAlsoAttack:passive': { policy: 'passive', family: 'passive' }, // Flashover (evolved): a marker read where stat gains land, never dispatched
+  'factory:deathrattleCastNamedSpellOnRandomTribe:onDeath': { policy: 'ownBeat', family: 'echo' }, // Spark -> Lantern Light
+  'factory:onBattlecryBuffSelfImproving:battlecryTriggered': { policy: 'foldedCue', family: 'shoutReact' }, // Sunscale (the gain)
+  'factory:cardsPlayedImproveSelf:cardsPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Sunscale (the improve)
+  'factory:battlecryGrantRandomSpell:onSell': { policy: 'ownBeat', family: 'economy' }, // Scrollby: Sell, get a random Tier 1 spell
+  'factory:battlecryGrantMinion:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // Earwing (Earphones evolved): End of Turn, get a Brood Whelp
+  'rune:rune_roost:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Roost: every Dragon played, your board Dragons +1/+2
   // Kobe (owner rework 2026-09-18): "when this takes damage" — the Rubies land through the standard Ruby-landed
   // cue inside the hit that caused them, the Target Dummy / Faultline Scrapper shape (a damage reaction, not a beat).
   'factory:rallyPlayRubiesSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Boulderdash
   'factory:rallyPlayRubiesAll:onAttack': { policy: 'ownBeat', family: 'rally' }, // Blazer
   'factory:onSellGetRubies:onSell': { policy: 'ownBeat', family: 'economy' }, // Beggy
+  'factory:onSellMultiplySpellPower:onSell': { policy: 'ownBeat', family: 'economy' }, // Spellmaiden (2026-11-23): the Spell Power FX rides the delta
   'factory:goldSpentBuffRandomTribe:goldSpent': { policy: 'foldedCue', family: 'economyReact' }, // Billings
   'factory:onGainCardBuffTribe:onGainCard': { policy: 'foldedCue', family: 'economyReact' }, // Gangplank
   'factory:minionSoldConsumeRightmost:minionSold': { policy: 'ownBeat', family: 'economy' }, // Grevlin & Co.
@@ -362,13 +378,14 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:onSummonOverflowBuffTribe:summonOverflow': { policy: 'foldedCue', family: 'react' },
   'factory:onSummonSelfBuff:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:onSummonTribeBuffFlat:onSummon': { policy: 'foldedCue', family: 'summonReact' },
+  'factory:buffOnSummon:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Kennelmaster (rework 2026-11-14)
   'factory:onSummonTribeBuffThenDouble:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:onTribeAttackBuffAttacker:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onTribeAttackBuffAttackerAndSelf:onAttack': { policy: 'ownBeat', family: 'rally' }, // Beev (2026-09-24)
   'factory:rallyGrantKeywordRandomTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Raven (2026-09-24)
   'factory:avengeGrantKeywordRandomTribe:avenge': { policy: 'ownBeat', family: 'avenge' }, // Tort (2026-09-24)
   // factory:onSummonBuffTribeAll:onSummon — its one user (Flo Rida) moved to onSummonTribeBuffFlat 2026-10-07; entry removed (no ghost).
-  // factory:onTribePlayedBuffSelfPerSpell:onSummon — its one user (Vaultkeeper) was reworked 2026-10-10; entry removed so the registry carries no ghost.
+  'factory:onTribePlayedBuffSelfPerSpell:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Vaultkeeper (restored 2026-11-14, R-VAULT-02)
   // Vaultkeeper (owner 2026-10-10): its own beat per pulse (a gain can come from anywhere; the pulse must read as Vaultkeeper's).
   // factory:onGainAttackBuffAdjacentTribe:onGainAttack — its one user (Vaultkeeper) was reworked again 2026-10-13; entry removed so the registry carries no ghost.
   'factory:onTribePlayedConsumeShop:onSummon': { policy: 'foldedCue', family: 'summonReact' },
@@ -404,7 +421,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyCastNamedSpellOnRight:onAttack': { policy: 'ownBeat', family: 'rally' }, // Choosey Dragon -> Tribes Choice
   'factory:rallyCastShopBuffSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyCastSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
-  'factory:rallyGrantRandomShoutMinion:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerTribeShouts:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyTriggerOwnShout:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:onTribeAttackCastNamedSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -417,6 +433,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rallyGiveHealthToDragons:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantMagnetic:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSelfCopy:onAttack': { policy: 'ownBeat', family: 'rally' },
+  'factory:rallyGrantNamedCard:onAttack': { policy: 'ownBeat', family: 'rally' }, // Roarcollector: get a Help Wanted
   'factory:rallyGrantSpell:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyGrantSpellPower:onAttack': { policy: 'ownBeat', family: 'rally' },
   'factory:rallyProcDeathrattle:onAttack': { policy: 'ownBeat', family: 'rally' },
@@ -428,6 +445,15 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:rubyCastConsumeShop:rubyCast': { policy: 'ownBeat', family: 'economy' },
   'factory:rubyGainedCast:onGetRuby': { policy: 'foldedCue', family: 'economyReact' },
   'factory:rubyPlayedBounce:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' },
+  // ── CASCADES, Dwarves + Kobolds (owner roster 2026-11-29) ──
+  'factory:battlecryRollRubies:onPlay': { policy: 'ownBeat', family: 'shout' },                 // Gem Gambler: roll a die, get that many Rubies
+  'factory:rubyPlayedRegainWard:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' }, // Gem Bastion: the Ward comes back with the Ruby that landed
+  'factory:handRubyCastAllTribe:passive': { policy: 'passive', family: 'passive' },             // Hot Hands: a marker the hand-Ruby cast reads, never a beat
+  'factory:spellCastBuffSelf:goldSpent': { policy: 'foldedCue', family: 'economyReact' },       // Vault Lord: every 10 Gold spent, +5/+5 on itself
+  'rune:rune_sharpened:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a Dwarf's Attack gain also gives +2 Health (rides the gain)
+  'rune:rune_pawn_ticket:combat': { policy: 'foldedCue', family: 'combatModifier' },      // Shop-only flag: Dwarves Sell for 1 more Gold (a price, no beat)
+  'rune:rune_sleight_of_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: every 3rd hand Ruby returns to hand (rides the cast)
+  'rune:rune_loose_change:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop-only flag: every 4th hand Ruby gives 1 Gold (rides the cast)
   'factory:rubyPlayedGold:onRubyPlayed': { policy: 'foldedCue', family: 'economyReact' },
   'factory:rubyStatGain:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:rubyStatGain:onPlay': { policy: 'ownBeat', family: 'shout' },
@@ -592,6 +618,12 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:spellWeakenNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:spellSkeletonsNextCombat:cast': { policy: 'ownBeat', family: 'spellCast' },
   'factory:stealTavernMinion:cast': { policy: 'ownBeat', family: 'spellCast' },
+  // ── Cascades, Neutrals + spells (2026-11-29) ──
+  'factory:spellGainGoldIfTypes:cast': { policy: 'ownBeat', family: 'spellCast' }, // Pocket Change
+  'factory:armNextAleExtraCast:cast': { policy: 'ownBeat', family: 'spellCast' }, // Last Orders
+  'factory:spellTuneUp:cast': { policy: 'ownBeat', family: 'spellCast' }, // Tune-Up
+  'factory:spellCopyTargetPlain:cast': { policy: 'ownBeat', family: 'spellCast' }, // Mirror Image
+  'factory:spellResetQuest:cast': { policy: 'ownBeat', family: 'spellCast' }, // Again!
   'factory:summonBuffSelfTribe:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeAsym:onSummon': { policy: 'foldedCue', family: 'summonReact' },
   'factory:summonBuffTribeImprove:onSummon': { policy: 'foldedCue', family: 'summonReact' },
@@ -607,7 +639,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_aftermarket:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_aftershocks:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_altar:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_amplification:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_amplification:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // R-EOT-AMPLIFY-01: burst on the Equipment slot
   'rune:rune_ancestral_roar:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // balance 9/23: the End-of-Turn Dragon lump (the Echo-Shout combat flag left the content)
   'rune:rune_ancient_den:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
@@ -659,7 +690,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_echoed_arrival:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_gem_sage:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_gilded_ledger:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_grand_workshop:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_grave_refreshment:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_heavy_payroll:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_held_strength:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
@@ -767,7 +797,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_hatchery:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_herald:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_herzog:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_high_king:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_hoardcalling:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // ── owner batch 2026-10-07: the Dragon runes + the Wise Armory ──
   'rune:rune_echoing_shouts:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // every Shout: your Dragons +3/+2
@@ -966,7 +995,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_overcharge:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_dismantling:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_counterrotation:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
-  'rune:rune_empty_hands:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_last_tool:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_endless_march:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   // rune_grave_orbit archived 2026-09-24 (ARCHIVED_RUNES, owner rulings) — entry removed so the registry carries no ghost.
@@ -995,6 +1023,12 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_dream_mirror:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_waking_dreams:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_waking_reserve:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  // ── Set 3 new-concept runes, Spirits (owner review board 2026-11-23) ──
+  'rune:rune_last_dance:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop-only flag: a Reveler sold, the left-most Spirit +3/+3 (rides the sale)
+  'rune:rune_welcome_party:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: the first Spirit each turn costs 1 less (a price, no beat)
+  'rune:rune_bonfire:combat': { policy: 'foldedCue', family: 'combatModifier' },        // Shop-only flag: the Reveler payout also lands on the hand (rides the sale)
+  'rune:rune_kindred_rally:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a hand-summon fires the left-most Rally
+  'rune:rune_deep_slumber:combat': { policy: 'foldedCue', family: 'combatModifier' },   // a hand stat gain is paid twice (folded into the handBuff)
   // ── Set 3 rune batch 3 (owner 2026-09-25) ──
   'rune:rune_gemmed_decisions:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
   'rune:rune_echoing_kobolds:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -1014,6 +1048,16 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_soul_furnace:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_restless:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_open_grave:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  // ── Set 3 new-concept runes, Undead (owner review 2026-11-23) ──
+  'rune:rune_shallow_graves:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_grave_tithe:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_dead_weight:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_rank_and_file:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_bone_pile:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_second_burial:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_night_watch:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_requiem:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  'rune:rune_undying_legion:combat': { policy: 'foldedCue', family: 'combatModifier' },
   // ── Set 3 Dragon runes, Epic B (owner 2026-10-21): Shop-only Whisper hooks; the flag name keys them like the Open Grave ──
   'rune:rune_lasting_words:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a from-hand Whisper on a Dragon kept (folded into the cast)
   'rune:rune_twin_tongues:combat': { policy: 'foldedCue', family: 'combatModifier' },         // the copy is a cast with its own spell cue
@@ -1032,6 +1076,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_call_and_answer:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_encore:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_overture:recruit': { policy: 'ownBeat', family: 'runeMechanic' },
+  'rune:rune_questie:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // Questie (owner 2026-12-15)
   'rune:rune_kindred_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_whetstone:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_anvil:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -1045,6 +1090,10 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'rune:rune_grim_toast:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_gem_star:combat': { policy: 'foldedCue', family: 'combatModifier' },
   'rune:rune_keepsake_gem:combat': { policy: 'foldedCue', family: 'combatModifier' },
+  // Set 3 new hybrid runes (owner review board 2026-11-23)
+  'rune:rune_gem_whispers:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Whisper on a minion also casts a Ruby on it
+  'rune:rune_brewed_whispers:combat': { policy: 'foldedCue', family: 'combatModifier' }, // an Ale cast: a random Whisper
+  'rune:rune_haunted_hand:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a hand gain: the Undead Aura +1 Attack (5 a turn)
   // ── tranche 5 ──
   'rune:rune_menagerie_set3:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' },
   'rune:rune_heavy_hand:combat': { policy: 'foldedCue', family: 'combatModifier' },
@@ -1262,6 +1311,16 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'hero:vale:unitedFront': { policy: 'passive', family: 'passive', flagged: true },
   'hero:quillen:archive': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   'hero:priestess:passaria': { policy: 'ownBeat', family: 'heroPower', flagged: true },
+  // Magician (Duos only, R-DUOS-MAGICIAN-01): the hat's copy is its own beat (the Duos pass stream into the teammate
+  // portrait); the activation is the power's ready call. Heuristic classification, flagged for owner review.
+  'hero:magician:magicHat': { policy: 'ownBeat', family: 'heroPayout', flagged: true },
+  // Cindy (Duos only, R-DUOS-CINDY-01): the press is the power's own beat (its activation burst + her line); the payout is
+  // the Duos pass stream from the teammate's bought minion. Heuristic classification, flagged for owner review.
+  'hero:cindy:gratitude': { policy: 'ownBeat', family: 'heroPower', flagged: true },
+  // Rossler (owner 2026-12-03, R-HERO-ROSSLER-01): the turn-4 Choose One is a modal (a beat of its own by definition); the
+  // Intelligent face's End-of-Turn copy rides this key too (like Aevor's Tempest), its own beat per
+  // End-of-Turn repeat. Handsome and Charming present inside the combat replay. Heuristic classification, flagged.
+  'hero:rossler:rosslerCharm': { policy: 'ownBeat', family: 'heroPayout', flagged: true },
   'hero:hunch:roundedSpellbook': { policy: 'ownBeat', family: 'heroPower', flagged: true },
   // Heroes batch 2026-08-16 (heuristic classification, flagged for owner review).
   'hero:emeraldwarden:vanguard': { policy: 'passive', family: 'passive', flagged: true },
@@ -1289,7 +1348,6 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // event — an earlier comment here claimed one).
   'factory:dealtDamageAleMeter:passive': { policy: 'foldedCue', family: 'react' },                // Han Gover (Pummel (40)) — the meter reads at the damage site; the fire flashes on the hit, the Ale flies on its own `toHand` beat
   'factory:dealtDamageGrantRandomTribe:passive': { policy: 'foldedCue', family: 'react' },        // Maestro Lux (Pummel (12), 2026-09-24) — the same meter; the fire flashes on the hit, the Celestial flies on its own `toHand` beat
-  'factory:dealtDamageGetRandomSpell:passive': { policy: 'foldedCue', family: 'react' },           // Tauntbreaker (Pummel (25), 2026-10-03) — the same meter; the fire flashes on the hit, each spell flies on its own `toHand` beat
   'factory:dealtDamageSummonToken:passive': { policy: 'foldedCue', family: 'react' },              // Impossible Todd (Pummel (20), 2026-10-10) - the same meter; the fire flashes on the hit, the Imp lands on its own `summon` beat
   'factory:dealtDamageGetRandomRuby:passive': { policy: 'foldedCue', family: 'react' },            // Kobe (Pummel (15), 2026-09-24) — the same meter; the fire flashes on the hit, each Ruby flies on its own `toHand` beat
   'factory:dealtDamageGoldNextTurn:passive': { policy: 'foldedCue', family: 'react' },            // Goldvein (Pummel (6), 2026-09-19) — the same meter; the fire flashes on the hit, the Gold lands at settle
@@ -1301,7 +1359,9 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:endOfTurnCopyLeftmostHandCard:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },  // Stonehorn Archivist — cf. endOfTurnCopyNeighbour
   'factory:endOfTurnTransformLeftTierUp:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },   // Skybound Ascendant
   'factory:minionSoldDemonGainStats:minionSold': { policy: 'ownBeat', family: 'economy' }, // Arcane Behemoth — cf. minionSoldConsumeRightmost
-  'factory:onFriendDeathGainEcho:onDeath': { policy: 'ownBeat', family: 'echo' },                 // Echo Mimic — cf. onFriendDeathSummon
+  'factory:onAnyDeathGainSelf:onDeath': { policy: 'ownBeat', family: 'echo' },                    // Huntsman (any death, one gain per death)
+  'factory:onRubyPlayedRubyEachType:onRubyPlayed': { policy: 'ownBeat', family: 'economy' },      // Furlboggen (one fan of Rubies per Ruby cast on it)
+  'factory:onFriendDeathGainEcho:onDeath': { policy: 'ownBeat', family: 'echo' },                 // Echo Mimic (a friend-death watcher)
   'factory:avengeSummonAttackImproving:avenge': { policy: 'ownBeat', family: 'avenge' },          // Muster General — cf. avengeSummonAttack
   'factory:rallyDoubleSelf:onAttack': { policy: 'ownBeat', family: 'rally' },                     // Evolving Abomination — cf. rallyBuffSelf
   // The WELDED rally payout (Better Bot's Mech Attack / Perfect Core's spell conjure) firing inside a SHOP
@@ -1318,6 +1378,90 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   'factory:grantEquipment:equip': { policy: 'ownBeat', family: 'grant' },
   'system:equipment:equip': { policy: 'ownBeat', family: 'grant' },
   'system:equipment:trigger': { policy: 'ownBeat', family: 'heroPayout' },
+  // ── Set 2 rune batch, Basic neutral (owner 2026-11-12) ──
+  'rune:rune_piggy_bank:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' }, // a random minion +1/+3, repeated per unspent Gold (one beat per tick)
+  'rune:rune_hazard_pay:combat': { policy: 'foldedCue', family: 'combatModifier' }, // after a lost combat: 4 Gold + 2 free Refreshes (a Start of Turn beat)
+  'rune:rune_second_opinion:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // Discover a minion (with the extra option)
+  'rune:rune_shield_wall:combat': { policy: 'foldedCue', family: 'combatModifier' }, // SoC: Taunt minions +4/+6
+  'rune:rune_shatterproof:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Ward loss: +5/+5 permanently
+  'rune:rune_warm_up:combat': { policy: 'foldedCue', family: 'combatModifier' }, // side-wide Pummel (180): 2 Gold next turn, twice per combat
+  'rune:rune_golden_handshake:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Gild: your minions +2/+2 (both phases)
+  'rune:rune_late_bloomer:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Shop upgrade: 2 Gold + your minions +3/+3 (Shop)
+  'rune:rune_loyal_customer:combat': { policy: 'foldedCue', family: 'combatModifier' }, // every 4th minion bought is free (Shop)
+  // ── Set 2 rune batch, Basic tribal (owner review 2026-11-12) ──
+  'rune:rune_deep_pockets:recruit': { policy: 'ownBeat', family: 'runeMechanic' },    // first 8 Gold spent each turn: a random Dwarf
+  'rune:rune_rowdy_crowd:recruit': { policy: 'ownBeat', family: 'runeMechanic' },     // every 4 cards played: your Dwarves +2/+3
+  'rune:rune_bloodscent:combat': { policy: 'foldedCue', family: 'combatModifier' },   // a Beast's kill: it gains +4/+4 permanently
+  'rune:rune_last_howl:combat': { policy: 'foldedCue', family: 'combatModifier' },    // the first Echo Beast to die each combat returns
+  'rune:rune_trophy_hunter:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Beast's kill: 1 Gold next turn (3 per combat)
+  'rune:rune_pitchforks:combat': { policy: 'foldedCue', family: 'combatModifier' },   // a summoned Imp deals 3 damage to 2 enemies
+  'rune:rune_imp_legion:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Imps carry "Echo: deal 3 to the lowest-Health enemy"
+  'rune:rune_guels_apprentice:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // a Staff of Guel now + every Start of Turn
+  'rune:rune_tool_belt:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: +1 own charge on every Equipment (Shop; read by the charge rule, the slot's number shows it)
+  'rune:rune_bounty_board:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Cascades: a completed minion Quest pays 3 Gold (Shop, or the next Shop's start)
+  'rune:rune_collections:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Demon sold: the Shop +3/+2 permanently (Shop)
+  'rune:rune_flamekeeper:combat': { policy: 'foldedCue', family: 'combatModifier' },  // a Dragonflame cast: your Dragons +2/+2 permanently
+  'rune:rune_hatchling_roost:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shout Dragons cost 1 Gold (Shop price)
+  'rune:rune_dragon_hoard:recruit': { policy: 'ownBeat', family: 'runeMechanic' },     // every 3 Gold spent: a Dragonflame (owner rework 2026-11-13)
+  'rune:rune_ruby_dust:combat': { policy: 'foldedCue', family: 'combatModifier' },    // a friendly minion with Rubies dies: a permanent Ruby on a Kobold
+  'rune:rune_rough_cut:combat': { policy: 'foldedCue', family: 'combatModifier' },    // a Ruby on a Kobold also casts on a non-Kobold
+  'factory:deathrattleDamageLowestEnemy:onDeath': { policy: 'ownBeat', family: 'echo' }, // Imp Legion's grafted Echo
+  // Set 2 rune batch, Epic neutral (owner 2026-11-12)
+  'rune:rune_top_shelf:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Refresh: one offer from the Tier above (rides the refresh)
+  'rune:rune_double_bill:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Start of Combat: left-most + right-most Shouts (each a counted shout beat)
+  'rune:rune_bulwark_line:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Start of Combat: Taunt minions gain Ward
+  'rune:rune_wholesale:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop minions cost 1 less (a price, no beat)
+  'rune:rune_grudge:combat': { policy: 'foldedCue', family: 'combatModifier' }, // after a lost combat: a Discover from the Tier above (its own Start of Turn beat)
+  'rune:rune_bastion:combat': { policy: 'foldedCue', family: 'combatModifier' }, // the first Ward loss each combat: the Ward re-forms
+  'rune:rune_mirror_sheen:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Ward loss: that minion deals its Attack to a random enemy
+  // ── Set 2 rune batch, Epic tribal (owner 2026-11-12) ──
+  'rune:rune_big_spender:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop-only flag: a Gold spend's triggers hear it twice (rides the spend)
+  'rune:rune_royal_treasury:combat': { policy: 'foldedCue', family: 'combatModifier' },  // Shop-only flag: 5 Dwarves bought, +1 max Gold (rides the buy)
+  'rune:rune_feral_return:combat': { policy: 'foldedCue', family: 'combatModifier' },    // SoC Rise on the left-most Beast; a Rising Beast +5/+5
+  'rune:rune_pack_tactics:combat': { policy: 'foldedCue', family: 'combatModifier' },    // an attacked Beast fires its Rally
+  'rune:rune_blood_frenzy:combat': { policy: 'foldedCue', family: 'combatModifier' },    // a Beast's kill fires the left-most Rally
+  'rune:rune_hellfire:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a Demon attacks or dies: it deals 1 damage to all enemies (Demon damage)
+  'rune:rune_wildfire:combat': { policy: 'foldedCue', family: 'combatModifier' },        // a friendly minion's kill: the dead enemy's Attack to a random enemy
+  'rune:rune_elders_voice:endOfTurn': { policy: 'ownBeat', family: 'endOfTurn' },       // EoT: the turn's first played Shout fires twice (owner rework 2026-11-21)
+  'rune:rune_vein_finder:recruit': { policy: 'ownBeat', family: 'runeMechanic' },        // every 3rd Refresh: a Ruby on every minion
+  'rune:rune_gem_rain:combat': { policy: 'foldedCue', family: 'combatModifier' },        // SoC: 2 permanent Rubies on every minion
+  'rune:rune_golden_monkey:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // every 5 Refreshes: a Shop minion becomes a Golden Monkey (owner 2026-11-13)
+  'rune:rune_shop_madness:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: Shop +3/+3, the row refills to 6 minions (a price/row rule, no beat)
+  'rune:rune_iggy_iggy:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get an Immune Iggy with Ward (owner 2026-11-13)
+  'rune:rune_gold_for_grub:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // every 7 Gold spent: a random Demon consumes a Shop minion (owner 2026-11-13)
+  'rune:rune_drunk_shopkeeper:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: an Ale cast adds +2/+2 to the permanent Shop buff (rides the cast, like Collections)
+  'rune:rune_spell_appetite:recruit': { policy: 'ownBeat', family: 'runeMechanic' }, // every spell cast: a random Demon consumes a Shop minion (Gold for Grub's bite, owner 2026-11-14)
+  'rune:rune_end_of_quarter:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: each card entering the Shop may cost 1 less (a price, no beat)
+  'rune:rune_sequencing:combat': { policy: 'ownBeat', family: 'runeMechanic' }, // 3 different spells cast (any phase): the rune pulses and a copy of the first flies to hand (owner 2026-11-14)
+  // ── Set 2 Epic runes, owner design 2026-11-23 ──
+  'rune:rune_high_king:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Brill; Shop-only flag: Brills every 8 Gold (rides the Brill's own spend beat), owner 2026-11-29
+  'rune:rune_deep_bond:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Mountainbond; Shop-only flag: Mountainbonds every 5 Gold (rides the Mountainbond's own spend beat)
+  'rune:rune_golden_bell:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Bellringer Voss (no Triple Reward)
+  // ── CASCADES BEASTS (owner 2026-11-29) ──
+  // The 2026-12-10 Outskirts runes (R-RUNES-1210-01). Each changes what a named minion's own trigger does, so it rides
+  // that trigger's beat; Mama Drake and Sharpened Mugs ride the cast / the Attack gain.
+  'rune:rune_earthquaking:combat': { policy: 'foldedCue', family: 'combatModifier' },   // Earthbreakers trigger twice
+  'rune:rune_walk_the_plank:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Gangplanks buff 3 Dwarves
+  'rune:rune_good_boy:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Kennelmasters also give Health
+  'rune:rune_symphony:combat': { policy: 'foldedCue', family: 'combatModifier' },       // Conductors trigger twice
+  'rune:rune_sharpened_mugs:combat': { policy: 'foldedCue', family: 'combatModifier' }, // a Dwarf's Attack gain also gives +3 Health
+  'rune:rune_mama_drake:combat': { policy: 'foldedCue', family: 'combatModifier' },     // Shop spells give the board +4 Health (Shop only)
+  'rune:rune_orchestra:recruit': { policy: 'ownBeat', family: 'runeMechanic' },         // a Conductor every turn
+  'rune:rune_griffs_nest:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Griff; its second hand-summon each combat rides the summon's own beat
+  'factory:onSummonTribeGainSelf:onSummon': { policy: 'foldedCue', family: 'summonReact' }, // Cluck
+  'factory:rallyBuffHandTribePerTribePlayedTurn:onAttack': { policy: 'ownBeat', family: 'rally' }, // War Colt: a Beast in hand, per Beast played this turn
+  'factory:rallyBuffRightmostTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Kong
+  'factory:afterTribeAttackBuffTribe:onAttack': { policy: 'ownBeat', family: 'rally' }, // Bloodmoon
+  'factory:handSummonOnTribeDeath:passive': { policy: 'passive', family: 'passive' }, // Griff: read at combat's death site; the summon is its own `summon` beat
+  'rune:rune_uninvited_guests:combat': { policy: 'foldedCue', family: 'combatModifier' }, // get a Party Crasher; its Avenge Rubies also on Beasts (rides its own Avenge beat)
+  'rune:rune_gilded_wings:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Gilded Transcendant (no Triple Reward)
+  'rune:rune_double_tap:combat': { policy: 'foldedCue', family: 'combatModifier' }, // Shop-only flag: the turn's first 3 targeted hand casts cast twice (the rune pulses per doubled cast)
+  'rune:rune_spellmaiden:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Spellmaiden
+  // ── Wizened Gems, Petah, Furlboggen, Huntsman, owner design 2026-11-23 ──
+  'rune:rune_wizened_gems:combat': { policy: 'ownBeat', family: 'runeMechanic' }, // every 3 Shop spells, any phase: the rune pulses, Rubies improve, a Ruby flies to hand
+  'rune:rune_petah:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Petah
+  'rune:rune_furlboggen:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Furlboggen
+  'rune:rune_huntsman:onAcquire': { policy: 'ownBeat', family: 'rewardGrant' }, // get a Huntsman
 };
 
 /** Look up a key; undefined = unclassified (the tripwire's failure condition). */

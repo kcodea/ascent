@@ -26,7 +26,7 @@ console.log('set2 buyable:', poolFor('set2').buyable.length);"
 
 ## Where content actually lives
 
-- **Cards** — `packages/content/src/cards/<set>/` (`set1`, `set2`, `set3`, `set4`), split by tribe plus `spells.ts`,
+- **Cards** — `packages/content/src/cards/<set>/` (`set1`, `set2`, `set3`, `set4`, `set5`), split by tribe plus `spells.ts`,
   `tokens.ts`, `neutral.ts`. Shared: `cards/archive.ts` (retired), `cards/henchmen.ts`.
 - **Set manifests** — `packages/content/src/sets.ts`. A set declares its `tribes` and which card arrays it
   `own`s. `activeSet()` is first-enabled-wins; a run **pins** its set at creation.
@@ -51,6 +51,8 @@ console.log('set2 buyable:', poolFor('set2').buyable.length);"
 1. Put the master in `C:/Game Assets/Ascent Art/Skins/<Hero Skins|Minion Skins>/`.
 2. Add the entry to `COSMETICS` in `packages/progression/src/cosmetics.ts` (a new permanent id, name, rarity, target
    hero / card id, `assets.master` = the master's filename). A new category also needs `enabled: true` there.
+   If it belongs to a themed style (8 Bit, Voxel, Sci-Fi, ...), add its id to that style in
+   `PACK_STYLE_MEMBERS` in `packages/progression/src/cosmetics.ts`, or it never drops from that style's pack (R-PROG-PACK-31).
 3. `npm run art:wire -- --only=skins --apply`, then `npm run optimize-art`.
 4. `npm run progression:shared` (regenerates the Edge Functions' copy; CI fails if you forget).
 5. Merge, then deploy the one function:

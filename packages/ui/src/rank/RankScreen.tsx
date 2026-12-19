@@ -1,4 +1,5 @@
 import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePostGameHeld } from '../locationReveal/postGame';
 import { sfx } from '../sfx';
 import { Icon } from '../Icon';
 import { RankBar, type RankBarAnimRefs } from './RankBar';
@@ -14,7 +15,7 @@ import type { RankPosition, RankResult, RankSubmission } from './types';
  * 2nd etc with the mmr adjustment bar showing up and moving"; blueprint §7).
  *
  * Reveal (placement + pre-match crest) → Establish (old label, old points, the ACTUAL delta) → Apply (the bar
- * travels before → after with a counter, `scaleX` on the fill) → Resolve (gate glow / crest transition /
+ * travels before → after with a counter, `scaleX` on the fill) → Resolve (crest transition on a division crossing /
  * outcome line) → Hold. The sequence is a paused GSAP timeline built from `planRankSequence` and driven through
  * refs — no React re-render per frame; when it settles the bar REMOUNTS on the after-state (`key`), so React's
  * view and GSAP's inline styles can never disagree.
@@ -51,6 +52,27 @@ export interface RankScreenProps {
   /** MATCH DETAILS (owner ask 2026-09-28): opens the lobby scoreboard. Offered once the placement has been shown
    *  (the rank sequence settled), in the secondary row where "Skip animation" sat. Absent = no button. */
   onMatchDetails?: () => void;
+  /** "CALCULATING SCORE" (strength v2, owner 2026-11-16): fights done / fights to do while the finished game is
+   *  scored before it uploads. Non-null = Continue is greyed out and cannot be pressed, with the reason and a bar of
+   *  the real progress above it. Null / absent = Continue as always. The store clears it when the work is done and
+   *  after 5 seconds at the latest, so the button never stays locked. */
+  scoring?: { done: number; total: number } | null;
+  /** THE POST-GAME SCREEN (postGame/PostGameScreen.tsx, owner 2026-11-27): what is said under the placement (the result's word
+   *  and how the game ended). Absent = the placement alone, as before. */
+  headline?: ReactNode;
+  /** Called once the rank has been shown (its sequence finished or skipped, or there was none to play). */
+  onSettled?: () => void;
+  /** The placement as drawn (default its plain text, `placementText`): the post-game screen sets it letter by letter. */
+  placeText?: ReactNode;
+  /** The secondary button's label (default "Match details"): the post-game screen's is "View lobby". */
+  detailsLabel?: string;
+  /** Extra classes for Continue (the post-game screen dresses it as the main menu's START plaque, `.ph-start`). */
+  continueClassName?: string;
+  /** THE POST-GAME SCREEN: the details button dressed like Continue (`detailsClassName`) and there from the start, so nothing pops in
+   *  beside Continue as the rank settles (owner 2026-11-27: "they move around when they come in ... i dont like the continue button and
+   *  lobby being different"). Skipping the animation stays a click on the rank. */
+  detailsClassName?: string;
+  detailsAlways?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -68,7 +90,10 @@ const cues = {
 };
 
 export function RankScreen(props: RankScreenProps): JSX.Element {
-  const { placement, seatCount, submission, result, current, error, unratedReason, runId, onContinue, onRetry, preview = false, extra, onMatchDetails } = props;
+  const { placement, seatCount, submission, result, current, error, unratedReason, runId, onContinue, onRetry, preview = false, extra, onMatchDetails, scoring, headline, detailsLabel, continueClassName, placeText, onSettled, detailsClassName, detailsAlways } = props;
+  const locked = !!scoring;
+  // Real progress: fights done out of fights to do, clamped (the total is an estimate until the reference loads).
+  const scoringShare = scoring && scoring.total > 0 ? Math.min(1, Math.max(0, scoring.done / scoring.total)) : 0;
   const reduced = props.reducedMotion ?? prefersReducedMotion();
   const confirmed = submission === 'confirmed' && !!result;
   // The celebration plays only for a freshly confirmed result that has not been presented before.
@@ -123,9 +148,11 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
   resultRef.current = result;
   const finishRef = useRef(finish);
   finishRef.current = finish;
+  // THE POST-GAME JOURNEY (postGame.tsx): mounted behind the gate, the sequence starts as the wave washes the screen in.
+  const held = usePostGameHeld();
   useLayoutEffect(() => {
     const result = resultRef.current;
-    if (!shouldAnimate || !result || settled || armedFor !== resultKey) return;
+    if (held || !shouldAnimate || !result || settled || armedFor !== resultKey) return;
     const steps = planRankSequence(result);
     const tl = buildRankTimeline(steps, {
       placement: placementRef.current, crestOld: anim.crest.current, crestNew: anim.crestNext.current,
@@ -141,15 +168,38 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
       tl.kill();
       tlRef.current = null;
     };
-  }, [shouldAnimate, settled, armedFor, resultKey, anim, preview, runId]);
+  }, [held, shouldAnimate, settled, armedFor, resultKey, anim, preview, runId]);
 
-  useEffect(() => { continueRef.current?.focus(); }, []);
+  // The host hears once the rank has been shown (the post-game screen moves on to the Account XP, then the lobby).
+  const settledToldRef = useRef(false);
+  const onSettledRef = useRef(onSettled);
+  onSettledRef.current = onSettled;
+  useEffect(() => {
+    if (!settled || held || settledToldRef.current) return;
+    settledToldRef.current = true;
+    onSettledRef.current?.();
+  }, [settled, held]);
+
+  // Focus Continue on mount, and again the moment the score lock lifts (a disabled button cannot hold focus), but
+  // never away from something the player moved to meanwhile (Match details opened during the lock: a Space there
+  // must not leave the end screen).
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    if (locked) return;
+    const active = document.activeElement;
+    const free = !active || active === document.body || active === continueRef.current;
+    if (!mountedRef.current || free) continueRef.current?.focus();
+    mountedRef.current = true;
+  }, [locked]);
+  useEffect(() => { mountedRef.current = true; }, []);
 
   // Continue → the rank layer CROSS-FADES into the main menu (owner 2026-09-20): the settled overlay is cloned
   // above the title, `onContinue` (→ openTitle) mounts the title and releases this element, and the clone
   // fades out. A sequence still playing is settled first so the clone is the after-state, not a mid-tween.
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const leave = useCallback((): void => {
-    if (leavingRef.current) return;
+    if (leavingRef.current || lockedRef.current) return;
     leavingRef.current = true;
     const tl = tlRef.current;
     if (tl) { tl.progress(1, true); tl.kill(); tlRef.current = null; }
@@ -183,8 +233,9 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
   return (
     <div className={`rankend-panel${settled ? ' settled' : ' playing'}${leaving ? ' leaving' : ''}`} ref={rootRef}>
       <div className={`rankend-place${won ? ' won' : ''}`} ref={placementRef} aria-label={`Finished ${ordinal(placement)} of ${seatCount}`}>
-        <span className="rankend-place-text">{placementText(placement)}</span>
+        <span className="rankend-place-text">{placeText ?? placementText(placement)}</span>
       </div>
+      {headline}
 
       {shownPos && (
         <div
@@ -204,6 +255,7 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
             showGate={false}
             anim={settled ? undefined : anim}
             nextDivisionIndex={!settled && transitions ? result!.after.divisionIndex : undefined}
+            lock={settled && result ? (result.promotionUnlocked ? 'gold' : result.demotionUnlocked ? 'red' : undefined) : undefined}
           />
           {result && (
             <>
@@ -233,8 +285,16 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
 
       {extra?.(settled)}
 
+      {locked && (
+        <div className="rankend-scoring" role="status" aria-live="polite">
+          <span className="rankend-scoring-text">Calculating Score</span>
+          <span className="rankend-scoring-track" aria-hidden>
+            <span className="rankend-scoring-fill" style={{ transform: `scaleX(${scoringShare})` }} />
+          </span>
+        </div>
+      )}
       <div className="rankend-actions">
-        <button ref={continueRef} type="button" className="endplay pressable rankend-continue" onClick={leave} disabled={leaving}>Continue</button>
+        <button ref={continueRef} type="button" className={`${continueClassName ?? 'endplay pressable'} rankend-continue${locked ? ' scoring' : ''}`} onClick={leave} disabled={leaving || locked}><span>Continue</span></button>
         {submission === 'retryable' && onRetry && (
           <button type="button" className="endplay pressable rankend-retry" onClick={onRetry}>Retry</button>
         )}
@@ -242,11 +302,11 @@ export function RankScreen(props: RankScreenProps): JSX.Element {
       {/* The only secondary action (owner 2026-09-20: no Rewatch / Final warband here — Rewatch lives in
           Recent Games). The row keeps its height while settled so the layout never jumps. */}
       <div className="rankend-secondary">
-        {!settled && <button type="button" className="rankend-link" onClick={skip}>Skip animation</button>}
-        {settled && onMatchDetails && (
-          <button type="button" className="rankend-details pressable" onClick={onMatchDetails} disabled={leaving}>
-            <Icon name="board" />Match details
-          </button>
+        {!settled && !detailsAlways && <button type="button" className="rankend-link" onClick={skip}>Skip animation</button>}
+        {(settled || detailsAlways) && onMatchDetails && (
+          detailsClassName
+            ? <button type="button" className={`${detailsClassName} rankend-details`} onClick={onMatchDetails} disabled={leaving}><span>{detailsLabel ?? 'Match details'}</span></button>
+            : <button type="button" className="rankend-details pressable" onClick={onMatchDetails} disabled={leaving}><Icon name="board" />{detailsLabel ?? 'Match details'}</button>
         )}
       </div>
       <div className="rankend-live" aria-live="polite">{announce}</div>

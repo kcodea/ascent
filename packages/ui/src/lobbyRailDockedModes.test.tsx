@@ -11,7 +11,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { createLobbyRun, type RunState } from '@game/sim';
+import { createLobbyRun, VERSUS_CAP_LIFT, type RunState } from '@game/sim';
 import { hoverHeld } from './lobbyScoutHover.testkit';
 
 vi.hoisted(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']; });
@@ -46,7 +46,8 @@ afterEach(() => { ui?.unmount(); ui = null; useVersus.setState({ match: null });
 
 const versusRun = (n: number): RunState => {
   const base = createLobbyRun(4242, 'warden');
-  return { ...base, mode: 'versus', wave: 3, lobby: { ...base.lobby!, round: 3, seats: base.lobby!.seats.slice(0, n) } } as RunState;
+  // A Versus view's rules carry the Versus cap lift (round 12), as `versusLobby` / `versusGroupLobby` build them (R-LOSS-CAP-LIFT-01).
+  return { ...base, mode: 'versus', wave: 3, lobby: { ...base.lobby!, round: 3, rules: { ...base.lobby!.rules, capLift: VERSUS_CAP_LIFT }, seats: base.lobby!.seats.slice(0, n) } } as RunState;
 };
 const seat = (seat: string, p: Record<string, unknown> = {}) => ({ seat, userId: seat === 'p1' ? 'me' : seat, name: seat, health: 30, armor: 0, hero: null, locked: false, ready: false, intro: false, auto: false, missed: 0, eliminatedRound: null, outReason: null, placement: null, ...p });
 const show = (run: RunState, match: unknown): HTMLElement => {

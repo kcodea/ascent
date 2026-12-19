@@ -12,6 +12,22 @@ import type { GameRule } from '../../schema';
 
 export const GIFTS_RULES: GameRule[] = [
   {
+    id: 'R-HANDSPELL-LABEL-01',
+    title: 'Tower Shield and Clue read as Shop Spells, with the Shop spell medallion',
+    statement:
+      'The card-minted hand spells (Tower Shield, Clue) show "Shop Spell" as their kind and wear the normal Shop spell '
+      + 'medallion, never "Gift". Their rules are unchanged: they still trigger the effects a Shop spell triggers.',
+    domain: 'gifts',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'for the tower shield change -> nvm keep it as a shop spell but give it the shop spell name and icon' },
+      { kind: 'code', ref: 'packages/ui/src/Card.tsx HAND_SPELL_IDS (the spell kind line and medallion)' },
+    ],
+    contentIds: ['tower_shield', 'clue'],
+    currentBehaviour: 'Conforms since 2026-12-02 (fix/tower-shield-not-shop-spell). Before, both read "Gift" with the Gift crystal.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/spellKindLabel.test.tsx'], lastVerifiedAt: '2026-12-02' },
+  },
+  {
     id: 'R-GIFT-01',
     title: 'A targeted Gift pays out on the minion the player chose',
     statement:
@@ -178,23 +194,25 @@ export const GIFTS_RULES: GameRule[] = [
   },
   {
     id: 'R-SPELL-MORRO-01',
-    title: 'Queen Morro: every spell cast in combat (Shop spells, Rubies, Whispers, minion / rune casts) casts +1 more time (+2 Gilded), live',
+    title: 'Queen Morro: your Shop spells cast +1 more time from hand (+2 Gilded); never a Ruby, Whisper or Gift, nothing in combat',
     statement:
-      'While Queen Morro (Set 3 Dragon, T5 7/8) is alive on a side, every spell that side casts IN COMBAT resolves one '
-      + 'additional time (two for a Gilded Morro; several Morros add up), added to the other extra-cast sources (Runebloom '
-      + 'Matriarch, the Ancient of War). Each extra cast is a real cast: it counts for every spell tally, quests and runes, '
-      + 'Runebind improves per cast, and it has its own announcement and FX. A Ruby played in combat outside a spell cast '
-      + 'repeats too (a spell\'s own Rubies already repeat with the spell, never squared). A dead Morro stops paying. '
-      + 'Shop-phase casts are untouched.',
+      'While Queen Morro (Set 3 Dragon, T5 7/8, also in Cascades) is on your board, every Shop spell you cast from hand '
+      + 'resolves one additional time (two for a Gilded Morro; several Morros add up). The extra casts are ADDED, like '
+      + 'every other "additional time" source (a next-spell charge, Last Call), after the multipliers. Each extra cast is '
+      + 'a real cast: it counts for every spell tally, quest and rune. Shop spells only: a Ruby, a Whisper and a Gift are '
+      + 'not Shop spells and are untouched, and a spell that cannot multi-cast (Mirror Image, Channeling the Devourer) '
+      + 'still casts once. A Morro in hand does nothing. She has no combat effect: spells cast in combat resolve as if '
+      + 'she were not there. The x N badge on a Shop spell in hand shows the count before you cast.',
     domain: 'gifts',
     status: 'approved',
     evidence: [
-      { kind: 'owner-chat', ref: 'Owner addition 2026-10-14 (Queen Morro)', quote: 'counts all spells, rubies, shop spells, whispers etc' },
-      { kind: 'code', ref: 'packages/core/src/combat/simulate.ts spellCastRepsFor / combatSpellsExtra; packages/core/src/effects/factories.ts castInCombat, playRubyOn' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-10 (Cascades balance notes)', quote: 'queen morro - change it to shop spells cast an additional time' },
+      { kind: 'card-text', ref: 'd3_morro', quote: 'Your Shop spells cast an additional time.' },
+      { kind: 'code', ref: 'packages/sim/src/recruit.ts shopSpellBoardExtra (read by spellCastsWithout); packages/core/src/types.ts CardDef.shopSpellExtraCast; packages/content/src/cards/set3/dragons.ts d3_morro' },
     ],
     contentIds: ['d3_morro'],
-    currentBehaviour: 'Conforms as of 2026-10-14.',
-    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Dragons1014.test.ts'], lastVerifiedAt: '2026-10-14' },
+    currentBehaviour: 'SUPERSEDED 2026-12-11 by R-BALANCE-1211-01 (owner: "your shop spells cast an additional time in combat"): she repeats Shop spells in combat only and nothing in the Shop; `shopSpellExtraCast` stays in the engine unused. What follows describes 2026-12-10 to 2026-12-11. Conformed from 2026-12-10. Before (owner 2026-10-14) she read "Your spells cast an additional time in combat" and repeated every combat cast (Shop spells, Rubies, Whispers, minion and rune casts); that combat rule is gone and its primitive (combatSpellsCastExtra) stays in the engine unused. Builder reading the owner has not confirmed: the extra cast is added after the multipliers, not multiplied by them. Set 3 and Cascades are not live.',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/set3Dragons1014.test.ts', 'packages/sim/src/cascadesNeutrals.test.ts'], lastVerifiedAt: '2026-12-10' },
   },
   {
     id: 'R-DRAGON-GATHERER-01',
@@ -256,7 +274,7 @@ export const GIFTS_RULES: GameRule[] = [
       { kind: 'code', ref: "packages/core/src/effects/arena.ts spellCastBuffAll; packages/core/src/combat/simulate.ts runeRubyCastCombat (combat Rubies); packages/sim/src/recruit.ts fireSpellCastWatchersForRuby (includeRubies)" },
     ],
     contentIds: ["d3_matriarch"],
-    currentBehaviour: "Conforms as of 2026-10-15.",
+    currentBehaviour: "PARTLY SUPERSEDED 2026-11-29 by R-CARDNOTES-1129-09: the grant is now +4 Health, Gilded +8. Conforms as of 2026-10-15.",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/set3Dragons1015.test.ts"], lastVerifiedAt: '2026-10-15' },
   },
   {
@@ -398,5 +416,32 @@ export const GIFTS_RULES: GameRule[] = [
     contentIds: ["d4_galas", "d4_tolan", "d4_tamby", "d3_whaloo", "d3_gardener", "d3_whispwarder", "d3_baitbrood", "w4_tome", "w4_runebind", "w3_seed", "w3_wardingcall", "w3_bait"],
     currentBehaviour: "Conforms as of 2026-10-27 (audit found no dropped Whisper field; the end-to-end test pins it).",
     enforcement: { kind: 'scenario', refs: ["packages/sim/src/whisperSnapshotFidelity.test.ts"], lastVerifiedAt: '2026-10-27' },
+  },
+  {
+    id: 'R-HANDSPELL-SHOPBUFF-01',
+    title: 'Tower Shield and Clue are Shop spells in every rule: they take every Shop spell buff and count as a Shop spell cast',
+    statement:
+      'The card-minted hand spells (Tower Shield from Defender, Clue from the Magnifying Glass) are Shop spells, not Gifts '
+      + '(`mintedShopSpell`). They are still never sold in the Shop or offered by a spell Discover (no set manifest holds them), '
+      + 'but they cast down the one Shop-spell path: their stat grant folds the run\'s spell power and the pending '
+      + 'next-Shop-spell bonus (Sugarnova, Starpath Vendor, which they spend), every cast multiplier and repeat applies '
+      + '(Yazzus, Comet / Nimbus, Double Tap, the rune repeats), the copy effects remember them, and each cast counts as a '
+      + 'Shop spell for every "when you cast a Shop spell" effect (Goldilox, Cinderchef, Rubywire, Wizened Gems), once per cast. '
+      + 'A Clue\'s spell power lands on the grant only; its improve stays +1/+1. Their printed values show the boosted number '
+      + 'live. Gifts (the rune and hero Gifts) are unchanged and are still not Shop spells.',
+    domain: 'gifts',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-02', quote: 'keep it as a shop spell but give it the shop spell name and icon' },
+      { kind: 'owner-chat', ref: 'Owner bug report, 2026-12-03', quote: 'looks like tower shields are not getting shop spell buffs' },
+      { kind: 'code', ref: 'packages/core/src/types.ts CardDef.mintedShopSpell; packages/core/src/effects/factories.ts isShopPoolSpell; packages/sim/src/recruit.ts clueBuffTarget / spellDisplayText (Clue) / mintHandSpells / isStatSpellFactory' },
+    ],
+    contentIds: ['tower_shield', 'clue'],
+    currentBehaviour:
+      'Conforms since 2026-12-03 (fix/tower-shield-shop-spell-buffs). Before, both carried `gift: true`: Tower Shield was '
+      + '`flat` (no spell power), neither read Sugarnova\'s bonus, only Yazzus repeated them, and no "when you cast a Shop '
+      + 'spell" effect heard them. This reverses the "not ... clues" clause of the 2026-09-24 Goldilox quote (R-SHOPSPELL-01) '
+      + 'for Clue, and drops both from Kindness x Bonds\' Gift-adjacent cast (R-ANCKIND-06).',
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/handSpellShopBuffs.test.ts'], lastVerifiedAt: '2026-12-03' },
   },
 ];

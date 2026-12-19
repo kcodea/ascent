@@ -9,15 +9,16 @@ import { spellScalesWithSpellPower } from './handBuffFx';
  */
 describe('spellScalesWithSpellPower (R-HANDFX-01)', () => {
   it('a stat spell whose value spell power raises still pops', () => {
-    for (const id of ['growth', 'bulwark', 'sp_dragonflame', 'wo_attack']) {
+    // Tower Shield and Clue are Shop spells that take spell power since 2026-12-03 (R-HANDSPELL-SHOPBUFF-01).
+    for (const id of ['growth', 'bulwark', 'sp_dragonflame', 'wo_attack', 'tower_shield', 'clue']) {
       expect(CARD_INDEX[id]?.spell, `${id} is a spell`).toBe(true);
       expect(spellScalesWithSpellPower(id), id).toBe(true);
     }
   });
 
   it('a spell spell power does not touch is never popped', () => {
-    // Lasso / Mend / On the House grant no stats; Tower Shield and a Gift are flat by design.
-    for (const id of ['lasso', 'mend', 'onthehouse', 'tower_shield', 'gift_encore']) {
+    // Lasso / Mend / On the House grant no stats; a Gift is flat by design.
+    for (const id of ['lasso', 'mend', 'onthehouse', 'gift_encore']) {
       expect(CARD_INDEX[id]?.spell, `${id} is a spell`).toBe(true);
       expect(spellScalesWithSpellPower(id), id).toBe(false);
     }

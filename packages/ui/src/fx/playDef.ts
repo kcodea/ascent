@@ -2,13 +2,18 @@
 import { Container, type Renderer } from 'pixi.js';
 import { perfMonitor } from '../perfMonitor';
 import { pixiFx } from '../pixiFx';
+import { breathe } from '../dragonBreath/breathFx';
+import { throwSeeds } from '../growthSeeds/seedFx';
+import { dropStars } from '../riftStars/starFx';
+import { sfx } from '../sfx';
+import { fxSlowRate } from '../replay/replayRate';
 import { combatHeld } from '../combatHold';
 import { driveLayerHeads, type FxAnchors } from './anchors';
-import { partsUsedByLayers, withUnitParts, type UnitElementLike } from './anchorParts';
-import type { FxDef, FxSlot } from './def';
+import { partsUsedByLayers, readUnitPartPoints, withUnitParts, type UnitElementLike } from './anchorParts';
+import type { FxAnchorPart, FxDef, FxSlot } from './def';
 import type { StoredFxDef, StoredFxLayer } from './defStore';
 import { anchorsForUnits, unitSelector } from './combatAnchors';
-import { getDef, listDefs } from './fxDefs';
+import { getDef, listDefs, refreshDefs } from './fxDefs';
 import { admit, culledTotal, expectedLoad, fxScene, livePlaysSnapshot, rampMsOf, registerLivePlay, thinDef } from './fxBudget';
 import { getFxBudgetConfig, resetFxBudgetConfig, setFxBudgetValue } from './fxBudgetConfig';
 import { fxPoolSize } from './fxRuntime';
@@ -16,11 +21,12 @@ import { createPlayer } from './player';
 import { playLifetimeMs } from './playLifetime';
 import { hasPrimitives } from './registry';
 import { scaleDef, type FxScaleAxes } from './scaleDef';
-import { joinFilterGroup, sharedFilterParams, stripFilters, type FilterGroupSeat } from './sharedFilters';
+import { hasParticleLayer, joinFilterGroup, sharedFilterParams, stripFilters, type FilterGroupSeat } from './sharedFilters';
 import { stageScale } from '../stage';
 import type { FxHeadSink } from './anchors';
 import { recolorDef } from './recolorDef';
 import { holdStat, revealStat } from './statHold';
+import { rapidPlay } from './rapidPlay';
 import { PHONE_GPU } from '../phoneDiag';
 import { FX_LEDGER_ON, fxNote, fxOutcome, fxRequest, rendererContextLost } from '../fxLedger';
 
@@ -167,6 +173,18 @@ export interface PlayDefOptions extends FxScaleAxes {
    */
   target?: () => { x: number; y: number } | null;
   /**
+   * RIDE THE UNITS for the length of a one-shot: each frame the source / target anchors AND their anchor parts
+   * (the medallion, a badge) are re-read from where `uids` are drawn right now, so the effect stays on a card that
+   * is MOVING while it plays (owner 2026-11-19: Crownvein's Rally effect "is not coming from the medallion ...
+   * its pulsing in the center of the card": the rallier leans back in its wind-up, so a fire-time snapshot of its
+   * slot's medallion sits on the middle of the pulled-back card).
+   *
+   * This IS a layout read per frame (one rect per unit plus one per part the def uses), for one short play:
+   * the same cost class as `followSource`. Use it only where the unit genuinely moves during the effect. A unit
+   * that leaves the board keeps its last snapshot. The play still retires on its own. Ignored with `follow`.
+   */
+  trackUnits?: boolean;
+  /**
    * A per-call PALETTE recolor: a 4-stop rim→core palette (`0xRRGGBB` numbers) written onto every
    * palette-bearing layer before the def plays, so ONE committed def can fire in a caller-chosen colour — the
    * milestone celebration plays the single bound `rune-select-implosion` in each tier's colour this way. It is
@@ -191,6 +209,8 @@ export interface PlayDefOptions extends FxScaleAxes {
    * so a burst of identical casts reads as several effects under ONE sound. Omitted/false = an exact no-op.
    */
   muteSound?: boolean;
+  /** Play ONLY the def's Sound layers: its picture is drawn by other code (Growth's seeds, R-GROWTH-SEEDS-01). */
+  soundOnly?: boolean;
   /**
    * Force this play into a specific canvas SLOT, overriding the def's own `slot`. The library's preview uses
    * `'above'` so any def renders in the above-modal canvas and shows over the browser window.
@@ -275,13 +295,41 @@ export function gainScaledDef(def: FxDef, mul: number | undefined, muteSound = f
 }
 
 /**
+ * A `trackUnits` play's anchors for THIS frame: each end's centre and parts re-read live off its unit. An end
+ * whose unit is gone (or has no box) keeps the fire-time snapshot, so a dying source never throws the effect.
+ */
+function trackedAnchors(
+  anchors: FxAnchors,
+  uids: { source?: string | null; target?: string | null } | undefined,
+  parts: readonly FxAnchorPart[],
+): FxAnchors {
+  if (typeof document === 'undefined' || !uids) return anchors;
+  const out: FxAnchors = { ...anchors, parts: { ...anchors.parts } };
+  for (const end of ['source', 'target'] as const) {
+    const uid = uids[end];
+    // Both ends on one card (a trigger's effect on itself): read it once.
+    if (end === 'target' && uid && uid === uids.source) {
+      out.target = out.source;
+      if (out.parts!.source) out.parts!.target = out.parts!.source;
+      continue;
+    }
+    const el = uid ? document.querySelector<HTMLElement>(unitSelector(uid)) : null;
+    const r = el?.getBoundingClientRect();
+    if (!el || !r || !(r.width > 0) || !(r.height > 0)) continue;
+    out[end] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    if (parts.length) out.parts![end] = readUnitPartPoints(el as unknown as UnitElementLike, parts, true);
+  }
+  return out;
+}
+
+/**
  * The live centre of the SOURCE unit for a def-authored `followSource` play (see `FxDef.followSource`): the
  * card's own rect, or — while it is being dragged — the floating `.dragcard` clone's, so the effect rides the
  * card instead of sticking to the parked drag-origin slot (mirrors `milestoneBadgeFx`'s badge-follow). Returns
  * `null` when the unit has no layout box this frame, which hides the effect for that frame without ending the
  * caller-owned loop. DOM-guarded so a headless import never throws.
  */
-function liveSourcePoint(uid: string | null | undefined): { x: number; y: number } | null {
+export function liveSourcePoint(uid: string | null | undefined): { x: number; y: number } | null {
   if (!uid || typeof document === 'undefined') return null;
   const el = document.querySelector<HTMLElement>(unitSelector(uid));
   if (!el) return null;
@@ -420,6 +468,13 @@ export function ensureDefsReady(): Promise<void> {
   // session on every path.
   readying ??= import('./primitives').then(
     (mod) => {
+      // The def registry caches its parse on the FIRST read, and a def parsed before the primitives registered has
+      // every layer dropped (`fxDefs.ts`, "ORDER MATTERS"). Plenty of readers run at mount (a hook measuring a def's
+      // length, the aim line, a tendril lookup), so on a slow first load one of them can land ahead of this chunk and
+      // leave EVERY def empty for the whole session: `playDef` then declines each one as "empty" and no authored
+      // effect draws (found 2026-11-29: reproduced on a cold dev load, FX ledger `empty` on every def). Parse again
+      // now that the primitives exist. One cache drop, once per session.
+      refreshDefs();
       schedulePrewarm(mod.fxPrewarmSteps, mod.slotPrewarmSteps);
     },
     (e: unknown) => {
@@ -554,7 +609,62 @@ export function playDef(id: string, anchors: FxAnchors, opts: PlayDefOptions = {
   // THE COMBAT HARD STOP (R-COMBAT-HARDSTOP-01): after End Combat / Return to Shop is pressed, nothing from the fight
   // may draw, so a late combat timer finds no effect to start (released before the shop is shown, combatHold.ts).
   if (combatHeld()) return null;
+  // DRAGONFLAME is drawn by its own code (R-DRAGONFLAME-BREATH-01), whoever cast it and in whatever phase.
+  if (id === 'dragonflame') return perfMonitor.measure(`fx:${id}`, () => playBreath(anchors, opts));
+  // GROWTH is drawn by its own code too (R-GROWTH-SEEDS-01): seeds from whatever cast it to every minion on that side.
+  if (id === 'growth-effect') return perfMonitor.measure(`fx:${id}`, () => playSeeds(anchors, opts));
+  // …and WAKING RIFT (R-WAKING-RIFT-STARFALL-01): a blue star, then a gold one, drops on every minion of the caster's side.
+  if (id === 'waking-rift-fx') return perfMonitor.measure(`fx:${id}`, () => playStarfall(anchors, opts));
   return perfMonitor.measure(`fx:${id}`, () => playDefInner(id, anchors, opts));
+}
+
+/** The row a cast lands on: the enemy's when the caster stands in it, or when the cast's camera was moved onto it. */
+function castRow(anchors: FxAnchors, opts: PlayDefOptions): { row: Element | null; theirs: boolean; minions: Element[] } {
+  const uid = opts.uids?.source;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : (anchors.camera?.y ?? Infinity) < window.innerHeight / 2 - 24;
+  const row = document.querySelector(`[data-zone="${theirs ? 'tavern' : 'warband'}"] .row`);
+  const minions = row ? Array.from(row.querySelectorAll('[data-uid]')).filter((m) => m.parentElement?.closest('[data-uid]') == null) : [];
+  return { row, theirs, minions };
+}
+
+/** Waking Rift's stars: one cast drops a blue star, then a gold one, on every minion of the caster's side, down the row. */
+function playStarfall(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  if (typeof document === 'undefined') return null;
+  const { minions } = castRow(anchors, opts);
+  const cancel = dropStars(minions, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  // The sound: Waking Rift's own clip (the def's Sound layer, as authored) with the stars' mix over it.
+  if (cancel && !opts.muteSound) { playDefInner('waking-rift-fx', anchors, { ...opts, soundOnly: true }); sfx.riftStars(minions.length); }
+  if (FX_LEDGER_ON) fxOutcome('def:waking-rift-fx', cancel ? 'started' : 'no-renderer');
+  return cancel;
+}
+
+/** Growth's seeds. They leave the cast's `source` (the release point, the caster's body, the rune's node) and land on every
+ *  minion of the caster's side: the enemy's row when the caster stands in it, or when the cast's camera was moved onto it. */
+function playSeeds(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.source ?? anchors.cursor ?? anchors.camera;
+  if (!at || typeof document === 'undefined') return null;
+  const { row, theirs, minions } = castRow(anchors, opts);
+  // A source standing on the row throws its seeds out over the middle of the table, so they do not run through its neighbours.
+  const r = row?.getBoundingClientRect();
+  const onRow = r ? at.y > r.top + r.height * 0.15 && at.y < r.bottom - r.height * 0.15 : false;
+  const cancel = throwSeeds(at, minions, onRow ? (theirs ? 1 : -1) : 0, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  // The sound: Growth's own clip (the def's Sound layer, as authored) with the seeds' mix over it.
+  if (cancel && !opts.muteSound) { playDefInner('growth-effect', anchors, { ...opts, soundOnly: true }); sfx.growthSeeds(); }
+  if (FX_LEDGER_ON) fxOutcome('def:growth-effect', cancel ? 'started' : 'no-renderer');
+  return cancel;
+}
+
+/** Dragonflame's breath on the buffed minion. The fire runs from that minion's own side of the table to the far side. */
+function playBreath(anchors: FxAnchors, opts: PlayDefOptions): (() => void) | null {
+  const at = anchors.target ?? anchors.source;
+  if (!at || typeof document === 'undefined') return null;
+  const uid = opts.uids?.target;
+  const el = uid ? document.querySelector(unitSelector(uid)) : null;
+  const theirs = el ? el.closest('[data-zone="tavern"]') !== null : at.y < window.innerHeight / 2;
+  const cancel = breathe(at, el, theirs ? 1 : -1, (opts.speed ?? 1) * (fxSlowRate() || 1));
+  if (FX_LEDGER_ON) fxOutcome('def:dragonflame', cancel ? 'started' : 'no-renderer');
+  return cancel;
 }
 
 /** Pure: every given source / target anchor lies off the screen (by more than `margin` px), so the play draws nothing
@@ -658,10 +768,23 @@ function playDefInner(
     };
   }
 
+  // RAPID SHOP INPUT (R-PERF-APM-01, `rapidPlay.ts`): while the player acts three or more times a second, a one-shot
+  // play with no key of its own is keyed by its recipient (a card carries one copy of an effect, not one per action)
+  // and plays in step with the input: faster and with fewer particles, so the load of a fast turn stays about that of
+  // a slow one. Never a play the caller sequences on (`onDone`) or owns (a loop, a follow). `null` at normal speed.
+  const rapid = opts.dedupeKey === undefined && opts.onDone === undefined && opts.loop !== true && opts.follow === undefined && stored.followSource !== true
+    ? rapidPlay({ uids: opts.uids, target: anchors.target, source: anchors.source })
+    : null;
+  if (rapid && (rapid.intensity < 1 || rapid.speed > 1)) {
+    const base = opts.speed !== undefined && Number.isFinite(opts.speed) && opts.speed > 0 ? opts.speed : 1;
+    opts = { ...opts, intensity: (opts.intensity ?? 1) * rapid.intensity, speed: base * rapid.speed };
+  }
+
   // Per-call sizing, applied AFTER `getDef` — `scaleDef` reads the primitive registry, and nothing may do
   // that before `playDef`'s own `canPlayDefs()`-gated path (see `fxDefs.ts`'s ORDER MATTERS note). With both
   // axes at their default 1 this returns `playableDef`'s object by identity: an exact no-op.
-  const sized = gainScaledDef(staggerLayers(recolorDef(scaleDef(playableDef(stored), opts), opts.recolor, { glow: opts.recolorGlow }), opts.index ?? 0), opts.gain, opts.muteSound);
+  const whole = gainScaledDef(staggerLayers(recolorDef(scaleDef(playableDef(stored), opts), opts.recolor, { glow: opts.recolorGlow }), opts.index ?? 0), opts.gain, opts.muteSound);
+  const sized = opts.soundOnly ? { ...whole, layers: whole.layers.filter((l) => l.primitive === 'sound') } : whole;
   // Every layer muted = an effect that renders nothing. Declining is cheaper and more honest than mounting
   // a container and running an updater for a guaranteed-empty play.
   if (sized.layers.length === 0) {
@@ -684,13 +807,15 @@ function playDefInner(
   if (opts.shareFilters) {
     const fp = sharedFilterParams(sized);
     if (fp) {
-      filterSeat = joinFilterGroup(`${sized.id}|${opts.shareFilters}`, slot, fp, (c, s) => pixiFx.mountLayer(c, s));
+      filterSeat = joinFilterGroup(`${sized.id}|${opts.shareFilters}`, slot, fp, (c, s) => pixiFx.mountLayer(c, s), hasParticleLayer(sized));
       if (filterSeat) shared = stripFilters(sized);
     }
   }
   const admissionLoad = expectedLoad(shared);
+  // (`playKey`: the caller's own `dedupeKey`, or the rapid-input one from above.)
+  const playKey = opts.dedupeKey ?? rapid?.key;
   const admission = admit(id, admissionLoad, {
-    thinnable: !persistent, key: opts.dedupeKey, coalesceMs: opts.coalesceMs, authoredScale: opts.intensity,
+    thinnable: !persistent, key: playKey, coalesceMs: opts.dedupeKey === undefined && rapid?.key !== undefined ? rapid.coalesceMs : opts.coalesceMs, authoredScale: opts.intensity,
   });
   // Deduped (`opts.dedupeKey`): the same moment is already playing on this key, so nothing new spawns.
   if (admission.skip) {
@@ -713,8 +838,16 @@ function playDefInner(
   // A def can author "ride my source" (`FxDef.followSource`) instead of the caller passing a per-frame
   // `follow`. An explicit `opts.follow` still wins; otherwise, when the def opts in AND a source uid was
   // given, synthesize the same per-frame re-anchor from that uid's live DOM position (drag-aware).
+  // With a DISTINCT target uid the two ends ride their own cards (Kennelmaster's beam to each Beast it buffs): the
+  // source end tracks the source card, the target end the target card, so a travel layer still crosses between them.
+  // Each end falls back to the caller's target getter / its snapshot when its card has no box this frame.
+  const followTargetUid = stored.followSource && !opts.follow && opts.uids?.target && opts.uids.target !== opts.uids.source
+    ? opts.uids.target : null;
   const follow: PlayDefOptions['follow'] =
-    opts.follow ?? (stored.followSource ? () => liveSourcePoint(opts.uids?.source) : undefined);
+    opts.follow ?? (stored.followSource && !followTargetUid ? () => liveSourcePoint(opts.uids?.source) : undefined);
+
+  // `trackUnits`: the parts to re-read each frame (see the option). Null = the snapshot stands, as before.
+  const trackedParts = opts.trackUnits && !follow && !followTargetUid && opts.uids ? partsUsedByLayers(stored.layers) : null;
 
   const container = new Container();
   if (opts.alpha !== undefined && Number.isFinite(opts.alpha) && opts.alpha < 1) container.alpha = Math.max(0, opts.alpha);
@@ -775,7 +908,7 @@ function playDefInner(
   unregisterPlay = registerLivePlay({
     id, load, retire, protected: opts.loop === true || follow !== undefined || opts.onDone !== undefined,
     persistent: opts.loop === true || follow !== undefined,
-    bornAt: performance.now(), rampMs: rampMsOf(def), key: opts.dedupeKey,
+    bornAt: performance.now(), rampMs: rampMsOf(def), key: playKey,
   });
 
   // `fx:def:<id>` — the def's PER-FRAME cost (its layers' sims + filter retunes), as distinct from the spawn
@@ -784,7 +917,7 @@ function playDefInner(
   const frameLabel = `fx:def:${def.id}`;
   removeUpdater = pixiFx.addUpdater((scaledMs) => {
     if (retired()) return; // same-frame snapshot re-entry — see `FxRetire.retired`
-    const dtMs = opts.realTime ? scaledMs / pixiFx.getTimeScale() : scaledMs;
+    const dtMs = opts.realTime ? scaledMs / pixiFx.getTimeScale() : scaledMs * fxSlowRate();
     wallMs += dtMs;
     perfMonitor.begin(frameLabel);
     try { player.update(dtMs); } finally { perfMonitor.end(); }
@@ -816,6 +949,12 @@ function playDefInner(
       }
       container.visible = true;
       live = { source: p, target: p, cursor: p };
+    } else if (followTargetUid) {
+      const src = liveSourcePoint(opts.uids?.source) ?? anchors.source;
+      const tgt = liveSourcePoint(followTargetUid) ?? opts.target?.() ?? anchors.target;
+      live = { ...anchors, source: src, target: tgt, cursor: tgt };
+    } else if (trackedParts !== null) {
+      live = trackedAnchors(anchors, opts.uids, trackedParts);
     } else if (opts.target) {
       const t = opts.target();
       if (t) live = { ...anchors, target: t };

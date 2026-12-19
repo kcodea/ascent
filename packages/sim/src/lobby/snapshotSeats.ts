@@ -1,11 +1,12 @@
-import type { SetId } from '@game/content';
+import { snapshotFallbackOf, type SetId } from '@game/content';
 import type { BoardSnapshot } from '../snapshot';
 import type { RunCosmeticSnapshot } from '@game/progression';
 import { OPPONENT_POOL } from '../opponents';
 import { CONFIG } from '../config';
 import { MAX_FIRST_WAVE, MAX_MISSING_WAVES, recordedSeat, type SeatPolicy } from './seats';
 import type { PreparedBoard, SeatDriver } from './types';
-import { MAX_SEATS_PER_PLAYER } from './seatCap';
+import { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT } from './seatCap';
+import { runLongEnough } from './strengthV2';
 
 /**
  * REAL PLAYER RUNS AS LOBBY SEATS.
@@ -30,15 +31,26 @@ export interface PlayerRun {
   /** Per-wave boards, ascending. */
   snaps: BoardSnapshot[];
   /** The run's strength percentile (1-100) as the shared pool delivered it (`BoardSnapshot.runStrength`, stamped
-   *  by the client from `pool_runs.strength`). Absent = unscored, which is inside every matchmaking band. */
+   *  by the client from `pool_runs.strength`). Absent = unscored, which is OUTSIDE every matchmaking band since strength v2 (R-LOBBY-20). */
   strength?: number;
   /** The run's EARLY / LATE ratings (`BoardSnapshot.runStrengthEarly` / `runStrengthLate`, R-LOBBY-13). Absent =
    *  unknown or unscored; the band then falls back to `strength` (`matchScoreOf`). */
   early?: number;
   late?: number;
+  /** The run's PEAK (`BoardSnapshot.runStrengthPeak`, R-LOBBY-21): its best real board from round 4 on. Absent = not
+   *  delivered; the band's peak cap then cannot be checked and lets the run through (`runUnderPeakCap`). */
+  peak?: number;
+  /** The run's MID GAME STRENGTH and FINAL BOARD STRENGTH (`BoardSnapshot.runStrengthMid` / `runStrengthFinal`,
+   *  R-LOBBY-23). With a `final` the band's round score caps judge the run; without one its earlier limits do. */
+  mid?: number;
+  final?: number;
   /** The skins the run's owner wore: the UNION of every board's scoped `cosmetics` (a card skinned on wave 9 is
    *  known to the seat from round 1). Absent for runs from before skins. */
   cosmetics?: RunCosmeticSnapshot;
+  /** UNRANKED (R-UNRANKED-02): the queue and trial the run was recorded in (`BoardSnapshot.queue` / `trialId`). Absent =
+   *  Ranked. Read only by seat selection's queue rule (`seatQueuePriority`, R-UNRANKED-05). */
+  queue?: 'ranked' | 'unranked';
+  trialId?: string;
 }
 
 /** Union of the boards' recorded skins (first wins per key; a run records one loadout, so they agree). */
@@ -114,7 +126,7 @@ export function runWavesCover(waves: readonly number[]): boolean {
 export const runKeyOf = (s: Pick<BoardSnapshot, 'author' | 'heroId' | 'seed'>): string => `${s.author ?? 'anon'}|${s.heroId}|${s.seed}`;
 
 /** THE PER-PLAYER SEAT CAP (R-LOBBY-08): defined in `./seatCap` (bundle-safe), re-exported here. */
-export { MAX_SEATS_PER_PLAYER };
+export { MAX_SEATS_PER_PLAYER, MAX_SEATS_PER_PLAYER_SHORT };
 
 /** Who a run belongs to, for the seat cap: the uploading account when the pool stamped it, else the display
  *  author (a run with neither is nobody's, and is never capped). */
@@ -204,10 +216,17 @@ export function playerRunsFrom(
     const strength = snaps.find((x) => typeof x.runStrength === 'number')?.runStrength;
     const early = snaps.find((x) => typeof x.runStrengthEarly === 'number')?.runStrengthEarly;
     const late = snaps.find((x) => typeof x.runStrengthLate === 'number')?.runStrengthLate;
+    const peak = snaps.find((x) => typeof x.runStrengthPeak === 'number')?.runStrengthPeak;
+    const mid = snaps.find((x) => typeof x.runStrengthMid === 'number')?.runStrengthMid;
+    const final = snaps.find((x) => typeof x.runStrengthFinal === 'number')?.runStrengthFinal;
+    const queued = ordered.find((x) => x.queue === 'unranked');
     runs.push({
       key, author: ordered[0]!.author ?? 'anon', heroId: ordered[0]!.heroId, snaps: ordered,
       ...(ownerId ? { ownerId } : {}), ...(cosmetics ? { cosmetics } : {}), ...(typeof strength === 'number' ? { strength } : {}),
       ...(typeof early === 'number' ? { early } : {}), ...(typeof late === 'number' ? { late } : {}),
+      ...(typeof peak === 'number' ? { peak } : {}),
+      ...(typeof mid === 'number' ? { mid } : {}), ...(typeof final === 'number' ? { final } : {}),
+      ...(queued ? { queue: 'unranked' as const, ...(queued.trialId ? { trialId: queued.trialId } : {}) } : {}),
     });
   }
   // Deterministic order — the pool's iteration order is an accident of registration, and seat selection must
@@ -215,9 +234,38 @@ export function playerRunsFrom(
   return runs.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-/** Look one up by key. Returns null when the pool of this session doesn't contain that run. */
+/**
+ * THE 7-ROUND FLOOR (owner 2026-11-16, strength v2: "we should never have any snapshots of boards that are below 7
+ * rounds"; on the ones already stored: "exclude them"). A run whose recording ends before round 7 is never SEATED at a
+ * new table. It is checked where a table is seated (`seatablePlayerRuns`), not in `playerRunsFrom`: a saved game, a
+ * replay or the fight ledger must still find a run that was seated before the floor existed. SQL twin:
+ * `pool_run_eligible` (supabase/migrations/2026-11-23-strength-v2.sql).
+ */
+export const runCanBeSeated = (run: Pick<PlayerRun, 'snaps'>): boolean =>
+  run.snaps.length > 0 && runLongEnough(run.snaps[run.snaps.length - 1]!.wave);
+
+/** The runs a NEW table may be seated from: `playerRunsFrom`, minus the runs under the 7-round floor. */
+export const seatablePlayerRuns = (pool: readonly BoardSnapshot[] = OPPONENT_POOL, setId?: SetId): PlayerRun[] =>
+  playerRunsFrom(pool, undefined, setId).filter(runCanBeSeated);
+
+/**
+ * Every run a table of `setId` can HOLD: the set's own runs, then the runs of its snapshot fallback set
+ * (`SetDef.snapshotFallback`, owner 2026-12-12: a Cascades table fills with The Outskirts' Bronze games while it has
+ * few of its own). For LOOKING UP a run already seated (a saved game, the stand-in report, the fight ledger), never for
+ * picking seats: `seatRunLobby` walks the two sets apart, own set first. Without a fallback this is `playerRunsFrom`.
+ */
+export function heldPlayerRuns(pool: readonly BoardSnapshot[] = OPPONENT_POOL, minWaves = MIN_WAVES, setId?: SetId): PlayerRun[] {
+  const own = playerRunsFrom(pool, minWaves, setId);
+  const fb = snapshotFallbackOf(setId);
+  if (!fb || fb.setId === setId) return own;
+  const keys = new Set(own.map((r) => r.key));
+  return [...own, ...playerRunsFrom(pool, minWaves, fb.setId).filter((r) => !keys.has(r.key))];
+}
+
+/** Look one up by key, in the set's own runs and then its snapshot fallback's (`heldPlayerRuns`). Returns null when
+ *  the pool of this session doesn't contain that run. */
 export const playerRunByKey = (key: string, pool: readonly BoardSnapshot[] = OPPONENT_POOL, setId?: SetId): PlayerRun | null =>
-  playerRunsFrom(pool, MIN_WAVES, setId).find((r) => r.key === key) ?? null;
+  heldPlayerRuns(pool, MIN_WAVES, setId).find((r) => r.key === key) ?? null;
 
 /**
  * A seat driven by a real player's run: their actual boards while the recording lasts, then a live bot.

@@ -94,19 +94,79 @@ describe('Midas × FORTUNE: "Gold Pouches grant 3g"', () => {
   });
 });
 
-describe('Midas × WAR: "Start of Turn: Give a random Gilded minion Ward"', () => {
-  it('each Start of Turn, a Gilded minion without Ward gains Ward (its own beat); plain minions never', () => {
-    let s = picked('war', { board: [gilded('g', N(0), { health: 50 }), card('p', N(1), { health: 50 })] });
-    expect(heroPowerText(s)).toBe(`${BASE} **Start of Turn:** give a random **Gilded** minion without **Ward** **Ward**.`);
-    s = reduce(fightNow(s), { type: 'resolveCombat' });
-    expect(at(s, 'g').keywords).toContain('DS');
-    expect(at(s, 'p').keywords).not.toContain('DS');
-    expect((s.sotBeatFx ?? []).some((b) => b.source.kind === 'hero' && b.source.label === 'Ancient of War')).toBe(true);
+describe('Midas × WAR (owner 2026-11-18): "Start of Combat: give a friendly minion Ward for every Gilded minion you control."', () => {
+  const TEXT = '**Start of Combat:** give a friendly minion **Ward** for every **Gilded** minion you control.';
+  // The foe: `gildedFoes` Gilded sandbags then plain ones up to `size`; `midasWar` makes it a recorded Midas × War board.
+  const foeBoard = (wave: number, gildedFoes: number, size = 1, midasWar = false): BoardSnapshot => ({
+    v: 1, wave, heroId: midasWar ? 'midas' : 'indy', resolve: 30, tier: 7, triples: 0, tribes: [], threat: 'glass', power: 900,
+    minions: Array.from({ length: Math.max(size, gildedFoes) }, (_, i) => ({ cardId: 'sandbag', attack: 0, health: 300, keywords: [], ...(i < gildedFoes ? { golden: true } : {}) })),
+    seed: 1, origin: 'self',
+    ...(midasWar ? { questMods: { ancientMidasWard: { label: 'Ancient of War' } } } : {}),
   });
-  it('no Gilded minion without Ward: nothing', () => {
-    let s = picked('war', { board: [card('p', N(1), { health: 50 })] });
+  const vs = (s: RunState, foe: BoardSnapshot): RunState => reduce({ ...s, servedBoards: { [s.wave]: foe } }, { type: 'faceOmen' });
+  const warded = (s: RunState, side: 'player' | 'enemy' = 'player'): string[] => {
+    const ev = events(s);
+    const first = ev.findIndex((e) => e.type === 'attack');
+    const own = new Set(s.lastCombat!.initial[side].map((m) => m.uid));
+    return ev.slice(0, first < 0 ? ev.length : first).filter((e): e is Extract<CombatEvent, { type: 'shieldUp' }> => e.type === 'shieldUp' && own.has(e.target)).map((e) => e.target);
+  };
+  // Five bodies, the first `g` of them Gilded.
+  const five = (g: number) => ['a', 'b', 'c', 'd', 'e'].map((u, i) => (i < g ? gilded(u, N(i), { attack: 1, health: 50 }) : card(u, N(i), { attack: 1, health: 50 })));
+  it('the texts: the power line and the offer', () => {
+    const s = picked('war', { board: five(0) });
+    expect(heroPowerText(s)).toBe(`${BASE} ${TEXT}`);
+    expect(ancientOfferText('midas', 'war')).toBe(TEXT);
+    expect(ancientCombatMods(s).ancientMidasWard).toEqual({ label: 'Ancient of War' });
+  });
+  it('0 Gilded on your board: nothing, however many Gilded minions the enemy has', () => {
+    const s = picked('war', { board: five(0) });
+    expect(warded(vs(s, foeBoard(s.wave, 3)))).toEqual([]);
+  });
+  it('1 Gilded on your board: exactly 1 friendly minion gains Ward', () => {
+    const s = picked('war', { board: five(1) });
+    expect(warded(vs(s, foeBoard(s.wave, 0))).length).toBe(1);
+  });
+  it('3 Gilded on your board: 3 distinct friendly minions gain Ward, for that combat only', () => {
+    let s = picked('war', { board: five(3) });
+    s = vs(s, foeBoard(s.wave, 0));
+    const w = warded(s);
+    expect(w.length).toBe(3);
+    expect(new Set(w).size).toBe(3);
+    s = reduce(s, { type: 'resolveCombat' });
+    for (const c of s.board) expect(c.keywords).not.toContain('DS');
+  });
+  it('only the BOARD counts: a Gilded minion in hand adds no Ward', () => {
+    const s = picked('war', { board: five(1), hand: [gilded('h', N(0))] });
+    expect(warded(vs(s, foeBoard(s.wave, 0))).length).toBe(1);
+  });
+  it('minions that already have Ward are skipped; Wards past the open minions fizzle', () => {
+    const board = five(5).map((c, i) => (i < 3 ? { ...c, keywords: [...c.keywords, 'DS'] } : c)) as BoardCard[];
+    const s = picked('war', { board });
+    expect([...warded(vs(s, foeBoard(s.wave, 0)))].sort()).toEqual(['m3', 'm4']); // combat uids are board positions: the two without Ward
+  });
+  it('symmetric: a recorded Midas × War enemy Wards one of ITS minions per Gilded minion on ITS board, never by yours', () => {
+    const b = base({ board: five(4) });
+    const s = vs(b, foeBoard(b.wave, 2, 5, true));
+    const w = warded(s, 'enemy');
+    expect(w.length).toBe(2);
+    expect(new Set(w).size).toBe(2);
+    expect(warded(s, 'player')).toEqual([]);
+    expect(warded(vs(b, foeBoard(b.wave, 0, 5, true)), 'enemy')).toEqual([]);
+  });
+  it('a board recorded under the old rule (per: 2) fights by the current text', () => {
+    const b = base({ board: five(4) });
+    const foe = foeBoard(b.wave, 1, 5, true);
+    foe.questMods = { ancientMidasWard: { per: 2, label: 'Ancient of War' } as { label: string } };
+    expect(warded(vs(b, foe), 'enemy').length).toBe(1);
+  });
+  it('deterministic: the same state picks the same minions', () => {
+    const run = () => { const s = picked('war', { board: five(2) }); return JSON.stringify(vs(s, foeBoard(s.wave, 0)).lastCombat!.events); };
+    expect(run()).toBe(run());
+  });
+  it('the old Start of Turn Ward is gone', () => {
+    let s = picked('war', { board: [gilded('g', N(0), { health: 50 })] });
     s = reduce(fightNow(s), { type: 'resolveCombat' });
-    expect(at(s, 'p').keywords).not.toContain('DS');
+    expect(at(s, 'g').keywords).not.toContain('DS');
   });
 });
 
@@ -154,8 +214,8 @@ describe('Midas × BONDS: "When a Gilded minion gains stats, your other Gilded m
     expect(at(s, 'a').attack).toBe(a);
   });
   it('combat: a Gilded Rally self-gain gives the other Gilded bodies +2/+2 per gain, one hop', () => {
-    let s = picked('bonds', { board: [gilded('r', 'd2_cinderchef', { health: 900 }), gilded('o', N(0), { health: 900 })] });
-    expect(ancientCombatMods(s).ancientGildedBonds).toEqual({ attack: 2, health: 2, label: 'Ancient of Bonds' });
+    let s = picked('bonds', { shopSpellsThisTurn: 1 /* Cinderchef gains per Shop spell cast this turn (owner 2026-11-15): one staged Shop spell keeps it the +1/+1 probe */, board: [gilded('r', 'd2_cinderchef', { health: 900 }), gilded('o', N(0), { health: 900 })] });
+    expect(ancientCombatMods(s).ancientGildedBonds).toEqual({ attack: 2, health: 2, label: 'Ancient of Bonds', origin: 'trigger' });
     s = fightNow(s, 0, 30);
     const bondBuffs = events(s).filter((e) => e.type === 'buff' && (e as { source?: string }).source === 'Ancient of Bonds');
     expect(bondBuffs.length).toBeGreaterThanOrEqual(1);

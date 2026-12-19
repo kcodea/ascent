@@ -19,6 +19,7 @@ import {
   buildVersusCandidate, catchUpVersusRun, progressionFactsOf, createVersusRun, deserialize, reduce, resetLobbyDrivers, serialize, versusAutoResolve, versusHeroOffer, versusHeroRerollCandidates, isHeroReroll,
   versusLobby, versusLobbyKey, versusScoutOf, versusTimeoutRng, VERSUS_LEASE_SECONDS, type Action, type RunState, type VersusLobbyInput, type VersusSeat,
   normalizeVersusOptions, versusModeIsDuos, versusGroupLobby, type VersusRoomOptions, versusGroupLobbyKey, type PreparedCombatSide, type VersusGroupLobbyInput, type VersusGroupSeat, type VersusSeatScout,
+  NAME_BLOCKED_TEXT,
 } from '@game/sim';
 import { parseCosmeticSnapshot, type RunCosmeticSnapshot } from '@game/progression';
 import type { CombatResult } from '@game/core';
@@ -37,9 +38,11 @@ import { receiveLobbyChatEvent, resyncLobbyChat, setLobbyChatSession } from '../
 import { setChatSeatResolver } from '../lobbyChat/chatSpeech';
 import type { PingMode } from '@game/versus-cf/pings';
 import { installVersusHandlers, releaseVersusFightWait, type VersusFreeze } from './versusHooks';
+import { versusDevAncients } from './versusDevAncients';
 import { VersusError, versusRemote, type VersusGroupMatchRaw, type VersusGroupRoundRaw, type VersusMatch, type VersusPrivate, type VersusRoom, type VersusRoomSummary, type VersusRole, type VersusRoundRow, type VersusDuosPassRow } from './versusRemote';
 import { duosFirstAt, duosLobbySeatId, groupPairingAt, groupSeatOf, groupViewerOf, isDuosRaw, projectGroupMatch, projectGroupRounds } from './versusGroupView';
 import { concededHere, markConceded } from './concededMatches';
+import { clearResumeMarker, freshResumeMarker, holdsResumableSeat, syncResumeMarker } from './resumeMarker';
 import { isRankedDuosRaw, rankedCloseIso, rankedFirstSeats, rankedRoundsAsGroup, RANKED_DUOS_TEAM_COUNT, withServedSeats, type RankedDuosContext } from './rankedDuosView';
 import type { RankedDuosRoundRow } from './versusRemote';
 import type { RankResult } from '@game/sim';
@@ -50,8 +53,11 @@ import { useOwnHeroPick } from '../hero-select/ownHeroPick';
 import { markServerRecordedWatch } from '../live/spectatorEnd';
 import { installSpectateIo, leaveSpectating, leaveTeammate, leaveTeammateHero, ownRunWhileWatching, receiveSpectate, receiveSpectatorCursor, resetSpectate, SPECTATE_KEY_EVENT, spectateSync, trackDuosMatch, useSpectate } from './spectate';
 import { othersInStands, setWatchers, type Watcher } from './watchers';
-import { combatBeatFor, hasPendingActs, setSpectatorTap, SPECTATE_CURSOR_EVENT, tapAct, takeActs, takeOdds, takeOverlay } from './spectateTap';
-import { cancelRankedGate, requestRankedGate } from '../rankedGate/rankedGateController';
+import { combatBeatFor, hasPendingActs, setSpectatorCursor, setSpectatorTap, SPECTATE_CURSOR_EVENT, tapAct, takeActs, takeOdds, takeOverlay } from './spectateTap';
+import { dropVersusLink, useVersusLink } from './versusConnection';
+import { createCandidateDedupe } from './candidateDedupe';
+import { cancelRankedGate, rankedGateInFlight, requestRankedGate } from '../rankedGate/rankedGateController';
+import { versusLocation, versusReveal } from '../locationReveal/versusReveal';
 import { pixiFx } from '../pixiFx';
 import { goodLuckIntro } from '../goodLuck/goodLuckIntroStore';
 import { resumeAudio, stopAllAudio } from '../sfx';
@@ -128,6 +134,8 @@ export interface DuosResultMember { userId: string; name: string; hero: string |
 export interface DuosResultView {
   matchId: string; placement: number; result: RankResult | null; teamName: string | null; pending: boolean;
   unrated: boolean; team: DuosResultMember[];
+  /** Still pending after the quick reads: the result is saving late (R-RANKED-DUOS-RESULT-SLOW-01). */
+  slow?: boolean;
 }
 
 export const useVersus = create<VersusState>(() => ({
@@ -158,6 +166,9 @@ export function versusWatchersOf(room: VersusRoom | null, seated: boolean, me?: 
 useVersus.subscribe((st, prev) => {
   if (st.room === prev.room && st.match === prev.match) return;
   setWatchers(versusWatchersOf(st.room, !!st.room && !!mySeat(st.match), currentUserId()));
+  // THE RESUME MARKER (resumeMarker.ts): what the desktop launcher reads, before Enter and any network, to know a match
+  // is waiting. Written while seated in a running match, cleared when it is over for me or the room is left.
+  syncResumeMarker(st.room, st.match, prev.room, currentUserId());
 });
 
 /** THE OPTIONS-CHANGED NOTICE (R-VERSUS-OPTIONS-01): when the room's options move (its `options_rev` grows) everyone
@@ -216,6 +227,7 @@ const ERROR_TEXT: Record<string, string> = {
   hero_taken: 'Another player has that hero.', // every hero in a game is unique (R-VERSUS-UNIQUE-HEROES-01)
   room_not_sealed: 'The game is already starting.',
   team_in_game: 'Rename your team between games.',
+  name_blocked: NAME_BLOCKED_TEXT, // a room name the filter blocks (R-NAME-FILTER-01; the room Worker refuses it)
   party_slow: 'Your party did not open. Try again.',
   party_closed: 'Your party closed.',
 };
@@ -398,6 +410,24 @@ export async function leaveRoom(): Promise<void> {
   if (!doorShowing) void refreshRooms();
 }
 
+/**
+ * BACK TO THE MENU ON THIS SCREEN ONLY (R-VERSUS-LINK-STATUS-01): the game is open somewhere else (or this socket is
+ * closed for good) and the player chose not to take it over. The session stops and the title comes back, but the ROOM IS
+ * NOT LEFT: `leaveRoom` would forfeit the match for the tab that is playing it. The socket is forgotten, so coming back
+ * in later opens a fresh one.
+ */
+export function leaveVersusLocally(): void {
+  duosReset();
+  stopSession();
+  set({ room: null, match: null, priv: null, heroOffer: null, rounds: {}, lockedRound: null, readyRound: null, endTurnWave: null, statsOpen: false, seatMove: null, screen: 'browser', resolveSlow: null, error: null });
+  dropVersusLink();
+  const g = useGame.getState();
+  if (g.run.mode === 'versus') g.leaveVersusRun();
+  // The main menu, not the Versus door: the door looks for my room again, which would take the game back from the
+  // screen that has it.
+  useGame.setState({ showTitle: true, heroChoices: null, titleView: 'menu' });
+}
+
 // ── the session loop ───────────────────────────────────────────────────────────────────────────────────────
 
 let session: {
@@ -453,6 +483,10 @@ function stopSession(): void {
   installSpectateIo(null);
   resetSpectate();
   setSpectatorTap(false, null, null);
+  setSpectatorCursor(true);
+  mateWatchUntil = 0;
+  watchBeatAt = 0;
+  sentCandidate.reset();
   resolverFlight.reset();
   driveDeferred = false;
   readyInFlight = false;
@@ -489,6 +523,8 @@ function subscribe(matchId: string | null): void {
     // VERSUS DUOS (R-DUOS-VIEW-01): a player caches their TEAMMATE's frames too (the live teammate view).
     else if (event === 'spectate') { if (!mySeat() || isMateFrame(payload)) receiveSpectate(payload); }
     else if (event === SPECTATE_CURSOR_EVENT) { if (!mySeat() || (useSpectate.getState().teammate && isMateFrame(payload))) receiveSpectatorCursor(payload); }
+    // My teammate opened or closed my screen: my cursor streams to them only while it is open (R-DUOS-CURSOR-GATE-01).
+    else if (event === SPECTATE_WATCH_EVENT) { if (mySeat() && isMateFrame(payload)) noteMateWatching((payload as { on?: unknown }).on === true); }
     // A spectator lost its place: the next deferred publish sends a keyframe (coalesced, never per spectator).
     else if (event === SPECTATE_KEY_EVENT) {
       if (mySeat() && session?.matchId) {
@@ -508,7 +544,8 @@ function subscribe(matchId: string | null): void {
     gameKey: `versus:${roomId}:${matchId ?? ''}`,
   });
   // LOBBY CHAT (R-LOBBY-CHAT-01): one chat per room, through every match in it (a channel swap re-syncs, keeping it).
-  setLobbyChatSession('versus', { send: (e, p) => ch.send(e, p), gameKey: `versus:${roomId}`, me: currentUserId() });
+  // A seated player sees spectators' messages only with spectator messages on (R-LOBBY-CHAT-OPTIN-01).
+  setLobbyChatSession('versus', { send: (e, p) => ch.send(e, p), gameKey: `versus:${roomId}`, me: currentUserId(), gate: { kind: 'hide-spectators', seated: () => !!mySeat() } });
   // A channel swap mid-match keeps the emote transport on the live channel.
   const seat = mySeat();
   if (seat && useGame.getState().run.mode === 'versus') installVersusEmotes(emoteSeatOf(get().match) ?? seat, session.channel.send);
@@ -529,6 +566,57 @@ useSpectate.subscribe((s, prev) => {
   // VERSUS DUOS (R-DUOS-PASS-LATENCY-01): back on my own screen from my teammate's, the passes that came while I watched
   // land now (they could not land on their run), not on the heartbeat's 12 s backstop.
   if (prev.teammate && !s.teammate && session) backFromMate();
+  // R-DUOS-CURSOR-GATE-01: tell my teammate I am viewing their screen (their cursor streams to me), or stopped.
+  if (!!prev.teammate !== !!s.teammate && session) sayWatching(!!s.teammate);
+});
+
+/**
+ * WHO IS VIEWING MY SCREEN (R-DUOS-CURSOR-GATE-01). A Duos player's cursor used to stream to the teammate all game. The
+ * viewer now says so: `spectate_watch` `{ seat, on }` when they open or close the teammate view, and again every
+ * `MATE_WATCH_BEAT_MS` while it stays open; the room relays it to the teammate alone. The viewed player streams the
+ * cursor while the last "on" is younger than `MATE_WATCH_TTL_MS` (so a viewer who drops without saying goodbye stops
+ * costing anything 12 s later, and one lost message is covered by the next beat). The stands are a separate reason to
+ * stream and are counted as before.
+ */
+export const SPECTATE_WATCH_EVENT = 'spectate_watch';
+export const MATE_WATCH_BEAT_MS = 5_000;
+export const MATE_WATCH_TTL_MS = 12_000;
+let mateWatchUntil = 0;
+let watchBeatAt = 0;
+function sayWatching(on: boolean): void {
+  const g = get().match?.group;
+  if (!session?.channel || !g?.duos || !g.me) return;
+  watchBeatAt = Date.now();
+  session.channel.send(SPECTATE_WATCH_EVENT, { seat: g.me, on });
+}
+function noteMateWatching(on: boolean): void {
+  mateWatchUntil = on ? Date.now() + MATE_WATCH_TTL_MS : 0;
+  syncCursorGate();
+}
+/** Is my teammate viewing my screen right now (by their last word)? */
+export const mateIsWatching = (now = Date.now()): boolean => now < mateWatchUntil;
+function syncCursorGate(): void {
+  const mid = session?.matchId;
+  // Outside Duos nothing changes: the tap is only on while the stands hold someone, and the cursor goes with it.
+  setSpectatorCursor(!get().match?.group?.duos || mateIsWatching() || (!!mid && standsCount(mid) > 0));
+}
+/** The viewer's beat and the viewed player's expiry, from the session tick (twice a second; two compares when idle). */
+function tickMateWatch(now: number): void {
+  if (useSpectate.getState().teammate && now - watchBeatAt >= MATE_WATCH_BEAT_MS) sayWatching(true);
+  if (mateWatchUntil && now >= mateWatchUntil) { mateWatchUntil = 0; syncCursorGate(); }
+}
+
+/**
+ * MY SOCKET IS BACK (R-VERSUS-LINK-STATUS-01). The hello already replayed the room, the match and my private row; what a
+ * drop also loses is everything sent as a broadcast while it was down. So: the next candidate goes out whatever the last
+ * one was, a teammate I am viewing hears it again, and the passes are read once.
+ */
+useVersusLink.subscribe((s, prev) => {
+  if (s.status !== 'open' || prev.status === 'open' || !session) return;
+  sentCandidate.reset();
+  if (useSpectate.getState().teammate) sayWatching(true);
+  const mid = get().room?.current_match_id ?? session.matchId;
+  if (mid && prev.status === 'down') pullDuosPasses(mid);
 });
 
 /** Realtime is a wake-up only: coalesce bursts and re-read the rows. A round commit's events (the match row and the
@@ -683,6 +771,7 @@ function onTick(): void {
   lastTickAt = now;
   // Local only (no server call), so it runs whatever the connection: a player never sits on a finished match.
   endBackstop(match, now);
+  tickMateWatch(now);
   if (!mayReconcile()) return;
   if (room?.status === 'sealed' && (versusRemainingMs(room.gate_deadline) ?? 1) <= 0) {
     const key = `${room.id}|${room.gate_deadline ?? ''}|${room.revision}`;
@@ -1323,6 +1412,7 @@ function groupLobbyInputFor(raw: VersusGroupMatchRaw, seat: VersusGroupSeat, run
     entering: versusEnteringFor<VersusGroupSeat>(raw.id),
     complete: raw.phase === 'complete',
     pairing: groupPairingAt(raw, run.wave),
+    ...(isRankedDuosRaw(raw) ? { rankedDuos: true } : {}), // the Duos cap lift: 2 teams (R-LOSS-CAP-LIFT-01)
     ...(isDuosRaw(raw) ? {
       duos: {
         first: duosFirstAt(raw, run.wave),
@@ -1381,7 +1471,10 @@ function ensureRun(match: VersusMatch, seat: VersusSeat): void {
     // VERSUS DUOS (R-DUOS-HEALTH-01): the run carries the TEAM's pool, so it needs my teammate's hero too.
     const mateSeat = match.group?.duos?.mate ?? null;
     const mateHero = mateSeat ? match.group?.raw.seats.find((x) => x.seat === mateSeat)?.hero ?? null : null;
-    let run: RunState = createVersusRun(Number(priv.run_seed), hero, match.set_id as SetId, match.options ? normalizeVersusOptions(match.options) : null, mateHero);
+    // ANCIENTS (R-ANCIENTS-RELEASE-01): `createVersusRun` reads the release switch and pins it on the run. `versusDevAncients`
+    // is a DEV / bench build's own meter override (undefined in a player build, so the switch alone decides).
+    const devAncients = versusDevAncients();
+    let run: RunState = createVersusRun(Number(priv.run_seed), hero, match.set_id as SetId, match.options ? normalizeVersusOptions(match.options) : null, mateHero, devAncients ? { ancients: devAncients } : undefined);
     const rr = get().priv?.hero_reroll;
     if (isHeroReroll(rr)) run.heroReroll = { ...rr }; // the hero select's one re-roll (R-HERO-REROLL-01)
     const ck = await mx.myLatestCheckpoint(match.id).catch(() => null);
@@ -1535,6 +1628,7 @@ function startRunWatch(matchId: string, seat: VersusSeat): void {
     maybeEndGate(); // a finished match ends through the end gate once the last fight has been left
     candidates.schedule({ matchId, seat });
     relocks.schedule({ matchId, seat }); // a ready player still playing sends the board again (R-VERSUS-READY-01)
+    closingFlush();
     frames.schedule({ matchId, forceKey: shopOpened });
     // VERSUS DUOS: my new passes go out, my hand room is reported (R-DUOS-PASS-01).
     const me = get().match?.group?.me;
@@ -1551,9 +1645,36 @@ const candidates = createDeferredWriter<{ matchId: string; seat: VersusSeat }>((
     || run.wave !== match.round || get().lockedRound === match.round) return;
   const side = buildVersusCandidate(run, versusTimeoutRng(Number(match.seed), run.wave, seat));
   if (!side) return;
+  // THE SAME BOARD IS SENT ONCE (R-VERSUS-CANDIDATE-DEDUPE-01, runtime audit D8: the whole 8 to 9 KB side went up 10 to 11
+  // times a round, many of them byte for byte what the room already held: a Shop refresh, an action that did not touch
+  // the board). A candidate identical to the last one the room TOOK for this round is skipped. Safe for the newest-board
+  // rule (R-VERSUS-AUTO-NEWEST-BOARD-01): the room holds exactly these bytes already. A send that failed forgets the
+  // mark, so the next change (or the reconnect) sends it again.
+  const scout = versusScoutOf(run);
+  const mark = sentCandidate.next(matchId, match.round, [side, scout]);
+  if (!mark) return;
   session.candidateSeq += 1;
-  void mx.submit(matchId, match.round, session.candidateSeq, side, false, null, versusScoutOf(run)).catch(() => undefined);
+  void mx.submit(matchId, match.round, session.candidateSeq, side, false, null, scout).catch(() => sentCandidate.failed(mark));
 }, 600);
+const sentCandidate = createCandidateDedupe();
+
+/**
+ * THE LAST TWO SECONDS DO NOT WAIT FOR IDLE TIME (R-VERSUS-CLOSING-FLUSH-01, netcode audit F5). The board that fights at
+ * 0:00 is my lock, sent AT 0:00, which the room takes for 250 ms; if that one frame is late (a slow uplink) the room
+ * falls back to my newest candidate, and a candidate waits for idle time, up to 600 ms (a re-lock while ready: 200 ms).
+ * So the last buy before the clock could be on my screen and not in the fight. Inside the last `CLOSING_FLUSH_MS` of a
+ * clock-closed round a change goes out on the next task instead (off the click's own task, never inside the commit).
+ * Ranked Duos closes on both players' End Turn, not at 0:00, so it has no such moment and is left alone.
+ */
+export const CLOSING_FLUSH_MS = 2_000;
+let closingTimer: number | null = null;
+function closingFlush(): void {
+  const m = get().match;
+  if (closingTimer != null || !m || m.phase !== 'shop' || m.paused_at || (groupRaw && isRankedDuosRaw(groupRaw))) return;
+  const left = versusShopRemainingMs(m.shop_deadline);
+  if (left == null || left > CLOSING_FLUSH_MS || left <= 0) return;
+  closingTimer = window.setTimeout(() => { closingTimer = null; candidates.flush(); relocks.flush(); }, 0);
+}
 
 /**
  * END TURN IS A READY SIGNAL, IN EVERY VERSUS MODE (owner 2026-10-26: "hitting end turn shouldn't restrict anything, it
@@ -1617,6 +1738,7 @@ const frames = createDeferredWriter<{ matchId: string; forceKey: boolean }>(({ m
   const arrived = watchers > watchersSeen;
   watchersSeen = watchers;
   setSpectatorTap(watchers > 0, emoteSeatOf(get().match), session.channel?.send ?? null, () => frames.schedule({ matchId, forceKey: false }), () => frames.flush());
+  syncCursorGate(); // the cursor only while someone can see it (R-DUOS-CURSOR-GATE-01)
   if (watchers === 0) return;
   const msg = nextSpectatorMessage(pub, run, run.wave, forceKey || arrived || keyWanted, hasPendingActs());
   keyWanted = false;
@@ -1639,8 +1761,12 @@ const frames = createDeferredWriter<{ matchId: string; forceKey: boolean }>(({ m
  *  the rest; before the knockout-stands migration their room role is still their seat), and in Duos my teammate, who
  *  always may (R-DUOS-VIEW-01). Zero: nothing is published at all. */
 function watcherCount(matchId: string): number {
+  return standsCount(matchId) + (get().match?.group?.duos ? 1 : 0);
+}
+/** The stands alone (spectators and players already out), without my Duos teammate. */
+function standsCount(matchId: string): number {
   const out = new Set(groupRaw && groupRaw.id === matchId ? groupRaw.seats.filter((x) => x.eliminatedRound != null).map((x) => x.userId) : []);
-  return (get().room?.members.filter((m) => m.role === 'spectator' || out.has(m.userId)).length ?? 0) + (get().match?.group?.duos ? 1 : 0);
+  return get().room?.members.filter((m) => m.role === 'spectator' || out.has(m.userId)).length ?? 0;
 }
 
 /**
@@ -1726,6 +1852,9 @@ export function expireVersusShop(): void {
   // freeze and the teammate view stay open, and the round goes when the server closes it (both ready, R-RANKED-DUOS-GATE-02;
   // a dropped teammate counts as ready; the 30 s AFK backstop). My own run takes the engine lock even while I watch my teammate.
   if (groupRaw && isRankedDuosRaw(groupRaw)) {
+    // READY: a re-lock still waiting for idle time goes NOW (my teammate's End Turn can close the round at any moment
+    // from here; netcode audit F5).
+    relocks.flush();
     // Watching my teammate: nothing to buy on that screen; my own run takes the lock when I am back (`onTick`).
     if (ownRunWhileWatching()) return;
     const g = useGame.getState();
@@ -1750,6 +1879,7 @@ export async function lockTurn(): Promise<void> {
   if (!match || !seat || run.mode !== 'versus' || run.phase !== 'recruit' || run.wave !== match.round || get().lockedRound === match.round) return;
   if (match.paused_at) return; // a paused match takes no End Turn
   set({ lockedRound: match.round });
+  sentCandidate.reset(); // the room's side for this round is my lock from here on
   const ready = readySideOf(run, match, seat);
   if (!ready) { set({ lockedRound: null }); return; }
   readyPressedAt = Date.now();
@@ -1806,6 +1936,7 @@ export function unreadyTurn(): boolean {
   if (match.phase !== 'shop' || match.paused_at || run.shopClockExpired || !((versusShopRemainingMs(match.shop_deadline) ?? 0) > 0)) return true;
   relocks.cancel();
   lastRelock = null;
+  sentCandidate.reset();
   set({ lockedRound: null });
   const seq = nextSeq();
   void inOrder(() => mx.unready(match.id, match.round, seq))
@@ -1873,6 +2004,7 @@ export async function forfeitMatch(): Promise<void> {
   // Remembered across a reload (R-RANKED-DUOS-CONCEDE-01): a Ranked Duos match goes on for the teammate, so the room
   // stays in game with my seat in it, and nothing may put me back in it as a player.
   markConceded(match.id);
+  clearResumeMarker();
   playVersusEndGate(match.id);
   try { await onMatch(await mx.forfeit(match.id)); } catch (e) { set({ error: errorText(e) }); }
 }
@@ -2059,13 +2191,34 @@ export async function loadDuosResult(
   const view = (result: RankResult | null, pending: boolean, place = placement): DuosResultView => ({ matchId, placement: place, result, teamName, pending, unrated, team });
   if (unrated) { set({ duosResult: view(null, false) }); return; }
   set({ duosResult: view(null, true) });
-  for (let i = 0; i < 4; i++) {
-    const row = await versusRemote.duosResult(matchId).catch(() => null);
+  // A SLOW RESULT IS STILL SAVING, NEVER "REJECTED" (R-RANKED-DUOS-RESULT-SLOW-01, netcode audit F12). The room writes the
+  // result through its outbox (retried for about 8 minutes, 1 s doubling to 60 s), so a late row is the ordinary slow
+  // case. This used to stop after four reads (about 15 s) and leave the screen with no result and nothing pending, which
+  // it showed as a failed rank update; the rating then moved later, unseen. Now: the same four quick reads, then one
+  // every `DUOS_RESULT_SLOW_MS` for as long as the screen is up (it is dropped when the screen closes), saying "still
+  // saving" (`slow`) from the fifth on. It only ever stops as slow, never as failed. Every read has its own deadline, so
+  // a hung Supabase call cannot hold the loop.
+  const until = Date.now() + DUOS_RESULT_GIVE_UP_MS;
+  for (let i = 0; Date.now() < until; i++) {
+    const row = await withDeadline(versusRemote.duosResult(matchId), DUOS_RESULT_READ_TIMEOUT_MS).catch(() => null);
     if (get().duosResult?.matchId !== matchId) return;
     if (row) { set({ duosResult: view(row, false, row.placement) }); return; }
-    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    if (i === 3) set({ duosResult: { ...view(null, true), slow: true } });
+    await new Promise((r) => setTimeout(r, i < 4 ? 1500 * (i + 1) : DUOS_RESULT_SLOW_MS));
+    if (get().duosResult?.matchId !== matchId) return;
   }
-  if (get().duosResult?.matchId === matchId) set({ duosResult: view(null, false) });
+}
+
+/** One result read's own deadline; the slow poll's pace; when the poll stops (the room's outbox gives a write up after
+ *  about 8 minutes, `PERSIST_DEAD_AFTER`; a little past it). */
+export const DUOS_RESULT_READ_TIMEOUT_MS = 8_000;
+export const DUOS_RESULT_SLOW_MS = 8_000;
+export const DUOS_RESULT_GIVE_UP_MS = 10 * 60_000;
+function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e as Error); });
+  });
 }
 
 export function closeDuosResult(): void {
@@ -2082,17 +2235,30 @@ export async function resumeVersusMatch(party = false): Promise<void> {
   if (!me || get().room) return;
   try {
     const roomId = await versusRemote.myRoomId(me);
-    if (!roomId || get().room) return;
+    if (get().room) return;
+    // Nothing to resume: the launcher's resume marker (resumeMarker.ts) is stale, so forget it.
+    if (!roomId) { clearResumeMarker(); return; }
     const room = await versusRemote.room(roomId);
     const role = room?.members.find((m) => m.userId === me)?.role;
     // THE PARTY HOME: the party is the home itself, so a reload comes back into an open Ranked Duos party too.
     if (party && room?.status === 'open' && role && isDuosParty(room)) { enterRoom(room); return; }
-    if (!room || room.status !== 'in_game' || !role || role === 'spectator') return;
+    if (!room || room.status !== 'in_game' || !role || role === 'spectator') { if (!get().room) clearResumeMarker(); return; }
     // A match I conceded is over for me (R-RANKED-DUOS-CONCEDE-01): a Ranked Duos one runs on for my teammate, but a
     // reload never drops me back into it.
-    if (concededHere(room.current_match_id)) return;
+    if (concededHere(room.current_match_id)) { clearResumeMarker(); return; }
     enterRoom(room);
   } catch { /* no backend / offline: nothing to resume */ }
+}
+
+/**
+ * THE DESKTOP LAUNCHER asks this when loading is done (Boot.tsx `reportLoaded`): is a running Versus match of mine waiting
+ * to be resumed? The same test `resumeVersusMatch` applies (an in-game room, a player seat, not conceded here), read from
+ * local state only: no network, no side effects (a stale or malformed marker may be removed). True for a room this page
+ * already holds, or after a reload when the resume marker (resumeMarker.ts) is fresh.
+ */
+export function hasResumableVersusMatch(): boolean {
+  const { room, match } = get();
+  return holdsResumableSeat(room, match, currentUserId()) || freshResumeMarker();
 }
 
 /** Back into the room this account still holds, when it belongs to `area` (R-RANKED-DUOS-SPLIT-01). One of the other
@@ -2242,6 +2408,16 @@ function driveGates(st: VersusState): void {
           if (ok) showVersusHeroSelect(); // behind the shut doors
           return ok;
         },
+        // THE LOCATION REVEAL (R-LOCATION-03): the crystals all break as the match is made, so it plays for everyone at once.
+        reveal: {
+          location: () => versusLocation(get().room?.set_id),
+          request: () => {
+            const m = get().match;
+            const priv = get().priv;
+            if (!m || !priv || priv.match_id !== m.id) return null;
+            return versusReveal({ setId: m.set_id, runSeed: Number(priv.run_seed), phase: m.phase, paused: !!m.paused_at, remainingMs: versusRemainingMs(m.hero_deadline) });
+          },
+        },
       }).finally(() => { if (entryGate === gate) entryGate = null; });
     }
   } else if (entryGate && room.status === 'open') {
@@ -2315,6 +2491,14 @@ function playVersusEndGate(matchId: string): void {
   if (endGated.has(matchId)) return;
   endGated.add(matchId);
   closeInspect();
+  // The match ended under its own entry gate (a player left during the location reveal): the gate lets go first. A gate
+  // asked for while another plays joins it and its swap is dropped, which would leave this player on Hero Select.
+  const entry = rankedGateInFlight();
+  if (entry) {
+    cancelRankedGate();
+    void entry.then(() => { endGated.delete(matchId); if (session && get().match?.id === matchId) playVersusEndGate(matchId); });
+    return;
+  }
   // A fight may be playing (a concede lands mid-combat): its effects fade out as the doors close, never over them.
   pixiFx.setVisible(false, 180);
   void requestRankedGate(() => {

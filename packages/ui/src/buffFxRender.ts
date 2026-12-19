@@ -1,19 +1,55 @@
 import type { Tribe } from '@game/core';
 import { playDef } from './fx/playDef';
-import tendrilTrail from './fx/defs/tendril-trail.json';
+import runeBuffTrail from './fx/defs/rune-buff-trail.json';
 import tendrilTrailSpirit from './fx/defs/tendril-trail-spirit.json';
 import { DESCEND_PRESETS, descendPreset } from './descendPresets';
 import { getBuffFxConfig, tunedDescend } from './buffFxConfig';
 import { sfx } from './sfx';
+import type { AncientId } from '@game/sim';
+import { ancientTendrilDef, ancientTendrilLandingMs } from './fx/ancientTendrils';
+import { shopSourceBuffDefFor } from './choreo/bindings';
+import { getDef } from './fx/fxDefs';
+import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
 
 /**
- * The flight time of `tendril-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
+ * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
  * roll is scheduled to land when the ribbon ARRIVES, so retuning the ribbon's `travelMs` in the workbench moves
  * the roll with it and nothing has to be kept in sync by hand. The burst layer has its own (tiny) `travelMs`,
- * hence the primitive check. 384 is the authored value at the time of writing, kept only as a safety net.
+ * hence the primitive check. 210 is the authored value at the time of writing, kept only as a safety net.
  */
 export const TENDRIL_TRAIL_TRAVEL_MS: number =
-  tendrilTrail.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? 384;
+  runeBuffTrail.layers.find((l) => l.primitive === 'ribbon')?.travelMs ?? 210;
+
+/**
+ * THE one generic buff trail (owner 2026-11-13: *"i want to replace both with a single workbench effect"*). The gold
+ * `rune-buff-trail` def replaced both the green generic `tendril-trail` and the procedural gold quest tendril
+ * (`pixiFx.buffTendril` + its tuner), so a rune or quest reward, a rune's cast and a tribeless buffer all draw this.
+ * Every play of it goes through here, so there is one literal call site.
+ */
+export function playRuneBuffTrail(
+  source: { x: number; y: number },
+  target: { x: number; y: number },
+  opts: { uids?: { source?: string | null; target?: string | null }; intensity?: number } = {},
+): void {
+  // THE SOUND DOES NOT STACK (owner 2026-11-13: "the sound shouldnt stack"): a board-wide buff fires one trail per
+  // unit in the same moment, and only the first of that burst carries the def's Sound layers. Same rule and same
+  // dial as a spell's cast sound (`spellCastSfxGapMs`): a muted play does not move the clock, so trails slower than
+  // the gap each ring.
+  const sound = runeBuffTrailSoundAllowed();
+  playDef('rune-buff-trail', { source, target }, {
+    uids: opts.uids,
+    ...(opts.intensity !== undefined && opts.intensity < 1 ? { intensity: opts.intensity } : {}),
+    ...(sound ? {} : { muteSound: true }),
+  });
+}
+
+let runeBuffTrailSoundAt = -Infinity;
+/** May this trail sound? False inside `spellCastSfxGapMs` of the last trail that did. `now` is injectable for tests. */
+export function runeBuffTrailSoundAllowed(now: number = performance.now()): boolean {
+  if (now - runeBuffTrailSoundAt < getBuffFxConfig().spellCastSfxGapMs) return false;
+  runeBuffTrailSoundAt = now;
+  return true;
+}
 
 /** Tribes with a per-tribe `tendril-trail-<tribe>` variant (a palette-swap of the generic). `neutral` alone keeps
  *  the generic ribbon. `celestial` joined 2026-09-14 (owner report: Wishing Star drew the default) with a
@@ -34,14 +70,26 @@ const SPIRIT_BURST_WINDOW_MS = 120;
 let spiritBurstAt = -Infinity;
 let spiritBurstIdx = 0;
 
-const TENDRIL_TRIBES = new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', 'dwarf', 'kobold', 'mech', 'undead', 'spirit']);
+/** An Ancient's tendrils fired within this many ms of each other count as ONE burst for its workbench Stagger, kept per
+ *  Ancient (the same window as the Spirit burst: a board-wide grant fires every tendril in one frame). */
+const ANCIENT_BURST_WINDOW_MS = 120;
+const ancientBurst = new Map<AncientId, { at: number; idx: number }>();
+/** The recipient index of this Ancient's next tendril: 0 for a new burst, else one more than the last. */
+export function ancientBurstIndex(ancient: AncientId, now: number = performance.now()): number {
+  const last = ancientBurst.get(ancient);
+  const idx = last && now - last.at <= ANCIENT_BURST_WINDOW_MS ? last.idx + 1 : 0;
+  ancientBurst.set(ancient, { at: now, idx });
+  return idx;
+}
+
+const TENDRIL_TRIBES =new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', 'dwarf', 'kobold', 'mech', 'undead', 'spirit']);
 
 /**
  * Fire ONE generic buff-other effect and return the strike/landing time (ms) so the caller can schedule the
  * target's stat-badge roll. The single path shared by the combat replay (`useCombatReplay.fireBuffCasts`) and
  * the shop (`Recruit`'s recruitFxSeq effect / End-of-Turn beats).
  *
- * A LIVING source plays the owner-authored `tendril-trail` def (2026-09-02) — a ribbon streaming source→target
+ * A LIVING source plays the owner-authored `rune-buff-trail` def (2026-11-13) — a ribbon streaming source→target
  * with a flick of shards at the source — and returns the ribbon's flight time. It replaced the stripped
  * procedural tendril on the same moment, and it is GENERIC by design: a card's own authored def (Dragonflame,
  * Karwind, Broodfire, a label-sourced hero power) is resolved UPSTREAM of this function and never reaches it,
@@ -50,6 +98,14 @@ const TENDRIL_TRIBES = new Set<Tribe>(['beast', 'celestial', 'demon', 'dragon', 
  * `sourceless` (a spell, a fallen Echo, or a missing source rect) has no replacement authored yet: it draws
  * nothing and returns the descend preset's drop time, so the roll stays on the clock the old rain-down used.
  */
+/** The ms into `defId` at which it reaches its TARGET: the largest `at` among its target-anchored layers (the same
+ *  reading combat's `projectileImpactMs` takes). 0 when the def is unknown or has no target layer. */
+export function defImpactMs(defId: string): number {
+  let at = 0;
+  for (const l of getDef(defId)?.layers ?? []) if (l.anchor === 'target') at = Math.max(at, l.at ?? 0);
+  return at;
+}
+
 export function fireBuffFx(o: {
   source?: { x: number; y: number };
   target: { x: number; y: number };
@@ -62,9 +118,51 @@ export function fireBuffFx(o: {
   /** Particle QUANTITY scale (`playDef`'s `intensity`, 0..1): a per-fire chain thins its tendrils' bursts so a long
    *  chain keeps about the particle load one summed beat had (R-DEMON-DMG-BEATS-02). Omitted = as authored. */
   intensity?: number;
+  /** The ANCIENT whose grant this is (R-FX-ANCIENT-TENDRIL-02): its own `ancient-tendril-<id>` def plays in place of
+   *  the stock trail once one is saved (`fx/ancientTendrils.ts`). Unsaved, or absent, the stock path runs as before. */
+  ancient?: AncientId;
 }): number {
   if (o.sourceless || !o.source) {
     return tunedDescend(DESCEND_PRESETS[descendPreset(o.cardId, o.tribe)]!).dropMs;
+  }
+  // AN ANCIENT'S OWN TENDRIL, wherever it starts (the power button or the minion that set it off). Ahead of the tribe
+  // variants on purpose: a `trigger`-origin grant leaves a tribe minion but is still the Ancient's (owner 2026-11-21).
+  // Same no-stacking sound rule as the stock trail: a board-wide grant rings once.
+  // STAGGER (owner 2026-11-21): the k-th tendril of one burst is recipient `k`, so each layer's workbench Stagger delays
+  // it by Stagger × k, and its stat roll waits for its own landing. Stagger 0 on every layer = all at once, as before.
+  const ancientDef = ancientTendrilDef(o.ancient);
+  if (ancientDef && o.ancient) {
+    const sound = runeBuffTrailSoundAllowed();
+    const index = ancientBurstIndex(o.ancient);
+    playDef(ancientDef.id, { source: o.source, target: o.target }, {
+      uids: o.uids,
+      ...(index > 0 ? { index } : {}),
+      ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
+      ...(sound ? {} : { muteSound: true }),
+    });
+    return ancientTendrilLandingMs(ancientDef, TENDRIL_TRAIL_TRAVEL_MS, index);
+  }
+  // THE BUFFER'S OWN EFFECT, OUTSIDE COMBAT (R-GANGPLANK-LANDHO-01). Combat plays a source card's `buffWave` def in
+  // place of the tendril before it ever gets here (`fireBuffCasts`); every Shop path (a Shop action, Start of Turn,
+  // End of Turn) comes through this function, so a binding that opted in (`inShop`) is swapped here, once, for all of
+  // them. The number waits for the def's hit: whatever is withholding it now is re-placed to land then, unless an
+  // effect already owns that number.
+  const own = shopSourceBuffDefFor(o.cardId);
+  if (own) {
+    const landMs = defImpactMs(own);
+    // One sound per burst, the stock trail's rule: Walk the Plank buffs three Dwarves at once and rings once.
+    const sound = runeBuffTrailSoundAllowed();
+    playDef(own, { source: o.source, target: o.target, cursor: o.target }, {
+      uids: o.uids,
+      ...(sound ? {} : { muteSound: true }),
+      ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}),
+    });
+    const uid = o.uids?.target;
+    if (uid && landMs > 0 && holdOrigin(uid) !== 'effect') {
+      const held = heldFor(uid);
+      if (held) replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+    }
+    return landMs;
   }
   // PER-TRIBE RIBBON: the BUFFER's tribe picks its variant (Warhorn Captain = dwarf → `tendril-trail-dwarf`).
   // Each variant is a palette-swap of the generic, so its ribbon travelMs is unchanged and the roll still lands
@@ -88,7 +186,7 @@ export function fireBuffFx(o: {
   if (TENDRIL_TRIBES.has(o.tribe)) {
     playDef(`tendril-trail-${o.tribe}`, { source: o.source, target: o.target }, { uids: o.uids, ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}) });
   } else {
-    playDef('tendril-trail', { source: o.source, target: o.target }, { uids: o.uids, ...(o.intensity !== undefined && o.intensity < 1 ? { intensity: o.intensity } : {}) });
+    playRuneBuffTrail(o.source, o.target, { uids: o.uids, intensity: o.intensity });
   }
   return TENDRIL_TRAIL_TRAVEL_MS;
 }

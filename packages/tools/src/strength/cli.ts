@@ -14,108 +14,39 @@
  *            each split band holds (old weighted bands beside them), and the mean early rating of the runs a band
  *            seats.
  *
+ *  ref --v2      build the CANDIDATE v2 reference from the live window (strength v2 design 2026-11-16) into
+ *                packages/tools/.cache (never committed, never read by the game).
+ *  refs --set    both references of a young Location (Cascades: set5), from its own recorded games only, written where
+ *                the game reads them (R-STRENGTH-SET-01). `rescore` then covers every set in STRENGTH_SETS.
+ *  measure --v2  the live window under the v2 rules: carry-forward ranking, the drift alarm, the peak-cap table.
+ *  validate      v2 board percentiles against real lobby fights (who actually won).
+ *  roundscores   fight every recorded board of rounds 1 to 15 against the 100 random boards of its round and write
+ *                the SQL an OWNER applies (the round score migration with the backfill inside); then what each medal
+ *                can seat under the Mid Game and Final Board caps (R-LOBBY-23). `--all` scores every game.
+ *  rescore       after a release: fetch, score every LIVE board with the checked-out rules and write an UPDATE for
+ *                only the rows whose stored score moved, every set unless `--set <id>` (default supabase/backfill/rescore.sql; `--out <file>`,
+ *                `--label <text>`). No file when nothing changed. Ship Ascent runs it (R-STRENGTH-RESCORE-01).
+ *
  * Nothing here writes to the backend.
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { makeRng, simulate } from '@game/core';
-import { CARD_INDEX, poolFor, type SetId } from '@game/content';
 import {
-  opponentBoard, sideFromSnapshot, STRENGTH_REF_VERSION, loadStrengthReference, createStrengthProbe, percentileOf,
+  STRENGTH_SETS, type StrengthSetId, loadStrengthReference, createStrengthProbe, percentileOf,
   OPPONENT_POOL, registerOpponentRuns, createRunLobby, resetLobbyDrivers, playableHeroes, strengthBandForDivision,
-  runAverageOf, runWeightedAverageOf, runPercentileOf, runFinalStrengthOf, type RunStrengthHistogramEntry, type BoardSnapshot, type StrengthReference, type StrengthHistogramEntry, STRENGTH_BANDS,
+  runAverageOf, runWeightedAverageOf, runPercentileOf, runFinalStrengthOf, type RunStrengthHistogramEntry, type StrengthReference, type StrengthHistogramEntry, STRENGTH_BANDS,
   bandSteps, inStrengthBand, type StrengthBand, MAX_SEATS_PER_PLAYER, RANK_MEDALS, type RankMedal,
   earlyLateStrengthOf, rankAmongRuns, runInStrengthBand, matchScoreOf, bandVersionLabel, type RunStrengths,
 } from '@game/sim';
 import { loadLivePool, type LivePool, type LiveRun } from './livePool';
+import { SET } from './refBuild';
+import { backfillV2, buildReferenceV2, measureV2, rescore, validate, buildRoundSets, buildSetReferences } from './cliV2';
+import { roundScores } from './roundScoresCli';
 
-const REF_OUT = 'packages/sim/src/lobby/strengthReference.v1.json';
-const BACKFILL_OUT = 'supabase/backfill/2026-09-30-board-strength-backfill.sql';
 const SCORES_CACHE = 'packages/tools/.cache/strength-scores.json';
-/** Boards per reference wave (owner: "~30 real boards per wave ... spanning weak to strong"). */
-const REFS_PER_WAVE = 30;
-/** A wave with fewer eligible boards than this is merged, with every later wave, into one last reference wave. */
-const MIN_REF_WAVE_BOARDS = 20;
-const SET: SetId = 'set2';
-
-/** Combat-only fields: the reference file ships in the web build (lazily), so display fields are dropped. */
-const DISPLAY_ONLY = ['id', 'author', 'ownerId', 'remote', 'cosmetics', 'capturedAt', 'patch', 'quests', 'runes', 'rating', 'result', 'origin', 'wins', 'armor', 'runStrength'] as const;
-function trimForReference(s: BoardSnapshot): BoardSnapshot {
-  const out = { ...s, resolve: 0, triples: 0, power: 0 } as BoardSnapshot & Record<string, unknown>;
-  for (const k of DISPLAY_ONLY) delete out[k];
-  return out;
-}
 
 function eligibleRuns(pool: LivePool): LiveRun[] {
   return pool.runs.filter((r) => r.eligible && r.setId === SET);
-}
-
-/** One board per run per wave (the first), grouped by wave. */
-function boardsByWave(runs: readonly LiveRun[]): Map<number, BoardSnapshot[]> {
-  const out = new Map<number, BoardSnapshot[]>();
-  for (const r of runs) {
-    const seen = new Set<number>();
-    for (const b of r.boards) {
-      if (seen.has(b.wave)) continue;
-      seen.add(b.wave);
-      const list = out.get(b.wave) ?? [];
-      list.push(b.snapshot);
-      out.set(b.wave, list);
-    }
-  }
-  return out;
-}
-
-/** Round robin inside one wave: every pair fights once (sides alternate by pair), seeded. Returns win rates. */
-function roundRobin(boards: readonly BoardSnapshot[], wave: number): number[] {
-  const poolIds = poolFor(SET).all.map((c) => c.id);
-  const sides = boards.map((b) => sideFromSnapshot(b, b.tier, poolIds));
-  const pts = boards.map(() => 0);
-  const games = boards.map(() => 0);
-  for (let i = 0; i < boards.length; i++) {
-    for (let j = i + 1; j < boards.length; j++) {
-      const flip = (i + j) % 2 === 1;
-      const [a, b] = flip ? [j, i] : [i, j];
-      const r = simulate(opponentBoard(boards[a]!), opponentBoard(boards[b]!), makeRng((wave * 7919) ^ (a * 104729) ^ (b * 1299709)), CARD_INDEX, sides[a]!, sides[b]!);
-      const pa = r.result === 'win' ? 1 : r.result === 'draw' ? 0.5 : 0;
-      pts[a]! += pa; pts[b]! += 1 - pa; games[a]!++; games[b]!++;
-    }
-  }
-  return pts.map((p, i) => (games[i]! ? p / games[i]! : 0.5));
-}
-
-async function buildReference(): Promise<void> {
-  const pool = await loadLivePool();
-  const byWave = boardsByWave(eligibleRuns(pool));
-  const waves = [...byWave.keys()].sort((a, b) => a - b);
-  // The last reference wave absorbs every thin wave after it.
-  const buckets = new Map<number, BoardSnapshot[]>();
-  let last: number | null = null;
-  for (const w of waves) {
-    const list = byWave.get(w)!;
-    if (last !== null && (list.length < MIN_REF_WAVE_BOARDS || buckets.get(last)!.length < MIN_REF_WAVE_BOARDS)) {
-      buckets.get(last)!.push(...list);
-      continue;
-    }
-    buckets.set(w, [...list]);
-    last = w;
-  }
-  const out: StrengthReference = { version: STRENGTH_REF_VERSION, setId: SET, fightsPerRef: 2, waves: {} };
-  for (const [w, list] of buckets) {
-    const t0 = performance.now();
-    // Deterministic order before the round robin (the pool's order is an accident of the fetch).
-    const sorted = [...list].sort((a, b) => `${a.author}|${a.heroId}|${a.seed}|${a.wave}`.localeCompare(`${b.author}|${b.heroId}|${b.seed}|${b.wave}`));
-    const rr = roundRobin(sorted, w);
-    const order = sorted.map((b, i) => ({ b, s: rr[i]! })).sort((x, y) => x.s - y.s);
-    // Evenly spaced by rank, weakest to strongest: the reference spans the whole wave.
-    const k = Math.min(REFS_PER_WAVE, order.length);
-    const picks = new Set<number>();
-    for (let i = 0; i < k; i++) picks.add(Math.round((i * (order.length - 1)) / Math.max(1, k - 1)));
-    out.waves[String(w)] = [...picks].sort((a, b) => a - b).map((i) => trimForReference(order[i]!.b));
-    console.log(`wave ${w}: ${list.length} boards, round robin ${Math.round(performance.now() - t0)} ms, ${out.waves[String(w)]!.length} refs`);
-  }
-  writeFileSync(REF_OUT, JSON.stringify(out));
-  console.log(`wrote ${REF_OUT} (${Math.round(JSON.stringify(out).length / 1024)} KB)`);
 }
 
 interface ScoredBoard { rowId: string; runKey: string; wave: number; raw: number; refWave: number }
@@ -150,28 +81,6 @@ async function scoreAll(): Promise<{ pool: LivePool; scored: ScoredBoard[]; ref:
   mkdirSync(dirname(SCORES_CACHE), { recursive: true });
   writeFileSync(SCORES_CACHE, JSON.stringify(scored));
   return { pool, scored, ref };
-}
-
-async function backfill(): Promise<void> {
-  const { scored, ref } = await scoreAll();
-  const lines = [
-    '-- BOARD STRENGTH BACKFILL (2026-09-30, R-LOBBY-09). Generated by `npm run strength -- backfill`; do not edit.',
-    `-- Reference ${ref.version}. Run AFTER supabase/migrations/2026-09-30-board-strength.sql. Idempotent: it only`,
-    '-- fills boards that have no score yet, then refreshes every run\'s percentile once.',
-    'begin;',
-    '-- Each value is (boards.id, raw win rate, reference wave).',
-    'update public.boards b set strength_raw = v.raw, strength_ref = ' + `'${ref.version}'` + ', strength_wave = v.wave',
-    'from (values',
-    scored.map((s, i) => `  ('${s.rowId}'::uuid, ${s.raw}, ${s.refWave})${i === scored.length - 1 ? '' : ','}`).join('\n'),
-    ') as v(id, raw, wave)',
-    'where b.id = v.id and b.strength_raw is null;',
-    'select public.pool_strength_refresh();',
-    'commit;',
-    '',
-  ];
-  mkdirSync(dirname(BACKFILL_OUT), { recursive: true });
-  writeFileSync(BACKFILL_OUT, lines.join('\n'));
-  console.log(`wrote ${BACKFILL_OUT} (${scored.length} boards)`);
 }
 
 async function measure(): Promise<void> {
@@ -365,7 +274,7 @@ function simulateLobbies(pool: LivePool, strength: Map<string, number | null>, e
   // perspective covers newcomer, LazerLemon and Orangez alike.
   for (const who of ['any player (own runs included)']) {
     const out: string[] = [];
-    for (const [medal, division] of [['Bronze', 0], ['Silver', 3], ['Gold', 6], ['Platinum', 9], ['Diamond', 12], ['Ascendant', 15]] as const) {
+    for (const [medal, division] of [['Bronze', 0], ['Silver', 4], ['Gold', 8], ['Platinum', 12], ['Diamond', 16], ['Ascendant', 20]] as const) { // each medal's division I (4 per medal since 2026-11-28)
       const hist = new Map<number, number>();
       let generated = 0; let meanStrength = 0; let n = 0; let top = 0; let bottom = 0; let tables = 0; let ll = 0; let oz = 0;
       let earlySum = 0; let earlyN = 0; let scoreSum = 0; let scoreN = 0;
@@ -396,10 +305,26 @@ function simulateLobbies(pool: LivePool, strength: Map<string, number | null>, e
 }
 
 const cmd = process.argv[2];
+const v2 = process.argv.includes('--v2');
 if (cmd === 'fetch') {
   const p = await loadLivePool(true);
   console.log(`fetched ${p.runs.length} runs, ${p.runs.reduce((a, r) => a + r.boards.length, 0)} boards`);
-} else if (cmd === 'ref') await buildReference();
-else if (cmd === 'backfill') await backfill();
-else if (cmd === 'measure') await measure();
-else { console.error('usage: npm run strength -- <fetch|ref|backfill|measure>'); process.exit(1); }
+} else if (cmd === 'ref') {
+  // The v1 reference is frozen history; only a v2 CANDIDATE can be built (strength v2, 2026-11-16).
+  if (!v2) { console.error('`ref` needs --v2: it builds a candidate reference in the tool cache'); process.exit(1); }
+  await buildReferenceV2();
+} else if (cmd === 'refs') {
+  const set = process.argv[process.argv.indexOf('--set') + 1];
+  if (!process.argv.includes('--set') || !set || !(set in STRENGTH_SETS)) { console.error('`refs` needs --set <id>, a set listed in STRENGTH_SETS'); process.exit(1); }
+  await buildSetReferences(set as StrengthSetId);
+} else if (cmd === 'roundsets') await buildRoundSets();
+else if (cmd === 'roundscores') await roundScores(process.argv.includes('--all'));
+else if (cmd === 'backfill') await backfillV2();
+else if (cmd === 'measure') await (v2 ? measureV2() : measure());
+else if (cmd === 'validate') await validate();
+else if (cmd === 'rescore') {
+  const opt = (name: string): string | undefined => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+  const set = opt('--set');
+  if (set && !(set in STRENGTH_SETS)) { console.error(`--set ${set} is not listed in STRENGTH_SETS`); process.exit(1); }
+  await rescore(opt('--out'), opt('--label') ?? '', set as StrengthSetId | undefined);
+} else { console.error('usage: npm run strength -- <fetch|ref --v2|refs --set <id>|roundsets|roundscores [--all]|backfill|measure [--v2]|validate|rescore [--set <id>] [--out <file>] [--label <text>]>'); process.exit(1); }

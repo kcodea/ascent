@@ -15,12 +15,13 @@
  *   `maxRounds` (60) is the lobby's stalemate backstop: the teams still in are then placed by Health + Armor.
  */
 import { CARD_INDEX } from '@game/content';
-import { makeRng, simulate, type BoardMinion, type CombatResult } from '@game/core';
+import { makeRng, simulate, type BoardMinion, type CombatConfig, type CombatResult } from '@game/core';
 import type { PreparedCombatSide } from '../state';
-import { versusSideOrEmpty } from './combat';
+import { versusOddsInput, versusSideOrEmpty } from './combat';
 import { mirrorForEnemySeat } from './mirror';
-import { hitVitals, stampVersusDamage, versusRoundCap, vitalsTotal, type VersusVitals } from './vitals';
+import { hitVitals, rankedDuosRoundCap, stampVersusDamage, vitalsTotal, type VersusVitals } from './vitals';
 import type { RankedDuosTeam } from './rankedDuos';
+import { tiedKnockoutPlacement } from '../lobby/placement';
 
 /** The lobby's no-repeat window (`NO_REPEAT_ROUNDS` in lobby/runLobby.ts). */
 export const RANKED_DUOS_NO_REPEAT_ROUNDS = 3;
@@ -218,7 +219,7 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     fallen: input.fallen.map((f) => ({ team: f.team, eliminatedRound: f.eliminatedRound })),
   });
   const byTeam = new Map<string, RankedDuosTeamSides>([...input.alive, ...input.fallen].map((t) => [t.team, t]));
-  const cap = versusRoundCap(input.round);
+  const cap = rankedDuosRoundCap(input.round, input.alive.length); // teams alive entering the round (R-LOSS-CAP-LIFT-01)
   const before = new Map(input.alive.map((t) => [t.team, t.vitals]));
   const after = new Map(input.alive.map((t) => [t.team, { ...t.vitals }]));
   const fights: RankedDuosFight[] = [];
@@ -230,17 +231,18 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     const A = sidesOf(byTeam.get(a)!);
     const B = sidesOf(byTeam.get(b)!);
     const chair: 'a' | 'b' = input.round % 2 === 1 ? 'a' : 'b';
+    const reserveConfig = (): CombatConfig => ({
+      firstSide: chair === 'a' ? 'player' : 'enemy',
+      reserve: {
+        player: { board: structuredClone(A.second.board), state: structuredClone(A.second.state) },
+        enemy: { board: structuredClone(B.second.board), state: structuredClone(B.second.state) },
+      },
+    });
     const result = simulate(
       structuredClone(A.first.board), structuredClone(B.first.board),
       makeRng(rankedDuosCombatSeed(input.matchSeed, input.round, fight)), CARD_INDEX,
       structuredClone(A.first.state), structuredClone(B.first.state),
-      {
-        firstSide: chair === 'a' ? 'player' : 'enemy',
-        reserve: {
-          player: { board: structuredClone(A.second.board), state: structuredClone(A.second.state) },
-          enemy: { board: structuredClone(B.second.board), state: structuredClone(B.second.state) },
-        },
-      },
+      reserveConfig(),
     );
     // The live team's fight carries every board and the order by SEAT, perspective-free (the Versus Duos shape, so the
     // Duos client plays it unchanged): the live pair are p1 / p2, a recorded team its stable virtual seats
@@ -267,6 +269,8 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     if (a === input.liveTeam || b === input.liveTeam) {
       const view = a === input.liveTeam ? aView : bView;
       out.liveResult = { ...view, ...(after.get(input.liveTeam) ? { versusVitals: { ...after.get(input.liveTeam)! } } : {}) };
+      // The live team's odds over this exact team fight, from its own chair (R-ODDS-ALL-MODES-01).
+      out.liveResult.oddsInput = versusOddsInput(A.first, B.first, reserveConfig(), a === input.liveTeam ? 'player' : 'enemy');
       liveFirst = a === input.liveTeam ? A.firstMember : B.firstMember;
     }
     fights.push(out);
@@ -281,8 +285,9 @@ export function resolveRankedDuosRound(input: RankedDuosRoundInput): RankedDuosR
     const survivor = [...aliveIn].sort((x, y) => vitalsTotal(before.get(y)!) - vitalsTotal(before.get(x)!) || x.localeCompare(y))[0]!;
     dead = dead.filter((t) => t !== survivor);
   }
-  for (const t of dead) placed.push({ team: t, placement: aliveIn.length });
   const still = aliveIn.filter((t) => !dead.includes(t));
+  // Teams out together share the BEST place the tie covers (tie-up, R-LOBBY-TIE-UP-01).
+  for (const t of dead) placed.push({ team: t, placement: tiedKnockoutPlacement(still.length) });
   if (still.length === 1) placed.push({ team: still[0]!, placement: 1 });
   else if (still.length > 1 && input.round >= RANKED_DUOS_MAX_ROUNDS) {
     [...still].sort((x, y) => vitalsTotal(after.get(y)!) - vitalsTotal(after.get(x)!) || x.localeCompare(y))

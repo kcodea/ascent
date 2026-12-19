@@ -1,5 +1,7 @@
+import { RosslerRuleText } from './rossler/RosslerFaces'; // Rossler's face words are hover terms (owner 2026-12-03)
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { getHero, activeRift, heroTip, heroRerollCandidates, SHOW_HERO_TIPS, type HeroReroll } from '@game/sim';
+import type { Tribe } from '@game/core';
 import { RiftPill } from './RiftPill';
 import { heroPowerArt } from './art';
 import { SharpImg } from './SharpImg';
@@ -17,6 +19,7 @@ import { rectToStage } from './stage';
 import { ceremonyTiming } from './hero-select/heroCeremonyTiming';
 import { HSC_REPLAY_EVENT } from './hero-select/heroCeremonyTunerConfig';
 import { HeroSelectCeremony } from './hero-select/HeroSelectCeremony';
+import { prewarmHeroCeremonyFx } from './hero-select/HeroCeremonyPixi';
 import { VersusHeroTimer } from './versus/VersusHeroTimer';
 import { crumb } from './crashLog';
 import { lockVersusHeroPick, markVersusPickShown, rerollVersusHero, useVersus, useVersusTimeoutHero, versusRerollCandidates } from './versus/versusStore';
@@ -25,14 +28,40 @@ import { setOwnHeroPick } from './hero-select/ownHeroPick';
 import { leaveTeammateHero, useSpectate } from './versus/spectate';
 import { isRankedDuosRaw } from './versus/rankedDuosView';
 import { partyHomeOn, usePartyHome } from './partyHome/partyHomeFlag';
+import { heroShowcaseOn, useHeroShowcase } from './hero-select/heroShowcaseFlag';
 import { heroSelectEyebrow } from './hero-select/heroSelectEyebrow';
 import { HeroPowerLine } from './hero-select/HeroPowerLine';
+import { LocationGround } from './locationReveal/LocationGround';
+import { touchUi } from './touchUi';
+import { LocationPosters } from './locationReveal/LocationPosters';
+import { postersFor } from './locationReveal/locations';
+import { runTribesForSeed, versusModeIsDuos, normalizeVersusOptions } from '@game/sim';
+import { pendingLocation, pendingTribes } from './locationReveal/pendingLocation';
+import { versusLocation } from './locationReveal/versusReveal';
+import ringArt from './hero-select/heroportrait.png';
+import { ringRelativeToDefault } from './portraitFrame/portraitFrameConfig';
+import './locationReveal/locationReveal.css';
+import { ArmorMedal, HealthMedal } from './menuIcons';
 
 /** THE PARTY HOME SKIN (hero-select/HeroSelectPhSkin.tsx): the shell's backdrop and the new look's stylesheet, loaded
  *  lazily and fetched at once, so the screen never opens before its look has landed. */
 const loadPhSkin = () => import('./hero-select/HeroSelectPhSkin');
 const HeroSelectPhSkin = lazy(loadPhSkin);
 if (partyHomeOn()) void loadPhSkin();
+
+/** THE SHOWCASE BODY (hero-select/HeroShowcase.tsx; owner 2026-11-16, live 2026-11-17): tiles,
+ *  the Compendium's hero card and a Select Hero button in place of the three banners. Lazy like the skin, so the banner (touch UI)
+ *  path loads nothing new. */
+const loadShowcase = () => import('./hero-select/HeroShowcase').then((m) => ({ default: m.HeroShowcase }));
+const HeroShowcase = lazy(loadShowcase);
+if (heroShowcaseOn() && partyHomeOn()) void loadShowcase();
+
+/** THE "ALL HEROES" WINDOW (hero-select/HeroBrowseWindow.tsx, owner 2026-11-17): on the whole-roster grid, with the showcase
+ *  switch on, a card click opens the showcase's card in a window instead of picking. Lazy for the same reason. */
+const loadBrowseWindow = () => import('./hero-select/HeroBrowseWindow');
+const HeroBrowseWindow = lazy(loadBrowseWindow);
+const HeroBrowseGrid = lazy(() => loadBrowseWindow().then((m) => ({ default: m.HeroBrowseGrid })));
+if (heroShowcaseOn() && partyHomeOn()) void loadBrowseWindow();
 
 /**
  * A WATCHED Hero Select (owner 2026-10-26: "hero select should be spectatable"; R-SPECTATE-HEROSELECT-01, and the Duos
@@ -46,10 +75,23 @@ export interface HeroSelectWatch {
   fx: boolean;
   /** The Versus clock: 'drive' it (the only Hero Select on screen), 'show' its face (another screen drives it), 'none'. */
   clock: 'drive' | 'show' | 'none';
+  /** The heading, when "Select Your Hero" would be wrong (R-DUOS-HEROSELECT-TITLE-01): the Duos teammate's choices are
+   *  not mine to select. Absent = the screen's own heading. */
+  title?: string;
 }
 
 /** How long a re-roll's swap plays (the old portrait's dissolve, then the new one's coalesce); matches styles.css. */
 const REROLL_SWAP_MS = 700;
+
+/** Opens the Compendium over Hero Select: the store's own `toggleBook`, as the corner button and the C key do (and, like C,
+ *  a Settings page open at the time gives way to the book). */
+function openCompendium(): void {
+  const st = useGame.getState();
+  if (st.showBook) return;
+  sfx.pulse();
+  if (st.settingsOpen) st.closeSettings();
+  st.toggleBook();
+}
 
 /**
  * Pre-run hero picker. Shows whenever the store has `heroChoices` (first load + after a
@@ -74,6 +116,19 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const openTitle = useGame((s) => s.openTitle);
   const ownMode = useGame((s) => s.pendingMode);
   const mode = watch ? watch.frame.mode : ownMode;
+  // WHERE THE GAME IS PLAYED: a live match's location is its set's (a watched screen's too), any other game's its own.
+  const ownLocation = useGame((s) => (watch || s.heroChoices === null ? null : pendingLocation(s)));
+  const matchSet = useVersus((s) => s.match?.set_id ?? null);
+  const location = mode === 'versus' ? versusLocation(matchSet) : ownLocation;
+  // Its tribes, still hanging (R-LOCATION-08): a live match's are this player's own run's. One string, so nothing re-renders for it.
+  const ownTribes = useGame((s) => (watch || s.heroChoices === null || s.pendingMode === 'versus' ? '' : pendingTribes(s).join(' ')));
+  const matchSeed = useVersus((s) => (s.match && s.priv?.match_id === s.match.id ? Number(s.priv.run_seed) : null));
+  const duosMatch = useVersus((s) => !!s.match?.options && versusModeIsDuos(normalizeVersusOptions(s.match.options).mode));
+  const posters = useMemo(() => {
+    if (!location || watch) return [];
+    const ts = mode === 'versus' ? (matchSeed === null ? [] : runTribesForSeed(matchSeed, location.setId)) : (ownTribes ? ownTribes.split(' ') as Tribe[] : []);
+    return postersFor(location, ts);
+  }, [location, watch, mode, matchSeed, ownTribes]);
   const profile = useGame((s) => s.profile);
   // THE PARTY HOME LOOK (DEV switch, off by default): the same screen and behaviour in the shell's language.
   const ph = usePartyHome() && !!HeroSelectPhSkin;
@@ -113,17 +168,63 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const swapping = heroReroll && heroReroll !== animatedReroll && (watch || armedSlot === heroReroll.slot) ? heroReroll : null;
   // The choice cards, by index — the ceremony snapshots + animates them but never owns their DOM.
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // THE SHOWCASE BODY (live since 2026-11-17, on phones since 2026-12-16; a DEV switch keeps the banners): it needs the party home's tokens, and the Practice / Gauntlet browse
+  // grid (more than six offered, `browse` below) keeps today's cards. Derived up here so the hooks below stay ABOVE the
+  // `!choices` early return.
+  // `showcaseOn` is the switch alone (no offer needed): the selection tracking below must also see the offer go null at a pick.
+  const showcaseOn = useHeroShowcase() && ph;
+  const showcase = showcaseOn && !!choices && choices.length <= 6;
+  // THE WHOLE-ROSTER GRID with the switch on (Practice "All heroes", Gauntlet): the grid stays, and a card click opens the
+  // showcase's card in a window (HeroBrowseWindow) instead of picking. `openIndex` is the hero on show, an index into the
+  // grid's alphabetical list (`shown`); null = closed. Never on a watched screen (nobody spectates these modes).
+  const browseShowcase = showcaseOn && !!choices && choices.length > 6 && !watch;
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const openNow = browseShowcase ? openIndex : null;
+  // The tile lit in the grid: the hero on show, and still that hero after the window closes (where the player was).
+  const [litIndex, setLitIndex] = useState<number | null>(null);
+  if (openNow !== null && litIndex !== openNow) setLitIndex(openNow);
+  // The selected offer (an index, so a re-roll of the selected slot keeps it selected). A new offer (mount, or more than
+  // one slot changed) starts on the first hero; a single-slot change (a re-roll) keeps it. Adjusted while rendering, so the
+  // card never paints a frame of the old selection.
+  const [selected, setSelected] = useState(0);
+  // A FORCED jump (the Versus clock's pick, a watched pick) shows its hero on the card without the card's entrance
+  // (`phi-in` scales it for 0.22 s), so the splash art is measured at its settled size (root class `hss-snap`). A
+  // player's own selection clears it, and the card re-keys with its entrance as usual.
+  const [snapJump, setSnapJump] = useState(false);
+  const [offerSeen, setOfferSeen] = useState(choices);
+  // Only with the showcase switch on (switch off, nothing reads the selection: no extra re-render per offer). Keyed on the
+  // switch, not `showcase`, so the offer going null at a pick is SEEN: null on either side counts as a whole new offer, and
+  // the next offer (even the same three heroes) starts on the first hero. Turned on after the offer moved, the stale
+  // `offerSeen` is compared like any other change.
+  if (showcaseOn && offerSeen !== choices) {
+    setOfferSeen(choices);
+    setOpenIndex(null); // the "All heroes" window belongs to the offer it was opened on
+    setLitIndex(null);
+    const moved = !offerSeen || !choices || offerSeen.length !== choices.length
+      ? Infinity : choices.filter((id, i) => id !== offerSeen[i]).length;
+    // (A new offer also drops a forced jump's `hss-snap`: it belongs to that jump, not to the offer after it.)
+    if (moved > 1) { setSelected(0); setSnapJump(false); }
+  }
+  // The ceremony's showcase source: the card's splash art box, and the tile slots that leave at the dismiss beat.
+  const splashArtRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   // HeroSelect renders null (but stays MOUNTED) once pickHero clears heroChoices — so the machine must be
   // reset whenever a new offer arrives, or a finished `launching` state would eat every click next run.
   useEffect(() => { dispatch({ type: 'reset' }); }, [choices]);
   useEffect(() => { if (!watch) crumb('hero select shown', { heroes: choices?.length ?? 0 }); }, [choices, watch]);
+  // THE CEREMONY'S RENDERER IS BUILT WHILE THE CARDS ARE ON SCREEN (perf, HeroCeremonyPixi `prewarmHeroCeremonyFx`), on idle
+  // time, so the pick's own click no longer creates a WebGL context and links its shaders. Only while an offer is up
+  // (this component stays mounted with none); my own screen only (a watched one builds its own, as before).
+  const offerUp = !!choices && !watch;
+  useEffect(() => (offerUp ? prewarmHeroCeremonyFx() : undefined), [offerUp]);
   // MY PICK, for the people watching me (R-SPECTATE-HEROSELECT-01): the hero this screen's ceremony is playing, however
   // it was chosen (a click, or the Versus clock's pick). The publishers read it; a watched screen reports nothing.
   useEffect(() => { if (!watch) setOwnHeroPick(ceremony.heroId); }, [watch, ceremony.heroId]);
   // THE RANKED HERO SELECT (owner 2026-10-11, R-RANK-06): the player confirmed a ranked lobby to get here, so Back
   // is an ABANDON that settles as an 8th. One press arms it (the label then names the cost), a second press
   // leaves; pressing anything else, or a new offer, disarms it. Every other mode's Back is free and immediate.
-  const ranked = useGame((s) => !watch && s.pendingMode === 'lobby' && s.rankedEntry !== null);
+  // An Unranked trial's picker is never the ranked one, even while a ranked entry is owed (R-UNRANKED-01).
+  const ranked = useGame((s) => !watch && s.pendingMode === 'lobby' && s.rankedEntry !== null && !s.pendingTrial);
   const abandonRankedEntry = useGame((s) => s.abandonRankedEntry);
   const [abandonArmed, setAbandonArmed] = useState(false);
   useEffect(() => { setAbandonArmed(false); }, [choices]);
@@ -177,27 +278,67 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     ro.observe(row);
     return () => { ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, [choices]);
+  // THE "ALL HEROES" WINDOW IS UP: the grid behind it takes no pointer, no keys and no Tab (`inert`). When it closes, focus
+  // returns to the card of the hero last shown, and the grid scrolls that card into view only if it is outside the visible
+  // rows (`block: 'nearest'`), so the player sees where they were. Not after a pick: the offer is gone by then.
+  const lastOpenRef = useRef<number | null>(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    if (row) row.toggleAttribute('inert', openNow !== null);
+    const last = lastOpenRef.current;
+    lastOpenRef.current = openNow;
+    if (openNow !== null || last === null) return;
+    const card = slotRefs.current[last]?.querySelector<HTMLElement>('.hss-tile');
+    if (!card || !card.isConnected) return;
+    card.focus({ preventScroll: true });
+    if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest' });
+  }, [openNow]);
 
+  // THE SHOWCASE's forced jump: select the hero first, then read the splash art a frame later (the card shows that hero
+  // by then) and commit. Returns the effect cleanup, which drops the pending frame if the effect re-runs first.
+  const jumpThenSelect = (heroId: string, index: number, before?: () => void): (() => void) => {
+    setSelected(index);
+    setSnapJump(true);
+    // The lazily loaded body may not have resolved by the next frame (no art box yet): try again each frame, bounded.
+    let raf = 0;
+    let frames = 0;
+    const tick = (): void => {
+      const art = splashArtRef.current;
+      if (!art) {
+        if (++frames < 120) raf = requestAnimationFrame(tick);
+        else crumb('hero select forced jump gave up: no splash art box', { heroId, frames }); // the pick never plays here
+        return;
+      }
+      if (!ceremonyAcceptsClicks(ceremonyRef.current)) return;
+      before?.();
+      dispatch({ type: 'select', heroId, rect: snapshotRect(rectToStage(art.getBoundingClientRect())), index, now: performance.now() });
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  };
   // VERSUS: the 20 s ran out before a pick, so the server chose (ruling 2). Play the ordinary ceremony for its hero.
   const timeoutHero = useVersusTimeoutHero();
   useEffect(() => {
     if (watch || mode !== 'versus' || !timeoutHero || !choices || !ceremonyAcceptsClicks(ceremony)) return;
     const index = choices.indexOf(timeoutHero);
+    // (Inside the frame: marking the pick shown clears `timeoutHero`, which re-runs this effect and would drop it.)
+    if (showcase) return index < 0 ? undefined : jumpThenSelect(timeoutHero, index, () => { markVersusPickShown(); leaveTeammateHero(); });
     const card = cardRefs.current[index];
     if (index < 0 || !card) return;
     markVersusPickShown();
     leaveTeammateHero(); // Duos: the clock picked for me while I looked at my teammate's choices; my own pick shows
     dispatch({ type: 'select', heroId: timeoutHero, rect: snapshotRect(rectToStage(card.getBoundingClientRect())), index, now: performance.now() });
-  }, [watch, mode, timeoutHero, choices, ceremony]);
+  }, [watch, mode, timeoutHero, choices, ceremony, showcase]);
   // A WATCHED pick: the watched player chose (or their clock did), so their ceremony plays here too, read only.
   const watchedPick = watch?.frame.picked ?? null;
   useEffect(() => {
     if (!watchedPick || !choices || !ceremonyAcceptsClicks(ceremony)) return;
     const index = choices.indexOf(watchedPick);
+    if (showcase) return index < 0 ? undefined : jumpThenSelect(watchedPick, index);
     const card = cardRefs.current[index];
     if (index < 0 || !card) return;
     dispatch({ type: 'select', heroId: watchedPick, rect: snapshotRect(rectToStage(card.getBoundingClientRect())), index, now: performance.now() });
-  }, [watchedPick, choices, ceremony]);
+  }, [watchedPick, choices, ceremony, showcase]);
 
   // THE SWAP: the old portrait dissolves out (`dyingfade`, the combat death fade) while the new one coalesces in
   // (`summonpop`) under the Refresh crystal's one-shot shine (`rfb-shine`). All CSS, transform/opacity only: the Pixi
@@ -207,6 +348,15 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     const done = window.setTimeout(() => { setAnimatedReroll(swapping); setArmedSlot(null); }, REROLL_SWAP_MS);
     return () => window.clearTimeout(done);
   }, [swapping]);
+
+  // THE COMPENDIUM FROM HERO SELECT (owner ask 2026-11-20): a pick's ceremony takes the screen, so a book still open when
+  // one starts (the Versus clock's own pick) closes, and the launch never plays under it.
+  const ceremonyUp = ceremonyActive(ceremony);
+  useEffect(() => {
+    if (!ceremonyUp || watch) return;
+    const st = useGame.getState();
+    if (st.showBook) st.closeBook();
+  }, [ceremonyUp, watch]);
 
   if (!choices) return null;
 
@@ -227,7 +377,8 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
   const active = ceremonyActive(ceremony);
   // Ceremony click handler (both card variants): pulse + commit. sfx.heroSelect moved to the voice beat,
   // pickHero to the launch curtain (§2). Geometry is read HERE, once, at commit time (§8).
-  const onPick = (id: string, index: number) => (e: MouseEvent<HTMLButtonElement>) => {
+  // `el` is the ceremony's source: the clicked card, or (the showcase body) the inspect card's splash art.
+  const commitPick = (id: string, index: number, el: HTMLElement): void => {
     if (watch || !ceremonyAcceptsClicks(ceremony)) return; // a watched screen picks nothing // repeats during the ceremony are ignored (§16)
     if (mode === 'versus' && versusRerollPending) return; // the slot may be about to change under the click
     if (mateTaken && id === mateTaken) { sfx.deny(); return; } // Ranked Duos: my teammate's hero
@@ -236,11 +387,46 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     dispatch({
       type: 'select',
       heroId: id,
-      rect: snapshotRect(rectToStage(e.currentTarget.getBoundingClientRect())), // the ceremony runs in STAGE px (stage.ts)
+      rect: snapshotRect(rectToStage(el.getBoundingClientRect())), // the ceremony runs in STAGE px (stage.ts)
       index,
       now: performance.now(),
     });
   };
+  const onPick = (id: string, index: number) => (e: MouseEvent<HTMLButtonElement>) => commitPick(id, index, e.currentTarget);
+  // THE "ALL HEROES" WINDOW: a grid card opens it (a select, like a showcase tile: it never picks); the X, the scrim and
+  // Escape close it. Dead while the ceremony runs: it has cloned and hidden the window card's splash art.
+  const onOpenCard = (index: number) => (): void => {
+    if (active) return;
+    sfx.pulse();
+    setOpenIndex(index);
+  };
+  const closeWindow = (): void => { if (!active) setOpenIndex(null); };
+  // Its Select Hero: today's pick path, from the window card's splash art (the showcase's source). `shown` is the grid's order.
+  const onBrowseConfirm = (): void => {
+    const art = splashArtRef.current;
+    if (art && openNow !== null) commitPick(shown[openNow]!, openNow, art);
+  };
+  // THE SHOWCASE BODY's Select Hero: blocked (aria-disabled, so the press still lands) by today's own guards, in their order.
+  const sel = Math.min(selected, choices.length - 1);
+  const showcaseBlocked = !ceremonyAcceptsClicks(ceremony) ? 'busy' as const
+    : mode === 'versus' && versusRerollPending ? 'pending' as const
+      : mateTaken && choices[sel] === mateTaken ? 'mate' as const : null;
+  const onShowcaseSelect = (index: number): void => {
+    // Dead while the ceremony runs: a change would re-key the hidden card and unmount the art element it hid.
+    if (active) return;
+    sfx.pulse();
+    if (index === selected) return;
+    setSnapJump(false);
+    setSelected(index);
+  };
+  const onShowcaseConfirm = (): void => {
+    const art = splashArtRef.current;
+    if (art) commitPick(choices[sel]!, sel, art);
+  };
+  // THE RIPPLE (R-LOCATION-05): the hero being looked at, and the player's ring, ready before Select Hero is pressed.
+  const lookedAt = showcase ? choices[sel] : openNow !== null ? shown[openNow] : undefined;
+  const lookedArt = lookedAt ? heroPortrait(lookedAt, loadout) : undefined;
+  const ringSrc = ownFrame ? ringRelativeToDefault(ownFrame).src : ringArt;
   // THE RE-ROLL control (R-HERO-REROLL-01): one press, any slot; every control then disappears.
   const canReroll = !active && !browse && (watch ? watch.frame.canReroll : mode === 'versus' ? versusCanReroll : soloCanReroll);
   const onReroll = (slot: number) => (): void => {
@@ -256,13 +442,17 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
     : undefined;
 
   return (
-    <div className={`heroselect${active ? ' hsc-active' : ''}${watch ? ' hswatch' : ''}${ph ? ' phhs ph-tokens' : ''}`} style={rootStyle} {...(watch ? { 'aria-label': 'Watching Hero Select' } : {})}>
+    <div className={`heroselect${active ? ' hsc-active' : ''}${watch ? ' hswatch' : ''}${ph ? ' phhs ph-tokens' : ''}${showcase ? ` hss${snapJump ? ' hss-snap' : ''}` : ''}${browseShowcase ? ` hsb${openNow !== null ? ' hsb-open' : ''}` : ''}`} style={rootStyle} {...(watch ? { 'aria-label': 'Watching Hero Select' } : {})}>
       {ph && HeroSelectPhSkin && <Suspense fallback={null}><HeroSelectPhSkin /></Suspense>}
+      {/* WHERE THE GAME IS PLAYED (owner 2026-11-24): the location's painting, blurred and alive, behind the picker. */}
+      {location && <LocationGround key={location.id} location={location} art={watch ? undefined : lookedArt} ring={ringSrc} />}
       {/* Return to the main menu (owner ask 2026-09-01) — the same `.hsback` chrome the Title's mode-pick
           wears, top-left. Hidden once a pick's ceremony is running: the launch is committing, and yanking
           the screen out from under the machine mid-choreography is not a state it handles. */}
       {/* VERSUS (owner 2026-10-14): no Back here; leaving a match is the Esc menu's Concede. */}
-      {!active && !watch && mode !== 'versus' && (ranked ? (
+      {/* A PHONE has no Back either (owner 2026-12-17: "Let's remove the back button from the hero select screen"): a game is
+          left from its own menu, once a hero is picked. */}
+      {!active && !watch && mode !== 'versus' && !(ph && touchUi().small) && (ranked ? (
         <button
           className={`hsback${abandonArmed ? ' armed' : ''}`}
           onPointerDown={() => { sfx.pulse(); if (abandonArmed) abandonRankedEntry(); else setAbandonArmed(true); }}
@@ -282,7 +472,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
           centre as one group; the run pills (Rating, Rift) sit under it as its subtitle row. */}
       <div className="hsbox">
         {ph && <span className="hs-eyebrow">{heroSelectEyebrow({ mode, ranked: !watch && rankedEntry !== null, rankedDuos, gauntletStage, watching: !!watch })}</span>}
-        <h1 className="hsprompt">Select Your Hero</h1>
+        <h1 className="hsprompt">{watch?.title ?? 'Select Your Hero'}</h1>
         {/* Run-start telegraph for the scored non-lobby modes (Ascent, Rift): your Rating. A LOBBY telegraphs
             nothing here (owner ask 2026-08-22), Practice is unscored, and a GAUNTLET stage never moves your
             Rating, so none of them show it. The "Oath N" pill that sat beside the Rating is gone: Oath is a
@@ -299,7 +489,32 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
         {rift && <RiftPill rift={rift} variant="hero" />}
         {/* Naming yourself now lives on the home screen (the account chip). Both modes use the SAME big card;
             Practice (every hero) adds `browse` — four across, two rows visible, scroll for the rest. */}
-        <div ref={rowRef} className={`hsrow${browse ? ' browse' : ''}`}>
+        {/* THE SHOWCASE BODY (DEV switch): tiles only select; Select Hero runs `commitPick` from the card's splash art. */}
+        {showcase ? (
+          <Suspense fallback={null}>
+            <HeroShowcase
+              choices={choices}
+              selected={sel}
+              onSelect={onShowcaseSelect}
+              onConfirm={onShowcaseConfirm}
+              onDenied={() => { if (showcaseBlocked === 'mate') sfx.deny(); }} // 'pending' / 'busy' stay silent, as the card's guards do
+              blocked={showcaseBlocked}
+              canReroll={canReroll}
+              onReroll={(slot) => onReroll(slot)()}
+              swapping={swapping}
+              mateTaken={mateTaken}
+              watching={!!watch}
+              showDifficulty={showDifficulty}
+              loadout={loadout}
+              artRef={splashArtRef}
+              slotEls={slotRefs}
+            />
+          </Suspense>
+        ) : browseShowcase ? (
+          <Suspense fallback={null}>
+            <HeroBrowseGrid heroes={shown} lit={litIndex} onOpen={(i) => onOpenCard(i)()} disabled={active} loadout={loadout} gridRef={rowRef} slotEls={slotRefs} />
+          </Suspense>
+        ) : <div ref={rowRef} className={`hsrow${browse ? ' browse' : ''}`}>
           {shown.map((id, i) => {
             const hero = getHero(id);
             const power = hero.power;
@@ -340,10 +555,19 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                     {/* Every mode shows the Health pill (Versus too since 2026-10-26: R-VERSUS-HEALTH-01, the hero's own
                         Health and Armor are what that seat starts on). */}
                     <div className="hchp hudpill-hp">
-                      <Icon name="heartPill" />
+                      {ph ? <HealthMedal /> : <Icon name="heartPill" />}
                       {hero.resolve}
-                      {hero.armor > 0 && <span className="hcarmor hudpill-arm"><Icon name="armor" /><span className="hp-armplus">+</span>{hero.armor}</span>}
+                      {hero.armor > 0 && <span className="hcarmor hudpill-arm">{ph ? <ArmorMedal /> : <Icon name="armor" />}<span className="hp-armplus">+</span>{hero.armor}</span>}
                     </div>
+                    {/* The hover face keeps the Health and Armor in view at the top of the flag (owner 2026-11-08,
+                        R-HS-POWER-STATS-01: "i want the health and armor to still show on the hero power description"). */}
+                    {ph && (
+                      <div className="hchp hudpill-hp hcstats-top" aria-hidden="true">
+                        <HealthMedal />
+                        {hero.resolve}
+                        {hero.armor > 0 && <span className="hcarmor hudpill-arm"><ArmorMedal /><span className="hp-armplus">+</span>{hero.armor}</span>}
+                      </div>
+                    )}
                   </div>
                   {/* One box, two crossfading faces (owner ask 2026-08-20): at rest the card answers "how hard
                       is this hero, and what is the idea"; hovering answers "what does the button actually do".
@@ -353,7 +577,7 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                     {/* PRACTICE shows no difficulty (owner ask 2026-08-22) — you are picking a hero to try,
                         not being graded. With no resting face the power text simply stays visible (see the
                         `.hsrow.browse` rule), which is the useful thing in a browse list anyway. */}
-                    {tip && !browse && showDifficulty && (
+                    {tip && !browse && showDifficulty && !ph && (
                       <div className="hcmeta" aria-hidden={false}>
                         <span className={`hcdiff d-${tip.difficulty.toLowerCase()}`}>{tip.difficulty}</span>
                         {SHOW_HERO_TIPS && <span className="hctip">{tip.tip}</span>}
@@ -362,6 +586,18 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
                     <div className="hcpw">
                       <HeroPowerLine power={power} stacked={ph} />
                     </div>
+                    {/* The party home look's hover face (owner 2026-11-07, R-HS-POWER-FOCUS-01): the power's name in the hero
+                        name's format, its cost, then its description, as ONE block centred low on the cloth ("lower the hero
+                        power section"). A long description fills up into the portrait's foot. Opacity crossfade only; the
+                        screen reader reads the power from `.hcpw` above. */}
+                    {ph && (
+                      <div className="hcpw-focus" aria-hidden="true">
+                        <div className="hcname hudpill-name hcpw-title">{power.name}</div>
+                        <div className="hcpw-titlecost">{power.passive ? 'Passive' : power.cost ? `Cost: ${power.cost}` : 'Free'}</div>
+                        <RosslerRuleText className="hcpw-fbody" text={power.text} />
+                        {power.unlockWave && power.unlockWave > 1 && <span className="hcpw-flock">Unlocks turn {power.unlockWave}</span>}
+                      </div>
+                    )}
                   </div>
                   {ph && <span className="hcfoot" aria-hidden="true" />}
                 </button>
@@ -371,6 +607,13 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
               if (browse) return card;
               return (
                 <div key={id} className="hcslot">
+                  {/* The party home look shows the difficulty ABOVE the flag (owner 2026-11-07: "lets move the difficulty
+                      rating down out of the flag to make room for the Hero Power title", then "lets move the difficulty to
+                      above the flag"; R-HS-DIFF-OUT-01). The line is kept for every hero in the row so the flags stay level. */}
+                  {/* The LINE is kept even when no word shows (three heroes of one difficulty): the flags then stand at the same
+                      height on every offer, so my teammate's Hero Select does not jump against mine and a re-roll never
+                      shifts the row (R-DUOS-HEROSELECT-TITLE-01). */}
+                  {ph && <span className={`hcdiff hcdiff-out${tip && showDifficulty ? ` d-${tip.difficulty.toLowerCase()}` : ''}`}>{showDifficulty ? tip?.difficulty ?? '' : ''}</span>}
                   {card}
                   {/* Centred under the difficulty pill; the row is reserved even once the re-roll is spent. */}
                   <div className="hcreroll-slot">
@@ -390,12 +633,36 @@ export function HeroSelect({ watch }: { watch?: HeroSelectWatch } = {}) {
               );
             }
           })}
-        </div>
+        </div>}
+        {/* VIEW COMPENDIUM (owner ask 2026-11-20): a small button under the heroes opens the same book the corner button
+            and Tab open elsewhere (`toggleBook`), over this screen. Closing it lands back here with the pick untouched.
+            Not on a watched screen, and gone once a pick's ceremony runs. Where the parchments hang they are the way in
+            (owner 2026-11-24), and this is not shown. */}
+        {!watch && !active && !(posters.length > 0 && (showcase || browseShowcase)) && (
+          <button type="button" className="hsbook" onClick={openCompendium} aria-label="View Compendium">View Compendium</button>
+        )}
       </div>
+      {posters.length > 0 && (showcase || browseShowcase) && location && <LocationPosters location={location} tribes={posters} inert={active} duos={mode === 'versus' && duosMatch} />}
+      {openNow !== null && (
+        <Suspense fallback={null}>
+          <HeroBrowseWindow
+            heroes={shown}
+            index={openNow}
+            onStep={(i) => { if (!active) setOpenIndex(i); }}
+            onClose={closeWindow}
+            onConfirm={onBrowseConfirm}
+            busy={active}
+            showDifficulty={showDifficulty}
+            loadout={loadout}
+            artRef={splashArtRef}
+          />
+        </Suspense>
+      )}
       {/* The ceremony overlay mounts on commit and lives until pickHero (fired by the launch curtain)
           clears heroChoices — this component then renders null and the ceremony's cleanup aborts every
-          timer/animation it owns. */}
-      {active && <HeroSelectCeremony state={ceremony} dispatch={dispatch} cardEls={cardRefs} {...(watch ? { watch: { versus: mode === 'versus', fx: watch.fx } } : {})} />}
+          timer/animation it owns. The showcase body hands it the splash art to grow from and the tiles to send out; the
+          "All heroes" window hands it its card's splash art and the grid's cards (every one leaves: none is the source). */}
+      {active && <HeroSelectCeremony state={ceremony} dispatch={dispatch} cardEls={cardRefs} {...(watch ? { watch: { versus: mode === 'versus', fx: watch.fx } } : {})} {...(showcase ? { splash: { artEl: splashArtRef, exitEls: slotRefs } } : openNow !== null ? { splash: { artEl: splashArtRef, exitEls: slotRefs } } : {})} />}
     </div>
   );
 }

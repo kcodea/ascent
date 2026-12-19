@@ -15,23 +15,28 @@
  * VIEWING THE TEAMMATE puts THEIR run in the store (my own is held here, untouched), exactly like the real teammate view
  * holds my run aside, but their screen is LIVE, not a watch screen: every Scene Builder tool (the library, the edit
  * mode, the board and shop sweeps) and every normal play edits their run, and a drag onto the portrait (it is you while
- * you look) passes to you. Their run never fights: End Turn on their screen takes you back to yours.
+ * you look) passes to you. Their turn ends WITH yours: your End Turn fights both boards as one team (the real tag-team
+ * fight, `endTurn` below). End Turn on their screen takes you back to yours.
  */
 import { create } from 'zustand';
 import { CARD_INDEX } from '@game/content';
 import {
-  createLobbyRun, duosPassBlocked, duosPassCost, handCap, modalOpen, passMinionToTeammate, playableHeroes, reduce,
-  type Action, type BoardCard, type PracticeConfig, type PracticeTribe, type RunState,
+  createLobbyRun, duosMemberView, playerOpponent, duosPassBlocked, duosPassCost, handCap, modalOpen, passMinionToTeammate, playableHeroes, reduce,
+  type Action, type BoardCard, type PracticeConfig, type PracticeTribe, type RunState, type SandboxDuosFight,
 } from '@game/sim';
 import { useGame } from './store';
+import { foeSnapshotOf } from './sandboxEdit';
 import { installLocalMate, useLocalMate, type LocalMateApi } from './versus/localMate';
 import { noteLocalMateTriples } from './versus/mateTriples';
 import { useSpectate } from './versus/spectate';
 import { exitTeammateView } from './versus/teammateView';
 import { playArrival, playEntryFlight } from './versus/passLob';
-import { notePassRefused, passReturnedText } from './versus/duosPassUi';
+import { resetHatLines } from './versus/hatLines';
+import { resetGratitudeVoice } from './versus/gratitudeVoice';
+import { PASS_WAITS_TEXT, notePassRefused, passReturnedText } from './versus/duosPassUi';
 import { devCard } from './versus/duosDevTuner';
 import { sfx } from './sfx';
+import { setDuosViewing } from './duosViewing';
 import { deliverSbTeam, newSbLedger, releaseSbCombatFx, sbHandRoom, type SbLedger, type SbSeat } from './sbDuosChannel';
 
 /** The placeholder teammate's name pill. */
@@ -48,9 +53,19 @@ interface SbDuosState {
   mateSeed: number | null;
   /** The last tuner result (or why it could not), for the panel. */
   note: string | null;
+  /** THE DUOS LOBBY (R-SB-DUOS-03): whose board fights first for my team in the next fight. */
+  first: 'me' | 'mate';
 }
 
-export const useSbDuos = create<SbDuosState>(() => ({ other: null, viewing: false, forSeed: null, mateSeed: null, note: null }));
+export const useSbDuos = create<SbDuosState>(() => ({ other: null, viewing: false, forSeed: null, mateSeed: null, note: null, first: 'me' }));
+/** Who fights first next fight (the Teammate panel's switch). */
+export const setSbFirst = (first: 'me' | 'mate'): void => useSbDuos.setState({ first });
+
+/** The team fight prepared for my End Turn (the teammate's turn is ended once, however often the press is prepared). */
+let preparedFight: { seed: number; wave: number; fight: SandboxDuosFight } | null = null;
+/** The teammate's run AS THE FIGHT BEGAN (their hand and runes going in). Their real run is settled the moment my End
+ *  Turn commits, so the HUD shows this one while their board fights (R-DUOS-FIGHTER-VIEW-01). Dropped back in my shop. */
+let fightMate: RunState | null = null;
 
 let ledger: SbLedger = newSbLedger();
 
@@ -66,7 +81,7 @@ export function sbMateHero(mySeed: number, myHero: string): string {
 /** A fresh teammate run for MY run: same set, same tribes, a Duos run, sandboxed (God rules: the Gold float too). */
 export function makeSbMateRun(mine: RunState, god: boolean): RunState {
   const config: PracticeConfig = { opponents: 'bots', botDifficulty: 1, health: 'unlimited', timeMult: 1, tribes: mine.tribes.filter((t): t is PracticeTribe => t !== 'neutral') };
-  const base = createLobbyRun(sbMateSeed(mine.seed), sbMateHero(mine.seed, mine.heroId), {}, 'practice', config, mine.setId, undefined, { duos: true });
+  const base = createLobbyRun(sbMateSeed(mine.seed), sbMateHero(mine.seed, mine.heroId), {}, 'practice', config, mine.setId, undefined, { duos: true, ancients: false }); // the rig's own toggle, never the release switch
   return { ...base, sandbox: true, tier: mine.tier, ...(god ? { embers: 999 } : {}) };
 }
 
@@ -112,6 +127,8 @@ function pump(): void {
     const screen = onScreenSeat();
     for (const ev of events) {
       if (ev.kind === 'landed' && ev.to === screen && !ev.triple) for (const uid of ev.uids) playArrival(uid);
+      // A pass to a full hand waits for room (R-DUOS-PASS-WAITS-01): the sender's portrait says so.
+      if (ev.kind === 'landed' && ev.waiting && ev.from === screen) notePassRefused(PASS_WAITS_TEXT);
       if (ev.kind === 'refused' && ev.from === screen && !ev.team) {
         sfx.deny?.();
         notePassRefused(passReturnedText(ev.reason));
@@ -131,6 +148,7 @@ function onStoreRun(run: RunState, prev: RunState): void {
     useSpectate.setState({ teammate: false });
   }
   syncTeam(run);
+  if (fightMate && run.phase !== 'combat') fightMate = null; // back in my shop: their live run is the one to read
   const out = run.duos?.outbox ?? [];
   if (out.length < seenOutbox) seenOutbox = 0;
   // A fight's gifts wait for their `teamSend` beat (`releaseCombatFx`), like the match's.
@@ -150,13 +168,17 @@ function syncTeam(run: RunState): void {
   if (st.forSeed === run.seed && st.other) return;
   const mate = makeSbMateRun(run, useGame.getState().sbRules === 'god');
   ledger = newSbLedger();
+  resetHatLines(); // a new rig: its Magic Hat copies are numbered from the start again
+  resetGratitudeVoice();
   seenOutbox = run.duos.outbox.length;
+  preparedFight = null;
   useSbDuos.setState({ other: mate, forSeed: run.seed, mateSeed: mate.seed, viewing: false, note: null });
   useLocalMate.setState({ me: { hero: run.heroId, name: 'You' }, mate: { hero: mate.heroId, name: SB_MATE_NAME } });
 }
 
 function resetTeam(): void {
   if (useSbDuos.getState().viewing) useSpectate.setState({ teammate: false });
+  preparedFight = null;
   useSbDuos.setState({ other: null, viewing: false, forSeed: null, mateSeed: null, note: null });
   ledger = newSbLedger();
   useLocalMate.setState({ me: null, mate: null });
@@ -198,6 +220,44 @@ const api: LocalMateApi = {
     releaseSbCombatFx(ledger, onScreenSeat(), wave, idx);
     schedulePump();
   },
+  // THE DUOS LOBBY (owner 2026-11-12, R-SB-DUOS-03): "scene builder duos mode needs to actually turn it into a 'duos'
+  // lobby so i can test various combat interactions". My End Turn ends the teammate's turn too (their real
+  // `faceOmen { deferFight }`: End of Turn, banks, the prepared side) and the fight is the real tag-team fight: my board
+  // and theirs against my foe with THEIR foe as its reserve. The reducer runs it (`SandboxDuosFight`).
+  endTurn: (mine, action) => {
+    const st = useSbDuos.getState();
+    if (!mine.sandbox || !mine.duos || mine.phase !== 'recruit' || !st.other || st.viewing) return action;
+    if (preparedFight && preparedFight.seed === mine.seed && preparedFight.wave === mine.wave) return { ...action, sandboxDuos: preparedFight.fight } as Action;
+    const mate = st.other;
+    const foeMate = foeSnapshotOf(mate);
+    const ended = mate.phase === 'recruit' ? reduce(mate, { type: 'faceOmen', deferFight: true }) : mate;
+    if (!ended.pendingCombatSide) { say('They could not end their turn (a choice is open on their board). You fought alone'); return action; }
+    useSbDuos.setState({ other: ended });
+    fightMate = ended;
+    preparedFight = { seed: mine.seed, wave: mine.wave, fight: { mate: ended.pendingCombatSide, foeMate, first: st.first } };
+    return { ...action, sandboxDuos: preparedFight.fight } as Action;
+  },
+  mateRun: () => fightMate ?? (useSbDuos.getState().viewing ? null : useSbDuos.getState().other),
+  // The other team's second board is the teammate run's foe for the wave: that seat, and the board the rig pinned on
+  // it if it authored one (the same pair `endTurn` handed the reducer).
+  foeMate: () => {
+    const fm = fightMate;
+    const po = fm?.lobby ? playerOpponent(fm.lobby) : null;
+    if (!fm || !po) return null;
+    const pin = foeSnapshotOf(fm);
+    return { seat: po.seat, board: pin ? { ...po.board, snapshot: pin, tier: pin.tier ?? po.board.tier } : po.board };
+  },
+  afterCommit: (action, next) => {
+    if (action.type !== 'faceOmen' || !action.sandboxDuos || next.phase !== 'combat' || !next.lastCombat) return;
+    preparedFight = null;
+    const mate = useSbDuos.getState().other;
+    if (!mate?.pendingCombatSide) return;
+    // Their own board's view of the same fight, landed and settled at once: they are back in their shop, one wave on,
+    // with their carry-backs, while your replay plays. The sandbox is invulnerable: no damage.
+    const theirs = duosMemberView(next.lastCombat, (next.lastCombat.duosMember ?? 0) === 0 ? 1 : 0);
+    useSbDuos.setState({ other: reduce(mate, { type: 'resolveCombat', fight: { result: theirs, damageTaken: 0 } }) });
+    schedulePump();
+  },
 };
 
 let unsub: (() => void) | null = null;
@@ -225,7 +285,7 @@ export function uninstallSbDuos(): void {
   resetTeam();
   noteLocalMateTriples(null);
   installLocalMate(null);
-  if (typeof document !== 'undefined') document.body.classList.remove('duos-viewing');
+  setDuosViewing(false);
 }
 
 // ── the tuner: the teammate does something to you ───────────────────────────────────────────────────────────────────

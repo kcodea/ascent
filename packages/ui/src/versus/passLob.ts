@@ -22,13 +22,16 @@
  *
  * Every number and colour is the dev tuner's (`duosPassConfig.ts`, ✈ Duos Pass), read at each launch.
  */
+import { sfx } from '../sfx';
 import { canPlayDefs, playDef } from '../fx/playDef';
 import { getDef } from '../fx/fxDefs';
 import { gildArrivalMs } from '../gildTrailSources';
 import { playPlateCoalesce } from '../plateCoalesce';
 import { playPlateDissolve } from '../plateDissolve';
-import { stageHost, toStage } from '../stage';
+import { stageHost, toStage, xToStage, yToStage } from '../stage';
 import { getDuosPassConfig, streamPalette } from './duosPassConfig';
+import { speakHatLine } from './hatLines';
+import { speakGratitude } from './gratitudeVoice';
 
 interface Box { left: number; top: number; width: number; height: number }
 interface Pt { x: number; y: number }
@@ -173,7 +176,7 @@ export function playDrop(opts: {
   const c = getDuosPassConfig();
   const zoom = opts.zoom ?? 1;
   const w = opts.from.w || 120, h = opts.from.h || 170;
-  const fx = toStage(opts.from.cx), fy = toStage(opts.from.cy);
+  const fx = xToStage(opts.from.cx), fy = yToStage(opts.from.cy);
   if (opts.face) fadeCopy(opts.face, { left: fx - w / 2, top: fy - h / 2, width: w, height: h }, zoom, c.sendFadeMs, c.sendFadeScale);
   // The dissolve's dust is built on the NEXT frame, not the release frame (which already carries the pass's own commit:
   // the card leaving the hand, the drag ending): its imprint fades in from nothing, so the frame's wait never shows.
@@ -185,9 +188,14 @@ export function playDrop(opts: {
   const source = { x: opts.from.cx, y: opts.from.cy - (opts.plate?.height ?? 0) * c.streamFromY };
   let landed = false;
   const land = (): void => { if (landed) return; landed = true; opts.onLand?.(); };
+  // THE SEND CUE: the release pluck and a quick whoosh away. One voice (sfx.ts), so a board of
+  // gift effects shipping on one beat rings once. Every send comes through here: a drag, a spell, an effect, the stands.
+  sfx.duosPassSend();
   if (canPlayDefs()) {
     window.setTimeout(() => {
-      const retire = playDef('duos-pass-send', { source, target, camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.sendSpeed, onDone: land });
+      // Its own SEND cue (`sfx.duosPassSend`, below) replaces the def's two sound layers, which are the Gild trail's
+      // (the def began as a copy of it): a pass used to sound like a sale followed by a Gild.
+      const retire = playDef('duos-pass-send', { source, target, camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.sendSpeed, onDone: land, muteSound: true });
       if (!retire) { land(); return; }
       window.setTimeout(land, streamLandsAt('duos-pass-send') / Math.max(0.05, c.sendSpeed));
     }, c.streamDelay);
@@ -199,8 +207,8 @@ export function playDrop(opts: {
     // The coin leaves YOUR Gold (the HUD's Gold pill and its own glyph) on its own, later, higher curve.
     const pill = document.querySelector('.goldpill');
     const pr = pill?.getBoundingClientRect();
-    const gx = pr && pr.width > 0 ? toStage(pr.left + pr.width / 2) : fx;
-    const gy = pr && pr.width > 0 ? toStage(pr.top + pr.height / 2) : fy;
+    const gx = pr && pr.width > 0 ? xToStage(pr.left + pr.width / 2) : fx;
+    const gy = pr && pr.width > 0 ? yToStage(pr.top + pr.height / 2) : fy;
     const coin = document.createElement('span');
     coin.className = 'duoslob-coin';
     const glyph = pill?.querySelector('svg');
@@ -208,7 +216,7 @@ export function playDrop(opts: {
     coin.style.left = `${gx - 14}px`;
     coin.style.top = `${gy - 14}px`;
     stageHost().appendChild(coin);
-    const a = coin.animate(coinFrames(coinPoses(toStage(target.x) - gx, toStage(target.y) - gy, c.coinArc, c.coinEnd)), { duration: c.coinMs, delay: c.coinDelay, easing: 'linear', fill: 'both' });
+    const a = coin.animate(coinFrames(coinPoses(xToStage(target.x) - gx, yToStage(target.y) - gy, c.coinArc, c.coinEnd)), { duration: c.coinMs, delay: c.coinDelay, easing: 'linear', fill: 'both' });
     const gone = (): void => coin.remove();
     a.onfinish = gone;
     a.oncancel = gone;
@@ -259,6 +267,8 @@ export function playSpellPass(uid: string): void {
 export type PassFlight =
   | { at: 'discover'; index: number }
   | { at: 'card'; uid: string; leaves: boolean; face: boolean }
+  /** A Magic Hat copy (R-DUOS-MAGICIAN-01): it leaves from the hat (the hero power button), showing the copy's face. */
+  | { at: 'hat'; uid: string }
   | { at: 'rune'; id: string }
   | { at: 'equip'; id: string }
   | { at: 'unit'; uid: string | null; rune: string | null };
@@ -267,6 +277,12 @@ export type PassFlight =
 export interface PassFlightEntry {
   card: { uid: string; cardId: string };
   via?: 'spell' | 'sale';
+  /** A Magic Hat copy (R-DUOS-MAGICIAN-01): `card` is the copy (a random card out of the hat, as it was bought). */
+  hat?: true;
+  /** Cindy's Golden Gratitude copy (R-DUOS-CINDY-01): `card` is the Gilded copy of the minion `src` names (it stays). */
+  gratitude?: true;
+  /** Put back by a reload's restore replay: already delivered. */
+  restored?: true;
   team?: { kind: string; cardId?: string; randomSpell?: boolean; randomMinion?: boolean };
   combatIdx?: number;
   src?: { uid: string } | { discover: number } | { rune: string } | { equip: string };
@@ -291,8 +307,16 @@ export function passFlightOf(e: PassFlightEntry, combatUid?: string | null, card
   if (src && 'discover' in src) return { at: 'discover', index: src.discover };
   if (src && 'rune' in src) return { at: 'rune', id: src.rune };
   if (src && 'equip' in src) return { at: 'equip', id: src.equip };
+  // MAGICIAN'S MAGIC HAT (R-DUOS-MAGICIAN-01; owner 2026-11-12: "the pass will come from his hat hero power instead of
+  // the minion bought area"): a COPY of a random card out of the hat. ALWAYS from the hat, whatever `src` says (an
+  // older checkpoint's entry named the bought Shop offer): the copy's face rises out of the hero power button and
+  // streams in (`hatSend.tsx`).
+  if (e.hat) return { at: 'hat', uid: e.card.uid };
   if (src && 'uid' in src) {
     if (!e.team && src.uid === e.card.uid) return { at: 'card', uid: src.uid, leaves: true, face: true };
+    // CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): the minion my teammate's arm paid for stays; a copy of its face rises off
+    // it and streams into Cindy's portrait (the Monstrocity-copy look).
+    if (e.gratitude) return { at: 'card', uid: src.uid, leaves: false, face: true };
     const gift = e.team?.kind === 'gift' ? e.team.cardId : undefined;
     return { at: 'card', uid: src.uid, leaves: false, face: !!gift && cardIdOf?.(src.uid) === gift };
   }
@@ -400,6 +424,13 @@ const esc = (s: string): string => (typeof CSS !== 'undefined' && CSS.escape ? C
 const runeEl = (id: string): HTMLElement | null =>
   q(`.questbadges .runebadge[data-source-id="${esc(id)}"]`) ?? q(`.statusbar .heropowerbtn[data-hero-rune="${esc(id)}"]`);
 
+/** THE MAGIC HAT'S SEND, registered by `hatSend.tsx` (it draws the copy's face with React; this module stays free of
+ *  it). Until it is registered (a headless test, a screen that never mounted the status bar) a hat copy streams from
+ *  the hat with no face. */
+type HatSender = (card: unknown, run: unknown) => boolean;
+let hatSender: HatSender | null = null;
+export function setHatSender(fn: HatSender | null): void { hatSender = fn; }
+
 /** The element a flight starts from right now, or null (pure over the DOM). */
 export function passFlightEl(f: PassFlight): HTMLElement | null {
   if (typeof document === 'undefined') return null;
@@ -408,6 +439,7 @@ export function passFlightEl(f: PassFlight): HTMLElement | null {
     case 'card': return q(`.card[data-uid="${esc(f.uid)}"]`) ?? q(`.unit[data-uid="${esc(f.uid)}"]`);
     case 'rune': return runeEl(f.id);
     case 'equip': return q('.equipslot .heropowerbtn');
+    case 'hat': return q('.statusbar .heropowerbtn');
     case 'unit': return (f.uid ? q(`.unit[data-uid="${esc(f.uid)}"]`) : null) ?? (f.rune ? runeEl(f.rune) : null) ?? q('.statusbar .hero .f');
   }
 }
@@ -416,14 +448,40 @@ export function passFlightEl(f: PassFlight): HTMLElement | null {
  * Play one send's stream into the teammate portrait. Call it inside the commit that queued it (the source is still on
  * screen: a Discover option, the card that left) or, in combat, at its `teamSend` beat. Returns whether it played.
  */
-export function playPassFlight(f: PassFlight | null): boolean {
+export function playPassFlight(f: PassFlight | null, hat?: { card: unknown; run: unknown }): boolean {
   if (!f || typeof document === 'undefined') return false;
+  // A Magic Hat copy: its face rises out of the hat and streams in (the face needs the copy itself: `hat`). Without
+  // it, or before `hatSend.tsx` registered, the stream alone leaves the hat.
+  if (f.at === 'hat') {
+    if (hat && hatSender?.(hat.card, hat.run)) return true;
+    const el = passFlightEl(f);
+    return el ? streamFrom(el, false) : false;
+  }
   // A card the player just let go of (a spell cast or a minion played by drag): it streams from where they let go.
   if (f.at === 'card') { const rel = takeCastRelease(f.uid); if (rel) return streamFromRelease(rel, f.face); }
   if (f.at === 'card' && f.leaves) { playSpellPass(f.uid); return true; }
   const el = passFlightEl(f);
   if (!el) return false;
   return streamFrom(el, f.at === 'discover' || (f.at === 'card' && f.face));
+}
+
+/** How long a Golden Gratitude send waits for its bought minion to be on screen (frames, about half a second). */
+export const GRATITUDE_WAIT_FRAMES = 30;
+
+/**
+ * A send whose source card is not on screen yet (Golden Gratitude: the minion the buy made, R-DUOS-CINDY-01). Retried
+ * once a frame (one query, one rect read) until the card has a box, then streamed as usual. A card that never shows
+ * (a buy that completed a triple folds it away) streams from my hero portrait instead, so the send is always seen.
+ */
+function playWhenOnScreen(f: Extract<PassFlight, { at: 'card' }>, left = GRATITUDE_WAIT_FRAMES): void {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+  requestAnimationFrame(() => {
+    const el = passFlightEl(f);
+    if (el && el.getBoundingClientRect().width > 0) { playPassFlight(f); return; }
+    if (left > 0) { playWhenOnScreen(f, left - 1); return; }
+    const hero = q('.statusbar .hero .f');
+    if (hero) streamFrom(hero, false);
+  });
 }
 
 /** IN COMBAT: the body each of my fight's `teamSend` beats named (carry index -> uid), noted by the combat sync as the
@@ -445,6 +503,8 @@ const flown = new Set<string>();
  *  identity for that once (default its seed; a spectator's watched runs all carry seed 0, so they pass their run id). */
 export function playEntryFlight(e: PassFlightEntry & { seq: number; wave: number }, run: { seed: number; hand: readonly { uid: string; cardId: string }[]; board: readonly { uid: string; cardId: string }[]; shop: readonly { uid: string; cardId: string }[] }, id?: string): boolean {
   const key = `${id ?? run.seed}:${e.seq}`;
+  // CINDY ARMED GOLDEN GRATITUDE (R-DUOS-CINDY-01): her line as the arm leaves (the arm itself streams nothing).
+  if (e.team?.kind === 'gratitude' && !e.restored) speakGratitude(`send:${key}`);
   if (flown.has(key)) return false;
   const combatUid = e.combatIdx != null && combatSenders.wave === e.wave ? combatSenders.uid.get(e.combatIdx) ?? null : null;
   const cardIdOf = (uid: string): string | undefined =>
@@ -452,7 +512,12 @@ export function playEntryFlight(e: PassFlightEntry & { seq: number; wave: number
   const f = passFlightOf(e, combatUid, cardIdOf);
   if (!f) return false;
   flown.add(key);
-  return playPassFlight(f);
+  // CINDY'S GOLDEN GRATITUDE (R-DUOS-CINDY-01): the stream leaves the minion the buy just made. This runs inside the
+  // store commit, before React mounts that card (a fresh uid; a drag-buy is still landing), so it waits for it.
+  if (e.gratitude && f.at === 'card') { playWhenOnScreen(f); return true; }
+  // THE MAGICIAN SPEAKS as the copy leaves the hat (once per copy on this screen, the line the teammate hears too).
+  if (f.at === 'hat') speakHatLine(e.card.uid);
+  return playPassFlight(f, f.at === 'hat' ? { card: e.card, run } : undefined);
 }
 
 /**
@@ -505,11 +570,15 @@ export function playEmerge(opts: { from: Box; target: HTMLElement; onLand?: () =
     }
     opts.onLand?.();
   };
-  if (!canPlayDefs()) { form(); return; }
+  if (!canPlayDefs()) { sfx.duosPassReceive(0); form(); return; }
   const r = plateBox(card);
-  const retire = playDef('duos-pass-arrive', { source: centreOf(opts.from), target: centreOf(r), camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.recvSpeed, onDone: form });
+  const formAt = Math.max(0, streamLandsAt('duos-pass-arrive') / Math.max(0.05, c.recvSpeed) - c.coalesceLead);
+  // THE RECEIVE CUE: a lower whoosh in and a chime down into the hand, landing as the card forms.
+  // Distinct from the send; the def's own (Gild) sound layers are muted for the same reason as the send's.
+  sfx.duosPassReceive(formAt);
+  const retire = playDef('duos-pass-arrive', { source: centreOf(opts.from), target: centreOf(r), camera: camera() }, { recolor: streamPalette(c), recolorGlow: true, speed: c.recvSpeed, onDone: form, muteSound: true });
   if (!retire) { form(); return; }
-  window.setTimeout(form, Math.max(0, streamLandsAt('duos-pass-arrive') / Math.max(0.05, c.recvSpeed) - c.coalesceLead));
+  window.setTimeout(form, formAt);
 }
 
 /** A teammate's pass just landed in MY hand as `uid`: a stream leaves their portrait (bottom right) and the card

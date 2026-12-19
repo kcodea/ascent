@@ -1,7 +1,9 @@
-import type { QuestCombatMods } from '@game/core';
+import { WIZENED_GEMS, type QuestCombatMods } from '@game/core';
 import { RUNE_INDEX } from '@game/content';
 import { PACKCRAFT_STEP, type RunState } from './state';
 import type { BoardSnapshot } from './snapshot';
+import { DRUNK_SHOPKEEPER_SOURCE } from './set2RunesBasicTribal';
+import { doubleTapLeft } from './recruit';
 
 /**
  * THE LIVE VALUE OF A SELF-IMPROVING RUNE (owner report 2026-10-16, R-RUNE-LIVE-TEXT-01).
@@ -41,8 +43,31 @@ export interface RuneLiveState {
   baller?: { amount: number; stat: 'Attack' | 'Health' };
   /** Rune of Borrowed Flame (Set 3 Dragon runes, 2026-10-21): what the NEXT Whisper cast on a Dragon gives, per copy. */
   borrowedFlame?: number;
+  /** Drunk Shopkeeper (Set 2, rework 2026-11-14): the total it has added to the permanent Shop buff so far (all copies). */
+  drunkShopkeeper?: { attack: number; health: number };
+  /** Rune of Sequencing (Set 2 Epic, 2026-11-14): the different spells in the current sequence, in cast order. */
+  sequence?: string[];
+  /** Rune of the Haunted Hand (Set 3 hybrid, 2026-11-23): how many of the turn's 5 hand gains can still raise the Aura. */
+  hauntedHandLeft?: number;
+  /** Double Tap (Set 2 Epic, 2026-11-23): the doubled targeted casts left this turn (of 3). A Shop value: a snapshot
+   *  never carries it (the turn is over), so an opponent's rune prints its base text. */
+  doubleTapLeft?: number;
+  /** Wizened Gems (Set 2 + 3 Basic, 2026-11-23): Shop spells counted toward the next payout (0-2). */
+  wizenedGems?: number;
+  /** Rune of the Returning Pack (owner ask 2026-12-03): Beasts summoned this fight toward the next payout, out of `per`
+   *  (the held threshold). Combat-local, so 0 outside a fight; mid-fight it is the latest replayed `runeMeter`. */
+  returningPack?: { count: number; per: number };
+  /** Rune of Grave Refreshment (2026-12-03): friendly Echoes triggered this fight toward the next free refresh, out of `per`
+   *  (the held threshold). Combat-local, like the Returning Pack. */
+  graveRefreshment?: { count: number; per: number };
 }
 
+/** Rune of the Haunted Hand's per-turn cap: the first N hand gains each turn pay (Shop through that turn's combat). */
+export const HAUNTED_HAND_CAP = 5;
+
+/** A stored sequence of spell ids (untrusted): strings only, at most the 2 a live sequence can hold before it pays. */
+const idsIn = (v: unknown): string[] | undefined =>
+  Array.isArray(v) && v.length <= 8 && v.every((x) => typeof x === 'string' && x.length <= 64) ? [...(v as string[])] : undefined;
 const intIn = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100_000 ? Math.round(v) : undefined;
 const pairIn = (v: unknown): { attack: number; health: number } | undefined => {
@@ -94,6 +119,18 @@ export function runeLiveStateOfRun(run: RunState): RuneLiveState {
     out.baller = { amount: run.runeBaller.step * Math.ceil(next / 3), stat: next % 2 === 1 ? 'Attack' : 'Health' };
   }
   if (f?.runeBorrowedFlame) out.borrowedFlame = run.runeBorrowedFlame ?? 1;
+  if (f?.runeDrunkShopkeeper) {
+    const v = run.tavernBuyBonusSources?.[DRUNK_SHOPKEEPER_SOURCE];
+    out.drunkShopkeeper = { attack: v?.atk ?? 0, health: v?.hp ?? 0 };
+  }
+  if (f?.runeSequencing) out.sequence = [...(run.runeSequence ?? [])];
+  if (f?.runeHauntedHand) out.hauntedHandLeft = Math.max(0, HAUNTED_HAND_CAP - (run.hauntedHandThisTurn ?? 0));
+  const dt = doubleTapLeft(run);
+  if (dt !== undefined) out.doubleTapLeft = dt;
+  if (f?.runeWizenedGems) out.wizenedGems = run.runeWizenedGemsTick ?? 0;
+  // Returning Pack's meter resets every combat, so outside one it always reads 0 of its threshold.
+  if (f?.runeReturningPack) out.returningPack = { count: 0, per: f.runeReturningPack };
+  if (f?.runeGraveRefreshment) out.graveRefreshment = { count: 0, per: f.runeGraveRefreshment };
   return out;
 }
 
@@ -118,6 +155,14 @@ export function runeLiveStateOfSnapshot(snap: object | null | undefined): RuneLi
   if (m?.runeBeastialSwarm || bs) out.beastialSwarm = bs || BEASTIAL_SWARM_BASE;
   const bf = intIn(m?.runeBorrowedFlame); // the captured per-copy value (the mod IS the value)
   if (bf) out.borrowedFlame = bf;
+  if (m?.runeSequencing) out.sequence = idsIn(m.runeSequence) ?? [];
+  if (m?.runeWizenedGems) out.wizenedGems = intIn(m.runeWizenedGemsTick) ?? 0;
+  const rp = intIn(m?.runeReturningPack); // the captured threshold; the count is combat-local, so 0 going in
+  if (rp) out.returningPack = { count: 0, per: rp };
+  const gr = intIn(m?.runeGraveRefreshment);
+  if (gr) out.graveRefreshment = { count: 0, per: gr };
+  const hh = intIn(m?.hauntedHandLeft); // what the fight had left of the turn's cap
+  if (m?.runeHauntedHand && hh !== undefined) out.hauntedHandLeft = Math.min(HAUNTED_HAND_CAP, hh);
   return out;
 }
 
@@ -126,6 +171,14 @@ export function runeLiveStateOfSnapshot(snap: object | null | undefined): RuneLi
 export interface RuneCombatProgress {
   triggers: Record<string, number>;
   deaths: number;
+  /** Rune of Sequencing: the side's sequence as the last replayed `runeSequence` event left it (absent = no combat cast
+   *  moved it yet, so the pre-fight sequence stands). */
+  sequence?: string[];
+  /** Wizened Gems: the side's count as the last replayed `shopSpellTally` left it (absent = no combat cast moved it). */
+  wizened?: number;
+  /** Combat-local rune meters (`runeMeter`), per combat FLAG: the side's count as the last replayed tick left it (absent =
+   *  no tick yet this fight, so the pre-fight 0 stands). */
+  meters?: Record<string, { count: number; per: number }>;
 }
 
 /**
@@ -153,6 +206,19 @@ export function runeLiveStateInCombat(base: RuneLiveState, prog: RuneCombatProgr
   // here, so a Mastery run under-reads mid-fight until settle banks the true value).
   const bf = prog.triggers['runeBorrowedFlame'] ?? 0;
   if (bf > 0 && base.borrowedFlame != null) out.borrowedFlame = base.borrowedFlame + bf;
+  // Rune of Sequencing: the replay's latest sequence REPLACES the pre-fight one (each event carries the whole list).
+  if (prog.sequence) out.sequence = [...prog.sequence];
+  // Wizened Gems: the replay's latest count replaces the pre-fight one.
+  if (prog.wizened !== undefined) out.wizenedGems = prog.wizened;
+  // Rune of the Returning Pack: the replay's latest meter tick replaces the pre-fight 0 (the engine's own count).
+  const rp = prog.meters?.['runeReturningPack'];
+  if (rp) out.returningPack = { count: rp.count, per: rp.per };
+  // Rune of Grave Refreshment: the same, off its own flag's ticks.
+  const gm = prog.meters?.['runeGraveRefreshment'];
+  if (gm) out.graveRefreshment = { count: gm.count, per: gm.per };
+  // Rune of the Haunted Hand: every fire (one paying hand gain) spends one of the turn's remaining uses.
+  const hh = prog.triggers['runeHauntedHand'] ?? 0;
+  if (hh > 0 && base.hauntedHandLeft != null) out.hauntedHandLeft = Math.max(0, base.hauntedHandLeft - hh);
   return out;
 }
 
@@ -173,6 +239,19 @@ export function parseRuneLiveState(v: unknown): RuneLiveState | undefined {
   const ba = b && typeof b === 'object' ? intIn(b.amount) : undefined;
   if (ba !== undefined && (b!.stat === 'Attack' || b!.stat === 'Health')) out.baller = { amount: ba, stat: b!.stat };
   const bfl = intIn(o.borrowedFlame); if (bfl) out.borrowedFlame = bfl;
+  const ds = pairIn(o.drunkShopkeeper); if (ds) out.drunkShopkeeper = ds;
+  const sq = idsIn(o.sequence); if (sq) out.sequence = sq;
+  const hhl = intIn(o.hauntedHandLeft); if (hhl !== undefined) out.hauntedHandLeft = Math.min(HAUNTED_HAND_CAP, hhl);
+  const dt = intIn(o.doubleTapLeft); if (dt !== undefined) out.doubleTapLeft = dt;
+  const wg = intIn(o.wizenedGems); if (wg !== undefined) out.wizenedGems = Math.min(WIZENED_GEMS.per - 1, wg);
+  const rpo = o.returningPack as { count?: unknown; per?: unknown } | undefined;
+  const rpPer = rpo && typeof rpo === 'object' ? intIn(rpo.per) : undefined;
+  const rpCount = rpo && typeof rpo === 'object' ? intIn(rpo.count) : undefined;
+  if (rpPer && rpCount !== undefined) out.returningPack = { count: Math.min(rpPer - 1, rpCount), per: rpPer };
+  const gro = o.graveRefreshment as { count?: unknown; per?: unknown } | undefined;
+  const grPer = gro && typeof gro === 'object' ? intIn(gro.per) : undefined;
+  const grCount = gro && typeof gro === 'object' ? intIn(gro.count) : undefined;
+  if (grPer && grCount !== undefined) out.graveRefreshment = { count: Math.min(grPer - 1, grCount), per: grPer };
   return Object.keys(out).length ? out : undefined;
 }
 

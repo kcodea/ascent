@@ -1,0 +1,77 @@
+/* THE CHAT WINDOW IN THE LOBBY CHAT'S LOOK (owner 2026-12-04, R-DM-CHAT-LOBBY-LOOK-01: "it should look more like lobby
+   chat ... cohesive throughout i think with tabs still but look like lobby chat"). One visual language for the lobby chat
+   view (lobbyChat/chatView.css `.cview`) and the direct messages (`ChatWindow.tsx`):
+     - the panel: the chat view's dark glass card (solid here: a big window must not ghost the board through) with its
+       pale-gold hairline rim and deep drop shadow;
+     - the tabs: the lobby chat's Lobby | Team pill (`.cv2-tabs` in `.lchat-tabs`), each conversation a pill tab, the open
+       one in gold;
+     - the friend's line: compact, the name in gold, the live game as small chips; Watch and Mute in the chat view's
+       mute plaque (navy, gold rim);
+     - the history: the chat view's inner glass card; each message names its speaker inline in their colour
+       (`.cview-who`, You in gold, the friend in sky blue, from the chat view's speaker palette) and edges the bubble in it,
+       words in the lighter weight;
+     - the bar: the chat view's dark pill around the field, the emote button and Send.
+   Static paint only; the window's open motion stays the one-shot rise (dm.css). Cursors: the gauntlet's global rule. */
+
+.dmchat-at > .dmchat.vspanel { background: rgb(10, 13, 26); border: 1px solid rgba(255, 236, 190, 0.22); border-radius: 14px;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.dmchat-at.pinned > .dmchat.vspanel { border-color: rgba(240, 208, 137, 0.7); }
+
+/* THE TABS: the lobby chat's pill. */
+.dmchat .dmchat-top { gap: 10px; padding: 12px 12px 10px 14px; background: none; border-bottom: 1px solid rgba(255, 236, 190, 0.12); }
+.dmchat .dmchat-tabs-wrap { flex: 0 1 auto; padding: 3px; border-radius: 10px; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(196, 160, 92, 0.32); }
+.dmchat .dmchat-tabs { align-items: center; gap: 3px; }
+.dmchat .dmchat-tab { max-width: 220px; border: 0; border-radius: 8px; background: transparent; transition: color 0.12s ease; }
+.dmchat .dmchat-tab:hover { background: transparent; }
+.dmchat .dmchat-tab.on { background: linear-gradient(180deg, #f0d089, #c99d4e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.dmchat .dmchat-tabmain { gap: 7px; padding: 4px 2px 4px 6px; }
+.dmchat .dmchat-tabportrait, .dmchat .dmchat-tabportrait .lb-heroframe, .dmchat .dmchat-tabportrait .lb-heroframe .hero { width: 24px; height: 24px; }
+.dmchat .dmchat-tabportrait .fr-dot { width: 8px; height: 8px; border-width: 1.5px; }
+.dmchat .dmchat-tabname { font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(232, 200, 119, 0.7); }
+.dmchat .dmchat-tab:hover .dmchat-tabname { color: #f4dc9c; }
+.dmchat .dmchat-tab.on .dmchat-tabname { color: #241705; }
+.dmchat .dmchat-tabx { width: 20px; height: 20px; margin-right: 3px; font-size: 11px; }
+.dmchat .dmchat-close.fdock-x, .dmchat .dmchat-pin.fdock-x { margin-bottom: 0; width: 32px; height: 32px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); }
+.dmchat .dmchat-close.fdock-x { margin-left: auto; }
+.dmchat .dmchat-tabs-wrap + .dmchat-pin.fdock-x { margin-left: auto; }
+.dmchat .dmchat-tabs-wrap + .dmchat-pin.fdock-x + .dmchat-close.fdock-x { margin-left: 0; }
+
+/* THE FRIEND'S LINE: compact; Watch / Mute in the chat view's mute plaque. */
+.dmchat .dmchat-pane { padding: 12px 14px 14px; gap: 12px; }
+.dmchat .dmchat-head.fdock-dmhead { gap: 12px; padding: 0; border-bottom: 0; }
+.dmchat .dmchat-head .fdock-portrait, .dmchat .dmchat-head .fdock-portrait .lb-heroframe, .dmchat .dmchat-head .fdock-portrait .lb-heroframe .hero { width: 42px; height: 42px; }
+.dmchat .dmchat-head .fr-name { font-size: 17px; font-weight: 900; color: #f0d089; }
+.dmchat .dmchat-head .fr-status { font-size: 13px; }
+.dmchat .dmchat-head .fr-game { margin-top: 3px; gap: 6px; font-size: 12.5px; }
+.dmchat .dmchat-head .fr-game > * { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 236, 190, 0.14); }
+.dmchat .dmchat-actions .fdock-actions { gap: 8px; }
+.dmchat .dmchat-actions .lb-btn { height: 34px; min-height: 0; padding: 0 14px; border-radius: 10px; border: 1.5px solid rgba(196, 160, 92, 0.6);
+  background: linear-gradient(180deg, rgba(24, 36, 58, 0.92), rgba(13, 22, 39, 0.94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 #0a1526;
+  font-family: var(--font-ui); font-weight: 800; font-size: 14px; letter-spacing: 0.02em; text-transform: none; color: #f0d089; }
+.dmchat .dmchat-actions .lb-btn:hover:not(:disabled) { border-color: rgba(230, 200, 130, 0.95); }
+.dmchat .dmchat-actions .lb-btn:disabled { opacity: 0.55; }
+.dmchat .dmchat-actions .dmchat-mute.on { color: #ff8a80; }
+
+/* THE HISTORY: the chat view's inner glass card. */
+.dmchat .dmchat-pane .fdock-convo-wrap { margin: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 236, 190, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.dmchat .dmchat-pane .fdock-convo { padding: 10px 12px; }
+.dmchat .fdock-convo-empty { font-size: 15px; opacity: 0.7; }
+
+/* THE MESSAGES: the chat view's rows. The speaker's name inline in their colour; the bubble edged in it. */
+.dmchat .dm-msg.theirs { --who: #7fd4ff; }
+.dmchat .dm-msg.mine { --who: #f0d089; }
+.dmchat .dmchat-pane .dm-bubble { font-weight: 500; font-size: 16px; padding: 8px 13px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--who) 55%, transparent); }
+.dmchat .dm-msg .dm-bubble { border-color: transparent; }
+.dmchat .cview-who { margin-right: 0.4em; font-size: 1.12em; font-weight: 900; color: var(--who); }
+.dmchat .dm-meta { font-size: 12.5px; }
+.dmchat .dm-quote { font-size: 13px; }
+
+/* THE BAR: the chat view's dark pill around the field, the emote button and Send. */
+.dmchat .dm-compose { flex: none; padding: 8px 8px 8px 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 236, 190, 0.28);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.75); }
+.dmchat .dmchat-pane .dm-compose .fdock-input.acctinput.dm-input { min-height: 44px; padding: 0 12px; border: 0; background: transparent; box-shadow: none;
+  font-size: 17px; font-weight: 800; letter-spacing: 0.02em; }
+.dmchat .dm-compose .dm-send { min-height: 44px; padding-inline: 20px; font-size: 16px; }
+.dmchat .dm-compose .dm-emotebtn { width: 44px; }

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import type { CombatResult } from '@game/core';
-import { getHero, playerLossDamage, playerOpponent, roundLossCap, type CombatOdds, type RunState } from '@game/sim';
+import { getHero, playerLossDamage, playerOpponent, roundLossCap, seatsAliveOf, type CombatOdds, type RunState } from '@game/sim';
 import { artFor } from './art';
 import { heroPortrait, opponentSkins, seatCosmetics, useMinionSkinMap } from './skins/skins';
 import { PortraitFrame, frameIdOf, pfClass, usePortraitFrame } from './portraitFrame/PortraitFrame';
@@ -11,6 +11,7 @@ import { combatGainItems, oddsRecap, type GainItem } from './fightRecapData';
 import { TRIBE_ICON } from './gauntlet/tribeIcon';
 import { foePortrait } from './gauntlet/foePortrait';
 import { useWatchedName } from './versus/spectate';
+import { useShowOpponentCosmetics } from './cosmetics/opponentCosmetics';
 
 /**
  * FIGHT RECAP (owner ask 2026-09-24): the redesigned post-combat summary, opened only from the Summary pill.
@@ -91,7 +92,7 @@ function OddsDmg({ kind, value }: { kind: 'win' | 'lose'; value: number | null }
 export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCombat, lobby, board, wave, mode, gauntletStage, procs, fullLog, onWatchReplay, onClose }: FightRecapProps) {
   const [details, setDetails] = useState(false);
   const [detailTab, setDetailTab] = useState<'procs' | 'log'>('procs');
-  const showOppSkins = useGame((s) => s.showOpponentSkins);
+  const showOppSkins = useShowOpponentCosmetics();
   const ownSkinArt = useMinionSkinMap();
 
   // The foe + the damage both ways. The summary only exists during the combat phase, BEFORE the lobby round
@@ -99,7 +100,7 @@ export const FightRecap = memo(function FightRecap({ result, combatOdds, lastCom
   // Armor is still its going-in value: exactly what the split needs.
   const head = useMemo(() => {
     const foe = lobby ? playerOpponent(lobby) : null;
-    const cap = roundLossCap(lobby?.rules, wave); // the run's own cap table (the Gauntlet has its own)
+    const cap = roundLossCap(lobby?.rules, wave, seatsAliveOf(lobby)); // the run's own cap table (the Gauntlet has its own), lifted at the mode's threshold (R-LOSS-CAP-LIFT-01)
     // VERSUS (R-VERSUS-HEALTH-01, since 2026-10-26): the lobby's damage, as stamped by the resolver. Its display lobby's
     // opponent seat is `invulnerable` only so nothing local ever settles it; it does take damage.
     const versus = mode === 'versus';

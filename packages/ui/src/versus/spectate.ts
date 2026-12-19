@@ -20,12 +20,12 @@
  */
 import { create } from 'zustand';
 import { CARD_INDEX } from '@game/content';
-import { chooseOneNeedsChoice, resetLobbyDrivers, sellValueWithBonus, type RunState, type VersusGroupSeat } from '@game/sim';
+import { chooseOneNeedsChoice, duosMateOf, resetLobbyDrivers, sellValueWithBonus, settleVitals, type RunState, type VersusGroupSeat } from '@game/sim';
 import { presentAction, type ScreenPoint } from '../actionPresenter';
 import { playsAsSpell } from '../instView';
 import { actionSfx, useGame } from '../store';
 import { emitPressCue, type PressCue } from '../pressCue';
-import { ghostCardView, holdGhostCard, playableDragPath, releaseGhostHold } from '../replay/replayPlayer';
+import { ghostCardView, ghostHoldFor, holdGhostCard, playableDragPath, releaseGhostHold } from '../replay/replayPlayer';
 import type { DragDecision, Zone } from '../dragDecision';
 import { NO_DRAG_DECISION } from '../dragDecision';
 import { dragStore } from '../dragStore';
@@ -36,7 +36,7 @@ import type { CursorSample, SpectatorAct, WireDecision, WireOdds, WireOverlay } 
 import { applySpectatorMessage, newReceiver, type CombatBeat, type HeroSelectFrame, type SpectatorMessage, type SpectatorReceiver, type VersusSpectatorView } from './spectatorView';
 import type { VersusMatch, VersusRoundRow } from './versusRemote';
 import { endWatchedGame, startSpectatorBeat, stopSpectatorBeat } from '../live/spectatorEnd';
-import { roundResultFor } from './versusGroupView';
+import { isDuosFight, roundResultFor } from './versusGroupView';
 import { playArrival, playEntryFlight, playWatchedDragPass } from './passLob';
 import { isDragPass, watchedPasses } from './spectatorPasses';
 import { sfx } from '../sfx';
@@ -97,6 +97,9 @@ let io: Io | null = null;
 const newReceivers = (): Record<VersusGroupSeat, SpectatorReceiver> => ({ p1: newReceiver(), p2: newReceiver(), p3: newReceiver(), p4: newReceiver() });
 let matchId: string | null = null;
 let rx: Record<VersusGroupSeat, SpectatorReceiver> = newReceivers();
+/** Each seat's latest reported fight position (`cb`, from any of its keyframes), so a switch to a seat in ANOTHER fight
+ *  of the round starts that fight where its player is, not at its first beat (R-SPECTATE-DUOS-SWITCH-01). */
+let seatBeats: Partial<Record<VersusGroupSeat, CombatBeat>> = {};
 let rounds: Record<number, VersusRoundRow> = {};
 let fetching = false;
 let lastKeyAsk = 0;
@@ -129,6 +132,7 @@ export function trackDuosMatch(match: VersusMatch | null, allRounds: Record<numb
     leaveTeammateHero();
     matchId = match.id;
     rx = newReceivers();
+    seatBeats = {};
     lobbyCache = null;
     last = null;
     resumeAt = null;
@@ -260,6 +264,7 @@ export function spectateSync(match: VersusMatch | null, allRounds: Record<number
     if (useSpectate.getState().active) stopSpectating();
     matchId = match.id;
     rx = newReceivers();
+    seatBeats = {};
     lobbyCache = null;
     last = null;
     resumeAt = null;
@@ -362,6 +367,7 @@ export function liveSync(gameId: string | null): void {
     if (useSpectate.getState().active) stopSpectating();
     matchId = gameId;
     rx = newReceivers();
+    seatBeats = {};
     lobbyCache = null;
     last = null;
     resumeAt = null;
@@ -391,19 +397,19 @@ export function parseWireOdds(v: unknown): WireOdds | null {
   };
 }
 
-const overlayKey = (o: WireOverlay | undefined): string => (o ? `${o.d ?? 0}${o.p ?? 0}${o.q ?? 0}${o.f ?? 0}` : '');
+const overlayKey = (o: WireOverlay | undefined): string => (o ? `${o.d ?? 0}${o.p ?? 0}${o.q ?? 0}${o.f ?? 0}${o.a ?? 0}` : '');
 /** A player's minimized overlays as they travel (`ov`), validated; null when absent or malformed. Pure. */
 export function parseWireOverlay(v: unknown): WireOverlay | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
   const out: WireOverlay = {};
-  for (const k of ['d', 'p', 'q', 'f'] as const) if (o[k] === 1) out[k] = 1;
+  for (const k of ['d', 'p', 'q', 'f', 'a'] as const) if (o[k] === 1) out[k] = 1;
   return out;
 }
 
 /** The overlays a watched player's state minimizes (the spectator's screen applies exactly these). Pure. */
-export function overlayMinOf(o: WireOverlay): { discover: boolean; power: boolean; quest: boolean; forge: boolean } {
-  return { discover: o.d === 1, power: o.p === 1, quest: o.q === 1, forge: o.f === 1 };
+export function overlayMinOf(o: WireOverlay): { discover: boolean; power: boolean; quest: boolean; forge: boolean; ancient: boolean } {
+  return { discover: o.d === 1, power: o.p === 1, quest: o.q === 1, forge: o.f === 1, ancient: o.a === 1 };
 }
 
 /** A broadcast frame from a player. */
@@ -432,6 +438,7 @@ export function receiveSpectate(payload: unknown): void {
   const ov = parseWireOverlay(msg.ov);
   if (ov) { const cur = useSpectate.getState().overlay ?? {}; if (overlayKey(cur[msg.seat]) !== overlayKey(ov)) useSpectate.setState({ overlay: { ...cur, [msg.seat]: ov } }); }
   // Where the watched player's fight is (a broadcast keyframe while it plays): catch the screen up to it.
+  if (msg.cb && typeof msg.cb.w === 'number' && typeof msg.cb.b === 'number') seatBeats[msg.seat] = { w: msg.cb.w, b: msg.cb.b };
   if (msg.cb && msg.seat === useSpectate.getState().seat) syncFightBeat(msg.cb);
   if (needKeyframe) { askForKey(); void fetchKeyframes(); return; }
   // A Duos player's teammate on Hero Select: their pick is my bottom-right portrait's face (R-DUOS-HEROSELECT-01).
@@ -508,7 +515,7 @@ function presentBefore(a: SpectatorAct, prevRun: RunState): { at: ScreenPoint | 
   if (a.t === 'sell') {
     const card = prevRun.board.find((c) => c.uid === a.uid);
     const at = releasePoint(a) ?? centreOf(a.uid) ?? screenCentre();
-    if (card) presentAction({ kind: 'sold', at, amount: sellValueWithBonus(card, prevRun) });
+    if (card) presentAction({ kind: 'sold', at, amount: sellValueWithBonus(card, prevRun), cardId: card.cardId, quickSale: (prevRun.nextSellBonus ?? 0) > 0 });
     return { at };
   }
   return { at: null };
@@ -517,6 +524,7 @@ function presentBefore(a: SpectatorAct, prevRun: RunState): { at: ScreenPoint | 
 /** What the player's input presented AFTER its dispatch. */
 function presentAfter(a: SpectatorAct, prevRun: RunState, pre: ReturnType<typeof presentBefore>, plate: DOMRect | null): void {
   if (a.t === 'reposition' && a.uid) { presentAction({ kind: 'repositioned', uid: a.uid }); return; }
+  if (a.t === 'reorderShop' && a.uid) { presentAction({ kind: 'shopRepositioned', uid: a.uid }); return; }
   if (a.t !== 'play' || !pre.card) return;
   const card = pre.card;
   const def = CARD_INDEX[card.cardId];
@@ -590,7 +598,8 @@ function pump(): void {
     const durMs = Math.min(drag.durMs, MAX_FLIGHT_MS) / (queue.length ? 2 : 1);
     ghostKey += 1;
     presentAction({ kind: 'touch' }); // the pick-up, as the player's press on the card sounded it
-    useGame.setState({ replayDragGhost: { ...drag, durMs, key: ghostKey, view, ...(flight.t === 'play' ? { fromHand: true } : {}) } });
+    const fromBoard = ghostHoldFor(prevRun as never, item.view as never, flight.t as never, drag)?.source === 'board';
+    useGame.setState({ replayDragGhost: { ...drag, durMs, key: ghostKey, view, ...(flight.t === 'play' ? { fromHand: true } : {}), ...(fromBoard ? { fromBoard: true } : {}) } });
     holdGhostCard(prevRun as never, item.view as never, flight.t as never, drag, view);
     busy = window.setTimeout(() => land(item, prevRun), durMs);
     return;
@@ -616,7 +625,7 @@ export function presentHeldDrop(acts: readonly { t: string; uid?: string }[], pr
       if (!held) continue;
       const out = (nextView as { duos?: { outbox?: { card?: { uid?: string }; paid?: number }[] } }).duos?.outbox ?? [];
       const entry = [...out].reverse().find((e) => e.card?.uid === a.uid);
-      if (playWatchedDragPass(a.uid, { face, rect: held.rect }, (entry?.paid ?? 1) > 0)) { heldPassShown.set(a.uid, nowMs()); sfx.sell?.(); }
+      if (playWatchedDragPass(a.uid, { face, rect: held.rect }, (entry?.paid ?? 1) > 0)) heldPassShown.set(a.uid, nowMs()); // (its send cue plays inside `playDrop`)
       return true;
     }
     const held = takeLanding(a.uid);
@@ -647,8 +656,16 @@ const nowMs = (): number => (typeof performance !== 'undefined' ? performance.no
  * player's own transport plays theirs. A fight's gifts wait for their beat (`duosCombat.tsx`).
  */
 function watchedPassFlights(cur: RunState, next: RunState): (() => void) | null {
-  if (asPlayer || next.mode !== 'versus' || !next.duos) return null;
+  if (next.mode !== 'versus' || !next.duos) return null;
   const passes = watchedPasses(cur, next);
+  // A DUOS PLAYER WATCHING THEIR TEAMMATE sees (and hears) that teammate's MAGIC HAT send (R-DUOS-MAGICIAN-01, owner
+  // 2026-11-12: "The teammate should hear these lines too"): the copy rises out of the hat and streams into the dock's
+  // portrait, with the Magician's line. Every other pass on this view is unchanged (none streams); the copy itself
+  // lands, with the usual arrival and no second line, when they are back on their own screen.
+  if (asPlayer) {
+    for (const e of passes.sends) if (e.hat) playEntryFlight(e, cur, cur.runId);
+    return null;
+  }
   if (!passes.sends.length && !passes.arrivals.length) return null;
   const now = nowMs();
   for (const e of passes.sends) {
@@ -656,7 +673,7 @@ function watchedPassFlights(cur: RunState, next: RunState): (() => void) | null 
       const shown = heldPassShown.get(e.card.uid);
       heldPassShown.delete(e.card.uid);
       if (shown != null && now - shown < 3000) continue;
-      if (playWatchedDragPass(e.card.uid, null, (e.paid ?? 1) > 0)) sfx.sell?.();
+      playWatchedDragPass(e.card.uid, null, (e.paid ?? 1) > 0); // its send cue plays inside `playDrop`
       continue;
     }
     playEntryFlight(e, cur, cur.runId);
@@ -1054,9 +1071,10 @@ function render(): void {
     pin.released = true;
     if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
   }
-  const view = pinnedView(seat, latest);
-  const round = rounds[view.wave];
+  const pinned = pinnedView(seat, latest);
+  const round = rounds[pinned.wave];
   const fight = roundResultFor(round, seat) ?? undefined;
+  const view = landedView(seat, pinned, fight);
   // Same view, same fight: the same run object (a re-render with nothing new does nothing).
   const run = last && last.view === view && last.fight === fight && last.seat === seat ? last.run : spectatorRunOf(view, seat, matchId, round);
   if (run && run !== last?.run && !run.lobby && io) {
@@ -1203,7 +1221,15 @@ const STRIKE_MS = 2600;
 function pinnedView(seat: VersusGroupSeat, view: VersusSpectatorView): VersusSpectatorView {
   if (view.phase === 'combat') {
     const key = `${matchId}|${seat}|${view.wave}`;
-    if (pin?.key !== key) pin = { key, view: { ...view, combatSettled: false }, released: false, late: lateEntry };
+    if (pin?.key !== key) pin = { key, view: view.combatSettled ? { ...view, combatSettled: false } : view, released: false, late: lateEntry };
+    // THE FIGHT'S OWN CHANGES SHOW AS THEY HAPPEN (R-SPECTATE-DUOS-LIVE-01, owner report 2026-11-17: "the cards granted in
+    // combat and/or passed in combat dont happen or show the animation until AFTER combat resolves"). The pin holds back
+    // the SETTLE only (the Health drop, the settled hand), never the player's live frames before it: a card their
+    // teammate passed or gifted mid-fight landing in their hand, and the fight's own held gifts (the outbox entries the
+    // fight queued as it landed, which this screen streams on their `teamSend` beats, `duosCombat.tsx`). The first combat
+    // frame is usually the one from before the fight landed, so holding it hid every one of those until the strike.
+    // The fight itself never restarts: it is read off the round row, not the view.
+    else if (!pin.released && !view.combatSettled && pin.view !== view) pin.view = view;
   }
   lateEntry = false;
   return pin && !pin.released ? pin.view : view;
@@ -1236,7 +1262,35 @@ export function spectatorStrikeLanded(): void {
     window.setTimeout(() => { fightShown = key; maybeEndWatch(); }, AFTER_IMPACT_MS);
   }
   if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
-  if (pin && !pin.released) { pin.released = true; schedule(); }
+  if (pin && !pin.released) pin.released = true;
+  // The blow lands HERE, on this screen's impact, whenever the player's settled frame arrives (R-SPECTATE-HEALTH-LOSS-01).
+  const run = useGame.getState().run;
+  if (run.phase === 'combat') landedKey = `${matchId}|${useSpectate.getState().seat}|${run.wave}`;
+  schedule();
+}
+
+/**
+ * THE HEALTH DROPS ON THIS SCREEN'S BLOW (R-SPECTATE-HEALTH-LOSS-01, owner report 2026-12-03: "when spectating, when the
+ * player loses, the health doesnt update for a few seconds"). The watched player's Health and Armor drop on their own
+ * strike's impact (`settleCombat`). This screen swallows that dispatch, so its pill only moved when the player's SETTLED
+ * frame arrived, and that frame follows the player's clock: their combat speed, their attack style, their idle-time
+ * publish. A spectator whose replay ran ahead sat on the old Health for seconds after the blow, then it jumped. (A WIN
+ * never waited: the foe's drop is presented locally, `setOppDmgDealt`.) Now the fight this screen has already landed
+ * shows the pools the settle will leave (`settleVitals`, the engine's own function, on the fight result it holds) until the settled frame
+ * itself arrives with the same numbers. Health and Armor only: everything else the settle carries still comes with it.
+ */
+let landedKey: string | null = null;
+let landedViews = new WeakMap<VersusSpectatorView, VersusSpectatorView>();
+function landedView(seat: VersusGroupSeat, view: VersusSpectatorView, fight: unknown): VersusSpectatorView {
+  if (view.phase !== 'combat' || view.combatSettled || landedKey !== `${matchId}|${seat}|${view.wave}`) return view;
+  const memo = landedViews.get(view);
+  if (memo) return memo;
+  const run = view as unknown as RunState;
+  const lastCombat = (run.lastCombat ?? fight) as RunState['lastCombat'];
+  const v = lastCombat && typeof run.resolve === 'number' && typeof run.armor === 'number' ? settleVitals(run, lastCombat) : null;
+  const out = v && (v.resolve !== run.resolve || v.armor !== run.armor) ? { ...view, resolve: v.resolve, armor: v.armor } : view;
+  landedViews.set(view, out);
+  return out;
 }
 function onReplayDone(done: boolean): void {
   // A finished match waits for its last fight (and the strike after it) before the end gate (R-SPECTATE-END-01).
@@ -1262,6 +1316,9 @@ export function takeSpectatorResume(wave: number): number | null {
   resumeAt = null;
   return b;
 }
+
+/** A seat switch's resume is waiting for this wave's fight (Recruit keeps the fight running through the swap). */
+export const spectatorResumePending = (wave: number): boolean => !!resumeAt && resumeAt.wave === wave && resumeAt.beat > 0;
 
 /** A spectator this many beats behind the player's fight is seeked; closer than that it plays on (no visible jump). */
 export const SEEK_LAG_BEATS = 3;
@@ -1292,16 +1349,26 @@ export function watchSeat(seat: VersusGroupSeat): void {
   const from = useSpectate.getState().seat;
   if (from === seat) return;
   const run = useGame.getState().run;
-  // VERSUS GROUP: two seats in DIFFERENT fights of the round share no beats, so a switch there starts the other fight
-  // fresh (the late-join seek then catches it up); the same fight continues from the same moment, as in 1v1.
+  // The same fight (1v1, every seat of a Duos tag-team fight) continues from the same moment, from the other side. Two
+  // seats in DIFFERENT fights of a Versus Group round share no beats: the other fight starts where that seat's player
+  // last said they were (their latest `cb`), and the keyframe asked for here seeks it on to where they are now
+  // (R-SPECTATE-JOIN-01). Never from the first beat when anything better is known (R-SPECTATE-DUOS-SWITCH-01).
   const same = sameFightAt(rounds[run.wave], from, seat);
   if (same && run.phase === 'combat' && fightBeat?.key === `${matchId}|${run.wave}`) resumeAt = { wave: run.wave, beat: fightBeat.beat };
-  if (!same) { pin = null; lateEntry = true; askForKey(true); }
+  if (!same) {
+    pin = null;
+    lateEntry = true;
+    const known = seatBeats[seat];
+    if (run.phase === 'combat' && known && known.w === run.wave && known.b > 0) resumeAt = { wave: run.wave, beat: known.b };
+    askForKey(true);
+  }
   // The pin follows the fight, not the seat: carry its state to the other side.
   if (pin && same && run.phase === 'combat') {
     const other = rx[seat].view;
     if (other && other.phase === 'combat') pin = { key: `${matchId}|${seat}|${other.wave}`, view: { ...other, combatSettled: false }, released: pin.released, late: pin.late };
   }
+  // A blow already landed in this fight has landed for the other side of it too (R-SPECTATE-HEALTH-LOSS-01).
+  if (same && run.phase === 'combat' && landedKey === `${matchId}|${from}|${run.wave}`) landedKey = `${matchId}|${seat}|${run.wave}`;
   useGame.setState({ inspect: null });
   clearQueue();
   resetCursor();
@@ -1313,9 +1380,18 @@ export function watchSeat(seat: VersusGroupSeat): void {
 }
 
 /** Are two seats in the same fight of a round? Always for a 1v1 round (one fight); a group round may have two. */
-function sameFightAt(round: VersusRoundRow | undefined, a: VersusGroupSeat, b: VersusGroupSeat): boolean {
+export function sameFightAt(round: VersusRoundRow | undefined, a: VersusGroupSeat, b: VersusGroupSeat): boolean {
   const g = round?.group;
   if (!g) return true;
+  // VERSUS DUOS / RANKED DUOS (R-SPECTATE-DUOS-SWITCH-01, owner report 2026-11-17: "switching views in combat restarts
+  // combat"): the round is ONE tag-team fight. Its row names only each team's FIRST board (`a_seat` / `b_seat`), so the
+  // reserves (the teammates) matched no fight here and every switch to or from one restarted the fight from zero. All
+  // four seats of that fight share its beats: the teammate, the foes and their teammate continue from the same moment.
+  const d = g.fights[0];
+  if (d && isDuosFight(d)) {
+    const inIt = (s: VersusGroupSeat): boolean => s === d.a_seat || s === d.b_seat || s === duosMateOf(d.a_seat) || s === duosMateOf(d.b_seat);
+    return inIt(a) && inIt(b);
+  }
   const f = g.fights.find((x) => x.a_seat === a || (x.b_seat === a && !x.b_copy));
   return !!f && (f.a_seat === b || (f.b_seat === b && !f.b_copy));
 }
@@ -1340,6 +1416,10 @@ export function resumeSpectating(): void {
   schedule();
 }
 
+/** The player started a game of their own while a watch was still open (R-LIVE-WATCH-OWN-GAME-01): forget the screen
+ *  the watch saved, so stopping it puts nothing back over the player's game. */
+export function dropSpectateSnapshot(): void { snapshot = null; }
+
 export function stopSpectating(restoreOnly = false): void {
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
   clearQueue();
@@ -1353,6 +1433,8 @@ export function stopSpectating(restoreOnly = false): void {
   if (releaseTimer != null) { window.clearTimeout(releaseTimer); releaseTimer = null; }
   pin = null;
   striking = false;
+  landedKey = null;
+  landedViews = new WeakMap();
   lateEntry = true;
   fightBeat = null;
   resumeAt = null;
@@ -1380,6 +1462,7 @@ export function resetSpectate(): void {
   syncMatch = null;
   asPlayer = false;
   rx = newReceivers();
+  seatBeats = {};
   rounds = {};
   useSpectate.setState({ seat: 'p1', optedOut: null, name: null, odds: {}, overlay: {}, teammate: false, teammateHero: false, hero: null, matePick: null });
   resetDuosMateSignals();

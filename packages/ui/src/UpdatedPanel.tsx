@@ -7,6 +7,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isDesktop } from './desktop';
+import { whenEntered } from './entered';
 import { retryImport } from './retryImport';
 import { sfx } from './sfx';
 import { stageHost } from './stage';
@@ -23,8 +24,9 @@ export function UpdatedPanel() {
 
   const dismiss = (): void => { sfx.tick(); writeUpdateSeen(currentBuild()); setOpen(false); };
 
-  // First ever desktop launch: nothing stored yet, so remember this build and show nothing.
-  useEffect(() => { if (seen === null && isDesktop()) writeUpdateSeen(currentBuild()); }, [seen]);
+  // First ever desktop launch: nothing stored yet, so remember this build and show nothing. Behind the desktop launcher
+  // the mark waits for Enter Ascent (entered.ts): nothing counts as seen before the player is in.
+  useEffect(() => whenEntered(() => { if (seen === null && isDesktop()) writeUpdateSeen(currentBuild()); }), [seen]);
 
   useEffect(() => {
     if (!open) return undefined;

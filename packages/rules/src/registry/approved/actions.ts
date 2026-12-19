@@ -112,8 +112,29 @@ export const ACTIONS_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-01 (live turn length)', quote: 'Add 25 seconds to turn 6 and 9 in all live modes, aka all but ranked solos' },
       { kind: 'code', ref: 'packages/sim/src/versus/constants.ts (LIVE_SHOP_BONUS_SECONDS, versusTurnSeconds)' },
     ],
-    currentBehaviour: 'Conforms (2026-11-01). Before, rounds 6 and 9 had only the mode percent.',
+    currentBehaviour: 'Conforms (2026-11-01). Before, rounds 6 and 9 had only the mode percent. (Since 2026-11-28 the whole round, bonus included, is x1.20: R-VERSUS-TURN-TIME-03.)',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusTurnSeconds.test.ts', 'workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-01' },
+  },
+  {
+    id: 'R-VERSUS-TURN-TIME-03',
+    title: 'Versus: every round is 20% longer again, in every live mode',
+    statement:
+      'Every live mode\x27s shop clock (Versus 1v1, Versus Group, Versus Duos, Ranked Duos) is its R-VERSUS-TURN-TIME-01 / -02 '
+      + 'length (the mode percent, then the round 6 / 9 bonus) times 1.20, rounded half up to whole seconds '
+      + '(`VERSUS_TURN_UPLIFT_PERCENT` = 120 inside `versusTurnSeconds`). Rounds 1-15: 1v1 / Group 29, 30, 36, 42, 47, 91, 66, '
+      + '72, 107, 83, 89, 110, 116, 121, 127; Duos / Ranked Duos 32, 35, 41, 47, 53, 98, 74, 82, 118, 94, 100, 125, 131, 137, '
+      + '144. The Worker stamps every shop deadline with it and the HUD shows the same number before a deadline exists. Hero '
+      + 'Select, the intro cap, the combat view, pause grace, the reconnect grace and the Ranked Duos 30 s overtime are '
+      + 'unchanged. The ranked solo lobby, Practice and the solo modes keep the plain schedule.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Kevin via the lead, 2026-11-28 (Versus round time)', quote: 'add 20% more time to versus game mode rounds across the board' },
+      { kind: 'code', ref: 'packages/sim/src/versus/constants.ts (VERSUS_TURN_UPLIFT_PERCENT, versusTurnSeconds)' },
+    ],
+    currentBehaviour: 'Conforms from 2026-11-28 once the Versus Worker is redeployed (the server owns the deadline). Before, 1v1 round 1 was 24 s and Duos round 1 was 27 s.',
+    example: 'Versus 1v1 round 6: the lobby\x27s 44 s x1.15 = 51 s, +25 s = 76 s, x1.20 = 91 s.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/versus/versusTurnSeconds.test.ts', 'workers/versus/test/roomCore.test.ts', 'workers/versus/test/groupCore.test.ts', 'workers/versus/test/duosCore.test.ts', 'workers/versus/test/rankedCore.test.ts'], lastVerifiedAt: '2026-11-28' },
   },
   {
     id: 'R-TRANSFORM-01',
@@ -176,5 +197,97 @@ export const ACTIONS_RULES: GameRule[] = [
     ],
     currentBehaviour: 'Conforms (2026-10-31). Before this one line (playLine) set both the react point and the release-to-play point, so lowering it for an earlier react shrank the cancel area and caused misplays. The right-click cancel is wired in the drag session handler and is not pinned by an automated test (PARTIAL).',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-10-31' },
+  },
+  {
+    id: 'R-HAND-REORDER-MINION-01',
+    title: 'A minion dragged within the hand reorders it, exactly like a spell',
+    statement:
+      'Dragging a hand card sideways and letting go inside the hand moves it to the slot the hand opened, for a minion '
+      + 'just as for a spell. A minion reorders once it is released at or below its own reorder line: the top edge of the '
+      + 'hand, never above the commit line and never below the react line. Dragging a minion up past the commit line '
+      + 'still plays it, and a minion let go between the commit line and the hand still springs back to its own slot '
+      + '(R-PLAYLINE-01). The reorder line is separate from the react line on purpose: the eager react line can sit below '
+      + 'the hand cards, and the warband keeps making room as early as it was tuned to.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-03 (hand reorder bug)', quote: 'rearranging minions in hand isnt working. spells do but minions dont. please fix that' },
+      { kind: 'code', ref: 'packages/ui/src/dragDecision.ts minionReorderLine / handReleaseKind / handDragLines().minionReorder; packages/ui/src/Recruit.tsx minionReorderFloorRef + applyDrop' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-03). Before, a minion reordered only below the react line. On the shipped layout the hand overlaps the warband, so the owner-tuned playLine of -4 put that line about 50 px below the hand card centres, and every sideways minion drag in the hand sprang back home (broken since R-PLAYLINE-01 on 2026-10-31).',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/dragDecision.test.ts'], lastVerifiedAt: '2026-12-03' },
+  },
+  {
+    id: 'R-REFRESH-COOLDOWN-01',
+    title: 'The shop Refresh button rolls at most once every 400 ms',
+    statement:
+      'A player can refresh the shop at most once every 400 ms. A press of the Refresh button that comes sooner than '
+      + '400 ms after the last press that rolled does nothing at all: no roll, no Gold or free Refresh spent, no press '
+      + 'effect, and it is not queued for later. The cooldown runs from the last press that rolled, so mashing never '
+      + 'pushes it out. It holds for every way of pressing the button (pointer, touch, a held Enter or Space) and for '
+      + 'paid and free Refreshes alike. It is a rule of its own, separate from the Refresh deal animation: retiming the '
+      + 'animation does not change it. It limits the player\'s button only; it is not an engine rule, so bots, replays '
+      + 'and effects that reroll the shop are unaffected.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown)', quote: 'i want to make shop refreshing only possible every 600ms. right now it can be abused to use gold VERY fast. this is a separate ask from the animation.' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown, after playing it)', quote: 'lets reduce to 400ms' },
+      { kind: 'code', ref: 'packages/ui/src/refreshCooldown.ts REFRESH_COOLDOWN_MS / refreshReady; packages/ui/src/RefreshButton.tsx click + lastRollRef' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09). Before, every click rolled, so a fast clicker or a held Enter spent a turn\'s Gold in a fraction of a second. Enforced in the Refresh button, the only place a player\'s roll is dispatched from; the reducer\'s roll action has no clock and is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-REFRESH-COOLDOWN-02',
+    title: 'The Refresh button shows no glow while it is on cooldown',
+    statement:
+      'For as long as the Refresh cooldown (R-REFRESH-COOLDOWN-01) is running, the Refresh button shows no glow of any '
+      + 'kind, including the glow it normally gains under the pointer or a parked touch. The missing glow is the signal '
+      + 'that the button cannot be pressed for the moment. The glow returns the instant the cooldown ends, and a press '
+      + 'that was dropped never extends the glow-less time.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-09 (refresh cooldown)', quote: 'currently there is a glow around it, i want this to be removed whenever the shop refresh cooldown is active, signalling that it cant be clicked for the moment. this includes the hover glow' },
+      { kind: 'code', ref: 'packages/ui/src/RefreshButton.tsx cooling state + .cooling class; packages/ui/src/styles.css .rfbwrap.cooling .rfb-glow' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-09) for the glow layer the game draws (.rfb-glow, the hover halo). PARTIAL in one respect: any glow painted into the crystal art file itself is part of the picture and stays; the art is not swapped or dimmed during the cooldown.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/refreshCooldown.test.tsx'], lastVerifiedAt: '2026-12-09' },
+  },
+  {
+    id: 'R-SPELL-FREES-SLOT-01',
+    title: 'A spell leaves your hand before it resolves',
+    statement:
+      'A spell you cast from hand leaves your hand first, then its effect runs. So a spell cast from a full hand has room for '
+      + 'the card it gives. This holds for Shop spells (aimed or not), Gifts and Reward spells. A refused cast changes nothing '
+      + 'and the spell stays in hand.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'in-game chat reply to a player report, 2026-12-15', quote: "yeah that's a bug i need to fix, it's a hand capped bug" },
+      { kind: 'code', ref: "packages/sim/src/reducer.ts case 'play': the spell is spliced out of the hand before applyCastEffects / castSpell on the reward, gift and Shop spell paths" },
+    ],
+    currentBehaviour: 'Fixed 2026-12-15. Before, the spell stayed in hand until after its effect, so with 10 cards in hand a spell that gives a card gave nothing.',
+    example: 'Your hand has 10 cards and the last one is Mirror Image. You cast it on a minion. Mirror Image leaves, and the copy takes the free slot.',
+    contentIds: ['sp_mirrorimage', 'wo_reinforcement'],
+    enforcement: { kind: 'scenario', refs: ['packages/sim/src/spellFreesHandSlot.test.ts'], lastVerifiedAt: '2026-12-15' },
+  },
+  {
+    id: 'R-STRAY-PRESS-SELL-01',
+    title: 'A stray second press never sells a minion',
+    statement:
+      'A minion on your board is not sold when it was pressed less than 90 ms after you let go of a different card: it '
+      + 'springs back to its slot. The minion you just dropped is exempt, so playing a minion and selling it at once always '
+      + 'works, however fast. The drag can still rearrange your board.',
+    domain: 'actions',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-17 (player report: "I sell a gold and my Valyou disappears")', quote: 'i want to make sure we dont overcorrect and cause a lot of minions jumping back' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-17 (the 90 ms, different-card rule, after the replay measurements)', quote: 'Build it' },
+      { kind: 'code', ref: 'packages/ui/src/strayPress.ts isStrayPress; packages/ui/src/Recruit.tsx onCardPointerDown / onUp / applyDrop' },
+    ],
+    currentBehaviour: 'Conforms (2026-12-17). Before, any press on a board minion that ended in the sell zone sold it. Measured over 46,719 recorded sells: three were stray (49 to 60 ms), the fastest real sell of a different minion was 113 ms. A stray press later than 90 ms still sells. The wiring in Recruit.tsx is pinned as a source contract, not by a rendered drag.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/strayPress.test.ts'], lastVerifiedAt: '2026-12-17' },
   },
 ];

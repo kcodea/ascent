@@ -38,13 +38,19 @@ medal + division — see *Ranked ladder* below).
 - A non-player seat is a **snapshot** (a recorded player run), a **hybrid**, a **bot**, or — in the tutorial
   only — an **authored** seat. Player snapshots fill every seat the pool can cover; bots take what is left,
   so an empty pool degrades to a fully generated table rather than a smaller one. **Which** snapshot runs sit
-  at the table is a seeded uniform shuffle of every eligible run in the lobby's set (owner 2026-09-13): every
+  at the table is a seeded uniform shuffle of the newest 500 eligible runs in the lobby's set (owner 2026-09-13;
+  the 500 window: R-POOL-ROLLING-01, below): every
   run is equally likely, the same lobby seed always seats the same table (restore / replay), and nothing
-  weights the draw — no recency, no win-rate weighting (that exists only on the pre-lobby pool pick). A RATED
+  weights the draw inside that window — no recency weighting, no win-rate weighting (that exists only on the pre-lobby pool pick). A RATED
   lobby draws only from the runs inside the player's **strength band** (below, R-LOBBY-09); inside the band the
-  draw is the same uniform shuffle. **One player holds at most 4 seats** (owner 2026-09-29, R-LOBBY-08: "so it's not literally like 7
-  of me always"): a run whose player already holds 4 is passed over for the next in the shuffle, which leaves
-  every other run equally likely; when the pool lacks enough players, generated seats fill the rest. **Your own
+  draw is the same uniform shuffle. **One player holds at most 2 seats, 3 when the table is short** (owner 2026-11-16, R-LOBBY-16: "you should also only be
+  able to face 2 of each players snapshots. that includes 2 of yourself", then "go up to 3 if not enough snapshots
+  exist"; it was 4 from 2026-09-29): a run whose player already holds 2 is passed over for the next in the shuffle,
+  which leaves every other run equally likely; only when two each cannot fill the table does a player get a third
+  seat, tried inside the same band before the band widens; when the pool still lacks enough players, generated seats
+  fill the rest. **A table holds at most two runs of strength 90-100 and two of strength 80-89** (owner 2026-11-16,
+  R-LOBBY-17), a hard limit that binds from Platinum up (the lower medals' caps already keep those runs out); no rank
+  leans toward stronger runs: Platinum and Diamond only carry a cap (80 and 90, R-LOBBY-22), Ascendant none. **Your own
   runs sit at your table like anyone else's, under the same cap of 4** (owner 2026-09-30: *"this is a problem - you should face your own boards too. you should also be able to occupy up to 4 of your own snapshots. please fix this"*;
   until then your own runs were left out). A player is their account (`boards.user_id`), else their display name.
   **All eight heroes are unique per lobby, the player's included** (owner 2026-09-13, reaffirmed for every mode 2026-10-31,
@@ -59,10 +65,24 @@ medal + division — see *Ranked ladder* below).
   waves, the first at wave 1 or 2, never more than one wave missing in a row, and no board above a plausible
   shop tier for its wave (the all-in tavern-up curve + 2). Such a run is skipped. A generated seat's recording
   buys the first rune it can afford at each Runeforge, as a real player does.
+- **Only the newest 500 runs of a card set are seated** (owner 2026-11-15, R-POOL-ROLLING-01: *"its tough facing strong
+  boards that are now weakened due to balancing changes"*, *"lets do newest 250 runs"*; raised on 2026-12-01: *"i also
+  want to increase the pool to 500 snapshots now from 250"*). The game is rebalanced often and
+  a recorded run keeps the boards it was built with, so a new lobby (rated, Practice against players, and the solo runs
+  that fill Ranked Duos seats) draws only from the 500 most recently started eligible runs of its set. Each new run
+  pushes the oldest one out; a set with fewer than 500 serves all of them. The window is per POOL (R-UNRANKED-05):
+  the Ranked pool of a set and each Location Trial's own pool keep their own newest 500, so trial runs never take a
+  Ranked place. An older run is never deleted (Career,
+  match details and replays keep it, and a game already seated with it keeps its table); it is only no longer drawn
+  for a new game. A game client that is already running keeps the runs it loaded until it is restarted. The 1 to 100 run strength and the rank bands are ranked among those 500 runs. The recorded duo TEAMS of
+  Ranked Duos are a separate pool and are not windowed. The number is one function in the database
+  (`pool_live_limit()`); 500 is live once the owner applies `supabase/migrations/2026-12-09-pool-live-500.sql`, and the
+  pool is re-scored right after it (`npm run strength -- backfill`), because a board's stored score is never
+  recomputed and the runs that re-enter the window were scored under older balance.
 - **The pool is made of WHOLE RUNS, drawn at random** (owner 2026-09-29, R-LOBBY-08: "isnt it just replaying
   snapshots from the player's game?", "make sure this is firmly fixed and will be scalable and a non issue moving
   forward", "i want them random from all snapshots in the pool"). The client receives a uniform random sample of
-  the eligible runs of its set and build version (150 runs; every run equally likely, however old), each run with
+  the newest 500 eligible runs of its set (150 runs; every run in that window equally likely), each run with
   ALL of its boards, or not at all: the server picks runs (`pool_runs_sample`), a run that arrives incomplete is
   refused whole, and the local cache stores whole runs. A device keeps the runs it already downloaded and fetches
   only the drawn runs it lacks, by run and content revision; what it serves is byte-identical to the server's answer
@@ -87,8 +107,26 @@ medal + division — see *Ranked ladder* below).
     ~30 real boards of its wave (`strengthReference.v1.json`, version `set2-v1`, generated once from the live pool,
     weakest to strongest), two seeded fights per reference board, the scored board once on each side, both sides
     fought with the full combat side a recorded seat fights with (runes, auras, spell power). Waves past the last
-    reference wave (15) are scored against it. Deterministic; stored permanently with the board
-    (`boards.strength_raw` / `strength_ref` / `strength_wave`), never recomputed.
+    reference wave (15) are scored against it. Deterministic; stored with the board
+    (`boards.strength_raw` / `strength_ref` / `strength_wave`) when its game is uploaded.
+    **A release that changes combat re-scores the live recorded boards** (owner 2026-12-01, R-STRENGTH-RESCORE-01:
+    *"how do we fix these discrepancies? this is bad for us"*, *"build the re-score into ship ascent"*). Until then a
+    stored score was never recomputed, so after a balance change a recorded game kept the strength it had under the old
+    rules while its boards fought under the new ones: measured 2026-12-01, a Gorun recording rated 64 with the Blade
+    Mastery it was recorded under and 37 with the one released that day. Now Ship Ascent, after the release is
+    published, fights every live recorded board again with the shipped rules whenever a combat file differs from the
+    previous release, and writes the scores that moved to `supabase/backfill/rescore-v<version>.sql`. That covers both
+    scores a board holds: its strength score (Run Strength) and its **round score** (R-LOBBY-23, the Mid Game and Final
+    Board Strength the medal limits read). An owner applies that file (`npm run db:apply`); in the same transaction
+    every recorded game is rated again, so the run strengths, medal limits and caps follow at once. A release that
+    changes no combat file (nor the round sets) re-scores nothing. Numbers already frozen in match history keep the value they were frozen with.
+  - **Each Location scores against its own boards** (owner 2026-12-17, R-STRENGTH-SET-01: *"only score cascades boards
+    against cascades boards, though."*). The Outskirts and Cascades each have a frozen strength reference and frozen
+    round sets (`STRENGTH_SETS` in `boardStrength.ts`: `set2-v2` / `set2-rounds-v1`, `set5-v1` / `set5-rounds-v1`), and a
+    board is never fought against, or ranked with, the other Location's. The Cascades files were drawn on 2026-12-17
+    from the 74 games recorded by then; a round with too few different boards repeats them with new dice and the
+    sides swapped, so every score is still out of 160 and out of 100 fights. Redraw them (with a new version name) once
+    Cascades has more games. A Location with no files of its own leaves its boards unscored.
   - Its **percentile** (1-100) is its place among every scored board at the same reference wave: the share it is
     stronger than, ties counted half, rounded. Derived, so it follows the pool as it grows; never stored on a board.
   - A **run's strength** is a **percentile among runs** (owner-approved 2026-09-30, R-LOBBY-12): the **round-weighted**
@@ -103,6 +141,47 @@ medal + division — see *Ranked ladder* below).
     instead (#1928); the owner reverted it on 2026-10-06 (*"matchmaking algorithm -> backtrack to the weighted
     version"*) after a live-pool audit showed it barely tracked how strong a run's boards were in rounds 3-7. Numbers
     frozen in match history keep the value they were frozen with.
+  - **Mid Game Strength and Final Board Strength** (owner 2026-12-01, R-RESULTS-STRENGTH-MID-01,
+    R-RESULTS-STRENGTH-FINAL-01: *"each round is simulated against 100 random boards of the same round. so round 7
+    against 100 round 7 boards, and so on. the strength will simply be how many wins or ties they get for each of the
+    three rounds and averaged. so if it was like: turn 7 was 50/100, 8 was 90/100 and 9 was 100/100, then strength would
+    be an 80"*). A game's recap shows TWO named numbers per seat, and both are **counts of fights, not ranks**: nothing
+    is compared with the pool's other games, and 0 is a real score.
+    - **The round sets** (`packages/sim/src/lobby/strengthReference.rounds.v1.json`, version `set2-rounds-v1`): for
+      each of rounds 1 to 15, 100 boards drawn at random, seeded, from the real boards of that round in the **500 most
+      recent recorded games** (owner: *"sample from within the 500 most recent snapshots, the same body of boards
+      available to play against"*), one per game, with no weighting and no cap per player.
+      `npm run strength -- roundsets` draws them. **Random but fixed**, because the same board must score the same on
+      every device; draw them again (and bump the version) when the pool has moved on. A board fights each of its
+      round's 100 once, taking each side in turn, and its **round score** is the fights it **won or tied**
+      (`roundWinsOf`).
+    - **Mid Game Strength** (`MatchSeat.midStrength`, with its three round scores in `midRounds`): the plain average
+      of the seat's round scores on rounds **7, 8 and 9** (`midGameStrengthOf`), rounded half up. It describes the game
+      the seat played: your seat reads your own boards, and a recorded opponent reads the boards its recording fielded
+      on those rounds, whatever round you last saw it. **A run that did not reach round 9 has none** and shows the
+      number greyed out with no value (`MatchSeat.midShort`; owner: *"a run that does not reach round 9 should not get
+      a mid game strength. it should show as greyed out instead"*): never an average of one or two rounds, and a final
+      board repeated past a recording's end is never scored. Generated and bot seats have none. Shown first and
+      larger; hovering it shows the three round scores.
+    - **Final Board Strength** (`MatchSeat.finalStrength`, with `finalRound`): the round score of the board the recap
+      **shows** for that seat, in the round it was fielded (owner: *"Same round instead"*). **A game that went past
+      round 15** is scored by the board the seat fielded in **round 15**, against the round 15 set (owner: *"Can we do
+      whatever the baord was at 15? Against ither round fifteen"*; later rounds have too few boards to draw 100 from),
+      and the tip says so. Every seat that fielded a board from a snapshot gets one. Shown second and smaller; the tip
+      names the round. **It took Run Strength's place on the recap** (owner: *"Replace Run Strength"*): the recap shows
+      no Run Strength. Run Strength (`MatchSeat.strength`, still stored) keeps driving matchmaking and still shows on
+      the Career and Recent Games lists as "Game strength".
+    - Format: `Mid Game Strength 80 · Final Board Strength 63`, on the lobby tiles (hover), the scoreboard rows and
+      the game page header. A seat without one of the two shows the other alone. Clicking any seat shows its strip,
+      "Game strength by round" (board ranks, a different measure from the round scores).
+    - The fights run in the background (the sim worker): each of your boards as it is captured, the recorded
+      opponents' round 7 to 9 boards from the game's first End Turn, and every seat's final board when the game ends
+      (which board a seat shows is not known before). The run-end record waits at most 4 seconds for them, and a seat
+      still unfinished then has no number. Neither number is stored on the server and **matchmaking reads neither.**
+    - **Relevant Strength** (2026-11-20 to 2026-12-01, R-RESULTS-STRENGTH-WINDOW-01) was removed on 2026-12-01 (owner:
+      *"lets remove relevant strength for now"*): no screen shows it, no new record stores it, and an older record's
+      `windowStrength` / `strengthWindow` are dropped when it is read. A record from before 2026-12-01 shows neither
+      new number.
   - **Early and late ratings** (owner 2026-10-06, R-LOBBY-13: *"perhaps we have multiple ratings like the weighted
     system / and we lean into those different ratings depending on the rank / ... early is 1-9 / late is 10+"*). Each
     run also has an **EARLY** rating (the plain mean of its board percentiles in rounds **1-9**) and a **LATE** rating
@@ -110,18 +189,69 @@ medal + division — see *Ranked ladder* below).
     (`pool_runs.strength_early` / `strength_late`, averages in `strength_early_avg` / `strength_late_avg`). A run with
     no scored board at round 10+ has no LATE rating. These two are for **matchmaking only**: the "Game strength" players
     see stays the weighted number above.
-  - **Bands by medal** (every division of a medal shares it; owner 2026-10-06: *"for bronze we should have a near 100%
+  - **The medals match on Mid Game Strength and Final Board Strength** (owner 2026-12-01, R-LOBBY-23: *"And then we
+    will use these two scores to redo matchmaking ranks bronze through ascendant"*, then *"use this draft"*). Every
+    recorded game carries the two numbers the recap shows, as counts of fights out of 100 against 100 random boards of
+    the same round: its **Mid Game Strength** (the average of its round 7, 8 and 9 boards) and its **Final Board
+    Strength** (its last board, or its round 15 board when it went past round 15). Each medal caps both:
+
+    | Medal | Mid Game Strength at most | Final Board Strength at most |
+    |---|---|---|
+    | Bronze | 40 | 40 |
+    | Silver | 55 | 55 |
+    | Gold | 70 | 70 |
+    | Platinum | 80 | 85 |
+    | Diamond | 90 | 95 |
+    | Ascendant | no limit | no limit |
+
+    - A recorded game **with a Final Board Strength is seated by these two numbers alone**: at or under both caps it
+      can sit at that medal's table (exactly the cap is in), over either it never does. Nothing else about its
+      strength is read, so the older ratings below no longer decide it.
+    - There is **no floor**: every medal can meet the weakest games.
+    - A game that **ended before round 9** has no Mid Game Strength and is judged on its Final Board Strength alone.
+    - The caps are **hard**: they never widen, and seats the capped games cannot fill go to generated seats.
+    - A recorded game with **no Final Board Strength** (uploaded by a version from before the round scores, or not yet
+      re-scored) is judged by the **earlier limits** in the next bullet, exactly as before. So a client, hub or
+      database from before this change never leaves a game unjudged or empties a table.
+    - The limit of **two games at Run Strength 80-89 and two at 90+ per table** (R-LOBBY-17) is unchanged and still
+      reads Run Strength.
+    - The numbers are stored per board (`boards.round_wins` / `round_ref`, uploaded with the game) and per game
+      (`pool_runs.strength_mid` / `strength_final`, `pool_round_scores()`; `runRoundScoresOf` is the same rule in
+      TypeScript). **Not live until an owner applies** `supabase/migrations/2026-12-11-round-score-bands.sql` with its
+      backfill: `npm run strength -- fetch`, then `npm run strength -- roundscores`, which writes the one file to
+      apply and prints what each medal can seat. Apply it before the client ships (its uploads name the new columns).
+      A stored round score is not recomputed on its own: after a balance change or new round sets, run
+      `roundscores` again and apply its top-up file.
+  - **The earlier limits by medal** (since R-LOBBY-23 these judge only a recorded game that has no Final Board
+    Strength; every division of a medal shares them; owner 2026-10-06: *"for bronze we should have a near 100%
     focus on making sure that the early board strength stat is 0-20 or w/e / then silver is like 10-30 with an 80%
     weight / etc / then gold is 10-50 with 60% weight"*, then *"Blend, then band"* and *"Open from Platinum"*). A
     run's **score** for a medal is **weight x EARLY + (1 - weight) x LATE** (EARLY alone when it has no LATE), and the
     band filters that score:
 
-    | Medal | Early weight | Band | Overall cap (R-LOBBY-15) |
-    |---|---|---|---|
-    | Bronze | 100% | 0-20 | 40 |
-    | Silver | 80% | 10-30 | 60 |
-    | Gold | 60% | 10-50 | 75 |
-    | Platinum, Diamond, Ascendant | - | none (anything goes) | none |
+    | Medal | Early weight | Band | Overall cap (R-LOBBY-15) | Peak cap (R-LOBBY-21) |
+    |---|---|---|---|---|
+    | Bronze | 100% | 0-20 | 40 | 90 |
+    | Silver | 80% | 10-30 | 60 | 90 |
+    | Gold | 60% | 10-50 | 75 | 90 |
+    | Platinum | - | none | 80 | none |
+    | Diamond | - | none | 90 | none |
+    | Ascendant | - | none (anything goes) | none | none |
+
+    **Platinum and Diamond caps** (owner 2026-11-17: *"i want to make some differentiation between plat diamond and
+    ascendant. can we cap game strength boards in plat to 80, and diamond boards to 90? then ascendant is fully
+    open?"*; R-LOBBY-22). A run whose Game strength is over 80 is never seated at a Platinum table, over 90 never at a
+    Diamond table; exactly the cap is in. These two medals have no floor, no early / late weighting and no peak cap,
+    and the cap never widens: seats it leaves open go to generated seats. Ascendant draws from the whole pool.
+
+    **Peak cap** (owner 2026-11-16, asked which peak caps Bronze, Silver and Gold get: *"90 for all"*; R-LOBBY-21).
+    A run's **peak** is the highest percentile among its real boards from round 4 on (owner 2026-11-17: *"best board
+    should not include win rates for boards on rounds 1, 2, or 3"*; a carried round never counts; live on the database
+    once `supabase/migrations/2026-11-25-strength-peak-from-round-4.sql` is applied, from round 3 until then). A run whose peak is **above 90** is never seated at a Bronze, Silver or
+    Gold table, however ordinary the rest of that game was: a run at 90 can sit there, a run at 91 cannot. The cap is
+    **hard** like the overall cap: widening never relaxes it. Practice set to one of those ranks carries it, and so do
+    solo runs at a Ranked Duos table (recorded duo teams are never scored and have no peak). Until the owner runs
+    `supabase/migrations/2026-11-24-strength-peak-cap.sql` no run has a peak and the cap is not applied.
 
     **Overall caps** (owner 2026-10-09, R-LOBBY-15: *"we want to add overall board strength caps on TOP of the existing
     early rating strength matching. if a boards overall strength is over 40, it should n ever be in bronze. if a boards
@@ -130,17 +260,46 @@ medal + division — see *Ranked ladder* below).
     strength" number, `pool_runs.strength`, not the early / late score) must be **at or under** its medal's cap: a run
     at 40 can sit in a Bronze lobby, a run at 41 cannot. A run must pass both. The cap is **hard**: widening (below)
     never relaxes it, so a band that still cannot fill the table after widening fills the rest with generated seats. A
-    run with no weighted strength yet stays eligible.
+    run with no weighted strength yet stays eligible. (Until 2026-11-16: see STRENGTH V2 just below.)
+  - **STRENGTH V2** (owner design 2026-11-16, R-LOBBY-18, -19, -20; `docs/superpowers/specs/2026-11-16-strength-v2-design.md`).
+    It changes how the numbers above are measured, not the band table:
+    - The reference set is `strengthReference.v2.json` (version `set2-v2`): **40 boards per round, four fights each**
+      (160 fights per board), rounds 1 to 15, at most 10 of a round's 40 from one player, with 12 of them from the
+      top fifth so the strongest boards are told apart.
+    - **Every recent run is ranked once per round with the board it would really field** (R-LOBBY-18): its own board
+      of that round (an empty board counts as 0), or, when its recording ended earlier, its **final board carried
+      forward** and scored against that round. Only the live runs (the rolling pool) count. A round past 15 is
+      ranked against round 15's boards.
+    - **EARLY** is the mean of rounds 1-9 and **LATE** the mean of rounds 10-15, over real and carried rounds, so every
+      scored run has both. **Game strength**, the number players see, still uses the run's REAL rounds only: being
+      knocked out early never lowers it.
+    - **A run that ended before round 7 is never an opponent** (R-LOBBY-19; owner: *"we should never have any
+      snapshots of boards that are below 7 rounds"*, *"exclude them"*). It stays in its player's Career and replays.
+    - **A run is scored only when it is complete** (R-LOBBY-20): every board with minions scored with the current
+      reference, and its final board scored for every round up to 15. Anything less is **unscored**, and **an unscored
+      run is never seated at a Bronze, Silver or Gold table** (it used to be inside every band). It can still be met
+      where there is no band (Ascendant, Practice on All Ranks); Platinum and Diamond are bands since R-LOBBY-22.
+    - **"Calculating Score"** (R-ENDSCREEN-SCORE-01; owner: *"can we have the continue button greyed out and unavailable
+      to click while the games are being scored?"*, *"players should know why this is happening. preferably with a
+      timer bar as well"*): when a lobby game that reached round 7 ends, Continue is greyed out under the text
+      "Calculating Score" and a bar that fills with the real progress, until the game's scores are done. It unlocks
+      after 5 seconds at the latest. A game not finished by then (a slow device) keeps scoring behind the unlocked
+      screen and its boards upload when it is done (owner 2026-11-16, asked whether such a game should finish scoring:
+      *"Yes, finish scoring"*), so it is scored like any other.
+    - Live once the owner applies the ONE generated file `packages/tools/.cache/strength-v2-apply.sql`
+      (`npm run strength -- backfill` writes it: `supabase/migrations/2026-11-23-strength-v2.sql` with every board's
+      new score inside the same transaction; the migration is never applied alone). Until a player's game updates, it shows no Game strength and the games it
+      uploads are unscored.
 
     Before 2026-10-06 the bands filtered the weighted strength directly: Bronze 0-30, Silver 10-40, Gold 20-65,
     Platinum uncapped, Diamond 10-100, Ascendant 20-100 (owner 2026-09-30: *"maybe plat should be 50 and then diamond
     is like 55 average and ascendant is 60 average?"*), retuned from 2026-10-03 to 2026-10-06 for the final-board scale
     to Gold 15-65, Platinum 15-100, Diamond 25-100, Ascendant 35-100. A rated lobby's recorded seats come only from runs
     inside the band (the server samples inside it, and seat selection filters to it), still whole runs, still at most
-    4 seats per player (your own runs included, under the same cap). A run with **no score yet counts as inside every
-    band**. When the band cannot fill the table it **widens by 10 on each capped side**, one step at a time (each step
-    logged to the pool telemetry), until it is uncapped (for Bronze, Silver and Gold: until only the overall cap is
-    left). Only then do generated seats fill the rest. The tutorial has no
+    2 seats per player, 3 when the table is short (R-LOBBY-16; your own runs included, under the same cap). A run with **no score is outside every
+    band** since 2026-11-16 (R-LOBBY-20; it counted as inside before). When the band cannot fill the table it **widens by 10 on each capped side**, one step at a time (each step
+    logged to the pool telemetry), until it is uncapped (for Bronze, Silver and Gold: until only the overall cap and
+    the peak cap are left). Only then do generated seats fill the rest. The tutorial has no
     band; Practice has none unless its setup picks an **Opponent Rank** (below, R-PRACTICE-RANK-01). Until the owner runs `supabase/migrations/2026-10-06-early-late-strength.sql` the pool has no
     early / late ratings, and the same bands filter the weighted strength instead. Until the owner runs
     `supabase/migrations/2026-10-09-strength-overall-caps.sql` the server does not apply the overall cap; the game then
@@ -173,8 +332,12 @@ medal + division — see *Ranked ladder* below).
 - **Armor absorbs damage before Resolve**. Every seat starts on `startingResolve: 30`; a seat that plays a hero
   (recorded, generated, bot, the player) starts on THAT hero's own Armor, the same as a live player of the hero
   (owner 2026-10-17: *"use the hero's own armor instead of 15"*, R-LOBBY-SEAT-ARMOR-01). Seats that play no hero
-  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15`. A seat whose total
+  (Practice bots, tutorial and Gauntlet rivals) keep the flat `startingArmor: 15` (unchanged when every hero got +10 Armor
+  on 2026-12-01, R-HERO-ARMOR-10-01). A seat whose total
   reaches 0 is eliminated and receives a placement.
+- **Ties go UP** (owner 2026-12-02, R-LOBBY-TIE-UP-01, every mode): seats knocked out in the same round share the BEST
+  place their tie covers, the place right below everyone still in. Two out with six still in are both 7th and nobody is
+  8th; two out from five are both 4th (top 4). Before 2026-12-02 a tie took the worst place it covered.
 - The lobby ends when **one seat remains**. `maxRounds: 60` is a **deterministic stalemate backstop**, not a
   course length or a player-facing target.
 - **The fight ledger** (owner 2026-09-22): at the end of every real lobby (never practice, the tutorial or a
@@ -203,6 +366,57 @@ Source: `packages/sim/src/lobby/boardStrength.ts` + `strengthBands.ts` (board st
 
 ---
 
+## Unranked: Location Trials (owner 2026-12-02; R-UNRANKED-01..06)
+
+The **Unranked** tab (Play's second tab) hosts fun and limited-time modes and **Location Trials**. Nothing played there
+moves rank, MMR or Rating.
+
+> **OPEN since 2026-12-11 as the STANDARD GAME** (owner: "okay let's put unranked in - for now, make unranked run the exact
+> same ranked rules/snapshots at the player's current rank settings for opponents"; R-UNRANKED-07). What the tab starts
+> today is a Ranked game with no rank at stake: the live location, no trial rift, the player's own medal band, and only
+> Ranked-recorded opponents from the Ranked pool. Nothing moves rank, and its boards record as Unranked, so they never
+> reach a Ranked table (R-UNRANKED-05). The Location Trial rules below are built and switched off (the Summit Trial is
+> `enabled: false`); `UNRANKED_OPEN` (`packages/sim/src/lobby/unranked.ts`) is still the one switch that closes the tab.
+
+- **A Location Trial** is an ordinary eight-seat lobby played at one location (a card set) with an optional rift. The
+  trials are data (`packages/sim/src/lobby/unranked.ts`, `UNRANKED_TRIALS`); the tab offers the first enabled one
+  (`currentTrial`), and its START opens a three-hero pick at that location through the gate, as Practice does. The trial,
+  its set and its rift are **pinned on the run** (`RunState.queue = 'unranked'`, `trialId`, `setId`, `rift`), so turning a
+  trial off never changes a game in progress or a replay.
+- **The first trial: Summit Trial**, The Outskirts (`set2`) under the **Summit** rift: the shop goes up to Tier 7 and every
+  hero starts with +10 Armor. Summit is the only rift that opens Tier 7.
+- **Every seat gets the rift's Armor** (R-UNRANKED-03): the opponents start with their hero's Armor + 10, exactly as the
+  player does (`LobbyRules.seatBonusArmor`, read in `seatStartingArmor`).
+- **Never rated** (R-UNRANKED-01): the lobby is stamped `unrated: 'unranked'`, so every unrated gate applies (no rank
+  request, no abandon penalty, no rank pin at start, no Ranked XP or Ranked achievements). The end screen reads
+  "Unrated · Unranked". A ranked entry still owed is untouched: an Unranked pick is never the ranked hero select.
+- **Matchmaking: a free for all** (R-UNRANKED-02, R-UNRANKED-06; owner 2026-12-03: "for unranked, i think we want it to
+  basically be a free for all. no matter what the game mode/rules/rifts/location of unranked is, it'll just pull
+  snapshots from both unranked and ranked snapshots."). The same seat filling as Ranked (the player's medal band and its
+  widening, two seats per player, the strength tier limits, unique heroes, generated seats last), over EVERY recorded run
+  alike: Ranked runs, the same trial's, another trial's and Unranked runs with no trial. No pool is preferred; the seeded
+  shuffle alone orders them (`seatQueuePriority`). An Unranked game draws them from EVERY pool lane of the trial's set
+  (`p_pool = '*'`, `ALL_POOLS`), fetched when the trial's hero picker opens (`ensureTrialPool`, one attempt of at most 8 s,
+  awaited under the launch curtain, no band sent); with nothing back it seats the Ranked pool on hand, then generated
+  seats. Unranked runs carry no percentile strength, so a medal band judges them by Mid Game and Final Board Strength
+  (R-LOBBY-23). `supabase/migrations/2026-12-16-unranked-free-for-all.sql` (after `2026-12-13-unranked-own-pool.sql`;
+  hub first).
+- **Ranked never seats an Unranked run; every trial records into its own pool** (R-UNRANKED-05, owner 2026-12-02: "ranked
+  should never seat unranked/trial boards ONLY ranked"). Every Ranked table, Practice game and Ranked Duos solo seat drops
+  runs recorded in Unranked (client side, deterministic). On the server each trial RECORDS into its own pool LANE
+  (`pool_runs.pool_id` = `unranked:<trialId>`, Ranked and older runs `main`) with its own rolling window of 500
+  (R-POOL-ROLLING-01); a draw that names no lane (`p_pool`) draws the Ranked lane, so no client asks for or downloads a
+  trial run for Ranked. Only an Unranked game asks for every lane (`'*'`). Strength percentiles (run and board) are ranked
+  among Ranked runs only. `supabase/migrations/2026-12-13-unranked-own-pool.sql` (after
+  `2026-12-11-round-score-bands.sql`; hub first).
+- **The queue is recorded** (R-UNRANKED-04) under the name `queue` ('ranked' | 'unranked') on every board of a lobby game
+  (the Unranked board's snapshot also carries `queue` + `trialId`), the Career row and the telemetry row. An Unranked game's
+  telemetry `source` is `unranked`, never `ladder`, so the Balance Report never reads a trial as the real game. Both queues
+  feed the weekly Aether Cup. Columns: `supabase/migrations/2026-12-12-unranked-queue.sql`.
+- **Not yet:** Unranked games earn no Account XP (the XP path rides an accepted rank result).
+
+---
+
 ## Practice: God Mode and Sandbox Mode (owner design 2026-10-08)
 
 The Practice screen offers two modes side by side in two equal halves, **Sandbox Mode** on the left and **God
@@ -217,8 +431,9 @@ are in ... exactly what is already in place with what snapshots a bronze vs silv
 Ranks** by default. Set to a medal, the game's recorded seats are drawn **exactly as a rated lobby of that medal draws
 them**: that medal's own band (R-LOBBY-13), its overall cap (R-LOBBY-15), the same widening and the same 4-seats-per-
 player cap. The numbers are read from the ranked band table, never copied, so a retune of ranked retunes Practice.
-**All Ranks** has no band: every recorded run is a candidate. **Platinum** has no band in ranked, so today it draws
-like All Ranks. The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
+**All Ranks** has no band: every recorded run is a candidate. **Platinum** carries its ranked overall cap of 80
+(R-LOBBY-22). Since R-LOBBY-23 each medal's Mid Game and Final Board caps come with it too: a Practice game set to
+Bronze seats a recorded game with a Final Board Strength only when both numbers are 40 or under. The choice changes only who is seated; a Practice game is unrated whatever it is set to, and God Mode
 ignores it.
 
 - The opponent pool is sampled per band, so a Practice launch fetches the picked rank's sample: it starts when the
@@ -293,7 +508,7 @@ Single-player stages, each a 10-round duel against one hand-built opponent whose
 - **Progress is saved to your account** when you're signed in, so it follows you to any device.
 - **The first clear of each stage earns a chest** (signed in only). You can replay a cleared stage any time, but
   clearing it again never earns another chest.
-  (Once Aether is on, the first clear pays **200 Aether** instead of a chest, R-PROG-AETHER-01.)
+  (Once Aether is on, the first clear pays **1,000 Aether** instead of a chest, R-PROG-AETHER-01.)
 - **Not signed in (or playing as a guest)?** You can still play: your progress is saved on this device only, your
   clears don't earn chests, and the stage select tells you so. Signing in later starts your account's own
   progress and doesn't grant chests for stages you cleared before signing in.
@@ -336,15 +551,21 @@ Source: `packages/sim/src/lobby/matchDetails.ts`, `packages/ui/src/store.ts` (`m
 
 ---
 
-## Ranked ladder — medals and divisions (season 3, owner rules 2026-09-20 and 2026-09-21)
+## Ranked ladder — the MMR ladder (Season 0 - Pre Alpha; owner rules 2026-09-20, the MMR ladder 2026-11-28)
+
+**The live season is "Season 0 - Pre Alpha"** (owner 2026-12-14; R-RANK-SEASON-01). It starts with the Cascades release:
+every player and every Ranked Duos team begins at Bronze I, 0 MMR, with a fresh career best. The name shows above the
+Leaderboard title and under the MMR on the Career page. Old standings are archived, never deleted; match history,
+career totals and the MMR chart are kept. The Leaderboard lists a player once they finish a Ranked game this season. A
+game finished on a build from before the reset is refused and moves no rank. (Internally the season counter is 4:
+`RANK_SEASON` in `packages/sim/src/rank.ts`, `rank_season()` in SQL. Players only ever read the name.)
 
 The visible ladder is a **medal + division**, not a number. Only a finished **rated lobby** (the `Play`
 route) moves it; Practice, the tutorial and sandbox runs never do.
 
 - **Offline = unrated** (owner 2026-09-28, verbatim: *"offline = unrated"*; R-LOBBY-06). A lobby whose seven
   opponent seats are ALL generated (no recorded player run at the table: "Play anyway" after the opponent pool
-  could not be reached, or any other path to an all-bot table) is **unrated**: no points, no division change, no
-  promotion or demotion, and no Ranked XP or Ranked achievements (streaks included). It is marked at creation
+  could not be reached, or any other path to an all-bot table) is **unrated**: no MMR, no division change, and no Ranked XP or Ranked achievements (streaks included). It is marked at creation
   from the seat kinds (`lobbyIsUnrated`), the end screen reads **"Unrated · No opponents reached"**, and the
   client submits no rank request. The server enforces it too: `submit-rating` refuses to settle a request whose
   seat keys are all generated (`bot:…`, `allSeatsGenerated`). A lobby with at least one real run is rated as usual.
@@ -389,6 +610,9 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   been played and lost first. Closing the game on hero select is neither a penalty nor a reroll: the next launch
   reopens hero select on the **same heroes**. Backing out costs nothing when the game could not have been rated
   (offline, so the lobby would be all-generated). Source: `packages/ui/src/rank/rankedEntry.ts`.
+- **Ranked needs the newest version** (owner 2026-12-15, R-RANKED-LATEST-01). When a newer release is out, START is
+  disabled on Ranked and Ranked Duos and says which version to update to. A game already under way finishes and is
+  rated as usual; every other mode stays open. The game checks for a release by itself every few minutes.
 - **The opponents are chosen before your heroes** (owner 2026-10-31, R-RANKED-OPPONENTS-FIRST-01: *"i want the players in
   ranked modes to get their options technically after the opponents are chosen, so it forces more variety in hero
   selection"*). "Yes" picks the seven seats first, by the usual rules (your medal's band and its widening, the 4-seat
@@ -433,81 +657,71 @@ route) moves it; Practice, the tutorial and sandbox runs never do.
   replaced rated game like any abandonment (the rank server settles a run once). Guests stay local-only. Replay
   frames stay on the device that recorded them, so a game moved between devices has a partial recording.
 
-- **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — three divisions each**, ordered
-  **I → II → III** and then the next medal's I (18 divisions, `Bronze I` lowest, `Ascendant III` highest).
-  Each division is **100 points** wide.
-- **Points by final placement** (`RANK_RULES.placementAwards`): 1st **+40**, 2nd **+28**, 3rd **+16**, 4th
-  **+6**, 5th **−6**, 6th **−16**, 7th **−28**, 8th **−40**. No round-wins modifier. The one other thing that
-  moves the ladder is the **lobby-strength bonus** (owner 2026-09-22, revised the same day: *"the strength bonus
-  applies to any TOP-4 finish, scaled by BOTH placement and lobby strength"*): a **top-4** finish in a lobby of
-  strength `s` adds `round(15 × placementWeight × strengthFactor)` points on top of its award, where
-  `placementWeight` is **1.0 / 0.8 / 0.62 / 0.47** for 1st / 2nd / 3rd / 4th and
-  `strengthFactor = clamp((s − 50) / 50, 0, 1)` (0 at strength 50, an even lobby, and below; 1 at 100; the floor
-  was 30 until the owner's 2026-09-22 ruling that a 45% lobby must pay nothing). The anchors: 1st at 100 = **+15**,
-  1st at 75 = +8, 4th at 100 = +7, 2nd at 100 = +12, 3rd at 100 = +9, 1st at 50 = 0, 4th at 50 = 0. Never on 5th–8th, never negative, losses untouched. The bonus is folded into the award BEFORE
-  the gate rules below, so a 1st at 90/100 still caps at 100, a top-4 at a division gate still lands on 10 and
-  a 4th at a medal gate still holds at 100. The result records it apart (`strengthBonus`; the rank screen
-  prints "+52 MMR" (one summed number, owner 2026-09-22)). The SERVER computes the strength itself at settle time from the fight ledger
-  (`settle_rank(p_seat_keys)`), mirrored in `packages/sim/src/lobbyStrength.ts` (the weights and the 50 / 50
-  line live in ONE place per copy) and `supabase/functions/_shared/lobbyRating.ts`.
+- **Settings follow the account** (owner 2026-12-08, R-SETTINGS-SYNC-01, on a player's report: *"my settings don't
+  save between computers"*). A signed-in (non-guest) player's settings are stored on their account (`account_settings`,
+  one row per account) as well as on the device: sound levels and mutes, the Game, Cosmetics and Social tabs and the
+  Spectating switches. Each setting remembers when it was last changed; when two computers disagree the most recent
+  change wins, setting by setting, and a computer still on a default never overwrites the account. The Video tab, key
+  bindings and the per-person mute lists stay with each computer. Guests' settings stay on the device.
+- **Deleting an account** (owner 2026-12-13, R-ACCOUNT-DELETE-01). Settings > Account > Delete account, for guests too.
+  The player types their name (the word DELETE with no name) to confirm. Nothing is erased for 14 days: the row then
+  shows the date and **Keep my account**. After 14 days the account and everything on it is erased for good. Boards
+  already played stay in the opponent pool and in other players' match history as "Deleted player #a1b2c3". Replays of
+  the player's own games are erased and can no longer be watched (R-ACCOUNT-DELETE-02, owner 2026-12-14). Known gaps
+  are listed in [`docs/design/2026-12-13-account-deletion.md`](design/2026-12-13-account-deletion.md).
+- **The MMR ladder** (owner 2026-11-28, R-RANK-MMR-01, verbatim: *"There will no longer be promotion games, and
+  instead we will have every rank be equivalent to 1000 MMR."*). A ranked player has ONE number, their **MMR**.
+  **Six medals — Bronze, Silver, Gold, Platinum, Diamond, Ascendant — of 1000 MMR each** (Bronze 0–1000, Silver
+  1000–2000, Gold 2000–3000, Platinum 3000–4000, Diamond 4000–5000, Ascendant 5000 and up), each split into **four
+  divisions, I → II → III → IV, one every 250 MMR** (24 divisions, `Bronze I` lowest, `Ascendant IV` highest and
+  open-ended). The division is always just the MMR over 250 (`positionFromMmr`); the stored division index runs 0–23
+  and the points within a division 0–249 (uncapped at Ascendant IV).
+- **The award depends on the medal you are in** when the game starts (`RANK_RULES.placementAwardsByMedal`). The
+  owner set 1st and 8th. Since the 2026-12-05 retune (owner: *"2nd and 3rd place shouldn't be as rewarding as first
+  place"*) 2nd / 3rd / 4th pay 0.5 / 0.25 / 0.15 of the 1st award and 5th / 6th / 7th cost 0.15 / 0.4 / 0.7 of the 8th,
+  rounded half away from zero, except **Ascendant's 4th to 7th, which the owner set by hand**: +3 / −24 / −56 / −90.
+
+  | Medal | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th |
+  |---|---|---|---|---|---|---|---|---|
+  | Bronze | +100 | +50 | +25 | +15 | −9 | −24 | −42 | −60 |
+  | Silver | +90 | +45 | +23 | +14 | −11 | −28 | −49 | −70 |
+  | Gold | +80 | +40 | +20 | +12 | −12 | −32 | −56 | −80 |
+  | Platinum | +70 | +35 | +18 | +11 | −14 | −36 | −63 | −90 |
+  | Diamond | +60 | +30 | +15 | +9 | −15 | −40 | −70 | −100 |
+  | Ascendant | +50 | +25 | +13 | +3 | −24 | −56 | −90 | −110 |
+
+  No round-wins modifier, and **no lobby-strength bonus** (removed by the owner 2026-11-28: *"Remove it"*; the
+  2026-09-22 top-4 bonus, R-RANK-04, is retired).
+- **No promotion games, no demotion games, no padding** (owner 2026-11-28: *"There is no padding or floor for any of
+  the ranks. So if you become diamond and you lose your next game, you may drop back down into platinum"*). Crossing
+  a 250 line promotes or demotes at once, in either direction: Platinum IV 240 (MMR 3990) → 1st (+70) → Diamond I 60
+  (4060) → 8th (Diamond's −100) → Platinum IV 210 (3960). There is no landing cushion and no stored gate state (the
+  retired R-RANK-01 / R-RANK-02). **MMR never goes below 0**: Bronze I 20 → 8th → Bronze I 0. A game moves at most
+  one division (no award reaches 250).
 - **Lobby strength** (0–100, `packages/sim/src/lobbyStrength.ts`): the average win rate of the seven opponent
   runs, as a percentage, where each run's rate is smoothed as `(wins + 10) / (fights + 20)` over its record in
   the fight ledger (an unserved run counts as 50) and a generated seat (a bot) counts as 25. It is the field GOING IN:
-  the fights of the lobby being stamped are excluded on both copies (server by `lobby_seed`, client by subtracting
-  the rows it uploads), so the Career and Recent Games stamps agree and never depend on the game itself. Tiers (`STRENGTH_TIERS`, one place, stored
-  with the stamp but NOT printed anywhere): Easy below 35, Even 35–54, Hard 55–69, Brutal 70 and up. Rank is NOT a factor
-  (owner 2026-09-22: *"rank is not important right now as a factor in this small playtest. eventually it will
-  be"*). It is computed at run end and stamped on the run's replay result (the Recent Games row); the history
-  entry (the Career row) carries the server's own computation, stamped at settle time, because the history
-  insert never waits on the client's fetch. Shown as a percentage, e.g. "47%" (no tier word, owner 2026-09-22), on the **Career match rows and the Recent
-  Games rows only** — never on the post-game screen, never on the rail before or during a game (owner answers
-  4 and 5). **Currently HIDDEN** (owner 2026-09-30: *"we can hide the lobby% number for now since it doesnt seem
-  to be working too well at the moment"*): one flag, `SHOW_LOBBY_STRENGTH` in `packages/ui/src/lobbyStrengthDisplay.ts`,
-  switches the readout off on every surface; the value is still computed, stamped, uploaded and still drives the
-  strength bonus.
-- **Promotion games.** Reaching **100** does not promote; it makes the **next** rated game a promotion game
-  (overflow past 100 is discarded; the delta shown is the delta applied). To move up **a division** (Gold I
-  → Gold II) the promotion game needs a **top-4 finish**; to move up **a medal** (Gold III → Platinum I) it
-  needs **1st place**. A won promotion game starts the next division at **10 / 100** — not the game's award
-  (owner 2026-09-21; it was 0 / 100 the day before). The 10-point landing is a cushion so a narrow loss
-  straight after promoting does not drop the player back down: a 5th (−6) leaves them at 4, still in the new
-  division; a bigger loss crosses 0 and follows the demotion rule below (it stops at 0 and arms the demotion
-  game; it never drops the division on its own). The applied delta of a won promotion is therefore +10 on
-  the scalar (`100 × division + points`), whatever the finish; the game's award is reported as converted
-  into the promotion, not as capped. A lost promotion
-  game (5th–8th) applies its normal negative points from 100; the gate reopens when the player gets back
-  to 100. At a **medal** gate, a 2nd–4th finish neither promotes nor gains — the player stays at 100, still
-  promotion-ready.
-- **There are no instant demotions** (owner ruling 2026-09-21: *"Hitting 0 MMR should halt the loss and put
-  you in a demotion game. You need to then bottom-4 that game to demote."* This widened the 2026-09-20 rule,
-  which gated only the drop out of a medal, to every division). In **any division above Bronze I**, a loss
-  that would take the player below 0 **stops at 0** and *arms* the demotion gate (a stored `demotionReady`
-  flag — set only by a loss that lands on 0, by clamp or by exact subtraction; cleared by any non-negative
-  result; never set by a promotion landing: 10/100 after a won promotion is not armed; the first loss of 10 or
-  more there clamps at 0 and arms it, the second demotes). Gold II 10 → 8th → **Gold II 0, armed** (not Gold
-  III 70); Gold II 6 → 5th → Gold II 0, armed as well. Standing at 0 without such a loss is not armed, and
-  a top-4 from there is an ordinary gain.
-- **Demotion games.** While armed, the **next** rated game is a demotion game: a **bottom-4 finish (5th–8th)
-  demotes one division** to **`100 + that game's award`** in the division below (5th → 94, 6th → 84, 7th →
-  72, 8th → 60 — the mirror of the promotion landing rule): Gold II armed → 8th → Gold I 60. Across a medal
-  boundary the division below is the previous medal's division III: Gold I armed → 8th → Silver III 60. A
-  **top-4 finish escapes**, applies its positive award normally from 0 (3rd → Gold II 16), and disarms the
-  gate (reaching 100 that way unlocks the promotion gate as usual).
-- **Bronze I floors at 0** with no gate (nothing below it). **Ascendant III is uncapped** (points keep
-  rising past 100, no promotion gate); a loss that hits 0 there arms a demotion game like everywhere else
-  (its demotion game drops to Ascendant II).
-- **Career best** (division first, then points) never decreases. **Leaderboards sort by division, then
-  points** — the reporting scalar `100 × division + points` still exists (`profile.rating`) but ties Gold II
-  100 with Gold III 0, so it is never the sort key.
-- **The server is the authority.** A finished rated lobby submits `{ run id, placement, season, rules
-  version }` and the `settle_rank` transaction (lock → dedupe → resolve → commit) returns the immutable
-  result the post-game screen animates plus the account's current rank; the client only mirrors it. A result
-  that cannot be sent (offline) is kept and retried; it never resolves locally. **Season 3 started everyone at
-  Bronze I 0/100.**
+  the fights of the lobby being stamped are excluded on both copies. Tiers (`STRENGTH_TIERS`, stored with the stamp
+  but not printed): Easy below 35, Even 35–54, Hard 55–69, Brutal 70 and up. It is still computed and recorded (the
+  server stamps it on the result with `strength_bonus` 0) but **no longer moves MMR**. Shown as a percentage on the
+  Career match rows and Recent Games rows only, and **currently HIDDEN** (`SHOW_LOBBY_STRENGTH` in
+  `packages/ui/src/lobbyStrengthDisplay.ts`, owner 2026-09-30).
+- **Career best** never decreases. **Leaderboards sort by MMR** (`profile.rating` = the MMR, which under this ladder
+  is the same order as division-then-points).
+- **The server is the authority.** A finished rated lobby submits `{ run id, placement, season, rules version }`
+  and the `settle_rank` transaction (lock → dedupe → resolve → commit) returns the immutable result the post-game
+  screen animates plus the account's current rank; the client only mirrors it. A result that cannot be sent
+  (offline) is kept and retried; it never resolves locally. The MMR ladder is **rules version 2**: the server refuses
+  a version-1 submission (`unsupported_rules`), so an old client is told to update.
+- **The switch to the MMR ladder converted everything in place** (owner 2026-11-28: *"Convert in place"*, *"Convert
+  history too"*; R-RANK-MMR-02). Every profile, Ranked Duos team, rank result and run-history rank stamp moved to the
+  same fraction of the same medal: MMR = round((100 × old division index + old points) × 10 / 3), so Gold II 50
+  became MMR 2500 (Gold III 0). Old gate flags were cleared. Season 3 had started everyone at Bronze I 0, and so does
+  Season 0 - Pre Alpha (above).
 
-Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`), `supabase/functions/
-_shared/lobbyRating.ts`, `supabase/migrations/2026-09-20-medal-rank.sql` (`settle_rank`),
-`packages/ui/src/rank/` (submission states + the durable pending queue).
+Source: `packages/sim/src/rank.ts` (`RANK_RULES`, `resolveRank`, `settleRank`, `positionFromMmr`,
+`convertV1Position`), `supabase/functions/_shared/lobbyRating.ts`, `supabase/migrations/2026-12-02-mmr-ladder.sql`
+(`settle_rank`, the conversion), `packages/ui/src/rank/` (submission states + the durable pending queue).
 
 ---
 
@@ -536,8 +750,8 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   player's result: a live ranked game (Live Games) or a Versus match (1v1 or Group). Once per game per spectator. It
   counts only when the server's own watch record (beats from the open watch screen) shows the spectator watching at
   the end and for at least half the game (5 minutes is always enough); time counts on one game at a time, so two watch
-  screens at once earn nothing. Never for your own game or a match you played a seat in. No Aether, no achievements,
-  no rank.
+  screens at once earn nothing. Never for your own game or a match you played a seat in. No achievements, no rank.
+  A watched live ranked game also pays Aether (see "Earning" under Aether below); a watched Versus match pays none.
 - **Comeback.** A loss adds to a streak, a draw neither adds nor clears it, a win after 4+ consecutive losses
   earns the bonus. Once per run.
 - **Curve.** 250 XP per level from Level 1 to 11, 400 per level to Level 26, 500 per level after, uncapped.
@@ -545,10 +759,13 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
 - **Level title.** The title **Alpha Tester**, unlocked by **every** account at Level 2 (a level milestone, never
   in a chest) and equipped when no title is equipped. Shown in the Collection's New rewards pop-up and on the
   Career (public).
-- **Level chests (2026-09-28; REPLACED once Aether is on, see "Aether and the Chest Shop" below, R-PROG-AETHER-04).** **Every level grants one sealed chest**; an account's first settled game
+- **Level chests (2026-09-28; REPLACED once Aether is on, see "Aether and the Pack Shop" below, R-PROG-AETHER-04).** **Every level grants one sealed chest**; an account's first settled game
   (enrollment) also grants the Level 1 **Welcome Chest**. So an account at Level L has earned L chests. Earn only:
   no keys, currency, purchases or rerolls. Accounts enrolled before chests shipped received their Welcome Chest
   plus one chest per level already reached (a one-time backfill).
+- **Gifts (owner 2026-11-13, R-PROG-GIFT-01).** An item the owner hands an account directly is announced once, on the
+  menus, the next time that account loads the game: a pop-up naming the item, its rarity and what it is for, with View in
+  Collection and Got it. Closing it any way marks the item seen on the account, so it never returns on any device.
 - **New rewards wait in the Collection (owner 2026-09-28, R-PROG-NEWREWARDS-01).** The end screen shows only the
   placement, the XP gained, the level bar and the level-up moment, plus one line when anything new was earned. The
   achievements, first-time titles and chests a game awarded are queued per account (localStorage, survives a reload,
@@ -564,7 +781,7 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   filter, roll). **Secret (2026-10-27, R-PROG-SECRET-01)** ranks above Ancient and is red, but no chest rolls it: a
   Secret item comes only from an achievement, and the Collection hides it entirely until you own it. The first is the
   Plushie Plate, the reward for the **Plushie Collector** achievement (Career, Achievements, Collection): own every
-  Plushie Beast skin (24 today; the target grows when one is added, and a completion is never taken back). No XP. **Fixed rarity odds (2026-09-29, R-PROG-CRATE-03; re-set 2026-10-02 when Ancient joined):** one
+  Plushie Beast skin (24 today; the target grows when one is added, and a completion is never taken back). No XP. **Secret titles (2026-11-20, owner: "50 new SECRET titles ... tied to hidden achievements, so unlocking them grants xp too", then "add 5 more titles per tribe", then the v2 pass with new names, higher bars and a Spell trio):** 91 hidden achievements (48, then 5 per tribe theme, then Spell Slinger, Hocus Pocus and Yazzus Himself) in their own **Secrets** category (blurred "Hidden" tiles, no progress bar, until earned), each paying 250 to 800 XP and granting its own Secret-rarity title (`SECRET_ACHIEVEMENTS` / `SECRET_TITLE_NAMES`, ids `secret.<key>` and `title_secret_<key>`). Each reads one RUN metric; "Finish 1st" ones are Ranked only, Top 4 / final 2 ones count any eligible game. The new title is announced in the New rewards pop-up like every title. **Ascenteerianologist** (owner 2026-11-20, "add a title for 100 wins") is the visible title reward of Warlord (`career.firsts.100`, 1st in 100 Ranked games): Ancient look, never in a crate. **Fixed rarity odds (2026-09-29, R-PROG-CRATE-03; re-set 2026-10-02 when Ancient joined):** one
   server draw first rolls a rarity at **Common 35% / Rare 31% / Epic 22% / Legendary 9% / Ancient 3%** (was
   50 / 30 / 15 / 5), then picks an unowned item
   of that rarity, **every item of the rarity equally likely** (owner 2026-09-29: "yeah equal chance"; category weights
@@ -587,17 +804,17 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   often, with the same lines. Nothing equipped is the default announcer. Only the wearer hears it (opponents and replays
   never do). If a voice lacks a line, the default voice says it. The Collection's Announcers tab plays a sample of any
   voice, owned or not.
-- **Emotes (2026-10-13, reworked 2026-10-15, nine more 2026-10-18, eight slots + Comms 2026-10-22; R-PROG-EMOTE-01, R-PROG-EMOTE-02, R-EMOTE-01).** An emote is a painted speech bubble your
+- **Emotes (2026-10-13, reworked 2026-10-15, nine more 2026-10-18, eight slots + Comms 2026-10-22, twenty-four more 2026-12-07; R-PROG-EMOTE-01, R-PROG-EMOTE-02, R-EMOTE-01).** An emote is a painted speech bubble your
   hero says in a game. Right-click YOUR hero portrait (shop or combat) for your emote menu; pick one and it pops up
   beside your portrait. **8 seconds between emotes** (20 before 2026-10-22), shown on the menu; no per-turn cap; no muting yet.
   **Zen Brian and the five Comms emotes are everyone's** (STARTER emotes, guests included, never in a chest; owner
   2026-10-22: "give all players the 5 comms emotes for free, but others im going to continue to add will go into the
   skins lootboxes"): **Hi**, **Good Choice**, **Too Nasty**, **It's Beasts**, **Lemon Approved**, each flagged free on
   its own row. **Every other emote comes from chests**, and so does any emote added later unless it is flagged free
-  (owner 2026-10-15; nine more 2026-10-18): Rare **Nervous Jensen**, **Depressed Hank**, **Nervous Voss**, **Tara Sad**,
-  **Chronos Mad**, **Rascal Broke**, **Skeleton Wave**, **Pup Pup**; Epic **Flirty Midas**, **Happy Urchin**, **Sly Oona**,
-  **Dead Elder**, **Gambler**, **Sexy Darah**, **Angry Deathswarmer**; Legendary **Rich Pimm**, **Baby Rubies**,
-  **Mad Tormentor**, **Dan the Man**, **Iggy**, at the normal chest odds (rarity first, then an equal share). The menu **always shows eight slots** (four
+  (owner 2026-10-15; nine more 2026-10-18; twenty-four more 2026-12-07, which the Emote Pack draws too): Rare **Nervous Jensen**, **Depressed Hank**, **Nervous Voss**, **Tara Sad**,
+  **Chronos Mad**, **Rascal Broke**, **Skeleton Wave**, **Pup Pup**, **Sleepy Armadiyo**, **Confused Beetle**, **Hungry Beggy**, **Thumbs Up Beev**, **Knocked Out**, **Grumpy Humphry**, **Facepalm Gary**, **Hurry Up**, **Side Eye Raven**, **Begging Wolvie**; Epic **Flirty Midas**, **Happy Urchin**, **Sly Oona**,
+  **Dead Elder**, **Gambler**, **Sexy Darah**, **Angry Deathswarmer**, **Laughing Heckler**, **Shocked Flutter**, **Lovestruck Date**, **Thinking Billy**, **Crybaby Gastrid**, **Big Hug**, **Scared Todd**, **Evil Plan Frank**, **Chipper Feast**; Legendary **Rich Pimm**, **Baby Rubies**,
+  **Mad Tormentor**, **Dan the Man**, **Iggy**, **Dunked On**, **Rock On Rachel**, **Cheers**, **Drumroll Drakko**, **Party Crasher**, at the normal chest odds (rarity first, then an equal share). The menu **always shows eight slots** (four
   before 2026-10-22), two rows of four: the emotes you placed, then your defaults (slots 1 to 4 as the four-slot menu
   showed them: Zen Brian, then owned emotes in catalog order; then the Comms emotes; then the rest of your owned
   emotes; a new emote is usable at once), and every slot
@@ -810,7 +1027,27 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   the bicycle kick, and a thunderbolt with a fire trail rockets into the goal (the net bursts, the frame rings, an
   explosion, confetti, GOLAZO! and the crowd's roar), then a knee slide and home. The blow lands once, when the ball
   hits the net; nothing before it touches the target. The roll comes from the run seed and the round, so a replay rolls
-  the same; every point stays on screen and the portrait is restored exactly after. **Card Shark** and
+  the same; every point stays on screen and the portrait is restored exactly after. **The batch of eight** (built
+  2026-11-12, from chests since 2026-11-13; R-PROG-ATTACK-38 to 45; the names are working names): three EPICS,
+  `attack_chess` ("Checkmate": one piece per tier, a pawn, a knight, a rook or a queen, moves by its own rules on a faint board beside the
+  struck hero and takes the portrait; the queen ends on CHECKMATE), `attack_fireworks` ("Grand Finale": fireworks
+  launched from light, the top look a held beat of quiet and one enormous shell blooming over the struck hero) and
+  `attack_glass` ("Fourth Wall", moved down from Ancient by the owner: the SCREEN is a pane of glass the blow chips,
+  webs, breaks and finally shatters; it has a coded Knockout variant but, as an Epic, a knockout plays its plain top
+  look); two LEGENDARIES, `attack_wrestle` ("Top Rope": both portraits wrestle, a chop, a body slam, an elbow drop from
+  the top of the screen, and ring ropes, a clothesline, the pin and a three count) and `attack_combo` ("Flawless": an
+  arcade fighting game combo whose counter ends on the blow's real damage, the top look a super with input glyphs and
+  K.O.); and three ANCIENTS, `attack_warhost` ("Warhost", the Ancient of War: an army of tiny soldiers, from one eager
+  spearman to the whole host; its Knockout variant keeps soldiers cheering round the banner with a prismatic shock and
+  a short dip), `attack_reaping` ("The Reaping", the Ancient of Death: the scythe cuts colour, the struck portrait and
+  then the whole screen drain to grey) and `attack_stars` ("Written in the Stars": constellations drawn star by star
+  that come alive and strike). Each lands the blow once and puts every portrait back exactly. **Void** (2026-11-11;
+  `attack_void`; Legendary, from chests; R-PROG-ATTACK-46): dark orbs, each a near-black disc with a bright rim, a swirl of
+  light spinning into it and sparks that circle and fall in, are thrown nearly flat from the striking hero: I one, II
+  two, III five. IV the black hole: the orbs orbit the struck hero, a black hole opens there and grows, light is dragged
+  in from far out, the striking portrait leans toward it and the struck portrait is crushed toward its centre; it
+  collapses to a point that flares white and blasts outward. The blow lands once (on I to III when the last orb hits, on
+  IV at the collapse), and both portraits are restored exactly after. **The seven of 2026-12-06** (built dev-only in #3069, crate cosmetics since 2026-12-06; R-PROG-ATTACK-47 to 53): `attack_ink` ("Inkstroke", Rare: calligraphy brushstrokes of black ink slash the struck hero, violet light bleeding round the ink), `attack_sonic` ("Sound Barrier", Rare: visible sound, pressure rings from the hero and, at the top, a sonic boom whose light lands before its thump), `attack_prism` ("Prismatic", Epic: a crystal of light splits a white beam into coloured beams that meet on the struck hero), `attack_lode` ("Lodestone", Epic: the two heroes become the poles of a magnet and steel filings swing into its field lines), `attack_pong` ("Ping Pong", Legendary: the hero plays table tennis against the struck hero and every tier ends with the ball in its face), `attack_horizon` ("Event Horizon", Legendary: a tiny black hole opens over the struck hero and bends light) and `attack_fold` ("Fold", Ancient: space over the struck hero folds like paper, drawn as panes of light). Each lands the blow once and restores every portrait. **Card Shark** and
   **Storm Call** (2026-09-29; R-PROG-ATTACK-26, R-PROG-ATTACK-27) are the first EPIC hero attacks: one idea each, shorter
   than the Legendaries, and THREE looks instead of four (they read the same shared tier and map it: I small, II and III
   medium, IV big; a knockout plays big). `attack_cards` ("Card Shark", a placeholder name; Epic, from chests): the hero
@@ -839,12 +1076,12 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   yours when you win, the opponent's (from their recorded snapshot) when they win. Recorded per run like skins;
   unknown or retired ids play Classic. Presentation only: the same blow, landed once on the impact beat.
 - **Portrait frames (2026-10-01; oracle R-PROG-FRAME-01..04).** A cosmetic ring that replaces the default ring
-  around a player's hero portrait. 58 frames, all from chests at the rarity of the folder their master sits in
+  around a player's hero portrait. 64 frames, all from chests at the rarity of the folder their master sits in
   (`Skins/Portraits/<Common|Rare|Epic|Legendary|Ancient>/`; the folder IS the rarity, except that a rarity Mike set in batch 4
   wins over the folder, owner 2026-10-02): Common Honey, Ale, Ruby, Steel, Wood, Dark Scale, Burnished, Sterling,
   Gilded, Seaglass; Rare Glass Shard, Paragon, Vine, Magic, Simple Ring, Void, Shard, Prism, Color Doodle, Neon Ring; Epic Aura, Amethyst,
   Frost, Pearlescent, Crimson, Nimbus, Wedding, Multichrome Energy, Blue Energy, Crackling Ruby, Topaz, Jade, Cherry
-  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
+  Blossom, Cream, Crystal, Disco, Econ, Snare, Cosmic Glass, Blossom, Neonpunk, Solar Flare, 8 Bit Cyber, 8 Bit Electric, 8 Bit Jade Energy, 8 Bit Pearl, 8 Bit Ruby, 8 Bit Water; Legendary Gilt Scale, Dark Cloud, Venom, Fire, Reaper, Water, Stained
   Glass, Wind, Chromatic Scale; Ancient (2026-10-02) Bonds, Death, Fortune, Genesis, Time, War, Reflective. A rarity
   change only moves chest odds: an owned frame stays owned. A frame's name is just its name, with
   no "Frame" or "Portrait" on it (owner 2026-10-01); the names avoid the ranked medal words so a chest frame never reads
@@ -953,6 +1190,13 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   100 for one-game feats, up to 1,500 for the biggest milestones. A **knockout** is an opponent who fell in the round
   your own fight hit them. The new counters are run metrics (ordinary trust). No SQL: `submit-progression` syncs the
   catalog on its next cold start.
+- **Tribes and mechanics (2026-11-20).** Owner: "come up with another 100 achievements to add as well across tribes
+  and mechanics". 100 visible achievements, XP only (100 to 600, 33,000 XP). A new **Tribes** category (50: 6 or 7 for
+  each of Dwarf, Demon, Spirit, Dragon, Beast, Undead, Kobold, Celestial) that is NOT set-scoped: a tribe's feats count
+  in whichever set it is played, so the Spirit and Undead ones (Set 3) and the Celestial ones (Set 4) wait for their set.
+  50 mechanic feats join Mechanics, Economy and Build, Runes, Heroes, Combat and Career (a "final 2 in Ranked" ladder).
+  Lifetime ones add up across games; the rest keep the best turn, combat or game. A **Start of Combat kill** is an
+  enemy destroyed before the first attack of the fight.
 - **Guests.** An anonymous session is a real account id and the email upgrade keeps it, so guests earn XP from
   their first game. Reaching Level 2 as a guest shows a gentle "Save your progress" prompt (never a gate). With
   no session at all, a game earns nothing.
@@ -961,86 +1205,137 @@ progression **epoch**; nothing finished before the epoch counts (no backfill).
   rank result / the player's own practice row / a unique tutorial claim / the Versus match row and the player's
   seat / the spectator's own watch record (`spectate_sessions`), and a duplicate returns the original result. The client queues the request durably and retries; a failure reads "Progress pending".
 
-### Aether and the Chest Shop (owner rulings 2026-10-18, 2026-10-19 and 2026-10-20; R-PROG-AETHER-01, R-PROG-AETHER-02, R-PROG-AETHER-03, R-PROG-AETHER-04, R-PROG-AETHER-05, R-PROG-AETHER-06)
+### Aether and the Pack Shop (owner rulings 2026-10-18 to 2026-10-20 and 2026-11-27; R-PROG-AETHER-01, R-PROG-AETHER-04, R-PROG-AETHER-05, R-PROG-PACK-01 to R-PROG-PACK-12)
 
-**Aether** is a currency you earn by playing and spend on chests. It is **never bought with real money**. Apart from
-the one-time launch gift below, an account starts with 0. It arrives behind a switch the owner flips (`aether_enabled`): until then chests work exactly as above.
-**Once Aether is on, the per-level chest rule above is replaced** by the milestone chests below (the Welcome Chest is
-kept), and a Gauntlet first clear pays Aether instead of a chest.
+**Aether** is a currency you earn by playing and spend in the **Pack Shop**. It is **never bought with real money**.
+Apart from the one-time launch gifts below, an account starts with 0. It arrives behind a switch the owner flips
+(`aether_enabled`): until then chests work exactly as above. **The Pack Shop** arrives behind a second switch
+(`packs_enabled`); with it on, the Shop sells card packs and the Chest Shop is gone (R-PROG-PACK-01). Until it is
+flipped, see "Before the Pack Shop" at the end of this section.
 
-- **Earning.**
-  - **Ranked:** **50 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
-    1st **140**, 2nd **80**, 3rd 45, 4th 35, 5th 25, 6th 15, 7th 10, 8th 0. No valid placement pays 0.
-  - **Versus:** **25** for a completed match, **+45** for the winner (an abandoned match with no winner pays 25).
+- **Earning (R-PROG-AETHER-01).**
+  - **Ranked:** **250 Aether** for every accepted, placed game, win or lose, plus a bonus for how you finished:
+    1st **700**, 2nd **400**, 3rd 225, 4th 175, 5th 125, 6th 75, 7th 50, 8th 0. No valid placement pays 0.
+  - **Versus:** **125** for a completed match, **+225** for the winner (an abandoned match with no winner pays 125).
   - **Practice and Tutorial:** 0. There is no comeback bonus.
-  - **Gauntlet:** the first clear of each stage pays **200**, once per stage. Stages you cleared before Aether launched
-    pay nothing. (If the Gauntlet amount is ever misconfigured, the first clear falls back to a chest.)
-  - **Guests** earn Aether and see their balance like anyone, but **cannot spend it**: every place that would spend it
-    asks them to sign in (the sign-in prompt arrives with the Chest Shop screen).
-- **The five chests.** Each chest guarantees a **rarity floor**: nothing below it can drop.
+  - **Watching (owner 2026-12-01, R-PROG-SPECTATE-AETHER-01):** watching a **live Ranked game** to its end pays **100**,
+    **+100** when the player you watched finishes **1st**. Same conditions as the watch XP (there at the end, at least
+    half the game or 5 minutes, never your own game), once per game. Watching a Versus match (1v1, Group or Duos) pays
+    no Aether. No daily cap.
+  - **Gauntlet:** the first clear of each stage pays **1,000**, once per stage. Stages you cleared before Aether launched
+    pay nothing.
+- **Guests (R-PROG-PACK-10)** earn Aether, see their balance and browse the Pack Shop like anyone, but **never buy,
+  open or claim a pack**: each of those asks them to sign in instead, and the server refuses a guest's purchase, opening
+  or claim and changes nothing.
+- **The packs (R-PROG-PACK-01).** Every pack holds **5 cards**. There is no Focus: a Category or style pack is how you
+  aim at one kind of cosmetic.
 
-  | Chest | Floor | Price |
-  |---|---|---|
-  | Standard | Common | 100 |
-  | Rare | Rare | 200 |
-  | Epic | Epic | 400 |
-  | Legendary | Legendary | 600 |
-  | Ancient | Ancient | 900 |
+  | Pack | Cards 1-4 | Card 5 (guaranteed) | Price |
+  |---|---|---|---|
+  | Common | Standard odds | Standard odds | 100 |
+  | Rare | Standard odds | Rare or better | 175 |
+  | Epic | Standard odds | Epic or better | 300 |
+  | Legendary | Standard odds | Legendary or better | 500 |
+  | Ancient | Standard odds | Ancient | 850 |
+  | Category (one per cosmetic category) | Standard odds | From that category | 200 (Card Plate 350, Attack Animation 800) |
+  | Style (Scribble, Plushie, 8 Bit, ...) | Standard odds | From that style | 200 |
 
-  Epic is about 4x a Standard chest, Legendary 6x and Ancient 9x. The price you see is the price you pay: if it changed
-  since your screen loaded, the purchase is refused and you see the new price, never a silent re-price. A double-click
-  or a retry is charged once.
-- **Each chest has its own look and opening (2026-10-19, tiered chest openings).** A Rare, Epic, Legendary or Ancient
-  chest opens with its own art, and its colour builds more magic than the one below it: Rare blue, Epic purple,
-  Legendary gold, Ancient opal. Its shake and glow build through the charge, and at the burst Rare, Epic and Legendary
-  flash in their own colour. Ancient pulls swirling opal energy in during the charge and bursts with a white flash and
-  multichrome sparkles. A Standard chest (and a level or Welcome chest) opens exactly as before, except that an Ancient
-  reward's sparks now shimmer through the colours (from any chest; the Ancient reward itself stays cyan to magenta).
-  **What is inside still decides the finale**: the reward's rarity drives the burst, rays and sound as it always did,
-  and the chest's tier only adds to it, so a Rare chest can still produce an Ancient finale. A milestone chest opens as
-  its own floor's chest: an Epic chest (a milestone chest granted before 2026-10-20 opens as a Legendary chest). If a chest's art is not ready in time, that opening uses the Standard chest's art, but its tier's
-  effects and sounds still play; reduced motion is still a short fade.
-- **The odds inside a chest.** The usual odds (Common 35 / Rare 31 / Epic 22 / Legendary 9 / Ancient 3) are kept, but
-  only the rarities **at or above the floor** stay in the draw, and their odds are scaled up to total 100%. (An Epic chest
-  rolls Epic 22/34, Legendary 9/34, Ancient 3/34.) If the rolled rarity has nothing left you could receive, the draw
-  moves to the nearest rarity that still does, **never below the floor**. A Standard chest with no focus rolls exactly
-  as the older chests did. You still never get a duplicate, and a chest whose floor has nothing left for you cannot be
-  bought (or, if it was earned, stays sealed and uncharged).
-- **Focus.** For an extra fee you can **focus** a chest on one or more categories (hero skins, minion skins, titles,
-  hero attacks, portrait frames, emotes, card plates): the reward then comes only from those
-  categories. **Announcers can never be focused** (owner 2026-10-20, R-PROG-AETHER-06: "lets remove announcers from being
-  able to be focused"); they still drop from chests that are not focused. The fee is a share of the chest's price that
-  **falls as you tick more categories**, because ticking more makes the result less precise (owner: "focusing shouldnt be added cost per extra category"):
+  A Category or style pack whose cosmetics you already own in full is **greyed out with a notice but still buyable**;
+  its fifth card is then a duplicate from that theme. A pack is never sold unless it can be opened: a style pack with
+  nothing in it yet is not on the shelf, nor is a Rarity pack while nothing at or above its rarity can roll (every Ancient
+  item switched off hides the Ancient pack), and an offer that stops being openable mid-window is refused, uncharged. The price
+  you see is the price you pay: if it changed since your screen loaded, the purchase is refused, uncharged, and you see
+  the new price. A double-click or a retry is charged once, and a pack opens once (R-PROG-PACK-11).
+- **What is inside (R-PROG-PACK-02).** The server rolls all five cards when you open the pack. Each card first rolls a
+  rarity at the **Standard odds** (Common 55 / Rare 35 / Epic 7.5 / Legendary 2 / Ancient 0.5, R-PROG-PACK-16; odds go
+  to a tenth of a percent) over the whole catalog; card 5 of a Category or style pack rolls its rarity at the Standard
+  odds too. Card 5 of a Rarity pack rolls the pack's **own card-5 odds** where it has them (R-PROG-PACK-27): the Epic
+  pack **Epic 85 / Legendary 12 / Ancient 3**, the Legendary pack **Legendary 93 / Ancient 7**. A Rarity pack without
+  its own keeps only its rarity and above of the Standard odds, scaled to total 100% (a Rare pack's card 5: Rare 77.8,
+  Epic 16.7, Legendary 4.4, Ancient 1.1). Once the rarity is drawn, every item of it is equally likely (R-PROG-PACK-17), with one cap: where minion
+  skins are more than **45%** of a rarity's items, the card is a minion skin 45% of the time and anything else 55%, evenly
+  inside each group (R-PROG-PACK-22; a server setting). A Category or style pack's card 5 has no cap. A rarity with nothing left falls to the nearest rarity that has something, never below a Rarity pack's own
+  rarity. No pack ever gives a Secret item.
+- **What is in a pack (R-PROG-PACK-24).** The eye over a hovered pack's top-left corner, or a quick right-click (a long press on touch)
+  on it or on a sealed pack on your counter, shows everything the pack's last card can be: yours lit, the rest greyed out,
+  with how many you own. A Rarity pack shows only its own rarity and says when the last card can also be higher; a Category
+  or style pack shows everything in its theme, by rarity. Secret and switched-off items never show. Holding the right
+  button still slides the shelf. Looking never buys or opens anything.
+- **A pack's hover card (R-PROG-PACK-25)** shows its name, what it guarantees, a Rarity pack's odds and a themed pack's count.
+  The pack itself shows its price, sale and stock.
+- **Odds on the tag (R-PROG-PACK-12).** A Rarity pack's tag shows its odds, a line for cards 1-4 and a line for card 5
+  (one line for all five on a Common pack): the same numbers the server rolls. Category and style packs show none.
+- **Duplicates (R-PROG-PACK-03).** Unlike a chest, a pack **can** give a cosmetic you already own (from before, or from
+  an earlier card of the same pack). A duplicate pays Aether by **its own rarity**, whatever pack it came from: Common
+  **20**, Rare **35**, Epic **60**, Legendary **100**, Ancient **170** (20% of that rarity's pack price), paid once.
+- **Holographic minion skins (R-PROG-PACK-35).** A duplicate **minion skin** in a pack has a **1 in 100** chance to
+  come as that skin's **holographic version** instead of paying its Aether. Each skin's version is found **once** per
+  account; after that the skin is an ordinary duplicate again. Packs only. A found version is a **Holographic** switch
+  on that skin in the Collection. For now only its owner sees it.
+- **The counter (R-PROG-PACK-04).** Your sealed packs sit on the counter by type, oldest first: at most **5 types**
+  and **8 of each**. A purchase that would not fit is refused and costs nothing; open a pack to make room. A pack you
+  are given (Welcome, Level, the purchase reward) is never refused: it waits beside the counter until there is room.
+- **The shop window (R-PROG-PACK-05, R-PROG-PACK-06).** The shop turns over every 6 hours, at **12am, 6am, 12pm and
+  6pm Eastern** (daylight saving included). Each window has **one free Rare pack** for every player (take it once per
+  window; it needs counter room like any pack) and **four Featured deals**: four different packs (never the Rare pack),
+  each **20% to 60% off** in 5% steps, priced to the nearest 5 Aether and never below 5, with **2 to 5 in stock for
+  each player** (one player buying a deal out leaves everyone else's stock alone).
+- **The purchase reward (R-PROG-PACK-07).** Every **15 paid packs** (Featured deals included) earn **one free Epic
+  pack**. The free Rare and the reward itself do not count. Rewards stack: the shop's gauge glows while one is ready,
+  and each click claims one.
+- **Welcome and level packs (R-PROG-PACK-08, R-PROG-AETHER-04).** A new account's first settled game gives **nine
+  Welcome packs** (5 Common, 2 Rare, 1 Epic, 1 Legendary) in place of the Welcome Chest. **Every 5th level** (5, 10,
+  15, ...) gives a **free Legendary pack**, in place of the Epic milestone chest, but only for levels reached **after
+  the Pack Shop launched**: nothing is backdated (an account at Level 37 at the launch gets its first at Level 40). No
+  more milestone chests are made.
+- **The launch gifts.** When the Pack Shop launches, **every account that exists at that moment receives 3,000 Aether,
+  once**; accounts made later never get it and start with their nine Welcome packs instead (R-PROG-PACK-09). The first
+  time the game opens with packs on, an **"Introducing the Pack Shop"** note shows once per account on each device.
+  This is separate from the **1,000 Aether** every account received once when Aether launched (R-PROG-AETHER-05).
+- **Chests you already hold (R-PROG-CRATE-02).** Sealed chests are **frozen** with packs on: they stay in your
+  Collection, sealed and counted, and cannot be opened; they will be exchanged later. Chests you opened, and what they
+  gave, are untouched.
+- **Before the Pack Shop.** While `packs_enabled` is off, Aether is spent in the older **Chest Shop**: five chests with
+  a rarity floor (Standard 100, Rare 200, Epic 400, Legendary 600, Ancient 900), an optional paid category focus, no
+  duplicates, and a free Epic milestone chest every 10th level. Those rules (R-PROG-AETHER-02, R-PROG-AETHER-03,
+  R-PROG-AETHER-06) are **retired once packs are on**.
 
-  | Categories ticked | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 or more |
-  |---|---|---|---|---|---|---|---|---|
-  | Fee (% of the chest's price) | 100% | 60% | 40% | 25% | 15% | 10% | 5% | 5% |
+Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_apply`, `settle_progression`,
+`record_gauntlet_clear`, `aether_rollout`), `supabase/migrations/2026-10-19-aether-launch-grant.sql` (the 1,000 gift),
+`supabase/migrations/2026-12-01-packs.sql` (`pack_config`, `buy_pack`, `open_pack`, `claim_pack_reward`, `pack_rollout`),
+`packages/progression/src/packEconomy.ts`, `packages/progression/src/packRoll.ts`, `packages/progression/src/packShop.ts`,
+`packages/ui/src/progression/packShop/`.
 
-  Only **focusable categories with something left** count (never Announcers, R-PROG-AETHER-06): a category with nothing left that you could receive from that chest (at its floor
-  or above, not already owned) cannot be ticked and does not count toward the number ticked. **Ticking
-  every focusable category with something left is no focus at all and costs nothing**, and an unfocused chest can give an Announcer (owner:
-  "Free, may give an Announcer"): this also happens when the categories you ticked are all that is left at that chest's
-  tier. A focus whose categories are all sold out cannot be
-  bought. The chest price and the fee are one charge.
-- **Milestone chests.** Reaching Level **10, 20, 30, and every 10th level** after grants one **free Epic-floor chest**
-  (owner 2026-10-20: "reduce down to Epic for the milestone chests"); other levels grant no chest. When Aether launches,
-  every multiple of 10 at or below your level is granted at once, once each (a Level 37 account receives three). A
-  milestone chest **cannot be focused** ("you cannot focus those ones specifically"): it opens unfocused, for free, like
-  any other chest you earned, and **Open all** opens it with the rest. Milestone chests granted **before 2026-10-20** were
-  Legendary-floor and **stay Legendary** (owner: "Keep them Legendary"); they cannot be focused either. Focus is something
-  you buy with a chest in the Chest Shop, never at opening.
-- **Chests you already hold.** Sealed chests earned before Aether launched are kept and open exactly as before (no
-  floor, no focus, no fee).
-- **The launch gift (owner 2026-10-19, R-PROG-AETHER-05).** When Aether launches, **every account receives 1,000 Aether,
-  once**; an account created later receives it as soon as it has a profile (its first game). The first time you open the
-  Collection with Aether live, an **"Introducing Aether"** note opens first (the Ranked confirmation's window and pop-in):
-  what Aether is, how you earn it, that it unlocks chests, and that the first 1,000 is on us. It shows once per account
-  on each device; the New Rewards summary waits until it is closed.
+### The Aether Cup: a weekly race paid in Aether (owner decisions 2026-12-02; R-CUP-01 to R-CUP-07)
 
-Source: `supabase/migrations/2026-10-18-aether.sql` (`aether_config`, `aether_apply`, `buy_crate`, `open_crate`,
-`settle_progression`, `record_gauntlet_clear`, `aether_rollout`), `supabase/migrations/2026-10-19-aether-launch-grant.sql`
-(the launch gift), `packages/progression/src/aether.ts`, `packages/progression/src/crateShop.ts`,
-`packages/ui/src/progression/AetherIntroPopup.tsx`.
+- **The launch (R-CUP-07).** The Cup opens **Thursday 2026-12-03 at 10:00 Eastern**. Nothing counts before then. The
+  first week runs Thursday 10:00 to Monday 23:59 (a short week); every week after is the regular Tuesday to Monday.
+- **What counts (R-CUP-01).** Every **Ranked and Unranked lobby game**, Solo and Duos. Versus, Gauntlet, Learn and
+  Practice never count. A lobby **1st is 3 points**, **2nd to 4th is 1**, **5th to 8th is 0** (a 1st is 3, not 3 + 1).
+  A Duos game scores the placement each player receives from the lobby (the team's 1st to 4th): 1st 3, 2nd to 4th 1.
+  The server files each game from the placement it already accepted (the ranked result row, the Ranked Duos result row,
+  or the Unranked queue's accepted placement); a client never sends points, and a game counts once.
+- **The week (R-CUP-02).** **Tuesday 10:00 to Monday 23:59, Eastern** (America/New_York, the zone the pack shop
+  refreshes on; daylight saving included). A game counts for the week that is live **when the server settles it**.
+  Between Monday's close and Tuesday 10:00 there is no live Cup, and a game settled then counts for no week.
+- **Standings (R-CUP-03).** One game qualifies you, even at 0 points. Ranked by points; **ties share the higher rank**
+  (1, 2, 2, 4), nothing else breaks a tie.
+- **Prizes (R-CUP-04).** Everyone who played wins, by percentile band: **top 1%, top 10%, top 25%, top 50%, everyone**.
+  A band holds the ranks up to ceil(players x percent / 100), at least 1, and at least one rank past the band above it,
+  so a small field fills every band in order and none is ever empty (R-CUP-BANDS-CASCADE-01). Placeholder prizes: **1,000 / 500 / 250 / 150 /
+  50 Aether**, all in one server config row (`aether_cup_config`). Paid **automatically** when the week closes, through
+  the Aether ledger (reason `aether_cup`): an hourly server job pays every closed, unpaid week, and every standings read
+  does the same as a fallback. A week never pays twice.
+- **Where you see it (R-CUP-05, R-CUP-06).** The Play page's **Ranked** tab shows the Cup strip under the mode tabs:
+  one quiet line: the name, your rank with your band and prize, the time left, a Standings link. The **Leaderboard** has two sections:
+  **Ranked** (Solo and Duos) and **Aether Cup**: a banner (dates, time left, your points, rank and band; the scoring rule
+  behind one info mark) over one full-width standings list in the Recent Games row style: each player's chosen portrait
+  fades across the row, the name is large with their title under it, and a thin side bracket spans each prize band with
+  its name and prize on the band's first row.
+
+Source: `supabase/migrations/2026-12-12-aether-cup.sql` (the config, `aether_cup_record`, the triggers, `aether_cup_settle`,
+`aether_cup_standings`), `supabase/migrations/2026-12-12-aether-cup-cron.sql`, `packages/progression/src/aetherCup.ts`,
+`packages/ui/src/aetherCup/`.
 
 Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per level),
 `packages/progression/src/cosmetics.ts` (catalog, weights, the roll), `packages/sim/src/runDerive.ts`
@@ -1115,9 +1410,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   stall it). There is no countdown anywhere.
 - **Rounds.** Both players shop at the same time on the normal round-by-round timer made longer for Versus (no Gold
   Fuse; owner 2026-10-30: "let's do a 15% increase in versus/group and a 30% increase for duos", R-VERSUS-TURN-TIME-01):
-  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds
-  (`versusTurnSeconds`; 1v1 rounds 1-15: 24, 25, 30, 35, 39, 51, 55, 60, 64, 69, 74, 92, 97, 101, 106; Duos: 27, 29,
-  34, 39, 44, 57, 62, 68, 73, 78, 83, 104, 109, 114, 120), counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
+  `standardTurnSeconds` x1.15 in Versus 1v1 and Group, x1.30 in Versus Duos and Ranked Duos, rounded to whole seconds,
+  then +25 s on rounds 6 and 9 (R-VERSUS-TURN-TIME-02), then the whole round x1.20 rounded half up (owner 2026-11-28:
+  "add 20% more time to versus game mode rounds across the board", R-VERSUS-TURN-TIME-03). `versusTurnSeconds`; 1v1 /
+  Group rounds 1-15: 29, 30, 36, 42, 47, 91, 66, 72, 107, 83, 89, 110, 116, 121, 127; Duos / Ranked Duos: 32, 35, 41,
+  47, 53, 98, 74, 82, 118, 94, 100, 125, 131, 137, 144. Hero Select, the combat view, pause and reconnect graces and the
+  Ranked Duos overtime are not stretched. Counted down from one server deadline that nothing pauses locally. **End Turn is a ready signal, not a lock**
   (owner 2026-10-26: "it's a ready signal, not a 'i cant do anything anymore'"; R-VERSUS-READY-01, every Versus mode):
   the gem shows pressed with "Players ready 1/2" (then 2/2), and while the clock is above 0:00 you can still buy, sell,
   roll, play, tier up, re-order, freeze and inspect, and you stay ready. Every change after End Turn is sent again as
@@ -1144,7 +1442,8 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   versus so the experience is the same"; R-VERSUS-HEALTH-01). Each player starts on their hero's own Health and Armor
   (Summit adds +10 Armor, R-VERSUS-SUMMIT-01). The loser of a fight takes the lobby's damage: the winner's tavern tier plus
   each surviving minion's tier, read off the one authoritative fight, capped by the lobby's round cap (5 on rounds 1-3, 10
-  on 4-7, 15 on 8-11, 20 on 12-14, none from 15; the Max dmg beside the Round plate). Armor absorbs first. A draw costs
+  on 4-7, 15 on 8-11, none from round 12 in every Versus mode since 2026-12-01, R-LOSS-CAP-LIFT-01; the Max dmg beside the
+  Round plate). Armor absorbs first. A draw costs
   nobody. 0 Health loses the match. Your Health box drops when the fight settles, the opponent's when you leave the fight.
   The server owns the numbers (each seat's pools after every round); a locked turn reports the run's pools so Mend's "Set
   your Armor to 5" counts (never more Armor than a card sets, never Health). That raise reaches the server's stored pool the
@@ -1277,7 +1576,7 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Health and Armor** (R-VERSUS-HEALTH-01), as in 1v1: each player on their hero's own pools, the loser of a fight takes
   the lobby's capped damage, Armor first, a draw costs nobody. A Copy never takes damage (damage to a Copy never hurts the
   copied player), but a Copy's win damages the facing player. Players at 0 Health after a round are out together and
-  share the lower placement (the lobby's rule: two out at once from four are both 4th). The last one standing is 1st and
+  share the best place their tie covers (the lobby's rule, R-LOBBY-TIE-UP-01: two out at once from four are both 3rd). The last one standing is 1st and
   the room goes back to Open.
 - **Leaving and conceding** puts that player out at once, placed below everyone still in; the match goes on while two
   or more remain. A player who goes out during a round still fights that round as a **ghost** of their last locked
@@ -1285,8 +1584,11 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   opponent. If every player still in would go out in one round, the one who entered it with the most Health + Armor (then
   by seat) survives.
 - **Disconnects** as 1v1, over the players still in: a pause, the 30 second grace, then any other player still in may
-  unpause and the absent seat plays on auto (its last locked board); three auto rounds in a row is out; coming back
-  clears auto. A player who is out never pauses or holds up the match.
+  unpause and the absent seat plays on auto (the newest board the room holds for the round, else its last locked board,
+  R-VERSUS-AUTO-NEWEST-BOARD-01); three auto rounds in a row is out; coming back
+  clears auto. One unpause puts on auto every absent player whose own 30 seconds are over (two who dropped together
+  never cost two pauses), and a player who dropped later is paused on with only the rest of THEIR 30 seconds
+  (R-VERSUS-GROUP-UNPAUSE-01). A player who is out never pauses or holds up the match.
 - **Back from the fight.** The next shop opens when every player still in is back; when all but one are, the last has
   5 seconds (90 seconds at most from the commit).
 - **In the room** (R-VERSUS-OPTIONS-02, R-VERSUS-GROUP-05). A chip under the room's name says what it plays ("1v1",
@@ -1335,6 +1637,10 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   on and it starts from its left-most minion. Both boards falling together is a draw. An empty board hands straight
   over to the teammate. Each player's run keeps only what its own board did in the fight (Engraved gains, tallies,
   hand grants, Gold, ...). Combat stays 1:1 symmetric.
+  **How the hand-off plays** (R-DUOS-HANDOFF-BEAT-01, 2026-11-10): a fallen board gets a low hit and a soft shadow over
+  its row; the reserve then flies in from its team's edge, each body landing in dust and the last on a slam in the team
+  colour with a board shake and the tag-in sound. The entrance runs at the fight's live speed (2x, the auto-ramp, a
+  Skip), and nothing follows it until its last body has landed. No ownership marker, plate or name is added.
 - **The fly-in** (owner 2026-11-02, R-DUOS-FLYIN-01: "the team flies in and fills the 7 slots from left to right. if
   there's no room, there's no fly in. flying in after combat does NOT trigger start of combats or anything, but it DOES
   deal more dmg to opponents as the filled in slots tally up for damage"). When a team WINS with its first board, the
@@ -1364,10 +1670,14 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   carried (stats, keywords, enchantments, Gilded). **It can be passed straight back** (owner 2026-10-25: "you should be
   able to pass cards back to your teammate"), and a card can be passed again later the same turn: every pass costs its
   own 1 Gold. The server caps passes at 10 per player per round (an anti-spam limit). Passing stays open after your End
-  Turn (it is a ready signal, below) and closes when the clock runs out. **A pass to a full hand is refused** (owner: "Pass is refused if hand is full"): the drag shows
-  the refusal and the card stays yours, and you are not charged. If the teammate's hand fills up while the pass is on
-  its way, it is refused when it arrives and the card and the Gold come back to you. Arriving is "a card added to your
-  hand" like any other. Runes, Equipment, quests and the Starform cannot be passed. **A Golden minion CAN be passed from
+  Turn (it is a ready signal, below) and closes when the clock runs out. **A pass to a full hand never fails** (owner
+  2026-11-16, R-DUOS-PASS-WAITS-01: "A passed minion when a teammates hand is full should actually not fail, and should
+  enter the teammates hand when they have space"; this replaces 2026-10-25's "Pass is refused if hand is full"). The
+  pass completes for you at once: you pay its Gold and every effect of passing resolves once. The card waits on your
+  teammate's side and joins their hand the moment they have room (they play, sell or pass a card, or the turn turns
+  over), first in, first out, behind any card already waiting. Their portrait reads "Hand full: N cards waiting"; yours
+  says "Their hand is full. It waits for room." A waiting card is theirs: it survives a reload and later rounds and is
+  never sent back, even if they leave; it ends with the game. Arriving is "a card added to your hand" like any other. Runes, Equipment, quests and the Starform cannot be passed. **A Golden minion CAN be passed from
   hand** (owner 2026-10-31, R-DUOS-PASS-GOLDEN-MANUAL-01: "gilded minions can be passed from hand but not targeted by
   spells that pass"; this revises the 2026-10-30 no-Golden rule): it costs 1 Gold like any card and arrives Golden.
 - **Your teammate's triple** (owner 2026-11-02, R-DUOS-MATE-TRIPLE-01: "when a teammate has a pair, and the minion shows
@@ -1376,9 +1686,12 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   hand; one under their own Gild-at-2 rules) wears the triple hint in teal (ring, glow, rising arrows), live from their
   frames. An offer that completes your own triple too shows only your gold hint. Not shown while you watch them.
 - **Leaving, conceding, disconnects.** Leaving or conceding puts the whole team out. A disconnect pauses as in Group
-  (30 s, then the absent player's last locked board plays on auto); three auto rounds in a row put the team out. A
+  (30 s, then the absent player's board plays on auto: the newest one the room holds for the round, else the last one
+  they locked); three auto rounds in a row put the team out. A card pass still waiting on a teammate who goes on auto
+  comes back to its sender with its Gold (R-DUOS-PASS-EXPIRE-01). A
   teammate who is away cannot be passed to: their portrait reads "Away" and a drop is refused ("Your teammate is away").
-  A pass that comes back to you (their hand was full, the clock) says so on the portrait. A reload keeps every pass
+  A pass that comes back to you (the clock, the round cap, your teammate away) says so on the portrait, and whatever the
+  pass gave you comes off again (Priestess x Bonds' +10/+10 too), so a refused pass is never a free repeat. A reload keeps every pass
   exactly once: the restored run lines its passes up with the server by card (and the pass it last arrived through)
   and round, then replays the round's passes both ways in the order the server recorded them, so a card passed back
   and forth (A to B to A) lands once per pass and every pass is paid once. An effect pass replays too
@@ -1416,6 +1729,57 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   be picked up, so the aim never ends as a drag pass. A press with no legal target, no teammate or too little Gold spends nothing. If the room refuses the pass (the teammate
   is away or out, the clock, the cap), the minion, the 2 Gold and that turn's charge all come back. Wishbone never passes
   a second minion.
+  **Magician** (8 Armor; owner 2026-11-10, R-DUOS-MAGICIAN-01; three buys since 2026-11-12) wields the passive **Magic
+  Hat**: "After you buy 3 cards, your teammate gets a copy of a random one. Twice per turn." Every card bought from the
+  Shop counts one and goes into the hat (a minion, a spell from the slot or the row, a re-bought displaced minion; a
+  Starform counts but puts no card in); a Discover, a gift, a pass, a token or a conjured copy does not. The count
+  carries across turns and stops at 3. The third buy fires the hat at once: the teammate gets a copy of ONE of the cards
+  in it, picked at random with equal chance (owner: "The hat can send spells too, it's whatever 3 cards were 'put in his
+  hat'"; a seeded pick, so a replay picks the same card), and the count goes back to 0. The copy is the card as it was
+  bought (its Shop stats and buffs, Golden only if the bought card was): the Magician keeps all three cards, and
+  playing, selling, buffing or tripling them afterwards does not change or cancel the copy. Three buys that make a
+  triple still send the plain card. After 2 copies in a turn, buys still go into the hat up to 3 and then stop; a hat
+  that is full this way fires on the first buy of the next turn, from the cards it already holds, and that buy starts
+  the next hat (an open owner call: it could instead fire as the turn opens). A hat full of Starforms holds no card and
+  waits for the next card bought. The copy travels on the pass channel as an effect pass: free for both players,
+  never refused for a full hand (it waits for room), counted toward the 10 card passes per round, and dropped if the
+  room refuses it (the teammate is away or out, the clock): the Magician keeps the cards they bought either way. It is
+  not a pass: no "when you pass" or "when your team passes" card hears it, on either board. The copy's face rises out
+  of the Magic Hat power, so both the player and anyone watching can see which card was picked, and the pass stream
+  flies from the hat into the teammate portrait; it arrives in the teammate's hand like a pass. The Magician says one
+  of five lines as the hat fires, and the teammate hears the same line. The power shows its count above it ("2/3") and
+  wears the ready glow while the next buy would send the copy (Shop only). A reload counts the copies the server
+  already holds against the turn's two and empties the hat. Wishbone is never offered for it, and it is out of the Mimic / Void / Power Shifter
+  pools like every Duos-only hero. A recorded team that includes a Magician plays from its recorded boards, so no copy
+  is sent or owed there.
+  **Cindy** (10 Armor; owner 2026-11-14, R-DUOS-CINDY-01) wields **Golden Gratitude**: "The next minion your teammate
+  buys gives you a Gilded copy of it. Once per game." It costs 0 and is pressed once per GAME. The press ARMS it on her
+  teammate's run (a team effect on the pass channel); with no teammate the press is refused and nothing is spent. It
+  waits, across turns, for the teammate's next MINION buy: any minion bought out of their Shop counts, whatever put it
+  there (a normal roll, a rune reward such as the Golden Monkey, a Discover into the Shop, Contraband, a re-bought
+  Swapped minion). A spell (slot or row) does not count and does not spend it, and neither does a Starform (no minion
+  leaves the Shop). That buy sends Cindy a GILDED copy of the minion's plain card (double base stats; the bought card's
+  buffs and Shop stats do not ride along; a Gilded minion bought gives the same Gilded card), once. The teammate keeps
+  their minion. The copy travels as an effect pass like a Magic Hat copy: free, never refused for a full hand (it waits
+  for room), dropped if the room refuses it, and not a pass for any pass watcher. Cindy's power reads "waiting" until it
+  lands, then "spent" and names the card. A buy that completes the teammate's triple still sends the copy. While it is
+  armed the teammate's screen shows a gold glow on Cindy's portrait, and Cindy says her line on both screens as she
+  arms it. A reload replays her arm and the teammate's copy from the server's rows, so it never arms or pays twice. Out
+  of the Mimic / Void / Power Shifter pools (every Duos-only hero is). A recorded team that includes a Cindy plays from
+  its recorded boards, so nothing is armed or owed there.
+  **Ancients are NOT on in Versus Duos or Ranked Duos** (owner 2026-11-10: "we arent turning ancients on just yet, but
+  build it out"; R-ANCDUOS-01). Priestess and Magician have all six Ancient pairings written and tested (R-ANCPRIESTESS-01..06,
+  R-ANCMAGICIAN-01..06), and so does Cindy (R-ANCCINDY-01..06), reachable only on a DEV server or a bench bundle. No
+  player build, room option or setting turns them on. What each does, and what is still needed to switch them on, is in
+  `docs/devlog/2026-11-10-ancients-duos-heroes.md` and `docs/devlog/2026-11-14-ancients-cindy.md`. Cindy's: Death,
+  "When 15 friendly minions die" gives the teammate a Goldcrafter (every friendly death in every phase, never a consume or
+  a sale; not an Avenge, so the count carries across the Shop and every fight like Braum's, R-ANCIENT-CARRYOVER-01); Fortune,
+  every 40 Gold spent gives Golden Gratitude its use back (banked while it waits on the buy); War, Start of Combat the
+  left-most minion is Gilded for the fight (an Engraved one stays Gilded); Genesis, the teammate's bought minion is
+  Gilded too; Time, once, next turn, a Goldcrafter for her and one for her teammate; Bonds, the two copies are
+  **Linked**: a stat gain on either is gained by the other with the same permanence (a Shop or kept gain crosses
+  between the runs at the next action boundary; a combat-only gain reaches the twin only while it is the waiting
+  tag-team reserve), and the link ends when either copy leaves its run.
 - **Duos-only runes** (owner 2026-10-30; R-DUOS-RUNES-01..03). `RuneDef.duos`: only a Duos run's Runeforge (and a granted
   random rune) offers them. Basic: **Spell Theory** (2: passing a spell gets you a copy, once per turn), **Gold Gifts** (1:
   Equip Gold Gifter (1), the (1) is its Gold cost: your teammate gets 3 Gold), **Teammate Synergy** (2: each Gild gives your
@@ -1534,9 +1898,10 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   hero and the team's medal. Watch joins the party's stands and watches the two live teammates.
 
 - **The mode.** A ranked lobby for two players playing live together: 4 teams of 2. Your team is the two of you; the
-  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap,
-  placement), with tag-team fights as in Versus Duos (the fly-in included, R-DUOS-FLYIN-01) and passing as in Versus Duos (1 Gold, hand only, refused on a full
-  hand). Attack-first cards are allowed. Duo runs never feed the solo pool.
+  other three teams are recorded runs. It follows the lobby rules (pairing, ghost fights, damage formula, round loss cap
+  lifted once 2 or fewer teams are alive, R-LOSS-CAP-LIFT-01,
+  placement), with tag-team fights as in Versus Duos (the fly-in included, R-DUOS-FLYIN-01) and passing as in Versus Duos (1 Gold, hand only, a full hand
+  waits for room: R-DUOS-PASS-WAITS-01). Attack-first cards are allowed. Duo runs never feed the solo pool.
 - **Team pool.** 30 Health plus both heroes' Armor; Armor absorbs first. A team at 0 is out together; placement is 1st
   to 4th per team.
 - **No Gold Fuse; the clock never stops.** Every shop runs the standard round clock from the shop opening. No pause.
@@ -1546,12 +1911,19 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
   0:00 takes it back. The round goes when BOTH teammates are ready, at once, whatever the clock says. Past 0:00 it waits
   for both: there is no countdown after the first End Turn (owner 2026-10-27: "in duos, don't do the 5s timer when a
   player readies at 0 seconds. make it so both players must ready up to progress it"; R-RANKED-DUOS-GATE-02; until then
-  the first End Turn at 0:00 started a 5 s window). A teammate who disconnects (12 s without a heartbeat) or left counts
+  the first End Turn at 0:00 started a 5 s window). A teammate who disconnects (12 s with no connection:
+  R-RANKED-DUOS-AWAY-GRACE-01, a shorter drop is not an absence and the round waits for them) or left counts
   as ready. From 0:00 you cannot shop (buy, sell, roll, play, tier up, hero power),
   but you can re-order and freeze your board and view your teammate's board (owner: "same as the normal mode when you
-  have no time left"). If neither ends within 30 seconds of 0:00 the round goes anyway (an idle safeguard).
-- **Disconnects and leaving.** A teammate who drops or leaves has their last locked board fight for them on auto; the
-  team is never put out for missed rounds. If both have left, the team is out at once in the lowest open place.
+  have no time left"). If neither ends within 30 seconds of 0:00 the round goes anyway (an idle safeguard). That
+  safeguard's seconds count down on the End Turn gem's pill (the clock face itself stays at 0:00), ticking aloud for
+  the last five (2026-11-10, a builder's call under "make the beats much stronger for duos"; not yet ruled on by the
+  owner).
+- **Disconnects and leaving.** A teammate who drops (away after 12 s) or leaves has a board fight for them on auto: the
+  newest board the room holds for that round (what they had bought so far this turn), else the last board they locked
+  (R-VERSUS-AUTO-NEWEST-BOARD-01). A card passed to them that they never took goes back to its sender with its Gold
+  (R-DUOS-PASS-EXPIRE-01). The player who dropped sees "Reconnecting", then "Connection lost" (R-VERSUS-LINK-STATUS-01).
+  The team is never put out for missed rounds. If both have left, the team is out at once in the lowest open place.
   **Conceding** (the Esc menu) is leaving for good (R-RANKED-DUOS-CONCEDE-01): your board plays on auto for your
   teammate, the server takes nothing more from your seat, and you watch the rest from the stands. A reload never puts
   you back in that game as a player, and nothing of it follows you into another screen (the Scene Builder included).
@@ -1562,16 +1934,19 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **Rounds** follow the lobby: the teams still in are paired (no repeat within 3 rounds unless nothing else is left; at
   three teams the bye fights the most recently fallen team's boards from the round it fell), each pairing is one
   tag-team fight, the loser's pool takes the lobby damage (capped by the lobby round cap, Armor first), teams out in
-  the same round share the lower place, and round 60 places the rest by Health + Armor.
+  the same round share the best place their tie covers (R-LOBBY-TIE-UP-01), and round 60 places the rest by Health + Armor.
 - **Watching** (owner 2026-10-26: "no you dont watch other opponents in the lobby mode either, same experience as single
   player lobby. a spectator in this mode only watches the 2 live players, not the snapshot boards"). Players see what a
   solo lobby shows: their own fight, other pairings only as results on the rail. A spectator can watch only the two
   live teammates, switching between them, never a recorded team's boards or fights. (Versus Duos is unchanged:
   spectators watch any live player.)
 - **Team rating and team names** (owner: "me and lemon have a different duos rating than me and ionlime"). The Duos
-  rating, medal, promotion / demotion games and leaderboard entry belong to the PAIR. Points by team place: 1st +34,
-  2nd +11, 3rd -11, 4th -34; a division promotion game needs top 2, a medal promotion game 1st; a demotion game
-  demotes on 3rd or 4th. The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
+  rating (MMR), medal and leaderboard entry belong to the PAIR. Since 2026-11-28 the team climbs the same MMR ladder as
+  solo (1000 a medal, 250 a division, no promotion or demotion games; owner: *"Duos too, same brackets"*), and the
+  award by team place depends on the team's medal. Each team place is the mean of the two solo places it spans,
+  rounded away from zero (owner 2026-12-05: Duos follows the solo retune): 1st / 2nd / 3rd / 4th = Bronze
+  +75 / +20 / −17 / −51, Silver +68 / +19 / −20 / −60, Gold +60 / +16 / −22 / −68, Platinum +53 / +15 / −25 / −77,
+  Diamond +45 / +12 / −28 / −85, Ascendant +38 / +8 / −40 / −100 (`DUOS_RANK_RULES`, `settle_duos_rank`). The team's own medal sets its opponents' strength band. A pair can name its team (2 to 16
   letters, digits and spaces, the handle word filter, not unique; either teammate renames it between games from the
   party's Team name button, accounts only; default "Name1 & Name2"). XP stays per player. The Leaderboard's Duos tab
   lists teams. Resets with the season.
@@ -1586,6 +1961,52 @@ Source: `packages/progression/src/rules.ts` (curve, XP, level titles, chests per
 - **What is listed.** Every RANKED lobby game in progress (a rated table: not Practice, the tutorial, Gauntlet, a
   sandbox, God Mode, a replay or an all-generated table). Always on for now; a "hide my game" setting is a future seam
   (one gate on the player's side). No delay: watchers see the game as it happens.
+- **The broadcast hub** (owner 2026-12-03, approved mockup "Concept 5 · Auto-Director"; R-LIVE-ROOM-LIST-01). Live Games
+  leads with ONE **featured game** on a big banner, then **Hot right now**, then **Every live game · N** as a compact grid
+  (the first eight, See all N for the rest). The featured game is the hottest by one fixed order (R-LIVE-ROOM-FEATURED-01):
+  a **Final Two** first, then **fewest players left**, then **highest round**, then **highest rank** (medal and division,
+  rank points, rating), then **most watchers**, ties by game id. It stays featured at least **30 s** unless it ends or a
+  Final Two appears. **Auto-Director** on the banner watches it and turns on "Auto-follow the hottest game". Hot right now
+  shows up to four **moments** read from two listings of the same game (R-LIVE-ROOM-EVENTS-01): a **knockout** (fewer
+  players left), a **final two**, a **triple** (the optional `triples` tally in the listing's status rose), the **most
+  watched** game, a **fight** (the phase turned to combat). Moments last 90 s; a game seen for the first time raises none.
+  Every live surface reads ONE shared listing poll (every 10 s while shown); only the watched game ever streams
+  (R-LIVE-ROOM-POLL-01).
+- **The theater** (owner 2026-12-03, approved mockup "Concept 1 · Theater Rail"; R-SPECTATE-THEATER-01, -LIVERAIL-01, -SWITCH-01).
+  Watching a live lobby game on a desktop or tablet, the game shrinks a little about its top-left corner and the
+  **Live Games rail** fills the right: who you watch (portrait, name, rank, mode, watchers) with **Prev / Next** (Q / E by
+  default, rebindable) and **Leave**, then **HOTTEST / FRIENDS / RANKED / DUOS** tabs with a tile per game (round and
+  phase, Health and Armor, tier, place, watchers, a WATCHING / Final 2 / Knockout / Triple / Fight tag). Hover a tile for
+  its peek card; click it, its WATCH THIS GAME, or its number (1 to 9) to switch. Under the game, **Around the arena**
+  shows the newest moments elsewhere with Watch, plus **Jump to Final 2s** and **Auto-follow the hottest game**.
+  **Tab** hides the rail (remembered on this device) and the game is full size. A phone keeps the plain watch screen.
+  Every switch uses the one watch path behind a short veil, and the reward for watching to the end counts per game: a
+  game you leave pays nothing, and the new game's watch time starts at the switch.
+- **Spectating settings and pop-ups** (owner 2026-12-03; R-SPECTATE-PREFS-01, -POPUPS-01, -WATCHNEXT-01). Settings >
+  Social > **Spectating**: Show other games' event pop-ups (on) with a switch per moment (Final Two, Knockout, Triple on;
+  Big fight off), **Jump to Final 2s** (off) and **Auto-follow the hottest game** (off). While watching, an allowed moment
+  in another game pops up as one small card with Watch over the game's top-right corner: one at a time, 6 s each, at
+  most one every 8 s, only the newest waiting. When the watched game ends, the end notice offers **Watch next** (the
+  featured game, else the hottest; never the ended or a full game); with Auto-follow on it goes there after 8 s.
+- **Talking with players and spectators** (owner 2026-12-03; R-LOBBY-CHAT-OPTIN-01, -LINKS-01, -REPORT-01). A player sees
+  spectators' messages only with **Let spectators message me during games** on (Settings > Social, OFF by default): off,
+  a live lobby game's chat is hidden from its player, and a seated Versus player sees the other players but not the
+  stands. Watchers read whether the player is listening. **No links** in lobby chat. **Report** (beside Mute) sends the
+  message and the six before it to moderation and mutes the sender on your screen.
+- **Mute and suspend** (R-MOD-SANCTION-01): a moderator can mute or suspend an account for 1 day, 7 days, 30 days or
+  permanently, and lift it early. A suspended account cannot sign in until it ends; rank, items and history are kept.
+  A muted player can still play but cannot send lobby chat or direct messages or publish a guide. The player is told
+  that it happened, until when, and the support address; never the moderator's note.
+- **Report a player** (R-PLAYER-REPORT-01): a signed-in player can report another player from their Career page, the
+  friend menu, a party card, a Versus room seat or a lobby opponent's pinned card. One of four reasons (offensive name,
+  abusive behaviour, cheating, something else) and an optional note. One open report per player, 20 a day, never
+  yourself; a guest is asked to sign in. Bots and generated opponents cannot be reported. Kept 180 days.
+- **Block any player** (R-PLAYER-BLOCK-01): a signed-in player can block another player from their Career page, a party
+  card, a Versus room seat, a lobby opponent's pinned card, the friend menu, or right after reporting them. No messages,
+  invites or friend requests either way, any friendship ends, and the blocker stops seeing their lobby chat in every
+  game. They are not told. Undo it under Friends > Blocked. Their recorded warbands can still appear as opponents.
+- **Terms and privacy** (R-LEGAL-NOTICE-01): once per device, on the main menu, a player is asked to agree to the Terms of
+  Service and Privacy Policy, with a link to each. Never over a game. Both are also linked under Settings > Account.
 - **The list.** Main menu > Live Games. Best rank first (medal and division, then rank points, then rating), 30 a page
   with Previous / Next. Each row shows the player's portrait in their frame and skin, name, hero, rank crest and label,
   rating, how many are watching, and Watch, and between them the game at a glance at the Friends list's granularity
@@ -1736,6 +2157,10 @@ Ranked Duos party).
   dims the page; in a game it barely dims, and the game keeps running underneath. A new-message toast opens it on that
   friend. Pressing Watch closes it and goes to their game. Escape with the friend menu
   open closes only the menu. The list is read only while the dock is open (60 s, nothing while hidden).
+- **Messages in a game** (owner 2026-12-03, R-DM-INGAME-01). In a game a new message pops up as the game's own speech
+  bubble at the top of the screen (the sender's portrait, name, "+N new"), clear of the board; a press opens the chat.
+  Settings > Social: **Show direct messages in game** (on) and **Do not disturb** (off). **Mute** in a friend's chat stops
+  their pop-ups on this device; their messages still arrive and count.
 - **Moving, resizing and pinning the chat** (owner 2026-10-29, R-DM-CHAT-02). Drag the tab strip or the conversation's
   header to move the window (a press that barely moves is still a click); drag any edge or corner to resize it (420 x
   320 at least, 1600 x 1200 at most, never bigger than the screen; an outline shows the new size and the window takes
@@ -1745,6 +2170,10 @@ Ranked Duos party).
   and every screen change until you close it. Pinned, it sits under the Friends button, the list and the new-message
   toast so they stay reachable. Unpinned is the overlay above. The place, the size and the pin are remembered on this
   device. A phone keeps the full-screen chat: no move, no resize, no pin.
+- **Invite to watch** (owner 2026-12-03, R-FRIENDS-INVITE-WATCH-01). While you play a watchable game, every friend who
+  is on (and not already in it) shows a gold **Invite to watch** on their Friends row and in your chat with them; while
+  you watch a game it reads **Invite to spectate** and invites them to the game you are watching. Not for a friends-only
+  party. It is the Invite to spectate invite below, so the same rules hold (one pending per friend, rate limited).
 - **The friend menu** (owner 2026-10-29, R-FRIENDS-MENU-01 / -02). Right-click (or a long press) on a friend in the
   dock: **Spectate** (their game, when watchable; disabled while you play your own),
   **Invite to lobby** / **Invite to Duos** (an Online friend: your open Versus room / Duo party, or a NEW one made for
@@ -1774,6 +2203,12 @@ Ranked Duos party).
   it was 20 through round 15 before). The lobby applies the same cap (`roundLossCap`, which falls back to
   `lossDamageCap` when a mode sets no table of its own) — so a lobby that runs long is uncapped for every
   round from 15 on, not just a "finale". The lobby rail prints the cap above its top edge, next to the round.
+- **The cap lifts early, per mode** (owner 2026-12-01, R-LOSS-CAP-LIFT-01: *"uncap damage in top 4 now. for duos, it is
+  uncapped at top 2 teams. for versus modes, uncap at round 12 for now."*). On top of the table above, a round is uncapped:
+  in a **solo lobby** (ranked, unrated, Practice, tutorial tables) once **4 or fewer seats are alive** going into it (the
+  top 4); in **Ranked Duos** once **2 or fewer teams** are alive; in the **Versus modes** (1v1, group, Versus Duos) from
+  **round 12**. The Gauntlet keeps its own table. One function decides it for the sim, the Versus resolvers and the HUD
+  (`packages/sim/src/lossCap.ts`: `CAP_LIFT`, `capLifted`, read through `roundLossCap` / `versusRoundCap`).
 - **The lobby rail, docked** (owner 2026-10-31, R-RAIL-DOCKED-01): in a lobby game the rail is a stack of slices against the
   board's right side. A round slice tied into the Refresh button shows the round and the max damage; below it, one slice
   per seat (all the same height, in standing order) runs down to the Gold coin's foot. The Refresh button, the End Turn
@@ -1792,17 +2227,22 @@ Ranked Duos party).
   (after the fight), Away, Disconnected. The Versus hover card adds the hero's name. Slices never grow past the max slice
   height, so a 1v1 or a small group is a short stack under the round slice. The rail sits under the board's HUD, so their tooltips draw over it, and only the
   slices take the pointer (R-RAIL-DOCKED-CLICKTHROUGH-01). Presentation only.
+- **Shop keys** (owner ask 2026-12-16, R-SHOP-KEYS-01): **R** refreshes the Shop and **T** upgrades it, both rebindable in
+  Settings. A key press is a press of that button: same cost and cooldown, and nothing when the button cannot be clicked.
 - **Guides** (owner ask 2026-10-09; moved 2026-10-31, R-GUIDES-CORNER-01: "the guides button likely needs a new home
   entirely, like in the bottom right and have it expand upwards"): a **Guides** square in the bottom-right cluster
-  (stacked just above the Settings gear, beside the Compendium) grows a panel UP out of itself, over the rail column
-  up to the round header (in Duos its foot sits above the teammate portrait), and sinks it back on a second press or
-  Escape; the rail itself always shows the table (no Guides tab on it any more). The list scrolls inside with the
+  (stacked just above the Settings gear, beside the Compendium), or the **G** key (rebindable, R-GUIDES-KEY-01; not while
+  typing), opens the Guides overlay, and a second press, **G**, Escape, its X or a press outside closes it; the rail itself
+  always shows the table (no Guides tab on it any more). Since 2026-11-27 the overlay wears the quick Compendium's look
+  (R-GUIDES-QUICKLOOK-01: the game dims, the place opens dark along the right, "Guides" in light with its count, the line,
+  the X; it fades away on close). The list scrolls inside with the
   game's scrollbar. Every Versus mode, a 1v1 included, uses the same corner (R-RAIL-DOCKED-ALLMODES-01). The panel holds short
-  BUILD GUIDES (data in `packages/ui/src/guides/guides.ts`, one card per build line). Only guides for the run's
-  pinned set and for tribes in this lobby show; neutral guides always show. A guide opens in place to its **Core** and
-  **Enablers** minions (board portraits with the normal hover preview). Each card wears its signature card's art and
-  its tribe name in the tribe's colour. **Simple** (the default) keeps the rail's width and shows only the portraits;
-  the open card's **Detailed** button widens the panel to the left and adds the write-up (remembered per device). Every new game starts closed. Gone in combat (the button goes quiet, the panel is not drawn), back after it,
+  BUILD GUIDES (data in `packages/ui/src/guides/guides.ts`, one per build line). Only guides for the run's
+  pinned set and for tribes in this lobby show; neutral guides always show. The guides hang down the right edge as the
+  overlay's tabs (art, name, tribes; Team Ascent's, then Your guides, then Bookmarked); the page beside them is the picked
+  guide in full: tagline, write-up with hoverable card names, then its **Core** and **Enablers** as the Compendium's own
+  card cells. The first guide is open at once, the pick is kept for the game, Up and Down walk them; there is no Simple /
+  Detailed view any more (R-GUIDES-QUICKLOOK-01). Gone in combat (the button goes quiet, the overlay is not drawn), back after it,
   absent in the Tutorial, the Gauntlet (no rail) and God Mode (no rail). Presentation only; no game effect.
 - **Gold** ("Embers"): start with **3**, **+1 per wave**, capped at **10**
   (`startEmbers: 3`, `embersPerWave: 1`, `embersCap: 10`).
@@ -1871,9 +2311,11 @@ than falling off a cliff at zero.
 
 **Equipment** is a Shop-phase ability granted by an *Equip* minion (Alchemist Frank → Bloodpot, Titan
 Sculptor → Titan Hammer, …) and owned by the **player**, shown in a second slot beside the hero power.
-Playing the minion grants it at once; selling the minion does **not** revoke it for the rest of the turn; at
+Playing the minion grants it at once, and so does a Swap that puts it on the board (Darah's Swap, Displacement;
+owner 2026-11-30, R-EQUIP-SWAP-01: only the Equip fires, never the Shout); selling (or swapping it back out) the minion does **not** revoke it for the rest of the turn; at
 every Start of Turn the collection is rebuilt from the surviving board, so keeping it means keeping an Equip
-minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone.
+minion alive. Duplicates collapse into one entry; a single Gilded source upgrades the entry for everyone, and every copy adds a
+charge (below).
 
 **Rune-owned Equipment (owner batch 2026-10-07).** A rune can grant Equipment too (Dragon's Egg →
 Dragon's Egg, Wise Armory → Spell Generator). It arrives the moment the rune is bought, with its own
@@ -1883,9 +2325,22 @@ reductions, Amplified). A rune is never gilded, so it is always the plain versio
 collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.ts` (`grantRuneEquipment`,
 `syncRuneEquipment`), `GrantedEquipment.sourceKind: 'rune'` (R-RUNE-EQUIP-01).
 
+**What an Equipment aims at (Cascades, 2026-11-29).** `EquipmentDefinition.targetMode` is one of three:
+`none` (fires on the press), `friendly` (arm, then pick a minion on your board) and `shop` (arm, then pick a
+**minion in the Shop row**, never a spell or a Ruby offer: Fine Dining's Napkin). A `friendly` Equipment may also
+name a `targetTribe` (Jargus's Soul Jar takes a friendly **Demon** only). An illegal or missing pick is no
+activation at all: no Gold, no charge. The reducer enforces it and the aim lights up exactly the legal picks
+(`equipmentAimLegal`, `sim/cascadesDemonsDragons.ts`). A fire with nothing aimed (the second trigger of an
+Amplified use once the meal is gone, a Dismantling or Counterrotation re-fire) picks a random legal target.
+
 **Charges (2026-09-11):**
 - **Every Equipment has its OWN charge, once per turn.** Holding Bloodpot and Titan Hammer, you may activate
   each once per turn. Own charges reset at Start of Turn; nothing carries across turns.
+- **Every copy adds a charge (owner 2026-12-15, R-EQUIP-COPIES-01).** Playing an Equip minion whose Equipment you
+  already hold adds 1 own charge to it at once: two Alchemist Franks = 2 Bloodpot charges, and a Gilded Frank played
+  after them = 3, all Gilded. Selling a copy takes nothing back this turn. At Start of Turn the Equipment has 1 charge
+  per copy on your board, so a lone Gilded Frank gives 1. The **Leash** can't pick a minion that granted it, so a
+  replayed Houndmaster never pays for itself. Engine: `GrantedEquipment.grants`, `equipmentCapacityOf`.
 - **Bonus charges are ONE shared pool.** Jumpstart Jules's Start of Turn grant (gilded = 2; archived 2026-10-22, so
   only old saves still hold it) and any future source add to it; two grants = a pool of 2. Per-turn only — it expires at End of Turn / the next rebuild.
 - **The number shown on an Equipment = its own remaining charge + the shared pool.** With one bonus every
@@ -1895,6 +2350,15 @@ collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.
   from green 2 to plain 1, and A can still be activated once more on its own charge. Only when the pool is 0
   does an activation spend that Equipment's own charge (it then reads 0 and its button disables; the others
   still read 1).
+- **More own charges (Cascades, 2026-11-29).** An Equipment's own charges per turn = 1 + 1 per **Tool Belt**
+  rune held + **Grand Architect**'s aura while it is on your board (+1, Gilded +2; several Architects do not
+  stack). Read live: an Architect played mid-turn adds its charge at once, one that leaves takes its unused charge
+  with it. The shared pool and Overcharge's free first activation sit on top, unchanged. One rule:
+  `equipmentOwnCapacity`.
+- **Cost (one rule, `equipmentCostOf`).** Flat reductions add: base, minus Grand Architect's aura (1, Gilded 2),
+  minus **Tune-Up**'s discount on that Equipment's next use, minus Efficient Tooling (2 per copy, first activation
+  each turn). Then the "costs 0" rules override (Quick Release, Overcharge's free first activation, Empty Hands,
+  the Last Tool). Never below 0. **Tune-Up** gives the selected Equipment all its own charges back.
 - Swapping the selected Equipment is **free** (no Gold, no charge). Activation is **atomic** (validate, pay,
   spend, resolve in one action — a cancel costs nothing by construction). Gold cost, temporary cost
   reductions, extra-trigger repeats and Choose One on an Equipment are unaffected by charges.
@@ -1908,6 +2372,10 @@ collapses into the one entry. Engine: `RunState.runeEquipment` + `sim/equipment.
   close. The slot counts it down ("Sell +1 Gold · 6s"), and it ends on its own expiry action, at combat entry, or
   at the turn flip. A Continue whose saved clock is already past the window resumes without it, and an old save
   holding a discount window loads with it dropped; the engine never reads a clock (`RunState.sellBonusWindow`).
+- **Amplified is SHELVED (owner 2026-12-10: "drop the amplified effect for now").** Everything that grants it is
+  archived: the runes Amplification, Grand Workshop and Empty Hands, and the minions Calibration Master and
+  Amplification Agnus. No set offers a way to Amplify. The machinery described below stays in the engine, so a saved
+  run that already owns one of them keeps working.
 - **Amplified** (owner design 2026-09-16, Set 3 batch 2): a per-Equipment STATE. The rune prints *"Equipment you
   do not use becomes Amplified."* (owner wording 2026-09-18); the glossary pill / Compendium define the state:
   *"An Amplified Equipment will trigger its effect twice for no additional gold."* An Amplified Equipment's next
@@ -2017,7 +2485,7 @@ pinned in `packages/sim/src/set3CelestialRoster.test.ts`):
   cast counts each time) and is the REPEAT form (R-REPEAT-01): the base **+3/+3** lands once, then once more per
   spell, each tick its own instance on every offer's ledger; the card prints how many times it lands right now,
   *"(×3)"*. **Zenith** counts a spell of **any** kind, Rubies included (the Gravestar Seer ruling).
-- **Stardust Peddler** (2026-09-18, 2/5): **when you spend 5 Gold** (a per-instance Gold meter while it stands — the
+- **Stardust Peddler** (2026-09-18, 2/5): **every 5 Gold spent** (a per-instance Gold meter while it stands — the
   Coinfire / Billings shape; the remainder carries, a big spend can cross it twice; the step counter shows
   N/5) it **creates** a Starform if you have none, else the token gains **+3/+3** (gilded +6/+6).
 - **The Stellar Lens** (2026-09-14) **creates** a Starform if you have none, then gives **this shop +5/+5** (gilded
@@ -2128,6 +2596,78 @@ playable hero, that placeholder was reachable in real games until this ruling.
 
 ---
 
+## Ancients: one release switch, ON since 2026-11-17 (owner 2026-11-16/17; R-ANCIENTS-RELEASE-01..04)
+
+> Owner, 2026-11-16: "Ancients will go live everywhere, so build the flip to turn them on/off as needed. When on,
+> they're live everywhere." Then, the same day: "Ship the ancient switch off. I'll tell you when to turn it on."
+> **The switch is ON (owner 2026-11-17: "okay turn on ancients"): every new player run in Sets 2 and 3 has Ancients**, except the tutorial and heroes without pairings (archived). Versus protocol 5 carries it.
+> Everything below describes what turning it on does.
+
+- **The loop.** A run with Ancients carries a meter that FILLS: +1 per Shop Refresh (paid or free), +2 per combat
+  fought (as the next Shop opens); it awakens at 16 (`ANCIENT_METER_DEFAULTS`). At full, the Shop pauses behind an
+  offer of three of the six Ancients (a seeded draw off the run seed + wave, never the run cursor). The pick locks in
+  for the run; its effect is the PAIRING for the hero whose power sits in slot 0 (`ANCIENT_PAIRINGS`).
+- **The awakening leads the Runeforge** (R-ANCIENT-ORDER-01, owner 2026-11-19). When a fight's points fill the meter
+  and the next Shop opens a Runeforge, the Ancient reveal and pick come first and the rune select opens after
+  (`ancientLeadsRuneforge`). A quest offer, a hero-power pick or a Discover still goes before the awakening.
+- **THE SWITCH** is `ANCIENTS_LIVE` in `packages/sim/src/ancientsRelease.ts`. It ships `false`. Setting it to `true`
+  turns Ancients on for every NEW run; the same PR must bump `VERSUS_CF_PROTOCOL` 4 to 5 (a tripwire test fails CI
+  otherwise) and the Versus Worker must be deployed for that build.
+- **Pinned at creation** (the card-sets rule): the switch is read only when a run is created
+  (`releaseAncients`, from `createLobbyRun`, `createVersusRun`, `createGauntletRun` and the generated-seat runs in
+  `autoplayRun` / `botSeat`), and the run carries `ancientsEnabled` + its meter. A flip never changes an in-flight,
+  saved, restored or replayed run: `deserialize` merges a save over a plain `createRun`, which never reads the switch.
+- **When ON, it is live in:** ranked and casual lobby games, Practice (God Mode included), Gauntlet, Versus 1v1 and
+  Group, Versus Duos and Ranked Duos, and every generated / bot seat that plays a run (hybrid seats' recordings, live bot seats, the Versus test
+  bot), so the table plays the same game. Recorded player seats carry whatever their run had. Practice's authored
+  omen bots and Gauntlet's authored foe play no run, so they have no Ancient.
+- **Never in:** the Tutorial (its scripted course has no step for the offer, which refuses End Turn); a set without
+  Ancients (only Sets 2 and 3 have them, `ancientsSetSupported`); a hero without all six pairings written
+  (`heroHasAncientPairings`): **Runesmith and Guardian today**. The owner writes their pairings; until then they get
+  no meter. The Scene Builder ignores the switch and keeps its own toggle.
+- **An unpaired hero is ARCHIVED while the switch is on** (owner 2026-11-17, R-ANCIENTS-UNPAIRED-ARCHIVED-01: *"when
+  ancients go live, any hero that does not have ancients CANNOT be offered ... should join the archived heroes list
+  until re-added. (guardian + runesmith)"*). `isArchivedHero` reads true for a hero without all six pairings
+  (`heroArchivedByAncients`), so it follows every archived-hero rule (R-HERO-01, below): no hero select in any mode
+  (Play, Ranked, Practice, Gauntlet, Versus 1v1 / Group / Duos / Ranked Duos), no generated / bot seat or Practice bot
+  portrait, no synthesized pool board, no Mimic / Void / Power Shifter Discover, hidden from the Compendium Heroes tab;
+  the Scene Builder still lists it in its archived block. **A recorded seat of such a hero is still served** (as for
+  every archived hero: stored references resolve, the board is played as recorded). There is no list: writing all six
+  pairings re-adds the hero. The gate ignores the card set. With the switch off it does nothing.
+- **Bots answer the awakening** (R-ANCIENTS-RELEASE-02): `autoplayRun`'s modal ladder, the greedy bot and the
+  production bot (`pickAncient` is a mandatory, revealing decision) and the Versus timeout / test bot all pick. The
+  recorder and the greedy bot take the offer's first option, which is itself a seeded draw.
+- **The foe's Ancient is visible** (R-ANCIENTS-RELEASE-03): a captured board carries `BoardSnapshot.ancient` (id, the
+  pairing's hero, the wave). The foe's hero-power tip in combat and the rail's scout card print the Ancient's name and
+  its pairing text under the base power. An older board with no field shows the base power only.
+- **Recorded** (R-ANCIENTS-RELEASE-04): match details (`MatchSeat.ancient`, every seat) and run telemetry
+  (`RunTelemetry.ancients` / `.ancient`, also inside `derived`) carry the pick, so the Balance Report can split by
+  Ancient. Both are additive jsonb; no SQL.
+- **Versus Worker:** turning Ancients on is a fight-rules change with no content change, so the flip bumps
+  `VERSUS_CF_PROTOCOL` to 5 (R-VERSUS-WORKER-RULES-01): a v4 client (no meter) can never share a room with a v5 one.
+  `packages/ui/src/versus/ancientsReleaseProtocol.test.ts` enforces it. While off, the protocol stays 4 (4 since R-DUOS-PASS-WAITS-01).
+
+## Heroes: Rossler, a turn-4 Choose One (owner 2026-12-03, R-HERO-ROSSLER-01..04, R-ANCROSSLER-01..06)
+
+**Rossler** (22 Armor, raised from 16 on 2026-12-07) wields **The Light** (renamed 2026-12-03 from "Handsome, Intelligent and Charming"), a passive. Turns 1 to 3 it does
+nothing and counts down. At the Start of turn 4 a **Choose One** offers two of three faces, drawn with the run's seeded RNG,
+and the pick is kept for the rest of the game (it rides the hero-power Discover, so it is modal like Mimic's pick):
+
+- **Handsome**: Avenge (3), fully heal every damaged friendly minion, at most twice per combat (a Rune of Fury repeat spends
+  a charge too). Combat only. Each fire is one beat with its own restoration effect on every healed ally.
+- **Intelligent**: End of Turn, a copy of the last Shop spell cast this turn (never a Ruby, Gift or Clue). Repeated by every
+  End-of-Turn multiplier.
+- **Charming**: Start of Combat, two friendly minions without Ward gain Ward (fewer if fewer are open). Combat Prowess
+  replays it in the Shop.
+
+His power is out of Mimic, Void and Power Shifter. The power wears his default art until the pick, then the picked face's
+art everywhere (foes, scouting, spectating and replays read it off the board snapshot). His Ancients: Death (an enemy death
+gives its Attack to a random friendly minion, twice per combat), Fortune (the first minion bought each turn also gives a
+Shop spell of its Tier), War (Start of Combat, the left-most minion is Immune while attacking for its first two attacks),
+Genesis (End of Turn, an exact copy of the highest Health Shop minion), Time (End of Turn effects trigger once more, ADDED
+to Chronos: 2 + 1 = 3) and Bonds (Start of Combat, destroy the lowest Health minion and give its stats to two others; a
+lone minion is spared).
+
 ## Heroes: archived (owner ruling 2026-09-24, R-HERO-01)
 
 > *"Archive these heroes. (remove them from all modes but keep them in the game. they should only show in scene
@@ -2141,10 +2681,11 @@ boards, Career history, leaderboards) still resolves its name, portrait and powe
 every hero, archived ones marked "(archived)".
 
 Archived today: Fi, Coran (2026-08-28), Void (2026-09-16), and what is left of the 2026-09-24 batch: Aevor,
-Cindara, Devourer, Fibbsy, Harlan, Jensen, Odelle, Sable, Tiff, Yirin. (Djinni, Chronos, Chaos and the
+Devourer, Fibbsy, Harlan, Jensen, Odelle, Sable, Tiff, Yirin. (Djinni, Chronos, Chaos and the
 tutorial-only Aster carry the same flag.) Re-enabled since: Runesmith and Guardian (2026-10-01), Rayse
-(2026-10-02), and Pete, Foreman Flint, Emissary, Underdweller, Membrance and Gorun (2026-10-15: *"re-enable gorun,
-foreman flint, underdweller, pete, and membrance"*, *"re-enable emissary as well"*). Foreman Flint carries the
+(2026-10-02), Pete, Foreman Flint, Emissary, Underdweller, Membrance and Gorun (2026-10-15: *"re-enable gorun,
+foreman flint, underdweller, pete, and membrance"*, *"re-enable emissary as well"*), and Cindara (2026-12-05, with
+her six Ancients: R-ANC-CINDARA-01). Foreman Flint carries the
 Dwarf tribe gate (`HeroDef.tribes`): he is offered only in a run whose tribes include Dwarves.
 
 ## Hero select: one re-roll (owner 2026-10-15, R-HERO-REROLL-01)
@@ -2223,7 +2764,19 @@ owned runes whose duplicate would only pay the sweetener (or, for the ruled-uniq
 are never re-offered; stacking runes stay offerable (see *Duplicates* below). Every eligible rune is
 weighted **equally**: no rarity tiers, no pity timer.
 
-**"Fits the board"** (owner 2026-09-22: "for basic, it should be at least 2 of a tribe type, and for epic
+**"Fits the board" is TRIBE ONLY (owner 2026-12-10: "I wanna remove the mechanic matching piece. It should just have the
+tribe based matching").** A rune fits when it is a rune of at least one tribe the player is "in": 2 or more of that tribe
+on the board at a Basic forge, 3 or more at an Epic forge. A rune's tribes are its tribe gate plus any tribe word in its
+text. The mechanic words (Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) no longer count, on
+the rune or on the board, so a rune of no tribe never fits. A board with no tribe at the threshold gets no guaranteed
+slot. Every offered rune that does not fit rolls the pivot discount. The mechanic paragraphs below describe the rule
+before this date.
+
+**Second tribe (owner 2026-12-10).** A player in 2 or more tribes rolls **30%** for each of those tribes the offer holds
+no rune of. A hit replaces one slot that matches none of the player's tribes with a random rune of that tribe. A slot
+that already matches is never replaced. (`SECOND_TRIBE_CHANCE`.)
+
+**"Fits the board", the thresholds** (owner 2026-09-22: "for basic, it should be at least 2 of a tribe type, and for epic
 it should be at least 3 of a tribe type. make sure all types count as 1 of everything"). A rune's synergy
 tags come from its printed text (`packages/content/src/runeSynergy.ts`: the tribes it names plus the named
 mechanics — Rally, Echo, Shout, Avenge, Consume, Ruby, Ale, spells, Gold, summon) PLUS its tribe gate
@@ -2308,8 +2861,8 @@ exceptions to the text rule are listed in `tribeGate.test.ts`.
 Kobold Basics Gemmed Decisions, Echoing Kobolds, the Red Storm, Rubywire, Choices and Combatative Rubies; the Undead
 Basic Body Counting; Kobold Epics Storming Veins, Sold Choices, Aggressive Golems and Ruptured Rubies. Rules worth
 knowing: Echoing Kobolds and Aggressive Golems are aura-style GRAFTS (every Kobold / Gemheart Golem now and later, combat
-summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales count, Rubies /
-Clues / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
+summons included; a Gilded Kobold still gets one Ruby); Rubywire's "Shop Spell" is R-SHOPSPELL-01's (Ales, Tower Shields and Clues count; Rubies /
+Gifts / tokens do not) in every phase; Choices is a per-turn Choose-Both charge (the Prismatic Pick mechanism); Sold
 Choices repeats the branch recorded at play (`chosenOption`, or both via `chosenBoth`) and does nothing for a body that
 never chose; Combatative Rubies (every 3rd friendly attack) and Body Counting (every 6th friendly death since 2026-09-27, Shop deaths
 included, sales not) are RUNNING meters carried across fights; Storming Veins adds 2 casts from hand only (R-MULT-06);
@@ -2377,7 +2930,7 @@ that much Health; a Health gain never re-fires it), the Satchel (Epic: a card ad
 
 **Design pass tranche 4: hybrids (owner 2026-09-27)** adds 8 Set-3-only runes, each gated to its two tribes (**200
 runes, 107 Basic / 93 Epic**; with the restored Festival Circuit and Soul Script, 10 hybrids, one per tribe pair).
-Basic: Minted Gems (Kobold + Dwarf: every 8 Gold spent gets a random Ruby), the Gem Crypt (Kobold + Undead: a friendly
+Basic: Minted Gems (Kobold + Dwarf: every 8 Gold spent gets a Special Ruby), the Gem Crypt (Kobold + Undead: a friendly
 minion that Rises comes back with the Ruby stats it had), the Pallbearer (Undead + Spirit: a friendly Undead death gives
 the left-most minion in your hand +2/+2), the Star Tap (Dwarf + Celestial: a Dwarven Ale cast gives your Starform
 +3/+3), **Closing Time** (Dwarf + Spirit, the owner's "Last Call", renamed because Set 2's Last Call owns that
@@ -2459,6 +3012,13 @@ Prowess copy × Chronos repeat, Twilight or not. So Prowess + Twilight + Underdo
 ×4 in combat. The shop replays are permanent and compound every turn, so folding Twilight there is an explicit
 owner balance decision, not a silent mirror (open; see `docs/devlog/2026-09-21-twilight-rune-soc.md`).
 
+**Combat Prowess and the Ancients (owner ruling 2026-11-27, "All of them").** A picked Ancient's Start of Combat
+replays at End of Turn like any other, as a permanent Shop effect: the stat grants stay, Ward / Flurry / Rally stay,
+the gild is a real gild, the Shouts really fire, and a summoned copy is a real card (to hand when the board is full).
+Each is one beat named for the hero power. Two have no Shop meaning and do not replay: Magician × War (it needs the
+teammate's board) and the unused `socEnemyCopy` primitive. Source: `ancientSocShopReplays` in
+`packages/sim/src/ancients.ts`.
+
 Source: `packages/sim/src/heroes.ts` (`runeforge`, `epicRuneforge`),
 `packages/content/src/runes.ts`, `packages/sim/src/runeDup.ts`.
 
@@ -2517,6 +3077,12 @@ Consume, Discover, Overflow (a keyword since 2026-09-19 — see the Rise orderin
 since 2026-09-21 — see "Pummel (X)" below), Sell (a keyword since 2026-09-23 — see "Sell" below).
 
 Source: `packages/ui/src/terms.ts`.
+
+### "A minion of each type" is a random one (owner 2026-12-16, R-ONE-PER-TRIBE-RANDOM-01)
+
+Every effect that gives something to "a minion of each type" picks a **random** minion of each type, in both phases
+(Standard Bearer, Paragon, Fatecarver, Great Pot, Five Banners, United Front and the rest). It is never the left-most one,
+and each trigger picks again. An **All-types** minion always gets its own buff on top.
 
 ### All types counts as every tribe, everywhere (owner rules 2026-08-26 and 2026-10-21, R-ALL-TYPES-EVERYWHERE-01)
 
@@ -2588,8 +3154,9 @@ have none, for bots, or with opponent cosmetics off), with no art, name, text or
 - It starts from the hand their recorded board carried into the fight (its minions, then its spells; an older
   recording without a hand shows none).
 - A card the opponent gains mid-fight joins it **the moment it arrives**, as yours do (R-HAND-01).
-- A minion they summon from hand lifts out of **that** card and lands with the shared lift-and-land
-  (R-HANDSUMMON-FX-01); a copy summon greys the card for the fight, exactly as yours does.
+- A minion they summon from hand comes out of **that** card with the shared summon-from-hand effect: the face-down
+  card swells toward their board and a card-shaped light travels into the slot (R-HANDSUMMON-FX-01, rebuilt 2026-11-30);
+  a copy summon greys the card once it is spent, exactly as yours does.
 
 Presentation only: nothing here changes the fight.
 
@@ -2617,27 +3184,64 @@ Code: one rule for both phases, `combatTierCeiling(shopTier)` in `packages/core/
   first; only the copies still missing come from the **hand**, newest first. Any surplus copy stays where it was.
 - Two copies on the board + an effect that gives two copies to hand: both board copies and one new copy combine,
   the golden goes to hand as usual, and the other new copy stays in hand as a plain copy.
-- The merge itself is unchanged (the two best copies stacked, buffs and accruals carried), and so is where the
-  golden lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
+- The stats follow R-GILD-STATS-01 below (every copy's changes summed), and the golden still lands (hand; the board when the hand is full). Every route (buy, Discover, play/summon, hero powers,
   copy grants, the shop-open check for End-of-Turn and combat carry-back copies) goes through the one
   consumption point, `pullCopies` in `packages/sim/src/reducer.ts`.
 
-### A Gilded improver is the SUM of its two best copies (owner ruling 2026-10-25, R-GILD-SUM-01)
+### A Gilded minion's stats: base Gilded stats + EVERY copy's changes (owner ruling 2026-12-01, R-GILD-STATS-01)
 
+*"It needs to follow battlegrounds logic"* (asked what three 200/200 copies triple into; it was 400/400).
+
+- The Gilded minion gets its **base Gilded stats** (double the printed base) **plus the stat changes of ALL the copies**
+  that combined, added together. Attack and Health are handled separately. A stat whose net change is **negative is
+  ignored**: a Gilded minion never has less than its base Gilded stats.
+- Three 200/200 copies of a 3/3: 6/6 + 3 x 197 = **597/597**. Three plain 3/3s: 6/6. A -2/-2 copy, a +7/+7 copy and a
+  plain copy: 6/6 + 5/5. Three 3/3s shrunk to 1/1: 6/6. Two copies (Gild at 2): the same rule over both.
+- A copy's change is measured against the card's **printed** base, so creation auras a copy was minted with count as
+  its buffs. Keywords from every copy carry over (temporary keywords and the Magnetic rule unchanged).
+- The buff breakdown lists every copy's buffs. When the floor applies, a "Gilded minimum" row records the top-up so
+  the breakdown still adds up to the stats.
+- **Rubies and carried bonuses** (owner add-on 2026-12-01: *"make sure rubies and that style 'carrying' buff also comes
+  over"*). A Ruby is stats plus a Ruby row (and its keyword), so every copy's Rubies come over with the stats. The other
+  carried fields come from ALL copies through `gildCarriedMerge`: banks and tallies sum (`impBank`, `attachments`, the
+  welds, `eotBonus`, `rallySpreadAtk`, `sellBonus` under Starpath Vendor's cap, `chefGranted`), sets union
+  (`addedTribes`, `tempGrants`), flags OR (`allTribes`, `bloodlust`, `bloodlustRally`, `partingCry`), a banked
+  next-combat keyword (`pendingCombatKeywords`) moves to the Gilded uid, grafted effects keep each graft every copy
+  shares once plus every graft a copy earned, and Gravetwin's pending `copiedEcho` concatenates. Deliberately not
+  carried: per-turn latches, hand locks, spell-only fields, `sellOverride` (a malus), `closedCasket` / `resummon`
+  (destroy marks), `echoStripped`.
+- Code: `goldenStatsFromCopies` + `gildCarriedMerge` in `packages/sim/src/reducer.ts`, called by `combineIntoGolden`
+  (every triple route).
+- Improving TEXT values (Kennelmaster and family) follow the same logic through their accrual: R-GILD-SUM-02 below.
+
+### A Gilded improver is its Gilded value + EVERY copy's growth (owner ruling 2026-12-01, R-GILD-SUM-02)
+
+Asked "Text-scaling cards like Kennelmaster would need the same decision: sum all three copies' growth instead of the
+best two (rule R-GILD-SUM-01). Say if you want it.", the owner answered *"yes"*. Supersedes R-GILD-SUM-01 (2026-10-25,
 *"it should be at the sum of the 2 highest buff values. so if you had a +16 and a +10 and gilded it, it should be at
-+26."*
++26."*), whose two-copy example still holds.
 
-- A card that improves itself (Kennelmaster, Trophy Stalker, Beardsley, Vicious, Alchemist Brisbane) gilds into the
-  **sum of its two highest copies' current values**: a +16 and a +10 Kennelmaster make a +26 Gilded one; two fresh
-  copies make the printed Gilded +4. The third copy's value is ignored. Each later improvement adds the **Gilded step**
-  (+4 per Avenge on Kennelmaster); what the copies earned is never doubled.
-- Code: these cards pay `(base + step x accrual) x golden` (`GOLD_SCALED_ACCRUAL_CARDS`, `packages/sim/src/recruit.ts`),
-  so `combineIntoGolden` stores HALF the two best accruals and the x2 read lands on the sum. An in-place gild already
-  halves the accrual the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
-- Not yet covered (open owner call): Pack Leader, Den Mother and Hunter still keep the highest copy's accrual and read
-  it doubled.
+- A card whose value improves gilds into its **printed Gilded value plus the growth every copy earned**, summed: three
+  Kennelmasters at +16, +10 and +4 make +2 + 15 + 9 + 3 = **+29**; a +16 with two fresh copies makes +17; three
+  fresh copies the printed Gilded +2. Earned growth is never doubled. Each later improvement adds the **Gilded step**.
+- Covers every accruing card: Kennelmaster, Thunderous, Groveweaver, Broodwright, Vicious, Beardsley, Trophy Stalker,
+  Alchemist Brisbane, Pack Leader, Den Mother, Hunter, Rouge Rogue, Sunscale, Karthus, Crypt Drake, Thundeer, Muster
+  General, Flowing Monk (its flat top-up) and Sergey (its Health grant).
+- Code: `gildedAccrualMerge` (`packages/sim/src/recruit.ts`), called by `combineIntoGolden`. A card that reads
+  `(base + accrual) x golden` stores HALF the summed accrual, so the x2 read pays each copy once; a face-value accrual
+  (`FACE_VALUE_ACCRUAL_EFFECTS`: Karthus, Crypt Drake, Thundeer, Muster General) stores the plain sum. An in-place gild
+  halves `GOLD_SCALED_ACCRUAL_CARDS` the same way. Saved runs and replays keep whatever accrual was stored when they gilded.
+- Not covered: values that are a LEVEL read off a progress meter (Spirit Pup / Archmagus Guel spell progress, Rosey,
+  Aspect, Leeds) keep the furthest copy's meter (R-GILD-PROGRESS-01).
 
 ---
+
+### A spell leaves your hand before it resolves (player report 2026-12-15, R-SPELL-FREES-SLOT-01)
+
+A spell cast from hand is removed from the hand first, then its effect runs. A spell cast as the last card of a full hand
+therefore has room for the card it gives (Mirror Image's copy, Reinforcing Ale's minion). It applies to Shop spells
+(aimed or untargeted), Gifts and Reward spells. A refused cast changes nothing: the spell stays in hand. Before this
+the spell left after its effect, and the given card was lost at 10 cards.
 
 ### "A card buffed in hand keeps the buff" — permanent, every phase (owner rule 2026-09-09, R-HAND-02)
 
@@ -2687,7 +3291,7 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Immune, Stealth and
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
   Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
@@ -2777,6 +3381,15 @@ Sunmane, Kurse's Gemheart Golem, Violet Whelp / Tamer's Whelps, Spear Warden, Ch
 - The strike **does not use or move the normal attack pointer**; the body then joins the rotation (appended at
   the right) and takes its regular turn as well.
 
+### A friend-death watcher is not an Echo (owner report 2026-11-20, R-ECHO-WATCHER-01)
+
+An Echo fires when its OWN minion dies. A minion that reacts to ANOTHER friendly minion dying (Ashen Heir, Echo
+Mimic) is a watcher, not an Echo, in every phase: "trigger your Echo" effects (Echohorn, Hawkus, Spots, Herald,
+Bone Throne, ...) skip it and take the next real Echo, its own death is not an Echo trigger, and Echo copying or
+stripping ignores it. A body with both (an Echo Mimic that gained an Echo) fires only the Echo when triggered. Any
+own-death effect is an Echo, not only `deathrattle*` ids. One predicate decides: `isEchoEffect` in
+`packages/core/src/effects/echo.ts`.
+
 ### Echo summons in a Rising attacker's slot attack first (owner ruling 2026-10-23, R-ORD-RISE-ECHO-01)
 
 *"in the dawnclaw case, yeah the dawnclaw would attack next, then the bullseye etc."* A minion with **Rise** or
@@ -2810,6 +3423,9 @@ A minion with **Rise** (or **Rebirth**) that dies resolves in this order, in **c
    **Overflow** is a printed keyword (owner 2026-09-19): every card or rune that reacts to a summon finding no
    room reads "**Overflow:** …", and the glossary defines it as *"When a minion is summoned, but does not have
    space on your board."* It fires in the shop and in combat alike (the `summonOverflow` trigger).
+
+4. **THEN** a hand card that answers the death (Griff) summons itself, to the right of the returned body
+   (R-GRIFF-01, owner 2026-11-30). Other on-death watchers (step 2) still resolve before the return.
 
 So on a full board a **Warden Rodrick** dies, his Spear Warden takes his slot, and Rodrick does not come back.
 A Rise minion whose Echo summons nothing (Sergeant) still rises on a full board — the slot its death freed is
@@ -2847,7 +3463,7 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
 - **Its Avenge progress restarts** on the return, as a Rise's does (*"1/3 should reset to 0/3"*) and as any
   body placed mid-combat: the deaths tally is side-level state, not part of the body it keeps.
 - **Its per-combat limits start fresh** on the return, as a Rise's do (owner 2026-10-21, R-RETURN-RESET-01): every
-  once-per-combat or N-per-combat limit that belongs to the body (Pummel caps, Evolving Abomination, Brood Matron,
+  once-per-combat or N-per-combat limit that belongs to the body (Pummel caps, Evolving Abomination,
   Whaloo, Immune Iggy / Bounty Bot's immune swings, Gryphon, Yeti, Foamguard) is available again, then spent until the
   next removal and return. Side-wide budgets and per-turn limits do not reset.
 - **A body that dies to retaliation on its own swing and returns is next to attack again** — the Rise rewind
@@ -2868,6 +3484,35 @@ a Rise-vs-Rebirth parity fixture whose flow of deaths, returns and Avenge payout
   any keyword grant.
 - **Presentation:** the return reuses the Rise beat and FX (`reborn { rebirth: true }`; the Card's Rise dome and
   the `rise` glyph) as PLACEHOLDERS until the owner authors a Rebirth cue.
+
+---
+
+### Ricochet — half the swing's damage to 2 random other enemy minions (owner keyword 2026-11-30, R-RICOCHET-01)
+
+The owner asked for a keyword where *"half of this minion's damage is also dealt to 2 random enemy minions"*, given to
+Pit Lord instead of Cleave, and named it Ricochet the same day (the rule's evidence keeps the full quotes). Glossary: **"When this attacks, half its damage is also dealt to 2 random other enemy
+minions."** Badge code `RC`.
+
+- **Trigger:** when this minion ATTACKS (each swing, so Flurry splashes twice). Not when it is attacked. Combat only.
+- **Amount:** half the damage the swing deals its target (Attack, doubled by a Critical Strike), rounded UP, so a
+  1-Attack swing still splashes 1. Read from the swing, not from what the target's Ward let through.
+- **Targets:** 2 DISTINCT random enemy minions still standing, never the swing's target, never the hero, drawn from
+  the fight's seeded stream (only when a Ricochet body swings, so no other fight changes). One other enemy: it alone.
+  None: nothing.
+- **Each hit is ordinary damage dealt by the attacker:** a Ward pops and blocks it, Immune ignores it, Execute rides
+  it exactly as it rides Cleave's splash, the struck minions do not hit back, on-damaged and Demon-damage reactions
+  fire, and a kill is the attacker's kill (Slaughter, Pummel).
+- **Order:** part of the swing's simultaneous clash, like Cleave. Its hits land in phase 1 (after the main hit and the
+  retaliation, so they read as a consequence of the hit) and its deaths in phase 2 with the clash's others, where
+  Cleave's sit: splash victims, then the target, then the attacker.
+- **With Cleave** (no card has both today): both apply. A neighbour Cleave already felled is not standing and is not
+  picked; a neighbour Cleave hit and left standing can be, and takes both. A body hit by both dies once and is killed
+  once.
+- **Who has it:** Pit Lord (Cascades, Sparky's evolve), instead of Cleave. It is in no keyword grant pool, Discover,
+  rune or hero power.
+- **Presentation:** its own beat right after the impact (`ricochetFx/`, `choreo/channels/ricochetHits.ts`): the hit
+  kicks a burst off the target and two stone fragments glance off it and carom on high arcs to the two minions, in
+  the attacker's tribe light; each number pops as its fragment lands (about 0.28 s after the hit at 1x).
 
 ---
 
@@ -2912,6 +3557,298 @@ The fire is a combat event (`pummelTrigger`, one per payout, emitted after the `
 the multiple and before the payout's own events), which the replay presents with the owner-authored
 `pummel-trigger` FX on the body's medallion (see `docs/combat-events.md`).
 
+### Cascades (Set 5): the live location (built 2026-11-29; live with the Cascades release, owner 2026-12-14)
+
+The Quest minions, the new Equip minions and their Equipment, the five new Shop spells and eight new runes described
+below were built as an expansion of The Outskirts and moved to a location of their own the same day (owner: "fix it so
+the outskirts remains as is and this is for a location called cascades"). **None of them is in The Outskirts.** Set 2
+keeps the roster and the rune pool it had.
+
+- **Cascades is Set 5, the live set.** Every new Ranked, Unranked, Versus, Ranked Duos and Practice game is played there.
+  The Outskirts (Set 2) is switched off: a game already under way there finishes there (a run keeps the set it was
+  created on), the tutorials and the Summit Trial still name it, and a developer plays it from Practice's dev-only
+  Locations row (bots only, nothing is saved).
+- **Its tables fill from The Outskirts while it has few games of its own** (R-LOBBY-FALLBACK-01): a Cascades table
+  takes recorded Cascades games first, by rank and then by closest, and Bronze games from The Outskirts after them.
+- **Its boards are scored only against Cascades boards** (R-STRENGTH-SET-01), so its games have a strength and fit medals.
+- **Its roster**: The Outskirts' minions and spells, less sixteen minions (Beev, Packstrider, Beardsley, Cinderchef,
+  Embermouth, Riverdrake, Roar Collector, Portsmith, Tunnel Charger, Big Brain Billy, Sharpshooter, Striker, Aleus,
+  Kringle, Leech since 2026-12-11, and Appetite Agent since 2026-12-15, when Soul Defiler, the Curator, came back in) and two spells (Pre-emptive Assault, and Picnic since 2026-12-11),
+  plus fifteen from The Underbelly's list (Picky Dragon, Queen Morro, Matriarch, Vellum, Keg Runner, Pourman, Champion
+  Inu, Valyou, Dwarf King Brill, Tankerchief, Porkbelly, Livewire, Cavern Fiend, Titan Sculptor, and Beer Gut Bud, who
+  took Foamguard's place on 2026-12-11), plus the new cards. 193 buyable minions (32 Kobolds, 32 Dragons, 32 Beasts,
+  32 Demons, 32 Dwarves, 35 Neutrals, a dual-type minion counted in both), 71 Shop spells, 17 Quest minions, 17 Equip
+  minions. Dwarf King,
+  Brill is buyable there; in The Outskirts it still comes only from Rune of the High King.
+- **Its rules are The Outskirts' rules** (the same five tribes, run-level quests, Ancients). Its rune pool is The
+  Outskirts', without the Zoo, with Efficient Tooling and Overcharge (Empty Hands was archived 2026-12-10 with the
+  Amplified state) and without Sharpened Mugs (2026-12-10: Cascades already has Sharpened), and with the seven runes
+  built for it (Sharpened, Pawn Ticket, Sleight of Hand, Loose Change, Roost, Tool Belt, Bounty Board). Griff's Nest is
+  offered in The Outskirts too since 2026-12-10.
+- **Its place is not finished**, so a player build has no reveal for it: the gate opens straight onto hero select, with
+  no announcer line and no parchments (`docs/locations.md`). The painting, the parchments and the line exist and show
+  in a developer build; the travel and ambience sounds do not exist yet.
+- **Changed for every set, not only Cascades** (owner: "the changes for minions in the cascades and outskirts should take
+  the changes made here"): Vicious, Tort, Derenor, Pickles, Scrapper, Cave Cutter, Dawnclaw, Cavern Fiend, Matriarch,
+  Pourman, Valyou, Grim and Runic Beetle are one card each wherever they appear, and Rune of the High King also makes
+  your Brills trigger every 8 Gold spent wherever it is offered.
+- The Quest keyword, the Equipment aim, charge and cost rules, and the Gild guard are engine rules: they hold in every
+  set, and today only Cascades has cards that use the new ones.
+
+### Quest (minion keyword) (owner design 2026-11-25; rulings confirmed 2026-11-29)
+
+**Not the run-level quests.** The archived quest system below (`QUEST_DEFS`, `activeQuests`), the hero quests and
+the `journey` counter are untouched. This is a keyword on a MINION: one goal, counted on that copy, and one reward,
+paid once. In code everything is named `minionQuest*` (`CardDef.quest`, `packages/sim/src/minionQuest.ts`, the
+`tickMinionQuests` function in `simulate.ts`) so the two are never confused.
+
+**A Quest minion tracks one behaviour toward a count and pays its Reward one time. The live count is the Quest
+tally under the card, not the text.** Printed form: `Quest: play 6 Beasts. Reward: get Griff.` The text carries no
+`(4/6)` counter on any surface (owner, Claude Code session, 2026-11-30: "quest minions dont need to show the x/y in the body since they will have a tracker at the bottom"). The text still names the rolled type
+of a "minions of its type" Quest, and once paid everything from `Quest:` on reads `Quest: complete.`
+
+Owner rulings (2026-11-25, and the coordinator's working assumptions confirmed by the owner 2026-11-29):
+
+- **One-time payout.** A Quest completes exactly once. Its progress shows on the tally under the card (see "The
+  tally" below), not in the text.
+- **Progress is per board instance.** It starts at 0 when the minion enters your board, counts only while the
+  minion is on your board (never in hand, never in the Shop), and persists across turns and fights. A copy of the
+  card is another instance and starts its own Quest at 0.
+- **A minion never counts its own arrival.** It starts counting once the action that put it on the board has
+  finished, so its own play, its own Shout and the buffs it received on the way in do not count.
+- **Death stops tracking for that fight.** A Quest minion that dies in combat stops counting combat tasks for the
+  rest of the fight. What it counted before dying is kept and comes home. A Risen or Rebirth body does not track,
+  and neither does a copy or a summoned body.
+- **Both sides are the same.** An enemy Quest minion counts, completes and evolves in combat exactly like yours
+  (a recorded or bot seat's Shop-side rewards have no bot logic; its board snapshot carries its counter).
+- **"Spend N Gold"** counts Gold spent while the minion is on your board, through the one Gold-spend chokepoint
+  (`spendGold`), at the counted amount every other spend meter reads.
+- **When the reward lands.** An **evolve** happens the moment the Quest completes, in the Shop, at End of Turn or
+  mid-fight (on the combat body, and it carries back to the board card). Every other reward (a Discover, max Gold,
+  a card, a Shop buff, a Triple Reward) is given the moment the Quest completes in the Shop, and at the **start of
+  the next Shop** when it completes at End of Turn or in a fight, as that minion's own Start of Turn beat.
+- **Evolve keeps the body.** Current stats, buffs, Gilded and keywords stay; only the card changes (the new form's
+  printed keywords are added). It is the same swap as Tara's ascend, and both now run through one function
+  (`evolveBoardCard` in the run, the ascension queue in combat). A "becomes" reward (the minion gains a new text
+  or effect) is an evolve into a form with the same name and art.
+- **Gilded and triples.** Three Quest copies combine into a Gilded one whose progress is the highest of the
+  three. If any copy had already completed, the Gilded one is complete and never pays again. The goal count does
+  not change. A Gilded Quest minion doubles its reward's numbers: twice the Discovers, twice the max Gold, twice
+  the Shop buff, two Triple Rewards. **A card reward is the exception (owner 2026-11-29): a Gilded Quest minion
+  gives ONE Gilded copy of the card, not two plain copies.**
+
+Goal kinds (`CardDef.quest.goal`, each counted at the one place the event already happens):
+
+| kind | counts | where |
+|---|---|---|
+| `play` | minions you play from hand (`tribe` narrows it; `ownType` = the type this copy rolled when it showed up: on its Shop card, where it is printed before you buy, else on reaching your hand or board; never re-rolled after) | Shop |
+| `summonCombat` | minions summoned on your side in combat (`tribe` narrows it; a Rise return is a summon) | combat |
+| `rally` | Rally triggers on your side, every fire | Shop and combat |
+| `consume` | minions you Consume (Fodder and Shop minions) | Shop |
+| `damageDealt` | damage THIS minion deals (overkill counts, a hit that does not land does not) | combat |
+| `shout` | Shout triggers on your side, every fire | Shop, End of Turn and combat |
+| `spellCombat` | spells your side casts in combat | combat |
+| `goldSpent` | Gold you spend | Shop |
+| `buffed` | stat gains landing on THIS minion, one per gain (a Gild is not a gain) | Shop and combat |
+| `rubies` | Rubies you get, per Ruby that lands in hand (a Ruby won in a fight counts the moment it flies to your hand, mid-fight, and is not counted again when the fight settles; R-MINIONQUEST-RUBIES-01) | Shop, End of Turn and combat |
+| `sell` | minions you Sell (`tribe` narrows it) | Shop |
+| `turns` | turns this minion starts on your board | Start of Turn |
+
+Reward kinds (`CardDef.quest.reward`): `card` (get a named card), `discover` (a minion Discover at an exact tier
+and optional tribe; no tier = your Shop tier), `evolve` (become a named form), `shopBuff` (minions in the Shop get
++A/+H for good, the same channel as "give minions in the Shop"), `maxGold` (above the cap), `tripleReward` (the
+reward a triple gives).
+
+Details as built:
+
+- An **`ownType`** Quest ("play 5 minions of its type", Triple Seeker) rolls its type from the run's tribes, on the
+  run's seeded cursor, **when the copy shows up** (owner, session of 2026-11-29 and 2026-11-30: "Has a random type every time it shows up"): on its
+  Shop offer, where the type is printed before you buy, else the moment it reaches your hand or board another way
+  (`syncMinionQuestTypes`). Each copy rolls its own and never re-rolls. The roll does not change the minion's own tribe.
+- A Quest that End of Turn fills evolves before the fight is prepared, so the new form fights.
+- The counter is written back from a fight whether the fight was won or lost.
+- In a fight the counter tick and the completion are logged (`minionQuestProgress`, `minionQuestComplete`). In the
+  raw log both are silent riders: they never add or split a beat. In the Shop a completion stamps
+  `RunState.minionQuestFx`.
+- **The tally** (owner, session of 2026-11-29 and 2026-11-30: "quest minions need their tallies below them like avenge and other counters"). A
+  Quest minion on the board wears its count under the card as current / goal, the same step counter Avenge and the
+  other meters use (`stepProgress`). It ticks live in a fight. A copy that does not track (in hand, in the Shop, a
+  summoned or Risen body, a body that died) wears none, and a paid Quest wears none. **The tally is the only place
+  the count shows** (owner 2026-11-30): the card text prints no `(n/N)`. This is the owner's explicit exception to
+  the CLAUDE.md "card text shows the current value" rule: for a Quest, the tally is the current-value display.
+  **It moves the moment it counts** (owner 2026-12-03: "That is our standard is real time updating"; R-MINIONQUEST-TALLY-02):
+  in the Shop on the action, in a fight on each counted event, and at End of Turn on the beat of the trigger that
+  counted it (every count is logged into the End of Turn batch as a `minionQuest:<uid>` counter). A Quest End of Turn
+  fills reads full on that beat; its evolve plays after the last End of Turn beat, before the fight. The end screen's
+  final board wears the tally too.
+- **Quest complete and evolve are authored moments** (owner, session of 2026-11-29 and 2026-11-30: "we need a quest complete animation, and we
+  need an evolve animation"). Quest complete: an exclamation point pops in, standing on the card's top rim (its dot on
+  the rim, the stem above the card, sized to the room above it so it never covers the minion's face, the row above or
+  the board's frame), holds a beat, and bursts into sparks and dust (the whole beat is 1 s). Evolve, on the card itself: it shakes, lifts, flips to edge-on, flips back as the new card with sparks and a
+  ring going out, and lands (about 1.2 s). The card is its old form, with its old keywords, until the swap at
+  edge-on; the stats change with the face. The keywords the new form ADDS (Vault Lord's Ward, Kong's Flurry, Cleave,
+  Rally and the rest) appear only when the new minion lands (owner, Claude Code session, 2026-11-30: "dont grant it
+  the ward etc until the new minion plops down"), in the Shop, at End of Turn and in a fight on either side. The
+  engine grants them when it always has; only the drawing waits, and a skip shows everything at once. The first look (a gold streak and a light column) was rejected by the owner
+  on 2026-11-30 and rebuilt to his description. The evolve is its OWN combat beat, held for its full length, after the
+  Quest complete beat; an evolve earned at End of Turn plays on the Shop board before the fight starts.
+  In a fight the replay order lifts a copy of the completion to the next clean boundary as its own beat
+  (`choreo/questBeats.ts`): right before that minion's `ascend` when the reward is an evolve, else before the next
+  swing. A minion that dies as it completes keeps the silent rider. One table of times (`questFxConfig.ts`
+  `QUEST_FX`) drives the combat clock and the Shop sequence. Tara's ascension is untouched.
+- **The Quest goes off first, then its reward** (owner, Claude Code session, 2026-11-30: "For quest rewards, I want
+  the quest animation to go off first fully, then a discover or whatever would happen after"). The engine pays the
+  reward where it always has; the screen holds it until the Quest complete beat has ended (its arrival, hold, burst and
+  settle, 1 s), and nothing of the burst is left on screen when the reward appears. In the Shop: a Discover opens after
+  it, a granted card (a Card reward, a Triple Reward) enters the hand after it (or the board, when a full hand sent it
+  there), the Shop offers' numbers and the Shop-wide aura of a Shop buff land after it, and the Gold pill's next-turn
+  figure moves after it (`questFx/questRewardHold.ts`). At the start of the next Shop, a Quest paid on its Start of Turn
+  beat plays first and the beat's payoff lands after it (`planSotBeats`' Quest lead). In a fight only an evolve pays,
+  and the evolve beat waits for the whole Quest complete beat. Presentation only: a skip lands everything at once and
+  reaches the same state.
+  Reduced motion: the exclamation point fades in and out where it stands, and the evolve dissolves through a soft
+  veil of light (no shake, lift or flip).
+- **The light wears the minion's tribe colour** (owner, Claude Code session, 2026-11-30: "can you also make the
+  animation assets colored based on their tribe?"). Glows, bloom, sparks, rings, rim light, the charge and reveal light
+  and (subtly) the dust take the game's own tribe colour (`--t-<tribe>`), lifted into a bright light so dark hues still
+  read on the board (`questFx/questPalette.ts`). The exclamation point's gold metal, its sheen and its shards stay gold.
+  Neutral and All-types keep the gold; a dual-tribe minion uses its first tribe. An evolve charges in the old form's
+  colour and reveals in the new form's.
+- **They stay with the minion and always finish** (owner, Claude Code session, 2026-11-30: "make sure in combat and in
+  recruit that it stays with the minion and completes cleanly"). The picture follows its minion when the row moves (a
+  buy, sell, play, drag, summon or death); if the minion leaves (sold, consumed, died, picked up by a drag) the picture
+  fades out at once, the card is never left lifted, and an evolve's new form still arrives. Several Quests at once each
+  play fully on their own minion, and each reward waits for its own Quest. Rapid input never shortens them. A sound a
+  Quest started always plays to its end; the same sound from several Quests at the same instant is softened, at most three.
+- Once a Quest has paid, the card's Quest line reads "Quest: complete." (an evolved minion prints its new form's
+  own text instead).
+
+The Quest cards are the sixteen Quest minions of Cascades (Set 5, not live); no set a player can reach has one.
+Not built: Consume and Sell and the other Shop goals have no combat half (those events only happen in the Shop), and a Duos reserve board that tags in
+mid-fight does not track.
+
+### The Cascades Beasts: rules as built (owner design 2026-11-29)
+
+Ten Beasts of Cascades (Set 5, not live), the two cards they hand out (Griff, Kong), four Equipment and the Epic rune Griff's Nest
+(`SET5_BEASTS`, `content/equipment.ts`, `core/src/effects/cascadesBeasts.ts`). The rules they added:
+
+- **"Played this game" is a run tally.** War Colt's Rally (*give the minion to the right +1/+2 for every Beast you
+  played this game*) reads the run's count of Beasts played from hand (`RunState.tribeUnionPlays`, the Vaultkeeper
+  tally). It counts from the start of the game whether or not a War Colt is owned, and War Colt's own play counts.
+  The count is frozen for a fight (nothing is played in combat) and rides the combat side and a board snapshot, so an
+  opponent's War Colt pays its own run's count. The card prints the current grant.
+- **"After a friendly Beast attacks" waits for the swing.** Bloodmoon's grant lands once the attack that
+  raised it has resolved (damage, deaths and their cascades), as its own step, so the attacking Beast swings at its
+  old Attack. Each swing of a Flurry settles its own. A dead Alpha pays nothing; a Beast that died attacking still
+  attacked. It buffs the Beasts alive at that moment (no rest-of-combat aura). In the Shop a Beast's Rally firing
+  counts as its attack, and the buff is permanent like any Shop buff.
+- **A Gilded Griff is summoned with double stats** (owner 2026-12-15): the copy lands at twice the hand card's Attack
+  and Health. The hand card itself is not changed. **Rookie's Quest is 6 Rubies** (2026-12-15; was 10).
+- **A copied card is still in your hand** (R-HAND-COPIED-01, 2026-12-15). After Griff (or any copy summon) is summoned,
+  the hand card still takes hand buffs (War Colt) for the rest of the fight. The board copy does not.
+- **Griff summons itself from your hand.** While Griff is in your hand, a friendly Beast dying in combat summons a
+  copy of it beside the fallen body: the Spirit hand-summon (current hand stats, keywords and Gilding; the card stays
+  in hand; a real Beast summon that every "when you summon a Beast" effect hears). Once per combat per card; with
+  **Griff's Nest**, twice. Any **different** Beast's death counts, a Rise or Rebirth death included; a dying Griff (a
+  copy from the hand, or one played to the board) never summons a Griff (owner 2026-12-11, R-GRIFF-DIFFERENT-01). Griff resolves **after** the dying
+  minion's own Echo **and** its own return (owner 2026-11-30: *"griff is summoning ahead of rise which is wrong, the
+  rise should resolve first"*): the risen or reborn body comes back first and Griff lands immediately to its right; a
+  Beast that dies for good has Griff land beside where it fell. A full board (the return included) spends nothing:
+  the card waits for the next Beast death. In combat the summon is its own beat (R-HANDSUMMON-BEAT-01), and the hand
+  card greys only once it has no summons left this fight. A locked hand card never leaves the
+  hand, and a Griff played to the board is a plain 3/3. It is combat-only: a Beast destroyed in the Shop does not
+  summon it. Both sides work the same way.
+- **Cluck's gain is permanent in both phases.** A Beast played or summoned in the Shop, or summoned in a fight,
+  grows it; the combat gain carries back to the board card.
+- **A tribe-gated Equipment aim.** Treat Bag and Leash name "a friendly Beast"
+  (`EquipmentDefinition.targetTribe`). An aim at any other minion is refused before Gold or a charge is spent, and
+  the picker does not light it. All-types minions and added types count.
+- **An Equipment may always be aimed at the minion that granted it, when that minion is a viable target**
+  (R-EQUIP-AIM-03, owner 2026-12-15). It is judged like any other minion: Fetch may Treat Bag itself. The one
+  exception is the Leash, which never takes a minion that granted it (R-EQUIP-COPIES-01). Umbra is a Beast, so its Culling Knife (a non-Beast) still cannot aim at it. Only a random second
+  pick skips the granter.
+- **The Culling Knife destroys a non-Beast and a random Beast takes its stats** (owner balance 2026-12-15; from
+  2026-12-10 the granting Umbra took them). You pick one friendly minion that is NOT a Beast (`targetNotTribe`; an
+  All-types minion or one with Beast added is a Beast, so it is refused). One random friendly Beast takes its current
+  Attack and Health, doubled when Gilded: one seeded pick per use (`randomSecond` + `randomSecondTribe`), never the
+  picked minion and never the Umbra that granted the Knife (R-TARGET-03). With no other Beast on the board the Knife
+  cannot be used and nothing is paid. The stats land first, then the destroy is a real Shop death: its Echo fires,
+  death watchers hear it and a Rise or Rebirth body returns. (The two-pick aim, `secondTarget`, stays as a general
+  capability; no Equipment uses it.)
+- **A card an End of Turn effect adds to your hand fires "card added to hand" reactions in that step**
+  (R-GAIN-CARD-EOT-01, 2026-12-15). Steward of Spells' copy fires Gangplank right then, so the buff is in that fight.
+- **A Quest's Discover can read "the tier above you"** (`aboveShopTier`, Time Capsule, owner 2026-12-15): your Shop
+  tier plus one when the Quest pays, capped at the run's top tier (6, or 7 with Tier 7 access).
+- **"Survive a turn" means it did not die in that turn's combat** (R-MINIONQUEST-SURVIVE-01, owner 2026-12-15). A Time
+  Capsule that died, Rise and Rebirth included, counts nothing at that Start of Turn and tries again next turn.
+- **Griff is not Engraved** (owner 2026-12-10; it was from 2026-12-04, R-GRIFF-ENGRAVED-01). It keeps nothing it gains
+  in a fight, on the board or as a hand copy. An Engraved copy summoned from the hand (the keyword granted) still
+  carries its kept gains home to the hand card.
+- **The Outskirts balance pass, 2026-12-10 (owner; R-BALANCE-1210-01, R-RUNES-1210-01).** Petah: each spell you cast
+  gives 3 other random Beasts +2/+2, and the grant improves by +2/+2 for every 3 spells it has seen (a Ruby pays the
+  buff but does not count; the buff is paid before the cast is counted). Aleus +4/+4. Demon Horse +4/+4. Coinfire
+  +3/+1. Kegheart Dwarf +6/+3. Ruinous Lord +2/+2. Ancient Wanderer +2/+2. Knocked 2/1. Broodfire: Shout, your OTHER
+  Dragons +3/+3 (+2/+2 since 2026-12-15). Roarcollector: Rally, get a Help Wanted (Shop and combat). Muckslinger Discovers a Shout minion.
+  Muster General: a 4/4 Trooper, Troopers improve by +4/+4. Stonehorn Archivist Tier 3, 3/4. Skybound Ascendant is
+  Skybounder, Tier 3, 2/6. Tauntbreaker 8/2, Flurry, Ward, Rally only (no Pummel). Lazarus is All types. Armor: Robin
+  12, Tradesman 16, Foreman Flint 18, Drakko 19, Darah 21, Nadja 21, Braum 22, Hunch 25. New Basic runes: Earthquaking
+  (3), Walk the Plank (3), Orchestra (2), Good Boy (4). New Epic runes: Mama Drake (3, Shop only), Sharpened Mugs (3),
+  Symphony (4). Delayed Duplication and Ascension (3 Gold) are Basic. The trigger-twice runes fire one extra time and
+  do not stack. Good Boy gives Health equal to the Attack given.
+- **Cascades balance, 2026-12-10 (owner).** Queen Morro: "Your Shop spells cast an additional time" (see the Set 3
+  Dragons section). Jargus's Soul Jar costs 4. Feast Master gives +3/+3 (Gilded +6/+6). Backdraft is a Tier 3
+  3/4: "When a friendly Demon dies, deal 3 damage to a random enemy" (Gilded: 2 different enemies; another Demon,
+  never its own death; combat only). Piggy's Quest is "Sell 6 minions". Pocket Change is a Tier 4 spell. Mirror Image
+  cannot multi-cast (`singleCast`). Pack Mother's reward is a Discover of Beasts from Tier 5 or 6, whatever the Shop
+  tier. Beastmaster's Call of the Wild costs 2 and Discovers a Beast at or below the Shop tier.
+- **Cascades balance, 2026-12-11 (owner; R-BALANCE-1211-01).**
+  - *Beasts.* Cluck is a 1/1. Pack Mother's Quest is 12 Beasts. Hibernator's is 7. Leash costs 1 (2026-12-15; was 3). Silverback's is 8
+    Rallies. Bloodmoon gives +5/+6. **War Colt**: "Rally: give a Beast in your hand +2/+2 permanently for every
+    Beast you played this turn." One random Beast in your hand takes the whole amount; in a fight "this turn" is the
+    turn the fight ends, and the gain is kept.
+  - *Demons.* Small Print's reward is a Discover of Demons from Tier 3 or 4. Sparky's Quest is to play 10 Demons (2026-12-15; it was 250 damage). Moshmellows
+    is Tier 4, 5/5. Fine Dining is Tier 2, 2/1. **Napkin** is aimed at a friendly Demon (Fine Dining included), who
+    Consumes one random Shop minion; with no minion in the Shop it cannot be used. Leech is not in Cascades.
+  - *Dragons.* Sparkscale's Rally casts Growth. Earphones's Quest is 4 Shouts. Keeper Crumb's Equipment is **Textbook
+    (1, was 2 until 2026-12-15)**: Discover a Shop spell at or below your Shop tier.
+  - *Dwarves.* Piggy's reward is +1 max Gold. Pluck's Quest is 35 Gold. Foamguard left; Beer Gut Bud joined.
+  - *Kobolds.* **Little Batty** (Tier 5, 4/9) takes Gem Bastion's place: "Quest: cast 12 Rubies on this. Reward:
+    Evolve into Bastion." Every Ruby cast on it counts, from any source, in the Shop and in a fight; each Ruby of a
+    multi-cast counts; a bounce is not a cast. **Bastion** (the renamed Gem Bastion, reached only by that Quest):
+    "Taunt. When a Ruby is cast on this, give it Ward."
+  - *Neutrals and spells.* **Stopwatch** (Pocket Watch's reward): "End of Turn: get a random minion of your most
+    common type" (End of Turn since 2026-12-15; Start of Turn before), at or below your Shop tier; a tie between types is a random pick among them. Tune-Up only refreshes
+    your Equipment's charge. Picnic is not in Cascades.
+- **Changed in every set, 2026-12-11 (owner).** **Orivax**: your Shouts trigger 1 additional time (Gilded 2).
+  **Recaller** is an Equip minion: "Equip Recollection (1): get a copy of the last Shop spell you cast this turn.
+  (Except Tune-Up)". **Vellum**'s Royal Edict: improve your Shop spells by +2/+2, and your next Shop spell this turn
+  casts twice (Gilded: 3 times); a Ruby or a Whisper cast first does not use it up. **Queen Morro**: see the Set 3
+  Dragons section. Pourman is Tier 2 again. **Runic Beetle**'s second option is "Flurry and +3 Attack" again (Gilded
+  +6), as before 2026-11-29; no card grafts a summon Echo now, and the engine rule for a grafted Echo stays
+  (R-BALANCE-1211-02).
+- **Treat Bag repeats.** One +4/+3, then one more for every Beast played this turn, each its own gain. Fetch's own
+  play counts on the turn it is played. The card and the Equipment slot both print the live repeat count.
+- **Third balance list of 2026-12-15** (R-BALANCE-1215-03). Fine Dining Tier 1. Small Print Tier 2, Consume 3.
+  Beastmaster Tier 5. Moshmellows Tier 3. White Belt Walter Tier 6. Fatecarver +7/+7. Broodfire +2/+2. Grim Tier 4,
+  +6/+5. **Derenor**: "When you play 5 minions, get a random Beast." Only minions you play count (not spells or
+  Rubies), buying no longer counts, and Derenor's own play does not count for it.
+- **White Belt Walter** (Tier 6 Neutral, 7/7; owner 2026-12-15, Tier 5 until the third list that day). Quest: play 5 minions, of any type. Reward: Discover
+  a spell, then Discover a minion from your Shop tier. Gilded: two of each.
+- **Gilligan** (Tier 6 Neutral, 10/9; owner 2026-12-15). Quest: activate an Equipment (one activation). Reward: get a
+  Tune-Up (Gilded: 2). It pays once. Until the third list of 2026-12-15 the Reward was +5/+5 to your board, improving.
+- **Again!** (Tier 3 spell, 1 Gold; owner 2026-12-15) resets a Quest minion that has granted its Reward: its count
+  goes back to 0 and the Quest can pay again. It can be cast on any friendly minion so it can always be spent: on a minion
+  with no Quest the spell is used (it counts as a spell cast) and does nothing. A Quest still in progress refuses the
+  cast and the spell stays in hand. A Gilded Quest minion is a legal aim. Stats, keywords and Gilding do not change.
+- **Questie** (Basic rune, 3 Gold, Cascades; owner 2026-12-15). On purchase: Discover a Quest minion (up to your Shop
+  tier). An Again! arrives 2 turns later and every 2 turns after. None is given on purchase.
+- **War Thane** (Young Thane's evolved form) is Flurry with "Rally: gain +4/+4 permanently" (owner 2026-12-15; it was
+  Flurry and Ward with no effect). Gilded: +8/+8. The gain is kept after the fight.
+- **Leash needs hand room.** With a full hand the activation is refused. The Beast returns whole (buffs, keywords)
+  and gains +3/+3 as a hand card. **Leash never takes a Gilded minion** (owner 2026-12-15): a Gilded Beast is not a
+  legal aim, so the picker does not light it and nothing is paid.
+- **Kong's Rally** lands on the right-most living friendly Beast, Kong itself when it is the one.
+
 ### Sell — the self-sold trigger (owner keyword 2026-09-23)
 
 The "**Sell:**" lead is the printed form of the `onSell` trigger — an effect that
@@ -2944,6 +3881,28 @@ meter (a rune's "+3 Health", "N left", a hero power's "2t") are unchanged.
 **Frack Attack's counter ticks in combat** (owner 2026-10-22: *"frack attack's counter isnt working in combat, please
 fix that"*, R-KOBOLD-1022-07). Its N/3 under the card climbs on every friendly swing during the fight, lands on 3/3 on the
 swing whose Ruby repeat follows (the repeat plays on its own beat), and starts over at 0/3 on a Rise / Rebirth return.
+
+### Swaps and buying (owner 2026-12-03, R-SWAP-BUY-01)
+
+A minion a Swap brings onto your board (Darah's Swap, the Displacement spell) is not bought: no on-buy trigger fires
+for it (no Transcription copy, no first-buy effect, no buy counter or buy quest), and it costs only the Swap. The
+minion the Swap sends into the Shop can be bought back, and that buy is a full, normal buy: every on-buy trigger fires
+exactly as for any Shop minion (Transcription's copy, the first-buy effects, the board's "when you buy a minion"
+watchers, every buy counter and quest, the triple check). It comes back whole, with its own stats and buffs plus
+what it gained in the Shop, so the buy-time stat bonuses are not added again.
+
+Its price starts from the buy-back price (the normal minion price, or 2 with Darah and the Ancient of Fortune). Then
+every discount RULE you hold applies, if the minion meets it right then: a rune, Ancient, hero power or quest reward
+that makes Shop minions cheaper, in general or by a condition (your first minion each turn, every Nth minion, a type,
+a tier, Shout minions, an armed Cadence or Trade-In). A one-time discount is used up by it, as by any buy. A rule that
+sets a price only counts if it is lower. Discounts that were put on a particular Shop card when it appeared (a set
+price on that card, an Enchanted mark, an End of Quarter cut) never apply to it. The Shop shows its real price.
+
+### Darah can Swap a Gilded minion (owner 2026-12-18, R-SWAP-GILDED-01)
+
+Darah's Swap may take a Gilded minion. It goes to the Shop whole, still Gilded. It already paid its Triple Reward when
+it was played, so if you buy it back and play it again it gives no Triple Reward; its card says so in the Shop and in
+hand. The Displacement spell still can't target a Gilded minion.
 
 ### A named-spell caster prints the spell, not its value (owner rule 2026-09-09, R-TEXT-01)
 
@@ -2983,12 +3942,22 @@ the Scout is the base tick rather than `1 +` Beasts; combat-phase repeats still 
 
 ### "When you cast a Shop spell" (Goldilox) hears every Shop spell, from anywhere (owner rule 2026-09-24, R-SHOPSPELL-01)
 
-A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included. Rubies, Clues and other Gifts,
-and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
+A **Shop spell** is a spell from the set's Shop-spell pool, Dwarven Ales included, plus the card-minted **Tower
+Shield** and **Clue** (R-HANDSPELL-SHOPBUFF-01, owner 2026-12-03: they are never sold or Discovered, but take every Shop
+spell buff and count as Shop spell casts). Rubies, Gifts, and reward or token spells are not Shop spells. **Goldilox** (*"When you cast a Shop spell, gain +3/+2. Gains 2x
 while in hand."*) grows on every Shop spell cast by any source (your hand, a rune, an Equipment, a minion, an End of
 Turn cast) in every phase: +3/+2 on the board, +6/+4 in the hand, doubled when gilded. A spell cast in combat grows it
 too, and those stats are permanent: a board Goldilox keeps them after the fight, and a hand Goldilox takes them as a
 hand buff (R-HAND-02), shown live during the replay. Only your own casts count.
+
+### Spellstone counts only the Rubies you cast from hand (owner ruling 2026-12-01, R-SPELLSTONE-01)
+
+**Spellstone** (*"Rubies you cast from hand count as Shop spells. Your Rubies gain your Shop spell bonuses."*) makes
+a Ruby a Shop spell only when you cast it from your hand. Here "you cast" is the player: a Ruby one of your minions or
+runes casts (Blazer's Rally, Mountainbond's payout, Assembler's End of Turn, Attacking Gems) never counts as a Shop
+spell, in the Shop, at End of Turn or in combat. Nothing is cast from hand in combat, so no combat Ruby is a Shop
+spell. A hand-cast Ruby that repeats counts once per cast. The second sentence covers every Ruby, whoever casts it.
+Other cards keep the any-caster meaning of "you cast" (Goldilox above, Rosey).
 
 ### Embers doubles the final Health of a refresh (owner report 2026-10-18, R-EMBERS-LATE-01)
 
@@ -3003,7 +3972,7 @@ is not doubled: the rune doubles at the refresh, it is not a standing multiplier
 ### Cast multipliers work only on spells cast from hand (owner rule 2026-09-24, R-MULT-06)
 
 Every effect that makes a spell cast more times applies only to a spell **you cast from hand**: Yazzus, Living
-Grimoire, Orivax, Nimbus, Comet (Cometius), Edward Keg-hands, Constellation Prime, Spell Thesis, Ancient Runes, the
+Grimoire, Orivax, Nimbus, Comet (Cometius), Constellation Prime, Spell Thesis, Ancient Runes, the
 Bottomless Cellar, The Endless Verse, and the Shared Pour, Bottomless Cask, Hoardflame and Dragon Breath runes. A
 spell cast by a minion (a Mage-Pup, an End-of-Turn caster), a rune (Recurrence, a rune threshold) or an
 Equipment (Pourman's Keg) casts once, and it never uses up a one-shot multiplier: the Grimoire charge,
@@ -3012,6 +3981,20 @@ next spell from hand. A re-cast of the spell you are casting from hand (Mirrorwi
 Crash Course, Shared Reflection) is that same cast happening again and keeps its multiplier. A minion's or
 rune's cast is still a spell cast for every tally and for first/last-spell memory (R-MINIONCAST-01). Rubies were
 already multiplied only from hand (Resonance, Prismcaster); that is unchanged.
+
+### Edward Keg-hands multiplies an Ale's numbers, not its casts (owner rework 2026-11-14, R-EDWARD-01)
+
+Edward Keg-hands: *"Your Dwarven Ales cast from hand have double effect."* (Gilded: triple.) A Dwarven Ale you cast
+from hand is cast **once**, with its numbers doubled: Golden Ale gives 4 Gold, Champion's Ale +10/+10, Defensive and
+Bloody Ale give 3 random minions +6 Health / +6 Attack (still 3 minions; base Ales lowered by 1 on 2026-11-14 to
+compensate: Champion's +5/+5, Defensive +3 Health, Bloody +3 Attack), Reinforcing Ale gets 2 minions. Spell power
+is part of the number, so it doubles too. Only the best Edward counts: any Edward on board is x2, any Gilded Edward
+x3, and more copies add nothing. Because the Ale is cast once, every Ale-cast and spell-cast watcher (Drunk
+Shopkeeper, Sequencing, Spell Appetite, spell counters) sees one cast. Edward is not a cast multiplier, but each cast
+another multiplier adds to a hand Ale (Ancient Runes, Spell Thesis, the Bottomless Cask, Shared Pour, Last Call) is
+multiplied by Edward. An Ale cast by a rune, a minion, an Equipment, End of Turn or in combat resolves at its printed
+strength. An Ale in hand prints its multiplied numbers while an Edward is on the board; one in the Shop or a Discover
+prints its base numbers.
 
 ### An Aura-affecting spell is permanent from any phase (owner rule 2026-09-09, R-AURA-02)
 
@@ -3056,9 +4039,14 @@ normal "your Beasts" meaning, in both phases:
 
 The cards:
 
-- **Kennelmaster**: *Start of Combat: Give all Friendly and summoned Beasts +2 Attack. Avenge (4): Improve this.* Each improvement adds +2 (gilded +4 improving +4). The improvement is
-  permanent on that Kennelmaster (its `summonBonus`). One earned mid-fight is used from its **next** Start of Combat.
-- **Grim**: *Echo: Give all Friendly and summoned Beasts +8/+8.* (gilded +16/+16). The 2026-09-24 per-game Echo tally is gone.
+- **Kennelmaster** left this family on 2026-11-14 (R-KENNEL-01): it is now a 1/5 that reads *When you summon a Beast, give it
+  +1 Attack. Avenge (3): Improve this by +1 Attack.* A Beast played or summoned in the Shop keeps the buff; a Beast summoned
+  mid-fight (a Rise or Rebirth return included) gets it for that fight only. Each Avenge raises the grant at once, and that improvement is permanent on that
+  Kennelmaster (its `summonBonus`, carried back). Gilded is +2 improving +2. It never buffs itself.
+- **Grim** (Tier 4 since 2026-12-15): *Echo: Give all Friendly and summoned Beasts +6/+5. Improves with Spell Power.*
+  (gilded +12/+10; +8/+8 and Tier 5 before 2026-12-15). Since
+  2026-11-29 the grant is (the printed stat + the side's Spell Power) per stat when the Echo fires, and Gilded doubles that total; an
+  enemy Grim reads the enemy side's Spell Power. The card prints the live number. The 2026-09-24 per-game Echo tally is gone.
 - **Armadiyo**, **Trophy Stalker**, **Beastial Swarm** (a Shop Beast death also pays it; its Avenge level
   persists), **Pack Mentality** (a Start of Combat grant whose level improves and persists) and **The Old Hunt**
   follow the same pattern.
@@ -3097,12 +4085,12 @@ rider that fires only when the Ruby's **target is a Kobold** (dual-tribe and All
 | Ripple Ruby | +1/+1 | it casts again on the same minion (a real cast, never a third) |
 | Dark Ruby | +1/+1 | it consumes the Shop minion with the highest Health (ties: leftmost; the Starform counts) and gains its stats as Rubies; no Shop minion, no consume |
 
-- **"A random Ruby"** is any of the six at equal odds, each Ruby drawn separately (Ruby Shipment, Kobe, Gem Sage,
-  Resonance, Investment). "Get N Rubies" without "random" stays plain Rubies.
+- **"A Special Ruby"** (the word for a random Ruby since 2026-11-25) is any of the five that are not plain, at equal odds, each drawn
+  separately (Ruby Shipment, Kobe, Gem Sage, Resonance, Investment). "Get N Rubies" is plain Rubies.
 - A rider resolves **once per cast** on the direct target; a cast multiplier repeats the whole cast (under
   Resonance a Ripple lands four times). A **hop** (a bounce, Redirection / Distillation) carries the
   stats and the Ward only.
-- **Gem Sage** pays a random Ruby for every Ruby that reaches your hand; a Sage's own Rubies never re-trigger a
+- **Gem Sage** pays a Special Ruby for every Ruby that reaches your hand; a Sage's own Rubies never re-trigger a
   Sage. A Ruby won in combat reaches the hand at settle, so the Sage pays there.
 - The special Rubies are only ever cast from the hand in the Shop today; no combat effect casts one.
 
@@ -3174,10 +4162,11 @@ a combat cast (Whaloo) is not from hand.
 - **Falx** (T5 6/5): "**Whisper:** Trigger a friendly minion's **Shout**." Its Whisper, **Ripple**, re-fires the target's
   Shout through the shared Shout-replay path. A target with no Shout refuses the cast and Ripple stays in hand (the
   Resonance rule). A Gilded Falx's Ripple triggers the Shout twice.
-- **Queen Morro** (T5 7/8): "Your spells cast an additional time in combat." (Gilded: 2.) Every spell her side casts in
-  combat (Shop spells cast by effects, rune and minion casts, Whispers, a Ruby played outside a spell) resolves once
-  more, each a real counted cast. Added to Runebloom Matriarch and the Ancient of War; live (a dead Morro stops). Shop
-  casts are untouched.
+- **Queen Morro** (T5 7/8): "Your Shop spells cast an additional time in combat." (Gilded: 2.) Owner 2026-12-11.
+  While she lives, every Shop spell your side casts in a fight casts once more per Morro (two for a Gilded one), added
+  like every other "additional time" source, each a real counted cast. Shop spells only (a spell of your Shop pool, an
+  Ale, a card-minted Shop spell): never a Ruby, a Whisper or a Gift. Nothing in the Shop. History: 2026-10-14 every
+  spell in combat, Rubies included; 2026-12-10 Shop spells cast from hand in the Shop.
 - **Shush** (T4 5/4): "**Equip Jar of Secrets (2):** Get **3** random **Whispers**." "(2)" is the Gold cost (the Equip
   convention). The draws come from the Whispers of your tier and below (Whisper tiers, above) and follow every Whisper
   rule. A Gilded Shush's Jar gets 3 Gilded Whispers.
@@ -3197,8 +4186,8 @@ cards. New Dragons:
   Attack at death, to 2 different other friendlies. A combat buff in combat; permanent from a Shop Echo. Gilded: twice.
 - **Well Watcher** (T5 8/8): "**Whisper:** **Discover** a **Dragon**." Its Whisper, **Well of Dragons**, needs no
   target. A Gilded Well Watcher's Well opens two Discovers.
-- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+3 Health**." Every spell: Shop spells, Gifts,
-  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +6.
+- **Matriarch** (T6 4/12): "When you cast a spell, give your minions **+4 Health**." (+3 until 2026-11-29) Every spell: Shop spells, Gifts,
+  Whispers, Rubies, in the Shop (permanent) and in combat (a combat buff). Gilded: +8.
 - **Woozy** (T3 5/3): "**Avenge (3):** Get **2** random **Whispers**." Drawn from the Whispers of your tier and below. Gained in combat, they
   arrive in the next Shop's hand and follow every Whisper rule there (they fade at that turn's End of Turn if unused).
   Gilded: 2 Gilded Whispers.
@@ -3268,12 +4257,12 @@ Seven Epic runes, Set 3 only, offered when Dragon is one of the run's tribes.
 
 Five runes, Set 3 only, offered when Kobold is one of the run's tribes. Each copy held pays its own share.
 
-- **Refreshing Rubies** (Basic, 2): "When you Refresh 4 times, get a random Ruby." Counts every Refresh you press, a free
+- **Refreshing Rubies** (Basic, 2): "When you Refresh 4 times, get a Special Ruby." Counts every Refresh you press, a free
   one included (the Rosey / Indy meter); the new turn's Shop and rune, hero or spell refreshes do not count. A running
   meter: it carries across turns and repeats. The rune shows a plain N/4 counter.
-- **Ruby Sales** (Basic, 1): "When you Sell 3 minions, get a random Ruby." Every minion you Sell counts (board or hand,
+- **Ruby Sales** (Basic, 1): "When you Sell 3 minions, get a Special Ruby." Every minion you Sell counts (board or hand,
   a spell that Sells included). A running meter with a plain N/3 counter.
-- Both pay one random Ruby (any of the six types, R-RAND-02). They respect the hand cap: a full hand gets nothing.
+- Both pay one Special Ruby (R-RUBY-SPECIAL-01). They respect the hand cap: a full hand gets nothing.
 - **Goleming** (Basic, 2): "Avenge (5): summon a Gemheart Golem and cast 6 Rubies on it." Combat only (Avenge); Fury
   repeats it. A plain summon: on a full board the Golem is lost, and its Rubies with it. The Golem casts 6 plain Rubies
   on itself (real casts: your Ruby strength, Rosey and Rosey's Garden all count them). The Golem lasts the fight.
@@ -3298,6 +4287,35 @@ Two runes, Set 3 only, offered when Dwarf is one of the run's tribes.
   the turn's first 2 Dwarf sales (All-types counts; other sales do not use a slot) returns a fresh copy: not gilded, at
   its printed stats. One copy per rune copy held. A full hand gets nothing (the sale still uses its slot). Resets each
   turn; the rune shows a plain N/2 counter counting up.
+
+### Set 3 Undead new-concept runes (owner review 2026-11-23; R-SET3-UNDEAD-1123-01..09)
+
+Nine runes, Set 3 only, offered when Undead is one of the run's tribes. Each copy held pays its own share.
+
+- **Shallow Graves** (Basic, 3): "The first Undead you buy each turn gains Rise." Buying only (Shop). A non-Undead buy,
+  or an Undead that already has Rise, does not use the charge. The rune shows 1/1 while ready and 0/1 once spent.
+- **Grave Tithe** (Basic, 2): "After 3 friendly minions Rise in a combat, gain 2 Gold next turn. (Once per combat.)"
+  Combat only: the 3rd friendly Rise of a fight banks the Gold; more Rises pay nothing more.
+- **Dead Weight** (Basic, 3): "Overflow: give your Undead Aura +2 Attack." Every friendly Overflow, in the Shop and in
+  combat (the Lantern channel: permanent from either phase).
+- **Rank and File** (Basic, 2): "Footmen and Spear Wardens you summon have Taunt." Every friendly Footman and Spear
+  Warden has Taunt: board, hand, later arrivals, combat summons, and a Rise or Rebirth return.
+- **Bone Pile** (Basic, 3): "Start of Combat: summon a Skeleton for every 2 Undead you control." Your living Undead
+  are counted once when it fires (rounded down by 2). Plain summons: a full board overflows them. Twilight repeats it;
+  the Shop's Start of Combat replays (Combat Prowess) summon real Skeletons.
+- **Second Burial** (Epic, 4): "When a friendly minion that already Rose dies, summon a Skeleton with its Attack." The
+  death it Rose from does not count. In combat "already Rose" means this fight; in the Shop, a body that came back by
+  a Shop Rise. The Skeleton's Attack is raised to the minion's Attack (Auras on top).
+- **Night Watch** (Epic, 3): "Start of Combat: summon a Spear Warden. It gets double its bonus." The Warden's death-count
+  bonus counts twice: at its summon, and for every Spear Warden death that fight. Twilight repeats it; the Shop replays
+  summon a real Warden with the doubled bonus.
+- **Requiem** (Epic, 4): "Whenever your Undead Aura improves, give your Undead +1/+1 permanently. (5 times per turn.)"
+  Any Aura rise (Attack or Health, any source, any phase) gives your board Undead +1/+1 permanently. The cap is **5 per
+  turn, the Shop and that turn's combat together**; the rune shows what is left (5/5 down to 0/5). The cap is a
+  builder call awaiting the owner. Its own grant never raises the Aura, so it cannot loop.
+- **Undying Legion** (Epic, 4): "Avenge (5): get a random Undead minion and summon it from hand." Combat only
+  (Avenge); Fury repeats it. The random Undead comes from your pool at or below your tier; then a copy is summoned from
+  your hand the Spirit way (the card stays in hand). A full hand or full board: you keep the card, nothing is summoned.
 
 ### Set 4 Beasts: self-damage that never kills (owner 2026-10-13, R-WOUND-01)
 

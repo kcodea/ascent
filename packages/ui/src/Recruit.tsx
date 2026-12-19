@@ -11291,7 +11291,7 @@ const DragOverlay = memo(function DragOverlay({ timeUp, heroArmed, equipArmed, h
       {drag?.active && !drag.ghost && !castingSpell && createPortal((
         <div
           ref={dragCardRef}
-          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''}${drag.source === 'hand' ? ' fromhand' : ''}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
+          className={`dragcard${snapping ? ' snap' : ''}${wouldMagnetize ? ' electric' : ''}${magSlide ? ' magslide' : ''}${willCommit ? ' willplay' : ''} from${drag.source}${passOver && drag.source === 'hand' ? ` pass-${passOver}` : ''}`}
           style={{
             width: toStage(drag.w), // drag geometry is screen px -> stage (stage.ts)
             height: toStage(drag.h),

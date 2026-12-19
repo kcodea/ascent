@@ -135,8 +135,16 @@ export function releaseShopEcho(prev: SotHolds, c: ShopEchoCue): SotHolds {
   return { ...prev, [c.zone]: row.size ? row : null };
 }
 
-/** How long a destroyed body's slot stays open for the repeats: until the first new card takes a place, or the last ring closes. */
-export function shopSlotOpenMs(plan: ShopEchoPlan, slideMs: number): number {
+/** The minions the Echo itself summoned: on the board now, not there before, and no repeat's. They stand where the body stood. */
+export function shopSlotTakers(before: readonly { uid: string }[], now: readonly { uid: string }[], plan: ShopEchoPlan): string[] {
+  const had = new Set(before.map((c) => c.uid));
+  return now.flatMap((c) => (had.has(c.uid) || plan.arriveAt.has(c.uid) ? [] : [c.uid]));
+}
+
+/** How long a destroyed body's slot stays open for the repeats: until the first new card takes a place, or the last ring closes.
+ *  Not at all once the Echo's own summon has `taken` it. */
+export function shopSlotOpenMs(plan: ShopEchoPlan, slideMs: number, taken = false): number {
+  if (taken) return 0;
   const arrive = plan.cues.find((c) => c.kind === 'arrive' && c.zone === 'board')?.at ?? Infinity;
   const pays = plan.cues.filter((c) => c.kind === 'pay');
   return Math.max(0, Math.min(arrive - slideMs, pays.length ? pays[pays.length - 1]!.at : 0));

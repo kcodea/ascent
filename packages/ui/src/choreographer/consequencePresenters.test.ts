@@ -22,7 +22,7 @@ import type { ConsequenceEvent } from '@game/core';
 const ALL_CONSEQUENCE_TYPES = [
   'statsChanged', 'keywordChanged', 'cardSummoned', 'cardDestroyed', 'cardTransformed', 'cardGranted',
   'spellResolved', 'resourceChanged', 'shopChanged', 'auraChanged', 'counterChanged', 'rubyPlayed',
-  'fodderEaten', 'echoFired',
+  'fodderEaten', 'echoFired', 'echoAgain',
 ] as const;
 
 const spyContext = () => ({

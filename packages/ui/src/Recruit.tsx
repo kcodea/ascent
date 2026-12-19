@@ -262,7 +262,7 @@ import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playe
 import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
 import { planShoutChain } from './choreo/shoutChain';
-import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, type ShopEchoCue, type ShopEchoPlan } from './choreo/echoAgainShop';
+import { holdShopEchoes, planShopEchoes, releaseShopEcho, shopSlotOpenMs, shopSlotTakers, type ShopEchoCue, type ShopEchoPlan } from './choreo/echoAgainShop';
 import { clearEchoAgain, playEchoAgain, type EchoEnd } from './sylusEcho/echoFx';
 import { cardReady, paintCard } from './shardStream/cardCut';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
@@ -2872,7 +2872,7 @@ export function Recruit() {
      plays on its own, so what it gave is held back (with the Start of Turn holds) until his smoke has closed. Derived during render
      on the seq, so no frame paints a number or a card early. Rapid input holds nothing: everything lands at once. */
   const [echoSeqSeen, setEchoSeqSeen] = useSwapState(run.echoAgainFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
-  const [echoAct, setEchoAct] = useSwapState<{ run: RunState; plan: ShopEchoPlan } | null>(null, swapped);
+  const [echoAct, setEchoAct] = useSwapState<{ run: RunState; plan: ShopEchoPlan; takers: readonly string[] } | null>(null, swapped);
   if (!swapped && (run.echoAgainFxSeq ?? 0) !== echoSeqSeen) {
     setEchoSeqSeen(run.echoAgainFxSeq ?? 0);
     const sotOwned = new Set((run.sotBeatFx ?? []).flatMap((b) => b.echoAgain ?? []));
@@ -2887,7 +2887,7 @@ export function Recruit() {
         landsAfter: (b) => shopLandDelay(run, b), ownedElsewhere: (uid) => ruby.has(uid),
       });
       setSotHolds((prev) => holdShopEchoes(prev, plan));
-      setEchoAct({ run, plan });
+      setEchoAct({ run, plan, takers: shopSlotTakers(committedRunRef.current.board, run.board, plan) });
     } else if (echoAct) setEchoAct(null);
   }
   /** This action's repeats, only for the run they were planned on. */
@@ -6809,9 +6809,10 @@ export function Recruit() {
       echoLeftRef.current = echoLeftRef.current.filter((x) => x !== c);
       if (c.kind !== 'stir') { setSotHolds((prev) => releaseShopEcho(prev, c)); return; }
       const gone = bodies.get(c.repeat.targetUid), slot = gone?.slot ?? null;
-      // Another minion may stand there by now (the Echo's own summon): the smoke still goes to the place, with no ghost over it.
-      const taken = !!slot && [...document.querySelectorAll('[data-zone="warband"] .row .card[data-uid]')].some((n) => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - slot.cx) < slot.w / 2; });
-      playEchoAgain({ sylus: echoEndOf(c.repeat.sourceUid), body: gone ? { unit: null, slot } : echoEndOf(c.repeat.targetUid), ghost: !!gone?.picture && !taken, picture: gone?.picture ?? null });
+      // What the Echo itself summoned stands there now: the smoke goes to it, as in a fight, with no ghost.
+      const off = (n: Element): number => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - (slot?.cx ?? 0)); };
+      const standing = gone ? echoAct.takers.map((u) => echoEndOf(u)).filter((e) => e.unit).sort((a, b) => off(a.unit!) - off(b.unit!))[0] : undefined;
+      playEchoAgain({ sylus: echoEndOf(c.repeat.sourceUid), body: standing ?? (gone ? { unit: null, slot } : echoEndOf(c.repeat.targetUid)), ghost: !!gone?.picture && !standing, picture: gone?.picture ?? null });
     }, c.at));
   }, [echoAct]);
   // The player is acting fast, or has left the Shop: nothing waits.
@@ -9963,7 +9964,7 @@ export function Recruit() {
       {/* `render:recruit` for THIS render (after every card's own layout effect, before the FLIP) — see RenderMark. */}
       <RenderMark start={renderStart} phase={run.phase} />
       {/* The warband / tavern FLIP + the shop death cues, in the commit where a row moves (see RowFlip). */}
-      <RowFlip slotOpenMs={echoPlan ? shopSlotOpenMs(echoPlan, getFlipConfig().commitMs) : 0} rowsKey={rowsKey} shopFxSeq={run.shopFxSeq} shopDeathFx={run.shopDeathFx} findEl={findEl} refs={flipRefs} />
+      <RowFlip slotOpenMs={echoPlan ? shopSlotOpenMs(echoPlan, getFlipConfig().commitMs, (echoAct?.takers.length ?? 0) > 0) : 0} rowsKey={rowsKey} shopFxSeq={run.shopFxSeq} shopDeathFx={run.shopDeathFx} findEl={findEl} refs={flipRefs} />
 
       {/* Measured overlay positions below (replay floats/bolts, sell floats) are SCREEN px, converted
           to stage px here at the CSS write (stage.ts); the producers keep screen px because Pixi shares them. */}

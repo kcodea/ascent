@@ -13,7 +13,7 @@ import { Buffer, BufferImageSource, BufferUsage, Geometry, Mesh, Shader, type Re
 import { linkShader } from '../fx/shaderPool';
 
 /** The shapes the one shader draws. */
-export const K = { GLOW: 0, SPARK: 1, FLAME: 2, SMOKE: 3, RING: 4, HOLE: 5, STRIP: 6, TONGUE: 7, STAR: 8, DARK: 9, MIST: 10, AURA: 11, SILK: 12, WAVE: 13, WISP: 14, THREAD: 15, PUFF: 20, SHOCK: 21 } as const;
+export const K = { GLOW: 0, SPARK: 1, FLAME: 2, SMOKE: 3, RING: 4, HOLE: 5, STRIP: 6, TONGUE: 7, STAR: 8, DARK: 9, MIST: 10, AURA: 11, SILK: 12, WAVE: 13, WISP: 14, THREAD: 15, SHOCK: 16 } as const;
 
 /** Floats per instance: a = centre + half size, b = kind / heat / alpha / add, c = seed + three shape dials, d = turn,
  *  e = strip only (along, along, heat, alpha at its far end). A strip length uses a = both centres, d = both half widths. */
@@ -112,7 +112,7 @@ out vec2 uv; out float heat; out float alpha; out vec3 p;
 flat out float kind; flat out float add; flat out float seed;
 void main() {
   vec2 q; seed = aC.x; float strip = floor(aB.x + .001);
-  if (strip == 6. || (strip > 11.5 && strip < 19.5)) {
+  if (strip == 6. || (strip > 11.5 && strip < 15.5)) {
     float s = aPosition.x * .5 + .5;
     q = mix(aA.xy, aA.zw, s) + mix(aD.xy, aD.zw, s) * aPosition.y;
     uv = vec2(mix(aE.x, aE.y, s), aPosition.y);
@@ -128,7 +128,7 @@ void main() {
 }`;
 
 /** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. A `holy` fuel's shader
- *  can also draw AURA, SILK and WAVE (light lying on the table), a `smoky` one WISP, THREAD, PUFF and SHOCK (smoke curling over
+ *  can also draw AURA, SILK and WAVE (light lying on the table), a `smoky` one WISP, THREAD and SHOCK (smoke curling over
  *  it); no other fuel's program carries them. */
 export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string; holy?: true; smoky?: true }
 /** Fel green: a Demon's attack. */
@@ -160,15 +160,14 @@ const HOLY_KINDS = /* glsl */ `
   else if (k == 13) { float f = uv.y * .5 + .5, x = uv.x, st = N(vec2(x * p.y * .6, f * .10 - p.z * .04) + s).r * .6 + N(vec2(x * p.y * 1.5, f * .14 - p.z * .06) + s * 1.9).r * .4, str = smoothstep(.30, .72, st), wob = (N(vec2(x * .35, p.z * .02) + s).r - .5) * .07;
     float ed = exp(-pow((f - .86 - wob) / .048, 2.)) * .85 + .60 * exp(-pow((f - .81 - wob) / .13, 2.)), bo = pow(clamp(f / .86, 0., 1.), 1.7) * (.34 + .62 * str) * smoothstep(.93, .84, f - wob), si = pow(clamp(sin(3.1416 * x), 0., 1.), .75);
     float I = (ed * .80 + bo * .62) * si; a = clamp(I * 1.1, 0., 1.) * smoothstep(0., .25, f); c = ramp(.28 + .25 * h + .48 * I); }`;
-/** WISP: a curling ribbon of smoke (p = , length, drift). THREAD: a thin bright strand with light running along it. PUFF: a puff
- *  of coloured smoke (p = how thin, , roll). SHOCK: a hard fine line with streaked light behind it (p = line, trail, turn). */
+/** WISP: a curling ribbon of smoke (p = , length, drift). THREAD: a thin bright strand with light running along it. SHOCK: a
+ *  hard fine line with streaked light behind it (p = line, trail, turn). */
 const SMOKE_KINDS = /* glsl */ `
   else if (k == 14) { float x = uv.x * p.y, y = uv.y + (N(vec2(x * .05 - p.z * .5, s.x)).r - .5) * 1.15, n = N(vec2(x * .11 - p.z, y * .30 + s.y)).r * .6 + N(vec2(x * .21 - p.z * 1.5, y * .55 + s.x)).g * .4, f = smoothstep(.36, .68, n);
     float e = exp(-y * y * 3.6) * smoothstep(1., .62, abs(uv.y)), th = exp(-pow((y - .22 * sin(x * .8 - p.z * 9.)) * 7., 2.)) * .75 + exp(-pow((y + .26 * sin(x * .6 + 2. - p.z * 7.)) * 9., 2.)) * .5;
     a = clamp(e * (.18 + .95 * f) + th * e * .9, 0., 1.); c = ramp(h * (.28 + .75 * n) + th * .36 * h); }
   else if (k == 15) { float y = abs(uv.y), run = .55 + .75 * smoothstep(.45, .75, N(vec2(uv.x * p.y - p.z, seed * .37)).r), core = exp(-y * y * 26.), halo = exp(-y * y * 4.5) * smoothstep(1., .6, y); a = min((core + halo * .42) * run, 1.); c = ramp(h * .55 + .45 * core * run); }
-  else if (k == 20) { float n = N(uv * .20 + s + vec2(p.z, -p.z * .6)).r * .65 + N(uv * .43 + s * 1.9 - vec2(p.z * .8, 0.)).g * .35, v = (1. - d) * 1.05 + (n - .5) * 1.5 - p.x; a = smoothstep(0., .75, v) * smoothstep(1., .55, d); c = ramp(h * (.30 + 1.15 * n)); }
-  else if (k == 21) { float an = atan(uv.y, uv.x) / 6.2832, st = N(vec2(an * 2. + s.x, d * .22 - p.z + s.y)).r * .6 + N(vec2(an * 5. + s.y, d * .16 - p.z * 2.)).r * .4, q = d + (N(vec2(an * 2. + s.x, .3 + p.z)).r - .5) * .05;
+  else if (k == 16) { float an = atan(uv.y, uv.x) / 6.2832, st = N(vec2(an * 2. + s.x, d * .22 - p.z + s.y)).r * .6 + N(vec2(an * 5. + s.y, d * .16 - p.z * 2.)).r * .4, q = d + (N(vec2(an * 2. + s.x, .3 + p.z)).r - .5) * .05;
     float l = exp(-pow((q - .9) / p.x, 2.)) * (.62 + .5 * st), l2 = exp(-pow((q - .9) / (p.x * 3.6), 2.)), tr = pow(clamp((q - (.9 - p.y * 1.5)) / (p.y * 1.5), 0., 1.), 1.6) * smoothstep(.94, .88, q) * (.12 + 1.05 * smoothstep(.34, .70, st));
     a = clamp(l * .85 + l2 * .30 + tr * .78, 0., 1.) * smoothstep(1., .96, d); c = ramp(h * .60 + .40 * l - .16 * (1. - tr) * (1. - l)); }`;
 export const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;

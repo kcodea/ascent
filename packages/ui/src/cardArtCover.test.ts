@@ -60,6 +60,30 @@ describe('oval art covers its opening (R-MINION-ART-FILL-01)', () => {
     }
   });
 
+  // Owner 2026-12-18: "i see these lines often now in different areas of the game". The overlap was a share of the window
+  // (0.22% to 0.3%), under half a pixel on a small board, so whole-pixel rounding opened a hairline at the join.
+  it('every reflection tucks a fixed number of pixels under the picture, never a share of the window', () => {
+    const lap = /\.card\.compact \.art \.artmirror \{ --artlap: ([\d.]+)px; \}/.exec(css);
+    expect(Number(lap?.[1])).toBeGreaterThanOrEqual(3); // 2px still showed a seam in a half-size window
+    for (const fam of ['stdframe', 'taunt']) {
+      const moves = [...css.matchAll(new RegExp(`^\\.card\\.compact\\.${fam} \\.art \\.artmirror img[^{]*\\{([^}]*)\\}`, 'gm'))]
+        .map((m) => /transform: (.*?);/.exec(m[1]!)?.[1] ?? '');
+      expect(moves).toHaveLength(8);
+      for (const [i, t] of moves.entries()) {
+        expect(t.match(/var\(--artlap\)/g), `${fam} ${i + 1}: ${t}`).toHaveLength(i < 4 ? 1 : 2); // corners move both ways
+      }
+    }
+  });
+
+  it('the Taunt picture is its whole square, so its sides reach the side reflections', () => {
+    const body = /^\.card\.compact\.taunt \.art \.artimg \{([^}]*)\}/m.exec(css)![1]!;
+    const square = measured.taunt.winH / measured.taunt.winW;
+    const width = Number(/width: ([\d.]+)%/.exec(body)![1]) / 100;
+    expect(width).toBeCloseTo(square, 3);
+    expect(Number(/left: (-[\d.]+)%/.exec(body)![1]) / 100).toBeCloseTo((1 - width) / 2, 3); // centred
+    expect(Number(/--ca-tx, 0%\) \* ([\d.]+)/.exec(body)![1])).toBeCloseTo(1 / square, 3); // x is still a percent of the window
+  });
+
   it('a shift moves the picture by that share of the window', () => {
     const a = pictureBox(oval, {}), b = pictureBox(oval, { x: 10, y: -10 });
     expect(b.l - a.l).toBeCloseTo(oval.winW * 0.1, 6);

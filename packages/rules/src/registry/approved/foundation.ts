@@ -16599,7 +16599,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'scaled whole, never cropped to fill, and growing it moves nothing else on the card: the frame, the Attack / Health / '
       + 'tribe badges, the tier badge and the description box stay where they are. Where one card\x27s picture is framed smaller '
       + 'than the opening, its edges are continued by the picture\x27s own reflection (on every side and at the corners), so the '
-      + 'opening is still filled and no straight edge shows; this holds in the oval frame and in the Taunt shield.',
+      + 'opening is still filled and no straight edge shows; this holds in the oval frame and in the Taunt shield. No line or gap '
+      + 'shows where the picture meets its reflection, at any card size, window size or screen density.',
     domain: 'foundation',
     status: 'approved',
     evidence: [
@@ -16607,6 +16608,8 @@ export const FOUNDATION_RULES: GameRule[] = [
       { kind: 'owner-chat', ref: 'Claude Code session, 2026-11-15 (after an annotated picture of the straight edge on Shop, board and hand minions)', quote: "Yes, that's it" },
       { kind: 'fix-pr', ref: 'feat/minion-art-5pct: packages/ui/src/styles.css (.card.compact.stdframe --artBoost: 1.05, multiplied into the oval art scale)' },
       { kind: 'code', ref: 'feat/card-frames-tier-shields (2026-12-02): packages/ui/src/cardArtCover.ts (the picture-over-opening model), styles.css (--artY 55%, --artZoom 1.21), scripts/fix-card-art-cover.mjs (50 hand-framed minions pulled back over the opening)' },
+      { kind: 'owner-chat', ref: 'Claude Code session, 2026-12-18 (a screenshot of a hairline across the top of minions on the final board)', quote: 'i see these lines often now in different areas of the game' },
+      { kind: 'fix-pr', ref: 'fix/mirrored-art-seam: packages/ui/src/styles.css (--artlap, and the Taunt picture drawn as its whole square)' },
     ],
     currentBehaviour:
       'Conforms on the cards rendered, since 2026-11-15. Oval minion art is drawn at --artZoom x --artBoost (1.05); a multiplier, so a '
@@ -16618,9 +16621,12 @@ export const FOUNDATION_RULES: GameRule[] = [
       + 'and for every hand-framed minion in cardArt.data.json (a model of the stylesheet, still not a pixel check). '
       + 'Since 2026-12-09 (feat/thin-minion-frames, a trial branch) the oval and Taunt art draw eight reflected copies of the same picture behind it, '
       + 'and the test lets a hand-framed minion sit smaller than its opening if picture plus reflections cover it (eight copies, corners included, so the opening is filled for any framing down to a third of its size). The same day the owner set every oval minion\x27s zoom to 1 (the family --artZoom and all 53 hand-framed minion zooms in cardArt.data.json) and then the fill boost to 1 as well (--artBoost 1, was 1.16), so the picture no longer reaches the top and bottom of the opening on its own and every oval minion relies on the reflections there. A subject that touches its picture\x27s edge shows a reflected twin '
-      + 'when shrunk; nothing checks for that. scripts/fix-card-art-cover.mjs still applies the old, stricter cover and would enlarge such entries if run.',
+      + 'when shrunk; nothing checks for that. scripts/fix-card-art-cover.mjs still applies the old, stricter cover and would enlarge such entries if run. '
+      + 'Since 2026-12-18 (fix/mirrored-art-seam) the reflections tuck 3 pixels under the picture (--artlap; it was a share of the window, under half '
+      + 'a pixel on a small board, which whole-pixel rounding swallowed, leaving a hairline), and the Taunt picture is its whole square, not cropped to '
+      + 'the window, so a smaller or nudged one meets its side reflections. The test pins the stylesheet; the pixel check was done by hand in Chrome.',
     example: 'A minion in the Shop shows its art meeting the bottom rim of the frame in a curve, with no straight line beside the bottom medallion.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-09' },
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/minionArtFill.test.ts', 'packages/ui/src/cardArtCover.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
     id: 'R-PROG-ATTACK-46',

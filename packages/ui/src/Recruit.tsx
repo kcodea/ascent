@@ -339,6 +339,7 @@ import { gateBlocks as tutorialGateBlocks, notifyGateNudge as notifyTutorialGate
 import { Unit } from './Unit';
 import { computeFrame, useCombatReplay } from './useCombatReplay';
 import { endCombatReady } from './endCombatGate';
+import { AutoAdvance } from './AutoAdvance';
 import { hardStopCombat, releaseCombatHold } from './combatHardStop';
 import { retryImport } from './retryImport';
 import { escapeHasOwner } from './GameMenu';
@@ -10263,6 +10264,11 @@ const ShopControls = memo(function ShopControls({
         note={readyNote}
         urgent={timeUp && !inCombat}
       />
+      {/* AUTO ADVANCE (R-PHONE-AUTO-ADVANCE-01): phones only, under the diamond. Never in a replay or the tutorial, which
+          stop on a finished fight on purpose. */}
+      {inCombat && combatBgShown && !sandboxReplay && mode !== 'tutorial' && (
+        <AutoAdvance ready={combatGateOpen && !gemLocked} replayDone={replayDone} strike={lossPhase} />
+      )}
 
       {/* Tavern Up — the standalone STONE button on the board's left (replaces the tray plaque; same
           reducer wiring + disabled conditions — a re-skin, not a behavior change). Mounted through BOTH

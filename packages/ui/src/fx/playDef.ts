@@ -816,11 +816,13 @@ function playDefInner(
   const playKey = opts.dedupeKey ?? rapid?.key;
   const admission = admit(id, admissionLoad, {
     thinnable: !persistent, key: playKey, coalesceMs: opts.dedupeKey === undefined && rapid?.key !== undefined ? rapid.coalesceMs : opts.coalesceMs, authoredScale: opts.intensity,
+    droppable: !persistent && opts.onDone === undefined && opts.soundOnly !== true,
   });
   // Deduped (`opts.dedupeKey`): the same moment is already playing on this key, so nothing new spawns.
   if (admission.skip) {
     filterSeat?.release();
     if (FX_LEDGER_ON) fxOutcome(`def:${id}`, 'budget');
+    if (admission.crowded && sized.layers.some((l) => l.primitive === 'sound')) return playDefInner(id, rawAnchors, { ...opts, soundOnly: true });
     return null;
   }
   const def = admission.particleScale < 1 || (admission.lifeScale ?? 1) < 1

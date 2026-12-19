@@ -116,7 +116,9 @@ export type Keyword =
   | 'EG' // Engraved — stat gains during combat carry back to the run board (permanent)
   | 'RB' // Rebirth (owner 2026-09-16) — when this dies it returns ONCE with its FULL current body: stats, granted buffs, keywords, effects (Rise, by contrast, returns the PRINTED body at 1 Health). Spent on the return; not re-armed unless something re-grants it.
   | 'RW' // Resilient Ward (Ancients POC, owner 2026-09-26) — a Ward that takes 2 hits to break. Always carried ALONGSIDE 'DS' (so every "has Ward" check still sees a Ward): the first hit strips 'RW' only (absorbed, a `wardDowngrade` event), the second breaks the Ward as usual.
-  | 'RC'; // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'RC' // Ricochet (owner 2026-11-30, R-RICOCHET-01): when this attacks, half its damage (rounded up) is also dealt to 2 random OTHER enemy minions — resolved in the swing's clash like Cleave (combat only)
+  | 'CH' // Charge (owner 2026-12-19, R-CHARGE-01): takes half damage (rounded down) from the defender's hit back during its OWN attack. NOT the `charge: true` summon param ("attacks immediately", Kurse etc.)
+  | 'DY'; // Decoy (owner 2026-12-19, R-DECOY-01): when summoned in combat, the next enemy attack at its side hits it first; if that kills it, the attacker then attacks its first target too
 
 /** RICOCHET (R-RICOCHET-01): how many random other enemy minions the splash hits. */
 export const RICOCHET_TARGETS = 2;
@@ -125,13 +127,18 @@ export const RICOCHET_TARGETS = 2;
 export const ricochetSplashAmount = (swingDamage: number): number => Math.max(0, Math.ceil(swingDamage / 2));
 /** RICOCHET: the presentation key stamped on each splash hit (its `dmg`, or the Ward that absorbed it). */
 export const RICOCHET_HIT_KEY = 'kw:ricochet:hit';
+/** CHARGE (R-CHARGE-01, owner 2026-12-19: "this minion takes 50% damage while attacking"): the hit back a Charge
+ *  attacker takes from its defender during its own swing, halved and rounded DOWN (a 1 Attack hit back deals 0). */
+export const chargeCounterDamage = (counter: number): number => Math.floor(Math.max(0, counter) / 2);
+/** CHARGE: the presentation key stamped on the halved hit back (its `dmg`, or the Ward that absorbed it). */
+export const CHARGE_HALVED_KEY = 'kw:charge:halved';
 // NB: Transcendant grants Engraved as a LIVE ADJACENCY AURA rather than the keyword — see `engravedByAura`.
 
 /** ENGRAVED KEYWORDS (owner 2026-10-21, R-ENGRAVE-03): the keywords an Engraved body keeps when it GAINS them in
  *  combat. The combat-behaviour keywords only. Left out on purpose: `EG` itself (a one-fight Engrave such as Taurus's
  *  Start of Combat grant must not become a permanent one), and the trigger markers (`RL`, `SL`, `SC`, `CN`, `FD`, `M`),
  *  which only label an effect: a combat graft's effect never reaches the run card, so its pill must not either. */
-export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR']);
+export const ENGRAVE_KEEPS_KEYWORDS: ReadonlySet<Keyword> = new Set<Keyword>(['T', 'DS', 'RW', 'V', 'W', 'R', 'RB', 'C', 'RC', 'IMM', 'ST', 'CR', 'CH', 'DY']);
 
 /**
  * ── Trigger multipliers ────────────────────────────────────────────────────────────────────────────────
@@ -3871,7 +3878,12 @@ export type CombatEvent = (
   // a Bloodlust swing): the attacker takes no retaliation from this clash. Stamped at the wind-up from the same
   // `attackImmuneLeft` the clash reads, so a spent charge never carries the flag. Presentation-only marker (the
   // immune shield FX, owner 2026-10-18); the immunity itself is the skipped retaliation.
-  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true }
+  // `charge` = the attacker has CHARGE this swing (R-CHARGE-01): the hit back it takes is halved. Presentation marker
+  // (the Charge flare); the halving itself happens in the clash, which stamps the halved hit `kw:charge:halved`.
+  // `decoyFrom` = DECOY (R-DECOY-01): this swing was aimed at `decoyFrom` and was redirected onto `defender`, a Decoy
+  // summoned this fight (the swing's wind-up turns onto it). `followUp` = the separate attack an attacker makes at its
+  // first target after killing the Decoy that took its swing (one swing, never Flurried, never redirected again).
+  | { type: 'attack'; attacker: string; defender: string; swing: number; crit?: boolean; immune?: true; charge?: true; decoyFrom?: string; followUp?: true }
   | { type: 'dmg'; target: string; amount: number; remainingHp: number; source?: string } // `source` = the uid that dealt this hit (attacker, poisoner, an AoE's caster). Optional: truly sourceless damage omits it. Lets presentation attribute a sourceless-looking damage MOMENT to its actor — e.g. Fel Spikes' Echo volley fires FROM the dying body (source→target FX), the way an `sc` event carries a Start-of-Combat cast's source.
   | { type: 'proccrit'; source: string; mult: number }
   | { type: 'shopSpellTally'; side: Side; count: number; /** Wizened Gems (2026-11-23): its running count (0-2) after this cast, only while that side holds the rune. */ wizened?: number } // a SHOP spell (R-SHOPSPELL-01) resolved mid-fight: `count` = that side's Shop spells THIS TURN so far (recruit turn + this fight). Presentation only, silent and zero hold: Cinderchef's live text reads it in real time (R-CINDERCHEF-01)

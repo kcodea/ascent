@@ -11,6 +11,8 @@ import { recordLunge } from '../lungeProbe';
 import { toScreen, toStage, xToStage, yToStage } from '../stage';
 import { hitPowerFor } from '../hitClatter/hitClatterConfig';
 import { deflectImmuneShield, dropImmuneShield, raiseImmuneShield } from './channels/immuneShield';
+import { playChargeFlare, playDecoyOutline } from '../chargeDecoy/chargeDecoyFx';
+import { DECOY, decoyTurnDeg } from '../chargeDecoy/chargeDecoyPlan';
 
 export interface AttackCueCtx {
   combatSpeed: number;
@@ -78,6 +80,12 @@ export interface AttackCueCtx {
   /** What this swing lands on its defender (R-HIT-CLATTER-01); 0 / absent = a Ward or an immunity took it. Sizes the
    *  hit effects. */
   hitDamage?: number;
+  /** CHARGE (the engine's `attack.charge`, R-CHARGE-01): the gold cone flares on the attacker's leading edge at the
+   *  release and the hit back meets it at contact (`chargeDecoy/`). Absent / false = an ordinary swing. */
+  charge?: boolean;
+  /** DECOY (the engine's `attack.decoyFrom`, R-DECOY-01): the minion this swing was FIRST aimed at, before the Decoy (the
+   *  defender) stepped in. The wind-up leans back from it and turns onto the Decoy, whose outline warms once. */
+  decoyFrom?: Element | null;
 }
 
 /** The Attack the defender's badge SHOWS at contact — its counterblow, which the immune shield deflects. 0 = no
@@ -201,6 +209,19 @@ export function runAttackExchangeCues(
     band: strikeBandFor(geo.travel), ease: strikeEaseFor(geo.travel),
   });
   const immune = ctx.immune === true;
+  // DECOY: the vector to the FIRST target, in the same layout frame as the strike's, and the tilt it would have led with.
+  let aimFrom: { dx: number; dy: number; tilt: number } | undefined;
+  let aimTurnDeg = 0;
+  const fromEl = ctx.decoyFrom ?? null;
+  const fromRect = fromEl?.getBoundingClientRect();
+  if (fromEl && fromRect && fromRect.width > 0) {
+    const fromCur = curOf(fromEl);
+    const fdx = toStage(fromRect.left + fromRect.width / 2 - (atkRect.left + atkRect.width / 2)) - fromCur.x + atkCur.x;
+    const fdy = toStage(fromRect.top + fromRect.height / 2 - (atkRect.top + atkRect.height / 2)) - fromCur.y + atkCur.y;
+    const fromGeo = contactGeometry(fdx, fdy, atkSize, { width: toStage(fromRect.width), height: toStage(fromRect.height) }, cfg);
+    aimFrom = { dx: fdx, dy: fdy, tilt: fromGeo.leadTilt };
+    aimTurnDeg = decoyTurnDeg(ldx, ldy);
+  }
   let lungeTl: ReturnType<typeof gsap.timeline> | null = null;
   const built = playLunge({
     // The layout-frame vector everywhere: the wind-up leans back along it, the blow direction rides it, and
@@ -223,6 +244,13 @@ export function runAttackExchangeCues(
     onWindupBuffs: ctx.onWindupBuffs,
     onSpreadLaunch: ctx.onSpreadLaunch, spreadAtMs: ctx.spreadAtMs, spreadGateMs: ctx.spreadGateMs,
     onImpactAuras: ctx.onImpactAuras,
+    // DECOY: lean back from the first target, turn onto the Decoy as its outline warms, hold, strike the Decoy.
+    aimFrom, aimTurnDeg, aimHoldMs: aimFrom ? DECOY.holdMs : 0,
+    onAimTurn: aimFrom ? () => { playDecoyOutline(defender, ctx.combatSpeed); } : undefined,
+    // CHARGE: the flare rides the lunge's own marks (release, contact) and adds the card's squash to its timeline.
+    onTimeline: ctx.charge === true
+      ? (tl, m) => { playChargeFlare({ attacker, tl, releaseS: m.releaseS, contactS: m.contactS, dx: ldx, dy: ldy, hitBack: defenderCounter(defender) > 0, speed: ctx.combatSpeed }); }
+      : undefined,
     // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
     // contact and read as detached from the swing that caused it.
     // …plus the BUFF LEAD when this swing actually carries a buff (owner ask 2026-08-31). The existing pause

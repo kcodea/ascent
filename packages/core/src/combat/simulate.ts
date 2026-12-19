@@ -40,7 +40,7 @@ import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastabl
 import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
-import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
+import { FERAL_RETURN_GAIN, HELLFIRE_DAMAGE, WILDFIRE_PER_COMBAT, GEM_RAIN_RUBIES, minionQuestTribe, RICOCHET_HIT_KEY, RICOCHET_TARGETS, ricochetSplashAmount, CHARGE_HALVED_KEY, chargeCounterDamage } from '../types'; // Set 2 Epic tribal runes (2026-11-12); the minion Quest tribe rule
 import type { AncientGrantOriginMod, GrantedEchoSummon } from '../types'; // R-FX-ANCIENT-ORIGIN-01, R-TEXT-GRANTED-ECHO-01
 import { SEED_TOKEN_ID, addedSecondTribe, instantiate, resetPerCombatLimits, seedEchoCount, type CardIndex } from './minion';
 import { defIsTribe } from './tribe';
@@ -507,6 +507,17 @@ export function simulate(
       const e = events[i]!;
       if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === target.uid) {
         events[i] = { ...e, key: RICOCHET_HIT_KEY, srcCard: attacker.cardId };
+        return;
+      }
+    }
+  };
+  /** CHARGE: stamp the halved hit back on `attacker` (its `dmg`, or the Ward pop / downgrade that absorbed it) so the
+   *  presentation can meet it with the Charge flare. PRESENTATION ONLY: resolution never reads it. */
+  const tagChargeHit = (attacker: Minion, from: number): void => {
+    for (let i = from; i < events.length; i++) {
+      const e = events[i]!;
+      if ((e.type === 'dmg' || e.type === 'shield' || e.type === 'wardDowngrade') && e.target === attacker.uid) {
+        events[i] = { ...e, key: CHARGE_HALVED_KEY, srcCard: attacker.cardId };
         return;
       }
     }
@@ -3303,8 +3314,30 @@ export function simulate(
   }));
   /** ANCIENT OF WAR × Rayse: friendly summons that have already used the "attacks immediately" grant this fight. */
   const summonsAttackUsed: Record<Side, number> = sideReset(() => ({ player: 0, enemy: 0 }));
+  /**
+   * DECOY (keyword `DY`, owner 2026-12-19, R-DECOY-01): *"When this minion is summoned, the attacker hits this first. if
+   * it kills it, it then attacks its first target, too."* Each side's Decoys SUMMONED this fight, in arrival order (first
+   * summoned, first to step in). A Decoy enters the queue at the one summon-entry chokepoint below, so a token, a hand
+   * summon, a Reclaim and a Rise (a Rise IS a summon, owner 2026-08-12) all count; the opening board never does ("when
+   * summoned"). The next enemy attack at that side takes the first live, attackable one off the queue (`takeDecoy`).
+   */
+  const pendingDecoys: Record<Side, Minion[]> = sideReset(() => ({ player: [] as Minion[], enemy: [] as Minion[] }));
+  /** DECOY: the first live Decoy waiting on `side`, taken off the queue (spent). A dead or removed one is dropped; a
+   *  Stealthed one cannot be attacked, so it keeps its place and the next one steps in. */
+  function takeDecoy(side: Side): Minion | undefined {
+    const q = pendingDecoys[side];
+    for (let i = 0; i < q.length; ) {
+      const m = q[i]!;
+      if (m.dead || m.health <= 0 || !boards[side].includes(m) || !m.keywords.includes('DY')) { q.splice(i, 1); continue; }
+      if (m.keywords.includes('ST')) { i += 1; continue; }
+      q.splice(i, 1);
+      return m;
+    }
+    return undefined;
+  }
   function summonEntryEffects(minion: Minion, side: Side): void {
     syncUnityCombat(side); // Rune of Unity: a summon can complete the full house, and a new body joins it
+    if (minion.keywords.includes('DY') && !minion.dead && !pendingDecoys[minion.side].includes(minion)) pendingDecoys[minion.side].push(minion);
     if (summonTauntsLeft[side] > 0 && !minion.dead && !minion.keywords.includes('T')) {
       summonTauntsLeft[side] -= 1;
       minion.keywords.push('T');
@@ -5453,14 +5486,15 @@ export function simulate(
     for (const fn of run) fn();
   }
   /** Every attack enters here: it opens the attack's after-the-swing frame around `performAttack` (the swings). */
-  function resolveAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  function resolveAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion, followUp = false): void {
     afterSwingFrames.push([]);
     try {
-      performAttack(attacker, defenderSide, depth, forcedTarget);
+      performAttack(attacker, defenderSide, depth, forcedTarget, followUp);
       flushAfterSwing();
     } finally { afterSwingFrames.pop(); }
   }
-  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion): void {
+  /** `followUp`: DECOY's follow-up attack at the attacker's first target (R-DECOY-01): one swing, never redirected. */
+  function performAttack(attacker: Minion, defenderSide: Side, depth: number, forcedTarget?: Minion, followUp = false): void {
     if (attacker.dead || attacker.health <= 0) return;
     // STOLEN INITIATIVE (spell): after the OPPONENT'S FIRST attack, the caster's right-most body strikes out of
     // turn order. Queued through the existing `attackNow` lane (the same one Solaris Fang / attack-on-summon
@@ -5482,7 +5516,7 @@ export function simulate(
       attacker.keywords = attacker.keywords.filter((k) => k !== 'ST');
       emit({ type: 'reveal', target: attacker.uid });
     }
-    const swings = attacker.keywords.includes('W') ? 2 : 1; // Windfury (A.3 step 5)
+    const swings = !followUp && attacker.keywords.includes('W') ? 2 : 1; // Windfury (A.3 step 5); a Decoy follow-up is one attack
     // A Flurry minion that DIES on its first swing and RISES does not get the second swing (owner ruling
     // 2026-07-21). Rise sets `dead = false` and restores Health mid-exchange, so the plain liveness guard
     // below saw a healthy attacker and let swing 2 through — the minion appeared to attack twice after dying.
@@ -5511,6 +5545,15 @@ export function simulate(
         if (forced) target = forced;
       }
       if (!target) break;
+      // DECOY (R-DECOY-01): the first Decoy summoned on the defending side steps in front of THIS swing, whatever it
+      // was aimed at (a Taunt included: the Decoy's own rule is the explicit one). One swing per Decoy, then it is spent.
+      // An aimed swing (a vanguard golem, a forced strike) and a Decoy's own follow-up are never redirected. A swing that
+      // was already aimed at the Decoy simply spends it. `decoyFrom` remembers the first target for the follow-up.
+      let decoyFrom: Minion | undefined;
+      if (!forcedTarget && !followUp) {
+        const decoy = takeDecoy(defenderSide);
+        if (decoy && decoy !== target) { decoyFrom = target; target = decoy; }
+      }
       /** Set by the vanguard block below when its swing killed the target — including a death a Rise undid. */
       let vanguardKilled = false;
       // ── PORKBELLY: the vanguard swing (owner spec 2026-08-31) ────────────────────────────────────────────
@@ -5566,7 +5609,10 @@ export function simulate(
       // flag the swing the clash below will exempt from retaliation, read off the SAME charge count, so the shield
       // forms only on a swing the immunity actually covers (a spent "Twice per combat" swing carries no flag).
       const immuneSwing = (attacker.attackImmuneLeft ?? 0) > 0;
-      emit({ type: 'attack', attacker: attacker.uid, defender: target.uid, swing: s, ...(crit ? { crit: true } : {}), ...(immuneSwing ? { immune: true as const } : {}) });
+      // CHARGE (R-CHARGE-01): marked for the presentation (the flare); the halving itself is read at the clash below.
+      const chargeSwing = !immuneSwing && attacker.keywords.includes('CH');
+      emit({ type: 'attack', attacker: attacker.uid, defender: target.uid, swing: s, ...(crit ? { crit: true } : {}), ...(immuneSwing ? { immune: true as const } : {}),
+        ...(chargeSwing ? { charge: true as const } : {}), ...(decoyFrom ? { decoyFrom: decoyFrom.uid } : {}), ...(followUp ? { followUp: true as const } : {}) });
       bus.emit('onAttack', { minion: attacker, side: attacker.side, target }); // Rally + on-attack effects (target = the enemy being hit this swing)
       // RUNE OF THE SUNPONY (owner 2026-10-07): "When a Beast attacks, give all of your Beasts +1 Attack and this
       // Rune's effect." Sunmane Herald's spreading Rally with the RUNE as the source: the SAME arena body
@@ -5970,7 +6016,14 @@ export function simulate(
         if (!cards[attacker.cardId]?.attackImmuneAlways) attacker.attackImmuneLeft = attacker.attackImmuneLeft! - 1;
       } else {
         victims.push({ m: attacker, killer: target, rises0: risesOf(attacker) });
-        applyDamage(attacker, counterAttack, counterVenom, false, target); // retaliation
+        // CHARGE (keyword `CH`, owner 2026-12-19, R-CHARGE-01: "this minion takes 50% damage while attacking"): the hit
+        // back from the defender during its OWN swing is halved, rounded down (1 deals 0). Nothing else is halved: not a
+        // hit it takes when attacked, not effect damage. A Ward still takes the (halved) hit; a halved hit of 0 is no hit
+        // at all, so it pops no Ward and carries no Execute. A Gilded Charge is the same keyword (no doubling).
+        const charged = attacker.keywords.includes('CH');
+        const at = events.length;
+        applyDamage(attacker, charged ? chargeCounterDamage(counterAttack) : counterAttack, counterVenom, false, target); // retaliation
+        if (charged) tagChargeHit(attacker, at);
       }
       // RICOCHET (keyword `RC`, owner 2026-11-30: "half of this minion's damage is also dealt to 2 random enemy minions").
       // Part of the same simultaneous clash as Cleave: its hits land in PHASE 1 and its deaths resolve in PHASE 2 with
@@ -6150,6 +6203,18 @@ export function simulate(
         }
       }
       flushAfterSwing(); // "after it attacks": this swing's deferred reactions land now, as one step
+      // DECOY (R-DECOY-01): the swing killed the Decoy that stepped in, and the attacker still stands (not risen), so it
+      // makes a separate attack at the target it first aimed at, if that one is still on the board and attackable. A
+      // Rise that undid the Decoy's death still counts as the kill (the Porkbelly rule). The follow-up is its own attack
+      // (its own wind-up, Rally and triggers), one swing, never redirected by another Decoy.
+      if (decoyFrom) {
+        const back = decoyFrom;
+        const decoyKilled = targetWasAlive && (target.dead || target.health <= 0 || risesOf(target) !== targetRises0);
+        if (decoyKilled && !attacker.dead && attacker.health > 0 && risesOf(attacker) === risesAtStart
+            && !back.dead && back.health > 0 && boards[back.side].includes(back) && !back.keywords.includes('ST') && depth < REATTACK_GUARD) {
+          resolveAttack(attacker, defenderSide, depth + 1, back, true);
+        }
+      }
       // On-kill re-attack (Gnasher) stays keyed to the MAIN target's kill only.
       const killed =
         targetWasAlive &&

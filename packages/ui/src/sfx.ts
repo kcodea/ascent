@@ -1962,12 +1962,12 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
 
-/** One layer of a mix: a sample, its gain and playback rate, and an optional cut (seconds). */
-interface MixLayer { name: string; gain: number; rate: number; len?: number }
+/** One layer of a mix: a sample, its gain and playback rate, an optional cut (seconds) and start after the cue (ms). */
+interface MixLayer { name: string; gain: number; rate: number; len?: number; at?: number }
 /**
- * CHARGE + DECOY sounds (R-CHARGE-01 / R-DECOY-01). Mix "A" (the concept's "Flare" and Warm Outline "Soft" mixes, the
- * game's own clips) is wired; the candidates B and C are rendered beside it for the owner to audition
- * (`scripts`-free: see the PR). Swap a candidate in by editing this table.
+ * CHARGE + DECOY sounds (R-CHARGE-01 / R-DECOY-01). Candidate "A" is wired, all game clips: Charge is the concept's
+ * "Flare" mix; Decoy is the concept's Warm Outline cue plus a soft swish as the wind-up turns onto it. Candidates B (other
+ * game clips) and C (new ElevenLabs clips) were rendered for the owner to audition (see the PR); swap one in here.
  */
 export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'deflect', MixLayer>; decoy: MixLayer[] } = {
   charge: {
@@ -1976,7 +1976,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
     swish: { name: 'fx/metal-woosh', gain: 0.6, rate: 1.3 },
     deflect: { name: 'fx/lode-clang', gain: 0.8, rate: 1.25 },
   },
-  decoy: [{ name: 'fx/reaping-orb', gain: 0.3, rate: 1.2, len: 0.5 }],
+  decoy: [{ name: 'fx/reaping-orb', gain: 0.3, rate: 1.2, len: 0.5 }, { name: 'fx/flurry-whoosh', gain: 0.25, rate: 1.4, at: 60 }],
 };
 
 export const sfx = {
@@ -2159,13 +2159,13 @@ export const sfx = {
   // CHARGE "Flare" + DECOY "Warm Outline" (R-CHARGE-01 / R-DECOY-01, owner picks 2026-12-19). The wired mix is
   // `CHARGE_DECOY_MIX` below (the candidates the owner auditions are rendered from the same table). Charge: a build as
   // the cone lights, the flare and a metal swish at the release, a clang as the hit back meets the cone (the swing's own
-  // wind-up and smack already play). Decoy: one soft warm cue as the wind-up turns onto it.
+  // wind-up and smack already play). Decoy: a soft warm cue and a light swish as the wind-up turns onto it.
   chargeFlare: (clip: 'build' | 'flare' | 'swish' | 'deflect') => {
     const m = CHARGE_DECOY_MIX.charge[clip];
     if (m) playSample(m.name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
   },
   decoyWarm: () => {
-    for (const m of CHARGE_DECOY_MIX.decoy) playSample(m.name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
+    for (const m of CHARGE_DECOY_MIX.decoy) playSample(m.name, 'cardEffect', (m.at ?? 0) / 1000, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
   },
   /** Every clip the Charge and Decoy mixes use (warmed at boot). */
   chargeDecoyClips: (): string[] => [...new Set([...Object.values(CHARGE_DECOY_MIX.charge).map((m) => m.name), ...CHARGE_DECOY_MIX.decoy.map((m) => m.name)])],

@@ -1212,4 +1212,29 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-SYLUS-ECHO-AGAIN-01',
+    title: 'Every Echo repeat a Sylus adds is its own moment: his smoke calls the dead minion back, the skull bursts again, and that Echo goes off again',
+    statement:
+      'When a Sylus makes an Echo go off again, each repeat is shown on its own, after the Echo itself has read. Pale green smoke breathes off that Sylus and one curling thread runs '
+      + 'to the place of the minion whose Echo it is. Its purple Echo skull pops up there again, a faint green ghost of the minion shows through, and a smoke ring closes round it. As the ring closes '
+      + 'the skull bursts and the minion\'s OWN Echo effect plays again, with its own numbers, summons and hits landing then and not before. One whole round per repeat: a Gilded Sylus shows two, and each '
+      + 'Sylus marks the repeats he adds. It is the same on both sides, lies under the cards, never darkens the board, and works wherever an Echo can go off (combat, the Shop, End of Turn, Start of Turn). '
+      + 'The dead minion\'s place stays open until its last repeat; if a summon already stands there the smoke goes to that minion with no ghost, and a living minion gets no ghost either. '
+      + 'It is presentation only: the order, results and randomness of the fight are unchanged, and a Skip or rapid Shop play ends on the same numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'build Echo Again for Sylus into the game with Wraith sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the skull', quote: 'I think it actually makes sense to have the purple skull echo effect occur the second time when Silas\'s effect goes off too.' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, on the sketch', quote: 'The echo again effect for Silas is such a good spot.' },
+      { kind: 'code', ref: 'packages/core/src/simulate.ts (echoAgain); packages/sim/src/recruit.ts (fireEchoAgain); packages/ui/src/sylusEcho/; packages/ui/src/choreo/echoAgainShop.ts; packages/ui/src/choreo/channels/echoAgain.ts; packages/ui/src/choreographer/compileTimeline.ts; packages/ui/src/sotBeats.ts; packages/ui/src/useCombatReplay.ts; packages/ui/src/Recruit.tsx' },
+    ],
+    contentIds: ['sylus'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/sylus-echo-again). PARTIAL: the signal per repeat, the picture, its times, the fight holds, the Shop plan, Start of Turn and End of Turn are pinned by the tests. The screen hooks (useCombatReplay, '
+      + 'Recruit) were checked on filmed frames of the real game (plain, Gilded, enemy side, far end of the row, an attacker\'s death, summons, Jensen & Fi, Fel Spikes, 2x, a Shop destroy, End of Turn); Start of Turn was not filmed. '
+      + 'In the Shop, numbers a repeat gives through Rubies follow the Ruby effect\'s own timing instead of waiting for the ring. Extra Echoes from other sources (runes, quests) keep their old look.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/sylusEcho/echoAgain.test.ts', 'packages/sim/src/sylusEchoAgain.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

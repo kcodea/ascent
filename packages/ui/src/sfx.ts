@@ -1961,6 +1961,15 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/**
+ * SYLUS'S ECHO AGAIN (R-SYLUS-ECHO-AGAIN-01), the owner's "Wraith" (2026-12-19): [ms after he stirs, clip, level, rate]. The rise at
+ * half its first level (owner), and the surge timed so its LOUDEST moment (380 ms into the clip) is the Echo going off again.
+ */
+const ECHO_AGAIN_MIX: ReadonlyArray<readonly [number, string, number, number]> = [
+  [0, 'fx/rise-wraith', 0.4, 0.9],
+  [235, 'undeadaurabuff', 0.79, 1.1],
+];
+let lastEchoAgainAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2097,6 +2106,15 @@ export const sfx = {
     };
   },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
+  /** One Echo called back by Sylus. Two at the same moment sound once. The skull brings its own burst (`pixiFx.deathrattle`). */
+  echoAgain: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastEchoAgainAt < 60) return null;
+    lastEchoAgainAt = now;
+    const voices = ECHO_AGAIN_MIX.map(([at, clip, gain, rate]) => playFxSound(clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  warmEchoAgain: (): void => { for (const m of ECHO_AGAIN_MIX) loadSample(m[1]); },
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
   /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second
    *  swing (`again`) is quieter. Two Thanes swinging in the same moment sound once. */

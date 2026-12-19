@@ -80,7 +80,7 @@ import { captureHeroGrantRune, releaseHeroGrant } from './heroGrant';
 import { lossDamageCap, modeLossCap, SOLO_CAP_LIFT } from './lossCap';
 import { countedGoldSpent, countedGoldSpentThisTurn, goldCountMult } from './goldSpent';
 import { tallyAfter } from './displayTally';
-import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, syncMinionQuests, tickMinionQuestTurns, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
+import { carryBackMinionQuests, withMinionQuestKindHeld, evolveBoardCard, minionQuestCombatFields, minionQuestGildCarry, settleMinionQuests, startOfTurnMinionQuests, syncMinionQuests, tickMinionQuests } from './minionQuest'; // QUEST, the minion keyword
 
 /** The hero id whose Runeforge power the hero forge belongs to: the slot that wields it (a Mimic / Void / Power
  *  Shifter adopter), else the run's own hero. The forge's once-per-game charge is spent on THAT power's latch. */
@@ -7099,8 +7099,8 @@ function advanceCombat(s: RunState): void {
   // QUEST (minion keyword): every Quest minion has stood on the board one more turn ("stay on your board for N
   // turns"), then every full Quest pays as its OWN Start of Turn beat, left to right. This is where a Quest that
   // filled at End of Turn or mid-fight hands over its Discover / card / max Gold / Shop buff / Triple Reward.
-  tickMinionQuestTurns(s);
-  settleMinionQuests(s, {
+  // Then (owner 2026-12-19) every Quest that completed before this turn RESETS and counts from 0 (`startOfTurnMinionQuests`).
+  startOfTurnMinionQuests(s, {
     shop: true,
     tripleReward: grantGoldenDiscover,
     wrap: (card, pay) => recordSotBeat(s, { kind: 'minion', uid: card.uid, cardId: card.cardId, label: CARD_INDEX[card.cardId]?.name ?? card.cardId }, pay, { always: true }),

@@ -87,25 +87,4 @@ export const SET5_SPELLS: CardDef[] = [
     effects: [{ on: 'cast', do: 'spellCopyTargetPlain' }],
     text: 'Get a plain copy of a friendly minion. **(Cannot multi-cast)**',
   },
-  {
-    // AGAIN! (owner 2026-12-15): "create a new t3 spell: Again! - 1 cost, reset a Quest minion that has granted a
-    // reward". The Quest counts from 0 again and can pay again; stats do not change; a Gilded Quest minion is a legal
-    // target. It can be cast on ANY friendly minion so it can always be spent: on a minion with no Quest the cast is
-    // used (spell watchers fire) and nothing Quest-related happens. `targetNotOpenQuest` refuses only a Quest minion
-    // whose Quest is still in progress (the spell stays in hand). Appended last: pool order
-    // seeds the Shop.
-    id: 'sp_again',
-    name: 'Again!',
-    tribe: 'neutral',
-    tier: 3,
-    attack: 0,
-    health: 1,
-    keywords: [],
-    spell: true,
-    cost: 1,
-    target: 'friendly',
-    targetNotOpenQuest: true,
-    effects: [{ on: 'cast', do: 'spellResetQuest' }],
-    text: 'Reset a **Quest** minion that has granted its **Reward**. It can complete its **Quest** again.',
-  },
 ];

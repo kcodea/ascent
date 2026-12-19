@@ -20,7 +20,7 @@ import { spellFizzles } from './spellFizzle';
 const SET = 'set5';
 const TRIBES: Tribe[] = ['kobold', 'dragon', 'beast', 'demon', 'dwarf'];
 const NEW_MINIONS = ['n2_stopwatch', 'n2_timecapsule', 'n2_tripleseeker', 'n2_mercenary', 'n2_grandarchitect', 'n2_whitebeltwalter', 'n2_gilligan'];
-const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage', 'sp_again'];
+const NEW_SPELLS = ['sp_pocketchange', 'sp_lastorders', 'sp_tuneup', 'sp_digsite', 'sp_mirrorimage']; // Again! archived 2026-12-19
 
 // Plain typed bodies for the tests (never drawable).
 const probe = (id: string, over: Partial<CardDef> = {}): CardDef =>
@@ -187,26 +187,33 @@ describe('Gilligan (owner 2026-12-15): activate an Equipment, get a Tune-Up', ()
   });
 });
 
-describe('Time Capsule (owner 2026-12-15): survive a turn, Discover a minion from the tier above you', () => {
-  it('is Quest: 1 turn, and its reward reads the tier above your Shop tier', () => {
-    expect(CARD_INDEX['n2_timecapsule']!.quest).toEqual({ goal: { kind: 'turns', count: 1 }, reward: { kind: 'discover', aboveShopTier: 1 } });
-    expect(CARD_INDEX['n2_timecapsule']!.text).toBe('**Quest:** survive a turn. **Reward:** **Discover** a minion from the tier above you.');
+describe('Time Capsule (owner 2026-12-15; 2 turns since 2026-12-19): survive 2 turns, Discover a minion from the tier above you', () => {
+  it('is Quest: 2 turns, and its reward reads the tier above your Shop tier', () => {
+    expect(CARD_INDEX['n2_timecapsule']!.quest).toEqual({ goal: { kind: 'turns', count: 2 }, reward: { kind: 'discover', aboveShopTier: 1 } });
+    expect(CARD_INDEX['n2_timecapsule']!.text).toBe('**Quest:** survive **2** turns. **Reward:** **Discover** a minion from the tier above you.');
+    expect(CARD_INDEX['n2_timecapsule']!.goldenText).toBe('**Quest:** survive **2** turns. **Reward:** **Discover 2** minions from the tier above you.');
   });
-  it('pays at the first Start of Turn it stands on the board: every option is one tier above the Shop tier', () => {
+  it('one Start of Turn is not enough: it counts 1 and pays nothing', () => {
+    const s = survive(run([armed('n2_timecapsule', 'q', 0)]));
+    expect(at(s, 'q').minionQuestProgress).toBe(1);
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
+    expect(offered(s)).toEqual([]);
+  });
+  it('pays at the second Start of Turn it stands on the board: every option is one tier above the Shop tier', () => {
     for (const tier of [1, 2, 3, 4, 5]) {
-      const s = survive(run([armed('n2_timecapsule', 'q', 0)], [], { tier }));
-      expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 1, minionQuestDone: true });
+      const s = survive(run([armed('n2_timecapsule', 'q', 1)], [], { tier }));
+      expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 2, minionQuestDone: true });
       expect(offered(s).length, `tier ${tier}`).toBeGreaterThan(0);
       for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, `${id} at Shop tier ${s.tier}`).toBe(s.tier + 1);
     }
   });
   it('at the top tier there is no tier above: it Discovers from the top tier', () => {
-    const s = survive(run([armed('n2_timecapsule', 'q', 0)], [], { tier: 6 }));
+    const s = survive(run([armed('n2_timecapsule', 'q', 1)], [], { tier: 6 }));
     expect(offered(s).length).toBeGreaterThan(0);
     for (const id of offered(s)) expect(CARD_INDEX[id]!.tier, id).toBe(6);
   });
   it('Gilded: two Discovers', () => {
-    const s = survive(run([armed('n2_timecapsule', 'q', 0, { golden: true })]));
+    const s = survive(run([armed('n2_timecapsule', 'q', 1, { golden: true })]));
     expect((s.discover ? 1 : 0) + (s.discoverQueue?.length ?? 0)).toBe(2);
   });
   // Owner 2026-12-15: "it needs to NOT die the combat before. it is currently just triggering next turn no matter what".
@@ -217,21 +224,21 @@ describe('Time Capsule (owner 2026-12-15): survive a turn, Discover a minion fro
     return n;
   };
   it('does not pay when it died in the combat before, then pays after one it survives', () => {
-    const dead = killer(run([armed('n2_timecapsule', 'q', 0)]));
-    expect(at(dead, 'q').minionQuestProgress ?? 0).toBe(0);
+    const dead = killer(run([armed('n2_timecapsule', 'q', 1)]));
+    expect(at(dead, 'q').minionQuestProgress).toBe(1);
     expect(at(dead, 'q').minionQuestDone).toBeUndefined();
     expect(offered(dead)).toEqual([]);
     const alive = survive(dead);
-    expect(at(alive, 'q')).toMatchObject({ minionQuestProgress: 1, minionQuestDone: true });
+    expect(at(alive, 'q')).toMatchObject({ minionQuestProgress: 2, minionQuestDone: true });
     expect(offered(alive).length).toBeGreaterThan(0);
   });
   it('a Rise still died: it does not count', () => {
-    const s = killer(run([armed('n2_timecapsule', 'q', 0, { keywords: ['R'] })]));
+    const s = killer(run([armed('n2_timecapsule', 'q', 1, { keywords: ['R'] })]));
     expect(at(s, 'q').minionQuestDone).toBeUndefined();
   });
   it('only the one that died misses out', () => {
     const f = (s: RunState): BoardSnapshot => ({ ...foe(s), minions: [{ cardId: 'sandbag', attack: 50, health: 1, keywords: [] }] } as BoardSnapshot);
-    const s0 = run([armed('n2_timecapsule', 'a', 0, { keywords: ['T'] }), armed('n2_timecapsule', 'b', 0)]);
+    const s0 = run([armed('n2_timecapsule', 'a', 1, { keywords: ['T'] }), armed('n2_timecapsule', 'b', 1)]);
     const s = act(act({ ...s0, servedBoards: { [s0.wave]: f(s0) } }, { type: 'faceOmen' }), { type: 'resolveCombat' });
     expect([at(s, 'a').minionQuestDone, at(s, 'b').minionQuestDone]).toEqual([undefined, true]);
   });
@@ -536,14 +543,15 @@ describe('Dig Site', () => {
   });
 });
 
-describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its Reward', () => {
+describe('Again! (owner 2026-12-15; ARCHIVED 2026-12-19): an old save that holds one can still cast it', () => {
   const paid = (over: Partial<BoardCard> = {}): BoardCard =>
     armed('k_rookieminer', 'q', CARD_INDEX['k_rookieminer']!.quest!.goal.count, { minionQuestDone: true, attack: 9, health: 11, keywords: ['T'], ...over });
   const again = (): BoardCard => card('sp_again', 'ag');
 
-  it('is a Tier 3 spell that costs 1, in the Cascades pool', () => {
+  it('is archived: it resolves by id, but no Cascades pool offers it', () => {
     expect(CARD_INDEX['sp_again']).toMatchObject({ name: 'Again!', tier: 3, cost: 1, spell: true, target: 'friendly', targetNotOpenQuest: true });
-    expect(runSpells(run()).some((c) => c.id === 'sp_again')).toBe(true);
+    expect(runSpells(run()).some((c) => c.id === 'sp_again')).toBe(false);
+    expect(SETS.set5.own.some((c) => c.id === 'sp_again')).toBe(false);
   });
   it('the Quest counts from 0 again and nothing else on the minion changes', () => {
     const s = play(run([paid()], [again()]), 'ag', 'q');
@@ -577,27 +585,31 @@ describe('Again! (owner 2026-12-15): reset a Quest minion that has granted its R
   });
 });
 
-describe('Questie (owner 2026-12-15): Discover a Quest minion, get an Again! every 2 turns', () => {
-  it('is a Basic rune offered in Cascades', () => {
-    expect(RUNES.find((r) => r.id === 'rune_questie')).toMatchObject({ name: 'Questie', sets: ['set5'] });
+describe('Questie (owner 2026-12-15; 2026-12-19: Discover a Quest minion, 2 Gold, no Again!)', () => {
+  it('is a Basic rune offered in Cascades, costs 2 and says only the Discover', () => {
+    expect(RUNES.find((r) => r.id === 'rune_questie')).toMatchObject({ name: 'Questie', sets: ['set5'], cost: 2, text: '**Discover** a **Quest** minion.' });
     expect(EPIC_RUNES.some((r) => r.id === 'rune_questie')).toBe(false);
   });
-  it('opens a Discover of Quest minions on purchase, and gives no Again! yet', () => {
-    const s = withRune('rune_questie', run());
-    expect(s.discover!.length).toBeGreaterThan(0);
-    for (const id of s.discover!) expect(!!CARD_INDEX[id]!.quest && !CARD_INDEX[id]!.spell, id).toBe(true);
-    expect(s.hand.some((c) => c.cardId === 'sp_again')).toBe(false);
+  it('opens a Discover of Quest minions only: never an Evolve minion (R-EVOLVE-NOT-QUEST-01)', () => {
+    // Many seeds, so an Evolve minion in the pool would surface in some offer.
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = withRune('rune_questie', run([], [], { rngCursor: seed * 7919 }));
+      expect(s.discover!.length).toBeGreaterThan(0);
+      for (const id of s.discover!) seen.add(id);
+    }
+    for (const id of seen) {
+      const def = CARD_INDEX[id]!;
+      expect(!!def.quest && !def.spell, id).toBe(true);
+      expect(def.quest!.reward.kind, `${id} is an Evolve minion`).not.toBe('evolve');
+    }
   });
-  it('gives an Again! two turns later, and again two turns after that', () => {
+  it('never grants an Again!', () => {
     let s = withRune('rune_questie', run());
     s = act(s, { type: 'discover', index: 0 });
-    const agains = (st: RunState): number => st.hand.filter((c) => c.cardId === 'sp_again').length;
-    s = nextShop(s);
-    expect(agains(s)).toBe(0);
-    s = nextShop(s);
-    expect(agains(s)).toBe(1);
-    s = nextShop(nextShop(s));
-    expect(agains(s)).toBe(2);
+    for (let i = 0; i < 4; i++) s = nextShop(s);
+    expect(s.hand.some((c) => c.cardId === 'sp_again')).toBe(false);
+    expect(s.runeCadenceGrants ?? []).toEqual([]);
   });
 });
 
@@ -639,42 +651,51 @@ describe('Mirror Image', () => {
 });
 
 describe('Bounty Board', () => {
+  // Piggy ("Sell 6 minions", +1 max Gold) is a Quest minion; Pocket Watch ("When you Sell 4 minions, Evolve") is not.
   it('a Quest completed in the Shop pays 3 Gold at once, per copy held', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]));
+    let s = withRune('rune_bounty_board', run([armed('dw_piggy', 'q', 5), card('o32_filler', 'a')]));
     const gold = s.embers;
     s = sell(s, 'a');
-    expect(at(s, 'q').cardId).toBe('n2_stopwatch_done');
+    expect(at(s, 'q').minionQuestDone).toBe(true);
     expect(s.embers - gold - 1, 'beyond the 1 Gold sale').toBe(BOUNTY_BOARD_GOLD);
     expect(procs(s, 'rune_bounty_board')).toBe(1);
-    let two = withRune('rune_bounty_board', withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')])));
+    let two = withRune('rune_bounty_board', withRune('rune_bounty_board', run([armed('dw_piggy', 'q', 5), card('o32_filler', 'a')])));
     const g2 = two.embers;
     two = sell(two, 'a');
     expect(two.embers - g2 - 1).toBe(BOUNTY_BOARD_GOLD * 2);
   });
+  it('an Evolve minion is not a Quest: evolving pays nothing (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01)', () => {
+    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]));
+    const gold = s.embers;
+    s = sell(s, 'a');
+    expect(at(s, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
+    expect(s.embers - gold, 'only the 1 Gold sale').toBe(1);
+    expect(procs(s, 'rune_bounty_board')).toBe(0);
+  });
   it('pays nothing without a completion, and nothing without the rune', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_stopwatch', 'q', 2), card('o32_filler', 'a')]));
+    let s = withRune('rune_bounty_board', run([armed('dw_piggy', 'q', 4), card('o32_filler', 'a')]));
     const gold = s.embers;
     s = sell(s, 'a');
     expect(s.embers - gold).toBe(1);
-    let bare = run([armed('n2_stopwatch', 'q', 3), card('o32_filler', 'a')]);
+    let bare = run([armed('dw_piggy', 'q', 5), card('o32_filler', 'a')]);
     const g = bare.embers;
     bare = sell(bare, 'a');
     expect(bare.embers - g).toBe(1);
   });
   it('a Quest that waits for the next Shop (a Discover reward) pays its Gold there', () => {
-    let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 0)]));
+    let s = withRune('rune_bounty_board', run([armed('n2_timecapsule', 'q', 1)]));
     s = act({ ...s, servedBoards: { [s.wave]: { ...foe(s), minions: [{ cardId: 'sandbag', attack: 0, health: 1, keywords: [] }] } as BoardSnapshot } }, { type: 'faceOmen' });
     const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
     const paid = act(s, { type: 'resolveCombat' });
     expect(at(paid, 'q').minionQuestDone).toBe(true);
     expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
   });
-  it('a Quest completed in a fight (an evolve) pays its Gold at the start of the next Shop', () => {
+  it('an evolve in a fight pays no Gold (an Evolve minion is not a Quest, owner 2026-12-19)', () => {
     let s = withRune('rune_bounty_board', run([armed('o32_dmgquest', 'q')]));
     s = faceOmen(s);
     const base = act({ ...s, questFlags: { ...s.questFlags, runeBountyBoard: false } }, { type: 'resolveCombat' });
     const paid = act(s, { type: 'resolveCombat' });
     expect(at(paid, 'q').cardId, 'it evolved').toBe('n2_stopwatch_done');
-    expect(paid.embers - base.embers).toBe(BOUNTY_BOARD_GOLD);
+    expect(paid.embers - base.embers).toBe(0);
   });
 });

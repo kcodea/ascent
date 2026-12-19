@@ -231,7 +231,7 @@ describe('Pit Lord: just Ricochet (owner 2026-11-30: no after-attack volley)', (
   it('the card says just Ricochet, and so does Sparky\'s reward', () => {
     expect(CARD_INDEX['dm_pitlord']!.text).toBe('**Ricochet.**');
     expect(CARD_INDEX['dm_pitlord']!.effects).toEqual([]);
-    expect(CARD_INDEX['dm_sparky']!.text).toContain('**Reward:** **Evolve** into **Pit Lord**.');
+    expect(CARD_INDEX['dm_sparky']!.text).toContain('**Evolve** into **Pit Lord**.');
   });
 });
 

@@ -1253,6 +1253,19 @@ export function minionQuestTribe(goal: MinionQuestGoal, rolled?: Tribe): Tribe |
   if (goal.kind === 'play' && goal.ownType) return rolled ?? false;
   return goal.kind === 'play' || goal.kind === 'summonCombat' || goal.kind === 'sell' ? goal.tribe : undefined;
 }
+/**
+ * QUEST vs EVOLVE (owner 2026-12-19, R-EVOLVE-NOT-QUEST-01). Both ride `CardDef.quest` (one counter, one tally, one
+ * combat half), but they are two different things to the player. An EVOLVE minion (`reward.kind === 'evolve'`) prints
+ * "When <goal>, **Evolve** into **X**.", never resets, and is NOT a Quest for anything that reads Quests (Bounty Board,
+ * Questie's Discover). A QUEST minion is every other `quest` card: it pays, then resets at the next Start of Turn.
+ * Read these two, never `!!def.quest`, wherever "a Quest" matters.
+ */
+export function isEvolveMinion(def: Pick<CardDef, 'quest'> | undefined): boolean {
+  return def?.quest?.reward.kind === 'evolve';
+}
+export function isQuestMinion(def: Pick<CardDef, 'quest'> | undefined): boolean {
+  return !!def?.quest && def.quest.reward.kind !== 'evolve';
+}
 
 export interface CardDef {
   id: string;

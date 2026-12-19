@@ -69,12 +69,12 @@ export const RUBY_BEAT_MS = 50;
  *  - RIPPLE: "Play the Ruby-played animation twice in succession" — the second cast lands a clear beat after the
  *    first, not stacked 50ms behind it.
  *  - DARK RUBY: "Ruby played -> consume effect -> Ruby played" — the consume ghost starts after the first gem
- *    (`DARK_RUBY_CONSUME_DELAY_MS`), and the second gem (the eaten stats arriving AS Rubies) lands as the ghost is
- *    pulled in (the delay plus the consume's own duration; see `darkRubyGemSpacingMs`).
+ *    (`DARK_RUBY_CONSUME_DELAY_MS`), and the second gem (the eaten stats arriving AS Rubies) lands on the
+ *    Consume's hit (the delay plus the Consume's own time to its hit; see `darkRubyGemSpacingMs`).
  */
 export const RIPPLE_GEM_SPACING_MS = 320;
 export const DARK_RUBY_CONSUME_DELAY_MS = 250;
-/** Dark Ruby's gem-to-gem spacing for a consume that runs `consumeMs` (the consume tuner's `durationMs`). */
+/** Dark Ruby's gem-to-gem spacing for a Consume whose hit lands at `consumeMs` (`SHARD.hit`). */
 export function darkRubyGemSpacingMs(consumeMs: number): number {
   return DARK_RUBY_CONSUME_DELAY_MS + Math.max(0, consumeMs);
 }

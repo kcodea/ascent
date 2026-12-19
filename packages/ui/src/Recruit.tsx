@@ -239,8 +239,7 @@ import { useCiaEnchantedFx } from './useCiaEnchantedFx';
 import { useOnLoanFx } from './useOnLoanFx';
 import { getAimFxConfig } from './aimFxConfig';
 import { getInfuseFxConfig } from './infuseFxConfig';
-import { getConsumeFxConfig } from './consumeFxConfig';
-import { consumeTransform } from './fx/consumeTransform';
+import { playShardStream, SHARD } from './shardStream/shardFx';
 import { playPlateDissolve } from './plateDissolve';
 import { mergeWhisperFade, planWhisperDissipate, WHISPER_DISSIPATE_MS, WHISPER_DISSIPATE_FX, type WhisperFadeItem } from './whisperDissipate';
 import { playPlateCoalesce } from './plateCoalesce';
@@ -435,6 +434,13 @@ function darkRubyEaters(run: Pick<RunState, 'rubyRiderFx'>): ReadonlySet<string>
   for (const r of run.rubyRiderFx ?? []) if (r.rider === 'devour') out.add(r.uid);
   return out;
 }
+/** How long this action's Consume waits: a Dark Ruby's lets its first gem land first. */
+function darkRubyDelayOf(run: Pick<RunState, 'rubyRiderFx' | 'shopEaten'>): number {
+  const dark = darkRubyEaters(run);
+  return dark.size > 0 && (run.shopEaten ?? []).some((e) => !e.silent && dark.has(e.eaterUid)) ? DARK_RUBY_CONSUME_DELAY_MS : 0;
+}
+/** No Consume on screen (one shared empty list, so a reset is not a re-render). */
+const NO_EATS: never[] = [];
 
 gsap.registerPlugin(Flip);
 
@@ -2324,12 +2330,13 @@ export function Recruit() {
   const [fodderAnim, setFodderAnim] = useSwapState<
     {
       key: number;
-      ghosts: { fid: string; attack: number; health: number; x0: number; y0: number; w: number; h: number; eaterUid: string }[];
-    } | null
-  >(null, swapped);
+      ghosts: { fid: string; attack: number; health: number; x0: number; y0: number; w: number; h: number }[];
+    }[]
+  >(NO_EATS, swapped);
+  const eatKeyRef = useRef(0); // one key per Consume on screen: two that overlap each keep their own meals
+  const liveEatsRef = useRef(new Set<() => void>()); // every Consume still playing, so leaving the Shop can end them
   const prevFodderSeq = useSwapRef(run.fodderEatenSeq, swapped);
   const prevShopEatSeq = useSwapRef(run.shopEatenSeq, swapped); // Set 2's shop-minion consume — its own channel (see state.ts)
-  const eotEatKey = useRef(1_000_000); // fodderAnim keys for EoT-beat eats — offset far above the seq-keyed watcher's range
   const prevEatFlashSeq = useSwapRef(run.fodderEatenSeq, swapped); // the stat-diff flash's own eat tracker (suppresses the eaters' instant pop)
   const prevFxSeq = useSwapRef(run.recruitFxSeq, swapped); // inits to current so it never fires on mount (a resumed save may carry a bumped seq)
   const prevEpicFireSeq = useSwapRef(run.epicFireFxSeq, swapped); // epic multiplier fires (R-FX-EPIC-FIRE-01), same mount rule
@@ -2698,10 +2705,6 @@ export function Recruit() {
   // CHOREOGRAPHER PR 4: cancels the authoritative player's rAF loop and force-commits, so unmounting
   // mid-animation can never strand a prepared transaction with End Turn locked.
   const eotCancelRef = useRef<null | (() => void)>(null);
-  // Fodder-eat choreography raised from End-of-Turn beats: a monotonic key per play, and the cancel fns so
-  // an unmount mid-animation cannot strand a running crumble.
-  const eotFodderSeqRef = useRef(0);
-  const eotFodderCleanupRef = useRef<(() => void)[]>([]);
   // If the recruit screen goes away while the authoritative timeline is playing, stop the loop and DELIVER
   // the rest — which commits the prepared action. The blueprint's rule is that failure or skip must never
   // softlock End Turn (§5.6); because the state was already resolved, finishing early lands exactly the same
@@ -2709,8 +2712,7 @@ export function Recruit() {
   useEffect(() => () => {
     eotCancelRef.current?.();
     eotCancelRef.current = null;
-    for (const stop of eotFodderCleanupRef.current) stop();
-    eotFodderCleanupRef.current = [];
+    for (const stop of [...liveEatsRef.current]) stop(); // an unmount mid-Consume cannot strand one
   }, [screenId]); // a Duos teammate swap is the same "screen goes away" (R-DUOS-VIEW-NOREMOUNT-01)
   // During the End-of-Turn animation, the per-proc stats to *show* on each minion (uid → live stats),
   // so the board's numbers climb one proc at a time. Null outside the animation (show the real stats).
@@ -2728,6 +2730,9 @@ export function Recruit() {
   // the minion it replaced), and the eaten offers whose refill is still on its way (their slot is held open).
   const [eotRefills, setEotRefills] = useSwapState<readonly ProjectedShopRefill[]>(EMPTY_REFILLS, swapped);
   const [eotRefillPending, setEotRefillPending] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  // ...and the offers being eaten right now: their slot stays open until the meal has left it, as it does mid-Shop.
+  const [eotEating, setEotEating] = useSwapState<ReadonlySet<string>>(EMPTY_UIDS, swapped);
+  const eotHeld = useMemo(() => new Set([...eotRefillPending, ...[...eotEating].filter((u) => !eotRefills.some((r) => r.replaces === u))]), [eotRefillPending, eotEating, eotRefills]);
   // A consumed SHOP minion's slot is HELD OPEN (an invisible placeholder) until its ghost has been pulled into
   // the eater, so the survivors reflow AFTER the card leaves rather than the instant the consume commits (owner
   // ask 2026-08-17). `heldConsume` is the eaten uids + their pre-removal slot index; `heldConsumeSeq` gates the
@@ -3814,7 +3819,8 @@ export function Recruit() {
     setEotAnimStats(null); // the End-of-Turn climb is done + baked in; combat shows the real units
     setEotAnimTick(null); // projected cadence tick is now committed (faceOmen) — drop the override
     setEotShopStats(null); // shop-buff climb is committed too — the real offers now carry it
-    setFodderAnim(null); // never let a lingering Fodder ghost survive into combat + replay on return
+    for (const stop of [...liveEatsRef.current]) stop();
+    setFodderAnim(NO_EATS); // never let a lingering Fodder ghost survive into combat + replay on return
     setHeldConsume([]); // and never carry a held (invisible) consumed slot into combat / the next shop
     if (keepFightingRef.current) return; // a watch-screen seat switch: the same fight goes on (above)
     setCombatStage('closing');
@@ -7343,25 +7349,29 @@ export function Recruit() {
   // 2026-09-17), which subscribes to the drag it draws from; the hero-power / Battlecry paths push their own
   // coordinates straight into Pixi from their rAF-coalesced move handlers above.
 
-  // The Fodder-eat choreography (owner redesign 2026-07-16): the ghost card POPS IN hovering above the
-  // shop line (fast in, easing to a stop), holds a beat, then CRUMBLES into purple energy (the CSS fade +
-  // a source burst) while a tendril whips from it into each Demon that ate it (the Fodder-Infusion ribbon
-  // language + the 🍖 tuner's dials); the eater wiggles as the tendril lands, and its badge delivers the
-  // gain on that same arrival (the hold is placed elsewhere — see `holdFodderGains`). ~1.2s total.
-  // Shared by the per-action watcher below AND the End-of-Turn beat sequence (Abyssal Feeder / Feasting
-  // Bogrot consume during `faceOmen`, after the phase flips — the beats replay the projection's events
-  // while the shop is still up). Returns a cancel fn (the watcher's effect cleanup).
-  const playFodderEat = useCallback((events: NonNullable<RunState['fodderEaten']>, key: number, startDelayMs = 0): (() => void) => {
-    // `startDelayMs` (Dark Ruby, owner Ruby batch 2026-09-24): the ghost appears in its slot at once, but its
-    // shake + pull (and the gulp) wait — so the eaten minion stays visible while the Ruby's first gem lands.
-    const delayTimers: number[] = [];
+  // A CONSUME (R-FX-CONSUME-SHARDS-01, owner 2026-12-18): a copy of the meal stands where the meal stood (a Fodder, which has
+  // no slot, pops in above the shop line), and SHARD STREAM plays from it into whoever ate it (`shardStream/shardFx.ts`): the
+  // eater gathers a ball of energy, the meal shatters as it goes off, and the shards crumble into mist that streams in.
+  // Shared by the per-action watchers below AND the End-of-Turn beats, so every Consume looks and sounds the same. Returns
+  // a cancel fn. One call = every meal eaten at one moment: an eater with several meals takes ONE hit for all of them.
+  const playFodderEat = useCallback((events: NonNullable<RunState['fodderEaten']>, startDelayMs = 0): (() => void) => {
+    // `startDelayMs` (Dark Ruby, owner Ruby batch 2026-09-24): the copy appears in its slot at once, but the Consume
+    // waits, so the eaten minion stays visible while the Ruby's first gem lands.
+    const key = ++eatKeyRef.current;
     let raf = 0;
-    let startRaf = 0;
     let tries = 0;
-    let t = 0;
-    const tweens: gsap.core.Tween[] = [];
-    const eaterAnims: Animation[] = [];
-    const seq = key;
+    let delayTimer = 0;
+    let dropTimer = 0;
+    let stopPlay: (() => void) | null = null;
+    const drop = (): void => setFodderAnim((prev) => (prev.some((a) => a.key === key) ? prev.filter((a) => a.key !== key) : prev));
+    const cancel = (): void => {
+      liveEatsRef.current.delete(cancel);
+      cancelAnimationFrame(raf);
+      window.clearTimeout(delayTimer);
+      window.clearTimeout(dropTimer);
+      stopPlay?.();
+      drop();
+    };
     // Measure + play once the tavern row is actually in the DOM. If it isn't yet (a consume that procs
     // before the shop has laid out / mid-transition), RETRY on the next frames instead of bailing — the
     // old code marked the seq seen and returned, so that consume's anim was lost forever (never replays).
@@ -7369,158 +7379,74 @@ export function Recruit() {
       const rowEl = document.querySelector('[data-zone="tavern"] .row');
       if (!rowEl || !rowEl.getClientRects().length) {
         if (tries++ < 40) raf = requestAnimationFrame(tryShow); // ~0.65s of frames for the tavern to mount
+        else cancel();
         return;
       }
       const rr = rowEl.getBoundingClientRect();
-      const sample = rowEl.querySelector('.card')?.getBoundingClientRect();
+      const sample = rowEl.querySelector('.card:not(.dragsrc)')?.getBoundingClientRect();
       const w = sample?.width ?? rr.height * 0.752;
       const h = sample?.height ?? rr.height;
+      const slotted: boolean[] = [];
       const ghosts = events.map((ev, i) => {
-        // Start from the eaten card's OWN slot — its pre-removal centre, captured in `shopRectsRef.prev` — so it
-        // flies out of where it sat rather than from the row centre. A shop-minion consume carries the offer's
-        // `uid`; a Fodder token has none, and an unmeasured slot (a consume before the shop laid out) also misses:
-        // both fall back to the original fanned row-centre, hovering just above the shop line.
+        // Start from the eaten card's OWN slot — its pre-removal centre, captured in `shopRectsRef.prev`. A shop-minion
+        // consume carries the offer's `uid`; a Fodder token has none, and an unmeasured slot (a consume before the shop
+        // laid out) also misses: both fall back to a fanned row-centre, hovering just above the shop line.
         const uid = (ev as { uid?: string }).uid;
-        // `prev` after a swap (the no-hold path), else `cur` — which still holds the pre-removal layout while
-        // the slot is held (that commit left `flipKey` unchanged, so the snapshot effect never swapped).
-        const snap = uid ? (shopRectsRef.current.prev.get(uid) ?? shopRectsRef.current.cur.get(uid)) : undefined;
+        // `cur` still holds the card while its slot is held open (the snapshot effect never swapped), and is the
+        // freshest; once the row has closed over it, only `prev` has it.
+        const seen = uid ? (shopRectsRef.current.cur.get(uid) ?? shopRectsRef.current.prev.get(uid)) : undefined;
+        // Best of all is the slot itself, still in the row: the card, or the empty box that holds its place (no height,
+        // but its middle is the card's middle). The snapshot can be a few px old when the row moved without re-dealing.
+        const slot = uid ? rowEl.querySelector(`.card[data-uid="${uid}"]`)?.getBoundingClientRect() : undefined;
+        const snap = slot && slot.width > 0
+          ? { cx: slot.left + slot.width / 2, cy: slot.top + slot.height / 2, w: slot.width, h: slot.height || seen?.h || h }
+          : seen;
+        slotted.push(!!snap);
         const gw = snap?.w ?? w;
         const gh = snap?.h ?? h;
         const x0 = snap ? snap.cx - gw / 2 : rr.left + rr.width / 2 + (i - (events.length - 1) / 2) * (w * 0.72) - w / 2;
         const y0 = snap ? snap.cy - gh / 2 : rr.top - h * 0.62;
-        return { fid: ev.fodderId, attack: ev.attack, health: ev.health, x0, y0, w: gw, h: gh, eaterUid: ev.eaterUid, uid };
+        return { fid: ev.fodderId, attack: ev.attack, health: ev.health, x0, y0, w: gw, h: gh };
       });
-      setFodderAnim({ key: seq, ghosts });
-      // The consume "gulp" — fired ONCE per consume action (not per ghost), and `sfx.consume` itself de-dupes
-      // across actions on one beat via a short cooldown, so several simultaneous consumes play a single gulp.
-      if (startDelayMs > 0) delayTimers.push(window.setTimeout(() => sfx.consume(), startDelayMs));
-      else sfx.consume();
-      // The consume (owner redesign 2026-08-16): each ghost SHAKES in place, then TAFFY-stretches toward its
-      // eater and is PULLED in as it collapses + fades — a GSAP timeline driving `consumeTransform` + a
-      // decaying shake (transform/opacity only). The old Pixi `buffTendril` is replaced by the workshop-
-      // authored `consume-pull` particle def (smoke at the eater + three point-gravity burst rings sucked in),
-      // fired at the SAME instant each ghost's timeline starts. Every value is read LIVE from the 🍖 tuner.
-      const cfg = getConsumeFxConfig();
-      // Who reacts as the pull lands — summed per eater (one Demon can eat several Fodder). The eater's stat
-      // WITHHOLD is deliberately NOT placed here (see `holdFodderGains`): it must ride the commit that raises
-      // the value, and this function can run ~0.65s late off its retry loop.
-      const keyed = fodderGainHolds(events);
-      // Wait until the ghosts are actually mounted (queryable by `data-gidx`), then fire the def + start the
-      // per-ghost taffy timeline. A SINGLE rAF races React's commit — `setFodderAnim` above only schedules a
-      // render, so on the consume frame the ghost isn't in the DOM yet and the query returns null; with no CSS
-      // fallback animation (fodderpop was removed) that left the ghost frozen. Retry across frames until it
-      // mounts, then run the launch once.
+      setFodderAnim((prev) => [...prev, { key, ghosts }]);
+      // `setFodderAnim` only schedules a render, so wait across frames until the copies are in the DOM, then play once.
       let startTries = 0;
-      const startConsume = (): void => {
-        if (!document.querySelector('.fodderghost[data-gidx="0"]')) {
-          if (startTries++ < 30) startRaf = requestAnimationFrame(startConsume);
+      const start = (): void => {
+        const els = ghosts.map((_, i) => document.querySelector<HTMLElement>(`.fodderghost[data-gkey="${key}"][data-gidx="${i}"]`));
+        if (els.some((el) => !el)) {
+          if (startTries++ < 30) raf = requestAnimationFrame(start);
+          else cancel();
           return;
         }
-        ghosts.forEach((g, i) => {
-          const from = { x: g.x0 + g.w / 2, y: g.y0 + g.h / 2 };  // ghost centre — the bands' source point
-          // The eater is a WARBAND body — or, since Set 3, the STARFORM token sitting in the tavern row (its
-          // `shopEaten` record carries the token's own uid as the eater; see `starformStandIn`). Same ghost,
-          // same taffy pull; only the def differs (below).
-          const warbandEater = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${g.eaterUid}"]`);
-          const starformEater = warbandEater ? null : document.querySelector(`[data-zone="tavern"] .card.starform[data-uid="${g.eaterUid}"]`);
-          const eaterEl = warbandEater ?? starformEater;
-          const er = eaterEl?.getBoundingClientRect();
-          const to = er ? { x: er.left + er.width / 2, y: er.top + er.height / 2 } : { x: from.x, y: from.y + 220 };
-          if (starformEater) {
-            // The Starform ate a Shop minion (Accretion / Accretion Warden / a full-row creation): the owner-
-            // authored `starform-pull` (2026-09-12) plays FROM the meal's ghost TO the token — the beam travels
-            // source→target — INSTEAD of `consume-pull`, never both. The sim also records this meal on
-            // `starformFx` (`consumeShop`); the `starformFxSeq` watcher below skips that kind for this reason.
-            playDef(
-              'starform-pull',
-              { source: from, target: to, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-              { uids: { source: g.uid ?? g.eaterUid, target: g.eaterUid } },
-            );
-          } else {
-            // The authored `consume-pull` particles fire from the ghost into ITS eater — smoke gathers at the
-            // eater while three burst rings are sucked in by point-gravity — at t=0 of the ghost's pull.
-            playDef(
-              'consume-pull',
-              { source: from, target: to, camera: { x: window.innerWidth / 2, y: window.innerHeight / 2 } },
-              { uids: { source: g.eaterUid, target: g.eaterUid } },
-            );
-          }
-          const el = document.querySelector<HTMLElement>(`.fodderghost[data-gidx="${i}"]`);
-          if (!el) return;
-          // Anchor the TOP so `scaleY` elongates the ghost DOWNWARD (bottom leads) and the collapse shrinks it
-          // toward the eater. The tilt + pull are measured from this TOP-CENTRE PIVOT to the eater's CENTRE, so
-          // the card's centreline aims at the eater's card centre (owner ask 2026-08-18) — not off its top,
-          // which is what a centre-referenced aim did against a top pivot.
-          el.style.transformOrigin = '50% 0%';
-          const pivot = { x: g.x0 + g.w / 2, y: g.y0 };
-          const shakePhase = Math.max(1e-6, cfg.shakePhase); // shake length — independent of the pull (`lag`)
-          const fadeDenom = Math.max(1e-6, 1 - cfg.fadeStart);
-          const tw = gsap.to(el, {
-            duration: cfg.durationMs / 1000,
-            ease: 'none',
-            onUpdate: function () {
-              const tp = this.progress();
-              const tf = consumeTransform(pivot, to, tp, cfg);
-              // Decaying jitter over the shake phase, layered on the deterministic taffy transform.
-              const s = tp < shakePhase ? 1 - tp / shakePhase : 0;
-              const jx = s * cfg.shakeAmp * Math.sin(tp * cfg.shakeFreq * Math.PI * 2);
-              const jy = s * cfg.shakeAmp * Math.cos(tp * cfg.shakeFreq * Math.PI * 2 * 1.3);
-              // tf is a screen delta (rects) -> stage px for the CSS translate (stage.ts)
-              el.style.transform = `translate(${toStage(tf.tx) + jx}px, ${toStage(tf.ty) + jy}px) rotate(${tf.rotDeg}deg) scale(${tf.scaleX}, ${tf.scaleY})`;
-              el.style.opacity = String(tp < cfg.fadeStart ? 1 : (1 - tp) / fadeDenom);
-            },
-            onComplete: () => { el.style.opacity = '0'; },
-          });
-          tweens.push(tw);
+        // The eater is a WARBAND body or, since Set 3, the STARFORM token sitting in the tavern row (its `shopEaten`
+        // record carries the token's own uid as the eater; see `starformStandIn`): the same Consume in starlight blue.
+        const mouthOf = (uid: string): { el: Element | null; star: boolean } => {
+          const body = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${uid}"]`);
+          if (body) return { el: body, star: false };
+          const token = document.querySelector(`[data-zone="tavern"] .card.starform[data-uid="${uid}"]`);
+          return { el: token, star: !!token };
+        };
+        const meals = events.map((ev, i) => {
+          const m = mouthOf(ev.eaterUid);
+          return { ghost: els[i]!, eater: m.el, pop: !slotted[i], star: m.star };
         });
-        // The CONSUMING minion SWELLS across the whole eat, then SNAPS back to true size with a little recoil
-        // bounce as the ghost is pulled in (owner ask 2026-08-18) — replacing the old end-of-pull gulp-pop.
-        // Scale-only, `composite: 'add'` so it stacks on the card's own transforms; fires once, synced to the
-        // pull start (this runs on the frame the ghosts mount). Every value is read LIVE from the 🍖 tuner.
-        if (cfg.eaterGrowAmount > 0) {
-          // The swell takes `growLength` of the eat to peak; the recoil bounce ALWAYS gets its own fixed tail
-          // AFTER that — so it stays visible even at growLength = 1 (grow the whole eat, then bounce), instead
-          // of being crushed into the leftover sliver (owner report 2026-08-18). Total runs a touch past the
-          // eat by that tail, which reads as "swallowed, then settles".
-          const growMs = cfg.durationMs * Math.max(0.02, Math.min(1, cfg.eaterGrowLength));
-          const recoilMs = Math.max(180, cfg.durationMs * 0.3); // guaranteed window for the bounce
-          const total = growMs + recoilMs;
-          const g0 = growMs / total;                 // offset where the swell peaks
-          const u1 = g0 + (1 - g0) * 0.45;            // undershoot below true size (the recoil)
-          const u2 = g0 + (1 - g0) * 0.75;            // small overshoot back up
-          for (const k of keyed) {
-            // A warband eater, or the Starform token in the tavern row (it gulps its meal the same way).
-            const el = document.querySelector(`[data-zone="warband"] .row .card[data-uid="${k.uid}"], [data-zone="tavern"] .card.starform[data-uid="${k.uid}"]`);
-            if (!el) continue;
-            try {
-              eaterAnims.push(el.animate([
-                { transform: 'scale(1)', offset: 0, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' },        // slow swell
-                { transform: `scale(${1 + cfg.eaterGrowAmount})`, offset: g0, easing: 'cubic-bezier(0.7, 0, 0.25, 1)' }, // snap down
-                { transform: `scale(${1 - cfg.eaterRecoil})`, offset: u1, easing: 'ease-out' },        // undershoot (recoil)
-                { transform: `scale(${1 + cfg.eaterRecoil * 0.4})`, offset: u2, easing: 'ease-in-out' }, // tiny overshoot
-                { transform: 'scale(1)', offset: 1 },                                                   // settle to true size
-              ], { duration: total, composite: 'add' }));
-            } catch { /* WAAPI composite unsupported: skip the swell rather than clobber the card transform */ }
-          }
-        }
+        const stops = [false, true].flatMap((star) => {
+          const mine = meals.filter((m) => m.star === star);
+          return mine.length ? [playShardStream(mine, { star })] : [];
+        });
+        stopPlay = () => { for (const stop of stops) stop(); };
+        dropTimer = window.setTimeout(() => { drop(); dropTimer = window.setTimeout(() => liveEatsRef.current.delete(cancel), SHARD.end - SHARD.slotFree + 100); }, SHARD.slotFree);
       };
-      if (startDelayMs > 0) delayTimers.push(window.setTimeout(() => { startRaf = requestAnimationFrame(startConsume); }, startDelayMs));
-      else startRaf = requestAnimationFrame(startConsume);
-      t = window.setTimeout(() => setFodderAnim(null), cfg.durationMs + 150 + startDelayMs); // the ghost is gone by here
+      if (startDelayMs > 0) delayTimer = window.setTimeout(start, startDelayMs);
+      else raf = requestAnimationFrame(start);
     };
+    liveEatsRef.current.add(cancel);
     tryShow();
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      if (startRaf) cancelAnimationFrame(startRaf);
-      for (const d of delayTimers) window.clearTimeout(d);
-      window.clearTimeout(t);
-      for (const tw of tweens) tw.kill();
-      for (const a of eaterAnims) { try { a.cancel(); } catch { /* already finished */ } }
-    };
-  }, []);
+    return cancel;
+  }, [setFodderAnim]);
 
   /**
-   * WITHHOLD each eater's gain until the tendril reaches it (`fx/statHold.ts`) — the fodder sibling of the
+   * WITHHOLD each eater's gain until the last of the mist reaches it (`fx/statHold.ts`) — the fodder sibling of the
    * ruby cascade's hold above, and placed under the same rule: **in the commit that raises the value**.
    *
    * That rule is the whole reason this is a separate function called from layout effects rather than two
@@ -7533,18 +7459,14 @@ export function Recruit() {
    * already showing the new number, and snap it backwards for about a second.
    *
    * `startAt` is measured from THIS commit rather than from when the ghost happened to render. In the normal
-   * case those are the same frame and the number lands exactly on the tendril; in the rare late-layout case
-   * the number keeps its own honest schedule and the ribbon arrives after it. Losing the sync is the
+   * case those are the same frame and the number lands exactly on the hit; in the rare late-layout case
+   * the number keeps its own honest schedule and the mist arrives after it. Losing the sync is the
    * acceptable half of that trade — printing a wrong number is not.
    */
   const holdFodderGains = useCallback((gains: readonly FodderGain[], delayed?: ReadonlySet<string>): void => {
-    // Release each eater's gain PART-WAY through the consume pull. The old timing was the infuse-tendril's
-    // arrival (~0.9s) — decoupled from the shorter taffy eat, so the badge lagged well behind the animation
-    // (owner report 2026-08-18). At 0.8 of the consume's `durationMs` the number climbs into place as the ghost
-    // is drawn in and the eater gulps, instead of popping after it's all over.
-    const startAt = getConsumeFxConfig().durationMs * 0.8;
+    // The number goes up ON the hit: the last of the meal landing in the eater (R-FX-CONSUME-SHARDS-01).
     // A Dark Ruby eater's consume waits for its first gem (`DARK_RUBY_CONSUME_DELAY_MS`), so its release waits too.
-    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: startAt + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
+    for (const g of gains) holdStat(g.uid, { attack: g.attack, health: g.health }, { origin: 'cue', startAt: SHARD.hit + (delayed?.has(g.uid) ? DARK_RUBY_CONSUME_DELAY_MS : 0) });
   }, []);
 
   // The mid-shop consume's raise arrives on `run.board` in the same commit as the seq bump, so the hold goes
@@ -7582,32 +7504,29 @@ export function Recruit() {
   }, [eotAnimStats, holdFodderGains]);
 
   // Tavern Fodder was auto-eaten mid-shop (fodderEatenSeq bumped) — play the eat choreography.
-  useEffect(() => {
+  // A LAYOUT effect, like the one below: the copies must be up in the frame the real cards go, or the slots blink empty.
+  useLayoutEffect(() => {
     if (run.fodderEatenSeq === prevFodderSeq.current) return;
     prevFodderSeq.current = run.fodderEatenSeq;
     const events = run.fodderEaten ?? [];
     if (events.length === 0) return;
-    return playFodderEat(events, run.fodderEatenSeq);
-    // Keyed on the seq ONLY: `run.fodderEaten` gets a fresh array ref every action, so including it
-    // would re-run this effect (and its cleanup) on unrelated actions, stranding the ghost. The seq only
-    // changes when Fodder is actually eaten, so the snapshot read of `run.fodderEaten` here is current.
+    playFodderEat(events); // no cleanup: a second Consume must not cut the first one short (`liveEatsRef` ends them on leaving)
+    // Keyed on the seq ONLY: `run.fodderEaten` gets a fresh array ref every action. The seq only changes when
+    // Fodder is actually eaten, so the snapshot read of `run.fodderEaten` here is current.
   }, [run.fodderEatenSeq]);
 
   // A SHOP MINION was consumed (Set 2's Demons) — its own sequence, so it can't be confused with a Fodder eat.
-  // Shares `playFodderEat`'s choreography for now: the payload shapes match, and the owner's plan is a distinct
-  // animation later — this split is what makes that possible without disturbing the Fodder cue.
-  useEffect(() => {
+  // Shares `playFodderEat`: the payload shapes match, and a Consume looks the same whatever was eaten.
+  useLayoutEffect(() => {
     if (run.shopEatenSeq === prevShopEatSeq.current) return;
     prevShopEatSeq.current = run.shopEatenSeq;
     // A creation's `silent` meal draws nothing here — the `starform-create` cue (the starformFx watcher) is it.
     const events = (run.shopEaten ?? []).filter((e) => !e.silent).map((e) => ({ ...e, fodderId: e.cardId }));
     if (events.length === 0) return;
     // DARK RUBY (owner Ruby batch 2026-09-24): "Ruby played -> consume effect -> Ruby played" — its consume waits
-    // for the first gem to land, then the second gem lands as the ghost is pulled in (`spaceLands` in the cue).
-    // The ghost is placed NOW (its slot is measured this commit) and only its pull waits.
-    const dark = darkRubyEaters(run);
-    const delay = dark.size > 0 && events.some((e) => dark.has(e.eaterUid)) ? DARK_RUBY_CONSUME_DELAY_MS : 0;
-    return playFodderEat(events, run.shopEatenSeq, delay);
+    // for the first gem to land, then the second gem lands on the Consume's hit (`spaceLands` in the cue).
+    // The copy is placed NOW (its slot is measured this commit) and only the Consume waits.
+    playFodderEat(events, darkRubyDelayOf(run));
   }, [run.shopEatenSeq]);
 
   // THE STARFORM PULL (owner-authored `starform-pull`, 2026-09-12): a warband minion CONSUMES the token (Corona
@@ -7615,7 +7534,7 @@ export function Recruit() {
   // receiver, all fired together (the Collapse's three targets each get their own beam). Keyed on
   // `run.starformFxSeq`, the sim's per-action channel (see `RunState.starformFx`). The `consumeShop` kind (the
   // token EATING a Shop minion) is deliberately NOT played here: that meal is also on `shopEaten`, whose ghost
-  // path above fires `starform-pull` from the ghost — playing it here too would be two pulls for one bite.
+  // path above plays the Consume into the token — playing it here too would be two pulls for one bite.
   //
   // SOURCE RECT: the token is spliced from `run.shop` in the same commit that bumps the seq, so its card is
   // already gone when this passive effect runs. `shopRectsRef` (the drag layer's double-buffered measure
@@ -7875,13 +7794,13 @@ export function Recruit() {
     onContact: (ev) => coalesceHandUid(ev.handUid),
   };
 
-  // RELEASE the held consumed slots (see `heldConsume` above) once the ghost has been pulled into the eater —
-  // matched to the taffy pull's own clock (`getConsumeFxConfig().durationMs`). Dropping them here changes
+  // RELEASE the held consumed slots (see `heldConsume` above) once the meal's mist has left the slot for the eater
+  // (`SHARD.slotFree`, after a Dark Ruby's wait for its first gem). Dropping them here changes
   // `flipKey`, which fires the committed-move FLIP branch and glides the survivors closed from where they were
   // holding. Keyed on the array ref: seeding it re-arms the timer, clearing it (to `[]`) re-runs to a no-op.
   useEffect(() => {
     if (!heldConsume.length) return;
-    const timer = window.setTimeout(() => setHeldConsume([]), getConsumeFxConfig().durationMs);
+    const timer = window.setTimeout(() => setHeldConsume([]), SHARD.slotFree + darkRubyDelayOf(run));
     return () => window.clearTimeout(timer);
   }, [heldConsume]);
 
@@ -7912,7 +7831,7 @@ export function Recruit() {
   // pre-removal slot index (read from `shopRectsRef.cur`, still the pre-removal layout at this point in render)
   // and re-inject an invisible placeholder at that index — so `flipKey` is byte-identical to the pre-consume
   // frame and nothing reflows. A timer (below) clears `heldConsume` once the ghost has been pulled into the
-  // eater (the taffy's `durationMs`), and only THEN does the slot drop and the survivors glide closed. Derive-
+  // eater (`SHARD.slotFree`), and only THEN does the slot drop and the survivors glide closed. Derive-
   // during-render (not an effect) is required: a passive effect would run AFTER the FLIP layout effect had
   // already animated the reflow.
   if (!swapped && run.shopEatenSeq !== heldConsumeSeq) { // a swap is not a consume (the reset above took the new seq)
@@ -7935,7 +7854,7 @@ export function Recruit() {
   }
   // An eaten offer whose Shop Madness refill has not landed yet keeps its slot (a held placeholder, `heldUids`), so the
   // row does not close the gap and reopen it a moment later (R-SHOPMADNESS-REALTIME-01).
-  let displayShop = eotConsumedUids.size ? shopWithHolds.filter((o) => !eotConsumedUids.has(o.uid) || eotRefillPending.has(o.uid)) : shopWithHolds;
+  let displayShop = eotConsumedUids.size ? shopWithHolds.filter((o) => !eotConsumedUids.has(o.uid) || eotHeld.has(o.uid)) : shopWithHolds;
   // An offer a Start-of-Turn beat creates (Rune of First Light's Starform) arrives on its beat (R-SOT-BEAT-01).
   if (sotHolds.shop?.size) { const off = sotHolds.shop; displayShop = displayShop.filter((o) => !off.has(o.uid)); }
   if (heldConsume.length) {
@@ -8580,9 +8499,14 @@ export function Recruit() {
         // `playFodderEat` already speaks exactly this shape, so the presenter just hands it the event.
         // `uid` = the eaten SHOP offer (absent for Fodder), so the ghost launches from the slot it actually sat in.
         const entry = { eaterUid: meal.eaterUid, fodderId: meal.fodderId, attack: meal.attack, health: meal.health, gainA: meal.gainAttack, gainH: meal.gainHealth, ...(meal.offerUid ? { uid: meal.offerUid } : {}) };
-        // Withhold the eater's badge gain until the tendril lands, matching the legacy choreography.
+        // Withhold the eater's badge gain until the last of the mist lands.
         holdFodderGains(fodderGainHolds([entry]));
-        eotFodderCleanupRef.current.push(playFodderEat([entry], ++eotFodderSeqRef.current));
+        playFodderEat([entry]);
+        const offer = meal.offerUid;
+        if (offer) {
+          setEotEating((s) => new Set([...s, offer]));
+          window.setTimeout(() => setEotEating((s) => (s.has(offer) ? new Set([...s].filter((u) => u !== offer)) : s)), SHARD.slotFree);
+        }
       },
     };
     const beatsById = new Map<string, CompiledBeat>();
@@ -8725,7 +8649,6 @@ export function Recruit() {
         setEotEvolveAloft(EMPTY_UIDS);
         setEotQuestTally(EMPTY_QUEST_TALLY); // the real counters are on run.board after commit
         eotCancelRef.current = null;
-        eotFodderCleanupRef.current = []; // the crumbles have played; their cleanups are spent
         if (recorded && !recorded.hold) { setEotConsumedUids(new Set()); setEotRefills(EMPTY_REFILLS); setEotRefillPending(EMPTY_UIDS); recorded.onDone(); return; }
         if (!recorded) commitPresentationAction();
         // The shop-consume crumble + eater-gain hold already played on their beats (the `fodderEaten` presenter);
@@ -9021,7 +8944,7 @@ export function Recruit() {
             replayBuffFxEvents(evts, waveGapFor(Math.min(waveCount, getBuffFxConfig().waveMaxCount)), 0, !!bfx?.impAura);
           }
         }
-        if (bfx.eaten.length > 0) playFodderEat(bfx.eaten, ++eotEatKey.current);
+        if (bfx.eaten.length > 0) playFodderEat(bfx.eaten);
         // Cards this beat grants to hand arrive ON the beat — each coalesces beside the pulse that produced
         // it, instead of the whole turn's batch materialising at once when `faceOmen` finally commits.
         // LEGACY PATH ONLY (`ascent.choreo = '0'`). All of a Rope Wrangler's casts land in ONE projection beat
@@ -9148,7 +9071,7 @@ export function Recruit() {
       // A paced repeat tick holds only its slot (R-REPEAT-06); a tick that shares its slot with the next plays it at once.
       const pace = pacing[i];
       const lasso = lassoCascadeMs(bfx?.steals?.length ?? 0);
-      const beatMs = Math.max(pace?.holdMs ?? BEAT, lasso);
+      const beatMs = Math.max(pace?.holdMs ?? BEAT, lasso, bfx?.eaten.length ? SHARD.hit : 0);
       const gapMs = pace?.gapMs ?? GAP;
       if (beatMs + gapMs <= 0) { playBeat(i + 1); return; }
       window.setTimeout(() => {
@@ -9675,9 +9598,9 @@ export function Recruit() {
   const onUpgrade = useCallback((): void => dispatch({ type: 'upgrade' }), [dispatch]);
   // The held-open consumed slots as a Set — memoized so an unchanged `heldConsume` keeps the row's prop stable.
   const heldUids = useMemo(() => {
-    const eotHeld = eotRefillPending.size ? [...eotRefillPending].filter((u) => eotConsumedUids.has(u)) : [];
-    return heldConsume.length || eotHeld.length ? new Set([...heldConsume.map((h) => h.uid), ...eotHeld]) : null;
-  }, [heldConsume, eotRefillPending, eotConsumedUids]);
+    const gone = [...eotHeld].filter((u) => eotConsumedUids.has(u));
+    return heldConsume.length || gone.length ? new Set([...heldConsume.map((h) => h.uid), ...gone]) : null;
+  }, [heldConsume, eotHeld, eotConsumedUids]);
   // The grant previews' views, built once per (previews, run) instead of inside the hand row's map on every render.
   // Keyed on the whole run (the builders read it broadly), so it re-runs on every action: an unchanged list keeps its
   // identity (no previews = one shared empty array; otherwise the last array when every view is equal), so the hand
@@ -10085,10 +10008,10 @@ export function Recruit() {
         </div>
       )}
 
-      {/* Tavern Fodder: a ghost Fred pops in the tavern (showing its *eaten* stats — buffed by
-          Ritualist if applicable), wreathed in purple swirls, then drifts into the Demon that ate it. */}
+      {/* The meals of every Consume on screen: a copy of each eaten minion where it stood, with the stats it was eaten at.
+          `shardStream/shardFx.ts` moves it, then hides it on the frame it shatters. */}
       {!inCombat &&
-        fodderAnim?.ghosts.map((g, i) => {
+        fodderAnim.flatMap((eat) => eat.ghosts.map((g, i) => {
           const def = CARD_INDEX[g.fid];
           if (!def) return null;
           const view: CardView = {
@@ -10096,11 +10019,11 @@ export function Recruit() {
             keywords: def.keywords, text: def.text, tier: def.tier,
             baseAttack: def.attack, baseHealth: def.health, // so a buffed Fred reads its gain in green
           };
-          const showStats = getConsumeFxConfig().showStats;
           return (
             <div
-              key={`${fodderAnim.key}-${i}`}
-              className={`fodderghost${showStats ? '' : ' nostats'}`}
+              key={`${eat.key}-${i}`}
+              className="fodderghost"
+              data-gkey={eat.key}
               data-gidx={i}
               style={{ left: xToStage(g.x0), top: yToStage(g.y0), width: toStage(g.w), height: toStage(g.h) } as CSSProperties}
               aria-hidden="true"
@@ -10108,7 +10031,7 @@ export function Recruit() {
               <Card card={view} onBoard />
             </div>
           );
-        })}
+        }))}
 
       <PerfProfiler key={screenId} id="render:recruit:overlays">
       <CombatLogOverlay
@@ -10959,7 +10882,8 @@ const RowFlip = memo(function RowFlip({ rowsKey, shopFxSeq, shopDeathFx, findEl,
       if (!uid) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0) continue; // an unlaid-out / hidden card measures at the corner — skip it
-      cur.set(uid, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height });
+      // An eaten card's held slot is an empty box with no height: it keeps the height the card had.
+      cur.set(uid, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height || shopRectsRef.current.cur.get(uid)?.h || r.width });
     }
     shopRectsRef.current = { prev: shopRectsRef.current.cur, cur };
   }, [flipKey]);

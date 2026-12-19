@@ -46,6 +46,8 @@ export const KEYWORD_LEXICON: Readonly<Record<Keyword, KeywordLexeme>> = {
   CR: { canonical: 'Critical Strike', alternates: [] },
   EG: { canonical: 'Engraved', alternates: [] },
   RW: { canonical: 'Resilient Ward', alternates: [] }, // Ancients POC (owner 2026-09-26): a Ward that takes 2 hits to break
+  CH: { canonical: 'Charge', alternates: [] }, // owner 2026-12-19 (R-CHARGE-01): takes half damage from the hit back while attacking
+  DY: { canonical: 'Decoy', alternates: [] }, // owner 2026-12-19 (R-DECOY-01): when summoned, the next enemy attack hits it first
   RC: { canonical: 'Ricochet', alternates: [] }, // owner 2026-11-30 (R-RICOCHET-01): half its damage also to 2 random other enemy minions (Pit Lord)
   RB: { canonical: 'Rebirth', alternates: [] }, // NEW keyword (owner 2026-09-16) — distinct from Rise; the Rise→Rebirth RENAME stays reserved above
 };

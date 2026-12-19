@@ -289,6 +289,28 @@ export const ENTRIES: readonly WikiEntry[] = [
     covers: [{ keyword: 'ricochet', fp: 'ffae6016' }],
   },
 
+  // ── Charge ─────────────────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'charge',
+    topic: 'keywords',
+    q: 'What does Charge do?',
+    a: "When a Charge minion **attacks**, the minion it hits only hits it back for **half** (rounded down). A 1 Attack hit back does nothing. It takes full damage when it is attacked, and from effects.",
+    aliases: ['half damage', 'takes less damage attacking'],
+    seeAlso: ['decoy', 'immune-while-attacking'],
+    covers: [{ keyword: 'charge', fp: 'f3c99a5d' }],
+  },
+
+  // ── Decoy ──────────────────────────────────────────────────────────────────────────────────────────────
+  {
+    id: 'decoy',
+    topic: 'keywords',
+    q: 'What does Decoy do?',
+    a: "When a Decoy minion is **summoned** in combat, the **next** enemy attack on your side hits it instead, even past a Taunt. If that kills it, the attacker then makes a new attack at the minion it first aimed at. Only one attack is pulled each time. Minions already on the board when combat starts were not summoned, so they don't pull an attack.",
+    aliases: ['redirect attack', 'bait', 'lure'],
+    seeAlso: ['charge', 'taunt'],
+    covers: [{ keyword: 'decoy', fp: 'dd07a01e' }],
+  },
+
   // ── Immune ─────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'immune',

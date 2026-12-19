@@ -10,12 +10,16 @@
  * CSS circle came back on every card (owner 2026-10-19: "we need to remove the css medallion circle from all
  * cards. why did that show back up?").
  *
+ * It happened again on 2026-12-18: the Attack / Health medallions' look was loaded only through the old milestone
+ * effect, so replacing that effect (#3241) dropped it. List a look here even when something else also imports it.
+ *
  * This file imports the CONFIG modules only, never a panel: they are small and import nothing heavy. Game.tsx
  * imports it once, so they load exactly when the static DEV-menu import used to load them.
- * `tunedDefaults.test.ts` fails if a config module with a load-time apply is reachable only through a tuner.
+ * `tunedDefaults.test.ts` fails if the game itself does not load a config module with a load-time apply.
  */
 import './alignArcConfig';
 import './buffDrawerConfig';
+import './cardTextConfig';
 import './epicMedallionConfig';
 import './freezeConfig';
 import './gildedBadgeConfig';
@@ -25,6 +29,7 @@ import './heroFxConfig';
 import './lobbyPanelConfig';
 import './lobbyRailLookConfig';
 import './medallionConfig';
+import './milestoneFrameConfig';
 import './replayRailConfig';
 import './runeforgeLookConfig';
 import './scoutCardConfig';

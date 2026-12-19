@@ -47,6 +47,8 @@ import { SEED } from './growthSeeds/seedDraw';
 import { clearStars } from './riftStars/starFx';
 import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
+import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
+import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -60,7 +62,7 @@ import { shoutsAheadOf } from './choreo/channels/shoutFired';
 import { hasRuneHit, runeHitsIn, runeOfHit, throwsThroughHits, type RuneHitGroup } from './choreo/channels/runeHits';
 import { passSettleMs, scenePassOf, wardGainAheadOf, wavesAheadOf } from './choreo/channels/windupWaves';
 import { HIT_REACTION_LEAD_MS, chainEligible, chainTendrilPlan, chainTickCount, hitReactionStart, reactionChainMs, reactionTickStrideMs, reactionTicks, type ReactionTick } from './choreo/hitReactions';
-import { groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
+import { buffOriginOf, groupBuffCasts, type BuffCast } from './choreo/channels/buffCast';
 import { ancientOfLabel, ancientTendrilDef, pickedAncientOf } from './fx/ancientTendrils';
 import type { AncientId } from '@game/sim';
 import { groupSelfBuffs, type SelfBuff } from './choreo/channels/buffSelf';
@@ -2787,6 +2789,7 @@ export function useCombatReplay(
     clearSeeds(); // …and Growth's seeds
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
+    clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -2845,6 +2848,28 @@ export function useCombatReplay(
     return { start, get: pt.get, stop: () => { clearInterval(iv); clearTimeout(backstop); } };
   }, [findEl]);
 
+  /**
+   * LIEUTENANT THANE'S SWINGS among these casts (R-THANE-CLANG-01): each Thane swings once for every two gains, all of them
+   * drawn together, and each gain is written to `strikes` (wall ms) at the moment its wave lands. Returns the casts it took
+   * ("source|target"); the rest keep their own effect. A Thane or an ally that is not on screen is left to the stock path.
+   */
+  const swingThane = useCallback((casts: readonly BuffCast[], strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<string> => {
+    const taken = new Set<string>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    for (const [source, gains] of clangsBySource(casts, cardIds)) {
+      const el = findEl(source), allies = gains.flatMap((g) => { const at = findEl(g.target); return at ? [{ ...g, el: at }] : []; });
+      const hits = el ? thaneClang(el, allies, { speed, enemy: !frameRef.current?.player.some((u) => u.uid === source) }) : null;
+      hits?.forEach((ms, i) => {
+        const a = allies[i]!, list = strikes.get(a.target) ?? [], end = ms[ms.length - 1]! + STEP_ROLL_MS + COMBAT_HOLD_TTL_MS / 2;
+        for (const at of ms) list.push({ gain: a.attack / a.count, atMs: at / speed });
+        strikes.set(a.target, list);
+        taken.add(`${source}|${a.target}`);
+        const held = end > COMBAT_HOLD_TTL_MS ? heldFor(a.target) : null; // three swings or more outlast the usual hold
+        if (held) replaceHold(a.target, held, { origin: 'effect', ttlMs: end / speed });
+      });
+    }
+    return taken;
+  }, [cardIds, findEl]);
+
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
     // target uid → the first landing cast's tendril flight time. A target can take several casts in one
@@ -2869,6 +2894,7 @@ export function useCombatReplay(
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
+    const swung = swingThane(casts, steppedStrikes);
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2880,6 +2906,7 @@ export function useCombatReplay(
       (c) => c.spellId === undefined && cardIds.has(c.source) && sourceBuffDefFor(cardIds.get(c.source) ?? null) !== null,
     );
     for (const c of casts) {
+      if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave lands on it
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
@@ -3102,7 +3129,7 @@ export function useCombatReplay(
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(target, ms);
     }
-  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget]);
+  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane]);
 
   /**
    * ONE TICK PER TRIGGER FIRE (R-DEMON-DMG-BEATS-02, owner 2026-10-13: *"every trigger of the effect should get its own
@@ -3121,7 +3148,9 @@ export function useCombatReplay(
     // INSIDE THE PERF BAR (`chainTendrilPlan`): tendrils on every tick while the ribbons alive at once fit the budget,
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
-    const castsPerTick = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
+    const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
+    const swung = swingThane(allCasts.flat(), steps); // Lieutenant Thane's swings pace themselves, over the whole chain
+    const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
     /** Each grinning Imp's face: when it started, and when its latest buff lands (1x). */
@@ -3143,7 +3172,7 @@ export function useCombatReplay(
       const gain = new Map<string, number>();
       for (let i = tk.start; i < tk.end; i++) {
         const e = events[i];
-        if (e?.type !== 'buff' || e.ruby) continue;
+        if (e?.type !== 'buff' || e.ruby || swung.has(`${buffOriginOf(e)}|${e.target}`)) continue;
         gain.set(e.target, (gain.get(e.target) ?? 0) + Math.max(0, e.attack) + Math.max(0, e.health));
       }
       for (const [uid, g] of gain) {
@@ -3165,7 +3194,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll]);
+  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3363,6 +3392,8 @@ export function useCombatReplay(
     }
     // A grin has to land, and its number has to start, before anything else happens to that Imp (R-IMP-GRIN-01).
     if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
+    // …and Lieutenant Thane's wave has to land, when his Rally is set off without an attack (his own swing waits in its wind-up).
+    if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
@@ -4575,7 +4606,7 @@ export function useCombatReplay(
           rallyProcs: rallyProcsFor(cur, events, atkUid),
           // The absorbed forced Echo's stillness before the strike — the parked swing's lead, on the wind-up.
           // …plus the card's own On Rally hold (`holdMs`): Gasket's damage pass waits for the sizzle in its Rally clip.
-          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0),
+          windupSettleMs: (absorbedEcho ? PARKED_COMMIT_LEAD_MS : 0) + (ownRally?.holdMs ?? 0) + clangWindupExtraMs(clangSwings(events, cur, cardIds)),
           // Supplying this does two things: it fires the stock buff cues at the top of the wind-up, AND it is
           // what switches the wind-up PAUSE on (see `windupPauseS` in `channels/lunge.ts`). For a Ruby or an
           // aura both lists are empty and the callback fires nothing — the gem and the board wash are told by

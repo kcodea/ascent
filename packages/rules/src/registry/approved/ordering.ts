@@ -1148,4 +1148,32 @@ export const ORDERING_RULES: GameRule[] = [
       + 'The sounds are the rune arrival clip on the lock and the Ancient of Fortune hit clip on the slap.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/fx/lockIn.test.tsx'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-THANE-CLANG-01',
+    title: 'Lieutenant Thane\'s Rally is one swing of his great sword: it stops with a clang, and a golden wave runs down the row',
+    statement:
+      'When Lieutenant Thane gives other minions Attack, the great sword from his own art, already lit gold, starts point down and swings round once, '
+      + 'stopping dead just past the row with a flash, sparks and ONE heavy clang. The blow shakes a wave of golden light loose that rolls down the row, flat on the '
+      + 'table and under the cards. Each ally it strikes lights up white hot and cools through gold, and its Attack goes up as the wave strikes it, not before. '
+      + 'The sword stays stuck a moment, shivering, then fades. Nothing is drawn on the Attack medallion. One swing strikes both allies; a Gilded Thane swings twice, and an ally picked twice '
+      + 'goes up once per swing. It plays in place of the Dwarf tendril wherever his Rally fires (combat, the Shop, End of Turn), on both sides, at the fight\'s speed, and it is over before '
+      + 'his attack lands. The enemy\'s swing is the player\'s turned top to bottom: the enemy Thane stays where he stands in the row. A Skip draws nothing and ends on the same numbers.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, asking for the effect', quote: 'i want to utilize his massive sword from his artwork and classic dwarf gold effects' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the concepts', quote: 'i want variations that look like they fly along the ground towards the targets and whatnot. more like a holy aura' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the Radiant Wave', quote: 'a few variations, one of which stops the animation where i screenshotted and it clangs with sparks' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the concepts', quote: 'lets remove the weird attack medallion burst' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the sound', quote: 'lets use the heavy sound' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking it', quote: 'build the clang version into the game' },
+      { kind: 'code', ref: 'packages/ui/src/thaneClang/clangDraw.ts; packages/ui/src/thaneClang/clangFx.ts; packages/ui/src/thaneClang/swordMesh.ts; packages/ui/src/choreo/thaneClang.ts; packages/ui/src/useCombatReplay.ts (swingThane); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (statGain)' },
+    ],
+    contentIds: ['dw_thane'],
+    currentBehaviour:
+      'From 2026-12-18 (feat/thane-clang). PARTIAL: the drawing, the swings and landing times, which buffs are his, the joining of a swing already under way and the End of Turn hold are pinned by the test. '
+      + 'The combat hook (useCombatReplay) was checked on filmed frames of the real game (his own swing, Gilded, the enemy side, 4x, End of Turn), not by a test. A copy of his Rally on another minion keeps that minion\'s own ribbon. '
+      + 'At most two allies share a swing, so a third one given Attack in the same moment is struck by the next.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/thaneClang/clang.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

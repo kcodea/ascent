@@ -12,7 +12,8 @@ export interface RectLike { left: number; top: number; width: number; height: nu
 export class FireStage {
   readonly over: FireLayer;
   readonly under: FireLayer;
-  private readonly overBox = new Container();
+  /** Everything drawn in front of the minions, so an effect can add its own picture to it. */
+  readonly overBox = new Container();
   private readonly underBox = new Container();
   private offs: Array<() => void> = [];
   constructor(fuel: Fuel = FEL) {

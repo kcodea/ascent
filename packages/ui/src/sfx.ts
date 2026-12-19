@@ -1949,6 +1949,19 @@ function playDuosCue(layers: readonly DuosCueLayer[], category: string): void {
   }
 }
 
+/**
+ * LIEUTENANT THANE'S CLANG (R-THANE-CLANG-01), one swing: [ms after the Rally, clip, level, seconds into the clip, seconds
+ * played, fade in ms]. The owner's picks (2026-12-18): the metal swoosh for the swing and the heavy clang, once, for the blow.
+ */
+const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, number, number]> = [
+  [0, 'equipmentsheen', 1.75, 0, 0.9, 0], // the gold running up the blade
+  [75, 'fx/metal-woosh', 0.68, 0, 0.75, 0],
+  [288, 'fx/lode-clang', 0.52, 0, 0.8, 0],
+  [265, 'fx/rune-buff-trail-cast', 0.34, 0.86, 0.75, 50], // the wave
+];
+const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
+let lastThaneClangAt = -Infinity;
+
 export const sfx = {
   buy: () => {
     // One of the 2 sourced buy clips at random (buy1/buy2); synth blip until they decode / if absent.
@@ -2083,6 +2096,26 @@ export const sfx = {
       },
     };
   },
+  /** Boot: have Thane's five sounds decoded before his first Rally. */
+  warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },
+  /** One swing of Thane's sword and its hits (`hits`: ms at 1x, one per ally struck; the farther ally is softer). A second
+   *  swing (`again`) is quieter. Two Thanes swinging in the same moment sound once. */
+  thaneClang: (hits: readonly number[], speed = 1, again = false): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastThaneClangAt < 60) return null;
+    lastThaneClangAt = now;
+    const vol = again ? 0.7 : 1, voices: FxSoundHandle[] = [];
+    const cue = (at: number, clip: string, gain: number, from: number, sec: number, fadeInMs: number): void => {
+      const len = buffers.get(clip)?.duration ?? 0;
+      const v = playFxSound(clip, { gain: gain * vol, delayMs: Math.max(0, at) / speed, startOffsetMs: from * 1000, endOffsetMs: Math.max(0, len - from - sec) * 1000, fadeInMs, fadeOutMs: Math.min(250, sec * 400) });
+      if (v) voices.push(v);
+    };
+    for (const c of THANE_CLANG_MIX) cue(...c);
+    [...hits].sort((a, b) => a - b).forEach((at, i) => cue(at - THANE_HIT.lead, THANE_HIT.clip, THANE_HIT.gain * (i > 0 ? 0.75 : 1), 0, THANE_HIT.sec, 0));
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
+  /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
+  thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder
   // tone under a shatter FX reads worse than nothing while the take is pending).

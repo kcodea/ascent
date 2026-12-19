@@ -10,6 +10,8 @@ import { ancientTendrilDef, ancientTendrilLandingMs } from './fx/ancientTendrils
 import { shopSourceBuffDefFor } from './choreo/bindings';
 import { getDef } from './fx/fxDefs';
 import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
+import { askClang } from './thaneClang/clangFx';
+import { THANE_ID } from './thaneClang/clangTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -163,6 +165,16 @@ export function fireBuffFx(o: {
       if (held) replaceHold(uid, held, { origin: 'cue', startAt: landMs });
     }
     return landMs;
+  }
+  // LIEUTENANT THANE SWINGS HIS SWORD instead of throwing a ribbon (R-THANE-CLANG-01), in every Shop phase, and the number waits
+  // for his wave.
+  if (o.cardId === THANE_ID && !o.ancient && o.uids?.source && o.uids.target) {
+    const uid = o.uids.target, landMs = askClang(o.uids.source, uid);
+    if (landMs !== null) {
+      const held = heldFor(uid);
+      if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
   }
   // PER-TRIBE RIBBON: the BUFFER's tribe picks its variant (Warhorn Captain = dwarf → `tendril-trail-dwarf`).
   // Each variant is a palette-swap of the generic, so its ribbon travelMs is unchanged and the roll still lands

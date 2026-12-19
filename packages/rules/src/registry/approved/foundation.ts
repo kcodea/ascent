@@ -8490,11 +8490,13 @@ export const FOUNDATION_RULES: GameRule[] = [
     status: 'approved',
     evidence: [
       { kind: 'owner-chat', ref: 'Owner, 2026-10-19, after the 798cff58f web release', quote: 'we need to remove the css medallion circle from all cards. why did that show b ack up?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on v0.2.38', quote: 'suddenly the attack and health medallion numbers are huge compared to what they used to be?' },
       { kind: 'fix-pr', ref: 'fix/tuned-defaults-in-prod' },
+      { kind: 'fix-pr', ref: 'fix/medallion-look-ships (2026-12-18): milestoneFrameConfig and cardTextConfig join tunedDefaults.ts' },
       { kind: 'code', ref: 'packages/ui/src/tunedDefaults.ts (imports every self-applying *Config.ts), imported by packages/ui/src/Game.tsx; the cause was #2151 (2026-10-18) making DevMenu a DEV-only lazy import, which also dropped the config modules only the tuner panels imported' },
     ],
-    currentBehaviour: 'Conforms as of 2026-10-19 (fix/tuned-defaults-in-prod). From #2151 (2026-10-18) to this fix, 21 config modules (medallion, epic / spell medallion, gilded badge, glow, ward, tribe colour, UI theme, freeze, Tavern Up, lobby panel / rail, replay rail, Runeforge look, scout card, second power, step counter, hero duel / FX, buff drawer, align arc) were loaded only by their DEV tuner, so a production build fell back to the stylesheet defaults; the visible one was the medallion circle (circleOn 0 sets the cgem-nobg root class). tunedDefaults.test.ts fails if a module with a load-time apply is imported only by a tuner panel or tunerAll.ts.',
-    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tunedDefaults.test.ts'], lastVerifiedAt: '2026-10-19' },
+    currentBehaviour: 'Conforms as of 2026-12-18 (fix/medallion-look-ships). In v0.2.38 only, the Attack / Health medallions wore the stylesheet fallbacks (33px numbers instead of 26px, no per-milestone colours), because #3241 removed the one game import that loaded milestoneFrameConfig; the test now follows imports from the game root instead of accepting any importer. First fixed 2026-10-19 (fix/tuned-defaults-in-prod). From #2151 (2026-10-18) to this fix, 21 config modules (medallion, epic / spell medallion, gilded badge, glow, ward, tribe colour, UI theme, freeze, Tavern Up, lobby panel / rail, replay rail, Runeforge look, scout card, second power, step counter, hero duel / FX, buff drawer, align arc) were loaded only by their DEV tuner, so a production build fell back to the stylesheet defaults; the visible one was the medallion circle (circleOn 0 sets the cgem-nobg root class). tunedDefaults.test.ts fails if a module with a load-time apply is imported only by a tuner panel or tunerAll.ts.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/tunedDefaults.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
   {
     id: 'R-SPECTATE-SKIP-01',

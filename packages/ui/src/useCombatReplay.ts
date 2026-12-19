@@ -49,6 +49,9 @@ import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { hornBeatMs, hornFires, hornsBySource } from './choreo/captainHorn';
+import { clearHorns, soundHorn } from './captainHorn/hornFx';
+import { CAPTAIN_ID } from './captainHorn/hornTiming';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -2801,6 +2804,7 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearHorns(); // …and Warhorn Captain's horns, with theirs
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -2881,6 +2885,24 @@ export function useCombatReplay(
     return taken;
   }, [cardIds, findEl]);
 
+  /** WARHORN CAPTAIN'S SHOUTS among these casts (R-CAPTAIN-HORN-01), the same way: what is struck, when, and which casts it took. */
+  const blowHorns = useCallback((casts: readonly BuffCast[], strikes: Map<string, { gain: number; atMs: number }[]>): ReadonlySet<string> => {
+    const taken = new Set<string>(), speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+    for (const [source, gains] of hornsBySource(casts, cardIds)) {
+      const el = findEl(source), dwarves = gains.flatMap((g) => { const at = findEl(g.target); return at ? [{ ...g, el: at }] : []; });
+      const hits = el ? soundHorn(el, dwarves, { speed }) : null;
+      hits?.forEach((ms, i) => {
+        const a = dwarves[i]!, list = strikes.get(a.target) ?? [], end = ms[ms.length - 1]! + STEP_ROLL_MS + COMBAT_HOLD_TTL_MS / 2;
+        for (const at of ms) list.push({ gain: a.gain / a.count, atMs: at / speed });
+        strikes.set(a.target, list);
+        taken.add(`${source}|${a.target}`);
+        const held = end > COMBAT_HOLD_TTL_MS ? heldFor(a.target) : null; // a long run outlasts the usual hold
+        if (held) replaceHold(a.target, held, { origin: 'effect', ttlMs: end / speed });
+      });
+    }
+    return taken;
+  }, [cardIds, findEl]);
+
   // `rolls: false` = draw the FX only and leave the numbers to the caller (`fireBuffChain`, which steps them per tick).
   const fireBuffCasts = useCallback((casts: BuffCast[], rolls = true, intensity = 1): void => {
     // target uid → the first landing cast's tendril flight time. A target can take several casts in one
@@ -2905,7 +2927,7 @@ export function useCombatReplay(
     const bitten = new Set<string>();
     const steppedStrikes = new Map<string, { gain: number; atMs: number }[]>();
     const seedStrikes = new Map<string, { gain: number; atMs: number }[]>();
-    const swung = swingThane(casts, steppedStrikes);
+    const swung = new Set([...swingThane(casts, steppedStrikes), ...blowHorns(casts, steppedStrikes)]);
     const srcRank = sourceCascadeRanks(
       casts,
       (uid) => {
@@ -2917,7 +2939,7 @@ export function useCombatReplay(
       (c) => c.spellId === undefined && cardIds.has(c.source) && sourceBuffDefFor(cardIds.get(c.source) ?? null) !== null,
     );
     for (const c of casts) {
-      if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave lands on it
+      if (swung.has(`${c.source}|${c.target}`)) continue; // Lieutenant Thane's wave, or Warhorn Captain's horn, lands on it
       const tEl = findEl(c.target);
       if (!tEl) continue; // target not on screen → nothing to land on
       const tr = tEl.getBoundingClientRect();
@@ -3140,7 +3162,7 @@ export function useCombatReplay(
       const ms = strikeMs / (combatSpeedRef.current > 0 ? combatSpeedRef.current : 1);
       scheduleRoll(target, ms);
     }
-  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane]);
+  }, [findEl, cardIds, scheduleRoll, scheduleSteppedRoll, settleTarget, swingThane, blowHorns]);
 
   /**
    * ONE TICK PER TRIGGER FIRE (R-DEMON-DMG-BEATS-02, owner 2026-10-13: *"every trigger of the effect should get its own
@@ -3160,7 +3182,7 @@ export function useCombatReplay(
     // else the full fan on the first tick only and the later ticks told by their badge steps; bursts thinned to about
     // the particle load ONE summed beat used to carry.
     const allCasts = ticks.map((tk) => groupBuffCasts(tk as Moment, events));
-    const swung = swingThane(allCasts.flat(), steps); // Lieutenant Thane's swings pace themselves, over the whole chain
+    const swung = new Set([...swingThane(allCasts.flat(), steps), ...blowHorns(allCasts.flat(), steps)]); // Lieutenant Thane's swings and Warhorn Captain's horns pace themselves, over the whole chain
     const castsPerTick = allCasts.map((l) => l.filter((c) => !swung.has(`${c.source}|${c.target}`)));
     const grins = (c: BuffCast): boolean => c.imp === true && isImpCard(cardIds.get(c.target)); // no ribbon: never thinned
     const plan = chainTendrilPlan(castsPerTick.map((c) => c.filter((x) => !grins(x)).length), strideMs);
@@ -3205,7 +3227,7 @@ export function useCombatReplay(
       if (!unitOf(uid)) continue;
       scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
     }
-  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane]);
+  }, [events, cardIds, fireBuffCasts, scheduleSteppedRoll, swingThane, blowHorns]);
 
   // Fire a moment's SELF-buffs (a unit empowering ITSELF): one in-place pulse per unit, then after its own
   // hold time, roll its badge from the pre-buff value to the new one — the blast "causes" the tick. Shared by
@@ -3405,6 +3427,8 @@ export function useCombatReplay(
     if (shown && buffsAnImp(events, shown.start, shown.end, cardIds)) d = Math.max(d, GRIN_READ_MS / combatSpeedRef.current);
     // …and Lieutenant Thane's wave has to land, when his Rally is set off without an attack (his own swing waits in its wind-up).
     if (shown && shown.primary.type !== 'attack') d = Math.max(d, clangBeatMs(clangSwings(events, shown, cardIds)) / combatSpeedRef.current);
+    // …and every horn Warhorn Captain sounds in this beat, so two Shouts are seen as two (R-CAPTAIN-HORN-01).
+    if (shown && shown.primary.type !== 'attack') d = Math.max(d, hornBeatMs(hornFires(events, shown, cardIds)) / combatSpeedRef.current);
     // A big kill's ring-out (R-HIT-CLATTER-01): its deaths start late, so whatever follows them does too.
     d += deathWaitHoldMs(shown, combatSpeedRef.current);
     // A wave pass with a `settleMs` (Gasket) stays a breath longer after its damage, before whatever follows.
@@ -3834,6 +3858,11 @@ export function useCombatReplay(
       // to decide whether the def plays (the binding resolves off the re-triggering card).
       onShoutProc: (source: string, target: string, eot?: boolean) => {
         pulseWatcher(source);
+        // Warhorn Captain with no other Dwarf to hear it blows the horn all the same (R-CAPTAIN-HORN-01).
+        if (!eot && cardIds.get(target) === CAPTAIN_ID && !hornsBySource(groupBuffCasts(beat, events), cardIds).has(target)) {
+          const el = findEl(target);
+          if (el) soundHorn(el, [], { speed: combatSpeedRef.current });
+        }
         if (!(eot ? triggerFxFor(cardIds.get(target) ?? null, 'endOfTurn') : bindingFor(cardIds.get(source) ?? null, 'shout'))) bloomFrame(target);
         // A CHAIN trigger-er (Dawnclaw / Ryme's Echo — R-SHRIEKER-BEATS-01, owner 2026-10-10: "dawnclaw and mykel
         // should also do one at a time"): its tribe tendril to the Shout it is firing, on that fire's own moment (one

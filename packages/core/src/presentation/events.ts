@@ -105,6 +105,9 @@ export interface StatsChangedConsequence extends ConsequenceBase {
   /** The MINION that cast `spellId`, when a minion was the caster (a Mage-Pup's taught spell at End of Turn): a
    *  spell's per-buff row (an Ale's volley) leaves its body (owner 2026-09-24, spell effects from every source). */
   castByUid?: string;
+  /** The minions whose SHOUT gave this gain, and how many times each fired (Drakko): the beat's own source may be the rune or
+   *  Ancient that set the Shout off, and the gain is the sum (R-CAPTAIN-HORN-01). Absent otherwise. */
+  shouts?: { uid: string; cardId: string; fires: number }[];
 }
 export interface KeywordChangedConsequence extends ConsequenceBase {
   type: 'keywordChanged';

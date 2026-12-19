@@ -1961,6 +1961,10 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/** SOUND THE HORN (R-CAPTAIN-HORN-01): the approved mix "Soft thump, bright ting", and no horn. A short hit as the light leaves
+ *  (loudest at 200 ms), and one bright ting as it reaches the Dwarves (loudest at 360). `[ms at 1x, clip, gain, rate, seconds]`. */
+const CAPTAIN_HORN_MIX = [[172, 'equipclang', 0.183, 1.45, 0.4], [340, 'fx/evolve-land', 0.202, 1, 0]] as const;
+let lastCaptainHornAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2116,6 +2120,19 @@ export const sfx = {
   },
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
+  warmCaptainHorn: (): void => { for (const m of CAPTAIN_HORN_MIX) loadSample(m[1]); },
+  /** One Shout of Warhorn Captain, however many Dwarves it reaches (`heard`: any at all, else no ting). Two Captains in the same
+   *  moment sound once. */
+  captainHorn: (speed = 1, heard = true): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastCaptainHornAt < 60) return null;
+    lastCaptainHornAt = now;
+    const voices = CAPTAIN_HORN_MIX.slice(0, heard ? 2 : 1).flatMap(([at, clip, gain, rate, sec]) => {
+      const tail = sec > 0 ? { endOffsetMs: Math.max(0, (buffers.get(clip)?.duration ?? 0) - sec * rate) * 1000, fadeOutMs: sec * 400 } : {};
+      return playFxSound(clip, { gain, rate, delayMs: at / speed, ...tail }) ?? [];
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder
   // tone under a shatter FX reads worse than nothing while the take is pending).

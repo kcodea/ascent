@@ -25,6 +25,8 @@
  */
 import type { SotBeatFx } from '@game/sim';
 import type { WipeState } from './wipeMachine';
+import { hornReadMs } from './captainHorn/hornTiming';
+import { isHornFx } from './choreo/captainHorn';
 
 /** Breath between the return wipe coming fully to rest and the first Start-of-Turn beat. */
 export const SOT_POST_WIPE_PAD_MS = 300;
@@ -66,6 +68,13 @@ export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }
   ];
 }
 
+/** Warhorn Captain's Shouts behind this gain, one entry per Captain (R-CAPTAIN-HORN-01: an Ancient can set his Shout off here). */
+export function sotHornsOn(b: SotBeatFx, uid: string): { uid: string; fires: number }[] {
+  const by = new Map<string, number>();
+  for (const e of b.buffFx ?? []) if (e.targetUid === uid && isHornFx(e)) by.set(e.sourceUid!, (by.get(e.sourceUid!) ?? 0) + e.shoutFires!);
+  return [...by].map(([source, fires]) => ({ uid: source, fires }));
+}
+
 /** The cue list for a batch of Start-of-Turn beats, in ms from the moment the wipe came to rest. Every cue sits at or
  *  after `SOT_POST_WIPE_PAD_MS`; beats never overlap (each waits for the previous one's tail), and they play in the
  *  batch's order, which is the order the sim applied them. `durationMs` is when the last beat's tail ends: the moment
@@ -96,6 +105,8 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
     t = last < 0 ? t + Math.max(SOT_QUIET_TAIL_MS, lead + (lead > SOT_PULSE_LEAD_MS ? SOT_GAIN_STAGGER_MS : 0)) : last + SOT_BEAT_TAIL_MS;
+    // …and the beat stays up until every horn in it has sounded.
+    t = Math.max(t, first + hornReadMs(Math.max(0, ...b.gains.flatMap((g) => sotHornsOn(b, g.uid).map((h) => h.fires)))));
   });
   return { cues, durationMs: beats.length ? t : 0 };
 }

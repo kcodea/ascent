@@ -1137,6 +1137,17 @@ export function captureBuffFx(
   }
 }
 
+/** Fire a SHOUT effect `repeats` times in one capture, and mark what it gave with how often it fired: the board only shows
+ *  the sum, and a Shout that goes off twice (Drakko) is shown twice (R-CAPTAIN-HORN-01). Display only. */
+function captureShoutFx(state: RunState, card: BoardCard, repeats: number, fire: () => void): void {
+  const from = state.recruitBuffFx.length;
+  captureBuffFx(state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fire(); });
+  for (let i = from; i < state.recruitBuffFx.length; i++) {
+    const rec = state.recruitBuffFx[i]!;
+    if (rec.sourceUid === card.uid && !rec.fromHeroPower) rec.shoutFires = repeats;
+  }
+}
+
 /**
  * Whether a board card belongs to `tribe`, counting BOTH its tribes — a dual-type matches on either
  * (Bane is Dragon/Demon → `isTribe(bane, 'demon')` is true). `card.tribe` carries only the primary
@@ -14100,7 +14111,7 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
     // BEAT CONSERVATION (2026-09-11): the aimed Shout was the one `onPlay` path with no trigger scope — Toxin
     // Tender / Emissary resolved their buff with an EMPTY batch, so the beat system had nothing to schedule
     // (Doc Bot `beatConservation`, the "missing beat" half). Same scope `playCard` opens for untargeted Shouts.
-    withPlayTrigger(ctx, card, effect, () => captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card, target }); }));
+    withPlayTrigger(ctx, card, effect, () => captureShoutFx(ctx.state, card, repeats, () => fn(ctx, card, effect.params ?? {}, { minion: card, target })));
   }
   for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -14327,7 +14338,7 @@ export function replayBattlecry(state: RunState, card: BoardCard): boolean {
   for (const effect of onPlay) {
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+    captureShoutFx(ctx.state, card, repeats, () => fn(ctx, card, effect.params ?? {}, { minion: card }));
   }
   for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -15230,7 +15241,7 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
     for (const effect of onPlay) {
       const fn = RECRUIT_FACTORIES[effect.do];
       if (!fn) continue;
-      captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+      captureShoutFx(ctx.state, card, repeats, () => fn(ctx, card, effect.params ?? {}, { minion: card }));
     }
     for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // each Battlecry fire procs Karwind
     if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
@@ -18280,6 +18291,7 @@ function withRecruitTrigger(
     const rb = state.rubyBonus ?? { attack: 0, health: 0 };
     const tavernBefore = shopWideTotals(state);
     const castStart = (state.castFx ?? []).length; // a spell THIS beat's minion casts tags its buffs (see below)
+    const buffStart = state.recruitBuffFx.length; // the Shouts THIS beat set off mark what they gave (see below)
     // END OF TURN ECONOMY (owner 2026-10-02, R-EOT-ECON-01: "make sure when we have end of turn things that they have
     // beats"): the Shop resources an End-of-Turn trigger moves, diffed like everything else so ANY source (a card, a
     // rune recurrence, an Ancient of Time entry) carries its own `resourceChanged` on its own beat. Before this, a
@@ -18323,7 +18335,8 @@ function withRecruitTrigger(
             : castActor ? spec.source.id : undefined;
           const castByRune = castSpellId && castActor?.kind === 'rune' ? castActor.id : undefined;
           const castByUid = castSpellId && castActor?.kind === 'minion' ? castActor.uid : undefined;
-          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}) });
+          const shouts = state.recruitBuffFx.slice(buffStart).flatMap((r) => (r.targetUid === uid && r.shoutFires && r.sourceUid ? [{ uid: r.sourceUid, cardId: r.sourceCardId, fires: r.shoutFires }] : []));
+          collector.emit({ type: 'statsChanged', target: { zone: was.zone, uid, cardId: now.cardId, side: 'player' }, attack: da, health: dh, permanent: true, channel: 'ordinary', ...(castSpellId ? { spellId: castSpellId } : {}), ...(castByRune ? { castByRune } : {}), ...(castByUid ? { castByUid } : {}), ...(shouts.length ? { shouts } : {}) });
         }
         // Cards this trigger put in hand (conjures / grants), in arrival order.
         for (const c of state.hand) {
@@ -18667,7 +18680,7 @@ export function playCard(state: RunState, played: BoardCard): void {
     // trigger scope, and the stat changes it produces are emitted as consequences (diffed here, not by the UI).
     // Zero overhead when no collector is capturing: `withPlayTrigger` short-circuits to a bare call for NOOP.
     withPlayTrigger(ctx, played, effect, () => {
-      captureBuffFx(ctx.state, played, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, played, effect.params ?? {}, { minion: played }); });
+      captureShoutFx(ctx.state, played, repeats, () => fn(ctx, played, effect.params ?? {}, { minion: played }));
     });
   }
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all

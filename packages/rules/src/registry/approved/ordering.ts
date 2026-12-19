@@ -1212,4 +1212,31 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-CAPTAIN-HORN-01',
+    title: 'Warhorn Captain sounds the horn: one full, separate effect for every time his Shout fires',
+    statement:
+      'When Warhorn Captain\'s Shout gives the other Dwarves stats he rears back and sounds his horn: a shiny golden impact leaves him '
+      + '200 ms in, and a short streak of gold light runs beneath the cards to each Dwarf it buffs. The nearest Dwarf is struck first, '
+      + 'and each Dwarf\'s number goes up as its own light lands. It replaces the Dwarf ribbon (never both) in every phase, from every '
+      + 'source that sets his Shout off, and looks the same on both sides. A Shout that fires more than once (Drakko, a rune, Dawnclaw) '
+      + 'shows that many full horns one after another, with the stats going up once for each, and whatever comes next waits for them. '
+      + 'One soft thump and one bright ting per Shout, however many Dwarves hear it, and never the sound of a horn. Dwarf gold light '
+      + 'only: no runes, no dimmed board, no shake, nothing over the stat numbers. Other Dwarves keep their own effect.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the concept page: the shiny impact as the effect leaves him', quote: 'For Warhorn Captain, let\'s do soft bump, but then add a little kind of shiny impact effect as well. As the effect is let out from Captain.' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, on the sound', quote: 'lets not use horns in the sound effect, more of a simple impact sound' },
+      { kind: 'owner-chat', ref: 'Owner (Mike), 2026-12-19, approving the concept', quote: 'Build it' },
+      { kind: 'code', ref: 'packages/ui/src/captainHorn/hornFx.ts; packages/ui/src/captainHorn/hornDraw.ts; packages/ui/src/captainHorn/hornNumber.ts; packages/ui/src/choreo/captainHorn.ts; packages/ui/src/choreo/shoutChain.ts; packages/ui/src/useCombatReplay.ts; packages/sim/src/recruit.ts captureShoutFx (shoutFires, display only)' },
+    ],
+    contentIds: ['dw_ironlung'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/captain-horn). PARTIAL: the drawing, the strike times, the repeat count and stepped numbers, the joining of a '
+      + 'Shout already under way, and the room each Shout gets in a chain, a beat and a fight are pinned by the tests. The Shop and combat '
+      + 'hooks (Recruit, useCombatReplay) were checked on filmed frames of the real game, not by a test. With no other Dwarf on the board he '
+      + 'still blows the horn in the Shop and in a fight, without the ting; at Start and End of Turn nothing plays then.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/captainHorn/horn.test.ts', 'packages/ui/src/captainHorn/hornBeats.test.ts', 'packages/sim/src/captainHornStamp.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

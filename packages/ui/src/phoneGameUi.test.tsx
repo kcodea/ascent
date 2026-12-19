@@ -98,7 +98,7 @@ describe('R-PHONE-BOARD-READ-01: the pieces round the board are sized for a phon
     expect(Number(m?.[1])).toBeCloseTo((Number(m?.[2]) - 1) * 50, 5);
   });
   it('the cost coin is 30% larger, your runes 15%, and the opponent portrait shrinks while its words do not', () => {
-    expect(rulesOf(css, 'html[data-touch-ui][data-touch-small] .card .cost')).toContain('scale: 1.3');
+    expect(rulesOf(css, 'html[data-touch-ui][data-touch-small] .card .cost')).toContain('scale: calc(1.3 * var(--row-card-k, 1))'); // 1.3x the coin of the card it is on (R-ROW-CARD-SIZE-01)
     expect(css).toMatch(/var\(--pz-runex\)[^}]*scale: 1\.15/);
     const drop = Number(/scale: ([\d.]+)/.exec(rulesOf(css, PHONE, '.combatopp-drop').split('\n')[0]!)?.[1]);
     const words = Number(/scale: ([\d.]+)/.exec(rulesOf(css, PHONE, '.combatopp-drop > :is(.combatopp-name'))?.[1]);

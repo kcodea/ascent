@@ -1966,7 +1966,8 @@ let lastThaneClangAt = -Infinity;
 interface MixLayer { name: string; gain: number; rate: number; len?: number; at?: number }
 /**
  * CHARGE + DECOY sounds (R-CHARGE-01 / R-DECOY-01). Candidate "A" is wired, all game clips: Charge is the concept's
- * "Flare" mix; Decoy is the concept's Warm Outline cue plus a soft swish as the wind-up turns onto it. Candidates B (other
+ * "Flare" mix; Decoy is the trigger glow pitched low and warm plus a soft swish as the wind-up turns onto it (clips the
+ * game already decodes, so the phone audio budget does not move). Candidates B (other
  * game clips) and C (new ElevenLabs clips) were rendered for the owner to audition (see the PR); swap one in here.
  */
 export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'deflect', MixLayer>; decoy: MixLayer[] } = {
@@ -1976,7 +1977,7 @@ export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'd
     swish: { name: 'fx/metal-woosh', gain: 0.6, rate: 1.3 },
     deflect: { name: 'fx/lode-clang', gain: 0.8, rate: 1.25 },
   },
-  decoy: [{ name: 'fx/reaping-orb', gain: 0.3, rate: 1.2, len: 0.5 }, { name: 'fx/flurry-whoosh', gain: 0.25, rate: 1.4, at: 60 }],
+  decoy: [{ name: 'triggerglow', gain: 0.45, rate: 0.85 }, { name: 'fx/flurry-whoosh', gain: 0.25, rate: 1.4, at: 60 }],
 };
 
 export const sfx = {

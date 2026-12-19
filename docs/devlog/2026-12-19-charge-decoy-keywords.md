@@ -35,7 +35,7 @@ Builder board). No patch note: nothing a player can see changed.
   outline warms once and fades over 600 ms. The follow-up is just the next attack beat.
 - **Sounds** (`sfx.ts` `CHARGE_DECOY_MIX`): Charge = build (triggerglow) as the cone lights, flare (shieldgain) and a
   metal swish at the release, a clang (lode-clang) as the hit back meets the cone (only if the defender shows Attack).
-  Decoy = a soft warm cue (reaping-orb) and a light swish as the wind-up turns. Three candidates each were rendered for
+  Decoy = the trigger glow pitched low and warm, and a light swish, as the wind-up turns (clips already decoded, so the phone audio budget holds). Three candidates each were rendered for
   the owner (A wired: game clips; B: other game clips; C: new ElevenLabs clips, not committed).
 
 ## Verification

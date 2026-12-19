@@ -46,6 +46,7 @@ import { isEntered } from './entered';
 import { createSkipWhir, type SkipWhir } from './audio/skipWhir';
 import { ENTER_EMBLEM_TAIL_S, playEnterEmblemSound, prepareEnterEmblemSound } from './audio/enterEmblem';
 import { scheduleTailFade, scheduleSkipFade, SKIP_FADE_S, type TailOpts } from './audio/tailFade';
+import { GRIM_SKULL_MIX } from './grimSkull/skullMix';
 import {
   duosBoardFallenCue, duosFlyInCue, duosLockedInCue, duosMateJoinedCue, duosPassReceiveCue, duosPassSendCue, duosPlacementToneAs,
   duosTagInCue, duosTeamOutCue, duosTeamResultCue, duosViewSwapCue, type DuosCueLayer, type DuosSide,
@@ -2116,6 +2117,16 @@ export const sfx = {
   },
   /** One more ally joins a swing that has already begun: only its own hit, `at` ms from now. */
   thaneClangHit: (at: number): SfxHandle | null => playFxSound(THANE_HIT.clip, { gain: THANE_HIT.gain * 0.75, delayMs: Math.max(0, at - THANE_HIT.lead), fadeOutMs: 250 }),
+  /** One Echo of Grim's, from the moment the purple skull bursts. `lands`: his shards have someone to strike. */
+  grimSkull: (speed = 1, lands = true): SfxHandle | null => {
+    const voices: FxSoundHandle[] = [];
+    GRIM_SKULL_MIX.forEach(([at, clip, gain, rate], i) => {
+      if (i === GRIM_SKULL_MIX.length - 1 && !lands) return;
+      const v = playFxSound(clip, { gain, rate, delayMs: at / speed });
+      if (v) voices.push(v);
+    });
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
+  },
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder
   // tone under a shatter FX reads worse than nothing while the take is pending).

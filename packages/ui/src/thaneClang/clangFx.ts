@@ -54,9 +54,9 @@ const pool: ClangStage[] = [];
 const live = new Set<Play>();
 export const clangsLive = (): number => live.size;
 
-interface Placed { el: Element; x: number; y: number; w: number; tilt: number }
+export interface Placed { el: Element; x: number; y: number; w: number; tilt: number }
 /** Where a card lies on screen, and how far over it is tilted (Thane is leaning back into his attack when he swings). */
-function place(unit: Element): Placed | null {
+export function place(unit: Element): Placed | null {
   const el = unit.querySelector('.card') ?? unit;
   const m = typeof getComputedStyle === 'function' ? /^matrix\(([^,]+),([^,]+)/.exec(getComputedStyle(unit).transform) : null;
   const tilt = m ? Math.atan2(+m[2]!, +m[1]!) : 0, f = frameBox(el, levelBox(el, tilt));

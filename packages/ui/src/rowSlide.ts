@@ -70,3 +70,12 @@ export function slideHome(els: readonly HTMLElement[], deltas: readonly number[]
     anim.addEventListener('cancel', done);
   }
 }
+
+/** Is this card waiting to slide, or sliding? Its `translate` is taken until it is home. */
+export const isSliding = (el: Element): boolean => live.has(el);
+
+/** Keep a slide that was started this commit waiting until `ms` from now: something is still playing in the gap it closes
+ *  (R-GRIM-SKULL-01). A later commit that moves these cards starts its own slide, as ever. */
+export function holdSlides(els: Iterable<Element>, ms: number): void {
+  for (const el of els) live.get(el)?.effect?.updateTiming({ delay: ms });
+}

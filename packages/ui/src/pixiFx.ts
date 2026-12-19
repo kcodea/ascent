@@ -114,7 +114,7 @@ interface Ride { read: () => number; dx: number; frame: number }
 
 /** A live Echo (Deathrattle) skull "pop" — the purple glowing ☠ scaling in with an elastic overshoot over an
  *  additive glow sprite; when its pop+hold elapses it POOFS into smoke + embers (see `burstSkull`). */
-interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; ride: Ride | null; }
+interface SkullPop { sprite: Sprite; glow: Sprite; x: number; y: number; scale: number; age: number; rate: number; ride: Ride | null; }
 
 /** One live CRITICAL-STRIKE flourish (Commander Impala's CR). The one-shot burst (core flash / shockwave /
  *  sparks) fires as fire-and-forget particles at birth; the three PERSISTENT-for-a-beat elements — the bold
@@ -2214,8 +2214,8 @@ class FxController {
    *  skull dissolves outward as a purple flash pulses, a smoke plume blasts out, and glowing embers scatter.
    *  `(x, y)` = the unit's viewport center; `size` ≈ its card width. No-op if the skull texture never built.
    *  `slide` (combat) = how far the unit's slot has moved since: the skull and its whole poof ride it
-   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). */
-  deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null): void {
+   *  (R-FX-ECHO-FOLLOW-01, `followSlot`). `rate` = how fast it pops and holds: what follows its burst can keep the fight's pace. */
+  deathrattle(x: number, y: number, size: number, slide: (() => number) | null = null, rate = 1): void {
     if (!this.ready || !this.skullTex || !this.glowTex || !this.layer) return;
     const scale = (size * DR_SKULL_SCALE) / this.skullSrcW; // maps the padded skull texture → display px
     const sprite = this.pool.pop() ?? new Sprite();
@@ -2241,7 +2241,7 @@ class FxController {
     glow.visible = true;
     this.layer.addChild(glow); // behind…
     this.layer.addChild(sprite); // …the skull
-    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, ride: slide ? { read: slide, dx: 0, frame: -1 } : null });
+    this.skullPops.push({ sprite, glow, x, y, scale, age: 0, rate, ride: slide ? { read: slide, dx: 0, frame: -1 } : null });
     this.wake();
   }
 
@@ -3208,7 +3208,7 @@ class FxController {
     // Echo skulls: elastic pop-in (+ a tiny wind-up jiggle) over an additive glow, then POOF into smoke/embers.
     for (let i = this.skullPops.length - 1; i >= 0; i--) {
       const sp = this.skullPops[i]!;
-      sp.age += dtMs;
+      sp.age += dtMs * sp.rate;
       if (sp.ride) sp.sprite.x = sp.glow.x = sp.x + this.rideX(sp.ride);
       if (sp.age < DR_POP_MS + DR_HOLD_MS) {
         const k = Math.min(1, sp.age / DR_POP_MS);

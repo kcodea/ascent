@@ -1212,4 +1212,28 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-GRIM-SKULL-01',
+    title: 'Grim\'s Echo is the Skull Breaks: his bone mask rises, shatters, and a shard carries the stats to each Beast',
+    statement:
+      'When Grim\'s Echo goes off, the game\'s purple Echo skull plays first. On its burst his card burns away in green and the bone mask from his own art rises out of his slot to about card size. '
+      + 'Green fire lights its eyes, it trembles and cracks, and 380 ms after the burst it shatters. One shard flies to each Beast under a thin green thread and strikes them all at 520 ms, with a green ring out '
+      + 'from the card and a small jolt, and each number goes up as its shard lands, not before. It is gone by 1100 ms. The board is never darkened, nothing is drawn on the stat badges, and the shake is small. '
+      + 'It plays in place of the Beast ribbon for Grim only. Every time his Echo goes off is one full effect of its own, one after another (a Sylus, a rune, two Grims). With no Beast to give to, the mask still breaks and no shard flies. '
+      + 'When he falls his slot stays open until the last shards have landed, so the mask never covers another card. A Grim that has not died stays where he is: the mask rises over his card, and his own share lands with the rest. A Beast that arrives later and inherits the gift never raises the mask again. '
+      + 'It is the same in combat, the Shop and at End of Turn, on both sides, and at the fight\'s speed. A Skip draws nothing and ends on the same numbers. '
+      + 'Sound, Bone and Bell: a low bell as the mask rises, the fire in its eyes, the break, and one soft hit for all the Beasts together. Grim\'s voice lines are unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, picking it', quote: 'For Grim, let\'s use the skull breaks with Bone and Bell, and let\'s reduce the overall effect size and intensity by about 30%. And let\'s reduce the sound of the bell by about 50%. And then we can start a session and build this in game.' },
+      { kind: 'code', ref: 'packages/ui/src/grimSkull/skullDraw.ts; packages/ui/src/grimSkull/skullFx.ts; packages/ui/src/grimSkull/maskMesh.ts; packages/ui/src/grimSkull/shopSkulls.ts; packages/ui/src/choreo/grimSkull.ts; packages/ui/src/useCombatReplay.ts (breakSkulls); packages/ui/src/buffFxRender.ts (fireBuffFx); packages/ui/src/Recruit.tsx (grimGain)' },
+    ],
+    contentIds: ['grim'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/grim-skull-breaks). PARTIAL: which fight events are his Echo, the beat waits, the plays and their cleanup, the Shop plan and the landing times are pinned by the test. '
+      + 'The combat and Shop hooks were checked on filmed frames of the real game, not by a test. When a Sylus repeats his Echo at End of Turn the game reports one total per Beast, so one mask plays there. '
+      + 'Destroyed in the Shop, his card leaves with the Shop\'s own destroy pop instead of burning. Armadiyo gives the same kind of gift and keeps the stock ribbon.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/grimSkull/grimSkull.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

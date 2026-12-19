@@ -200,6 +200,13 @@ export class CutCard {
     PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, 0, 1, alpha, -tint));
     this.buffer.update();
   }
+  /** The whole card burning away: `er` 0 to 1 eats it, `flash` lights it in the fuel's colour `tint` (1 to 4). */
+  drawBurn(x: number, y: number, s: number, er: number, flash: number, tint: number): void {
+    this.mesh.visible = this.ready && er < 1;
+    if (!this.mesh.visible) return;
+    PIECES.forEach((p, j) => this.put(j, x + p.c.x * s, y + p.c.y * s, 0, s, er, flash, 1, -tint));
+    this.buffer.update();
+  }
   /** Its pieces: `pose(j, out)` places piece `j`, or returns false when it is gone. */
   drawPieces(pose: (j: number, out: PiecePose) => boolean): void {
     let any = false;

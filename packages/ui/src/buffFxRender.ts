@@ -12,6 +12,8 @@ import { getDef } from './fx/fxDefs';
 import { heldFor, holdOrigin, replaceHold } from './fx/statHold';
 import { askClang } from './thaneClang/clangFx';
 import { THANE_ID } from './thaneClang/clangTiming';
+import { askSkull } from './grimSkull/skullFx';
+import { GRIM_ID } from './grimSkull/skullTiming';
 
 /**
  * The flight time of `rune-buff-trail`'s ribbon, read from the def itself rather than pinned here — the stat-badge
@@ -170,6 +172,15 @@ export function fireBuffFx(o: {
   // for his wave.
   if (o.cardId === THANE_ID && !o.ancient && o.uids?.source && o.uids.target) {
     const uid = o.uids.target, landMs = askClang(o.uids.source, uid);
+    if (landMs !== null) {
+      const held = heldFor(uid);
+      if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });
+      return landMs;
+    }
+  }
+  // GRIM'S SKULL BREAKS instead of throwing a ribbon (R-GRIM-SKULL-01), and the number waits for its shard.
+  if (o.cardId === GRIM_ID && !o.ancient && o.uids?.source && o.uids.target) {
+    const uid = o.uids.target, landMs = askSkull(o.uids.source, o.source ?? null, uid);
     if (landMs !== null) {
       const held = heldFor(uid);
       if (held && holdOrigin(uid) !== 'effect') replaceHold(uid, held, { origin: 'cue', startAt: landMs });

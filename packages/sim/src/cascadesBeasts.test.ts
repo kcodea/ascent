@@ -317,7 +317,8 @@ describe('Pack Mother: Quest, summon 15 Beasts in combat', () => {
       let s = faceOmen(run([card('b2_trex', 't', { health: 1, keywords: ['T'] }), armed(14)], [], { tier: 2, rngCursor: seed * 104729 }), 5, 5000);
       s = nextShop(s);
       expect(s.phase).toBe('recruit');
-      expect(at(s, 'q').minionQuestDone).toBe(true);
+      // Paid at this Start of Turn, then reset on it (owner 2026-12-19, R-MINIONQUEST-RESET-01).
+      expect(at(s, 'q').minionQuestProgress).toBe(0);
       expect(s.tier, 'the range is not the Shop tier').toBeLessThan(5);
       for (const id of s.discover!) {
         expect([5, 6], id).toContain(CARD_INDEX[id]!.tier);

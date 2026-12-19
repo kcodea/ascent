@@ -131,16 +131,17 @@ describe('Bounce pill (owner 2026-12-02, R-RUBY-01)', () => {
   });
 });
 
-describe('Evolve pill (owner 2026-12-03, R-EVOLVE-TEXT-01)', () => {
+describe('Evolve pill (owner 2026-12-03, R-EVOLVE-TEXT-01; Evolve is not a Quest since 2026-12-19, R-EVOLVE-NOT-QUEST-01)', () => {
   const EVOLVERS = Object.values(CARD_INDEX).filter((c) => c.quest?.reward.kind === 'evolve');
-  it('every evolve Quest says only "Reward: Evolve into <Name>.", raises the pill, and previews the evolved card', () => {
-    expect(EVOLVERS.length).toBeGreaterThanOrEqual(7);
+  it('every Evolve minion says "When <goal>, Evolve into <Name>." (never "Quest"), raises the pill, and previews the evolved card', () => {
+    expect(EVOLVERS.length).toBeGreaterThanOrEqual(8);
     for (const c of EVOLVERS) {
       const into = c.quest!.reward.kind === 'evolve' ? c.quest!.reward.into : '';
-      const reward = `**Reward:** **Evolve** into **${CARD_INDEX[into]!.name}**.`;
+      const evolve = `, **Evolve** into **${CARD_INDEX[into]!.name}**.`;
       for (const t of [c.text, c.goldenText ?? c.text]) {
-        expect(t, c.id).toMatch(/^(\*\*Taunt\.\*\* )?\*\*Quest:\*\* /);
-        expect(t.endsWith(reward), `${c.id}: ${t}`).toBe(true);
+        expect(t, c.id).toMatch(/^(\*\*Taunt\.\*\* )?When /);
+        expect(t, c.id).not.toMatch(/Quest|Reward/);
+        expect(t.endsWith(evolve), `${c.id}: ${t}`).toBe(true);
       }
       expect(ids(c), c.id).toContain('evolve');
       expect(relatedCardIds(c.id), c.id).toContain(into);

@@ -79,8 +79,8 @@ export const SET5_KOBOLDS: CardDef[] = [
     keywords: [],
     effects: [],
     quest: { goal: { kind: 'rubyOnSelf', count: 12 }, reward: { kind: 'evolve', into: 'k_gembastion' } },
-    text: '**Quest:** cast **12 Rubies** on this. **Reward:** **Evolve** into **Bastion**.',
-    goldenText: '**Quest:** cast **12 Rubies** on this. **Reward:** **Evolve** into **Bastion**.',
+    text: 'When you cast **12 Rubies** on this, **Evolve** into **Bastion**.',
+    goldenText: 'When you cast **12 Rubies** on this, **Evolve** into **Bastion**.',
   },
   {
     // BASTION (renamed from Gem Bastion 2026-12-11; the id stays): Little Batty's evolved form, reached only through its

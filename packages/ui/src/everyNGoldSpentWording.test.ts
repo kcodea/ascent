@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CARD_INDEX, RUNE_INDEX } from '@game/content';
+import { isEvolveMinion } from '@game/core';
 import { liveCardText, type LiveTextParams } from './instView';
 import { stepProgress } from './cardText';
 import { KEYWORD_GLOSSARY } from './keywordGlossary';
@@ -31,6 +32,9 @@ describe('Every N Gold spent: one wording for every repeating spend trigger', ()
   it('no shipped minion or rune text still says "When you spend N Gold"', () => {
     const old = /When you spend \*\*\d+ Gold\*\*/;
     for (const def of Object.values(CARD_INDEX)) {
+      // An Evolve minion's ONE-TIME goal is not a repeating spend trigger: Vault Guard reads "When you spend 40 Gold,
+      // Evolve into Vault Lord." (owner wording 2026-12-19, R-EVOLVE-NOT-QUEST-01).
+      if (isEvolveMinion(def)) continue;
       expect(def.text, def.id).not.toMatch(old);
       if (def.goldenText) expect(def.goldenText, def.id).not.toMatch(old);
     }

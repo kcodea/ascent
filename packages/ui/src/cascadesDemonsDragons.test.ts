@@ -39,7 +39,10 @@ describe('the Quest cards print no counter in their text (the tally carries it),
     const mid = liveCardText(id, { ...base, minionQuestProgress: goal - 1 }).text;
     expect(mid).toBe(def.text);
     expect(liveCardText(id, { ...base, golden: true, minionQuestProgress: 1 }).goldenText).not.toContain(`1/${goal}`);
-    expect(liveCardText(id, { ...base, minionQuestProgress: goal, minionQuestDone: true }).text).toBe('**Quest:** complete.');
+    // Only a QUEST minion reads "complete" once paid; an Evolve minion (Sparky, Earphones, Suulo since 2026-12-19) is never
+    // paid-and-kept: it becomes its new form, so its own text never changes.
+    const evolve = def.quest!.reward.kind === 'evolve';
+    expect(liveCardText(id, { ...base, minionQuestProgress: goal, minionQuestDone: true }).text).toBe(evolve ? def.text : '**Quest:** complete.');
   });
   it('an evolved form prints its own text, with no Quest line', () => {
     for (const id of ['dm_pitlord', 'd2_herald', 'd2_flashover_lit']) {

@@ -203,18 +203,17 @@ describe('minion Quest: combat progress comes home', () => {
     expect(q.buffs).toEqual([{ source: 'Growth', attack: 2, health: 10, count: 1 }]);
     expect(q.keywords, 'the new form brings its keywords').toContain('T');
   });
-  it('a reward that cannot resolve mid-fight is paid at the start of the next Shop, once', () => {
+  it('a reward that cannot resolve mid-fight is paid at the start of the next Shop, once, and the Quest resets there', () => {
     let s = faceOmen(run([armed('sq_dmg_disc', 'q')]));
     s = reduce(s, { type: 'settleCombat' });
     expect(at(s, 'q')).toMatchObject({ minionQuestProgress: 6 });
     expect(at(s, 'q').minionQuestDone, 'not paid while the fight is on screen').toBeFalsy();
     expect(discovers(s)).toBe(0);
     s = nextShop(s);
-    expect(at(s, 'q').minionQuestDone).toBe(true);
     expect(discovers(s)).toBe(1);
-    // The next fight and Shop pay nothing more.
-    const again = nextShop(faceOmen({ ...s, discover: undefined, discoverQueue: undefined }));
-    expect(discovers(again)).toBe(0);
+    // Paid, then reset on the same Start of Turn (owner 2026-12-19, R-MINIONQUEST-RESET-01): it counts from 0 again.
+    expect(at(s, 'q').minionQuestProgress).toBe(0);
+    expect(at(s, 'q').minionQuestDone).toBeUndefined();
   });
   it('a Quest minion that dies keeps what it counted, and stops there', () => {
     let s = run([armed('sq_dmg', 'q', 0, { health: 1 })]);
@@ -270,7 +269,7 @@ describe('minion Quest: each reward kind, plain and Gilded', () => {
     expect(rewards(poke(full('sq_triple')))).toBe(1);
     expect(rewards(poke(full('sq_triple', true)))).toBe(2);
   });
-  it('pays exactly once: more of the same behaviour after completion pays nothing', () => {
+  it('pays once per completion: more of the same behaviour before the reset pays nothing (R-MINIONQUEST-OVERFLOW-01)', () => {
     let s = poke(full('sq_gold'));
     expect(at(s, 'q').minionQuestDone).toBe(true);
     s = reduce(reduce(s, { type: 'roll' }), { type: 'roll' });
@@ -305,7 +304,7 @@ describe('minion Quest: Gilded combine', () => {
     expect(at(s, g.uid).minionQuestDone).toBe(true);
     expect(s.maxGoldBonus).toBe(4);
   });
-  it('if any copy had already paid, the Gilded one is complete and never pays again', () => {
+  it('if any copy had already paid, the Gilded one is complete (until the next Start of Turn resets it)', () => {
     let s = triple({ minionQuestProgress: 3, minionQuestDone: true }, { minionQuestProgress: 1 });
     const g = golden(s);
     expect(g.minionQuestDone).toBe(true);
@@ -346,7 +345,8 @@ describe('minion Quest: save, snapshot and replay', () => {
     expect(a.rngCursor).toBe(b.rngCursor);
     // And the script really exercised the feature.
     expect(at(a, 'p')).toMatchObject({ minionQuestProgress: 2, minionQuestDone: true });
-    expect(at(a, 'd')).toMatchObject({ minionQuestProgress: 6, minionQuestDone: true });
+    // Filled in the fight, paid at the next Start of Turn and reset there (owner 2026-12-19, R-MINIONQUEST-RESET-01).
+    expect(at(a, 'd')).toMatchObject({ minionQuestProgress: 0 });
   });
   it('a board snapshot carries the counter, so a served copy keeps counting; a hand copy carries nothing', () => {
     const s = run([armed('sq_dmg', 'q', 4), card('sq_dmg', 'unarmed')]);

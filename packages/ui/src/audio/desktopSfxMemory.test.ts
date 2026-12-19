@@ -131,8 +131,8 @@ describe('sfx.ts wires desktop to the bounded bank', () => {
     expect(read('Game.tsx')).toContain('const unsubSfxPrewarm = useGame.subscribe((st) => syncPhoneSfxPrewarm(st));');
   });
   it('every play of a decoded clip holds it until its source ends', () => {
-    // playSample, playTailedSample and playFxSound: each start is followed by the hold.
-    expect(s.match(/holdWhilePlaying\((name|clip), src\);/g)).toHaveLength(3);
+    // playSample, playTailedSample, playFxSound and the Consume mix (consumeStream): each start is followed by the hold.
+    expect(s.match(/holdWhilePlaying\((name|clip), src\);/g)).toHaveLength(4);
   });
   it('desktop keeps stereo at the context rate (no mono fold or resample off the phone path)', () => {
     expect(s).toMatch(/requestAssetTask\(key, lane, \(\) =>\n {4}fetch\(src\)\n {6}\.then\(\(r\) => r\.arrayBuffer\(\)\)\n {6}\.then\(\(ab\) => a\.decodeAudioData\(ab\)\)\n {6}\.then\(\(buf\) => \{ keepBuffer\(name, buf\);/);

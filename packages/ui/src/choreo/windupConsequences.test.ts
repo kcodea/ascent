@@ -213,7 +213,7 @@ describe('an absorbed swing lengthens its wind-up — it does NOT park', () => {
   it('the absorbed case is paid for in the WIND-UP PAUSE instead', () => {
     // Which is where it belongs: fire the consequences, hold the pose, then strike. Everything after the pause
     // — the lunge, its speed, contact, the damage riding it — keeps the timing it always had.
-    const line = ENGINE.slice(ENGINE.indexOf('rallyPauseMs:'), ENGINE.indexOf('rallyPauseMs:') + 220);
+    const line = ENGINE.slice(ENGINE.indexOf('return RALLY_PAUSE_MS'), ENGINE.indexOf('return RALLY_PAUSE_MS') + 220);
     expect(line.includes('cfg.buffLeadMs'), 'the buff lead must still extend the pause').toBe(true);
     expect(line.includes('cfg.windupSettleMs'), 'the settle beat must extend it too').toBe(true);
   });
@@ -253,7 +253,7 @@ describe('an absorbed swing lengthens its wind-up — it does NOT park', () => {
   it('and both dials are OFF for a swing with no buffs', () => {
     // `ctx.onWindupBuffs` is only supplied when the moment actually carries buffs, so an ordinary swing pays
     // neither — the whole point of keeping them as dials rather than folding them into the base pause.
-    const line = ENGINE.slice(ENGINE.indexOf('rallyPauseMs:'), ENGINE.indexOf('rallyPauseMs:') + 220);
+    const line = ENGINE.slice(ENGINE.indexOf('return RALLY_PAUSE_MS'), ENGINE.indexOf('return RALLY_PAUSE_MS') + 220);
     expect(/ctx\.onWindupBuffs \? cfg\.buffLeadMs \+ cfg\.windupSettleMs : 0/.test(line)).toBe(true);
   });
 });

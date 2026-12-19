@@ -21,7 +21,7 @@
  */
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
-import { ATTACK_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 
 /** Every `clip` string in a def's layers' params (the `sound` primitive's clip). */
 export function clipsOfDef(def: unknown): string[] {
@@ -48,7 +48,7 @@ function defIdsIn(v: unknown, out: Set<string>): Set<string> {
 export interface ClipIndex {
   /** Clips every game plays: a phone decodes them with the core bank and never evicts them. */
   readonly common: ReadonlySet<string>;
-  /** The clips a card can play: its voice clips plus its bound FX defs' clips. */
+  /** The clips a card can play: its voice clips, its bound FX defs' clips, and its own from code (`CARD_FX_CLIPS`). */
   forCard(cardId: string): readonly string[];
   /** The hero's own lines. */
   forHero(heroId: string): readonly string[];
@@ -70,6 +70,7 @@ export function buildClipIndex(
   clipNames: readonly string[],
   codeClips: readonly string[] = [],
   attackClips: Readonly<Record<string, readonly string[]>> = {},
+  cardClips: Readonly<Record<string, readonly string[]>> = {},
 ): ClipIndex {
   const bank = new Set(clipNames);
   const clipsOf = (ids: Iterable<string>): string[] => {
@@ -92,7 +93,8 @@ export function buildClipIndex(
       let hit = cardCache.get(cardId);
       if (!hit) {
         const own = b.cards && Object.prototype.hasOwnProperty.call(b.cards, cardId) ? clipsOf(defIdsIn(b.cards[cardId], new Set())) : [];
-        hit = [...voice(`cards/${cardId}`), ...own.filter((c) => !common.has(c))];
+        const coded = Object.prototype.hasOwnProperty.call(cardClips, cardId) ? cardClips[cardId]!.filter((c) => bank.has(c)) : [];
+        hit = [...new Set([...voice(`cards/${cardId}`), ...[...own, ...coded].filter((c) => !common.has(c))])];
         cardCache.set(cardId, hit);
       }
       return hit;
@@ -149,6 +151,6 @@ export function shippedClipIndex(clipNames: readonly string[]): ClipIndex {
   } catch { /* a loader without Vite's glob: no defs, so only voice clips are found */ }
   const defs: Record<string, unknown> = {};
   for (const [p, d] of Object.entries(mods)) defs[p.split('/').pop()!.replace(/\.json$/, '')] = d;
-  shipped = buildClipIndex(defs, rawBindings, Object.keys(DIRECT_CALL_SITES), clipNames, CODE_FX_CLIPS, ATTACK_FX_CLIPS);
+  shipped = buildClipIndex(defs, rawBindings, Object.keys(DIRECT_CALL_SITES), clipNames, CODE_FX_CLIPS, ATTACK_FX_CLIPS, CARD_FX_CLIPS);
   return shipped;
 }

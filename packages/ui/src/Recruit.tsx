@@ -32,7 +32,7 @@ import type { BeatPolicyOverrides, BeatTimingOverrides } from './beatLab/beatTim
 import type { CompiledBeat } from './choreographer/timelineTypes';
 import type { ConsequenceEvent, Keyword, PresentationBatch, Tribe } from '@game/core';
 import { ALE_IDS, spellRefusesTarget } from '@game/core';
-import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { DRAKKO_ID, isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
 import { ALE_WATCHER_ID, aleWatcherUids } from './choreo/aleWatcher';
 
 /** Consequence types whose cosmetic cue a QUIET paced repeat tick skips (its stats still land). R-REPEAT-04. */
@@ -262,6 +262,9 @@ import { clearHandSummonFx, isHandSummonInFlight, launchHandSummonFlights, playe
 import { fireBuffFx, playRuneBuffTrail } from './buffFxRender';
 import { buffTotalsByLabel, runesThatBuffed } from './fx/runeBuffLabel';
 import { planShoutChain } from './choreo/shoutChain';
+import { holdShopBeats, offerBeat, planShopBeats, releaseShopBeat, type ShopBeatCue, type ShopBeatPlan, type ShoutRepeat } from './choreo/drakkoBeatShop';
+import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
+import { BEAT } from './drakkoBeat/beatTiming';
 import { HELD_GILD_PAD_MS, gildMustWait, heldGildMayPlay, shopOfferCovering, type HeldGild } from './turnStartGild';
 import { NO_SOT_HOLDS, holdSotBeats, planSotBeats, releaseSotCue, sotBeatsMayPlay, sotShownStats, type SotCue, type SotHolds } from './sotBeats';
 import { releaseSotRuneProcs, sotRunKey } from './sotRuneHold';
@@ -420,6 +423,15 @@ const VISTA_FLAT_HELD = (el: HTMLDivElement | null): void => { if (el) mountHeld
 const VISTA_BEHIND = VISTA_LAYERS.filter((n) => (PHONE_GPU ? n === 'shop' : n !== 'fore'));
 /** The return trip's arrival, ms: the land finishes rising 0.15 + 0.7 s in (styles.css, "THE ARRIVAL"); its sweep backstop. */
 const VISTA_ARRIVAL_MS = 800; // 0.85 s -> 0.75 s -> 0.8 s (owner 2026-10-23: "adjust the arrival to .75 s", then "the arrival to .8"); the CSS arrival is scaled to match
+/** How long after its cue this buff's number lands: an effect that has to arrive first (the same ones the Shop's withheld numbers wait for). */
+function shopLandDelay(run: RunState, e: RunState['recruitBuffFx'][number]): number {
+  if (e.spellId === 'sp_dragonflame') return BREATH.land;
+  if (e.spellId === 'growth') return SEED_HOLD_MS;
+  if (e.spellId === 'sparkplug') return STAR_HOLD_MS;
+  if ((run.auraFx ?? []).some((a) => a.tribe === 'demon') && grinsInShop(run.board, e)) return GRIN.hit;
+  return soulsInShop(run.auraFx, e) ? EDGE.hit : 0;
+}
+
 /** The vista's turquoise GEM (on the medallion over the shop door) on SCREEN at the end of the push (screen px, for the
  *  portal burst): measured off the 2560x1440 art (centre 1167, 871; about 14 px across), through the art's cover-fit and
  *  the 1.12 push about (47.7%, 83%), as styles.css lays them out. */
@@ -2107,7 +2119,7 @@ export function Recruit() {
     // Both are no-ops when the monitor is off. See docs/performance.md §5.
     perfMonitor.count('recruit:moment scan');
     const cur = runRef.current;
-    const moments = recruitMomentsSince(cur, prevRecruitSeqs.current);
+    const moments = recruitMomentsSince(drakkoPlan ? { ...cur, recruitBuffFx: cur.recruitBuffFx.filter((b) => !drakkoPlan.owned.has(b)) } : cur, prevRecruitSeqs.current); // a Drakko repeat's play on its beat
     captureRecruitSeqs(cur, prevRecruitSeqs.current);   // in place — no allocation on the per-action path
     if (moments.length === 0) return;
     perfMonitor.count('recruit:moment fired', moments.length);
@@ -2856,6 +2868,37 @@ export function Recruit() {
   // The portrait-frames tuner's opponent ring for the NOW FACING face (null = today's gold CSS border).
   const foeFrame = usePortraitFrame('opp');
   const [wipe, setWipe] = useSwapState<WipeState>(() => (run.phase === 'combat' ? 'combat' : 'idle'), swapped);
+  /* DRAKKO'S SECOND BEAT IN THE SHOP (R-DRAKKO-BEAT-01, `choreo/drakkoBeatShop.ts`): each Shout he makes go off again plays on its
+     own, so what it gave is held back (with the Start of Turn holds) until his ring has closed. Derived during render on the seq, so
+     no frame paints a number or a card early. Rapid input holds nothing: everything lands at once. */
+  const [drakkoSeqSeen, setDrakkoSeqSeen] = useSwapState(run.shoutAgainFxSeq ?? 0, swapped); // inits to current: a resumed save replays nothing
+  const [drakkoAct, setDrakkoAct] = useSwapState<{ run: RunState; plan: ShopBeatPlan } | null>(null, swapped);
+  // A repeat that opens a Discover beats when ITS offer comes up, after the pick before it.
+  const offersLeft = run.discover ? run.discoverQueue?.length ?? 0 : -1;
+  const [drakkoOffers, setDrakkoOffers] = useSwapState<{ left: number; repeats: readonly ShoutRepeat[]; beat: ShoutRepeat | null }>(() => ({ left: offersLeft, repeats: [], beat: null }), swapped);
+  if (!swapped && (run.shoutAgainFxSeq ?? 0) !== drakkoSeqSeen) {
+    setDrakkoSeqSeen(run.shoutAgainFxSeq ?? 0);
+    const sotOwned = new Set((run.sotBeatFx ?? []).flatMap((b) => b.shoutAgain ?? []));
+    const all = run.phase === 'recruit' && wipe === 'idle' && !shopInputRapid() ? (run.shoutAgainFx ?? []).filter((r) => !sotOwned.has(r)) : [];
+    const repeats = all.filter((r) => r.discovers === 0);
+    setDrakkoOffers({ left: offersLeft, repeats: all.flatMap((r) => Array.from({ length: r.discovers }, () => r)), beat: null });
+    if (repeats.length > 0) {
+      const board = new Set(run.board.map((c) => c.uid)), hand = new Set(run.hand.map((c) => c.uid)), ruby = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
+      const fromHand = (run.handCopiedThisTurn?.length ?? 0) > (committedRunRef.current.handCopiedThisTurn?.length ?? 0); // a hand summon flies in on its own (R-HANDSUMMON-FX-01)
+      const plan = planShopBeats({
+        repeats, buffs: run.recruitBuffFx, links: run.shoutLinkFx ?? [],
+        zoneOf: (uid) => (board.has(uid) ? (fromHand ? null : 'board') : hand.has(uid) ? 'hand' : null),
+        landsAfter: (b) => shopLandDelay(run, b), ownedElsewhere: (uid) => ruby.has(uid),
+      });
+      setSotHolds((prev) => holdShopBeats(prev, plan.cues));
+      setDrakkoAct({ run, plan });
+    } else if (drakkoAct) setDrakkoAct(null);
+  } else if (!swapped && offersLeft !== drakkoOffers.left) {
+    const beat = offersLeft >= 0 && !shopInputRapid() ? offerBeat(drakkoOffers.repeats, drakkoOffers.left, offersLeft) : null;
+    setDrakkoOffers({ left: offersLeft, repeats: beat ? drakkoOffers.repeats : [], beat });
+  }
+  /** This action's repeats, only for the run they were planned on. */
+  const drakkoPlan = drakkoAct?.run === run ? drakkoAct.plan : null;
   // Park a triple that landed under the return wipe (R-SOT-GILD-01). Sources resolve NOW, against the snapshot of the
   // pre-combat layout (`gildSnapRef`), which the next recruit commit overwrites.
   if (!swapped && (run.triplesMade ?? 0) !== gildTriplesSeen) { // a swap is not a triple (the reset above took the new count)
@@ -3062,7 +3105,8 @@ export function Recruit() {
   const [postDeathHold, setPostDeathHold] = useSwapState(false, swapped);
   const discoverOpen = !!run.discover;
   // …and for the QUEST that opened it (a Quest's Discover reward): the completion plays on the minion first.
-  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy);
+  // …and for Drakko's heartbeat, when the offer comes from a Shout he made go off again (R-DRAKKO-BEAT-01).
+  const discoverDeathHold = discoverOpen && (!!run.pendingDeath || postDeathHold || questFxBusy || !!drakkoOffers.beat);
   const discoverHeld = overlaysHeld || discoverDeathHold;
   const deathHoldPendingUid = run.pendingDeath?.uid;
   const shopDeathFxRef = useRef(run.shopDeathFx);
@@ -6339,6 +6383,8 @@ export function Recruit() {
       // A body summoned FROM THE HAND lands with its own dust and sound, on its landing (R-HANDSUMMON-FX-01).
       if (isHandSummonInFlight(c.uid)) continue;
       const land = (): void => { puffOnBoard(c.uid); sfx.summon(c.cardId); };
+      const again = drakkoPlan?.arriveAt.get(c.uid); // a Shout Drakko made go off again summoned it: it lands with that one
+      if (again !== undefined) { shopFxLater(land, lead + again + 30); continue; }
       if (lead > 0) shopFxLater(land, lead); else land();
     }
   }, [run.board, inCombat]);
@@ -6574,13 +6620,13 @@ export function Recruit() {
     // …and an Undead's number waits for its blades to meet (R-UNDEAD-SOUL-EDGE-01).
     const soulWave = (run.auraFx ?? []).some((a) => a.tribe === 'undead');
     if ((lead <= 0 && !impWave && !breathed && !soulWave) || inCombat || wipe !== 'idle' || run.recruitBuffFx.length === 0) return;
-    const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx).links : [];
+    const links = (impWave || soulWave) && run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan).links : [];
     const grinAt = new Map<string, number>();
     const rubyOwned = new Set((run.rubyLandedFx ?? []).map((l) => l.uid));
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
     const gains = new Map<string, { attack: number; health: number }>();
     for (const e of run.recruitBuffFx) {
-      if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e)) continue;
+      if (e.damage || rubyOwned.has(e.targetUid) || sotOwned?.has(e) || drakkoPlan?.owned.has(e)) continue;
       const g = gains.get(e.targetUid) ?? { attack: 0, health: 0 };
       g.attack += Math.max(0, e.attack);
       g.health += Math.max(0, e.health);
@@ -6625,7 +6671,7 @@ export function Recruit() {
     // A record a START OF TURN beat captured is presented BY that beat, after the wipe (R-SOT-BEAT-01): the same
     // objects ride `sotBeatFx[i].buffFx`, so they are left out of this wave rather than played twice.
     const sotOwned = run.sotBeatFx?.length ? new Set(run.sotBeatFx.flatMap((b) => b.buffFx ?? [])) : null;
-    const events = sotOwned?.size ? owned0.filter((e) => !sotOwned.has(e)) : owned0;
+    const events = sotOwned?.size || drakkoPlan ? owned0.filter((e) => !sotOwned?.has(e) && !drakkoPlan?.owned.has(e)) : owned0; // …and Drakko's repeats play theirs on their own beat
     if (events.length === 0) return;
     // A BUFF CAPTURED UNDER THE ARENA WAITS FOR THE SHOP (owner report 2026-09-19: Gangplank buffed Han Gover —
     // "the stats went up but the animation didn't play"). A card a COMBAT grants to hand (Han Gover's Ale at
@@ -6644,7 +6690,7 @@ export function Recruit() {
     // A SHOUT CHAIN this action (Dawnclaw / Ryme Echo, High King Mykel — R-SHRIEKER-BEATS-01): each fire's buffs
     // play on ITS link, after the trigger-er's tendril lands (drawn by the `shoutLinkFxSeq` watcher below), one
     // fire at a time. Everything else this action captured plays as before.
-    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx) : null;
+    const chain = run.shoutLinkFx?.length ? planShoutChain(run.shoutLinkFx, run.recruitBuffFx, drakkoPlan) : null;
     // The destroy beat this action reserved (0 when it destroyed nothing): the whole wave waits for it.
     const destroyLead = shopDestroyBeatRemainingMs();
     const impWave = (run.auraFx ?? []).some((a) => a.tribe === 'demon');
@@ -6672,7 +6718,8 @@ export function Recruit() {
     const links = run.shoutLinkFx ?? [];
     if (links.length === 0 || inCombat || wipe !== 'idle') return;
     const departedAtLink = departedCentreRef.current;
-    for (const p of planShoutChain(links, run.recruitBuffFx).links) {
+    const beatsLead = drakkoPlan ? shopDestroyBeatRemainingMs() : 0;
+    for (const p of planShoutChain(links, run.recruitBuffFx, drakkoPlan).links) {
       const fire = (): void => {
         if (!canPlayDefs()) return;
         const tEl = findEl(p.link.toUid);
@@ -6690,8 +6737,8 @@ export function Recruit() {
           uids: { source: p.link.fromUid, target: p.link.toUid },
         });
       };
-      if (p.linkAtMs <= 0) fire();
-      else shoutChainTimersRef.current.push(shopFxLater(fire, p.linkAtMs));
+      if (p.linkAtMs + beatsLead <= 0) fire();
+      else shoutChainTimersRef.current.push(shopFxLater(fire, p.linkAtMs + beatsLead));
     }
   }, [run.shoutLinkFxSeq]);
   useEffect(() => {
@@ -6731,6 +6778,69 @@ export function Recruit() {
    * INPUT is NOT blocked while the beats play (blocking read as sluggish): the Shop stays usable, only the clock waits.
    * The holds are deltas / uid sets over the live run, so an action taken mid-beat still reads right.
    */
+  /* …and DRAKKO'S SECOND BEAT plays its plan (`drakkoPlan`, above): his heart, then what that repeat gave, then the minion's own
+     Shout effect again. */
+  const drakkoTimersRef = useRef<number[]>([]);
+  const drakkoLeftRef = useSwapRef<readonly ShopBeatCue[]>([], swapped);
+  /** Land everything still held, now. */
+  const flushDrakkoBeats = useCallback((): void => {
+    drakkoTimersRef.current.forEach(window.clearTimeout);
+    drakkoTimersRef.current = [];
+    const left = drakkoLeftRef.current;
+    drakkoLeftRef.current = [];
+    if (left.length) setSotHolds((prev) => left.reduce(releaseShopBeat, prev));
+  }, [drakkoLeftRef, setSotHolds]);
+  const beatEndOf = useCallback((uid: string): BeatEnd => {
+    const unit = document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${CSS.escape(uid)}"]`);
+    const gone = unit ? undefined : departedCentreRef.current.get(uid); // it left the board: where it last stood
+    return { unit, slot: gone ? { cx: gone.x, cy: gone.y, w: gone.w } : null };
+  }, []);
+  useLayoutEffect(() => {
+    if (!drakkoAct) return;
+    flushDrakkoBeats();
+    const { run: acted, plan } = drakkoAct, lead = shopDestroyBeatRemainingMs(), impWave = (acted.auraFx ?? []).some((a) => a.tribe === 'demon');
+    const ctx = {
+      cardIdOf: (uid: string) => runRef.current.board.find((c) => c.uid === uid)?.cardId ?? null,
+      measure: (uid: string) => { const el = document.querySelector<HTMLElement>(`[data-uid="${uid}"]`); return el ? restingCenterOf(el) : null; },
+    };
+    const play = (c: ShopBeatCue): void => {
+      if (c.kind === 'stir') playSecondBeat({ drakko: beatEndOf(c.repeat.sourceUid), minion: beatEndOf(c.repeat.targetUid), speed: plan.speed });
+      else if (c.kind === 'pay') {
+        // A minion just played shows its Shout burst again. One another minion set off (a chain) never showed it.
+        if (!acted.shoutLinkFx?.some((l) => l.toUid === c.repeat.targetUid)) runRecruitMomentCues(shoutMoment(c.repeat.targetUid, c.repeat.cardId), { ...ctx, muteSound: acted.rubyPowerFxUid === c.repeat.targetUid });
+      }
+      else if (c.kind === 'buffs') {
+        replayBuffFxEvents(c.buffs, 0, 0, impWave);
+        for (const m of recruitMomentsSince({ ...acted, recruitBuffFx: c.buffs }, { ...recruitSeqsOf(acted), recruitFx: undefined })) runRecruitMomentCues(m, ctx);
+        const souls = c.buffs.filter((e) => soulsInShop(acted.auraFx, e)).map((e) => e.targetUid);
+        if (souls.length) fireAuraWave('undead', undefined, souls);
+      } else setSotHolds((prev) => releaseShopBeat(prev, c));
+    };
+    drakkoLeftRef.current = plan.cues;
+    // One timer for each moment, so a number is let go in the same breath as the effect that carries it.
+    const at = new Map<number, ShopBeatCue[]>();
+    for (const c of plan.cues) (at.get(c.at) ?? at.set(c.at, []).get(c.at)!).push(c);
+    drakkoTimersRef.current = [...at].map(([ms, cues]) => window.setTimeout(() => {
+      drakkoLeftRef.current = drakkoLeftRef.current.filter((x) => !cues.includes(x));
+      cues.forEach(play);
+    }, lead + ms));
+  }, [drakkoAct]);
+  // The player is acting fast, or has left the Shop: nothing waits.
+  useEffect(() => {
+    if (drakkoLeftRef.current.length === 0 || (run.phase === 'recruit' && !(shopInputRapid() && drakkoAct?.run !== run))) return;
+    flushDrakkoBeats();
+    clearSecondBeats();
+  }, [run]);
+  useEffect(() => () => { drakkoTimersRef.current.forEach(window.clearTimeout); drakkoTimersRef.current = []; drakkoLeftRef.current = []; clearSecondBeats(); }, [screenId]);
+  // A Discover a repeat queued: his heart beats as the offer before it is answered, then this one opens.
+  useEffect(() => {
+    const beat = drakkoOffers.beat;
+    if (!beat) return undefined;
+    playSecondBeat({ drakko: beatEndOf(beat.sourceUid), minion: beatEndOf(beat.targetUid) });
+    const t = window.setTimeout(() => setDrakkoOffers((prev) => (prev.beat === beat ? { ...prev, beat: null } : prev)), BEAT.payout);
+    return () => window.clearTimeout(t);
+  }, [drakkoOffers.beat, drakkoOffers.left]);
+
   const prevSotSeq = useSwapRef(run.sotBeatFxSeq ?? 0, swapped); // inits to current: a resumed save never replays a stale beat
   const sotQueueRef = useSwapRef<NonNullable<RunState['sotBeatFx']>>([], swapped);
   const sotTimersRef = useRef<number[]>([]);
@@ -6846,6 +6956,7 @@ export function Recruit() {
         if (from && isBeamKeyword(cue.keyword)) launchKeywordBeam(cue.keyword, from, cue.uid, { sound: cue.index < KEYWORD_BEAM_SOUND_MAX });
         return;
       }
+      if (cue.kind === 'shoutAgain') { playSecondBeat({ drakko: beatEndOf(cue.repeat.sourceUid), minion: beatEndOf(cue.repeat.targetUid) }); return; }
       setSotHolds((prev) => releaseSotCue(prev, cue));
       if (cue.kind === 'arrive') {
         sotArrivedRef.current.add(cue.uid); // materialised by the layout pass below once the row renders it
@@ -8393,6 +8504,7 @@ export function Recruit() {
         preFiredEchoRef.current.add(uid);
         pixiFx.deathrattle(r.left + r.width / 2 + cfg.offsetX, r.top + r.height / 2 + cfg.offsetY, r.width * cfg.sizeScale);
       },
+      shoutAgain: (drakkoUid, uid, speed) => { playSecondBeat({ drakko: beatEndOf(drakkoUid), minion: beatEndOf(uid), speed }); },
       cardDestroyed: (uid, zone, cardId, rise) => {
         // A shop offer consumed on its beat (Bob Blart's End of Turn) leaves the row NOW — so the minion
         // disappears as the eater procs, not at commit (owner report 2026-08-14). The crumble choreography
@@ -8542,6 +8654,7 @@ export function Recruit() {
         // A QUIET repeat tick plays no source cue and no trigger sound: the chain's accents already carry them,
         // spaced at least `accentGapMs` apart, so a fast chain ticks without a wall of noise (R-REPEAT-04).
         if (beat.pace && !beat.pace.accent) return;
+        if (beat.trigger === 'shoutAgain') return; // Drakko's heartbeat is his cue (R-DRAKKO-BEAT-01), not the stock pulse
         // An ANCIENT's End of Turn entry (a hero source named for an Ancient) plays the rune-trigger burst on the
         // hero-power button as its beat lands (R-FX-ANCIENT-PROC-01).
         if (beat.source.kind === 'hero' && isAncientBuffLabel(beat.source.label)) playAncientProcBurst();
@@ -8692,6 +8805,7 @@ export function Recruit() {
         prevFodderHoldSeq.current = committed.fodderEatenSeq;
         prevRubyLandedSeq.current = committed.rubyLandedFxSeq;
         prevAleSeq.current = committed.aleGrantSeq;
+        setDrakkoSeqSeen(committed.shoutAgainFxSeq ?? 0); // Drakko's repeats played on their beats (R-DRAKKO-BEAT-01)
         prevShoutLinkSeq.current = committed.shoutLinkFxSeq; // Dawnclaw / Mykel chains played on their beats (R-SHRIEKER-BEATS-01)
         setEotConsumedUids(new Set());
         setEotRefills(EMPTY_REFILLS); // the committed row holds the same refills, by the same uids
@@ -9196,6 +9310,7 @@ export function Recruit() {
     if (!canPlayDefs()) return;
     for (const uid of new Set(uids)) {
       const card = useGame.getState().run.board.find((c) => c.uid === uid);
+      if (card?.cardId === DRAKKO_ID) continue; // his heart beats for each repeat instead (R-DRAKKO-BEAT-01)
       const b = card ? bindingFor(card.cardId, 'watcher') : null;
       const el = b ? document.querySelector<HTMLElement>(`[data-zone="warband"] .row .card[data-uid="${uid}"]`) : null;
       const c = el ? restingCenterOf(el) : null;

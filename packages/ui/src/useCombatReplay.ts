@@ -49,6 +49,8 @@ import { clearEdges, soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { isSoulBuff, isUndeadCard } from './choreo/undeadAura';
 import { clangBeatMs, clangsBySource, clangSwings, clangWindupExtraMs } from './choreo/thaneClang';
 import { clearThaneClangs, thaneClang } from './thaneClang/clangFx';
+import { drakkoBeatLead, drakkoRepeatOf } from './choreo/channels/drakkoRepeat';
+import { clearSecondBeats, playSecondBeat, type BeatEnd } from './drakkoBeat/beatFx';
 import { STAR } from './riftStars/starDraw';
 import { clearFelFire, gasketBodies, gasketInhale, THROWN_IMPACT_MS, throwScene, type ThrownScene } from './felFire/felFireFx';
 import { clearRicochetFx, launchRicochets } from './ricochetFx/ricochetFx';
@@ -89,7 +91,7 @@ import { measureSolarSwing, playSolarWave } from './sunWave/waveFx';
 import { carriedAfter, clearSunArcs, dropSunArc, flareSunArc, landSunArc, rebuildSunArcs, sunArcOf } from './sunWave/arcStore';
 import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
-import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
+import { DRAKKO_ID, isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
 import { ROSSLER_CHARMING_FLAG, ROSSLER_HANDSOME_FLAG, ANCIENT_CLEARANCE_STACK_FLAG, ANCIENT_DRAKKO_SHOUT_FLAG, ANCIENT_EW_AVENGE_FLAG, ANCIENT_GORUN_GIFT_FLAG, ANCIENT_RALLY_GOLD_FLAG, ANCIENT_REFRESH_AVENGE_FLAG, ANCIENT_SWAP_CHARGE_FLAG, isRuneBuffSource, playerOpponent, type RuneCombatProgress } from '@game/sim';
 import { anchorsForUnits, anchorsFromRectToUnit } from './fx/combatAnchors';
 import { startTravelledWards, launchWardsGiven } from './fx/wardGivenLaunch';
@@ -2111,6 +2113,8 @@ export function useCombatReplay(
    * Keeping the previous beat's rect gives those procs somewhere to land.
    */
   const lastRectRef = useRef(new Map<string, { cx: number; cy: number; w: number; h: number }>());
+  /** The repeat Drakko's heart last beat for (its event index): a pause in the same wait never beats it twice. */
+  const drakkoBeatAtRef = useRef(-1);
   // Bloom the board aura-wash for a run-wide tribe aura that rose mid-combat — the same cue the recruit phase
   // shows off `auraFxSeq`, anchored to the player's board region. `'any'` (a board-wide aura) uses the neutral
   // palette. Mirrors Recruit.fireAuraWave 1:1 so the two phases read identically (owner ask 2026-07-21).
@@ -2801,6 +2805,8 @@ export function useCombatReplay(
     clearStars(); // …and Waking Rift's stars
     clearEdges(); // …and the Undead Aura's blades
     clearThaneClangs(); // …and Lieutenant Thane's swings, with their sound
+    clearSecondBeats(); // …and Drakko's heart
+    drakkoBeatAtRef.current = -1;
     clearWaitingCastFx();
     clearFelFire(); // …and Backdraft's and Gasket's fire
     clearRicochetFx(); // …and any Ricochet bounce still flying (a seek / a fresh fight starts clean)
@@ -3451,8 +3457,17 @@ export function useCombatReplay(
     // A pass drawn by a SCENE (Gasket's roar, R-FELFIRE-FX-01) shows in `d` ms: it starts drawing in now, to land with it.
     const pass = scenePassOf(next, events, cardIds, bindingFor);
     if (pass) gasketInhale(pass.wave, () => gasketBodies(pass.source, pass.struck), d, combatSpeedRef.current);
+    // DRAKKO MAKES A SHOUT GO OFF AGAIN (R-DRAKKO-BEAT-01): his heart beats through the end of this wait, once for each repeat.
+    const again = drakkoRepeatOf(next);
+    let heart: number | null = null;
+    if (again && drakkoBeatAtRef.current !== next.start) {
+      const speed = combatSpeedRef.current, lead = drakkoBeatLead(d, speed);
+      d = lead.hold;
+      const end = (uid: string): BeatEnd => { const unit = findEl(uid); return { unit, slot: unit ? layoutRectOf(unit) : lastRectRef.current.get(uid) ?? null }; };
+      heart = window.setTimeout(() => { drakkoBeatAtRef.current = next.start; playSecondBeat({ drakko: end(again.drakko), minion: end(again.target), speed }); }, lead.at);
+    }
     const id = window.setTimeout(() => setBeatIdx((k) => k + 1), d);
-    return () => window.clearTimeout(id);
+    return () => { window.clearTimeout(id); if (heart !== null) window.clearTimeout(heart); };
     // `seekNonce`: not a cue, but a same-index re-seek must RESTART this hold rather than inherit whatever
     // remains of the original one — re-seek late in a beat and the replayed cues would be cut off almost
     // immediately, showing a flash instead of the moment. The cleanup clears the pending timeout, so the
@@ -4157,7 +4172,7 @@ export function useCombatReplay(
       const pulsed = new Set<string>();
       for (let i = beat.start; i < beat.end; i++) {
         for (const uid of epicFiresOf(events[i])) {
-          if (pulsed.has(uid)) continue;
+          if (pulsed.has(uid) || cardIds.get(uid) === DRAKKO_ID) continue; // Drakko's heart beats for each repeat (the beat clock)
           pulsed.add(uid);
           const eb = bindingFor(cardIds.get(uid) ?? null, 'watcher');
           const a = eb ? anchorsForUnits(uid, uid) : null;

@@ -24,6 +24,7 @@
  * Presentation only — the run state committed at `resolveCombat`; skipping or missing a beat changes nothing.
  */
 import type { SotBeatFx } from '@game/sim';
+import { BEAT, BEAT_AFTER_MS } from './drakkoBeat/beatTiming';
 import type { WipeState } from './wipeMachine';
 
 /** Breath between the return wipe coming fully to rest and the first Start-of-Turn beat. */
@@ -55,7 +56,8 @@ export type SotCue =
   | { at: number; kind: 'pulse'; beat: number; source: Source; procs?: SotBeatFx['procs']; equipFx?: SotBeatFx['equipFx'] }
   | { at: number; kind: 'gain'; beat: number; source: Source; uid: string; attack: number; health: number }
   | { at: number; kind: 'keyword'; beat: number; source: Source; uid: string; keyword: string; index: number }
-  | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string };
+  | { at: number; kind: 'arrive'; beat: number; source: Source; zone: SotArrivalZone; uid: string }
+  | { at: number; kind: 'shoutAgain'; beat: number; source: Source; repeat: NonNullable<SotBeatFx['shoutAgain']>[number] };
 
 /** A beat's new cards, in the order they land: board first (next to the gains), then the hand, then the shop. */
 export function sotArrivals(b: SotBeatFx): { zone: SotArrivalZone; uid: string }[] {
@@ -80,7 +82,14 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
     const lead = Math.max(SOT_PULSE_LEAD_MS, leadOf?.(b) ?? 0);
     const first = t + lead;
     let last = -1;
-    b.gains.forEach((g, j) => {
+    // What each repeat a Drakko added gave is that repeat's own (R-DRAKKO-BEAT-01): it lands after his beat, below.
+    const repeats = b.shoutAgain ?? [], theirs = new Set(repeats.flatMap((x) => x.arrivals));
+    const gains = repeats.length === 0 ? b.gains : b.gains.map((g) => {
+      const mine = repeats.flatMap((x) => x.gains).filter((x) => x.uid === g.uid);
+      return { ...g, attack: Math.max(0, g.attack - mine.reduce((n, x) => n + x.attack, 0)), health: Math.max(0, g.health - mine.reduce((n, x) => n + x.health, 0)) };
+    }).filter((g) => g.attack > 0 || g.health > 0);
+    const arrivals = sotArrivals(b);
+    gains.forEach((g, j) => {
       last = first + j * SOT_GAIN_STAGGER_MS;
       cues.push({ at: last, kind: 'gain', beat: i, source: b.source, uid: g.uid, attack: g.attack, health: g.health });
     });
@@ -91,10 +100,18 @@ export function planSotBeats(beats: readonly SotBeatFx[], leadOf?: (b: SotBeatFx
       cues.push({ at: last, kind: 'keyword', beat: i, source: b.source, uid: k.uid, keyword: k.keyword, index: j });
     });
     const arriveFrom = last < 0 ? first : last + SOT_GAIN_STAGGER_MS;
-    sotArrivals(b).forEach((a, k) => {
+    arrivals.filter((a) => !theirs.has(a.uid)).forEach((a, k) => {
       last = arriveFrom + k * SOT_ARRIVE_STAGGER_MS;
       cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid });
     });
+    for (const repeat of repeats) {
+      const stir = last < 0 ? first : last + BEAT_AFTER_MS, pay = stir + BEAT.payout;
+      last = pay;
+      cues.push({ at: stir, kind: 'shoutAgain', beat: i, source: b.source, repeat });
+      repeat.gains.forEach((g, j) => { last = pay + j * SOT_GAIN_STAGGER_MS; cues.push({ at: last, kind: 'gain', beat: i, source: b.source, ...g }); });
+      const from = last;
+      arrivals.filter((a) => repeat.arrivals.includes(a.uid)).forEach((a, k) => { last = from + k * SOT_ARRIVE_STAGGER_MS; cues.push({ at: last, kind: 'arrive', beat: i, source: b.source, zone: a.zone, uid: a.uid }); });
+    }
     t = last < 0 ? t + Math.max(SOT_QUIET_TAIL_MS, lead + (lead > SOT_PULSE_LEAD_MS ? SOT_GAIN_STAGGER_MS : 0)) : last + SOT_BEAT_TAIL_MS;
   });
   return { cues, durationMs: beats.length ? t : 0 };

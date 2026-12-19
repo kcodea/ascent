@@ -74,6 +74,9 @@ export interface PresenterContext {
   /** An Echo fired on a body still on the board (Ossuary Rite, Deathsayer, Rune of the Reliquary) — the
    *  skull-shatter on that minion, at its beat. */
   echoFired: (uid: string, cardId: string) => void;
+  /** A Drakko makes this minion's Shout go off again (R-DRAKKO-BEAT-01): his heartbeat and the ring that closes on it. What the
+   *  Shout does follows on the same beat. `speed` > 1 when there are many to play. */
+  shoutAgain: (drakkoUid: string, uid: string, speed: number) => void;
   /** A card left play — Fodder eaten, a shop offer consumed, a BOARD minion destroyed in the shop
    *  (Graverobber, Funeral on Loan). `cardId` and `rise` let the board case pick the same death visual combat
    *  picks: the Echo skull when the card has an onDeath effect, the authored dissolve when it does not, and
@@ -200,6 +203,10 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
   echoFired: ({ consequence: c, ctx }) => {
     if (c.type !== 'echoFired' || !c.target.uid) return;
     ctx.echoFired(c.target.uid, c.cardId);
+  },
+  shoutAgain: ({ consequence: c, beat, ctx }) => {
+    if (c.type !== 'shoutAgain' || !c.target.uid) return;
+    ctx.shoutAgain(c.drakkoUid, c.target.uid, 1 / (beat.pace?.scale ?? 1));
   },
   cardDestroyed: ({ consequence: c, ctx }) => {
     if (c.type !== 'cardDestroyed') return;

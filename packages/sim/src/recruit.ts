@@ -1,7 +1,7 @@
 import { rosslerActiveFace, rosslerPowerText } from './rossler'; // Rossler (owner 2026-12-03)
 import { ancientRosslerEotExtra, ancientRosslerGenesisLive, ancientRunRosslerGenesis } from './ancients'; // Rossler's Ancients
 import { DEATH_WATCHER_FACTORIES, isEchoEffect, eotArmed } from '@game/core'; // what counts as an Echo (R-ECHO-WATCHER-01)
-import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
+import { soulFurnaceHealth, rubyCastGainOf, ROSEYS_GARDEN_GAIN, isLegalRandomCard, ALE_IDS, aleGrantCount, SPECIAL_RUBY_IDS, TRIBES, runVaultPulse, improvingGrant, vaultPulseActive, inRunTribes, alignAllows, makeRng, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth, COMBAT_REPLAYABLE_BATTLECRIES, NO_COPY_SPELL_IDS, extraTriggerFires, extraTriggerContributors, drakkoOfFire, boardShoutExtras, boardShoutContributors, RALLY_WATCHER_EFFECTS, foldEchoExtraFires, socTwilightExtraFires, BODY_COUNTING_DEATHS, ARENA_EFFECTS, CASCADES_DD_EFFECTS, pickAutoTarget, randomClaimOrder, beatIdentity, seedEchoEffects, SEED_TOKEN_ID, rollableWhisperIds, whisperAllowedAtTier, spellRefusesTarget, type EffectArena, type PresentationCollector, type PresentationPhase, type PresentationPolicy, type Rng, type CardDef, type EffectDef, type Keyword, type TeamEffect, type TriggerFamily, type TriggerSourceRef, type Tribe } from '@game/core';
 import { FERAL_RETURN_GAIN } from '@game/core'; // Set 2 Epic tribal runes (2026-11-12)
 import { isQuestMinion } from '@game/core'; // Quest / Evolve split (owner 2026-12-19): Questie Discovers Quest minions only
 import { CASCADES_DK_RUNES } from '@game/core'; // Cascades, Dwarf + Kobold Basic runes (2026-11-29)
@@ -43,7 +43,7 @@ import { lobbyOpponentBoard } from './lobby/runLobby';
 import { discoverElevateCeiling, legalRandomMinionPool, poolOf, randomTierCeiling } from './cardPool';
 import { CONFIG, hasTier7Access, maxTierFor, SHIFTER_OPTIONS } from './config';
 import { type HeroPower, spellAmplifyBonus, hasPower, activePowers, primaryPower, powerDiscoverPool, swapPowerLatch } from './heroes';
-import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
+import { handCap, runeGrantOverflow, recordBounceFx, recordCastFx, recordRecastFx, reservedHandSlots, mixSeed, TAG, type AuraFxTribe, type BoardCard, type BuffFxEvent, type CardBuff, type CiaSuit, type CommissionKind, type DiscoverSpec, type EquipFx, type RunState, type ShopCard, type ShopDeathFx, type ShoutAgainFx, type CastFxSource, gateUses, procRune, procRuneId, runeBuffMagnitude, recordShopDamage, isShopDamageRow } from './state';
 export { ALE_IDS };
 import { HAUNTED_HAND_CAP } from './runeLiveState'; // Set 3 new hybrid runes: Rune of the Haunted Hand's per-turn cap
 import { returnToPool, rollShop, rollSpellShop, takeFromPool, refillShopFiltered, elevateShop, tierSlots, stampNewShopOffers, landRightmostSlotBuff, landLeftmostSlotBuff, rollCiaEnchants, SCROLL_DRAKE_ID, refillShopMadness } from './shop';
@@ -13852,6 +13852,68 @@ function shoutFireCount(state: RunState, def: CardDef, _uid?: string): number {
   return n;
 }
 
+/**
+ * RUN A SHOUT'S FIRES, each one DRAKKO adds recorded as its own (R-DRAKKO-BEAT-01). Call it once, right after
+ * `shoutFireCount`; it returns the loop every Shop Shout uses in place of `for (r < repeats)`: once for each of its
+ * effects and once for the watchers. `wrap` is the buff capture round one effect's fires.
+ *
+ * The fires of a Shout are identical, so the last ones are called Drakko's and the order nothing but the record sees is
+ * unchanged. READ-ONLY round the fire: it snapshots and diffs, so the run is the same with or without it.
+ */
+function shoutFires(ctx: RecruitContext, card: BoardCard, repeats: number): (once: () => void, wrap?: (run: () => void) => void) => void {
+  const { state } = ctx, def = CARD_INDEX[card.cardId];
+  const again: ShoutAgainFx[] = [];
+  if (repeats > 1 && def && hasBattlecry(def)) for (let r = 1, n = drummerRepeats(state); r < n; r++) {
+    const sourceUid = drakkoOfFire(state.board, (id) => CARD_INDEX[id], r);
+    if (sourceUid) again.push({ sourceUid, targetUid: card.uid, cardId: card.cardId, fx: [], gains: [], arrivals: [], link: 0, discovers: 0 });
+  }
+  return (once, wrap = (run) => run()) => {
+    wrap(() => { for (let r = again.length; r < repeats; r++) once(); });
+    again.forEach((entry, k) => recordShoutAgain(ctx, entry, k, again.length, () => wrap(once)));
+  };
+}
+
+/** One part of one repeat Drakko adds: a nested trigger of its own for the beat system, and what it gave for the Shop. */
+function recordShoutAgain(ctx: RecruitContext, entry: ShoutAgainFx, index: number, count: number, run: () => void): void {
+  const { state } = ctx, list = (state.shoutAgainFx ??= []);
+  const first = !list.includes(entry);
+  if (first) { entry.link = state.shoutLinkFx?.length ?? 0; list.push(entry); state.shoutAgainFxSeq = (state.shoutAgainFxSeq ?? 0) + 1; }
+  const inner = list.length, fxStart = state.recruitBuffFx.length, asked = (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0);
+  const stats = new Map(state.board.map((c) => [c.uid, { attack: c.attack, health: c.health }]));
+  const had = new Set([...state.board, ...state.hand].map((c) => c.uid));
+  withRecruitTrigger(
+    ctx,
+    {
+      phase: endOfTurnDepth > 0 ? 'endOfTurn' : 'recruit',
+      source: { kind: 'minion', id: entry.cardId, uid: entry.targetUid, side: 'player', label: CARD_INDEX[entry.cardId]?.name },
+      trigger: 'shoutAgain',
+      ...beatIdentity('system:shoutAgain:repeat'),
+      repeatIndex: index,
+      repeatCount: count,
+    },
+    () => {
+      if (first && ctx.collector.enabled) ctx.collector.emit({ type: 'shoutAgain', drakkoUid: entry.sourceUid, target: { zone: 'board', uid: entry.targetUid, cardId: entry.cardId, side: 'player' }, cardId: entry.cardId, deliveryKey: 'shoutAgain.start' });
+      run();
+    },
+    { discardIfEmpty: true },
+  );
+  if (state.recruitBuffFx.length > fxStart) entry.fx.push([fxStart, state.recruitBuffFx.length]);
+  entry.discovers += Math.max(0, (state.discover ? 1 : 0) + (state.discoverQueue?.length ?? 0) - asked);
+  // A repeat nested in this one (a Shout that sets off another Shout) owns what it gave.
+  const nested = list.slice(inner), taken = new Set(nested.flatMap((n) => n.arrivals));
+  for (const c of [...state.board, ...state.hand]) if (!had.has(c.uid) && !taken.has(c.uid)) entry.arrivals.push(c.uid);
+  for (const c of state.board) {
+    const was = stats.get(c.uid);
+    if (!was) continue;
+    let attack = c.attack - was.attack, health = c.health - was.health;
+    for (const n of nested) for (const g of n.gains) if (g.uid === c.uid) { attack -= g.attack; health -= g.health; }
+    if (attack <= 0 && health <= 0) continue;
+    const mine = entry.gains.find((g) => g.uid === c.uid) ?? entry.gains[entry.gains.push({ uid: c.uid, attack: 0, health: 0 }) - 1]!;
+    mine.attack += Math.max(0, attack);
+    mine.health += Math.max(0, health);
+  }
+}
+
 /** How many times End-of-Turn effects fire this turn: 1, +1 per Chronos (best one only — golden Chronos
  *  adds 2, no stacking). Internal — external callers (the UI's End-Turn beats) use `endOfTurnRepeats`,
  *  which folds in Chrono Staff's one-shot extra. */
@@ -14093,6 +14155,7 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
   if (!def) return;
   // Warm Embers doubles this played (targeted) Shout while charged; Drakko still stacks on top.
   const repeats = shoutFireCount(state, def, card.uid);
+  const fires = shoutFires(ctx, card, repeats);
   for (const effect of def.effects) {
     if (effect.on !== 'onPlay') continue;
     const fn = RECRUIT_FACTORIES[effect.do];
@@ -14100,9 +14163,9 @@ export function applyBattlecryTarget(state: RunState, card: BoardCard, target: B
     // BEAT CONSERVATION (2026-09-11): the aimed Shout was the one `onPlay` path with no trigger scope — Toxin
     // Tender / Emissary resolved their buff with an EMPTY batch, so the beat system had nothing to schedule
     // (Doc Bot `beatConservation`, the "missing beat" half). Same scope `playCard` opens for untargeted Shouts.
-    withPlayTrigger(ctx, card, effect, () => captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card, target }); }));
+    withPlayTrigger(ctx, card, effect, () => fires(() => fn(ctx, card, effect.params ?? {}, { minion: card, target }), (run) => captureBuffFx(ctx.state, card, 'minion', run)));
   }
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
+  fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 
@@ -14323,13 +14386,13 @@ export function replayBattlecry(state: RunState, card: BoardCard): boolean {
   const ctx = makeContext(state);
   // A TRIGGERED Shout is a Shout (R-SHOUT-TRIGGER-01): the same fold a played Shout uses, so every multiplier,
   // charge and tally sees it (Drakko, the Choir family, Encore, Warm Embers, the War Drum, the Shout objectives).
-  const repeats = shoutFireCount(state, def, card.uid);
+  const fires = shoutFires(ctx, card, shoutFireCount(state, def, card.uid));
   for (const effect of onPlay) {
     const fn = RECRUIT_FACTORIES[effect.do];
     if (!fn) continue;
-    captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+    fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run) => captureBuffFx(ctx.state, card, 'minion', run));
   }
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // a Battlecry → procs Karwind
+  fires(() => fireBattlecryTriggered(state, card)); // a Battlecry → procs Karwind
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
   return true;
 }
@@ -14473,8 +14536,7 @@ export function fireShoutWithoutTarget(state: RunState, card: BoardCard): void {
   const def = CARD_INDEX[card.cardId];
   if (!def || !hasBattlecry(def)) return;
   state.karwindFlash = [];
-  const repeats = shoutFireCount(state, def, card.uid);
-  for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card);
+  shoutFires(makeContext(state), card, shoutFireCount(state, def, card.uid))(() => fireBattlecryTriggered(state, card));
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 
@@ -15226,13 +15288,13 @@ export function triggerBorrowedEcho(state: RunState, card: BoardCard): void {
   if (def && onPlay.length > 0) {
     state.karwindFlash = [];
     const ctx = makeContext(state);
-    const repeats = shoutFireCount(state, def, card.uid);
+    const fires = shoutFires(ctx, card, shoutFireCount(state, def, card.uid));
     for (const effect of onPlay) {
       const fn = RECRUIT_FACTORIES[effect.do];
       if (!fn) continue;
-      captureBuffFx(ctx.state, card, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, card, effect.params ?? {}, { minion: card }); });
+      fires(() => fn(ctx, card, effect.params ?? {}, { minion: card }), (run) => captureBuffFx(ctx.state, card, 'minion', run));
     }
-    for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, card); // each Battlecry fire procs Karwind
+    fires(() => fireBattlecryTriggered(state, card)); // each Battlecry fire procs Karwind
     if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
   }
   fireRecruitDeathrattles(makeContext(state), card);
@@ -18642,7 +18704,7 @@ export function playCard(state: RunState, played: BoardCard): void {
   // the picker unconditionally for this case.
   if (taughtAimSpell(played)) return;
   // Drakko the Drummer makes Battlecries fire extra times; Warm Embers doubles the next few played Shouts.
-  const repeats = shoutFireCount(state, def, played.uid);
+  const fires = shoutFires(ctx, played, shoutFireCount(state, def, played.uid));
   // CELESTIAL: a Shout half gated on `align` only fires for the matching alignment (Eclipse fires both).
   // Read AFTER the card has entered the board, because entering re-centres the board and therefore decides
   // its own alignment — a Celestial's Shout reads the alignment it just landed in, not the one before.
@@ -18667,12 +18729,12 @@ export function playCard(state: RunState, played: BoardCard): void {
     // trigger scope, and the stat changes it produces are emitted as consequences (diffed here, not by the UI).
     // Zero overhead when no collector is capturing: `withPlayTrigger` short-circuits to a bare call for NOOP.
     withPlayTrigger(ctx, played, effect, () => {
-      captureBuffFx(ctx.state, played, 'minion', () => { for (let r = 0; r < repeats; r++) fn(ctx, played, effect.params ?? {}, { minion: played }); });
+      fires(() => fn(ctx, played, effect.params ?? {}, { minion: played }), (run) => captureBuffFx(ctx.state, played, 'minion', run));
     });
   }
   conductorOnPlayed(state, played); // after its own Shout: a Conductor grants the CURRENT value, then improves them all
   // each Battlecry fire (incl. Drakko repeats) procs Battlecry-triggered watchers (Karwind)
-  if (hasBattlecry) for (let r = 0; r < repeats; r++) fireBattlecryTriggered(state, played);
+  if (hasBattlecry) fires(() => fireBattlecryTriggered(state, played));
   if (state.karwindFlash && state.karwindFlash.length) state.karwindFlashSeq = (state.karwindFlashSeq ?? 0) + 1;
 }
 

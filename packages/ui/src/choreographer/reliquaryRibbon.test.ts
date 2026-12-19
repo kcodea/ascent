@@ -14,7 +14,7 @@ describe('a minion-sourced RUNE beat (Reliquary / Lasting Cadence / Combat Prowe
   it("draws the rune's ribbon to the acting minion AS the beat lands, from the beat's identity", () => {
     const i = REPLAY.indexOf('onBeatActivate: (beat) => {');
     expect(i).toBeGreaterThan(-1);
-    const block = REPLAY.slice(i, i + 1800);
+    const block = REPLAY.slice(i, i + 2000);
     expect(block.includes("beat.policyKey?.startsWith('rune:')"), 'keyed on the rune identity, not on an effect name').toBe(true);
     expect(block.includes("presenterCtx.questTendril('rune', runeId, uid, 0)"), 'the same ribbon the rune-sourced consequences draw').toBe(true);
   });

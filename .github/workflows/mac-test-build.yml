@@ -1,0 +1,111 @@
+name: mac-test-build
+
+# An UNSIGNED macOS test build of the desktop app, to learn how the game runs on a real Mac. It is not a release: it
+# publishes nothing, is not part of Ship Ascent, and the app it makes never updates itself (no app-update.yml). The
+# result is a .dmg on the run's page (Artifacts). docs/mac-test-build.md says how to run it and open it on a Mac.
+on:
+  workflow_dispatch:
+    inputs:
+      arch: { description: 'arm64 = Apple Silicon (M1 and later), x64 = Intel', required: true, type: choice, options: [arm64, x64], default: arm64 }
+  pull_request:
+    paths:
+      - 'apps/desktop/electron-builder.mac-test.json'
+      - 'apps/desktop/fullscreen.cjs'
+      - '.github/workflows/mac-test-build.yml'
+
+concurrency:
+  group: mac-test-build-${{ github.ref }}-${{ inputs.arch || 'arm64' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.arch == 'x64' && 'macos-15-intel' || 'macos-latest' }}
+    timeout-minutes: 60
+    env:
+      ARCH: ${{ inputs.arch || 'arm64' }}
+      BUILD_VERSION: 0.0.0-mac.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json # skips the ffmpeg-static download (R-SHIP-INSTALL-01)
+      - name: Stamp the version
+        run: |
+          npm pkg set version="$BUILD_VERSION"
+          npm pkg set version="$BUILD_VERSION" --prefix apps/desktop
+          git update-index --assume-unchanged package.json apps/desktop/package.json
+      - name: Use the latest release's servers
+        # Nothing is deployed for a test build. Versus works only while this commit's game content matches that release.
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors -o latest-release.json https://github.com/kcodea/ascent/releases/latest/download/release.json
+          cat latest-release.json
+          node -e "
+          const r = JSON.parse(require('fs').readFileSync('latest-release.json', 'utf8'));
+          for (const u of [r.versusWorker, r.hub]) if (!/^https:\/\/[a-z0-9.-]+$/.test(u || '')) { console.error('bad server address in release.json: ' + u); process.exit(1); }
+          require('fs').appendFileSync(process.env.GITHUB_ENV, 'VITE_VERSUS_CF_URL=' + r.versusWorker + '\nVITE_FRIENDS_HUB_URL=' + r.hub + '\n');
+          "
+          rm latest-release.json
+      - run: npm run build:web
+      - name: Pack the game files into one file (game.pak)
+        run: |
+          node apps/desktop/gamePak.cjs apps/web/dist
+          test -f apps/web/dist/game.pak
+      - run: node scripts/bundle-shell.mjs
+      - name: Build the disk image
+        env:
+          FFMPEG_BIN: ${{ github.workspace }}/package.json
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          npm i --no-save --no-audit --no-fund electron-builder@26.18.1
+          ELECTRON_VERSION=$(node -p "require('electron/package.json').version")
+          npx electron-builder --mac dmg --"$ARCH" --publish never --projectDir apps/desktop --config electron-builder.mac-test.json -c.electronVersion="$ELECTRON_VERSION"
+          app=$(find "$PWD/apps/desktop/release-mac" -maxdepth 2 -name ASCENT.app)
+          test -d "$app" || { echo "no ASCENT.app was built"; exit 1; }
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Check the app bundle
+        run: |
+          set -euo pipefail
+          # Apple Silicon refuses to run an app whose seal is broken, so the ad-hoc signature must verify.
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/ASCENT"
+          test ! -e "$APP/Contents/Resources/app-update.yml" || { echo "a test build must not be able to update itself"; exit 1; }
+      - name: Smoke-test the game
+        run: |
+          ASCENT_SMOKE=1 ASCENT_SMOKE_OUT="$PWD/smoke.json" "$APP/Contents/MacOS/ASCENT" || true
+          cat smoke.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('smoke.json', 'utf8')); process.exit(r.ok === true && r.fromPak > 0 ? 0 : 1);"
+      - name: Smoke-test the launcher, into fullscreen
+        # The player's path: launcher, Enter, fullscreen game. Screenshots are evidence only and never fail the run.
+        run: |
+          mkdir -p shots
+          (for i in $(seq 1 60); do screencapture -x "shots/$(printf %02d "$i").png" 2>/dev/null || true; sleep 2; done) &
+          shots=$!
+          ASCENT_SMOKE=launcher ASCENT_SMOKE_FULLSCREEN=1 ASCENT_SMOKE_OUT="$PWD/smoke-launcher.json" "$APP/Contents/MacOS/ASCENT" || true
+          kill "$shots" 2>/dev/null || true
+          cat smoke-launcher.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('smoke-launcher.json', 'utf8')); const l = r.launcher || {}; process.exit(r.ok === true && l.shown && l.ready && l.entered ? 0 : 1);"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-smoke-${{ env.ARCH }}
+          retention-days: 14
+          path: |
+            smoke.json
+            smoke-launcher.json
+            shots/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASCENT-mac-test-${{ env.ARCH }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          path: apps/desktop/release-mac/*.dmg

@@ -445,7 +445,7 @@ function combatArena(ctx: CombatContext, self: Minion): EffectArena {
     friends: () => ctx.living(self.side),
     hasShield: (t) => (t as Minion).divineShield === true,
     grantShield: (t) => grantShield(ctx, t as Minion),
-    buff: (t, a, h) => ctx.buff(t as Minion, a, h, self.uid),
+    buff: (t, a, h, rider) => ctx.buff(t as Minion, a, h, self.uid, undefined, undefined, rider),
     buffPermanent: (t, a, h) => {
       const m = t as Minion;
       const keptBy = ctx.buff(m, a, h, self.uid).kept; // true = an Engrave (EG or the Transcendant aura) already kept it (R-ENGRAVE-05)

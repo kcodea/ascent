@@ -84,6 +84,9 @@ import { cardFxScale } from './fx/cardScale';
 import { canPlayDefs, playDef } from './fx/playDef';
 import { createSettlingPoint, settledSlotCenter } from './fx/settledSlot';
 import { SOURCE_CASCADE_MS, sourceCascadeRanks, steppedRevealPlan, type RevealStep } from './choreo/sourceCascade';
+import { SUNPONY_RUNE_ID, SUN_LAUNCH_AT_MS, WAVE, planSwing, solarWavesIn, waveBuffIndices } from './sunWave/wavePlan';
+import { measureSolarSwing, playSolarWave } from './sunWave/waveFx';
+import { carriedAfter, clearSunArcs, dropSunArc, flareSunArc, landSunArc, rebuildSunArcs, sunArcOf } from './sunWave/arcStore';
 import { authoredBuffDefFor, bindingDefIds, bindingFor, bindingPlayedIds, heroPowerBuffLabelFor, labelBuffFxFor, sourceBuffDefFor, castFxReplacesTendril } from './choreo/bindings';
 import { ANCIENT_CAP_SPENT_FLAG } from '@game/core';
 import { isEchoEffect } from '@game/core'; // R-ECHO-WATCHER-01
@@ -2374,6 +2377,14 @@ export function useCombatReplay(
   // here instead, cleared ONLY on reset/seek (`cancelPendingRolls`), so every volley fires but a scrub cancels
   // the ones still pending.
   const echoVolleyTimersRef = useRef<number[]>([]);
+  /** Which fight, seek and beat Sunmane's arcs were last synced to (R-FX-SUNMANE-WAVE-01): a jump rebuilds them. */
+  const sunArcSyncRef = useRef<{ events: readonly CombatEvent[] | null; seek: number; beat: number }>({ events: null, seek: 0, beat: -1 });
+  // Out of combat, no arcs: the Shop's cards share uids with the fight's.
+  useEffect(() => {
+    if (active) return;
+    clearSunArcs();
+    sunArcSyncRef.current = { events: null, seek: 0, beat: -1 };
+  }, [active]);
   /** When each scheduled volley connects (wave → `performance.now()`): a Gilded spray's second wave waits for its own hit. */
   const echoContactsRef = useRef<Map<number, number>>(new Map());
   /** RICOCHET (R-RICOCHET-01): when each splash beat's bounce launched (`performance.now()`), keyed by the beat's start. */
@@ -4339,6 +4350,13 @@ export function useCombatReplay(
   // frame on screen (not the previous one). Runs synchronously before paint.
   useLayoutEffect(() => perfMonitor.measure('choreo:step', () => {
     const cur = beatIdx > 0 ? beats[beatIdx - 1] : undefined;
+    // SUNMANE'S ARCS (R-FX-SUNMANE-WAVE-01). A new fight or a seek rebuilds them from the log as it stands before this
+    // beat (a fold, only on a jump); a death takes its unit's arc with it. The wave below lands the rest.
+    const arcSync = sunArcSyncRef.current;
+    if (arcSync.events !== events || arcSync.seek !== seekNonce || beatIdx !== arcSync.beat + 1) rebuildSunArcs(events, cur?.start ?? 0);
+    sunArcSyncRef.current = { events, seek: seekNonce, beat: beatIdx };
+    if (cur) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'death') dropSunArc(e.target); }
+    let sunHandled = false; // a swing below launched this beat's Solar Wave (it lands the arcs as the light arrives)
     const center = (uid: string): { x: number; y: number } | null => {
       const el = findEl(uid);
       if (!el) return null;
@@ -4456,13 +4474,20 @@ export function useCombatReplay(
         const atkUnit = frameRef.current?.player.find((u) => u.uid === atkUid) ?? frameRef.current?.enemy.find((u) => u.uid === atkUid);
         let rallies = !!atkUnit?.keywords.includes('RL') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('RL');
         if (!rallies) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'rally' && e.source === atkUid) { rallies = true; break; } }
-        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, triggerFxFor);
+        // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally's buffs (engine-marked `rallySpread`) are told
+        // by the wave, after the attack starts. A log from before the stamp has none, and plays as it always did.
+        const sunWaves = solarWavesIn(cur, events);
+        // The wave IS this Rally's effect, so the stock On Rally effect stands down for it; a card's own authored one
+        // still plays.
+        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, sunWaves.length ? bindingFor : triggerFxFor);
         // Buffs absorbed into this attack's wind-up (on-attack / on-ally-attack / Rally buffers) → fire their FX at
         // the top of the wind-up (after the yellow rally pulse), so the beat reads pulse → tendril → lunge. Buff-
         // OTHERS rain a tendril/descend; the buffer's own SELF-buff (which `groupBuffCasts` skips) pops an in-place
         // pulse — the same split the `buffWave` path makes, so an on-attack aura-of-self reads like a standalone one.
-        const windupCasts = groupBuffCasts(cur, events);
-        const windupSelfBuffs = groupSelfBuffs(cur, events);
+        // …and the stock tendril and self-buff cues skip the wave's buffs.
+        const sunSkip = sunWaves.length ? waveBuffIndices(cur, events) : undefined;
+        const windupCasts = groupBuffCasts(cur, events, sunSkip);
+        const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip);
         /**
          * DOES THIS SWING CHANGE STATS AT ALL? — the question the wind-up pause actually turns on.
          *
@@ -4480,7 +4505,7 @@ export function useCombatReplay(
         // One tick per Rally proc when the swing's Rally fired more than once (split at each of the attacker's `rally`
         // events; anything before the first rides tick 0). Empty when it is a single proc or a spell cast.
         const windupProcTicks: ReactionTick[] = [];
-        if (rallyProcsFor(cur, events, atkUid) > 1 && chainEligible(events, cur.start, cur.end)) {
+        if (!sunWaves.length && rallyProcsFor(cur, events, atkUid) > 1 && chainEligible(events, cur.start, cur.end)) {
           let from = cur.start;
           let seenRally = false;
           for (let i = cur.start; i < cur.end; i++) {
@@ -4508,7 +4533,8 @@ export function useCombatReplay(
         const windupRubyUids: string[] = [];
         for (let i = cur.start; i < cur.end; i++) {
           const e = events[i];
-          if (e?.type === 'buff' || e?.type === 'tribeAura') windupStatChange = true;
+          // A Solar Wave buff is not a wind-up stat change: the wave delivers it after the attack starts.
+          if (!sunSkip?.has(i) && (e?.type === 'buff' || e?.type === 'tribeAura')) windupStatChange = true;
           if (e?.type === 'buff' && e.ruby && !windupRubyUids.includes(e.target)) windupRubyUids.push(e.target);
         }
         // HELD WINDUP: this swing's own Rally FORCE-TRIGGERS an Echo (Echohorn / Deathsayer). Whatever the Echo
@@ -4568,6 +4594,40 @@ export function useCombatReplay(
         // post-Echo stillness folded into the hold so the sparkles and arrivals finish reading first.
         let absorbedEcho = false;
         if (heldWindup && strikeFollowsWindup(cur, events, atkUid)) { heldWindup = false; absorbedEcho = true; }
+        // THE SOLAR WAVE'S SWING (R-FX-SUNMANE-WAVE-01, owner 2026-12-18: *"Have the attack start then the rally
+        // animation go off"*). The wave leaves while the attacker pulls back; nothing holds the wind-up for it unless
+        // the strike would land before its first Beast lit. When the wave is ALL this swing's wind-up carries, the
+        // stock Rally pause stands down too (its medallion pulse rides the launch). Measured ONCE, here.
+        const sunSide: 'player' | 'enemy' = frameRef.current?.enemy.some((u) => u.uid === atkUid) ? 'enemy' : 'player';
+        const sunSwing = sunWaves.length
+          ? measureSolarSwing(sunWaves, atkUid, sunSide, SUNPONY_RUNE_ID, (u) => sunArcOf(u)?.carried ?? 0)
+          : null;
+        const sunPlan = sunSwing?.plan ?? (sunWaves.length ? planSwing(sunWaves, [], atkUid) : null);
+        const sunOnly = sunWaves.length > 0 && !windupStatChange && !ownRally && !heldWindup && !absorbedEcho
+          && rallyProcsFor(cur, events, atkUid) <= 1;
+        const launchSun = sunPlan ? (): void => {
+          const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
+          flareSunArc(atkUid);
+          if (sunSwing) {
+            playSolarWave({
+              swing: sunSwing, waves: sunWaves, speed,
+              carrier: sunWaves.map((w) => w.fromRune || cardIds.get(w.source) !== 'b2_sunmane'),
+            });
+          }
+          // Each Beast's number and arc land as the light reaches it (`WAVE.lead`: this fires before the Rally itself).
+          const gains = new Map<string, Array<{ gain: number; atMs: number }>>();
+          sunWaves.forEach((w, k) => w.targets.forEach((t, j) => {
+            const atMs = (WAVE.lead + (sunPlan.hits[k]?.[j] ?? WAVE.go)) / speed;
+            let list = gains.get(t.uid);
+            if (!list) gains.set(t.uid, list = []);
+            list.push({ gain: Math.max(0, t.attack), atMs });
+            echoVolleyTimersRef.current.push(window.setTimeout(() => landSunArc(t.uid, carriedAfter(t.uid, t.attack)), atMs));
+          }));
+          for (const [uid, list] of gains) {
+            if (list.length > 1) scheduleSteppedRoll(uid, steppedRevealPlan(list.map((x) => x.gain), list.map((x) => x.atMs)));
+            else scheduleRoll(uid, list[0]!.atMs);
+          }
+        } : undefined;
         const advance = () => setBeatIdx((k) => k + 1);
         const tl = runAttackExchangeCues(cur, atkEl, findEl(cur.primary.defender), d.x - a.x, d.y - a.y, {
           combatSpeed: combatSpeedRef.current, advance,
@@ -4586,7 +4646,7 @@ export function useCombatReplay(
           // the attacker's own damage beat. Read through the ref so the timeline built now can fire the release
           // decided many beats later.
           onParkedContact: heldWindup ? () => parkedContactRef.current?.() : undefined,
-          onRallyPulse: rallies ? (holdMs) => {
+          onRallyPulse: rallies && !sunOnly ? (holdMs) => {
             firePulse(atkUid);
             // The swing parks here and the next beat is a pass drawn by a SCENE (Gasket): it draws in through the hold.
             const pass = heldWindup ? scenePassOf(beats[beatIdx], events, cardIds, bindingFor) : null;
@@ -4624,6 +4684,11 @@ export function useCombatReplay(
             }
             : undefined,
           onImpactAuras: breakWards,
+          // The Solar Wave: launched inside the wind-up; the strike connects no sooner than its first Beast lit + 150
+          // (and the attacker's own gain + 90), the times measured from the launch.
+          onSpreadLaunch: launchSun,
+          spreadAtMs: SUN_LAUNCH_AT_MS,
+          spreadGateMs: sunPlan ? WAVE.lead + sunPlan.gate : undefined,
           // IMMUNE WHILE ATTACKING: the engine flagged this swing as one its immunity covers (a spent charge never is).
           immune: cur.primary.immune === true,
           hitDamage: hitDamageOf(events, cur.start),
@@ -4636,6 +4701,7 @@ export function useCombatReplay(
           cleave: !!atkUnit?.keywords.includes('C') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('C'),
         });
         engineAdvancingRef.current = tl !== null; // engine owns the advance; if it couldn't build, the scheduler falls back
+        if (tl !== null && launchSun) sunHandled = true;
         // Remember a PARKED lunge so a later beat can resume its strike (attacker's own hit) or kill it (attacker
         // died in the spray). Cleared on resolve/reset. If the lunge couldn't build, there's nothing to park.
         // A NON-PARKED swing must not clear an existing park: Echohorn's Rally can summon a body that attacks
@@ -4658,6 +4724,14 @@ export function useCombatReplay(
     } else {
       setAttackUid(null);
       engineAdvancingRef.current = false;
+    }
+    // A spreading Rally no wave carried this beat (no swing to ride, a board not on screen, a Rally fired outside an
+    // attack): its arcs land at once, so the mark is never lost.
+    if (cur && !sunHandled) {
+      for (let i = cur.start; i < cur.end; i++) {
+        const e = events[i];
+        if (e?.type === 'buff' && e.rallySpread) landSunArc(e.target, carriedAfter(e.target, e.attack));
+      }
     }
 
     // Projectiles: Start-of-Combat bolts (caster → its next-beat dmg targets), plus Blaster's Deathrattle

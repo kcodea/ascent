@@ -3920,7 +3920,7 @@ export type CombatEvent = (
   // Idol / Reflector spread. Presentation-only provenance like `ruby`: the UI plays the `ruby-bounce` /
   // `spell-bounce` ribbon from `bounce.from` to `target`. Only stamped for CROSS-target hops (a same-target
   // recast — Mirrorwing, Resonance's extra Ruby — carries none; owner ruling 2026-09-15). Never read by the sim.
-  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
+  | { type: 'buff'; target: string; attack: number; health: number; source: string; ruby?: true; spellId?: string; bounce?: BounceProvenance; /** PRESENTATION ONLY (R-FX-ANCIENT-ORIGIN-01): the body a LABEL-sourced grant visibly comes from (the minion that set an Ancient's grant off; the recipient itself for a self-buff). `source` keeps the label (Engraved rows, tallies). Absent on every other buff. */ from?: string; /** PRESENTATION ONLY (R-FX-SUNMANE-WAVE-01): this buff is the spreading Rally (Sunmane, a carrier, Rune of the Sunpony), drawn as the Solar Wave. Absent on every other buff, and on logs from before 2026-12-18. */ rallySpread?: true } // `spellId` = the spell whose cast produced this buff, when one did. Same purpose as the field on `sc`: a buff WAVE is its own presentation moment (the tendril channel lives there), so without this the wave is attributed to the BODY that cast — and an authored spell effect could not replace the stock tendril for the spell that caused it (owner report 2026-09-01: Dragonflame's casters "are triggering tendrils instead").
   | { type: 'improve'; target: string; amount: number; display?: number; scout?: number; conductor?: number; side?: Side } // an Improve accrual ticked: `amount` = the accrual-field delta (what the replay folds into `summonBonus`); `display` = the magnitude to NARRATE when it differs (Mammoth: amount 1 proc, display +3)
   | { type: 'epicFire'; source: string } // PRESENTATION ONLY (R-FX-EPIC-FIRE-01): an EPIC multiplier on the board (Drakko, Sylus, Uron, Zyff, Elderhorn, Orivax, Echo Warden, Deepdelve) just added fires / scaled a Ruby: `source` = that minion, which plays its On Watcher effect. No RNG, no step, no state.
   | { type: 'shout'; source: string; target: string; /** R-ROOMWORKS-02: this fire is `target`'s END OF TURN, not its Shout. Same counted moment, so its consequences get their own beat; only the words and the flourish differ. */ eot?: true } // a combat Shout RE-FIRE — one per FIRE, so Drakko's repeats are countable at the signal: `source` = the re-triggering unit (Dawnclaw / Ryme / Thunderous Sovereign / Chorus Drake / Embercrest…), `target` = the Shout's owner. Mirrors `rally` (2026-09-01: three Drakko-repeated fires read as one on screen because they were narration).
@@ -3966,6 +3966,10 @@ export type CombatEvent = (
 export type BounceKind = 'spell' | 'ruby';
 /** Presentation-only provenance for a buff that is a cross-target re-cast: `from` = the uid the ORIGINAL cast
  *  landed on (the hop's source), `kind` = spell or Ruby. Optional and additive on the `buff` event. */
+/** PRESENTATION-ONLY facts a buff's caller stamps on its `buff` event (resolution never reads them). `rallySpread`: the
+ *  buff is the spreading Rally, drawn as the Solar Wave (R-FX-SUNMANE-WAVE-01). */
+export interface BuffRider { rallySpread?: true }
+
 export interface BounceProvenance { from: string; kind: BounceKind }
 
 export type CombatOutcome = 'win' | 'lose' | 'draw';
@@ -4918,7 +4922,7 @@ export interface CombatContext {
   /** Returns what actually LANDED on `target` (after any `gainMult` doubling) and whether the gain was `kept` (an
    *  Engraved body, native EG or a live Transcendant aura, accrued it into `permaGain`). Most callers ignore it;
    *  `applyRubyStats` reads it so a Ruby's engraved share stays labelled Ruby (R-RUBY-ENGRAVED-01). */
-  buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance): { attack: number; health: number; kept: boolean };
+  buff(target: Minion, attack: number, health: number, source: string, ruby?: true, bounce?: BounceProvenance, rider?: BuffRider): { attack: number; health: number; kept: boolean };
   /** Register a tribe buff that persists for the rest of combat: a friend of `tribe` on `side`
    *  summoned *after* this also gains +atk/+hp (Grim's Deathrattle). Current friends are buffed by the caller. */
   addTribeAura(side: Side, tribe: Tribe | 'any', attack: number, health: number, source: string): void;

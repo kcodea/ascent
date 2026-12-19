@@ -167,6 +167,7 @@ import { KWFX_BOX, useAuraLive } from './kwfx/kwfx';
 import { getCardPlateConfig, plateTextBucket } from './cardPlateConfig';
 import { rectToStage, stageHost, stageViewport } from './stage';
 import { trackCardName } from './cardNameFilter';
+import { SunArc } from './sunWave/SunArc';
 
 /** Card-minted hand spells (Tower Shield, Clue): they read as a Shop Spell with the Shop spell medallion, never a Gift
  *  (owner 2026-12-02: "keep it as a shop spell but give it the shop spell name and icon"). */
@@ -1457,6 +1458,9 @@ export const Card = memo(function Card({
             {/* colour-overlay layer (🖼️ Card Frames tuner) — a tint masked to the frame silhouette, painted OVER
                 the frame img (later sibling, same z); opacity-0 no-op until --fovl-a is set/baked. */}
             <span className="cframe-tint" aria-hidden="true" />
+            {/* SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01): on a combat unit that has been given its Rally. Reads its own slot in
+                the arc store, so it renders nothing (and costs one map lookup) on every other card. */}
+            {uid && onBoard && <SunArc uid={uid} />}
           </>
         )}
         {/* SPELL ARCH frame (regular spells; the Set 4 Whisper keeps its painted arch). */}

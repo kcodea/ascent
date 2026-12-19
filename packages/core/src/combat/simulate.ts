@@ -1838,7 +1838,7 @@ export function simulate(
       const allow = new Set(ids);
       return Object.values(cards).filter((c) => allow.has(c.id));
     },
-    buff: (target, attack, health, source, ruby, bounce) => {
+    buff: (target, attack, health, source, ruby, bounce, rider) => {
       // TRANSCENDANT: Engraved as a LIVE ADJACENCY AURA rather than a one-shot grant (owner respec
       // 2026-08-17). Resolved HERE, at the moment stats are gained, which is what makes "while alive and
       // adjacent" literally true: gains made beside a living Transcendant carry back, and gains made after it
@@ -1864,7 +1864,7 @@ export function simulate(
       // `from` (R-FX-ANCIENT-ORIGIN-01): claimed once, by the very next buff, so a reaction nested inside never inherits it.
       const from = buffFromNext;
       buffFromNext = undefined;
-      emit({ type: 'buff', target: target.uid, attack, health, source, ...(ruby ? { ruby } : {}), ...(ctx.castingSpellId !== undefined ? { spellId: ctx.castingSpellId } : {}), ...(bounce ? { bounce } : {}), ...(from !== undefined ? { from } : {}) });
+      emit({ type: 'buff', target: target.uid, attack, health, source, ...(ruby ? { ruby } : {}), ...(ctx.castingSpellId !== undefined ? { spellId: ctx.castingSpellId } : {}), ...(bounce ? { bounce } : {}), ...(from !== undefined ? { from } : {}), ...(rider?.rallySpread ? { rallySpread: true as const } : {}) });
       // "Give <tribe> N total stats" (Skybound Pact / Taragosa's Inheritance): every positive combat stat gain on
       // a PLAYER minion counts toward its tribe(s), so combat buffs advance the `tribeStats` quest like recruit
       // ones (owner: Skybound Pact stats in combat should count). Uses the post-gainMult value actually applied.

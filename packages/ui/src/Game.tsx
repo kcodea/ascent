@@ -9,6 +9,7 @@ import { warmStars } from './riftStars/starFx';
 import { warmEdge } from './soulEdge/edgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
+import { warmCaptainHorn } from './captainHorn/hornFx';
 import { warmThaneClang } from './thaneClang/clangFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
@@ -299,6 +300,7 @@ export function Game() {
     warmSolarWave(); // Sunmane's Solar Wave: its textures painted, one stage built, its three sounds decoded
     paintSunArcs(); // …and the arc's three weights + its flare, painted once for the cards' CSS
     warmHitClatter(); // a massive hit's thud
+    warmCaptainHorn(); // Warhorn Captain's Shout: its shaders linked and its sounds decoded before the first one
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);

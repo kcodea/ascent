@@ -20,6 +20,7 @@ import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
+import { CAPTAIN_ID, hornReadMs } from '../captainHorn/hornTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -32,7 +33,7 @@ import type {
   TimelineDiagnostic,
   TimelineSourceNode,
 } from './timelineTypes';
-import type { TriggerSourceRef } from '@game/core';
+import type { StatsChangedConsequence, TriggerSourceRef } from '@game/core';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
 
 export interface CompileOptions {
@@ -247,6 +248,14 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (c.kind === 'statsChanged' && node.source.id === THANE_ID && beat.mode !== 'silent' && !beat.pace) {
         beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + CLANG_READ_MS);
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+      }
+      // WARHORN CAPTAIN'S SHOUT HOLDS ITS BEAT UNTIL EVERY HORN HAS SOUNDED (R-CAPTAIN-HORN-01), whatever set it off.
+      if (c.kind === 'statsChanged' && beat.mode !== 'silent' && !beat.pace) {
+        const fires = ((c.runtimeRef as Partial<StatsChangedConsequence> | null)?.shouts ?? []).reduce((n, s) => (s.cardId === CAPTAIN_ID ? Math.max(n, s.fires) : n), 0);
+        if (fires > 0) {
+          beat.completionMs = Math.max(beat.completionMs, beat.startMs + (markerOffset ?? value.deliveryOffsetMs) + hold + hornReadMs(fires));
+          beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+        }
       }
     }
   };

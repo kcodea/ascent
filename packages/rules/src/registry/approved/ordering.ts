@@ -1212,4 +1212,35 @@ export const ORDERING_RULES: GameRule[] = [
       + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveMark.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-FX-FLASHOVER-FUSE-01',
+    title: 'Flashover\'s Attack burns in on a fuse: a spark to the Health number, a fuse under the card, red turning gold, and the Attack ignites',
+    statement:
+      'When Flashover gives a Dragon Attack because it gained Health, Flashover\'s frame flares and it flicks a spark at that Dragon\'s Health number. '
+      + 'The spark lights a fuse that burns along the bottom of the card, red at the Health end turning gold toward the Attack end, and the Attack number ignites '
+      + 'with a gold ring and a burst of sparks. The Health goes up as the spark hits it; the Attack Flashover gave goes up as the fuse ignites, not before. '
+      + 'A Gilded Flashover or two Flashovers burn ONE fuse carrying the full amount (the engine gives one grant, from the first Flashover). '
+      + 'Many Dragons lit at once (Matriarch) burn one fuse each in one play, with one flare on Flashover and one set of sounds. A Dragon that gains Health again '
+      + 'while its fuse burns rides that fuse; after it ignites, a new gain lights a new one. When Flashover itself gains Health its fuse lights with no spark. '
+      + 'It replaces the stock Dragon ribbon for this grant only, in combat, the Shop, Start and End of Turn, on both sides, at the fight\'s speed; everything '
+      + 'lies flat on the table and every ring pushes out from the card or the number. A Skip draws nothing and ends on the same numbers. '
+      + 'Sounds: fireworks ignite with the spark, a short fuse hiss while it burns, crit shing with the Attack pill sound at the ignite.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-19, approving concept B "Fuse" on the Flashover concept page (artifact KW3yX1cXWG7WPzYWrR1B87), relayed by the session that ran the review', quote: 'APPROVED CONCEPT: concept B "Fuse"' },
+      { kind: 'owner-chat', ref: 'Owner ruling, 2026-12-19, relayed by the session that ran the review', quote: 'a Gilded Flashover or two Flashovers burn ONE fuse with the FULL Attack amount (e.g. +8), not two shares' },
+      { kind: 'code', ref: 'packages/ui/src/flashoverFuse/fuseDraw.ts; packages/ui/src/flashoverFuse/fuseFx.ts; packages/ui/src/flashoverFuse/fuseShare.ts; packages/ui/src/flashoverFuse/fuseSound.ts; packages/ui/src/audio/codeClips.ts (CARD_FX_DIRS); packages/ui/src/useCombatReplay.ts (fireBuffCasts, scheduleRoll); packages/ui/src/Recruit.tsx (per-action replay + hold pass, statGain, castFanOutGain, Start of Turn gain cue); packages/ui/src/sfx.ts (flashoverFuse)' },
+    ],
+    contentIds: ['d2_flashover_lit'],
+    currentBehaviour:
+      'From 2026-12-19 (feat/flashover-fuse). Before, Flashover\'s grant drew the stock Dragon ribbon in combat (from the first Flashover) and nothing of its own in '
+      + 'the Shop, where its Attack is folded into the record of the Health gain that set it off (a board diff); the Shop reads that share back out the way '
+      + '`flashoverShopGain` gives it. The concept\'s "second share burns over the top" is dropped (owner ruling). The Health lands as the spark hits it (230 ms) '
+      + 'by swapping the unit\'s one hold for an Attack-only one, so a Health gain that already had its own later timing (a breath, a grin, a destroy beat) keeps '
+      + 'it and the fuse is then picture only. A Dragon whose gains already step one by one (an authored buff def) takes the ignite as one more proportional step. '
+      + 'A Dragon that also buffed itself in that moment leaves its number to the fuse until the ignite. The fuse\'s three clips are Flashover\'s own (a phone decodes them ahead only while Suulo or Flashover can act). '
+      + 'Not measured on the perf rig or filmed yet.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/flashoverFuse/fuse.test.ts'], lastVerifiedAt: '2026-12-19' },
+  },
 ];

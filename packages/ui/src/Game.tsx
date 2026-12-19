@@ -10,6 +10,7 @@ import { warmEdge } from './soulEdge/edgeFx';
 import { warmMulticastDrop } from './multicast/dropFx';
 import { warmShardStream } from './shardStream/shardFx';
 import { warmThaneClang } from './thaneClang/clangFx';
+import { warmFlashoverFuse } from './flashoverFuse/fuseFx';
 import { warmSolarWave } from './sunWave/waveFx';
 import { paintSunArcs } from './sunWave/arcArt';
 import { warmRicochetFx } from './ricochetFx/ricochetFx';
@@ -300,6 +301,7 @@ export function Game() {
     paintSunArcs(); // …and the arc's three weights + its flare, painted once for the cards' CSS
     warmHitClatter(); // a massive hit's thud
     warmThaneClang(); // Lieutenant Thane's Rally: his sword on the GPU, its shaders linked and its sounds decoded before the first one
+    warmFlashoverFuse(); // Flashover's fuse: its stage built, its shader linked and its four sounds decoded before the first one
     warmQuestFx(); // QUEST (minion keyword): font, textures and sounds ready before the first Quest completes
   }, []);
   // FRIENDS (owner 2026-10-26, R-FRIENDS-05): the one presence + inbox beat (accounts only; 60 s visible, 120 s hidden),

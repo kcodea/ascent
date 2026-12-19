@@ -58,6 +58,24 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/wrestle-thud',
 ];
 
+/**
+ * A CARD'S OWN code-named clips (R-FX-FLASHOVER-FUSE-01): clips named in code that only one card's effect plays, so a phone
+ * decodes them ahead with that card's other clips (while it can act) instead of in every game. Keyed by the top folder the
+ * code lives in; `CARD_FX_DIRS` names the cards each folder belongs to. `codeClips.test.ts` scans these folders too.
+ */
+export const CARD_FX_DIRS: Readonly<Record<string, readonly string[]>> = {
+  flashoverFuse: ['d2_flashover', 'd2_flashover_lit'], // Flashover's fuse; Suulo evolves into it mid-fight
+};
+export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  flashoverFuse: ['fx/crit-shing', 'fx/fireworks-fuse', 'fx/fireworks-ignite'],
+};
+/** `CARD_FX_CLIPS` by card id. */
+export function cardCodeClips(): Record<string, readonly string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [dir, cards] of Object.entries(CARD_FX_DIRS)) for (const id of cards) (out[id] ??= []).push(...(CARD_FX_CLIPS[dir] ?? []));
+  return out;
+}
+
 /** Each hero-attack style's own clips (the style is the `hero<Style>/` folder name, lower-cased). */
 export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
   arcana: [

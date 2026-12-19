@@ -13,7 +13,7 @@ import { Buffer, BufferImageSource, BufferUsage, Geometry, Mesh, Shader, type Re
 import { linkShader } from '../fx/shaderPool';
 
 /** The shapes the one shader draws. */
-export const K = { GLOW: 0, SPARK: 1, FLAME: 2, SMOKE: 3, RING: 4, HOLE: 5, STRIP: 6, TONGUE: 7, STAR: 8, DARK: 9, MIST: 10 } as const;
+export const K = { GLOW: 0, SPARK: 1, FLAME: 2, SMOKE: 3, RING: 4, HOLE: 5, STRIP: 6, TONGUE: 7, STAR: 8, DARK: 9, MIST: 10, AURA: 11, SILK: 12, WAVE: 13 } as const;
 
 /** Floats per instance: a = centre + half size, b = kind / heat / alpha / add, c = seed + three shape dials, d = turn,
  *  e = strip only (along, along, heat, alpha at its far end). A strip length uses a = both centres, d = both half widths. */
@@ -73,6 +73,31 @@ export class FireBuf {
       nx0 = nx; ny0 = ny;
     }
   }
+
+  /** A flat ribbon of light (`K.SILK` or `K.WAVE`) through the first `count` points of `pts`, four numbers each:
+   *  x, y, half width, how far along (0..1). One heat and alpha for all of it; `p1` and `p2` are its two shape dials. */
+  ribbon(kind: number, pts: Float32Array, count: number, heat: number, alpha: number, add: number, seed: number, p1: number, p2: number): void {
+    if (count < 2 || alpha <= 0.004) return;
+    const v = this.v, tag = kind + Math.min(0.49, add * 0.5);
+    let nx0 = 0, ny0 = 0;
+    for (let i = 0; i < count; i++) {
+      const p = i * 4, a = (i > 0 ? i - 1 : 0) * 4, c = (i < count - 1 ? i + 1 : i) * 4;
+      let dx = pts[c]! - pts[a]!, dy = pts[c + 1]! - pts[a + 1]!;
+      const l = Math.hypot(dx, dy) || 1;
+      dx /= l; dy /= l;
+      const nx = -dy * pts[p + 2]!, ny = dx * pts[p + 2]!;
+      if (i > 0 && this.n < MAX_PICTURES) {
+        const o = this.n * STRIDE;
+        this.n += 1;
+        v[o] = pts[a]!; v[o + 1] = pts[a + 1]!; v[o + 2] = pts[p]!; v[o + 3] = pts[p + 1]!;
+        v[o + 4] = tag; v[o + 5] = heat; v[o + 6] = alpha; v[o + 7] = 0;
+        v[o + 8] = seed; v[o + 9] = 0; v[o + 10] = p1; v[o + 11] = p2;
+        v[o + 12] = nx0; v[o + 13] = ny0; v[o + 14] = nx; v[o + 15] = ny;
+        v[o + 16] = pts[a + 3]!; v[o + 17] = pts[p + 3]!; v[o + 18] = heat; v[o + 19] = alpha;
+      }
+      nx0 = nx; ny0 = ny;
+    }
+  }
 }
 
 const VERT = /* glsl */ `#version 300 es
@@ -85,14 +110,14 @@ uniform mat3 uTransformMatrix;
 out vec2 uv; out float heat; out float alpha; out vec3 p;
 flat out float kind; flat out float add; flat out float seed;
 void main() {
-  vec2 q; seed = aC.x;
-  if (aB.x > 5.5 && aB.x < 6.5) {
+  vec2 q; seed = aC.x; float strip = floor(aB.x + .001);
+  if (strip == 6. || strip > 11.5) {
     float s = aPosition.x * .5 + .5;
     q = mix(aA.xy, aA.zw, s) + mix(aD.xy, aD.zw, s) * aPosition.y;
     uv = vec2(mix(aE.x, aE.y, s), aPosition.y);
     heat = mix(aB.y, aE.z, s); alpha = mix(aB.z, aE.w, s);
     p = vec3(mix(aC.y, aB.w, s), aC.z, aC.w);
-    kind = 6.; add = (aB.x - 6.) * 2.;
+    kind = strip; add = (aB.x - strip) * 2.;
   } else {
     float c = cos(aD.x), s = sin(aD.x); vec2 z = aPosition * aA.zw;
     q = aA.xy + vec2(z.x * c - z.y * s, z.x * s + z.y * c);
@@ -101,8 +126,9 @@ void main() {
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(q, 1.)).xy, 0., 1.);
 }`;
 
-/** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. */
-export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string }
+/** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. A `holy` fuel's shader
+ *  can also draw AURA, SILK and WAVE (light lying on the table); no other fuel's program carries them. */
+export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string; holy?: true }
 /** Fel green: a Demon's attack. */
 export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
 /** Imp purple: an Imp buff (owner + Mike 2026-12-17: green reads as the Beast buff). */
@@ -117,7 +143,20 @@ export const LEAF: Fuel = { ramp: ['#07210a', '#1f7a1c', '#5fd42a', '#c9f76a', '
 /** Soul light: the Undead Aura's blades (R-UNDEAD-SOUL-EDGE-01). Deep teal to white. */
 export const SOUL: Fuel = { ramp: ['#021a1c', '#0a6b70', '#22c4b0', '#93f7e4', '#f4fffc'], dark: 'vec3(.01, .04, .045)' };
 export const RIFT: Fuel = { ramp: ['#04103a', '#1b5cff', '#7fd0ff', '#ffd774', '#fffbe8'], dark: 'vec3(.015, .02, .06)' };
-const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
+/** Dwarf gold: Lieutenant Thane's light (R-THANE-CLANG-01). */
+export const HOLY_GOLD: Fuel = { ramp: ['#5e2703', '#c4700a', '#f7ae24', '#ffe08a', '#fffdf0'], dark: 'vec3(.05, .025, .03)', holy: true };
+/** AURA: a soft disc with slow rays (p = ring radius or 0, ray strength, turn). SILK: a band with a shimmer running along it.
+ *  WAVE: one front, from far behind (-1 across) to its leading edge (1). */
+const HOLY_KINDS = /* glsl */ `
+  else if (k == 11) { float an = atan(uv.y, uv.x) / 6.2832, ra = N(vec2(an * 2. + p.z * .004, .31 + seed)).r, rb = N(vec2(an * 5. - p.z * .003, .67 + seed)).r, ray = smoothstep(.42, .80, ra * .55 + rb * .5);
+    float body = exp(-d * d * 3.4), rays = ray * exp(-d * d * 2.) * smoothstep(.10, .42, d) * p.y, ring = p.x > 0. ? .80 * exp(-pow((d - p.x) / .026, 2.)) + .50 * exp(-pow((d - p.x) / .12, 2.)) : 0.;
+    float I = body * .50 + rays * .62 + ring * .78; a = clamp(I, 0., 1.) * smoothstep(1., .72, d); c = ramp(.26 + .28 * h + .46 * I); }
+  else if (k == 12) { float x = uv.x, y = uv.y, n = N(vec2(x * p.y * .16 - p.z * .06, y * .11 + s.x)).r, n2 = N(vec2(x * p.y * .25 - p.z * .09, y * .17 + s.y)).r, ca = pow(clamp(1. - abs(n + n2 - 1.) * 1.3, 0., 1.), 2.6);
+    float so = exp(-y * y * 3.2) * smoothstep(1., .55, abs(y)), I = so * (.46 + .50 * ca); a = clamp(I * 1.15, 0., 1.) * smoothstep(0., .40, x) * smoothstep(1., .90, x); c = ramp(.30 + .25 * h + .50 * I); }
+  else if (k == 13) { float f = uv.y * .5 + .5, x = uv.x, st = N(vec2(x * p.y * .6, f * .10 - p.z * .04) + s).r * .6 + N(vec2(x * p.y * 1.5, f * .14 - p.z * .06) + s * 1.9).r * .4, str = smoothstep(.30, .72, st), wob = (N(vec2(x * .35, p.z * .02) + s).r - .5) * .07;
+    float ed = exp(-pow((f - .86 - wob) / .048, 2.)) * .85 + .60 * exp(-pow((f - .81 - wob) / .13, 2.)), bo = pow(clamp(f / .86, 0., 1.), 1.7) * (.34 + .62 * str) * smoothstep(.93, .84, f - wob), si = pow(clamp(sin(3.1416 * x), 0., 1.), .75);
+    float I = (ed * .80 + bo * .62) * si; a = clamp(I * 1.1, 0., 1.) * smoothstep(0., .25, f); c = ramp(.28 + .25 * h + .48 * I); }`;
+export const glslColour = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
 
 const frag = (fuel: Fuel, C = fuel.ramp.map(glslColour)): string => /* glsl */ `#version 300 es
 precision highp float;
@@ -150,7 +189,7 @@ void main() {
   else if (k == 6) { float t = uv.x, y = uv.y; vec2 q = vec2(t * p.y - p.z, y * .2) + s; float n = N(q + (N(q * 1.9).rg - .5) * .12).r, f = N(vec2(t * p.y * 2.3 - p.z * 1.7, y * .5) + s * 1.7).g, v = (1. - abs(y)) * 1.1 + (n - .5) * 1.3 * (.35 + abs(y)) + (f - .5) * .4 - p.x * 1.5; a = smoothstep(0., .16, v) * smoothstep(1., .86, abs(y)); c = ramp(clamp(v * .8, 0., .6) + h * .55 - .16); }
   else if (k == 7) { float t = .5 - uv.y * .5, n = N(vec2(uv.x * .18, t * .32 * p.y - p.z) + s).r, f = N(vec2(uv.x * .4, t * .8 - p.z * 1.9) + s * 1.3).g, x = uv.x + (n - .5) * 1.5 * t * t + (f - .5) * .5 * t, w = .62 * pow(max(0., 1. - t), .75) * sqrt(smoothstep(-.02, .2, t)) + .02, v = (1. - abs(x) / w) * (1. - t * .35) + (n - .5) * .6 - p.x * 1.4; a = smoothstep(0., .32, v) * (1. - smoothstep(.42, .78, p.x)) * smoothstep(1., .9, abs(uv.x)) * smoothstep(1., .93, t) * smoothstep(0., .2, t); c = ramp(clamp(v * .62, 0., .6) + h * .54 - .06 - .2 * t); }
   else if (k == 8) { float an = atan(uv.y, uv.x), n = N(vec2(an * .6366 + s.x, s.y)).g, r = pow(max(0., 1. - d / (.25 + n * .95)), 1.7); a = clamp(r * 1.5 + exp(-d * d * 22.), 0., 1.) * smoothstep(1., .8, d); c = ramp(h - .25 * d); }
-  else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }
+  else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }${fuel.holy ? HOLY_KINDS : ''}
   else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = ${fuel.dark}; }
   a *= alpha;
   finalColor = vec4(c * a, a * (1. - add));

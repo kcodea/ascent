@@ -77,7 +77,7 @@ import { discoverOfferCard } from '@game/sim'; // the Discover pick preview (R-D
 import { isAncientBuffLabel } from '@game/sim'; // Ancient trigger procs (R-FX-ANCIENT-PROC-01)
 import { playAncientProcBurst } from './ancientProcFx';
 import { type Action, aleHandMagnitude, shopArrivals, passariaTarget, battlecryTargetAllowed, ancientEnchantedSpellCut, grimToastFold, unityAuraFold, EQUIPMENT_FX_ANCHOR, ancientRiseTint, spiritsPlayedThisTurn, anySpellsCastThisTurn, unusedEquipmentCount, shopSpellsBoughtThisTurn, playerOpponent, alignmentsOf, boardHasCelestial, chooseBothActive, chooseBothStateOf, type ChooseBothState, chooseOneNeedsChoice, computeCombatOdds, type CombatOdds, rubyCastCount, giftCastCount, rubyStatBonus, CONFIG, riftDefFor, type RiftDef, hasTier7Access, maxTierFor, conjuredStats, cardBuff, getHero, isTribe, defIsTribe, magnetizesTo, magnetizeTargets, endOfTurnRepeats, endOfTurnTicksOf, projectEndOfTurnSteps, questEndOfTurnBeats, sellValueWithBonus, spellDisplayText, chooseOneBranchText, spellAttackBonus, spellHealthBonus, spellAttackBonusLive, spellHealthBonusLive, spellEscalationLive, squirlScoutBuffLive, conductorBuffLive, spellCasts, runeExtraCasts, spellCostReduction, implosionCasts, dragonflameCasts, minionCostOf, heldOfferPrice, heroOfferPrice, offerBuyPrice, dominantBoardTribe, effectiveTargetTribe, upgradeCostOf, nextRefreshCostOf, poolOf, type RunState, type ShopCard, type CardBuff, type BoardCard, type BoardSnapshot, gildCopiesNeeded, handCardLocked, activePowers, ancientPairingHeroId, gateUses, runeStacksOf, starformSpellAimsToken, runLossCap, selectedEquipmentDef, equipmentAimLegal, runTallyFor } from '@game/sim';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { setCardId, setCardStats, toggleCardKeyword, setEnemyStats, setEnemyCardId, toggleEnemyKeyword, toggleEnemyGolden, removeEnemy, foeSnapshotOf } from './sandboxEdit';
 import { UnitEditor } from './UnitEditor';
 import { Card, type CardView } from './Card';
@@ -269,6 +269,8 @@ import { resolveBuffSource } from './choreo/buffSource';
 import { reactionTickStrideMs } from './choreo/hitReactions';
 import { grinsInShop, isImpCard } from './choreo/impBuffs';
 import { grin, grinAlone } from './impGrin/grinFx';
+import { THANE_ID } from './thaneClang/clangTiming';
+import { askClang } from './thaneClang/clangFx';
 import { soulEdge, soulEdges } from './soulEdge/edgeFx';
 import { EDGE } from './soulEdge/edgeDraw';
 import { isUndeadCard, soulsInShop } from './choreo/undeadAura';
@@ -8179,6 +8181,7 @@ export function Recruit() {
     let tickFxIntensity = 1;
     // Is the consequence being presented part of an Imp buff's beat? Set per delivery.
     let impBeat = false;
+    let clangHeld = false; // Lieutenant Thane's swing placed a hold in this tick (R-THANE-CLANG-01)
     const impBeats = new Set(timeline.consequenceDeliveries.filter((d) => { const p = d.consequence.payload as ConsequenceEvent; return p.type === 'auraChanged' && p.aura === 'impAura'; }).map((d) => d.beatId));
     // …or of an Undead Aura rise's (R-UNDEAD-SOUL-EDGE-01)?
     let soulBeat = false;
@@ -8262,6 +8265,13 @@ export function Recruit() {
         const soulAt = soulEl ? soulEdge(soulEl) : -1;
         if (soulAt >= 0) {
           holdStat(uid, { attack: Math.max(0, attack), health: Math.max(0, health) }, { origin: 'cue', startAt: soulAt });
+          return;
+        }
+        // LIEUTENANT THANE'S SWING (R-THANE-CLANG-01), and the number waits for its wave.
+        const clangAt = from.cardId === THANE_ID && attack > 0 && health <= 0 ? askClang(from.uid, uid) : null;
+        if (clangAt !== null) {
+          holdStat(uid, { attack }, { origin: 'cue', startAt: clangAt });
+          clangHeld = true;
           return;
         }
         fireBuffFx({
@@ -8594,7 +8604,8 @@ export function Recruit() {
           const d = p.boardStats.get(uid) ?? p.handStats.get(uid);
           stats[uid] = d ? { attack: floor.attack + d.attack, health: floor.health + d.health } : floor;
         }
-        setEotAnimStats(stats);
+        // The number Thane's swing withholds and the total it is withheld from go up in ONE frame, or the badge dips for one.
+        if (clangHeld) { clangHeld = false; flushSync(() => setEotAnimStats(stats)); } else setEotAnimStats(stats);
         if (allRefills.length) {
           const key = p.shopRefills.map((r) => r.uid).join(',');
           if (key !== refillKey) {

@@ -19,10 +19,11 @@ seconds. Nothing in the game changes until one of them picks.
    props (no train, claw, glove), unless the effect is a joke on purpose.
 3. **Every concept is a different idea, not a recolor.** One sentence should say what happens and why it fits
    this card. If two sentences sound alike, drop one.
-4. **Color means something.** Beast buffs are green, Demon and Imp buffs are purple, Demon fire damage is fel green. Ward is blue.
+4. **Color means something.** Beast buffs are green, Demon and Imp buffs are purple, Demon fire damage is fel green. Ward is blue. Dwarves are gold.
+   Glowing runes belong to Beasts: a Dwarf's magic is holy light running along the ground.
    Check what already uses a color before taking it. Offer a color switch when unsure.
 5. **One clean hit.** Anticipation, hold, release. The number changes ON the hit, once, and stays readable: no
-   flash or star over the stat badges. Everything is gone within about a second.
+   flash, star or ring on the stat badges. Everything is gone within about a second.
 6. **Both sides look the same**, turned over where direction matters.
 7. **No sparks or stars on the art.** On a hit the card itself goes white hot for a moment, then cools through the
    effect's own color. Everything else leaves the rim on the table, under the card.

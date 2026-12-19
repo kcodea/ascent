@@ -13,10 +13,24 @@ const TEX_W = 390, TEX_H = 465, PX = TEX_W / PIC_W;
 /** Where a card's frame is on screen: its centre and width. From its frame picture, or (none) its square art box grown to the
  *  frame's size (measured: 1.235 times as wide, its centre 4% of that higher). */
 export interface FrameBox { x: number; y: number; w: number }
-export function frameBox(card: Element): FrameBox | null {
-  const f = card.querySelector('.cinner')?.getBoundingClientRect();
+type Box = (el: Element) => { left: number; top: number; width: number; height: number };
+const drawnBox: Box = (el) => el.getBoundingClientRect();
+/** The same boxes for a card lying `tilt` radians over (a wind-up), as they are on the card itself: each one turned back round
+ *  the card's middle. A turned box only reports the upright box round it, which is wider than the thing in it. */
+export function levelBox(card: Element, tilt: number): Box {
+  if (Math.abs(tilt) < 0.001) return drawnBox;
+  const o = (card.querySelector('.cinner') ?? card).getBoundingClientRect(), ox = o.left + o.width / 2, oy = o.top + o.height / 2;
+  const c = Math.cos(tilt), s = Math.sin(tilt), n = Math.abs(s), d = c * c - s * s;
+  return (el) => {
+    const r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - ox, dy = r.top + r.height / 2 - oy;
+    const width = (r.width * c - r.height * n) / d, height = (r.height * c - r.width * n) / d;
+    return { left: ox + dx * c + dy * s - width / 2, top: oy - dx * s + dy * c - height / 2, width, height };
+  };
+}
+export function frameBox(card: Element, box: Box = drawnBox): FrameBox | null {
+  const inner = card.querySelector('.cinner'), f = inner && box(inner);
   if (f && f.width > 0) return { x: f.left + f.width / 2, y: f.top + f.height / 2, w: f.width };
-  const b = (card.querySelector('.archbox') ?? card).getBoundingClientRect();
+  const b = box(card.querySelector('.archbox') ?? card);
   if (b.width <= 0) return null;
   return { x: b.left + b.width / 2, y: b.top + b.height / 2 - 0.0396 * b.width, w: b.width * 1.2347 };
 }
@@ -40,9 +54,9 @@ const drawable = (i: HTMLImageElement | null): i is HTMLImageElement => !!i && i
 export const cardReady = (card: Element): boolean => drawable(card.querySelector<HTMLImageElement>('.artimg')) || !card.querySelector('.artimg');
 
 /** Paint a card as it looks now, without its numbers. `light`: only its shape matters (it will be drawn as one flat colour),
- *  with the Attack and Health badges left out so the numbers read on top of it. */
-export function paintCard(card: Element, light = false): HTMLCanvasElement | null {
-  const f = frameBox(card);
+ *  with the Attack and Health badges left out so the numbers read on top of it. `box`: for a tilted card (`levelBox`). */
+export function paintCard(card: Element, light = false, box: Box = drawnBox): HTMLCanvasElement | null {
+  const f = frameBox(card, box);
   if (!f) return null;
   const c = document.createElement('canvas');
   c.width = TEX_W; c.height = TEX_H;
@@ -53,13 +67,13 @@ export function paintCard(card: Element, light = false): HTMLCanvasElement | nul
   const X = (x: number): number => TEX_W / 2 + ((x - mid.x) * k - PIC_X) * PX, Y = (y: number): number => TEX_H / 2 + ((y - mid.y) * k - PIC_Y) * PX, S = k * PX;
   const art = card.querySelector('.art'), img = card.querySelector<HTMLImageElement>('.artimg');
   if (art) {
-    const r = art.getBoundingClientRect(), x = X(r.left), y = Y(r.top), w = r.width * S, h = r.height * S;
+    const r = box(art), x = X(r.left), y = Y(r.top), w = r.width * S, h = r.height * S;
     g.save();
     clipTo(g, art, x, y, w, h);
     if (light) g.fillRect(x, y, w, h);
     else if (drawable(img)) {
       // The picture is fitted in its own box as the card fits it, with a mirrored copy on every side (`.artmirror`).
-      const q = img.getBoundingClientRect(), st = getComputedStyle(img), bw = q.width * S, bh = q.height * S;
+      const q = box(img), st = getComputedStyle(img), bw = q.width * S, bh = q.height * S;
       const fit = (st.objectFit === 'contain' ? Math.min : Math.max)(bw / img.naturalWidth, bh / img.naturalHeight);
       const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit, pos = st.objectPosition.split(' ').map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5));
       const px = X(q.left) + (bw - dw) * (pos[0] ?? 0.5), py = Y(q.top) + (bh - dh) * (pos[1] ?? 0.5);
@@ -77,7 +91,7 @@ export function paintCard(card: Element, light = false): HTMLCanvasElement | nul
   }
   const frame = card.querySelector<HTMLImageElement>('.cframe-img:not(.cshadow), .tframe-img:not(.cshadow)');
   if (drawable(frame)) {
-    const r = frame.getBoundingClientRect(), tone = getComputedStyle(card).getPropertyValue('--frame-tone').trim();
+    const r = box(frame), tone = getComputedStyle(card).getPropertyValue('--frame-tone').trim();
     if (!light && tone && tone !== 'brightness(1)') g.filter = tone; // a shared frame is toned to silver by the card
     g.drawImage(frame, X(r.left), Y(r.top), r.width * S, r.height * S);
     g.filter = 'none';
@@ -85,7 +99,7 @@ export function paintCard(card: Element, light = false): HTMLCanvasElement | nul
   if (light) {
     g.globalCompositeOperation = 'destination-out';
     for (const b of card.querySelectorAll('.badge.atk, .badge.hp')) {
-      const r = b.getBoundingClientRect();
+      const r = box(b);
       if (r.width <= 0) continue;
       g.beginPath(); g.arc(X(r.left + r.width / 2), Y(r.top + r.height / 2), (r.width / 2) * S, 0, Math.PI * 2); g.fill();
     }
@@ -106,7 +120,8 @@ void main() {
   gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.)).xy, 0., 1.);
 }`;
 const glsl = (c: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`;
-/** fx = how far it has crumbled, how strongly it is lit, alpha, and which colour lights it (below 0: a whole card, no cut edges). */
+/** fx = how far it has crumbled, how strongly it is lit, alpha, and which of the fuel's colours lights it, 1 to 4, in
+ *  between blending (below 0: a whole card, no cut edges). */
 const frag = (fuel: Fuel): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 uv; in vec3 edge; flat in vec4 fx;
@@ -115,7 +130,7 @@ out vec4 finalColor;
 void main() {
   vec4 c = texture(uTex, uv);
   float tc = abs(fx.w);
-  vec3 lit = tc > 3.5 ? ${glsl(fuel.ramp[4])} : tc > 2.5 ? ${glsl(fuel.ramp[3])} : ${glsl(fuel.ramp[2])};
+  vec3 lit = mix(mix(${glsl(fuel.ramp[1])}, ${glsl(fuel.ramp[2])}, clamp(tc - 1., 0., 1.)), mix(${glsl(fuel.ramp[3])}, ${glsl(fuel.ramp[4])}, clamp(tc - 3., 0., 1.)), clamp(tc - 2., 0., 1.));
   if (fx.w > 0.) { float e = min(edge.x, min(edge.y, edge.z)); c = mix(c, vec4(1., .94, 1., 1.) * c.a, .55 * smoothstep(1.1, .4, e)); }
   c.rgb = mix(c.rgb, lit * c.a, fx.y);
   if (fx.x > 0.) {

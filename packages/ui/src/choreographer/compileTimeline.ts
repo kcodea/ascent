@@ -19,6 +19,7 @@
 import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
+import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -241,6 +242,11 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       if (c.kind === 'fodderEaten' && beat.mode !== 'silent') {
         beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + SHARD.hit);
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + Math.max(value.recoveryMs, CONSUME_BREATH_MS));
+      }
+      // LIEUTENANT THANE'S SWING HOLDS ITS BEAT UNTIL ITS WAVE HAS LANDED (R-THANE-CLANG-01). A long repeat chain keeps its pace.
+      if (c.kind === 'statsChanged' && node.source.id === THANE_ID && beat.mode !== 'silent' && !beat.pace) {
+        beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + CLANG_READ_MS);
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
     }
   };

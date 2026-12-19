@@ -1207,8 +1207,8 @@ export const ORDERING_RULES: GameRule[] = [
       + 'green ribbon per Beast played, then struck, and a carrier wore no mark. The wave launches 120 ms into the game\'s 540 ms '
       + 'wind-up (the concept pulled back for 110 ms), so the strike rarely needs to hold for it. The rune badge still bounces as '
       + 'the beat starts, not as the rune\'s wave leaves, and the rune keeps its own trigger sound instead of the concept\'s '
-      + 'trigger pulse. The arc is drawn on oval frames only (a Taunt shield has no oval rim to sit on). The Rally medallion '
-      + 'still pulses with the launch. Carrier card text is unchanged.',
+      + 'trigger pulse. The arc is drawn on oval frames only (a Taunt shield has no oval rim to sit on). The stock On '
+      + 'Rally effect stands down for a wave swing (the wave is that Rally\'s effect); a card\'s own authored one still plays. Carrier card text is unchanged.',
     enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveStacks.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
 ];

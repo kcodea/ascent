@@ -2324,9 +2324,8 @@ export function useCombatReplay(
   }, [holdPulses]);
   // uid → cardId for the callbacks declared above the `cardIds` memo (kept current right after it).
   const cardIdsRef = useRef<Map<string, string>>(new Map());
-  const firePulse = useCallback((uid: string, quiet = false): void => {
-    // `quiet`: the Solar Wave's medallion pulse, which has its own sound (R-FX-SUNMANE-WAVE-01).
-    if (!quiet) sfx.triggerPulse();
+  const firePulse = useCallback((uid: string): void => {
+    sfx.triggerPulse();
     // A Rally with an effect of its own (the card's On Rally slot, else the stock one) shows that effect INSTEAD of
     // the yellow medallion pulse (R-FX-TRIGGER-STOCK-01). The sound above stays.
     if (canPlayDefs() && triggerFxFor(cardIdsRef.current.get(uid) ?? null, 'rally')) return;
@@ -4475,15 +4474,17 @@ export function useCombatReplay(
         const atkUnit = frameRef.current?.player.find((u) => u.uid === atkUid) ?? frameRef.current?.enemy.find((u) => u.uid === atkUid);
         let rallies = !!atkUnit?.keywords.includes('RL') || !!CARD_INDEX[cardIds.get(atkUid) ?? '']?.keywords?.includes('RL');
         if (!rallies) for (let i = cur.start; i < cur.end; i++) { const e = events[i]; if (e?.type === 'rally' && e.source === atkUid) { rallies = true; break; } }
-        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, triggerFxFor);
+        // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally's buffs (engine-stamped `rallyStack`) are told
+        // by the wave, after the attack starts. A log from before the stamp has none, and plays as it always did.
+        const sunWaves = solarWavesIn(cur, events);
+        // The wave IS this Rally's effect, so the stock On Rally effect stands down for it; a card's own authored one
+        // still plays.
+        const ownRally = ownRallyBindingFor(cur, events, atkUid, cardIds.get(atkUid) ?? null, rallies, sunWaves.length ? bindingFor : triggerFxFor);
         // Buffs absorbed into this attack's wind-up (on-attack / on-ally-attack / Rally buffers) → fire their FX at
         // the top of the wind-up (after the yellow rally pulse), so the beat reads pulse → tendril → lunge. Buff-
         // OTHERS rain a tendril/descend; the buffer's own SELF-buff (which `groupBuffCasts` skips) pops an in-place
         // pulse — the same split the `buffWave` path makes, so an on-attack aura-of-self reads like a standalone one.
-        // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally's buffs (engine-stamped `rallyStack`) are told
-        // by the wave, after the attack starts, so the stock tendril and self-buff cues skip them. A log from before
-        // the stamp has none, and plays as it always did.
-        const sunWaves = solarWavesIn(cur, events);
+        // …and the stock tendril and self-buff cues skip the wave's buffs.
         const sunSkip = sunWaves.length ? waveBuffIndices(cur, events) : undefined;
         const windupCasts = groupBuffCasts(cur, events, sunSkip);
         const windupSelfBuffs = groupSelfBuffs(cur, events, sunSkip);
@@ -4606,7 +4607,6 @@ export function useCombatReplay(
           && rallyProcsFor(cur, events, atkUid) <= 1;
         const launchSun = sunPlan ? (): void => {
           const speed = combatSpeedRef.current > 0 ? combatSpeedRef.current : 1;
-          if (sunOnly && rallies) firePulse(atkUid, true);
           flareSunArc(atkUid);
           if (sunSwing) {
             playSolarWave({

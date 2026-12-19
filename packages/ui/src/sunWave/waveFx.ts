@@ -36,7 +36,8 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')];
 }
 const PIC = { SUN: 0, WAVE: 1, RING: 2, GLINT: 3, FLASH: 4 } as const;
-/** Each picture's size in texture px, so a sprite can be sized in concept px. */
+/** Each picture's size in texture px. A sprite's `w`/`h` are the picture's FULL box in concept px (the receive ring's
+ *  400 x 480 canvas is a 200 x 240 box at 2 px a concept px). */
 const SIZE: ReadonlyArray<readonly [number, number]> = [[256, 256], [1024, 1024], [400, 480], [128, 128], [200, 240]];
 let painted: Texture[] | null = null;
 function textures(): Texture[] {
@@ -156,15 +157,17 @@ class Run {
   private at = 0;
   private shown = 0;
   constructor(private readonly box: Container, private readonly tex: Texture, private readonly add: boolean) {}
+  private grow(): Sprite {
+    const s = new Sprite(this.tex);
+    s.anchor.set(0.5);
+    s.visible = false;
+    if (this.add) s.blendMode = 'add';
+    this.box.addChild(s);
+    this.list.push(s);
+    return s;
+  }
   next(): Sprite {
-    let s = this.list[this.at];
-    if (!s) {
-      s = new Sprite(this.tex);
-      s.anchor.set(0.5);
-      if (this.add) s.blendMode = 'add';
-      this.box.addChild(s);
-      this.list.push(s);
-    }
+    const s = this.list[this.at] ?? this.grow();
     this.at += 1;
     s.visible = true;
     return s;
@@ -174,7 +177,8 @@ class Run {
     this.shown = this.at;
     this.at = 0;
   }
-  reserve(n: number): void { while (this.list.length < n) { this.next(); } this.at = 0; this.end(); }
+  /** Grow to `n` sprites now, hidden, so a play never grows mid-flight. */
+  reserve(n: number): void { while (this.list.length < n) this.grow(); }
   get size(): number { return this.list.length; }
 }
 
@@ -201,7 +205,7 @@ class WaveStage implements WaveSink {
       if (part <= 0.001) continue;
       const s = pair[i]!.next();
       s.position.set(x, y);
-      s.scale.set(w / (pic === PIC.RING || pic === PIC.FLASH ? tw / 2 : tw), h / (pic === PIC.RING || pic === PIC.FLASH ? th / 2 : th));
+      s.scale.set(w / tw, h / th); // `w`/`h` are concept px; the ring is painted at 2 px a concept px, so it is drawn 200 x 240
       s.rotation = rot;
       s.alpha = Math.min(1, alpha * part);
     }

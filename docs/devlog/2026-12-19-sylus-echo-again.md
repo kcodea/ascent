@@ -29,4 +29,4 @@ smoke runs to the fallen minion, its purple skull pops up again over a faint gre
 
 - Nobody has heard the mix in the game yet; levels come from the sketch.
 - In the Shop, numbers a repeat gives through Rubies follow the Ruby effect's own timing.
-- The sketch's slight board dimming was left out.
+- The sketch's slight board dimming is left out on purpose (owner, 2026-12-19: "let's remove all darkening").

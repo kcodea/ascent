@@ -18,13 +18,13 @@ per Beast, a step higher and a little quieter each time.
 Beast carrying the Rally in combat, both sides; Sunmane has none. Painted once at boot (`sunWave/arcArt.ts`, three
 weights + the flare, as `:root` custom properties) and shown as a static background inside the card's frame box
 (`sunWave/SunArc.tsx`, `.sunarc` in styles.css). One-shot cues only: draw-on (clip-path, 160 ms), flare when its
-carrier attacks (opacity + 6% scale).
+carrier attacks (opacity + 6% scale). It reads its own slot in a unit-keyed store (`sunWave/arcStore.ts`,
+`useSyncExternalStore`), so only the card whose arc changed re-renders.
 
 **No count (owner + Mike, same day).** The first build showed the concept's stack count, an "x2" plate on the arc and a
 tag on each hit. Removed on review: the arc already says the minion has it, the count got confusing between a gilded
 and a plain Sunmane, and a "+" repeats the Attack badge. The arc alone is the carrier signal; its thickness by what it
-carries stays. It reads its own slot in a unit-keyed store (`sunWave/arcStore.ts`,
-`useSyncExternalStore`), so only the card whose arc changed re-renders.
+carries stays. The engine's per-minion counter went with it; the buff event keeps only a yes/no mark.
 
 **The mark is the engine's.** `rallySpreadTribeBuff` marks each buff it gives in combat with `rallySpread: true`
 (`BuffRider` through `ctx.buff`, presentation only, no state kept). The UI reads only the mark, so a replay from before
@@ -43,7 +43,7 @@ FX clock, layout read once when the swing begins, warmed at boot (`Game.tsx`), c
 `drawSolarWave` is a pure fold of time. Numbers and arcs land on timers from the launch, so they land even when the
 picture is skipped (speed over 8, no renderer).
 
-**Perf.** Bench build (`VITE_PERF_BENCH=1`), headless Chrome on the real GPU, 1600 x 900, the concept's "Real fight"
+**Perf (first build, with the count plate; the final build is not yet re-measured).** Bench build (`VITE_PERF_BENCH=1`), headless Chrome on the real GPU, 1600 x 900, the concept's "Real fight"
 (Sunmane, Griff, Wooly, Solaris, Mirrorwing vs Imp, Gilligan, Silverback), 2.5 s from the first lunge, 5 runs each.
 Frame interval mean 5.82 to 5.98 ms before and 5.82 to 5.98 ms after (the display's cadence), p99 6.5 ms in both after
 the first (cold) run, no frame over 8.4 ms in runs 2 to 5 of either but one 12 ms frame in each. Main thread: 216 to

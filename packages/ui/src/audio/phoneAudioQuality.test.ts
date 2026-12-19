@@ -183,7 +183,9 @@ describe('clip index (the shipped defs + bindings)', () => {
     const shared = new Set(idx.code);
     const attackBytes = (style: string): number => idx.forAttack(style).filter((c) => !shared.has(c)).reduce((s, c) => s + phoneBytes(c), 0);
     const [a1 = 0, a2 = 0] = Object.keys(ATTACK_FX_CLIPS).map(attackBytes).sort((a, b) => b - a);
-    const code = idx.code.reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
+    // A code clip a counted card already plays is that same cached clip (once by name), so it is not counted twice
+    // (Sunmane's call is both his card clip and the Solar Wave's launch, R-FX-SUNMANE-WAVE-01).
+    const code = idx.code.filter((c) => !counted.has(c)).reduce((s, c) => s + phoneBytes(c), 0) + a1 + a2;
     const working = cards + heroes + code;
     expect(working).toBeGreaterThan(0);
     expect(working).toBeLessThan(PHONE_AUDIO_LRU_BYTES * 0.9);

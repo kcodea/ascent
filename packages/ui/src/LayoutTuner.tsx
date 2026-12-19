@@ -25,7 +25,7 @@ const HINTS: Record<string, string> = {
   uiScale:   'Scales all HUD and chrome, leaving cards alone.',
   boardZoom: 'Fine-scales the painted board backdrop so its frame lines up with the fixed 16:9 UI. Use when swapping in new board art.',
 
-  shopS:   'Size of the shop cards only.',
+  shopCardS: 'Size of the shop cards only (minions and spells, and the enemy row in combat).',
   shopGap: 'Space between shop cards.',
   shopX:   'Moves the shop CARDS sideways — not the shop buttons, which are their own group. The enemy warband renders in this same zone during combat, so this also places the opponent’s board.',
   shopY:   'Moves the shop cards vertically. Also moves the opponent’s combat board.',
@@ -34,7 +34,7 @@ const HINTS: Record<string, string> = {
   shopUiX: 'Moves that tray sideways.',
   shopUiY: 'Moves that tray vertically.',
 
-  wbS:   'Size of your warband cards.',
+  wbCardS: 'Size of your warband cards, in the shop and in combat.',
   wbGap: 'Space between warband cards.',
   wbX:   'Moves your warband sideways.',
   wbY:   'Moves your warband vertically.',

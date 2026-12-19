@@ -22794,4 +22794,22 @@ export const FOUNDATION_RULES: GameRule[] = [
     currentBehaviour: 'Conforms from 2026-12-18 (fix/phone-notes-round-2). Off until switched on, then remembered on the device. PCs have no such switch.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/AutoAdvance.test.tsx'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-ROW-CARD-SIZE-01',
+    title: 'Shop and warband cards are 5% smaller than the standard card',
+    statement:
+      'Every card in the Shop row and the warband row, minion or spell, is drawn at 95% of the standard card size, and everything on it (frame, art, badges, coins) shrinks with it. '
+      + 'The rows do not move, a card dragged out of a row keeps that size, and a minion is the same size in the Shop, on the board and in combat. Cards in hand keep their size.',
+    domain: 'foundation',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18', quote: 'can we reduce the size of units in shop / warband globally by 5%?' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18', quote: 'this includes their frames too / not just units, spells too' },
+      { kind: 'code', ref: 'packages/ui/src/styles.css (--row-card-k on the tavern / warband zones and .dragcard); packages/ui/src/touchUi.css; packages/ui/src/layoutConfig.ts (shopCardS, wbCardS)' },
+    ],
+    currentBehaviour:
+      'Conforms from 2026-12-18 (feat/row-units-95). Measured in Chrome at 1920 x 1080: a row card 149.1 to 141.7 px wide, the rows within 0.01 px of where they were, the hand unchanged, combat units equal to the Shop. '
+      + 'Combat and the hand were not named by the owner: combat follows because it uses the same two rows, the hand was left alone. The retired phone composition (phonelayout switch) keeps its own badge sizes.',
+    enforcement: { kind: 'scenario', refs: ['packages/ui/src/rowCardSize.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

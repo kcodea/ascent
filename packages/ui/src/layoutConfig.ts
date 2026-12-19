@@ -70,7 +70,9 @@ export const LAYOUT_VARS: LayoutVarDef[] = [
   { key: 'rshX', cssVar: '--rsh-x', label: 'Rune slot X', group: 'Portrait shadows', min: -30, max: 30, step: 1, def: 0, fmt: 'px' },
   { key: 'rshY', cssVar: '--rsh-y', label: 'Rune slot Y', group: 'Portrait shadows', min: -30, max: 30, step: 1, def: 3, fmt: 'px' },
 
-  { key: 'shopS', cssVar: '--z-shop-s', label: 'Card size', group: 'Shop row', min: 0.5, max: 1.6, step: 0.01, def: 1, fmt: 'mul' },
+  // The two rows' card size (R-ROW-CARD-SIZE-01). New keys 2026-12-18 (were `shopS` / `wbS`): the dials now size the card
+  // itself, not just the row's height, so an old saved value must not carry over.
+  { key: 'shopCardS', cssVar: '--z-shop-s', label: 'Card size', group: 'Shop row', min: 0.5, max: 1.6, step: 0.01, def: 0.95, fmt: 'mul' },
   { key: 'shopGap', cssVar: '--z-shop-gap', label: 'Card gap', group: 'Shop row', min: 0, max: 80, step: 1, def: 14, fmt: 'px' },
   // Offsets the shop CARDS only (the tavern zone) — not the shop buttons (a separate `.shopbar`). The enemy
   // warband renders in this same tavern zone during combat, so these also place the opponent's board.
@@ -82,7 +84,7 @@ export const LAYOUT_VARS: LayoutVarDef[] = [
   { key: 'shopUiX', cssVar: '--z-shopui-x', label: 'X offset', group: 'Shop controls', min: -400, max: 400, step: 1, def: 5, fmt: 'px' },
   { key: 'shopUiY', cssVar: '--z-shopui-y', label: 'Y offset', group: 'Shop controls', min: -400, max: 400, step: 1, def: -6, fmt: 'px' },
 
-  { key: 'wbS', cssVar: '--z-wb-s', label: 'Card size', group: 'Warband', min: 0.5, max: 1.6, step: 0.01, def: 1, fmt: 'mul' },
+  { key: 'wbCardS', cssVar: '--z-wb-s', label: 'Card size', group: 'Warband', min: 0.5, max: 1.6, step: 0.01, def: 0.95, fmt: 'mul' },
   { key: 'wbGap', cssVar: '--z-wb-gap', label: 'Card gap', group: 'Warband', min: 0, max: 80, step: 1, def: 14, fmt: 'px' },
   { key: 'wbX', cssVar: '--z-wb-x', label: 'X offset', group: 'Warband', min: -400, max: 400, step: 1, def: 19, fmt: 'px' },
   { key: 'wbY', cssVar: '--z-wb-y', label: 'Y offset', group: 'Warband', min: -400, max: 400, step: 1, def: -130, fmt: 'px' },

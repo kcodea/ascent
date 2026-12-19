@@ -54,6 +54,7 @@ export const CODE_FX_CLIPS: readonly string[] = [
   'fx/universfield-cinematic-swoosh-impact-454392',
   'fx/universfield-ground-impact-352053',
   'fx/vo-b2-sunmane',
+  'fx/warhost-drum',
   'fx/whoosh-03',
   'fx/wrestle-thud',
 ];

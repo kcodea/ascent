@@ -1,0 +1,34 @@
+# 2026-12-19: Drakko's Second Beat (R-DRAKKO-BEAT-01)
+
+Owner, on the concept page: "let's make that the aura follows the unit ... Let's also have the aura that comes out of Draco be on top
+of his unit art and not below it", then "build drakko's".
+
+## What shipped
+
+Each time a Drakko makes a Shout go off again: two heartbeats on his card with a rose aura, a thin red ring that closes on the minion
+and travels with it, then the Shout again in its own effect, 330 ms in.
+
+- `drakkoBeat/beatDraw.ts`, `beatTiming.ts`: the picture and its times, a pure function of `t` in card units.
+- `drakkoBeat/auraMesh.ts`: his aura over his own art, cut so it stays under the stat badges.
+- `drakkoBeat/beatFx.ts`: the pooled play. `Tracked` measures a card once, then reads where it is from what moves it.
+- `choreo/drakkoBeatShop.ts`: the Shop's plan, one repeat after another. `sotBeats.ts` and `compileTimeline.ts`: Start and End of Turn.
+- `choreo/channels/drakkoRepeat.ts`: which combat beats are his, and when his heart starts.
+- `sfx.drakkoBeat`: one drum twice, the second louder and lower.
+
+## The non-obvious parts
+
+- **The engine names the Drakko.** Drakko multiplies, so in a run of fires only some are his (a rune may multiply too).
+  `drakkoOfFire` in core says which; `shout` / `sc` events carry `drakko`, the Shop gets `RunState.shoutAgainFx`. The UI never guesses.
+- **Combat got no longer.** The beat plays during the hold that already stood before the next fire (`drakkoBeatLead`). On a fast fight the
+  hold shrinks, so the beat speeds up to fit.
+- **The Shop commits every fire at once**, so a repeat's gains are held off the shown numbers and its new cards out of their rows until
+  its beat pays (the Start of Turn holds, reused). Long runs share three seconds (`BEATS_MAX_MS`).
+- **At End of Turn a repeat is its own nested trigger, sourced on the minion whose Shout it is**, with the Drakko named on the
+  `shoutAgain` consequence. Sourcing it on Drakko made every gain burst out of him.
+- **A Shop row slide is a Web Animation, not GSAP**, so `rowSlide.ts` now says how far a card still is from its slot (`slideLeft`).
+
+## Not covered
+
+- Nobody has heard the sound in the game yet; its level was converted from the sketch.
+- In the Shop, Gold, Rubies and Shop offer numbers from a repeat still show at once.
+- Humphry has no lunge in the game today. The ring follows combat strikes and row slides; a future leap moved by GSAP is followed as is.

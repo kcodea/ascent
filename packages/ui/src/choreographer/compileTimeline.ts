@@ -34,6 +34,7 @@ import type {
 } from './timelineTypes';
 import type { TriggerSourceRef } from '@game/core';
 import { DESTROY_BEAT, destroyWindowMs } from './destroyBeat';
+import { BEAT, BEAT_AFTER_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
 
 export interface CompileOptions {
   config?: BeatConfigSnapshot;
@@ -139,7 +140,8 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     const { value: authored, provenance } = resolved.get(node.id)!;
     // A chain link (R-SHRIEKER-BEATS-01) takes the chain's slot shape first: its delivery waits for the link cue
     // to land, and its hold and recovery are trimmed so a wide board stays snappy.
-    const linkedValue = chainLink ? chainLinkTiming(authored) : authored;
+    // One of Drakko's repeats (R-DRAKKO-BEAT-01) has its own shape: his heart beats at once, and the Shout goes off as the ring closes.
+    const linkedValue = node.trigger === SHOUT_AGAIN_TRIGGER ? shoutAgainTiming(authored) : chainLink ? chainLinkTiming(authored) : authored;
     // A paced repeat tick (R-REPEAT-04) plays the same beat SHAPE, scaled: every offset shrinks by one factor,
     // so the delivery still lands inside the beat and the stagger still reads as a wave.
     const value = pace && pace.scale !== 1 ? scaleTiming(linkedValue, pace.scale) : linkedValue;
@@ -193,6 +195,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       }
     }
   };
+
+  /** Drakko's repeats share one budget, however many there are (`BEATS_MAX_MS`). */
+  const shoutAgainScale = beatSqueeze(input.nodes.filter(opensShoutAgain).length * (BEAT_AFTER_MS + BEAT.payout));
 
   /** Per beat id: the DESTROY window it reserved (R-SHOP-DESTROY-FX-01), which its nested reactions wait out. */
   const destroyHoldOf = new Map<string, number>();
@@ -267,13 +272,28 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     // A reaction to a beat that destroyed something waits for the death to land (`destroyBeat.ts`).
     const destroyHold = destroyHoldOf.get(parentBeat.id) ?? 0;
     let siblingCursor = parentBeat.deliveryMs + destroyHold;
+    // DRAKKO'S REPEATS (R-DRAKKO-BEAT-01) play one after another, each once the fire before it has landed. A Shout with several
+    // parts records one node for each part of each repeat: the parts of one repeat share its beat.
+    const shoutAgainAt = new Map<number, number>();
+    let landedMs = siblingCursor;
+    for (const d of deliveries) if (d.beatId === parentBeat.id && !isBoardDestroy(d.consequence)) landedMs = Math.max(landedMs, d.atMs);
     for (const child of children) {
       const { value } = resolved.get(child.id)!;
       const link = sequential && value.mode !== 'silent' ? linked.indexOf(child) : -1;
-      const start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      const repeat = child.trigger === SHOUT_AGAIN_TRIGGER && value.mode !== 'silent', parentScale = parentBeat.pace?.scale ?? 1;
+      let start = link >= 0 ? siblingCursor : resolveAnchorStart(child, parentBeat.deliveryMs, parentBeat) + destroyHold;
+      if (repeat) {
+        const index = child.repeat?.index ?? 0, scale = parentScale * shoutAgainScale;
+        const at = opensShoutAgain(child) ? undefined : shoutAgainAt.get(index);
+        start = at ?? landedMs + BEAT_AFTER_MS * scale;
+        if (at === undefined) { shoutAgainAt.set(index, start); landedMs = start + BEAT.payout * scale; }
+      }
+      // What a repeat's own Shout triggers goes off with it, as the ring closes.
+      else if (parentNode.trigger === SHOUT_AGAIN_TRIGGER && link < 0) start = Math.max(parentBeat.startMs, start - value.deliveryOffsetMs * parentScale);
       // A silent reaction still delivers its consequences (the projection must update) but occupies no time.
       // A reaction inside a PACED repeat tick is paced with it, or it would stretch the tick back out.
-      const beat = makeBeat(child, start, 'reaction', parentBeat.id, parentBeat.pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
+      const pace = repeat && shoutAgainScale < 1 ? { accent: true, sharesSlot: false, ...parentBeat.pace, scale: parentScale * shoutAgainScale } : parentBeat.pace;
+      const beat = makeBeat(child, start, 'reaction', parentBeat.id, pace, link >= 0 ? { index: link, count: linked.length, from: parentNode.source } : undefined);
       placeConsequences(child, beat);
       placeChildren(child, beat);
       if (link >= 0) siblingCursor = Math.max(siblingCursor, beat.recoveryEndMs);
@@ -363,6 +383,16 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
     diagnostics,
     configRevision: config.revision ?? 'default',
   };
+}
+
+/** The trigger gameplay stamps on each part of each repeat a Drakko adds to a Shout (`recordShoutAgain`, recruit.ts). */
+const SHOUT_AGAIN_TRIGGER = 'shoutAgain';
+/** The first part of a repeat: the one his heart beats on. */
+const opensShoutAgain = (n: TimelineSourceNode): boolean => n.trigger === SHOUT_AGAIN_TRIGGER && n.consequences.some((c) => c.kind === 'shoutAgain');
+function shoutAgainTiming(v: ResolvedBeatConfig): ResolvedBeatConfig {
+  const markers: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(v.deliveryMarkers)) markers[key] = ms + BEAT.payout - v.deliveryOffsetMs;
+  return { ...v, deliveryOffsetMs: BEAT.payout, completionOffsetMs: BEAT.payout + 120, recoveryMs: 60, deliveryMarkers: { ...markers, 'shoutAgain.start': 0 } };
 }
 
 /** The quiet after one bite lands before the next one starts (the approved page's own gap). */

@@ -1376,6 +1376,7 @@ export const PRESENTATION_POLICIES: Record<string, PresentationPolicyEntry> = {
   // The card-effect key the `equip` trigger produces. Its own beat: the grant is a visible moment (the
   // icon flying into the slot), not a fold-in on the Shout's.
   'factory:grantEquipment:equip': { policy: 'ownBeat', family: 'grant' },
+  'system:shoutAgain:repeat': { policy: 'ownBeat', family: 'shout' }, // one Shout repeat a Drakko adds (R-DRAKKO-BEAT-01)
   'system:equipment:equip': { policy: 'ownBeat', family: 'grant' },
   'system:equipment:trigger': { policy: 'ownBeat', family: 'heroPayout' },
   // ── Set 2 rune batch, Basic neutral (owner 2026-11-12) ──

@@ -1961,6 +1961,9 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 ];
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
+/** DRAKKO'S SECOND BEAT (R-DRAKKO-BEAT-01), "Ba-dum": one drum twice, soft then harder and lower. [ms, level, rate]. */
+const DRAKKO_BEAT = { clip: 'fx/warhost-drum', hits: [[0, 0.178, 1.1], [115, 0.297, 0.9]] as const } as const;
+let lastDrakkoBeatAt = -Infinity;
 
 export const sfx = {
   buy: () => {
@@ -2095,6 +2098,15 @@ export const sfx = {
         setTimeout(() => { for (const n of srcs) { try { n.stop(); } catch { /* ended */ } } release(); }, SKIP_FADE_S * 1000 + 60);
       },
     };
+  },
+  warmDrakkoBeat: (): void => { loadSample(DRAKKO_BEAT.clip); },
+  /** Drakko's heart, once for each Shout he makes go off again. Two at the same moment sound once. */
+  drakkoBeat: (speed = 1): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastDrakkoBeatAt < 60) return null;
+    lastDrakkoBeatAt = now;
+    const voices = DRAKKO_BEAT.hits.map(([at, gain, rate]) => playFxSound(DRAKKO_BEAT.clip, { gain, rate, delayMs: at / speed })).filter((v) => v !== null);
+    return voices.length ? { stop: () => { for (const v of voices) v.stop(); } } : null;
   },
   /** Boot: have Thane's five sounds decoded before his first Rally. */
   warmThaneClang: (): void => { for (const c of [...THANE_CLANG_MIX.map((m) => m[1]), THANE_HIT.clip]) loadSample(c); },

@@ -614,6 +614,28 @@ export interface BuffFxEvent {
  *  Frenzied Excavator plays two per minion, and collapsing that to a uid list (which this was) made the board
  *  under-report a doubled effect as a single one. The UI renders it as a CASCADE of N-STACKS — see
  *  docs/fx-vocabulary.md. */
+/**
+ * One Shout a DRAKKO made go off again in the Shop (R-DRAKKO-BEAT-01): the combat log's marked `shout` for a phase with no
+ * log. Presentation only: the UI gives each entry its own moment, so this repeat's numbers and arrivals wait for his beat.
+ */
+export interface ShoutAgainFx {
+  /** The Drakko that adds this repeat. */
+  sourceUid: string;
+  /** The minion whose Shout goes off again, and its card. */
+  targetUid: string;
+  cardId: string;
+  /** This repeat's own slices of `recruitBuffFx`, as [start, end): one for each effect the Shout has. */
+  fx: [number, number][];
+  /** What this repeat alone gave the board (a repeat nested inside it keeps its own). */
+  gains: { uid: string; attack: number; health: number }[];
+  /** Cards that arrived on the board or in hand during it. */
+  arrivals: string[];
+  /** How many of this action's Shout links (`shoutLinkFx`) were already done when it began. */
+  link: number;
+  /** Offers it opened or queued (a Discover Shout). */
+  discovers: number;
+}
+
 /** One shop cue: a body that died, or an Echo that triggered. `uid` is the minion it happened to — already
  *  gone from the board for a death, which is why the UI keeps a last-known-position cache. */
 /** One equip cue: a body granting its Equipment, on play or at the Start-of-Turn rebuild. */
@@ -711,6 +733,9 @@ export interface SotBeatFx {
   discovers?: number;
   /** Rune pulses (`runeProcs` increments) this beat made, by rune id — the badge bursts on the beat's pulse. */
   procs?: Record<string, number>;
+  /** The Shouts a Drakko made go off again inside this beat (R-DRAKKO-BEAT-01): their gains and arrivals are also in the
+   *  lists above, and the UI lands them on their own repeat. */
+  shoutAgain?: ShoutAgainFx[];
   /** The per-action buff-FX records this beat captured (the SAME objects `recruitBuffFx` holds), so the settle wave
    *  can leave them to the beat. */
   buffFx?: BuffFxEvent[];
@@ -2600,6 +2625,10 @@ export interface RunState {
   epicFireFx?: string[];
   /** Bumped when `epicFireFx` gains an entry, so the UI fires once per action. */
   epicFireFxSeq?: number;
+  /** PRESENTATION ONLY (R-DRAKKO-BEAT-01): the Shouts a Drakko made go off again this action, in order. Same per-action
+   *  contract as `epicFireFx`. */
+  shoutAgainFx?: ShoutAgainFx[];
+  shoutAgainFxSeq?: number;
   weldFxUids?: string[];
   weldFxKind?: 'play' | 'auto';
   /** `weldFxSeq` as of the start of the current action — lets `stampWeldFx` tell its first stamp of an

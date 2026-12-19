@@ -1,0 +1,156 @@
+import type { RunState } from '@game/sim';
+import { CHAIN_LINK_PACING } from '../choreographer/compileTimeline';
+import { BEAT, BEAT_AFTER_MS, BEAT_STEP_MS, beatSqueeze } from '../drakkoBeat/beatTiming';
+import { releaseSotGain, type SotHolds } from '../sotBeats';
+import { SHOP_CHAIN_SLOT_MS, type ShoutLink } from './shoutChain';
+
+/**
+ * DRAKKO'S SECOND BEAT IN THE SHOP (R-DRAKKO-BEAT-01). A Shop action commits everything at once, so the sim's `shoutAgainFx`
+ * records say which numbers and which new cards each repeat gave, and this plans them one after another: the Shout itself
+ * plays as ever, then for each repeat his heart beats and what that repeat gave lands as the ring closes. Until then its gains
+ * are held off the shown stats and its new cards out of their rows (the Start of Turn holds, `sotBeats.ts`).
+ *
+ * PURE: no DOM, no clock. Presentation only: the run has already committed.
+ */
+export type ShoutRepeat = NonNullable<RunState['shoutAgainFx']>[number];
+type BuffFx = RunState['recruitBuffFx'][number];
+
+export type ShopBeatCue =
+  | { at: number; kind: 'stir'; repeat: ShoutRepeat }
+  | { at: number; kind: 'pay'; repeat: ShoutRepeat }
+  | { at: number; kind: 'gain'; uid: string; attack: number; health: number }
+  | { at: number; kind: 'arrive'; uid: string; zone: 'board' | 'hand' }
+  | { at: number; kind: 'buffs'; buffs: BuffFx[] };
+
+export interface ShopBeatPlan {
+  /** In the order they play. */
+  cues: ShopBeatCue[];
+  /** The buff records that wait for a repeat (the `buffs` cues play them). */
+  owned: Set<BuffFx>;
+  /** When each Shout link of this action leaves, now that the repeats stand between them. */
+  linkAt: Map<ShoutLink, number>;
+  /** When each held new card lands. */
+  arriveAt: Map<string, number>;
+  /** How fast each beat plays (1 unless there are too many for `BEATS_MAX_MS`). */
+  speed: number;
+}
+
+export interface ShopBeatInput {
+  /** In the order they went off. A repeat that only opened an offer is not here (it beats as that offer comes up). */
+  repeats: readonly ShoutRepeat[];
+  buffs: readonly BuffFx[];
+  links: readonly ShoutLink[];
+  /** Is this new card on the board or in hand (null = gone again, or it has an arrival of its own). */
+  zoneOf: (uid: string) => 'board' | 'hand' | null;
+  /** A record whose number lands later than its cue (an Imp's grin, an Undead's blades). */
+  landsAfter?: (b: BuffFx) => number;
+  /** A minion whose numbers another effect already holds (a Ruby's cascade): never held twice. */
+  ownedElsewhere?: (uid: string) => boolean;
+}
+
+export function planShopBeats({ repeats, buffs, links, zoneOf, landsAfter, ownedElsewhere }: ShopBeatInput): ShopBeatPlan {
+  const after = (b: BuffFx | undefined): number => (b ? landsAfter?.(b) ?? 0 : 0);
+  /** The innermost repeat a record belongs to (one nested in another is listed after it), -1 = the Shout's own fire. */
+  const ownerOf = (k: number): number => {
+    let at = -1;
+    repeats.forEach((r, i) => { if (r.fx.some(([a, b]) => a <= k && k < b)) at = i; });
+    return at;
+  };
+  const owner = buffs.map((_, k) => ownerOf(k));
+  const landOf = (i: number): number => Math.max(0, ...buffs.map((b, k) => (owner[k] === i ? after(b) : 0)));
+
+  // THE ORDER: each repeat after the link whose Shout it repeats; every other link where it went off.
+  const order: ({ link: ShoutLink } | { repeat: number })[] = [], placed = new Set<ShoutLink>();
+  const place = (l: ShoutLink | undefined): void => { if (l && !placed.has(l)) { placed.add(l); order.push({ link: l }); } };
+  repeats.forEach((r, i) => {
+    links.slice(0, r.link).forEach(place);
+    place(links.find((l, k) => k >= r.link && l.toUid === r.targetUid));
+    order.push({ repeat: i });
+  });
+  links.forEach(place);
+
+  // THE TIMES. `k` squeezes the repeats alone; a link keeps its own pace.
+  const lay = (k: number): { stir: number[]; linkAt: Map<ShoutLink, number>; spent: number } => {
+    const stir: number[] = [], linkAt = new Map<ShoutLink, number>();
+    let landed = landOf(-1), link = -Infinity, prev = -1, spent = 0;
+    for (const step of order) {
+      if ('link' in step) {
+        const at = Math.max(link + SHOP_CHAIN_SLOT_MS, prev >= 0 ? landed + BEAT_AFTER_MS * k : 0, 0);
+        linkAt.set(step.link, at);
+        link = at;
+        landed = at + CHAIN_LINK_PACING.deliveryMs;
+        prev = -1;
+        continue;
+      }
+      const i = step.repeat, r = repeats[i]!;
+      // Straight after a repeat of ANOTHER minion's Shout, his next beat begins in that one's tail.
+      const at = prev >= 0 && repeats[prev]!.targetUid !== r.targetUid ? stir[prev]! + BEAT_STEP_MS * k : landed + BEAT_AFTER_MS * k;
+      stir[i] = at;
+      spent += at + BEAT.payout * k - landed;
+      landed = at + BEAT.payout * k + landOf(i);
+      prev = i;
+    }
+    return { stir, linkAt, spent };
+  };
+  const natural = lay(1), k = beatSqueeze(natural.spent);
+  const { stir, linkAt } = k < 1 ? lay(k) : natural;
+
+  const cues: ShopBeatCue[] = [], owned = new Set<BuffFx>(), arriveAt = new Map<string, number>();
+  repeats.forEach((repeat, i) => {
+    const at = stir[i]!, pay = at + BEAT.payout * k;
+    cues.push({ at, kind: 'stir', repeat }, { at: pay, kind: 'pay', repeat });
+    const left = new Map(repeat.gains.filter((g) => !ownedElsewhere?.(g.uid)).map((g) => [g.uid, { attack: g.attack, health: g.health }]));
+    const mine = buffs.filter((_, n) => owner[n] === i);
+    for (const b of mine) {
+      owned.add(b);
+      const g = left.get(b.targetUid);
+      if (!g || b.damage) continue;
+      const attack = Math.min(g.attack, Math.max(0, b.attack)), health = Math.min(g.health, Math.max(0, b.health));
+      g.attack -= attack;
+      g.health -= health;
+      if (attack > 0 || health > 0) cues.push({ at: pay + after(b), kind: 'gain', uid: b.targetUid, attack, health });
+    }
+    // What it gave that no record names lands with the ring.
+    for (const [uid, g] of left) if (g.attack > 0 || g.health > 0) cues.push({ at: pay, kind: 'gain', uid, ...g });
+    for (const uid of repeat.arrivals) {
+      const zone = zoneOf(uid);
+      if (!zone || arriveAt.has(uid)) continue;
+      arriveAt.set(uid, pay);
+      cues.push({ at: pay, kind: 'arrive', uid, zone });
+    }
+    if (mine.length) cues.push({ at: pay, kind: 'buffs', buffs: mine });
+  });
+  cues.sort((a, b) => a.at - b.at);
+  return { cues, owned, linkAt, arriveAt, speed: 1 / k };
+}
+
+/** Hold back everything a plan will land: its gains off the shown stats, its new cards out of their rows. */
+export function holdShopBeats(prev: SotHolds, cues: readonly ShopBeatCue[]): SotHolds {
+  const stats: Record<string, { attack: number; health: number }> = { ...(prev.stats ?? {}) };
+  const rows = { board: new Set(prev.board ?? []), hand: new Set(prev.hand ?? []) };
+  for (const c of cues) {
+    if (c.kind === 'gain') stats[c.uid] = { attack: (stats[c.uid]?.attack ?? 0) + c.attack, health: (stats[c.uid]?.health ?? 0) + c.health };
+    else if (c.kind === 'arrive') rows[c.zone].add(c.uid);
+  }
+  return { ...prev, stats: Object.keys(stats).length ? stats : null, board: rows.board.size ? rows.board : null, hand: rows.hand.size ? rows.hand : null };
+}
+
+/** Land what one cue held (the same object back when it held nothing, so a render can bail out). */
+export function releaseShopBeat(prev: SotHolds, c: ShopBeatCue): SotHolds {
+  if (c.kind === 'gain') {
+    const stats = releaseSotGain(prev.stats, c.uid, c.attack, c.health);
+    return stats === prev.stats ? prev : { ...prev, stats };
+  }
+  if (c.kind !== 'arrive' || !prev[c.zone]?.has(c.uid)) return prev;
+  const row = new Set(prev[c.zone]);
+  row.delete(c.uid);
+  return { ...prev, [c.zone]: row.size ? row : null };
+}
+
+/**
+ * A DISCOVER SHOUT'S repeats each queue an offer. `offers` = those repeats, in order. Once a pick brings the queue from `was` to
+ * `now`, the repeat whose offer is the one coming up (its beat plays first), or null when that offer is not Drakko's.
+ */
+export function offerBeat(offers: readonly ShoutRepeat[], was: number, now: number): ShoutRepeat | null {
+  return now === was - 1 ? offers[offers.length - 1 - now] ?? null : null;
+}

@@ -36,7 +36,7 @@ import { canBeGilded } from '../gild'; // the one Gild guard (`noGild`)
 import { handSummonOnDeathCap } from '../handSummonCap'; // Griff's cap, shared with the card text (R-GRIFF-TEXT-01)
 import { rollableWhisperIds } from '../whisperTier'; // R-WHISPER-TIER-01
 import { combatTierCeiling, isLegalRandomMinion } from '../randomPool'; // R-RANDOM-POOL-01
-import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
+import { FACTORIES, castWhisperInCombat, playRubyOn, castInCombat, combatCastable, resolveCombatSpellCast, replayCombatBattlecry, drakkoMark, drakkoRepeats, fireShout, livingNeighbours, logEpicFire, triggerEcho, SILENT_ONPLAY, isShopPoolSpell, shopSpellGrowth } from '../effects/factories';
 import { pickAutoTarget, randomClaimOrder } from '../effects/arena'; // R-TARGET-07: the one un-aimed target pick; R-ONE-PER-TRIBE-RANDOM-01
 import { grantedEchoSummonOf, isEchoEffect } from '../effects/echo'; // R-ECHO-WATCHER-01, R-TEXT-GRANTED-ECHO-01
 import { AFTER_ATTACK_VOLLEY_EFFECT, HEALTH_TO_ATTACK_EFFECT, healthToAttackLanding, healthToAttackRate, withHealthToAttack } from '../effects/cascadesDemonsDragons'; // Cascades, Demons + Dragons
@@ -4743,7 +4743,7 @@ export function simulate(
       // q-interact-combat-shout-multipliers (owner APPROVE 2026-08-27): the granted Echo's Shout folds the
       // Battlecry multipliers (Drakko) like every other combat Shout re-fire (Ryme / Sovereign / Dawnclaw).
       const roarReps = drakkoRepeats(ctx, minion.side);
-      for (let r = 0; r < roarReps; r++) fireShout(ctx, minion, minion); // R-SHOUT-TRIGGER-01: the shared Shout path
+      for (let r = 0; r < roarReps; r++) fireShout(ctx, minion, minion, r); // R-SHOUT-TRIGGER-01: the shared Shout path
     }
     // RUNE OF RUBY SHRAPNEL: a dying Ruby-buffed body scatters its Ruby stats across the survivors. The tally
     // is the same read the Gemheart line and Rune of the Gem Golem use — the carried shop 'Ruby' buff plus
@@ -4932,7 +4932,7 @@ export function simulate(
         // multipliers (Drakko) like every other combat Shout re-fire — one sc + emit per fire, Ryme-style.
         const reps = drakkoRepeats(ctx, minion.side);
         for (let r = 0; r < reps; r++) {
-          emit({ type: 'sc', source: minion.uid, text: `${minion.name}'s parting cry`, cast: true });
+          emit({ type: 'sc', source: minion.uid, text: `${minion.name}'s parting cry`, cast: true, ...drakkoMark(ctx, minion.side, r) });
           replayCombatBattlecry(ctx, minion); // emits `battlecryTriggered` per fire (R-SHOUT-TRIGGER-01)
         }
       }
@@ -5087,7 +5087,7 @@ export function simulate(
         // multipliers (Drakko). R-SHOUT-TRIGGER-01: a forced Shout is a Shout, fired through the shared `fireShout`
         // (a counted `shout` beat, the side's Shout extras, `battlecryTriggered` per fire), never a hand-rolled loop.
         const reps = drakkoRepeats(ctx, side);
-        for (let r = 0; r < reps; r++) fireShout(ctx, shout, shout);
+        for (let r = 0; r < reps; r++) fireShout(ctx, shout, shout, r);
       }
       // R-RALLY-FORCED-01: `fireFreeRally` folds Uron / Elderhorn and the additive Rally doublers itself.
       if (rally && !rally.dead && rally.health > 0) fireFreeRally(rally, side);
@@ -5694,7 +5694,7 @@ export function simulate(
           // the Battlecry multipliers (Drakko) like every other combat Shout re-fire — AND fires once per
           // rune copy held (boolean-flag duplicate family, owner 2026-08-27). The two multiply.
           const chorusReps = drakkoRepeats(ctx, attacker.side) * flagCopiesOf(attacker.side, 'runeWarChorus');
-          for (let r = 0; r < chorusReps; r++) fireShout(ctx, lead, lead); // R-SHOUT-TRIGGER-01: the shared Shout path
+          for (let r = 0; r < chorusReps; r++) fireShout(ctx, lead, lead, r); // R-SHOUT-TRIGGER-01: the shared Shout path
         }
       }
       // The Burning Legion: an attacking Imp summons a copy of itself, while uses remain AND there is room.
@@ -6795,7 +6795,7 @@ export function simulate(
           nextStep();
           if (!edgeProc) { edgeProc = true; ancientProc(scSide); } // AUCTIONEER / DRAKKO × TIME fires
           emit({ type: 'sc', source: m.uid, text: `${smods.ancientEdgeShouts.label}: ${m.name}'s Shout` });
-          for (let r = 0; r < drakkoRepeats(ctx, scSide); r++) fireShout(ctx, m, m);
+          for (let r = 0; r < drakkoRepeats(ctx, scSide); r++) fireShout(ctx, m, m, r);
         }
       }
       // ANCIENT OF WAR × Nadja (owner 2026-10-06): "Start of Combat: Your left-most minion gains Rally: give your minions +3
@@ -7573,7 +7573,7 @@ export function simulate(
           for (const m of ends) {
             if (m.dead || m.health <= 0) continue;
             const reps = drakkoRepeats(ctx, rside);
-            for (let r = 0; r < reps; r++) fireShout(ctx, m, m);
+            for (let r = 0; r < reps; r++) fireShout(ctx, m, m, r);
           }
         }
       }

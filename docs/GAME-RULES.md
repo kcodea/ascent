@@ -3291,8 +3291,8 @@ An **Engraved** minion keeps what it gains in combat, win or lose, alive or dead
 stats **and its keywords**: *"if a minion is engraved and gains ward, they gain that ward permanently, so they would
 carry it back from combat."*
 
-- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth and
-  Critical Strike. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
+- **Which keywords**: Taunt, Ward, Resilient Ward, Execute, Flurry, Rise, Rebirth, Cleave, Ricochet, Immune, Stealth,
+  Critical Strike, Charge and Decoy. Engraved itself is not kept (a one-fight Engrave, such as Taurus's, stays one fight), nor are the
   trigger labels (Rally, Slaughter, Start of Combat, Consume, Fodder, Magnetic), whose effect never comes home.
 - **Gained in combat** means applied during the fight: Start of Combat, on attack, on kill, an aura or rune firing in
   combat. A keyword the body already had when the fight opened is not a gain, so it is never added twice. That
@@ -3513,6 +3513,54 @@ minions."** Badge code `RC`.
 - **Presentation:** its own beat right after the impact (`ricochetFx/`, `choreo/channels/ricochetHits.ts`): the hit
   kicks a burst off the target and two stone fragments glance off it and carom on high arcs to the two minions, in
   the attacker's tribe light; each number pops as its fragment lands (about 0.28 s after the hit at 1x).
+
+---
+
+### Charge — takes half damage from the hit back while attacking (owner keyword 2026-12-19, R-CHARGE-01)
+
+The owner's design: *"this minion takes 50% damage while attacking."* Glossary: **"Takes 50% damage while
+attacking."** Badge code `CH`. Not the old `charge: true` summon param on Kurse and friends, which means "attacks
+immediately" and is unchanged.
+
+- **What is halved:** only the hit back from the minion it attacks, during its OWN swing (each swing, so Flurry halves
+  both). Rounded DOWN: a 1 Attack hit back deals 0 (the owner's concept: a 3/1 into a 1 Attack defender takes 0).
+- **Not halved:** a hit it takes when it is attacked, and any effect or spell damage.
+- **Ward:** a Ward on the Charge minion still takes the halved hit and pops. A hit back halved to 0 is no hit at all,
+  so the Ward stays up (the 0 damage rule).
+- **Execute:** a defender's Execute rides the halved hit as usual, so any halved hit of 1 or more still destroys. A hit
+  halved to 0 deals nothing, so it destroys nothing and the Execute is not spent.
+- **Immune / immune while attacking:** they take no hit back at all, so Charge changes nothing.
+- **Cleave / Ricochet:** the minions caught in a splash never hit back anyway; the target's hit back is halved.
+- **Gilded:** the same keyword. Nothing doubles.
+- **Who has it:** no live card yet (first planned card: Charlie, on the Location Builder board). Both sides alike.
+- **Presentation:** the normal lunge. Near the end of the wind-up the card squashes and a gold cone flares on its
+  leading edge; at contact the hit back meets the cone, half sparks off to the sides and the halved number lands
+  (`chargeDecoy/`, the "Flare" concept the owner picked 2026-12-19).
+
+### Decoy — the next attack hits it first (owner keyword 2026-12-19, R-DECOY-01)
+
+The owner's design: *"When this minion is summoned, the attacker hits this first. if it kills it, it then attacks its
+first target, too."* Glossary: **"When summoned, the next attacker hits this first. If it kills it, it then attacks
+its first target too."** Badge code `DY`.
+
+- **When it arms:** when it is SUMMONED in combat (a token, a hand summon, a Reclaim, a Rise or Rebirth return: a Rise
+  is a summon, owner 2026-08-12). A Decoy on the board when the fight opens was not summoned, so it never arms.
+- **What it takes:** the NEXT enemy attack aimed at its side, whatever it was aimed at, a Taunt included (the Decoy's
+  rule is the explicit one). One attack, then it is spent. A swing that was already aimed at the Decoy spends it too.
+- **Several Decoys:** first summoned, first to step in; each takes one attack. A Stealthed Decoy cannot be attacked, so
+  it keeps its place and the next one steps in. A dead Decoy is dropped.
+- **If the Decoy dies** from that hit (a Rise that undoes the death still counts, the Porkbelly rule) and the attacker
+  still stands, the attacker makes a SEPARATE attack at the target it first aimed at, if that target is still on the
+  board and attackable. That follow-up is a whole attack (its own wind-up, Rally and triggers), one swing even for
+  Flurry, and never redirected by another Decoy. A Flurry attacker's second swing goes on after it.
+- **If the Decoy survives**, the attack ends.
+- **Never redirected:** an aimed swing (Porkbelly's vanguard golem, a forced strike) and the follow-up itself.
+- **Cleave / Ricochet:** the redirected main target is the Decoy, so the splash is around the Decoy.
+- **Who has it:** no live card yet (first planned card: Isaac's Imp, on the Location Builder board). Both sides alike.
+- **Presentation:** the attacker winds up at its first target; the Decoy's outline warms once and fades while the
+  wind-up turns onto it; the normal lunge hits the Decoy. If the Decoy died, the attacker settles home, then makes its
+  new attack (its own wind-up and lunge) at the first target (`chargeDecoy/`, the "Warm Outline" concept the owner
+  picked 2026-12-19). The log marks the redirected swing `attack.decoyFrom` and the new attack `attack.followUp`.
 
 ---
 

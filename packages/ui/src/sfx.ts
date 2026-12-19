@@ -1962,6 +1962,23 @@ const THANE_CLANG_MIX: ReadonlyArray<readonly [number, string, number, number, n
 const THANE_HIT = { clip: 'fx/ancient-tendril-fortune-hit', gain: 0.45, sec: 1, lead: 35 } as const;
 let lastThaneClangAt = -Infinity;
 
+/** One layer of a mix: a sample, its gain and playback rate, and an optional cut (seconds). */
+interface MixLayer { name: string; gain: number; rate: number; len?: number }
+/**
+ * CHARGE + DECOY sounds (R-CHARGE-01 / R-DECOY-01). Mix "A" (the concept's "Flare" and Warm Outline "Soft" mixes, the
+ * game's own clips) is wired; the candidates B and C are rendered beside it for the owner to audition
+ * (`scripts`-free: see the PR). Swap a candidate in by editing this table.
+ */
+export const CHARGE_DECOY_MIX: { charge: Record<'build' | 'flare' | 'swish' | 'deflect', MixLayer>; decoy: MixLayer[] } = {
+  charge: {
+    build: { name: 'triggerglow', gain: 0.8, rate: 1.2 },
+    flare: { name: 'shieldgain', gain: 1, rate: 1.2 },
+    swish: { name: 'fx/metal-woosh', gain: 0.6, rate: 1.3 },
+    deflect: { name: 'fx/lode-clang', gain: 0.8, rate: 1.25 },
+  },
+  decoy: [{ name: 'fx/reaping-orb', gain: 0.3, rate: 1.2, len: 0.5 }],
+};
+
 export const sfx = {
   buy: () => {
     // One of the 2 sourced buy clips at random (buy1/buy2); synth blip until they decode / if absent.
@@ -2139,6 +2156,19 @@ export const sfx = {
     const name = clip === 'vo' ? 'fx/vo-b2-sunmane' : clip === 'whoosh' ? 'fx/flurry-whoosh' : 'fx/combo-punch';
     playSample(name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= g; });
   },
+  // CHARGE "Flare" + DECOY "Warm Outline" (R-CHARGE-01 / R-DECOY-01, owner picks 2026-12-19). The wired mix is
+  // `CHARGE_DECOY_MIX` below (the candidates the owner auditions are rendered from the same table). Charge: a build as
+  // the cone lights, the flare and a metal swish at the release, a clang as the hit back meets the cone (the swing's own
+  // wind-up and smack already play). Decoy: one soft warm cue as the wind-up turns onto it.
+  chargeFlare: (clip: 'build' | 'flare' | 'swish' | 'deflect') => {
+    const m = CHARGE_DECOY_MIX.charge[clip];
+    if (m) playSample(m.name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
+  },
+  decoyWarm: () => {
+    for (const m of CHARGE_DECOY_MIX.decoy) playSample(m.name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = m.rate; gain.gain.value *= m.gain; }, m.len ? { offset: 0, duration: m.len } : undefined);
+  },
+  /** Every clip the Charge and Decoy mixes use (warmed at boot). */
+  chargeDecoyClips: (): string[] => [...new Set([...Object.values(CHARGE_DECOY_MIX.charge).map((m) => m.name), ...CHARGE_DECOY_MIX.decoy.map((m) => m.name)])],
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },

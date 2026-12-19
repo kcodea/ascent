@@ -52,6 +52,9 @@ export interface PresenterContext {
   /** A minion buffed ITSELF this beat — the authored self-buff def (`self-buff-gold`), the richer twin of the
    *  green `statGain` burst. Matches the per-action path so a self-buff looks the same on any beat. */
   selfBuff: (uid: string) => void;
+  /** …and a gain its own effect delivers (a Grim whose Echo goes off while he stands, R-GRIM-SKULL-01): true = the number is on
+   *  its way and nothing else plays. Optional. */
+  selfGain?: (uid: string, cardId: string, attack: number, health: number) => boolean;
   /** Rubies landing on a board minion — the bound gem cascade. */
   rubyLanded: (uid: string, count: number) => void;
   /** Spell power rose: flourish on the source + pop the held spells whose printed values just changed. */
@@ -155,6 +158,7 @@ export const CONSEQUENCE_PRESENTERS: Record<ConsequenceEvent['type'], Consequenc
     // def (the beat twin of the per-action `minionSelfBuffed` path). Everything else (a buff FROM another minion,
     // an aura, a rune/quest reward whose ribbon already drew above) keeps the generic green burst.
     if (beat.source.kind === 'minion' && beat.source.uid && beat.source.uid === c.target.uid) {
+      if (ctx.selfGain?.(c.target.uid, beat.source.id, c.attack, c.health)) return;
       ctx.selfBuff(c.target.uid);
       return;
     }

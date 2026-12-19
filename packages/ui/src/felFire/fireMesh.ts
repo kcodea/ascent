@@ -128,7 +128,7 @@ void main() {
 
 /** What burns: five colours, dark to white hot, and the colour of its shadow. Baked into the shader. A `holy` fuel's shader
  *  can also draw AURA, SILK and WAVE (light lying on the table); no other fuel's program carries them. */
-export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string; holy?: true }
+export interface Fuel { ramp: readonly [string, string, string, string, string]; dark: string; holy?: true; /** GLSL for shapes only this fuel draws, in the holy kinds' place. */ kinds?: string }
 /** Fel green: a Demon's attack. */
 export const FEL: Fuel = { ramp: ['#03190b', '#0f7a20', '#3edb2b', '#ccff4d', '#f9ffe2'], dark: 'vec3(.02, .03, .025)' };
 /** Imp purple: an Imp buff (owner + Mike 2026-12-17: green reads as the Beast buff). */
@@ -189,7 +189,7 @@ void main() {
   else if (k == 6) { float t = uv.x, y = uv.y; vec2 q = vec2(t * p.y - p.z, y * .2) + s; float n = N(q + (N(q * 1.9).rg - .5) * .12).r, f = N(vec2(t * p.y * 2.3 - p.z * 1.7, y * .5) + s * 1.7).g, v = (1. - abs(y)) * 1.1 + (n - .5) * 1.3 * (.35 + abs(y)) + (f - .5) * .4 - p.x * 1.5; a = smoothstep(0., .16, v) * smoothstep(1., .86, abs(y)); c = ramp(clamp(v * .8, 0., .6) + h * .55 - .16); }
   else if (k == 7) { float t = .5 - uv.y * .5, n = N(vec2(uv.x * .18, t * .32 * p.y - p.z) + s).r, f = N(vec2(uv.x * .4, t * .8 - p.z * 1.9) + s * 1.3).g, x = uv.x + (n - .5) * 1.5 * t * t + (f - .5) * .5 * t, w = .62 * pow(max(0., 1. - t), .75) * sqrt(smoothstep(-.02, .2, t)) + .02, v = (1. - abs(x) / w) * (1. - t * .35) + (n - .5) * .6 - p.x * 1.4; a = smoothstep(0., .32, v) * (1. - smoothstep(.42, .78, p.x)) * smoothstep(1., .9, abs(uv.x)) * smoothstep(1., .93, t) * smoothstep(0., .2, t); c = ramp(clamp(v * .62, 0., .6) + h * .54 - .06 - .2 * t); }
   else if (k == 8) { float an = atan(uv.y, uv.x), n = N(vec2(an * .6366 + s.x, s.y)).g, r = pow(max(0., 1. - d / (.25 + n * .95)), 1.7); a = clamp(r * 1.5 + exp(-d * d * 22.), 0., 1.) * smoothstep(1., .8, d); c = ramp(h - .25 * d); }
-  else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }${fuel.holy ? HOLY_KINDS : ''}
+  else if (k == 10) { vec2 q = uv * .11 * p.y + s + vec2(0., p.z); float n = N(q + (N(q * 1.6 + .3).rg - .5) * .10).r, w = smoothstep(.22, .78, n); a = exp(-d * d * 2.6) * smoothstep(1., .55, d) * mix(.12, 1., w); c = ramp(h + .22 * (w - .5)); }${fuel.holy ? HOLY_KINDS : ''}${fuel.kinds ?? ''}
   else { a = exp(-d * d * 3.4) * smoothstep(1., .7, d); c = ${fuel.dark}; }
   a *= alpha;
   finalColor = vec4(c * a, a * (1. - add));

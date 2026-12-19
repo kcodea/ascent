@@ -420,3 +420,14 @@ export const ATTACK_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
     'fx/waking-rift',
   ],
 };
+
+/** One card's own effect, named inside that effect's folder (`CARD_FX_DIRS`): decoded ahead only when the card is around, like its
+ *  voice and its bound effects. */
+export const CARD_FX_DIRS: Readonly<Record<string, string>> = { grimSkull: 'grim' };
+export const CARD_FX_CLIPS: Readonly<Record<string, readonly string[]>> = {
+  grim: [
+    'fx/ancient-tendril-death-hit',
+    'fx/grim-eyes-ignite',
+    'fx/rise-low-bell',
+  ],
+};

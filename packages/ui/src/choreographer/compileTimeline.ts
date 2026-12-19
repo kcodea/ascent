@@ -20,6 +20,7 @@ import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
 import { SHARD } from '../shardStream/shardTiming';
 import { CLANG_READ_MS, THANE_ID } from '../thaneClang/clangTiming';
+import { ECHO_BURST_MS, GRIM_ID, SKULL_EMPTY_MS, SKULL_READ_MS } from '../grimSkull/skullTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -246,6 +247,11 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
       // LIEUTENANT THANE'S SWING HOLDS ITS BEAT UNTIL ITS WAVE HAS LANDED (R-THANE-CLANG-01). A long repeat chain keeps its pace.
       if (c.kind === 'statsChanged' && node.source.id === THANE_ID && beat.mode !== 'silent' && !beat.pace) {
         beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + CLANG_READ_MS);
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
+      }
+      // …AND GRIM'S ECHO UNTIL HIS MASK HAS BROKEN and its shards have landed (R-GRIM-SKULL-01).
+      if (node.source.id === GRIM_ID && (c.kind === 'statsChanged' || c.kind === 'echoFired') && beat.mode !== 'silent' && !beat.pace) {
+        beat.completionMs = Math.max(beat.completionMs, base + ECHO_BURST_MS + (c.kind === 'statsChanged' ? SKULL_READ_MS : SKULL_EMPTY_MS));
         beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + value.recoveryMs);
       }
     }

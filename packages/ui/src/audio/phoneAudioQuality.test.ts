@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import rawBindings from '../choreo/bindings.json';
 import { DIRECT_CALL_SITES } from '../fx/directCalls';
 import { buildClipIndex, clipsOfDef, prewarmList } from './clipIndex';
-import { ATTACK_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
+import { ATTACK_FX_CLIPS, CARD_FX_CLIPS, CODE_FX_CLIPS } from './codeClips';
 import { createPlayStats, PHONE_AUDIO_LRU_BYTES, PHONE_AUDIO_MAX_RATE, phoneDecodeRate, phoneMono } from './phoneAudio';
 
 const prewarmSpy = vi.hoisted(() => vi.fn(() => 0));
@@ -39,7 +39,7 @@ function shippedDefs(): Record<string, unknown> {
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   return out;
 }
-const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS);
+const realIndex = () => buildClipIndex(shippedDefs(), rawBindings, Object.keys(DIRECT_CALL_SITES), bankNames(), CODE_FX_CLIPS, ATTACK_FX_CLIPS, CARD_FX_CLIPS);
 
 /** Seconds of audio in an MP3 (frame headers) or a WAV (data chunk). */
 function clipSeconds(file: string): number {
@@ -158,6 +158,14 @@ describe('clip index (the shipped defs + bindings)', () => {
     expect(prewarmList(idx, { cardIds: ['a'], attackStyles: ['soccer', 'storm'] })).toEqual(['cards/a', 'fx/shared', 'fx/ball', 'fx/net', 'fx/bolt']);
     // Hero select: no attack clips yet.
     expect(prewarmList(idx, { heroChoices: ['h'], attackStyles: ['soccer'] })).toEqual([]);
+  });
+
+  it('a clip only one card\'s effect plays comes with that card, not with every game', () => {
+    const idx = realIndex();
+    for (const [id, clips] of Object.entries(CARD_FX_CLIPS)) {
+      expect(idx.forCard(id)).toEqual(expect.arrayContaining(clips.filter((c) => !idx.common.has(c))));
+      for (const c of clips) expect(idx.code).not.toContain(c);
+    }
   });
 
   it('a busy game\'s working set fits the phone LRU with room to spare', () => {

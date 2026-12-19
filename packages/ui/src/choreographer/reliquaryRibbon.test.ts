@@ -41,7 +41,7 @@ describe('the commit after the beats replays nothing', () => {
 
 describe('the Echo skull on its beat', () => {
   it('plays the skull on the Echo minion and marks it pre-fired so the commit-time stamp never replays it', () => {
-    const i = REPLAY.indexOf('echoFired: (uid) => {');
+    const i = REPLAY.indexOf('echoFired: (uid, cardId) => {');
     expect(i, 'the presenter exists').toBeGreaterThan(-1);
     const block = REPLAY.slice(i, i + 900);
     expect(block.includes('preFiredEchoRef.current.add(uid)'), 'dedupes the legacy shopDeathFx stamp').toBe(true);

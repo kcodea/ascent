@@ -16468,6 +16468,40 @@ body:has(.heroselect.rankend) .pixifx-above { z-index: 470; }
 .grinimp .tierbadge { display: none; }
 .grinimp .card { animation: none !important; }
 
+/* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
+   The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with
+   a gold core. No count is shown (owner + Mike 2026-12-18: the arc alone is the signal). The box is the
+   frame's own (`.cinner`), so everything inside is in frame percent: the picture (`arcArt.ts`, painted once at boot) is
+   200 x 240 board px around the rim's centre, 6.2 px below the frame's. STATIC: the only animations are one-shot,
+   transform and opacity (draw-on, flare). Oval frames only. */
+.card.compact.stdframe .sunarc {
+  position: absolute; z-index: 5; pointer-events: none;
+  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
+  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
+}
+.card.compact.stdframe.classicframe .sunarc {
+  width: calc(var(--ccw) * 1.6931 * var(--sh));
+  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
+  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
+}
+.sunarc-art { position: absolute; left: -2.632%; top: 0.522%; width: 105.263%; height: 104.348%; }
+.sunarc-mark, .sunarc-hot { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.sunarc-mark.lv0 { background-image: var(--sunarc-0); }
+.sunarc-mark.lv1 { background-image: var(--sunarc-1); }
+.sunarc-mark.lv2 { background-image: var(--sunarc-2); }
+/* Draws on from the top out, 160 ms (the concept's eOut reveal). One-shot. */
+.sunarc-mark.drawon { animation: sunarc-draw calc(160ms / var(--combat-speed, 1)) cubic-bezier(0.33, 1, 0.68, 1) both; }
+@keyframes sunarc-draw { from { clip-path: inset(0 48% 0 48%); } to { clip-path: inset(0 0 0 0); } }
+/* Its carrier attacks: the hot arc rises over 80 ms, holds to 200 and is gone by 400; the arc swells 6% with it. */
+.sunarc-art.flare { animation: sunarc-bump calc(400ms / var(--combat-speed, 1)) linear both; }
+.sunarc-hot { background-image: var(--sunarc-hot); opacity: 0; mix-blend-mode: screen; animation: sunarc-flare calc(400ms / var(--combat-speed, 1)) linear both; }
+@keyframes sunarc-flare { 0% { opacity: 0; } 20% { opacity: 0.85; } 50% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes sunarc-bump { 0% { transform: scale(1); } 20%, 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sunarc-mark.drawon, .sunarc-art.flare, .sunarc-hot { animation-duration: 1ms; }
+}
+
 /* ============================================================================================================
    HERO PORTRAIT FRAMES (dev tuner 2026-09-29, `portraitFrame/`). One ring image per portrait, chosen by the
    Portrait frames tuner and painted by `<PortraitFrame>`. The baked default is "current", which renders none of
@@ -16607,37 +16641,3 @@ body.playline-preview .playline-guides { display: block; }
 .playline-guide.commit span { left: auto; right: 12px; }
 .playline-guide.spell { --plg: #c08cff; }
 .playline-guide.spell span { left: 50%; transform: translateX(-50%); }
-
-/* ── SUNMANE'S ARC (R-FX-SUNMANE-WAVE-01, owner 2026-12-18 "the solar wave one is good. Build it") ──────────────────────
-   The carrier mark Sunmane's Rally leaves on a Beast in combat: a tapered sliver on the top of the oval frame, green with
-   a gold core. No count is shown (owner + Mike 2026-12-18: the arc alone is the signal). The box is the
-   frame's own (`.cinner`), so everything inside is in frame percent: the picture (`arcArt.ts`, painted once at boot) is
-   200 x 240 board px around the rim's centre, 6.2 px below the frame's. STATIC: the only animations are one-shot,
-   transform and opacity (draw-on, flare). Oval frames only. */
-.card.compact.stdframe .sunarc {
-  position: absolute; z-index: 5; pointer-events: none;
-  width: calc(var(--ccw) * 1.6914 * var(--sh)); aspect-ratio: 1240 / 1500;
-  left: calc(var(--ccw) * (0.5 - 0.8457 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1321 * var(--sh) + var(--dy) + var(--frameY)));
-}
-.card.compact.stdframe.classicframe .sunarc {
-  width: calc(var(--ccw) * 1.6931 * var(--sh));
-  left: calc(var(--ccw) * (0.5 - 0.8465 * var(--sh)));
-  top: calc(var(--ccw) * (0.5 - 1.1191 * var(--sh) + var(--dy) + var(--frameY)));
-}
-.sunarc-art { position: absolute; left: -2.632%; top: 0.522%; width: 105.263%; height: 104.348%; }
-.sunarc-mark, .sunarc-hot { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
-.sunarc-mark.lv0 { background-image: var(--sunarc-0); }
-.sunarc-mark.lv1 { background-image: var(--sunarc-1); }
-.sunarc-mark.lv2 { background-image: var(--sunarc-2); }
-/* Draws on from the top out, 160 ms (the concept's eOut reveal). One-shot. */
-.sunarc-mark.drawon { animation: sunarc-draw calc(160ms / var(--combat-speed, 1)) cubic-bezier(0.33, 1, 0.68, 1) both; }
-@keyframes sunarc-draw { from { clip-path: inset(0 48% 0 48%); } to { clip-path: inset(0 0 0 0); } }
-/* Its carrier attacks: the hot arc rises over 80 ms, holds to 200 and is gone by 400; the arc swells 6% with it. */
-.sunarc-art.flare { animation: sunarc-bump calc(400ms / var(--combat-speed, 1)) linear both; }
-.sunarc-hot { background-image: var(--sunarc-hot); opacity: 0; mix-blend-mode: screen; animation: sunarc-flare calc(400ms / var(--combat-speed, 1)) linear both; }
-@keyframes sunarc-flare { 0% { opacity: 0; } 20% { opacity: 0.85; } 50% { opacity: 0.85; } 100% { opacity: 0; } }
-@keyframes sunarc-bump { 0% { transform: scale(1); } 20%, 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .sunarc-mark.drawon, .sunarc-art.flare, .sunarc-hot { animation-duration: 1ms; }
-}

@@ -38,6 +38,11 @@ export interface AttackCueCtx {
    *  top of the wind-up and calls this (launch the buff tendrils) after `onRallyPulse`, before the strike, so the
    *  beat reads pulse → tendril → lunge. Absent = no absorbed buffs. */
   onWindupBuffs?: () => void;
+  /** SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the spreading Rally goes off AFTER the attack starts (owner 2026-12-18).
+   *  See `LungeCtx.onSpreadLaunch`; these three pass straight through. Absent = no wave on this swing. */
+  onSpreadLaunch?: () => void;
+  spreadAtMs?: number;
+  spreadGateMs?: number;
   /** Set when this exchange consumed a Ward (a `shield` event on attacker/defender) → shatter it at the lunge's
    *  real contact position instead of a fixed start-relative delay, so the gold break reads AT the hit. */
   onImpactAuras?: () => void;
@@ -216,6 +221,7 @@ export function runAttackExchangeCues(
     returnDelayMs: hasCleave ? getCleaveFxConfig().returnDelayMs : 0,
     onRallyPulse: ctx.onRallyPulse,
     onWindupBuffs: ctx.onWindupBuffs,
+    onSpreadLaunch: ctx.onSpreadLaunch, spreadAtMs: ctx.spreadAtMs, spreadGateMs: ctx.spreadGateMs,
     onImpactAuras: ctx.onImpactAuras,
     // One extra stride per extra proc. Without it a gilded Echohorn's second pulse+sparkle would spill past
     // contact and read as detached from the swing that caused it.

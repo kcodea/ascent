@@ -2132,6 +2132,13 @@ export const sfx = {
   // spell starts down, a small glass pop as it lands again. Each further extra cast pops a little higher.
   multicastDrop: () => { playSample('fx/multicast-shimmer', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.2; gain.gain.value *= 0.5; }); },
   multicastHit: (k = 0) => { playSample('fx/glass-pop', 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = 1.3 + 0.08 * Math.min(6, Math.max(0, k)); gain.gain.value *= 0.45; }); },
+  // SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01): the concept's round 5 mix, one clip a cue (`sunWave/wavePlan.ts`
+  // `waveCues` gives each gain and rate). Sunmane's call on the launch, a soft whoosh as the ring leaves, a punch per
+  // Beast it reaches.
+  solarWave: (clip: 'vo' | 'whoosh' | 'punch', g: number, rate: number) => {
+    const name = clip === 'vo' ? 'fx/vo-b2-sunmane' : clip === 'whoosh' ? 'fx/flurry-whoosh' : 'fx/combo-punch';
+    playSample(name, 'cardEffect', 0, ({ src, gain }) => { src.playbackRate.value = rate; gain.gain.value *= g; });
+  },
   // A specific card's DEATH SFX — drop `audio/cards/<cardId>.death.mp3` and it plays when that minion dies in
   // combat, LAYERED over the general death sound. Silent (no fallback) if the card has no death clip.
   cardDeath: (cardId: string) => { playSample(`cards/${cardId}.death`, 'cardDeath'); },

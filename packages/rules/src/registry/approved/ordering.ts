@@ -1176,4 +1176,39 @@ export const ORDERING_RULES: GameRule[] = [
       + 'At most two allies share a swing, so a third one given Attack in the same moment is struck by the next.',
     enforcement: { kind: 'scenario', refs: ['packages/ui/src/thaneClang/clang.test.ts'], lastVerifiedAt: '2026-12-18' },
   },
+  {
+    id: 'R-FX-SUNMANE-WAVE-01',
+    title: 'Sunmane\'s Rally is the Solar Wave: the attack starts, then one ring of daylight lights each Beast and leaves an arc',
+    statement:
+      'When the spreading Rally goes off (Sunmane, a Beast it grafted, or the Rune of the Sunpony), the attack starts first: '
+      + 'the attacker pulls back and the Rally goes off 120 ms in. A soft sun forms where it leaves from (the attacker\'s arc, '
+      + 'or the rune\'s socket for the rune) and one clean ring of daylight rolls out at 3 px a ms, green with a gold core. '
+      + 'Each Beast lights as the ring reaches it: its number goes up, a soft wash of light, a thin ring out from its frame, '
+      + 'and an arc draws on along the top of its frame. No rays, no flames, no slam ring. The strike connects no sooner than '
+      + '150 ms after the first Beast lit, and no sooner than 90 ms after the attacker\'s own gain (the rune). The rune\'s wave '
+      + 'leaves 110 ms after the carrier\'s own wave lit its last Beast. '
+      + 'The arc is a tapered sliver on top of the oval frame, 58 degrees each side, thicker at +4 and at +9, on every Beast '
+      + 'carrying the Rally in combat, on both sides; Sunmane itself has none. It flares when its carrier attacks. A small navy '
+      + 'plate with a gold rim on the arc counts how many times the Beast was given the Rally this fight ("x2"), and the same '
+      + 'count pops beside the Beast on each landing. The count is the engine\'s: each receiving buff carries its rallyStack, '
+      + 'combat only, deterministic, never saved. A log from before the stamp plays the old Rally. '
+      + 'Sound: Sunmane\'s call on the launch (softer and a touch higher from a carrier or the rune), a soft whoosh as the ring '
+      + 'leaves, and a punch as each Beast lights, a step higher and a little quieter each time. Every other Rally is unchanged.',
+    domain: 'ordering',
+    status: 'approved',
+    evidence: [
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, picking the round 5 concept ("Solar Wave, clean")', quote: 'Yea the solar wave one is good. Build it' },
+      { kind: 'owner-chat', ref: 'Owner, 2026-12-18, on the order of the attack and the Rally', quote: 'Have the attack start then the rally animation go off, not the animation before the attack' },
+      { kind: 'code', ref: 'packages/core/src/effects/arena.ts rallySpreadTribeBuff (rallyStack); packages/ui/src/sunWave/wavePlan.ts; packages/ui/src/sunWave/waveFx.ts; packages/ui/src/sunWave/arcStore.ts; packages/ui/src/sunWave/SunArc.tsx; packages/ui/src/choreo/channels/lunge.ts (onSpreadLaunch); packages/ui/src/useCombatReplay.ts' },
+    ],
+    contentIds: ['b2_sunmane', 'rune_sunpony'],
+    currentBehaviour:
+      'From 2026-12-18 (feat/sunmane-solar-wave). Before, the attacker held at the top of its wind-up while a yellow pulse and a '
+      + 'green ribbon per Beast played, then struck, and a carrier wore no mark. The wave launches 120 ms into the game\'s 540 ms '
+      + 'wind-up (the concept pulled back for 110 ms), so the strike rarely needs to hold for it. The rune badge still bounces as '
+      + 'the beat starts, not as the rune\'s wave leaves, and the rune keeps its own trigger sound instead of the concept\'s '
+      + 'trigger pulse. The arc is drawn on oval frames only (a Taunt shield has no oval rim to sit on). The Rally medallion '
+      + 'still pulses with the launch. Carrier card text is unchanged.',
+    enforcement: { kind: 'scenario', refs: ['packages/core/src/combat/sunmaneWaveStacks.test.ts', 'packages/ui/src/sunWave/wavePlan.test.ts', 'packages/ui/src/sunWave/waveFx.test.ts', 'packages/ui/src/choreo/channels/lungeSpread.test.ts'], lastVerifiedAt: '2026-12-18' },
+  },
 ];

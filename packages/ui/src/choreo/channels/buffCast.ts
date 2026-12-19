@@ -25,12 +25,13 @@ export function buffOriginOf(e: Extract<CombatEvent, { type: 'buff' }>): string 
 
 /** Collect this moment's buff events into per-(source,target) casts, EXCLUDING self-buffs (source === target),
  *  summing repeated buffs to the same pair. Order: first appearance of each (source,target) pair. Pure. */
-export function groupBuffCasts(moment: Moment, events: CombatEvent[]): BuffCast[] {
+export function groupBuffCasts(moment: Moment, events: CombatEvent[], skip?: ReadonlySet<number>): BuffCast[] {
   const order: string[] = [];
   const byKey = new Map<string, BuffCast>();
   for (let i = moment.start; i < moment.end; i++) {
     const e = events[i];
     if (!e || e.type !== 'buff') continue;
+    if (skip?.has(i)) continue; // delivered by its own channel (the Solar Wave, `sunWave/wavePlan.ts`)
     const source = buffOriginOf(e);
     if (source === e.target) continue; // self-buff: keeps its +N float, no tendril
     if (e.ruby) continue; // a Ruby is TOLD BY THE GEM — see the note above `groupSelfBuffs`

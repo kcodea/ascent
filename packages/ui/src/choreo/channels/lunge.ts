@@ -56,6 +56,16 @@ export interface LungeCtx {
    *  tendrils (on-attack / Rally buffers), so the sequence reads pulse → tendril → lunge. Its presence (like a
    *  rally) triggers the wind-up hold, so the tendril has time to land before the strike. */
   onWindupBuffs?: () => void;
+  /**
+   * SUNMANE'S SOLAR WAVE (R-FX-SUNMANE-WAVE-01, owner 2026-12-18: *"Have the attack start then the rally animation go
+   * off, not the animation before the attack"*). Fired `spreadAtMs` into the wind-up, WHILE the attacker pulls back: the
+   * caller starts the wave there (its sun forms first, so it fires a little before the Rally itself). Nothing waits on
+   * it: the swing only holds at the top of the wind-up when the strike would otherwise connect before `spreadGateMs`
+   * after this call (the first Beast lit + 150 ms, the concept's contact rule). Only the spreading Rally sets these.
+   */
+  onSpreadLaunch?: () => void;
+  spreadAtMs?: number;
+  spreadGateMs?: number;
   /** Fired at the CONTACT GSAP position — the caller shatters any Ward this exchange consumed (attacker/defender)
    *  so the gold break reads AT the clash, not on a fixed start-relative delay that drifts off the hit (which
    *  left the bubble lingering disjointed from the unit mid-recoil). Rides the (speed-scaled) lunge timeline. */
@@ -159,8 +169,14 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   // A Rally OR absorbed wind-up buffs (on-attack/Rally buff-others) hold the wound-up pose briefly, so the
   // yellow pulse + the buff tendril read before the strike (sequence: pulse → tendril → lunge).
   const windupPauseS = (onRallyPulse || onWindupBuffs) ? rallyPauseMs / 1000 : 0;
+  // The Solar Wave's launch (see `onSpreadLaunch`), inside the wind-up, and the hold its contact rule needs, if any.
+  const onSpreadLaunch = once(ctx.onSpreadLaunch);
+  const spreadAtS = onSpreadLaunch ? Math.min(c.windupDur, Math.max(0, ctx.spreadAtMs ?? 0) / 1000) : 0;
+  const spreadHoldS = onSpreadLaunch
+    ? Math.max(0, spreadAtS + Math.max(0, ctx.spreadGateMs ?? 0) / 1000 - (c.windupDur + windupPauseS + strikeDur - c.smackLead))
+    : 0;
   let trailLast = { x: cx0, y: cy0 };
-  const trailCutoff = c.windupDur + windupPauseS + strikeDur;
+  const trailCutoff = c.windupDur + windupPauseS + spreadHoldS + strikeDur;
   gsap.killTweensOf(attacker); // a re-attacker (Windfury / Gnasher swinging again) restarts clean
   gsap.set(attacker, { zIndex: 12 }); // ride above its neighbours for the duration
   // SUSPEND the `.unit` CSS `transition: transform 0.16s` while GSAP owns this element (probe finding
@@ -197,6 +213,10 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
     if (onWindupBuffs) tl.call(onWindupBuffs);  // …then launch the buff tendrils (pulse → tendril order)…
     tl.to({}, { duration: windupPauseS });      // …then hold the wound-up pose so they read before the strike
   }
+  // The Solar Wave goes off as the attacker pulls back (an absolute spot inside the wind-up), and the pose holds only
+  // as long as its first Beast needs to light before the strike connects.
+  if (onSpreadLaunch) tl.call(onSpreadLaunch, undefined, spreadAtS);
+  if (spreadHoldS > 0) tl.to({}, { duration: spreadHoldS });
   // HELD WINDUP (Echohorn's forced Fel Spikes spray): PARK at the top of the wind-up. The pause callback advances
   // the beat, so the whole spray (rally pulses + spike volleys + deaths) plays while the attacker holds this
   // pulled-back pose; the caller resumes this timeline when the attacker's own strike finally lands (or kills it
@@ -226,7 +246,7 @@ export function playLunge(ctx: LungeCtx): ReturnType<typeof gsap.timeline> {
   // The impact (smack/FX/recoil) fires at contact + its offset — an ABSOLUTE timeline position so a negative
   // offset lands EARLIER than contact (the smack-lead), clamped to ≥ 0 (can't precede the timeline). It rides
   // this (speed-timeScaled) timeline, so the smack stays killed/seekable with the lunge and scales with speed.
-  const contactAt = c.windupDur + windupPauseS + strikeDur - c.smackLead;
+  const contactAt = c.windupDur + windupPauseS + spreadHoldS + strikeDur - c.smackLead;
   if (onImpact) {
     tl.add(onImpact, Math.max(0, contactAt + hitStopS + impactOffsetMs / 1000)); // waits out the hit-stop
   }

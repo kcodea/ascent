@@ -1895,6 +1895,22 @@ const SUMMON_VOICE_LEAD = 0.3;
 let lastConsumeAt = -Infinity;
 const CONSUME_SFX_COOLDOWN_MS = 140;
 
+/**
+ * THE CONSUME MIX (R-FX-CONSUME-SHARDS-01, owner 2026-12-18: "i want the sound from the artifact exactly as is!"). The
+ * approved page's own cue sheet: [ms after the Consume fires, clip, level, speed, start offset (s), reversed, low-pass Hz].
+ * Every clip is one the game already had. Do not retune a line: the whole mix rides the `consume` fader instead.
+ */
+export const CONSUME_MIX: ReadonlyArray<readonly [at: number, clip: string, gain: number, rate: number, from: number, reverse: boolean, lowpass: number]> = [
+  [0, 'runeselectimplosion', 0.5, 1.35, 0, false, 0], [145, 'flurrylunge', 0.5, 1.25, 0.15, false, 0],
+  [160, 'triggerglow', 0.45, 1.1, 0, false, 0], [180, 'rebornshatter', 0.6, 1.1, 0, false, 0],
+  [280, 'fuseappear', 0.35, 0.9, 0.15, false, 3000], [390, 'spirittendril', 0.6, 1, 0.3, true, 4500],
+  [460, 'consume', 1, 1, 0, false, 0], [592, 'smack3', 0.55, 0.85, 0, false, 0],
+];
+/** A chain of bites (Hydraskus at End of Turn) softens each repeat, the gulp most: the page's own duck, by bite number. */
+export const CONSUME_DUCK = { mix: [1, 0.85, 0.75, 0.7], gulp: [1, 0.6, 0.45, 0.4], withinMs: 1600 } as const;
+let consumeChain = 0;
+let lastConsumeMixAt = -Infinity;
+
 // THE PICK CUE plays on the PRESS of an offer's option (a Discover card, a Choose One option, a Rune), in place of
 // the generic click thock (owner 2026-09-24: "i want the click sound replaced by this new sound"). The press arms
 // this latch and the pick it leads to consumes it, so the cue never plays twice (see `pickPressLatch.ts`).
@@ -2017,6 +2033,55 @@ export const sfx = {
     lastConsumeAt = now;
     if (playSample('consume', 'consume')) return;
     tone({ freq: 200, dur: 0.16, type: 'triangle', vol: 0.13, slideTo: 80, category: 'consume' });
+  },
+  // SHARD STREAM's sound (`CONSUME_MIX`), all eight cues laid on the audio clock at once. Consumes that fire together
+  // play it once, as the gulp always did. Returns a handle: a Consume that is called off takes its sound with it.
+  /** Boot: have the mix decoded before the first Consume. */
+  warmConsume: (): void => { for (const c of CONSUME_MIX) loadSample(c[1]); },
+  consumeStream: (): SfxHandle | null => {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    if (now - lastConsumeMixAt < CONSUME_SFX_COOLDOWN_MS) return null;
+    if (silentNow() || audioSuspended || heldBack('consume')) return null;
+    const a = audio();
+    if (!a || muted) return null;
+    consumeChain = now - lastConsumeMixAt < CONSUME_DUCK.withinMs ? Math.min(consumeChain + 1, 3) : 0;
+    lastConsumeMixAt = now;
+    // The page ran its whole mix through one compressor at 0.85; here that rides the player's `consume` fader. Measured: the
+    // gulp in it is as loud as the old gulp was alone (within 1 dB), so it needs no trim.
+    const comp = a.createDynamicsCompressor(), out = a.createGain();
+    out.gain.value = 0.85 * effectiveGain(cfg, 'consume', 'consume');
+    comp.connect(out).connect(busInput(a, 'consume'));
+    const srcs: AudioBufferSourceNode[] = [];
+    let lastEnd = 0;
+    for (const [at, clip, gain, rate, from, reverse, lowpass] of CONSUME_MIX) {
+      const buf = buffers.get(clip);
+      if (!buf) { missSample(clip); continue; }
+      playStats.hit();
+      touchBuffer(clip);
+      const src = a.createBufferSource(), level = a.createGain();
+      src.buffer = reverse ? reversedBuffer(a, clip, buf) : buf;
+      src.playbackRate.value = rate;
+      level.gain.value = gain * (clip === 'consume' ? CONSUME_DUCK.gulp : CONSUME_DUCK.mix)[consumeChain]!;
+      if (lowpass) {
+        const f = a.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = lowpass;
+        src.connect(f).connect(level);
+      } else src.connect(level);
+      level.connect(comp);
+      src.start(a.currentTime + at / 1000, from);
+      holdWhilePlaying(clip, src);
+      srcs.push(src);
+      lastEnd = Math.max(lastEnd, at + Math.max(0, buf.duration - from) / rate * 1000);
+    }
+    const release = (): void => { try { comp.disconnect(); out.disconnect(); } catch { /* already */ } };
+    const timer = setTimeout(release, lastEnd + 400);
+    return {
+      stop: () => {
+        clearTimeout(timer);
+        scheduleSkipFade(out.gain, a.currentTime);
+        setTimeout(() => { for (const n of srcs) { try { n.stop(); } catch { /* ended */ } } release(); }, SKIP_FADE_S * 1000 + 60);
+      },
+    };
   },
   // The locked 3rd rune slot's chains SHATTER (a hero/rune enabled a 3rd rune). Sourced `rune-chain-break` clip;
   // SILENT until the owner drops `packages/ui/src/audio/rune-chain-break.mp3` (no synth fallback — a placeholder

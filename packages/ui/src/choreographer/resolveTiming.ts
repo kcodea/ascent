@@ -14,6 +14,7 @@
  * The v1 → v2 mapping (§9.4) is deliberately lossless: `delivery = windup`, `completion = windup + hold`,
  * `recovery = recovery`. Migrating must not re-feel the game; families get tuned deliberately, later.
  */
+import { SHARD } from '../shardStream/shardTiming';
 import type {
   AuthoredBeatConfig,
   BeatProvenance,
@@ -39,12 +40,11 @@ export const EMPTY_CONFIG: BeatConfigSnapshot = { version: 2, templates: {}, ove
  * Named delivery markers every full beat carries (offsets from the beat's start).
  *
  * `consume.refill` (R-SHOPMADNESS-REALTIME-01, owner report 2026-11-13): a Shop Madness refill lands in the eaten
- * minion's slot once the eat has played. The meal is delivered at the beat's primary delivery (120) and its pull
- * runs the consume FX's 530 ms; the eater's stats climb at 0.8 of it (~545). The fresh minion lands right after
- * that, once the meal has left its slot, and well before the next beat's eater bites (830). A refill delivered at
- * primary would sit under the shaking meal.
+ * minion's slot once the meal has left it. The meal is delivered at the beat's primary delivery (120); its mist is out of
+ * the slot at `SHARD.slotFree`, just before the hit, and the beat holds until after the hit (`compileTimeline.ts`), so the
+ * fresh minion is on screen before the next beat's eater bites.
  */
-const CONSUME_MARKERS: Readonly<Record<string, number>> = { 'consume.refill': 560 };
+const CONSUME_MARKERS: Readonly<Record<string, number>> = { 'consume.refill': 120 + SHARD.slotFree };
 
 /**
  * The floor every beat starts from, per mode. These reproduce the SHIPPED v1 per-policy pacing exactly

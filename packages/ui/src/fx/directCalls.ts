@@ -72,7 +72,6 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // The Versus room's sale (R-VERSUS-ROOM-SELL-01): the shop's coins where a card left its seat.
   coin: ['Recruit.tsx', 'versus/useSeatDrag.tsx'],
   coins: ['useCombatReplay.ts'],
-  'consume-pull': ['Recruit.tsx'],
   // Recruit.tsx dropped off on 2026-08-25: the defeat BOLT that played this on the Resolve bar was replaced
   // by the hero strike, whose impact goes through `playContactImpact` instead (see choreo/heroStrike.ts).
   'damage-burst': ['useCombatReplay.ts'],
@@ -175,9 +174,9 @@ export const DIRECT_CALL_SITES: Readonly<Record<string, readonly string[]>> = {
   // ...and over the Duos teammate portrait when THEIR shop tiers up (R-DUOS-MATE-SIGNALS-01): the same burst, smaller.
   'shop-tier-up': ['TavernUpButton.tsx', 'versus/DuosMateDock.tsx'],
   'spell-bounce': ['Recruit.tsx', 'choreo/score.ts'], // see `ruby-bounce` above — the spell family's placeholder twin
-  // The Starform's pulls (owner-authored 2026-09-12): the token eating a Shop minion (from the meal's
-  // `shopEaten` ghost, in place of `consume-pull`), a Celestial consuming the token, and the Collapse — one
-  // play per receiver. Fired from the two `shopEaten` / `starformFxSeq` watchers in Recruit.tsx.
+  // The Starform's pulls (owner-authored 2026-09-12): a Celestial consuming the token, and the Collapse — one
+  // play per receiver. Fired from the `starformFxSeq` watcher in Recruit.tsx. (The token EATING a Shop minion is a
+  // Consume like any other since 2026-12-18: `shardStream/shardFx.ts`, in starlight blue.)
   'starform-pull': ['Recruit.tsx'],
   'starform-create': ['Recruit.tsx'], // the token's creation cue (owner def 2026-09-14) — on the token's slot, every creator
   'strike-impact': ['choreo/channels/impact.ts'],

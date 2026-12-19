@@ -3,6 +3,7 @@ import { CARD_INDEX } from '@game/content';
 import type { BoardCard } from '@game/sim';
 import { instView, liveCardText, rubyLiveText, type LiveTextParams } from './instView';
 import { recruitMomentsSince } from './choreo/recruitMoments';
+import { SHARD } from './shardStream/shardTiming';
 import { DARK_RUBY_CONSUME_DELAY_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './choreo/channels/rubyLanded';
 import { cascade, scheduleLands } from './fx/land';
 
@@ -55,9 +56,9 @@ describe('special-Ruby gem spacing', () => {
     expect(lands.map((l) => l.at)).toEqual([0, RIPPLE_GEM_SPACING_MS]);
   });
 
-  it('Dark Ruby: gem -> consume (after the first gem) -> gem as the ghost is pulled in', () => {
-    const spacing = darkRubyGemSpacingMs(530);
-    expect(spacing).toBe(DARK_RUBY_CONSUME_DELAY_MS + 530);
+  it('Dark Ruby: gem -> consume (after the first gem) -> gem on the hit', () => {
+    const spacing = darkRubyGemSpacingMs(SHARD.hit);
+    expect(spacing).toBe(DARK_RUBY_CONSUME_DELAY_MS + 710);
     const lands = spaceLands(scheduleLands(cascade([{ uid: 'a', count: 1 }, { uid: 'k', count: 2 }]), { gap: 100, beat: 50 }),
       (uid) => (uid === 'k' ? spacing : undefined));
     expect(lands.map((l) => [l.uid, l.at])).toEqual([['a', 0], ['k', 100], ['k', 100 + spacing]]);

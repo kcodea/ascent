@@ -5,7 +5,7 @@ import { spellCastShopTarget, spellCastSoundAllowed } from '../fx/spellCastFx';
 import { bindingFor, type FxBinding } from './bindings';
 import { triggerFxFor } from './stockTriggerFx';
 import { RUBY_BEAT_MS, RUBY_GAP_MS, RIPPLE_GEM_SPACING_MS, darkRubyGemSpacingMs, spaceLands } from './channels/rubyLanded';
-import { getConsumeFxConfig } from '../consumeFxConfig';
+import { SHARD } from '../shardStream/shardTiming';
 import type { RecruitMoment } from './recruitMoments';
 import { CARD_INDEX } from '@game/content';
 import { recastLandMs } from '../multicast/dropDraw';
@@ -89,11 +89,11 @@ export function runRecruitMomentCues(moment: RecruitMoment, ctx: RecruitCueConte
   // effect had to learn about individually.
   const raf = requestAnimationFrame(() => {
     // A special Ruby's rider spaces its target's gems (owner Ruby batch 2026-09-24): Ripple's second cast a clear
-    // beat later, Dark Ruby's second gem as the consume ghost is pulled in. Everything else keeps the stack beat.
+    // beat later, Dark Ruby's second gem on the Consume's hit. Everything else keeps the stack beat.
     const spacingOf = (uid: string): number | undefined => {
       const rider = moment.recipients.find((r) => r.uid === uid)?.rider;
       if (rider === 'ripple') return RIPPLE_GEM_SPACING_MS;
-      if (rider === 'devour') return darkRubyGemSpacingMs(getConsumeFxConfig().durationMs);
+      if (rider === 'devour') return darkRubyGemSpacingMs(SHARD.hit);
       return undefined;
     };
     const base = scheduleLands(cascade(moment.recipients), { gap: RUBY_GAP_MS, beat: RUBY_BEAT_MS });

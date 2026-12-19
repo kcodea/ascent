@@ -18,6 +18,7 @@
  */
 import type { BeatConfigSnapshot } from './resolveTiming';
 import { EMPTY_CONFIG, clampTiming, resolveTiming, timingViolations } from './resolveTiming';
+import { SHARD } from '../shardStream/shardTiming';
 import { REPEAT_PACING, isLongChain, repeatChainCapMs, repeatChainSchedule, type RepeatTickPace } from './repeatPacing';
 import type {
   AuthoredBeatConfig,
@@ -235,6 +236,12 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
         staggerIndex,
         consequence: c,
       });
+      // A CONSUME HOLDS ITS BEAT UNTIL IT HAS LANDED (R-FX-CONSUME-SHARDS-01): the meal shatters, streams in and lands its
+      // hit, then a short breath, before the next beat starts. Whatever the beat's own pacing says.
+      if (c.kind === 'fodderEaten' && beat.mode !== 'silent') {
+        beat.completionMs = Math.max(beat.completionMs, base + staggerIndex * value.targetStaggerMs + SHARD.hit);
+        beat.recoveryEndMs = Math.max(beat.recoveryEndMs, beat.completionMs + Math.max(value.recoveryMs, CONSUME_BREATH_MS));
+      }
     }
   };
 
@@ -352,6 +359,9 @@ export function compileTimeline(input: NormalizedTimelineInput, options: Compile
   };
 }
 
+/** The quiet after one bite lands before the next one starts (the approved page's own gap). */
+export const CONSUME_BREATH_MS = 200;
+
 /** A friendly BOARD body leaving play (a Shop / End of Turn destroy), as opposed to a Shop offer eaten. */
 function isBoardDestroy(c: { kind: string; targetRefs: readonly { zone: string }[] }): boolean {
   return c.kind === 'cardDestroyed' && c.targetRefs.some((t) => t.zone === 'board');
@@ -415,7 +425,7 @@ function repeatPaceKeyOf(node: TimelineSourceNode, value: ResolvedBeatConfig): s
   if (!rep || rep.count < 2 || rep.index < 0 || rep.index >= rep.count) return null;
   if (value.mode !== 'ownBeat') return null;
   // A tick that EATS a minion is never accelerated (R-SHOPMADNESS-REALTIME-01, owner report 2026-11-13). Its eat is a
-  // real animation (the meal shakes, is pulled into the eater, the eater's stats climb as it lands, and with Shop
+  // real animation (the meal shatters and streams into the eater, whose stats climb as it lands, and with Shop
   // Madness the fresh minion then takes the slot), so it keeps the full beat. Hydraskus's "every Demon eats" ticks
   // were paced like a Kringle stat tick and seven eats overlapped into the last half second of End of Turn.
   if (node.consequences.some((c) => c.kind === 'fodderEaten')) return null;

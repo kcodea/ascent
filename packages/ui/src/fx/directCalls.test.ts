@@ -180,7 +180,8 @@ describe('DIRECT_CALL_SITES is a derivation, not a list', () => {
       'ancient-slam-sparks',
       'auctioneer-hp',
       // 'choose-one-both' left on 2026-10-22: the (Both) marker was remade as the card's own silhouette glow (`.bothglow`).
-      'cia-hp', 'click-puff', 'coin', 'coins', 'consume-pull',
+      'cia-hp', 'click-puff', 'coin', 'coins',
+      // 'consume-pull' left on 2026-12-18: every Consume is the Shard Stream now (`shardStream/shardFx.ts`, code, not a def).
       // 'cursor-swap-burst' joined on 2026-11-28: the Reactive Cursor's swap burst (`reactiveCursor/cursorBurst.ts`).
       'cursor-swap-burst',
       'damage-burst', 'death-dissolve',

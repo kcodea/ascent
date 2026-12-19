@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { CARD_INDEX, SETS, poolFor } from '@game/content';
 import type { ConsequenceEvent } from '@game/core';
 import { CONFIG, createRun, reduce, reduceWithPresentation, type Action, type BoardCard, type RunState } from '@game/sim';
-import { compileTimeline } from './compileTimeline';
+import { SHARD } from '../shardStream/shardTiming';
+import { compileTimeline, CONSUME_BREATH_MS } from './compileTimeline';
 import { normalizePresentationBatch } from './adapters/presentationBatchAdapter';
 import { EMPTY_PROJECTION, applyConsequencesToProjection } from './projection';
 import { foldShopRefills, pendingRefillSlots } from './shopRefillRow';
@@ -12,7 +13,7 @@ import { foldShopRefills, pendingRefillSlots } from './shopRefillRow';
  * Shop did not visibly get eaten and refilled one bite at a time, and the Demons' stats only jumped at the end.
  *
  * Two causes, both pinned here against the REAL End-of-Turn batch:
- *   1. the seven bites were paced as a REPEAT CHAIN (Kringle's accelerating ticks), so seven 530 ms eats were packed
+ *   1. the seven bites were paced as a REPEAT CHAIN (Kringle's accelerating ticks), so seven eats were packed
  *      into ~2 s and the last ones overlapped at the very end. A tick that eats now keeps its full beat;
  *   2. the refills were never announced, so the row emptied on screen and later Demons ate invisible cards. Each
  *      refill is now its own delivery, after its meal and before the next Demon bites.
@@ -51,7 +52,16 @@ describe('Shop Madness x Hydraskus: the compiled End of Turn', () => {
     expect(bites).toHaveLength(7);
     for (const b of bites) expect(b.pace, `${b.id} is not a paced repeat tick`).toBeUndefined();
     for (let k = 1; k < bites.length; k++) {
-      expect(bites[k]!.startMs - bites[k - 1]!.startMs, `bite ${k} waits for bite ${k - 1}`).toBeGreaterThanOrEqual(700);
+      expect(bites[k]!.startMs - bites[k - 1]!.startMs, `bite ${k} waits for bite ${k - 1}`).toBeGreaterThanOrEqual(SHARD.hit + CONSUME_BREATH_MS);
+    }
+  });
+
+  it('a bite has landed (R-FX-CONSUME-SHARDS-01) before its own beat ends, so the next Demon never bites over it', () => {
+    for (const b of bites) {
+      const meal = deliveriesOf(b.id).find((d) => kindOf(d.consequence.payload) === 'fodderEaten')!;
+      expect(b.completionMs).toBeGreaterThanOrEqual(meal.atMs + SHARD.hit);
+      const refill = deliveriesOf(b.id).find((d) => kindOf(d.consequence.payload) === 'shop:refilled')!;
+      expect(refill.atMs, 'the refill waits for the mist to leave the slot').toBeGreaterThanOrEqual(meal.atMs + SHARD.slotFree);
     }
   });
 
@@ -71,7 +81,7 @@ describe('Shop Madness x Hydraskus: the compiled End of Turn', () => {
 
   it('reserves time per eat: the End of Turn grows with the number of Demons eating', () => {
     const three = compile(feast(true, 3)).timeline;
-    expect(timeline.durationMs - three.durationMs).toBeGreaterThanOrEqual(4 * 700);
+    expect(timeline.durationMs - three.durationMs).toBeGreaterThanOrEqual(4 * (SHARD.hit + CONSUME_BREATH_MS));
   });
 
   it('the projection carries each refill (not as a stat climb) and the row reads the right minions after every beat', () => {
